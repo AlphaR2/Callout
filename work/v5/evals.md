@@ -1,0 +1,248 @@
+
+#### Arena · runEvals core (L2448–2582; SEAL.evals() spliced at L2474, FLOOR.evals() at L2476) — 65 add() calls
+- L2451 `Standings are derived, not stored`
+- L2454 `Every P&L traces to that seat's entries`
+- L2457 `Replay is deterministic`
+- L2460 `Ticket outcomes are a pure function of the tape`
+- L2463 `R5 · never more than {SP.RULES.maxOpen} live calls`
+- L2466 `R6 · elimination is absorbing`
+- L2469 `No seat goes below zero`
+- L2472 `R18 · calls are shared, never claimed`
+- L2479 `Calibration is a Brier score`
+- L2482 `Every spoken fact cites a reader`
+- L2486 `The bracket halves and is deterministic`
+- L2487 `The bracket halves and is deterministic`
+- L2490 `A contest id is deterministic and unique`
+- L2491 `One contest, two links, two doors`
+- L2492 `A producer key is bound to its contest`
+- L2494 `A wrong producer key is refused`
+- L2495 `The state machine only moves forward`
+- L2496 `Seats cannot join a finished contest`
+- L2497 `A producer can attach to a finished contest`
+- L2498 `A producer is read-only`
+- L2499 `A producer cannot open the consent sheet`
+- L2501 `Attaching is logged with the contest id`
+- L2502 `Producers are independent`
+- L2503 `The programme log carries the contest`
+- L2506 `Every back is an order with a fill`
+- L2507 `A fill is priced by the venue, within reach of the quote`
+- L2508 `Nothing unverified reaches the standings`
+- L2510 `The book's fees are the fills' fees`
+- L2512 `Net never exceeds gross`
+- L2513 `Rank is on net`
+- L2516 `Every reader carries a score per venue`
+- L2517 `A call's reader confidence is its earned hit rate`
+- L2519 `No two beats of one kind inside its gap`
+- L2520 `The knobs persist`
+- L2523 `The contest service answers the directory and the schedule`
+- L2524 `Join is refused through the API when seats are closed`
+- L2527 `Every call names an instrument in the registry`
+- L2528 `Every instrument has its own tape`
+- L2529 `A seat's equity is the sum of its per-instrument P&L`
+- L2530 `Dollars are dollars across instruments`
+- L2531 `Rank is return on risk, not raw dollars`
+- L2535 `An instrument can be added without touching anything else`
+- L2540 `The leaderboard loses a seat when the contest does`
+- L2542 `The cut is written on the row`
+- L2543 `Survivors rank above the eliminated`
+- L2545 `One seat is left standing`
+- L2546 `The bracket is cut from the seats that sat`
+- L2551 `A schedule is rounds and the breaks between them`
+- L2552 `Segments tile the runtime with no gap and no overlap`
+- L2553 `Runtime is the sum of its parts`
+- L2554 `Rounds are named by the field they hold`
+- L2556 `Any field shape schedules itself`
+- L2558 `A contest with no break has no break segment`
+- L2560 `A break is a segment you can be inside`
+- L2562 `The next touch point is always known`
+- L2563 `The last segment has no next segment but has an end`
+- L2565 `Every signal kind has a word`
+- L2567 `A signal carries what raised it`
+- L2569 `The pipeline does not stutter`
+- L2571 `The latest signal is the state`
+- L2573 `Heat rises with commitment`
+- L2575 `A signal expires rather than lying`
+- L2578 `The seats speak through the pipeline`
+- L2579 `The strongest signals reach the read log`
+- L2581 `Venue gate is in force`
+
+#### Arena · SEAL.evals() (L1941–1984) — R56–R58 — 9 add() calls
+- L1946 `R56 · no trace of the retired R19 turn`
+- L1949 `R56 · every seat can lock every open call`
+- L1958 `R56 · while a window is open no decision on it is visible`
+- L1963 `R56 · every back on a revealed call fills at one time and one print`
+- L1968 `R56 · a decision can be changed until the lock and never after`
+- L1971 `R56 · the flip accounts for every seat, back or pass`
+- L1975 `R56 · a call the tape decides inside the window is void for every seat`
+- L1980 `R57 · riders fill at the players' print, pro-rata under the cap; the split is hidden until the flip`
+- L1983 `R58 · the featured seat rotates and gates nothing`
+
+#### Arena · FLOOR.evals() (L2051–2073) — R59–R63 — 5 add() calls
+- L2054 `R59 · the format is fixed at the start, and Open Floor deals no calls`
+- L2063 `R60 · in Open Floor only venue-confirmed fills are scored`
+- L2066 `R61 · every surface shows other seats {this.delaySec} seconds late`
+- L2069 `R62 · riders never deal or settle in Open Floor`
+- L2072 `R63 · a shared screen is one window, in Open Floor only`
+
+#### Arena · AR2.evals() (L2923–2946; appended by runEvals wrapper L2950, error fallback name `V2 · the skin evals ran`) — 9 add() calls
+- L2926 `V2 · the skin moves the Arena's parts, never copies them`
+- L2929 `V2 · every door of the Arena has a key on the icon row`
+- L2931 `V2 · the LED is the schedule, not its own clock`
+- L2933 `V2 · the tiles are the standings, in order`
+- L2935 `V2 · one front door: Go live is the air control, the old swipe is retired`
+- L2937 `V2 · the Go-live sheet is the console's — ruled sliders, the run of show, one door`
+- L2941 `Going live puts the host on camera (R55)`
+- L2942 `The camera never blames the host for a missing button`
+- L2945 `V2 · the camera has a door on the rail, and its lamp tells the truth`
+
+#### Producer · runEvals core (L3556–3727; __extraEvals spliced at L3634 with error fallback name `Console evals ran`) — 89 add() calls
+- L3559 `Standings are derived, not stored`
+- L3562 `Every P&L traces to that seat's entries`
+- L3565 `Replay is deterministic`
+- L3568 `Ticket outcomes are a pure function of the tape`
+- L3571 `R5 · never more than {SP.RULES.maxOpen} live calls`
+- L3574 `R6 · elimination is absorbing`
+- L3577 `No seat goes below zero`
+- L3580 `R18 · calls are shared, never claimed`
+- L3584 `R19 · first look rotates evenly`
+- L3587 `Calibration is a Brier score`
+- L3590 `Every spoken fact cites a reader`
+- L3594 `The bracket halves and is deterministic`
+- L3595 `The bracket halves and is deterministic`
+- L3597 `Every seat has two feeds`
+- L3598 `A feed always has a state`
+- L3599 `A screen is never missing`
+- L3600 `A camera says so when it is not there`
+- L3601 `Every multiview tile carries a picture-in-picture`
+- L3604 `The HUD is one component`
+- L3605 `Every band figure comes from the fold`
+- L3606 `The programme carries the seat's camera`
+- L3609 `A contest id is deterministic and unique`
+- L3610 `One contest, two links, two doors`
+- L3611 `A producer key is bound to its contest`
+- L3613 `A wrong producer key is refused`
+- L3614 `The state machine only moves forward`
+- L3615 `Seats cannot join a finished contest`
+- L3616 `A producer can attach to a finished contest`
+- L3617 `A producer is read-only`
+- L3618 `A producer cannot open the consent sheet`
+- L3620 `Attaching is logged with the contest id`
+- L3621 `Producers are independent`
+- L3622 `The programme log carries the contest`
+- L3625 `The transport contract is four calls and an event`
+- L3628 `A published track is subscribable`
+- L3629 `Participants list what they publish`
+- L3631 `Unpublishing removes the track`
+- L3632 `A seat with no publisher reads reconstructed, never black`
+- L3633 `A screen is live only with consent and a track`
+- L3634 `Console evals ran`
+- L3637 `A seat has three feeds`
+- L3638 `A camera carries no sound`
+- L3639 `A mic is absent until it is consented`
+- L3640 `Muting leaves the feed present but silent`
+- L3641 `The take takes the mic feed, not a second microphone`
+- L3644 `Every back is an order with a fill`
+- L3645 `A fill is priced by the venue, within reach of the quote`
+- L3646 `Nothing unverified reaches the standings`
+- L3648 `The book's fees are the fills' fees`
+- L3650 `Net never exceeds gross`
+- L3651 `Rank is on net`
+- L3654 `Every reader carries a score per venue`
+- L3655 `A call's reader confidence is its earned hit rate`
+- L3657 `No two beats of one kind inside its gap`
+- L3658 `The knobs persist`
+- L3661 `The contest service answers the directory and the schedule`
+- L3662 `Join is refused through the API when seats are closed`
+- L3665 `The production persists`
+- L3666 `Replaying the switch log reproduces the programme`
+- L3668 `A screen without consent is never live`
+- L3671 `Every call names an instrument in the registry`
+- L3672 `Every instrument has its own tape`
+- L3673 `A seat's equity is the sum of its per-instrument P&L`
+- L3674 `Dollars are dollars across instruments`
+- L3675 `Rank is return on risk, not raw dollars`
+- L3679 `An instrument can be added without touching anything else`
+- L3684 `The leaderboard loses a seat when the contest does`
+- L3686 `The cut is written on the row`
+- L3687 `Survivors rank above the eliminated`
+- L3689 `One seat is left standing`
+- L3690 `The bracket is cut from the seats that sat`
+- L3695 `A schedule is rounds and the breaks between them`
+- L3696 `Segments tile the runtime with no gap and no overlap`
+- L3697 `Runtime is the sum of its parts`
+- L3698 `Rounds are named by the field they hold`
+- L3700 `Any field shape schedules itself`
+- L3702 `A contest with no break has no break segment`
+- L3704 `A break is a segment you can be inside`
+- L3706 `The next touch point is always known`
+- L3707 `The last segment has no next segment but has an end`
+- L3709 `Every signal kind has a word`
+- L3711 `A signal carries what raised it`
+- L3713 `The pipeline does not stutter`
+- L3715 `The latest signal is the state`
+- L3717 `Heat rises with commitment`
+- L3719 `A signal expires rather than lying`
+- L3722 `The seats speak through the pipeline`
+- L3723 `The strongest signals reach the read log`
+- L3725 `Venue gate is in force`
+
+#### Producer · __extraEvals #1 (L4307–4346) — store, air, rail, tape, sheet, sideways, buy-in, R46 — 17 add() calls
+- L4309 `Every contest in the store is a record the fold can boot`
+- L4311 `A malformed record is refused at the door`
+- L4313 `A record describes one world, every time`
+- L4315 `A contest’s phase is a fold of its record and the clock`
+- L4316 `The directory is the store, not placeholders`
+- L4317 `An attached contest boots its own world`
+- L4319 `The local contest is a world like any other`
+- L4321 `Hold and the air switch are one control`
+- L4323 `Going on air never restarts a running contest`
+- L4327 `One tap on an icon is one switch`
+- L4328 `The icon row scrolls sideways under a finger`
+- L4331 `The ticker is the tape of calls`
+- L4333 `Contests open in a sheet, not in the stage`
+- L4336 `Sideways, the frame fills its column`
+- L4341 `Any buy-in, and the pot follows it`
+- L4344 `A seat the floor takes is closed out there`
+- L4345 `A seat the floor takes is closed out there`
+
+#### Producer · __extraEvals #2 (L4347–4400) — console tiles, rail, hot zone, tally, rooms/pot — 34 add() calls
+- L4349 `Every seat at the table has a tile`
+- L4350 `A tile is lit only when its seat is on programme`
+- L4352 `A card’s icon is lit exactly when it is on air`
+- L4353 `The camera box shows whenever it is switched on`
+- L4355 `The camera box leaves the frame when switched off`
+- L4356 `The icon switches a card, and switches it back`
+- L4358 `A tile’s mute silences that seat’s voice`
+- L4359 `Every v2 control is on the console`
+- L4360 `The settings are the producer’s real settings`
+- L4361 `On a phone, the programme keeps its shape and the controls stay in reach`
+- L4362 `The screen does not change height with the programme`
+- L4364 `The hot zone is the broadcast frame`
+- L4365 `The tally is never in the output`
+- L4366 `The tally shows exactly when something is going out`
+- L4367 `The output draws the band from the band`
+- L4368 `Everything in the hot zone is in the output`
+- L4369 `The band shows every cell at every size`
+- L4370 `The whole tab is never sent`
+- L4375 `Every payout table shares out the whole pool`
+- L4376 `The pot is buy-ins, less the rake, and nothing else`
+- L4377 `Rounding dust goes to first place, never to nobody`
+- L4378 `The rake is capped`
+- L4382 `A room cannot start until it has the players it needs`
+- L4383 `The lobby is first in, first out`
+- L4385 `A declined offer passes to the next in line`
+- L4386 `In a paid room, sitting down is paying in`
+- L4388 `Leaving before the start refunds the buy-in`
+- L4389 `Cancelling a room refunds everyone`
+- L4393 `Every cent in is a cent out`
+- L4394 `Places are paid in the standings’ order`
+- L4395 `A room settles once`
+- L4397 `Nothing on the console repeats another control`
+- L4398 `No rehearsal control on the live console`
+- L4399 `The HUD shows the contest, not the room`
+
+#### Producer · window.__evals wrapper (L4406–4420) — only in window.__evals(), NOT in the EVALS tab — 4 add() calls
+- L4411 `No stylesheet or script shares an id with the page`
+- L4416 `Going live puts the host on camera (R55)`
+- L4417 `The camera never blames the host for a missing button`
+- L4419 `The air control never covers the clock`

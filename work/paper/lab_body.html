@@ -1,0 +1,68 @@
+<title>EarnDuel Paper Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
+<style>[[KIT_CSS]]</style>
+<style>[[PAPER_CSS]]</style>
+<style>[[V7_CSS]]</style>
+<style>
+:root{color-scheme:dark}
+html,body{background:var(--ed-ink-950);color:var(--ed-paper)}
+body{margin:0;font:14px/1.5 var(--ed-font-body);padding-inline:16px;padding-block:0 32px}
+.lab{max-width:1280px;margin:0 auto;display:grid;gap:16px}
+.lab-host{border:1px solid var(--ed-ink-700);border-radius:var(--ed-radius-card);background:var(--ed-ink-900);padding:14px 16px;display:grid;gap:12px;margin-top:16px}
+.lab-host h2{margin:0;font:600 13px/1 var(--ed-font-mono);letter-spacing:.1em;color:var(--ed-ink-300);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.lab-host h2 b{color:var(--ed-paper);font-weight:600}
+.lab-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lab-row .ed-lab{font:500 10.5px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-ink-300);margin-right:2px}
+.lab-btn{font:500 12px var(--ed-font-mono);letter-spacing:.04em;padding:8px 11px;border-radius:var(--ed-radius-chip);border:1px solid var(--ed-ink-700);background:var(--ed-ink-800);color:var(--ed-paper);cursor:pointer}
+.lab-btn[aria-pressed="true"]{background:var(--ed-brand-volt);color:var(--ed-ink-950);border-color:var(--ed-brand-volt)}
+.lab-btn.go{background:var(--ed-brand-signal);color:var(--ed-ink-950);border-color:var(--ed-brand-signal)}
+.lab-btn.stop{border-color:var(--ed-short-a50);color:var(--ed-market-short)}
+.lab-btn:disabled{opacity:.45;cursor:not-allowed}
+.lab-in{font:500 12px var(--ed-font-mono);padding:8px 10px;border-radius:var(--ed-radius-chip);border:1px solid var(--ed-ink-700);background:var(--ed-ink-950);color:var(--ed-paper);min-width:0;width:min(280px,100%)}
+.lab-check{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.lab-check div{display:grid;gap:2px;padding:8px 10px;border-radius:8px;background:var(--ed-ink-800)}
+.lab-check i{font:500 10px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-ink-500);font-style:normal}
+.lab-check b{font:500 13px var(--ed-font-mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.lab-check b[data-ok="1"]{color:var(--ed-market-long)} .lab-check b[data-ok="0"]{color:var(--ed-event-amber)}
+.lab-note{font:500 11.5px/1.5 var(--ed-font-mono);color:var(--ed-ink-300);margin:0}
+.lab-seat{border:1px solid var(--ed-ink-700);border-radius:var(--ed-radius-card);background:var(--ed-ink-900);padding:14px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+details.lab-more summary{cursor:pointer;font:500 11px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-ink-300)}
+</style>
+[[SPRITE]]
+<div class="lab" id="lab">
+  <section class="lab-host" id="labHost" hidden>
+    <h2><b>HOST</b> · this tab runs the engine, the Phoenix feed and the Jupiter check · seats join from other tabs of this browser</h2>
+    <div id="labCtl"></div>
+  </section>
+  <section class="lab-seat" id="labJoin" hidden><span class="ed-lab" style="font:500 11px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-ink-300)">YOUR HANDLE</span><input class="lab-in" id="labHandle" maxlength="20" placeholder="e.g. Maya"><button class="lab-btn go" id="labJoinGo">Take a seat</button><span class="lab-note" id="labSeatNote"></span></section>
+  <div id="labTerm"></div>
+</div>
+<script>[[LWC]]</script>
+<script>[[CORE]]</script>
+<script>[[FEED]]</script>
+<script>[[PAPER]]</script>
+<script>[[V7]]</script>
+<script>
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id), role = /^#seat/i.test(location.hash) ? 'seat' : 'host';
+  const DURS = [[2, '2m'], [5, '5m'], [10, '10m'], [15, '15m']]; let dur = 5;
+  if (role === 'host') {
+    const H = PAPERHOST.create({ symbols: ['SOL', 'BTC', 'ETH'], onSnap: s => { UI.set(s); paintHost(s); } });
+    H.join('you', 'You'); const UI = PAPERUI.mount($('labTerm'), { face: 'player', me: 'you', act, full: () => { const o = {}; H.symbols.forEach(s => { if (H.E.markets[s]) o[s] = H.E.markets[s].candles; }); return o; } });
+    function act(m){ if (m.k === 'order') return H.order(m.req).then(r => ({ ok: !!r.ok, why: r.why || '', avg: r.order && r.order.avg })); if (m.k === 'close') return H.close(m.seat).then(() => ({ ok: true })); return Promise.resolve({ ok: false }); }
+    $('labHost').hidden = false; window.PAPERLAB = H;
+    const CTL = PAPERCTL.mount($('labCtl'), H, { seatHref: location.href.split('#')[0] + '#seat', onReset: () => H.join('you', 'You') });
+    function paintHost(s){ CTL.paint(s); }
+    document.querySelector('#labCtl [data-c="insp"]').open = true;
+    H.run(); H.auto();
+  } else {
+    $('labJoin').hidden = false; let me = null; try { me = localStorage.getItem('ed.paper.handle'); } catch (e) {}
+    const S = PAPERSEAT.connect({ onSnap: m => { UI.set(m); } }), UI = PAPERUI.mount($('labTerm'), { face: 'player', me: null, act: m => S.send(m), full: () => S.full });
+    $('labHandle').value = me || ''; S.hello();
+    $('labJoinGo').onclick = () => { const h = $('labHandle').value.trim().slice(0, 20); if (!h) return; const id = 'seat-' + h.toLowerCase().replace(/[^a-z0-9]+/g, '-'); try { localStorage.setItem('ed.paper.handle', h); } catch (e) {} S.join(id, h); UI.setMe(id); $('labSeatNote').textContent = 'Seated as ' + h + '.'; };
+    setInterval(() => { if (!S.alive()) $('labSeatNote').textContent = 'No host found. Open the Paper Lab (host) tab in this browser first.'; else if (!UI.me) $('labSeatNote').textContent = 'Host found. Pick a handle and take a seat.'; }, 1000);
+  }
+})();
+</script>

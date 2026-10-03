@@ -1,0 +1,636 @@
+const assetPathPrefix = "https://www.figma.com/api/mcp/asset/a211aa65-191b-43f4-85ce-0bad40131d60";
+const imgEarnDuelMarkPrimaryCurlClaspMonoInk = `${assetPathPrefix}/d60f8.svg`;
+const imgIconArrowRight = `${assetPathPrefix}/c8a17.svg`;
+export default function PartnerAssetsDrawer() {
+  return (
+    <div c="bg-[#121316] border border-[#2a2d33] flex flex-col gap-[18px] px-[28px] py-[24px] rounded-[16px] size-full" data-name="Partner assets drawer">
+      <div c="flex gap-[12px] items-center w-full" data-name="Frame">
+        <div c="size-[43.2px]" data-name="Venue mark">
+          <div c="absolute bg-[#f0ae3c] inset-0 rounded-[6px]" data-name="logo" />
+          <div c="absolute flex flex-col Unb-SemiBold inset-0 justify-center leading-[0] text-[23.4px] text-[#0b0c0e] text-center tracking-[-0.468px]">
+            <p c="leading-[1.1]">P</p>
+          </div>
+        </div>
+        <div c="flex flex-[1_0_0] flex-col gap-[3px] overflow-clip" data-name="Frame">
+          <p c="Unb-SemiBold leading-[1.1] text-[#f3f3ee] text-[24px] tracking-[-0.48px]">
+            Phoenix
+          </p>
+          <p c="GMono leading-[1.4] text-[#5c606b] text-[9px] tracking-[0.72px] UP">
+            PARTNER · PERP VENUE · PARTNER STRIP SLOT 2
+          </p>
+        </div>
+        <div c="bg-[rgba(240,174,60,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0" data-name="Frame">
+          <p c="GMono leading-[1.4] text-[#f0ae3c] text-[9px] tracking-[0.72px] UP">
+            4 / 5 ASSETS
+          </p>
+        </div>
+      </div>
+      <div c="bg-[#0b0c0e] flex gap-[4px] p-[4px] rounded-[10px] w-full" data-name="Frame">
+        <div c="bg-[#2a2d33] flex flex-[1_0_0] justify-center py-[8px] rounded-[7px]" data-name="Frame">
+          <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[13px] tracking-[-0.13px]">
+            Assets
+          </p>
+        </div>
+        <div c="flex flex-[1_0_0] justify-center py-[8px] rounded-[7px]" data-name="Frame">
+          <p c="Geist600 leading-[1.3] text-[#5c606b] text-[13px] tracking-[-0.13px]">
+            Placements
+          </p>
+        </div>
+        <div c="flex flex-[1_0_0] justify-center py-[8px] rounded-[7px]" data-name="Frame">
+          <p c="Geist600 leading-[1.3] text-[#5c606b] text-[13px] tracking-[-0.13px]">{`Invite & access`}</p>
+        </div>
+        <div c="flex flex-[1_0_0] justify-center py-[8px] rounded-[7px]" data-name="Frame">
+          <p c="Geist600 leading-[1.3] text-[#5c606b] text-[13px] tracking-[-0.13px]">
+            History
+          </p>
+        </div>
+      </div>
+      <p c="GMono leading-[1.4] text-[#5c606b] text-[9px] tracking-[0.72px] UP">
+        ASSETS · SVG OR TRANSPARENT PNG · UPLOADED ONCE, USED ON EVERY SHOW
+      </p>
+      <div c="content-start flex flex-wrap gap-[12px] w-full" data-name="Frame">
+        <div c="bg-[#0b0c0e] border border-[#2a2d33] flex flex-col gap-[8px] pb-[12px] pt-[10px] px-[10px] rounded-[12px] w-[244px]" data-name="Frame">
+          <div c="bg-[#1a1b1f] flex h-[110px] items-center justify-center rounded-[8px] w-[224px]" data-name="Frame">
+            <div c="size-[72px]" data-name="Venue mark">
+              <div c="absolute bg-[#f0ae3c] inset-0 rounded-[6px]" data-name="logo" />
+              <div c="absolute flex flex-col Unb-SemiBold inset-0 justify-center leading-[0] text-[39px] text-[#0b0c0e] text-center tracking-[-0.78px]">
+                <p c="leading-[1.1]">P</p>
+              </div>
+            </div>
+          </div>
+          <div c="flex items-center justify-between w-full" data-name="Frame">
+            <div c="flex flex-col gap-px overflow-clip" data-name="Frame">
+              <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[13px] tracking-[-0.13px]">
+                Square mark
+              </p>
+              <p c="GMono leading-[1.4] text-[#5c606b] text-[8px] tracking-[0.64px] UP">
+                USED IN THE STRIP · 1:1 SVG
+              </p>
+            </div>
+            <div c="bg-[#3ddc84] flex px-[7px] py-[3px] rounded-[5px] shrink-0" data-name="Frame">
+              <p c="GMono leading-[1.4] text-[#0b0c0e] text-[9px] tracking-[0.72px] UP">
+                ✓
+              </p>
+            </div>
+          </div>
+        </div>
+        <div c="bg-[#0b0c0e] border border-[#2a2d33] flex flex-col gap-[8px] pb-[12px] pt-[10px] px-[10px] rounded-[12px] w-[244px]" data-name="Frame">
+          <div c="bg-[#0b0c0e] flex h-[110px] items-center justify-center rounded-[8px] w-[224px]" data-name="Frame">
+            <div c="flex gap-[8px] items-center shrink-0" data-name="Frame">
+              <div c="size-[38.4px]" data-name="Venue mark">
+                <div c="absolute bg-[#f0ae3c] inset-0 rounded-[6px]" data-name="logo" />
+                <div c="absolute flex flex-col Unb-SemiBold inset-0 justify-center leading-[0] text-[20.8px] text-[#0b0c0e] text-center tracking-[-0.416px]">
+                  <p c="leading-[1.1]">P</p>
+                </div>
+              </div>
+              <p c="Unb-SemiBold leading-[1.1] text-[#f3f3ee] text-[22px] tracking-[-0.44px]">
+                PHOENIX
+              </p>
+            </div>
+          </div>
+          <div c="flex items-center justify-between w-full" data-name="Frame">
+            <div c="flex flex-col gap-px overflow-clip" data-name="Frame">
+              <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[13px] tracking-[-0.13px]">
+                Logo · dark backgrounds
+              </p>
+              <p c="GMono leading-[1.4] text-[#5c606b] text-[8px] tracking-[0.64px] UP">
+                STREAM, STRIP, LOWER THIRDS
+              </p>
+            </div>
+            <div c="bg-[#3ddc84] flex px-[7px] py-[3px] rounded-[5px] shrink-0" data-name="Frame">
+              <p c="GMono leading-[1.4] text-[#0b0c0e] text-[9px] tracking-[0.72px] UP">
+                ✓
+              </p>
+            </div>
+          </div>
+        </div>
+        <div c="bg-[#0b0c0e] border-[1.5px] border-[rgba(240,174,60,0.8)] border-dashed flex flex-col gap-[8px] pb-[12px] pt-[10px] px-[10px] rounded-[12px] w-[244px]" data-name="Frame">
+          <div c="bg-[#f3f3ee] flex h-[110px] items-center justify-center rounded-[8px] w-[224px]" data-name="Frame">
+            <div c="flex flex-col gap-[4px] items-center text-[#5c606b]" data-name="Frame">
+              <p c="Unb-SemiBold leading-[1.1] text-[24px] tracking-[-0.48px]">
+                ↑
+              </p>
+              <p c="Geist600 leading-[1.3] text-[12px] tracking-[-0.12px]">
+                Drop SVG or PNG here
+              </p>
+              <p c="GMono leading-[1.4] text-[8px] tracking-[0.64px] UP">
+                or ask Phoenix to upload
+              </p>
+            </div>
+          </div>
+          <div c="flex items-center justify-between w-full" data-name="Frame">
+            <div c="flex flex-col gap-px overflow-clip" data-name="Frame">
+              <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[13px] tracking-[-0.13px]">
+                Logo · light backgrounds
+              </p>
+              <p c="GMono leading-[1.4] text-[#5c606b] text-[8px] tracking-[0.64px] UP">
+                BOARDING PASS, PRINT, EMAIL
+              </p>
+            </div>
+            <div c="bg-[rgba(240,174,60,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0" data-name="Frame">
+              <p c="GMono leading-[1.4] text-[#f0ae3c] text-[9px] tracking-[0.72px] UP">
+                MISSING
+              </p>
+            </div>
+          </div>
+        </div>
+        <div c="bg-[#0b0c0e] border border-[#2a2d33] flex flex-col gap-[8px] pb-[12px] pt-[10px] px-[10px] rounded-[12px] w-[244px]" data-name="Frame">
+          <div c="bg-[#1a1b1f] flex h-[110px] items-center justify-center rounded-[8px] w-[224px]" data-name="Frame">
+            <div c="bg-[#f0ae3c] rounded-[12px] size-[64px]" data-name="Rectangle" />
+            <div c="flex flex-col GMono gap-[2px] pl-[12px]" data-name="Frame">
+              <p c="leading-[1.3] text-[#f3f3ee] text-[14px]">
+                #F0AE3C
+              </p>
+              <p c="leading-[1.4] text-[#3ddc84] text-[8px] tracking-[0.64px] UP">
+                CONTRAST 9.6 : 1 ON INK
+              </p>
+            </div>
+          </div>
+          <div c="flex items-center justify-between w-full" data-name="Frame">
+            <div c="flex flex-col gap-px overflow-clip" data-name="Frame">
+              <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[13px] tracking-[-0.13px]">
+                Brand colour
+              </p>
+              <p c="GMono leading-[1.4] text-[#5c606b] text-[8px] tracking-[0.64px] UP">
+                EDGE ACCENT ON THEIR SLOTS
+              </p>
+            </div>
+            <div c="bg-[#3ddc84] flex px-[7px] py-[3px] rounded-[5px] shrink-0" data-name="Frame">
+              <p c="GMono leading-[1.4] text-[#0b0c0e] text-[9px] tracking-[0.72px] UP">
+                ✓
+              </p>
+            </div>
+          </div>
+        </div>
+        <div c="bg-[#0b0c0e] border border-[#2a2d33] flex flex-col gap-[8px] pb-[12px] pt-[10px] px-[10px] rounded-[12px] w-[244px]" data-name="Frame">
+          <div c="bg-[#0b0c0e] flex h-[110px] items-center justify-center rounded-[8px] w-[224px]" data-name="Frame">
+            <p c="Unb-SemiBold leading-[1.1] text-[#f3f3ee] text-[26px] tracking-[-0.52px]">
+              PHOENIX
+            </p>
+          </div>
+          <div c="flex items-center justify-between w-full" data-name="Frame">
+            <div c="flex flex-col gap-px overflow-clip" data-name="Frame">
+              <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[13px] tracking-[-0.13px]">
+                Wordmark
+              </p>
+              <p c="GMono leading-[1.4] text-[#5c606b] text-[8px] tracking-[0.64px] UP">
+                TEXT-ONLY FALLBACK
+              </p>
+            </div>
+            <div c="bg-[#3ddc84] flex px-[7px] py-[3px] rounded-[5px] shrink-0" data-name="Frame">
+              <p c="GMono leading-[1.4] text-[#0b0c0e] text-[9px] tracking-[0.72px] UP">
+                ✓
+              </p>
+            </div>
+          </div>
+        </div>
+        <div c="bg-[#0b0c0e] border border-[#2a2d33] flex flex-col gap-[8px] pb-[12px] pt-[10px] px-[10px] rounded-[12px] w-[244px]" data-name="Frame">
+          <div c="bg-[#0b0c0e] flex h-[110px] items-center justify-center rounded-[8px] w-[224px]" data-name="Frame">
+            <div c="flex flex-col gap-[4px] items-center text-[#5c606b]" data-name="Frame">
+              <p c="Unb-SemiBold leading-[1.1] text-[22px] tracking-[-0.44px]">
+                ▶
+              </p>
+              <p c="Geist600 leading-[1.3] text-[12px] tracking-[-0.12px]">
+                Drop a 3 s sting
+              </p>
+            </div>
+          </div>
+          <div c="flex items-center justify-between w-full" data-name="Frame">
+            <div c="flex flex-col gap-px overflow-clip" data-name="Frame">
+              <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[13px] tracking-[-0.13px]">
+                Sting · 3 s
+              </p>
+              <p c="GMono leading-[1.4] text-[#5c606b] text-[8px] tracking-[0.64px] UP">
+                OPTIONAL · MP4 OR LOTTIE · PLAYS ON THEIR ALERT
+              </p>
+            </div>
+            <div c="bg-[rgba(162,166,176,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0" data-name="Frame">
+              <p c="GMono leading-[1.4] text-[#a2a6b0] text-[9px] tracking-[0.72px] UP">
+                OPTIONAL
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p c="GMono leading-[1.4] text-[#5c606b] text-[9px] tracking-[0.72px] UP">
+        HOW PHOENIX WILL LOOK ON AIR · LIVE PREVIEW
+      </p>
+      <div c="flex flex-col gap-[10px] w-full" data-name="Frame">
+        <div c="bg-[#0b0c0e] h-[34px] rounded-[8px] w-[764px]" data-name="Frame">
+          <div c="absolute bg-[rgba(18,19,22,0.97)] flex h-[32.24px] items-center left-[-10px] top-[0.88px] w-[1190.4px]" data-name="Strip/Partner markets">
+            <div c="bg-[#d7f04a] flex h-full items-center px-[12.4px] shrink-0" data-name="Frame">
+              <p c="GMono leading-[1.4] text-[7.44px] text-[#0b0c0e] tracking-[0.5952px] UP">
+                PARTNERS
+              </p>
+            </div>
+            <div c="flex flex-[1_0_0] h-full items-center relative" data-name="Frame">
+              <div c="border-[#2a2d33] border-r-[0.62px] flex gap-[6.2px] h-full items-center px-[13.64px] shrink-0" data-name="partner item · Jupiter">
+                <div c="size-[16.12px]" data-name="Venue mark">
+                  <div c="absolute bg-[#4fd6c8] inset-0 rounded-[6px]" data-name="logo" />
+                  <div c="absolute flex flex-col Unb-SemiBold inset-0 justify-center leading-[0] text-[8.06px] text-[#0b0c0e] text-center tracking-[-0.1612px]">
+                    <p c="leading-[1.1]">J</p>
+                  </div>
+                </div>
+                <p c="Geist600 leading-[1.3] text-[9.92px] text-[#f3f3ee] tracking-[-0.0992px]">
+                  Jupiter
+                </p>
+                <p c="GMono leading-[1.4] text-[6.82px] text-[#a2a6b0] tracking-[0.5456px] UP">
+                  JUP/USDC
+                </p>
+                <p c="GMono leading-[1.3] text-[8.68px] text-[#f3f3ee]">
+                  0.8730
+                </p>
+                <p c="GMono leading-[1.3] text-[7.44px] text-[#f0445a]">
+                  ▼ 1.2%
+                </p>
+              </div>
+              <div c="border-[#2a2d33] border-r-[0.62px] flex gap-[6.2px] h-full items-center px-[13.64px] shrink-0" data-name="partner item · Phoenix">
+                <div c="size-[16.12px]" data-name="Venue mark">
+                  <div c="absolute bg-[#f0ae3c] inset-0 rounded-[6px]" data-name="logo" />
+                  <div c="absolute flex flex-col Unb-SemiBold inset-0 justify-center leading-[0] text-[8.06px] text-[#0b0c0e] text-center tracking-[-0.1612px]">
+                    <p c="leading-[1.1]">P</p>
+                  </div>
+                </div>
+                <p c="Geist600 leading-[1.3] text-[9.92px] text-[#f3f3ee] tracking-[-0.0992px]">
+                  Phoenix
+                </p>
+                <p c="GMono leading-[1.4] text-[6.82px] text-[#a2a6b0] tracking-[0.5456px] UP">
+                  PHX-PERP
+                </p>
+                <p c="GMono leading-[1.3] text-[8.68px] text-[#f3f3ee]">
+                  5,641.00
+                </p>
+                <p c="GMono leading-[1.3] text-[7.44px] text-[#3ddc84]">
+                  ▲ 0.6%
+                </p>
+              </div>
+              <div c="border-[#2a2d33] border-r-[0.62px] flex gap-[6.2px] h-full items-center px-[13.64px] shrink-0" data-name="partner item · Che">
+                <div c="size-[16.12px]" data-name="Venue mark">
+                  <div c="absolute bg-[#8e7cf8] inset-0 rounded-[6px]" data-name="logo" />
+                  <div c="absolute flex flex-col Unb-SemiBold inset-0 justify-center leading-[0] text-[8.06px] text-[#0b0c0e] text-center tracking-[-0.1612px]">
+                    <p c="leading-[1.1]">C</p>
+                  </div>
+                </div>
+                <p c="Geist600 leading-[1.3] text-[9.92px] text-[#f3f3ee] tracking-[-0.0992px]">
+                  Che
+                </p>
+                <p c="GMono leading-[1.4] text-[6.82px] text-[#a2a6b0] tracking-[0.5456px] UP">
+                  CHE-FUT
+                </p>
+                <p c="GMono leading-[1.3] text-[8.68px] text-[#f3f3ee]">
+                  12.84
+                </p>
+                <p c="GMono leading-[1.3] text-[7.44px] text-[#f0445a]">
+                  ▼ 0.3%
+                </p>
+              </div>
+              <div c="border-[#2a2d33] border-r-[0.62px] flex gap-[6.2px] h-full items-center px-[13.64px] shrink-0" data-name="partner item · Jupiter">
+                <div c="size-[16.12px]" data-name="Venue mark">
+                  <div c="absolute bg-[#4fd6c8] inset-0 rounded-[6px]" data-name="logo" />
+                  <div c="absolute flex flex-col Unb-SemiBold inset-0 justify-center leading-[0] text-[8.06px] text-[#0b0c0e] text-center tracking-[-0.1612px]">
+                    <p c="leading-[1.1]">J</p>
+                  </div>
+                </div>
+                <p c="Geist600 leading-[1.3] text-[9.92px] text-[#f3f3ee] tracking-[-0.0992px]">
+                  Jupiter
+                </p>
+                <p c="GMono leading-[1.4] text-[6.82px] text-[#a2a6b0] tracking-[0.5456px] UP">
+                  SOL/USDC
+                </p>
+                <p c="GMono leading-[1.3] text-[8.68px] text-[#f3f3ee]">
+                  148.22
+                </p>
+                <p c="GMono leading-[1.3] text-[7.44px] text-[#3ddc84]">
+                  ▲ 2.4%
+                </p>
+              </div>
+            </div>
+            <div c="bg-[#1a1b1f] flex gap-[7.44px] h-full items-center pl-[12.4px] pr-[14.88px] shrink-0" data-name="presented by (headline sponsor)">
+              <p c="GMono leading-[1.4] text-[6.2px] text-[#5c606b] tracking-[0.496px] UP">
+                PRESENTED BY
+              </p>
+              <div c="border-[0.62px] border-[#5c606b] border-dashed flex px-[11.16px] py-[3.72px] rounded-[6px] shrink-0" data-name="sponsor logo slot">
+                <p c="GMono leading-[1.4] text-[6.82px] text-[#a2a6b0] tracking-[0.5456px] UP">
+                  SPONSOR LOGO
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div c="flex gap-[12px] items-center shrink-0" data-name="Frame">
+          <div c="bg-[rgba(11,12,14,0.9)] border border-[#2a2d33] flex gap-[10px] items-center px-[14px] py-[6px] rounded-bl-[10px] rounded-br-[10px] shrink-0" data-name="Sponsor tab (under scorebug)">
+            <p c="GMono leading-[1.4] text-[10px] text-[#5c606b] tracking-[0.8px] UP">
+              PRESENTED BY
+            </p>
+            <div c="border border-[#5c606b] border-dashed flex px-[14px] py-[4px] rounded-[5px] shrink-0" data-name="Frame">
+              <p c="GMono leading-[1.4] text-[#f0ae3c] text-[10px] tracking-[0.8px] UP">
+                PHOENIX
+              </p>
+            </div>
+          </div>
+          <div c="bg-[rgba(18,19,22,0.95)] flex items-center rounded-[14px] shrink-0" data-name="Lower third V2/Copy CTA">
+            <div c="flex flex-row items-center self-stretch">
+              <div c="bg-[#f0445a] h-full w-[4px]" data-name="Rectangle" />
+            </div>
+            <div c="flex flex-col gap-[3px] pl-[11px] pr-[12px] py-[8px]" data-name="Frame">
+              <p c="GMono leading-[1.4] text-[5.5px] text-[#f0445a] tracking-[0.44px] UP">
+                COPY AT HIS PRICE · PRESENTED BY PHOENIX
+              </p>
+              <p c="Unb-SemiBold leading-[1.1] text-[16px] text-[#f3f3ee] tracking-[-0.32px]">
+                Chen shorts JUP/USDC
+              </p>
+              <p c="GMono leading-[1.3] text-[7px] text-[#a2a6b0]">
+                From $10 · first $10 on us · capacity 62% used
+              </p>
+            </div>
+            <div c="flex flex-row items-center self-stretch">
+              <div c="bg-[#0b0c0e] flex h-full items-center p-[6px] shrink-0" data-name="Frame">
+                <div c="bg-[#f3f3ee] rounded-[16px] size-[45px]" data-name="Ticket/QR code (placeholder)">
+                  <div c="absolute bg-[#0b0c0e] left-[14.4px] rounded-[2px] size-[1.8px] top-0" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[16.2px] rounded-[2px] size-[1.8px] top-0" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[1.8px] top-0" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[19.8px] rounded-[2px] size-[1.8px] top-0" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[21.6px] rounded-[2px] size-[1.8px] top-0" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[23.4px] rounded-[2px] size-[1.8px] top-0" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[25.2px] rounded-[2px] size-[1.8px] top-0" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[28.8px] rounded-[2px] size-[1.8px] top-0" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[14.4px] rounded-[2px] size-[1.8px] top-[1.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[16.2px] rounded-[2px] size-[1.8px] top-[1.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[19.8px] rounded-[2px] size-[1.8px] top-[1.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[21.6px] rounded-[2px] size-[1.8px] top-[1.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[23.4px] rounded-[2px] size-[1.8px] top-[1.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[25.2px] rounded-[2px] size-[1.8px] top-[1.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[14.4px] rounded-[2px] size-[1.8px] top-[3.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[16.2px] rounded-[2px] size-[1.8px] top-[3.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[25.2px] rounded-[2px] size-[1.8px] top-[3.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[28.8px] rounded-[2px] size-[1.8px] top-[3.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[14.4px] rounded-[2px] size-[1.8px] top-[5.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[1.8px] top-[5.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[21.6px] rounded-[2px] size-[1.8px] top-[5.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[27px] rounded-[2px] size-[1.8px] top-[5.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[16.2px] rounded-[2px] size-[1.8px] top-[7.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[21.6px] rounded-[2px] size-[1.8px] top-[7.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[25.2px] rounded-[2px] size-[1.8px] top-[7.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[27px] rounded-[2px] size-[1.8px] top-[7.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[14.4px] rounded-[2px] size-[1.8px] top-[9px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[21.6px] rounded-[2px] size-[1.8px] top-[9px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[23.4px] rounded-[2px] size-[1.8px] top-[9px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[14.4px] rounded-[2px] size-[1.8px] top-[10.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[16.2px] rounded-[2px] size-[1.8px] top-[10.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[19.8px] rounded-[2px] size-[1.8px] top-[10.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[21.6px] rounded-[2px] size-[1.8px] top-[10.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[23.4px] rounded-[2px] size-[1.8px] top-[10.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[25.2px] rounded-[2px] size-[1.8px] top-[10.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[27px] rounded-[2px] size-[1.8px] top-[10.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[28.8px] rounded-[2px] size-[1.8px] top-[10.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[16.2px] rounded-[2px] size-[1.8px] top-[12.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[19.8px] rounded-[2px] size-[1.8px] top-[12.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[21.6px] rounded-[2px] size-[1.8px] top-[12.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[5.4px] rounded-[2px] size-[1.8px] top-[14.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[14.4px] rounded-[2px] size-[1.8px] top-[14.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[21.6px] rounded-[2px] size-[1.8px] top-[14.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[27px] rounded-[2px] size-[1.8px] top-[14.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[30.6px] rounded-[2px] size-[1.8px] top-[14.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[32.4px] rounded-[2px] size-[1.8px] top-[14.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[41.4px] rounded-[2px] size-[1.8px] top-[14.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[3.6px] rounded-[2px] size-[1.8px] top-[16.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[7.2px] rounded-[2px] size-[1.8px] top-[16.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[9px] rounded-[2px] size-[1.8px] top-[16.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[10.8px] rounded-[2px] size-[1.8px] top-[16.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[12.6px] rounded-[2px] size-[1.8px] top-[16.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[16.2px] rounded-[2px] size-[1.8px] top-[16.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[1.8px] top-[16.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[21.6px] rounded-[2px] size-[1.8px] top-[16.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[23.4px] rounded-[2px] size-[1.8px] top-[16.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[25.2px] rounded-[2px] size-[1.8px] top-[16.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[27px] rounded-[2px] size-[1.8px] top-[16.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[30.6px] rounded-[2px] size-[1.8px] top-[16.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[32.4px] rounded-[2px] size-[1.8px] top-[16.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[37.8px] rounded-[2px] size-[1.8px] top-[16.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[39.6px] rounded-[2px] size-[1.8px] top-[16.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[41.4px] rounded-[2px] size-[1.8px] top-[16.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-0 rounded-[2px] size-[1.8px] top-[18px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[10.8px] rounded-[2px] size-[1.8px] top-[18px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[12.6px] rounded-[2px] size-[1.8px] top-[18px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[21.6px] rounded-[2px] size-[1.8px] top-[18px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[23.4px] rounded-[2px] size-[1.8px] top-[18px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[28.8px] rounded-[2px] size-[1.8px] top-[18px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[30.6px] rounded-[2px] size-[1.8px] top-[18px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[32.4px] rounded-[2px] size-[1.8px] top-[18px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[37.8px] rounded-[2px] size-[1.8px] top-[18px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[39.6px] rounded-[2px] size-[1.8px] top-[18px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[41.4px] rounded-[2px] size-[1.8px] top-[18px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-0 rounded-[2px] size-[1.8px] top-[19.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[3.6px] rounded-[2px] size-[1.8px] top-[19.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[5.4px] rounded-[2px] size-[1.8px] top-[19.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[7.2px] rounded-[2px] size-[1.8px] top-[19.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[21.6px] rounded-[2px] size-[1.8px] top-[19.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[27px] rounded-[2px] size-[1.8px] top-[19.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[28.8px] rounded-[2px] size-[1.8px] top-[19.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[30.6px] rounded-[2px] size-[1.8px] top-[19.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[32.4px] rounded-[2px] size-[1.8px] top-[19.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[36px] rounded-[2px] size-[1.8px] top-[19.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[39.6px] rounded-[2px] size-[1.8px] top-[19.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[43.2px] rounded-[2px] size-[1.8px] top-[19.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[5.4px] rounded-[2px] size-[1.8px] top-[21.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[12.6px] rounded-[2px] size-[1.8px] top-[21.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[14.4px] rounded-[2px] size-[1.8px] top-[21.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[19.8px] rounded-[2px] size-[1.8px] top-[21.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[23.4px] rounded-[2px] size-[1.8px] top-[21.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[25.2px] rounded-[2px] size-[1.8px] top-[21.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[30.6px] rounded-[2px] size-[1.8px] top-[21.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[34.2px] rounded-[2px] size-[1.8px] top-[21.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[36px] rounded-[2px] size-[1.8px] top-[21.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[37.8px] rounded-[2px] size-[1.8px] top-[21.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[41.4px] rounded-[2px] size-[1.8px] top-[21.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-0 rounded-[2px] size-[1.8px] top-[23.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[1.8px] rounded-[2px] size-[1.8px] top-[23.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[5.4px] rounded-[2px] size-[1.8px] top-[23.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[7.2px] rounded-[2px] size-[1.8px] top-[23.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[10.8px] rounded-[2px] size-[1.8px] top-[23.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[12.6px] rounded-[2px] size-[1.8px] top-[23.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[1.8px] top-[23.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[25.2px] rounded-[2px] size-[1.8px] top-[23.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[27px] rounded-[2px] size-[1.8px] top-[23.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[34.2px] rounded-[2px] size-[1.8px] top-[23.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[37.8px] rounded-[2px] size-[1.8px] top-[23.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-0 rounded-[2px] size-[1.8px] top-[25.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[7.2px] rounded-[2px] size-[1.8px] top-[25.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[9px] rounded-[2px] size-[1.8px] top-[25.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[10.8px] rounded-[2px] size-[1.8px] top-[25.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[12.6px] rounded-[2px] size-[1.8px] top-[25.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[16.2px] rounded-[2px] size-[1.8px] top-[25.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[28.8px] rounded-[2px] size-[1.8px] top-[25.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[37.8px] rounded-[2px] size-[1.8px] top-[25.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[39.6px] rounded-[2px] size-[1.8px] top-[25.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-0 rounded-[2px] size-[1.8px] top-[27px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[1.8px] rounded-[2px] size-[1.8px] top-[27px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[5.4px] rounded-[2px] size-[1.8px] top-[27px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[14.4px] rounded-[2px] size-[1.8px] top-[27px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[1.8px] top-[27px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[23.4px] rounded-[2px] size-[1.8px] top-[27px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[25.2px] rounded-[2px] size-[1.8px] top-[27px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[32.4px] rounded-[2px] size-[1.8px] top-[27px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[41.4px] rounded-[2px] size-[1.8px] top-[27px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[5.4px] rounded-[2px] size-[1.8px] top-[28.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[7.2px] rounded-[2px] size-[1.8px] top-[28.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[10.8px] rounded-[2px] size-[1.8px] top-[28.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[12.6px] rounded-[2px] size-[1.8px] top-[28.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[14.4px] rounded-[2px] size-[1.8px] top-[28.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[16.2px] rounded-[2px] size-[1.8px] top-[28.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[1.8px] top-[28.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[19.8px] rounded-[2px] size-[1.8px] top-[28.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[25.2px] rounded-[2px] size-[1.8px] top-[28.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[36px] rounded-[2px] size-[1.8px] top-[28.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[39.6px] rounded-[2px] size-[1.8px] top-[28.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[41.4px] rounded-[2px] size-[1.8px] top-[28.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[1.8px] top-[30.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[19.8px] rounded-[2px] size-[1.8px] top-[30.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[23.4px] rounded-[2px] size-[1.8px] top-[30.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[28.8px] rounded-[2px] size-[1.8px] top-[30.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[30.6px] rounded-[2px] size-[1.8px] top-[30.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[32.4px] rounded-[2px] size-[1.8px] top-[30.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[36px] rounded-[2px] size-[1.8px] top-[30.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[37.8px] rounded-[2px] size-[1.8px] top-[30.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[39.6px] rounded-[2px] size-[1.8px] top-[30.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[41.4px] rounded-[2px] size-[1.8px] top-[30.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[14.4px] rounded-[2px] size-[1.8px] top-[32.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[1.8px] top-[32.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[21.6px] rounded-[2px] size-[1.8px] top-[32.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[23.4px] rounded-[2px] size-[1.8px] top-[32.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[25.2px] rounded-[2px] size-[1.8px] top-[32.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[28.8px] rounded-[2px] size-[1.8px] top-[32.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[30.6px] rounded-[2px] size-[1.8px] top-[32.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[32.4px] rounded-[2px] size-[1.8px] top-[32.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[36px] rounded-[2px] size-[1.8px] top-[32.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[41.4px] rounded-[2px] size-[1.8px] top-[32.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[1.8px] top-[34.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[19.8px] rounded-[2px] size-[1.8px] top-[34.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[21.6px] rounded-[2px] size-[1.8px] top-[34.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[23.4px] rounded-[2px] size-[1.8px] top-[34.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[27px] rounded-[2px] size-[1.8px] top-[34.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[30.6px] rounded-[2px] size-[1.8px] top-[34.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[36px] rounded-[2px] size-[1.8px] top-[34.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[37.8px] rounded-[2px] size-[1.8px] top-[34.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[41.4px] rounded-[2px] size-[1.8px] top-[34.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[14.4px] rounded-[2px] size-[1.8px] top-[36px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[16.2px] rounded-[2px] size-[1.8px] top-[36px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[23.4px] rounded-[2px] size-[1.8px] top-[36px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[25.2px] rounded-[2px] size-[1.8px] top-[36px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[27px] rounded-[2px] size-[1.8px] top-[36px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[28.8px] rounded-[2px] size-[1.8px] top-[36px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[34.2px] rounded-[2px] size-[1.8px] top-[36px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[43.2px] rounded-[2px] size-[1.8px] top-[36px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[1.8px] top-[37.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[19.8px] rounded-[2px] size-[1.8px] top-[37.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[25.2px] rounded-[2px] size-[1.8px] top-[37.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[30.6px] rounded-[2px] size-[1.8px] top-[37.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[32.4px] rounded-[2px] size-[1.8px] top-[37.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[37.8px] rounded-[2px] size-[1.8px] top-[37.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[39.6px] rounded-[2px] size-[1.8px] top-[37.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[41.4px] rounded-[2px] size-[1.8px] top-[37.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[14.4px] rounded-[2px] size-[1.8px] top-[39.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[1.8px] top-[39.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[21.6px] rounded-[2px] size-[1.8px] top-[39.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[23.4px] rounded-[2px] size-[1.8px] top-[39.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[30.6px] rounded-[2px] size-[1.8px] top-[39.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[32.4px] rounded-[2px] size-[1.8px] top-[39.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[37.8px] rounded-[2px] size-[1.8px] top-[39.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[39.6px] rounded-[2px] size-[1.8px] top-[39.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[41.4px] rounded-[2px] size-[1.8px] top-[39.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[16.2px] rounded-[2px] size-[1.8px] top-[41.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[19.8px] rounded-[2px] size-[1.8px] top-[41.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[30.6px] rounded-[2px] size-[1.8px] top-[41.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[32.4px] rounded-[2px] size-[1.8px] top-[41.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[36px] rounded-[2px] size-[1.8px] top-[41.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[14.4px] rounded-[2px] size-[1.8px] top-[43.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[1.8px] top-[43.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[23.4px] rounded-[2px] size-[1.8px] top-[43.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[30.6px] rounded-[2px] size-[1.8px] top-[43.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[34.2px] rounded-[2px] size-[1.8px] top-[43.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[36px] rounded-[2px] size-[1.8px] top-[43.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-0 rounded-[8px] size-[12.6px] top-0" data-name="Rectangle" />
+                  <div c="absolute bg-[#f3f3ee] left-[1.8px] rounded-[5px] size-[9px] top-[1.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[3.6px] rounded-[3px] size-[5.4px] top-[3.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[32.4px] rounded-[8px] size-[12.6px] top-0" data-name="Rectangle" />
+                  <div c="absolute bg-[#f3f3ee] left-[34.2px] rounded-[5px] size-[9px] top-[1.8px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[36px] rounded-[3px] size-[5.4px] top-[3.6px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-0 rounded-[8px] size-[12.6px] top-[32.4px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#f3f3ee] left-[1.8px] rounded-[5px] size-[9px] top-[34.2px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#0b0c0e] left-[3.6px] rounded-[3px] size-[5.4px] top-[36px]" data-name="Rectangle" />
+                  <div c="absolute bg-[#f3f3ee] left-[17.46px] rounded-[12px] size-[10.08px] top-[17.46px]" data-name="Rectangle" />
+                  <div c="absolute left-[18.54px] size-[7.92px] top-[18.54px]" data-name="EarnDuel/Mark/Primary · Curl Clasp · Mono ink">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div c="content-start flex flex-wrap gap-[6px] w-full" data-name="Frame">
+        <div c="bg-[rgba(61,220,132,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0" data-name="Frame">
+          <p c="GMono leading-[1.4] text-[#3ddc84] text-[9px] tracking-[0.72px] UP">
+            ✓ CONTRAST ON INK 9.6:1
+          </p>
+        </div>
+        <div c="bg-[rgba(61,220,132,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0" data-name="Frame">
+          <p c="GMono leading-[1.4] text-[#3ddc84] text-[9px] tracking-[0.72px] UP">
+            ✓ LEGIBLE AT 24 PX
+          </p>
+        </div>
+        <div c="bg-[rgba(61,220,132,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0" data-name="Frame">
+          <p c="GMono leading-[1.4] text-[#3ddc84] text-[9px] tracking-[0.72px] UP">
+            ✓ INSIDE TITLE-SAFE
+          </p>
+        </div>
+        <div c="bg-[rgba(61,220,132,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0" data-name="Frame">
+          <p c="GMono leading-[1.4] text-[#3ddc84] text-[9px] tracking-[0.72px] UP">
+            ✓ TRANSPARENT BACKGROUND
+          </p>
+        </div>
+        <div c="bg-[rgba(240,174,60,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0" data-name="Frame">
+          <p c="GMono leading-[1.4] text-[#f0ae3c] text-[9px] tracking-[0.72px] UP">
+            • LIGHT LOGO MISSING · PRINT AND EMAIL WILL USE THE WORDMARK
+          </p>
+        </div>
+      </div>
+      <div c="bg-[#0b0c0e] border border-[#2a2d33] flex gap-[10px] items-center px-[14px] py-[12px] rounded-[12px] w-full" data-name="Frame">
+        <div c="flex flex-[1_0_0] flex-col gap-[2px] relative" data-name="Frame">
+          <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[13px] tracking-[-0.13px]">
+            Ask Phoenix to upload it
+          </p>
+          <p c="Geist400 leading-[1.5] text-[#5c606b] text-[11px] w-[360px]">
+            They get a private upload link for their brand team. You approve before anything airs.
+          </p>
+        </div>
+        <div c="bg-[#121316] border border-[#2a2d33] flex px-[10px] py-[8px] rounded-[8px] shrink-0" data-name="Frame">
+          <p c="Geist400 leading-[1.5] text-[#5c606b] text-[12px]">
+            brand team email
+          </p>
+        </div>
+        <div c="bg-gradient-to-r flex from-[#4fd6c7] gap-[8px] items-center px-[18px] py-[11px] rounded-[8px] to-[#9eedd9]" data-name="Button">
+          <p c="GMono leading-[1.4] text-[12px] text-[#0b0c0e] tracking-[0.96px] UP">
+            SEND LINK
+          </p>
+          <div c="size-[16px]" data-name="Icon/arrowRight">
+          </div>
+        </div>
+      </div>
+      <div c="flex gap-[10px] items-center w-full" data-name="Frame">
+        <p c="flex-[1_0_0] GMono leading-[1.4] text-[#5c606b] text-[9px] tracking-[0.72px] UP">
+          Saved to your partner library · reusable on every show
+        </p>
+        <div c="bg-[#121316] border border-[#2a2d33] flex items-center px-[18px] py-[11px] rounded-[8px] shrink-0" data-name="Button">
+          <p c="GMono leading-[1.4] text-[12px] text-[#a2a6b0] tracking-[0.96px] UP">
+            SAVE DRAFT
+          </p>
+        </div>
+        <div c="bg-[#d7f04a] flex items-center px-[18px] py-[11px] rounded-[8px] shrink-0" data-name="Button">
+          <p c="GMono leading-[1.4] text-[12px] text-[#0b0c0e] tracking-[0.96px] UP">
+            APPROVE FOR AIR
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

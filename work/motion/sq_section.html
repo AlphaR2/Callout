@@ -1,0 +1,60 @@
+<section class="part" id="s18">
+<p class="partno">Section 18 · 3 Oct, from the founder’s second run</p>
+<h2>One show, two formats: what was off, and the reasoning that fixes it</h2>
+<p class="lede">The founder ran V7 on his computer and saw Paper look junky and the sequencing run off its timing, while the Open Floor pre-show looked right. This section is the audit: how it was checked, what was actually wrong, the principles the round now follows, and the evidence after the fix.</p>
+
+<h3>How it was checked</h3>
+<p>Not by reading the code. Both formats were run in real time with the same run of show (a 1-minute pre-show, three 2-minute rounds, 1-minute breaks, eight traders), and the stage was logged every second: the segment, the round, the show clock, the Paper bout’s clock, the layout on air, the reason the director gave, the pre-show cue and the round cue, with a frame saved every time the picture changed (<code>sg/obs.py</code>). The pre-show was the reference: it had been designed cue by cue (§16) and it held up.</p>
+
+<h3>What was actually wrong</h3>
+<div class="tw"><table>
+<thead><tr><th>What the founder saw</th><th>What the log showed</th><th>The cause</th></tr></thead><tbody>
+<tr><td>Paper out of sync</td><td>Round 1: the bout said 0:04 left while the show said 0:39. The results aired, then “the round is live” came back for 24 s before the break.</td><td>Two clocks. The Paper bout ran on the wall clock; the show ran on its own clock. Nothing tied them together.</td></tr>
+<tr><td>The trader’s screen on air did not match theirs</td><td>The 16:9 was drawn by the stage: a copy of the terminal’s layout without the rulers, out of step with what the trader had.</td><td>A substitute was drawn instead of showing the real component.</td></tr>
+<tr><td>The timing of the overlays was off</td><td>“A new leader” every 40 s; the cut line “moved” 11 s after GO, while everyone was within a few dollars of zero.</td><td>No sense of what is news: every wobble at the start of a round qualified.</td></tr>
+<tr><td>The timeline had no breaks</td><td>The stage strip filtered breaks out; Paper’s strip was hard-coded to PRE · THE PAPER BOUT · RESULT.</td><td>The strip did not read the schedule the way the old timeline did.</td></tr>
+<tr><td>Results and the break looked empty in Paper</td><td>After a cut, the scorebug, the tiles and the break’s standings showed everyone at +$0.</td><td>Paper resets the accounts at the cut for the next round; the stage read the reset accounts instead of the round just played.</td></tr>
+<tr><td>The bell said “PRE-SHOW STARTS IN”</td><td>The countdown named the segment in play.</td><td>The doors are the pre-show (R215); the bell should count into the round.</td></tr>
+<tr><td>(Open Floor) rounds flew past</td><td>A 2-minute round lasted about 6 wall seconds; the round planner found time for nothing.</td><td>The rehearsal tape ran at 20× (a decision left pending since V5).</td></tr>
+</tbody></table></div>
+
+<h3>The principles the round now follows</h3>
+<ol>
+<li><b>One clock.</b> The show’s round clock is the authority for every format. A Paper bout ends when the show’s round ends, and the trader’s LED reads the same seconds as the scorebug and the timeline (R284). The stage never shows a moment that the clock has not reached.</li>
+<li><b>Real time.</b> Once the bell rings, the show runs at the wall’s pace in every format (R286). The rehearsal pace (20×) is a switch on the Director sheet for tests; the director cannot tell a story in 6 seconds.</li>
+<li><b>Plan what viewers will watch.</b> Every hold is measured in wall seconds, so each round is planned from the wall seconds left: the last part is reserved (5 minutes, or 30% of a short round), then as many colour visits as keep faces at 60% or more, must-airs first (the race, the board, If it ended now), spaced evenly. The plan is redone when the pace changes or the clock jumps (a hold, time added), and logged (R191, R199).</li>
+<li><b>News must be decisive.</b> A new leader airs after holding for 2 s, only when $5 clear and either $10 up or down or $20 clear, and never in a bout’s first 20 s. A cut-line change airs after holding 5 s, only when the line is $5 wide, never in the first 30 s. Neither again within 45 s. Every story dropped is logged with why (R266).</li>
+<li><b>The result holds until the next bell.</b> Between a round’s cut and the next bout, everything on the stage reads the round just played (R285).</li>
+<li><b>A trader’s window is their own screen.</b> Beside their camera, the 16:9 is the component they trade on, mounted for them and rasterized, never a copy (R281). One trader per split still holds (R270).</li>
+<li><b>The bell counts into the round</b>, and the timeline shows every segment, breaks included, as the old timeline did (R282).</li>
+<li><b>Seats without a camera still tell their story.</b> The tile is a live Trader Focus card (R190); two more storylines fill a round: a trader on a run (L19) and the quiet room (L18 brought forward) (R193).</li>
+</ol>
+
+<h3>Paper, before and after (the same run of show)</h3>
+<div class="tw"><table>
+<thead><tr><th></th><th>Before</th><th>After</th></tr></thead><tbody>
+<tr><td>End of round 1</td><td>Results at 216 s, then “the round is live” again until 263 s</td><td>The round ends with the show; results, then the break at 263 s</td></tr>
+<tr><td>Stories in round 1</td><td>2 new leaders, 2 cut-line changes, all within the first minute’s noise</td><td>4 dropped as not news (logged), 2 cut-line changes and 1 last-minute card that mattered</td></tr>
+<tr><td>The break’s standings</td><td>Everyone +$0</td><td>The quarter-final’s result: Chen +$67, Fatima +$60, …</td></tr>
+<tr><td>The bell</td><td>PRE-SHOW STARTS IN</td><td>QUARTER-FINAL STARTS IN</td></tr>
+<tr><td>A trader’s 16:9</td><td>A redrawn copy</td><td>Their terminal, with the rulers and the LED on the show’s seconds</td></tr>
+</tbody></table></div>
+
+<h4>A real run log after the fix: Paper, round 2 (seconds since the page opened)</h4>
+<div class="tw"><table class="cues"><thead><tr><th>s</th><th>Show clock</th><th>On air</th><th>Why</th></tr></thead><tbody>
+<tr><td>341</td><td>2:00</td><td>Quad</td><td>GO: the round is live, every trader on camera</td></tr>
+<tr><td>346</td><td>1:57</td><td>Quad</td><td>L2 · home: Table A</td></tr>
+<tr><td>374</td><td>1:37</td><td>Split · data</td><td>L7 · the P&amp;L race, camera on the biggest mover (Chen)</td></tr>
+<tr><td>385</td><td>1:29</td><td>Quad</td><td>L2 · home: Table B</td></tr>
+<tr><td>411</td><td>1:10</td><td>Spotlight</td><td>L5 · a new leader held 2 s and decisive: Fatima</td></tr>
+<tr><td>422</td><td>1:02</td><td>Split · data</td><td>L19 · Fatima is on a run: her tape</td></tr>
+<tr><td>434</td><td>0:54</td><td>Split · data</td><td>L14 · her window: her own terminal</td></tr>
+<tr><td>446</td><td>0:45</td><td>Quad</td><td>L2 · home</td></tr>
+<tr><td>451</td><td>0:41</td><td>Split · data</td><td>L6 · the cut line moved (held 5 s, $5 wide): If it ended now, Chen on camera</td></tr>
+<tr><td>464</td><td>0:32</td><td>Split · data</td><td>L10 · the last part: If it ended now, the first one out (Ben)</td></tr>
+<tr><td>496</td><td>0:09</td><td>Split · data</td><td>If it ended now with the clock inside OUT</td></tr>
+<tr><td>510</td><td>Break</td><td>Desk</td><td>The break: the host takes the desk; the standings are the semi-final’s result</td></tr>
+</tbody></table></div>
+[[FLOOR]]
+<p><b>Still open.</b> The show clock itself drifts when the computer is overloaded (the test machine ran it at 0.73× real time); the stage and Paper now follow it, so nothing goes out of step, but the Live Rooms server’s clock replaces it (D17). Passes do not travel until the server exists (R275).</p>
+</section>

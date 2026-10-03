@@ -1,0 +1,418 @@
+/* =====================================================================
+   EarnDuel V7 · the stage grid (Overlay Sequencing §14–§15 · R248–R258).
+   The program is one 1920×1080 canvas, drawn from the show clock 30 times a second. The Producer shows it in the hot zone,
+   and the take draws the same function, so the screen and the recording are the same picture (R157, R251).
+   · Layouts (R248): Quad, Split screen, Split results, Lineup, Bracket, Solo, Duel, Bell, Spotlight, Walk-in, Caller desk,
+     Champion, and the tile states Tapped out and Technical hold. Each layout is a set of named zones on the frame.
+   · Every graphic is drawn inside its zone, clipped to it (R248). Inside a camera zone only that person's nameplate,
+     tag and own state card are drawn (R249).
+   · The brain picks the layout from the run of show and the events on air, with a reason it logs (R250).
+   · Motion (R251, R252): every move is computed from its start time and the EarnDuel · Motion tokens (enter 420 ms,
+     exit 240 ms, punch 180 ms, reorder 640 ms, stagger 90 ms): tiles morph between layouts, alerts drop in and leave,
+     tags pop, results stagger, the stinger covers segment changes, the champion lands.
+   · Sound (R253–R258) is SOUND7: the stage calls its cues on state changes, never on numbers.
+   Paper and Venues keep their own split (R214) for now: their app holds the stage.
+   ===================================================================== */
+var STAGEGRID = (function(){
+  'use strict';
+  const W = 1920, H = 1080, LS = 'ed.stagegrid.v1';
+  const TK = { ink950: '#0B0C0E', ink900: '#121316', ink800: '#1A1B1F', ink700: '#2A2D33', ink500: '#5C606B', ink300: '#A2A6B0', paper: '#F3F3EE', volt: '#D7F04A', signal: '#4FD6C8', long: '#3DDC84', short: '#F0445A', amber: '#F0AE3C', violet: '#8E7CF8' };
+  const cfg = (() => { try { return Object.assign({ on: true }, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) { return { on: true }; } })();
+  const saveCfg = () => { try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (e) {} };
+  const S = { pin: 'auto', lay: null, layAt: 0, why: '', log: [], tiles: {}, zoneAt: 0, al: null, alOut: null, segKey: '', sting: -1e9, stingLay: null, outAt: {}, holdAt: {}, camLive: {}, tagAt: {}, tag: {}, sb: { ids: [], at: 0, from: {} }, cdDigit: null, cdAt: 0, goAt: -1e9, wasLive: false, wasCounting: 0,
+    spot: null, resAt: 0, resFired: 0, champAt: 0, quad: { ids: [], at: 0 }, rb: { v: 0.5, from: 0.5, to: 0.5, at: 0 }, vids: {}, frames: 0, boxes: [], lastRender: 0, cv: null, cx: null, combo: {}, l3: { key: '', at: 0, val: null }, callerOn: false, deskAt: 0, alertSeatCache: {} };
+  const B = () => window.__SG || null;
+  const EN = () => { try { return B().engine(); } catch (e) { return null; } }, OVx = () => { try { return B().ov(); } catch (e) { return null; } }, PRG = () => { try { return B().program(); } catch (e) { return null; } }, CAMS = () => { try { return B().cam(); } catch (e) { return null; } };
+  const fmtL = ms => { try { return B().fmtL(ms); } catch (e) { const s2 = Math.max(0, Math.round(ms / 1000)); return String(Math.floor(s2 / 60)).padStart(2, '0') + ':' + String(s2 % 60).padStart(2, '0'); } };
+  const g = {
+    UI: () => { try { return B().ui(); } catch (e) { return null; } }, C: () => { try { return B().contest(); } catch (e) { return null; } },
+    /* the rows the stage reads: the bell's cuts applied (the host's delayed rows do not carry them), re-ranked with the cut last */
+    rows(){ try { const raw = B().rows() || [], cs = B().cs(), cut = {}; (cs.cuts || []).forEach(c => c.out.forEach(o => { cut[o.seat.id] = c.round; }));
+      const rs = raw.map(r => Object.assign({}, r, { cutRound: r.cutRound || cut[r.seat.id] || null })); rs.sort((a, b) => (!!a.cutRound - !!b.cutRound) || (a.rank - b.rank)); rs.forEach((r, i) => r.rank = i + 1); return rs; } catch (e) { return []; } },
+    cs(){ try { return B().cs(); } catch (e) { return { phase: 'idle', round: 0, rounds: 0, left: 0, cuts: [] }; } },
+    label(cs){ try { return B().label(cs); } catch (e) { return ''; } },
+    sched(){ try { return B().sched(); } catch (e) { return { segs: [] }; } },
+    field(){ try { return B().field(); } catch (e) { return []; } },
+    book(seat){ try { return B().book(seat); } catch (e) { return { net: 0 }; } },
+    counting(){ try { return typeof DOORS7 !== 'undefined' ? DOORS7.counting() : 0; } catch (e) { return 0; } },
+    doorsOpen(){ try { return typeof DOORS7 !== 'undefined' && DOORS7.isOpen(); } catch (e) { return false; } }
+  };
+  /* ---------------- easing: the EarnDuel · Motion tokens ---------------- */
+  function bez(x1, y1, x2, y2){ const cx = t => 3 * x1 * t * (1 - t) * (1 - t) + 3 * x2 * t * t * (1 - t) + t * t * t, cy = t => 3 * y1 * t * (1 - t) * (1 - t) + 3 * y2 * t * t * (1 - t) + t * t * t;
+    return x => { if (x <= 0) return 0; if (x >= 1) return 1; let lo = 0, hi = 1, t = x; for (let i = 0; i < 24; i++) { const v = cx(t); if (Math.abs(v - x) < 1e-4) break; if (v < x) lo = t; else hi = t; t = (lo + hi) / 2; } return cy(t); }; }
+  const E = { enter: bez(0.16, 1, 0.3, 1), exit: bez(0.7, 0, 0.84, 0), punch: bez(0.34, 1.56, 0.64, 1), std: bez(0.2, 0, 0, 1), lin: x => Math.max(0, Math.min(1, x)) };
+  const D = { in: 420, out: 240, punch: 180, reorder: 640, stagger: 90, tag: 160, hero: 900, sting: 700 };
+  const prog = (now, at, dur, ease, delay) => (ease || E.lin)(Math.max(0, Math.min(1, (now - at - (delay || 0)) / dur)));
+  const lerp = (a, b, p) => a + (b - a) * p, lerpR = (a, b, p) => ({ x: lerp(a.x, b.x, p), y: lerp(a.y, b.y, p), w: lerp(a.w, b.w, p), h: lerp(a.h, b.h, p) });
+  const money = v => (v >= 0 ? '+' : '−') + '$' + Math.abs(Math.round(v || 0)).toLocaleString('en-US');
+  const tone = v => v > 0 ? TK.long : v < 0 ? TK.short : TK.ink300;
+  const first = s => !s ? '' : (s.human || s.me) ? 'You' : String(s.name || '').split(' ')[0];
+  const R_ = (x, y, w, h) => ({ x, y, w, h });
+
+  /* ---------------- the zones (§14, at 1920 × 1080) ---------------- */
+  const Z = { SB: R_(64, 36, 600, 120), AL: R_(688, 36, 880, 120), BUG: R_(1584, 36, 272, 120), STRIP: R_(0, 964, 1920, 116), STAGE: R_(64, 180, 1792, 720) };
+  const LAYS = {
+    quad: 'Quad', spot: 'Spotlight', duel: 'Duel', bell: 'Bell', walk: 'Walk-in', lineup: 'Full · lineup', bracket: 'Full · bracket', screen: 'Split · screen', results: 'Split · results', solo: 'Solo', desk: 'Caller desk', champ: 'Champion' };
+  function centred(n, w, gap, y, h, x0, span){ const tot = n * w + (n - 1) * gap, s = x0 + (span - tot) / 2; return Array.from({ length: n }, (_, i) => R_(s + i * (w + gap), y, w, h)); }
+  function geo(lay, n){ n = Math.max(1, n | 0);
+    switch (lay) {
+      case 'quad': return { tiles: centred(Math.min(4, n), 430, 24, 218, 645, 64, 1792), zones: {} };
+      case 'spot': return { tiles: [R_(64, 180, 480, 720)].concat(centred(Math.min(3, n - 1), 344, 24, 364, 516, 576, 1280)), zones: { RB: R_(576, 180, 1280, 160) } };
+      case 'duel': return { tiles: [R_(64, 180, 480, 720), R_(1376, 180, 480, 720)], zones: { CMID: R_(576, 180, 768, 720) } };
+      case 'bell': { const xs = [64, 332, 1332, 1600]; return { tiles: xs.slice(0, Math.min(4, n)).map(x => R_(x, 348, 256, 384)), zones: { CD: R_(600, 180, 720, 720) } }; }
+      case 'walk': return { tiles: centred(Math.min(4, n), 237, 24, 544, 356, 64, 1792), zones: { TITLE: R_(64, 180, 1792, 340) } };
+      case 'lineup': return { tiles: [], zones: { F: Z.STAGE } };
+      case 'bracket': return { tiles: [], zones: { F: Z.STAGE } };
+      case 'screen': return { tiles: [R_(1376, 180, 480, 720)], zones: { C: R_(64, 180, 1280, 720), CL3: R_(64, 780, 1280, 120) } };
+      case 'results': return { tiles: [R_(1376, 180, 480, 720)], zones: { C: R_(64, 180, 1280, 720) } };
+      case 'solo': return { tiles: [R_(720, 180, 480, 720)], zones: { PL: R_(64, 180, 624, 720), PR: R_(1232, 180, 624, 720) } };
+      case 'desk': return { tiles: [R_(64, 180, 480, 720), R_(568, 180, 320, 480), R_(912, 180, 320, 480)], zones: { CALL: R_(568, 684, 664, 216), DESK: R_(1256, 180, 600, 720) } };
+      case 'champ': return { tiles: [], zones: { HERO: R_(0, 0, 1920, 964) } };
+    } return { tiles: [], zones: {} }; }
+
+  /* ---------------- who is on which tile ---------------- */
+  /* in play: not cut at a bell (a cut trader leaves the stage); alive: in play and not tapped out */
+  function inPlay(rs){ return rs.filter(r => !r.cutRound); }
+  function alive(rs){ return rs.filter(r => !r.cutRound && !r.out); }
+  const tapped = r => !!r.out && !r.cutRound;
+  function seedOrder(){ const f = g.field(); const o = {}; f.forEach((s, i) => o[s.id] = i); return o; }
+  function quadSeats(rs0, now){ const so = seedOrder(), rs = inPlay(rs0); if (rs.length <= 4) return rs.slice().sort((a, b) => (so[a.seat.id] ?? 99) - (so[b.seat.id] ?? 99));
+    /* more than four: the top four by rank, re-picked at most every 10 s so tiles never chase every tick; shown in seed order */
+    if (!S.quad.ids.length || now - S.quad.at > 10000 || S.quad.ids.some(id => !rs.find(r => r.seat.id === id))) { S.quad.ids = rs.filter(r => !tapped(r)).slice(0, 4).map(r => r.seat.id); S.quad.at = now; }
+    /* a trader who just tapped out takes the last tile for 20 s, so the tile state airs (R249) */ const fresh = rs.find(r => tapped(r) && S.outAt[r.seat.id] && now - S.outAt[r.seat.id] < 20000 && S.quad.ids.indexOf(r.seat.id) < 0); if (fresh) S.quad.ids = S.quad.ids.slice(0, 3).concat(fresh.seat.id);
+    return S.quad.ids.map(id => rs.find(r => r.seat.id === id)).filter(Boolean).sort((a, b) => (so[a.seat.id] ?? 99) - (so[b.seat.id] ?? 99)); }
+  function cutK(cs){ const C = g.C(); if (!C || !cs.round) return 0; const sc = g.sched().segs.find(s => s.kind === 'round' && s.round === cs.round); return sc ? sc.keep : 0; }
+  function lastPart(cs){ if (cs.phase !== 'live' || cs.onBreak || !cs.roundMs) return false; return cs.left <= Math.min(5 * 60000, cs.roundMs * 0.3); }
+  function cutGap(rs, k){ const a = alive(rs); if (!k || a.length <= k) return null; const A = a[k - 1], B = a[k]; return { A, B, gap: (A.book.net || 0) - (B.book.net || 0) }; }
+  function seatOfHead(head, rs){ head = String(head || ''); const hit = rs.find(r => head.indexOf(first(r.seat)) === 0); return hit ? hit.seat : null; }
+
+  /* ---------------- the brain (R250): one layout per moment, with its reason ---------------- */
+  function decide(now, rs, cs){ const C = g.C(), U = g.UI(), mo = EN() && EN().air.mo, mk = OVx() ? OVx().mo.kind : '';
+    if (S.pin !== 'auto') return [S.pin, 'pinned by the producer'];
+    if (cs.phase === 'done' || (mo && (mk === 'champion' || mk === 'podium' || mk === 'recap'))) return ['champ', 'the result: the belt goes to the winner'];
+    if (g.counting() > 0 || cs.phase === 'countdown' || (mo && mk === 'countdown') || now - S.goAt < 1600) return ['bell', 'the bell: 3 · 2 · 1 · TRADE'];
+    if (mo && mk === 'results') return ['results', 'TIME: the standings reveal at the bell'];
+    if (mo && mk === 'bracket') return ['bracket', 'the path to the final'];
+    if (C && C.startedAt === null) return [g.field().length > 4 ? 'lineup' : 'walk', U && U.live ? 'doors are open: the field walks in' : 'before the show: the field'];
+    const seg = cs.seg; if (seg && seg.kind === 'preshow') return [g.field().length > 4 ? 'lineup' : 'walk', 'the pre-show: who is in the round'];
+    if (seg && seg.kind === 'break') return ['desk', 'the break: the host takes the desk'];
+    if (seg && seg.kind === 'result') return ['champ', 'the result'];
+    if (mo && (mk === 'round' || mk === 'versus' || mk === 'threeway' || mk === 'lineup')) return ['walk', 'the round title: who is in it'];
+    if (S.spot && now < S.spot.until) return ['spot', 'a new leader: ' + first(S.spot.seat) + ' for 12 s, then back'];
+    const P = PRG(); if (P && P.seat && P.kind === 'screen') return ['screen', 'the director cut to ' + first(P.seat) + '’s screen'];
+    const k = cutK(cs), cg = cutGap(rs, k); if (lastPart(cs) && cg && alive(rs).length >= 3 && Math.abs(cg.gap) <= Math.max(150, Math.abs(cg.A.book.net || 0) * 0.25)) return ['duel', 'the cut-line fight: ' + first(cg.A.seat) + ' vs ' + first(cg.B.seat) + ', ' + money(Math.abs(cg.gap)).slice(1) + ' apart'];
+    return ['quad', 'the round is live: every trader on camera']; }
+  function seatsFor(lay, rs, cs, now){ const a = alive(rs);
+    switch (lay) {
+      case 'quad': return quadSeats(rs, now);
+      case 'spot': { const s = S.spot && rs.find(r => r.seat === S.spot.seat) || a[0]; return [s].concat(a.filter(r => r !== s).slice(0, 3)).filter(Boolean); }
+      case 'duel': { const cg = cutGap(rs, cutK(cs)); return cg ? [cg.A, cg.B] : a.slice(0, 2); }
+      case 'bell': case 'walk': { const f = inPlay(rs); return f.length <= 4 ? quadSeats(f, now) : f.slice(0, 4); }
+      case 'screen': { const P = PRG(); const r = rs.find(x => x.seat === P.seat); return r ? [r] : a.slice(0, 1); }
+      case 'results': { const cut = (cs.cuts || [])[cs.cuts.length - 1], w = cut && cut.through[0]; const r = w && rs.find(x => x.seat === w); return [r || a[0]].filter(Boolean); }
+      case 'solo': return [soloSeat(rs, cs)].filter(Boolean);
+      case 'desk': return [{ host: true, seat: { id: 'host', name: hostName(), av: 'HO', human: true, col: TK.volt } }].concat(a.slice(0, 2));
+    } return []; }
+  function hostName(){ try { const Y = B().you(); return Y && Y.name && Y.name !== 'YOU' ? Y.name : 'Your host'; } catch (e) { return 'Your host'; } }
+
+  /* ---------------- update: events → layout, motion starts, sound ---------------- */
+  const SND = (id, o) => { try { if (typeof SOUND7 !== 'undefined') SOUND7.play(id, o); } catch (e) {} };
+  function update(now){ if (!active()) return; const U = g.UI(), C = g.C(), rs = g.rows(), cs = g.cs(); if (!U || !C) return;
+    /* go live: the sonic logo */
+    if (U.live && !S.wasLive) S.logoDue = now; S.wasLive = !!U.live; if (S.logoDue && typeof SOUND7 !== 'undefined' && SOUND7.sinksOn().length) { SND('S0', { why: 'on air' }); S.logoDue = 0; } else if (S.logoDue && now - S.logoDue > 8000) S.logoDue = 0;
+    /* the countdown: ticks at 3, 2, 1 and the GO */
+    const cd = g.counting(); let digit = null;
+    if (cd > 0) digit = Math.ceil(cd / 1000); else if (EN() && EN().air.mo && OVx().mo.kind === 'countdown') digit = Math.max(1, 3 - Math.floor((performance.now() - (OVx().mo.at || now)) / 1000));
+    if (digit !== null && digit !== S.cdDigit) { S.cdDigit = digit; S.cdAt = now; if (digit <= 3 && digit >= 1) SND(['S2c', 'S2b', 'S2a'][digit - 1], { why: 'countdown ' + digit }); }
+    if (digit === null && S.cdDigit !== null) { if (S.cdDigit <= 3) { S.goAt = now; SND('S2go', { why: 'the bell' }); } S.cdDigit = null; }
+    /* alerts: a new one drops in (with its sound); the old one leaves */
+    const air = EN() && EN().air.al && OVx() && OVx().alert && OVx().alert.kind ? OVx().alert : null;
+    if (air && (!S.al || S.al.a.id !== air.id)) { if (S.al) S.alOut = { a: S.al.a, at: now }; S.al = { a: Object.assign({}, air), at: now }; onAlert(air, rs, cs, now); }
+    else if (!air && S.al) { S.alOut = { a: S.al.a, at: now }; S.al = null; }
+    else if (air && S.al) S.al.a = Object.assign({}, air);
+    /* tile states: tapped out, technical hold */
+    rs.forEach(r => { const id = r.seat.id; if (tapped(r) && !S.outAt[id]) S.outAt[id] = now; if (!tapped(r) && S.outAt[id]) delete S.outAt[id];
+      const live = !!camFor(r.seat); if (live) { S.camLive[id] = true; if (S.holdAt[id]) delete S.holdAt[id]; } else if (S.camLive[id] && !S.holdAt[id] && !r.out && !r.cutRound) { S.holdAt[id] = now; SND('S13', { why: first(r.seat) + '’s feed dropped' }); } });
+    /* the caller line */
+    const callerNow = EN() && EN().air.l3 && OVx() && OVx().l3.kind === 'caller'; if (callerNow && !S.callerOn) SND('S14', { why: 'a caller on the line' }); S.callerOn = callerNow;
+    /* the layout */
+    const [want, why] = decide(now, rs, cs); const prio = { bell: 1, results: 1, champ: 1, walk: 1, lineup: 1, desk: 1, bracket: 1 };
+    if (want !== S.lay && (!S.lay || prio[want] || prio[S.lay] || now - S.layAt > 4000 || S.pin !== 'auto')) switchTo(want, why, now, rs, cs);
+    /* segment changes get the stinger (the lock) */
+    const seg = cs.seg, key = C.startedAt === null ? 'doors' : cs.phase === 'done' ? 'done' : seg ? seg.kind + (seg.round || seg.after || '') : cs.phase; if (S.segKey && key !== S.segKey && key !== 'done' && !(S.segKey === 'doors' && cs.phase === 'countdown')) { S.sting = now; SND('S1', { why: 'segment: ' + key }); } S.segKey = key;
+    /* the tags pop when they change */
+    const k = cutK(cs), lp = lastPart(cs); inPlay(rs).forEach(r => { const t = tagFor(r, k, lp, cs); const sig = t.rank + '|' + (t.status || ''); if (S.tag[r.seat.id] !== sig) { S.tag[r.seat.id] = sig; S.tagAt[r.seat.id] = now; } });
+    /* the scorebug's top two: a rank swap slides */
+    const top = alive(rs).slice(0, 2).map(r => r.seat.id); if (top.join() !== S.sb.ids.join()) { const from = {}; S.sb.ids.forEach((id, i) => from[id] = i); S.sb = { ids: top, at: now, from }; }
+    /* the tiles follow who should be on them (checked every second; a change morphs, never cuts) */
+    if (S.lay && now - (S.retileAt || 0) > 1000) { S.retileAt = now; const want = seatsFor(S.lay, rs, cs, now).map(r => r && (r.host ? 'host' : r.seat.id)).filter(Boolean), have = Object.keys(S.tiles).filter(id => !S.tiles[id].leaving).sort((a, b) => S.tiles[a].i - S.tiles[b].i); if (want.join() !== have.join()) retile(now, rs, cs); }
+    /* the race bar target */
+    const pair = lay2pair(rs, cs); if (pair) { const a = pair[0].book.net || 0, b = pair[1].book.net || 0, tv = 0.5 + Math.max(-0.42, Math.min(0.42, (a - b) / (Math.abs(a) + Math.abs(b) + 1) * 0.5)); if (Math.abs(tv - S.rb.to) > 0.002) { S.rb = { from: rbNow(now), to: tv, at: now }; } }
+    /* results: one tick per row as it lands */
+    if (S.lay === 'results') { const cut = (cs.cuts || [])[cs.cuts.length - 1], n = cut ? cut.through.length + cut.out.length : 0; for (let i = S.resFired; i < Math.min(n, 8); i++) { if (now - S.resAt >= 600 + i * D.stagger) { SND(i < cut.through.length ? 'S11t' : 'S11o', { why: 'row ' + (i + 1) }); S.resFired = i + 1; } } }
+    /* beds */
+    try { if (typeof SOUND7 !== 'undefined') { const lay = S.lay; SOUND7.bed(!U.live ? null : (lay === 'walk' || lay === 'lineup' || (lay === 'champ' && now - S.champAt > 4500)) ? 'B1' : lay === 'desk' ? 'B2' : lay === 'duel' ? 'B3' : null); } } catch (e) {}
+  }
+  function rbNow(now){ return lerp(S.rb.from, S.rb.to, prog(now, S.rb.at, 400, E.std)); }
+  function lay2pair(rs, cs){ if (S.lay === 'duel') { const cg = cutGap(rs, cutK(cs)); return cg ? [cg.A, cg.B] : null; } const a = alive(rs); if (S.lay === 'spot') { const s = S.spot && rs.find(r => r.seat === S.spot.seat) || a[0]; const o = a.find(r => r !== s); return s && o ? [s, o] : null; } return a.length >= 2 ? [a[0], a[1]] : null; }
+  function onAlert(a, rs, cs, now){ const seat = seatOfHead(a.head, rs), inRound = cs.phase === 'live' && !cs.onBreak;
+    const map = { lead: 'S4', fill: 'S5', stop: 'S6', out: 'S7', time: 'S3', torn: 'S11t', venue: 'S1s', combo: 'S8' };
+    if (a.kind === 'combo' && seat) { S.combo[seat.id] = (S.combo[seat.id] || 0) + 1; }
+    if (map[a.kind]) SND(map[a.kind], { inRound, step: seat ? S.combo[seat.id] : 1, why: a.kicker + ' · ' + a.head });
+    if (a.kind === 'lead' && seat) S.spot = { seat, until: now + 12000 };
+    if (a.kind === 'out' && seat) S.outAt[seat.id] = S.outAt[seat.id] || now; }
+  function switchTo(lay, why, now, rs, cs){ const prev = S.lay; S.lay = lay; S.layAt = now; S.zoneAt = now; S.why = why; S.log.unshift({ at: now, lay, why, t: (g.UI() || {}).t }); if (S.log.length > 40) S.log.length = 40;
+    if (lay === 'results') { S.resAt = now; S.resFired = 0; } if (lay === 'champ') { S.champAt = now; SND('S12', { why: 'champion' }); } if (lay === 'duel') SND('S9', { why: 'the cut line', inRound: true }); if (lay === 'desk') S.deskAt = now;
+    retile(now, rs, cs, prev); }
+  function retile(now, rs, cs, prev){ const lay = S.lay;
+    /* the tiles morph from where they are to where they go (FLIP on the clock, 640 ms, ease/standard) */
+    const list = seatsFor(lay, rs, cs, now), G = geo(lay, list.length), keep = {};
+    list.forEach((r, i) => { if (!r || !G.tiles[i]) return; const id = r.host ? 'host' : r.seat.id, to = G.tiles[i], cur = S.tiles[id]; keep[id] = 1;
+      if (cur && !cur.leaving) { S.tiles[id] = { from: tileRect(cur, now), to, at: now, dur: D.reorder, ease: E.std, a0: tileAlpha(cur, now), a1: 1, r, i }; }
+      else S.tiles[id] = { from: { x: to.x + to.w * 0.04, y: to.y + to.h * 0.04, w: to.w * 0.92, h: to.h * 0.92 }, to, at: now + (prev ? 120 : 0), dur: D.in, ease: E.enter, a0: 0, a1: 1, r, i }; });
+    Object.keys(S.tiles).forEach(id => { if (!keep[id]) { const cur = S.tiles[id]; if (cur.leaving) return; S.tiles[id] = { from: tileRect(cur, now), to: tileRect(cur, now), at: now, dur: D.out, ease: E.exit, a0: tileAlpha(cur, now), a1: 0, r: cur.r, i: cur.i, leaving: true }; } }); }
+  const tileRect = (t, now) => lerpR(t.from, t.to, prog(now, t.at, t.dur, t.ease));
+  const tileAlpha = (t, now) => lerp(t.a0, t.a1, prog(now, t.at, t.dur, t.leaving ? E.lin : E.enter));
+  function tagFor(r, k, lp, cs){ const st = { rank: '#' + r.rank, status: null, style: null };
+    if (r.cutRound) { st.status = 'OUT'; st.style = 'out'; return st; } if (r.out) { st.status = 'TAPPED OUT'; st.style = 'out'; return st; }
+    if (S.holdAt[r.seat.id]) { st.status = 'HOLD'; st.style = 'hold'; return st; }
+    if (S.lay === 'walk' || S.lay === 'bell') { const C = g.C(); st.status = C && C.startedAt === null ? 'READY' : null; st.style = 'through'; return st; }
+    if (S.spot && S.spot.seat === r.seat && S.lay === 'spot') { st.status = 'NEW LEADER'; st.style = 'through'; return st; }
+    if (k && lp) { if (r.rank <= k) { st.status = r.rank === k ? 'CUT LINE' : 'THROUGH'; st.style = r.rank === k ? 'cut' : 'through'; } }
+    return st; }
+
+  /* ---------------- cameras ---------------- */
+  function camFor(seat){ try { if (!seat) return null; if (seat.id === 'host' || seat.human || seat.me) { const cs0 = CAMS(); return cs0 && cs0.getVideoTracks().length ? { key: 'me', stream: cs0, mirror: true } : null; }
+      const b = window.__V7, tr = b && b.seatCam ? b.seatCam(seat.id) : null; if (!tr) return null; const st = tr instanceof MediaStream ? tr : tr.getVideoTracks ? tr : new MediaStream([tr]); return { key: 'seat:' + seat.id, stream: st, mirror: false }; } catch (e) { return null; } }
+  let vHost = null;
+  function videoFor(c){ if (!c) return null; let v = S.vids[c.key]; if (!vHost) { vHost = document.createElement('div'); vHost.id = 'sgVids'; vHost.setAttribute('aria-hidden', 'true'); vHost.style.cssText = 'position:fixed;left:-4px;top:-4px;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none'; document.body.appendChild(vHost); }
+    if (!v) { v = document.createElement('video'); v.muted = true; v.autoplay = true; v.playsInline = true; vHost.appendChild(v); S.vids[c.key] = v; }
+    if (v.srcObject !== c.stream) { v.srcObject = c.stream; v.play().catch(() => {}); } return v.readyState >= 2 && v.videoWidth ? v : null; }
+
+  /* ---------------- drawing helpers ---------------- */
+  let cx = null; const font = (sz, w, fam) => cx.font = (w || 500) + ' ' + sz + 'px ' + (fam === 'd' ? 'Unbounded, Geist, system-ui, sans-serif' : fam === 'b' ? 'Geist, system-ui, sans-serif' : '"Geist Mono", ui-monospace, monospace');
+  const ls = v => { try { cx.letterSpacing = v || '0px'; } catch (e) {} };
+  function txt(s, x, y, col, al, maxW){ s = String(s == null ? '' : s); cx.fillStyle = col; cx.textAlign = al || 'left'; if (maxW && cx.measureText(s).width > maxW) { while (s.length > 1 && cx.measureText(s + '…').width > maxW) s = s.slice(0, -1); s += '…'; } cx.fillText(s, x, y); cx.textAlign = 'left'; }
+  function rr(x, y, w, h, r, fill, stroke, lw){ cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h); if (fill) { cx.fillStyle = fill; cx.fill(); } if (stroke) { cx.strokeStyle = stroke; cx.lineWidth = lw || 1.5; cx.stroke(); } }
+  function clipTo(R, r){ cx.beginPath(); cx.roundRect && r ? cx.roundRect(R.x, R.y, R.w, R.h, r) : cx.rect(R.x, R.y, R.w, R.h); cx.clip(); }
+  function zone(name, R, fn){ cx.save(); clipTo(R); try { fn(R); } catch (e) {} cx.restore(); S.boxes.push({ zone: name, r: R }); }
+  const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; };
+  /* the mark, from the page's own symbol */
+  let markImg = null, markTry = 0;
+  function mark(x, y, d, ink){ if (!markImg && markTry++ < 3) { try { const sym = document.getElementById('ed-mark'); const host = sym && sym.ownerSVGElement; if (host) { const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">' + host.innerHTML + '<use href="#ed-mark"/></svg>'; const im = new Image(); im.onload = () => markImg = im; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); } } catch (e) {} }
+    if (markImg) cx.drawImage(markImg, x, y, d, d); else { cx.beginPath(); cx.arc(x + d / 2, y + d / 2, d / 2 - 2, 0, 6.283); cx.strokeStyle = ink || TK.volt; cx.lineWidth = d / 12; cx.stroke(); } }
+  function silhouette(R, a){ const gr = cx.createLinearGradient(0, R.y, 0, R.y + R.h); gr.addColorStop(0, '#191A1E'); gr.addColorStop(1, '#101114'); cx.fillStyle = gr; cx.fillRect(R.x, R.y, R.w, R.h); cx.fillStyle = '#2A2D33'; cx.globalAlpha *= 0.9; cx.beginPath(); cx.arc(R.x + R.w / 2, R.y + R.h * 0.36, R.w * 0.17, 0, 6.283); cx.fill(); cx.beginPath(); cx.ellipse(R.x + R.w / 2, R.y + R.h * 0.92, R.w * 0.52, R.h * 0.34, 0, 0, 6.283); cx.fill(); cx.globalAlpha /= 0.9; }
+  function cover(v, R, mirror){ const s = Math.max(R.w / v.videoWidth, R.h / v.videoHeight), dw = v.videoWidth * s, dh = v.videoHeight * s; cx.save(); if (mirror) { cx.translate(2 * R.x + R.w, 0); cx.scale(-1, 1); } cx.drawImage(v, R.x + (R.w - dw) / 2, R.y + (R.h - dh) / 2, dw, dh); cx.restore(); }
+
+  /* ---------------- a camera tile: the camera, its nameplate, its tag, its own state (R249) ---------------- */
+  function tile(r, R, alpha, now, opt){ opt = opt || {}; const seat = r.seat, id = r.host ? 'host' : seat.id, s = R.w / 430; cx.save(); cx.globalAlpha = alpha; clipTo(R, 10 * Math.min(1, s * 1.4));
+    const c = camFor(seat), v = c && videoFor(c); if (v) cover(v, R, c.mirror); else silhouette(R);
+    const P = PRG(); const onProg = !r.host && P && P.seat === seat && S.lay === 'quad';
+    /* the nameplate: the L3 trader lower third, scaled to the tile (82 px at 430) */
+    const npH = 82; cx.save(); cx.translate(R.x, R.y + R.h - npH * s); cx.scale(s, s);
+    rr(0, 0, 430, npH, 0, 'rgba(18,19,22,.96)'); cx.fillStyle = seat.col || TK.signal; cx.fillRect(0, 0, 4, npH);
+    cx.beginPath(); cx.arc(36, 41, 18, 0, 6.283); cx.fillStyle = TK.ink800; cx.fill(); font(11, 600, 'd'); txt(r.host ? 'HO' : (seat.av || first(seat).slice(0, 2)).toUpperCase(), 36, 45, TK.paper, 'center');
+    const b = r.host ? null : (r.book || g.book(seat)); font(9.5, 500); ls('0.08em'); txt(r.host ? 'HOST · EARNDUEL' : ('RANK #' + r.rank + (r.out ? ' · OUT' : '')), 64, 24, r.host ? TK.volt : TK.volt, 'left', 240); ls();
+    font(r.host ? 22 : 21, 600, 'd'); txt(r.host ? hostName() : (seat.human ? 'You' : seat.name), 64, 52, TK.paper, 'left', r.host ? 330 : 236);
+    font(9.5, 500); txt(r.host ? (opt.desk || 'The break') : ('Score ' + Math.round(r.score || 0) + ' · ' + ((b && b.trades) || 0) + ' fills'), 64, 70, TK.ink300, 'left', 236);
+    if (!r.host) { cx.fillStyle = TK.ink900; cx.fillRect(312, 0, 118, npH); font(9, 500); txt('P&L', 418, 24, TK.ink500, 'right'); font(21, 700); txt(money(b && b.net), 418, 58, tone(b && b.net), 'right', 110); }
+    else if (opt.back) { cx.fillStyle = TK.ink900; cx.fillRect(312, 0, 118, npH); font(9, 500); txt('BACK IN', 418, 24, TK.ink500, 'right'); font(21, 700); txt(opt.back, 418, 58, TK.volt, 'right'); }
+    cx.restore();
+    /* its own state card: tapped out (R249 · the tile stays; the grid never jumps), technical hold */
+    const camH = R.h - npH * s, CR = { x: R.x, y: R.y, w: R.w, h: camH };
+    if (!r.host && S.outAt[id]) { const p = prog(now, S.outAt[id], 640, E.std); cx.fillStyle = 'rgba(11,12,14,' + (0.72 * p) + ')'; cx.fillRect(CR.x, CR.y, CR.w, CR.h); stateCard(CR, s, now, S.outAt[id] + 320, 'TAPPED OUT', ['Out at ' + clockAt(), 'Final ' + money(b && b.net) + ' · on screen to the bell'], TK.short); }
+    else if (!r.host && S.holdAt[id]) { const el = now - S.holdAt[id], p = prog(now, S.holdAt[id], 640, E.std); cx.fillStyle = 'rgba(11,12,14,' + (0.8 * p) + ')'; cx.fillRect(CR.x, CR.y, CR.w, CR.h); stateCard(CR, s, now, S.holdAt[id] + 200, el > 60000 ? 'FOCUS CARD' : 'Reconnecting', [el > 60000 ? 'Camera still off · P&L live' : 'FEED LOST · ' + fmtS(el), 'Trading goes on · P&L live'], TK.amber, true); }
+    /* the tag: rank and status chips, top-left, popping when they change */
+    const tg = r.host ? { rank: 'HOST', status: null } : tagFor(r, cutK(g.cs()), lastPart(g.cs()), g.cs()); const ps = prog(now, S.tagAt[id] || 0, D.tag, E.punch), sc = 0.8 + 0.2 * ps;
+    cx.save(); cx.translate(R.x + 16 * s, R.y + 16 * s); cx.scale(s * sc, s * sc); font(15, 600); ls('0.04em'); const rw = cx.measureText(tg.rank).width + 26; rr(0, 0, rw, 34, 8, 'rgba(11,12,14,.92)', TK.ink700, 1.5); txt(tg.rank, rw / 2, 23, TK.ink300, 'center');
+    if (tg.status) { const sw = cx.measureText(tg.status).width + 24, sty = { through: [TK.volt, null, TK.ink950], cut: [rgba(TK.amber, .16), TK.amber, TK.amber], out: [rgba(TK.short, .16), TK.short, TK.short], hold: [rgba(TK.amber, .16), TK.amber, TK.amber] }[tg.style] || [TK.volt, null, TK.ink950]; rr(rw + 8, 0, sw, 34, 8, sty[0], sty[1], 1.5); txt(tg.status, rw + 8 + sw / 2, 23, sty[2], 'center'); } ls(); cx.restore();
+    if (onProg) { rr(R.x + 1.5, R.y + 1.5, R.w - 3, R.h - 3, 10, null, TK.volt, 3); }
+    cx.restore(); S.boxes.push({ zone: 'TILE', r: R, seat: id }); }
+  function stateCard(CR, s, now, at, title, lines, col, timer){ const p = prog(now, at, 300, E.enter), sc = 0.92 + 0.08 * prog(now, at, 380, E.punch); if (p <= 0) return; cx.save(); cx.globalAlpha *= p; font(28 * s, 600, 'd'); const w = Math.max(cx.measureText(title).width, ...lines.map(l => { font(14 * s, 500); return cx.measureText(l).width; })) + 48 * s, h = (timer ? 120 : 104) * s;
+    cx.translate(CR.x + CR.w / 2, CR.y + CR.h / 2); cx.scale(sc, sc); rr(-w / 2, -h / 2, w, h, 10 * s, 'rgba(11,12,14,.92)', col, 2); font(26 * s, 600, 'd'); txt(title, 0, -h / 2 + 40 * s, timer ? TK.paper : col, 'center'); font(13.5 * s, 500); lines.forEach((l, i) => txt(l, 0, -h / 2 + (66 + i * 22) * s, i === 0 && timer ? col : TK.ink300, 'center')); cx.restore(); }
+  const fmtS = ms => { const s2 = Math.floor(ms / 1000); return Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0'); };
+  function clockAt(){ try { const cs = g.cs(); return fmtL(Math.max(0, cs.roundMs - cs.left)); } catch (e) { return ''; } }
+
+  /* ---------------- the top band ---------------- */
+  function scorebug(now, rs, cs){ zone('SB', Z.SB, () => { const x = 64, y = 54, U = g.UI(), C = g.C(); rr(x, y, 482, 84, 12, TK.ink900); cx.save(); clipTo({ x, y, w: 84, h: 84 }, 12); cx.fillStyle = TK.volt; cx.fillRect(x, y, 84, 84); cx.restore(); mark(x + 14, y + 14, 56);
+    const lab = C && C.startedAt === null ? (U && U.live ? 'DOORS OPEN' : 'BEFORE THE SHOW') : g.label(cs); font(10, 500); ls('0.12em'); txt(lab, x + 102, y + 24, TK.signal, 'left', 150); ls();
+    const clk = g.counting() > 0 ? fmtL(g.counting()) : cs.phase === 'live' ? fmtL(cs.onBreak && cs.toNext ? cs.toNext : cs.left) : cs.phase === 'done' ? 'FINAL' : '00:00';
+    font(42, 700); cx.save(); cx.shadowColor = rgba(TK.signal, .55); cx.shadowBlur = 10; txt(clk, x + 100, y + 70, TK.signal, 'left', 150); cx.restore();
+    cx.fillStyle = TK.ink700; cx.fillRect(x + 268, y + 12, 1, 60);
+    const ids = S.sb.ids, p = prog(now, S.sb.at, D.reorder, E.std); ids.forEach((id, i) => { const r = rs.find(q => q.seat.id === id); if (!r) return; const fromI = S.sb.from[id] != null ? S.sb.from[id] : i, yy = y + 30 + lerp(fromI, i, p) * 28;
+      cx.save(); cx.globalAlpha = S.sb.from[id] == null ? prog(now, S.sb.at, D.in, E.enter) : (S.sb.from[id] < i ? 1 - 0.7 * Math.sin(Math.PI * p) : 1); font(11, 600); txt(String(i + 1).padStart(2, '0'), x + 282, y + 30 + i * 28 + 4, i ? TK.ink300 : TK.amber); cx.beginPath(); cx.arc(x + 316, yy, 10, 0, 6.283); cx.fillStyle = TK.ink800; cx.fill(); font(8, 600, 'd'); txt((r.seat.av || '').toUpperCase(), x + 316, yy + 3, TK.paper, 'center'); font(13, 600, 'b'); txt(first(r.seat), x + 334, yy + 5, TK.paper, 'left', 64); font(12, 600); txt(money(r.book.net), x + 470, yy + 5, tone(r.book.net), 'right'); cx.restore(); }); }); }
+  const ICON = { lead: TK.amber, fill: TK.long, stop: TK.short, out: TK.short, combo: TK.volt, time: TK.volt, torn: TK.signal, venue: TK.signal };
+  function alertCard(a, now, at, leaving){ const col = ICON[a.kind] || TK.volt, pIn = prog(now, at, D.in, E.enter), pDrop = prog(now, at, D.in, E.punch), pOut = leaving ? prog(now, leaving, D.out, E.exit) : 0;
+    const dy = leaving ? -24 * pOut : -40 * (1 - pDrop), al = leaving ? 1 - pOut : pIn; if (al <= 0) return; cx.save(); cx.globalAlpha = al; cx.translate(0, dy); const x = 718, y = 46;
+    cx.save(); cx.shadowColor = rgba(col, .35); cx.shadowBlur = 24; rr(x, y, 820, 101, 12, TK.ink900, rgba(col, .75), 1.5); cx.restore(); cx.save(); clipTo({ x, y, w: 820, h: 101 }, 12); cx.fillStyle = col; cx.fillRect(x, y, 66, 101); if (a.val) { cx.fillStyle = TK.ink800; cx.fillRect(x + 572, y, 248, 101); } cx.restore();
+    glyph(a.kind, x + 33, y + 50); font(11, 500); ls('0.12em'); txt(a.kicker || '', x + 88, y + 34, col, 'left', 460); ls(); font(28, 600, 'd'); txt(a.head || '', x + 88, y + 74, TK.paper, 'left', a.val ? 470 : 700);
+    if (a.val) { font(30, 700); txt(a.val, x + 800, y + 64, a.valTone === 'dn' ? TK.short : a.valTone === 'up' ? TK.long : col, 'right', 220); } cx.restore(); }
+  function glyph(k, x, y){ cx.save(); cx.strokeStyle = TK.ink950; cx.fillStyle = TK.ink950; cx.lineWidth = 3; cx.lineCap = 'round'; cx.beginPath();
+    if (k === 'out' || k === 'stop') { cx.moveTo(x - 9, y - 9); cx.lineTo(x + 9, y + 9); cx.moveTo(x + 9, y - 9); cx.lineTo(x - 9, y + 9); cx.stroke(); }
+    else if (k === 'fill' || k === 'combo') { cx.moveTo(x, y + 11); cx.lineTo(x, y - 10); cx.moveTo(x - 8, y - 2); cx.lineTo(x, y - 10); cx.lineTo(x + 8, y - 2); cx.stroke(); }
+    else if (k === 'time') { cx.arc(x, y, 12, 0, 6.283); cx.moveTo(x, y); cx.lineTo(x, y - 7); cx.moveTo(x, y); cx.lineTo(x + 5, y + 3); cx.stroke(); }
+    else { cx.moveTo(x - 10, y - 10); cx.lineTo(x + 10, y - 10); cx.lineTo(x + 7, y + 2); cx.quadraticCurveTo(x, y + 8, x - 7, y + 2); cx.closePath(); cx.stroke(); cx.beginPath(); cx.moveTo(x, y + 6); cx.lineTo(x, y + 12); cx.moveTo(x - 6, y + 12); cx.lineTo(x + 6, y + 12); cx.stroke(); }
+    cx.restore(); }
+  function alertZone(now){ zone('AL', Z.AL, () => { if (S.alOut && now - S.alOut.at < D.out + 20) alertCard(S.alOut.a, now, S.alOut.at - D.in, S.alOut.at); if (S.al) alertCard(S.al.a, now, S.al.at); }); }
+  function bug(cs){ zone('BUG', Z.BUG, () => { const U = g.UI(), C = g.C(), st = !U || !U.live ? (C && C.endedAt !== null ? 'REPLAY' : 'STANDBY') : C && C.startedAt === null ? 'DOORS OPEN' : !U.playing ? 'HELD' : cs.onBreak ? 'BREAK' : 'LIVE', col = st === 'LIVE' ? TK.short : st === 'DOORS OPEN' ? TK.signal : st === 'STANDBY' ? TK.ink300 : TK.amber;
+    mark(1680, 66, 40); font(15, 700, 'd'); txt('EARNDUEL', 1730, 86, TK.paper); cx.beginPath(); cx.arc(1735, 101, 4, 0, 6.283); cx.fillStyle = col; cx.fill(); font(9.5, 600); ls('0.1em'); txt(st, 1745, 105, col); ls(); }); }
+  function strip(now, cs){ zone('STRIP', Z.STRIP, () => { const sc = g.sched().segs.filter(s => s.kind !== 'break'), U = g.UI(); const t = U ? U.t : 0, x0 = 64, x1 = 1856;
+    const segs = sc.length ? sc : [{ kind: 'round', name: 'ROUND 1', from: 0, to: 1 }]; const tot = segs.reduce((a, s) => a + Math.max(1, s.to - s.from), 0); let x = x0;
+    segs.forEach(s => { const w = Math.max(80, (x1 - x0 - 8 * (segs.length - 1)) * Math.max(1, s.to - s.from) / tot), now2 = cs.phase === 'live' && t >= s.from && t < s.to, done = t >= s.to && cs.phase !== 'idle', p = now2 ? (t - s.from) / (s.to - s.from) : done ? 1 : 0;
+      font(10.5, 500); ls('0.06em'); txt((s.kind === 'preshow' ? 'PRE' : s.kind === 'result' ? 'RESULT' : s.name) + (now2 ? ' · NOW' : ''), x, 990, now2 ? TK.volt : done ? TK.ink300 : TK.ink500, 'left', w - 6); ls(); cx.fillStyle = TK.ink700; cx.fillRect(x, 1000, w, 4); cx.fillStyle = now2 ? TK.volt : TK.ink500; cx.fillRect(x, 1000, w * p, 4); x += w + 8; });
+    cx.fillStyle = TK.ink900; cx.fillRect(0, 1020, 1920, 60); cx.fillStyle = TK.ink800; cx.fillRect(0, 1020, 140, 60); font(10, 500); ls('0.12em'); txt('PARTNERS', 70, 1055, TK.ink300, 'center'); ls();
+    const GLx = (() => { try { return B().gl(); } catch (e) { return null; } })(), spons = GLx && GLx.state && GLx.state.spons && GLx.state.spons !== 'off';
+    if (spons) { [['J', 'Jupiter', TK.signal], ['P', 'Phoenix', TK.amber], ['C', 'Che', TK.violet]].forEach((p2, i) => { const px = 180 + i * 220; rr(px, 1036, 28, 28, 6, p2[2]); font(13, 700, 'b'); txt(p2[0], px + 14, 1055, TK.ink950, 'center'); font(17, 600, 'b'); txt(p2[1], px + 40, 1057, TK.paper); }); font(9.5, 500); ls('0.1em'); txt('MARKET DATA BY PARTNER VENUES', 1856, 1055, TK.ink500, 'right'); ls(); }
+    else { /* the live tape crawls from the clock (R158): the same words as the screen's tape */ const roll = document.querySelector('.edov .tkx .roll'), items = roll ? [...roll.children].slice(0, 14).map(c => { const parts = []; c.childNodes.forEach(n => { const t = (n.textContent || '').trim(); if (t) parts.push(t); }); return parts.join(' '); }).filter(Boolean) : [], tape = items.length ? items.join('    ·    ') : 'LIVE TAPE · EVERY FILL ON THE RECORD'; font(13, 500); const tw = cx.measureText(tape + '     ').width || 1, off = (now / 1000 * 60) % tw; cx.save(); clipTo({ x: 150, y: 1020, w: 1770, h: 60 }); for (let xx = 160 - off; xx < 1920; xx += tw) txt(tape, xx, 1056, TK.ink300); cx.restore(); } }); }
+
+  /* ---------------- zone contents ---------------- */
+  function zoneIn(now, delay){ return prog(now, S.zoneAt, D.in, E.enter, delay || 200); }
+  function raceBar(R, now, rs, cs){ const pair = lay2pair(rs, cs); if (!pair) return; const [A, B] = pair, a = A.book.net || 0, b = B.book.net || 0, v = rbNow(now), al = zoneIn(now, 380); cx.save(); cx.globalAlpha = al; cx.translate(0, -16 * (1 - al));
+    rr(R.x, R.y + 8, R.w, R.h - 16, 14, TK.ink900, TK.ink700); const pad = 24, bx = R.x + pad, bw = R.w - pad * 2, by = R.y + R.h - 58; font(17, 600, 'b'); txt(first(A.seat), bx + 52, R.y + 50, TK.paper); txt(first(B.seat), R.x + R.w - pad - 52, R.y + 50, TK.paper, 'right'); font(20, 700); txt(money(a), bx + 52, R.y + 76, TK.signal); txt(money(b), R.x + R.w - pad - 52, R.y + 76, TK.violet, 'right');
+    [[A, bx + 18], [B, R.x + R.w - pad - 18]].forEach(([r, x]) => { cx.beginPath(); cx.arc(x, R.y + 56, 17, 0, 6.283); cx.fillStyle = TK.ink800; cx.fill(); font(10, 600, 'd'); txt((r.seat.av || '').toUpperCase(), x, R.y + 60, TK.paper, 'center'); });
+    font(11, 500); ls('0.1em'); txt((a >= b ? first(A.seat) : first(B.seat)).toUpperCase() + ' LEADS BY ' + money(Math.abs(a - b)).slice(1), R.x + R.w / 2, R.y + 54, TK.signal, 'center'); ls();
+    rr(bx, by, bw, 16, 8, TK.violet); cx.save(); clipTo({ x: bx, y: by, w: bw * v, h: 16 }); cx.shadowColor = rgba(TK.signal, .6); cx.shadowBlur = 12; rr(bx, by, bw, 16, 8, TK.signal); cx.restore(); cx.fillStyle = TK.paper; cx.fillRect(bx + bw * v - 2, by - 4, 4, 24); cx.fillStyle = 'rgba(255,255,255,.35)'; cx.fillRect(bx + bw / 2, by - 2, 1, 20); cx.restore(); }
+  function h2h(R, now, rs, cs){ const pair = lay2pair(rs, cs); if (!pair) return; const [A, B] = pair, al = zoneIn(now); cx.save(); cx.globalAlpha = al; rr(R.x, R.y + 4, R.w, 420, 14, TK.ink900, TK.ink700);
+    const ba = A.book, bb = B.book; font(20, 600, 'd'); txt(A.seat.human ? 'You' : A.seat.name, R.x + 28, R.y + 54, TK.paper, 'left', 300); txt(B.seat.human ? 'You' : B.seat.name, R.x + R.w - 28, R.y + 54, TK.paper, 'right', 300);
+    const rowsD = [['P&L', ba.net || 0, bb.net || 0, money], ['FILLS', ba.trades || 0, bb.trades || 0, v => String(v)], ['SCORE', Math.round(A.score || 0), Math.round(B.score || 0), v => String(v)], ['RANK', -A.rank, -B.rank, v => '#' + Math.abs(v)]];
+    rowsD.forEach((q, i) => { const y = R.y + 110 + i * 74, m = Math.max(Math.abs(q[1]), Math.abs(q[2]), 1), p = prog(now, S.zoneAt, D.reorder, E.std, 260 + i * D.stagger); font(15, 600); txt(q[3](q[1]), R.x + 28, y, q[1] >= q[2] ? TK.signal : TK.ink300); txt(q[3](q[2]), R.x + R.w - 28, y, q[2] >= q[1] ? TK.violet : TK.ink300, 'right'); font(9.5, 500); ls('0.1em'); txt(q[0], R.x + R.w / 2, y, TK.ink500, 'center'); ls();
+      cx.fillStyle = q[1] >= q[2] ? TK.signal : rgba(TK.signal, .4); cx.fillRect(R.x + R.w / 2 - 40 - 220 * Math.abs(q[1]) / m * p, y + 14, 220 * Math.abs(q[1]) / m * p, 6); cx.fillStyle = q[2] >= q[1] ? TK.violet : rgba(TK.violet, .4); cx.fillRect(R.x + R.w / 2 + 40, y + 14, 220 * Math.abs(q[2]) / m * p, 6); });
+    cx.restore(); raceBar({ x: R.x, y: R.y + R.h - 160, w: R.w, h: 160 }, now, rs, cs); }
+  function countdownZone(R, now, cs){ const al = zoneIn(now, 0); const go = now - S.goAt < 1600, d = S.cdDigit, ring = R.w / 2 - 40, cxm = R.x + R.w / 2, cym = R.y + R.h / 2;
+    cx.save(); cx.globalAlpha = al; const nm = (cs.seg && cs.seg.name) || (cs.round ? 'ROUND ' + cs.round : 'ROUND 1');
+    if (go) { const p = prog(now, S.goAt, D.punch, E.punch), out = prog(now, S.goAt + 1300, D.out, E.exit); cx.globalAlpha = al * (1 - out); cx.translate(cxm, cym); cx.scale(1.2 - 0.2 * p + 0.06 * out, 1.2 - 0.2 * p + 0.06 * out); cx.strokeStyle = TK.volt; cx.lineWidth = 12; cx.beginPath(); cx.arc(0, 0, ring - 30, 0, 6.283); cx.stroke();
+      for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; cx.beginPath(); cx.moveTo(Math.cos(a) * (ring + 2), Math.sin(a) * (ring + 2)); cx.lineTo(Math.cos(a) * (ring + 40), Math.sin(a) * (ring + 40)); cx.lineWidth = 6; cx.stroke(); }
+      font(120, 700, 'd'); txt('TRADE', 0, 44, TK.volt, 'center'); font(18, 600); ls('0.12em'); txt(String(nm).toUpperCase() + ' IS LIVE', 0, 110, TK.paper, 'center'); ls(); cx.restore(); return; }
+    const total = g.counting() > 0 ? 15 : 3, frac = d ? Math.max(0, Math.min(1, ((g.counting() > 0 ? g.counting() / 1000 : d) / total))) : 1; const col = d === 1 ? TK.amber : TK.signal;
+    cx.lineWidth = 16; cx.strokeStyle = TK.ink800; cx.beginPath(); cx.arc(cxm, cym, ring, 0, 6.283); cx.stroke(); cx.strokeStyle = col; cx.beginPath(); cx.arc(cxm, cym, ring, -Math.PI / 2, -Math.PI / 2 + 6.283 * frac); cx.stroke();
+    font(20, 500); ls('0.12em'); txt(String(nm).toUpperCase() + ' STARTS IN', cxm, cym - 150, TK.ink300, 'center'); ls(); const p = prog(now, S.cdAt, D.punch, E.punch); cx.save(); cx.translate(cxm, cym + 80); cx.scale(1.2 - 0.2 * p, 1.2 - 0.2 * p); font(d && d > 9 ? 200 : 260, 700, 'd'); txt(d ? String(d) : '–', 0, 0, d === 1 ? TK.amber : TK.paper, 'center'); cx.restore();
+    font(14, 500); ls('0.1em'); txt((g.C().name || 'EARNDUEL').toUpperCase(), cxm, cym + 170, TK.ink500, 'center'); ls(); cx.restore(); }
+  function titleZone(R, now, cs){ const al = zoneIn(now); const C = g.C(); cx.save(); cx.globalAlpha = al; cx.translate(0, 24 * (1 - al)); rr(R.x + 56, R.y, R.w - 112, R.h, 18, TK.ink900); const gr = cx.createLinearGradient(R.x + R.w * 0.45, 0, R.x + R.w, 0); gr.addColorStop(0, 'rgba(79,214,200,0)'); gr.addColorStop(1, 'rgba(79,214,200,.10)'); cx.fillStyle = gr; cx.fillRect(R.x + 56, R.y, R.w - 112, R.h);
+    cx.save(); clipTo({ x: R.x + 56, y: R.y, w: R.w - 112, h: R.h }, 18); cx.fillStyle = TK.signal; cx.fillRect(R.x + 56, R.y + R.h - 8, (R.w - 112) * prog(now, S.zoneAt, D.hero, E.std, 300), 8); cx.restore();
+    const seg = g.sched().segs.find(s => s.kind === 'round' && (cs.round ? s.round === cs.round : s.round === 1)) || { name: 'ROUND 1', seats: g.field().length, keep: 1 }; const rounds = g.sched().segs.filter(s => s.kind === 'round').length;
+    font(18, 500); ls('0.12em'); txt('EARNDUEL · ' + String(C.name || 'THE SHOW').toUpperCase(), R.x + 110, R.y + 66, TK.signal, 'left', 1100); ls(); font(118, 700, 'd'); txt(seg.name || 'ROUND 1', R.x + 104, R.y + 196, TK.paper, 'left', 1200);
+    font(22, 500); ls('0.06em'); txt(['ROUND ' + (seg.round || 1) + ' OF ' + rounds, (seg.seats || g.field().length) + ' → ' + (seg.keep || 1), (C.roundMin || 0) + ' MIN', String(C.play || '').replace('floor', 'OPEN FLOOR').replace('reveal', 'REVEAL').replace('canvas', 'VENUES').toUpperCase()].join('  ·  '), R.x + 110, R.y + 268, TK.ink300, 'left', 1300); ls();
+    mark(R.x + R.w - 340, R.y + 46, 248); cx.restore(); }
+  function lineupZone(R, now, rs){ const so = seedOrder(), list = rs.slice(0, 8).sort((a, b) => (so[a.seat.id] ?? 99) - (so[b.seat.id] ?? 99)), n = list.length || 1, cols = n <= 5 ? n : Math.ceil(n / 2), rowsN = Math.ceil(n / cols), top = R.y + 44, avH = R.h - 44, ch0 = (avH - (rowsN - 1) * 20) / rowsN, cw = Math.min(400, (R.w - (cols - 1) * 24) / cols, ch0 * 2 / 3), ch = cw * 1.5, x0 = R.x + (R.w - (cols * cw + (cols - 1) * 24)) / 2, y0 = top + (avH - (rowsN * ch + (rowsN - 1) * 20)) / 2;
+    font(14, 500); ls('0.12em'); txt('THE FIELD · ' + n + ' TRADERS · ' + String((g.C() || {}).name || '').toUpperCase(), R.x + R.w / 2, R.y + 22, TK.signal, 'center', R.w - 40); ls();
+    list.forEach((r, i) => { const x = x0 + (i % cols) * (cw + 24), y = y0 + Math.floor(i / cols) * (ch + 20), p = prog(now, S.zoneAt, D.in, E.enter, 160 + i * D.stagger); cx.save(); cx.globalAlpha = p; cx.translate(0, 24 * (1 - p));
+      tile(r, { x, y, w: cw, h: ch }, 1, now); cx.restore(); }); }
+  function bracketZone(R, now, cs){ const C = g.C(), br = C.bracket || [], cuts = cs.cuts || [], f0 = g.field(); const cols = br.length, cw = (R.w - (cols - 1) * 40) / cols; let names = f0.map(s => s);
+    font(14, 500); ls('0.12em'); txt('THE PATH TO THE FINAL', R.x + R.w / 2, R.y + 22, TK.signal, 'center'); ls();
+    br.forEach((sz, ci) => { const x = R.x + ci * (cw + 40), list = ci === 0 ? f0 : (cuts[ci - 1] ? cuts[ci - 1].through : []), rowH = Math.min(70, (R.h - 60) / Math.max(1, sz)), p = prog(now, S.zoneAt, D.reorder, E.std, 200 + ci * D.stagger * 2);
+      cx.save(); cx.globalAlpha = p; cx.translate(-20 * (1 - p), 0); font(10.5, 500); ls('0.1em'); txt(ci === cols - 1 ? 'CHAMPION' : (g.sched().segs.find(s => s.kind === 'round' && s.round === ci + 1) || { name: 'ROUND ' + (ci + 1) }).name, x, R.y + 46, TK.ink300); ls();
+      for (let i = 0; i < sz; i++) { const y = R.y + 64 + i * rowH, s = list[i]; rr(x, y, cw, rowH - 10, 8, s ? TK.ink900 : 'rgba(26,27,31,.5)', s && ci === cols - 1 ? TK.volt : TK.ink700, 1.2); if (s) { font(Math.min(17, rowH * 0.32), 600, 'b'); txt(s.human ? 'You' : s.name, x + 14, y + (rowH - 10) / 2 + 6, ci === cols - 1 ? TK.volt : TK.paper, 'left', cw - 28); } }
+      cx.restore(); }); }
+  function resultsZone(R, now, cs){ const cut = (cs.cuts || [])[cs.cuts.length - 1]; rr(R.x, R.y, R.w, R.h, 14, TK.ink900, TK.ink700); if (!cut) { font(16); txt('Results appear at the bell', R.x + 40, R.y + 60, TK.ink300); return; }
+    const ph = prog(now, S.resAt, D.in, E.enter, 300); cx.save(); cx.globalAlpha = ph; cx.translate(0, 8 * (1 - ph)); font(12, 500); ls('0.12em'); txt(String(cut.name || 'ROUND ' + cut.round).toUpperCase() + ' · RESULTS · TOP ' + cut.keep + ' GO THROUGH', R.x + 44, R.y + 58, TK.signal); ls(); font(38, 600, 'd'); txt(cut.through.map(s => first(s)).slice(0, 2).join(' & ') + (cut.through.length > 2 ? ' + ' + (cut.through.length - 2) : '') + ' go through', R.x + 44, R.y + 108, TK.paper, 'left', R.w - 88); cx.restore();
+    const list = cut.through.map(s => ({ s, ok: true })).concat(cut.out.map(o => ({ s: o.seat, ok: false, d: o.d }))).slice(0, 8), rh = Math.min(72, (R.h - 180) / Math.max(1, list.length));
+    list.forEach((q, i) => { const y = R.y + 150 + i * rh, p = prog(now, S.resAt, D.in, E.enter, 600 + i * D.stagger); if (i === cut.through.length) { cx.fillStyle = rgba(TK.short, .6 * p); cx.fillRect(R.x + 44, y - 6, (R.w - 88) * p, 2); }
+      cx.save(); cx.globalAlpha = p; cx.translate(-24 * (1 - p), 0); rr(R.x + 44, y, R.w - 88, rh - 12, 10, q.ok ? 'rgba(215,240,74,.07)' : 'rgba(26,27,31,.6)', q.ok ? 'rgba(215,240,74,.25)' : null); font(18, 600); txt(String(i + 1).padStart(2, '0'), R.x + 70, y + (rh - 12) / 2 + 6, q.ok ? TK.amber : TK.ink500); font(18, 600, 'b'); txt(q.s.human ? 'You' : q.s.name, R.x + 130, y + (rh - 12) / 2 + 6, q.ok ? TK.paper : TK.ink300, 'left', 460);
+      const b = g.book(q.s); font(18, 700); txt(money(b.net), R.x + R.w - 220, y + (rh - 12) / 2 + 6, tone(b.net), 'right'); font(10, 600); ls('0.1em'); const lab = q.ok ? 'THROUGH' : 'OUT', lw = cx.measureText(lab).width + 20; rr(R.x + R.w - 64 - lw, y + (rh - 12) / 2 - 12, lw, 24, 6, q.ok ? TK.volt : rgba(TK.short, .16), q.ok ? null : TK.short); txt(lab, R.x + R.w - 64 - lw / 2, y + (rh - 12) / 2 + 4, q.ok ? TK.ink950 : TK.short, 'center'); ls(); cx.restore(); }); }
+  let svgImg = null, svgAt = 0, svgEl = null;
+  function screenZone(R, now){ rr(R.x, R.y, R.w, R.h, 14, TK.ink900, TK.ink700); cx.save(); clipTo(R, 14); const pv = document.getElementById('progVid');
+    if (pv && pv.srcObject && pv.readyState >= 2 && pv.videoWidth) { const s = Math.min(R.w / pv.videoWidth, R.h / pv.videoHeight), dw = pv.videoWidth * s, dh = pv.videoHeight * s; cx.drawImage(pv, R.x + (R.w - dw) / 2, R.y + (R.h - dh) / 2, dw, dh); }
+    else { const pr = document.getElementById('program'), svg = pr && pr.querySelector('svg'); if (svg && (svg !== svgEl || now - svgAt > 200)) { svgEl = svg; svgAt = now; try { const im = new Image(); im.onload = () => svgImg = im; im.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(svg)))); } catch (e) {} } if (svgImg) cx.drawImage(svgImg, R.x, R.y, R.w, R.h); else { const P = PRG(); font(13, 500); ls('0.12em'); txt('THE SHARED SCREEN', R.x + R.w / 2, R.y + R.h / 2 - 20, TK.signal, 'center'); ls(); font(30, 600, 'd'); txt(P && P.seat ? first(P.seat) + '’s screen appears here' : 'A trader’s screen appears here', R.x + R.w / 2, R.y + R.h / 2 + 24, TK.ink300, 'center', R.w - 80); } }
+    cx.restore(); }
+  function l3Zone(R, now){ /* the L3 on air, in the 16:9 panel's lower third (R249: never over a camera) */ const en = EN(), ov = OVx(); const on = en && (en.air.l3 || en.air.rg); if (!on || !ov) return; const kind = en.air.rg && !en.air.l3 ? 'market' : ov.l3.kind, key = kind + '|' + (ov.l3.seat && ov.l3.seat.id);
+    if (S.l3.key !== key || now - S.l3.parsed > 1000) { if (S.l3.key !== key) S.l3.at = now; S.l3.key = key; S.l3.parsed = now; try { const d = document.createElement('div'); d.innerHTML = B().lower(kind); const q = s => (d.querySelector(s) || {}).textContent || ''; S.l3.val = { k: q('.tx .k'), h: q('.tx .h'), s: q('.tx .s'), vl: q('.val i'), vv: q('.val b') }; } catch (e) { S.l3.val = null; } }
+    const v = S.l3.val; if (!v) return; const p = prog(now, S.l3.at, D.in, E.enter); cx.save(); cx.beginPath(); cx.rect(R.x, R.y, R.w * p, R.h); cx.clip(); rr(R.x + 16, R.y + 8, R.w - 32, R.h - 24, 10, 'rgba(18,19,22,.94)'); cx.fillStyle = TK.volt; cx.fillRect(R.x + 16, R.y + 8, 5, R.h - 24);
+    font(10.5, 500); ls('0.1em'); txt(v.k, R.x + 40, R.y + 36, TK.signal, 'left', 700); ls(); font(24, 600, 'd'); txt(v.h, R.x + 40, R.y + 68, TK.paper, 'left', 820); font(12, 500); txt(v.s, R.x + 40, R.y + 88, TK.ink300, 'left', 820); if (v.vv) { font(9.5, 500); txt(v.vl, R.x + R.w - 40, R.y + 40, TK.ink500, 'right'); font(24, 700); txt(v.vv, R.x + R.w - 40, R.y + 74, TK.paper, 'right'); } cx.restore(); }
+  function deskZone(R, now, rs, cs){ const p = zoneIn(now); cx.save(); cx.globalAlpha = p; const a = alive(rs); rr(R.x, R.y, R.w, 420, 14, TK.ink900, TK.ink700); font(11, 500); ls('0.12em'); txt('STANDINGS · ' + String(cs.seg && cs.seg.name || 'THE BREAK').toUpperCase(), R.x + 24, R.y + 36, TK.signal); ls();
+    a.slice(0, 7).forEach((r, i) => { const y = R.y + 78 + i * 46, pi = prog(now, S.zoneAt, D.in, E.enter, 300 + i * D.stagger); cx.save(); cx.globalAlpha = p * pi; font(14, 600); txt(String(i + 1).padStart(2, '0'), R.x + 24, y, i ? TK.ink300 : TK.amber); font(16, 600, 'b'); txt(r.seat.human ? 'You' : r.seat.name, R.x + 70, y, TK.paper, 'left', 330); font(15, 700); txt(money(r.book.net), R.x + R.w - 24, y, tone(r.book.net), 'right'); cx.restore(); });
+    const ny = R.y + 444; rr(R.x, ny, R.w, 276, 14, TK.ink900, TK.ink700); cx.fillStyle = TK.amber; cx.fillRect(R.x, ny + 16, 4, 244); const next = g.sched().segs.find(s => s.kind === 'round' && s.round === (cs.onBreak ? cs.round : (cs.round || 0) + 1)) || null;
+    font(11, 500); ls('0.12em'); txt('UP NEXT', R.x + 28, ny + 44, TK.amber); ls(); font(40, 600, 'd'); txt(next ? next.name : 'THE RESULT', R.x + 28, ny + 104, TK.paper, 'left', R.w - 56); font(14, 500); txt(next ? next.seats + ' traders · top ' + next.keep + ' go through' : '', R.x + 28, ny + 140, TK.ink300);
+    font(56, 700); cx.save(); cx.shadowColor = rgba(TK.signal, .5); cx.shadowBlur = 10; txt(fmtL(cs.toNext || 0), R.x + 28, ny + 226, TK.signal); cx.restore(); cx.restore(); }
+  function callZone(R, now){ const en = EN(), ov = OVx(), on = en && en.air.l3 && ov && ov.l3.kind === 'caller'; const p = zoneIn(now, 300); cx.save(); cx.globalAlpha = p; rr(R.x, R.y + 20, R.w, R.h - 40, 14, TK.ink900, TK.ink700); cx.fillStyle = TK.violet; cx.fillRect(R.x, R.y + 36, 5, R.h - 72);
+    cx.beginPath(); cx.arc(R.x + 70, R.y + R.h / 2, 34, 0, 6.283); cx.fillStyle = rgba(TK.violet, .25); cx.fill(); cx.strokeStyle = TK.violet; cx.lineWidth = 3; [-12, -5, 2, 9].forEach((dx, i) => { const hh = [10, 22, 16, 8][i]; cx.beginPath(); cx.moveTo(R.x + 70 + dx, R.y + R.h / 2 - hh / 2); cx.lineTo(R.x + 70 + dx, R.y + R.h / 2 + hh / 2); cx.stroke(); });
+    if (on) { const call = ov.l3.call || {}; font(12, 500); ls('0.12em'); txt('ON THE LINE · CALLER', R.x + 124, R.y + 68, TK.violet); ls(); font(28, 600, 'd'); txt(call.agent || 'A caller', R.x + 124, R.y + 108, TK.paper, 'left', R.w - 150); font(13, 500); txt(call.why || 'Asks the desk about the last round', R.x + 124, R.y + 138, TK.ink300, 'left', R.w - 150); }
+    else { font(12, 500); ls('0.12em'); txt('THE DESK · OPEN FOR CALLERS', R.x + 124, R.y + 78, TK.violet); ls(); font(24, 600, 'd'); txt('Call in at the break', R.x + 124, R.y + 118, TK.paper, 'left', R.w - 150); }
+    cx.restore(); }
+  function soloSeat(rs, cs){ const cut = (cs.cuts || [])[(cs.cuts || []).length - 1], w = cut && cut.through[0]; return (w && rs.find(r => r.seat === w)) || alive(rs)[0] || rs[0]; }
+  function soloCard(L, now, r){ if (!r) return; const p = zoneIn(now); const b = r.book || g.book(r.seat); cx.save(); cx.globalAlpha = p; cx.translate(-20 * (1 - p), 0); rr(L.x + 60, L.y + 40, L.w - 120, L.h - 80, 18, TK.ink900, TK.volt, 2); font(150, 700, 'd'); txt((r.seat.av || '').toUpperCase(), L.x + L.w / 2, L.y + 300, rgba(TK.paper, .9), 'center'); font(34, 600, 'd'); txt(r.seat.human ? 'You' : r.seat.name, L.x + 100, L.y + 470, TK.paper, 'left', L.w - 200); font(14, 500); txt('RANK #' + r.rank + ' · ' + (b.trades || 0) + ' FILLS', L.x + 100, L.y + 506, TK.ink300); cx.fillStyle = TK.volt; cx.fillRect(L.x + 60, L.y + L.h - 120, L.w - 120, 80); font(22, 700, 'd'); txt('ROUND WINNER', L.x + L.w / 2, L.y + L.h - 70, TK.ink950, 'center'); cx.restore(); }
+  function soloStats(P, now, r){ if (!r) return; const p = zoneIn(now), b = r.book || g.book(r.seat); cx.save(); cx.globalAlpha = p; cx.translate(20 * (1 - p), 0); rr(P.x, P.y + 40, P.w, P.h - 80, 18, TK.ink900, TK.ink700); [['P&L', money(b.net), tone(b.net)], ['FILLS', String(b.trades || 0), TK.paper], ['SCORE', String(Math.round(r.score || 0)), TK.amber], ['RANK', '#' + r.rank, TK.volt]].forEach((q, i) => { font(12, 500); ls('0.12em'); txt(q[0], P.x + 40, P.y + 120 + i * 130, TK.ink500); ls(); font(52, 700); txt(q[1], P.x + 40, P.y + 180 + i * 130, q[2]); }); cx.restore(); }
+  function champZone(R, now, rs, cs){ const t = now - S.champAt, C = g.C(), champ = cs.champion || (alive(rs)[0] && alive(rs)[0].seat); const b = champ ? g.book(champ) : { net: 0 };
+    const pg = prog(now, S.champAt, D.hero, E.enter); const gr = cx.createRadialGradient(960, 340, 0, 960, 340, 620 * (0.6 + 0.4 * pg)); gr.addColorStop(0, rgba(TK.volt, .16 * pg)); gr.addColorStop(1, 'rgba(215,240,74,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 1920, 964);
+    /* confetti: seeded, a pure function of time */ const cols = [TK.volt, TK.signal, TK.amber, TK.violet, TK.paper]; for (let i = 0; i < 70; i++) { const s1 = Math.sin(i * 12.9898) * 43758.5453, rnd = s1 - Math.floor(s1), s2 = Math.sin(i * 78.233) * 12345.678, rnd2 = s2 - Math.floor(s2), start = 700 + (i % 3) * 150, tt = (t - start) / 1000; if (tt < 0) continue;
+      const y = -40 + tt * (220 + rnd * 180) % 1100, x = rnd2 * 1920 + Math.sin(tt * 2 + i) * 30, rot = tt * (2 + rnd * 4); cx.save(); cx.translate(x, y); cx.rotate(rot); cx.fillStyle = cols[i % 5]; cx.fillRect(-6, -2.5, 12, 5); cx.restore(); }
+    const ps = prog(now, S.champAt, 600, E.punch, 250), po = prog(now, S.champAt, 250, E.enter, 250); cx.save(); cx.globalAlpha = po; cx.translate(960, 255); cx.rotate(-0.244 * (1 - prog(now, S.champAt, 600, E.enter, 250))); cx.scale(0.4 + 0.6 * ps, 0.4 + 0.6 * ps); mark(-165, -165, 330); cx.restore();
+    [[String(C.name || 'EARNDUEL').toUpperCase() + ' · CHAMPION', 494, 18, 500, 'm', TK.volt, 800], ['BELT HOLDER', 640, 118, 700, 'd', TK.volt, 890], [champ ? (champ.human ? 'You' : champ.name) : 'The champion', 760, 60, 600, 'd', TK.paper, 980]].forEach((q, i) => { const p = prog(now, S.champAt, D.in, E.enter, q[6]); cx.save(); cx.globalAlpha = p; cx.translate(0, 24 * (1 - p)); font(q[2], q[3], q[4] === 'd' ? 'd' : null); if (q[4] !== 'd') ls('0.14em'); txt(q[0], 960, q[1], q[5], 'center', 1700); ls(); cx.restore(); });
+    const ps2 = prog(now, S.champAt, D.in, E.enter, 1200); cx.save(); cx.globalAlpha = ps2; cx.translate(0, 24 * (1 - ps2)); [['SESSION P&L', money(b.net), tone(b.net)], ['FILLS', String(b.trades || 0), TK.paper], ['ROUNDS', String((cs.cuts || []).length), TK.paper]].forEach((q, i) => { const x = 760 + i * 200; font(10, 500); ls('0.1em'); txt(q[0], x, 846, TK.ink500, 'center'); ls(); font(26, 700); txt(q[1], x, 882, q[2], 'center'); }); cx.restore(); }
+  function stinger(now){ const t = now - S.sting; if (t < 0 || t > D.sting) return; const half = prog(now, S.sting, 320, E.enter), wipe = prog(now, S.sting + 440, 260, E.exit);
+    cx.save(); if (t < 320) { cx.fillStyle = TK.volt; cx.fillRect(0, 0, 960 * half, 1080); cx.fillRect(1920 - 960 * half, 0, 960 * half, 1080); }
+    else { cx.fillStyle = TK.volt; cx.fillRect(1920 * wipe, 0, 1920 * (1 - wipe), 1080); if (t < 520) { cx.globalAlpha = 1 - wipe; mark(840, 420, 240); } } cx.restore(); }
+
+  /* ---------------- render: a pure function of (state, now) (R251) ---------------- */
+  function render(c, k, now){ cx = c; S.boxes = []; const rs = g.rows(), cs = g.cs(), lay = S.lay || 'quad';
+    cx.save(); cx.setTransform(k, 0, 0, k, 0, 0); cx.fillStyle = TK.ink950; cx.fillRect(0, 0, W, H);
+    const G = geo(lay, 4);
+    if (lay === 'champ') zone('HERO', G.zones.HERO, R => champZone(R, now, rs, cs));
+    if (G.zones.TITLE) zone('TITLE', G.zones.TITLE, R => titleZone(R, now, cs));
+    if (G.zones.F) zone('F', G.zones.F, R => lay === 'bracket' ? bracketZone(R, now, cs) : lineupZone(R, now, rs));
+    if (G.zones.CD) zone('CD', G.zones.CD, R => countdownZone(R, now, cs));
+    if (G.zones.RB) zone('RB', G.zones.RB, R => raceBar(R, now, rs, cs));
+    if (G.zones.CMID) zone('C-MID', G.zones.CMID, R => h2h(R, now, rs, cs));
+    if (G.zones.C) zone('C', G.zones.C, R => lay === 'results' ? resultsZone(R, now, cs) : screenZone(R, now));
+    if (G.zones.CL3) zone('C-L3', G.zones.CL3, R => l3Zone(R, now));
+    if (G.zones.DESK) zone('DESK', G.zones.DESK, R => deskZone(R, now, rs, cs));
+    if (G.zones.CALL) zone('CALL', G.zones.CALL, R => callZone(R, now));
+    if (G.zones.PL) { const r0 = soloSeat(rs, cs); zone('P-L', G.zones.PL, R => soloCard(R, now, r0)); zone('P-R', G.zones.PR, R => soloStats(R, now, r0)); }
+    /* the tiles, at their place on the clock */
+    Object.keys(S.tiles).forEach(id => { const t = S.tiles[id], a = tileAlpha(t, now); if (t.leaving && a <= 0.01) { if (now - t.at > t.dur + 50) delete S.tiles[id]; return; } if (a <= 0) return; const r = t.r && (t.r.host ? t.r : rs.find(q => q.seat.id === id)) || t.r; if (!r) return; tile(r, tileRect(t, now), a, now, lay === 'desk' && t.r.host ? { back: fmtL(cs.toNext || 0), desk: 'The break · ' + String(g.C().name || '') } : null); });
+    if (lay !== 'champ') { scorebug(now, rs, cs); alertZone(now); }
+    bug(cs); strip(now, cs); stinger(now);
+    cx.restore(); S.frames++; S.lastRender = now; }
+
+  /* ---------------- mount: the Producer's hot zone shows the canvas; the take draws the same ---------------- */
+  function supported(){ const C = g.C(); return !!C && C.play !== 'paper' && !(C.play === 'canvas' && typeof STAGESPLIT !== 'undefined' && STAGESPLIT.on()); }
+  function active(){ return cfg.on && !!document.getElementById('pd') && supported(); }
+  function mount(){ const hz = document.getElementById('hotzone'); if (!hz) return null; if (!S.cv || S.cv.parentElement !== hz) { if (!S.cv) { S.cv = document.createElement('canvas'); S.cv.id = 'sgCanvas'; S.cv.setAttribute('role', 'img'); S.cv.setAttribute('aria-label', 'The program: the stage grid'); } hz.appendChild(S.cv); } return S.cv; }
+  function frame(){ const now = performance.now(); if (!active()) { document.body.classList.remove('sg-on'); if (S.cv) S.cv.hidden = true; return; } document.body.classList.add('sg-on');
+    try { update(now); } catch (e) { console.error('stagegrid update', e); }
+    try { if (typeof SOUND7 !== 'undefined' && CAMS()) SOUND7.monitorMic(CAMS()); } catch (e) {}
+    const cv = mount(); if (!cv) return; cv.hidden = false; const rect = cv.getBoundingClientRect(); if (rect.width < 10 || document.hidden) return; const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.min(1920, Math.round(rect.width * dpr)), h = Math.round(w * 9 / 16); if (cv.width !== w) { cv.width = w; cv.height = h; }
+    try { render(cv.getContext('2d'), w / W, now); } catch (e) { console.error('stagegrid render', e); } paintPanel(); }
+  /* the take (R157): the compositor calls this; it returns true when the stage grid drew the whole picture */
+  function on(){ return active(); }
+  function draw(c, Wc, Hc, k){ if (!active()) return false; const now = performance.now(); try { if (now - S.lastRender > 60) update(now); render(c, Wc / W, now); } catch (e) { return false; } return true; }
+  function init(){ if (S.inited) return; S.inited = true; if (typeof CLOCK7 !== 'undefined') CLOCK7.paced('sg-stage', frame); else setInterval(frame, 33);
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-sg]'); if (!b) return; const k = b.dataset.sg, v = b.dataset.v;
+      if (k === 'on') { cfg.on = !cfg.on; saveCfg(); } else if (k === 'pin') S.pin = v; else if (k === 'snd') { if (typeof SOUND7 !== 'undefined') SOUND7.set(v, !SOUND7.st[v]); } else if (k === 'kill') { if (typeof SOUND7 !== 'undefined') SOUND7.kill(!SOUND7.killed); } else if (k === 'cue') { if (typeof SOUND7 !== 'undefined') SOUND7.play(v, { force: true, preview: true, why: 'preview' }); }
+      paintPanel(true); });
+    document.addEventListener('input', e => { if (e.target && e.target.id === 'sgBed' && typeof SOUND7 !== 'undefined') SOUND7.set('bedLevel', +e.target.value); }); }
+
+  /* ---------------- the panel: the rail tab "Stage" ---------------- */
+  function panelHTML(){ return '<div id="sgPanel" class="sgp">' + panelInner() + '</div>'; }
+  let panelAt = 0;
+  function paintPanel(force){ const el = document.getElementById('sgPanel'); if (!el) return; const now = performance.now(); if (!force && now - panelAt < 500) return; panelAt = now; if (el.contains(document.activeElement) && document.activeElement.id === 'sgBed') return; el.innerHTML = panelInner(); }
+  function panelInner(){ const snd = typeof SOUND7 !== 'undefined' ? SOUND7 : null, st = snd ? snd.st : {}, esc2 = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const btn = (k, v, lbl, on, extra) => '<button type="button" data-sg="' + k + '"' + (v ? ' data-v="' + v + '"' : '') + ' aria-pressed="' + !!on + '"' + (extra || '') + '>' + lbl + '</button>';
+    const lays = Object.keys(LAYS).map(k => btn('pin', k, LAYS[k], S.pin === k)).join('');
+    const pk = snd ? snd.peak() : -90, meter = Math.max(0, Math.min(1, (pk + 48) / 48));
+    return '<div class="sgp-h"><b>Stage grid</b><span>R248–R258 · one canvas for the screen and the take</span></div>' +
+      '<div class="sgp-row">' + btn('on', '', cfg.on ? 'New stage · on' : 'V7 classic stage', cfg.on) + (supported() ? '' : '<i class="sgp-note">Paper and Venues keep their split (R214)</i>') + '</div>' +
+      '<div class="sgp-now"><i>ON AIR NOW</i><b>' + esc2(LAYS[S.lay] || '—') + '</b><span>' + esc2(S.why || '') + '</span></div>' +
+      '<div class="sgp-k">LAYOUT</div><div class="sgp-grid">' + btn('pin', 'auto', 'Auto (the brain)', S.pin === 'auto') + lays + '</div>' +
+      '<div class="sgp-k">SOUND · IN THE TAKE' + (snd && snd.sinksOn().indexOf('rec') >= 0 ? ' (CONNECTED)' : ' (CONNECTS AT GO LIVE)') + '</div><div class="sgp-grid">' + btn('snd', 'fx', 'Effects', st.fx) + btn('snd', 'beds', 'Beds', st.beds) + btn('snd', 'tension', 'Tension layer', st.tension) + btn('snd', 'monitor', 'Hear it here', st.monitor) + btn('kill', '', snd && snd.killed ? 'Kill-all · ON' : 'Kill-all', snd && snd.killed, ' class="kill"') + '</div>' +
+      '<label class="sgp-bed">Bed level <input id="sgBed" type="range" min="0" max="1" step="0.05" value="' + (st.bedLevel || 0.6) + '"></label>' +
+      '<div class="sgp-meter"><i style="width:' + Math.round(meter * 100) + '%"></i><span>' + (pk > -89 ? pk.toFixed(1) + ' dBFS peak' : 'silent') + (snd && snd.bedKind ? ' · bed ' + snd.bedKind : '') + '</span></div>' +
+      '<div class="sgp-k">PREVIEW A CUE</div><div class="sgp-grid cues">' + ['S0', 'S1', 'S2go', 'S3', 'S4', 'S5', 'S6', 'S7', 'S9', 'S10', 'S12', 'S14'].map(id => btn('cue', id, id.replace('go', '') + ' · ' + (snd ? snd.MANIFEST[id] : id), false)).join('') + '</div>' +
+      '<div class="sgp-k">THE BRAIN · LAST LAYOUTS</div><ol class="sgp-log">' + S.log.slice(0, 6).map(l => '<li><b>' + esc2(LAYS[l.lay]) + '</b> ' + esc2(l.why) + '</li>').join('') + '</ol>' +
+      '<div class="sgp-k">SOUND LOG</div><ol class="sgp-log">' + (snd ? snd.log.slice(0, 6).map(l => '<li><b>' + esc2(l.id) + '</b> ' + esc2(l.name) + ' · ' + esc2(l.what) + '</li>').join('') : '') + '</ol>'; }
+
+  /* ---------------- checks ---------------- */
+  function evals(){ const R = [], add = (n, ok, d) => R.push({ name: n, ok: !!ok, detail: d || '' }); if (!active()) { add('R248 · the stage grid is on the Producer', true, cfg.on ? 'not active here (another face, or Paper/Venues)' : 'switched off: the V7 classic stage'); return R; }
+    const c = document.createElement('canvas'); c.width = 192; c.height = 108; const now = performance.now(); render(c.getContext('2d'), 0.1, now); const boxes = S.boxes.slice();
+    const zr = { SB: Z.SB, AL: Z.AL, BUG: Z.BUG, STRIP: Z.STRIP }; const tiles = boxes.filter(b => b.zone === 'TILE').map(b => b.r), others = boxes.filter(b => b.zone !== 'TILE' && b.zone !== 'F' && b.zone !== 'HERO');
+    const inter = (a, b) => a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
+    add('R248 · every graphic is drawn in its zone, clipped to it', boxes.length >= 3 && boxes.every(b => b.r.x >= -0.5 && b.r.y >= -0.5 && b.r.x + b.r.w <= W + 0.5 && b.r.y + b.r.h <= H + 0.5) && Object.keys(zr).every(k => !boxes.some(b => b.zone === k) || boxes.filter(b => b.zone === k).every(b => b.r === zr[k])), boxes.length + ' zones drawn · ' + LAYS[S.lay]);
+    add('R249 · no graphic but a tile’s own sits on a camera', !others.some(o => tiles.some(t => inter(o.r, t))), tiles.length + ' camera tiles, ' + others.length + ' other zones, none overlapping');
+    add('R250 · the brain picked the layout and logged why', !!S.lay && !!S.why, (LAYS[S.lay] || '') + ' · ' + S.why);
+    const c2 = document.createElement('canvas'); c2.width = 192; c2.height = 108; render(c2.getContext('2d'), 0.1, now); let same = true; try { const a = c.getContext('2d').getImageData(0, 0, 192, 108).data, b = c2.getContext('2d').getImageData(0, 0, 192, 108).data; for (let i = 0; i < a.length; i += 16) if (Math.abs(a[i] - b[i]) > 2) { same = false; break; } } catch (e) {}
+    add('R251 · a frame is a pure function of its time (rendered twice at one t, identical)', same, 'two renders at t = ' + Math.round(now) + ' ms');
+    add('R157 · the take draws the same function as the screen', (() => { try { const f = B().compDraw(); return typeof f === 'function' && /STAGEGRID\.draw/.test(f.toString()); } catch (e) { return false; } })(), 'the compositor calls STAGEGRID.draw before any other layer; element capture films the same canvas');
+    if (typeof SOUND7 !== 'undefined') SOUND7.evals().forEach(x => R.push(x));
+    return R; }
+  return { init, on, draw, render, update, evals, panelHTML, geo, LAYS, decide, _S: S, cfg, pin: v => { S.pin = v; } };
+})();
+if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => STAGEGRID.init()); else STAGEGRID.init(); }

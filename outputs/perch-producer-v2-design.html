@@ -1,0 +1,153 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PERCH Producer v2 · Design System</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0A0A0C;--s1:#121216;--s2:#18181E;--s3:#1F1F27;--hair:#26262F;--edge:#30303B;--ink:#F2F2F5;--ink2:#C9C9D2;--mute:#8E8E99;--faint:#5C5C68;--live:#FF3B5C;--sel:#35E1D0;--warn:#FFB020;--ok:#2ECC8A;--mono:'JetBrains Mono',ui-monospace,monospace;--ui:Inter,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--ui)}
+main{max-width:1080px;margin:0 auto;padding:40px 24px 120px}
+h1{font:800 34px/1.1 var(--ui);letter-spacing:-.02em;margin:0 0 8px}h2{font:700 22px/1.2 var(--ui);letter-spacing:-.01em;margin:56px 0 14px;padding-top:18px;border-top:1px solid var(--hair)}h3{font:600 15px var(--ui);margin:26px 0 8px;color:var(--ink2)}
+.k{font:500 11px var(--mono);letter-spacing:.14em;color:var(--mute);text-transform:uppercase}
+p{color:var(--ink2);max-width:72ch}p.lede{font-size:17px;color:var(--ink)}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
+.sw div{border:1px solid var(--hair);border-radius:12px;overflow:hidden;background:var(--s1)}.sw i{display:block;height:64px}.sw b{display:block;padding:8px 10px 2px;font:600 12px var(--ui)}.sw small{display:block;padding:0 10px 10px;font:500 10px var(--mono);color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--hair);vertical-align:top}th{font:600 11px var(--mono);letter-spacing:.1em;color:var(--mute);text-transform:uppercase}td b{font-weight:600}
+.spec{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:14px 0}.spec>div{background:var(--s1);border:1px solid var(--hair);border-radius:14px;padding:16px}
+.demo{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.key{--w:88px;position:relative;width:var(--w);height:72px;border-radius:16px;background:linear-gradient(180deg,#24242C,#15151A);border:1px solid var(--edge);box-shadow:0 8px 18px -10px #000,inset 0 1px 0 rgba(255,255,255,.08);display:grid;place-items:center;align-content:center;gap:4px;color:var(--ink);font:700 10px var(--mono);letter-spacing:.1em;cursor:pointer;transition:transform .08s,box-shadow .12s,border-color .15s}
+.key svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.key:active,.key.pressed{transform:translateY(2px);box-shadow:0 2px 6px -4px #000,inset 0 2px 6px rgba(0,0,0,.6)}
+.key.on{border-color:var(--live);box-shadow:0 0 0 1px rgba(255,59,92,.35),0 8px 18px -10px #000,0 0 22px -6px rgba(255,59,92,.7)}.key.on .lamp{background:var(--live);box-shadow:0 0 8px var(--live)}
+.key.sel{border-color:var(--sel);color:var(--sel)}.key .lamp{position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:#2A2A33}
+.key.seat{--w:104px}.key .av{width:26px;height:26px;border-radius:50%;background:#35E1D0;color:#0A0A0C;display:grid;place-items:center;font:800 9px var(--mono)}.key small{font:500 9px var(--mono);color:var(--mute);letter-spacing:.06em}
+.tl{background:var(--s1);border:1px solid var(--hair);border-radius:14px;padding:12px;margin:12px 0}
+.ruler{position:relative;height:56px;background:repeating-linear-gradient(90deg,var(--s3) 0 1px,transparent 1px 12px),var(--s2);border-radius:8px;overflow:hidden}
+.ruler:after{content:'';position:absolute;left:0;right:0;bottom:0;height:22px;background:repeating-linear-gradient(90deg,#2A2A33 0 24px,#33333D 24px 48px);opacity:.5}
+.head{position:absolute;top:0;bottom:0;left:38%;width:2px;background:var(--live);box-shadow:0 0 8px var(--live)}.head:before{content:'';position:absolute;top:-1px;left:-5px;border:6px solid transparent;border-top:8px solid var(--live)}
+.clock{position:absolute;top:8px;left:calc(38% + 8px);font:700 11px var(--mono);color:var(--live)}
+.tray{display:flex;gap:2px;background:var(--s1);border:1px solid var(--hair);border-radius:18px;padding:8px;margin:12px 0;overflow-x:auto}
+.tool{flex:0 0 78px;display:grid;justify-items:center;gap:6px;padding:10px 4px;border-radius:12px;color:var(--mute);font:600 9.5px var(--mono);letter-spacing:.08em}.tool svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}.tool.active{color:var(--ink);background:var(--s3)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;font:700 11px var(--mono);letter-spacing:.14em}.pill.live{background:var(--live);color:#fff}.pill.ghost{border:1px solid var(--edge);color:var(--ink2)}
+.rec{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#eaeaee 70%);display:grid;place-items:center;box-shadow:0 6px 16px -6px #000}.rec i{width:14px;height:14px;border-radius:50%;background:var(--live)}
+.lane{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--s2);border:1px solid var(--hair);border-radius:10px;margin:6px 0;font:600 11px var(--mono);letter-spacing:.1em}.lane i{width:10px;height:10px;border-radius:3px;background:var(--faint)}.lane.on i{background:var(--live);box-shadow:0 0 8px var(--live)}.lane b{flex:1;color:var(--ink)}.lane small{color:var(--mute)}
+.dont{border-left:3px solid var(--live);padding:6px 12px;color:var(--ink2);background:var(--s1);border-radius:0 10px 10px 0;margin:6px 0}.do{border-left:3px solid var(--ok)}
+code{font:500 12px var(--mono);background:var(--s2);padding:2px 6px;border-radius:5px;color:var(--sel)}
+.src{font-size:12px;color:var(--mute)}
+</style></head><body><main>
+<div class="k">PERCH · Producer · Version 2</div>
+<h1>The producer as a mobile video editor</h1>
+<p class="lede">A style variation, not a feature change. Every capability of the producer stays; what changes is the surface it lives on. The reference is the mobile editor — CapCut, VN, InShot, Splice, LumaFusion — where the home base is a timeline under a preview, tools live in a tray along the bottom, and every control is a key you press rather than a link you read.</p>
+<p class="src">Distilled from the editors themselves and published breakdowns of their patterns (timeline-first layout, stacked tracks, tap-driven trimming, bottom panels for effects and text). I could not browse Pinterest boards from here; the distillation below is from the apps and the design literature about them, applied to what the producer actually does.</p>
+
+<h2>1 · What was distilled</h2>
+<table><thead><tr><th>Pattern in the editors</th><th>What it becomes in the producer</th></tr></thead><tbody>
+<tr><td><b>Preview on top, timeline below.</b> The picture is the biggest thing on screen; the timeline is home base under it.</td><td>The programme is the preview. The replay scrubber becomes a real timeline strip with a ruler, a red playhead and the tape clock.</td></tr>
+<tr><td><b>A tool tray along the bottom</b> — icon over label, one active at a time, swipeable when it overflows.</td><td>The producer's tabs become the tray: Switch, Multi, Beats, Replay, Board, Readers, Evals, Contests, Build.</td></tr>
+<tr><td><b>Stacked tracks / layers</b> — video, text, stickers, audio as lanes you toggle and select.</td><td>The on-air cards are lanes: Regime, Shape, Leaderboard, Lower third, Ticker, Partners. A lane lit is a card on air; zones stay one-occupant.</td></tr>
+<tr><td><b>Tactile keys</b> — raised tiles with a pressed state, an active glow, rounded corners.</td><td>The switchboard's dial buttons, the seats, the utilities, the transport. Press feels like a press.</td></tr>
+<tr><td><b>One loud action</b> — Export as a coloured pill top-right.</td><td>STREAM (go live) as the coral pill; REC as a round record key beside the transport.</td></tr>
+<tr><td><b>Near-black canvas, one accent, cool selection colour.</b> White type, mono for numbers.</td><td>Canvas #0A0A0C; coral for live/record; mint-cyan for selection; amber for warnings; green for ok.</td></tr>
+<tr><td><b>Panels slide up over the timeline</b> rather than replacing the screen.</td><td>Tray tools open a drawer over the lanes; the preview stays visible above it.</td></tr>
+</tbody></table>
+
+<h2>2 · Colour</h2>
+<div class="sw">
+<div><i style="background:#0A0A0C"></i><b>Canvas</b><small>--bg #0A0A0C</small></div>
+<div><i style="background:#121216"></i><b>Surface 1</b><small>--s1 #121216 · panels</small></div>
+<div><i style="background:#18181E"></i><b>Surface 2</b><small>--s2 #18181E · lanes, tray</small></div>
+<div><i style="background:#1F1F27"></i><b>Surface 3</b><small>--s3 #1F1F27 · raised keys</small></div>
+<div><i style="background:#F2F2F5"></i><b>Ink</b><small>--ink #F2F2F5</small></div>
+<div><i style="background:#8E8E99"></i><b>Muted</b><small>--mute #8E8E99 · labels</small></div>
+<div><i style="background:#FF3B5C"></i><b>Live · coral</b><small>--live #FF3B5C · on air, record, stream</small></div>
+<div><i style="background:#35E1D0"></i><b>Selection · mint</b><small>--sel #35E1D0 · selected, active tool</small></div>
+<div><i style="background:#FFB020"></i><b>Warn · amber</b><small>--warn #FFB020 · pending, count-in</small></div>
+<div><i style="background:#2ECC8A"></i><b>Ok · green</b><small>--ok #2ECC8A · up, pass</small></div>
+</div>
+<p>Money keeps its own two colours from the Arena — green up, red down — because a producer reads P&amp;L the same way a seat does. Coral is reserved for <em>state</em>: on air, recording, streaming. Nothing else is coral, so a coral glow always means "this is going out."</p>
+
+<h2>3 · Type</h2>
+<div class="spec"><div><div class="k">UI</div><p style="font:600 20px Inter;margin:6px 0">Inter · 600 / 700 / 800</p><p>Labels, names, sentences. Tight tracking on headings (−.02em). Small labels are mono, not Inter.</p></div><div><div class="k">Numbers &amp; labels</div><p style="font:700 20px 'JetBrains Mono';margin:6px 0">JetBrains Mono · 500 / 700</p><p>Every figure, clock, label under a key, and ticker. Letter-spacing .08–.14em on labels; tabular figures everywhere.</p></div></div>
+
+<h2>4 · The tactile key</h2>
+<p>The unit of the switchboard. A raised tile: vertical gradient, one-pixel edge, a hairline inner highlight along the top, a soft drop shadow. Pressing moves it down two pixels and inverts the shadow. On air adds a coral edge and glow; selected adds mint. A lamp in the corner reports state at a glance.</p>
+<div class="demo">
+<div class="key"><span class="lamp"></span><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg>REGIME</div>
+<div class="key on"><span class="lamp"></span><svg viewBox="0 0 24 24"><path d="M4 18V8M10 18V4M16 18v-7M22 18H2"/></svg>SHAPE</div>
+<div class="key pressed"><span class="lamp"></span><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>TICKER</div>
+<div class="key sel"><span class="lamp"></span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>AUTO</div>
+<div class="key seat"><span class="lamp"></span><span class="av">GM</span>GUS<small>#1 +$275</small></div>
+<div class="key seat on"><span class="lamp"></span><span class="av" style="background:#FFB020">AO</span>ADA<small>#2 $0</small></div>
+</div>
+<pre style="font:12px/1.5 var(--mono);color:var(--ink2);background:var(--s1);border:1px solid var(--hair);border-radius:12px;padding:14px;overflow:auto">.key{border-radius:16px;background:linear-gradient(180deg,#24242C,#15151A);border:1px solid #30303B;
+     box-shadow:0 8px 18px -10px #000, inset 0 1px 0 rgba(255,255,255,.08)}
+.key:active{transform:translateY(2px);box-shadow:0 2px 6px -4px #000, inset 0 2px 6px rgba(0,0,0,.6)}
+.key.on{border-color:#FF3B5C;box-shadow:0 0 0 1px rgba(255,59,92,.35), 0 0 22px -6px rgba(255,59,92,.7)}
+.key.sel{border-color:#35E1D0;color:#35E1D0}   /* selection is mint; on air is coral; never both meanings in one colour */</pre>
+
+<h2>5 · The timeline</h2>
+<p>The replay scrubber, remade as an editor's timeline: a ruler with minute ticks, a filmstrip band, a coral playhead with the tape clock riding on it. Drag to scrub — the whole app recomputes at the playhead, exactly as before. The transport sits at its left: to start, play/pause, pace. Pace is a chip that cycles RT · 1× · 2× · 4× · 8× · 16×.</p>
+<div class="tl"><div class="ruler"><div class="head"></div><div class="clock">10:12 ET</div></div><div class="demo" style="margin:10px 0 0"><span class="pill ghost">⏮</span><span class="rec" style="width:40px;height:40px"><i style="border-radius:2px;width:12px;height:12px"></i></span><span class="pill ghost">1×</span><span style="font:700 12px var(--mono);color:var(--mute)">ROUND 1 OF 3 · 22:53 TO THE CUT</span></div></div>
+
+<h2>6 · Lanes</h2>
+<p>The on-air cards as tracks. A lane is a horizontal chip with a lamp, a name and its state; lit means on air. Tap to take or clear; a zone with two candidates (Shape and Leaderboard) swaps, as in v1. The lanes sit directly under the timeline, so the picture, the time and the layers read top to bottom the way an editor reads them.</p>
+<div class="lane on"><i></i><b>REGIME</b><small>1 BEAT</small></div><div class="lane on"><i></i><b>SHAPE</b><small>3 BEATS · SHARES A ZONE WITH LEADERBOARD</small></div><div class="lane"><i></i><b>LEADERBOARD</b><small>2 BEATS</small></div><div class="lane on"><i></i><b>LOWER THIRD</b><small>NAMES THE SEAT ON PROGRAMME</small></div><div class="lane on"><i></i><b>TICKER</b><small>ROLLING</small></div><div class="lane"><i></i><b>PARTNERS</b><small>ROLLING</small></div>
+
+<h2>7 · The tray</h2>
+<p>Icon over label, mono, one active at a time, swipeable when it overflows. Tapping a tool opens a drawer over the lanes; the preview stays. Tapping the active tool closes the drawer.</p>
+<div class="tray">
+<div class="tool active"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9h.01M12 9h.01M16 9h.01M8 14h.01M12 14h.01M16 14h.01"/></svg>SWITCH</div>
+<div class="tool"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg>MULTI</div>
+<div class="tool"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg>BEATS</div>
+<div class="tool"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>REPLAY</div>
+<div class="tool"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>BOARD</div>
+<div class="tool"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>READERS</div>
+<div class="tool"><svg viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg>EVALS</div>
+<div class="tool"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3"/></svg>CONTESTS</div>
+</div>
+
+<h2>8 · Top bar</h2>
+<p>Left: the contest name and its phase chip. Centre: the tape clock and the round. Right: the STREAM pill (coral when on air) and the record key. On a phone the centre collapses into the timeline's clock.</p>
+<div class="demo"><span class="pill ghost">THURSDAY OPEN · <span style="color:var(--live)">LIVE</span></span><span style="font:700 13px var(--mono)">10:12 ET · R1 · 22:53</span><span class="pill live">● STREAM</span><span class="rec"><i></i></span></div>
+
+<h2>9 · Motion</h2>
+<table><tbody>
+<tr><td><b>Key press</b></td><td>80ms transform down 2px, shadow inverts. No bounce.</td></tr>
+<tr><td><b>Lane lit</b></td><td>150ms border and glow fade. The card on the programme fades 300ms as before.</td></tr>
+<tr><td><b>Drawer</b></td><td>220ms slide up over the lanes, ease-out. Closes on the active tool, the backdrop, or a swipe down.</td></tr>
+<tr><td><b>Playhead</b></td><td>Moves every frame while playing; snaps under the finger while scrubbing; the clock rides on it.</td></tr>
+<tr><td><b>Record</b></td><td>The dot becomes a square and pulses at 1.6s when the take is rolling.</td></tr>
+</tbody></table>
+
+<h2>10 · Layout</h2>
+<div class="spec"><div><div class="k">Phone · 390 wide</div><p>Top bar 52 · preview 16:9 · timeline 84 · lanes 56 · tray 72. The drawer opens to 55% of the height over the lanes. Keys 88 wide in a single swipeable row.</p></div><div><div class="k">Desktop · 1440 wide</div><p>Same stack, wider. The preview takes what the timeline and tray leave. Keys 112 wide. The drawer opens to 40%.</p></div></div>
+
+<h2>11 · Do / don't</h2>
+<div class="dont do">Keep coral for state that is going out: on air, record, stream. If a thing is coral, it is live.</div>
+<div class="dont do">Numbers in mono, tabular. A clock that jitters as its digits change is a broken clock.</div>
+<div class="dont do">Every control has a pressed state. If it does not move under the thumb, it is not a key.</div>
+<div class="dont">No text-only controls. A tab with a word and an underline is a web page, not an editor.</div>
+<div class="dont">No second accent for emphasis. Emphasis is size and weight, not a new colour.</div>
+<div class="dont">Nothing floats over the preview except the programme's own cards. The chrome lives below the picture.</div>
+
+<h2>12 · Feature inventory — every v1 capability and where it lives in v2</h2>
+<table><thead><tr><th>Feature</th><th>v1 surface</th><th>v2 surface</th></tr></thead><tbody>
+<tr><td><b>Programme switch</b> · put any seat or the stage on programme</td><td>Switchboard seat keys</td><td>Switch tool → seat keys (tactile)</td></tr>
+<tr><td><b>Seat view</b> · their chart, their HUD, the lot in front of them, their ruler</td><td>Programme layer</td><td>Preview</td></tr>
+<tr><td><b>On-air cards</b> · Regime, Shape, Leaderboard, Lower third, Ticker, Partners; one-occupant zones</td><td>Switchboard card keys</td><td>Lanes under the timeline + Switch tool keys</td></tr>
+<tr><td><b>Utilities</b> · Auto-accept, Caller, Camera, Record</td><td>Switchboard utility keys</td><td>Switch tool keys; Record also on the top bar</td></tr>
+<tr><td><b>Multiview</b> · eight tiles with state footers, tap to programme</td><td>Multiview tab</td><td>Multi tool (drawer)</td></tr>
+<tr><td><b>Beats</b> · what the readers have said, by card; accept, skip, mark read</td><td>Beats tab</td><td>Beats tool (drawer)</td></tr>
+<tr><td><b>Replay &amp; simulator</b> · scrub any moment; pace RT–16×</td><td>Replay tab slider</td><td>The timeline itself + Replay tool for notes</td></tr>
+<tr><td><b>Standings</b> · full table with $ and calibration</td><td>Standings tab</td><td>Board tool</td></tr>
+<tr><td><b>Readers</b> · facts table with refs</td><td>Readers tab</td><td>Readers tool</td></tr>
+<tr><td><b>Evals</b> · 25 assertions against the live spine</td><td>Evals tab</td><td>Evals tool</td></tr>
+<tr><td><b>Contests</b> · directory, attach by link, roles and rights</td><td>Contests tab</td><td>Contests tool; role badge on the top bar</td></tr>
+<tr><td><b>Build status</b></td><td>Build tab</td><td>Build tool</td></tr>
+<tr><td><b>Go live / stream</b> · contest setup, links, seats, the clock</td><td>Slide in the bottom bar</td><td>STREAM pill, top-right</td></tr>
+<tr><td><b>The take</b> · compositor recording, the take sheet, save and share</td><td>REC in the rail header</td><td>Record key on the top bar and in the Switch tool</td></tr>
+<tr><td><b>Contest clock</b> · round, seats left, time to the cut</td><td>Leaderboard header</td><td>Top bar centre / timeline clock</td></tr>
+<tr><td><b>Room HUD</b> · the whole arena's numbers in producer mode</td><td>Island</td><td>Top bar (desktop) · timeline strip (phone)</td></tr>
+<tr><td><b>#overlay route</b> for OBS · cards only, transparent</td><td>Same</td><td>Same</td></tr>
+<tr><td><b>Arena mode</b> · the seat's own app</td><td>Mode toggle</td><td>Not in the producer app; the seat link opens the Arena build</td></tr>
+</tbody></table>
+<p class="src">Nothing on this list is removed in v2. The Arena's own surface (tape, cards, ruler, consent) is the other app; the producer build reads it, it does not host it.</p>
+</main></body></html>

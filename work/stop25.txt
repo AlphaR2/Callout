@@ -1,0 +1,4 @@
+before {"live":true,"rec":true,"src":"hot zone · compositor at 1920 x 1080 (the monitor captures at 640 px, too soft for the take)"}
+after  {"live":true,"rec":true,"src":"hot zone · compositor (the browser stopped filming the tab)","co":60,"el":0,"chunks":4}
+ended  {"live":false,"rec":false,"blob":334903}
+errs []

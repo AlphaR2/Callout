@@ -1,0 +1,7 @@
+seat bots: ['c-lagos-late', 'c-sunday-sprint', 'c-perps-ladder', 'c-friday-invit', 'c-wed-nightcap']
+live: False started: None doors: False field 5
+gate: {'ok': False, 'why': 'WHAT ARE YOU STREAMING? SET UP THE SHOW FIRST', 'step': 1}
+setLive → True
+   01_doors lineup · Q2 · Lineup: the cast: who is here and who is ready
+sound sinks: ['rec'] log: ['S0 played · on air', 'B1 bed on']
+counting: 0

@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile &amp; Flow — a first-principles design exploration</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Spectral:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+<style>
+:root{
+  /* hardware graphite ground for the new designs */
+  --g0:#15181C; --g1:#1D2126; --g2:#262B31; --g3:#343A42; --g4:#4A525B;
+  --tx:#ECE7DD; --tx2:#B7B1A6; --tx3:#7F7A71;
+  /* the reference material: paper, as in the working reference */
+  --paper:#E9EBE1; --paper-hi:#F3F5ED; --ink:#16191A; --ink2:#4B524C; --ink3:#6E756D; --rule:#C7CCBD;
+  /* heat ramp for magnitude (EQ zones) */
+  --cool:#4E6F84; --warm:#C9A24B; --hot:#E8613C;
+  --poc:#A8382A; --va:#B5892E; --vafill:#CDB273;
+  /* buying / selling — teal buys, coral sells, as in the reference */
+  --buy:#3FA98F; --sell:#D9584B; --amber:#DFA43C;
+  --measure:38rem;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){ --g0:#15181C; --tx:#ECE7DD; }
+}
+:root[data-theme="dark"]{ --g0:#15181C; --tx:#ECE7DD; }
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--g0);color:var(--tx);font-family:Spectral,Georgia,serif;font-size:1.04rem;line-height:1.6}
+a{color:var(--amber);text-underline-offset:.18em}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+h1,h2,h3{font-weight:600;line-height:1.1;letter-spacing:-.015em;margin:0}
+h1{font-size:clamp(2.2rem,5.6vw,3.6rem);font-weight:700;letter-spacing:-.025em;max-width:18ch}
+h2{font-size:clamp(1.6rem,3.4vw,2.2rem)}
+h3{font-size:1.15rem}
+p{margin:0 0 1em;max-width:var(--measure)}
+.mono{font-family:'IBM Plex Mono',ui-monospace,Menlo,monospace}
+.shell{max-width:76rem;margin:0 auto;padding:0 1.4rem}
+
+/* ---------- masthead + nav ---------- */
+.mast{padding:3rem 0 1.6rem;border-bottom:1px solid var(--g3)}
+.mast .lede{color:var(--tx2);font-size:1.12rem;max-width:40rem;margin:1rem 0 0}
+.mast .lede em{color:var(--tx)}
+.topnav{position:sticky;top:0;z-index:20;background:rgba(21,24,28,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--g3)}
+.topnav ol{list-style:none;margin:0 auto;padding:0 1.4rem;display:flex;gap:1.6rem;max-width:76rem;overflow-x:auto;scrollbar-width:none}
+.topnav a{white-space:nowrap}
+.topnav a{display:block;padding:.75rem 0;color:var(--tx2);text-decoration:none;font-size:.9rem;border-bottom:2px solid transparent}
+.topnav a:hover,.topnav a.on{color:var(--tx);border-bottom-color:var(--amber)}
+
+/* ---------- parts ---------- */
+.part{padding:3.6rem 0 1rem;scroll-margin-top:3.4rem}
+.partno{font-family:'IBM Plex Mono',monospace;font-size:.74rem;color:var(--amber);letter-spacing:.05em;margin:0 0 .6rem}
+.deck{color:var(--tx2);font-size:1.1rem;font-style:italic;font-weight:300;margin:.6rem 0 1.6rem}
+
+/* ---------- controls ---------- */
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .6rem;margin:0 0 1rem;padding:.7rem 0;border-top:1px solid var(--g3);border-bottom:1px solid var(--g3)}
+.ctl button{
+  font:500 .82rem 'IBM Plex Mono',monospace;color:var(--tx);background:var(--g2);
+  border:1px solid var(--g4);padding:.5rem .8rem;cursor:pointer;min-height:44px;min-width:44px;
+}
+.ctl button:hover{background:var(--g3)}
+.ctl button[aria-pressed="true"]{background:var(--amber);color:var(--g0);border-color:var(--amber)}
+.ctl .sp{flex:1 1 auto}
+.phase{font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--tx2);display:flex;align-items:center;gap:.5rem}
+.phase i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amber);animation:blink 1.2s ease-in-out infinite}
+.phase.paused i{animation:none;background:var(--g4)}
+@keyframes blink{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.phase i{animation:none}}
+
+/* ---------- side-by-side panels ---------- */
+.pair{display:grid;grid-template-columns:1fr;gap:1.2rem;margin:0 0 1.5rem}
+@media(min-width:56rem){.pair{grid-template-columns:1fr 1fr;gap:1.4rem}}
+.panel{min-width:0;display:flex;flex-direction:column}
+.phead{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:0 0 .55rem;font-size:.9rem}
+.phead b{font-weight:600}
+.phead .lbl{font-family:'IBM Plex Mono',monospace;font-size:.72rem;letter-spacing:.05em}
+.pbody{position:relative;flex:1}
+.pfoot{font-family:'IBM Plex Mono',monospace;font-size:.74rem;color:var(--tx3);padding:.5rem 0 0;display:flex;gap:1.2rem;flex-wrap:wrap}
+
+/* "as it exists today" panels sit on paper */
+.panel.today .phead{color:var(--tx2)}
+.panel.today .pbody{background:var(--paper);color:var(--ink);padding:1rem 1rem .9rem}
+.panel.today .pfoot{color:var(--tx3)}
+/* the new design sits on hardware */
+.panel.next .pbody{background:var(--g1);border:1px solid var(--g3);padding:1rem .9rem .9rem}
+
+/* ---------- A: traditional profile ---------- */
+.tp{display:flex;flex-direction:column;gap:2px}
+.tp .r{display:grid;grid-template-columns:1fr 3.2rem;align-items:center;height:20px;gap:.5rem}
+.tp .bar{height:14px;justify-self:end;width:0;background:#9AA095;transition:width .22s ease-out;min-width:0}
+.tp .r.va .bar{background:var(--vafill)}
+.tp .r.poc .bar{background:var(--poc)}
+.tp .px{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--ink2);border-left:1.5px solid var(--ink);padding-left:.4rem;line-height:20px}
+.tp .r.va .px{color:var(--va);font-weight:600}
+.tp .r.poc .px{color:var(--poc);font-weight:600}
+.tp .r.cur .px{background:var(--paper-hi)}
+
+/* ---------- A: equalizer profile ---------- */
+.eq{display:flex;flex-direction:column;gap:2px;position:relative}
+.eq .r{display:grid;grid-template-columns:3.7rem 1fr;align-items:center;height:20px;gap:.85rem;position:relative}
+.eq .px{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--tx3);text-align:right;line-height:20px;transition:color .3s}
+.eq .r.va .px{color:var(--tx2)}
+.eq .r.poc .px{color:var(--hot);font-weight:600}
+.eq .bar{display:flex;gap:2px;height:14px;position:relative}
+.eq .seg{flex:1 1 0;min-width:0;background:var(--g2);border-radius:1px;transition:background .12s,opacity .3s,box-shadow .2s}
+.eq .seg.on{opacity:1}
+.eq .seg.on.z1{background:var(--cool)}
+.eq .seg.on.z2{background:var(--warm)}
+.eq .seg.on.z3{background:var(--hot)}
+.eq .seg.pk{background:var(--tx);box-shadow:0 0 6px rgba(236,231,221,.55)}
+.eq .r.poc .seg.on{filter:brightness(1.18)}
+.eq.recency .seg.on{opacity:calc(.28 + .72*var(--heat,0))}
+.eq .hit{position:absolute;left:0;right:0;top:-1px;bottom:-1px;background:linear-gradient(90deg,rgba(236,231,221,.35),rgba(236,231,221,0));opacity:0;pointer-events:none}
+.eq .vaband{position:absolute;left:4.55rem;right:0;background:rgba(201,162,75,.06);border-top:1px dashed rgba(201,162,75,.4);border-bottom:1px dashed rgba(201,162,75,.4);pointer-events:none;transition:top .3s,height .3s}
+.eq .cursor{position:absolute;left:3.85rem;top:0;width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber);pointer-events:none}
+.eq .cursor::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid var(--amber);opacity:.5}
+
+/* ---------- B: traditional footprint ---------- */
+.fp{display:grid;grid-template-columns:3.2rem repeat(4,1fr);gap:0 .35rem;font-family:'IBM Plex Mono',monospace;font-size:.66rem}
+.fp .h{color:var(--ink3);font-size:.62rem;padding:0 0 .3rem;text-align:center;border-bottom:1px solid var(--rule)}
+.fp .h.px{text-align:right}
+.fp .px{color:var(--ink2);text-align:right;padding-right:.3rem;line-height:20px;border-right:1.5px solid var(--ink)}
+.fp .c{height:20px;line-height:20px;display:flex;justify-content:center;gap:.25rem;color:#8A8F86;white-space:nowrap}
+.fp .c.on{color:var(--ink);background:var(--paper-hi)}
+.fp .c .s{color:var(--sell)}
+.fp .c .b{color:var(--buy)}
+.fp .c .x{color:var(--ink3)}
+.fp .c.imb-b{box-shadow:inset 0 0 0 1.5px var(--buy)}
+.fp .c.imb-s{box-shadow:inset 0 0 0 1.5px var(--sell)}
+.fp .c.bpoc{background:#E0DCC4}
+.fp .d{text-align:center;padding:.3rem 0 0;border-top:1px solid var(--rule);color:var(--ink2);font-weight:600}
+.fp .d.pos{color:var(--buy)} .fp .d.neg{color:var(--sell)}
+
+/* ---------- B: pressure ladder ---------- */
+.fl{position:relative}
+.fl .rows{display:flex;flex-direction:column;gap:2px;position:relative;overflow:hidden}
+.fl .r{display:grid;grid-template-columns:1fr 4.2rem 1fr;align-items:center;height:20px;position:relative}
+.fl .r.dim{opacity:.35}
+.fl .px{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--tx3);text-align:center;line-height:20px;background:var(--g2);border-radius:2px;transition:background .25s,color .25s}
+.fl .r.cur .px{background:var(--amber);color:var(--g0);font-weight:600}
+.fl .trk{position:relative;height:14px;display:flex;align-items:center;gap:6px}
+.fl .trk.l{justify-content:flex-end}
+.fl .b{height:100%;width:0;flex:0 0 auto;transition:width .18s ease-out;border-radius:1px}
+.fl .trk.l .b{background:var(--sell)}
+.fl .trk.r .b{background:var(--buy)}
+.fl .n{flex:0 0 auto;font-family:'IBM Plex Mono',monospace;font-size:.64rem;line-height:14px;color:var(--tx3);opacity:0;transition:opacity .25s}
+.fl .r.show .n{opacity:1}
+.fl .wall{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--amber);box-shadow:0 0 8px var(--amber);opacity:0;transition:opacity .3s}
+.fl .trk.r .wall{right:-2px} .fl .trk.l .wall{left:-2px}
+.fl .r.abs-top .trk.r .wall,.fl .r.abs-bot .trk.l .wall{opacity:1;animation:wallpulse 1s ease-in-out infinite}
+@keyframes wallpulse{50%{box-shadow:0 0 14px var(--amber),0 0 3px #fff}}
+@media(prefers-reduced-motion:reduce){.fl .r.abs-top .trk.r .wall,.fl .r.abs-bot .trk.l .wall{animation:none}}
+.fl .dot{position:absolute;border-radius:50%;pointer-events:none;will-change:transform}
+.fl .dot.b{background:var(--buy);box-shadow:0 0 8px var(--buy)}
+.fl .dot.s{background:var(--sell);box-shadow:0 0 8px var(--sell)}
+/* gauge + history */
+.fl .gauge{margin:.9rem 0 0;padding-top:.7rem;border-top:1px solid var(--g3)}
+.fl .glbl{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--tx3);margin-bottom:.35rem}
+.fl .glbl b{color:var(--tx);font-weight:500}
+.fl .track{position:relative;height:10px;background:linear-gradient(90deg,rgba(217,88,75,.35),var(--g2) 50%,rgba(63,169,143,.35));border-radius:2px}
+.fl .track::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--tx3)}
+.fl .needle{position:absolute;top:-4px;width:3px;height:18px;background:var(--tx);left:50%;margin-left:-1px;transition:left .25s ease-out;box-shadow:0 0 6px rgba(236,231,221,.5)}
+.fl .hist{display:flex;align-items:center;gap:3px;height:34px;margin-top:.7rem}
+.fl .hb{flex:0 0 8px;height:4px;background:var(--g4);border-radius:1px;position:relative}
+.fl .hb.pos{background:var(--buy)} .fl .hb.neg{background:var(--sell)}
+.fl .hist .hl{font-family:'IBM Plex Mono',monospace;font-size:.66rem;color:var(--tx3);margin-right:.5rem;white-space:nowrap}
+
+/* ---------- notes ---------- */
+.notes{margin:1.2rem 0 0;padding:1.2rem 0 0;border-top:1px solid var(--g3);display:grid;grid-template-columns:1fr;gap:.2rem 2.4rem;max-width:64rem}
+@media(min-width:56rem){.notes{grid-template-columns:1fr 1fr}}
+.notes div{padding:.55rem 0;border-bottom:1px solid var(--g2)}
+.notes b{display:block;font-weight:600;font-size:.98rem}
+.notes span{display:block;color:var(--tx2);font-size:.92rem;line-height:1.45}
+.notes .sw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:.35rem}
+
+.rationale{padding:3rem 0 5rem}
+.rationale ul{padding-left:1.1rem;max-width:var(--measure);color:var(--tx2)}
+.rationale li{margin:0 0 .6em}
+.rationale li b{color:var(--tx);font-weight:600}
+.foot{border-top:1px solid var(--g3);padding:1.2rem 0 3rem;color:var(--tx3);font-size:.86rem;max-width:44rem}
+</style>
+</head>
+<body>
+
+<nav class="topnav" aria-label="Parts">
+  <ol>
+    <li><a href="#a">Part A — Volume profile</a></li>
+    <li><a href="#b">Part B — Order flow</a></li>
+    <li><a href="#why">Rationale</a></li>
+  </ol>
+</nav>
+
+<div class="shell">
+<header class="mast">
+  <p class="partno">Design exploration · both instruments fed by one simulated tape</p>
+  <h1>Profile and Flow, redrawn from first principles</h1>
+  <p class="lede">Each part puts the tool as it exists today on the left, and a new reading of the same data on the right. Both sides are driven by the same stream of simulated trades, so the comparison is honest: <em>same input, different rendering.</em> Press play, then change the speed and watch how each treatment carries the information.</p>
+</header>
+
+<!-- ============================= PART A ============================= -->
+<section class="part" id="a">
+  <p class="partno">Part A</p>
+  <h2>Volume profile as an equalizer</h2>
+  <p class="deck">A spectrum analyzer turned on its side. Volume is discrete, every level has a high-water mark, and the profile is built one trade at a time — an equalizer already knows how to show all three.</p>
+
+  <div class="ctl" id="ctlA">
+    <button data-act="play" aria-pressed="false">Play</button>
+    <button data-act="reset">Reset</button>
+    <button data-act="speed">Speed 1×</button>
+    <button data-act="recency" aria-pressed="false">Recency glow</button>
+    <span class="sp"></span>
+    <span class="phase paused" id="phaseA"><i></i><span>press play</span></span>
+  </div>
+
+  <div class="pair">
+    <div class="panel today">
+      <div class="phead"><b>Today: the histogram</b><span class="lbl">STATIC BARS</span></div>
+      <div class="pbody"><div class="tp" id="tp"></div></div>
+      <div class="pfoot"><span id="tpPoc">POC —</span><span id="tpVa">value —</span><span id="tpVol">0 contracts</span></div>
+    </div>
+    <div class="panel next">
+      <div class="phead"><b>Proposed: the equalizer</b><span class="lbl">SEGMENTED, PEAK-HOLD, LIVE</span></div>
+      <div class="pbody">
+        <div class="eq" id="eq"><div class="vaband" id="eqVa"></div><div class="cursor" id="eqCur"></div></div>
+      </div>
+      <div class="pfoot"><span id="eqPoc">POC —</span><span id="eqVa2">value —</span><span id="eqLast">last —</span></div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div><b>Segments, not bars</b><span>Each row is forty discrete cells. Volume is a count of contracts, so quantising the bar is truthful — and it makes small differences between adjacent levels readable in a way a smooth bar never is.</span></div>
+    <div><b>Three zones of heat</b><span><i class="sw" style="background:var(--cool)"></i>slate for the first half, <i class="sw" style="background:var(--warm)"></i>gold to eighty percent, <i class="sw" style="background:var(--hot)"></i>ember at the tip. A bar's colour at its tip tells you its rank against the session maximum without reading a number. High volume nodes literally glow.</span></div>
+    <div><b>Peak-hold</b><span>The white cell is the high-water mark for that row, decaying slowly. On a profile it shows which levels recently <em>were</em> the busiest as the distribution shifts — a memory the histogram has no way to display.</span></div>
+    <div><b>Recency glow</b><span>Toggle it on. Cells fade unless volume keeps arriving at that price. The result is a profile that separates a level being actively defended now from one that was merely busy this morning.</span></div>
+    <div><b>The cursor</b><span>Last traded price is a moving light on the axis, not a line across the chart. It never obscures the distribution and its motion carries speed.</span></div>
+    <div><b>Value area as a band</b><span>Drawn as a translucent field, not two lines. The edge of value is a boundary of a region, which is what it actually is.</span></div>
+  </div>
+</section>
+
+<!-- ============================= PART B ============================= -->
+<section class="part" id="b">
+  <p class="partno">Part B</p>
+  <h2>Order flow as pressure</h2>
+  <p class="deck">A footprint is a spreadsheet inside a candle. The data underneath it is force: who crossed the spread, in what size, and whether the price gave way. Render the force.</p>
+
+  <div class="ctl" id="ctlB">
+    <button data-act="play" aria-pressed="false">Play</button>
+    <button data-act="reset">Reset</button>
+    <button data-act="speed">Speed 1×</button>
+    <span class="sp"></span>
+    <span class="phase paused" id="phaseB"><i></i><span>press play</span></span>
+  </div>
+
+  <div class="pair">
+    <div class="panel today">
+      <div class="phead"><b>Today: the footprint</b><span class="lbl">BID × ASK PER CELL</span></div>
+      <div class="pbody"><div class="fp" id="fp"></div></div>
+      <div class="pfoot"><span>45 trades per bar</span><span>outline = 3× diagonal imbalance</span></div>
+    </div>
+    <div class="panel next">
+      <div class="phead"><b>Proposed: the pressure ladder</b><span class="lbl">FORCE, ARRIVAL, ABSORPTION</span></div>
+      <div class="pbody">
+        <div class="fl" id="fl">
+          <div class="rows" id="flRows"></div>
+          <div class="gauge">
+            <div class="glbl"><span>bar delta <b id="flBar">0</b></span><span id="flAbs"></span><span>cumulative <b id="flCum">0</b></span></div>
+            <div class="track"><div class="needle" id="flNeedle"></div></div>
+            <div class="hist" id="flHist"><span class="hl">bars</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="pfoot"><span>sells arrive from the left</span><span>buys from the right</span><span>wall = absorption</span></div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div><b>Price is the spine</b><span>The ladder is organised around the price label, with selling pressure pushing left and buying pressure pushing right. The shape of the bar tells you the balance at each level at a glance; the number is there when you want it.</span></div>
+    <div><b>Trades arrive</b><span>Every execution is a particle that flies into the spine from the side that was aggressive. Order flow is sequence; the arrival preserves it. Size is diameter, so a large print is unmistakable in the corner of your eye.</span></div>
+    <div><b>Absorption becomes a wall</b><span>When one side keeps hitting a level and the price refuses to extend, an amber wall lights up on the far side of that row — the passive participant made visible by what they're absorbing. This is the single most valuable read in order flow, and no footprint draws it.</span></div>
+    <div><b>Delta as a needle</b><span>Cumulative delta is a balance, so it's shown as one: a needle on a track, deflecting toward whichever side has been paying the spread. Divergence from price is then visible without a second chart.</span></div>
+    <div><b>Bars leave a trace</b><span>Completed bars collapse to a strip of pills below — height is the size of the bar's delta, colour its sign. That is the history a footprint scrolls off-screen.</span></div>
+    <div><b>Nothing is drawn twice</b><span>The footprint shows every number all the time. The ladder shows magnitude by default and detail on the rows that matter — the ones touched by the current bar.</span></div>
+  </div>
+</section>
+
+<section class="rationale" id="why">
+  <p class="partno">Rationale</p>
+  <h2>What changed, and why</h2>
+  <p style="margin-top:1rem">The traditional renderings are not wrong. They were designed for a screen that could draw a histogram or a grid of numbers, and they still do that well. But both discard something the data contains: the profile discards <em>arrival</em>, and the footprint discards <em>force</em>. The new treatments put those back without adding a chart.</p>
+  <ul>
+    <li><b>One data stream, two lenses.</b> Both panels in each part subscribe to the same simulated tape. If the equalizer looks more alive than the histogram, that is a rendering difference, not a data one — which is the point.</li>
+    <li><b>Metaphors were chosen for their mechanics, not their look.</b> An equalizer has segments, peak-hold and decay because audio engineers needed to see magnitude, recent maximum and recency at once. Those are exactly the three things a live profile needs.</li>
+    <li><b>Colour encodes rank, not identity.</b> On the equalizer, ember means "near the session maximum", wherever it appears. Teal and coral on the ladder mean buying and selling and nothing else. There is no decorative colour on either instrument.</li>
+    <li><b>The simulation is scripted.</b> The tape cycles through balance, a drive higher, absorption at the high, exhaustion and liquidation, so every concept from the reference document appears on screen within about forty seconds. Real data would be noisier — the phase readout above each part tells you what you're watching.</li>
+    <li><b>Next steps for a product.</b> Row density is the first thing to tune against real tick data; the wall detector needs calibration per instrument; the peak-hold decay rate should be a user setting expressed in seconds, not a constant. And the two instruments belong on one screen, sharing a price axis — which is the layout the reference document argues for.</li>
+  </ul>
+  <div class="foot">
+    <p>Prices, volumes and phases are simulated for design purposes and do not represent any market. This is a design study, not trading software or advice. Animation by anime.js.</p>
+  </div>
+</section>
+</div>
+
+<!-- ============================= SCRIPT ============================= -->
+<script>
+(function(){
+'use strict';
+
+/* ------------------------------------------------------------------ */
+/* tween: anime.js 3 when it loaded, otherwise a small built-in fallback */
+/* ------------------------------------------------------------------ */
+const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tween = (function(){
+  if (window.anime) return window.anime;
+  const ease = t => 1 - (1 - t) * (1 - t);
+  const isEl = t => t instanceof Element;
+  const SKIP = new Set(['targets','duration','easing','delay','complete','update','loop','direction']);
+  return function(o){
+    let ts = o.targets;
+    ts = isEl(ts) ? [ts] : (Array.isArray(ts) || ts instanceof NodeList) ? Array.from(ts) : [ts];
+    const dur = o.duration || 400, delay = o.delay || 0;
+    const plans = ts.map(t => {
+      const p = {};
+      Object.keys(o).forEach(k => {
+        if (SKIP.has(k)) return;
+        const v = o[k]; let from, to;
+        if (Array.isArray(v)) { from = v[0]; to = v[1]; }
+        else {
+          to = v;
+          if (isEl(t)) { const c = t.__tw || {}; from = (k in c) ? c[k] : (k === 'opacity' ? parseFloat(getComputedStyle(t).opacity) : (k === 'scale' ? 1 : 0)); }
+          else from = t[k] || 0;
+        }
+        p[k] = { from: +from, to: +to, cur: +from };
+      });
+      return { t, p };
+    });
+    function apply(t, p){
+      if (isEl(t)) {
+        t.__tw = t.__tw || {};
+        Object.keys(p).forEach(k => t.__tw[k] = p[k].cur);
+        const c = t.__tw, tr = [];
+        if ('translateX' in c || 'translateY' in c) tr.push('translate(' + (c.translateX || 0) + 'px,' + (c.translateY || 0) + 'px)');
+        if ('scale' in c) tr.push('scale(' + c.scale + ')');
+        if (tr.length) t.style.transform = tr.join(' ');
+        if ('opacity' in c) t.style.opacity = c.opacity;
+      } else Object.keys(p).forEach(k => t[k] = p[k].cur);
+    }
+    let start = null, raf;
+    function frame(now){
+      if (start === null) start = now;
+      const el = now - start - delay, k = el < 0 ? 0 : Math.min(1, el / dur), e = ease(k);
+      plans.forEach(({t,p}) => { Object.keys(p).forEach(n => p[n].cur = p[n].from + (p[n].to - p[n].from) * e); apply(t, p); });
+      if (o.update) o.update();
+      if (k < 1) raf = requestAnimationFrame(frame); else if (o.complete) o.complete();
+    }
+    raf = requestAnimationFrame(frame);
+    return { pause(){ cancelAnimationFrame(raf); } };
+  };
+})();
+
+/* ------------------------------------------------------------------ */
+/* the simulated tape                                                   */
+/* ------------------------------------------------------------------ */
+const ROWS = 18, TICK = 0.25, BASE = 5638.00, INTERVAL = 90;
+const priceOf = i => (BASE + i * TICK).toFixed(2);
+const fmt = n => (n < 0 ? '−' : n > 0 ? '+' : '') + Math.abs(n).toLocaleString();
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+const PHASES = [
+  { name: 'balanced auction',              dur: 10000, mode: 'balance', center: 8,  bias: 0,    size: 1   },
+  { name: 'buyers drive higher',           dur: 4500,  mode: 'drive',   dir: 1,     bias: .4,   size: 1.2 },
+  { name: 'absorption at the high',        dur: 6500,  mode: 'pin',     pin: 15,    bias: .62,  size: 1.9 },
+  { name: 'buyers exhaust, seller pushes', dur: 5500,  mode: 'drive',   dir: -1,    bias: -.5,  size: 1.3 },
+  { name: 'long liquidation into value',   dur: 4000,  mode: 'drive',   dir: -1,    bias: -.3,  size: 1   },
+  { name: 'balanced auction',              dur: 9000,  mode: 'balance', center: 7,  bias: 0,    size: 1   },
+];
+
+class Tape {
+  constructor(){ this.listeners = []; this.phaseListeners = []; this.speed = 1; this.reset(); }
+  reset(){ this.idx = 8; this.phaseI = 0; this.phaseT = 0; this.acc = 0; this.count = 0; this.running = false; }
+  on(fn){ this.listeners.push(fn); }
+  onPhase(fn){ this.phaseListeners.push(fn); }
+  phase(){ return PHASES[this.phaseI]; }
+  step(dt){
+    if (!this.running) return;
+    dt = Math.min(dt, 120) * this.speed;
+    this.phaseT += dt; this.acc += dt;
+    if (this.phaseT > this.phase().dur) { this.phaseI = (this.phaseI + 1) % PHASES.length; this.phaseT = 0; this.phaseListeners.forEach(f => f(this.phase())); }
+    while (this.acc >= INTERVAL) { this.acc -= INTERVAL; this.trade(); }
+  }
+  trade(){
+    const ph = this.phase(); let i = this.idx;
+    if (ph.mode === 'balance') {
+      if (Math.random() < 0.5) { const pull = (ph.center - i) * 0.09; const r = Math.random(); i += r < 0.34 + pull ? 1 : r > 0.66 + pull ? -1 : 0; }
+    } else if (ph.mode === 'drive') {
+      if (Math.random() < 0.42) i += Math.random() < 0.76 ? ph.dir : -ph.dir;
+    } else if (ph.mode === 'pin') {
+      if (i < ph.pin - 1) i += 1;
+      else if (Math.random() < 0.35) i = i === ph.pin ? ph.pin - 1 : ph.pin;
+    }
+    i = ph.mode === 'drive' ? clamp(i, 1, ROWS - 2) : clamp(i, 0, ROWS - 1); this.idx = i;
+    let size = 1 + Math.floor(Math.pow(Math.random(), 2.2) * 44);
+    if (Math.random() < 0.04) size *= 4;
+    size = Math.round(size * ph.size);
+    // at the pin, aggression concentrates on the top row
+    const bias = (ph.mode === 'pin' && i === ph.pin) ? ph.bias + .2 : ph.bias;
+    const buy = Math.random() < 0.5 + bias / 2;
+    const t = { i, size, buy, n: this.count++ };
+    this.listeners.forEach(f => f(t));
+  }
+}
+
+function valueArea(vol){
+  let total = 0, max = 0, poc = 0;
+  for (let i = 0; i < ROWS; i++) { total += vol[i]; if (vol[i] > max) { max = vol[i]; poc = i; } }
+  if (!total) return { poc: -1, lo: -1, hi: -1, total: 0, max: 0 };
+  let lo = poc, hi = poc, acc = vol[poc];
+  while (acc < total * 0.7 && (lo > 0 || hi < ROWS - 1)) {
+    const up = hi < ROWS - 1 ? vol[hi + 1] : -1, dn = lo > 0 ? vol[lo - 1] : -1;
+    if (up >= dn) { hi++; acc += up; } else { lo--; acc += dn; }
+  }
+  return { poc, lo, hi, total, max };
+}
+
+/* ------------------------------------------------------------------ */
+/* controls                                                             */
+/* ------------------------------------------------------------------ */
+function wireControls(ctlId, phaseId, tape, onReset, extra){
+  const ctl = document.getElementById(ctlId), ph = document.getElementById(phaseId);
+  const play = ctl.querySelector('[data-act="play"]'), spd = ctl.querySelector('[data-act="speed"]');
+  const speeds = [1, 2, 4, 0.5]; let si = 0;
+  function paint(){
+    play.textContent = tape.running ? 'Pause' : 'Play';
+    play.setAttribute('aria-pressed', tape.running ? 'true' : 'false');
+    ph.classList.toggle('paused', !tape.running);
+    ph.querySelector('span').textContent = tape.running ? tape.phase().name : (tape.count ? 'paused — ' + tape.phase().name : 'press play');
+  }
+  tape.onPhase(paint);
+  play.addEventListener('click', () => { tape.running = !tape.running; paint(); });
+  ctl.querySelector('[data-act="reset"]').addEventListener('click', () => { tape.reset(); onReset(); paint(); });
+  spd.addEventListener('click', () => { si = (si + 1) % speeds.length; tape.speed = speeds[si]; spd.textContent = 'Speed ' + (speeds[si] === 0.5 ? '½' : speeds[si]) + '×'; });
+  if (extra) extra(ctl);
+  paint();
+}
+
+/* ------------------------------------------------------------------ */
+/* PART A — histogram                                                   */
+/* ------------------------------------------------------------------ */
+const tapeA = new Tape();
+const TP = { vol: new Array(ROWS).fill(0), rows: [], last: -1 };
+(function build(){
+  const root = document.getElementById('tp');
+  for (let i = ROWS - 1; i >= 0; i--) {
+    const r = document.createElement('div'); r.className = 'r';
+    r.innerHTML = '<div class="bar"></div><div class="px">' + priceOf(i) + '</div>';
+    root.appendChild(r); TP.rows[i] = r;
+  }
+})();
+function renderTP(){
+  const va = valueArea(TP.vol);
+  for (let i = 0; i < ROWS; i++) {
+    const r = TP.rows[i], w = va.max ? (TP.vol[i] / va.max * 100) : 0;
+    r.firstChild.style.width = w + '%';
+    r.classList.toggle('va', i >= va.lo && i <= va.hi && va.lo >= 0);
+    r.classList.toggle('poc', i === va.poc);
+    r.classList.toggle('cur', i === TP.last);
+  }
+  document.getElementById('tpPoc').textContent = va.poc >= 0 ? 'POC ' + priceOf(va.poc) : 'POC —';
+  document.getElementById('tpVa').textContent = va.lo >= 0 ? 'value ' + priceOf(va.lo) + '–' + priceOf(va.hi) : 'value —';
+  document.getElementById('tpVol').textContent = va.total.toLocaleString() + ' contracts';
+}
+
+/* ------------------------------------------------------------------ */
+/* PART A — equalizer                                                   */
+/* ------------------------------------------------------------------ */
+const SEG = 40;
+const EQ = { vol: new Array(ROWS).fill(0), peak: new Array(ROWS).fill(0), heat: new Array(ROWS).fill(0), lit: new Array(ROWS).fill(0), pk: new Array(ROWS).fill(-1), rows: [], segs: [], last: -1, root: null };
+(function build(){
+  const root = EQ.root = document.getElementById('eq');
+  const band = document.getElementById('eqVa'), cur = document.getElementById('eqCur');
+  for (let i = ROWS - 1; i >= 0; i--) {
+    const r = document.createElement('div'); r.className = 'r';
+    const px = document.createElement('div'); px.className = 'px'; px.textContent = priceOf(i);
+    const bar = document.createElement('div'); bar.className = 'bar';
+    const segs = [];
+    for (let j = 0; j < SEG; j++) {
+      const s = document.createElement('i'); s.className = 'seg ' + (j < SEG * .55 ? 'z1' : j < SEG * .8 ? 'z2' : 'z3');
+      bar.appendChild(s); segs.push(s);
+    }
+    const hit = document.createElement('div'); hit.className = 'hit';
+    r.appendChild(px); r.appendChild(bar); r.appendChild(hit);
+    root.insertBefore(r, cur); EQ.rows[i] = r; EQ.segs[i] = segs;
+  }
+  root.appendChild(band); root.appendChild(cur);
+})();
+const rowTop = i => (ROWS - 1 - i) * 22;
+function renderEQ(dt){
+  const va = valueArea(EQ.vol);
+  const decay = Math.pow(0.5, dt / 900);
+  for (let i = 0; i < ROWS; i++) {
+    const r = EQ.rows[i], segs = EQ.segs[i];
+    let n = va.max ? Math.round(EQ.vol[i] / va.max * SEG) : 0;
+    if (EQ.vol[i] > 0 && n === 0) n = 1;
+    if (n !== EQ.lit[i]) {
+      const a = Math.min(n, EQ.lit[i]), b = Math.max(n, EQ.lit[i]);
+      for (let j = a; j < b; j++) segs[j].classList.toggle('on', j < n);
+      EQ.lit[i] = n;
+    }
+    // peak hold: rises instantly, falls ~4 segments a second
+    EQ.peak[i] = Math.max(n, EQ.peak[i] - dt * 0.004);
+    const pk = Math.ceil(EQ.peak[i]) - 1;
+    if (pk !== EQ.pk[i]) { if (EQ.pk[i] >= 0) segs[EQ.pk[i]].classList.remove('pk'); if (pk >= n && pk >= 0) segs[pk].classList.add('pk'); EQ.pk[i] = (pk >= n && pk >= 0) ? pk : -1; }
+    else if (pk >= 0 && pk < n && EQ.pk[i] >= 0) { segs[EQ.pk[i]].classList.remove('pk'); EQ.pk[i] = -1; }
+    EQ.heat[i] *= decay;
+    r.style.setProperty('--heat', clamp(EQ.heat[i] / 70, 0, 1).toFixed(3));
+    r.classList.toggle('va', i >= va.lo && i <= va.hi && va.lo >= 0);
+    r.classList.toggle('poc', i === va.poc);
+  }
+  const band = document.getElementById('eqVa');
+  if (va.lo >= 0) { band.style.top = rowTop(va.hi) - 1 + 'px'; band.style.height = (va.hi - va.lo + 1) * 22 + 'px'; band.style.opacity = 1; }
+  else band.style.opacity = 0;
+  document.getElementById('eqPoc').textContent = va.poc >= 0 ? 'POC ' + priceOf(va.poc) : 'POC —';
+  document.getElementById('eqVa2').textContent = va.lo >= 0 ? 'value ' + priceOf(va.lo) + '–' + priceOf(va.hi) : 'value —';
+}
+tapeA.on(t => {
+  TP.vol[t.i] += t.size; TP.last = t.i;
+  EQ.vol[t.i] += t.size; EQ.heat[t.i] += t.size;
+  if (t.i !== EQ.last) { EQ.last = t.i; tween({ targets: document.getElementById('eqCur'), translateY: rowTop(t.i), duration: 160, easing: 'easeOutQuad' }); }
+  document.getElementById('eqLast').textContent = 'last ' + priceOf(t.i) + (t.buy ? ' ▲' : ' ▼') + t.size;
+  if (!REDUCED) tween({ targets: EQ.rows[t.i].lastChild, opacity: [Math.min(1, .35 + t.size / 60), 0], duration: 340, easing: 'easeOutQuad' });
+});
+function resetA(){
+  TP.vol.fill(0); TP.last = -1;
+  EQ.vol.fill(0); EQ.peak.fill(0); EQ.heat.fill(0);
+  for (let i = 0; i < ROWS; i++) { EQ.segs[i].forEach(s => s.classList.remove('on','pk')); EQ.lit[i] = 0; EQ.pk[i] = -1; }
+  EQ.last = -1; document.getElementById('eqLast').textContent = 'last —';
+  renderTP(); renderEQ(0);
+}
+wireControls('ctlA', 'phaseA', tapeA, resetA, ctl => {
+  const b = ctl.querySelector('[data-act="recency"]');
+  b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); EQ.root.classList.toggle('recency', on); });
+});
+
+/* ------------------------------------------------------------------ */
+/* PART B — footprint                                                   */
+/* ------------------------------------------------------------------ */
+const tapeB = new Tape();
+const BAR_N = 45, COLS = 4;
+const newBar = () => ({ sell: new Array(ROWS).fill(0), buy: new Array(ROWS).fill(0), lo: ROWS, hi: -1, n: 0, firstHiN: 0, firstLoN: 0 });
+const FP = { bars: [newBar()], cells: [], deltas: [] };
+(function build(){
+  const root = document.getElementById('fp');
+  let h = '<div class="h px">price</div>'; for (let c = 0; c < COLS; c++) h += '<div class="h">' + (c === COLS - 1 ? 'current' : 'bar −' + (COLS - 1 - c)) + '</div>';
+  root.innerHTML = h;
+  for (let i = ROWS - 1; i >= 0; i--) {
+    const px = document.createElement('div'); px.className = 'px'; px.textContent = priceOf(i); root.appendChild(px);
+    FP.cells[i] = [];
+    for (let c = 0; c < COLS; c++) { const d = document.createElement('div'); d.className = 'c'; d.innerHTML = '<span class="s">·</span><span class="x">×</span><span class="b">·</span>'; root.appendChild(d); FP.cells[i][c] = d; }
+  }
+  const sp = document.createElement('div'); sp.className = 'px'; sp.style.borderRight = '0'; root.appendChild(sp);
+  for (let c = 0; c < COLS; c++) { const d = document.createElement('div'); d.className = 'd'; d.textContent = '—'; root.appendChild(d); FP.deltas[c] = d; }
+})();
+function renderFPcol(bar, c){
+  let pocv = -1, poci = -1, delta = 0;
+  for (let i = 0; i < ROWS; i++) { const v = bar.sell[i] + bar.buy[i]; if (v > pocv) { pocv = v; poci = i; } delta += bar.buy[i] - bar.sell[i]; }
+  for (let i = 0; i < ROWS; i++) {
+    const d = FP.cells[i][c], on = bar.sell[i] + bar.buy[i] > 0;
+    d.classList.toggle('on', on);
+    d.children[0].textContent = on ? bar.sell[i] : '·';
+    d.children[2].textContent = on ? bar.buy[i] : '·';
+    const ib = on && i > 0 && bar.buy[i] >= 20 && bar.buy[i] >= 3 * Math.max(1, bar.sell[i - 1]);
+    const is = on && i < ROWS - 1 && bar.sell[i] >= 20 && bar.sell[i] >= 3 * Math.max(1, bar.buy[i + 1]);
+    d.classList.toggle('imb-b', ib); d.classList.toggle('imb-s', is);
+    d.classList.toggle('bpoc', on && i === poci);
+  }
+  const dd = FP.deltas[c]; dd.textContent = pocv > 0 ? fmt(delta) : '—'; dd.classList.toggle('pos', delta > 0); dd.classList.toggle('neg', delta < 0);
+}
+function renderFPall(){ const off = COLS - FP.bars.length; for (let c = 0; c < COLS; c++) { const b = FP.bars[c - off]; renderFPcol(b || newBar(), c); } }
+
+/* ------------------------------------------------------------------ */
+/* PART B — pressure ladder                                             */
+/* ------------------------------------------------------------------ */
+const FL = { bar: newBar(), cum: 0, rows: [], last: -1, root: document.getElementById('fl'), rowsEl: document.getElementById('flRows') };
+(function build(){
+  for (let i = ROWS - 1; i >= 0; i--) {
+    const r = document.createElement('div'); r.className = 'r dim';
+    r.innerHTML = '<div class="trk l"><div class="wall"></div><span class="n"></span><div class="b"></div></div><div class="px">' + priceOf(i) + '</div><div class="trk r"><div class="b"></div><span class="n"></span><div class="wall"></div></div>';
+    FL.rowsEl.appendChild(r); FL.rows[i] = r;
+  }
+})();
+function renderFL(){
+  const b = FL.bar; let maxSide = 40, delta = 0;
+  for (let i = 0; i < ROWS; i++) { maxSide = Math.max(maxSide, b.sell[i], b.buy[i]); delta += b.buy[i] - b.sell[i]; }
+  // absorption: one side keeps hitting the extreme of the bar, price does not extend, and it is very one-sided
+  const absTop = b.hi >= 0 && b.buy[b.hi] >= 140 && b.buy[b.hi] >= 2.5 * b.sell[b.hi] && (b.n - b.firstHiN) >= 10;
+  const absBot = b.lo < ROWS && b.sell[b.lo] >= 140 && b.sell[b.lo] >= 2.5 * b.buy[b.lo] && (b.n - b.firstLoN) >= 10;
+  for (let i = 0; i < ROWS; i++) {
+    const r = FL.rows[i], on = b.sell[i] + b.buy[i] > 0;
+    r.classList.toggle('dim', !on); r.classList.toggle('show', on);
+    r.classList.toggle('cur', i === FL.last);
+    const l = r.children[0], rt = r.children[2];
+    l.querySelector('.b').style.width = (b.sell[i] / maxSide * 86) + '%';
+    rt.querySelector('.b').style.width = (b.buy[i] / maxSide * 86) + '%';
+    l.querySelector('.n').textContent = b.sell[i] || ''; rt.querySelector('.n').textContent = b.buy[i] || '';
+    r.classList.toggle('abs-top', absTop && i === b.hi);
+    r.classList.toggle('abs-bot', absBot && i === b.lo);
+  }
+  document.getElementById('flBar').textContent = fmt(delta);
+  document.getElementById('flCum').textContent = fmt(FL.cum + delta);
+  document.getElementById('flAbs').textContent = absTop ? 'absorbing at ' + priceOf(b.hi) : absBot ? 'absorbing at ' + priceOf(b.lo) : '';
+  document.getElementById('flNeedle').style.left = (50 + clamp((FL.cum + delta) / 3500, -1, 1) * 48) + '%';
+}
+function spawnDot(t){
+  if (REDUCED) return;
+  if (tapeB.speed >= 4 && t.size < 14) return;
+  const W = FL.rowsEl.clientWidth; if (!W) return;
+  const d = document.createElement('div'); d.className = 'dot ' + (t.buy ? 'b' : 's');
+  const sz = clamp(3 + Math.sqrt(t.size) * 1.3, 4, 16);
+  d.style.width = d.style.height = sz + 'px';
+  d.style.top = (rowTop(t.i) + 10 - sz / 2) + 'px';
+  d.style.left = (t.buy ? W - sz : 0) + 'px';
+  FL.rowsEl.appendChild(d);
+  const spine = W / 2, half = 4.2 * 8 / 2; // 4.2rem spine at 16px
+  const to = t.buy ? -(W - sz - spine - half) : (spine - half);
+  tween({ targets: d, translateX: [0, to], opacity: [1, .15], duration: 260 + Math.random() * 80, easing: 'easeInQuad', complete: () => d.remove() });
+}
+function pushHist(delta){
+  const h = document.getElementById('flHist'), p = document.createElement('div');
+  p.className = 'hb ' + (delta > 0 ? 'pos' : delta < 0 ? 'neg' : '');
+  p.style.height = (4 + clamp(Math.abs(delta) / 500, 0, 1) * 30) + 'px';
+  h.appendChild(p); while (h.children.length > 27) h.removeChild(h.children[1]);
+}
+tapeB.on(t => {
+  // footprint
+  let cur = FP.bars[FP.bars.length - 1];
+  if (cur.n >= BAR_N) { cur = newBar(); FP.bars.push(cur); if (FP.bars.length > COLS) FP.bars.shift(); renderFPall(); }
+  (t.buy ? cur.buy : cur.sell)[t.i] += t.size; cur.n++;
+  renderFPcol(cur, COLS - 1);
+  // ladder (same bar boundaries)
+  let b = FL.bar;
+  if (b.n >= BAR_N) { let d = 0; for (let i = 0; i < ROWS; i++) d += b.buy[i] - b.sell[i]; FL.cum += d; pushHist(d); b = FL.bar = newBar(); }
+  (t.buy ? b.buy : b.sell)[t.i] += t.size; b.n++;
+  if (t.i > b.hi) { b.hi = t.i; b.firstHiN = b.n; } if (t.i < b.lo) { b.lo = t.i; b.firstLoN = b.n; }
+  FL.last = t.i;
+  spawnDot(t);
+  renderFL();
+});
+function resetB(){
+  FP.bars = [newBar()]; renderFPall();
+  FL.bar = newBar(); FL.cum = 0; FL.last = -1;
+  FL.rowsEl.querySelectorAll('.dot').forEach(d => d.remove());
+  const h = document.getElementById('flHist'); while (h.children.length > 1) h.removeChild(h.lastChild);
+  renderFL();
+}
+wireControls('ctlB', 'phaseB', tapeB, resetB);
+
+/* ------------------------------------------------------------------ */
+/* the clock                                                            */
+/* ------------------------------------------------------------------ */
+let lastT = performance.now();
+function loop(now){
+  const dt = now - lastT; lastT = now;
+  tapeA.step(dt); tapeB.step(dt);
+  if (tapeA.running || tapeA.count) { renderTP(); renderEQ(tapeA.running ? dt : 0); }
+  requestAnimationFrame(loop);
+}
+renderTP(); renderEQ(0); renderFPall(); renderFL();
+requestAnimationFrame(loop);
+
+/* section highlighting in the top nav */
+(function(){
+  const links = Array.from(document.querySelectorAll('.topnav a')), vis = {};
+  if (!('IntersectionObserver' in window)) return;
+  const obs = new IntersectionObserver(es => {
+    es.forEach(e => vis[e.target.id] = e.isIntersecting);
+    let cur = null; ['a','b','why'].forEach(id => { if (vis[id] && !cur) cur = id; });
+    links.forEach(l => l.classList.toggle('on', l.getAttribute('href') === '#' + cur));
+  }, { rootMargin: '-20% 0px -60% 0px' });
+  ['a','b','why'].forEach(id => obs.observe(document.getElementById(id)));
+})();
+})();
+
+</script>
+</body>
+</html>

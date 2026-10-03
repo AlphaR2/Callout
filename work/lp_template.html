@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EarnDuel · Stream your trades</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&amp;family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0C0E}
+a{color:#4FD6C8}a:hover{color:#8FE9DF}
+.eb{font-family:"Geist Mono",ui-monospace,monospace;font-weight:500;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#D7F04A}
+.h2{font-family:Unbounded,"Arial Black",sans-serif;font-weight:700;font-size:52px;line-height:1.06;letter-spacing:-.02em;margin:0;color:#F3F3EE}
+.lead{font-size:20px;line-height:1.55;color:#A2A6B0;margin:0}
+.btn{display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 28px;border-radius:14px;background:#D7F04A;color:#0B0C0E;font-weight:700;font-size:17px;text-decoration:none}
+.btn:hover{background:#E4F77A;color:#0B0C0E}
+.btn2{display:inline-flex;align-items:center;height:56px;padding:0 26px;border-radius:14px;border:1px solid #3A3D44;color:#F3F3EE;font-weight:600;font-size:17px;text-decoration:none}
+.btn2:hover{border-color:#D7F04A;color:#F3F3EE}
+.fc{display:flex;flex-direction:column;gap:12px;padding:28px;border-radius:18px;background:#121316;border:1px solid #23252A}
+.fh{font-weight:700;font-size:20px;color:#F3F3EE}
+.fb{font-size:15.5px;line-height:1.55;color:#A2A6B0}
+.tr{display:grid;grid-template-columns:minmax(0,2.1fr) repeat(4,minmax(0,1fr));align-items:center;min-height:64px;border-top:1px solid #1E2024}
+.tl{padding:0 24px;font-size:16px;color:#F3F3EE}
+.tc{display:flex;justify-content:center;align-items:center;font-size:15px;color:#F3F3EE;text-align:center;padding:0 8px}
+.tc.ed{background:rgba(215,240,74,.06);align-self:stretch}
+.sl{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:9px 0;border-top:1px solid #1E2024}
+.sn{display:flex;flex-direction:column;font-size:15px;color:#F3F3EE}
+.sn small{font-size:12.5px;color:#6B707B;margin-top:2px}
+.sv{font-family:"Geist Mono",monospace;font-size:15px;color:#F3F3EE}
+.num{font-family:"Geist Mono",monospace;font-variant-numeric:tabular-nums}
+.pc{display:flex;flex-direction:column;gap:18px;padding:36px;border-radius:22px;background:#121316;border:1px solid #23252A}
+.pl{display:flex;gap:10px;align-items:flex-start;font-size:15.5px;line-height:1.45;color:#D5D7DC}
+.big{font-family:Unbounded,sans-serif;font-weight:700;font-size:44px}
+.cap{font-size:14.5px;color:#A2A6B0;line-height:1.4}
+</style>
+</helmet>
+<div style="width: [[W]]px; height: [[H]]px; box-sizing: border-box; background: #0B0C0E; color: #F3F3EE; font-family: Geist, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+<div style="height: 88px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 120px; border-bottom: 1px solid #1A1B1F">
+<div style="display: flex; align-items: center; gap: 12px">[[MK34]]<span style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 20px; letter-spacing: .02em">EARNDUEL</span></div>
+<div style="display: flex; align-items: center; gap: 36px; font-size: 15px">
+<a href="#how" style="color: #A2A6B0; text-decoration: none">How it works</a>
+<a href="#features" style="color: #A2A6B0; text-decoration: none">Features</a>
+<a href="#desks" style="color: #A2A6B0; text-decoration: none">Desks</a>
+<a href="#cost" style="color: #A2A6B0; text-decoration: none">Cost</a>
+<a href="#pricing" style="color: #A2A6B0; text-decoration: none">Pricing</a>
+<a href="#venues" style="color: #4FD6C8; text-decoration: none">For venues</a>
+<a href="#start" style="display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 12px; background: #D7F04A; color: #0B0C0E; font-weight: 700; text-decoration: none">Start your show</a>
+</div>
+</div>
+
+<div id="ledger" style="height: 112px; flex-shrink: 0; display: grid; grid-template-columns: 188px repeat(6, minmax(0, 1fr)); align-items: center; padding: 0 120px; background: #0F1012; border-bottom: 1px solid #1A1B1F">
+<div style="display: flex; flex-direction: column; gap: 8px; padding-right: 18px"><span style="display: flex; align-items: center; gap: 8px; font-family: 'Geist Mono', monospace; font-size: 11px; letter-spacing: .14em; color: #D7F04A"><i style="width: 8px; height: 8px; border-radius: 50%; background: #F0445A; box-shadow: 0 0 0 4px rgba(240,68,90,.18)"></i>THE LEDGER</span><span style="font-size: 12.5px; line-height: 1.35; color: #A2A6B0">Every room, every trade, on Solana.</span><span style="align-self: flex-start; padding: 2px 8px; border-radius: 999px; border: 1px solid #3A3D44; font-family: 'Geist Mono', monospace; font-size: 9.5px; letter-spacing: .1em; color: #8B8F98">PREVIEW FIGURES</span></div>
+<div style="display: flex; flex-direction: column; gap: 3px; padding: 0 20px; border-left: 1px solid #23252A"><span class="num" style="font-family: 'Geist Mono', monospace; font-weight: 700; font-size: 26px; letter-spacing: -.01em; color: #D7F04A; white-space: nowrap">$18.42M</span><span style="font-size: 13px; font-weight: 600; color: #F3F3EE; white-space: nowrap">Volume traded</span><span class="num" style="font-size: 11.5px; color: #3DDC84; white-space: nowrap">+$1.26M today</span></div><div style="display: flex; flex-direction: column; gap: 3px; padding: 0 20px; border-left: 1px solid #23252A"><span class="num" style="font-family: 'Geist Mono', monospace; font-weight: 700; font-size: 26px; letter-spacing: -.01em; color: #4FD6C8; white-space: nowrap">$26,480</span><span style="font-size: 13px; font-weight: 600; color: #F3F3EE; white-space: nowrap">Fees on Solana</span><span class="num" style="font-size: 11.5px; color: #3DDC84; white-space: nowrap">+$1,810 today</span></div><div style="display: flex; flex-direction: column; gap: 3px; padding: 0 20px; border-left: 1px solid #23252A"><span class="num" style="font-family: 'Geist Mono', monospace; font-weight: 700; font-size: 26px; letter-spacing: -.01em; color: #F3F3EE; white-space: nowrap">312</span><span style="font-size: 13px; font-weight: 600; color: #F3F3EE; white-space: nowrap">Rooms live</span><span class="num" style="font-size: 11.5px; color: #3DDC84; white-space: nowrap">+9 this week</span></div><div style="display: flex; flex-direction: column; gap: 3px; padding: 0 20px; border-left: 1px solid #23252A"><span class="num" style="font-family: 'Geist Mono', monospace; font-weight: 700; font-size: 26px; letter-spacing: -.01em; color: #F3F3EE; white-space: nowrap">48,920</span><span style="font-size: 13px; font-weight: 600; color: #F3F3EE; white-space: nowrap">Copies filled</span><span class="num" style="font-size: 11.5px; color: #3DDC84; white-space: nowrap">+3,114 today</span></div><div style="display: flex; flex-direction: column; gap: 3px; padding: 0 20px; border-left: 1px solid #23252A"><span class="num" style="font-family: 'Geist Mono', monospace; font-weight: 700; font-size: 26px; letter-spacing: -.01em; color: #F3F3EE; white-space: nowrap">$61,300</span><span style="font-size: 13px; font-weight: 600; color: #F3F3EE; white-space: nowrap">Paid to creators</span><span class="num" style="font-size: 11.5px; color: #3DDC84; white-space: nowrap">+$4,090 this week</span></div><div style="display: flex; flex-direction: column; gap: 3px; padding: 0 20px; border-left: 1px solid #23252A"><span class="num" style="font-family: 'Geist Mono', monospace; font-weight: 700; font-size: 26px; letter-spacing: -.01em; color: #F3F3EE; white-space: nowrap">9,840</span><span style="font-size: 13px; font-weight: 600; color: #F3F3EE; white-space: nowrap">Traders on the board</span><span class="num" style="font-size: 11.5px; color: #3DDC84; white-space: nowrap">+212 today</span></div>
+</div>
+
+<div style="height: 800px; flex-shrink: 0; display: grid; grid-template-columns: 560px 1fr; gap: 64px; align-items: center; padding: 0 120px">
+<div style="display: flex; flex-direction: column; gap: 28px">
+<div class="eb">Live trading shows · produced for you</div>
+<h1 style="margin: 0; font-family: Unbounded, sans-serif; font-weight: 700; font-size: 76px; line-height: 1; letter-spacing: -.035em">Stream your trades. <span style="color: #D7F04A">We’ll do the rest.</span></h1>
+<p class="lead" style="font-size: 21px">EarnDuel turns your trading stream into a produced live show: directed, overlaid, clipped and sponsor-ready. Your viewers copy your trades at your price, and you earn when they win.</p>
+<div style="display: flex; gap: 14px; align-items: center"><a class="btn" href="#start">Start your show · $99/mo</a><a class="btn2" href="#how">See how a show runs</a></div>
+<div style="display: flex; gap: 22px; font-size: 14px; color: #A2A6B0">
+<span style="display: flex; gap: 8px; align-items: center">[[CK]] No cut of your revenue</span>
+<span style="display: flex; gap: 8px; align-items: center">[[CK]] Free to enter as a player</span>
+<span style="display: flex; gap: 8px; align-items: center">[[CK]] Cancel any time</span>
+</div>
+</div>
+<div style="position: relative; height: 560px">
+<div style="position: absolute; left: 0; top: 40px; width: 640px; height: 360px; border-radius: 18px; overflow: hidden; border: 1px solid #2A2D33; background: #1A1C20">
+<div style="position: absolute; inset: 0; background: linear-gradient(180deg, #3A3E46 0%, #22252A 60%, #16171A 100%)"></div>
+<div style="position: absolute; left: 50%; bottom: -60px; width: 220px; height: 220px; margin-left: -110px; border-radius: 50%; background: #2B2E34"></div>
+<div style="position: absolute; left: 50%; bottom: 150px; width: 110px; height: 110px; margin-left: -55px; border-radius: 50%; background: #2B2E34"></div>
+<div style="position: absolute; left: 16px; top: 16px; display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 10px; background: rgba(18,19,22,.94)">
+<div style="width: 38px; height: 38px; border-radius: 7px; background: #D7F04A; display: flex; align-items: center; justify-content: center">[[MK30]]</div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Geist Mono', monospace; font-size: 8px; letter-spacing: .1em; color: #4FD6C8">SEMI-FINAL · R2</span><span class="num" style="font-size: 22px; font-weight: 700; color: #4FD6C8; letter-spacing: .04em">18:42</span></div>
+<div style="display: flex; flex-direction: column; gap: 3px; font-size: 10px; padding-right: 6px"><span style="display: flex; gap: 8px"><span class="num" style="color: #F0AE3C">01</span><b style="width: 34px">Ada</b><span class="num" style="color: #3DDC84">+$612</span></span><span style="display: flex; gap: 8px"><span class="num" style="color: #6B707B">02</span><b style="width: 34px">Ben</b><span class="num" style="color: #3DDC84">+$288</span></span></div>
+</div>
+<div style="position: absolute; right: 16px; top: 18px; display: flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 20px; background: rgba(18,19,22,.9); font-size: 10px; font-weight: 700; letter-spacing: .06em">[[MK14]]<span>EARNDUEL</span><span style="width: 6px; height: 6px; border-radius: 50%; background: #F0445A"></span></div>
+<div style="position: absolute; left: 170px; top: 118px; width: 300px; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; background: rgba(18,19,22,.95); border: 2px solid #F0AE3C">
+<div style="width: 36px; height: 36px; border-radius: 50%; background: rgba(240,174,60,.18); display: flex; align-items: center; justify-content: center; font-family: 'Geist Mono', monospace; font-size: 11px; color: #F0AE3C; font-weight: 700">#1</div>
+<div style="display: flex; flex-direction: column; gap: 3px"><span style="font-family: 'Geist Mono', monospace; font-size: 9px; letter-spacing: .12em; color: #F0AE3C">NEW LEADER</span><span style="font-size: 16px; font-weight: 700">Ada takes #1</span></div>
+<span class="num" style="margin-left: auto; font-size: 16px; font-weight: 700; color: #3DDC84">+$612</span>
+</div>
+<div style="position: absolute; left: 16px; bottom: 44px; display: flex; align-items: stretch; border-radius: 10px; overflow: hidden; background: rgba(18,19,22,.95)">
+<div style="width: 6px; background: #D7F04A"></div>
+<div style="padding: 10px 14px; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 700">Ada Okafor</span><span style="font-family: 'Geist Mono', monospace; font-size: 9.5px; letter-spacing: .08em; color: #A2A6B0">SEED #2 · 5–1 · LONG ESZ6 · 5,638.50</span></div>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 26px; display: flex; align-items: center; gap: 12px; padding: 0 12px; background: rgba(11,12,14,.92); font-family: 'Geist Mono', monospace; font-size: 9px; letter-spacing: .06em; color: #A2A6B0; white-space: nowrap; overflow: hidden"><span style="color: #F0445A">● LIVE TAPE</span><span>Ada · <b style="color: #3DDC84">LONG</b> ESZ6</span><span>Ben · <b style="color: #F0445A">SHORT</b> SOL-PERP</span><span>Dara · closed <b style="color: #3DDC84">+$310</b></span><span>Gus · <b style="color: #3DDC84">LONG</b> JUP/USDC</span></div>
+</div>
+<div style="position: absolute; right: 0; top: 0; display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 14px; background: #121316; border: 1px solid #2A2D33">
+<span style="width: 10px; height: 10px; border-radius: 50%; background: #3DDC84"></span>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700">Clip ready · 5 formats</span><span style="font-family: 'Geist Mono', monospace; font-size: 11px; color: #A2A6B0">“Ada takes the lead” · 0:58 after the moment</span></div>
+</div>
+<div style="position: absolute; right: 20px; top: 330px; width: 300px; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 18px; background: #121316; border: 1px solid #2A2D33">
+<div style="display: flex; align-items: center; gap: 12px"><div style="width: 44px; height: 44px; border-radius: 50%; background: #26282D; display: flex; align-items: center; justify-content: center; font-family: Unbounded, sans-serif; font-weight: 700; font-size: 15px">AO</div><div style="display: flex; flex-direction: column"><span style="font-weight: 700; font-size: 16px">Copy Ada’s long</span><span style="font-family: 'Geist Mono', monospace; font-size: 11px; color: #A2A6B0">SAME ORDER · SAME PRICE</span></div></div>
+<div style="display: flex; gap: 8px"><span class="num" style="flex: 1; text-align: center; padding: 10px 0; border-radius: 10px; background: #1A1B1F; font-size: 14px">$10</span><span class="num" style="flex: 1; text-align: center; padding: 10px 0; border-radius: 10px; background: #1A1B1F; border: 1px solid #D7F04A; font-size: 14px">$50</span><span class="num" style="flex: 1; text-align: center; padding: 10px 0; border-radius: 10px; background: #1A1B1F; font-size: 14px">$100</span></div>
+<div style="text-align: center; padding: 12px 0; border-radius: 12px; background: #4FD6C8; color: #0B0C0E; font-weight: 700; font-size: 15px">Copy at 5,638.50</div>
+<span style="font-size: 11.5px; color: #8B8F98; line-height: 1.4">Capped at 1.5% of the market’s liquidity. Not advice. Copied trades can lose money.</span>
+</div>
+</div>
+</div>
+
+<div id="oldnew" style="height: 1010px; flex-shrink: 0; display: flex; flex-direction: column; gap: 36px; padding: 40px 120px 0">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 40px"><div style="display: flex; flex-direction: column; gap: 18px; max-width: 820px"><div class="eb">The old way vs EarnDuel</div><h2 class="h2">Thirteen tools and a crew, or one record that does it all.</h2></div><p class="lead" style="max-width: 400px; font-size: 17px">Everything that can happen on your stream runs through one record and comes out finished: shot, graphics on, edited and cut for every screen.</p></div>
+[[FUNNEL]]
+</div>
+
+<div style="height: 180px; flex-shrink: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 120px; border-top: 1px solid #1E2024; border-bottom: 1px solid #1E2024">
+<div style="display: flex; flex-direction: column; justify-content: center; gap: 8px"><span class="num big" style="color: #D7F04A">67×</span><span class="cap">cheaper than buying the same show piece by piece</span></div>
+<div style="display: flex; flex-direction: column; justify-content: center; gap: 8px"><span class="num big">&lt;60s</span><span class="cap">from a moment to clips in five formats</span></div>
+<div style="display: flex; flex-direction: column; justify-content: center; gap: 8px"><span class="num big">0%</span><span class="cap">of your members, tips or sponsor revenue</span></div>
+<div style="display: flex; flex-direction: column; justify-content: center; gap: 8px"><span class="num big">10%</span><span class="cap">of copier profit paid to the leader</span></div>
+<div style="display: flex; flex-direction: column; justify-content: center; gap: 8px"><span class="num big">$5K+</span><span class="cap">sponsor prize pots, escrowed before the bell</span></div>
+</div>
+
+<div style="height: 910px; flex-shrink: 0; display: grid; grid-template-columns: 1fr 520px; gap: 80px; align-items: center; padding: 0 120px">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<div class="eb">The problem</div>
+<h2 class="h2">A good trading show needs a whole team. You’re paying for one.</h2>
+<p class="lead">To look like a real broadcast, a trading creator stacks a studio, overlays, clipping apps, an editor, a producer, a clipping marketplace, a membership platform and an agency. Each takes a fee or a cut, and none of it helps your viewers act on what they’re watching.</p>
+<p class="lead" style="color: #F3F3EE">EarnDuel replaces the whole stack with one pipeline. It produces the show, cuts the clips, runs the sponsors and lets your audience copy you. <span style="color: #D7F04A">You bring the trading. We bring the show.</span></p>
+</div>
+<div style="display: flex; flex-direction: column; padding: 28px 30px; border-radius: 22px; background: #121316; border: 1px solid #23252A">
+<div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px"><span style="font-weight: 700; font-size: 17px">A creator’s month, bought piece by piece</span><span style="font-family: 'Geist Mono', monospace; font-size: 11px; color: #8B8F98">8 SHOWS</span></div>
+[[STACK]]
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 0 6px; border-top: 1px solid #3A3D44; margin-top: 4px"><span style="font-weight: 700; font-size: 17px">Total</span><span class="num" style="font-size: 22px; font-weight: 700; color: #F0445A">≈ $6,657 / mo</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-radius: 12px; background: rgba(215,240,74,.08); margin-top: 8px"><span style="font-weight: 700; font-size: 17px; color: #D7F04A">EarnDuel Pro</span><span class="num" style="font-size: 22px; font-weight: 700; color: #D7F04A">$99 / mo</span></div>
+</div>
+</div>
+
+<div id="how" style="height: 620px; flex-shrink: 0; display: flex; flex-direction: column; gap: 48px; padding: 40px 120px 0">
+<div style="display: flex; flex-direction: column; gap: 18px; max-width: 820px"><div class="eb">How it works</div><h2 class="h2">You press Go Live. The show runs itself.</h2></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px">
+<div class="fc" style="min-height: 280px"><span class="num" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 34px; color: #D7F04A">01</span><div class="fh">Go live</div><div class="fb">Pick a format and a field (solo, head-to-head or a 16-seat bracket), set the timing and hold Go Live. Seats get boarding passes.</div></div>
+<div class="fc" style="min-height: 280px"><span class="num" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 34px; color: #D7F04A">02</span><div class="fh">The show directs itself</div><div class="fb">The auto-producer cuts to the action, puts up the scorebug, alerts and the cut line, and counts every round in.</div></div>
+<div class="fc" style="min-height: 280px"><span class="num" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 34px; color: #D7F04A">03</span><div class="fh">Viewers copy you</div><div class="fb">From the stream or the Spectator app, viewers copy your trade from $10, in your order, at your price.</div></div>
+<div class="fc" style="min-height: 280px"><span class="num" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 34px; color: #D7F04A">04</span><div class="fh">Clips and sponsors pay</div><div class="fb">Every moment is clipped for TikTok, Shorts, Reels and X within a minute. Sponsors fund prize pots on air.</div></div>
+</div>
+</div>
+
+<div id="deliverables" style="height: 960px; flex-shrink: 0; display: flex; flex-direction: column; gap: 40px; padding: 60px 120px 0">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 40px"><div style="display: flex; flex-direction: column; gap: 18px; max-width: 800px"><div class="eb">What every show gives you</div><h2 class="h2">One stream in. A week of content out.</h2></div><p class="lead" style="max-width: 400px; font-size: 17px">You don’t buy software here. You get finished work, ready to post, the moment the final bell rings.</p></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px">
+[[DELIV]]
+</div>
+<div style="display: grid; grid-template-columns: auto repeat(5, minmax(0, 1fr)); gap: 24px; align-items: start; padding: 26px 32px; border-radius: 20px; background: #15170F; border: 1px solid #3B4118">
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; letter-spacing: .12em; color: #D7F04A; line-height: 1.5">A PRO MONTH<br>8 SHOWS</span>
+<div style="display: flex; flex-direction: column; gap: 4px"><span class="num" style="font-size: 30px; font-weight: 700">8</span><span class="cap">full shows in 1080p</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span class="num" style="font-size: 30px; font-weight: 700">8</span><span class="cap">recap reels</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span class="num" style="font-size: 30px; font-weight: 700">~80</span><span class="cap">highlight moments</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span class="num" style="font-size: 30px; font-weight: 700; color: #D7F04A">~400</span><span class="cap">ready-to-post clips, each with a copy badge</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span class="num" style="font-size: 30px; font-weight: 700; color: #D7F04A">0 h</span><span class="cap">in the edit, instead of a $1,650 editor</span></div>
+</div>
+<span style="font-size: 12.5px; color: #8B8F98">Counts are for a typical hour-long show. How many highlights you get depends on the action: lead changes, big fills, knockouts, card flips and copy waves.</span>
+</div>
+
+<div id="overlays" style="height: 900px; flex-shrink: 0; display: flex; flex-direction: column; gap: 40px; padding: 80px 120px 0">
+<div style="display: grid; grid-template-columns: auto 1fr; gap: 56px; align-items: end">
+<div style="display: flex; flex-direction: column; gap: 6px"><div class="eb">On air, in every video</div><span class="num" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 220px; line-height: .9; letter-spacing: -.05em; color: #D7F04A">47</span></div>
+<div style="display: flex; flex-direction: column; gap: 22px; padding-bottom: 14px">
+<h2 class="h2" style="font-size: 46px">Broadcast graphics, drawn straight into your video and every clip.</h2>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; border-top: 1px solid #23252A; padding-top: 18px">
+<div style="display: flex; flex-direction: column; gap: 4px"><span class="num" style="font-size: 28px; font-weight: 700">12</span><span class="cap">standing graphics: scorebug, leaderboard, ticker, charts</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span class="num" style="font-size: 28px; font-weight: 700">11</span><span class="cap">lower thirds: trader, trade, copy, poll, up next</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span class="num" style="font-size: 28px; font-weight: 700">17</span><span class="cap">big moments: versus, results, bracket, podium, champion</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span class="num" style="font-size: 28px; font-weight: 700">7</span><span class="cap">alerts: new leader, big fill, stop-out, knockout</span></div>
+</div></div></div>
+<div style="display: grid; grid-template-columns: 1.55fr 1fr 1fr; grid-template-rows: auto auto; gap: 22px 20px">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 10px; grid-row: span 2"><img src="[[IMG_L4_champion]]" alt="Champion card · the final bell" style="display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; border-radius: 14px; border: 1px solid #23252A"><figcaption style="font-family: 'Geist Mono', monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: #8B8F98">Champion card · the final bell</figcaption></figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 10px"><img src="[[IMG_L4_versus]]" alt="Versus · before each round" style="display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; border: 1px solid #23252A"><figcaption style="font-family: 'Geist Mono', monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: #8B8F98">Versus · before each round</figcaption></figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 10px"><img src="[[IMG_L4_results]]" alt="Round results · who advances" style="display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; border: 1px solid #23252A"><figcaption style="font-family: 'Geist Mono', monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: #8B8F98">Round results · who advances</figcaption></figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 10px"><img src="[[IMG_L5_lead]]" alt="Alert · a new leader" style="display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; border: 1px solid #23252A"><figcaption style="font-family: 'Geist Mono', monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: #8B8F98">Alert · a new leader</figcaption></figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 10px"><img src="[[IMG_L4_podium]]" alt="Podium · top three" style="display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; border: 1px solid #23252A"><figcaption style="font-family: 'Geist Mono', monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: #8B8F98">Podium · top three</figcaption></figure>
+</div>
+<span style="font-size: 12.5px; color: #8B8F98">Real frames from the EarnDuel Producer with demo traders. The auto-producer picks which graphics air and when; each one that airs is in your 1080p recording and your clips.</span>
+</div>
+
+<div id="invites" style="height: 1010px; flex-shrink: 0; display: flex; flex-direction: column; gap: 40px; padding: 80px 120px 0">
+<div style="display: grid; grid-template-columns: auto 1fr; gap: 56px; align-items: end">
+<div style="display: flex; flex-direction: column; gap: 6px"><div class="eb" style="color: #4FD6C8">The invite kit</div><span class="num" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 220px; line-height: .9; letter-spacing: -.05em; color: #4FD6C8">8</span></div>
+<div style="display: flex; flex-direction: column; gap: 22px; padding-bottom: 14px">
+<h2 class="h2" style="font-size: 46px">Designed pieces for every seat, made the moment you invite them.</h2>
+<div style="display: flex; gap: 40px; border-top: 1px solid #23252A; padding-top: 18px">
+<div style="display: flex; flex-direction: column; gap: 4px"><span class="num" style="font-size: 28px; font-weight: 700">5</span><span class="cap">to invite: boarding pass, wallet pass,<br>email, feed post, story</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span class="num" style="font-size: 28px; font-weight: 700">3</span><span class="cap">for the room: player credential,<br>seat placard, print spec</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span class="num" style="font-size: 28px; font-weight: 700; color: #4FD6C8">137</span><span class="cap">pieces for a 16-seat bracket,<br>with crew, press and guest passes</span></div>
+</div></div></div>
+<div style="display: flex; flex-direction: column; gap: 26px">
+<div style="display: flex; justify-content: space-between; align-items: flex-start"><figure style="margin: 0; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0"><img src="[[IMG_k_pass]]" alt="Boarding pass · print size, scannable QR" style="display: block; height: 292px; width: auto; border-radius: 12px"><figcaption style="font-family: 'Geist Mono', monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: #8B8F98">Boarding pass · print size, scannable QR</figcaption></figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0"><img src="[[IMG_k_wallet]]" alt="Wallet pass" style="display: block; height: 292px; width: auto; border-radius: 12px"><figcaption style="font-family: 'Geist Mono', monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: #8B8F98">Wallet pass</figcaption></figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0"><img src="[[IMG_k_story]]" alt="Story 9:16" style="display: block; height: 292px; width: auto; border-radius: 12px"><figcaption style="font-family: 'Geist Mono', monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: #8B8F98">Story 9:16</figcaption></figure></div>
+<div style="display: flex; justify-content: space-between; align-items: flex-start"><figure style="margin: 0; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0"><img src="[[IMG_k_email]]" alt="Email invite" style="display: block; height: 300px; width: auto; border-radius: 12px"><figcaption style="font-family: 'Geist Mono', monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: #8B8F98">Email invite</figcaption></figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0"><img src="[[IMG_k_post]]" alt="Feed post 4:5" style="display: block; height: 300px; width: auto; border-radius: 12px"><figcaption style="font-family: 'Geist Mono', monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: #8B8F98">Feed post 4:5</figcaption></figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0"><img src="[[IMG_k_cred]]" alt="Player credential" style="display: block; height: 300px; width: auto; border-radius: 12px"><figcaption style="font-family: 'Geist Mono', monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: #8B8F98">Player credential</figcaption></figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0"><img src="[[IMG_k_placard]]" alt="Seat placard" style="display: block; height: 300px; width: auto; border-radius: 12px"><figcaption style="font-family: 'Geist Mono', monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: #8B8F98">Seat placard</figcaption></figure></div>
+</div>
+</div>
+
+<div id="seats" style="height: 920px; flex-shrink: 0; display: grid; grid-template-columns: 1fr 560px; gap: 72px; align-items: start; padding: 80px 120px 0">
+<div style="display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 6px"><div class="eb">Seats, handled</div><div style="display: flex; align-items: flex-end; gap: 24px"><span class="num" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 220px; line-height: .9; letter-spacing: -.05em; color: #D7F04A">16</span><span class="cap" style="font-size: 17px; max-width: 200px; padding-bottom: 18px">seats in a show, from a head-to-head to a full bracket</span></div></div>
+<h2 class="h2" style="font-size: 46px">Seats filled, checked and ready from one screen.</h2>
+<div style="display: flex; flex-direction: column">
+<div style="display: grid; grid-template-columns: 44px 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid #23252A"><span class="num" style="font-size: 15px; color: #D7F04A; padding-top: 3px">01</span><div style="display: flex; flex-direction: column; gap: 4px"><b style="font-size: 18px">Send a pass in one tap</b><span class="fb">Every open seat has a Send a pass button. The player gets a boarding pass with their seat and a link that opens their own player screen.</span></div></div>
+<div style="display: grid; grid-template-columns: 44px 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid #23252A"><span class="num" style="font-size: 15px; color: #D7F04A; padding-top: 3px">02</span><div style="display: flex; flex-direction: column; gap: 4px"><b style="font-size: 18px">Fill seats three ways</b><span class="fb">Seat qualifiers, invite only, or open the lobby. The seats and the bracket follow whichever you pick.</span></div></div>
+<div style="display: grid; grid-template-columns: 44px 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid #23252A"><span class="num" style="font-size: 15px; color: #D7F04A; padding-top: 3px">03</span><div style="display: flex; flex-direction: column; gap: 4px"><b style="font-size: 18px">See who’s ready at a glance</b><span class="fb">Each seat shows its seed and a camera-and-mic check. One Nudge reminds everyone who hasn’t claimed a pass.</span></div></div>
+<div style="display: grid; grid-template-columns: 44px 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid #23252A; border-bottom: 1px solid #23252A"><span class="num" style="font-size: 15px; color: #D7F04A; padding-top: 3px">04</span><div style="display: flex; flex-direction: column; gap: 4px"><b style="font-size: 18px">No surprises at the bell</b><span class="fb">Open seats are flagged before you go live, and the bracket is cut only from the traders who actually sat.</span></div></div>
+</div>
+</div>
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 12px; padding-top: 24px"><img src="[[IMG_field]]" alt="The field on the Go live screen" style="display: block; width: 560px; height: auto; border-radius: 18px; border: 1px solid #2A2D33"><figcaption style="font-family: 'Geist Mono', monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: #8B8F98">The field on the Go live screen · 7 passes sent, 4 claimed</figcaption></figure>
+</div>
+
+<div id="features" style="height: 1280px; flex-shrink: 0; display: flex; flex-direction: column; gap: 48px; padding: 60px 120px 0">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 40px"><div style="display: flex; flex-direction: column; gap: 18px; max-width: 760px"><div class="eb">Outcomes, not tools</div><h2 class="h2">What changes for you, and the feature that does it.</h2></div><p class="lead" style="max-width: 360px; font-size: 17px">Built for trading from the first line: every feature reads the same ledger and the same clock.</p></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">[[FEATURES]]</div>
+</div>
+
+<div style="height: 700px; flex-shrink: 0; display: flex; flex-direction: column; gap: 44px; padding: 40px 120px 0">
+<div style="display: flex; flex-direction: column; gap: 18px; max-width: 900px"><div class="eb">Why creators switch</div><h2 class="h2">Your audience watches. Now it can act, and you get paid when it wins.</h2></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+<div class="pc" style="gap: 14px; min-height: 330px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; letter-spacing: .12em; color: #4FD6C8">EARN 01</span><div style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 26px">Copier payouts</div><div class="fb">Leaders earn 10% of what copiers keep. Viewers who copied your winning trade pay you from their win, not from a paywall.</div><div style="margin-top: auto; font-size: 13.5px; color: #8B8F98; line-height: 1.5">At Pro, a few winning copiers usually cover the plan.</div></div>
+<div class="pc" style="gap: 14px; min-height: 330px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; letter-spacing: .12em; color: #F0AE3C">EARN 02</span><div style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 26px">Sponsored shows</div><div class="fb">Partners buy a package, and part of it becomes a prize pot escrowed onchain before the bell. The show looks bigger and pays more.</div><div style="margin-top: auto; font-size: 13.5px; color: #8B8F98; line-height: 1.5">Pots from $5K to $50K, paid by EarnDuel Score.</div></div>
+<div class="pc" style="gap: 14px; min-height: 330px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; letter-spacing: .12em; color: #8E7CF8">EARN 03</span><div style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 26px">Reach that compounds</div><div class="fb">Every clip carries a copy link, and every thumbnail is A/B tested. The show grows your audience between streams.</div><div style="margin-top: auto; font-size: 13.5px; color: #8B8F98; line-height: 1.5">Five formats, within a minute of the moment.</div></div>
+</div>
+</div>
+
+<div id="desks" style="height: 1000px; flex-shrink: 0; display: flex; flex-direction: column; gap: 36px; padding: 60px 120px 0">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 40px"><div style="display: flex; flex-direction: column; gap: 18px; max-width: 760px"><div class="eb">Your community, on the board</div><h2 class="h2">Every room is a trading desk.</h2></div><p class="lead" style="max-width: 420px; font-size: 17px">Your chat room already trades together. EarnDuel scores it like a desk: a public P&amp;L, the volume it trades and the fees it pays on Solana, from verified fills.</p></div>
+<img src="data:image/webp;base64,[[DESKS]]" width="1200" height="640" alt="One room equals one desk. Maya’s Room: 1,284 members, 214 wallets watched, desk P&amp;L over 7 days +$48,210 (realized $31,540, unrealized $16,670), volume traded $3.21M across 4,812 trades, fees on Solana $4,860. The desk board this week ranks six illustrative desks by P&amp;L, with volume and fees alongside." style="display: block; width: 1200px; height: 640px; border-radius: 22px">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px; padding-top: 16px; border-top: 1px solid #2A2D33"><b style="font-size: 16px">For creators</b><span class="fb">A desk record that proves your room wins, not just that it is loud.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; padding-top: 16px; border-top: 1px solid #2A2D33"><b style="font-size: 16px">For members</b><span class="fb">Climb the desk board together, week after week, room against room.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; padding-top: 16px; border-top: 1px solid #2A2D33"><b style="font-size: 16px; color: #4FD6C8">For venues and sponsors</b><span class="fb">Volume and fees you can attribute to a room, before you pay for it.</span></div>
+</div>
+</div>
+
+<div id="venues" style="height: 1060px; flex-shrink: 0; display: flex; flex-direction: column; gap: 44px; padding: 60px 120px 0">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 40px"><div style="display: flex; flex-direction: column; gap: 18px; max-width: 820px"><div class="eb" style="color: #4FD6C8">For venues and exchanges</div><h2 class="h2">Your app on the stage. Pay for funded traders, not impressions.</h2></div><p class="lead" style="max-width: 400px; font-size: 17px">In a Venues show, our creators trade live on your app. Your product is the content, and every new trader is traced to the show that brought them.</p></div>
+<div style="display: grid; grid-template-columns: 600px 1fr; gap: 40px; align-items: stretch">
+<div style="display: flex; flex-direction: column; border-radius: 22px; overflow: hidden; background: #121316; border: 1px solid #23252A">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid #1E2024"><span style="display: flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 7px; background: #4FD6C8; color: #0B0C0E; font-weight: 800; font-size: 14px">Y</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; letter-spacing: .12em; color: #F3F3EE">VENUES · LIVE ON YOUR APP</span></span><span style="display: flex; align-items: center; gap: 6px; font-family: 'Geist Mono', monospace; font-size: 11px; color: #F0445A"><i style="width: 8px; height: 8px; border-radius: 50%; background: #F0445A"></i>LIVE</span></div>
+<div style="position: relative; flex: 1; min-height: 330px; background: #0E0F12; display: flex; align-items: center">
+<svg viewBox="0 0 600 330" width="600" height="330" aria-hidden="true" style="display: block"><g stroke="#1A1B1F" stroke-width="1"><path d="M0 70H600M0 140H600M0 210H600M0 280H600"/></g><g stroke-width="2"><path d="M40 250v-40M70 230v-45M100 215v-40M130 225v-30M160 200v-50M190 170v-45M220 180v-35M250 150v-50M280 140v-40M310 150v-35M340 120v-50M370 110v-40M400 125v-30M430 95v-45M460 85v-40M490 100v-30M520 70v-45M550 60v-40" stroke="#3DDC84"/><path d="M130 225v-30M310 150v-35M400 125v-30M490 100v-30" stroke="#F0445A"/></g><path d="M40 238 C120 220 170 180 250 132 S400 110 460 72 S540 50 560 46" fill="none" stroke="#D7F04A" stroke-width="2.5"/><circle cx="460" cy="72" r="6" fill="#D7F04A"/><rect x="470" y="40" width="112" height="28" rx="6" fill="#D7F04A"/><text x="526" y="59" text-anchor="middle" font-family="Geist Mono, monospace" font-size="12" font-weight="700" fill="#0B0C0E">LONG · FILLED</text></svg>
+<div style="position: absolute; left: 18px; bottom: 18px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: rgba(11,12,14,.9); border: 1px solid #2A2D33"><span style="display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: #4FD6C8; color: #0B0C0E; font-weight: 800">Y</span><span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 14px">@maya.trades · 1st</b><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #3DDC84">+4.2% · Score 812</span></span></div>
+<div style="position: absolute; right: 18px; bottom: 18px; padding: 10px 14px; border-radius: 12px; background: #D7F04A; color: #0B0C0E; font-weight: 700; font-size: 14px">Trade this on Your App →</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #1E2024">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 16px 18px"><span style="font-family: 'Geist Mono', monospace; font-size: 11px; letter-spacing: .1em; color: #8B8F98">FROM THIS SHOW</span><span class="num" style="font-size: 22px; font-weight: 700">1,240</span><span class="cap" style="font-size: 12.5px">sign-ups</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border-left: 1px solid #1E2024"><span style="font-family: 'Geist Mono', monospace; font-size: 11px; letter-spacing: .1em; color: #8B8F98">FUNDED</span><span class="num" style="font-size: 22px; font-weight: 700; color: #4FD6C8">212</span><span class="cap" style="font-size: 12.5px">wallets that deposited and traded</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border-left: 1px solid #1E2024"><span style="font-family: 'Geist Mono', monospace; font-size: 11px; letter-spacing: .1em; color: #8B8F98">COST EACH</span><span class="num" style="font-size: 22px; font-weight: 700; color: #D7F04A">≈ $23</span><span class="cap" style="font-size: 12.5px">per funded trader</span></div>
+</div>
+<div style="padding: 0 18px 14px; font-size: 11.5px; color: #6B707B">Illustrative show. Figures are an example, not results.</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+<div class="fc">[[I_STAGE]]<div class="fh">Your product is the content</div><div class="fb">Creators place real trades on your app, on air. Viewers see your order ticket, your fills and your speed, not an ad about them.</div></div>
+<div class="fc">[[I_ATTR]]<div class="fh">Attribution you can audit</div><div class="fb">Every sign-up and first deposit is tied to the show, the clip or the creator that brought it, through signed wallet events with timestamps.</div></div>
+<div class="fc">[[I_BRAND]]<div class="fh">Your brand in every graphic</div><div class="fb">Your colour and mark sit in the scorebug, lower thirds and every clip, and each clip carries a link that opens your app.</div></div>
+<div class="fc">[[I_FAIR]]<div class="fh">Volume that isn’t wash</div><div class="fb">Contests rank risk-adjusted skill from verified fills in the window. Churned or self-matched volume doesn’t score.</div></div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 20px; align-items: start; padding: 30px 36px; border-radius: 22px; background: #0F1716; border: 1px solid #1D3431">
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="num" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 40px; color: #4FD6C8">9×</span><span class="cap">cheaper per funded trader: ≈ $25 against a typical $150–300</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="num" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 40px; color: #4FD6C8">10×</span><span class="cap">cheaper than a weekly show built in-house: $4,900 against ≈ $50,022 a month</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="num" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 40px; color: #F3F3EE">$1,500</span><span class="cap">for one pilot show, so you judge it on your own numbers first</span></div>
+<a class="btn" href="#start" style="background: #4FD6C8; align-self: center">Book a pilot show</a>
+</div>
+</div>
+
+<div id="cost" style="height: 900px; flex-shrink: 0; display: flex; flex-direction: column; gap: 40px; padding: 40px 120px 0">
+<div style="display: flex; flex-direction: column; gap: 18px; max-width: 900px"><div class="eb">The cost</div><h2 class="h2">The same result for a fraction of the stack.</h2><p class="lead" style="font-size: 18px">We sell the outcome, not the tools. Because the producing, clipping and sponsor work is automated, the price sits an order of magnitude under the market.</p></div>
+<div style="display: flex; flex-direction: column; gap: 30px; padding: 40px; border-radius: 24px; background: #121316; border: 1px solid #23252A">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 700; font-size: 19px">A creator’s month · 8 shows</span><span style="display: flex; gap: 18px; font-size: 13px; color: #A2A6B0"><span style="display: flex; gap: 6px; align-items: center"><i style="width: 10px; height: 10px; border-radius: 2px; background: #4FD6C8"></i>Software $266</span><span style="display: flex; gap: 6px; align-items: center"><i style="width: 10px; height: 10px; border-radius: 2px; background: #F0AE3C"></i>People $5,450</span><span style="display: flex; gap: 6px; align-items: center"><i style="width: 10px; height: 10px; border-radius: 2px; background: #8E7CF8"></i>Middlemen $941</span></span></div>
+<div style="display: grid; grid-template-columns: 190px 1fr 120px; gap: 22px 20px; align-items: center">
+<span style="font-size: 16px; color: #A2A6B0">Bought piece by piece</span>
+<div style="display: flex; height: 44px; border-radius: 8px; overflow: hidden"><div style="width: 4%; background: #4FD6C8"></div><div style="width: 81.9%; background: #F0AE3C"></div><div style="width: 14.1%; background: #8E7CF8"></div></div>
+<span class="num" style="font-size: 20px; font-weight: 700; text-align: right">$6,657</span>
+<span style="font-size: 16px; color: #A2A6B0">Software alone</span>
+<div style="display: flex; height: 44px"><div style="width: 4%; min-width: 30px; border-radius: 8px; background: #4FD6C8"></div></div>
+<span class="num" style="font-size: 20px; font-weight: 700; text-align: right">$266</span>
+<span style="font-size: 16px; color: #D7F04A; font-weight: 700">EarnDuel Pro</span>
+<div style="display: flex; height: 44px; align-items: center; gap: 16px"><div style="width: 1.5%; min-width: 14px; height: 44px; border-radius: 8px; background: #D7F04A"></div><span style="font-size: 14px; color: #A2A6B0">the show, the clips, the copy desk and the sponsor desk</span></div>
+<span class="num" style="font-size: 20px; font-weight: 700; color: #D7F04A; text-align: right">$99</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding-top: 26px; border-top: 1px solid #1E2024">
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="num" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 48px; color: #D7F04A">67×</span><span class="cap">less than the full stack for a creator</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="num" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 48px">2.7×</span><span class="cap">less than the software alone, and it does the producer’s and clipper’s work too</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="num" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 48px">10×</span><span class="cap">less for a venue’s weekly show ($4,900 vs ≈ $50,022 a month)</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="num" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 48px">9×</span><span class="cap">less per funded trader for a venue (≈ $25 vs $150–300)</span></div>
+</div>
+</div>
+<span style="font-size: 12.5px; color: #8B8F98; line-height: 1.5">Estimates from the EarnDuel Cost Ledger at mid-range public rate cards (28 Sep 2026): StreamYard, Restream, Streamlabs, OpusClip, Descript, Canva, TradingView, Discord, Whop, Upwork and agency ranges. Your stack may differ.</span>
+</div>
+
+<div style="height: 1000px; flex-shrink: 0; display: flex; flex-direction: column; gap: 40px; padding: 40px 120px 0">
+<div style="display: flex; flex-direction: column; gap: 18px; max-width: 900px"><div class="eb">Side by side</div><h2 class="h2">Nothing else puts the show, the copy and the payout in one place.</h2></div>
+<div style="border-radius: 22px; overflow: hidden; border: 1px solid #23252A; background: #121316">
+<div class="tr" style="border-top: 0; min-height: 76px; background: #16171A"><div class="tl" style="font-family: 'Geist Mono', monospace; font-size: 12px; letter-spacing: .1em; color: #8B8F98">WHAT YOU GET</div><div class="tc ed" style="flex-direction: column; gap: 4px"><b style="color: #D7F04A; font-size: 16px">EarnDuel</b><span style="font-size: 11px; color: #A2A6B0">one app</span></div><div class="tc" style="flex-direction: column; gap: 4px"><b style="font-size: 15px">DIY stream stack</b><span style="font-size: 11px; color: #A2A6B0">studio, clippers, editor</span></div><div class="tc" style="flex-direction: column; gap: 4px"><b style="font-size: 15px">Copy-trading apps</b><span style="font-size: 11px; color: #A2A6B0">copying, no show</span></div><div class="tc" style="flex-direction: column; gap: 4px"><b style="font-size: 15px">Exchange contests</b><span style="font-size: 11px; color: #A2A6B0">PnL or volume leagues</span></div></div>
+[[TABLE]]
+</div>
+<div style="display: flex; gap: 24px; font-size: 13px; color: #A2A6B0"><span style="display: flex; gap: 8px; align-items: center">[[CK]] Yes</span><span style="display: flex; gap: 8px; align-items: center">[[HALF]] Partly, or with add-ons</span><span style="display: flex; gap: 8px; align-items: center">[[NO]] No</span></div>
+</div>
+
+<div id="pricing" style="height: 960px; flex-shrink: 0; display: flex; flex-direction: column; gap: 40px; padding: 40px 120px 0">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 40px"><div style="display: flex; flex-direction: column; gap: 18px; max-width: 760px"><div class="eb">Pricing</div><h2 class="h2">Priced at a tenth of the market, or less.</h2></div><p class="lead" style="max-width: 380px; font-size: 17px">Players never pay to enter. Creators and venues pay for the show, and we take no cut of your own revenue.</p></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch">
+<div class="pc" style="min-height: 400px"><span style="font-weight: 700; font-size: 20px">Starter</span><div style="display: flex; align-items: baseline; gap: 6px"><span class="num" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 52px">$29</span><span style="color: #A2A6B0">/ month</span></div><div class="pl">[[CK]] 4 produced shows a month, Reveal or Open Floor</div><div class="pl">[[CK]] 4 full videos, 4 recap reels, ~200 ready-to-post clips</div><div class="pl">[[CK]] A copy badge on every clip</div><a class="btn2" href="#start" style="margin-top: auto; justify-content: center">Start on Starter</a></div>
+<div class="pc" style="min-height: 400px; border: 2px solid #D7F04A; background: #15170F; position: relative"><span style="position: absolute; top: -14px; left: 36px; padding: 5px 12px; border-radius: 20px; background: #D7F04A; color: #0B0C0E; font-family: 'Geist Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: .1em">MOST CREATORS</span><span style="font-weight: 700; font-size: 20px">Pro</span><div style="display: flex; align-items: baseline; gap: 6px"><span class="num" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 52px; color: #D7F04A">$99</span><span style="color: #A2A6B0">/ month</span></div><div class="pl">[[CK]] Unlimited shows, all formats</div><div class="pl">[[CK]] About 50 ready-to-post clips per show, thumbnails A/B tested</div><div class="pl">[[CK]] Sponsor desk and prize pots</div><div class="pl">[[CK]] Leader payouts (10% of copier profit) usually cover it</div><a class="btn" href="#start" style="margin-top: auto; justify-content: center">Start on Pro</a></div>
+<div class="pc" style="min-height: 400px"><span style="font-weight: 700; font-size: 20px">Studio</span><div style="display: flex; align-items: baseline; gap: 6px"><span class="num" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 52px">$299</span><span style="color: #A2A6B0">/ month</span></div><div class="pl">[[CK]] Hosted brackets up to 16 seats, IRL kit</div><div class="pl">[[CK]] Team seats: clipper, co-producer</div><div class="pl">[[CK]] Priority rendering, custom run of show</div><a class="btn2" href="#start" style="margin-top: auto; justify-content: center">Talk to us</a></div>
+</div>
+<div style="display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: center; padding: 30px 40px; border-radius: 22px; background: #121316; border: 1px solid #23252A">
+<div style="display: flex; flex-direction: column; gap: 8px"><span class="eb" style="color: #4FD6C8">Venues and exchanges</span><span style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 26px; line-height: 1.2">$4,900 a month for 4 weekly shows, or a $1,500 pilot.</span><span style="font-size: 16px; color: #A2A6B0; line-height: 1.5">Creators, production, clips, your branding and attribution reports are all included.</span></div>
+<a class="btn2" href="#venues" style="border-color: #4FD6C8">How venue shows work</a>
+</div>
+</div>
+
+<div style="height: 470px; flex-shrink: 0; display: flex; flex-direction: column; gap: 40px; padding: 40px 120px 0">
+<div style="display: flex; flex-direction: column; gap: 18px; max-width: 900px"><div class="eb">Fair by design</div><h2 class="h2">Built so the show can be trusted.</h2></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px">
+<div class="fc" style="min-height: 250px">[[I_SCORE]]<div class="fh">Skill, not leverage</div><div class="fb">Ranked by a risk-adjusted score with a 15% drawdown cap. The board never pays for reckless size.</div></div>
+<div class="fc" style="min-height: 250px">[[I_LOCK]]<div class="fh">Money on the table</div><div class="fb">Sponsor pots sit in onchain escrow in USDC before the bell, shown on air.</div></div>
+<div class="fc" style="min-height: 250px">[[I_SHIELD]]<div class="fh">Verified fills</div><div class="fb">Only signed, time-stamped fills inside the contest window count. The ledger can’t be edited after the fact.</div></div>
+<div class="fc" style="min-height: 250px">[[I_NEWS]]<div class="fh">No advice, ever</div><div class="fb">The show says what happened and why it matters, never what to buy. Copying is your choice, capped and disclosed.</div></div>
+</div>
+</div>
+
+<div id="start" style="flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: 40px 120px 48px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 80px 40px; border-radius: 28px; background: #15170F; border: 1px solid #3B4118; text-align: center">
+[[MK64]]
+<h2 style="margin: 0; font-family: Unbounded, sans-serif; font-weight: 700; font-size: 64px; line-height: 1.04; letter-spacing: -.03em; max-width: 980px">Your next stream can be a show.</h2>
+<p class="lead" style="max-width: 640px">Stream your trades. We’ll direct it, clip it, sponsor it and let your audience copy you, for $99 a month.</p>
+<div style="display: flex; gap: 14px"><a class="btn" href="#start">Start your show</a><a class="btn2" href="#venues">I run a venue</a></div>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; padding-top: 40px; border-top: 1px solid #1A1B1F">
+<div style="display: flex; align-items: center; gap: 12px">[[MK28]]<span style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 16px">EARNDUEL</span></div>
+<p style="margin: 0; max-width: 760px; font-size: 12px; line-height: 1.6; color: #8B8F98; text-align: right">Trading involves risk, and copied trades can lose money. EarnDuel does not give financial advice. Contests are free to enter, and prizes are paid under the contest terms. Cost comparisons are estimates from public rate cards (EarnDuel Cost Ledger, 28 Sep 2026).</p>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":[[W]],"height":[[H]]}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

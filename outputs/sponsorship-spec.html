@@ -1,0 +1,136 @@
+<title>Sponsorship and Prize Pot Spec</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0B0C0E;--surface:#121316;--raised:#1A1B1F;--line:#2A2D33;--soft:#1E2024;--text:#F3F3EE;--muted:#A2A6B0;--faint:#6B707B;--volt:#D7F04A;--signal:#4FD6C8;--short:#F0445A;--amber:#F0AE3C;
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;--body:"Geist",ui-sans-serif,system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){color-scheme:light;--bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;--text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;--volt:#8FA510;--signal:#127A70;--short:#C21F36;--amber:#9A6103}}
+:root[data-theme="light"]{color-scheme:light;--bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;--text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;--volt:#8FA510;--signal:#127A70;--short:#C21F36;--amber:#9A6103}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:15px/1.62 var(--body);margin:0;padding-inline:20px;padding-block:0 72px}
+.wrap{max-width:860px;margin:0 auto}
+a{color:var(--signal)}
+h1{font:700 clamp(26px,4vw,40px)/1.1 var(--display);letter-spacing:-.02em;margin:48px 0 12px;text-wrap:balance}
+h2{font:500 21px/1.25 var(--display);margin:44px 0 12px;text-wrap:balance}
+h3{font:600 16px var(--body);margin:24px 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+.meta{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.lede{font-size:17px;color:var(--muted)}
+code{font:13px var(--mono);background:var(--raised);padding:1px 5px;border-radius:4px}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;font:12.5px/1.6 var(--mono)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}
+th{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:left;padding:9px 12px;border-bottom:1px solid var(--line)}
+td{padding:9px 12px;border-top:1px solid var(--soft);vertical-align:top}
+tr:first-child td{border-top:0}
+td.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rule{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--soft)}
+.rule b.id{font:500 13px var(--mono);color:var(--volt)}
+.rule span{color:var(--muted)}
+.rule strong{color:var(--text)}
+ol.steps{padding-left:20px}
+ol.steps li{margin-bottom:8px}
+.note{font-size:13.5px;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:12px 14px;margin:12px 0}
+nav.toc{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:12px 16px;margin:20px 0;font-size:14px}
+nav.toc ol{margin:6px 0 0;padding-left:20px;columns:2;column-gap:28px}
+footer{font:12px var(--mono);color:var(--faint);border-top:1px solid var(--line);padding-top:14px;margin-top:48px}
+@media (max-width:560px){ nav.toc ol{columns:1} }
+</style>
+<div class="wrap">
+<p class="meta" style="margin-top:36px">EarnDuel · spec · 28 Sep 2026 · rules R128–R134</p>
+<h1>Sponsorship and prize pot spec</h1>
+<p class="lede">How a sponsored show funds a prize pot, what a package costs, how the pot is escrowed onchain and paid, and what the build needs. The interactive <a href="https://claude.ai/artifact/XGvdyYgQAaLRM1a67tLFAz">Sponsorship desk</a> prices any tier with these numbers.</p>
+<nav class="toc"><b>Contents</b><ol><li><a href="#s1">The model</a></li><li><a href="#s2">Tiers and packages</a></li><li><a href="#s3">Payouts</a></li><li><a href="#s4">Onchain escrow</a></li><li><a href="#s5">Rules R128–R134</a></li><li><a href="#s6">Data model</a></li><li><a href="#s7">Go live integration</a></li><li><a href="#s8">Compliance gates</a></li><li><a href="#s9">Evals</a></li><li><a href="#s10">Open items</a></li></ol></nav>
+
+<h2 id="s1">1 · The model</h2>
+<p>Sponsorship stays Off, Free or Paid (Go live step 1). When it is <b>Paid</b>, the show has a prize pot. The sponsor buys a <b>package</b>; part of it is the <b>pot</b>, escrowed in USDC; the rest pays for production, compliance, distribution and EarnDuel’s margin. The package is priced from the pot:</p>
+<pre>package = (pot + production + compliance) ÷ (1 − distribution − margin)
+production  = $3,500 at a $5K pot, rising linearly to $9,000 at $50K
+compliance  = 5% of pot + $350 per show
+distribution = 10% of package · margin = 25% of package</pre>
+<p>Fixed costs spread over bigger pots, so the pot’s share of the package rises from 36% to 53%. Every number is an assumption to replace with real quotes.</p>
+
+<h2 id="s2">2 · Tiers and packages</h2>
+<div class="tw"><table><thead><tr><th>Tier</th><th class="n">Pot</th><th class="n">Package</th><th class="n">Pot share</th><th>Field</th><th>Use</th></tr></thead><tbody>
+<tr><td>Weekly bout</td><td class="n">$5,000</td><td class="n">$14,000</td><td class="n">36%</td><td>4–8</td><td>A regular weekly show</td></tr>
+<tr><td>Standard show</td><td class="n">$10,000</td><td class="n">$23,000</td><td class="n">43%</td><td>8</td><td>The default sponsored show</td></tr>
+<tr><td>Standard plus</td><td class="n">$15,000</td><td class="n">$32,000</td><td class="n">47%</td><td>8–16</td><td>A bigger standard show</td></tr>
+<tr><td>Headline night</td><td class="n">$20,000</td><td class="n">$41,000</td><td class="n">49%</td><td>16</td><td>A season final or launch night</td></tr>
+<tr><td>Championship</td><td class="n">$50,000</td><td class="n">$95,000</td><td class="n">53%</td><td>16</td><td>Venue sponsor, series behind it, counsel in each market</td></tr>
+</tbody></table></div>
+<p><b>Add-ons:</b> native skin $2,500 a show (R126, venue sponsors only); clip boost $1,500; a series of four shows takes 10% off each package.</p>
+<p class="note">Benchmarks: Bybit’s WSOT 2025 paid a $10M pool across 520,451 traders (about $15 each); Phemex runs $450K leagues; onchain wallet competitions run $4K–$10K. EarnDuel’s seated bouts pay far more per seat to far fewer people, closer to an esports cup than an exchange campaign.</p>
+
+<h2 id="s3">3 · Payouts</h2>
+<p>Contestants are paid in EarnDuel Score order from the room’s own tables (<code>PAYOUT_TABLES</code>): 4 seats 70/30; 8 seats 50/30/20; 16 seats 40/25/15/10/5/5. Ties split the places they cover. An optional <b>copier league share</b> (0–30% of the pot) pays spectators by copy score, geo-gated (R132).</p>
+
+<h2 id="s4">4 · Onchain escrow</h2>
+<ol class="steps">
+<li><b>Offer.</b> The sponsor accepts a priced offer; the pot, the tier and the payout table are fixed in it.</li>
+<li><b>Escrow.</b> The sponsor deposits the pot in USDC to the show’s escrow contract (Solana first). Fees are invoiced separately to EarnDuel.</li>
+<li><b>Gate.</b> Hold to go live unlocks only when the escrow balance equals the pot and the fees are paid (R129).</li>
+<li><b>On air.</b> The sponsor tab shows the pot, read from the escrow balance.</li>
+<li><b>Settle.</b> At the result EarnDuel signs the final standings; winners pass KYC and wallet screening within 72 hours.</li>
+<li><b>Pay.</b> A 2-of-2 multisig (EarnDuel and the sponsor) releases each cleared prize. Unclaimed or blocked prizes return to the sponsor after 30 days.</li>
+</ol>
+
+<h2 id="s5">5 · Rules R128–R134</h2>
+<div class="rule"><b class="id">R128</b><div><strong>A paid show has a prize pot.</strong> <span>Sponsorship Paid means a pot from the tier list ($5K, $10K, $15K, $20K, $50K). Free and Off shows have no pot.</span></div></div>
+<div class="rule"><b class="id">R129</b><div><strong>No pot, no bell.</strong> <span>Hold to go live is locked until the pot is in escrow in USDC and the fees are paid. This replaces the flat funding minimum for Paid shows.</span></div></div>
+<div class="rule"><b class="id">R130</b><div><strong>Paid by skill, never by chance.</strong> <span>Prizes follow the EarnDuel Score and the room’s payout table. No random prize, draw or lucky pick, ever.</span></div></div>
+<div class="rule"><b class="id">R131</b><div><strong>Entry stays free.</strong> <span>Every contest sub-account is funded by the sponsor. A seat never deposits, pays a fee or buys anything to enter or to win.</span></div></div>
+<div class="rule"><b class="id">R132</b><div><strong>Winners are cleared before they are paid.</strong> <span>18+, KYC, tax residency and wallet screening for every winner. Restricted jurisdictions (US for perps, UK for prizes, sanctioned places) cannot win; the copier league share is off for them.</span></div></div>
+<div class="rule"><b class="id">R133</b><div><strong>Prizes are paid in USDC.</strong> <span>A sponsor’s token only with counsel’s sign-off and a USD value fixed at the bell.</span></div></div>
+<div class="rule"><b class="id">R134</b><div><strong>The sponsor is named, and the risk is said.</strong> <span>“Presented by” on air and on every clip; a risk line on every clip; the describe-never-prescribe guard applies to sponsor copy.</span></div></div>
+
+<h2 id="s6">6 · Data model</h2>
+<pre>Sponsorship {
+  id, contestId, sponsorId, venueId?          // a venue sponsor may also be the canvas venue
+  tier: 5000 | 10000 | 15000 | 20000 | 50000
+  pot: { usd, currency: 'USDC', chain: 'solana', escrow: address, balance, fundedAt }
+  package: { usd, production, compliance, distribution, margin, addons: ['skin','clips'], series? }
+  payout: { table: [0.5, 0.3, 0.2], copierShare: 0..0.3 }
+  status: 'offered' | 'accepted' | 'escrowed' | 'live' | 'settling' | 'paid' | 'refunded'
+  winners: [{ place, seatId, usd, kyc, screen, wallet, txSig, paidAt }]
+  restrictions: { deny: ['US-perps','UK-prizes','KP','IR'], minAge: 18 }
+}</pre>
+
+<h2 id="s7">7 · Go live integration</h2>
+<ul>
+<li><b>Step 1 · Show:</b> the Sponsorship segment (Off, Free, Paid) stays; Paid adds a <b>Pot</b> drum ($5K–$50K) beside it.</li>
+<li><b>Step 3 · Sponsorship:</b> the offer ladder prices from the tier, and the funding bar reads the escrow balance. The gate reason becomes “ESCROW $X OF $POT”.</li>
+<li><b>Step 4 · Pre-flight:</b> new rows for the escrow funded, the payout table locked, and the restrictions set.</li>
+<li><b>Producer:</b> the sponsor tab shows the pot; C21 (champion) adds the prize amount; a new cue plays when the pot is paid.</li>
+</ul>
+
+<h2 id="s8">8 · Compliance gates</h2>
+<p>The desk lists 14 flags with severity. These five block a show until cleared:</p>
+<ol class="steps">
+<li>Free entry with sponsor-funded accounts, and no chance element (lottery law).</li>
+<li>Geo-fencing for US perps and UK prizes (CFTC; FCA PS23/6 bans incentives to invest).</li>
+<li>Nigerian counsel before any Nigeria-facing show (ISA 2025: digital assets are securities; a sales-promotion permit may be needed).</li>
+<li>Winner KYC and wallet screening before release (sanctions).</li>
+<li>Escrow, not custody: the pot never sits in an EarnDuel account.</li>
+</ol>
+<p class="note">This is a map for counsel, not legal advice.</p>
+
+<h2 id="s9">9 · Evals</h2>
+<div class="tw"><table><thead><tr><th>ID</th><th>Check</th><th>Rule</th></tr></thead><tbody>
+<tr><td>SP-01</td><td>A Paid show cannot go live until escrow equals the pot</td><td>R129</td></tr>
+<tr><td>SP-02</td><td>Payouts sum to the pot, in score order, ties split</td><td>R130</td></tr>
+<tr><td>SP-03</td><td>No code path awards a prize by random selection</td><td>R130</td></tr>
+<tr><td>SP-04</td><td>Entering a seat never debits the player</td><td>R131</td></tr>
+<tr><td>SP-05</td><td>A winner in a restricted place is held, and the prize returns to the sponsor</td><td>R132</td></tr>
+<tr><td>SP-06</td><td>“Presented by” is on air whenever a pot exists</td><td>R134</td></tr>
+</tbody></table></div>
+
+<h2 id="s10">10 · Open items</h2>
+<ul>
+<li>Replace the cost assumptions with real quotes for production, KYC and screening, and counsel.</li>
+<li>Pick and audit the escrow contract (Solana program, multisig).</li>
+<li>Take counsel in Nigeria, the UK, the EU and the US on the flags above.</li>
+<li>Wire the Pot drum, the escrow gate and SP-01 to SP-06 into Go live, the Producer and the Arena.</li>
+</ul>
+<footer>EarnDuel · Sponsorship and prize pot spec · R128–R134 · not legal advice</footer>
+</div>

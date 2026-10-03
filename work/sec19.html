@@ -1,0 +1,93 @@
+<!-- ============================ THE TURN ============================ -->
+<section class="part" id="turn">
+  <p class="partno">Section 19 · the turn</p><p class="k" style="font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 6px">WHAT THIS SECTION DOES · makes the sealed reveal the standard turn, sets its clock for players and viewers, and inventories every part of first look that PERCH Arena V3 strips out</p>
+  <h2>No turns: decide face down, flip together, fill at one price</h2>
+  <p class="deck">Adopted 27 September 2026 from the turn council, where all five judges picked it (88.8 of 100; the next option 66.6). It replaces R19. Nobody ever waits for someone else's turn again, and nobody can trade on anyone else's decision, player or viewer.</p>
+
+  <h3>19.1 · The clock — one clock for players and viewers</h3>
+  <div class="tw"><table>
+    <thead><tr><th>When</th><th>Players</th><th>Viewers</th><th>Screen</th></tr></thead>
+    <tbody>
+      <tr><th>0 s · lands</th><td>The call reaches every seat at once. No seat is ahead of any other.</td><td>The call is on the broadcast; the agent's read plays.</td><td>A row of face-down cards, one per seat.</td></tr>
+      <tr><th>0–60 s · sealed</th><td>Back (with a size and a confidence) or pass, face down. A seat can change its mind as often as it likes until the lock. Nothing about the decision leaves the seat — not the verdict, not the size, not the confidence.</td><td>Pick whom to ride on this call, or keep the saved follow. Changeable until the lock. Nobody sees how many ride whom.</td><td>A seat's card shows <i>locked</i> once it has decided — never what.</td></tr>
+      <tr><th>50 s</th><td colspan="2">Ten-second warning: the clock goes hot on every card and on the broadcast.</td><td>The LED turns red.</td></tr>
+      <tr><th>60 s · the lock</th><td>Every locked back fills at <b>the lock print</b> — the tape's print at that moment, the same price for every seat. No decision = a pass (missed).</td><td>Every rider's copy fills at the same lock print as the player they ride, pooled and pro-rata under the cap.</td><td>—</td></tr>
+      <tr><th>60–65 s · the flip</th><td colspan="2">All cards turn over together: <i>3 BACK · 5 PASS</i>. The fills already happened, so seeing the flip is worth nothing to anyone.</td><td>The flip is the broadcast's moment.</td></tr>
+      <tr><th>65 s</th><td colspan="2">The crowd number appears: <i>62% rode Ben</i>. It is a stat after the fact, never a live vote.</td><td>Riders see their fill.</td></tr>
+      <tr><th>Later</th><td colspan="2">The market decides at the take, the stop or the hold window, exactly as before. The points pot scores the confidences that were locked face down.</td><td></td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Why 60 seconds and not 90.</b> The agent's read takes 15–20 seconds, leaving about 40 to size and decide — tight enough to keep the show moving, and short enough that the lock print is close to the price the call was made at. Viewers share the clock because a sealed window leaks nothing, so an earlier deadline for them would add a rule without protecting anyone. Two answers only: back or pass (R32 stands — fade stays removed; a simulated seat's internal "fade" judgement counts as a pass on the flip).</p>
+  <p><b>A call the tape settles before the lock is void for everyone.</b> If the take or the stop prints inside the window, nobody fills — player or rider — and the flip says <i>VOID · THE TAPE DECIDED FIRST</i>. The same holds for a seat at the gate (R5: three live calls at the lock) or out (R6): its back is turned into a pass at the lock and the flip says why. In the prototype the tape runs at 20×, so the 60-second window spans about 20 tape-minutes; in production at 1× it is 60 seconds of market.</p>
+
+  <h3>19.2 · The rules</h3>
+  <div class="rule">
+    <div><span class="n">R56</span><div><b>No turns: one window, one lock, one flip, one price.</b><span>Every call opens to every seat at the same moment for one 60-second window. Decisions are sealed: until the lock, no surface — the ledger, the board, the crawl, the table, the intent pipeline, the producer — shows any seat's verdict, size or confidence on that call, only that it has locked. At the lock every back fills at the same lock print and the flip reveals all seats together. A decision can be changed until the lock and never after. Nothing gates a seat on another seat.</span></div></div>
+    <div><span class="n">R57</span><div><b>Viewers ride a person, before the lock, at the player's price.</b><span>A viewer's pick (or saved follow) is committed by the lock. At the lock the copies riding each player who backed are pooled, filled at the same lock print as the player, and capped per player at 10× that player's own risk; above the cap every rider is scaled down by the same fraction (pro-rata), never first-come. A player who passed fills nobody. The crowd split ("62% rode Ben") is shown only after the flip.</span></div></div>
+    <div><span class="n">R58</span><div><b>The featured seat is a camera choice, never a head start.</b><span>Each call features one seat on the broadcast, rotating, so the director has a face to cut to during the silent window. It changes nothing about the call: the featured seat decides at the same time, under the same seal, at the same price, and no button anywhere is dimmed for anyone.</span></div></div>
+  </div>
+
+  <h3>19.3 · Data</h3>
+<pre><b>SealedDecision</b> { call, seat, verdict: 'back' | 'pass', conf, amt?, lev?, perp?, lockedAt, changes }   <i>// held by the seat, never published before the lock</i>
+<b>Reveal</b>         { call, lockT, px,                                  <i>// the lock: tape time and the one print</i>
+                 void: null | 'decided',                             <i>// the tape settled first → nobody fills</i>
+                 tally: { back, pass }, seats: [{ seat, verdict, conf, amt, lev, why? }],
+                 riders: { crowd, bySeat: { seatId: { n, want, cap, filled, scale } } } }
+<b>Rider</b>          { viewer, follow: seatId | null, pick: { callId: seatId } }   <i>// the pick for a call overrides the follow</i></pre>
+
+  <h3>19.4 · What PERCH Arena V3 strips out — the inventory</h3>
+  <p>Every part of first look found in PERCH Arena V2, by line, and what replaces it. V3 is built from V2 with each of these removed; §19.6 checks that none of them is left.</p>
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>In V2</th><th>What it did</th><th>In V3</th></tr></thead>
+    <tbody>
+      <tr><th>1</th><td><code>const FIRST = { window: 20000, of, openAt, closedToMe }</code> (l.1848)</td><td>The rotating button: which seat owned each call's first 20 seconds, and whether the call was closed to you</td><td><b>Deleted.</b> Replaced by <code>SEAL</code> (lock, unlock, reveal, the one print)</td></tr>
+      <tr><th>2</th><td><code>&lt;div class="firstlook"&gt;</code> in the card markup (l.1694)</td><td>The banner slot on every card</td><td><b>Deleted.</b> The card carries the seal row: one face-down chip per seat</td></tr>
+      <tr><th>3</th><td>The banner painter in <code>renderDeck</code> (l.1743)</td><td>Wrote <i>YOUR FIRST LOOK</i> / <i>ADA HAS FIRST LOOK · 12s</i> and set <code>.waiting</code> on the card</td><td><b>Deleted.</b> Replaced by the seal-row painter (locked / not yet, never what)</td></tr>
+      <tr><th>4</th><td>CSS <code>.card .firstlook…</code> (l.358–359)</td><td>The banner's look</td><td><b>Deleted</b></td></tr>
+      <tr><th>5</th><td>CSS <code>.card.waiting .cta .ctab.yes, .ctab.fade { opacity:.35; pointer-events:none }</code> (l.360)</td><td>The dimmed, dead Long/Short button everyone else saw</td><td><b>Deleted.</b> No button is ever dimmed by another seat</td></tr>
+      <tr><th>6</th><td>The back-button gate on the card (l.1759)</td><td>Refused your back with <i>ADA HAS FIRST LOOK · 12S</i></td><td><b>Deleted.</b> Back opens the size sheet for everyone, always</td></tr>
+      <tr><th>7</th><td>The back-button gate in the full-frame chart (l.1586)</td><td>The same refusal from the chart view</td><td><b>Deleted.</b> Pass and back there lock face down like the card</td></tr>
+      <tr><th>8</th><td>The consent gate in the size sheet (l.1822)</td><td><i>FIRST LOOK IS NOT YOURS YET</i></td><td><b>Deleted.</b> Holding to confirm now <i>locks</i> the back face down</td></tr>
+      <tr><th>9</th><td>Table sheet copy, before going live (l.1850)</td><td>"one seat gets first look for 20 seconds and the button rotates"</td><td><b>Rewritten</b> to the sealed reveal</td></tr>
+      <tr><th>10</th><td>Table sheet copy, during a round (l.1855)</td><td>"First look: yours / Ada's on this call"</td><td><b>Rewritten:</b> the window, the locked seats, and after the flip the tally and the riders</td></tr>
+      <tr><th>11</th><td>Ledger → Terms copy (l.1885)</td><td>"first look rotates seat by seat for 20 seconds"</td><td><b>Rewritten</b> to R56–R58</td></tr>
+      <tr><th>12</th><td>Eval <i>R19 · first look rotates evenly</i> (l.2228–2231)</td><td>Asserted the rotation was even</td><td><b>Deleted.</b> Replaced by the R56–R58 evals in §19.6</td></tr>
+      <tr><th>13</th><td>Simulated seats judge at <code>born + 20 s</code> and act at <code>born + 30 s</code> (l.1336–1337)</td><td>Timed to the end of first look; their decisions were public the moment they were made</td><td><b>Changed:</b> on a call in an open window their decisions are held face down and re-timed to the lock; elsewhere they lock at the nominal 60 s</td></tr>
+      <tr><th>14</th><td>Immediate fill at the moment you confirm (<code>consent → addEntry → VENUE.fill</code>, l.1822, 1776)</td><td>Each seat filled at the print after its own click — a click race in all but name</td><td><b>Changed:</b> confirm locks; the fill is written at the lock, at the lock print, for every seat</td></tr>
+      <tr><th>15</th><td>Decisions made public during the window: your verdict to the ledger at the click (<code>judge</code>, l.1761), the table's seat answers (l.1853), sizes and <i>BACKED</i> on the intent pipeline (l.1753–54, 1776, 1812–14, 2199), other seats' backs on the crawl (l.1843)</td><td>Leaked who did what, and at what size, while others could still act</td><td><b>Sealed:</b> nothing is written until the lock; the intent pipeline carries only <i>considering</i> and <i>locked</i> for a sealed call, with no size or side of the seat's own</td></tr>
+      <tr><th>16</th><td>The <code>.locked</code> card state (judged, not yet backed, l.1742)</td><td>A half-state from the old two-step answer</td><td><b>Replaced</b> by <code>.sealed</code>: locked face down, with a Change button</td></tr>
+      <tr><th>17</th><td>The window: <code>consent: 90</code> on every call (l.1275, 1289, 1290)</td><td>90 seconds to expiry</td><td><b>Changed</b> to 60 seconds to the lock; the card's clock reads <i>LOCKS IN</i></td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Left alone on purpose:</b> <code>.beat.waiting</code> (the producer's queued commentary beats, unrelated) and the <code>first()</code> name helper in the V2 skin. <b>Not in this build:</b> Producer V3 carries its own copy of first look (14 references: the same <code>FIRST</code> object, the card and chart gates, a fade gate, the table copy). It reads the same spine, so it is the next port — until then Producer V3 still shows first look and is out of step with R56.</p>
+
+  <h3>19.5 · What V3 adds</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Part</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><th><code>SEAL</code></th><td><code>lock(c, decision)</code> · <code>unlock(c)</code> · <code>isOpen(c)</code> · <code>reveal(c)</code> — holds your decision, hides every seat's decision on an open call, and at the lock writes all seats' entries at one tape time with one print</td></tr>
+      <tr><th>The seal row</th><td>On every card: a chip per seat — face down, <i>locked</i> once decided, turned over at the flip</td></tr>
+      <tr><th>The flip</th><td>The tally on the card's stamp and on the broadcast notice, held five seconds</td></tr>
+      <tr><th><code>RIDERS</code></th><td>A simulated audience (the viewer app is a seam): picks weighted by the standings, hidden until the flip; pooled, capped, pro-rata fills at the lock print</td></tr>
+      <tr><th>The featured seat</th><td>A ring on that seat's tile in the room, rotating per call; never a gate</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>19.6 · The evals that prove it</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Assumption</th><th>Eval</th></tr></thead>
+    <tbody>
+      <tr><th>First look is gone, not hidden</th><td>R56 · no trace of first look — no <code>FIRST</code> object, no banner element, no dimming rule, no first-look words anywhere in the page's code or text</td></tr>
+      <tr><th>Nobody is gated</th><td>R56 · every seat can lock every open call</td></tr>
+      <tr><th>The seal holds</th><td>R56 · while a window is open no seat's decision on it is in any ledger, feed or intent</td></tr>
+      <tr><th>One price</th><td>R56 · every back on a revealed call fills at the same tape time and the same print</td></tr>
+      <tr><th>Change until the lock</th><td>R56 · a decision can be changed until the lock and never after</td></tr>
+      <tr><th>The flip counts everyone</th><td>R56 · the flip accounts for every seat, back or pass</td></tr>
+      <tr><th>A settled call fills nobody</th><td>R56 · a call the tape decides inside the window is void for every seat</td></tr>
+      <tr><th>Riders are fair</th><td>R57 · riders fill at the players' print, pro-rata under the cap, and the crowd split is hidden until the flip</td></tr>
+      <tr><th>Featured is not first</th><td>R58 · the featured seat rotates and gates nothing</td></tr>
+      <tr><th>Everything else still holds</th><td>Every existing Arena and V2 eval, unchanged</td></tr>
+    </tbody>
+  </table></div>
+  <div class="aside" id="turnresults"><p><b>Results.</b> Pending the V3 build.</p></div>
+</section>

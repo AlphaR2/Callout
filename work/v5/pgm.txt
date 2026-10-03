@@ -1,0 +1,494 @@
+const assetPathPrefix ="https://www.figma.com/api/mcp/asset/51d4520e-8d35-4b12-8074-4372e7f7f0d9";
+const imgEarnDuelMarkPrimaryCurlClaspMonoInk = `${assetPathPrefix}/e5be9.svg`;
+const imgMinTens = `${assetPathPrefix}/59562.svg`;
+const imgMinOnes = `${assetPathPrefix}/34d46.svg`;
+const imgSecTens = `${assetPathPrefix}/71d70.svg`;
+const imgSecOnes = `${assetPathPrefix}/0af07.svg`;
+const imgEarnDuelMarkPrimaryCurlClaspMonoInk1 = `${assetPathPrefix}/99ff9.svg`;
+const imgEllipse = `${assetPathPrefix}/30875.svg`;
+const imgIconTrophy = `${assetPathPrefix}/9db7f.svg`;
+const imgEllipse1 = `${assetPathPrefix}/60bc3.svg`;
+const imgVerifiedTick = `${assetPathPrefix}/8a62f.svg`;
+const imgEllipse2 = `${assetPathPrefix}/f2da4.svg`;
+const imgScoreArc = `${assetPathPrefix}/21e7c.svg`;
+const imgEarnDuelMarkPrimaryCurlClaspMonoInk2 = `${assetPathPrefix}/eb29d.svg`;
+
+export default function ProgramMonitor() {
+  return (
+    <div className="bg-[#0b0c0e] border-2 border-[#f0445a] border-solid rounded-[10px] size-full" data-name="Program monitor">
+      <div className="absolute bg-gradient-to-b from-[#121417] h-[630px] left-[-2px] to-[#0a0b0d] top-[-2px] w-[1120px]" data-name="Program feed">
+      <div className="absolute bg-[rgba(18,19,22,0.94)] flex items-center left-[54px] rounded-[14px] shadow-[0px_5.833px_17.5px_0px_rgba(0,0,0,0.45)] top-[29.5px]" data-name="Scorebug">
+        <div className="flex flex-row items-center self-stretch">
+          <div className="bg-[#d7f04a] flex h-full items-center p-[9.333px]" data-name="Frame">
+            <div className="size-[30.333px]" data-name="EarnDuel/Mark/Primary · Curl Clasp · Mono ink">
+        <div className="flex flex-col gap-[3.5px] items-start px-[10.5px] py-[7px]" data-name="Frame">
+          <p className="F:Geist_Mono font-medium leading-[1.4] text-[6.42px] text-[color:#4fd6c8] tracking-[0.5136px] uppercase">
+            SEMI-FINAL · R2
+          </p>
+          <div className="flex gap-[2.917px] items-center" data-name="clock">
+            <div className="h-[22.167px] w-[15.633px]" data-name="min tens">
+              <div className="absolute inset-[-15.79%_-16.79%_-15.79%_-20.52%]">
+            <div className="h-[22.167px] w-[15.633px]" data-name="min ones">
+              <div className="absolute inset-[-15.79%_-10.45%_-15.79%_-14.18%]">
+            <div className="h-[22.167px] w-[4.667px]" data-name="colon">
+            <div className="h-[22.167px] w-[15.633px]" data-name="sec tens">
+              <div className="absolute inset-[-15.79%_-16.79%_-15.79%_-10.45%]">
+            <div className="h-[22.167px] w-[15.633px]" data-name="sec ones">
+              <div className="absolute inset-[-15.79%_-16.79%_-7.89%_0]">
+        <div className="flex flex-col gap-[4.667px] items-start pl-[9.333px] pr-[10.5px] py-[7px]" data-name="Frame">
+          <div className="flex gap-[5.833px] items-center" data-name="Frame">
+            <p className="F:Geist_Mono font-medium leading-[1.3] text-[7px] text-[color:#f0ae3c]">
+              01
+            </p>
+            <div className="bg-[#1a1b1f] flex items-center justify-center rounded-[12px] size-[14px]" data-name="Avatar">
+              <p className="F:Unbounded font-semibold leading-[1.1] text-[5.25px] text-[color:#f3f3ee] tracking-[-0.105px]">
+                CW
+              </p>
+            <p className="F:Geist font-semibold leading-[1.3] text-[8.17px] text-[color:#f3f3ee] tracking-[-0.0817px] w-[37.333px]">
+              Chen
+            </p>
+            <p className="F:Geist_Mono font-medium leading-[1.3] text-[8.17px] text-[color:#3ddc84]">
+              +$2,166
+            </p>
+          <div className="flex gap-[5.833px] items-center" data-name="Frame">
+            <p className="F:Geist_Mono font-medium leading-[1.3] text-[7px] text-[color:#a2a6b0]">
+              02
+            </p>
+            <div className="bg-[#1a1b1f] flex items-center justify-center rounded-[12px] size-[14px]" data-name="Avatar">
+              <p className="F:Unbounded font-semibold leading-[1.1] text-[5.25px] text-[color:#f3f3ee] tracking-[-0.105px]">
+                AO
+              </p>
+            <p className="F:Geist font-semibold leading-[1.3] text-[8.17px] text-[color:#f3f3ee] tracking-[-0.0817px] w-[37.333px]">
+              Ada
+            </p>
+            <p className="F:Geist_Mono font-medium leading-[1.3] text-[8.17px] text-[color:#3ddc84]">
+              +$1,531
+            </p>
+      <div className="absolute bg-[rgba(11,12,14,0.6)] flex gap-[7px] items-center left-[953.5px] pl-[5.833px] pr-[9.333px] py-[5.833px] rounded-[40px] top-[29.5px]" data-name="Brand bug">
+        <div className="size-[23.333px]" data-name="EarnDuel/Mark/Primary · Curl Clasp · Mono ink">
+        <div className="flex flex-col gap-[1.167px] items-start" data-name="Frame">
+          <p className="F:Unbounded font-semibold leading-[1.1] text-[9.33px] text-[color:#f3f3ee] tracking-[-0.1866px]">
+            EARNDUEL
+          </p>
+          <div className="flex gap-[3.5px] items-center" data-name="Frame">
+            <p className="F:Geist_Mono font-medium leading-[1.4] text-[5.83px] text-[color:#f0445a] tracking-[0.4664px] uppercase">
+              LIVE
+            </p>
+      <div className="absolute bg-[rgba(18,19,22,0.96)] border-[1.167px] border-[rgba(240,174,60,0.7)] border-solid flex items-center left-[318.83px] rounded-[18px] shadow-[0px_0px_23.333px_0px_rgba(240,174,60,0.35)] top-[97.17px] w-[478.333px]" data-name="Alert">
+        <div className="flex flex-row items-center self-stretch">
+          <div className="bg-[#f0ae3c] flex h-full items-center justify-center px-[14px]" data-name="Frame">
+            <div className="size-[23.333px]" data-name="Icon/trophy">
+        <div className="flex flex-[1_0_0] flex-col gap-[3.5px] items-start px-[14px] py-[10.5px]" data-name="Frame">
+          <p className="F:Geist_Mono font-medium leading-[1.4] text-[7.58px] text-[color:#f0ae3c] tracking-[0.6064px] uppercase">
+            NEW LEADER
+          </p>
+          <p className="F:Unbounded font-semibold leading-[1.1] text-[19.83px] text-[color:#f3f3ee] tracking-[-0.3966px]">
+            Chen takes #1
+          </p>
+        <div className="flex flex-row items-center self-stretch">
+          <div className="bg-[#1a1b1f] flex flex-col h-full items-end justify-center px-[16.333px]" data-name="Frame">
+            <p className="F:Geist_Mono font-bold leading-none text-[19.83px] text-[color:#3ddc84] tracking-[-0.3966px]">
+              +$2,166
+            </p>
+      <div className="absolute flex flex-col items-start left-[-2px] top-[579px]" data-name="Strip/Stack">
+        <div className="bg-[rgba(11,12,14,0.92)] border-[#2a2d33] border-solid border-t-[0.583px] flex h-[23.333px] items-center w-[1120px]" data-name="Strip/Activity">
+          <div className="bg-[#1a1b1f] flex gap-[4.667px] h-full items-center px-[11.667px]" data-name="Frame">
+            <p className="F:Geist_Mono font-medium leading-[1.4] text-[7px] text-[color:#f3f3ee] tracking-[0.56px] uppercase">
+              LIVE TAPE
+            </p>
+          <div className="flex F:Geist_Mono font-medium gap-[11.667px] items-center leading-[1.3] pl-[9.333px] text-[7px]" data-name="Frame">
+            <div className="flex gap-[3.5px] items-center px-[4.667px]" data-name="Ticker item">
+              <p className="text-[color:#a2a6b0]">
+                Chen
+              </p>
+              <p className="text-[color:#f0445a]">
+                ↓ SHORTED
+              </p>
+              <p className="text-[color:#a2a6b0]">
+                jupiter-07
+              </p>
+              <p className="text-[color:#5c606b]">
+                $500 × 1
+              </p>
+            <div className="flex gap-[3.5px] items-center px-[4.667px]" data-name="Ticker item">
+              <p className="text-[color:#a2a6b0]">
+                Ada
+              </p>
+              <p className="text-[color:#3ddc84]">
+                ↑ LONGED
+              </p>
+              <p className="text-[color:#a2a6b0]">
+                jupiter-07
+              </p>
+              <p className="text-[color:#5c606b]">
+                $500 × 1
+              </p>
+            <div className="flex gap-[3.5px] items-center px-[4.667px]" data-name="Ticker item">
+              <p className="text-[color:#a2a6b0]">
+                Gus
+              </p>
+              <p className="text-[color:#f0445a]">
+                × PASSED
+              </p>
+              <p className="text-[color:#a2a6b0]">
+                jupiter-07
+              </p>
+              <p className="text-[color:#5c606b]">
+                ​
+              </p>
+            <div className="flex gap-[3.5px] items-center px-[4.667px]" data-name="Ticker item">
+              <p className="text-[color:#a2a6b0]">
+                Eli
+              </p>
+              <p className="text-[color:#3ddc84]">
+                ↑ LONGED
+              </p>
+              <p className="text-[color:#a2a6b0]">
+                jupiter-07
+              </p>
+              <p className="text-[color:#5c606b]">
+                $500 × 1
+              </p>
+            <div className="flex gap-[3.5px] items-center px-[4.667px]" data-name="Ticker item">
+              <p className="text-[color:#a2a6b0]">
+                Ben
+              </p>
+              <p className="text-[color:#f0445a]">
+                × PASSED
+              </p>
+              <p className="text-[color:#a2a6b0]">
+                jupiter-07
+              </p>
+              <p className="text-[color:#5c606b]">
+                ​
+              </p>
+            <div className="flex gap-[3.5px] items-center px-[4.667px]" data-name="Ticker item">
+              <p className="text-[color:#a2a6b0]">
+                Dara
+              </p>
+              <p className="text-[color:#f0445a]">
+                ↓ SHORTED
+              </p>
+              <p className="text-[color:#a2a6b0]">
+                jupiter-07
+              </p>
+              <p className="text-[color:#5c606b]">
+                $500 × 1
+              </p>
+            <div className="flex gap-[3.5px] items-center px-[4.667px]" data-name="Ticker item">
+              <p className="text-[color:#a2a6b0]">
+                Kemi
+              </p>
+              <p className="text-[color:#3ddc84]">
+                ↑ LONGED
+              </p>
+              <p className="text-[color:#a2a6b0]">
+                jupiter-07
+              </p>
+              <p className="text-[color:#5c606b]">
+                $500 × 1
+              </p>
+            <div className="flex gap-[3.5px] items-center px-[4.667px]" data-name="Ticker item">
+              <p className="text-[color:#a2a6b0]">
+                Chen
+              </p>
+              <p className="text-[color:#f0445a]">
+                × PASSED
+              </p>
+              <p className="text-[color:#a2a6b0]">
+                jupiter-07
+              </p>
+              <p className="text-[color:#5c606b]">
+                ​
+              </p>
+        <div className="bg-[rgba(18,19,22,0.97)] flex h-[30.333px] items-center w-[1120px]" data-name="Strip/Partner markets">
+          <div className="bg-[#d7f04a] flex h-full items-center px-[11.667px]" data-name="Frame">
+            <p className="F:Geist_Mono font-medium leading-[1.4] text-[7px] text-[color:#0b0c0e] tracking-[0.56px] uppercase">
+              PARTNERS
+            </p>
+          <div className="flex flex-[1_0_0] h-full items-center" data-name="Frame">
+            <div className="border-[#2a2d33] border-r-[0.583px] border-solid flex gap-[5.833px] h-full items-center px-[12.833px]" data-name="partner item · Jupiter">
+              <div className="size-[15.167px]" data-name="Venue mark">
+                <div className="absolute bg-[#4fd6c8] inset-0 rounded-[6px]" data-name="logo" />
+                <div className="absolute flex flex-col F:Unbounded font-semibold inset-0 justify-center leading-[0] text-[7.58px] text-[color:#0b0c0e] text-center tracking-[-0.1516px]">
+                  <p className="leading-[1.1]">J</p>
+              <p className="F:Geist font-semibold leading-[1.3] text-[9.33px] text-[color:#f3f3ee] tracking-[-0.0933px]">
+                Jupiter
+              </p>
+              <p className="F:Geist_Mono font-medium leading-[1.4] text-[6.42px] text-[color:#a2a6b0] tracking-[0.5136px] uppercase">
+                JUP/USDC
+              </p>
+              <p className="F:Geist_Mono font-medium leading-[1.3] text-[8.17px] text-[color:#f3f3ee]">
+                0.8730
+              </p>
+              <p className="F:Geist_Mono font-medium leading-[1.3] text-[7px] text-[color:#f0445a]">
+                ▼ 1.2%
+              </p>
+            <div className="border-[#2a2d33] border-r-[0.583px] border-solid flex gap-[5.833px] h-full items-center px-[12.833px]" data-name="partner item · Phoenix">
+              <div className="size-[15.167px]" data-name="Venue mark">
+                <div className="absolute bg-[#f0ae3c] inset-0 rounded-[6px]" data-name="logo" />
+                <div className="absolute flex flex-col F:Unbounded font-semibold inset-0 justify-center leading-[0] text-[7.58px] text-[color:#0b0c0e] text-center tracking-[-0.1516px]">
+                  <p className="leading-[1.1]">P</p>
+              <p className="F:Geist font-semibold leading-[1.3] text-[9.33px] text-[color:#f3f3ee] tracking-[-0.0933px]">
+                Phoenix
+              </p>
+              <p className="F:Geist_Mono font-medium leading-[1.4] text-[6.42px] text-[color:#a2a6b0] tracking-[0.5136px] uppercase">
+                PHX-PERP
+              </p>
+              <p className="F:Geist_Mono font-medium leading-[1.3] text-[8.17px] text-[color:#f3f3ee]">
+                5,641.00
+              </p>
+              <p className="F:Geist_Mono font-medium leading-[1.3] text-[7px] text-[color:#3ddc84]">
+                ▲ 0.6%
+              </p>
+            <div className="border-[#2a2d33] border-r-[0.583px] border-solid flex gap-[5.833px] h-full items-center px-[12.833px]" data-name="partner item · Che">
+              <div className="size-[15.167px]" data-name="Venue mark">
+                <div className="absolute bg-[#8e7cf8] inset-0 rounded-[6px]" data-name="logo" />
+                <div className="absolute flex flex-col F:Unbounded font-semibold inset-0 justify-center leading-[0] text-[7.58px] text-[color:#0b0c0e] text-center tracking-[-0.1516px]">
+                  <p className="leading-[1.1]">C</p>
+              <p className="F:Geist font-semibold leading-[1.3] text-[9.33px] text-[color:#f3f3ee] tracking-[-0.0933px]">
+                Che
+              </p>
+              <p className="F:Geist_Mono font-medium leading-[1.4] text-[6.42px] text-[color:#a2a6b0] tracking-[0.5136px] uppercase">
+                CHE-FUT
+              </p>
+              <p className="F:Geist_Mono font-medium leading-[1.3] text-[8.17px] text-[color:#f3f3ee]">
+                12.84
+              </p>
+              <p className="F:Geist_Mono font-medium leading-[1.3] text-[7px] text-[color:#f0445a]">
+                ▼ 0.3%
+              </p>
+            <div className="border-[#2a2d33] border-r-[0.583px] border-solid flex gap-[5.833px] h-full items-center px-[12.833px]" data-name="partner item · Jupiter">
+              <div className="size-[15.167px]" data-name="Venue mark">
+                <div className="absolute bg-[#4fd6c8] inset-0 rounded-[6px]" data-name="logo" />
+                <div className="absolute flex flex-col F:Unbounded font-semibold inset-0 justify-center leading-[0] text-[7.58px] text-[color:#0b0c0e] text-center tracking-[-0.1516px]">
+                  <p className="leading-[1.1]">J</p>
+              <p className="F:Geist font-semibold leading-[1.3] text-[9.33px] text-[color:#f3f3ee] tracking-[-0.0933px]">
+                Jupiter
+              </p>
+              <p className="F:Geist_Mono font-medium leading-[1.4] text-[6.42px] text-[color:#a2a6b0] tracking-[0.5136px] uppercase">
+                SOL/USDC
+              </p>
+              <p className="F:Geist_Mono font-medium leading-[1.3] text-[8.17px] text-[color:#f3f3ee]">
+                148.22
+              </p>
+              <p className="F:Geist_Mono font-medium leading-[1.3] text-[7px] text-[color:#3ddc84]">
+                ▲ 2.4%
+              </p>
+          <div className="bg-[#1a1b1f] flex gap-[7px] h-full items-center pl-[11.667px] pr-[14px]" data-name="presented by (headline sponsor)">
+            <p className="F:Geist_Mono font-medium leading-[1.4] text-[5.83px] text-[color:#5c606b] tracking-[0.4664px] uppercase">
+              PRESENTED BY
+            </p>
+            <div className="border-[0.583px] border-[#5c606b] border-dashed flex items-start px-[10.5px] py-[3.5px] rounded-[6px]" data-name="sponsor logo slot">
+              <p className="F:Geist_Mono font-medium leading-[1.4] text-[6.42px] text-[color:#a2a6b0] tracking-[0.5136px] uppercase">
+                SPONSOR LOGO
+              </p>
+      <div className="absolute bg-[#121316] border-[0.583px] border-[#2a2d33] border-solid flex flex-col gap-[4.667px] h-[64.167px] items-center justify-center left-[961.67px] rounded-[12px] top-[500.83px] w-[100.333px]" data-name="Widget/Camera box">
+        <div className="bg-[#d7f04a] flex items-center justify-center rounded-[20px] size-[23.333px]" data-name="Avatar">
+          <p className="F:Unbounded font-semibold leading-[1.1] text-[7.58px] text-[color:#0b0c0e] tracking-[-0.1516px]">
+            YU
+          </p>
+        <p className="F:Geist font-semibold leading-[1.3] text-[7px] text-[color:#f3f3ee] tracking-[-0.07px]">
+          You
+        </p>
+      <div className="absolute bg-[rgba(18,19,22,0.95)] border-[0.583px] border-[#2a2d33] border-solid flex flex-col gap-[3.5px] items-start left-[775px] p-[8.167px] rounded-[14px] top-[173px] w-[287px]" data-name="Widget/Leaderboard V2 · by score (on-air)">
+        <div className="flex items-center justify-between w-full" data-name="Frame">
+          <div className="flex flex-col gap-[1.167px] items-start" data-name="Frame">
+            <p className="F:Geist font-semibold leading-[1.3] text-[8.75px] text-[color:#f3f3ee] tracking-[-0.0875px]">
+              Leaderboard
+            </p>
+            <p className="F:Geist_Mono font-medium leading-[1.4] text-[4.67px] text-[color:#5c606b] tracking-[0.3736px] uppercase">
+              RANKED BY EARNDUEL SCORE · RISK-ADJUSTED
+            </p>
+          <div className="bg-[#f0445a] flex gap-[2.333px] items-center px-[3.5px] py-[1.75px] rounded-[4px]" data-name="Badge">
+            <p className="F:Geist_Mono font-medium leading-[1.4] text-[5.83px] text-[color:#f3f3ee] tracking-[0.4664px] uppercase">
+              LIVE
+            </p>
+        <div className="flex F:Geist_Mono font-medium items-start leading-[1.4] px-[4.667px] text-[4.67px] text-[color:#5c606b] tracking-[0.3736px] uppercase w-full" data-name="Frame">
+          <p className="w-[17.5px]">
+            #
+          </p>
+          <p className="w-[110.833px]">
+            TRADER
+          </p>
+          <p className="w-[35px]">
+            SCORE
+          </p>
+          <p className="w-[40.833px]">
+            MAX DD
+          </p>
+          <p className="w-[58.333px]">{`P&L`}</p>
+        <div className="bg-[rgba(240,174,60,0.08)] flex items-center px-[4.667px] py-[3.5px] rounded-[8px] w-full" data-name="Frame">
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[7.58px] text-[color:#f0ae3c] w-[17.5px]">
+            01
+          </p>
+          <div className="flex gap-[4.667px] h-[16.333px] items-center w-[110.833px]" data-name="Frame">
+            <div className="bg-[#1a1b1f] flex items-center justify-center rounded-[12px] size-[14px]" data-name="Avatar">
+              <p className="F:Unbounded font-semibold leading-[1.1] text-[5.25px] text-[color:#f3f3ee] tracking-[-0.105px]">
+                CW
+              </p>
+            <p className="F:Geist font-semibold leading-[1.3] text-[7.58px] text-[color:#f3f3ee] tracking-[-0.0758px]">
+              Chen
+            </p>
+            <div className="size-[9.333px]" data-name="Verified tick">
+          <div className="flex h-[16.333px] items-start w-[35px]" data-name="Frame">
+            <div className="size-[16.333px]" data-name="EarnDuel Score">
+              <div className="absolute left-0 size-[16.333px] top-0" data-name="score arc">
+              <p className="-translate-x-1/2 absolute F:Geist_Mono font-medium h-[8.167px] leading-[1.3] left-[8.17px] text-[6.42px] text-[color:#f3f3ee] text-center top-[4.08px] w-[16.333px]">
+                82
+              </p>
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[7px] text-[color:#f0445a] w-[40.833px]">
+            −6.2%
+          </p>
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[7.58px] text-[color:#3ddc84] text-right w-[58.333px]">
+            +$2,166
+          </p>
+        <div className="bg-[#0b0c0e] flex items-center px-[4.667px] py-[3.5px] rounded-[8px] w-full" data-name="Frame">
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[7.58px] text-[color:#a2a6b0] w-[17.5px]">
+            02
+          </p>
+          <div className="flex gap-[4.667px] h-[16.333px] items-center w-[110.833px]" data-name="Frame">
+            <div className="bg-[#1a1b1f] flex items-center justify-center rounded-[12px] size-[14px]" data-name="Avatar">
+              <p className="F:Unbounded font-semibold leading-[1.1] text-[5.25px] text-[color:#f3f3ee] tracking-[-0.105px]">
+                AO
+              </p>
+            <p className="F:Geist font-semibold leading-[1.3] text-[7.58px] text-[color:#f3f3ee] tracking-[-0.0758px]">
+              Ada
+            </p>
+            <div className="size-[9.333px]" data-name="Verified tick">
+          <div className="flex h-[16.333px] items-start w-[35px]" data-name="Frame">
+            <div className="size-[16.333px]" data-name="EarnDuel Score">
+              <div className="absolute left-0 size-[16.333px] top-0" data-name="score arc">
+              <p className="-translate-x-1/2 absolute F:Geist_Mono font-medium h-[8.167px] leading-[1.3] left-[8.17px] text-[6.42px] text-[color:#f3f3ee] text-center top-[4.08px] w-[16.333px]">
+                78
+              </p>
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[7px] text-[color:#f0445a] w-[40.833px]">
+            −4.1%
+          </p>
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[7.58px] text-[color:#3ddc84] text-right w-[58.333px]">
+            +$1,531
+          </p>
+        <div className="bg-[#0b0c0e] flex items-center px-[4.667px] py-[3.5px] rounded-[8px] w-full" data-name="Frame">
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[7.58px] text-[color:#a2a6b0] w-[17.5px]">
+            03
+          </p>
+          <div className="flex gap-[4.667px] h-[16.333px] items-center w-[110.833px]" data-name="Frame">
+            <div className="bg-[#1a1b1f] flex items-center justify-center rounded-[12px] size-[14px]" data-name="Avatar">
+              <p className="F:Unbounded font-semibold leading-[1.1] text-[5.25px] text-[color:#f3f3ee] tracking-[-0.105px]">
+                YU
+              </p>
+            <p className="F:Geist font-semibold leading-[1.3] text-[7.58px] text-[color:#f3f3ee] tracking-[-0.0758px]">
+              Nomvula
+            </p>
+            <div className="size-[9.333px]" data-name="Verified tick">
+          <div className="flex h-[16.333px] items-start w-[35px]" data-name="Frame">
+            <div className="size-[16.333px]" data-name="EarnDuel Score">
+              <div className="absolute left-0 size-[16.333px] top-0" data-name="score arc">
+              <p className="-translate-x-1/2 absolute F:Geist_Mono font-medium h-[8.167px] leading-[1.3] left-[8.17px] text-[6.42px] text-[color:#f3f3ee] text-center top-[4.08px] w-[16.333px]">
+                76
+              </p>
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[7px] text-[color:#f0445a] w-[40.833px]">
+            −3.4%
+          </p>
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[7.58px] text-[color:#3ddc84] text-right w-[58.333px]">
+            +$300
+          </p>
+        <div className="bg-[#0b0c0e] flex items-center px-[4.667px] py-[3.5px] rounded-[8px] w-full" data-name="Frame">
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[7.58px] text-[color:#a2a6b0] w-[17.5px]">
+            04
+          </p>
+          <div className="flex gap-[4.667px] h-[16.333px] items-center w-[110.833px]" data-name="Frame">
+            <div className="bg-[#1a1b1f] flex items-center justify-center rounded-[12px] size-[14px]" data-name="Avatar">
+              <p className="F:Unbounded font-semibold leading-[1.1] text-[5.25px] text-[color:#f3f3ee] tracking-[-0.105px]">
+                EB
+              </p>
+            <p className="F:Geist font-semibold leading-[1.3] text-[7.58px] text-[color:#f3f3ee] tracking-[-0.0758px]">
+              Eli
+            </p>
+            <div className="size-[9.333px]" data-name="Verified tick">
+          <div className="flex h-[16.333px] items-start w-[35px]" data-name="Frame">
+            <div className="size-[16.333px]" data-name="EarnDuel Score">
+              <div className="absolute left-0 size-[16.333px] top-0" data-name="score arc">
+              <p className="-translate-x-1/2 absolute F:Geist_Mono font-medium h-[8.167px] leading-[1.3] left-[8.17px] text-[6.42px] text-[color:#f3f3ee] text-center top-[4.08px] w-[16.333px]">
+                71
+              </p>
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[7px] text-[color:#f0445a] w-[40.833px]">
+            −3.0%
+          </p>
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[7.58px] text-[color:#3ddc84] text-right w-[58.333px]">
+            +$677
+          </p>
+        <div className="bg-[#0b0c0e] flex items-center px-[4.667px] py-[3.5px] rounded-[8px] w-full" data-name="Frame">
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[7.58px] text-[color:#a2a6b0] w-[17.5px]">
+            05
+          </p>
+          <div className="flex gap-[4.667px] h-[16.333px] items-center w-[110.833px]" data-name="Frame">
+            <div className="bg-[#1a1b1f] flex items-center justify-center rounded-[12px] size-[14px]" data-name="Avatar">
+              <p className="F:Unbounded font-semibold leading-[1.1] text-[5.25px] text-[color:#f3f3ee] tracking-[-0.105px]">
+                KA
+              </p>
+            <p className="F:Geist font-semibold leading-[1.3] text-[7.58px] text-[color:#f3f3ee] tracking-[-0.0758px]">
+              Kemi
+            </p>
+            <div className="size-[9.333px]" data-name="Verified tick">
+          <div className="flex h-[16.333px] items-start w-[35px]" data-name="Frame">
+            <div className="size-[16.333px]" data-name="EarnDuel Score">
+              <div className="absolute left-0 size-[16.333px] top-0" data-name="score arc">
+              <p className="-translate-x-1/2 absolute F:Geist_Mono font-medium h-[8.167px] leading-[1.3] left-[8.17px] text-[6.42px] text-[color:#f3f3ee] text-center top-[4.08px] w-[16.333px]">
+                64
+              </p>
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[7px] text-[color:#f0445a] w-[40.833px]">
+            −5.8%
+          </p>
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[7.58px] text-[color:#3ddc84] text-right w-[58.333px]">
+            +$410
+          </p>
+        <div className="bg-[#0b0c0e] flex items-center px-[4.667px] py-[3.5px] rounded-[8px] w-full" data-name="Frame">
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[7.58px] text-[color:#a2a6b0] w-[17.5px]">
+            06
+          </p>
+          <div className="flex gap-[4.667px] h-[16.333px] items-center w-[110.833px]" data-name="Frame">
+            <div className="bg-[#1a1b1f] flex items-center justify-center rounded-[12px] size-[14px]" data-name="Avatar">
+              <p className="F:Unbounded font-semibold leading-[1.1] text-[5.25px] text-[color:#f3f3ee] tracking-[-0.105px]">
+                GM
+              </p>
+            <p className="F:Geist font-semibold leading-[1.3] text-[7.58px] text-[color:#f3f3ee] tracking-[-0.0758px]">
+              Gus
+            </p>
+            <div className="size-[9.333px]" data-name="Verified tick">
+          <div className="flex h-[16.333px] items-start w-[35px]" data-name="Frame">
+            <div className="size-[16.333px]" data-name="EarnDuel Score">
+              <div className="absolute left-0 size-[16.333px] top-0" data-name="score arc">
+              <p className="-translate-x-1/2 absolute F:Geist_Mono font-medium h-[8.167px] leading-[1.3] left-[8.17px] text-[6.42px] text-[color:#f3f3ee] text-center top-[4.08px] w-[16.333px]">
+                58
+              </p>
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[7px] text-[color:#f0445a] w-[40.833px]">
+            −11%
+          </p>
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[7.58px] text-[color:#3ddc84] text-right w-[58.333px]">
+            +$384
+          </p>
+        <p className="F:Geist font-normal leading-[1.5] text-[6.42px] text-[color:#5c606b] w-[268.333px]">{`Sorted by score, not P&L: a big win with a deep drawdown doesn’t top the board.`}</p>
+      <div className="absolute bg-[rgba(18,19,22,0.95)] flex items-center left-[54px] rounded-[14px] top-[498.33px]" data-name="Lower third V2/Copy CTA">
+        <div className="flex flex-row items-center self-stretch">
+        <div className="flex flex-col gap-[3.5px] items-start pl-[12.833px] pr-[14px] py-[9.333px]" data-name="Frame">
+          <p className="F:Geist_Mono font-medium leading-[1.4] text-[6.42px] text-[color:#f0445a] tracking-[0.5136px] uppercase">
+            COPY AT HIS PRICE · SAME ORDER, SAME PRICE
+          </p>
+          <p className="F:Unbounded font-semibold leading-[1.1] text-[18.67px] text-[color:#f3f3ee] tracking-[-0.3734px]">
+            Chen shorts JUP/USDC
+          </p>
+          <p className="F:Geist_Mono font-medium leading-[1.3] text-[8.17px] text-[color:#a2a6b0]">
+            From $10 · first $10 on us · capacity 62% used
+          </p>
+        <div className="flex flex-row items-center self-stretch">
+          <div className="bg-[#0b0c0e] flex h-full items-center p-[7px]" data-name="Frame">
+            <div className="bg-[#f3f3ee] rounded-[16px] size-[52.5px]" data-name="Ticket/QR code (placeholder)">
+              <div className="absolute left-[21.63px] size-[9.24px] top-[21.63px]" data-name="EarnDuel/Mark/Primary · Curl Clasp · Mono ink">
+      <div className="absolute bg-[#f0445a] flex items-start left-[943px] px-[8px] py-[3px] rounded-[4px] top-[558px]" data-name="Frame">
+        <p className="F:Geist_Mono font-medium leading-[1.4] text-[#f3f3ee] text-[10px] tracking-[0.8px] uppercase">
+          PGM · CAM CHEN + CHART
+        </p>
+  );
+}
+

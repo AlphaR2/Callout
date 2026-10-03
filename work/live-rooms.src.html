@@ -1,0 +1,618 @@
+<title>EarnDuel Live Rooms Build</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: an EarnDuel build doc. Reading column, the notebook page as a ledger, then critique, plan, rules and the prompt block. Dark-first, light mode mirrored. */
+:root{
+  color-scheme:dark;
+  --bg:#0B0C0E;--surface:#121316;--raised:#1A1B1F;--line:#2A2D33;--soft:#1E2024;
+  --text:#F3F3EE;--muted:#A2A6B0;--faint:#6B707B;
+  --volt:#D7F04A;--on-volt:#0B0C0E;--signal:#4FD6C8;--amber:#F0AE3C;--short:#F0445A;--violet:#8E7CF8;
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --body:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){color-scheme:light;
+    --bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;
+    --text:#0B0C0E;--muted:#4B4F58;--faint:#767A84;--volt:#5E6B00;--on-volt:#FBFBF7;--signal:#127A70;--amber:#9A5B00;--short:#C42A3F;--violet:#5642C9;}
+}
+:root[data-theme="light"]{color-scheme:light;
+  --bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;
+  --text:#0B0C0E;--muted:#4B4F58;--faint:#767A84;--volt:#5E6B00;--on-volt:#FBFBF7;--signal:#127A70;--amber:#9A5B00;--short:#C42A3F;--violet:#5642C9;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:15.5px/1.62 var(--body);margin:0;padding-inline:20px;padding-block:0 96px}
+a{color:var(--signal);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;display:grid;gap:60px}
+header.top{padding-top:40px;display:grid;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.brand svg{width:26px;height:26px}
+h1{font:700 clamp(28px,4.6vw,46px)/1.06 var(--display);letter-spacing:-.02em;margin:0;max-width:22ch;text-wrap:balance}
+h2{font:700 clamp(20px,2.6vw,26px)/1.2 var(--display);margin:0;text-wrap:balance;max-width:34ch}
+h3{font:600 16.5px/1.35 var(--body);margin:0}
+p{margin:0;max-width:70ch}
+.lede{font-size:17.5px;color:var(--muted);max-width:68ch}
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.muted{color:var(--muted)} .small{font-size:13.5px;line-height:1.55}
+code{font:500 .9em var(--mono);background:var(--raised);padding:1px 5px;border-radius:5px}
+section{display:grid;gap:18px;scroll-margin-top:64px;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 10.5px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;padding:6px 8px;border:1px solid var(--line);border-radius:6px;color:var(--muted)}
+.chip.v{background:var(--volt);color:var(--on-volt);border-color:var(--volt)}
+nav.jump{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;margin-inline:-20px;padding-inline:20px}
+nav.jump a{font:500 13px var(--body);color:var(--muted);text-decoration:none;padding:12px 10px;border-bottom:2px solid transparent;white-space:nowrap}
+nav.jump a:hover{color:var(--text);border-bottom-color:var(--signal)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:720px}
+th{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--raised)}
+td{padding:11px 12px;border-top:1px solid var(--soft);vertical-align:top}
+tr:first-child td{border-top:0}
+td.n{font:500 12.5px var(--mono);color:var(--faint);white-space:nowrap}
+td.ink{font-family:"Caveat",var(--body);font-size:15px}
+.hand{font:500 14.5px/1.45 var(--mono);color:var(--text)}
+.hand s{color:var(--faint)}
+.conf{font:500 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 6px;border-radius:5px;border:1px solid var(--line);white-space:nowrap}
+.conf.hi{color:var(--signal);border-color:color-mix(in srgb,var(--signal) 45%,transparent)}
+.conf.md{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 45%,transparent)}
+.grp{font:500 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.quad>div{background:var(--surface);padding:18px 20px;display:grid;gap:10px;align-content:start;min-width:0}
+.quad .k{display:flex;align-items:center;gap:8px;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.quad .k i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.quad ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px}
+.thesis{border-left:3px solid var(--volt);padding:4px 0 4px 18px;font:500 clamp(17px,2vw,20px)/1.5 var(--body);max-width:62ch}
+.crit{display:grid;gap:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.crit details{border-top:1px solid var(--soft)}
+.crit details:first-child{border-top:0}
+.crit summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:14px 18px}
+.crit summary::-webkit-details-marker{display:none}
+.crit summary:hover{background:var(--raised)}
+.crit summary b{font-weight:600}
+.crit summary .tag{font:500 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 6px;border-radius:5px;white-space:nowrap}
+.tag.fix{color:var(--short);border:1px solid color-mix(in srgb,var(--short) 45%,transparent)}
+.tag.ask{color:var(--amber);border:1px solid color-mix(in srgb,var(--amber) 45%,transparent)}
+.tag.ok{color:var(--signal);border:1px solid color-mix(in srgb,var(--signal) 45%,transparent)}
+.crit .num{font:500 12px var(--mono);color:var(--faint)}
+.crit .body{padding:0 18px 16px 18px;display:grid;gap:10px;font-size:14.5px;color:var(--muted)}
+.crit .body p{max-width:76ch}
+.crit .body strong{color:var(--text);font-weight:600}
+figure{margin:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:16px;display:grid;gap:10px;min-width:0}
+figure .scroll{overflow-x:auto}
+figcaption{font-size:13px;color:var(--muted)}
+svg.arch{display:block;width:100%;min-width:760px;height:auto}
+svg.arch .med,svg.arch .dat{stroke-linejoin:round}
+svg.arch text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+svg.arch .t{font-family:var(--body);font-size:12.5px;font-weight:600;fill:var(--text)}
+svg.arch .box{fill:var(--raised);stroke:var(--line)}
+svg.arch .new{fill:var(--surface);stroke:var(--signal);stroke-dasharray:4 3}
+svg.arch .ln{stroke:var(--faint);stroke-width:1.4;fill:none}
+svg.arch .med{stroke:var(--violet);stroke-width:1.6;fill:none}
+svg.arch .dat{stroke:var(--signal);stroke-width:1.6;fill:none}
+svg.arch .lab{font-size:10.5px;fill:var(--faint)}
+.phases{display:grid;gap:12px;counter-reset:ph}
+.phase{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:16px 18px;display:grid;grid-template-columns:72px minmax(0,1fr);gap:4px 16px}
+.phase .p{font:700 22px/1 var(--display);color:var(--faint);grid-row:span 3}
+.phase h3{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.phase h3 span{font:500 11px var(--mono);color:var(--faint);letter-spacing:.04em}
+.phase ul{margin:4px 0 0;padding-left:18px;font-size:14px;color:var(--muted);display:grid;gap:3px}
+.phase .done{font-size:13.5px;color:var(--text);border-top:1px dashed var(--line);padding-top:8px;margin-top:6px}
+.phase .done b{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--signal);margin-right:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.panel{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:18px 20px;display:grid;gap:10px;align-content:start;min-width:0}
+ul.lines{list-style:none;margin:0;padding:0;display:grid}
+ul.lines li{padding:9px 0;border-top:1px solid var(--soft);font-size:14px;line-height:1.5}
+ul.lines li:first-child{border-top:0}
+ul.lines li b{font-weight:600}
+/* the prompt */
+.prompt{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;display:grid;min-width:0}
+.prompt .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--raised)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button,.act button{font:500 12.5px var(--body);color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 12px;cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--bg);background:var(--text);border-color:var(--text)}
+.act{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.act button.primary{background:var(--volt);color:var(--on-volt);border-color:var(--volt);font-weight:600}
+.act .st{font:500 11.5px var(--mono);color:var(--signal);min-width:7ch}
+.prompt textarea{display:block;width:100%;min-height:560px;resize:vertical;border:0;outline:none;background:var(--surface);color:var(--text);font:13px/1.6 var(--mono);padding:16px 18px;tab-size:2}
+.prompt textarea:focus-visible{box-shadow:inset 0 0 0 2px var(--signal)}
+.prompt .foot{padding:10px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--faint);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.qa{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:18px 20px;display:grid;gap:12px;min-width:0}
+.qa h3{font:600 17px/1.35 var(--body);display:flex;gap:10px;align-items:baseline}
+.qa .qn{font:700 13px/1 var(--display);color:var(--volt);flex:none}
+.qa .short{font-size:16px;font-weight:500;color:var(--text);border-left:3px solid var(--signal);padding-left:12px}
+.qa p,.qa li{color:var(--muted)} .qa li b,.qa p b{color:var(--text)}
+.qa .note{font-size:14px}
+.qa .tw{background:var(--bg)}
+table.mini{min-width:420px} table.wide{min-width:980px}
+td.nr,th.nr{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:600;color:var(--text);border-top:1px solid var(--line)}
+textarea.notes{width:100%;min-height:150px;resize:vertical;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:14px/1.55 var(--body);padding:12px 14px}
+textarea.notes:focus-visible{outline:2px solid var(--signal);outline-offset:1px}
+#followon{gap:16px}
+.costs{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px}@media(max-width:980px){.costs{grid-template-columns:minmax(0,1fr)}}
+.costs table.mini{min-width:0}
+.costs td,.costs th{padding:9px 8px}.costs th{white-space:normal}
+.sources{font-size:13px;color:var(--muted);margin:0;padding-left:18px;display:grid;gap:6px}
+footer{font:12px/1.6 var(--mono);color:var(--faint);border-top:1px solid var(--line);padding-top:16px}
+@media (max-width:820px){.quad,.two{grid-template-columns:minmax(0,1fr)} .phase{grid-template-columns:minmax(0,1fr)} .phase .p{grid-row:auto}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">{{MARK}}</svg>
+
+<div class="wrap">
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg>EarnDuel · build doc · batch 44 · 2 Oct 2026</div>
+  <h1>Live Rooms: four traders, one room, ten thousand watching</h1>
+  <p class="lede">Your notebook page for the next batch, read line by line, sorted into what it is really asking for, critiqued, and turned into one build plan and one prompt you can paste into a terminal on the new system. Nothing in here has been built.</p>
+  <div class="chips"><span class="chip v">For review · nothing built</span><span class="chip">13 lines from the page</span><span class="chip">8 phases + plan review</span><span class="chip">Proposed rules R232–R273</span></div>
+</header>
+
+<nav class="jump" aria-label="Sections"><a href="#page">The page</a><a href="#intent">What you're doing</a><a href="#critique">Critique</a><a href="#shape">The build</a><a href="#phases">Phases</a><a href="#rules">Rules</a><a href="#asks">Your decisions</a><a href="#prompt">The prompt</a><a href="#followon">Follow-on questions</a><a href="#src">Sources</a></nav>
+
+<!-- 1 · the page -->
+<section id="page">
+  <div class="eyebrow">1 · The page, line by line</div>
+  <h2>“Things to build”</h2>
+  <p class="muted">Transcribed in the order written. The middle column is the page as written; the right column is how I read it against the rulebook and the handover. Amber marks a reading you should confirm.</p>
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>On the page</th><th>What it means</th><th>Group</th><th>Reading</th></tr></thead>
+    <tbody>
+      <tr><td class="n">01</td><td class="hand">Overlay storytelling</td><td>Build the story brain designed in Overlay Sequencing (R188–R199, still “proposed”): storylines, action-score cuts, segment rundowns, play-by-play and colour.</td><td class="grp">Show</td><td><span class="conf hi">Sure</span></td></tr>
+      <tr><td class="n">02</td><td class="hand">Update timeline with ring bell</td><td>The show timeline is still planned from a timed first bell. Since R215 the host rings it, so the timeline needs an open-ended doors segment and must re-anchor every round to the moment the bell is rung.</td><td class="grp">Show</td><td><span class="conf hi">Sure</span></td></tr>
+      <tr><td class="n">03</td><td class="hand">Bracket fixing format · 8 players → 4 plays + 4 plays ] → 4 players – final</td><td>A fixed bracket format: eight players split into two heats of four; the best of each heat meet in a four-player final. Today’s bracket cuts one field (8 → 4 → 2).</td><td class="grp">Show</td><td><span class="conf md">Confirm: top 2 per heat?</span></td></tr>
+      <tr><td class="n">04</td><td class="hand">Test four concurrent players in one (remember to use … release)</td><td>Run four real players, on four devices, in one room at the same time, on the release build (the one without the test seat).</td><td class="grp">Proof</td><td><span class="conf md">“release” read from the margin</span></td></tr>
+      <tr><td class="n">05</td><td class="hand">Test <s>site</s> duel links and its integrity for multiple 10k+ users</td><td>Load-test the watch link at 10,000+ simultaneous viewers, and prove the link cannot be forged or tampered with.</td><td class="grp">Proof</td><td><span class="conf hi">Sure</span></td></tr>
+      <tr><td class="n">06</td><td class="hand">Finish paper trading</td><td>Close Paper’s five open items (handover V7.2): remote seats, the seat gate, V6 graphics reading Paper data, Phoenix’s permission, serving off file://.</td><td class="grp">Product</td><td><span class="conf hi">Sure</span></td></tr>
+      <tr><td class="n">07</td><td class="hand">Room data structure and API · test dataset so it’s easy to port</td><td>One room contract (schema + API) with a fixture dataset, so every app and the new system read rooms the same way.</td><td class="grp">Platform</td><td><span class="conf hi">Sure</span></td></tr>
+      <tr><td class="n">08</td><td class="hand"><s>Host on Vercel</s> Security issues</td><td>“Host on Vercel” crossed out here and moved down the list; security goes first. A security pass before anything has a public URL.</td><td class="grp">Platform</td><td><span class="conf hi">Sure</span></td></tr>
+      <tr><td class="n">09</td><td class="hand">Privy identity</td><td>Real sign-in through Privy, verified on the server, with the EarnDuel ID as the record (R140–R147, R170–R179).</td><td class="grp">Platform</td><td><span class="conf hi">Sure</span></td></tr>
+      <tr><td class="n">10</td><td class="hand">Make sure link is rich link so it loads with media in share destination</td><td>The watch link unfurls with a title, image and description in X, WhatsApp, Telegram, iMessage, Discord and LinkedIn.</td><td class="grp">Platform</td><td><span class="conf hi">Sure</span></td></tr>
+      <tr><td class="n">11</td><td class="hand">To handle 10–50k streams</td><td>Read as 10,000–50,000 people watching at once. Could also mean that many rooms; see the critique.</td><td class="grp">Platform</td><td><span class="conf md">Viewers, or rooms?</span></td></tr>
+      <tr><td class="n">12</td><td class="hand">Host on Vercel &amp; GitHub / only parts that are responsible for shipping</td><td>A GitHub repo and a Vercel deployment that hold only what ships: release builds, the server, tests. Not the test seat, the scratch scripts or the docs.</td><td class="grp">Platform</td><td><span class="conf hi">Sure</span></td></tr>
+      <tr><td class="n">13</td><td class="hand">Get 4 traders to test it out</td><td>A closed session with four real traders. Not code: the acceptance test for everything above.</td><td class="grp">Proof</td><td><span class="conf hi">Sure</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 2 · intent -->
+<section id="intent">
+  <div class="eyebrow">2 · What you are trying to do</div>
+  <h2>Take EarnDuel off one browser</h2>
+  <p class="thesis">Put four real traders on four devices in one room, trading Paper on a server that keeps the book, signed in with Privy, produced by a show that tells the story of a Fours bracket, and watched by 10,000 or more people through a link that previews properly wherever it is shared.</p>
+  <p class="muted">Every app today runs inside a single browser: seats link by BroadcastChannel, the ledger and the invitations live in localStorage, and remote players are simulated. The handover lists this as the open item behind Paper, the doors and the ledger. Your list is what it takes to close it. It falls into four groups:</p>
+  <div class="quad">
+    <div><span class="k"><i style="background:var(--violet)"></i>The show · lines 01–03</span><ul><li>The story brain (R188–R199)</li><li>The timeline waits for the bell</li><li>Fours: heats of four, a final of four</li></ul></div>
+    <div><span class="k"><i style="background:var(--amber)"></i>The product · line 06</span><ul><li>Paper finished, with the book on the server</li><li>Open Floor and Venues finished</li><li>Reveal shelved, with a revival guide</li><li>Seats on other devices, with cameras</li><li>V6 graphics read Paper data</li></ul></div>
+    <div><span class="k"><i style="background:var(--signal)"></i>The platform · lines 07–12</span><ul><li>Room contract, API and test dataset</li><li>Security, then Privy identity</li><li>Rich watch links</li><li>Viewers at 10–50k</li><li>GitHub and Vercel, shipping parts only</li></ul></div>
+    <div><span class="k"><i style="background:var(--volt)"></i>The proof · lines 04, 05, 13</span><ul><li>Four concurrent players, release build</li><li>10k+ viewers and link integrity</li><li>Four real traders, one session</li></ul></div>
+  </div>
+</section>
+
+<!-- 3 · critique -->
+<section id="critique">
+  <div class="eyebrow">3 · Critique</div>
+  <h2>What’s strong, what’s missing, and what has to move</h2>
+  <p class="muted">Red: change the plan. Amber: a decision for you. Teal: right as written. Open any item for the reasoning.</p>
+  <div class="crit">
+    <details open><summary><span class="num">C1</span><b>The biggest item is not on the page: a room has to live on a server.</b><span class="tag fix">Change</span></summary><div class="body"><p>Eight of the thirteen lines depend on one thing the list doesn’t name: <strong>a room service with a realtime channel</strong>. Four concurrent players, the doors bar showing real readiness, Paper on other devices, the ledger, 10k viewers and link integrity all need a server that owns the room and pushes its state. Today none exists, so the doors bar marks simulated seats as ready and the ledger lives in one browser.</p><p><strong>Fix:</strong> make the room contract (line 07) the first build and the spine of the rest. Each later line becomes “wire X to the room”.</p></div></details>
+    <details><summary><span class="num">C2</span><b>“10–50k streams” has two readings, and they cost very different amounts.</b><span class="tag ask">Decide</span></summary><div class="body"><p><strong>10–50k viewers of one show</strong> is a fan-out problem: the host’s console sends the program once to a media service, and a CDN serves it to everyone as low-latency HLS. The watch page already plays HLS and WHEP, so this fits what exists. Publishers per room stay small (four seats and the host).</p><p><strong>10–50k concurrent rooms</strong> would mean up to 250,000 live publishers. That is a separate company-scale media budget and isn’t needed to prove the product.</p><p><strong>Recommendation:</strong> design for 50k viewers on one show and load-test 10k; design rooms to scale horizontally, but test 10 rooms at once.</p></div></details>
+    <details><summary><span class="num">C3</span><b>Vercel can host the pages and the API, not the live parts.</b><span class="tag fix">Change</span></summary><div class="body"><p>Vercel Functions now accept WebSockets (public beta), but a connection lasts at most 300 seconds by default and up to 1,800 in beta, and every client must reconnect. That doesn’t fit 10,000 viewers holding a channel through a two-hour show, or a Paper engine that must hold the exchange feed open all show long.</p><p><strong>Fix:</strong> Vercel for the apps, the watch pages, the share images and the REST API; LiveKit for seats and the room’s live state, with LiveKit Web Egress composing the program; Cloudflare Stream for viewers; a cached endpoint for viewers’ state; one long-running worker for the Paper engine and the clock. Line 12 stays true: what ships still deploys from one GitHub repo.</p></div></details>
+    <details><summary><span class="num">C4</span><b>A rich link can’t be made from the link you have.</b><span class="tag fix">Change</span></summary><div class="body"><p>Share previews come from <code>og:</code> and <code>twitter:</code> tags in the HTML the server returns. Crawlers don’t run JavaScript and never see the part of a URL after <code>#</code>. The watch link (R222) carries the contest in the hash, and the watch page is a static file with no meta tags. Every unfurl today would show the same generic page, or nothing.</p><p><strong>Fix:</strong> watch links become paths, <code>/w/{contestId}</code>, rendered by the server with the room’s title, format, field, time and a 1200×630 image drawn per room (the contest thumbnail from the Show kit). The hash form keeps working and redirects.</p></div></details>
+    <details><summary><span class="num">C5</span><b>Moving “Host on Vercel” under “Security issues” was the right call. Here’s the actual list.</b><span class="tag ok">Right</span></summary><div class="body"><p>Things in today’s build that must change before a public URL exists:</p><ul class="lines"><li><b>Rights live in the browser.</b> Host, producer, seat and viewer roles (R217) are checked client-side. A viewer can edit a variable and become host. Roles must come from the server, from a verified Privy session and a signed seat pass.</li><li><b>Stream-out keys sit in the page.</b> The WHIP endpoint and token are in the host’s browser config. They must be short-lived tokens minted by the API per show.</li><li><b>The watch link can be forged.</b> Its fields (field, doors, bell, playback URL) come from the URL itself. The server must be the only source; a link carries an id and nothing else.</li><li><b>Paper fills run on the player’s machine.</b> Anyone with devtools can change their P&amp;L. The book must run on the server; the client sends orders and receives fills.</li><li><b>Names, chat and handles</b> reach the overlays; they need escaping and length limits everywhere, with a strict Content Security Policy.</li><li><b>No rate limits</b> on joining, chat or orders; and <b>no secrets scan</b> on the repo before it exists.</li><li><b>The test seat</b> must never deploy (R231 note: the release flag drops it). CI should fail if it appears in a shipped file.</li></ul></div></details>
+    <details><summary><span class="num">C6</span><b>Fours is the right bracket, because it matches four seats on air.</b><span class="tag ask">Decide</span></summary><div class="body"><p>Today’s format cuts one field: the quarter-final 8, the semi-final 4, the final 2 (R20, R159). Your page replaces it with heats of four and a final of four. That fits line 04 exactly: no room ever has more than four players live, so the split screen, the cameras and the media budget stay fixed. It also scales cleanly: 16 players → four heats → two semi-finals of four → a final of four.</p><p><strong>To decide:</strong> how many go through from each heat (I assume 2); whether heats run one after the other in one show (I assume yes: one stream, one host) or as parallel rooms; and the tie-break (I assume R20’s: EarnDuel Score, then round dollars, then the shallower drawdown).</p></div></details>
+    <details><summary><span class="num">C7</span><b>The timeline and the story brain should be built after the room exists, not before.</b><span class="tag fix">Change</span></summary><div class="body"><p>Both are show features, and both read events: the bell, fills, leader changes. Built now, inside the single-browser engine, they would have to be rebuilt when events start coming from the server. Built after phase 3, they read the room’s event stream once, and the same events drive the console, the watch page and the recording.</p><p>The story brain also needs a Fours update: in a heat of four with two going through, the bubble is second against third, and “who goes through” is the storyline of every heat.</p></div></details>
+    <details><summary><span class="num">C8</span><b>Paper is the right format to test with, but it has a permission gate.</b><span class="tag ask">Decide</span></summary><div class="body"><p>Paper needs no venue partner, gives the producer every order the moment it happens, and keeps money out of the first public test. That makes it the right format for the four-trader session.</p><p>But handover open item 4 still stands: Phoenix’s data terms, and a written OK to show its prices on a broadcast. Until that arrives, private tests run on the tape or the synthetic feed. A public stream with live Phoenix prices waits for the letter. Every Paper event stays stamped simulated (R210).</p></div></details>
+    <details><summary><span class="num">C9</span><b>“Test dataset so it’s easy to port” is the best line on the page.</b><span class="tag ok">Right</span></summary><div class="body"><p>A fixture set that every app can run from is what makes the move to a new system safe: the apps can be proved against the fixtures before any server exists, and the server against the same fixtures after. Make it three rooms: a live four-seat Paper duel mid-round, an eight-player Fours bracket between heats, and a finished show with its ledger closed. Build it from the ledger events that already exist (R219: room.created, room.doors, room.bell, desk.snapshot, room.ended, seat.*).</p></div></details>
+    <details><summary><span class="num">C10</span><b>Four things the page leaves out.</b><span class="tag fix">Change</span></summary><div class="body"><ul class="lines"><li><b>Reconnects.</b> A seat that drops for ten seconds must rejoin the same seat with its position intact, and a host who drops must not end the show. Without this, a four-trader test will fail on the first bad connection.</li><li><b>Logs and alerts.</b> When the test goes wrong you need to know why: one log per room, one dashboard for joins, fills and stream health.</li><li><b>Cost caps.</b> Media and realtime bill by minutes and messages. Set budget alerts before a 10k load test, which can cost real money in an afternoon.</li><li><b>Consent for recordings.</b> Seats agree to recording and clip release at O6 (R140–R147). The server must store that agreement before a seat can go live.</li></ul></div></details>
+    <details><summary><span class="num">C11</span><b>Four traders is the finish line, not a task.</b><span class="tag ok">Right</span></summary><div class="body"><p>Line 13 can’t be coded, so the build’s last phase prepares it: the boarding passes, a 30-minute session plan, what to measure, a feedback form and a go/no-go list. The build is done when the session runs on the release build without anyone touching a terminal.</p></div></details>
+    <details><summary><span class="num">C12</span><b>Shelve Reveal, don’t delete it. Fours doesn’t need it.</b><span class="tag fix">Change</span></summary><div class="body"><p>Added 2 Oct, at your request. Fours decides who meets whom and who goes through; a format decides how a seat trades and how its fills are scored. House rules already hold in every format (R110), so the bracket never depended on Reveal.</p><p>But Reveal is the default format (R59) and its sealed lock and flip (R56–R58) sit deep in V6’s card logic, the auto-producer, the compositor and the show kit, with many of the 563 checks. Deleting it would be weeks of regression work in the middle of this build. <strong>Fix:</strong> every format becomes a plug-in behind one interface; Reveal is a plug-in switched off, off the format drum, with its checks in a shelved suite that still runs, and a revival guide (R245).</p></div></details>
+    <details><summary><span class="num">C13</span><b>Shelving Reveal pauses live copy trading.</b><span class="tag ask">Decide</span></summary><div class="body"><p>Copying a trader at their own price (R57, R91–R96) exists only in Reveal, because the sealed window is what makes it fair. Open Floor and Venues ban live copying on purpose (R62, R116): a copy placed from a 60-second-late screen always fills worse than the trader. While Reveal is shelved, the Spectator’s copy turns into follow by record, plus copying on the venue after the show.</p><p><strong>Default (D7):</strong> accept the pause. If copy revenue is in your near-term plan, say so at the plan review and Reveal’s revival moves forward.</p></div></details>
+    <details><summary><span class="num">C14</span><b>Open Floor can be fully real in this build. Venues can only be as real as your partners.</b><span class="tag fix">Change</span></summary><div class="body"><p><strong>Open Floor</strong> gets the piece it never had: every seat’s screen share and camera through LiveKit. Fills are verified for real, by watching the seat’s wallet on an on-chain venue or with a read-only exchange key; other seats show 60 seconds late, and the watch page plays 60 seconds behind live during a round (R246).</p><p><strong>Venues</strong> is finished end to end against a sandbox partner (Hyperliquid testnet first, Phoenix second): the reference widget, the conformance suite, funded testnet sub-accounts, signed and sequenced fills, the bells enforced. Real fills wait for a signed, certified venue (R247). Both move from “carried along” into P4.</p></div></details>
+  </div>
+</section>
+
+<!-- 4 · the shape -->
+<section id="shape">
+  <div class="eyebrow">4 · The build, in one picture</div>
+  <h2>One room service in the middle; everything reads from it</h2>
+  <figure>
+    <div class="scroll">
+    <svg class="arch" viewBox="0 0 990 460" role="img" aria-label="Architecture: four seats and the host console connect to the room service, realtime channels and the Paper worker; their video goes to the media service, which feeds the CDN; viewers read pages, state and video from the CDN.">
+      <rect class="box" x="26" y="40" width="200" height="140" rx="12"/>
+      <text class="t" x="42" y="66">Four seats</text>
+      <text x="42" y="86">V7 player face</text>
+      <text x="42" y="104">phone or laptop</text>
+      <text x="42" y="122">camera · screen · mic</text>
+      <text x="42" y="140">Privy · seat pass</text>
+      <text x="42" y="166" class="lab">LINES 04 · 06 · 09</text>
+      <rect class="box" x="26" y="230" width="200" height="120" rx="12"/>
+      <text class="t" x="42" y="256">Host console</text>
+      <text x="42" y="276">V7, release build</text>
+      <text x="42" y="294">story · Fours · timeline</text>
+      <text x="42" y="312">composes the program</text>
+      <text x="42" y="336" class="lab">LINES 01 · 02 · 03</text>
+      <rect class="new" x="306" y="40" width="260" height="120" rx="12"/>
+      <text class="t" x="322" y="66">Room service · Vercel</text>
+      <text x="322" y="86">/v1 rooms, seats, passes</text>
+      <text x="322" y="104">contract + fixtures</text>
+      <text x="322" y="122">Privy check · roles · tokens</text>
+      <text x="322" y="148" class="lab">LINES 07 · 08 · 09 · 12</text>
+      <rect class="new" x="306" y="176" width="260" height="76" rx="12"/>
+      <text class="t" x="322" y="202">Realtime · LiveKit data</text>
+      <text x="322" y="222">room state · presence · chat</text>
+      <text x="322" y="240">history for reconnects</text>
+      <rect class="new" x="306" y="268" width="260" height="76" rx="12"/>
+      <text class="t" x="322" y="294">Paper engine + clock</text>
+      <text x="322" y="314">worker · fills · risk · bells</text>
+      <text x="322" y="332">ledger stamped sim</text>
+      <rect class="box" x="306" y="362" width="260" height="40" rx="12"/>
+      <text class="t" x="322" y="387">Postgres · rooms, IDs, ledger</text>
+      <rect class="box" x="656" y="40" width="170" height="90" rx="12"/>
+      <text class="t" x="672" y="66">CDN</text>
+      <text x="672" y="86">/w/{id} pages, images</text>
+      <text x="672" y="104">cached state · video</text>
+      <text x="672" y="120" class="lab">LINE 10</text>
+      <rect class="new" x="656" y="230" width="170" height="110" rx="12"/>
+      <text class="t" x="672" y="256">Media service</text>
+      <text x="672" y="276">seats · LiveKit</text>
+      <text x="672" y="294">program · web egress</text>
+      <text x="672" y="312">viewers · CF Stream</text>
+      <text x="672" y="330" class="lab">LINE 11</text>
+      <rect class="box" x="866" y="40" width="114" height="130" rx="12"/>
+      <text class="t" x="880" y="66">Viewers</text>
+      <text x="880" y="86">10k tested</text>
+      <text x="880" y="104">50k designed</text>
+      <text x="880" y="122">watch /w/{id}</text>
+      <text x="880" y="156" class="lab">LINE 05</text>
+      <path class="dat" d="M226 110 H266 M226 290 H266 M266 100 V306 M266 100 H306 M266 214 H306 M266 306 H306"/>
+      <path class="dat" d="M436 160 V176 M436 252 V268 M436 344 V362"/>
+      <path class="dat" d="M566 70 H656"/>
+      <path class="med" d="M26 150 H12 V440 H741 V340 M126 350 V440"/>
+      <path class="med" d="M741 230 V130"/>
+      <path class="med" d="M826 85 H866"/>
+      <path class="dat" d="M656 368 H684"/><text x="692" y="372">room state, events</text>
+      <path class="med" d="M656 390 H684"/><text x="692" y="394">video and audio</text>
+      <rect class="new" x="656" y="404" width="28" height="14" rx="4"/><text x="692" y="415">new in this build</text>
+    </svg>
+    </div>
+    <figcaption>The apps stay the apps: the V7 Producer, the watch page and the Spectator keep their single-file builds and talk to the room service through one client module. The dashed boxes are what this batch adds.</figcaption>
+  </figure>
+  <div class="two">
+    <div class="panel"><h3>What stays as it is</h3><ul class="lines">
+      <li><b>The build pipeline.</b> build_producer7.py still builds V7 from V6 with counted replacements; V6 stays the fallback (R211).</li>
+      <li><b>The design system.</b> ed-kit tokens, the duel kit and the Figma library. No new look.</li>
+      <li><b>The 563 checks.</b> Every in-app eval still passes; new rules add checks of their own.</li>
+      <li><b>The ledger’s shape.</b> R219’s events and fold; it only moves from localStorage to Postgres.</li>
+    </ul></div>
+    <div class="panel"><h3>Recommended services (the prompt checks them first)</h3><ul class="lines">
+      <li><b>Web, API, share images:</b> Vercel, deployed from GitHub.</li>
+      <li><b>Database:</b> Postgres from the Vercel Marketplace (Neon).</li>
+      <li><b>Realtime:</b> LiveKit’s own data messages, RPC and room metadata between seats, host and worker; viewers read a 2-second cached state endpoint. No separate realtime vendor (Q5).</li>
+      <li><b>Media:</b> LiveKit Cloud for seats; LiveKit Web Egress renders the program on LiveKit’s servers; Cloudflare Stream serves viewers (LL-HLS, WHEP) and records each show.</li>
+      <li><b>Worker:</b> one small always-on Node process for the Paper engine and the clock (Fly.io or Railway).</li>
+      <li><b>Identity:</b> Privy, as already specified. <b>Rate limits:</b> Upstash Redis from the Vercel Marketplace.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 5 · phases -->
+<section id="phases">
+  <div class="eyebrow">5 · One build, eight phases, in dependency order</div>
+  <h2>Each phase ends with a test you can see pass</h2>
+  <div class="phases">
+    <div class="phase"><span class="p">P0</span><h3>Repo and release pipeline <span>lines 08, 12</span></h3><ul><li>GitHub repo with only shipping parts: <code>apps/</code> (V6 and V7 sources and build scripts), <code>server/</code>, <code>worker/</code>, <code>contract/</code>, <code>tests/</code>. No test seat, scratch scripts or docs.</li><li>CI builds the release apps, runs every eval headless, scans for secrets, and fails if the test seat appears in a shipped file.</li><li>Vercel project linked to the repo, preview deploys on every branch, environment variables only.</li></ul><p class="done"><b>Done when</b>a preview URL serves the release Producer and watch page, and CI is green.</p></div>
+    <div class="phase"><span class="p">P1</span><h3>The room contract and the test dataset <span>line 07</span></h3><ul><li>Schema for Room, Seat, Heat, Round, Event, Pass and Identity, as JSON Schema with generated types; events taken from R219.</li><li>Three fixture rooms: a live four-seat Paper duel, an eight-player Fours bracket between heats, a finished show with its ledger closed.</li><li>A ROOM client module the apps load: it reads fixtures offline or the API online, with the same calls.</li><li>The API: create, read, list, join, leave, ring, close; passes and stream tokens.</li></ul><p class="done"><b>Done when</b>the Producer and the watch page run from the fixtures with every eval passing, and the API passes contract tests against the same fixtures.</p></div>
+    <div class="phase"><span class="p">P2</span><h3>Security base and Privy identity <span>lines 08, 09</span></h3><ul><li>Privy login; the server verifies the access token and maps it to one EarnDuel ID (R141).</li><li>Roles from the server only: host, producer, seat (by signed pass), viewer.</li><li>Short-lived stream and realtime tokens minted per show; no long-lived key in a browser.</li><li>Strict Content Security Policy, escaping and length limits on every user string, rate limits on join, chat and orders.</li></ul><p class="done"><b>Done when</b>a security test suite passes: a viewer can’t ring the bell, a forged pass is refused, a seat can’t act for another seat, no secret appears in a shipped file.</p></div>
+    <div class="phase"><span class="p">P3</span><h3>Realtime rooms and seats on other devices <span>line 04</span></h3><ul><li>State, presence and chat on LiveKit’s data messages, RPC and room metadata (Q5); BroadcastChannel stays as the offline fallback.</li><li>Seat camera, mic and screen through LiveKit; the split tile (R212) reads remote tracks.</li><li>The doors bar shows real readiness from real devices (R215); reconnects rejoin the same seat.</li><li>The test seat stays as a development tool and never ships.</li></ul><p class="done"><b>Done when</b>four browsers on four networks join one room on the release build, the host sees them ready, rings the bell, and a dropped seat comes back within 15 seconds.</p></div>
+    <div class="phase"><span class="p">P4</span><h3>The formats: Paper on the server, Open Floor and Venues finished, Reveal shelved <span>line 06 · changed 2 Oct</span></h3><ul><li>One format interface: how a seat trades, where fills come from, what the stage shows, the copy policy, the checks. Paper, Open Floor and Venues are live plug-ins; Reveal is a dormant one.</li><li><b>Paper:</b> engine and clock into the worker; feed per D5, every event stamped sim (R210); V6 graphics read Paper data; Paper seats get cameras; a lighter gate for walk-up seats.</li><li><b>Open Floor:</b> real screens over LiveKit; fills verified from the wallet or a read-only key; others 60 s late, the watch page 60 s behind live in a round (R246).</li><li><b>Venues:</b> reference widget and conformance suite against a sandbox partner, testnet sub-accounts, signed fills, bells enforced (R247).</li><li><b>Reveal shelved:</b> off the drum and every default, code behind a flag, checks in a shelved suite, its cues and kit pieces switched off, copy-at-the-lock replaced by follow by record; <code>REVEAL_REVIVAL.md</code> written (R245).</li></ul><p class="done"><b>Done when</b>Paper fills in under 300 ms and survives the tamper test; an Open Floor heat with four real screens scores only verified fills; a Venues heat passes conformance on the sandbox; the shelved suite passes with Reveal switched on in a test build; nothing of Reveal shows in the release build.</p></div>
+    <div class="phase"><span class="p">P5</span><h3>The show: Fours, the timeline bell, the story brain <span>lines 01, 02, 03</span></h3><ul><li>Fours bracket (R232): heats of four, top two through, final of four; 16 players run as four heats, two semi-finals and a final (seven heats, three stages); heat length per D10; bracket graphic, lineup and run of show follow.</li><li>The timeline waits for the bell (R234): an open doors segment that counts up, then every round anchored to its bell; a bell per heat.</li><li>The story brain (R188–R199, R235) on the room’s event stream, with Fours storylines.</li><li>The stage grid (R248–R250, Overlay Sequencing §14): eleven layouts of fixed zones: four base (Quad, Split, Full, Solo) picked by segment, four event layouts (Duel, Bell, Spotlight, Walk-in) picked by an event, and three incident and desk layouts (Tapped out, Technical hold, Caller desk); every overlay clipped to its zone; cameras never covered; a containment check on every layout, overlay and frame size.</li><li>The pre-show cue sheet (R259–R262, Overlay Sequencing §16; built in Producer V7 on 3 Oct with tables of four): numbered cues Q1–Q9 on two tracks, play-by-play and colour, with 2 s settle, minimum holds and a run log that writes every cue’s layout, zones, trigger and why. Here the tables become real Fours heats.</li><li>Motion and sound (R251–R258, Overlay Sequencing §15): every on-air animation runs on the show clock (GSAP timelines from the Figma motion studies, EarnDuel · Motion tokens); a Web Audio cue engine on the same clock with the sound palette S0–S14 and beds B1–B3 in D, voice-first ducking, a −14 LUFS program checked in CI, and a Producer audio desk. Reference implementation: Producer V7 (ed-stagegrid.js, ed-sound7.js, built 2 Oct). P0 cues first: countdown and GO, TIME bell, results reveal, new leader, tapped out, champion, sonic logo and stinger.</li></ul><p class="done"><b>Done when</b>an eight-player Fours show runs end to end from the fixtures and live, the timeline and the LED agree at every bell, and the decision log names a reason for every cut.</p></div>
+    <div class="phase"><span class="p">P6</span><h3>Distribution: the watch link and 50k viewers <span>lines 10, 11</span></h3><ul><li><code>/w/{id}</code> rendered by the server with og: and twitter: tags; a 1200×630 image per room; the hash form redirects.</li><li>The program goes out once over WHIP; viewers get LL-HLS from the CDN, WHEP for small rooms.</li><li>Room state reaches viewers through the CDN-cached API or the realtime channel, never from the host.</li></ul><p class="done"><b>Done when</b>a link pasted into X, WhatsApp, Telegram, iMessage, Discord and LinkedIn shows the room’s title and image, and the watch page plays within 3 seconds.</p></div>
+    <div class="phase"><span class="p">P7</span><h3>Proof: load, integrity, four traders <span>lines 04, 05, 13</span></h3><ul><li>Load test at 10,000 viewers (page, image, manifest, segments, state) with a step to 25k; cost alert set first.</li><li>Integrity tests: forged and edited links, replayed passes, a seat acting for another, tampered orders.</li><li>The four-trader session pack: boarding passes, a 45-minute plan (a Paper heat, then an Open Floor heat on the same seats), metrics, a feedback form, go/no-go.</li></ul><p class="done"><b>Done when</b>10k viewers hold with p95 page time under 500 ms and errors under 0.5%, every integrity test is refused, and the session pack is ready to send.</p></div>
+  </div>
+</section>
+
+<!-- 6 · rules -->
+<section id="rules">
+  <div class="eyebrow">6 · Proposed rules · R232–R273</div>
+  <h2>What this batch adds to the rulebook</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Rule</th><th>Name</th><th>What it says</th><th>Phase</th></tr></thead>
+    <tbody>
+      <tr><td class="n">R232</td><td><b>Fours</b></td><td>A bracket is heats of four. The top two of each heat go through; the final is four. Ties by R20.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R233</td><td><b>Four on air</b></td><td>A room has at most four players live at once, plus the host.</td><td class="n">P3</td></tr>
+      <tr><td class="n">R234</td><td><b>The timeline waits for the bell</b></td><td>Doors are an open segment that counts up; each round is anchored to the moment its bell is rung; each heat has its own bell.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R235</td><td><b>The story reads the room</b></td><td>The story brain (R188–R199) runs on the room’s event stream. In Fours the bubble is second against third.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R236</td><td><b>The server keeps the book</b></td><td>Paper fills, risk, bells and the clock run on the server. Clients send orders and receive fills.</td><td class="n">P4</td></tr>
+      <tr><td class="n">R237</td><td><b>One room contract</b></td><td>Every app reads rooms through the contract and its client. The fixtures are part of the contract.</td><td class="n">P1</td></tr>
+      <tr><td class="n">R238</td><td><b>The watch link is a page</b></td><td><code>/w/{id}</code>, rendered by the server with share tags and an image per room. A link carries an id and nothing else.</td><td class="n">P6</td></tr>
+      <tr><td class="n">R239</td><td><b>Identity is checked on the server</b></td><td>A Privy token is verified by the API and mapped to one EarnDuel ID; roles come from the server.</td><td class="n">P2</td></tr>
+      <tr><td class="n">R240</td><td><b>Viewers never touch the host</b></td><td>The program goes out once; viewers are served by the CDN.</td><td class="n">P6</td></tr>
+      <tr><td class="n">R241</td><td><b>Only what ships is shipped</b></td><td>The repo and every deploy carry release builds only. CI fails if the test seat appears.</td><td class="n">P0</td></tr>
+      <tr><td class="n">R242</td><td><b>No secret in a browser</b></td><td>Stream, realtime and API keys stay on the server; browsers get short-lived tokens.</td><td class="n">P2</td></tr>
+      <tr><td class="n">R243</td><td><b>A seat comes back</b></td><td>A dropped seat rejoins the same seat with its position; a dropped host does not end the show.</td><td class="n">P3</td></tr>
+      <tr><td class="n">R244</td><td><b>Load before invites</b></td><td>No public link goes out until the 10k load test and the integrity tests pass.</td><td class="n">P7</td></tr>
+      <tr><td class="n">R245</td><td><b>Reveal is shelved, not deleted</b></td><td>Formats are plug-ins behind one interface. Reveal is switched off: off the format drum and every default (Open Floor is the default; amends R59), its checks kept in a shelved suite that still runs, its revival written in REVEAL_REVIVAL.md. It returns on the Paper engine’s or a venue’s fills, never simulated ones. Live copying (R57, R91–R96) pauses with it.</td><td class="n">P4</td></tr>
+      <tr><td class="n">R246</td><td><b>Open Floor, for real</b></td><td>Every seat’s window and camera travel over LiveKit; only fills verified from the seat’s wallet or a read-only key score (R60); other seats are 60 s late on every surface they can see, and the watch page plays 60 s behind live during a round (R61).</td><td class="n">P4</td></tr>
+      <tr><td class="n">R247</td><td><b>Venues are proved on a sandbox first</b></td><td>The reference widget and the conformance suite pass end to end against a sandbox partner with testnet sub-accounts and signed fills before any signed venue goes on air (R100, R121). Every partner stays marked simulated until certified.</td><td class="n">P4</td></tr>
+      <tr><td class="n">R248</td><td><b>The stage grid</b></td><td>Eleven layouts of fixed zones with the same top and bottom bands: Quad, Split, Full and Solo by segment; Duel, Bell, Spotlight and Walk-in by event; Tapped out, Technical hold and Caller desk for incidents and the break. Every overlay declares its zone and is clipped to it; nothing is positioned against the frame. Defined in Overlay Sequencing §14.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R249</td><td><b>A camera is never covered</b></td><td>Inside a camera zone only that person’s nameplate, tag and own state card (tapped out, hold) may appear.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R250</td><td><b>The layout is part of the rundown</b></td><td>The brain picks a layout for every segment and cut; traffic rules count per zone.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R251</td><td><b>Motion runs on the show clock</b></td><td>Every on-air animation is a timeline seeked to the show clock, never a free-running animation; any frame renders from its time, so playback, seeking and the recording match (extends R196).</td><td class="n">P5</td></tr>
+      <tr><td class="n">R252</td><td><b>One hero at a time</b></td><td>A hero moment owns the frame; alerts and lower thirds queue behind it. Exits are faster than entrances and every entrance has an exit. Only the EarnDuel · Motion tokens are used on air.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R253</td><td><b>Data never makes noise</b></td><td>Continuously changing data (P&amp;L, prices, ranks, tags, strips, sidebars, race bars) animates small and silently. Sound marks a change of state, never a change of number.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R254</td><td><b>One palette, one key</b></td><td>Only cues in the sound manifest (S0–S14, B1–B3) play on air, all in D. No coins, cash registers, slot or crowd sounds; losses are quiet and never comic.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R255</td><td><b>Voice first</b></td><td>Host and caller always win: beds duck 12 dB and effects 6 dB under a voice; no sting starts within 1.5 s of a caller starting.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R256</td><td><b>Loudness</b></td><td>The program measures −14 LUFS integrated (±1), true peak at or below −1 dBTP; every test recording is measured in CI and fails the build if out of range.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R257</td><td><b>Sting budget</b></td><td>One sting at a time, at least 2 s apart, at most 6 a minute inside a heat; beds only in the pre-show, walk-in, break and result, plus the tension layer in the last 5 minutes.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R258</td><td><b>The operator holds the fader</b></td><td>The Producer has an audio desk (effects, bed level, tension layer, kill-all); the compositor page is the single mix, so the program and the recording sound the same.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R259</td><td><b>The show runs on a cue sheet</b></td><td>Every layout and graphic airs as a numbered cue with a track (play-by-play or colour), a trigger, a minimum and maximum hold, a priority and a reason; the run log records each cue, aired or skipped, with its reason.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R260</td><td><b>Hold before you move</b></td><td>A cue keeps the frame for its minimum hold; only a higher priority cuts in. A trigger counts after it has held 2 s, and no cue starts within 4 s of the last unless it is priority 0.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R261</td><td><b>Play-by-play first, colour fills</b></td><td>Events, readiness and the clock drive play-by-play; colour fills the gaps and never interrupts play-by-play.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R262</td><td><b>The pre-show runs in order</b></td><td>Starting soon → Lineup → Bracket (how it works) → Full bracket → table or heat lineups alternating with the bracket → Quad of the table when set → Split per player with a screen → Duel when two players have met on the ledger → Bell. Nothing airs empty.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R263</td><td><b>The round has a home shot</b></td><td>A live round rests on the traders’ cameras (the Quad, alternating tables). Every other cue is a visit away from it, and at least 60% of a round’s air time is faces.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R264</td><td><b>Data beside a face</b></td><td>A data card in a round is 16:9 beside a 2:3 camera of the trader it is about: the P&amp;L race (the biggest mover), the leaderboard (the leader), If it ended now (the first one out). The camera choice is part of the cue and is logged with its reason.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R265</td><td><b>Stakes carry the clock</b></td><td>“If it ended now” puts the round clock inside the OUT block, as the time those traders have to get out of it, rather than in a separate countdown.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R266</td><td><b>Market noise is not news</b></td><td>A lead change counts after it has held 2 s, a cut-line change after 5 s; the same story cannot fire again within 45 s unless the margin is decisive; a queued story that stops being true is dropped and logged.</td><td class="n">P5</td></tr>
+      <tr><td class="n">R267</td><td><b>A show ends cleanly</b></td><td>At the result the session bar says the show is over and offers End the show, full size, wherever the host is. Every end runs one path: the ledger closes the room, the take finishes and its recap reads the show, then the stage resets.</td><td class="n">P1</td></tr>
+      <tr><td class="n">R268</td><td><b>The take is never lost</b></td><td>The last take is kept in this browser (IndexedDB) until the next take. Save the take, in the session card or the chip beside the console, reopens the take sheet at any time, after a reload too. A compositor take is a real file and the sheet says so.</td><td class="n">P1</td></tr>
+      <tr><td class="n">R269</td><td><b>A new contest is one tap</b></td><td>When the contest on the console has already run (its clock started, or the ledger has its bell), the session bar says so and Start a new contest gives a new id, a new name and a new watch link instead of reusing the old one.</td><td class="n">P1</td></tr>
+      <tr><td class="n">R270</td><td><b>One person per split</b></td><td>Beside a trader’s 2:3 camera, the 16:9 shows only that trader: their window, positions, tape or numbers. A player’s chart never airs next to someone else’s camera. A focus segment holds the camera while the 16:9 rotates that trader’s cards (L14 their window, L15 their tape, L16 the gap, L17 distance to tap-out, L18 hot and cold).</td><td class="n">P5</td></tr>
+      <tr><td class="n">R271</td><td><b>Every Paper market</b></td><td>Paper lists every market Phoenix lists, in a searchable picker (seat terminal and host desk); the list and each market’s maximum leverage come from Phoenix’s market list. When Phoenix cannot be reached the page says so and shows a rehearsal list, labelled as such. Markets without a known Solana mint trade with the price check marked UNCHECKED. A market added mid-show subscribes its book, trades and stats at once.</td><td class="n">P4</td></tr>
+      <tr><td class="n">R272</td><td><b>Leverage follows the market</b></td><td>A Paper order may use leverage up to the room’s cap, never above the market’s own maximum (Phoenix’s highest tier). The host sets the room’s cap on the desk (5×, 10×, 20× or the market’s maximum); the ticket shows both, and a rejected order says which limit it hit.</td><td class="n">P4</td></tr>
+      <tr><td class="n">R273</td><td><b>The Paper terminal skin</b></td><td>The Paper terminal reads MARKET left (market bar with the picker, the chart with the trader’s entry, stop and take, positions, fills, standings, the book) and ME right (place, P&amp;L and the LED round clock, the ticket with the house rulers for margin and leverage, the paper account). On air, Paper’s 16:9 is that trader’s own terminal (R270), drawn on the stage canvas. Designed in Figma (Screens · “Paper · Terminal 16:9 · P1”).</td><td class="n">P4</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 7 · decisions -->
+<section id="asks">
+  <div class="eyebrow">7 · Your decisions</div>
+  <h2>Ten choices the prompt makes for you unless you change them</h2>
+  <p class="muted">Each has a default already written into the prompt below. To change one, edit the prompt’s “Decisions” block before you copy it.</p>
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>Question</th><th>Default in the prompt</th></tr></thead>
+    <tbody>
+      <tr><td class="n">D1</td><td>“10–50k streams”: viewers or rooms?</td><td>Viewers of one show. Design for 50k, test 10k, step to 25k.</td></tr>
+      <tr><td class="n">D2</td><td>How many go through from each heat of four?</td><td>Two.</td></tr>
+      <tr><td class="n">D3</td><td>Heats in one show one after the other, or parallel rooms?</td><td>One after the other, one stream, one host.</td></tr>
+      <tr><td class="n">D4</td><td>Services</td><td>Vercel, Neon Postgres, LiveKit Cloud (media, room data, Web Egress), Cloudflare Stream, Fly.io, Upstash, Privy. Ably only if LiveKit data fails a test. The builder checks current limits and prices first and stops if one doesn’t fit. <span class="muted">Changed in Q5.</span></td></tr>
+      <tr><td class="n">D5</td><td>Price feed for the four-trader session</td><td>Tape or synthetic until Phoenix confirms in writing; Phoenix live after.</td></tr>
+      <tr><td class="n">D6</td><td>Load-test budget cap</td><td>US$500, with alerts at 50% and 90%: 10k virtual viewers for 10 min, 25k for 5 min, real video for 200 players only. <span class="muted">Changed in Q6: the first plan would have cost about $1,500.</span></td></tr>
+      <tr><td class="n">D7</td><td>Live copy trading while Reveal is shelved</td><td>Paused: follow by record, copy on the venue after the show. <span class="muted">Added 2 Oct (C13).</span></td></tr>
+      <tr><td class="n">D8</td><td>Default format</td><td>Open Floor. Paper for IRL events, rehearsals and the four-trader session.</td></tr>
+      <tr><td class="n">D9</td><td>First Venues partner</td><td>A sandbox: Hyperliquid testnet first, Phoenix second. Real fills only with a signed, certified venue.</td></tr>
+      <tr><td class="n">D10</td><td>How long a Fours show runs</td><td>20-minute heats with 5-minute breaks. 16 players (seven heats): about 3 hours in one stream for flagship events, or two days for weekly shows (four heats on day one, about 1 h 40 min; semi-finals and final on day two, about 1 h 20 min), each day with its own doors, bell and watch link. 8 players: about 1 h 20 min. Video at 10,000 viewers: about $1,800 for a 3-hour show. These are the drums’ starting values: FORMAT, VENUE, FIELD (4, 8, 16), ROUND, BREAK and PRE-SHOW all stay, and the host can change any of them until the first bell. <span class="muted">Set 2 Oct.</span></td></tr>
+      <tr><td class="n">D11</td><td>Motion and sound supply</td><td>GSAP runs every on-air timeline; Figma Motion is the design source (B7, B9); a sound designer makes the sonic logo and master kit (estimate US$1.5k–5k, 2–3 quotes); ElevenLabs (Creator, $22/mo) drafts cues and beds. Rive ($17 a seat a month) and Remotion come in phase 2 for hero pieces and rendered clips.</td><td class="n">P5</td></tr>
+      <tr><td class="n">D12</td><td>The end of a show, the take and a fresh room</td><td>V7 now has a session bar (R267–R269): End the show at the result, the last take kept in the browser, Start a new contest. In this build: the room’s close is one API call used by every end path; the host console lists each room’s replays (Cloudflare Stream’s recording, downloadable as MP4) and a finished room’s results page; a new room is always a new id. Nothing on a host’s device is the only copy of a show.</td><td class="n">P1, P3, P6</td></tr>
+      <tr><td class="n">D13</td><td>Every Paper market</td><td>Paper v1 lists SOL, BTC and ETH (R208). The worker caches Phoenix’s market list (<code>/v1/view/exchange/markets</code>) and every mid; the Paper desk and the seat terminal carry the searchable market picker (New contest has no markets section, D14); markets without a Jupiter mint are traded with the check marked “not independently checked”. Subject to Phoenix confirming its data terms for broadcast (D5).</td><td class="n">P4</td></tr>
+      <tr><td class="n">D14</td><td>New contest, room first (approved 3 Oct; browser-side in V7, R274–R277)</td><td>Create the room (name, play, size fixed at creation, timing, optional sponsor) and get its link first; send passes (name required, contact optional), each a boarding pass with its own token (sent → opened → accepted → joined → ready, or revoked); watch “joined n of N”; invites close when the room is full; go live with one line for timing and one for sponsorship. V7 keeps Room and Pass in the browser (<code>ed.rooms.v1</code>) and rehearses “joined” on simulated seats. The room contract makes them real: Room, Invite (the pass) and Seat are separate records; the API adds <code>POST /rooms/:id/invites</code>, <code>GET /invites/:token</code>, <code>POST /invites/:token/accept</code> and a realtime room-count message; the ledger adds invite.* and seat.joined/left events. Open lobby and qualifiers stay shelved; markets and house rules are house defaults.</td><td class="n">P1, P3</td></tr>
+      <tr><td class="n">D15</td><td>Round one, cue by cue (built in V7 3 Oct; R263–R266, R270)</td><td>The story brain on the server emits the same cues V7 now draws: home (the Quad, alternating tables), L5 new leader (2 s held, 45 s cooldown, dropped if it stops being true), L6 cut line (5 s held), L7 race, L8 board, L9/L12 If it ended now, L11 duel, L14–L18 focus cards, each with its subject and a reason. It needs from the room's event stream: per-seat P&amp;L sampled every 2 s, the cut size per round, rank snapshots and each seat's fills. One trader per split (R270) is a contract rule: a card's subject and the 2:3 camera are one seat id.</td><td class="n">P2, P4</td></tr>
+      <tr><td class="n">D16</td><td>Loudness (built in V7 3 Oct; R256)</td><td>The programme bus in the compositor (voices and show sound → leveller to −14 LUFS → compressor → limiter → −1.5 dBFS ceiling) is the reference. The server's recording and stream path keeps it; CI measures every test recording with BS.1770 (<code>LUFS7.measure</code> or ffmpeg ebur128) and fails outside −14 ±1 LUFS or above −1 dBTP.</td><td class="n">P0, P5</td></tr>
+      <tr><td class="n">D17</td><td>One clock, one pace (built in V7 3 Oct; R284, R286)</td><td>The server's room clock is the only clock: Paper bouts, the LED, the scorebug and the timeline read it; a bout ends when its round ends. Shows run in real time; the rehearsal pace (20×) is a test switch only and is never offered on a public room.</td><td class="n">P2</td></tr>
+      <tr><td class="n">D18</td><td>The trader's real screen on air (built in V7 3 Oct; R281)</td><td>On air, a trader's 16:9 is their own screen: in Open Floor their shared window over LiveKit (R246); in Paper the terminal rendered from the room's book as that trader. The server keeps each seat's terminal state (market, ticket) so the program shows what they see; never a substitute drawn for the stage.</td><td class="n">P3, P4</td></tr>
+      <tr><td class="n">D19</td><td>The host's room lives on the server, entered on purpose (built locally in V7 3 Oct; R287, R290, R292, R293)</td><td>A host's unfinished room is a server record the console offers on its start screen (Resume, or New contest to close it); opening the console never enters it. Passes join through the doors, so open seats never block going live; the server reports passes not yet joined so the bell bar can name them; a rehearsal stand-in carries the pass holder's name until real passes travel.</td><td class="n">P1, P2</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 8 · prompt -->
+<section id="prompt">
+  <div class="eyebrow">8 · The prompt</div>
+  <h2>Paste this into Claude Code on the new system</h2>
+  <p class="muted"><b>Paste</b> is the prompt itself: unzip the build kit (Q1), start <code>claude</code> in that folder, then paste. <b>Shell</b> wraps the same prompt in a command that saves it as <code>BUILD_PROMPT.md</code> and starts Claude Code with it. Both are editable here; your edits stay in this browser and are what the copy buttons copy. Anything you write in <a href="#notes">Your notes</a> (Q2) is added to the end of the prompt as “Founder notes”, which override the rest.</p>
+  <div class="prompt">
+    <div class="bar">
+      <div class="tabs" role="tablist" aria-label="Prompt format"><button id="tabPaste" role="tab" aria-selected="true" type="button">Paste into Claude Code</button><button id="tabShell" role="tab" aria-selected="false" type="button">Shell one-liner</button></div>
+      <div class="act"><span class="st" id="st" aria-live="polite"></span><button type="button" id="reset">Reset edits</button><button type="button" class="primary" id="copy">Copy</button></div>
+    </div>
+    <label for="pt" class="eyebrow" style="position:absolute;left:-9999px">Build prompt</label>
+    <textarea id="pt" spellcheck="false"></textarea>
+    <div class="foot"><span id="cnt"></span><span>Gates stop for you at the plan review, P0, P2, P4 and P7.</span></div>
+  </div>
+</section>
+
+
+<!-- 9 · follow-on -->
+<section id="followon">
+  <div class="eyebrow">9 · Follow-on Build Questions · 2 Oct 2026</div>
+  <h2>Your questions after reading the plan, answered</h2>
+  <p class="muted">Each answer stands on its own. Where an answer changed the plan, the change is already made in the sections above and in the prompt, and the answer says where.</p>
+
+  <div class="qa" id="q1">
+    <h3><span class="qn">Q1</span>How will Claude Code know which files to use? Will it all be in one zip?</h3>
+    <p class="short">Yes: one zip, <code>earnduel-live-rooms-kit.zip</code>, with a checklist the build checks before it writes a line.</p>
+    <p>Claude Code only sees the folder it runs in, so everything goes into one kit: about 374 files, 26 MB unzipped (roughly a third of that zipped). The kit has three guarantees built in:</p>
+    <ul class="lines">
+      <li><b>CLAUDE.md</b> at the top of the folder. Claude Code loads this file automatically at the start of every session, so the project context (what EarnDuel is, the rules, the doc sync, what never to touch) is there every time, not only in the first prompt.</li>
+      <li><b>MANIFEST.md and MANIFEST.sha256.</b> Every file, its size, its fingerprint, what it is and which phase uses it. The prompt’s first instruction is to check every file against it and stop if anything is missing or different. That is how you can be sure it is using the right files.</li>
+      <li><b>reference/ is read-only.</b> The build copies what it changes into the new repo, so the originals stay intact to compare against.</li>
+    </ul>
+    <div class="tw"><table>
+      <thead><tr><th>Folder</th><th>What is in it</th><th>Files</th><th>Size</th><th>Why the build needs it</th></tr></thead>
+      <tbody><tr><td class="n">kit root</td><td>CLAUDE.md · MANIFEST.md · MANIFEST.sha256 · BUILD_PROMPT.md · FOUNDER_NOTES.md · SKILLS_AND_APIS.md · START_HERE.md</td><td class="n">6</td><td class="n">written for the kit</td><td>Read first; MANIFEST is checked before anything else</td></tr><tr><td class="n">reference/apps/</td><td>The six built apps: Producer V7 and V6, watch page, Spectator V1, Arena V5, Paper lab</td><td class="n">6</td><td class="n">6.6 MB</td><td>The baseline: what ships today</td></tr><tr><td class="n">reference/source/</td><td>Every V7 module (ed-*.js, ed-*.css), the build scripts (build_producer5/6/7.py, build_watch.py, build_spectator1.py, build_arena5.py and the patches they import)</td><td class="n">136</td><td class="n">2.6 MB</td><td>P0 rebuilds V7 from these and proves it byte-identical</td></tr><tr><td class="n">reference/source/base/</td><td>The intermediate builds the scripts read (v3.html → producer-v5 → v6 → v7, the Arena and Spectator bases, store.js)</td><td class="n">16</td><td class="n">9.2 MB</td><td>Without these the chain cannot rebuild</td></tr><tr><td class="n">reference/paper/</td><td>The Paper lab, core.test.js and feed.test.js (50 tests), the vendored Lightweight Charts</td><td class="n">27</td><td class="n">4.1 MB</td><td>P4 moves the engine to the server</td></tr><tr><td class="n">reference/tests/</td><td>The Playwright scripts (t_*.py) and the flicker harness</td><td class="n">161</td><td class="n">0.3 MB</td><td>Regression after every phase</td></tr><tr><td class="n">reference/specs/</td><td>Rulebook, handover, pipeline doc, Overlay Sequencing, Paper Format, Leaderboard and Identity API, Onboarding and Identity, Time Pipeline, Ledger Standard, Venue Canvas, Sponsorship spec, Trading Duels Handbook, this build doc</td><td class="n">13</td><td class="n">2.8 MB</td><td>What every rule and phase points to</td></tr><tr><td class="n">docs-src/</td><td>rb_v2.html, ho_v2.html, ap_body.html, build_docs.py, build_ap.py, the doc stylesheet and mark</td><td class="n">8</td><td class="n">0.3 MB</td><td>So the doc sync keeps working on the new machine</td></tr></tbody>
+    </table></div>
+    <p class="note"><b>One thing the kit fixes on arrival.</b> The build scripts still point at this workspace’s own folders (<code>/home/claude/…</code>). P0 now starts by making those paths relative and proving the rebuilt V7 is byte-identical to the one in <code>reference/apps/</code>. If it isn’t, the build stops there. <b>Left out on purpose:</b> backup files, screenshots and the doc patch scripts, which are history, not inputs. <span class="muted">Changed: the prompt’s “Bring these files” block is now “The kit”, and P0 has the portability step.</span></p>
+    <p class="note">The zip isn’t built yet, as you asked. When you say go, I build it, check it against this list, and send it to you.</p>
+  </div>
+
+  <div class="qa" id="q2">
+    <h3><span class="qn">Q2</span>Can I correct the plan or add context, and have the build rerun the plan with it?</h3>
+    <p class="short">Yes, three ways, and they can be combined.</p>
+    <ul class="lines">
+      <li><b>Write it here.</b> The box below is saved in your browser and added to the end of the prompt as “Founder notes”, which override anything above them where they conflict. The shell version also writes it to <code>FOUNDER_NOTES.md</code> in the kit.</li>
+      <li><b>The build reviews its own plan first.</b> The prompt now opens with Step 0: read your notes, rerun the critique against them, rewrite <code>PLAN.md</code> with a “Changed by founder notes” list, and stop until you approve. Nothing is built on an unreviewed plan.</li>
+      <li><b>Send the notes to me.</b> I rerun the critique, update this doc and the prompt, and republish, so the doc and the build never disagree.</li>
+    </ul>
+    <label for="notes" class="eyebrow">Your notes · corrections and context for the build</label>
+    <textarea id="notes" class="notes" spellcheck="true" placeholder="For example: three go through from each heat, not two. Heats run as parallel rooms. Use my existing LiveKit project. Paper prices must be live from day one; I have Phoenix's OK in writing."></textarea>
+    <p class="small muted" id="nst" aria-live="polite"></p>
+  </div>
+
+  <div class="qa" id="q3">
+    <h3><span class="qn">Q3</span>Every API, key and Claude Code tool the build needs, in one place</h3>
+    <p class="short">Ten accounts and about fifteen installs. Set them all up before P0, and the build never stops halfway through to ask for one.</p>
+    <div class="tw"><table class="wide">
+      <thead><tr><th>Service</th><th>What it does here</th><th>Keys to create (env vars)</th><th>Packages</th><th>Claude Code tool</th><th>Plan to start on</th></tr></thead>
+      <tbody>
+        <tr><td><b>GitHub</b></td><td>The repo, CI (Actions), secret scanning</td><td><code>GH_TOKEN</code> (via <code>gh auth login</code>)</td><td>gh CLI</td><td><code>gh</code> CLI</td><td>Free</td></tr>
+        <tr><td><b>Vercel</b></td><td>Apps, API, <code>/w/{id}</code> pages, share images, preview deploys</td><td><code>VERCEL_TOKEN</code>, project and team ids</td><td>vercel CLI, <code>@vercel/og</code></td><td>Vercel MCP: <code>vercel mcp --clients "Claude Code"</code> (or <code>claude mcp add --transport http vercel https://mcp.vercel.com</code>)</td><td>Pro, $20 a seat a month</td></tr>
+        <tr><td><b>Neon Postgres</b></td><td>Rooms, IDs, passes, the ledger; a database branch per preview deploy</td><td><code>DATABASE_URL</code> (set by the Vercel Marketplace)</td><td><code>@neondatabase/serverless</code></td><td>Neon MCP: <code>npx neon@latest init</code> (or <code>claude mcp add --transport http neon https://mcp.neon.tech/mcp</code>)</td><td>Free to start</td></tr>
+        <tr><td><b>LiveKit Cloud</b></td><td>Seat cameras, mics and screens; the room’s live data; Web Egress for the program; per-seat recordings</td><td><code>LIVEKIT_URL</code>, <code>LIVEKIT_API_KEY</code>, <code>LIVEKIT_API_SECRET</code></td><td><code>livekit-client</code>, <code>livekit-server-sdk</code>, <code>lk</code> CLI</td><td>LiveKit plugin, or <code>claude mcp add --transport http livekit-docs https://docs.livekit.io/mcp</code> and <code>npx skills add livekit/agent-skills</code></td><td>Build (free) for development, Ship ($50) for shows</td></tr>
+        <tr><td><b>Cloudflare Stream</b></td><td>Viewers: LL-HLS and WHEP to any audience size; every show recorded as its replay</td><td><code>CF_ACCOUNT_ID</code>, <code>CF_STREAM_TOKEN</code>, live input id</td><td>REST API, hls.js (already in the watch page)</td><td>Cloudflare docs MCP: <code>claude mcp add --transport http cloudflare-docs https://docs.mcp.cloudflare.com/mcp</code></td><td>$5 a month minimum, then usage</td></tr>
+        <tr><td><b>Fly.io</b></td><td>The always-on worker: Paper engine, clock, Phoenix feed</td><td><code>FLY_API_TOKEN</code></td><td>flyctl</td><td><code>flyctl</code> CLI</td><td>Pay as you go</td></tr>
+        <tr><td><b>Privy</b></td><td>Sign-in, embedded wallets, server-verified sessions</td><td><code>PRIVY_APP_ID</code>, <code>PRIVY_APP_SECRET</code>, verification key</td><td><code>@privy-io/js-sdk-core</code> (the apps are plain JavaScript), <code>@privy-io/node</code></td><td><code>claude mcp add --transport http privy-docs https://docs.privy.io/mcp</code> and <code>npx skills add https://docs.privy.io</code></td><td>Free to 499 monthly users</td></tr>
+        <tr><td><b>Upstash Redis</b></td><td>Rate limits on join, chat and orders; short-lived pass replay checks</td><td><code>UPSTASH_REDIS_REST_URL</code>, <code>…_TOKEN</code></td><td><code>@upstash/ratelimit</code></td><td>(through the Vercel Marketplace)</td><td>Free tier</td></tr>
+        <tr><td><b>Grafana Cloud k6</b></td><td>The 10k and 25k viewer load test</td><td><code>K6_CLOUD_TOKEN</code></td><td>k6 CLI</td><td><code>k6</code> CLI</td><td>Free (500 virtual-user hours), Pro for the P7 run</td></tr>
+        <tr><td><b>ElevenLabs</b></td><td>Drafts and variants of the sound cues and beds (Overlay Sequencing §15); the final kit is a sound designer’s</td><td><code>ELEVENLABS_API_KEY</code></td><td>REST API</td><td>ElevenLabs skills: <code>npx skills add elevenlabs/skills</code></td><td>Creator $22/mo (commercial use on paid plans)</td></tr>
+        <tr><td><b>Phoenix perps</b></td><td>Live prices for Paper (already wired)</td><td>none (public socket)</td><td><code>@ellipsis-labs/rise</code> 0.5.38 (already used)</td><td>none</td><td>Free; needs written OK for broadcast (D5)</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Tools for Claude Code itself</b>, beyond the per-service ones above:</p>
+    <ul class="lines">
+      <li><b>Playwright MCP</b> to drive four seats and a host in real browsers: <code>claude mcp add playwright npx @playwright/mcp@latest</code>. Your existing tests already use Playwright, so they carry over.</li>
+      <li><b>Anthropic’s skills</b>: <code>/plugin marketplace add anthropics/skills</code>, then install the example skills for <i>webapp-testing</i> (test a local web app in a real browser) and <i>frontend-design</i>.</li>
+      <li><b>Figma MCP</b>, already connected here, so new graphics (the Fours bracket, the timeline’s doors segment) come from file 0y5FgDAx9wrAQNGT4j7PGC rather than from memory. Its motion skills (figma-use-motion, figma-implement-motion, get_motion_context) read the B9 motion studies’ keyframes.</li>
+      <li><b>GSAP</b> for on-air timelines (<code>npm i gsap</code>, free with all plugins) and GreenSock’s skills: <code>npx skills add https://github.com/greensock/gsap-skills</code>. Phase 2 only: the Rive MCP (desktop editor) and <code>npx skills add remotion-dev/skills</code>.</li>
+    </ul>
+    <p class="note">All of this goes into the kit as <code>SKILLS_AND_APIS.md</code> with copy-ready commands, and P0 installs and checks each one before any code. <span class="muted">Changed: P0 now starts with “install the tools and confirm each one answers”.</span></p>
+  </div>
+
+  <div class="qa" id="q4">
+    <h3><span class="qn">Q4</span>Am I already using LiveKit? Would it help with the video?</h3>
+    <p class="short">Not in EarnDuel’s apps yet. You do use it in Vidbloq, and yes, it would help, for the players’ side of the video.</p>
+    <ul class="lines">
+      <li><b>EarnDuel today.</b> No LiveKit code in any app. The Producer streams out through a WHIP address you paste into its settings; the hint there names Cloudflare Stream, LiveKit and Mux as options. The watch page plays whatever that service gives back (HLS or WHEP). Remote seats don’t exist yet, so no service carries players’ cameras.</li>
+      <li><b>Where you do use it.</b> Your founder documents (18 Sep) show Vidbloq’s rooms running on LiveKit over WebRTC, and a VidbloqHQ <i>livekit-egress-template</i> repository (March 2026) with StreamYard-style broadcast layouts for server-side recording and streaming. The EarnDuel streaming plan of 16 Sep also chose LiveKit: “one room, two exits”. So you likely have a LiveKit Cloud account and a working egress template to start from.</li>
+      <li><b>Where it helps.</b> The four seats and the host: cameras, mics and screen shares through one service, simulcast, reconnects, presence, and the room’s live data on the same connection. It also renders the program in the cloud (Web Egress), so a show no longer depends on the host’s laptop upload.</li>
+      <li><b>Where it doesn’t.</b> Ten thousand viewers. Serving them over LiveKit would cost about $800 an hour against about $600 on Cloudflare Stream, and Stream’s CDN is built for that fan-out. So LiveKit carries the players and Cloudflare Stream carries the audience.</li>
+    </ul>
+  </div>
+
+  <div class="qa" id="q5">
+    <h3><span class="qn">Q5</span>Parts of these APIs we aren’t using that would make the job easier</h3>
+    <p class="short">Six of them, and they remove one vendor (Ably) and the plan’s biggest single point of failure (the host’s upload).</p>
+    <div class="tw"><table>
+      <thead><tr><th>Feature</th><th>What it replaces</th><th>Why it’s easier</th></tr></thead>
+      <tbody>
+        <tr><td><b>LiveKit Web Egress</b></td><td>The host’s browser compositing the program and uploading it over WHIP</td><td>LiveKit opens <code>/program/{id}</code> in its own headless browser and streams it out, so every overlay draws exactly as the console draws it. Recording, HLS, RTMP and thumbnails come from one request, at about $0.02 a minute. The host’s WHIP stays as the fallback.</td></tr>
+        <tr><td><b>LiveKit data messages, RPC, participant attributes, room metadata</b></td><td>Ably (and BroadcastChannel)</td><td>Seats are already connected to LiveKit for video, so their state travels on the same connection: readiness as attributes, ring and orders as RPC calls, the snapshot as room metadata. One fewer vendor, one fewer key, and one fewer bill (Ably’s plan for over 10,000 connections starts at $399 a month).</td></tr>
+        <tr><td><b>LiveKit webhooks</b></td><td>Custom heartbeat code for the doors bar</td><td>participant_joined and participant_left drive the doors bar’s readiness and the reconnect rule (R243) from the server.</td></tr>
+        <tr><td><b>LiveKit track egress</b></td><td>Clips cut from the program only</td><td>Each seat’s camera and screen recorded on its own, so the clip desk can cut a player’s moment cleanly.</td></tr>
+        <tr><td><b>Cloudflare Stream live recordings and webhooks</b></td><td>A separate replay pipeline</td><td>Every live input is recorded automatically and becomes a replay about a minute after the show; a webhook tells the API so the watch page switches to it.</td></tr>
+        <tr><td><b>Privy server SDK, plus @vercel/og and Neon branching</b></td><td>Hand-rolled token checks, hand-drawn share images, a shared test database</td><td>Token verification in one call; share images rendered from HTML at request time and cached; each preview deploy gets its own copy of the database, seeded from the fixtures.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note"><span class="muted">Changed: services panel, the architecture picture, critique C3, decision D4, and the prompt’s D4, P3 and P6 now use these.</span></p>
+  </div>
+
+  <div class="qa" id="q6">
+    <h3><span class="qn">Q6</span>What it costs</h3>
+    <p class="short">About $30–105 a month while building, up to $500 once for the load test, then about $620 for each one-hour show watched by 10,000 people. Almost all of that is video delivery.</p>
+    <div class="costs">
+      <div class="tw"><table class="mini">
+        <thead><tr><th>While building (P0–P7)</th><th class="nr">A month</th></tr></thead>
+        <tbody>
+          <tr><td>Vercel Pro, one seat</td><td class="nr">$20</td></tr>
+          <tr><td>Neon (free, then usage)</td><td class="nr">$0–20</td></tr>
+          <tr><td>LiveKit Build (free: 5,000 participant minutes, about 16 hours of four-seat tests), Ship when you need more</td><td class="nr">$0–50</td></tr>
+          <tr><td>Cloudflare Stream minimum</td><td class="nr">$5</td></tr>
+          <tr><td>Fly.io worker</td><td class="nr">$5–10</td></tr>
+          <tr><td>Privy, Upstash, k6, GitHub (free tiers)</td><td class="nr">$0</td></tr>
+          <tr class="tot"><td>Total</td><td class="nr">$30–105</td></tr>
+        </tbody>
+      </table></div>
+      <div class="tw"><table class="mini">
+        <thead><tr><th>One show · 1 hour · 4 seats + host</th><th class="nr">1k viewers</th><th class="nr">10k</th><th class="nr">50k</th></tr></thead>
+        <tbody>
+          <tr><td>Viewers’ video, Cloudflare Stream ($1 per 1,000 minutes)</td><td class="nr">$60</td><td class="nr">$600</td><td class="nr">$3,000</td></tr>
+          <tr><td>Program render, LiveKit Web Egress (70 min)</td><td class="nr">$1.40</td><td class="nr">$1.40</td><td class="nr">$1.40</td></tr>
+          <tr><td>Seats and host, LiveKit (minutes and bandwidth)</td><td class="nr">$1</td><td class="nr">$1</td><td class="nr">$1</td></tr>
+          <tr><td>Recording the show (70 min)</td><td class="nr">$0.35</td><td class="nr">$0.35</td><td class="nr">$0.35</td></tr>
+          <tr><td>Viewers’ state endpoint (cached, every 2 s)</td><td class="nr">$0</td><td class="nr">$0–40</td><td class="nr">$40–200</td></tr>
+          <tr class="tot"><td>Per show</td><td class="nr">≈ $65</td><td class="nr">≈ $605–645</td><td class="nr">≈ $3,050–3,200</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <ul class="lines">
+      <li><b>The load test (P7, once):</b> about $500 on Grafana’s cloud (3,750 virtual-user hours), or under $50 if k6 runs from a few machines of your own. The first plan (10k viewers for 20 minutes, then 25k, pulling real video) would have cost about $1,500 in virtual-user hours and video delivery. Now it tests our own pages, images and state at 10k for 10 minutes and 25k for 5, and pulls real video with 200 players only. <span class="muted">Changed: D6 is now $500 in the decisions table and the prompt.</span></li>
+      <li><b>Running shows:</b> fixed costs of about $100–150 a month (LiveKit Ship, Vercel, Neon, Fly.io, Stream storage for replays), plus the per-show figure. Four 10k-viewer shows a month comes to roughly $2,600.</li>
+      <li><b>Two things that move it:</b> viewers who sign in count as Privy monthly users (Core, $299 a month, from 500; Scale, $499, from 2,500), so keep watching anonymous. And video is about $0.06 per viewer-hour, so shorter shows and smaller audiences scale it down in a straight line.</li>
+    </ul>
+    <p class="small muted">Prices are from each vendor’s page as of October 2026, except LiveKit’s per-minute and egress rates, which come from a September 2026 third-party analysis; P0’s service check confirms them all before anything is bought.</p>
+  </div>
+
+  <div class="qa" id="q7">
+    <h3><span class="qn">Q7</span>Should Reveal be shelved? Does that conflict with the new bracket?</h3>
+    <p class="short">Yes, shelve it, and no, it doesn’t conflict. Shelve it behind a switch with a revival guide; don’t delete it.</p>
+    <ul class="lines">
+      <li><b>No conflict with Fours.</b> The bracket decides who meets whom and who goes through; the format decides how a seat trades and how its fills are scored. House rules hold in every format (R110).</li>
+      <li><b>Why shelve, not delete.</b> Reveal is the default format and its sealed lock and flip run through V6’s card logic, the auto-producer, the compositor, the show kit and many of the 563 checks. Formats become plug-ins; Reveal is switched off, its checks keep running in a shelved suite, and <code>REVEAL_REVIVAL.md</code> says exactly how to switch it back on (R245).</li>
+      <li><b>The one cost.</b> Live copy trading pauses, because it only exists in Reveal (C13, D7).</li>
+      <li><b>How it comes back better.</b> On the server-side Paper engine: sealed window, everyone filled at the lock print by the same engine Paper uses, or by a venue’s fills. Its old fills were always simulated.</li>
+      <li><b>Open Floor and Venues.</b> Both are now full parts of P4. Open Floor becomes real (screens over LiveKit, verified fills, the 60-second delay, R246). Venues is finished against a sandbox partner and goes live with a signed one (R247).</li>
+    </ul>
+    <p class="note"><span class="muted">Changed: the four groups in section 2, critique C12–C14, phase P4 and the P7 session pack, rules R245–R247, decisions D7–D9, and the prompt’s formats, decisions, P4, P7 and rules list.</span></p>
+  </div>
+</section>
+
+<section id="src">
+  <div class="eyebrow">Sources</div>
+  <ol class="sources">
+    <li><a href="https://vercel.com/kb/guide/do-vercel-serverless-functions-support-websocket-connections">Do Vercel Functions support WebSocket connections? (Vercel)</a> · public beta; 300 s default, 800 s configurable, 1,800 s extended beta; clients must reconnect</li>
+    <li><a href="https://vercel.com/kb/guide/publish-and-subscribe-to-realtime-data-on-vercel">Publish and subscribe to realtime data on Vercel (Vercel)</a></li>
+    <li><a href="https://docs.privy.io/authentication/user-authentication/access-tokens">Access tokens (Privy docs)</a> · server-side verification</li>
+    <li><a href="https://docs.livekit.io/transport/media/ingress-egress/egress/">Egress overview (LiveKit docs)</a></li>
+    <li><a href="https://livekit.com/blog/webrtc-vs-hls-livestreaming">WebRTC vs HLS for live streaming (LiveKit)</a></li>
+    <li><a href="https://docs.livekit.io/intro/mcp-server/">Coding agent support and tools (LiveKit)</a> · docs MCP, agent skills</li>
+    <li><a href="https://docs.livekit.io/transport/media/ingress-egress/egress/outputs/">Egress output options (LiveKit)</a> · HLS, RTMP, MP4 and images from one egress</li>
+    <li><a href="https://www.forasoft.com/blog/article/livekit-vs-agora-cost-analysis">LiveKit pricing vs Agora, 2026 (Fora Soft)</a> · plan prices, $0.0005 per participant minute on Ship, egress $0.015–0.02 a minute, $0.10–0.12 per GB</li>
+    <li><a href="https://developers.cloudflare.com/stream/stream-live/">Stream live video (Cloudflare docs)</a> · $1 per 1,000 minutes delivered, $5 per 1,000 recorded; live inputs recorded automatically</li>
+    <li><a href="https://blog.cloudflare.com/webrtc-whip-whep-cloudflare-stream/">WebRTC live streaming to unlimited viewers (Cloudflare)</a> · WHIP in, WHEP out</li>
+    <li><a href="https://blog.blazingcdn.com/en-us/cloudflares-pricing-for-video-streaming-services">Cloudflare Stream pricing in 2026 (BlazingCDN)</a> · $5 monthly minimum</li>
+    <li><a href="https://ably.com/pricing">Ably pricing</a> · Standard $29 (10k connections), Pro $399 (50k)</li>
+    <li><a href="https://www.privy.io/pricing">Privy pricing</a> · Free to 499 MAU, Core $299, Scale $499</li>
+    <li><a href="https://docs.privy.io/basics/get-started/using-llms">Build with AI tools (Privy docs)</a> · MCP and skills</li>
+    <li><a href="https://docs.privy.io/basics/nodeJS/installation">Node.js SDK installation (Privy docs)</a> · @privy-io/node</li>
+    <li><a href="https://vercel.com/docs/cli/mcp">vercel mcp (Vercel docs)</a></li>
+    <li><a href="https://neon.com/guides/claude-code-mcp-neon">Claude Code and the Neon MCP server (Neon)</a></li>
+    <li><a href="https://github.com/cloudflare/mcp-server-cloudflare">Cloudflare’s MCP servers (GitHub)</a></li>
+    <li><a href="https://grafana.com/products/cloud/k6/">Grafana Cloud k6</a> · 500 free VU hours, then $0.15 a VU hour on Pro ($19 a month)</li>
+    <li><a href="https://fly.io/learn/paas-pricing-compared/">PaaS pricing compared (Fly.io)</a></li>
+    <li>EarnDuel internal: Rulebook V2 (R20, R159, R188–R199, R208–R231), Production Handover V2 (V7.2–V7.13 open items), founder documents analysis (18 Sep: Vidbloq on LiveKit, livekit-egress-template), EarnDuel streaming plan (16 Sep), Overlay Sequencing, Paper Format, Leaderboard and Identity API, Player Onboarding and Identity, Time Pipeline.</li>
+  </ol>
+</section>
+
+<footer>EarnDuel · Live Rooms build doc · batch 44 · 2 Oct 2026 · from the founder’s notebook page “Things to build” · design for review, no code changed · proposed R232–R273 · follow-on questions answered 2 Oct · Reveal shelved 2 Oct · motion and sound (R251–R258) 2 Oct · the pre-show cue sheet (R259–R262) 3 Oct · round one, Paper parity, the session (R263–R269) 3 Oct · every market, leverage, the Paper terminal (R270–R273) 3 Oct</footer>
+</div>
+
+<script id="promptSrc" type="text/plain">{{PROMPT}}</script>
+<script>
+(() => {
+  const SRC = document.getElementById('promptSrc').textContent.replace(/^\n/, '');
+  const KEY = 'ed-liverooms-prompt-v2', NKEY = 'ed-liverooms-notes-v1';
+  const notesEl = document.getElementById('notes');
+  try { const n = localStorage.getItem(NKEY); if (n && notesEl) notesEl.value = n; } catch (e) {}
+  const notes = () => (notesEl && notesEl.value.trim()) || '';
+  const full = b => notes() ? b + '\n\n## Founder notes (these override anything above where they conflict)\n\n' + notes() : b;
+  const ta = document.getElementById('pt'), st = document.getElementById('st'), cnt = document.getElementById('cnt');
+  let mode = 'paste', body = SRC;
+  try { const s = localStorage.getItem(KEY); if (s) body = s; } catch (e) {}
+  const shell = b => "unzip -o earnduel-live-rooms-kit.zip -d earnduel-live-rooms && cd earnduel-live-rooms && cat > BUILD_PROMPT.md <<'EDPROMPT'\n" + full(b) + "\nEDPROMPT\ncat > FOUNDER_NOTES.md <<'EDNOTES'\n" + notes() + "\nEDNOTES\nclaude \"$(cat BUILD_PROMPT.md)\"";
+  const unshell = s => { const m = s.match(/<<'EDPROMPT'\n([\s\S]*?)\nEDPROMPT/); const t = m ? m[1] : s; const k = t.indexOf('\n\n## Founder notes (these override'); return k >= 0 ? t.slice(0, k) : t; };
+  const paint = () => { ta.value = mode === 'paste' ? full(body) : shell(body); cnt.textContent = body.split(/\s+/).filter(Boolean).length.toLocaleString('en-US') + ' words'; };
+  ta.addEventListener('input', () => { body = unshell(ta.value); try { localStorage.setItem(KEY, body); } catch (e) {} st.textContent = 'Saved'; cnt.textContent = body.split(/\s+/).filter(Boolean).length.toLocaleString('en-US') + ' words'; });
+  const tab = m => { mode = m; document.getElementById('tabPaste').setAttribute('aria-selected', m === 'paste'); document.getElementById('tabShell').setAttribute('aria-selected', m === 'shell'); paint(); };
+  document.getElementById('tabPaste').onclick = () => tab('paste');
+  document.getElementById('tabShell').onclick = () => tab('shell');
+  document.getElementById('reset').onclick = () => { body = SRC; try { localStorage.removeItem(KEY); } catch (e) {} paint(); st.textContent = 'Reset'; };
+  document.getElementById('copy').onclick = () => {
+    const done = () => { st.textContent = 'Copied'; setTimeout(() => { st.textContent = ''; }, 1800); };
+    try { navigator.clipboard.writeText(ta.value).then(done, () => { ta.focus(); ta.select(); st.textContent = 'Press Ctrl+C'; }); }
+    catch (e) { ta.focus(); ta.select(); st.textContent = 'Press Ctrl+C'; }
+  };
+  if (notesEl) notesEl.addEventListener('input', () => { try { localStorage.setItem(NKEY, notesEl.value); } catch (e) {} const ns = document.getElementById('nst'); if (ns) ns.textContent = notes() ? 'Saved · added to the prompt' : ''; paint(); });
+  paint();
+})();
+</script>

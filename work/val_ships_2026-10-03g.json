@@ -1,0 +1,14 @@
+{
+ "id": "2026-10-03g",
+ "as_of": "3 Oct 2026",
+ "end": "2026-10-03",
+ "since": "midday 3 Oct",
+ "headline": "Evening 3 Oct: the first-time walk (start screen, layout, passes, go live, the bell)",
+ "measured": "Code: perch-producer-v7.html 2,628,616 → 2,642,558 bytes (+13,942). ed-home7.js/.css, ed-newc.js, ed-setup.js, ed-doors.js/.css, ed-paper-v7.js/.css, ed-session7.js/.css, ed-room7.js, build patches 7u–7x and the bridge's renameSeat. Tests: cold/first.py, cold/golive.py, cold/lay_check.py.",
+ "items": [
+  {"id": "startscreen", "date": "3 Oct", "title": "Opening the file is always the start screen", "what": "A room kept from an earlier visit is offered (Resume) and never entered on its own; New contest there starts fresh and closes it; a face switch still carries the host in.", "rules": "R287", "refs": "ed-home7.js · ed-newc.js · ed-setup.js", "app": {"perch-producer-v7.html": 4000}, "pipe": 0, "tests": 1, "test_bytes": 7856, "checks": 1, "words": 450, "rules_to": 294},
+  {"id": "layout", "date": "3 Oct", "title": "Nothing covers the run of show", "what": "Monitor centred on wide windows; bell bar in its own row (one line) on a desktop and under the program on a phone; desk key and take chip in the program header; the monitor re-fits when any row changes.", "rules": "R288", "refs": "ed-doors.js · ed-paper-v7.js · ed-session7.js · patch 7w", "app": {"perch-producer-v7.html": 3500}, "pipe": 0, "tests": 1, "test_bytes": 1444, "checks": 0, "words": 400, "rules_to": 294},
+  {"id": "passtruth", "date": "3 Oct", "title": "A pass tells the truth about its room", "what": "The seat's round and serial follow the field; doors and first bell follow the room's timing in the host's clock.", "rules": "R289", "refs": "patch 7u · firstRound · roomTimes", "app": {"perch-producer-v7.html": 2000}, "pipe": 0, "checks": 1, "words": 200, "rules_to": 294},
+  {"id": "golive", "date": "3 Oct", "title": "Go live, the doors and the bell, walked end to end", "what": "Open seats are a check, not a block; closed sheets are hidden; the bell bar names passes not in yet and asks for Ring anyway; rehearsed passes play under the holder's name; the last round counts to the result.", "rules": "R290, R291, R292, R293, R294", "refs": "patches 7v, 7x · ed-doors.js · ed-room7.js · renameSeat", "app": {"perch-producer-v7.html": 4442}, "pipe": 0, "tests": 1, "test_bytes": 5486, "checks": 3, "words": 550, "rules_to": 294}
+ ]
+}

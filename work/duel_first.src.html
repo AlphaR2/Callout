@@ -1,0 +1,475 @@
+<title>Duel First</title>
+<meta name="description" content="Should EarnDuel lead with the duel instead of the broadcast? A strategy read of the handbook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column on the handbook's ink stage; a split "corner A / corner B" device is the page's one bold move. Tokens are the handbook's own. */
+:root{
+  color-scheme:dark;
+  --bg:#0B0C0E;--surface:#121316;--raised:#1A1B1F;--line:#2A2D33;--line-soft:#1E2024;
+  --text:#F3F3EE;--muted:#A2A6B0;--faint:#6B707B;
+  --volt:#D7F04A;--on-volt:#0B0C0E;--signal:#4FD6C8;--link:#4FD6C8;
+  --long:#3DDC84;--short:#F0445A;--amber:#F0AE3C;--violet:#8E7CF8;
+  --a:#4FD6C8;--b:#8E7CF8;--tint-a:rgba(79,214,200,.14);--tint-b:rgba(142,124,248,.16);
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --body:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    color-scheme:light;
+    --bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--line-soft:#E4E4DB;
+    --text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;
+    --signal:#127A70;--link:#127A70;--long:#15804A;--short:#C21F36;--amber:#9A6103;--violet:#5642C9;
+    --a:#127A70;--b:#5642C9;--tint-a:rgba(18,122,112,.12);--tint-b:rgba(86,66,201,.12);
+  }
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--line-soft:#E4E4DB;
+  --text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;
+  --signal:#127A70;--link:#127A70;--long:#15804A;--short:#C21F36;--amber:#9A6103;--violet:#5642C9;
+  --a:#127A70;--b:#5642C9;--tint-a:rgba(18,122,112,.12);--tint-b:rgba(86,66,201,.12);
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:16px/1.65 var(--body);padding-inline:20px;padding-block:0 80px;margin:0}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto}
+.read{max-width:68ch}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);border-bottom:1px solid var(--line);margin-inline:-20px;padding-inline:20px}
+.brandrow{display:flex;align-items:center;gap:12px;padding-block:14px;flex-wrap:wrap}
+.mark{width:30px;height:30px;flex:none}
+.brandrow b{font:700 15px/1 var(--display);letter-spacing:.02em}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.chip{font:500 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:6px 8px;border:1px solid var(--line);border-radius:6px;color:var(--muted);white-space:nowrap}
+.chip.v{background:var(--volt);color:var(--on-volt);border-color:var(--volt)}
+nav.toc{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-block:0 10px}
+nav.toc a{font:500 12px/1 var(--mono);letter-spacing:.04em;color:var(--muted);text-decoration:none;padding:7px 10px;border-radius:999px;border:1px solid var(--line-soft);white-space:nowrap}
+nav.toc a:hover{color:var(--text);border-color:var(--line)}
+
+/* hero: the two corners */
+.hero{display:grid;gap:28px;padding-block:56px 40px;border-bottom:1px solid var(--line)}
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+h1{font:700 clamp(34px,6.4vw,68px)/1.02 var(--display);letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1 .a{color:var(--a)} h1 .b{color:var(--b)}
+.lede{font-size:clamp(17px,2.2vw,20px);line-height:1.55;color:var(--text);max-width:62ch;margin:0}
+.lede em{font-style:normal;color:var(--muted)}
+.verdict{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.verdict>div{background:var(--surface);padding:18px 18px 20px;display:grid;gap:8px;align-content:start}
+.verdict .k{font:500 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.verdict b{font:600 17px/1.3 var(--body)}
+.verdict p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.55}
+
+section.s{padding-block:56px 8px;scroll-margin-top:110px}
+.sh{display:grid;gap:10px;margin-bottom:22px}
+h2{font:700 clamp(22px,3.4vw,32px)/1.15 var(--display);margin:0;text-wrap:balance;max-width:28ch}
+h3{font:600 17px/1.3 var(--body);margin:0}
+p{margin:0 0 14px}
+.muted{color:var(--muted)}
+.small{font-size:14px;line-height:1.55}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+ul.plain{margin:0;padding-left:18px;display:grid;gap:8px}
+ul.plain li::marker{color:var(--faint)}
+q{quotes:"“" "”"}
+
+/* split evidence: built for the duel / still saying broadcast */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.col{border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:14px;align-content:start;background:var(--surface)}
+.col .hd{display:flex;align-items:center;gap:10px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.col .item{display:grid;gap:4px;padding-top:12px;border-top:1px solid var(--line-soft)}
+.col .item:first-of-type{border-top:0;padding-top:0}
+.col .src{font:500 10.5px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.col .item p{margin:0;font-size:15px;line-height:1.55}
+
+/* tables */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14.5px;line-height:1.5}
+th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid var(--line-soft)}
+tr:last-child td{border-bottom:0}
+th{font:500 10.5px/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);background:var(--raised)}
+td.k{font-weight:600;white-space:nowrap}
+td .w{font:600 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 6px;border-radius:5px;white-space:nowrap;display:inline-block}
+.w.duel{background:var(--tint-b);color:var(--b)}
+.w.cast{background:var(--tint-a);color:var(--a)}
+.w.tie{border:1px solid var(--line);color:var(--muted)}
+
+/* audience diagram */
+.figs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+figure{margin:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:16px 16px 14px;display:grid;gap:10px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:14px;color:var(--muted);line-height:1.5}
+figcaption b{color:var(--text);font-weight:600}
+.svg-t{font:500 11px var(--mono);letter-spacing:.06em;fill:var(--muted)}
+.svg-n{font:700 13px var(--display);fill:var(--text)}
+.loop{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:16px;counter-reset:st}
+.loop>div{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface);display:grid;gap:6px;align-content:start;counter-increment:st}
+.loop>div::before{content:counter(st);font:500 11px/1 var(--mono);color:var(--faint)}
+.loop b{font-size:14px;line-height:1.3}
+.loop span{font-size:13px;color:var(--muted);line-height:1.45}
+
+/* scores */
+.lines{display:grid;gap:10px}
+.line{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px;gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.line .q{display:grid;gap:3px}
+.line .q small{font:500 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.line .q span{font-weight:600}
+.bar{height:10px;border-radius:999px;background:var(--line-soft);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:999px;background:var(--a)}
+.bar i.d{background:var(--b)}
+.line .n{font:600 16px/1 var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.scale{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px;gap:14px;padding-inline:14px;font:500 10.5px/1 var(--mono);color:var(--faint)}
+.scale div{display:flex;justify-content:space-between}
+td.hi{color:var(--b);font-weight:600}
+
+/* message house */
+.house{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1fr);gap:16px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);align-items:start}
+.row .who{font:500 10.5px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);padding-top:3px}
+.row .now{color:var(--muted);font-size:14.5px}
+.row .now::before{content:"Today";display:block;font:500 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+.row .new{font-weight:600;font-size:16px;line-height:1.4}
+.row .new::before{content:"Duel-led";display:block;font:500 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--b);margin-bottom:6px}
+.row .new small{display:block;font-weight:400;color:var(--muted);font-size:13.5px;margin-top:6px}
+
+/* product cards */
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--surface);display:grid;gap:8px;align-content:start}
+.card .tag{font:500 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.card p{margin:0;font-size:14.5px;color:var(--muted);line-height:1.55}
+.st{font:600 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 6px;border-radius:5px;justify-self:start}
+.st.built{background:var(--tint-a);color:var(--a)}
+.st.todo{border:1px dashed var(--line);color:var(--muted)}
+
+.callout{border:1px solid var(--line);border-left:3px solid var(--b);border-radius:4px 14px 14px 4px;padding:16px 18px;background:var(--surface)}
+.callout p:last-child{margin:0}
+
+.final{margin-top:56px;padding:28px;border:1px solid var(--line);border-radius:16px;background:var(--surface);display:grid;gap:14px}
+.final h2{max-width:none}
+footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);font:500 12px/1.6 var(--mono);color:var(--faint)}
+
+@media (max-width:820px){
+  .verdict,.grid3{grid-template-columns:minmax(0,1fr)}
+  .split,.figs{grid-template-columns:minmax(0,1fr)}
+  .loop{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .row{grid-template-columns:minmax(0,1fr)}
+  .line,.scale{grid-template-columns:minmax(0,1fr) 44px}
+  .line .bar{grid-column:1/-1;grid-row:2}
+  .scale{display:none}
+  body{padding-inline:16px}
+  header.top{margin-inline:-16px;padding-inline:16px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .bar i{transition:width .6s ease}
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">{{MARK}}</svg>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brandrow">
+      <svg class="mark" viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg>
+      <b>EarnDuel · Narrative</b>
+      <div class="meta">
+        <span class="chip v">Proposal</span>
+        <span class="chip">1 Oct 2026</span>
+        <span class="chip">Compare with Handbook › Pitch</span>
+      </div>
+    </div>
+    <nav class="toc" aria-label="Sections">
+      <a href="#answer">Answer</a>
+      <a href="#evidence">Evidence</a>
+      <a href="#compare">Side by side</a>
+      <a href="#loop">Why it spreads</a>
+      <a href="#score">The rubric</a>
+      <a href="#lens">Copy, through the name</a>
+      <a href="#shape">Product shape</a>
+      <a href="#house">Message house</a>
+      <a href="#risks">Risks</a>
+      <a href="#test">How to decide</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero" id="answer">
+    <span class="eyebrow">Duel first · a strategy read of the EarnDuel Handbook v0.9</span>
+    <h1>Lead with the <span class="b">duel</span>.<br>Sell the <span class="a">broadcast</span>.</h1>
+    <p class="lede">Yes, I think EarnDuel stands a better chance leading its public story with the duel than with the broadcast. The broadcast stays what creators and venues pay for. The duel becomes what people talk about, share and come back to every day. <em>The handbook already built the brand for it; only the words lag behind.</em></p>
+    <div class="verdict">
+      <div><span class="k">Why it wins</span><b>Every duel has two audiences.</b><p>A solo stream reaches one creator's followers. A duel puts each trader in front of the other's followers, so each contest grows the room on both sides. That is distribution built into the format.</p></div>
+      <div><span class="k">Why it's ownable</span><b>It's in the name and the mark.</b><p>Anyone can say "grow your audience" or "we produce your show". Only EarnDuel's name, logo and lexicon all say duel. The current lines score 2 out of 5 on "only we can say it" and 2–3 on brand.</p></div>
+      <div><span class="k">What it costs</span><b>Mostly packaging, plus two real builds.</b><p>Contests, seats, the bell, scoring, two-up stages and watch links already exist. The new work is pairing seats into duels and giving each pair its own stream and record.</p></div>
+    </div>
+  </section>
+
+  <section class="s" id="evidence">
+    <div class="sh">
+      <span class="eyebrow">What the handbook already says</span>
+      <h2>The brand is built for the duel. The pitch talks about production.</h2>
+    </div>
+    <div class="split">
+      <div class="col">
+        <div class="hd"><i class="dot" style="background:var(--b)"></i><h3>Built for the duel</h3></div>
+        <div class="item"><span class="src">Primary mark · Curl Clasp</span><p>"Two locked hands. The black E fist is you; the tinted hand is your opponent." The logo is literally a duel.</p></div>
+        <div class="item"><span class="src">Voice · the fight-night lexicon</span><p>Contest is a Bout, the start is The Bell, a seat is a Corner, the crowd is Ringside, the winner is the Belt holder.</p></div>
+        <div class="item"><span class="src">Thumbnails · eight archetypes</span><p>Versus is an archetype of its own ("CHEN VS ADA · THE FINAL"), and the only one allowed two heroes.</p></div>
+        <div class="item"><span class="src">Viewer line · message house</span><p>The viewer line already leads with it: "Watch traders duel live, and copy them at their price."</p></div>
+        <div class="item"><span class="src">The problem with trade-first venues</span><p>"Leaders are strangers on a leaderboard; there is no story to follow and no reason to stay." A named opponent is the story.</p></div>
+      </div>
+      <div class="col">
+        <div class="hd"><i class="dot" style="background:var(--a)"></i><h3>Still saying broadcast</h3></div>
+        <div class="item"><span class="src">Promise</span><p>"Grow your trading audience with EarnDuel." Scored 2/5 on "only we can say it": any copy-trading venue could claim it.</p></div>
+        <div class="item"><span class="src">Offer</span><p>"Just stream your trades, we'll do the rest." A strong creator line, but it describes a service, and services get copied.</p></div>
+        <div class="item"><span class="src">Framing scores · "On brand"</span><p>All three lines score 2–3 out of 5 on brand. The handbook notes it itself: "None uses the fight-night voice."</p></div>
+        <div class="item"><span class="src">Campaign 01 · Delete</span><p>"Delete the stack. Keep the money." Right for creator acquisition, but it sells cost savings, which a cheaper tool can match.</p></div>
+        <div class="item"><span class="src">Contest demand, but anonymous</span><p>520,451 entrants in one exchange contest (Bybit WSOT 2025) prove people want contests. They are mass leaderboards of strangers, and EarnDuel can name the opponent.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="s" id="compare">
+    <div class="sh">
+      <span class="eyebrow">Side by side</span>
+      <h2>Broadcast-led against duel-led, on what decides growth</h2>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Question</th><th>Broadcast-led (today)</th><th>Duel-led (proposed)</th><th>Edge</th></tr></thead>
+        <tbody>
+          <tr><td class="k">What people share</td><td>A clip of one trader's moment.</td><td>A result between two named people: who won, by how much, and the rematch.</td><td><span class="w duel">Duel</span></td></tr>
+          <tr><td class="k">Who sees it</td><td>Mostly the creator's existing followers.</td><td>Both traders' followers, and each side meets the other trader.</td><td><span class="w duel">Duel</span></td></tr>
+          <tr><td class="k">Can a rival copy the line?</td><td>Yes. Streaming tools, clipping apps and exchanges all promise growth and production.</td><td>Hard. It is the company's name, mark and lexicon, and it needs the scoring and same-price copy underneath.</td><td><span class="w duel">Duel</span></td></tr>
+          <tr><td class="k">Reason to come back tomorrow</td><td>The next show, whenever the creator schedules it.</td><td>The day's board closes with a belt and resets. Rivalries carry a head-to-head record.</td><td><span class="w duel">Duel</span></td></tr>
+          <tr><td class="k">How copy trading reads</td><td>A feature beside the show: "copy them at their price".</td><td>Picking a side: "get in Chen's corner", same order, same price.</td><td><span class="w duel">Duel</span></td></tr>
+          <tr><td class="k">Selling to venues</td><td>Clear: a produced weekly show at a tenth of the livestream and KOL budget.</td><td>Same offer, and every duel on the venue brings two audiences.</td><td><span class="w tie">Both</span></td></tr>
+          <tr><td class="k">Winning a creator who hates editing</td><td>Direct. Delete is the right campaign for it.</td><td>Indirect. Some creators don't want to be measured against someone on camera.</td><td><span class="w cast">Broadcast</span></td></tr>
+          <tr><td class="k">Regulatory reading</td><td>Calm: a production service.</td><td>Needs care. Two people "against" each other with money nearby can read as wagering unless the guardrails are strict.</td><td><span class="w cast">Broadcast</span></td></tr>
+          <tr><td class="k">Luck vs skill</td><td>Not an issue.</td><td>A short 1v1 is noisy. Score-based results, minimum trades and identical cards keep it a skill contest.</td><td><span class="w cast">Broadcast</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small" style="margin-top:12px">The duel wins on growth, ownership and habit. The broadcast wins on creator cost, regulatory calm and simplicity. That split decides where each one leads (see the message house).</p>
+  </section>
+
+  <section class="s" id="loop">
+    <div class="sh">
+      <span class="eyebrow">Why it spreads</span>
+      <h2>A stream has one audience. A duel has two.</h2>
+    </div>
+    <div class="figs">
+      <figure>
+        <svg viewBox="0 0 400 220" role="img" aria-label="One creator, one audience circle">
+          <circle cx="200" cy="112" r="88" style="fill:var(--a);fill-opacity:.14;stroke:var(--a);stroke-width:1.5"/>
+          <circle cx="200" cy="112" r="22" style="fill:var(--surface);stroke:var(--a);stroke-width:1.5"/>
+          <text x="200" y="117" text-anchor="middle" class="svg-n">CW</text>
+          <text x="200" y="64" text-anchor="middle" class="svg-t">CHEN'S FOLLOWERS</text>
+          <text x="200" y="172" text-anchor="middle" class="svg-t">CLIPS GO BACK TO THEM</text>
+        </svg>
+        <figcaption><b>Broadcast-led.</b> Chen streams, EarnDuel clips it, the clips go to Chen's followers. Production makes the stream better but doesn't bring anyone new.</figcaption>
+      </figure>
+      <figure>
+        <svg viewBox="0 0 400 220" role="img" aria-label="Two overlapping audience circles joined by a duel">
+          <circle cx="148" cy="112" r="88" style="fill:var(--a);fill-opacity:.14;stroke:var(--a);stroke-width:1.5"/>
+          <circle cx="252" cy="112" r="88" style="fill:var(--b);fill-opacity:.16;stroke:var(--b);stroke-width:1.5"/>
+          <circle cx="104" cy="112" r="20" style="fill:var(--surface);stroke:var(--a);stroke-width:1.5"/>
+          <text x="104" y="117" text-anchor="middle" class="svg-n">CW</text>
+          <circle cx="296" cy="112" r="20" style="fill:var(--surface);stroke:var(--b);stroke-width:1.5"/>
+          <text x="296" y="117" text-anchor="middle" class="svg-n">AO</text>
+          <text x="200" y="108" text-anchor="middle" class="svg-n">VS</text>
+          <text x="200" y="126" text-anchor="middle" class="svg-t">THE BOUT</text>
+          <text x="104" y="52" text-anchor="middle" class="svg-t">CHEN'S</text>
+          <text x="296" y="52" text-anchor="middle" class="svg-t">ADA'S</text>
+          <text x="200" y="196" text-anchor="middle" class="svg-t">ONE WATCH LINK · BOTH POST IT</text>
+        </svg>
+        <figcaption><b>Duel-led.</b> Chen and Ada both post the same watch link. Chen's followers meet Ada, and Ada's followers meet Chen. Every duel adds an audience, and the result gives both of them a reason to post again.</figcaption>
+      </figure>
+    </div>
+    <div class="loop" aria-label="The duel loop">
+      <div><b>Callout</b><span>Chen challenges Ada. The boarding pass is the challenge.</span></div>
+      <div><b>Accept</b><span>Ada takes the corner. One watch link for both.</span></div>
+      <div><b>Both post</b><span>Two audiences get the same link and the same reminders.</span></div>
+      <div><b>The bell</b><span>Ringside fills from both sides; copiers pick a corner.</span></div>
+      <div><b>Result clip</b><span>Versus, Takeover or Wipeout, each with a copy link.</span></div>
+      <div><b>Rematch</b><span>The loser calls it. Head to head: 1–0.</span></div>
+    </div>
+  </section>
+
+  <section class="s" id="score">
+    <div class="sh">
+      <span class="eyebrow">The handbook's own rubric, re-run</span>
+      <h2>Duel-led lines fix the two places the current promise is weak</h2>
+    </div>
+    <div class="read">
+      <p>The handbook scores lines on seven weighted criteria. The current promise wins on clarity and reach (78). It loses on "Only we can say it" (2/5) and "On brand" (2/5), which together carry 30 of the 100 points. Lines built on the duel score at the top on both.</p>
+    </div>
+    <div class="scale" aria-hidden="true"><span></span><div><span>0</span><span>50</span><span>100</span></div><span></span></div>
+    <div class="lines" id="lines"></div>
+    <div class="tw" style="margin-top:18px">
+      <table>
+        <thead><tr><th>Criterion</th><th class="mono">Weight</th><th>A · current promise</th><th>C · supporting</th><th>D · Callout</th><th>E · Meet their audience</th></tr></thead>
+        <tbody id="rubric"></tbody>
+      </table>
+    </div>
+    <p class="muted small" style="margin-top:12px">A and C are the handbook's own scores. I scored D and E myself, so treat them as a hypothesis. The real test is the ads and the Test &amp; Compare data in the last section.</p>
+  </section>
+
+  <section class="s" id="lens">
+    <div class="sh">
+      <span class="eyebrow">Copy trading, seen through the name</span>
+      <h2>Copying a trader becomes picking a corner</h2>
+    </div>
+    <div class="read">
+      <p>The fight lexicon already calls a contestant's seat a Corner. Extending it gives copy trading a meaning people already understand from sport: you stand in someone's corner. Same order, same price, and you share their result. The headlines use the lens. Buttons and money stay literal, as the handbook requires ("Long, Short, Risk, Fill: always literal").</p>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Plain word</th><th>Headline and voice (duel lens)</th><th>Button and receipt (literal)</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Copy a trade</td><td>Get in Chen's corner</td><td>Copy · $25 risk</td></tr>
+          <tr><td class="k">Follow</td><td>Ringside for Chen</td><td>Follow</td></tr>
+          <tr><td class="k">Copiers of a trader</td><td>Chen's corner · 312 strong</td><td>312 copying</td></tr>
+          <tr><td class="k">Leader payout</td><td>Chen earns when his corner keeps money</td><td>10% of copiers' realised profit, after 30 days</td></tr>
+          <tr><td class="k">Leaderboard of the day</td><td>The Daily, closes with a belt</td><td>Today's standings by EarnDuel Score</td></tr>
+          <tr><td class="k">Rivalry record</td><td>Chen vs Ada · 3–2</td><td>Head to head: 5 bouts</td></tr>
+          <tr><td class="k">Challenge</td><td>Chen called you out</td><td>Boarding pass · Callout · accept or decline</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout" style="margin-top:16px">
+      <p><b>Never on screen:</b> bet, wager, odds, back, stake on. A copy is a trade at the trader's price. It is never a bet on who wins the duel, and viewers never put money on the outcome.</p>
+    </div>
+  </section>
+
+  <section class="s" id="shape">
+    <div class="sh">
+      <span class="eyebrow">What "streams come out as pairs" means in the product</span>
+      <h2>Every contest becomes a night of duels</h2>
+    </div>
+    <div class="grid3">
+      <div class="card"><span class="tag">Format</span><h3>Callout</h3><p>A 1v1 a trader starts. The boarding pass carries the challenge. Both corners share one watch link, instant or scheduled, with the same 2-day, 1-hour and 30-minute reminders.</p><span class="st todo">To build · callout and accept</span></div>
+      <div class="card"><span class="tag">Format</span><h3>Open Floor, paired</h3><p>The floor keeps its field and its standings. Each round pairs seats against each other, like a chess open (Swiss pairing: similar scores meet). Each pair is its own two-up stream and clip feed.</p><span class="st todo">To build · pairing, per-pair streams</span></div>
+      <div class="card"><span class="tag">Habit</span><h3>The Daily</h3><p>Every settled duel feeds one board for the day. It closes with a daily belt and resets at midnight, giving everyone a daily reason to come back.</p><span class="st todo">To build · daily board and belt</span></div>
+      <div class="card"><span class="tag">Story</span><h3>Rivalries</h3><p>A head-to-head record on every profile and a Rematch button on every result. Rivalries supply the next episode on their own.</p><span class="st todo">To build · H2H record, rematch</span></div>
+      <div class="card"><span class="tag">Fairness</span><h3>Same cards</h3><p>In Reveal, deal both corners the same sealed cards, as duplicate bridge does. The duel then measures decisions, not luck of the deal.</p><span class="st todo">To build · duplicate deal</span></div>
+      <div class="card"><span class="tag">Fairness</span><h3>Decided by score</h3><p>The winner is decided by EarnDuel Score, never raw P&amp;L, with a minimum number of trades. A 15% drawdown taps a trader out. A lucky punt doesn't win.</p><span class="st built">Built · score, cap, standings</span></div>
+    </div>
+    <div class="tw" style="margin-top:16px">
+      <table>
+        <thead><tr><th>Already built (V7)</th><th>Needed for duel-first</th></tr></thead>
+        <tbody>
+          <tr><td>Contests with invited seats; Reveal, Open Floor, Paper and Venues; New contest, Go live, doors and the bell</td><td>Callout as a contest type: two seats, challenge and accept, decline without public shaming</td></tr>
+          <tr><td>Standings and results by EarnDuel Score; drawdown cap</td><td>Duel result rules: minimum trades, tie-break, best of three rounds</td></tr>
+          <tr><td>Two-up stage split; recording; watch link per contest with reminders and a share kit</td><td>A watch link and stream per pair inside one Open Floor</td></tr>
+          <tr><td>Boarding passes and invitations; the Ledger; the test seat</td><td>Pairing engine; head-to-head records; the Daily board; duel metrics in the Ledger</td></tr>
+          <tr><td>Thumbnail archetypes including Versus, Takeover, Wipeout</td><td>Make Versus the default for duel clips and add a head-to-head line ("3–2")</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="s" id="house">
+    <div class="sh">
+      <span class="eyebrow">Message house, duel-led</span>
+      <h2>Lead with the duel where people share. Keep the broadcast where people pay.</h2>
+    </div>
+    <div class="house">
+      <div class="row"><span class="who">Viewers · copiers</span><div class="now">Watch traders duel live, and copy them at their price.</div><div class="new">Watch traders duel live. Get in a corner at their price.<small>Only small changes: the duel already leads here.</small></div></div>
+      <div class="row"><span class="who">Creators · promise</span><div class="now">Grow your trading audience with EarnDuel.</div><div class="new">Duel a trader. Meet their audience.<small>Same outcome (audience), now with the mechanism that delivers it.</small></div></div>
+      <div class="row"><span class="who">Creators · offer</span><div class="now">Just stream your trades, we'll do the rest.</div><div class="new">Just stream your trades, we'll do the rest.<small>Keep it. Production is the reason a duel takes no effort.</small></div></div>
+      <div class="row"><span class="who">Campaign</span><div class="now">01 · Delete the stack. Keep the money.</div><div class="new">02 · Call out a trader. Settle it live.<small>Delete keeps winning creators on cost; Callout wins them on reach and rivalry.</small></div></div>
+      <div class="row"><span class="who">Investors · press</span><div class="now">Tomorrow's trading desk is social. People will trade by copying the creators they watch.</div><div class="new">Tomorrow's trading desk is social, and its native format is the duel: two traders, two audiences, one price.<small>The Bloomberg order holds: the duel is how stage 2 (broadcasting) earns attention.</small></div></div>
+      <div class="row"><span class="who">Venues</span><div class="now">A produced weekly show for a tenth of the livestream, KOL and clipping budget.</div><div class="new">The same offer. Every duel on your venue brings two audiences to your app.<small>Venues buy outcomes; the broadcast stays the lead here.</small></div></div>
+      <div class="row"><span class="who">Sign-off · end cards</span><div class="now">EarnDuel</div><div class="new">EarnDuel · Settle it live.</div></div>
+    </div>
+  </section>
+
+  <section class="s" id="risks">
+    <div class="sh">
+      <span class="eyebrow">Risks and guardrails</span>
+      <h2>What could go wrong, and the rule that prevents it</h2>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Risk</th><th>Guardrail</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Reads as gambling</td><td>No money between duelists and no viewer money on outcomes, ever. Entry stays free, and prizes are paid by score from sponsors' escrowed pots. A copy is a trade at the trader's price.</td></tr>
+          <tr><td class="k">Short duels reward luck</td><td>Score-based results, minimum trades, best-of-three rounds, identical cards in Reveal and the 15% drawdown cap.</td></tr>
+          <tr><td class="k">Creators fear losing on camera</td><td>Ladder matchmaking (Cadet, Contender, Champion), Paper for practice, and losing well is content (the Wipeout archetype). Keep the Delete campaign for creators who only want production.</td></tr>
+          <tr><td class="k">No opponent available</td><td>Open Floor pairing always finds someone. Qualifiers seed a pool of verified traders who accept callouts.</td></tr>
+          <tr><td class="k">Callouts turn into harassment</td><td>A callout is public only once accepted. Declining is silent, there is no "ducked" label, and blocking is one tap.</td></tr>
+          <tr><td class="k">Copiers chase one lucky winner</td><td>The copy sheet shows the proof strip (record, drawdown, gap) across all bouts, not one duel. The Hall keeps belt holders copyable on their record.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="s" id="test">
+    <div class="sh">
+      <span class="eyebrow">How to decide, with data instead of taste</span>
+      <h2>A three-week test before anything in the handbook changes</h2>
+    </div>
+    <div class="grid3">
+      <div class="card"><span class="tag">Week 1–3 · ads</span><h3>Delete against Callout</h3><p>Same budget and channels. Compare watch time per impression, cost per sign-up and the share of sign-ups who create a contest.</p></div>
+      <div class="card"><span class="tag">Week 1–3 · shows</span><h3>Ten callout duels</h3><p>Pair signed creators by size and run them as Callouts with one watch link. Run ten solo shows by the same creators as the control.</p></div>
+      <div class="card"><span class="tag">Week 3 · Ledger</span><h3>Read the numbers</h3><p>Viewers per show, the share who came through the opponent's link, copies per viewer, rematch requests and next-day return.</p></div>
+    </div>
+    <div class="tw" style="margin-top:16px">
+      <table>
+        <thead><tr><th>Lead with the duel if</th><th class="mono">Proposed bar</th><th>Why that number</th></tr></thead>
+        <tbody>
+          <tr><td>Callout ads match or beat Delete on cost per contest created</td><td class="mono">≤ 1.0×</td><td>Duel-first must not cost more to acquire creators.</td></tr>
+          <tr><td>Viewers who arrived through the opponent's link</td><td class="mono">≥ 30%</td><td>Proves the "two audiences" claim. Below this, a duel is two solo streams side by side.</td></tr>
+          <tr><td>Duels that end with a rematch request</td><td class="mono">≥ 25%</td><td>Proves rivalries continue on their own.</td></tr>
+          <tr><td>Copies per viewer, duel against solo show</td><td class="mono">≥ 1.0×</td><td>Duel-led must not dilute the copy business.</td></tr>
+          <tr><td>Duelists back for another contest within 7 days</td><td class="mono">≥ 40%</td><td>The Daily has to create a habit.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small" style="margin-top:12px">These thresholds are my proposal, set before the data so the result can't be argued afterwards. The duel metrics would join the Ledger standard as a duel group: duels settled, cross-audience share, callout acceptance, rematch rate, daily return.</p>
+  </section>
+
+  <div class="final">
+    <span class="eyebrow">Verdict</span>
+    <h2>Yes. Make the duel the story and keep the broadcast as the engine.</h2>
+    <p class="read">The broadcast makes EarnDuel easy to start: one creator, no editing, a produced show. The duel makes it spread: two creators, two audiences, a result, a rematch and a daily belt. A broadcast pitch competes with every streaming and clipping tool. A duel pitch competes with no one, because it rests on what only EarnDuel combines: a named opponent, risk-adjusted scoring, and copying at the trader's own price. The name already promised it.</p>
+    <p class="read muted">If the test confirms it, the handbook changes in six places: the Overview headline, the message house, deck slides 1–2, the lexicon (Corner for copying, The Daily, Callout), Campaign 02 and the default thumbnail variant (duel-led). Until then the handbook stays as it is.</p>
+  </div>
+
+  <footer>
+    EarnDuel · Duel First · proposal, 1 October 2026 · built from the EarnDuel Handbook v0.9 (28 Sep 2026), the Campaign Playbook v1 and the V7 producer as built. Scores A and C, the lexicon, the figures and the quotes are the handbook's; scores D and E and every threshold are proposals.
+  </footer>
+</main>
+
+<script>
+(function(){
+  // The handbook's framing rubric (FR): [criterion, weight, A, C]; D and E are this proposal's scores.
+  var R=[
+    ['Clear at a glance',15,5,4,5,4],
+    ['Speaks to the crowd',20,5,3,4,5],
+    ['Promises an outcome',15,5,3,2,4],
+    ['Only we can say it',20,2,5,5,4],
+    ['Memorable and repeatable',10,4,4,5,4],
+    ['Product can prove it',10,4,4,5,4],
+    ['On brand',10,2,3,5,5]
+  ];
+  var tot=function(i){return R.reduce(function(a,r){return a+r[1]*r[i]},0)/5};
+  var L=[
+    ['A · current promise','Grow your trading audience with EarnDuel.',tot(2),''],
+    ['C · supporting line','Tomorrow’s trading desk is social…',tot(3),''],
+    ['D · campaign line','Call out a trader. Settle it live.',tot(4),'d'],
+    ['E · proposed promise','Duel a trader. Meet their audience.',tot(5),'d']
+  ];
+  document.getElementById('lines').innerHTML=L.map(function(l){
+    return '<div class="line"><div class="q"><small>'+l[0]+'</small><span>'+l[1]+'</span></div><div class="bar" role="img" aria-label="'+l[2]+' out of 100"><i class="'+l[3]+'" style="width:'+l[2]+'%"></i></div><div class="n">'+l[2]+'</div></div>';
+  }).join('');
+  var hi=function(r,i){var m=Math.max(r[2],r[3],r[4],r[5]);return '<td class="mono'+(r[i]===m?' hi':'')+'">'+r[i]+'</td>'};
+  document.getElementById('rubric').innerHTML=R.map(function(r){
+    return '<tr><td class="k">'+r[0]+'</td><td class="mono">'+r[1]+'</td>'+hi(r,2)+hi(r,3)+hi(r,4)+hi(r,5)+'</tr>';
+  }).join('')+'<tr><td class="k">Weighted score</td><td class="mono">100</td><td class="mono"><b>'+tot(2)+'</b></td><td class="mono"><b>'+tot(3)+'</b></td><td class="mono"><b>'+tot(4)+'</b></td><td class="mono"><b>'+tot(5)+'</b></td></tr>';
+})();
+</script>

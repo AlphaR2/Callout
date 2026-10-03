@@ -1,0 +1,62 @@
+/* EarnDuel V5 · Venue Canvas: the partner's UI fills the stage; EarnDuel's frame and layers sit over it */
+.vchost{position:absolute;inset:0;z-index:1;overflow:hidden;background:var(--ed-ink-950);pointer-events:auto}
+.vchost[hidden]{display:none!important}
+.vchost.producer{z-index:2}
+.vchost.arena{z-index:0}
+.vchost .vcframe,.vchost .vcshadow{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:transparent}
+.vchost .vcbrand{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;pointer-events:none;padding:5px 10px;border-radius:6px;background:rgba(11,12,14,.78);border:1px solid var(--ed-ink-700);font-family:var(--ed-font-mono);font-weight:500;font-size:10px;letter-spacing:.08em;color:var(--ed-ink-300);white-space:nowrap}
+.vchost .vcbrand:empty{display:none}
+.vchost .vcfb{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:var(--ed-ink-950)}
+.vchost .vcfb[hidden]{display:none}
+.vchost .vcfb b{font-family:var(--ed-font-display);font-weight:600;font-size:22px;color:var(--ed-paper)}
+.vchost .vcfb i{font-style:normal;font-family:var(--ed-font-mono);font-weight:500;font-size:10px;letter-spacing:.08em;color:var(--ed-ink-500);max-width:520px;line-height:1.6}
+/* in a canvas contest the Reveal hand and the dealt ticket leave the stage; the venue's ticket replaces them */
+body.vc-on #edHand,body.vc-on #edTicket,body.vc-on #edCap,body.vc-on #edPos{display:none!important}
+body.vc-on #edCanvas{pointer-events:none}
+body.vc-on #edCanvas > .vchost{pointer-events:auto}
+/* the Seats tab: the venue link */
+#pdPanel .vcl{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:10px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-950)}
+#pdPanel .vcl .h{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600}
+#pdPanel .vcl .h i{font-style:normal;font-family:var(--ed-font-mono);font-weight:500;font-size:9px;letter-spacing:.08em;color:var(--ed-brand-signal)}
+#pdPanel .vcl dl{display:grid;grid-template-columns:92px 1fr;gap:3px 8px;margin:0;font-size:11px}
+#pdPanel .vcl dt{font-family:var(--ed-font-mono);font-size:9px;letter-spacing:.06em;color:var(--ed-ink-500);padding-top:2px}
+#pdPanel .vcl dd{margin:0;color:var(--ed-paper);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#pdPanel .vcl .ev{max-height:140px;overflow:auto;font-family:var(--ed-font-mono);font-size:10px;line-height:1.55;color:var(--ed-ink-300)}
+.vchost.arena .vcbrand{display:none}
+/* the venue family on the stage (R122): tonight's venue, the certified lineup and the open slot, before the bell */
+.vchost{container-type:inline-size}
+.vchost .vclu{position:absolute;left:50%;top:max(14px,2.2cqw);transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:max(6px,.8cqw);padding:max(10px,1.2cqw) max(12px,1.6cqw);border-radius:14px;background:rgba(11,12,14,.9);border:1px solid var(--ed-ink-700);box-shadow:0 18px 48px -18px rgba(11,12,14,.9);max-width:calc(100% - 32px);pointer-events:auto}
+.vchost .vclu[hidden]{display:none}
+.vclu .lh{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.vclu .lh i{font-style:normal;font-family:var(--ed-font-mono);font-weight:500;font-size:max(9px,.75cqw);letter-spacing:.12em;color:var(--ed-brand-signal)}
+.vclu .lh b{display:flex;align-items:center;gap:10px;font-family:var(--ed-font-display);font-weight:600;font-size:max(18px,2.1cqw);letter-spacing:-.02em;color:var(--ed-paper)}
+.vclu .lh em{font-style:normal;font-family:var(--ed-font-mono);font-weight:500;font-size:max(9px,.7cqw);letter-spacing:.08em;color:var(--ed-ink-300);text-transform:uppercase}
+.vclu .lt{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border-radius:.35em;background:var(--vc,var(--ed-ink-700));color:var(--ed-ink-950);font-family:var(--ed-font-display);font-weight:700;font-size:.8em;flex:0 0 auto}
+.vclu .lh b .lt{font-size:.62em}
+.vclu .lr{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.vclu .lr button{display:flex;align-items:center;gap:7px;min-height:32px;padding:5px 10px 5px 6px;border-radius:9px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-900);color:var(--ed-ink-300);font-family:var(--ed-font-body);font-weight:600;font-size:max(11px,.85cqw);cursor:pointer;white-space:nowrap}
+.vclu .lr button .lt{font-size:max(10px,.8cqw)}
+.vclu .lr button[aria-pressed="true"]{border-color:var(--vc);color:var(--ed-paper);box-shadow:inset 0 0 0 1px var(--vc)}
+.vclu .lr button:disabled{cursor:default}
+.vclu .lr button:disabled:not([aria-pressed="true"]){opacity:.55}
+.vclu .lr button.open{border-style:dashed;border-color:var(--ed-ink-500);color:var(--ed-ink-300);background:transparent}
+.vclu .lr button.open .lt{background:transparent;border:1px dashed var(--ed-ink-500);color:var(--ed-ink-300)}
+.vclu .lf{font-family:var(--ed-font-mono);font-weight:500;font-size:max(8.5px,.65cqw);letter-spacing:.1em;color:var(--ed-ink-500);text-align:center}
+@container (max-width:560px){ .vchost .vclu{top:8px;padding:8px 10px;gap:6px} .vclu .lh em,.vclu .lf{display:none} .vclu .lh b{font-size:17px} .vclu .lr{flex-wrap:nowrap;gap:4px} .vclu .lr button .ln{display:none} .vclu .lr button{padding:4px} }
+/* the producer's stage: the lineup is the pre-show slate, so the venue's app sits dimmed behind it */
+.vchost.producer.lu .vcframe,.vchost.producer.lu .vcshadow{filter:brightness(.42) saturate(.8);transition:filter var(--ed-duration-m) var(--ed-ease-standard)}
+@media (max-width:1099px){ .vclu .lr button{min-height:44px;min-width:44px;justify-content:center} }
+@container (max-width:560px){ .vchost .vcbrand{display:none} }
+/* the compact view below the widget's minimum size */
+.vchost.mini .vcframe,.vchost.mini .vcshadow{visibility:hidden}
+.vchost .vcmini{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 16px;background:radial-gradient(ellipse at center,var(--ed-ink-800),var(--ed-ink-950) 75%)}
+.vchost .vcmini[hidden]{display:none}
+.vcmini .lt{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--vc);color:var(--ed-ink-950);font-family:var(--ed-font-display);font-weight:700;font-size:18px;flex:0 0 auto}
+.vcmini div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.vcmini b{font-family:var(--ed-font-display);font-weight:600;font-size:17px;color:var(--ed-paper);letter-spacing:-.01em}
+.vcmini i,.vcmini em{font-style:normal;font-family:var(--ed-font-mono);font-weight:500;font-size:9.5px;letter-spacing:.08em;color:var(--ed-ink-300);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vcmini em{color:var(--ed-paper);font-variant-numeric:tabular-nums}
+.vchost.mini .vclu{display:none}
+
+/* R125 · the venue's mark in EarnDuel's brand chip */
+.vchost .vcbrand{display:inline-flex;align-items:center;gap:7px}.vchost .vcbrand .lt{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:4px;background:var(--vc);color:var(--ed-ink-950);font-family:var(--ed-font-display);font-weight:700;font-size:9px;letter-spacing:0}

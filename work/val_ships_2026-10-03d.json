@@ -1,0 +1,26 @@
+{
+ "id": "2026-10-03d",
+ "as_of": "3 Oct 2026",
+ "end": "2026-10-03",
+ "since": "late 3 Oct",
+ "headline": "Night of 3 Oct: round one, the room, loudness",
+ "measured": "Code: perch-producer-v7.html 2,500,342 → 2,574,271 bytes (+73,929). By file: ed-stagegrid.js +25,479 (round engine, eight cards, lead hold, evals); ed-room7.js 23,256 + ed-room7.css 8,080; ed-lufs7.js 6,652; ed-sound7.js, ed-session7.js, ed-vkeep.js, ed-phone.css, ed-rail.css and build patches about 6,900; the rest is whitespace in the build. Tests: sg/r1.py, room.py, lufs.py, pw.py (11,485 bytes). Words: rulebook (R256, R263–R266, R270, R188–R199, R274–R277), handover (four entries), pipeline (three paragraphs), build doc (D13–D16), Overlay Sequencing §15 and §17.",
+ "items": [
+  {"id": "roundone", "date": "3 Oct", "title": "Round one, cue by cue (both modes)",
+   "what": "The round engine: home Quad alternating tables; colour rotation of focus segments, the P&L race, the leaderboard and If it ended now on a new Split · data layout beside the subject's camera; distance to tap-out, hot and cold, gap, tape and window cards; lead changes held 2 s and cut-line changes 5 s with 45 s cooldowns; the last part and last minute; every cue logged. Paper's cut now counts, and the engine replaces Paper's rotation.",
+   "rules": "R263, R264, R265, R266, R270", "refs": "ed-stagegrid.js roundCue · dataZone · RC",
+   "app": {"perch-producer-v7.html": 27000}, "pipe": 0, "tests": 2, "test_bytes": 5800, "checks": 6, "words": 1900, "rules_to": 273},
+  {"id": "roomfirst", "date": "3 Oct", "title": "New contest, room first",
+   "what": "A three-step sheet: the room (name, play, fixed size, timing, sponsor, preview), boarding passes with tokens and forward-only statuses, joined n of N with invites closing when full, and Go live in two lines with any blocker named. Room and Pass records per room; rehearsal joins marked simulated.",
+   "rules": "R274, R275, R276, R277", "refs": "ed-room7.js · ed-room7.css · ed-newc.js",
+   "app": {"perch-producer-v7.html": 32300}, "pipe": 0, "tests": 1, "test_bytes": 3500, "checks": 6, "words": 900, "rules_to": 277},
+  {"id": "loudness", "date": "3 Oct", "title": "Loudness: −14 LUFS with a CI check",
+   "what": "A BS.1770 meter in the page with a self-test, a programme bus that levels voices and show sound to −14 LUFS before the limiter and a −1.5 dBFS ceiling, every take measured on the session bar, and a CI script that fails out of range.",
+   "rules": "R256", "refs": "ed-lufs7.js · ed-sound7.js · ed-session7.js · sg/lufs.py",
+   "app": {"perch-producer-v7.html": 11600}, "pipe": 0, "tests": 1, "test_bytes": 2200, "checks": 4, "words": 700, "rules_to": 277},
+  {"id": "reconcile", "date": "3 Oct", "title": "R188–R199 reconciled; small fixes",
+   "what": "The first overlay brain's twelve rules given real statuses; the phone bottom-bar eval, 44 px touch keys, and the reload watch ignoring the take preview.",
+   "rules": "R188–R199", "refs": "ed-vkeep.js · ed-phone.css · ed-rail.css · build_producer7.py",
+   "app": {"perch-producer-v7.html": 900}, "pipe": 0, "checks": 0, "words": 600, "rules_to": 277}
+ ]
+}

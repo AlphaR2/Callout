@@ -1,0 +1,56 @@
+/* ===== EarnDuel V5 · the waveform (R152) =====
+   One bar waveform for every voice. Tokens: --wv-rest (unplayed), --wv-on (played / live),
+   --wv-hot (the head's core), --wv-bar / --wv-gap / --wv-hgt (size). The selector carries an id
+   weight through :is(#_wv, html) so it outranks every older memo rule without !important. */
+:root{--wv-rest:var(--ed-ink-500);--wv-on:var(--ed-brand-signal);--wv-hot:#F3FFFD;--wv-bar:3px;--wv-gap:2px;--wv-hgt:24px}
+:is(#_wv,html) :is(.wv,.cmemo .wave,.memo .wave){position:relative;display:flex;align-items:center;justify-content:space-between;gap:var(--wv-gap);height:var(--wv-hgt);min-width:0;overflow:visible;isolation:isolate;contain:layout style}
+:is(#_wv,html) :is(.wv,.cmemo .wave,.memo .wave) > b{display:block;flex:0 1 var(--wv-bar);width:var(--wv-bar);min-width:1.5px;max-width:var(--wv-bar);border-radius:999px;background:var(--wv-rest);opacity:.9;
+  height:max(3px,calc((var(--h,.4) + (1 - var(--h,.4)) * var(--lift,0)) * 100%));
+  transition:height 150ms var(--ed-ease-punch,cubic-bezier(.34,1.56,.64,1)),background-color 220ms var(--ed-ease-standard,ease),opacity 220ms,box-shadow 220ms;
+  animation:wvRise var(--ed-duration-l,420ms) var(--ed-ease-punch,cubic-bezier(.34,1.56,.64,1)) backwards;animation-delay:calc(var(--i,0) * 11ms)}
+@keyframes wvRise{from{height:3px;opacity:0}}
+/* playing: unplayed bars step back, played bars take the colour, the head burns */
+:is(#_wv,html) :is(.wv,.cmemo .wave,.memo .wave).wv-play > b{opacity:.38}
+:is(#_wv,html) :is(.wv,.cmemo .wave,.memo .wave).wv-play > b.lit{opacity:1;background:var(--wv-on)}
+:is(#_wv,html) :is(.wv,.cmemo .wave,.memo .wave).wv-play > b.wv-head{background:linear-gradient(180deg,var(--wv-hot) 0%,var(--wv-on) 70%);box-shadow:0 0 10px 1px color-mix(in srgb,var(--wv-on) 70%,transparent)}
+/* the playhead: a hairline with a bead, gliding on --p */
+:is(#_wv,html) :is(.wv,.cmemo .wave,.memo .wave)::after{content:"";position:absolute;z-index:2;top:-3px;bottom:-3px;left:calc(var(--p,0) * 100%);width:2px;margin-left:-1px;border-radius:2px;pointer-events:none;
+  background:var(--wv-hot);box-shadow:0 0 0 1px color-mix(in srgb,var(--wv-on) 55%,transparent),0 0 12px var(--wv-on);opacity:0;transform:scaleY(.3);transition:opacity 200ms,transform 360ms var(--ed-ease-punch,ease)}
+:is(#_wv,html) :is(.wv,.cmemo .wave,.memo .wave).wv-play::after{opacity:1;transform:none}
+/* stopping: the colour rewinds right to left */
+:is(#_wv,html) :is(.wv,.cmemo .wave,.memo .wave).wv-rewind > b{transition-delay:calc((var(--n,40) - var(--i,0)) * 7ms)}
+/* the caller's count-in: a sweep across the bars, once a second */
+:is(#_wv,html) :is(.cmemo.counting .wave,.wv.wv-count) > b{animation:wvCount 1s var(--ed-ease-standard,ease) infinite;animation-delay:calc(var(--i,0) * 14ms)}
+@keyframes wvCount{0%,100%{background:var(--wv-rest)}28%{background:var(--wv-on);opacity:1}}
+/* the call-to-action mark: where in the memo the trade is spoken */
+.wv .wv-mk{position:absolute;z-index:1;left:calc(var(--m) * 100%);bottom:-7px;width:5px;height:5px;margin-left:-2.5px;transform:rotate(45deg);border-radius:1px;background:var(--ed-brand-volt);box-shadow:0 0 0 2px var(--ed-ink-950);transition:transform 320ms var(--ed-ease-punch,ease),box-shadow 320ms}
+.wv.wv-hit .wv-mk{transform:rotate(45deg) scale(1.6);box-shadow:0 0 0 2px var(--ed-ink-950),0 0 10px var(--ed-brand-volt)}
+/* live: the level scrolls in; bars over the voice line take the colour */
+:is(#_wv,html) .wv.wv-live > b{animation:none;opacity:.55;transition:height 90ms linear,background-color 160ms,opacity 160ms}
+:is(#_wv,html) .wv.wv-live > b.on{opacity:1;background:var(--wv-on)}
+:is(#_wv,html) .wv.wv-live.wv-quiet > b{opacity:.35}
+/* sizes */
+.wv.wv-sm{--wv-hgt:16px;--wv-bar:2px;--wv-gap:2px}
+.wv.wv-lg{--wv-hgt:40px;--wv-bar:4px;--wv-gap:3px}
+.wv.wv-hem{width:64px;flex:0 0 64px;margin-right:8px;--wv-on:var(--ed-brand-volt)}
+.wv.wv-mic{width:100%;max-width:420px;--wv-hgt:44px;--wv-bar:4px;--wv-gap:3px;--wv-on:var(--ed-brand-volt)}
+.wv.wv-l3{width:88px;--wv-hgt:18px;--wv-bar:2px;--wv-on:var(--ed-event-violet)}
+.wv.wv-row{width:44px;flex:0 0 44px;--wv-hgt:16px;--wv-bar:2px;--wv-on:var(--ed-event-violet)}
+/* the called card's header wave: the one voice, in volt */
+:is(#_wv,html) .chwave.wv{--wv-on:var(--ed-brand-volt);--wv-hgt:14px;--wv-bar:2px}
+:is(#_wv,html) .card .chwave.wv > b{animation:none;box-shadow:none;background:var(--wv-rest)}
+:is(#_wv,html) .card.called .chwave.wv > b.on{background:var(--wv-on)}
+/* the seat check's meter becomes the waveform */
+.ob-meter.wvm{height:auto!important;background:none!important;border:0!important;padding:0!important;overflow:visible!important}
+.ob-meter.wvm > i{display:none!important}
+@media (prefers-reduced-motion:reduce){
+  :is(#_wv,html) :is(.wv,.cmemo .wave,.memo .wave) > b{animation:none!important;transition:background-color 120ms,opacity 120ms}
+  :is(#_wv,html) :is(.wv,.cmemo .wave,.memo .wave)::after{transition:none}
+}
+/* the card header shows the voice only while this card is speaking */
+.card .cright .chwave.wv{width:0;opacity:0;overflow:hidden;margin-right:0;transition:width 260ms var(--ed-ease-enter,ease),opacity 200ms,margin 260ms}
+.card.called .cright .chwave.wv,.card:has(.cmemo.playing) .cright .chwave.wv{width:34px;opacity:1;margin-right:6px}
+/* the memo's play key turns to pause while it plays */
+.cmemo.playing .mplay{font-size:0} .cmemo.playing .mplay::before{content:"";width:10px;height:11px;background:linear-gradient(90deg,currentColor 0 33%,transparent 33% 67%,currentColor 67%)}
+.acaller .wv.wv-row{margin-left:auto}
+.ovl3.caller .wv.wv-l3{align-self:center;margin:0 18px 0 6px}

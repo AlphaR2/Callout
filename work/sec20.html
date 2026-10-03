@@ -1,0 +1,66 @@
+<!-- ============================ OPEN FLOOR ============================ -->
+<section class="part" id="floor">
+  <p class="partno">Section 20 · the second format</p><p class="k" style="font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 6px">WHAT THIS SECTION DOES · adds Open Floor beside the sealed reveal: contestants trade freely and share their screens, the leaderboard is built from venue-verified fills, the broadcast runs on a delay, and live copying is off</p>
+  <h2>Open Floor — share the screen, trade freely, score only what the venue confirms</h2>
+  <p class="deck">Approved 28 September 2026. A contest is now one of two formats, fixed before it starts. <b>Reveal</b> stays the default (§19). <b>Open Floor</b> is the classic trading-contest show: each contestant trades their own ideas on their own screen, and the audience watches the screens, the leaderboard and the commentary.</p>
+
+  <h3>20.1 · The two formats side by side</h3>
+  <div class="tw"><table>
+    <thead><tr><th></th><th>Reveal (default)</th><th>Open Floor</th></tr></thead>
+    <tbody>
+      <tr><th>What seats trade</th><td>The agents' shared calls, in a sealed 60 s window</td><td>Anything on the contest's instrument list, whenever they like, from the Trade key</td></tr>
+      <tr><th>The agents</th><td>Deal the calls</td><td>Commentary only — their reads still drive the engine; nothing is dealt</td></tr>
+      <tr><th>The main feed</th><td>The cards, the flip, the host's camera</td><td>Contestants' shared windows; the camera as a picture-in-picture</td></tr>
+      <tr><th>What counts</th><td>The lock-print fills</td><td>Only fills the venue confirms (R60) — the screen is the show, never the score</td></tr>
+      <tr><th>What others see</th><td>Nothing until the flip</td><td>Everything, 60 seconds late (R61)</td></tr>
+      <tr><th>Audience copying</th><td>Ride a player, same print (R57)</td><td><b>Off.</b> Follow by record for a later Reveal contest (R62)</td></tr>
+      <tr><th>Screen sharing</th><td>Not allowed — a screen would show a sealed decision</td><td>One window, consented, stoppable by its owner and by the producer (R63)</td></tr>
+      <tr><th>Bracket, rounds, cuts, floor, gate law, return on risk</th><td colspan="2">The same in both</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>20.2 · The rules</h3>
+  <div class="rule">
+    <div><span class="n">R59</span><div><b>A contest has one format, fixed at the start.</b><span><code>ContestRecord.play</code> is <code>'reveal'</code> (default) or <code>'floor'</code>. It can be changed in the Go-live sheet until the contest starts and never after. In Open Floor no call is dealt to the deck and no sealed window opens.</span></div></div>
+    <div><span class="n">R60</span><div><b>Open Floor scores only fills the venue confirms.</b><span>Every trade on the leaderboard carries a venue fill marked verified — read-only exchange API keys, or a wallet address on a public chain. A trade that is only seen on a screen, or a fill that cannot be matched, counts for nothing. Every contestant trades a dedicated account funded with the contest's start balance, under the same instrument list, leverage cap and window.</span></div></div>
+    <div><span class="n">R61</span><div><b>Everything about another seat is 60 seconds late.</b><span>The broadcast and every surface a contestant can see — the room's tiles, the board, the crawl, other seats' screens — show other seats as they were 60 seconds ago. A seat sees its own book live. Contestants do not get the live programme during a round. In production the video delay is applied at the egress; in the prototype the data surfaces are delayed and the video seam is named.</span></div></div>
+    <div><span class="n">R62</span><div><b>No live copying in Open Floor.</b><span>A viewer who copied what they see on a delayed screen would always fill later and worse than the player, and anyone faster could trade ahead of them. So riders do not ride in Open Floor. A viewer can follow a contestant <i>by record</i>, and that follow applies in the next Reveal contest, where copies fill at the player's price.</span></div></div>
+    <div><span class="n">R63</span><div><b>A shared screen is one window, in Open Floor only.</b><span>Sharing asks the browser for a single window (never the whole desktop, never this tab), with its own consent (R14). A share of the whole screen is refused and stopped. The owner can stop it at any time; the producer can pull any screen off air in one tap. In Reveal the Screen key refuses, because a trading screen would show a sealed decision.</span></div></div>
+  </div>
+
+  <h3>20.3 · Data</h3>
+<pre><b>ContestRecord</b>.play   'reveal' | 'floor'                                  <i>// R59 — fixed at start</i>
+<b>OwnTrade</b>  { id: 'own:seat#n', instrument, side, born, px, stop, mult, hold, own: true }   <i>// a seat's own idea, ledgered like a call</i>
+<b>Fill</b>      { …, verified: boolean, source: 'venue' | 'chain' | 'sim' }             <i>// R60 — unverified fills are not scored</i>
+<b>ScreenFeed</b> { seat, track, surface: 'window', consentAt, delaySec: 60 }         <i>// R63</i></pre>
+
+  <h3>20.4 · What changes in PERCH Arena V3</h3>
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>Part</th><th>Change</th></tr></thead>
+    <tbody>
+      <tr><th>1</th><td>Go-live sheet</td><td>A Format row: Reveal · Open Floor, locked once the contest starts</td></tr>
+      <tr><th>2</th><td>The deck</td><td>Empty in Open Floor: no call is dealt, no window opens, riders never deal</td></tr>
+      <tr><th>3</th><td>Trade key (icon row)</td><td>Opens a ticket for your own trade — long or short the primary instrument at the current print, sized on the same ruler and held to confirm; filled by the venue and marked verified. In Reveal it explains that you trade the calls</td></tr>
+      <tr><th>4</th><td>Screen key (icon row)</td><td>Shares one window to the stage; refused in Reveal and for a whole screen; stops cleanly when the window closes</td></tr>
+      <tr><th>5</th><td>The stage</td><td>Shows the shared window (not mirrored, letterboxed) with an "On air · 60 s delay" badge; the camera stays on your tile</td></tr>
+      <tr><th>6</th><td>The room, the board, the crawl</td><td>Other seats drawn 60 seconds late in Open Floor</td></tr>
+      <tr><th>7</th><td>The ledger's scoring</td><td>In Open Floor a back without a verified fill is not scored; simulated seats' trades carry simulated venue fills so they are scored like everyone else's</td></tr>
+      <tr><th>8</th><td>The table sheet and Terms</td><td>Explain the format in play</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Untouched:</b> the sealed reveal and every R56–R58 rule (Reveal is still the default), the bracket and cuts, the floor and gate law, the camera. <b>Not in the prototype:</b> other contestants' real screens (they need the SFU, §13.6), the video delay at the egress, the producer's pull-off-air key (Producer V3 is the next port for both formats), and real venue verification (the adapter seam, R36).</p>
+
+  <h3>20.5 · The evals</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Assumption</th><th>Eval</th></tr></thead>
+    <tbody>
+      <tr><th>One format per contest</th><td>R59 · the format is fixed once the contest starts, and Open Floor deals no calls</td></tr>
+      <tr><th>Screens are not scores</th><td>R60 · in Open Floor only venue-verified fills are scored</td></tr>
+      <tr><th>Nobody watches a rival live</th><td>R61 · every surface shows other seats 60 seconds late</td></tr>
+      <tr><th>No late copies</th><td>R62 · riders never deal or settle in Open Floor</td></tr>
+      <tr><th>Screens are windows, floor only</th><td>R63 · the screen asks for one window, refuses the whole screen, and is refused in Reveal</td></tr>
+      <tr><th>Reveal is unchanged</th><td>Every R56–R58 eval and every existing eval, still passing</td></tr>
+    </tbody>
+  </table></div>
+  <div class="aside" id="floorresults"><p><b>Results.</b> Pending the build.</p></div>
+</section>

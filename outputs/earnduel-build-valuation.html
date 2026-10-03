@@ -1,0 +1,2316 @@
+<title>EarnDuel Build Valuation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a valuation memo on the handbook's ink stage: three measures up top, then the evidence, charts and method. Chart hues validated (dataviz validator) on both surfaces. */
+:root{
+  color-scheme:dark;
+  --bg:#0B0C0E;--surface:#121316;--raised:#1A1B1F;--line:#2A2D33;--soft:#1E2024;
+  --text:#F3F3EE;--muted:#A2A6B0;--faint:#6B707B;
+  --volt:#D7F04A;--on-volt:#0B0C0E;--link:#4FD6C8;
+  --c-eng:#2AA799;--c-des:#8E7CF8;--c-doc:#BD7A1A;--c-me:#D7F04A;
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --body:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){color-scheme:light;
+    --bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;
+    --text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;--volt:#5E6B00;--on-volt:#FBFBF7;--link:#127A70;
+    --c-eng:#008A7A;--c-des:#5642C9;--c-doc:#A06400;--c-me:#5E6B00;}
+}
+:root[data-theme="light"]{color-scheme:light;
+  --bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;
+  --text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;--volt:#5E6B00;--on-volt:#FBFBF7;--link:#127A70;
+  --c-eng:#008A7A;--c-des:#5642C9;--c-doc:#A06400;--c-me:#5E6B00;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:15.5px/1.6 var(--body);margin:0;padding-inline:20px;padding-block:0 80px}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:56px}
+header.top{padding-top:40px;display:grid;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.brand svg{width:26px;height:26px}
+h1{font:700 clamp(28px,4.6vw,48px)/1.05 var(--display);letter-spacing:-.02em;margin:0;max-width:20ch;text-wrap:balance}
+h2{font:700 clamp(20px,2.6vw,26px)/1.2 var(--display);margin:0;text-wrap:balance;max-width:32ch}
+h3{font:600 16px/1.3 var(--body);margin:0}
+p{margin:0;max-width:68ch}
+.lede{font-size:17.5px;color:var(--muted);max-width:66ch}
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.muted{color:var(--muted)} .small{font-size:13.5px;line-height:1.5}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+section{display:grid;gap:18px;scroll-margin-top:70px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 10.5px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;padding:6px 8px;border:1px solid var(--line);border-radius:6px;color:var(--muted)}
+.chip.v{background:var(--volt);color:var(--on-volt);border-color:var(--volt)}
+nav.jump{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;margin-inline:-20px;padding-inline:20px}
+nav.jump a{font:500 13px var(--body);color:var(--muted);text-decoration:none;padding:12px 10px;border-bottom:2px solid transparent;white-space:nowrap}
+nav.jump a:hover{color:var(--text);border-bottom-color:var(--c-eng)}
+/* market switch */
+.switch{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.switch .lbl{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-right:6px}
+.switch button{font:500 13px var(--body);color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
+.switch button[aria-pressed="true"]{color:var(--bg);background:var(--text);border-color:var(--text)}
+/* the three measures */
+.measures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.measure{background:var(--surface);padding:20px;display:grid;gap:12px;align-content:start;min-width:0}
+.measure .k{font:500 10.5px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.measure .big{font:500 clamp(28px,3.6vw,38px)/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.measure .rng{font:500 12px var(--mono);color:var(--muted)}
+.measure .rows{display:grid;gap:0;border-top:1px solid var(--soft)}
+.measure .rows div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;padding:8px 0;border-bottom:1px solid var(--soft);font-size:13.5px}
+.measure .rows b{font:500 13.5px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.measure p{font-size:13px;color:var(--muted)}
+/* inventory */
+.inv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.inv div{border-top:2px solid var(--line);padding-top:10px;display:grid;gap:4px}
+.inv b{font:500 24px/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.inv span{font-size:13px;color:var(--muted);line-height:1.45}
+/* charts */
+.chart{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:18px 18px 12px;display:grid;gap:12px;position:relative;min-width:0}
+.chart-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tv{font:500 12px var(--mono);color:var(--muted);background:none;border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+.tv:hover{color:var(--text)}
+svg.c{display:block;width:100%;height:auto;overflow:visible}
+svg.c text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+svg.c .grp{font-family:var(--body);font-size:12.5px;font-weight:600;fill:var(--text)}
+svg.c .val{fill:var(--text);font-size:11.5px}
+svg.c .grid{stroke:var(--soft);stroke-width:1}
+svg.c .hit{fill:transparent;cursor:default}
+svg.c .row:hover .seg{opacity:.85}
+.tip{position:absolute;pointer-events:none;background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.45;color:var(--text);box-shadow:0 10px 30px rgba(0,0,0,.35);min-width:200px;max-width:280px;z-index:3}
+.tip b{display:block;font-weight:600;margin-bottom:4px}
+.tip .r{display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:12px}
+.tip .r i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+/* tables */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:640px}
+th{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--raised)}
+td{padding:10px 12px;border-top:1px solid var(--soft);vertical-align:top}
+tr:first-child td{border-top:0}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.k{font-weight:600}
+tr.hl td{background:color-mix(in srgb,var(--c-eng) 9%,transparent)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.panel{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:18px 20px;display:grid;gap:12px;align-content:start;min-width:0}
+ul.lines{list-style:none;margin:0;padding:0;display:grid}
+ul.lines li{padding:9px 0;border-top:1px solid var(--soft);font-size:14px;line-height:1.5}
+ul.lines li:first-child{border-top:0}
+ul.lines li b{font-weight:600}
+.callout{border:1px solid var(--line);border-left:3px solid var(--c-eng);border-radius:4px 14px 14px 4px;background:var(--surface);padding:16px 18px;display:grid;gap:8px}
+.callout .big{font:500 clamp(24px,3vw,32px)/1.1 var(--mono)}
+.formula{font:500 13px/1.6 var(--mono);background:var(--raised);border-radius:10px;padding:12px 14px;overflow-x:auto;white-space:pre}
+.sources{font-size:13px;color:var(--muted);margin:0;padding-left:18px;display:grid;gap:6px}
+footer{font:12px/1.6 var(--mono);color:var(--faint);border-top:1px solid var(--line);padding-top:16px}
+.chg-b{font:500 10.5px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--faint);background:var(--raised)}
+td .what{display:block;font-weight:400;color:var(--muted);font-size:13px;line-height:1.5;margin-top:4px;max-width:62ch}
+@media (max-width:860px){.measures,.two{grid-template-columns:minmax(0,1fr)} .inv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:440px){.inv b{font-size:20px}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ed-mark" viewBox="0 0 240 240"><circle cx="120" cy="120" r="114" fill="#D7F04A"/><path d="M179.526 53.0314C197.976 69.4432 209.6 93.364 209.6 120C209.6 146.636 197.976 170.556 179.526 186.968C179.524 186.966 179.523 186.963 179.521 186.961C175.75 181.906 171.46 177.04 164.968 174.037C161.72 172.535 157.738 171.588 153.557 170.886C149.377 170.184 144.959 169.722 140.851 169.203C136.708 168.68 131.827 168.54 127.233 168.401C122.622 168.26 118.314 168.12 115.267 167.606C112.212 167.09 110.109 166.438 108.451 165.658C106.794 164.879 105.564 163.963 104.253 162.891C102.965 161.837 101.795 160.529 100.951 159.169C100.102 157.804 99.6001 156.418 99.6 155.2C99.6 153.983 100.102 152.596 100.951 151.232C101.795 149.872 102.965 148.564 104.253 147.51C106.834 145.399 109.492 143.982 115.281 142.792C118.169 142.199 122.481 141.86 126.929 141.539C131.36 141.22 135.921 140.919 139.262 140.396C145.888 139.358 151.314 138.39 155.379 136.358C159.485 134.304 161.777 130.856 163.534 128.222C165.342 125.508 166 122.709 166 120C166 117.292 165.342 114.492 163.534 111.778C161.777 109.144 159.485 105.696 155.379 103.643C151.314 101.61 145.888 100.642 139.262 99.6046C135.921 99.0814 131.36 98.7804 126.929 98.4611C122.481 98.1404 118.169 97.8017 115.281 97.2081C109.492 96.0186 106.834 94.6016 104.253 92.4904C102.965 91.4361 101.795 90.1282 100.951 88.7687C100.102 87.4039 99.6001 86.0177 99.6 84.7999C99.6001 83.5822 100.103 82.1959 100.951 80.8312C101.795 79.4717 102.965 78.1637 104.253 77.1095C105.564 76.0375 106.794 75.1213 108.451 74.3419C110.109 73.5617 112.212 72.9105 115.267 72.3947C118.314 71.8803 122.622 71.74 127.233 71.5997C131.827 71.4599 136.708 71.3199 140.851 70.797C144.959 70.2785 149.377 69.8161 153.557 69.1144C157.738 68.4125 161.72 67.4655 164.968 65.963C171.46 62.9603 175.75 58.0944 179.521 53.0392C179.523 53.0367 179.524 53.0338 179.526 53.0314Z" fill="#0B0C0E" fill-opacity="0.25"/><path d="M120 30.4C142.848 30.4 163.699 38.9521 179.526 53.0299C179.524 53.0327 179.522 53.0359 179.52 53.0387C175.749 58.094 171.46 62.9598 164.967 65.9625C161.719 67.465 157.737 68.4121 153.556 69.1139C149.376 69.8156 144.958 70.278 140.85 70.7965C136.708 71.3193 131.826 71.4594 127.232 71.5992C122.622 71.7396 118.313 71.8798 115.266 72.3942C112.211 72.91 110.108 73.5612 108.45 74.3414C106.794 75.1208 105.563 76.0369 104.253 77.109C102.964 78.1633 101.795 79.4711 100.95 80.8307C100.102 82.1954 99.5994 83.5817 99.5992 84.7994C99.5992 86.0172 100.102 87.4034 100.95 88.7682C101.795 90.1277 102.964 91.4356 104.253 92.4899C106.833 94.6012 109.491 96.0181 115.28 97.2076C118.169 97.8012 122.48 98.14 126.928 98.4606C131.359 98.7799 135.921 99.0809 139.261 99.6041C145.887 100.642 151.313 101.609 155.379 103.642C159.485 105.695 161.777 109.144 163.533 111.778C165.342 114.491 166 117.291 166 120C166 122.708 165.342 125.508 163.533 128.221C161.777 130.856 159.485 134.304 155.379 136.357C151.313 138.39 145.887 139.357 139.261 140.395C135.921 140.918 131.359 141.219 126.928 141.539C122.48 141.859 118.169 142.198 115.28 142.792C109.491 143.981 106.833 145.398 104.253 147.509C102.964 148.564 101.795 149.871 100.95 151.231C100.102 152.596 99.5993 153.982 99.5992 155.2C99.5993 156.418 100.102 157.804 100.95 159.169C101.795 160.528 102.964 161.836 104.253 162.89C105.563 163.962 106.794 164.878 108.45 165.658C110.108 166.438 112.211 167.089 115.266 167.605C118.313 168.119 122.622 168.26 127.232 168.4C131.826 168.54 136.708 168.68 140.85 169.203C144.958 169.721 149.376 170.184 153.556 170.885C157.737 171.587 161.719 172.534 164.967 174.037C171.46 177.039 175.749 181.905 179.52 186.961C179.522 186.963 179.524 186.966 179.526 186.968C163.699 201.047 142.848 209.6 120 209.6C70.5151 209.6 30.4 169.484 30.4 120C30.4002 70.5152 70.5152 30.4002 120 30.4Z" fill="#0B0C0E"/><g clip-path="url(#ed-clip)"><path d="M195.2 8C193.84 12.56 189.84 27.76 187.2 35.2C184.56 42.64 182.96 47.76 179.2 52.8C175.44 57.84 171.2 62.64 164.8 65.6C158.4 68.56 149.04 69.36 140.8 70.4C132.56 71.44 121.36 70.96 115.2 72C109.04 73.04 106.64 74.64 104 76.8C101.36 78.96 99.2001 82.16 99.2001 84.8C99.2001 87.44 101.36 90.64 104 92.8C106.64 94.96 109.36 96.4 115.2 97.6C121.04 98.8 132.56 98.96 139.2 100C145.84 101.04 151.2 102 155.2 104C159.2 106 161.44 109.36 163.2 112C164.96 114.64 165.6 117.36 165.6 120C165.6 122.64 164.96 125.36 163.2 128C161.44 130.64 159.2 134 155.2 136C151.2 138 145.84 138.96 139.2 140C132.56 141.04 121.04 141.2 115.2 142.4C109.36 143.6 106.64 145.04 104 147.2C101.36 149.36 99.2001 152.56 99.2001 155.2C99.2001 157.84 101.36 161.04 104 163.2C106.64 165.36 109.04 166.96 115.2 168C121.36 169.04 132.56 168.56 140.8 169.6C149.04 170.64 158.4 171.44 164.8 174.4C171.2 177.36 175.44 182.16 179.2 187.2C182.96 192.24 184.56 197.36 187.2 204.8C189.84 212.24 193.84 227.44 195.2 232" stroke="#0B0C0E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><path d="M240 120C240 186.274 186.274 240 120 240C53.7258 240 0 186.274 0 120C0 53.7258 53.7258 0 120 0C186.274 0 240 53.7258 240 120ZM8 120C8 181.856 58.1441 232 120 232C181.856 232 232 181.856 232 120C232 58.1441 181.856 8 120 8C58.1441 8 8 58.1441 8 120Z" fill="#0B0C0E"/></symbol></svg>
+
+<div class="wrap">
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg>EarnDuel · build valuation · 3 Oct 2026</div>
+  <h1>What it would cost to rebuild EarnDuel</h1>
+  <p class="lede">A replacement-cost valuation: what a team would have to spend, at today's market rates, to produce what exists now. It is measured from the shipped apps, priced in four hiring markets, and run three ways: a conventional team without AI, the same team with AI coding tools, and an AI-native team working the way this was built.</p>
+  <div class="chips"><span class="chip v">Cost approach · replacement cost</span><span class="chip">Measured 3 Oct 2026</span><span class="chip">First run 2 Oct 2026</span><span class="chip">An estimate, not an audit</span></div>
+</header>
+
+<nav class="jump" aria-label="Sections"><a href="#measures">The three measures</a><a href="#built">What was built</a><a href="#changes">What changed</a><a href="#production">Cost of production</a><a href="#tech">Technology</a><a href="#time">Time</a><a href="#sens">Sensitivity</a><a href="#acq">An acquirer's view</a><a href="#method">Method</a><a href="#src">Sources</a></nav>
+
+<section id="measures">
+  <div class="switch" role="group" aria-label="Hiring market"><span class="lbl">Hiring market</span><span id="mkts"></span></div>
+  <div class="measures">
+    <div class="measure"><span class="k">Cost of production<br>everything: engineering, design, product</span><span class="big" id="m1">—</span><span class="rng" id="m1r"></span><div class="rows" id="m1rows"></div><p>Replacement cost of the whole product as it stands: code, design system, specifications and rules.</p></div>
+    <div class="measure"><span class="k">Cost of technology production<br>engineering only</span><span class="big" id="m2">—</span><span class="rng" id="m2r"></span><div class="rows" id="m2rows"></div><p>The code alone: five apps, the build pipeline and the tests, estimated with COCOMO II.</p></div>
+    <div class="measure"><span class="k">Cost of technology production time<br>how long, how many, per day</span><span class="big" id="m3">—</span><span class="rng" id="m3r"></span><div class="rows" id="m3rows"></div><p>Calendar time for a team of the right size, and what that team costs each working day.</p></div>
+  </div>
+  <div class="callout"><span class="eyebrow">The founder's build</span><span class="big" id="fBig">—</span><p id="fTxt" class="muted"></p></div>
+</section>
+
+<section id="built">
+  <div class="eyebrow">What was built · measured from the files</div>
+  <h2>Five apps, a design system and a rulebook in 39 working days</h2>
+  <div class="inv" id="inv"></div>
+  <p class="small muted">Code is counted once: shared modules across apps are de-duplicated block by block, and bundled third-party libraries (306 KB: charting and video muxers), embedded images and fonts are excluded. Lines are normalised at 40 characters, because the source uses long lines; the valued figure takes a further 20% off for near-duplicate and generated code. The build window, 11 August to 3 October 2026, runs from the first Perch trading-terminal work to today; correct it if the start date differs.</p>
+</section>
+
+<section id="changes">
+  <div class="eyebrow">What changed · as of 3 Oct 2026</div>
+  <h2 id="chgH">—</h2>
+  <p class="muted" id="chgTxt"></p>
+  <div class="tw" id="tChg"></div>
+  <p class="small muted" id="chgNote"></p>
+  <div class="tw" id="tThen"></div>
+</section>
+
+<section id="production">
+  <div class="eyebrow">1 · Cost of production</div>
+  <h2>Replacement cost by market, without and with AI</h2>
+  <div class="chart" id="chA">
+    <div class="chart-h"><div class="legend"><span><i style="background:var(--c-eng)"></i>Engineering</span><span><i style="background:var(--c-des)"></i>Design</span><span><i style="background:var(--c-doc)"></i>Product and research</span></div><button class="tv" type="button" data-t="tA">Show as table</button></div>
+    <svg class="c" id="svgA" role="img" aria-label="Replacement cost by market and AI scenario, stacked by engineering, design and product"></svg>
+    <div class="tw" id="tA" hidden></div>
+  </div>
+  <p class="small muted">Bars are the central estimate (midpoint rate, central AI multiplier). Hover a bar for its range: lowest rate with the strongest AI gain, to highest rate with the weakest.</p>
+</section>
+
+<section id="tech">
+  <div class="eyebrow">2 · Cost of technology production</div>
+  <h2>The code alone</h2>
+  <div class="tw" id="tTech"></div>
+</section>
+
+<section id="time">
+  <div class="eyebrow">3 · Cost of technology production time</div>
+  <h2>A team needs about two years. This took 54 days.</h2>
+  <div class="chart" id="chB">
+    <div class="chart-h"><div class="legend"><span><i style="background:var(--c-eng)"></i>Team schedule (COCOMO II)</span><span><i style="background:var(--c-me)"></i>The founder's build window</span></div><button class="tv" type="button" data-t="tB">Show as table</button></div>
+    <svg class="c" id="svgB" role="img" aria-label="Calendar months to build, by scenario, against the founder's build window"></svg>
+    <div class="tw" id="tB" hidden></div>
+  </div>
+  <div class="tw" id="tDay"></div>
+  <p class="small muted">A team-day is one working day of the whole team. Daily cost is the team size times the midpoint monthly rate, over 19 working days a month.</p>
+</section>
+
+<section id="sens">
+  <div class="eyebrow">How much the inputs move it</div>
+  <h2>Sensitivity: the line count drives the answer</h2>
+  <p class="muted">COCOMO prices lines of code, so the two counting choices matter most. Each cell is the US cost of production with AI tools. The highlighted cell is the one used above.</p>
+  <div class="tw" id="tSens"></div>
+</section>
+
+<section id="acq">
+  <div class="eyebrow">An acquirer's view</div>
+  <h2>What raises the number, what lowers it</h2>
+  <div class="two">
+    <div class="panel"><h3>Lowers it</h3><ul class="lines">
+      <li><b>Prototype layer.</b> The apps run on simulated markets and players. The pooled-order engine, payments, KYC, venue adapters and the clip pipeline are designed but not built. Replacement cost prices what exists; an acquirer will price the gap separately.</li>
+      <li><b>Architecture.</b> Each app ships as one HTML file built by patching earlier versions. It works and is tested, but a buyer's engineers will count part of it as rework.</li>
+      <li><b>Tests are browser scripts.</b> 190 scripts and 626 in-app checks, but no unit-test suite or CI an acquirer can plug in as is.</li>
+    </ul></div>
+    <div class="panel"><h3>Raises it</h3><ul class="lines">
+      <li><b>Decisions already made.</b> 294 written rules and 197,392 words of specifications record product decisions a new team would have to rediscover. COCOMO prices none of that.</li>
+      <li><b>A working design system.</b> 207 Figma components and sets bound to variables, plus the duel kit, shared by every app.</li>
+      <li><b>Speed.</b> The same output in 39 working days rather than about 24 months. Time to market has its own value, which this page leaves out.</li>
+    </ul></div>
+  </div>
+  <div class="callout"><span class="eyebrow">How to use the number</span><p id="useTxt"></p></div>
+</section>
+
+<section id="method">
+  <div class="eyebrow">Method and assumptions</div>
+  <h2>How each figure is made</h2>
+  <div class="formula">Lines (thousands)  = authored bytes ÷ 40 ÷ 1000 × (1 − 20%)       = <span id="fK"></span>
+Engineering PM     = 2.94 × KSLOC ^ 1.0997          (COCOMO II, nominal) = <span id="fE"></span>
+Design PM          = Engineering PM ÷ 7             (1 designer per 7 engineers)
+Product PM         = Engineering PM ÷ 7             (1 product manager per 7 engineers)
+Schedule (months)  = 3.67 × PM ^ 0.318              (COCOMO II)
+With AI tools      = PM ÷ 1.20  (range 1.10–1.35)   AI-native = PM ÷ 3 (range 2–4)
+1 person-month     = 152 hours = 19 working days</div>
+  <div class="tw" id="tRates"></div>
+  <ul class="lines">
+    <li><b>Without AI</b> is COCOMO II as calibrated, which is on projects built without AI tools.</li>
+    <li><b>With AI tools</b> divides effort by 1.20 (range 1.10–1.35). Stanford's study of about 100,000 developers found gains of 10–35% depending on task and codebase. METR's controlled trials measured slowdowns, with caveats about who opted in.</li>
+    <li><b>AI-native</b> divides effort by 3 (range 2–4). It is a scenario, not a measured result: a small team working on a spec, rules and checks pipeline, as this was built. The founder's own build implies a far larger multiple, shown on the callout above.</li>
+    <li>Design and product are priced at the same market rate as engineering. UK product designers run £300–570 a day (median £451), in line with engineering contractors.</li>
+    <li>Figures are in US dollars. UK rates are converted at an assumed £1 = $1.30.</li>
+  </ul>
+</section>
+
+<section id="src">
+  <div class="eyebrow">Sources</div>
+  <ol class="sources">
+    <li><a href="https://www.bls.gov/ooh/computer-and-information-technology/software-developers.htm">Software developers, Occupational Outlook Handbook, US Bureau of Labor Statistics</a> · median $135,980, May 2025</li>
+    <li><a href="https://www.bls.gov/news.release/ecec.nr0.htm">Employer Costs for Employee Compensation, BLS, June 2026</a> · wages are 70.0% of total compensation</li>
+    <li><a href="https://www.levels.fyi/2025">Levels.fyi end-of-year pay report</a> · US senior total compensation (used in the earlier EarnDuel cost ledger)</li>
+    <li><a href="https://www.itjobswatch.co.uk/contracts/uk/senior%20software%20developer.do">Senior Software Developer contracts, IT Jobs Watch</a> · median £475 a day, 10th–90th £275–655, six months to 1 Oct 2026</li>
+    <li><a href="https://uxgigs.co/product-designer-day-rate">Product designer day rate UK, UX Gigs</a> · £451 average, £300–570</li>
+    <li><a href="https://qubit-labs.com/average-hourly-rates-offshore-development-services-software-development-costs-guide/">Offshore software development rates by country, Qubit Labs (2026)</a> · Eastern Europe and Latin America $25–149 an hour</li>
+    <li><a href="https://lemon.io/rate-calculator/nigeria/">Software engineer rates in Nigeria, Lemon.io (2026)</a> · senior $23–45 an hour, average $32.10</li>
+    <li><a href="https://proxify.io/articles/stanford-study-of-100000-developers-on-engineering-productivity">Stanford study of 100,000 developers, Proxify summary (Dec 2025)</a> · 10–35% gains by task type</li>
+    <li><a href="https://metr.org/blog/2026-02-24-uplift-update/">We are changing our developer productivity experiment design, METR (Feb 2026)</a> · −19% (early 2025), −18% to −4% (late 2025), selection effects</li>
+    <li><a href="https://valueaddvc.com/blog/ai-coding-productivity-2026-what-metr-github-and-dora-studies-actually-show">AI coding productivity: METR, GitHub and DORA, ValueAdd VC</a> · GitHub task study 55% faster</li>
+    <li><a href="https://www.softstarsystems.com/overview.htm">COCOMO II overview, Softstar Systems</a> · effort and schedule equations</li>
+  </ol>
+</section>
+
+<footer>EarnDuel · Build valuation · 3 Oct 2026 (first run 2 Oct 2026) · replacement cost, cost approach · measured from the shipped apps, the build pipeline, the tests, the documents and the Figma file · not a fairness opinion, audit or legal valuation</footer>
+</div>
+
+<script>
+const D = {
+ "inputs": {
+  "app_bytes": 3451724,
+  "per": {
+   "perch-producer-v7.html": 2326082,
+   "perch-arena-v5.html": 313429,
+   "perch-spectator-v1.html": 761439,
+   "earnduel-watch.html": 28630,
+   "earnduel-paper-lab.html": 22144
+  },
+  "pipe": 227397,
+  "tests": 389643,
+  "vendor": 306590,
+  "ksloc_meas": 92.0,
+  "ksloc": 73.6,
+  "pm_eng": 332.1,
+  "pm_des": 47.4,
+  "pm_doc": 47.4,
+  "pm_total": 426.9,
+  "design_h": 1450,
+  "doc_h": 768,
+  "cal": 54,
+  "wd": 39,
+  "founder_pm": 2.05,
+  "tdev_none": 25.2,
+  "ratio": "1 designer + 1 product manager per 7 engineers"
+ },
+ "markets": [
+  {
+   "k": "us",
+   "name": "United States \u00b7 in-house",
+   "pm": [
+    16188,
+    24969,
+    33750
+   ],
+   "src": "BLS median $135,980 \u00f7 0.70 loaded (ECEC) to Levels.fyi senior $405k",
+   "scen": {
+    "none": {
+     "parts": {
+      "eng": 8292205,
+      "des": 1183531,
+      "doc": 1183531
+     },
+     "total": 10659266,
+     "tech": 8292205,
+     "range": [
+      6910657,
+      14407875
+     ],
+     "tech_range": [
+      5376035,
+      11208375
+     ],
+     "pm": 426.9,
+     "months": 25.2,
+     "team": 17.0,
+     "day": 22285,
+     "team_days": 8111
+    },
+    "tools": {
+     "parts": {
+      "eng": 6910171,
+      "des": 986276,
+      "doc": 986276
+     },
+     "total": 8882722,
+     "tech": 6910171,
+     "range": [
+      5119005,
+      13098068
+     ],
+     "tech_range": [
+      3982248,
+      10189432
+     ],
+     "pm": 355.8,
+     "months": 23.8,
+     "team": 15.0,
+     "day": 19680,
+     "team_days": 6759
+    },
+    "native": {
+     "parts": {
+      "eng": 2764068,
+      "des": 394510,
+      "doc": 394510
+     },
+     "total": 3553089,
+     "tech": 2764068,
+     "range": [
+      1727664,
+      7203938
+     ],
+     "tech_range": [
+      1344009,
+      5604188
+     ],
+     "pm": 142.3,
+     "months": 17.8,
+     "team": 8.0,
+     "day": 10534,
+     "team_days": 2704
+    }
+   }
+  },
+  {
+   "k": "uk",
+   "name": "United Kingdom \u00b7 contractors",
+   "pm": [
+    6792,
+    11732,
+    16178
+   ],
+   "src": "\u00a3275\u2013655 a day (IT Jobs Watch senior, 10th\u201390th), median \u00a3475; \u00a31 = $1.30 assumed",
+   "scen": {
+    "none": {
+     "parts": {
+      "eng": 3896197,
+      "des": 556097,
+      "doc": 556097
+     },
+     "total": 5008391,
+     "tech": 3896197,
+     "range": [
+      2899505,
+      6906388
+     ],
+     "tech_range": [
+      2255623,
+      5372714
+     ],
+     "pm": 426.9,
+     "months": 25.2,
+     "team": 17.0,
+     "day": 10471,
+     "team_days": 8111
+    },
+    "tools": {
+     "parts": {
+      "eng": 3246831,
+      "des": 463414,
+      "doc": 463414
+     },
+     "total": 4173659,
+     "tech": 3246831,
+     "range": [
+      2147781,
+      6278535
+     ],
+     "tech_range": [
+      1670832,
+      4884285
+     ],
+     "pm": 355.8,
+     "months": 23.8,
+     "team": 15.0,
+     "day": 9247,
+     "team_days": 6759
+    },
+    "native": {
+     "parts": {
+      "eng": 1298732,
+      "des": 185366,
+      "doc": 185366
+     },
+     "total": 1669464,
+     "tech": 1298732,
+     "range": [
+      724876,
+      3453194
+     ],
+     "tech_range": [
+      563906,
+      2686357
+     ],
+     "pm": 142.3,
+     "months": 17.8,
+     "team": 8.0,
+     "day": 4950,
+     "team_days": 2704
+    }
+   }
+  },
+  {
+   "k": "ee",
+   "name": "Eastern Europe & LatAm \u00b7 agency",
+   "pm": [
+    6080,
+    9880,
+    13680
+   ],
+   "src": "$40\u201390 an hour, senior agency band within the $25\u2013149 regional range",
+   "scen": {
+    "none": {
+     "parts": {
+      "eng": 3281148,
+      "des": 468312,
+      "doc": 468312
+     },
+     "total": 4217772,
+     "tech": 3281148,
+     "range": [
+      2595552,
+      5839992
+     ],
+     "tech_range": [
+      2019168,
+      4543128
+     ],
+     "pm": 426.9,
+     "months": 25.2,
+     "team": 17.0,
+     "day": 8818,
+     "team_days": 8111
+    },
+    "tools": {
+     "parts": {
+      "eng": 2734290,
+      "des": 390260,
+      "doc": 390260
+     },
+     "total": 3514810,
+     "tech": 2734290,
+     "range": [
+      1922631,
+      5309084
+     ],
+     "tech_range": [
+      1495680,
+      4130116
+     ],
+     "pm": 355.8,
+     "months": 23.8,
+     "team": 15.0,
+     "day": 7787,
+     "team_days": 6759
+    },
+    "native": {
+     "parts": {
+      "eng": 1093716,
+      "des": 156104,
+      "doc": 156104
+     },
+     "total": 1405924,
+     "tech": 1093716,
+     "range": [
+      648888,
+      2919996
+     ],
+     "tech_range": [
+      504792,
+      2271564
+     ],
+     "pm": 142.3,
+     "months": 17.8,
+     "team": 8.0,
+     "day": 4168,
+     "team_days": 2704
+    }
+   }
+  },
+  {
+   "k": "ng",
+   "name": "Nigeria \u00b7 senior engineers",
+   "pm": [
+    3496,
+    4879,
+    6840
+   ],
+   "src": "$23\u201345 an hour (Lemon.io 2026), average $32.10",
+   "scen": {
+    "none": {
+     "parts": {
+      "eng": 1620316,
+      "des": 231265,
+      "doc": 231265
+     },
+     "total": 2082845,
+     "tech": 1620316,
+     "range": [
+      1492442,
+      2919996
+     ],
+     "tech_range": [
+      1161022,
+      2271564
+     ],
+     "pm": 426.9,
+     "months": 25.2,
+     "team": 17.0,
+     "day": 4355,
+     "team_days": 8111
+    },
+    "tools": {
+     "parts": {
+      "eng": 1350263,
+      "des": 192721,
+      "doc": 192721
+     },
+     "total": 1735704,
+     "tech": 1350263,
+     "range": [
+      1105513,
+      2654542
+     ],
+     "tech_range": [
+      860016,
+      2065058
+     ],
+     "pm": 355.8,
+     "months": 23.8,
+     "team": 15.0,
+     "day": 3845,
+     "team_days": 6759
+    },
+    "native": {
+     "parts": {
+      "eng": 540105,
+      "des": 77088,
+      "doc": 77088
+     },
+     "total": 694282,
+     "tech": 540105,
+     "range": [
+      373111,
+      1459998
+     ],
+     "tech_range": [
+      290255,
+      1135782
+     ],
+     "pm": 142.3,
+     "months": 17.8,
+     "team": 8.0,
+     "day": 2058,
+     "team_days": 2704
+    }
+   }
+  }
+ ],
+ "founder_multiple": 208.2,
+ "founder_multiple_eng": 162.0,
+ "sens": [
+  [
+   30,
+   0,
+   122.6,
+   749,
+   15580099
+  ],
+  [
+   30,
+   20,
+   98.1,
+   586,
+   12189848
+  ],
+  [
+   30,
+   40,
+   73.6,
+   427,
+   8883889
+  ],
+  [
+   40,
+   0,
+   92.0,
+   546,
+   11354685
+  ],
+  [
+   40,
+   20,
+   73.6,
+   427,
+   8883889
+  ],
+  [
+   40,
+   40,
+   55.2,
+   311,
+   6474527
+  ],
+  [
+   60,
+   0,
+   61.3,
+   349,
+   7269885
+  ],
+  [
+   60,
+   20,
+   49.1,
+   273,
+   5687948
+  ],
+  [
+   60,
+   40,
+   36.8,
+   199,
+   4145343
+  ]
+ ],
+ "as_of": "3 Oct 2026",
+ "window": {
+  "start": "2026-08-11",
+  "end": "2026-10-03"
+ },
+ "counts": {
+  "checks": 626,
+  "tests": 190,
+  "rules": 294,
+  "words": 197392,
+  "docs": 29,
+  "figma": 207,
+  "figma_pages": 10
+ },
+ "ledger": [
+  {
+   "id": "2026-10-03",
+   "as_of": "3 Oct 2026",
+   "since": "2 Oct 2026",
+   "headline": "Since 2 Oct: the stage grid, its motion and sound, the cue sheet",
+   "items": [
+    {
+     "id": "layouts",
+     "date": "2 Oct",
+     "title": "Stage grid layouts: four base, four event, three incident and desk",
+     "what": "Quad, Split, Full, Solo; Duel, Bell, Spotlight, Walk-in; Tapped out, Technical hold, Caller desk. Designed on Figma B8 (1920\u00d71080 frames with a zone-guide layer) from the existing kit plus two new components, Stage/Camera tile and Stage/Heat box; zone table, segment map and containment check in Overlay Sequencing \u00a714.",
+     "rules": "R248\u2013R250",
+     "refs": "Overlay Sequencing \u00a714 \u00b7 Figma B8",
+     "app": {},
+     "pipe": 0,
+     "words": 3922,
+     "figma": 2,
+     "rules_to": 250,
+     "valued_bytes": 0,
+     "value": {
+      "us": {
+       "none": 0,
+       "tools": 0,
+       "native": 0
+      },
+      "uk": {
+       "none": 0,
+       "tools": 0,
+       "native": 0
+      },
+      "ee": {
+       "none": 0,
+       "tools": 0,
+       "native": 0
+      },
+      "ng": {
+       "none": 0,
+       "tools": 0,
+       "native": 0
+      }
+     }
+    },
+    {
+     "id": "motion",
+     "date": "2 Oct",
+     "title": "Motion and sound system",
+     "what": "Gap analysis of every overlay (motion tier, sound cue, priority), comparable-show research and a tool rubric; six motion studies animated in Figma on B9 (lead change, tapped out, the bell, standings reveal, champion, rank swap) on the existing 35 motion tokens; sound palette S0\u2013S14 and beds B1\u2013B3; mix and loudness (\u221214 LUFS, \u22121 dBTP, voice-first ducking, sting budget).",
+     "rules": "R251\u2013R258",
+     "refs": "Overlay Sequencing \u00a715 \u00b7 Figma B9",
+     "app": {},
+     "pipe": 0,
+     "words": 4913,
+     "rules_to": 258,
+     "valued_bytes": 0,
+     "value": {
+      "us": {
+       "none": 0,
+       "tools": 0,
+       "native": 0
+      },
+      "uk": {
+       "none": 0,
+       "tools": 0,
+       "native": 0
+      },
+      "ee": {
+       "none": 0,
+       "tools": 0,
+       "native": 0
+      },
+      "ng": {
+       "none": 0,
+       "tools": 0,
+       "native": 0
+      }
+     }
+    },
+    {
+     "id": "stage",
+     "date": "2 Oct",
+     "title": "Producer V7 runs the stage grid",
+     "what": "One 1920\u00d71080 canvas drawn from the show clock for both screen and take (ed-stagegrid.js, .css); eleven layouts picked by the layout brain with a logged reason; tile morphs; scorebug, alerts and strip; the Web Audio sound engine SOUND7 (ed-sound7.js) in the take's audio graph; the Director \u2192 Stage desk; read-only bridge in build_producer7.py.",
+     "rules": "R248\u2013R258 built",
+     "refs": "ed-stagegrid.js \u00b7 ed-sound7.js \u00b7 ed-stagegrid.css",
+     "app": {
+      "perch-producer-v7.html": 93963
+     },
+     "pipe": 4794,
+     "checks": 9,
+     "words": 328,
+     "valued_bytes": 98757,
+     "value": {
+      "us": {
+       "none": 312397,
+       "tools": 260330,
+       "native": 104132
+      },
+      "uk": {
+       "none": 146784,
+       "tools": 122320,
+       "native": 48927
+      },
+      "ee": {
+       "none": 123613,
+       "tools": 103011,
+       "native": 41203
+      },
+      "ng": {
+       "none": 61044,
+       "tools": 50868,
+       "native": 20348
+      }
+     }
+    },
+    {
+     "id": "cues",
+     "date": "3 Oct",
+     "title": "The pre-show cue sheet",
+     "what": "Cue engine Q1\u2013Q9 on one queue with two tracks (play-by-play reacts, colour fills); the field as tables of four, snake-seeded; the bell as Q9; the run log (copy, save .txt); the timeline guide.",
+     "rules": "R259\u2013R262 built",
+     "refs": "Overlay Sequencing \u00a716 \u00b7 ed-stagegrid.js",
+     "app": {
+      "perch-producer-v7.html": 31747
+     },
+     "pipe": 0,
+     "checks": 5,
+     "words": 4022,
+     "rules_to": 262,
+     "valued_bytes": 31747,
+     "value": {
+      "us": {
+       "none": 100425,
+       "tools": 83688,
+       "native": 33475
+      },
+      "uk": {
+       "none": 47186,
+       "tools": 39322,
+       "native": 15729
+      },
+      "ee": {
+       "none": 39737,
+       "tools": 33114,
+       "native": 13246
+      },
+      "ng": {
+       "none": 19623,
+       "tools": 16353,
+       "native": 6541
+      }
+     }
+    },
+    {
+     "id": "roundone",
+     "date": "3 Oct",
+     "title": "Round one, cue by cue (proposed)",
+     "what": "Cues L1\u2013L13 from GO to TIME: a home shot on the Quad, play-by-play from the leaderboard, data cards beside a face, If it ended now with the round clock. Design only, waiting for the go-ahead.",
+     "rules": "R263\u2013R266 proposed",
+     "refs": "Overlay Sequencing \u00a717",
+     "app": {},
+     "pipe": 0,
+     "words": 2275,
+     "rules_to": 266,
+     "valued_bytes": 0,
+     "value": {
+      "us": {
+       "none": 0,
+       "tools": 0,
+       "native": 0
+      },
+      "uk": {
+       "none": 0,
+       "tools": 0,
+       "native": 0
+      },
+      "ee": {
+       "none": 0,
+       "tools": 0,
+       "native": 0
+      },
+      "ng": {
+       "none": 0,
+       "tools": 0,
+       "native": 0
+      }
+     }
+    },
+    {
+     "id": "paper",
+     "date": "3 Oct",
+     "title": "Paper on the stage grid (style parity)",
+     "what": "An adapter reads Paper's engine (accounts as rows, the bout as the clock); zone C draws the Paper market natively; Paper's events become alerts and sounds (tapped out, stopped out, fills, Spotlight); the desk floats outside the hot zone.",
+     "rules": "no new rule",
+     "refs": "ed-stagegrid.js \u00b7 ed-paper-v7.js \u00b7 ed-stagesplit.js",
+     "app": {
+      "perch-producer-v7.html": 15284
+     },
+     "pipe": 0,
+     "checks": 3,
+     "words": 248,
+     "valued_bytes": 15284,
+     "value": {
+      "us": {
+       "none": 48348,
+       "tools": 40290,
+       "native": 16116
+      },
+      "uk": {
+       "none": 22717,
+       "tools": 18931,
+       "native": 7572
+      },
+      "ee": {
+       "none": 19131,
+       "tools": 15942,
+       "native": 6377
+      },
+      "ng": {
+       "none": 9447,
+       "tools": 7873,
+       "native": 3149
+      }
+     }
+    },
+    {
+     "id": "session",
+     "date": "3 Oct",
+     "title": "The session bar",
+     "what": "A clean end of show (End the show waits for the take); the last take kept in IndexedDB and reopenable after a reload; Start a new contest when the one on the console has run.",
+     "rules": "R267\u2013R269 built",
+     "refs": "ed-session7.js \u00b7 ed-session7.css",
+     "app": {
+      "perch-producer-v7.html": 12211
+     },
+     "pipe": 0,
+     "checks": 4,
+     "tests": 5,
+     "test_bytes": 14676,
+     "words": 299,
+     "rules_to": 269,
+     "valued_bytes": 12211,
+     "value": {
+      "us": {
+       "none": 38627,
+       "tools": 32189,
+       "native": 12876
+      },
+      "uk": {
+       "none": 18149,
+       "tools": 15124,
+       "native": 6050
+      },
+      "ee": {
+       "none": 15284,
+       "tools": 12737,
+       "native": 5095
+      },
+      "ng": {
+       "none": 7548,
+       "tools": 6290,
+       "native": 2516
+      }
+     }
+    },
+    {
+     "id": "docs",
+     "date": "2\u20133 Oct",
+     "title": "Documents kept in sync, and the Live Rooms build doc",
+     "what": "The Live Rooms build doc and its agent prompt (new on 2 Oct, R232\u2013R247: Fours, the room contract, the server keeps the book, Reveal shelved, Venues on a sandbox), then the rulebook, handover, pipeline and build doc republished with every batch (batches 44\u201347).",
+     "rules": "R232\u2013R247 proposed",
+     "refs": "Live Rooms build doc \u00b7 rulebook \u00b7 handover \u00b7 pipeline",
+     "app": {},
+     "pipe": 3815,
+     "words": 15645,
+     "docs": 1,
+     "rules_to": 247,
+     "valued_bytes": 3815,
+     "value": {
+      "us": {
+       "none": 12068,
+       "tools": 10057,
+       "native": 4023
+      },
+      "uk": {
+       "none": 5670,
+       "tools": 4725,
+       "native": 1890
+      },
+      "ee": {
+       "none": 4775,
+       "tools": 3979,
+       "native": 1592
+      },
+      "ng": {
+       "none": 2358,
+       "tools": 1965,
+       "native": 786
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "2026-10-03b",
+   "as_of": "3 Oct 2026",
+   "since": "the morning of 3 Oct",
+   "headline": "Later on 3 Oct: every Paper market, leverage per market, the new Paper terminal",
+   "items": [
+    {
+     "id": "markets",
+     "date": "3 Oct",
+     "title": "Every Paper market and leverage per market",
+     "what": "A searchable catalogue of Phoenix's markets with each market's maximum leverage (rehearsal list, labelled, when Phoenix cannot be reached); markets added live from a seat or the host desk; the engine caps leverage at the lower of the room's cap and the market's maximum; the desk sets the room's cap.",
+     "rules": "R271\u2013R272",
+     "refs": "ed-paper-feed.js \u00b7 ed-paper-core.js \u00b7 ed-paper.js \u00b7 ed-paper-v7.js",
+     "app": {
+      "perch-producer-v7.html": 12000
+     },
+     "pipe": 829,
+     "words": 620,
+     "rules_to": 272,
+     "valued_bytes": 12829,
+     "value": {
+      "us": {
+       "none": 40839,
+       "tools": 34033,
+       "native": 13613
+      },
+      "uk": {
+       "none": 19189,
+       "tools": 15991,
+       "native": 6396
+      },
+      "ee": {
+       "none": 16160,
+       "tools": 13466,
+       "native": 5387
+      },
+      "ng": {
+       "none": 7980,
+       "tools": 6650,
+       "native": 2660
+      }
+     }
+    },
+    {
+     "id": "skin",
+     "date": "3 Oct",
+     "title": "The Paper terminal skin, designed in Figma",
+     "what": "The founder's reference terminal read as two clusters (market left, me right), drawn in Figma in EarnDuel's tokens with the house ruler, the LED timer and the Long button, then built: margin and leverage on rulers, bucketed candles with the trader's lines, positions, fills, standings and the book in tabs, the contest card and the paper account.",
+     "rules": "R273",
+     "refs": "Figma Screens \u00b7 Paper \u00b7 Terminal 16:9 \u00b7 P1 \u00b7 ed-paper.js mountSkin",
+     "app": {
+      "perch-producer-v7.html": 36000
+     },
+     "pipe": 0,
+     "words": 540,
+     "rules_to": 273,
+     "valued_bytes": 36000,
+     "value": {
+      "us": {
+       "none": 114601,
+       "tools": 95500,
+       "native": 38200
+      },
+      "uk": {
+       "none": 53847,
+       "tools": 44872,
+       "native": 17949
+      },
+      "ee": {
+       "none": 45346,
+       "tools": 37789,
+       "native": 15115
+      },
+      "ng": {
+       "none": 22394,
+       "tools": 18661,
+       "native": 7465
+      }
+     }
+    },
+    {
+     "id": "onair",
+     "date": "3 Oct",
+     "title": "On air, the trader's own terminal",
+     "what": "Paper's 16:9 on the stage is now the terminal of the trader on camera (their chart lines, positions, place, clock and account), drawn on the stage canvas; with nobody in focus it shows the room's market and standings.",
+     "rules": "R270 (proposed), R273",
+     "refs": "ed-stagegrid.js paperZone",
+     "app": {
+      "perch-producer-v7.html": 7645
+     },
+     "pipe": 0,
+     "words": 760,
+     "rules_to": 273,
+     "valued_bytes": 7645,
+     "value": {
+      "us": {
+       "none": 24337,
+       "tools": 20281,
+       "native": 8112
+      },
+      "uk": {
+       "none": 11435,
+       "tools": 9529,
+       "native": 3812
+      },
+      "ee": {
+       "none": 9630,
+       "tools": 8025,
+       "native": 3210
+      },
+      "ng": {
+       "none": 4755,
+       "tools": 3963,
+       "native": 1585
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "2026-10-03c",
+   "as_of": "3 Oct 2026",
+   "since": "the evening of 3 Oct",
+   "headline": "Late 3 Oct: Paper's bout gets the split",
+   "items": [
+    {
+     "id": "papersplit",
+     "date": "3 Oct",
+     "title": "Paper's bout rests on the split",
+     "what": "Focus segments in Paper: the trader's own terminal in the 16:9 beside their camera, 15 s each, twice, then the Quad; leaders first, locked seats skipped; logged with reasons; an eval checks one trader per split. The Paper desk starts folded.",
+     "rules": "R270",
+     "refs": "ed-stagegrid.js paperRotation \u00b7 ed-paper-v7.js",
+     "app": {
+      "perch-producer-v7.html": 2600
+     },
+     "pipe": 0,
+     "words": 210,
+     "rules_to": 273,
+     "valued_bytes": 2600,
+     "value": {
+      "us": {
+       "none": 7490,
+       "tools": 6242,
+       "native": 2497
+      },
+      "uk": {
+       "none": 3519,
+       "tools": 2933,
+       "native": 1173
+      },
+      "ee": {
+       "none": 2964,
+       "tools": 2470,
+       "native": 988
+      },
+      "ng": {
+       "none": 1463,
+       "tools": 1220,
+       "native": 487
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "2026-10-03d",
+   "as_of": "3 Oct 2026",
+   "since": "late 3 Oct",
+   "headline": "Night of 3 Oct: round one, the room, loudness",
+   "items": [
+    {
+     "id": "roundone",
+     "date": "3 Oct",
+     "title": "Round one, cue by cue (both modes)",
+     "what": "The round engine: home Quad alternating tables; colour rotation of focus segments, the P&L race, the leaderboard and If it ended now on a new Split \u00b7 data layout beside the subject's camera; distance to tap-out, hot and cold, gap, tape and window cards; lead changes held 2 s and cut-line changes 5 s with 45 s cooldowns; the last part and last minute; every cue logged. Paper's cut now counts, and the engine replaces Paper's rotation.",
+     "rules": "R263, R264, R265, R266, R270",
+     "refs": "ed-stagegrid.js roundCue \u00b7 dataZone \u00b7 RC",
+     "app": {
+      "perch-producer-v7.html": 27000
+     },
+     "pipe": 0,
+     "tests": 2,
+     "test_bytes": 5800,
+     "checks": 6,
+     "words": 1900,
+     "rules_to": 273,
+     "valued_bytes": 27000,
+     "value": {
+      "us": {
+       "none": 85444,
+       "tools": 71204,
+       "native": 28481
+      },
+      "uk": {
+       "none": 40147,
+       "tools": 33456,
+       "native": 13383
+      },
+      "ee": {
+       "none": 33809,
+       "tools": 28175,
+       "native": 11270
+      },
+      "ng": {
+       "none": 16696,
+       "tools": 13913,
+       "native": 5565
+      }
+     }
+    },
+    {
+     "id": "roomfirst",
+     "date": "3 Oct",
+     "title": "New contest, room first",
+     "what": "A three-step sheet: the room (name, play, fixed size, timing, sponsor, preview), boarding passes with tokens and forward-only statuses, joined n of N with invites closing when full, and Go live in two lines with any blocker named. Room and Pass records per room; rehearsal joins marked simulated.",
+     "rules": "R274, R275, R276, R277",
+     "refs": "ed-room7.js \u00b7 ed-room7.css \u00b7 ed-newc.js",
+     "app": {
+      "perch-producer-v7.html": 32300
+     },
+     "pipe": 0,
+     "tests": 1,
+     "test_bytes": 3500,
+     "checks": 6,
+     "words": 900,
+     "rules_to": 277,
+     "valued_bytes": 32300,
+     "value": {
+      "us": {
+       "none": 102217,
+       "tools": 85181,
+       "native": 34073
+      },
+      "uk": {
+       "none": 48029,
+       "tools": 40023,
+       "native": 16009
+      },
+      "ee": {
+       "none": 40446,
+       "tools": 33705,
+       "native": 13482
+      },
+      "ng": {
+       "none": 19973,
+       "tools": 16644,
+       "native": 6658
+      }
+     }
+    },
+    {
+     "id": "loudness",
+     "date": "3 Oct",
+     "title": "Loudness: \u221214 LUFS with a CI check",
+     "what": "A BS.1770 meter in the page with a self-test, a programme bus that levels voices and show sound to \u221214 LUFS before the limiter and a \u22121.5 dBFS ceiling, every take measured on the session bar, and a CI script that fails out of range.",
+     "rules": "R256",
+     "refs": "ed-lufs7.js \u00b7 ed-sound7.js \u00b7 ed-session7.js \u00b7 sg/lufs.py",
+     "app": {
+      "perch-producer-v7.html": 11600
+     },
+     "pipe": 0,
+     "tests": 1,
+     "test_bytes": 2200,
+     "checks": 4,
+     "words": 700,
+     "rules_to": 277,
+     "valued_bytes": 11600,
+     "value": {
+      "us": {
+       "none": 36709,
+       "tools": 30591,
+       "native": 12236
+      },
+      "uk": {
+       "none": 17248,
+       "tools": 14373,
+       "native": 5750
+      },
+      "ee": {
+       "none": 14526,
+       "tools": 12105,
+       "native": 4842
+      },
+      "ng": {
+       "none": 7173,
+       "tools": 5978,
+       "native": 2391
+      }
+     }
+    },
+    {
+     "id": "reconcile",
+     "date": "3 Oct",
+     "title": "R188\u2013R199 reconciled; small fixes",
+     "what": "The first overlay brain's twelve rules given real statuses; the phone bottom-bar eval, 44 px touch keys, and the reload watch ignoring the take preview.",
+     "rules": "R188\u2013R199",
+     "refs": "ed-vkeep.js \u00b7 ed-phone.css \u00b7 ed-rail.css \u00b7 build_producer7.py",
+     "app": {
+      "perch-producer-v7.html": 900
+     },
+     "pipe": 0,
+     "checks": 0,
+     "words": 600,
+     "rules_to": 277,
+     "valued_bytes": 900,
+     "value": {
+      "us": {
+       "none": 2848,
+       "tools": 2373,
+       "native": 949
+      },
+      "uk": {
+       "none": 1338,
+       "tools": 1115,
+       "native": 446
+      },
+      "ee": {
+       "none": 1127,
+       "tools": 939,
+       "native": 376
+      },
+      "ng": {
+       "none": 557,
+       "tools": 464,
+       "native": 186
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "2026-10-03e",
+   "as_of": "3 Oct 2026",
+   "since": "the night of 3 Oct",
+   "headline": "Morning of 3 Oct: the console opens fresh; the rehearsal checks fixed",
+   "items": [
+    {
+     "id": "freshstart",
+     "date": "3 Oct",
+     "title": "The console opens fresh",
+     "what": "A start screen until a room exists (New contest, a pass or watch link, the last take), the bottom bar and rail left uncovered, the bell bar lifted above the bottom bar, a created room's settings restored after a reload, and no start on a shelved format.",
+     "rules": "R278",
+     "refs": "ed-home7.js \u00b7 ed-home7.css \u00b7 ed-doors.js \u00b7 ed-room7.js",
+     "app": {
+      "perch-producer-v7.html": 11400
+     },
+     "pipe": 0,
+     "tests": 1,
+     "test_bytes": 2600,
+     "checks": 5,
+     "words": 650,
+     "rules_to": 278,
+     "valued_bytes": 11400,
+     "value": {
+      "us": {
+       "none": 37512,
+       "tools": 31259,
+       "native": 12505
+      },
+      "uk": {
+       "none": 17625,
+       "tools": 14688,
+       "native": 5875
+      },
+      "ee": {
+       "none": 14843,
+       "tools": 12369,
+       "native": 4947
+      },
+      "ng": {
+       "none": 7330,
+       "tools": 6108,
+       "native": 2443
+      }
+     }
+    },
+    {
+     "id": "rehearsalfix",
+     "date": "3 Oct",
+     "title": "Rehearsal checks independent of the open contest",
+     "what": "The auto-producer's rehearsal is a fixed reference show; R87 reads the same one; the lineup drops traders cut at earlier bells (both copies of the overlay module); R223 handles a room with no rival.",
+     "rules": "R70, R74, R87, R159, R223",
+     "refs": "build_producer7.py subn \u00b7 rowsNow \u00b7 dryRun \u00b7 ed-hostplay.js",
+     "app": {
+      "perch-producer-v7.html": 1500
+     },
+     "pipe": 0,
+     "checks": 0,
+     "words": 450,
+     "rules_to": 278,
+     "valued_bytes": 1500,
+     "value": {
+      "us": {
+       "none": 4936,
+       "tools": 4113,
+       "native": 1645
+      },
+      "uk": {
+       "none": 2319,
+       "tools": 1933,
+       "native": 773
+      },
+      "ee": {
+       "none": 1953,
+       "tools": 1627,
+       "native": 651
+      },
+      "ng": {
+       "none": 965,
+       "tools": 804,
+       "native": 322
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "2026-10-03f",
+   "as_of": "3 Oct 2026",
+   "since": "the morning of 3 Oct",
+   "headline": "Midday 3 Oct: the drum back, the real terminal on air, one clock, real time",
+   "items": [
+    {
+     "id": "drum",
+     "date": "3 Oct",
+     "title": "The drum is back in New contest",
+     "what": "The format drum (size, rounds, lengths, breaks) sets the run of show, with its live preview beside it; size locks once passes are out.",
+     "rules": "R279",
+     "refs": "ed-room7.js \u00b7 GL.mountDrums \u00b7 GL.previewHTML",
+     "app": {
+      "perch-producer-v7.html": 9000
+     },
+     "pipe": 0,
+     "tests": 1,
+     "test_bytes": 2855,
+     "checks": 2,
+     "words": 500,
+     "rules_to": 286,
+     "valued_bytes": 9000,
+     "value": {
+      "us": {
+       "none": 28133,
+       "tools": 23444,
+       "native": 9377
+      },
+      "uk": {
+       "none": 13219,
+       "tools": 11015,
+       "native": 4406
+      },
+      "ee": {
+       "none": 11132,
+       "tools": 9277,
+       "native": 3711
+      },
+      "ng": {
+       "none": 5497,
+       "tools": 4581,
+       "native": 1832
+      }
+     }
+    },
+    {
+     "id": "passprev",
+     "date": "3 Oct",
+     "title": "The pass preview while inviting",
+     "what": "Typing a name shows the boarding pass, wallet pass and email exactly as they will go out, with a sent animation and thumbnails.",
+     "rules": "R280",
+     "refs": "ed-room7.js \u00b7 KIT.renderInvite",
+     "app": {
+      "perch-producer-v7.html": 7000
+     },
+     "pipe": 0,
+     "checks": 1,
+     "words": 350,
+     "rules_to": 286,
+     "valued_bytes": 7000,
+     "value": {
+      "us": {
+       "none": 21881,
+       "tools": 18234,
+       "native": 7294
+      },
+      "uk": {
+       "none": 10281,
+       "tools": 8568,
+       "native": 3427
+      },
+      "ee": {
+       "none": 8658,
+       "tools": 7215,
+       "native": 2886
+      },
+      "ng": {
+       "none": 4276,
+       "tools": 3563,
+       "native": 1425
+      }
+     }
+    },
+    {
+     "id": "airterm",
+     "date": "3 Oct",
+     "title": "A trader's real terminal on air",
+     "what": "The Paper terminal itself, mounted for the trader on air and rasterized every 250 ms, replaces the redrawn copy.",
+     "rules": "R281, R270",
+     "refs": "ed-airterm.js \u00b7 SNAP.markupBox",
+     "app": {
+      "perch-producer-v7.html": 6500
+     },
+     "pipe": 0,
+     "tests": 1,
+     "test_bytes": 3536,
+     "checks": 1,
+     "words": 450,
+     "rules_to": 286,
+     "valued_bytes": 6500,
+     "value": {
+      "us": {
+       "none": 20318,
+       "tools": 16932,
+       "native": 6773
+      },
+      "uk": {
+       "none": 9547,
+       "tools": 7956,
+       "native": 3182
+      },
+      "ee": {
+       "none": 8040,
+       "tools": 6700,
+       "native": 2680
+      },
+      "ng": {
+       "none": 3970,
+       "tools": 3309,
+       "native": 1323
+      }
+     }
+    },
+    {
+     "id": "oneclock",
+     "date": "3 Oct",
+     "title": "One clock, and the result holds until the next bell",
+     "what": "A Paper bout ends when the show's round ends; between a cut and the next bout the stage reads the round just played; the timeline shows breaks; the bell names the round.",
+     "rules": "R282, R283, R284, R285",
+     "refs": "ed-paper-v7.js bells() \u00b7 ed-stagegrid.js frozenCut, runLine",
+     "app": {
+      "perch-producer-v7.html": 4000
+     },
+     "pipe": 0,
+     "checks": 3,
+     "words": 600,
+     "rules_to": 286,
+     "valued_bytes": 4000,
+     "value": {
+      "us": {
+       "none": 12503,
+       "tools": 10420,
+       "native": 4168
+      },
+      "uk": {
+       "none": 5875,
+       "tools": 4896,
+       "native": 1958
+      },
+      "ee": {
+       "none": 4948,
+       "tools": 4123,
+       "native": 1649
+      },
+      "ng": {
+       "none": 2443,
+       "tools": 2036,
+       "native": 814
+      }
+     }
+    },
+    {
+     "id": "planner",
+     "date": "3 Oct",
+     "title": "The round planner and the decisive-news rule",
+     "what": "Each round planned in wall seconds (last part reserved, colour visits spaced, must-airs first), re-planned on pace or clock moves; leads and cut-line moves air only when material; Trader Focus cards; a run and the quiet room as storylines; every dropped story logged.",
+     "rules": "R190, R191, R193, R199, R266",
+     "refs": "ed-stagegrid.js plan \u00b7 seqFor \u00b7 paperAlerts \u00b7 focusCard",
+     "app": {
+      "perch-producer-v7.html": 10500
+     },
+     "pipe": 0,
+     "tests": 1,
+     "test_bytes": 3276,
+     "checks": 6,
+     "words": 900,
+     "rules_to": 286,
+     "valued_bytes": 10500,
+     "value": {
+      "us": {
+       "none": 32822,
+       "tools": 27350,
+       "native": 10940
+      },
+      "uk": {
+       "none": 15421,
+       "tools": 12851,
+       "native": 5141
+      },
+      "ee": {
+       "none": 12986,
+       "tools": 10823,
+       "native": 4329
+      },
+      "ng": {
+       "none": 6413,
+       "tools": 5345,
+       "native": 2138
+      }
+     }
+    },
+    {
+     "id": "realtime",
+     "date": "3 Oct",
+     "title": "The show runs in real time",
+     "what": "After the bell every format runs at the wall's pace; the 20\u00d7 rehearsal pace is a Director switch for tests.",
+     "rules": "R286",
+     "refs": "ed-pace7.js",
+     "app": {
+      "perch-producer-v7.html": 4600
+     },
+     "pipe": 0,
+     "checks": 1,
+     "words": 250,
+     "rules_to": 286,
+     "valued_bytes": 4600,
+     "value": {
+      "us": {
+       "none": 14379,
+       "tools": 11983,
+       "native": 4793
+      },
+      "uk": {
+       "none": 6756,
+       "tools": 5630,
+       "native": 2252
+      },
+      "ee": {
+       "none": 5690,
+       "tools": 4741,
+       "native": 1897
+      },
+      "ng": {
+       "none": 2810,
+       "tools": 2341,
+       "native": 937
+      }
+     }
+    },
+    {
+     "id": "formats",
+     "date": "3 Oct",
+     "title": "All formats and sponsorship deployed",
+     "what": "R209 across every format and R245 sponsorship moved from pending to built.",
+     "rules": "R209, R245",
+     "refs": "build_producer7.py 7t",
+     "app": {
+      "perch-producer-v7.html": 3132
+     },
+     "pipe": 0,
+     "checks": 2,
+     "words": 200,
+     "rules_to": 286,
+     "valued_bytes": 3132,
+     "value": {
+      "us": {
+       "none": 9790,
+       "tools": 8159,
+       "native": 3263
+      },
+      "uk": {
+       "none": 4600,
+       "tools": 3833,
+       "native": 1533
+      },
+      "ee": {
+       "none": 3874,
+       "tools": 3228,
+       "native": 1291
+      },
+      "ng": {
+       "none": 1913,
+       "tools": 1594,
+       "native": 638
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "2026-10-03g",
+   "as_of": "3 Oct 2026",
+   "since": "midday 3 Oct",
+   "headline": "Evening 3 Oct: the first-time walk (start screen, layout, passes, go live, the bell)",
+   "items": [
+    {
+     "id": "startscreen",
+     "date": "3 Oct",
+     "title": "Opening the file is always the start screen",
+     "what": "A room kept from an earlier visit is offered (Resume) and never entered on its own; New contest there starts fresh and closes it; a face switch still carries the host in.",
+     "rules": "R287",
+     "refs": "ed-home7.js \u00b7 ed-newc.js \u00b7 ed-setup.js",
+     "app": {
+      "perch-producer-v7.html": 4000
+     },
+     "pipe": 0,
+     "tests": 1,
+     "test_bytes": 7856,
+     "checks": 1,
+     "words": 450,
+     "rules_to": 294,
+     "valued_bytes": 4000,
+     "value": {
+      "us": {
+       "none": 12895,
+       "tools": 10746,
+       "native": 4298
+      },
+      "uk": {
+       "none": 6059,
+       "tools": 5049,
+       "native": 2020
+      },
+      "ee": {
+       "none": 5102,
+       "tools": 4252,
+       "native": 1701
+      },
+      "ng": {
+       "none": 2520,
+       "tools": 2100,
+       "native": 840
+      }
+     }
+    },
+    {
+     "id": "layout",
+     "date": "3 Oct",
+     "title": "Nothing covers the run of show",
+     "what": "Monitor centred on wide windows; bell bar in its own row (one line) on a desktop and under the program on a phone; desk key and take chip in the program header; the monitor re-fits when any row changes.",
+     "rules": "R288",
+     "refs": "ed-doors.js \u00b7 ed-paper-v7.js \u00b7 ed-session7.js \u00b7 patch 7w",
+     "app": {
+      "perch-producer-v7.html": 3500
+     },
+     "pipe": 0,
+     "tests": 1,
+     "test_bytes": 1444,
+     "checks": 0,
+     "words": 400,
+     "rules_to": 294,
+     "valued_bytes": 3500,
+     "value": {
+      "us": {
+       "none": 11283,
+       "tools": 9402,
+       "native": 3761
+      },
+      "uk": {
+       "none": 5301,
+       "tools": 4418,
+       "native": 1767
+      },
+      "ee": {
+       "none": 4464,
+       "tools": 3720,
+       "native": 1488
+      },
+      "ng": {
+       "none": 2205,
+       "tools": 1837,
+       "native": 735
+      }
+     }
+    },
+    {
+     "id": "passtruth",
+     "date": "3 Oct",
+     "title": "A pass tells the truth about its room",
+     "what": "The seat's round and serial follow the field; doors and first bell follow the room's timing in the host's clock.",
+     "rules": "R289",
+     "refs": "patch 7u \u00b7 firstRound \u00b7 roomTimes",
+     "app": {
+      "perch-producer-v7.html": 2000
+     },
+     "pipe": 0,
+     "checks": 1,
+     "words": 200,
+     "rules_to": 294,
+     "valued_bytes": 2000,
+     "value": {
+      "us": {
+       "none": 6447,
+       "tools": 5373,
+       "native": 2149
+      },
+      "uk": {
+       "none": 3029,
+       "tools": 2524,
+       "native": 1010
+      },
+      "ee": {
+       "none": 2551,
+       "tools": 2126,
+       "native": 850
+      },
+      "ng": {
+       "none": 1260,
+       "tools": 1050,
+       "native": 420
+      }
+     }
+    },
+    {
+     "id": "golive",
+     "date": "3 Oct",
+     "title": "Go live, the doors and the bell, walked end to end",
+     "what": "Open seats are a check, not a block; closed sheets are hidden; the bell bar names passes not in yet and asks for Ring anyway; rehearsed passes play under the holder's name; the last round counts to the result.",
+     "rules": "R290, R291, R292, R293, R294",
+     "refs": "patches 7v, 7x \u00b7 ed-doors.js \u00b7 ed-room7.js \u00b7 renameSeat",
+     "app": {
+      "perch-producer-v7.html": 4442
+     },
+     "pipe": 0,
+     "tests": 1,
+     "test_bytes": 5486,
+     "checks": 3,
+     "words": 550,
+     "rules_to": 294,
+     "valued_bytes": 4442,
+     "value": {
+      "us": {
+       "none": 14319,
+       "tools": 11933,
+       "native": 4774
+      },
+      "uk": {
+       "none": 6729,
+       "tools": 5607,
+       "native": 2243
+      },
+      "ee": {
+       "none": 5667,
+       "tools": 4722,
+       "native": 1889
+      },
+      "ng": {
+       "none": 2797,
+       "tools": 2331,
+       "native": 933
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "history": [
+  {
+   "as_of": "2 Oct 2026",
+   "app_bytes": 3096900,
+   "pipe": 217959,
+   "ksloc": 66.3,
+   "pm_total": 380.7,
+   "cal": 53,
+   "wd": 39,
+   "totals": {
+    "us": {
+     "none": 9505698,
+     "tools": 7921415,
+     "native": 3168566
+    },
+    "uk": {
+     "none": 4466372,
+     "tools": 3721977,
+     "native": 1488791
+    },
+    "ee": {
+     "none": 3761316,
+     "tools": 3134430,
+     "native": 1253772
+    },
+    "ng": {
+     "none": 1857435,
+     "tools": 1547863,
+     "native": 619145
+    }
+   },
+   "months": {
+    "none": 24.3,
+    "tools": 22.9,
+    "native": 17.1
+   },
+   "counts": {
+    "checks": 563,
+    "tests": 174,
+    "rules": 231,
+    "words": 153560,
+    "docs": 28,
+    "figma": 205,
+    "figma_pages": 10
+   }
+  },
+  {
+   "as_of": "3 Oct 2026",
+   "app_bytes": 3250105,
+   "pipe": 226568,
+   "ksloc": 69.5,
+   "pm_total": 401.2,
+   "cal": 54,
+   "wd": 39,
+   "totals": {
+    "us": {
+     "none": 10017563,
+     "tools": 8347969,
+     "native": 3339188
+    },
+    "uk": {
+     "none": 4706878,
+     "tools": 3922399,
+     "native": 1568959
+    },
+    "ee": {
+     "none": 3963856,
+     "tools": 3303213,
+     "native": 1321285
+    },
+    "ng": {
+     "none": 1957455,
+     "tools": 1631212,
+     "native": 652485
+    }
+   },
+   "months": {
+    "none": 24.7,
+    "tools": 23.3,
+    "native": 17.4
+   },
+   "counts": {
+    "checks": 584,
+    "tests": 179,
+    "rules": 269,
+    "words": 185212,
+    "docs": 29,
+    "figma": 207,
+    "figma_pages": 10
+   }
+  },
+  {
+   "as_of": "3 Oct 2026",
+   "app_bytes": 3305750,
+   "pipe": 227397,
+   "ksloc": 70.7,
+   "pm_total": 408.4,
+   "cal": 54,
+   "wd": 39,
+   "totals": {
+    "us": {
+     "none": 10197340,
+     "tools": 8497783,
+     "native": 3399113
+    },
+    "uk": {
+     "none": 4791349,
+     "tools": 3992791,
+     "native": 1597116
+    },
+    "ee": {
+     "none": 4034992,
+     "tools": 3362493,
+     "native": 1344997
+    },
+    "ng": {
+     "none": 1992584,
+     "tools": 1660486,
+     "native": 664195
+    }
+   },
+   "months": {
+    "none": 24.8,
+    "tools": 23.4,
+    "native": 17.5
+   },
+   "counts": {
+    "checks": 584,
+    "tests": 179,
+    "rules": 273,
+    "words": 187132,
+    "docs": 29,
+    "figma": 207,
+    "figma_pages": 10
+   }
+  },
+  {
+   "as_of": "3 Oct 2026",
+   "app_bytes": 3308350,
+   "pipe": 227397,
+   "ksloc": 70.7,
+   "pm_total": 408.7,
+   "cal": 54,
+   "wd": 39,
+   "totals": {
+    "us": {
+     "none": 10204830,
+     "tools": 8504025,
+     "native": 3401610
+    },
+    "uk": {
+     "none": 4794868,
+     "tools": 3995724,
+     "native": 1598289
+    },
+    "ee": {
+     "none": 4037956,
+     "tools": 3364963,
+     "native": 1345985
+    },
+    "ng": {
+     "none": 1994047,
+     "tools": 1661706,
+     "native": 664682
+    }
+   },
+   "months": {
+    "none": 24.8,
+    "tools": 23.4,
+    "native": 17.5
+   },
+   "counts": {
+    "checks": 584,
+    "tests": 179,
+    "rules": 273,
+    "words": 187342,
+    "docs": 29,
+    "figma": 207,
+    "figma_pages": 10
+   }
+  },
+  {
+   "as_of": "3 Oct 2026",
+   "app_bytes": 3380150,
+   "pipe": 227397,
+   "ksloc": 72.2,
+   "pm_total": 417.8,
+   "cal": 54,
+   "wd": 39,
+   "totals": {
+    "us": {
+     "none": 10432048,
+     "tools": 8693374,
+     "native": 3477349
+    },
+    "uk": {
+     "none": 4901630,
+     "tools": 4084691,
+     "native": 1633877
+    },
+    "ee": {
+     "none": 4127864,
+     "tools": 3439887,
+     "native": 1375955
+    },
+    "ng": {
+     "none": 2038446,
+     "tools": 1698705,
+     "native": 679482
+    }
+   },
+   "months": {
+    "none": 25.0,
+    "tools": 23.6,
+    "native": 17.6
+   },
+   "counts": {
+    "checks": 600,
+    "tests": 183,
+    "rules": 277,
+    "words": 191442,
+    "docs": 29,
+    "figma": 207,
+    "figma_pages": 10
+   }
+  },
+  {
+   "as_of": "3 Oct 2026",
+   "app_bytes": 3393050,
+   "pipe": 227397,
+   "ksloc": 72.4,
+   "pm_total": 419.5,
+   "cal": 54,
+   "wd": 39,
+   "totals": {
+    "us": {
+     "none": 10474496,
+     "tools": 8728746,
+     "native": 3491499
+    },
+    "uk": {
+     "none": 4921574,
+     "tools": 4101312,
+     "native": 1640525
+    },
+    "ee": {
+     "none": 4144660,
+     "tools": 3453883,
+     "native": 1381553
+    },
+    "ng": {
+     "none": 2046741,
+     "tools": 1705617,
+     "native": 682247
+    }
+   },
+   "months": {
+    "none": 25.0,
+    "tools": 23.6,
+    "native": 17.7
+   },
+   "counts": {
+    "checks": 605,
+    "tests": 184,
+    "rules": 278,
+    "words": 192542,
+    "docs": 29,
+    "figma": 207,
+    "figma_pages": 10
+   }
+  },
+  {
+   "as_of": "3 Oct 2026",
+   "app_bytes": 3437782,
+   "pipe": 227397,
+   "ksloc": 73.3,
+   "pm_total": 425.1,
+   "cal": 54,
+   "wd": 39,
+   "totals": {
+    "us": {
+     "none": 10614322,
+     "tools": 8845268,
+     "native": 3538107
+    },
+    "uk": {
+     "none": 4987273,
+     "tools": 4156061,
+     "native": 1662424
+    },
+    "ee": {
+     "none": 4199988,
+     "tools": 3499990,
+     "native": 1399996
+    },
+    "ng": {
+     "none": 2074063,
+     "tools": 1728386,
+     "native": 691354
+    }
+   },
+   "months": {
+    "none": 25.1,
+    "tools": 23.7,
+    "native": 17.7
+   },
+   "counts": {
+    "checks": 621,
+    "tests": 187,
+    "rules": 286,
+    "words": 195792,
+    "docs": 29,
+    "figma": 207,
+    "figma_pages": 10
+   }
+  },
+  {
+   "as_of": "3 Oct 2026",
+   "app_bytes": 3451724,
+   "pipe": 227397,
+   "ksloc": 73.6,
+   "pm_total": 426.9,
+   "cal": 54,
+   "wd": 39,
+   "totals": {
+    "us": {
+     "none": 10659266,
+     "tools": 8882722,
+     "native": 3553089
+    },
+    "uk": {
+     "none": 5008391,
+     "tools": 4173659,
+     "native": 1669464
+    },
+    "ee": {
+     "none": 4217772,
+     "tools": 3514810,
+     "native": 1405924
+    },
+    "ng": {
+     "none": 2082845,
+     "tools": 1735704,
+     "native": 694282
+    }
+   },
+   "months": {
+    "none": 25.2,
+    "tools": 23.8,
+    "native": 17.8
+   },
+   "counts": {
+    "checks": 626,
+    "tests": 190,
+    "rules": 294,
+    "words": 197392,
+    "docs": 29,
+    "figma": 207,
+    "figma_pages": 10
+   }
+  }
+ ]
+};
+const $ = id => document.getElementById(id);
+const M = v => v >= 1e6 ? '$' + (v / 1e6).toFixed(v >= 1e7 ? 1 : 2) + 'M' : '$' + Math.round(v / 1e3) + 'k';
+const N = v => Math.round(v).toLocaleString('en-US');
+const SC = [['none', 'Without AI'], ['tools', 'With AI tools'], ['native', 'AI-native team']];
+const PARTS = [['eng', 'Engineering', '--c-eng'], ['des', 'Design', '--c-des'], ['doc', 'Product and research', '--c-doc']];
+const I = D.inputs;
+let mk = 'us';
+try { const s = localStorage.getItem('edval-mkt'); if (s && D.markets.some(m => m.k === s)) mk = s; } catch (e) {}
+const cur = () => D.markets.find(m => m.k === mk);
+
+$('mkts').innerHTML = D.markets.map(m => `<button type="button" data-m="${m.k}" aria-pressed="${m.k === mk}">${m.name.split(' · ')[0]}</button>`).join('');
+$('mkts').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; mk = b.dataset.m; try { localStorage.setItem('edval-mkt', mk); } catch (x) {} [...$('mkts').children].forEach(x => x.setAttribute('aria-pressed', x.dataset.m === mk)); paint(); });
+
+/* inventory */
+const kb = b => (b / 1048576).toFixed(1) + ' MB';
+$('inv').innerHTML = [
+  ['5', 'apps: the producer console, Arena, Spectator, the watch page and the Paper lab'],
+  [kb(I.app_bytes), 'of authored app code after de-duplication, plus ' + Math.round(I.pipe / 1024) + ' KB of build pipeline'],
+  [N(I.ksloc * 1000), 'lines valued (' + N(I.ksloc_meas * 1000) + ' measured, less 20%)'],
+  ['626', 'automated checks inside the apps, and 190 test scripts'],
+  ['294', 'written product rules, each with a status and a check'],
+  ['197,392', 'words across 29 specification, research and handover documents'],
+  ['207', 'Figma components and sets on 10 pages, bound to variables'],
+  [I.wd + ' days', 'working days in the build window (' + I.cal + ' calendar days)']
+].map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+
+/* tooltip */
+function tipFor(chart) { let t = chart.querySelector('.tip'); if (!t) { t = document.createElement('div'); t.className = 'tip'; t.hidden = true; chart.appendChild(t); } return t; }
+function showTip(chart, html, evt) { const t = tipFor(chart); t.innerHTML = html; t.hidden = false; const r = chart.getBoundingClientRect(); let x = evt.clientX - r.left + 14, y = evt.clientY - r.top + 14; if (x + 290 > r.width) x = Math.max(8, evt.clientX - r.left - 290); t.style.left = x + 'px'; t.style.top = y + 'px'; }
+function hideTip(chart) { const t = chart.querySelector('.tip'); if (t) t.hidden = true; }
+
+/* rounded-end bar segment path: round only the outer data end */
+function segPath(x, y, w, h, roundEnd) { const r = Math.min(4, w / 2, h / 2); if (!roundEnd || w < 2) return `M${x},${y}h${w}v${h}h${-w}Z`; return `M${x},${y}h${w - r}a${r},${r} 0 0 1 ${r},${r}v${h - 2 * r}a${r},${r} 0 0 1 ${-r},${r}h${-(w - r)}Z`; }
+function ticks(max) { const step = [0.5e6, 1e6, 2e6, 2.5e6, 5e6].find(s => max / s <= 6) || 5e6; const out = []; for (let v = 0; v < max + step; v += step) out.push(v); return out; }
+
+/* chart A: grouped stacked bars, market × scenario */
+function chartA() {
+  const svg = $('svgA'), chart = $('chA'), W = Math.max(320, chart.clientWidth - 36), nar = W < 560, labelW = nar ? 64 : 120, barH = 18, gap = 6, groupGap = 22;
+  const max = Math.max(...D.markets.flatMap(m => SC.map(([k]) => m.scen[k].total)));
+  const tk = ticks(max), xMax = tk[tk.length - 1], plotW = W - labelW - 56, sx = v => labelW + v / xMax * plotW;
+  let y = 22, out = '';
+  out += tk.map((v, i) => `<line class="grid" x1="${sx(v)}" x2="${sx(v)}" y1="14" y2="__H__"/>` + (nar && i % 2 ? '' : `<text x="${sx(v)}" y="10" text-anchor="middle">${v === 0 ? '$0' : M(v)}</text>`)).join('');
+  D.markets.forEach(m => {
+    const sel = m.k === mk;
+    out += `<text class="grp" x="0" y="${y + 12}" ${sel ? '' : 'opacity=".75"'}>${m.name}</text>`; y += 22;
+    SC.forEach(([k, lab], si) => {
+      const s = m.scen[k]; let x = labelW; const segs = PARTS.map(([pk], pi) => { const w = Math.max(0, sx(s.parts[pk]) - labelW - 2); const d = segPath(x, y, w, barH, pi === 2); const p = `<path class="seg" d="${d}" fill="var(${PARTS[pi][2]})"/>`; x += w + 2; return p; }).join('');
+      out += `<g class="row" data-m="${m.k}" data-s="${k}">${segs}<text x="${labelW - 8}" y="${y + 13}" text-anchor="end">${nar ? ['No AI', 'AI tools', 'AI-native'][si] : lab}</text><text class="val" x="${x + 6}" y="${y + 13}">${M(s.total)}</text><rect class="hit" x="0" y="${y - 3}" width="${W}" height="${barH + 6}"/></g>`;
+      y += barH + gap;
+    });
+    y += groupGap - gap;
+  });
+  svg.setAttribute('viewBox', `0 0 ${W} ${y}`); svg.innerHTML = out.replace(/__H__/g, y - groupGap + 4);
+  svg.querySelectorAll('.row').forEach(g => {
+    const m = D.markets.find(x => x.k === g.dataset.m), s = m.scen[g.dataset.s], lab = SC.find(x => x[0] === g.dataset.s)[1];
+    const html = `<b>${m.name} · ${lab}</b>` + PARTS.map(([pk, pn, c]) => `<div class="r"><span><i style="background:var(${c})"></i>${pn}</span><span>${M(s.parts[pk])}</span></div>`).join('') + `<div class="r" style="margin-top:4px"><span>Total</span><span>${M(s.total)}</span></div><div class="r"><span>Range</span><span>${M(s.range[0])}–${M(s.range[1])}</span></div><div class="r"><span>Team · months</span><span>${s.team} · ${s.months}</span></div>`;
+    g.addEventListener('pointermove', e => showTip(chart, html, e)); g.addEventListener('pointerleave', () => hideTip(chart));
+  });
+  $('tA').innerHTML = '<table><thead><tr><th>Market</th><th>Scenario</th><th class="n">Engineering</th><th class="n">Design</th><th class="n">Product</th><th class="n">Total</th><th class="n">Range</th></tr></thead><tbody>' + D.markets.flatMap(m => SC.map(([k, lab]) => { const s = m.scen[k]; return `<tr${m.k === mk ? ' class="hl"' : ''}><td class="k">${m.name}</td><td>${lab}</td><td class="n">${M(s.parts.eng)}</td><td class="n">${M(s.parts.des)}</td><td class="n">${M(s.parts.doc)}</td><td class="n">${M(s.total)}</td><td class="n">${M(s.range[0])}–${M(s.range[1])}</td></tr>`; })).join('') + '</tbody></table>';
+}
+
+/* chart B: schedule in months, with the founder's window */
+function chartB() {
+  const svg = $('svgB'), chart = $('chB'), W = Math.max(320, chart.clientWidth - 36), nar = W < 560, labelW = nar ? 72 : 170, barH = 22, gap = 12;
+  const m = cur(), founderMonths = I.cal / 30.44;
+  const rows = SC.map(([k, lab]) => ({ lab, v: m.scen[k].months, sub: m.scen[k].team + ' people', c: '--c-eng', k })).concat([{ lab: 'The founder', v: founderMonths, sub: I.wd + ' working days', c: '--c-me', k: 'me' }]);
+  const xMax = 25, plotW = W - labelW - (nar ? 64 : 120), sx = v => labelW + v / xMax * plotW; let y = 22, out = '';
+  out += (nar ? [0, 10, 20] : [0, 5, 10, 15, 20, 25]).map(v => `<line class="grid" x1="${sx(v)}" x2="${sx(v)}" y1="14" y2="__H__"/><text x="${sx(v)}" y="10" text-anchor="middle">${v} mo</text>`).join('');
+  rows.forEach((r, ri) => { const w = Math.max(3, sx(r.v) - labelW); out += `<g class="row" data-k="${r.k}"><text x="${labelW - 8}" y="${y + 15}" text-anchor="end">${nar ? ['No AI', 'AI tools', 'AI-native', 'Founder'][ri] : r.lab}</text><path class="seg" d="${segPath(labelW, y, w, barH, true)}" fill="var(${r.c})"/><text class="val" x="${labelW + w + 6}" y="${y + 15}">${r.v.toFixed(1)} mo${nar ? '' : ' · ' + r.sub}</text><rect class="hit" x="0" y="${y - 4}" width="${W}" height="${barH + 8}"/></g>`; y += barH + gap; });
+  svg.setAttribute('viewBox', `0 0 ${W} ${y}`); svg.innerHTML = out.replace(/__H__/g, y - gap + 4);
+  svg.querySelectorAll('.row').forEach(g => { const k = g.dataset.k; const html = k === 'me' ? `<b>The founder's build window</b><div class="r"><span>Calendar days</span><span>${I.cal}</span></div><div class="r"><span>Working days</span><span>${I.wd}</span></div><div class="r"><span>Person-months</span><span>${I.founder_pm}</span></div>` : (() => { const s = m.scen[k]; return `<b>${m.name} · ${SC.find(x => x[0] === k)[1]}</b><div class="r"><span>Months</span><span>${s.months}</span></div><div class="r"><span>Team</span><span>${s.team} people</span></div><div class="r"><span>Person-months</span><span>${s.pm}</span></div><div class="r"><span>Per working day</span><span>$${N(s.day)}</span></div>`; })(); g.addEventListener('pointermove', e => showTip(chart, html, e)); g.addEventListener('pointerleave', () => hideTip(chart)); });
+  $('tB').innerHTML = '<table><thead><tr><th>Who</th><th class="n">Months</th><th class="n">People</th><th class="n">Person-months</th></tr></thead><tbody>' + SC.map(([k, lab]) => { const s = m.scen[k]; return `<tr><td class="k">${lab}</td><td class="n">${s.months}</td><td class="n">${s.team}</td><td class="n">${s.pm}</td></tr>`; }).join('') + `<tr class="hl"><td class="k">The founder</td><td class="n">${founderMonths.toFixed(1)}</td><td class="n">1</td><td class="n">${I.founder_pm}</td></tr></tbody></table>`;
+}
+
+function tables() {
+  $('tTech').innerHTML = '<table><thead><tr><th>Market</th>' + SC.map(([, l]) => `<th class="n">${l}</th>`).join('') + '</tr></thead><tbody>' + D.markets.map(m => `<tr${m.k === mk ? ' class="hl"' : ''}><td class="k">${m.name}</td>` + SC.map(([k]) => `<td class="n">${M(m.scen[k].tech)}<br><span class="muted small">${M(m.scen[k].tech_range[0])}–${M(m.scen[k].tech_range[1])}</span></td>`).join('') + '</tr>').join('') + '</tbody></table>';
+  $('tDay').innerHTML = '<table><thead><tr><th>Market</th>' + SC.map(([, l]) => `<th class="n">${l} · per day</th>`).join('') + '<th class="n">Team-days, without AI</th></tr></thead><tbody>' + D.markets.map(m => `<tr${m.k === mk ? ' class="hl"' : ''}><td class="k">${m.name}</td>` + SC.map(([k]) => `<td class="n">$${N(m.scen[k].day)}</td>`).join('') + `<td class="n">${N(m.scen.none.team_days)}</td></tr>`).join('') + '</tbody></table>';
+  const hdr = '<tr><th>Characters per line</th><th class="n">No haircut</th><th class="n">20% haircut</th><th class="n">40% haircut</th></tr>';
+  const rows = [30, 40, 60].map(c => `<tr><td class="k">${c}</td>` + [0, 20, 40].map(h => { const r = D.sens.find(x => x[0] === c && x[1] === h); return `<td class="n${c === 40 && h === 20 ? '" style="background:color-mix(in srgb,var(--c-eng) 14%,transparent)' : ''}">${M(r[4])}<br><span class="muted small">${N(r[2] * 1000)} lines · ${r[3]} PM</span></td>`; }).join('') + '</tr>').join('');
+  $('tSens').innerHTML = '<table><thead>' + hdr + '</thead><tbody>' + rows + '</tbody></table>';
+  $('tRates').innerHTML = '<table><thead><tr><th>Market</th><th class="n">Per person-month (low · mid · high)</th><th>Basis</th></tr></thead><tbody>' + D.markets.map(m => `<tr><td class="k">${m.name}</td><td class="n">$${N(m.pm[0])} · $${N(m.pm[1])} · $${N(m.pm[2])}</td><td class="small">${m.src}</td></tr>`).join('') + '</tbody></table>';
+  $('fK').textContent = I.ksloc + ' KSLOC'; $('fE').textContent = I.pm_eng + ' PM';
+}
+
+/* what changed: the ledger of shipped work since the first run (valuation.json → ledger, history) */
+function changes() {
+  const L = D.ledger || [], H = D.history || [];
+  if (!L.length || H.length < 2) { $('changes').hidden = true; return; }
+  const m = cur(), b = L[L.length - 1], prev = H[H.length - 2], now = H[H.length - 1];
+  const KB = v => N(v / 1024) + ' KB', sgn = v => (v >= 0 ? '+' : '−') + M(Math.abs(v));
+  const its = b.items, code = its.reduce((a, x) => a + Object.values(x.app || {}).reduce((p, q) => p + q, 0), 0), pipe = its.reduce((a, x) => a + (x.pipe || 0), 0);
+  const o = prev.totals[m.k].tools, n = m.scen.tools.total;
+  $('chgH').textContent = b.headline;
+  $('chgTxt').textContent = 'Measured again on ' + b.as_of + ', with the same method and rates. ' + its.length + ' pieces of work shipped since ' + b.since + ': ' + KB(code) + ' of new authored app code and ' + KB(pipe) + ' of build pipeline (' + N((now.ksloc - prev.ksloc) * 1000) + ' more lines valued), rules R' + (prev.counts.rules + 1) + '–R' + now.counts.rules + ', ' + N(now.counts.words - prev.counts.words) + ' words of specifications and ' + (now.counts.figma - prev.counts.figma) + ' new Figma components. At ' + m.name.split(' · ')[0] + ' rates with AI tools, the cost of production moves from ' + M(o) + ' to ' + M(n) + ' (' + sgn(n - o) + ').';
+  $('tChg').innerHTML = '<table><thead><tr><th>Shipped</th><th>Date</th><th>Rules</th><th class="n">Code added</th><th class="n">Value, with AI tools</th></tr></thead><tbody>' + L.slice().reverse().map(bt => `<tr><td colspan="5" class="chg-b">Batch of ${bt.as_of}</td></tr>` + bt.items.map(x => { const vb = x.valued_bytes || 0, v = x.value ? x.value[m.k].tools : 0; return `<tr><td class="k">${x.title}<span class="what">${x.what}</span></td><td class="small" style="white-space:nowrap">${x.date}</td><td class="small">${x.rules}<br><span class="muted">${x.refs}</span></td><td class="n">${vb ? KB(vb) : '—'}</td><td class="n">${vb ? sgn(v) : '—'}<br><span class="muted small">${vb ? N(vb / 40 * 0.8) + ' lines' : 'design and specs'}</span></td></tr>`; }).join('')).join('') + '</tbody></table>';
+  $('chgNote').textContent = 'COCOMO prices code, so only code moves the number: each item carries the batch\'s change in proportion to the bytes it added. Design and product effort follows engineering at 1 per 7 engineers, so the Figma layouts, the motion studies and the documents raise the inventory above and the acquirer\'s case below, not the estimate. Values follow the hiring market chosen at the top.';
+  const rows = [['Lines valued', N(prev.ksloc * 1000), N(now.ksloc * 1000)], ['Person-months, without AI', prev.pm_total, now.pm_total], ['Months for a team, with AI tools', prev.months.tools, now.months.tools]]
+    .concat(D.markets.map(x => [x.name.split(' · ')[0] + ', with AI tools', M(prev.totals[x.k].tools), M(now.totals[x.k].tools)]))
+    .concat([['Rules', prev.counts.rules, now.counts.rules], ['Words of specifications', N(prev.counts.words), N(now.counts.words)], ['In-app checks · test scripts', prev.counts.checks + ' · ' + prev.counts.tests, now.counts.checks + ' · ' + now.counts.tests], ['Figma components and sets', prev.counts.figma, now.counts.figma], ['Build window', prev.cal + ' days · ' + prev.wd + ' working', now.cal + ' days · ' + now.wd + ' working']]);
+  $('tThen').innerHTML = `<table><thead><tr><th>Measure</th><th class="n">${prev.as_of}</th><th class="n">${now.as_of}</th></tr></thead><tbody>` + rows.map(r => `<tr><td class="k">${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join('') + '</tbody></table>';
+}
+
+function paint() {
+  const m = cur(), n = m.scen.none, t = m.scen.tools, a = m.scen.native;
+  $('m1').textContent = M(n.total); $('m1r').textContent = 'without AI · range ' + M(n.range[0]) + '–' + M(n.range[1]);
+  $('m1rows').innerHTML = `<div><span>With AI tools</span><b>${M(t.total)}</b></div><div><span>AI-native team</span><b>${M(a.total)}</b></div>`;
+  $('m2').textContent = M(n.tech); $('m2r').textContent = 'without AI · range ' + M(n.tech_range[0]) + '–' + M(n.tech_range[1]);
+  $('m2rows').innerHTML = `<div><span>With AI tools</span><b>${M(t.tech)}</b></div><div><span>AI-native team</span><b>${M(a.tech)}</b></div>`;
+  $('m3').textContent = n.months + ' months'; $('m3r').textContent = 'without AI · ' + n.team + ' people · $' + N(n.day) + ' a working day';
+  $('m3rows').innerHTML = `<div><span>With AI tools</span><b>${t.months} mo · ${t.team} people · $${N(t.day)}/day</b></div><div><span>AI-native team</span><b>${a.months} mo · ${a.team} people · $${N(a.day)}/day</b></div>`;
+  $('fBig').textContent = I.cal + ' days · ' + Math.round(D.founder_multiple) + '× the effort per person';
+  $('fTxt').textContent = 'One founder delivered ' + I.pm_total + ' person-months of conventional effort in ' + I.wd + ' working days (' + I.founder_pm + ' person-months). At ' + m.name.split(' · ')[0] + ' rates with AI tools, that is ' + M(t.total) + ' of replacement cost, or ' + M(t.total / I.wd) + ' for each working day of the build.';
+  $('useTxt').textContent = 'Lead with the cost to rebuild with AI tools in the market the buyer would actually hire in: ' + M(D.markets[0].scen.tools.total) + ' for an in-house US team, ' + M(D.markets[1].scen.tools.total) + ' with UK contractors, ' + M(D.markets[2].scen.tools.total) + ' through an Eastern European or Latin American agency. Treat ' + M(D.markets[3].scen.native.total) + ' (an AI-native team in Nigeria) as the floor a buyer will argue from, and add the 24 months a rebuild would take as the reason to buy rather than build.';
+  chartA(); chartB(); tables(); changes();
+}
+document.querySelectorAll('.tv').forEach(b => b.addEventListener('click', () => { const t = $(b.dataset.t), show = t.hidden; t.hidden = !show; b.textContent = show ? 'Show as chart' : 'Show as table'; b.closest('.chart').querySelector('svg').style.display = show ? 'none' : ''; }));
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { chartA(); chartB(); }, 120); });
+paint();
+</script>

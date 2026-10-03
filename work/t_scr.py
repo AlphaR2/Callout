@@ -1,0 +1,26 @@
+import asyncio, sys, json
+from playwright.async_api import async_playwright
+S='/Users/nzubechukwuezudo/Downloads/earnduel/work/'
+F=sys.argv[1] if len(sys.argv)>1 else 't_p6.html'
+STUB = """()=>{ const c=document.createElement('canvas'); c.width=1280; c.height=720; const x=c.getContext('2d'); let n=0; setInterval(()=>{ n++; x.fillStyle='#1d4ed8'; x.fillRect(0,0,1280,720); x.fillStyle='#fff'; x.font='80px sans-serif'; x.fillText('MY TRADING WINDOW '+n,80,360); }, 50);
+  window.__disp = 0; navigator.mediaDevices.getDisplayMedia = async (o)=>{ window.__disp++; window.__dispOpts = (window.__dispOpts||[]).concat([JSON.stringify(o)]); const st=c.captureStream(30); try { const t=st.getVideoTracks()[0]; t.getSettings = () => ({ displaySurface: 'window', width:1280, height:720 }); } catch(e){} return st; }; }"""
+async def main():
+  async with async_playwright() as p:
+    b=await p.chromium.launch(); pg=await b.new_page(viewport=dict(width=1440,height=900)); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
+    await pg.goto('file://'+S+F); await pg.wait_for_timeout(2500); await pg.evaluate(STUB)
+    await pg.evaluate("s=>__T.EV(s)", "FLOOR.setPlay(CONTEST,'floor'); render(true)"); await pg.wait_for_timeout(500)
+    await pg.evaluate("s=>__T.EV(s)", "(()=>{ GL.go(1); let n=0; while(document.querySelector('[data-pass]') && n<10){ document.querySelector('[data-pass]').click(); n++; } GL.go(4); setLive(true); render(true); })()"); await pg.wait_for_timeout(1500)
+    # press the Producer's Screen key (layer dock)
+    btn = await pg.query_selector('#pdDock [data-k="screen"], #pdDock button:has-text("Screen")')
+    print('screen btn', bool(btn))
+    if btn: await btn.click()
+    await pg.wait_for_timeout(1500)
+    samples=[]
+    for i in range(12):
+      samples.append(await pg.evaluate("s=>__T.EV(s)", "JSON.stringify({pgm: PROGRAM.seat ? PROGRAM.seat.id : 'stage', kind: PROGRAM.kind, scr: !!SCREEN.stream, feed: !!FeedTransport.subscribe(ME.id,'screen'), stageVid: (()=>{const v=$('stageVid'); return v && v.srcObject ? (v.srcObject===SCREEN.stream?'SCREEN':v.srcObject===camStream?'cam':'other') : 'none'})(), progKind: ($('progKind')||{}).textContent, disp: window.__disp})"))
+      await pg.wait_for_timeout(700)
+    for s_ in samples: print(s_)
+    await pg.screenshot(path=S+'scr_prod.png')
+    print('opts', await pg.evaluate("()=>window.__dispOpts"))
+    print('errs', errs[:3]); await b.close()
+asyncio.run(main())

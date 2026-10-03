@@ -1,0 +1,379 @@
+EarnDuel Handbook
+## EarnDuel Handbook
+      Dated 28 Sep 2026
+      v0.9 · design complete, pre-build
+      Figma 0y5FgDAx9wrAQNGT4j7PGC
+    Overview
+    Design system
+    Thumbnails
+    Glossary
+    How it works
+    Design inventory
+    Build spec
+    Pitch
+    Decisions
+The promise · to creators
+Grow your trading audience with EarnDuel.
+Just stream your trades, we’ll do the rest.
+What EarnDuel is
+## A production company that runs live trading bouts, where viewers copy the traders at the same price.
+Verified traders duel on a produced stream. Every trade is dealt, torn open and taken on air. Viewers follow and copy them in one tap, filled in the same pooled order as the trader. Every moment is clipped into every screen size within a minute, and partners pay to be part of the show.
+The supporting line · why now, and why us
+Tomorrow’s trading desk is social. People will trade by copying the creators they watch. Exchanges bolt that on; EarnDuel is built for it from the ground up, with creators and content first and the trade as the action inside it.
+The question that made EarnDuel · full analysis
+## If Bloomberg were an exchange, it would be the biggest one.
+Bloomberg earns $15B a year, more than ICE ($13.1B), the largest listed exchange group. It got there in a set order: creators (reporters and analysts), then distribution (the terminal, TV and chat), and only then venues (FXGO, TSOX, its swap facility). Priced at CME’s multiple it would be worth about $212B. EarnDuel follows the same order: creators first, broadcasting second, the venue last.
+3.80Bloomberg’s score on our six-part exchange rubric, first of 19 listed and onchain venuesEarnDuel stage 3, owning a venue, scores 3.85
+3.2×The EarnDuel coefficient κ: Robinhood, which owns the moment people decide, earns 3.2× the median venue multiple (7.2×)eToro, copy trading without a show, is 0.3×
+1.85–2.65Where onchain venues score: strong on execution, weak on audience. That gap is what EarnDuel sells them.Hyperliquid, Jupiter, Pump.fun, Uniswap, Meteora and more
+The business model · outcome as a service · cost ledger
+## Creators and venues pay for the show, not for the tools.
+Today a trading creator stacks a streaming studio, overlays, clipping apps, an editor, a producer, a clipping marketplace and an agency to get a produced show and its clips. A venue buys livestreams, KOLs and clipping campaigns to get traders on camera. EarnDuel delivers the result, so it charges a subscription for the result. Because every job is a pipeline with written rules and automated checks, the cost to serve is compute, not people, and the price can sit an order of magnitude under the market.
+67×cheaper for a creator: Pro at $99 a month against about $6,700 for the same month bought piece by piece (8 shows)Starter $29 · Pro $99 · Studio $299
+10×cheaper for a venue: a weekly show at $4,900 a month against about $50,000 of livestreams, KOLs and clipping campaignsAbout $25 per funded trader against $150–300 today
+$4.1M+what a traditional US team would have spent to build what exists today (about 42,000 lines, 3 apps, 404 checks, 139 rules); a small domain team about $0.4–0.75MBuilt by one founder on an automated pipeline
+How a show works, start to finish
+Qualify. Traders enter free online qualifiers; their results become verified records and seeds.
+Invite. Qualifiers receive a boarding pass (email, wallet, social, print) for a seat in a live bout.
+Seat check. The pass link opens the same check in every format: sign in with one EarnDuel ID, upload a photo, pass a real camera and microphone check, agree the rules, open the account. Only the account step changes by format (onboarding and identity).
+Fund (optional). Sponsorship is Off, Free or Paid. A Paid show has a prize pot ($5K to $50K) escrowed onchain in USDC before the bell; the package around it pays for production (Sponsorship desk).
+Go live. The producer works through four steps (Show, Partners, Sponsorship, Pre-flight), starts instantly or on a schedule, and holds to go live.
+Duel. Contestants are dealt sealed trade cards, tear them open and pass, long or short with a set dollar risk.
+Rank. Everyone is ranked by EarnDuel Score (risk-adjusted), never raw P&L; breaching the 15% drawdown cap taps a trader out.
+Copy. Viewers follow for signals or copy a trade from $10, filled in the same pooled order at the same price.
+Clip. A 120-second buffer catches every moment; clips publish in five formats within 60 seconds, each carrying a copy link.
+Settle. Results, bracket and champion; champions stay copyable in the Hall; leaders earn 10% of what copiers keep.
+Who uses it
+RoleWhat they doMain surfaces
+ContestantTrades live cards in a bout; earns a share of copier profits.Trader V2.1 (desktop, mobile), leader desk
+Spectator / copierWatches, follows, copies, shares, climbs the copier league.Spectator V2.1 (Watch, Copy, League, Rooms, Hall), watch app
+Producer (director)Sets up the show, switches cameras, fires overlays, runs the queue.Go live, Producer V4.2, cryptex picker
+ClipperApproves and publishes auto-detected moments in every format.Clip desk
+Motion designerAuthors overlay motion as token-based specs.Motion studio
+IntegrityWatches capacity, trader–copier gap and exit flags; never sees individual copiers.Integrity monitor (producer only)
+Partner / sponsorUploads brand assets, accepts and pays sponsorship offers.Partner upload link, sponsorship offer page
+## House rules that shape every screen
+Same order, same price: copiers never fill after the trader.
+Rank by EarnDuel Score; P&L is a column, never the sort.
+Drawdown always sits next to return (the proof strip).
+Contestants cannot copy; the producer sees aggregates only.
+Entry is free; prizes go to the top 40%.
+Red and green mean money only; lime (volt) stays under 5% of any screen.
+One hero animation at a time; money values never count up.
+## Where the work stands
+Designed Brand, 100+ components, broadcast package, all app screens, IRL kit, merch, production tools.
+Prototyped Card rip, 14 micro-animations, cryptex overlay picker (interactive, outside Figma).
+Not built Pooled-order engine, payments, KYC, venue adapters, clip pipeline, licensing review.
+Design system · pulled from Figma
+## The EarnDuel brand, tokens and core components
+Every value here comes from the Figma file: the primary mark is the exported SVG of node 95:1672, icons are the exported SVGs of the 28 icon components, and colours, spacing, type and motion come from the variable collections and text styles. Component specimens are rebuilt in code from those tokens; open the Figma node for the full variant set.
+Naming to confirm: in Figma the colour and spacing collections are called Ezudo · Color and Ezudo · Space & Radius, while motion is EarnDuel · Motion. Pick one name before tokens are exported to code.
+## Primary mark · Curl Clasp · Mono ink Default 95:1672
+Two locked hands. The black E fist is you; the tinted hand is your opponent; one continuous seam joins them. The lime badge, ink seam and ink keyline travel with the mark, so it holds on any background.
+      On ink
+      On paper
+      On lime
+      On colour
+      On video
+Sizes
+96
+64
+32
+24
+16 min
+Anatomy
+Lime badge brand/volt disc that carries the mark on dark backgrounds.
+Black E fist “you”, ink/950.
+Opponent hand ink at 25% over lime.
+Seam one continuous ink curve, 8 px at 240.
+Keyline 8 px ink ring that holds the edge on light backgrounds.
+Rules
+Clear space equals one E knuckle (about ⅕ of the disc) on every side.
+Minimum size 16 px on screen, 8 mm in print.
+Never remove the seam or keyline; never recolour either hand red or green.
+The black E is always “you”; the tinted hand is always the opponent.
+The lime/white version is archived (108:1932); the handshake seal (10:997) is the badge for champions and the belt.
+## Lockups
+EARNDUEL
+EARNDUEL
+EARNDUEL
+App icon
+## Colour · collection “Ezudo · Color”, mode Dark
+~80% ink~15% paper≤5%
+## Typography · 7 text styles
+Unbounded rhymes with the circular mark and reads at broadcast distance; Geist keeps panels calm; Geist Mono has tabular figures so prices never jitter.
+## Space · Ezudo · Space & Radius
+## Radius
+radius/chip · 6
+radius/card · 14
+radius/pill · 999
+## Motion · EarnDuel · Motion, three modes
+TokenSnappyStandardCinematicUse
+## Icons · 28 components, 20 px, stroke 1.6
+## Core components
+Specimens rebuilt from the tokens on the ink stage the app uses. Node IDs link to the full variant sets in Figma.
+Button · 12:1374
+          LONG ↑
+          SHORT ↓
+          PASS
+          GO LIVE
+          TEAR TO REVEAL
+          GHOST
+          LIVE
+Badge · 12:1335
+P&L pill · 12:1346
++$2,166−$503$0
+Stat cell · 14:1137
+BALANCE$10,260
+P&L+$300
+AT RISK$3,000
+RETURN8.7%
+Avatar · Seat tile · 14:1154 · 14:1280
+          YUCWAO
+CW+$2,166Chen · #1 seed
+FS−$503Fatima · out
+EarnDuel Score · Proof strip · 66:1133 · 66:1135
+          82SCORE
+RETURN+18.4%
+MAX DD−6.2%
+RECORD11–3
+RISK2 / 5
+GAP0.4 pt
+LED timer · 21:2448
+Italic seven-segment, brand/signal with glow
+Venue tag · Timeline segment · 29:2495 · 14:1218
+          JJUPITER · SPOTPPHOENIX · PERPCCHE · FUTURE
+PREQUARTER-FINALSEMI-FINALFINALRESULT
+Copy status chip · 61:3240
+COPYING CHEN +$18PAUSED · CHENFOLLOWING CHEN
+Larger componentsNodeVariants
+## Voice · the fight-night lexicon
+Plain wordOn screen
+ContestBout
+Session startThe Bell
+SeatCorner
+The room / spectatorsRingside
+PassSlip
+Win streakCombo
+EliminatedTapped out
+WinnerBelt holder
+Long, Short, Risk, FillAlways literal
+Thumbnails · Figma page “Thumbnails” · added 27 Sep 2026
+## The fight poster: one face, one number, three words
+Every clip ships with its own thumbnail and cover, generated from what actually happened in the bout. Eight archetypes cover every game event, in four formats, built only from the design system. Three variants per clip go to YouTube’s Test & Compare.
+## Eight archetypes · 16:9
+Previews rebuilt from the tokens; the originals are the Thumbnail/16:9 set (176:2998). Faces are placeholder silhouettes; production uses the trader’s real camera frame.
+## Same event, every format
+## What the research says
+Watch time decides. YouTube’s Test & Compare picks the winner by watch time per impression, not clicks, so misleading thumbnails lose.
+Faces and contrast. 80% of the top 50 breakout videos show a face; 89% use a face or high-contrast colour.
+Few words. Winning thumbnails with text use about five words at most; most use two to four.
+Small first. It must read at ~120 px wide, the mobile search size.
+Emotion in the image. Strong sentiment in the picture lifts views; strong sentiment in caption text lowers them (16,215 videos).
+Vertical UI. Covers lose the top ~130 px and bottom ~250–320 px to app UI; profile grids crop to the centre.
+## Eight rules
+One hero: the highest-emotion frame of one trader; two only for Versus.
+One number: Geist Mono Bold; green or red only for money, lime for ranks and counts.
+Three words: Unbounded uppercase; adds what the title leaves out.
+True to the event: every name and number comes from the event record.
+Contrast first: ink field, one lit accent, hero rim-lit in the room colour.
+Same anchor: the mark top-left, same size, every time.
+Keep clear: YouTube’s duration corner and vertical app UI zones.
+Three variants: face-led, number-led, duel-led.
+## Event → archetype → copy formula
+Game eventArchetypeHeroNumberHeadline formulaExample
+big_fill · take hitThe NumberTrader, peak joy+$XONE CARD · IN {N} MIN+$2,166 · ONE CARD
+stop_hit · tapped_outWipeoutTrader, hands on head−X%TAPPED OUT−11% · TAPPED OUT
+lead_changeTakeoverNew leader#1TAKEOVER#1 · TAKEOVER
+round_start · finalVersusBoth tradersVS{A} VS {B} · {STAGE}CHEN VS ADA · THE FINAL
+card_torn (conviction ≥ 50)The CardTrader + torn card—{SIDE} {PAIR}SHORT JUP
+copy_waveThe CrowdLeader + avatar stack{N}COPIED312 · COPIED
+championBeltChampion + sealrecordBELT HOLDER3–0 · BELT HOLDER
+full episodeRecapLineup, winner lit#{N}{SHOW}THURSDAY OPEN #14
+## Formats and safe zones
+16:9 · 1280 × 720 YouTube, X, VOD; keep the bottom-right 220 × 120 clear for the duration badge.
+9:16 · 1080 × 1920 Shorts, TikTok, Reels cover; clear top 130 and bottom 320; claim inside the centre 3:4 crop; also burned in as the clip’s first frame.
+1:1 · 1080 × 1080 feeds, in-app signals, X.
+4:5 · 1080 × 1350 Instagram feed; 90 px top and bottom margin.
+## Automation, event to published poster
+A moment is approved in the Clip desk.
+The event kind picks the archetype.
+The hero frame is chosen from the trader’s camera buffer (±3 s): face found, eyes open, sharp, highest emotion.
+Name, number, pair, stage and rank fill the text slots from event data.
+4 formats × 3 variants are rendered.
+Checks: 120 px downscale and OCR, number contrast ≥ 4.5:1, safe zones, data matches the event.
+Uploaded with the clip; Test & Compare runs on YouTube; archetype weights update weekly from watch time per impression.
+## The 120 px test
+## Sources
+YouTube expands A/B testing to titles, PPC Land (Dec 2025)
+YouTube Thumbnail Best Practices 2026, FrameOS (500 breakout videos, specs)
+YouTube Thumbnail Design Guide, Click Studio (120 px test, word counts)
+Cui et al., Clicks for money, Journal of Business Research (2024)
+Safe Zone Hub 2026, Kreatli
+Glossary
+## Every term, in one line
+Show terms use the fight lexicon on screen; market verbs (Long, Short, Risk, Fill) are always literal.
+    Search the glossary
+TermAreaMeaning
+How everything is supposed to work
+## Flows, state machines and the rules between them
+Each flow lists its states first, then the steps in order. States map one-to-one to the schemas in Build spec.
+Design inventory
+## Everything in the Figma file, with node IDs
+Open a node with figma.com/design/0y5FgDAx9wrAQNGT4j7PGC?node-id= plus the ID with the colon swapped for a dash (for example 66-1135). Status: Current build this, Superseded kept for history, Deprecated do not build. Node IDs link straight to Figma.
+9 pages189 components and component setsUpdated 27 Sep 2026, 23:58 WAT
+PageNameNodeStatusWhat it is
+Interactive prototypes built outside Figma: the card-rip simulation, the micro-animation lab (14 animations with Snappy / Standard / Cinematic and reduced motion), and the cryptex overlay picker. They use the motion tokens below and are the behavioural reference for developers.
+Build spec · handoff
+## Data structures, APIs, events, widgets and tokens
+A proposed contract for developers. Names are suggestions; the existing platform wins wherever it already has an equivalent. Fill the “Existing system” column first, then build only the gaps.
+## 1 · Services and how they map to the existing system
+CapabilityWhat EarnDuel needsExisting system
+## 2 · Core schemas
+TypeScript for readability. Money is integer cents in USD; times are ISO 8601 UTC; IDs are opaque strings.
+## 3 · State machines
+ObjectStates, in orderRules
+## 4 · REST API
+MethodPathPurposeWho calls it
+## 5 · Realtime events
+One WebSocket per client, subscribed by channel. Every payload carries ts and seq so clients can reorder and detect gaps.
+EventChannelPayloadDrives
+## 6 · Widgets and the data they read
+WidgetNodeReadsActions
+## 7 · Design tokens
+Exported from the Figma variable collections: EarnDuel · Color, EarnDuel · Space & Radius, EarnDuel · Motion (three modes).
+## Build order
+Pooled-order copy engine with capacity, tested in simulation until fill parity is exactly zero.
+Contest, card and scoring services, with the drawdown cap.
+Trader and spectator apps on the realtime event bus.
+Graphics engine (overlay state, motion specs) and producer console.
+Replay buffer, moment detection and clip rendering.
+Partners, sponsorship offers, payments and the funding gate.
+Invites, wallet passes, print exports and the watch app.
+## Open questions before build
+Licensing: can copy trading and leader profit share run in each launch market?
+Custody: who holds pooled-order funds, and can each venue accept a parent order?
+Payments: provider for card, bank transfer and USDC; invoicing and refunds.
+KYC depth for contestants, copiers and IRL seats.
+Content rights: contestant release for clips, sponsor usage rights.
+Retention: how long raw buffer and per-camera recordings are kept.
+Pitch · deck summary
+Grow your trading audience with EarnDuel.
+Just stream your trades, we’ll do the rest.
+## Tomorrow’s trading desk is social.
+People will trade by copying the creators they watch. Every venue that offers copy trading started as an exchange and added a leaderboard. EarnDuel is built for the social desk from the ground up: creators and content first, then the trade, and the two are one object.
+## Message house · three lines, three jobs
+Read top to bottom, they answer what you get, what you do, and why it is true. Use them in this order; never swap the jobs.
+RoleLineSpeaks toWhere it goes
+Promise
+what you getGrow your trading audience with EarnDuel.Trading creatorsLanding hero headline, deck title, creator ads, social bios.
+Offer
+what you doJust stream your trades, we’ll do the rest.Trading creators, at the moment of sign-upSubhead under the promise, sign-up and onboarding screens, the “Start streaming” button area, creator ads and short videos, the product slide, recruiting DMs to traders.
+Supporting
+why it is trueTomorrow’s trading desk is social. People will trade by copying the creators they watch. Exchanges bolt that on; EarnDuel is built for it from the ground up.Investors, partners, pressUnder the promise in long form, pitch headline, thesis slide, investor emails.
+## Why the offer line fits there
+It answers the creator’s real objection: “I already trade; I don’t have time to run a media company.”
+It is the proof of “production is inside the product” in eight words a creator can repeat.
+It pairs with the promise: the promise is the outcome, the offer is the effort. Outcome plus low effort is the classic hero-and-subhead pair.
+Not for viewers or investors. Viewers don’t stream; investors need the why, so they get the supporting line.
+Wording: “Stream your trades” is one action, not two, so “Just” holds; “your trades” tells creators they change nothing but going live. One sentence with a comma reads as one breath.
+## “The rest”, spelled out
+Every claim below is designed in the product; use them as the three to five bullets under the offer line.
+Produced show: overlays, scorebug, lower thirds and stingers, run by the producer console.
+Clips: every moment clipped into five formats within 60 seconds, captioned.
+Thumbnails and covers: generated from the event, three variants tested on YouTube.
+Copy links: every clip carries one, so views turn into copiers.
+Sponsors and payouts: partner offers, funding and 10% of copier profit paid to you.
+## Framing · the promise and the proof
+Each line scored 1–5 on the same seven criteria, weighted to 100. A · Promise “Grow your trading audience with EarnDuel.” B · Old thesis “Trading venues start with trades and bolt on content. EarnDuel starts with creators and content, and the trade is the action inside it.” C · Supporting line “Tomorrow’s trading desk is social. People will trade by copying the creators they watch. Exchanges bolt that on; EarnDuel is built for it from the ground up.”
+CriterionWeightA · PromiseB · Old thesisC · SupportingWhy
+## Verdict: keep both, as a pair
+A stays the main line. It wins for a crowd (78): six words, spoken to “you”, with an outcome anyone can picture.
+C replaces B as the supporting line (75 vs 63). It keeps B’s “only we can say it” and adds what B lacked: a quotable first sentence and a reason why now.
+A and C are a pair. A is what a creator gets; C is why the world is moving that way and why EarnDuel is built for it. A’s weak scores are C’s strong ones.
+Order: the promise leads (headline, title slide, hero, ads, bios); the supporting line follows (Overview, pitch headline, slide 02, investor intros).
+“Creators”, not “influencers”. Influencer promotion of trading draws regulator scrutiny in several markets; creator is also the word the rest of the product already uses.
+## Where each line goes
+Promise (A): Overview headline, deck title slide, landing hero, creator ads, social bios, clip end card.
+Offer: “Just stream your trades, we’ll do the rest.” directly under the promise; sign-up, onboarding, creator ads, the product slide.
+Supporting (C): directly under the promise, the pitch headline, the thesis slide, “why now”, and investor emails. The first sentence, “Tomorrow’s trading desk is social.”, can stand alone on a slide or a post.
+Gap: A speaks to creators (supply). Viewers and copiers keep their own line: “Watch traders duel live, and copy them at their price.”
+Why no “social”: an audience is already social, and “social trading” is exchange jargon for copy trading. The word lives in the supporting line (“Tomorrow’s trading desk is social.”), where the argument is made.
+## The problem with trade-first venues
+Leaders are strangers on a leaderboard; there is no story to follow and no reason to stay.
+Copiers fill after the leader and become exit liquidity: in a 90-day study of 100,236 outcomes, 97% of leaders profited against 43–48% of followers.
+Content happens elsewhere, so every trade that could be a post is lost.
+## The problem for creators
+A trading creator runs a stream tool, a streaming platform, a clipping marketplace, a chat server and an exchange referral link.
+Clip money leaks to middlemen: reporting on the clipping economy finds most of it goes to clippers, not the original creator.
+Referral links pay on sign-ups, not on whether followers made money.
+## The insight
+The stream
+is the proof. A record made live, under rules, cannot be faked.
+The trade
+is the post. Every card torn on air is a story with a result.
+The clip
+is the ad. It carries a copy link, so distribution converts.
+The copy
+is the call to action, at the trader’s own price.
+## Why EarnDuel wins: production is inside the product
+Just stream your trades, we’ll do the rest.
+A creator streams, and when the stream ends the clips already exist in every format, each with a copy link. No second app.
+Exchange copy tradingStreaming platformsClipping marketplacesToken livestreamsEarnDuel
+Verified live track recordPartialNoNoNoYes
+Produced live showNoYesNoRawYes
+Clips in every format, built inNoManualYesNoYes
+Copy at the leader’s priceNoNoNoNoYes
+Creator paid on follower outcomesProfit shareNoPer viewToken feesYes, deferred
+Skill-ranked, drawdown shownSomeNoNoNoYes
+Sponsor inventory and IRL eventsCampaignsAdsNoNoYes
+Categories, not named competitors: exchange copy trading (Binance, Bitget, Bybit, eToro), streaming (Twitch, Kick, YouTube Live), clipping marketplaces (Whop, Vyro), token livestreams (pump.fun). Token livestreams show demand for trading-as-content, but prices tend to rise only while the stream runs.
+## The flywheel
+      Bout→Live content→Clips in 5 formats→Viewers→Copiers→Leader earnings→More creators→Bigger bouts
+Sponsors fund the IRL seats and prizes, which makes each bout bigger and each clip more shareable.
+## Why now
+The social desk is already forming: copy trading is how a large share of new traders start, and they follow people they watch.
+$310Bcreator economy in 2026, growing about 23% a yearGrand View Research
+~120B hof live streams watched across major platforms in 2025Streams Charts via NeonStreamLab
+31.4B hwatched in Q2 2026, the largest quarter on recordStreams Charts via ShaneTheGamer
+10–20Mpeople actively copy tradingIndustry estimate, Coinmonks
+~40%of new exchange users start with copy trading (up from 25%)Social trading playbook
+520,451entrants in one exchange trading contest (Bybit WSOT 2025)Social trading playbook
+## Business model
+Hypothesis Fees on copied volume routed through pooled orders.
+Designed Sponsorship packages: headline, partner strip, copy lower third, seat sponsor, break slate, clip end card, prize pool.
+Proposed Creator subscription, outcome as a service: Starter $29, Pro $99, Studio $299 a month; players never pay to enter (cost ledger).
+Proposed Venues plan: a weekly show for $4,900 a month, or a $1,500 pilot show; about a tenth of a venue’s livestream, KOL and clipping budget.
+Designed Venue partnerships: partner markets on the strip, attributed prices, and the Venues format, where a venue’s app fills the stage.
+Designed Native skin plan: a venue pays ($2,500 a show in the model) for its own look inside the canvas; EarnDuel’s overlays stay.
+Designed Prize pots: $5K to $50K, 36–53% of a $14K–$95K package (spec).
+Hypothesis Merch and IRL tickets as brand, not core revenue.
+Cost of creators is variable: 10% of copier realized profit, paid after 30 days.
+## Targets that prove it works
+30%+ of new users make a copy their first funded action.
+Trader–copier gap under 1 point a month; fill parity exactly zero.
+20%+ of closed copies shared as a card.
+Copiers retained at D30 twice as well as non-copiers.
+Every clip published under 60 seconds after the event.
+## If Bloomberg were an exchange · the full analysis
+Bloomberg is the proof of the order EarnDuel follows. It owned the audience first and the venue last, and its $15B of revenue would make it the largest exchange group in the world. The market pays for owning the moment people decide to trade: Robinhood trades at 23× revenue, pure venues at about 7×, and eToro, copy trading without a show, at about 2×. Priced as copy trading, EarnDuel is small; priced as distribution, it is in Robinhood’s market.
+StageWhat EarnDuel ownsCoefficient κRubric score
+1 · CreatorsVerified traders from free qualifiers0.3–1.0—
+2 · BroadcastingThe produced show, clips and copies routed to six partner venues (built now)1.0–2.03.00
+3 · The venueA venue of its own: fees and data2.0–3.23.85, above Bloomberg’s 3.80
+## Deck outline, one line per slide
+## Sources
+Creator Economy Market Report, Grand View Research (2026)
+Live Streaming Statistics 2026, NeonStreamLab (Streams Charts totals)
+Twitch vs Kick vs YouTube Gaming Statistics 2026, ShaneTheGamer (Streams Charts Q2 2026)
+The clipping economy, NPR (May 2026)
+Copy trading: why is the market growing so fast?, Coinmonks (Feb 2026)
+Best Copy Trading Platforms for 2026, TheStreet (profit-share norms)
+Pump.fun and streaming tokens, BeInCrypto (Sep 2025)
+Social trading playbook (internal document supplied by the founder): 97% vs 43–48% study, 40% copy-first, Bybit WSOT 2025.
+Decisions log · 27 September 2026
+## What was decided, and why
+Newest first. Each line supersedes anything earlier that contradicts it.
+Time (WAT)AreaDecisionWhy
+  EarnDuel Handbook · dated 27 September 2026
+  Source of truth for design: Figma 0y5FgDAx9wrAQNGT4j7PGC

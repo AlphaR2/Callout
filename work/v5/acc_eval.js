@@ -1,0 +1,4 @@
+    { const keep = ACC.open, tgt = rs.find(x => x.seat !== ME) || rs[0]; let ok = false, one = false, det = 'no rows';
+      if (tgt) { const b0 = el.rows.querySelector('.srow2[data-seat="' + tgt.seat.id + '"]'); if (b0) { b0.click(); const bd = el.rows.querySelector('.srw.on .abody'); one = el.rows.querySelectorAll('.srw.on').length === 1; ok = !!bd && !!bd.querySelector('.acam') && bd.querySelectorAll('.aproof > span').length === 5 && !!bd.querySelector('.apos') && !!bd.querySelector('.abtn');
+        const b1 = el.rows.querySelector('.srow2[data-seat="' + (rs[1] || tgt).seat.id + '"]'); if (b1) b1.click(); one = one && el.rows.querySelectorAll('.srw.on').length <= 1; det = 'a tap opens ' + first(tgt.seat) + ': camera, proof strip (5 cells), open position, follow/copy · one row open at a time'; } ACC.open = keep; el.rows._h = null; paint(); }
+      add('V5 · the room is an accordion — a tap opens that trader’s camera, proof, position and copy', ok && one, det); }

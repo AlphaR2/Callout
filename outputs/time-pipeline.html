@@ -1,0 +1,386 @@
+<title>Time Pipeline</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================================
+   EarnDuel design kit · shared by Arena V5, Producer V5, Rulebook V2, Handover V2
+   Source: EarnDuel handbook export (tokens.json / tokens.css, 27–28 Sep 2026),
+   Figma file 0y5FgDAx9wrAQNGT4j7PGC. Tokens only: every colour, size, space,
+   radius and duration below comes from the handbook; alpha tints are written as
+   rgba() of a token and named here once.
+   ============================================================================ */
+:root{
+  /* colour */
+  --ed-brand-volt:#D7F04A; --ed-brand-signal:#4FD6C8;
+  --ed-ink-950:#0B0C0E; --ed-ink-900:#121316; --ed-ink-800:#1A1B1F; --ed-ink-700:#2A2D33; --ed-ink-500:#5C606B; --ed-ink-300:#A2A6B0;
+  --ed-paper:#F3F3EE; --ed-market-long:#3DDC84; --ed-market-short:#F0445A; --ed-event-amber:#F0AE3C; --ed-event-violet:#8E7CF8;
+  /* named tints (token + alpha, as drawn in Figma) */
+  --ed-short-a16:rgba(240,68,90,.16); --ed-short-a50:rgba(240,68,90,.5); --ed-long-a16:rgba(61,220,132,.16); --ed-long-a50:rgba(61,220,132,.5);
+  --ed-amber-a10:rgba(240,174,60,.10); --ed-amber-a12:rgba(240,174,60,.12); --ed-amber-a16:rgba(240,174,60,.16); --ed-amber-a40:rgba(240,174,60,.4); --ed-amber-a50:rgba(240,174,60,.5);
+  --ed-signal-a14:rgba(79,214,200,.14); --ed-signal-a55:rgba(79,214,200,.55); --ed-signal-a90:rgba(79,214,200,.9);
+  --ed-volt-a08:rgba(215,240,74,.08); --ed-volt-a50:rgba(215,240,74,.5);
+  --ed-violet-a16:rgba(142,124,248,.16);
+  --ed-ink950-a60:rgba(11,12,14,.6); --ed-ink950-a92:rgba(11,12,14,.92); --ed-ink700-a55:rgba(42,45,51,.55); --ed-ink500-a70:rgba(92,96,107,.7);
+  /* space · radius */
+  --ed-space-4:4px; --ed-space-8:8px; --ed-space-12:12px; --ed-space-16:16px; --ed-space-24:24px; --ed-space-32:32px; --ed-space-48:48px;
+  --ed-radius-chip:6px; --ed-radius-card:14px; --ed-radius-pill:999px;
+  /* type */
+  --ed-font-display:"Unbounded",system-ui,sans-serif; --ed-font-body:"Geist",system-ui,-apple-system,sans-serif; --ed-font-mono:"Geist Mono",ui-monospace,Menlo,monospace;
+  /* motion (standard); show style re-times through --ed-motion-scale */
+  --ed-motion-scale:1;
+  --ed-duration-xs:calc(90ms * var(--ed-motion-scale)); --ed-duration-s:calc(160ms * var(--ed-motion-scale)); --ed-duration-m:calc(240ms * var(--ed-motion-scale));
+  --ed-duration-l:calc(420ms * var(--ed-motion-scale)); --ed-duration-xl:calc(640ms * var(--ed-motion-scale)); --ed-duration-xxl:calc(900ms * var(--ed-motion-scale));
+  --ed-duration-out:calc(240ms * var(--ed-motion-scale)); --ed-duration-punch:calc(180ms * var(--ed-motion-scale)); --ed-loop-pulse:calc(1600ms * var(--ed-motion-scale));
+  --ed-ease-enter:cubic-bezier(0.16,1,0.3,1); --ed-ease-exit:cubic-bezier(0.7,0,0.84,0); --ed-ease-punch:cubic-bezier(0.34,1.56,0.64,1); --ed-ease-standard:cubic-bezier(0.2,0,0,1); --ed-ease-anticipate:cubic-bezier(0.36,0,0.66,-0.56); --ed-ease-linear:linear;
+  color-scheme:dark;
+}
+[data-show-style="snappy"]{--ed-motion-scale:.75}
+[data-show-style="cinematic"]{--ed-motion-scale:1.4}
+/* reduced motion: every preset becomes a 120 ms fade (house rule 22) */
+@media (prefers-reduced-motion: reduce){
+  :root{--ed-motion-scale:0}
+  *,*::before,*::after{animation-duration:120ms!important;animation-iteration-count:1!important;transition-duration:120ms!important;transition-property:opacity!important;scroll-behavior:auto!important}
+}
+/* type styles */
+.ed-display-xl{font-family:var(--ed-font-display);font-weight:700;font-size:72px;letter-spacing:-0.03em;line-height:100%}
+.ed-display-l{font-family:var(--ed-font-display);font-weight:600;font-size:40px;letter-spacing:-0.02em;line-height:110%}
+.ed-heading-m{font-family:var(--ed-font-body);font-weight:600;font-size:22px;letter-spacing:-0.01em;line-height:130%}
+.ed-body-m{font-family:var(--ed-font-body);font-weight:400;font-size:15px;letter-spacing:0;line-height:150%}
+.ed-label-mono{font-family:var(--ed-font-mono);font-weight:500;font-size:11px;letter-spacing:0.08em;line-height:140%;text-transform:uppercase}
+.ed-data-m{font-family:var(--ed-font-mono);font-weight:500;font-size:16px;letter-spacing:0;line-height:130%;font-variant-numeric:tabular-nums}
+.ed-data-xl{font-family:var(--ed-font-mono);font-weight:700;font-size:40px;letter-spacing:-0.02em;line-height:100%;font-variant-numeric:tabular-nums}
+/* every changing number */
+.ed-num,[data-num]{font-family:var(--ed-font-mono);font-variant-numeric:tabular-nums}
+/* focus is always visible (house rule 17) */
+:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+
+:root{color-scheme:dark}
+body{margin:0;background:var(--ed-ink-950);color:var(--ed-paper);font:16px/1.6 var(--ed-font-body)}
+.shell{max-width:1120px;margin:0 auto;padding-inline:24px;padding-block:32px 120px}
+.mast{padding-bottom:28px;border-bottom:1px solid var(--ed-ink-700)}
+.edtop{display:flex;align-items:center;gap:14px;margin:0 0 18px}.edtop .mark{width:48px;height:48px}.edtop span{font:500 11px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-ink-300)}
+h1{font:700 clamp(34px,6vw,64px)/1.02 var(--ed-font-display);letter-spacing:-.03em;margin:0 0 16px;text-wrap:balance}
+h2{font:600 clamp(24px,3.4vw,34px)/1.15 var(--ed-font-display);letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+.lede{font-size:19px;color:var(--ed-ink-300);max-width:62ch}.lede b{color:var(--ed-paper)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:22px}
+.facts span{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:12px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);font-size:13px;color:var(--ed-ink-300)}
+.facts b{font:500 10px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-brand-volt)}
+.toc{margin:28px 0 8px}.toc ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:4px 18px}
+.toc a{color:var(--ed-ink-300);text-decoration:none;font-size:14px}.toc a:hover{color:var(--ed-brand-signal)}
+section{padding-top:52px;scroll-margin-top:12px}
+.partno{font:500 11px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-brand-volt);margin:0 0 8px}
+.deck{color:var(--ed-ink-300);font-size:17px;max-width:66ch}
+p,li{max-width:72ch;color:var(--ed-ink-300)} p b,li b{color:var(--ed-paper)}
+code{font:500 .85em var(--ed-font-mono);color:var(--ed-brand-signal);background:var(--ed-ink-900);padding:1px 5px;border-radius:5px}
+.tw{overflow-x:auto;border:1px solid var(--ed-ink-700);border-radius:14px;background:var(--ed-ink-900);margin:14px 0 20px}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--ed-ink-700)} tr:last-child td{border-bottom:0}
+th{font:500 10.5px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-ink-500);background:var(--ed-ink-950)}
+td{color:var(--ed-ink-300)} td b{color:var(--ed-paper)}
+tr.grp td{font:500 11px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-brand-volt);background:var(--ed-ink-950)}
+.cues td:first-child{font:500 12px var(--ed-font-mono);color:var(--ed-brand-volt)}
+pre{font:13px/1.6 var(--ed-font-mono);background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);border-radius:12px;padding:16px;overflow-x:auto;color:var(--ed-ink-300)} pre b{color:var(--ed-paper)} pre i{color:var(--ed-ink-500);font-style:normal}
+.flowsvg{overflow-x:auto;border:1px solid var(--ed-ink-700);border-radius:14px;background:var(--ed-ink-900);padding:12px;margin:14px 0}
+.flowsvg svg{min-width:900px;width:100%;height:auto;display:block}
+.flowsvg .col rect{fill:var(--ed-ink-950);stroke:var(--ed-ink-700)} .flowsvg text{font:13px var(--ed-font-body);fill:var(--ed-ink-300)} .flowsvg text.h{font:500 11px var(--ed-font-mono);letter-spacing:.08em;fill:var(--ed-brand-volt)} .flowsvg text.m{fill:var(--ed-ink-500)}
+.flowsvg .a rect{stroke:rgba(79,214,200,.5)} .flowsvg .b rect{stroke:rgba(215,240,74,.5)} .flowsvg .c rect{stroke:rgba(240,174,60,.5)} .flowsvg .d rect{stroke:rgba(142,124,248,.5)} .flowsvg .e rect{stroke:rgba(240,68,90,.5)} .flowsvg .f rect{stroke:rgba(61,220,132,.4)}
+.flowsvg .ln{fill:none;stroke:var(--ed-ink-300);stroke-width:1.5} .flowsvg .ahp{fill:var(--ed-ink-300)}
+.steps li{margin:6px 0}
+.ros{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}
+.ros > div{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:12px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);border-top:3px solid var(--ed-brand-signal)}
+.ros > div:nth-child(4){border-top-color:var(--ed-market-short)} .ros > div:nth-child(5){border-top-color:var(--ed-event-amber)} .ros > div:nth-child(6){border-top-color:var(--ed-brand-volt)} .ros > div:first-child{border-top-color:var(--ed-event-violet)}
+.ros b{font:500 11px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-paper)} .ros i{font:500 10px var(--ed-font-mono);color:var(--ed-ink-500);font-style:normal}
+.ros span{font-size:13px;color:var(--ed-ink-300);padding:8px;border-radius:8px;background:var(--ed-ink-950)} .ros em{display:block;margin-top:4px;font:500 9px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-market-long);font-style:normal}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px} .box{background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);border-radius:12px;padding:14px 16px} .box .k{font:500 10px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-brand-volt)}
+.rule > div{display:grid;grid-template-columns:56px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--ed-ink-700)}
+.rule .n{font:500 13px var(--ed-font-mono);color:var(--ed-brand-volt)} .rule b{display:block;color:var(--ed-paper)} .rule span{color:var(--ed-ink-300);font-size:15px}
+a{color:var(--ed-brand-signal)}
+.leds{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}
+.led{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:12px;background:#07090b;border:1px solid var(--ed-ink-700)}
+.led b{font:700 34px/1 var(--ed-font-mono);letter-spacing:.04em;color:var(--ed-brand-signal);text-shadow:0 0 14px rgba(79,214,200,.45)}
+.led i{font:500 10px var(--ed-font-mono);letter-spacing:.1em;font-style:normal;color:var(--ed-paper)} .led span{font-size:12px;color:var(--ed-ink-500)}
+.led.late b{color:var(--ed-brand-signal)} .led.last b{color:var(--ed-paper);text-shadow:0 0 14px rgba(255,255,255,.35)}
+.led.amber b{color:var(--ed-event-amber);text-shadow:0 0 16px rgba(240,174,60,.55);animation:tpp 1s var(--ed-ease-punch) infinite}
+.led.red b{color:var(--ed-market-short);text-shadow:0 0 16px rgba(240,68,90,.55);animation:tpp 1s var(--ed-ease-punch) infinite}
+.led.zero b{color:var(--ed-market-short)} .led.held b{color:var(--ed-ink-300);text-shadow:none;background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(255,255,255,.05) 6px 12px)}
+@keyframes tpp{0%{transform:scale(1)}12%{transform:scale(1.04)}30%{transform:scale(1)}}
+.led b{transform-origin:left center;display:inline-block}
+@media (prefers-reduced-motion:reduce){.led b{animation:none!important}}
+
+@media (max-width:560px){ .shell{padding-inline:16px} }
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="ed-clip"><rect x="30.4" y="30.4" width="179.2" height="179.2" rx="89.6"/></clipPath><symbol id="ed-mark" viewBox="0 0 240 240"><circle cx="120" cy="120" r="114" fill="#D7F04A"/><path d="M179.526 53.0314C197.976 69.4432 209.6 93.364 209.6 120C209.6 146.636 197.976 170.556 179.526 186.968C179.524 186.966 179.523 186.963 179.521 186.961C175.75 181.906 171.46 177.04 164.968 174.037C161.72 172.535 157.738 171.588 153.557 170.886C149.377 170.184 144.959 169.722 140.851 169.203C136.708 168.68 131.827 168.54 127.233 168.401C122.622 168.26 118.314 168.12 115.267 167.606C112.212 167.09 110.109 166.438 108.451 165.658C106.794 164.879 105.564 163.963 104.253 162.891C102.965 161.837 101.795 160.529 100.951 159.169C100.102 157.804 99.6001 156.418 99.6 155.2C99.6 153.983 100.102 152.596 100.951 151.232C101.795 149.872 102.965 148.564 104.253 147.51C106.834 145.399 109.492 143.982 115.281 142.792C118.169 142.199 122.481 141.86 126.929 141.539C131.36 141.22 135.921 140.919 139.262 140.396C145.888 139.358 151.314 138.39 155.379 136.358C159.485 134.304 161.777 130.856 163.534 128.222C165.342 125.508 166 122.709 166 120C166 117.292 165.342 114.492 163.534 111.778C161.777 109.144 159.485 105.696 155.379 103.643C151.314 101.61 145.888 100.642 139.262 99.6046C135.921 99.0814 131.36 98.7804 126.929 98.4611C122.481 98.1404 118.169 97.8017 115.281 97.2081C109.492 96.0186 106.834 94.6016 104.253 92.4904C102.965 91.4361 101.795 90.1282 100.951 88.7687C100.102 87.4039 99.6001 86.0177 99.6 84.7999C99.6001 83.5822 100.103 82.1959 100.951 80.8312C101.795 79.4717 102.965 78.1637 104.253 77.1095C105.564 76.0375 106.794 75.1213 108.451 74.3419C110.109 73.5617 112.212 72.9105 115.267 72.3947C118.314 71.8803 122.622 71.74 127.233 71.5997C131.827 71.4599 136.708 71.3199 140.851 70.797C144.959 70.2785 149.377 69.8161 153.557 69.1144C157.738 68.4125 161.72 67.4655 164.968 65.963C171.46 62.9603 175.75 58.0944 179.521 53.0392C179.523 53.0367 179.524 53.0338 179.526 53.0314Z" fill="#0B0C0E" fill-opacity="0.25"/><path d="M120 30.4C142.848 30.4 163.699 38.9521 179.526 53.0299C179.524 53.0327 179.522 53.0359 179.52 53.0387C175.749 58.094 171.46 62.9598 164.967 65.9625C161.719 67.465 157.737 68.4121 153.556 69.1139C149.376 69.8156 144.958 70.278 140.85 70.7965C136.708 71.3193 131.826 71.4594 127.232 71.5992C122.622 71.7396 118.313 71.8798 115.266 72.3942C112.211 72.91 110.108 73.5612 108.45 74.3414C106.794 75.1208 105.563 76.0369 104.253 77.109C102.964 78.1633 101.795 79.4711 100.95 80.8307C100.102 82.1954 99.5994 83.5817 99.5992 84.7994C99.5992 86.0172 100.102 87.4034 100.95 88.7682C101.795 90.1277 102.964 91.4356 104.253 92.4899C106.833 94.6012 109.491 96.0181 115.28 97.2076C118.169 97.8012 122.48 98.14 126.928 98.4606C131.359 98.7799 135.921 99.0809 139.261 99.6041C145.887 100.642 151.313 101.609 155.379 103.642C159.485 105.695 161.777 109.144 163.533 111.778C165.342 114.491 166 117.291 166 120C166 122.708 165.342 125.508 163.533 128.221C161.777 130.856 159.485 134.304 155.379 136.357C151.313 138.39 145.887 139.357 139.261 140.395C135.921 140.918 131.359 141.219 126.928 141.539C122.48 141.859 118.169 142.198 115.28 142.792C109.491 143.981 106.833 145.398 104.253 147.509C102.964 148.564 101.795 149.871 100.95 151.231C100.102 152.596 99.5993 153.982 99.5992 155.2C99.5993 156.418 100.102 157.804 100.95 159.169C101.795 160.528 102.964 161.836 104.253 162.89C105.563 163.962 106.794 164.878 108.45 165.658C110.108 166.438 112.211 167.089 115.266 167.605C118.313 168.119 122.622 168.26 127.232 168.4C131.826 168.54 136.708 168.68 140.85 169.203C144.958 169.721 149.376 170.184 153.556 170.885C157.737 171.587 161.719 172.534 164.967 174.037C171.46 177.039 175.749 181.905 179.52 186.961C179.522 186.963 179.524 186.966 179.526 186.968C163.699 201.047 142.848 209.6 120 209.6C70.5151 209.6 30.4 169.484 30.4 120C30.4002 70.5152 70.5152 30.4002 120 30.4Z" fill="#0B0C0E"/><g clip-path="url(#ed-clip)"><path d="M195.2 8C193.84 12.56 189.84 27.76 187.2 35.2C184.56 42.64 182.96 47.76 179.2 52.8C175.44 57.84 171.2 62.64 164.8 65.6C158.4 68.56 149.04 69.36 140.8 70.4C132.56 71.44 121.36 70.96 115.2 72C109.04 73.04 106.64 74.64 104 76.8C101.36 78.96 99.2001 82.16 99.2001 84.8C99.2001 87.44 101.36 90.64 104 92.8C106.64 94.96 109.36 96.4 115.2 97.6C121.04 98.8 132.56 98.96 139.2 100C145.84 101.04 151.2 102 155.2 104C159.2 106 161.44 109.36 163.2 112C164.96 114.64 165.6 117.36 165.6 120C165.6 122.64 164.96 125.36 163.2 128C161.44 130.64 159.2 134 155.2 136C151.2 138 145.84 138.96 139.2 140C132.56 141.04 121.04 141.2 115.2 142.4C109.36 143.6 106.64 145.04 104 147.2C101.36 149.36 99.2001 152.56 99.2001 155.2C99.2001 157.84 101.36 161.04 104 163.2C106.64 165.36 109.04 166.96 115.2 168C121.36 169.04 132.56 168.56 140.8 169.6C149.04 170.64 158.4 171.44 164.8 174.4C171.2 177.36 175.44 182.16 179.2 187.2C182.96 192.24 184.56 197.36 187.2 204.8C189.84 212.24 193.84 227.44 195.2 232" stroke="#0B0C0E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><path d="M240 120C240 186.274 186.274 240 120 240C53.7258 240 0 186.274 0 120C0 53.7258 53.7258 0 120 0C186.274 0 240 53.7258 240 120ZM8 120C8 181.856 58.1441 232 120 232C181.856 232 232 181.856 232 120C232 58.1441 181.856 8 120 8C58.1441 8 8 58.1441 8 120Z" fill="#0B0C0E"/></symbol></defs></svg>
+<div class="shell"><header class="mast">
+  <div class="edtop"><svg class="mark" viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg><span>EarnDuel · PERCH · the time pipeline · V1</span></div>
+  <h1>Time pipeline</h1>
+  <p class="lede">A fight is shaped by its clock. The round runs down, the LED turns amber with ten seconds to go, and the bell ends it. This document gives EarnDuel <b>one clock</b>. The game, the LED, the scorebug, the show timeline and the auto-producer all read it. It sets when things <b>count down</b> and when they <b>count up</b>, and when every graphic comes on and goes off. It also uses time to shape the game itself, so the show has a rhythm nobody has to script.</p>
+  <div class="facts"><span><b>Sources</b>Figma P5 micro-animation catalogue (“Clock final 10 seconds”), component library (LED display, timeline segment), B2 countdown, motion tokens; Producer V5 and Arena V5 code; research below</span><span><b>Pairs with</b>The Auto-Producer pipeline: its timed cues (C1–C3, C17–C21) are clock bands from this pipeline</span><span><b>Rules added</b>R80–R89</span><span><b>Status</b>Built: <code>TIME</code> runs in Arena V5 and Producer V5, and the auto-producer runs on it · the proposals in §11 need your call</span></div>
+</header>
+
+<nav class="toc" aria-label="Contents"><ol>
+<li><a href="#t1">1 · The audit: every clock we have today</a></li><li><a href="#t2">2 · What the research says</a></li><li><a href="#t3">3 · Three time bases and the pace</a></li><li><a href="#t4">4 · The clock stack</a></li><li><a href="#t5">5 · Bands: thresholds are data</a></li><li><a href="#t6">6 · Down or up: the direction rule</a></li><li><a href="#t7">7 · The timeline, in unison with the LED</a></li><li><a href="#t8">8 · Holds, pauses and added time</a></li><li><a href="#t9">9 · Graphics time: on, hold, off</a></li><li><a href="#t10">10 · Pacing: the intensity director</a></li><li><a href="#t11">11 · Time as a game mechanic (proposals)</a></li><li><a href="#t12">12 · How it plugs into the auto-producer</a></li><li><a href="#t13">13 · Sync and production</a></li><li><a href="#t14">14 · Data model</a></li><li><a href="#t15">15 · Rules R80–R89</a></li><li><a href="#t16">16 · Evals</a></li><li><a href="#t17">17 · Where this is recorded · sources</a></li>
+</ol></nav>
+
+<section id="t1"><p class="partno">Section 1</p><h2>The audit: every clock we have today</h2>
+<p class="deck">Producer V5 and Arena V5 draw time in eleven places. Each one works out the time for itself. That is the root of every timing bug below.</p>
+<div class="tw"><table><thead><tr><th>Surface</th><th>Shows today</th><th>Direction</th><th>Computes from</th><th>Problem</th></tr></thead><tbody>
+<tr><td><b>LED · session header</b> (Arena, Producer)</td><td>Round or break time left</td><td>Down ✓</td><td><code>contestState</code> each paint</td><td>Only one threshold, “last”, at 60 s. <b>No amber at 10 s, no red at 5 s, no per-second pulse</b> (Figma P5). The first paint after going live shows <code>30:00</code> during a 5:00 pre-show</td></tr>
+<tr><td><b>Scorebug</b> (L2)</td><td>Round label and time left</td><td>Down ✓</td><td><code>ovClock(ovCs())</code></td><td>No bands, so it can’t match the LED. Only the label changes in pre-show</td></tr>
+<tr><td><b>Compositor</b> (recorded output)</td><td>Scorebug clock as text</td><td>Down ✓</td><td><code>ovClock</code> again</td><td>A separate draw path, so the colours can drift from the preview</td></tr>
+<tr><td><b>Show timeline</b> (the pathway)</td><td><code>09:32 ET</code>, the time of day</td><td><b>Up ✗</b></td><td><code>clockOf(UI.t)</code></td><td>Counts up in wall time, and says nothing about the round. The playhead moves, but nothing shows how far into the round we are or how long is left</td></tr>
+<tr><td><b>HUD bar</b> (Producer)</td><td>Next segment or time left</td><td>Down ✓</td><td><code>contestState</code> again</td><td>A third copy of the same maths</td></tr>
+<tr><td><b>Countdown 3·2·1·TRADE</b> (L4)</td><td>Digits</td><td>Down ✓</td><td>The moment the graphic was taken (<code>OV.mo.at</code>)</td><td>Not tied to the bell. Taken late, it still says “1” after the round has started</td></tr>
+<tr><td><b>Card window</b> (Reveal, 60 s)</td><td>“LOCKS IN 00:42”</td><td>Down ✓</td><td>Wall clock from when the card landed</td><td>Runs in wall time while the round runs in show time. At rehearsal pace (20×), a window lasts one third of a round</td></tr>
+<tr><td><b>Alert / L3 / L4 holds</b></td><td>Nothing (4 s, 6 s, 8 s timers)</td><td>—</td><td><code>performance.now()</code> in three places</td><td>Holds are hard-coded, one of them at 6 s for every alert. The Figma tokens say 4 s, 6 s, 5 s and 8 s</td></tr>
+<tr><td><b>Open Floor delay</b> (60 s)</td><td>Other seats 60 s late</td><td>—</td><td><code>FLOOR.delayTape()</code></td><td>A fourth time base, invisible to the graphics</td></tr>
+<tr><td><b>Rec timer · program timer</b></td><td><code>Rec 0:08</code>, <code>0:08</code></td><td>Up ✓</td><td>Recorder start</td><td>Correct: these record, so they count up. They should be labelled as elapsed</td></tr>
+<tr><td><b>Caller read-out</b></td><td><code>0:07</code></td><td>Up</td><td>Its own <code>setInterval</code></td><td>A private timer. It should be a clock in the stack</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="t2"><p class="partno">Section 2</p><h2>What the research says</h2>
+<p class="deck">Sport, games and show control each worked out how time should behave in public. What each one teaches:</p>
+<div class="tw"><table><thead><tr><th>Source</th><th>Mechanism</th><th>What we take</th></tr></thead><tbody>
+<tr class="grp"><td colspan="3">Sport</td></tr>
+<tr><td><b>Boxing</b> (the ten-second clapper)</td><td>A clapper sounds 10 s before the end of each round, and a whistle 10 s before the end of each rest. The bell waits until a count in progress is finished (no “saved by the bell”)</td><td>Amber at 10 s has a real precedent. <b>Resolution holds the bell</b>: something already underway finishes before the round ends</td></tr>
+<tr><td><b>Basketball shot clock</b></td><td>24 s was worked out backwards from the pace of play they wanted. It is a separate clock with its own horn and lights, and shows tenths only in the last 5 s. The Trent Tucker rule: never trust precision the system can’t measure</td><td>Child clocks (the card window) signal differently from the parent (the round). Show precision only where it is real</td></tr>
+<tr><td><b>Chess clocks</b></td><td>Fischer increment (time can bank up) against Bronstein delay (it can’t)</td><td>If we ever reward a fast lock with time, choose on purpose whether that time can bank up</td></tr>
+<tr><td><b>Poker shot clocks</b> (Triton, WSOP)</td><td>A base clock per street plus a personal time bank topped up at milestones. The bank is shown on the broadcast. The stated reason was television</td><td>Time can be a visible resource a player spends</td></tr>
+<tr><td><b>Football added time</b> (IFAB Law 7)</td><td>Lost time is added back by rule. The time shown is a <b>minimum</b>: it can go up, never down</td><td>A tech hold adds time back as a floor, and the floor is shown</td></tr>
+<tr><td><b>NFL two-minute warning</b></td><td>A fixed point in the clock that changes the rules of play and is also a broadcast break</td><td>Bands can carry both game rules and broadcast cues</td></tr>
+<tr class="grp"><td colspan="3">Games</td></tr>
+<tr><td><b>Left 4 Dead AI Director</b></td><td>Pacing follows an intensity score through Build up → Sustain peak (3–5 s) → Fade → Relax (30–45 s). Each phase ends on a timer <b>or</b> a player action</td><td>The auto-producer’s density follows intensity, and phases end on a timer or an event (§10)</td></tr>
+<tr><td><b>Spelunky ghost</b> · <b>PUBG blue zone</b></td><td>Escalations are announced before they arrive, and brave players can exploit them. PUBG retuned when several pressures peaked at once</td><td>Publish every escalation ahead, and don’t let a card window, the bell and a tap-out all peak in the same second</td></tr>
+<tr><td><b>Into the Breach</b></td><td>One crystal-clear stake keeps everything else fluid</td><td>The round clock and the 15% cap are the two hard limits. Everything else stays emergent</td></tr>
+<tr class="grp"><td colspan="3">Broadcast and software</td></tr>
+<tr><td><b>Scoreboard feeds</b> (Daktronics → Ross XPression)</td><td>The scoreboard controller owns the clock. Graphics bind to its data feed and never keep time themselves</td><td>One clock service. Every surface subscribes to it</td></tr>
+<tr><td><b>QLab cue stacks</b></td><td>Each cue has a pre-wait, an action and a post-wait, then auto-continues or auto-follows</td><td>Graphics are cues on the same timeline, never hand-run timers</td></tr>
+<tr><td><b>Game networking</b> (Gambetta) · <b>NTP</b> · <b>monotonic clocks</b></td><td>The server is authoritative. Clients estimate their offset and render a little in the past. Durations are measured on a monotonic clock</td><td>The server’s receive time decides a lock. Displays slew small corrections and never run backwards</td></tr>
+<tr><td><b>Event sourcing</b> (Fowler) · <b>Riot Chronobreak</b></td><td>Every change is an event, so any moment can be rebuilt and replayed</td><td>Clock changes (start, hold, resume, added time, band) go in the same log as trades</td></tr>
+<tr class="grp"><td colspan="3">Decisions under a clock</td></tr>
+<tr><td><b>Time-pressure studies</b> (Saqib &amp; Chan 2015 · Wegier &amp; Spaniol 2015 · Olschewski et al. 2021)</td><td>Time pressure mostly makes choices <b>noisier</b> and more rule-of-thumb. Heuristic use rose from about 4% to 23%. The effect on risk preference itself is weak or reverses</td><td>Keep the 60 s window in rounds that decide the bracket. Short clocks are for spectacle, not for settling who goes through</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="t3"><p class="partno">Section 3</p><h2>Three time bases and the pace</h2>
+<p class="deck">Every clock declares which time base it runs on. Mixing bases is how the card window came to last a third of a round in rehearsal.</p>
+<div class="grid2">
+<div class="box"><p class="k">Show time · <code>TIME.show</code></p><p><b>The game clock.</b> It is authoritative and monotonic. Rounds, breaks, the bell, cuts and ledgers run on it. Only a <b>tech hold</b> stops it (§8). In rehearsal it runs at the pace; live it runs at 1×.</p></div>
+<div class="box"><p class="k">Wall time · <code>TIME.wall</code></p><p><b>Human perception time.</b> Graphics holds, animations, cooldowns, the camera’s dwell and budgets run on it. A 4 s alert is 4 s for the viewer at any pace. It is monotonic (<code>performance.now()</code>), never the time of day.</p></div>
+<div class="box"><p class="k">Program time · <code>TIME.program</code></p><p><b>What the viewer is seeing.</b> Show time minus the broadcast delay: the 60 s Open Floor delay (R61), plus any stream delay. Graphics about other seats render against it, so a caption never gets ahead of the picture.</p></div>
+<div class="box"><p class="k">The pace · <code>TIME.pace</code></p><p>Show milliseconds per wall millisecond, measured every tick and smoothed: 1 live, 20 in rehearsal, 0 while held. <code>TIME.toShow(wallMs)</code> converts, so a cue that must arrive <b>15 s before the bell</b> for the viewer arrives 15 wall seconds before it at any pace.</p></div>
+</div>
+<p>The time of day (<code>09:32 ET</code>) is a <b>label</b>. It is never a clock anything counts from.</p>
+</section>
+
+<section id="t4"><p class="partno">Section 4</p><h2>The clock stack</h2>
+<p class="deck">Clocks are named, nested and published. A child clock signals differently from its parent, like a shot clock inside a game clock.</p>
+<div class="tw"><table><thead><tr><th>Clock</th><th>Parent</th><th>Base</th><th>Runs</th><th>Shown on</th><th>Ends with</th></tr></thead><tbody>
+<tr><td><b>show</b></td><td>—</td><td>show</td><td>Go live → the end of the result segment</td><td>Timeline playhead</td><td><code>session.ended</code></td></tr>
+<tr><td><b>segment</b> · pre-show</td><td>show</td><td>show</td><td>5:00 (the pre-show setting)</td><td>LED, scorebug (“STARTS IN”), timeline</td><td>The first bell</td></tr>
+<tr><td><b>segment</b> · round <i>n</i></td><td>show</td><td>show</td><td>Round length (30:00)</td><td>LED, scorebug, timeline, HUD</td><td>The bell and the cut (R20)</td></tr>
+<tr><td><b>segment</b> · break</td><td>show</td><td>show</td><td>Break length (5:00)</td><td>LED (“NEXT IN”), break scene, timeline</td><td>The next bell</td></tr>
+<tr><td><b>segment</b> · result</td><td>show</td><td>show</td><td>5:00</td><td>Champion scene</td><td>Off air</td></tr>
+<tr><td><b>window</b> · card <i>c</i></td><td>round</td><td>show</td><td>60 s from the deal (R56)</td><td>The card (“LOCKS IN”), the producer’s deck</td><td>The lock and the flip</td></tr>
+<tr><td><b>flip</b> · card <i>c</i></td><td>window</td><td>wall</td><td>5 s from the lock</td><td>The torn card</td><td><code>card.flipped</code></td></tr>
+<tr><td><b>delay</b> · Open Floor</td><td>show</td><td>program</td><td>Constant 60 s</td><td>“60 S LATE” tags</td><td>—</td></tr>
+<tr><td><b>graphic</b> · cue <i>k</i></td><td>—</td><td>wall</td><td>in → hold → out (motion tokens × show style)</td><td>The layer</td><td>Auto-off</td></tr>
+<tr><td><b>cooldown</b> · rule <i>r</i></td><td>—</td><td>wall</td><td>From the rule table (Auto-Producer §6)</td><td>Director log</td><td>Rule re-armed</td></tr>
+<tr><td><b>dwell</b> · camera</td><td>—</td><td>wall</td><td>6 s minimum, 40 s maximum</td><td>PGM tally</td><td>Next cut</td></tr>
+<tr><td><b>hold</b> · tech</td><td>show</td><td>wall</td><td>From the hold to the resume</td><td>HELD bug, “+0:45 ADDED”</td><td>Added-time floor</td></tr>
+<tr><td><b>read</b> · caller</td><td>—</td><td>wall</td><td>Length of the script</td><td>Caller L3</td><td><code>caller.done</code></td></tr>
+</tbody></table></div>
+</section>
+
+<section id="t5"><p class="partno">Section 5</p><h2>Bands: thresholds are data</h2>
+<p class="deck">A band is a named stretch of a countdown. The clock publishes the band. The LED, the scorebug, the compositor, the timeline and the auto-producer all change on <b>the same tick</b>, because none of them works out the threshold for itself.</p>
+<div class="leds" aria-label="LED states">
+<div class="led calm"><b>12:40</b><i>CALM</i><span>More than 5:00 left</span></div>
+<div class="led late"><b>04:12</b><i>LATE</i><span>≤ 5:00 · final five</span></div>
+<div class="led last"><b>00:48</b><i>LAST</i><span>≤ 60 s · last minute</span></div>
+<div class="led amber"><b>00:09</b><i>AMBER</i><span>≤ 10 s · pulse 1.04 each second</span></div>
+<div class="led red"><b>00:04</b><i>RED</i><span>≤ 5 s · Figma P5</span></div>
+<div class="led zero"><b>00:00</b><i>BELL</i><span>Zero · TIME</span></div>
+<div class="led held"><b>17:03</b><i>HELD</i><span>A tech hold · frozen</span></div>
+</div>
+<div class="tw"><table><thead><tr><th>Clock</th><th>Band</th><th>Enters at</th><th>LED and scorebug</th><th>Timeline</th><th>Auto-producer</th></tr></thead><tbody>
+<tr class="grp"><td colspan="6">Round</td></tr>
+<tr><td>round</td><td><b>calm</b></td><td>The bell</td><td>Signal teal, no pulse</td><td>Segment fills</td><td>C4 LIVE bug, scorebug, tape</td></tr>
+<tr><td>round</td><td><b>late</b></td><td>5:00 left</td><td>Unchanged; the caption reads “FINAL FIVE”</td><td>Round turns warm</td><td>Intensity floor = Build (§10)</td></tr>
+<tr><td>round</td><td><b>last</b></td><td>60 s left</td><td>Paper white</td><td>Pulse on the playhead</td><td>C17 Up next; C15 photo finish armed; floor = Peak</td></tr>
+<tr><td>round</td><td><b>amber</b></td><td>10 s left</td><td><b>Amber #F0AE3C, each second punches to 1.04</b> (ease/punch, duration/s)</td><td>Playhead amber</td><td>No new L3 or L4; alerts queue until the bell</td></tr>
+<tr><td>round</td><td><b>red</b></td><td>5 s left</td><td><b>Red</b>, still pulsing. Reduced motion: colour only</td><td>Playhead red</td><td>Program locked on the cut line</td></tr>
+<tr><td>round</td><td><b>bell</b></td><td>0</td><td>00:00, then the next segment’s clock</td><td>Segment done</td><td>C18 TIME → results → bracket</td></tr>
+<tr class="grp"><td colspan="6">Pre-show and break</td></tr>
+<tr><td>pre-show</td><td><b>walk-out</b> · <b>bracket</b></td><td>2:00 · 1:00 left (wall)</td><td>Caption “STARTS IN”</td><td>Cue ticks</td><td>C1 lineup, versus or battle card; bracket reveal</td></tr>
+<tr><td>break</td><td><b>ending</b></td><td>45 s left (wall)</td><td>Caption “NEXT IN”</td><td>—</td><td>C20 poll</td></tr>
+<tr><td>pre-show · break</td><td><b>ready</b></td><td>15 s left</td><td>—</td><td>—</td><td>C2 round title → versus (5 s + 5 s)</td></tr>
+<tr><td>pre-show · break</td><td><b>amber</b> · <b>red</b></td><td>10 s · 5 s left</td><td>Amber, then red, pulsing</td><td>—</td><td>Silence except the countdown</td></tr>
+<tr><td>pre-show · break</td><td><b>count</b></td><td>4 s left</td><td>—</td><td>—</td><td>C3 countdown 3·2·1·TRADE, <b>driven by this clock</b>, so “TRADE” lands on the bell</td></tr>
+<tr class="grp"><td colspan="6">Card window (Reveal)</td></tr>
+<tr><td>window</td><td><b>open</b> · <b>warn</b> · <b>lock</b></td><td>The deal · 10 s left · 0</td><td>The card’s own ring, amber at the warn (the LED stays on the round: a child never recolours its parent)</td><td>Card tick</td><td>C6 (no graphic, the seal) → C7 at the flip</td></tr>
+</tbody></table></div>
+<p>Band thresholds that are measured for a viewer (ready, count, walk-out) are <b>wall</b> seconds converted through the pace. Game thresholds (late, last, amber, red) are <b>show</b> seconds. At 20× rehearsal pace, amber lasts half a wall second, which is honest: that is what 10 show seconds are at 20×.</p>
+</section>
+
+<section id="t6"><p class="partno">Section 6</p><h2>Down or up: the direction rule</h2>
+<p class="deck">What ends counts down. What records counts up. Nothing on screen counts up toward an end.</p>
+<div class="tw"><table><thead><tr><th>Surface</th><th>Direction</th><th>Reads</th><th>Change</th></tr></thead><tbody>
+<tr><td>LED (header, pill, phone)</td><td>Down</td><td>Current segment clock</td><td>Bands added; the first-paint glitch fixed (it reads the clock, not the round length)</td></tr>
+<tr><td>Scorebug · compositor</td><td>Down</td><td>Same</td><td>Bands added; one draw function for preview and output</td></tr>
+<tr><td>Show timeline (the pathway)</td><td><b>Up, as elapsed</b>, with the time left beside it</td><td>Show clock</td><td>The <code>09:32 ET</code> time of day becomes “QUARTER-FINAL · <b>12:04 IN</b> · 17:56 LEFT”. The time of day moves to a tooltip</td></tr>
+<tr><td>HUD bar</td><td>Down</td><td>Current segment clock</td><td>Reads TIME</td></tr>
+<tr><td>Countdown moment</td><td>Down</td><td><code>count</code> band</td><td>Tied to the bell, not to when it was taken</td></tr>
+<tr><td>Card window</td><td>Down</td><td>Window clock</td><td>Reads TIME</td></tr>
+<tr><td>Rec · program timer</td><td>Up</td><td>Recorder</td><td>Labelled “REC” and “ON AIR FOR”</td></tr>
+<tr><td>Caller read-out</td><td>Down</td><td>Read clock</td><td>Counts the script down</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="t7"><p class="partno">Section 7</p><h2>The timeline, in unison with the LED</h2>
+<p class="deck">The timeline is the show’s map; the LED is its heartbeat. They read the same tick, so the playhead crosses a segment boundary on the frame the LED rolls over.</p>
+<ul class="steps">
+<li><b>One tick.</b> TIME publishes a frame every 250 ms: <code>{ show, wall, program, pace, seg, left, elapsed, band, next }</code>. The LED, scorebug, timeline, HUD and auto-producer render from that frame only.</li>
+<li><b>The current segment fills.</b> The pathway fills the live segment from left to right. The caption shows time in and time left. Finished rounds are solid, and upcoming segments are outlined.</li>
+<li><b>Cue ticks.</b> Timed cues from the run of show (walk-out, bracket, sting, ready, count, last minute, poll) are marked as small ticks ahead of the playhead, like a cue stack. A tick lights up as its cue fires.</li>
+<li><b>Bands on the playhead.</b> The playhead takes the band colour: teal, then paper in the last minute, amber at 10 s, red at 5 s. The time of day moves to the clock’s tooltip.</li>
+<li><b>Holds stripe.</b> A tech hold draws a striped span, and the added time is shown as “+0:45” at the end of the segment. The segment only ever grows.</li>
+</ul>
+</section>
+
+<section id="t8"><p class="partno">Section 8</p><h2>Holds, pauses and added time</h2>
+<div class="tw"><table><thead><tr><th>Kind</th><th>Cause</th><th>Round clock</th><th>Market and trading</th><th>On air</th><th>Time added</th></tr></thead><tbody>
+<tr><td><b>Broadcast hold</b> (R28)</td><td>The producer holds the picture</td><td><b>Keeps running</b>: a live market doesn’t stop</td><td>Open</td><td>HELD bug, the picture holds, graphics queues pause</td><td>None</td></tr>
+<tr><td><b>Tech hold</b></td><td>Venue outage, the data feed stops, or the producer declares it</td><td><b>Stops</b></td><td>New entries refused, open lots stay open</td><td>HELD bug, “TECH HOLD”, LED frozen and striped</td><td><b>All of it</b>, as a floor shown “+m:ss” (IFAB)</td></tr>
+<tr><td><b>Resolution</b></td><td>A card window straddles the bell</td><td>Waits for the flip (≤ 5 s)</td><td>—</td><td>LED at 00:00 in red, “FLIP”</td><td>The flip only</td></tr>
+</tbody></table></div>
+<p>In rehearsal, pausing the tape is a tech hold, because the tape is the market. Every hold is an event in the clock log: <code>clock.held</code>, <code>clock.resumed</code>, <code>clock.added</code>.</p>
+</section>
+
+<section id="t9"><p class="partno">Section 9</p><h2>Graphics time: on, hold, off</h2>
+<p class="deck">Every graphic is a cue on the clock with an expiry. Nothing that comes on air is left without a way off.</p>
+<pre><b>Cue</b> { pre-wait → in (duration/in 420 ms, ease/enter) → <b>hold</b> → out (duration/out 240 ms, ease/exit) → post-wait → auto-follow | auto-continue }
+<i>hold</i>  = motion token × show style   (Snappy ×0.75 · Standard ×1 · Cinematic ×1.4)
+<i>alert</i> 4 s · <i>lower third</i> 6 s · <i>versus</i> 5 s · <i>results</i> 8 s · <i>countdown</i> to the bell · <i>champion</i> ∞ (off at the end of the show)
+<i>gap</i>   600 ms between L5 alerts · 240 ms out then 420 ms in when a lower third replaces another</pre>
+<div class="tw"><table><thead><tr><th>Layer</th><th>Pre-show</th><th>Round · calm</th><th>Last minute</th><th>Amber · red</th><th>Break</th><th>Result</th><th>Held</th></tr></thead><tbody>
+<tr><td><b>L1</b> bug</td><td>STARTING SOON</td><td>LIVE</td><td>LIVE</td><td>LIVE</td><td>BREAK</td><td>FINAL</td><td>HELD</td></tr>
+<tr><td><b>L2</b> scorebug · tape · strips</td><td>Scorebug + partners</td><td>Scorebug + tape</td><td>+ race bar</td><td>Scorebug only</td><td>Partners strip</td><td>Off</td><td>Frozen</td></tr>
+<tr><td><b>L3</b> lower thirds</td><td>Host</td><td>Budget 1 per 20 s</td><td>Up next, race bar</td><td><b>None new</b></td><td>Leaderboard, up next, poll</td><td>Off</td><td>Paused</td></tr>
+<tr><td><b>L4</b> moments</td><td>Lineup, bracket</td><td>Budget 1 per 90 s</td><td>None</td><td>None</td><td>Trade of the round</td><td>Champion, podium, recap</td><td>Paused</td></tr>
+<tr><td><b>L5</b> alerts</td><td>—</td><td>Queue, one at a time</td><td>Queue</td><td>Queue until the bell (P0 excepted)</td><td>—</td><td>—</td><td>Paused, stale after 20 s</td></tr>
+</tbody></table></div>
+<p><b>Lookahead.</b> Timed cues are scheduled from the clock ahead of time. The round title is taken 15 s before the bell, so title (5 s) + versus (5 s) + the countdown (4 s) end exactly on it. Nothing is fired “when it’s time”; it is fired when the clock says it will be.</p>
+</section>
+
+<section id="t10"><p class="partno">Section 10</p><h2>Pacing: the intensity director</h2>
+<p class="deck">Constant graphics are tiring, and long gaps are dull. The auto-producer follows an intensity score, the way Left 4 Dead’s director does. The rhythm comes from what happens in the game instead of a script.</p>
+<div class="tw"><table><thead><tr><th>State</th><th>Enters when</th><th>Leaves when</th><th>The auto-producer</th></tr></thead><tbody>
+<tr><td><b>Relax</b></td><td>After a fade, or a round starts calm</td><td>Intensity ≥ 30, or 45 s pass</td><td>Quiet rotation allowed (stat, market, head-to-head), 40 s camera dwell, partners strip</td></tr>
+<tr><td><b>Build</b></td><td>Intensity ≥ 30, or the round enters <b>late</b></td><td>Intensity ≥ 70</td><td>Normal budgets, 20 s dwell, race bar preferred in the rotation</td></tr>
+<tr><td><b>Peak</b></td><td>Intensity ≥ 70, or the round enters <b>last</b></td><td>Held 3–5 s past the last spike and the band has passed</td><td>Alerts only, no rotation, camera follows the event, 6 s dwell</td></tr>
+<tr><td><b>Fade</b></td><td>Peak ends</td><td>Intensity &lt; 20</td><td>No new L3, the scorebug carries the story, one recap line allowed</td></tr>
+</tbody></table></div>
+<p><b>Intensity</b> is 0–100 and decays by half every 20 wall seconds. Events add to it: tap-out +40, lead change +35, stop hit +20, big fill +20, combo +15, drawdown danger +15, photo finish +30, card flipped +10, copy wave +10. The clock also sets a floor: late → 30, last → 70, amber/red → 100.</p>
+</section>
+
+<section id="t11"><p class="partno">Section 11</p><h2>Time as a game mechanic (proposals)</h2>
+<p class="deck">These change the rules of play, so each one waits on your decision. Each is marked with a recommendation. Nothing here is built yet.</p>
+<div class="tw"><table><thead><tr><th>#</th><th>Proposal</th><th>How it works</th><th>Why it makes play emergent</th><th>Recommendation</th></tr></thead><tbody>
+<tr><td><b>P1</b></td><td><b>Last call</b></td><td>No card is dealt if its 60 s window would cross the bell. From 60 s to go the band is “LAST CALL”: the deck is closed, and open lots ride to the bell</td><td>The last minute becomes managing what you already hold, which is a different skill. It also stops the bell, a flip and a tap-out peaking in the same second (the PUBG lesson)</td><td><b>Adopt.</b> Low risk, and it removes the resolution case in §8</td></tr>
+<tr><td><b>P2</b></td><td><b>The time bank</b></td><td>Each seat has 3 × 20 s “late locks” per show. Using one lets that seat lock up to 20 s after the window, at the price then. It is shown on the scorebug as three pips</td><td>Time becomes a resource spent under pressure. Viewers can see a seat spend one</td><td><b>Hold.</b> It conflicts with R56’s single print for every seat. Revisit if Reveal changes</td></tr>
+<tr><td><b>P3</b></td><td><b>Final-five escalation</b></td><td>In the last 5:00 of the final, the drawdown cap tightens from 15% to 12%</td><td>A published escalation (the Spelunky chill) that rewards protecting a lead and punishes a late swing</td><td><b>Trial</b> in rehearsal first</td></tr>
+<tr><td><b>P4</b></td><td><b>Short windows only for spectacle</b></td><td>Exhibition and crowd cards may use a 30 s window. Bracket rounds keep 60 s</td><td>The research is clear that shorter clocks add noise, not skill</td><td><b>Adopt as a guard</b></td></tr>
+</tbody></table></div>
+</section>
+
+<section id="t12"><p class="partno">Section 12</p><h2>How it plugs into the auto-producer</h2>
+<p>The auto-producer’s clock events stop being computed in the auto-producer. They are TIME band events:</p>
+<div class="tw"><table><thead><tr><th>Auto-producer event</th><th>TIME source</th><th>Change from Auto-Producer V1</th></tr></thead><tbody>
+<tr><td><code>show.golive</code> · <code>show.preshow</code></td><td><code>clock.started</code> · pre-show segment</td><td>—</td></tr>
+<tr><td>C1 walk-out · bracket</td><td>pre-show marks walk-out, bracket</td><td>C1 is now a sequence of timed cues</td></tr>
+<tr><td><code>round.ready</code></td><td>band <b>ready</b> (15 s, wall)</td><td><b>Was 10 s</b>: moved so that title + versus + countdown end on the bell</td></tr>
+<tr><td><code>round.start_3s</code></td><td>band <b>count</b> (4 s, wall)</td><td>The countdown graphic reads the clock</td></tr>
+<tr><td><code>round.started</code> · <code>round.ended</code></td><td>segment change · bell</td><td>—</td></tr>
+<tr><td><code>round.last_minute</code></td><td>band <b>last</b></td><td>Also raises the intensity floor</td></tr>
+<tr><td><code>break.started</code> · <code>break.ending</code></td><td>segment · mark <b>ending</b> (45 s, wall)</td><td><b>Was 60 s of show time</b>: moved so the 30 s poll ends before the round title</td></tr>
+<tr><td><code>show.held</code> · <code>show.resumed</code></td><td><code>clock.held</code> · <code>clock.resumed</code></td><td>Split into broadcast and tech holds</td></tr>
+<tr><td>Holds, cooldowns, dwell, budget</td><td><code>TIME.wall</code></td><td>One base, scaled by show style</td></tr>
+<tr><td>Traffic in amber/red</td><td>bands <b>amber</b>, <b>red</b></td><td><b>New:</b> no new L3 or L4 in the last 10 s; alerts wait for the bell unless P0</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="t13"><p class="partno">Section 13</p><h2>Sync and production</h2>
+<ul class="steps">
+<li><b>A clock service per show</b>, server-authoritative, monotonic inside. It publishes <code>show.{id}.clock</code> frames at 4 Hz and band events as they happen. Every client and the director service subscribe; none keeps its own timer.</li>
+<li><b>Event-sourced.</b> <code>clock.started</code>, <code>clock.held</code>, <code>clock.resumed</code>, <code>clock.added</code>, <code>clock.band</code> and <code>clock.segment</code> go into the same log as trades. Any moment can be rebuilt and replayed.</li>
+<li><b>Clients estimate their offset</b> NTP-style (θ = ((t1−t0)+(t2−t3))/2) and <b>slew</b> corrections under 250 ms. The LED never runs backwards and never skips a second.</li>
+<li><b>The server’s receive time decides</b> a lock (R56) and a close. The client countdown is advisory, with a 300 ms reaction floor (the Trent Tucker rule).</li>
+<li><b>Graphics render at program time</b>: show time minus the stream delay, and minus the 60 s Open Floor delay for other seats.</li>
+<li><b>Precision</b>: whole seconds. Tenths are never shown, because the market feed can’t honestly support them.</li>
+</ul>
+<p>In Producer V5 and Arena V5, TIME runs in the browser against the simulated tape. It is the same module the clock service will run.</p>
+</section>
+
+<section id="t14"><p class="partno">Section 14</p><h2>Data model</h2>
+<pre><b>ClockFrame</b> { show, wall, program, pace, held: 'broadcast' | 'tech' | null, seg: { kind, round?, name, from, to }, left, elapsed, band, next: { kind, at, in }, added }
+<b>Clock</b>      { id, parent?, base: 'show' | 'wall' | 'program', dir: 'down' | 'up', from, to, bands: Band[] }
+<b>Band</b>       { id: 'calm' | 'late' | 'last' | 'amber' | 'red' | 'bell' | 'walkout' | 'bracket' | 'sting' | 'ready' | 'count' | 'ending' | 'warn', at: ms-left, base, style? }
+<b>ClockEvent</b> { id: 'band|' + clock + '|' + band, kind: 'clock.band' | 'clock.segment' | 'clock.held' | 'clock.resumed' | 'clock.added', at, show, data }
+<b>Intensity</b>  { value 0..100, state: 'relax' | 'build' | 'peak' | 'fade', since, floor }</pre>
+</section>
+
+<section id="t15"><p class="partno">Section 15</p><h2>Rules R80–R89</h2>
+<div class="rule">
+<div><span class="n">R80</span><span><b>One clock.</b> The game, every surface and the auto-producer read TIME. Nothing keeps its own timer.</span></div>
+<div><span class="n">R81</span><span><b>Three bases.</b> Show time for the game, wall time for what people perceive, program time for what viewers see. Every clock declares its base, and the time of day is only a label.</span></div>
+<div><span class="n">R82</span><span><b>What ends counts down; what records counts up.</b> The LED and scorebug count down. The timeline shows elapsed with time left. Rec and on-air timers count up.</span></div>
+<div><span class="n">R83</span><span><b>Bands are data.</b> Last minute at 60 s, amber at 10 s, red at 5 s, with a 1.04 pulse each second (colour only under reduced motion). Every surface changes on the same tick.</span></div>
+<div><span class="n">R84</span><span><b>The timeline and the LED move in unison.</b> Same frame, same band colour, the same segment boundary.</span></div>
+<div><span class="n">R85</span><span><b>A broadcast hold never stops the round.</b> A tech hold does, and adds all of the lost time back as a floor that can only grow.</span></div>
+<div><span class="n">R86</span><span><b>A child never recolours its parent.</b> A card window signals on its card; the LED stays on the round.</span></div>
+<div><span class="n">R87</span><span><b>Every graphic has an expiry on the clock.</b> Timed cues are scheduled ahead so they land on their mark. In amber and red, nothing new goes up except P0.</span></div>
+<div><span class="n">R88</span><span><b>Pacing follows intensity.</b> Relax, Build, Peak and Fade end on a timer or an event, and the clock sets the floor.</span></div>
+<div><span class="n">R89</span><span><b>The server’s receive time decides.</b> Displays slew small corrections, never run backwards, and show whole seconds only.</span></div>
+</div>
+</section>
+
+<section id="t16"><p class="partno">Section 16</p><h2>Evals</h2>
+<div class="tw"><table><thead><tr><th>Assumption</th><th>Eval</th></tr></thead><tbody>
+<tr><td>One clock (R80)</td><td>TP · the LED, scorebug, HUD and timeline show the same seconds and band from one frame</td></tr>
+<tr><td>Direction (R82)</td><td>TP · stepping the show forward, the LED never goes up inside a segment, and the timeline’s elapsed never goes down</td></tr>
+<tr><td>Bands (R83)</td><td>TP · at 11 s calm or last, at 10 s amber, at 5 s red, at 0 the bell, on every surface</td></tr>
+<tr><td>Unison (R84)</td><td>TP · the playhead’s segment is the LED’s segment</td></tr>
+<tr><td>Holds (R85)</td><td>TP · a tech hold freezes the LED and records added time</td></tr>
+<tr><td>Lookahead (R87)</td><td>TP · the countdown’s TRADE frame lands within one tick of the bell</td></tr>
+<tr><td>Traffic in amber (R87)</td><td>TP · no L3 or L4 is taken by the engine in the last 10 s of a round</td></tr>
+<tr><td>Pacing (R88)</td><td>TP · a tap-out takes intensity to Peak, and it decays to Relax within 60 s of quiet</td></tr>
+<tr><td>Replay (R71 · R89)</td><td>TP · replaying the clock log produces the same band events</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="t16b"><p class="partno">Section 16b · batch 8</p><h2>The spectator’s clock, and the countdown on L5</h2>
+<p><b>The live edge.</b> The Spectator’s playhead is the contest record’s own clock (<code>CS.nowMin</code> at the record’s pace), not a local timer: if the tab sleeps, the next paint snaps back to the edge. Replay 30 s moves the viewer’s playhead back 30 wall seconds of show time (× the pace); the LED, the scorebug and every graphic follow it, and the bug reads REPLAY. The copy ledger never follows the playhead: it is folded at the live edge (R92), so a replay cannot un-happen or pre-empt a copy.</p>
+<p><b>The countdown is an L5 piece.</b> 3 · 2 · 1 · TRADE sits over the armed scorebug (scene 3). Each digit punches in over 180 ms; the ring drains linearly across each 1 000 ms tick; TRADE bursts its rays and the piece leaves 1.1 s later (3.6 s in all). It still reads the one clock (R80): the digits are the wall seconds left before the bell.</p>
+<p><b>Starting soon and the break</b> carry the LED at their own size (160 px and 99 px): teal before the show, amber in the break, the same frame as the scorebug.</p>
+</section>
+<section id="t16c"><p class="partno">Section 16c · batch 9</p><h2>The clock inside a venue’s canvas</h2>
+<p>In a Venue Canvas contest the stage is a partner’s app, and it still shows <b>one clock</b> (R80, R105). The host sends the widget a <code>clock.frame</code> — the LED text, the band as <code>tone</code> (calm · late · last · amber · red · zero · held), the timeline label, the segment and the round — whenever the frame changes, at most every 250 ms, from the same <code>TIME.now()</code> the LED, the timeline and the scorebug read. The widget draws it; it never counts down on its own. Bells, round starts, tap-outs and cuts reach the canvas as <code>announce</code> from <code>TIME.on</code>’s <code>clock.bell</code> and <code>clock.segment</code>. The trading state follows the clock too: <b>locked</b> in the pre-show and breaks, <b>open</b> between the bells, <b>halted</b> when the producer holds, and the venue enforces it on its server by the bell’s timestamp (R106). An eval checks the widget’s LED against <code>TIME</code> to the second and the tone. The full protocol is in <a href="https://claude.ai/artifact/7YSCdeqAm5t48r6js2hJzU#v9">the Venue Canvas guide §9</a>.</p>
+</section>
+
+<section id="t16d"><p class="partno">Section 16d · batch 10</p><h2>The lineup follows the clock</h2>
+<p>The venue family’s lineup on the stage (R122) is driven by the same frame: it shows while <code>TIME.now().kind</code> is <code>preshow</code>, <code>countdown</code>, <code>result</code> or <code>done</code> (and at a <code>break</code> when the stage is the venue showcase), and leaves on the <code>clock.segment</code> that opens round 1, the moment the trading state turns <b>open</b>. C30 keys on the pre-show segment, once per show (id <code>vintro|startedAt|venue</code>), so replaying the clock replays it identically (R71).</p>
+</section>
+
+<section id="t17"><p class="partno">Section 17</p><h2>Where this is recorded · sources</h2>
+<ul class="steps">
+<li><b>Auto-Producer pipeline</b>: §3 and §6 point here for clock events, and C2 moves to 15 s.</li>
+<li><b>Arena Pipeline and Rulebook V2</b>: R80–R89 in the rule index, and §22 points here.</li>
+<li><b>PERCH Production Handover V2</b>: the clock service as a module, its topic <code>show.{id}.clock</code>, its place in the build order (before the director service), and its evals.</li>
+<li><b><a href="https://claude.ai/artifact/7YSCdeqAm5t48r6js2hJzU">Venue Canvas guide</a></b>: <code>clock.frame</code> to the partner widget (§9), the trading state from the bells (§15), R105 (§16c here).</li>
+<li><b>Producer V5 · Arena V5</b>: the TIME module, banded LEDs and scorebug, the elapsed timeline, and the TP evals.</li>
+</ul>
+<p>House rule: a change to time lands here first, then in the rule index and the handover in the same pass.</p>
+<p><b>Sources.</b> <a href="https://steamcdn-a.akamaihd.net/apps/valve/2009/ai_systems_of_l4d_mike_booth.pdf">Booth, The AI Systems of Left 4 Dead (Valve)</a> · <a href="https://spelunky.fandom.com/wiki/Ghost_(HD)">Spelunky ghost</a> · <a href="https://www.pubg.com/en/news/10280">PUBG blue zone dev letter</a> · <a href="https://www.gamedeveloper.com/design/reimagining-failure-in-strategy-game-design-in-i-into-the-breach-i-">Into the Breach (Game Developer)</a> · <a href="https://en.wikipedia.org/wiki/Shot_clock">Shot clock</a> · <a href="https://en.wikipedia.org/wiki/Trent_Tucker_Rule">Trent Tucker rule</a> · <a href="https://en.wikipedia.org/wiki/Chess_clock">Chess clock</a> · <a href="https://tritonpokerseries.com/en-US/news/answering-your-questions-about-the-revolutionary-new-triton-tempo">Triton Tempo</a> · <a href="https://www.pokerology.com/poker/news/shot-clock-debuts-at-wsop-main-event/">WSOP shot clock (Pokerology)</a> · <a href="https://www.theifab.com/laws/latest/the-duration-of-the-match/">IFAB Law 7</a> · <a href="https://en.wikipedia.org/wiki/Two-minute_warning">Two-minute warning</a> · <a href="https://www.ontario.ca/document/professional-combative-sport-rules-boxing/part-iii-technical-sport-rules">Ontario boxing rules, part III</a> · <a href="https://devtrackers.gg/leagueoflegends/p/8ab171e4-how-chronobreak-basically-works-tl-dr-included">Riot Chronobreak</a> · <a href="https://www.daktronics.com/blog/video-display-real-time-data">Daktronics real-time data</a> · <a href="https://www.rossvideo.com/resources/ross-university/using-the-xpression-clock-and-timers-widget/">Ross XPression clock widget</a> · <a href="https://qlab.app/docs/v5/fundamentals/cue-sequences/">QLab cue sequences</a> · <a href="https://www.gabrielgambetta.com/client-server-game-architecture.html">Gambetta, client-server architecture</a> · <a href="https://www.gabrielgambetta.com/entity-interpolation.html">Gambetta, entity interpolation</a> · <a href="https://en.wikipedia.org/wiki/Network_Time_Protocol">NTP</a> · <a href="https://pkg.go.dev/time">Go time: monotonic clocks</a> · <a href="https://martinfowler.com/eaaDev/EventSourcing.html">Fowler, Event Sourcing</a> · <a href="https://www.sciencedirect.com/science/article/abs/pii/S0749597815000722">Saqib &amp; Chan 2015</a> · <a href="https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0123740">Wegier &amp; Spaniol 2015</a> · <a href="https://wrap.warwick.ac.uk/id/eprint/154361/1/WRAP-distinguishing-three-effects-time-pressure-risk-taking-choice-consistency-risk-preference-strategy-selection-Olschewski-2021.pdf">Olschewski et al. 2021</a></p>
+</section>
+</div>

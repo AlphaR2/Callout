@@ -1,0 +1,54 @@
+/* EarnDuel design tokens · generated from Figma variables (collections “Ezudo · Color”, “Ezudo · Space & Radius”, “EarnDuel · Motion”) */
+:root{
+  --ed-brand-volt: #D7F04A;
+  --ed-brand-signal: #4FD6C8;
+  --ed-ink-950: #0B0C0E;
+  --ed-ink-900: #121316;
+  --ed-ink-800: #1A1B1F;
+  --ed-ink-700: #2A2D33;
+  --ed-ink-500: #5C606B;
+  --ed-ink-300: #A2A6B0;
+  --ed-paper: #F3F3EE;
+  --ed-market-long: #3DDC84;
+  --ed-market-short: #F0445A;
+  --ed-event-amber: #F0AE3C;
+  --ed-event-violet: #8E7CF8;
+  --ed-space-4: 4px;
+  --ed-space-8: 8px;
+  --ed-space-12: 12px;
+  --ed-space-16: 16px;
+  --ed-space-24: 24px;
+  --ed-space-32: 32px;
+  --ed-space-48: 48px;
+  --ed-radius-chip: 6px;
+  --ed-radius-card: 14px;
+  --ed-radius-pill: 999px;
+  --ed-font-display: "Unbounded", system-ui, sans-serif;
+  --ed-font-body: "Geist", system-ui, sans-serif;
+  --ed-font-mono: "Geist Mono", ui-monospace, monospace;
+  --ed-duration-xs: 90ms;
+  --ed-duration-s: 160ms;
+  --ed-duration-m: 240ms;
+  --ed-duration-l: 420ms;
+  --ed-duration-xl: 640ms;
+  --ed-duration-xxl: 900ms;
+  --ed-ease-enter: cubic-bezier(0.16,1,0.3,1);
+  --ed-ease-exit: cubic-bezier(0.7,0,0.84,0);
+  --ed-ease-punch: cubic-bezier(0.34,1.56,0.64,1);
+  --ed-ease-standard: cubic-bezier(0.2,0,0,1);
+  --ed-ease-anticipate: cubic-bezier(0.36,0,0.66,-0.56);
+  --ed-ease-linear: linear;
+  --ed-motion-scale: 1; /* snappy .75 · standard 1 · cinematic 1.4 */
+}
+[data-show-style="snappy"]{--ed-motion-scale:.75}
+[data-show-style="cinematic"]{--ed-motion-scale:1.4}
+@media (prefers-reduced-motion: reduce){:root{--ed-motion-scale:0}}
+
+/* Type styles */
+.ed-display-xl{font-family:var(--ed-font-display);font-weight:700;font-size:72px;letter-spacing:-0.03em;line-height:100%;}
+.ed-display-l{font-family:var(--ed-font-display);font-weight:600;font-size:40px;letter-spacing:-0.02em;line-height:110%;}
+.ed-heading-m{font-family:var(--ed-font-body);font-weight:600;font-size:22px;letter-spacing:-0.01em;line-height:130%;}
+.ed-body-m{font-family:var(--ed-font-body);font-weight:400;font-size:15px;letter-spacing:0em;line-height:150%;}
+.ed-label-mono{font-family:var(--ed-font-mono);font-weight:500;font-size:11px;letter-spacing:0.08em;line-height:140%;text-transform:uppercase;}
+.ed-data-m{font-family:var(--ed-font-mono);font-weight:500;font-size:16px;letter-spacing:0em;line-height:130%;font-variant-numeric:tabular-nums;}
+.ed-data-xl{font-family:var(--ed-font-mono);font-weight:700;font-size:40px;letter-spacing:-0.02em;line-height:100%;font-variant-numeric:tabular-nums;}

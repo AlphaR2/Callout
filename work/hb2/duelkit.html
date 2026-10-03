@@ -1,0 +1,191 @@
+  <div class="block">
+    <div class="eyebrow">Design system · duel components</div>
+    <h2>The cards, widgets and broadcast graphics a trading duel needs</h2>
+    <p class="muted">Twelve components that exist only because two traders face each other. Each is drawn here from the existing tokens, on the ink stage the app and the broadcast use, in the states that matter. They are built as Figma components on the page <a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=226-5938">Duels</a>, bound to the file's variables and text styles; each names the component it is built from, and the node table below links each one. The shared brand foundations (mark, colour, type, space, motion, icons and core components) are folded away at the bottom.</p>
+  </div>
+
+  <div class="block">
+    <h3>Two new tokens: the corners</h3>
+    <p class="muted">A duel always has two sides, so each side gets a colour that is never money. Red and green stay for P&amp;L only; lime stays under 5% of a screen and marks "you" and the belt.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Token</th><th>Value</th><th>Use</th><th>Never</th></tr></thead>
+      <tbody>
+        <tr><td class="term"><span class="dk-sw" style="background:#4FD6C8"></span>corner/a</td><td class="mono">= brand/signal #4FD6C8 · tint 14%</td><td>The first corner (the inviter, or the higher seed on a floor): rings, tug bar, pips, copy buttons for that side.</td><td>Profit, loss or "winning" on its own.</td></tr>
+        <tr><td class="term"><span class="dk-sw" style="background:#8E7CF8"></span>corner/b</td><td class="mono">= event/violet #8E7CF8 · tint 16%</td><td>The second corner, in the same places.</td><td>Callers and partners while a duel graphic is on screen.</td></tr>
+        <tr><td class="term"><span class="dk-sw" style="background:#D7F04A"></span>belt</td><td class="mono">= brand/volt #D7F04A</td><td>The winner's mark at the result, the daily belt, "you" on your own desk.</td><td>More than one element per screen.</td></tr>
+      </tbody>
+        <tr><td class="term"><span class="dk-sw" style="background:rgba(79,214,200,.35)"></span>tint/*</td><td class="mono">11 variables, colour with alpha (e.g. tint/corner-a-14)</td><td>Every translucent fill or stroke: badges, corner panels, the Daily belt row, the scorebug scrim.</td><td>Paint opacity on a variable-bound paint: Figma drops it in instances.</td></tr>
+    </table></div>
+  </div>
+
+  <div class="block">
+    <h3>In Figma · page Duels</h3>
+    <div class="tablewrap"><table><thead><tr><th>Component</th><th>Node</th></tr></thead><tbody><tr><td class="term">Duel card · Live, Result, Void</td><td class="mono"><a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=227-6051">227:6051</a></td></tr><tr><td class="term">Duel scorebug · L2</td><td class="mono"><a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=227-6052">227:6052</a></td></tr><tr><td class="term">Versus lower third · L3</td><td class="mono"><a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=227-6086">227:6086</a></td></tr><tr><td class="term">Duel invite pass · Sent, Accepted</td><td class="mono"><a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=228-6016">228:6016</a></td></tr><tr><td class="term">Pick a corner</td><td class="mono"><a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=228-6017">228:6017</a></td></tr><tr><td class="term">Rivalry card</td><td class="mono"><a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=228-6057">228:6057</a></td></tr><tr><td class="term">The Daily board</td><td class="mono"><a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=228-6075">228:6075</a></td></tr><tr><td class="term">Open Floor seat card</td><td class="mono"><a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=229-6005">229:6005</a></td></tr><tr><td class="term">Pairing reveal · L5</td><td class="mono"><a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=229-6025">229:6025</a></td></tr><tr><td class="term">Duel result share card</td><td class="mono"><a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=229-6061">229:6061</a></td></tr><tr><td class="term">Duel end card</td><td class="mono"><a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=229-6110">229:6110</a></td></tr><tr><td class="term">Guardrail tile · Normal, Tripped</td><td class="mono"><a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=229-6167">229:6167</a></td></tr><tr><td class="term">Rules strip · Full, Mini</td><td class="mono"><a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=226-5986">226:5986</a></td></tr><tr><td class="term">Corner avatar · A, B, Belt × M, S</td><td class="mono"><a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=226-5952">226:5952</a></td></tr><tr><td class="term">Corner button · A, B, Ghost, Belt</td><td class="mono"><a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=226-5961">226:5961</a></td></tr><tr><td class="term">Head-to-head chip</td><td class="mono"><a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=226-5962">226:5962</a></td></tr><tr><td class="term">Review frame · every state</td><td class="mono"><a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=229-46083">229:46083</a></td></tr></tbody></table></div>
+  </div>
+
+  <div class="dk-stage">
+
+    <!-- 1 · Duel card -->
+    <figure class="dk-fig dk-wide">
+      <figcaption><b>1 · Duel card · pair tile</b><span>Built from Battle card 25:1532 + Seat tile 14:1280 · states: Live, Result, Void</span></figcaption>
+      <div class="dk-row3">
+        <div class="dk-duel">
+          <div class="dk-dh"><span class="dk-live"><i></i>LIVE</span><span>THURSDAY OPEN · DUEL 3 · ROUND 2/3</span><b class="dk-clk">08:42</b></div>
+          <div class="dk-corners">
+            <div class="dk-c a"><span class="dk-av">CW</span><b>Chen Wu</b><span class="dk-tier">CONTENDER</span><span class="dk-sc">82</span><span class="dk-mini"><em class="up">+18.4%</em> · <em class="dn">−6.2%</em> dd</span><span class="dk-cn">312 in corner</span></div>
+            <span class="dk-vs">VS</span>
+            <div class="dk-c b"><span class="dk-av">AO</span><b>Ada Okafor</b><span class="dk-tier">CONTENDER</span><span class="dk-sc">79</span><span class="dk-mini"><em class="up">+21.0%</em> · <em class="dn">−11.8%</em> dd</span><span class="dk-cn">208 in corner</span></div>
+          </div>
+          <div class="dk-tug"><i class="a" style="width:51%"></i><i class="b" style="width:49%"></i></div>
+          <div class="dk-df"><span class="dk-btn a">Copy Chen</span><span class="dk-h2h">H2H 3–2</span><span class="dk-btn b">Copy Ada</span></div>
+        </div>
+        <div class="dk-duel">
+          <div class="dk-dh"><span class="dk-res">RESULT</span><span>THURSDAY OPEN · DUEL 3</span><b class="dk-clk">BEST OF 3</b></div>
+          <div class="dk-corners">
+            <div class="dk-c a won"><span class="dk-av">CW</span><b>Chen Wu</b><span class="dk-belt">WON ON RISK</span><span class="dk-sc">84</span><span class="dk-mini"><em class="up">+14.1%</em> · <em class="dn">−4.1%</em> dd</span><span class="dk-cn">2 rounds to 1</span></div>
+            <span class="dk-vs">VS</span>
+            <div class="dk-c b lost"><span class="dk-av">AO</span><b>Ada Okafor</b><span class="dk-tier">RUNNER-UP</span><span class="dk-sc">71</span><span class="dk-mini"><em class="up">+19.6%</em> · <em class="dn">−14.2%</em> dd</span><span class="dk-cn">higher P&amp;L, lower score</span></div>
+          </div>
+          <div class="dk-df"><span class="dk-btn ghost">Watch the clip</span><span class="dk-h2h">H2H 4–2</span><span class="dk-btn ghost">Rematch · needs 2 yeses</span></div>
+        </div>
+        <div class="dk-duel void">
+          <div class="dk-dh"><span class="dk-res v">VOID</span><span>OPEN FLOOR · DUEL 7</span><b class="dk-clk">—</b></div>
+          <div class="dk-corners">
+            <div class="dk-c a"><span class="dk-av">GM</span><b>Gus Mensah</b><span class="dk-tier">CADET</span><span class="dk-sc">—</span><span class="dk-mini">1 of 3 trades</span><span class="dk-cn">&nbsp;</span></div>
+            <span class="dk-vs">VS</span>
+            <div class="dk-c b"><span class="dk-av">LT</span><b>Lena Toure</b><span class="dk-tier">CADET</span><span class="dk-sc">—</span><span class="dk-mini">2 of 3 trades</span><span class="dk-cn">&nbsp;</span></div>
+          </div>
+          <div class="dk-note">Under the minimum trades, so neither record changes. Copies already filled stay as trades.</div>
+        </div>
+      </div>
+    </figure>
+
+    <!-- 2 · Duel scorebug -->
+    <figure class="dk-fig dk-wide">
+      <figcaption><b>2 · Duel scorebug · L2</b><span>Built from Scorebug 23:1120 · the tug bar shows each corner's share of the combined score</span></figcaption>
+      <div class="dk-bug">
+        <span class="dk-bmark"><svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg></span>
+        <span class="dk-bclk">08:42<small>RD 2/3</small></span>
+        <span class="dk-bc a"><i>CW</i>Chen<b>82</b></span>
+        <span class="dk-btug"><i class="a" style="width:51%"></i><i class="b" style="width:49%"></i></span>
+        <span class="dk-bc b"><b>79</b>Ada<i>AO</i></span>
+        <span class="dk-bh2h">H2H 3–2</span>
+      </div>
+    </figure>
+
+    <!-- 3 · Versus lower third -->
+    <figure class="dk-fig dk-wide">
+      <figcaption><b>3 · Versus lower third · L3</b><span>Built from Lower third 23:1323 · fires at the bell and after each round</span></figcaption>
+      <div class="dk-l3">
+        <span class="dk-l3a"><i>CW</i><b>CHEN WU</b><small>CONTENDER · 11–3</small></span>
+        <span class="dk-l3vs">VS</span>
+        <span class="dk-l3b"><b>ADA OKAFOR</b><small>CONTENDER · 9–4</small><i>AO</i></span>
+        <span class="dk-l3t">SEMI-FINAL · HEAD TO HEAD 3–2 · SCORED ON RISK</span>
+      </div>
+    </figure>
+
+    <!-- 4 · Duel invite pass -->
+    <figure class="dk-fig">
+      <figcaption><b>4 · Duel invite pass</b><span>Built from Boarding pass 45:2754 · states: Sent (private), Accepted</span></figcaption>
+      <div class="dk-pass">
+        <div class="dk-pm"><span class="dk-pk">DUEL INVITE · PRIVATE</span><div class="dk-pr"><span class="a">CW</span><em>→</em><span class="b">AO</span></div><b>Chen Wu invited you to a trading duel</b><span class="dk-pd">PROPOSED BELL · THU 08 OCT · 20:00 WAT · REVEAL · BEST OF 3</span><div class="dk-pb"><span class="dk-btn a sm">Accept</span><span class="dk-btn ghost sm">Not this time</span><span class="dk-blk">Block</span></div></div>
+        <div class="dk-ps"><span>SEAT</span><b>C-02</b><span>ONLY YOU CAN SEE THIS</span></div>
+      </div>
+      <div class="dk-pass acc">
+        <div class="dk-pm"><span class="dk-pk">DUEL · ACCEPTED</span><div class="dk-pr"><span class="a">CW</span><em>VS</em><span class="b">AO</span></div><b>Chen Wu vs Ada Okafor</b><span class="dk-pd">THU 08 OCT · DOORS 19:50 · BELL 20:00 WAT · ONE WATCH LINK</span><div class="dk-rules mini"><span>Same clock</span><span>Scored on risk</span><span>Out at 15%</span><span>Same price</span><span>Nothing riding on it</span></div></div>
+        <div class="dk-ps"><span>SEAT</span><b>C-02</b><span>REMINDERS 2D · 1H · 30M</span></div>
+        <span class="dk-stamp">ACCEPTED</span>
+      </div>
+    </figure>
+
+    <!-- 5 · Corner copy sheet -->
+    <figure class="dk-fig">
+      <figcaption><b>5 · Pick a corner · copy sheet</b><span>Built from Copy sheet V2 66:1430 + Proof strip 66:1135 · the button still says Copy</span></figcaption>
+      <div class="dk-sheet">
+        <b class="dk-sh">Get in a corner</b>
+        <div class="dk-two">
+          <div class="dk-pc a"><span class="dk-pn"><i>CW</i>Chen Wu</span><div class="dk-ps2"><span>RECORD<b>11–3</b></span><span>MAX DD<b class="dn">−6.2%</b></span><span>GAP<b class="up">0.4 pt</b></span></div><span class="dk-btn a">Copy · $25 risk</span><span class="dk-cap">Capacity 64% used</span></div>
+          <div class="dk-pc b"><span class="dk-pn"><i>AO</i>Ada Okafor</span><div class="dk-ps2"><span>RECORD<b>9–4</b></span><span>MAX DD<b class="dn">−11.8%</b></span><span>GAP<b class="up">0.7 pt</b></span></div><span class="dk-btn b">Copy · $25 risk</span><span class="dk-cap">Capacity 41% used</span></div>
+        </div>
+        <span class="dk-fine">Same order, same price. A copy is a trade at the trader's price, never a bet on who wins the duel. Records cover every bout, not this one.</span>
+      </div>
+    </figure>
+
+    <!-- 6 · Head to head -->
+    <figure class="dk-fig">
+      <figcaption><b>6 · Head-to-head chip and rivalry card</b><span>Built from Badge 12:1335 · pips: corner colour = that corner won</span></figcaption>
+      <div class="dk-chips"><span class="dk-h2h lg">CHEN VS ADA · 3–2</span><span class="dk-h2h lg">ADA VS FATIMA · 1–1</span></div>
+      <div class="dk-riv">
+        <div class="dk-rh"><span class="a">CW</span><b>3 – 2</b><span class="b">AO</span></div>
+        <div class="dk-pips"><i class="a" title="Chen"></i><i class="b" title="Ada"></i><i class="a"></i><i class="d" title="Draw"></i><i class="b"></i><i class="a"></i></div>
+        <span class="dk-rl">LAST 6 · ONE DRAW · CHEN ON A 1-DUEL STREAK</span>
+        <div class="dk-rf"><span class="dk-wait"><i></i>Rematch asked · waiting for Ada</span></div>
+      </div>
+    </figure>
+
+    <!-- 7 · The Daily -->
+    <figure class="dk-fig">
+      <figcaption><b>7 · The Daily board</b><span>Built from Leaderboard V2 72:4483 + handshake seal 10:997 · minimum 2 duels to hold the belt</span></figcaption>
+      <div class="dk-daily">
+        <div class="dk-dyh"><b>THE DAILY</b><span>THU 01 OCT · CLOSES 23:59 · <em>04:12:33</em></span></div>
+        <div class="dk-dr belt"><span>01</span><span class="dk-seal"><svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg></span><b>Chen Wu</b><span class="dk-dn">3 duels</span><span class="dk-bar"><i style="width:84%"></i></span><b class="dk-ds">84</b></div>
+        <div class="dk-dr"><span>02</span><span class="dk-ini">AO</span><b>Ada Okafor</b><span class="dk-dn">4 duels</span><span class="dk-bar"><i style="width:79%"></i></span><b class="dk-ds">79</b></div>
+        <div class="dk-dr"><span>03</span><span class="dk-ini">FS</span><b>Fatima Sy</b><span class="dk-dn">2 duels</span><span class="dk-bar"><i style="width:74%"></i></span><b class="dk-ds">74</b></div>
+        <div class="dk-dr dim"><span>—</span><span class="dk-ini">BR</span><b>Ben Ruiz</b><span class="dk-dn">1 duel</span><span class="dk-bar"><i style="width:88%"></i></span><b class="dk-ds">88</b></div>
+        <span class="dk-fine">Ben scored highest but has 1 duel; the belt needs 2.</span>
+      </div>
+    </figure>
+
+    <!-- 8 · Open Floor seat card -->
+    <figure class="dk-fig">
+      <figcaption><b>8 · Open Floor seat card</b><span>Built from Seat tile 14:1280 + LED timer 21:2448 · nobody picks an opponent</span></figcaption>
+      <div class="dk-floor">
+        <div class="dk-fh"><span class="dk-pk">OPEN FLOOR · CONTENDER TIER · REVEAL</span><b class="dk-led">14:00</b><span>NEXT BELL · 20:00 WAT</span></div>
+        <div class="dk-seats"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+        <div class="dk-ff"><span><b>3 seats left</b> · paired by score at the bell</span><span class="dk-btn volt">Take a seat</span></div>
+      </div>
+    </figure>
+
+    <!-- 9 · Pairing reveal -->
+    <figure class="dk-fig dk-wide">
+      <figcaption><b>9 · Pairing reveal · L5</b><span>Built from Alert 23:1393 · motion preset Lock · seats light up two by two at the bell, then each pair cuts to its own stream</span></figcaption>
+      <div class="dk-pair">
+        <div class="dk-pairh"><b>ROUND 1 · PAIRED BY SCORE</b><span>OPEN FLOOR · CONTENDER · 8 SEATS · 4 DUELS</span></div>
+        <div class="dk-pairs">
+          <div><span class="a">CW 82</span><em>VS</em><span class="b">AO 79</span><small>gap 3</small></div>
+          <div><span class="a">FS 76</span><em>VS</em><span class="b">BR 75</span><small>gap 1</small></div>
+          <div><span class="a">DN 71</span><em>VS</em><span class="b">KO 70</span><small>gap 1</small></div>
+          <div><span class="a">TM 66</span><em>VS</em><span class="b">NA 63</span><small>gap 3</small></div>
+        </div>
+      </div>
+    </figure>
+
+    <!-- 10 · Result share card -->
+    <figure class="dk-fig">
+      <figcaption><b>10 · Duel result · share card</b><span>Built from Share card 67:1314 · 1:1 · the Upset variant, when the higher P&amp;L lost on score</span></figcaption>
+      <div class="dk-share">
+        <span class="dk-sk">UPSET · WON ON RISK</span>
+        <b class="dk-sbig">84<em>–</em>71</b>
+        <div class="dk-sw2"><div class="a"><b>Chen Wu</b><span><em class="up">+14.1%</em> · <em class="dn">−4.1%</em> max dd</span></div><div class="b"><b>Ada Okafor</b><span><em class="up">+19.6%</em> · <em class="dn">−14.2%</em> max dd</span></div></div>
+        <div class="dk-rules mini"><span>Same clock</span><span>Scored on risk</span><span>Out at 15%</span><span>Same price</span><span>Nothing riding on it</span></div>
+        <span class="dk-sfoot"><svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg>BROADCAST YOUR TRADING DUELS</span>
+      </div>
+    </figure>
+
+    <!-- 11 · Rules strip -->
+    <figure class="dk-fig">
+      <figcaption><b>11 · Rules strip</b><span>Built from Stat cell 14:1137 · on every end card, pass back, watch page footer and share card</span></figcaption>
+      <div class="dk-rules"><span>Same clock</span><span>Scored on risk</span><span>Out at 15%</span><span>Same price</span><span>Nothing riding on it</span></div>
+      <div class="dk-endcard"><b>Broadcast your trading duels.</b><span>Two traders, two audiences, one price.</span><div class="dk-rules mini"><span>Same clock</span><span>Scored on risk</span><span>Out at 15%</span><span>Same price</span><span>Nothing riding on it</span></div></div>
+    </figure>
+
+    <!-- 12 · Guardrail tile -->
+    <figure class="dk-fig">
+      <figcaption><b>12 · Guardrail tile · Ledger</b><span>Built from Stat cell + Capacity meter 66:1151 · the line marks the trip level</span></figcaption>
+      <div class="dk-gtiles">
+        <div class="dk-g"><div class="dk-gh"><b>G5 · Only by invitation</b><span class="dk-ok">NORMAL</span></div><span class="dk-gv">0.4<small>reports per 100 invites</small></span><span class="dk-gm"><i style="width:20%"></i><s style="left:50%"></s></span><span class="dk-gf">Trips at 1.0 · held by C · D</span></div>
+        <div class="dk-g trip"><div class="dk-gh"><b>G6 · Copy the record</b><span class="dk-tr">TRIPPED</span></div><span class="dk-gv">38%<small>of today's copies on one winner</small></span><span class="dk-gm"><i style="width:76%"></i><s style="left:70%"></s></span><span class="dk-gf">Trips at 35% · response: record first on the copy sheet, suggest a basket</span></div>
+      </div>
+    </figure>
+
+  </div>

@@ -1,0 +1,34 @@
+/* ===== R165 · the player has a camera ===== */
+#edCam .co{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--ed-ink-300)}
+#edCam .co .ic{width:22px;height:22px;stroke:currentColor}
+#edCam .co i{font-style:normal;font:500 8px/1.3 var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-ink-500);text-align:center;padding:0 8px}
+#edCam:not(.on) .av,#edCam:not(.on) > b{display:none}
+#edCam.on .co{display:none}
+#edCam:not(.on):hover{border-color:var(--ed-ink-500)} #edCam:not(.on):hover .co{color:var(--ed-paper)}
+#edCamCta{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 26px;border-radius:14px;border:1px solid var(--ed-ink-700);background:rgba(18,19,22,.86);backdrop-filter:blur(6px);color:var(--ed-paper);cursor:pointer;font-family:var(--ed-font-body)}
+#edCamCta[hidden]{display:none}
+#edCamCta .ic{width:28px;height:28px;stroke:var(--ed-brand-signal)}
+#edCamCta b{font-weight:600;font-size:15px;letter-spacing:-.01em}
+#edCamCta i{font-style:normal;font:500 9px/1.3 var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-ink-500)}
+#edCamCta:hover{border-color:var(--ed-brand-signal)}
+body.ed[data-layout="portrait"] #edCamCta,body.ed[data-layout="landscape"] #edCamCta{display:none}
+/* the phone's self-view */
+#edSelf{display:none;position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70}
+body.ed[data-layout="portrait"] #edSelf,body.ed[data-layout="landscape"] #edSelf{display:block}
+#edSelf .key{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 12px;border-radius:20px;border:1px solid var(--ed-ink-700);background:rgba(18,19,22,.94);color:var(--ed-paper);font:600 12px/1 var(--ed-font-body);box-shadow:0 12px 26px -12px rgba(0,0,0,.8);cursor:pointer}
+#edSelf .key .ic{width:18px;height:18px;stroke:var(--ed-brand-signal)}
+#edSelf .pic{display:none;position:relative;width:88px;aspect-ratio:3/4;border-radius:14px;overflow:hidden;border:1.5px solid var(--ed-brand-signal);background:var(--ed-ink-900);box-shadow:0 14px 30px -12px rgba(0,0,0,.85)}
+#edSelf.on .key{display:none} #edSelf.on .pic{display:block}
+#edSelf .pic video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#edSelf .lab{position:absolute;left:6px;bottom:6px;display:flex;align-items:center;gap:4px;padding:3px 6px;border-radius:6px;background:rgba(0,0,0,.6);font:600 8px/1 var(--ed-font-mono);letter-spacing:.1em;color:var(--ed-paper)}
+#edSelf .lab i{width:5px;height:5px;border-radius:50%;background:var(--ed-state-short,#ff3b5c)}
+#edSelf .x{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:0;cursor:pointer}
+#edSelf .x .ic{width:12px;height:12px;stroke:var(--ed-paper)}
+body.ed[data-layout="landscape"] #edSelf{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+body.ed[data-layout="landscape"] #edSelf .pic{width:72px}
+/* the stage is drawn at broadcast size and scaled to fit: the camera door is sized in stage units */
+#edCam .co{gap:10px} #edCam .co .ic{width:34px;height:34px} #edCam .co i{font-size:11px;line-height:1.35;padding:0 12px}
+#edCamCta{gap:12px;padding:30px 44px;border-radius:20px;border-width:1.5px}
+#edCamCta .ic{width:44px;height:44px} #edCamCta b{font-size:26px} #edCamCta i{font-size:13px}
+body.ed #edSelf .key{height:40px;min-height:0;min-width:0;margin:0;line-height:1}
+body.ed #edSelf .x{min-height:0;min-width:0;margin:0}

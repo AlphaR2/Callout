@@ -1,0 +1,317 @@
+<title>EarnDuel Cost Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0B0C0E;--surface:#121316;--raised:#1A1B1F;--line:#2A2D33;--soft:#1E2024;
+  --text:#F3F3EE;--muted:#A2A6B0;--faint:#6B707B;
+  --volt:#D7F04A;--on-volt:#0B0C0E;--signal:#4FD6C8;--long:#3DDC84;--short:#F0445A;--amber:#F0AE3C;--violet:#8E7CF8;
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --body:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){color-scheme:light;
+    --bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;
+    --text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;
+    --volt:#B9D12A;--signal:#127A70;--long:#15804A;--short:#C21F36;--amber:#9A6103;--violet:#5642C9;}
+}
+:root[data-theme="light"]{color-scheme:light;
+  --bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;
+  --text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;
+  --volt:#B9D12A;--signal:#127A70;--long:#15804A;--short:#C21F36;--amber:#9A6103;--violet:#5642C9;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:15px/1.55 var(--body);margin:0;padding-inline:20px;padding-block:0 72px}
+.wrap{max-width:1160px;margin:0 auto;display:grid;gap:48px}
+a{color:var(--signal);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+h1{font:700 clamp(28px,4.4vw,46px)/1.05 var(--display);letter-spacing:-.025em;margin:0;max-width:18ch;text-wrap:balance}
+h2{font:500 clamp(20px,2.4vw,25px)/1.2 var(--display);margin:0;text-wrap:balance;max-width:34ch}
+h3{font:600 16px/1.3 var(--body);margin:0}
+p{margin:0;max-width:70ch}
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+section{display:grid;gap:16px}
+header.top{padding-top:40px;display:grid;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;font:500 11px var(--mono);letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--volt)}
+.lede{font-size:17px;color:var(--muted);max-width:66ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 10.5px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;padding:6px 8px;border:1px solid var(--line);border-radius:6px;color:var(--muted)}
+.chip.v{background:var(--volt);color:var(--on-volt);border-color:var(--volt)}
+.chip.sim{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 50%,transparent)}
+nav.jump{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;margin-inline:-20px;padding-inline:20px}
+nav.jump a{font:500 13px var(--body);color:var(--muted);text-decoration:none;padding:12px 12px;border-bottom:2px solid transparent;white-space:nowrap}
+nav.jump a:hover{color:var(--text);border-bottom-color:var(--volt)}
+/* tiers */
+.tiers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.tier{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px 14px 12px;display:grid;gap:6px;text-align:left;color:var(--text);font:inherit;cursor:pointer;min-width:0}
+.tier:hover{border-color:var(--faint)}
+.tier[aria-pressed="true"]{border-color:var(--volt);box-shadow:inset 0 0 0 1px var(--volt)}
+.tier i{font:500 10px var(--mono);letter-spacing:.08em;color:var(--faint);font-style:normal;text-transform:uppercase}
+.tier b{font:500 26px/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.tier span{font-size:12.5px;color:var(--muted)}
+.tier em{font:500 11px var(--mono);font-style:normal;color:var(--volt)}
+.desk{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:18px 20px;display:grid;gap:14px;align-content:start;min-width:0}
+.panel .h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big{font:500 34px/1 var(--mono);font-variant-numeric:tabular-nums}
+.stack{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--raised)}
+.stack i{display:block;height:100%}
+.legend{display:grid;gap:0}
+.legend div{display:grid;grid-template-columns:12px 1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--soft);font-size:14px}
+.legend div:first-child{border-top:0}
+.legend s{width:12px;height:12px;border-radius:3px;display:block;text-decoration:none}
+.legend b{font:500 14px var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.legend em{font:500 12px var(--mono);font-style:normal;color:var(--faint);min-width:48px;text-align:right}
+.legend small{display:block;color:var(--faint);font-size:12px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{font:500 12px var(--mono);color:var(--muted);background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:7px 10px;cursor:pointer}
+.seg button[aria-pressed="true"]{color:var(--on-volt);background:var(--volt);border-color:var(--volt)}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+label.sl{display:grid;gap:6px;font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+label.sl input{width:100%;accent-color:var(--volt)}
+label.sl b{color:var(--text);font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-top:1px solid var(--soft);vertical-align:top}
+tr:first-child td{border-top:0}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.tablewrap table{min-width:720px}
+.addons{display:grid;gap:8px}
+.addon{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:14px}
+.addon input{accent-color:var(--volt);width:18px;height:18px}
+.addon b{font:500 13px var(--mono)}
+.note{font-size:13px;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:12px 14px}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.fstep{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px;display:grid;gap:6px;align-content:start}
+.fstep .k{font:500 10.5px var(--mono);letter-spacing:.08em;color:var(--volt)}
+.fstep p{font-size:13.5px;color:var(--muted)}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.flags{display:grid;gap:10px}
+.flag{border:1px solid var(--line);border-left:3px solid var(--faint);border-radius:10px;background:var(--surface);padding:14px 16px;display:grid;gap:6px}
+.flag[data-sev="high"]{border-left-color:var(--short)}
+.flag[data-sev="med"]{border-left-color:var(--amber)}
+.flag[data-sev="low"]{border-left-color:var(--signal)}
+.flag .t{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.sev{font:500 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:3px 6px;border-radius:4px;border:1px solid var(--line)}
+.flag[data-sev="high"] .sev{color:var(--short);border-color:color-mix(in srgb,var(--short) 45%,transparent)}
+.flag[data-sev="med"] .sev{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 45%,transparent)}
+.flag[data-sev="low"] .sev{color:var(--signal);border-color:color-mix(in srgb,var(--signal) 45%,transparent)}
+.flag .j{font:500 10.5px var(--mono);color:var(--faint);letter-spacing:.05em}
+.flag p{font-size:14px;color:var(--muted)}
+.flag p b{color:var(--text);font-weight:600}
+tr.ed td{background:color-mix(in srgb,var(--volt) 7%,transparent)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+ul.lines{list-style:none;margin:0;padding:0;display:grid}
+ul.lines li{padding:9px 0;border-top:1px solid var(--soft);font-size:14px}
+ul.lines li:first-child{border-top:0}
+.sources{font-size:13px;color:var(--muted);margin:0;padding-left:18px;display:grid;gap:5px}
+footer{font:12px var(--mono);color:var(--faint);border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:wrap;gap:16px}
+@media (max-width:900px){ .tiers{grid-template-columns:repeat(3,minmax(0,1fr))} .desk{grid-template-columns:1fr} .flow{grid-template-columns:1fr 1fr} }
+@media (max-width:520px){ .tiers{grid-template-columns:1fr 1fr} .flow{grid-template-columns:1fr} .big{font-size:28px} }
+
+.led{display:grid;gap:0}
+.li{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,120px) 110px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--soft);font-size:14px}
+.li:first-child{border-top:0}
+.li input[type=checkbox]{accent-color:var(--volt);width:16px;height:16px;margin:0}
+.li .nm b{font-weight:600}.li .nm small{display:block;color:var(--faint);font-size:12px;line-height:1.4}
+.li .rg{font:500 12px var(--mono);color:var(--muted);text-align:right}
+.li .v{font:500 14px var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.li.off .v,.li.off .nm{opacity:.4}
+.cat{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:14px 0 4px;border-top:1px solid var(--line)}
+.cat:first-child{border-top:0;padding-top:0}
+.cmp{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 100px;gap:10px;align-items:center;font-size:13px}
+.bar .t{height:18px;border-radius:4px;background:var(--raised);overflow:hidden}
+.bar .t i{display:block;height:100%;border-radius:4px}
+.bar b{font:500 13px var(--mono);text-align:right}
+.x{font:700 clamp(40px,7vw,72px)/1 var(--display);letter-spacing:-.03em;color:var(--volt)}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.plan{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:16px;display:grid;gap:8px;align-content:start}
+.plan.rec{border-color:var(--volt);box-shadow:inset 0 0 0 1px var(--volt)}
+.plan i{font:500 10px var(--mono);letter-spacing:.08em;color:var(--faint);font-style:normal;text-transform:uppercase}
+.plan b{font:500 28px/1 var(--mono)}
+.plan b small{font-size:13px;color:var(--muted)}
+.plan ul{margin:0;padding-left:16px;font-size:13px;color:var(--muted);display:grid;gap:3px}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.build{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bcol{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:16px;display:grid;gap:8px;align-content:start}
+.bcol.me{border-color:var(--volt)}
+.bcol .big{font-size:30px}
+.bcol ul{margin:0;padding-left:16px;font-size:13px;color:var(--muted);display:grid;gap:3px}
+input.num{font:500 14px var(--mono);background:var(--raised);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:120px}
+@media (max-width:900px){ .plans,.build{grid-template-columns:1fr} }
+@media (max-width:560px){ .li{grid-template-columns:22px minmax(0,1fr) 90px} .li .rg{display:none} .bar{grid-template-columns:100px minmax(0,1fr) 80px} }
+</style>
+<div class="wrap">
+<header class="top">
+  <div class="brand"><i></i>EarnDuel · business model · 28 Sep 2026</div>
+  <h1>What the same result costs today, line by line</h1>
+  <p class="lede">A creator who wants a produced trading show, clips everywhere and sponsors, or a venue that wants traders on camera and new funded users, pays today for a stack of tools, people and middlemen. This ledger prices every line from public rate cards, lets you move the levers, and sets EarnDuel's price at a small fraction of that total. EarnDuel sells the outcome, not the tools.</p>
+  <div class="chips"><span class="chip v">Outcome as a service</span><span class="chip">Prices checked 28 Sep 2026</span><span class="chip sim">Levers and plan prices are proposals</span></div>
+</header>
+<nav class="jump" aria-label="Sections"><a href="#creator">Creator ledger</a><a href="#venue">Venue ledger</a><a href="#price">What to charge</a><a href="#build">What it cost to build</a><a href="#why">Why it holds</a><a href="#src">Sources</a></nav>
+
+<section id="creator">
+  <div class="eyebrow">1 · Creators</div>
+  <h2>A trading creator's month, bought piece by piece</h2>
+  <div class="sliders">
+    <label class="sl">Shows a month <b id="cShowsV"></b><input type="range" id="cShows" min="2" max="20" value="8"></label>
+    <label class="sl">Clip views a month <b id="cViewsV"></b><input type="range" id="cViews" min="0" max="2000000" step="50000" value="200000"></label>
+    <label class="sl">Member and tip revenue a month <b id="cRevV"></b><input type="range" id="cRev" min="0" max="20000" step="250" value="3000"></label>
+    <label class="sl">Sponsor revenue a month <b id="cSpV"></b><input type="range" id="cSp" min="0" max="20000" step="250" value="2000"></label>
+    <label class="sl">Price point <b id="cPtV"></b><input type="range" id="cPt" min="0" max="100" value="50"></label>
+  </div>
+  <div class="desk">
+    <div class="panel"><div class="h"><h3>The stack</h3><span class="muted mono" style="font-size:12px">untick what a creator skips</span></div><div class="led" id="cLed"></div></div>
+    <div class="panel"><div class="h"><h3>Per month</h3></div>
+      <div class="cmp" id="cCmp"></div>
+      <div><div class="eyebrow">EarnDuel Pro does the same job for</div><div class="x" id="cX">—</div><p class="muted" id="cXs"></p></div>
+      <p class="note">EarnDuel replaces the software, the producer and the clippers because the show is produced, clipped, thumbnailed and posted by the pipeline. It takes no cut of a creator's own revenue, so the middlemen lines drop to zero.</p>
+    </div>
+  </div>
+</section>
+
+<section id="venue">
+  <div class="eyebrow">2 · Venues</div>
+  <h2>A venue's month: a weekly trading show and the users it brings</h2>
+  <div class="sliders">
+    <label class="sl">Shows a month <b id="vShowsV"></b><input type="range" id="vShows" min="1" max="12" value="4"></label>
+    <label class="sl">KOLs on retainer <b id="vKolV"></b><input type="range" id="vKol" min="0" max="10" value="2"></label>
+    <label class="sl">Clip views bought <b id="vViewsV"></b><input type="range" id="vViews" min="0" max="5000000" step="100000" value="1000000"></label>
+    <label class="sl">New funded traders a month <b id="vUsersV"></b><input type="range" id="vUsers" min="10" max="2000" step="10" value="200"></label>
+    <label class="sl">Price point <b id="vPtV"></b><input type="range" id="vPt" min="0" max="100" value="50"></label>
+  </div>
+  <div class="desk">
+    <div class="panel"><div class="h"><h3>The programme</h3><span class="muted mono" style="font-size:12px">prize pots are left out: they go to traders either way</span></div><div class="led" id="vLed"></div></div>
+    <div class="panel"><div class="h"><h3>Per month</h3></div>
+      <div class="cmp" id="vCmp"></div>
+      <div><div class="eyebrow">The EarnDuel Venues plan does it for</div><div class="x" id="vX">—</div><p class="muted" id="vXs"></p></div>
+      <p class="note" id="vCac"></p>
+    </div>
+  </div>
+</section>
+
+<section id="price">
+  <div class="eyebrow">3 · What to charge</div>
+  <h2>Priced at a tenth of the market or less, so the choice is easy</h2>
+  <p class="muted">The rule: every plan costs no more than about one tenth of what its buyer pays today for the same result, and a creator's plan costs less than the software alone. Players never pay to enter (R131); creators and venues pay for the show.</p>
+  <div class="eyebrow">Creators</div>
+  <div class="plans">
+    <div class="plan"><i>Starter</i><b>$29<small> / mo</small></b><ul><li>4 shows a month, Reveal or Open Floor</li><li>Auto-producer, clips in 5 formats, thumbnails</li><li>Copy links on every clip</li></ul></div>
+    <div class="plan rec"><i>Pro · recommended</i><b>$99<small> / mo</small></b><ul><li>Unlimited shows, all formats</li><li>Thumbnail A/B, sponsor desk, payouts</li><li>Leader payouts (10% of copier profit) usually cover it</li></ul></div>
+    <div class="plan"><i>Studio</i><b>$299<small> / mo</small></b><ul><li>Hosted brackets up to 16 seats, IRL kit</li><li>Team seats: clipper, co-producer</li><li>Priority rendering, custom run of show</li></ul></div>
+  </div>
+  <div class="eyebrow">Venues</div>
+  <div class="plans">
+    <div class="plan"><i>Venue pilot</i><b>$1,500<small> / show</small></b><ul><li>One Venues show with EarnDuel's look and your logo</li><li>Seated creators from the EarnDuel roster</li><li>Clips and thumbnails on every channel</li></ul></div>
+    <div class="plan rec"><i>Venues plan · recommended</i><b>$4,900<small> / mo</small></b><ul><li>A weekly show (4 a month)</li><li>Clip distribution, attribution to your venue</li><li>Your own look: +$2,500 a show (R126)</li></ul></div>
+    <div class="plan"><i>Prize pots</i><b>from $14,000<small> / show</small></b><ul><li>The sponsorship desk: pot plus production</li><li>Pot share 36–53% (sponsorship page)</li><li>Escrow before the bell (R129)</li></ul></div>
+  </div>
+  <p class="note">Unit economics to confirm before launch: the cost to serve a show (compute, rendering five clip formats, storage, streaming egress). The ledger assumes <b id="cts"></b> a show as a working figure; at Pro with 8 shows that leaves <b id="marg"></b> gross margin. Revenue also comes from copy volume fees and the sponsorship margin, so plans can stay low.</p>
+</section>
+
+<section id="build">
+  <div class="eyebrow">4 · What it cost to build</div>
+  <h2>A traditional team, a small domain team, and one founder with a pipeline</h2>
+  <p class="muted">What exists today: three apps (Arena, Producer, Spectator) on 17 shared modules; about 1.9 MB of source, roughly <b>42,000 lines</b> at 40 characters a line; 404 automated checks that run in every app; 139 written rules; 29 specification and research documents; a Figma file of 9 pages and 189 components. Estimated with COCOMO II (effort = 2.94 × KSLOC<sup>1.0997</sup>), plus 40% for design, motion, product and research.</p>
+  <div class="build">
+    <div class="bcol"><i class="eyebrow">Traditional team · US rates</i><div class="big mono" id="b1">—</div><ul id="b1l"></ul></div>
+    <div class="bcol"><i class="eyebrow">Small domain team · trading + streaming</i><div class="big mono" id="b2">—</div><ul id="b2l"></ul></div>
+    <div class="bcol me"><i class="eyebrow">One founder · automated pipeline</i><div class="big mono" id="b3">—</div><ul><li>One person with trading and streaming knowledge, building on an AI-run pipeline of specs, rules, builds and checks</li><li>Founder's actual spend to date: <input class="num" id="fSpend" type="number" min="0" step="1000" placeholder="enter $"></li><li id="b3r">Enter the spend to see the multiple</li></ul></div>
+  </div>
+  <p class="note">These are estimates, not an audit. COCOMO counts lines, not ideas: it cannot price the product decisions, the rules or the domain knowledge, which is exactly what a traditional team would have had to hire for. The small-team figure assumes people who already know trading and live production and use AI tools, working at about three times the COCOMO baseline.</p>
+</section>
+
+<section id="why">
+  <div class="eyebrow">5 · Why the price holds</div>
+  <h2>Automation is the margin</h2>
+  <div class="two">
+    <div class="panel"><h3>Outcome, not tools</h3><ul class="lines"><li>A copilot sells the tool; an autopilot sells the work (Sequoia, 2026). For every dollar spent on software, six are spent on services.</li><li>Outcome pricing is already normal: Intercom charges $0.99 per resolved conversation.</li><li>A creator does not want StreamYard, OpusClip and an editor. They want a show that grows their audience. EarnDuel sells that.</li></ul></div>
+    <div class="panel"><h3>Low burn by design</h3><ul class="lines"><li>Every job is a pipeline with written rules and automated checks: producing, clipping, thumbnails, sponsorship, onboarding.</li><li>Work that costs a creator a producer and a clipper costs EarnDuel compute.</li><li>Pre-revenue, built by one founder: the fixed cost base is tiny, so prices can sit an order of magnitude under the market and still make money.</li></ul></div>
+  </div>
+</section>
+
+<section id="src">
+  <div class="eyebrow">Sources</div>
+  <ol class="sources">
+    <li><a href="https://streamyard.com/pricing">StreamYard pricing</a> · <a href="https://restream.io/pricing">Restream pricing</a> · <a href="https://streamlabs.com/faq">Streamlabs Ultra</a> · <a href="https://www.opus.pro/pricing">OpusClip</a> · <a href="https://klap.app/pricing">Klap</a> · <a href="https://www.descript.com/pricing">Descript</a> · <a href="https://www.canva.com/pricing/">Canva</a> · <a href="https://thumbnailtest.com/pricing/">ThumbnailTest</a> · <a href="https://www.tradingview.com/pricing/">TradingView</a> · <a href="https://pumble.com/discord-pricing">Discord pricing</a></li>
+    <li><a href="https://docs.whop.com/fees">Whop fees</a> · <a href="https://dodopayments.com/blogs/whop-fees-explained">Whop fees explained, Dodo Payments</a></li>
+    <li><a href="https://www.upwork.com/hire/video-editors/cost/">Upwork video editor rates</a> · <a href="https://fluxnote.io/guides/how-much-to-pay-video-editor-youtube-shorts">Shorts editor retainers, Fluxnote</a> · <a href="https://therateguide.com/producer-day-rate">Producer day rates</a></li>
+    <li><a href="https://www.npr.org/2026/05/12/nx-s1-5794670/influencers-creators-video-clips">The clipping economy, NPR (May 2026)</a> · <a href="https://openclip.app/guides/whop-clipping-guide">Whop clipping rates, OpenClip</a> · <a href="https://findclout.com/blog/clipping-agency-pricing-comparison">Clipping agency pricing, Clout</a></li>
+    <li><a href="https://www.apcollective.io/blog/average-cpms-of-crypto-kols">Crypto KOL rates, AP Collective</a> · <a href="https://disence.com/articles/how-much-does-kol-marketing-cost-in-web3-2026-budget-guide">KOL budgets, Disence</a> · <a href="https://www.apcollective.io/blog/best-crypto-kol-agencies">KOL agency fees, AP Collective</a></li>
+    <li><a href="https://www.influencers-time.com/livestream-hosting-program-costs-a-budget-benchmark-guide/">Livestream programme costs</a> · <a href="https://esportsproduction.quest/tournament-production-cost">Esports production and graphics packages</a></li>
+    <li><a href="https://www.hypelab.com/blog/crypto-user-acquisition-cost-benchmarks-2026">Crypto user acquisition benchmarks, HypeLab (vendor)</a> · <a href="https://hyperliquid.gitbook.io/hyperliquid-docs/referrals">Hyperliquid referrals</a> · <a href="https://www.okx.com/en-us/help/okx-affiliate-program-rules">OKX affiliate rules</a> · <a href="https://www.bybit.com/en/learn/this-week-in-bybit/bybit-wsot-2025">Bybit WSOT 2025</a> · <a href="https://www.bitget.com/blog/articles/bitget-kcgi-2025-results-6m-prize">Bitget KCGI 2025</a></li>
+    <li><a href="https://www.bls.gov/ooh/computer-and-information-technology/software-developers.htm">BLS software developers</a> · <a href="https://www.bls.gov/news.release/ecec.nr0.htm">BLS employer costs</a> · <a href="https://www.levels.fyi/2025">Levels.fyi 2025</a> · <a href="https://techcabal.com/2025/09/12/highest-paying-tech-jobs-in-nigeria/">Nigeria tech pay, TechCabal</a> · <a href="https://www.softstarsystems.com/overview.htm">COCOMO II overview</a></li>
+    <li><a href="https://sequoiacap.com/article/services-the-new-software">Services: the new software, Sequoia (2026)</a> · <a href="https://foundationcapital.com/ideas/ai-leads-a-service-as-software-paradigm-shift">Service-as-Software, Foundation Capital (2024)</a> · <a href="https://www.intercom.com/help/en/articles/8205718-fin-ai-agent-outcomes">Intercom Fin outcomes</a> · <a href="https://techcrunch.com/2025/03/06/a-quarter-of-startups-in-ycs-current-cohort-have-codebases-that-are-almost-entirely-ai-generated">YC W25 AI-written code, TechCrunch</a></li>
+  </ol>
+</section>
+<footer><span>EarnDuel Cost Ledger · 28 Sep 2026</span><span>Rates are public list prices or rate-card ranges; several agency and marketplace figures are unverified vendor estimates</span></footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const usd=v=>'$'+Math.round(v).toLocaleString('en-US');
+const k=v=>v>=1e6?(v/1e6).toFixed(v>=1e7?0:1)+'M':v>=1e3?Math.round(v/1e3)+'k':String(v);
+const mix=(lo,hi,p)=>lo+(hi-lo)*p;
+/* creator lines: [cat, name, note, lo, hi, fn(lever) -> multiplier or null] */
+const C=[
+ ['Software','Streaming studio','StreamYard Core',36,45],
+ ['Software','Multistreaming','Restream Standard to Professional',19,49],
+ ['Software','Overlays and alerts','Streamlabs Ultra',16,27],
+ ['Software','AI clipping','OpusClip or Klap',15,39],
+ ['Software','Editing','Descript Creator',24,35],
+ ['Software','Thumbnails and A/B tests','Canva Pro + ThumbnailTest',41,61],
+ ['Software','Charts','TradingView Plus to Premium',30,60],
+ ['Software','Community','Discord Nitro + server boosts',10,25],
+ ['People','Clip editor','Monthly retainer, intermediate',800,2500],
+ ['People','Live producer','Per show, social and creator rates',350,600,L=>L.shows,'$350–600 per show'],
+ ['Middlemen','Clipping marketplace','Paid per 1,000 views, plus 7–10% platform fee',0.5*1.07,3*1.1,L=>L.views/1000,'$0.54–3.30 per 1k views'],
+ ['Middlemen','Membership and payments platform','Whop all-in 4–6.5% of member revenue',0.04,0.065,L=>L.rev,'4–6.5% of revenue'],
+ ['Middlemen','Sponsor or KOL agency','15–25% of sponsor revenue',0.15,0.25,L=>L.sp,'15–25% of sponsor revenue']];
+const V=[
+ ['Production','Produced livestream','Mid-tier: producer, moderator, graphics',3000,8000,L=>L.shows,'$3,000–8,000 per show'],
+ ['Production','Broadcast graphics package','One-off £1.5k–5k, over 12 months',2000/12,6500/12],
+ ['Reach','KOL retainers','Mid-tier crypto creator, per KOL',5000,15000,L=>L.kol,'$5,000–15,000 per KOL'],
+ ['Reach','KOL agency','15–25% of creator spend',0.15*5000,0.25*15000,L=>L.kol,'$750–3,750 per KOL'],
+ ['Reach','Clipping campaigns','$0.5–3 per 1,000 views plus 7–10% platform',0.5*1.07,3*1.1,L=>L.views/1000,'$0.54–3.30 per 1k views'],
+ ['Reach','Community and moderation','Discord and Telegram mods, part time',500,2000]];
+function ledger(rows,host,L,pt,keyOff){ let tot=0,sw=0,ppl=0,mid=0;
+  host.innerHTML=''; let cat='';
+  rows.forEach((r,i)=>{ if(r[0]!==cat){cat=r[0]; host.insertAdjacentHTML('beforeend','<div class="cat">'+cat+'</div>');}
+    const m=r[5]?r[5](L):1, unit=mix(r[3],r[4],pt), v=unit*m, off=keyOff.has(i);
+    if(!off){tot+=v; if(r[0]==='Software'||r[0]==='Production')sw+=v; else if(r[0]==='People'||r[0]==='Reach')ppl+=v; else mid+=v;}
+    const rg=r[6]||(usd(r[3])+'–'+usd(r[4]));
+    host.insertAdjacentHTML('beforeend','<div class="li'+(off?' off':'')+'"><input type="checkbox" data-i="'+i+'" '+(off?'':'checked')+' aria-label="Include '+r[1]+'"><span class="nm"><b>'+r[1]+'</b><small>'+r[2]+'</small></span><span class="rg">'+rg+'</span><span class="v">'+usd(v)+'</span></div>'); });
+  return {tot,sw,ppl,mid}; }
+function bars(host,items){ const max=Math.max(...items.map(x=>x[1]),1); host.innerHTML=items.map(x=>'<div class="bar"><span>'+x[0]+'</span><span class="t"><i style="width:'+Math.max(.6,x[1]/max*100)+'%;background:'+x[2]+'"></i></span><b>'+usd(x[1])+'</b></div>').join(''); }
+const offC=new Set(), offV=new Set(); const PRO=99, VEN=4900, CTS=6;
+function paint(){ const L={shows:+$('cShows').value,views:+$('cViews').value,rev:+$('cRev').value,sp:+$('cSp').value}, pt=+$('cPt').value/100;
+  $('cShowsV').textContent=L.shows; $('cViewsV').textContent=k(L.views); $('cRevV').textContent=usd(L.rev); $('cSpV').textContent=usd(L.sp); $('cPtV').textContent=pt<.34?'low end':pt>.66?'high end':'middle';
+  const c=ledger(C,$('cLed'),L,pt,offC);
+  bars($('cCmp'),[['Software',c.sw,'var(--signal)'],['People',c.ppl,'var(--amber)'],['Middlemen',c.mid,'var(--violet)'],['Market total',c.tot,'var(--short)'],['EarnDuel Pro',PRO,'var(--volt)']]);
+  $('cX').textContent=(c.tot/PRO).toFixed(c.tot/PRO>=10?0:1)+'× less'; $('cXs').textContent=usd(PRO)+' a month against '+usd(c.tot)+'. Against the software alone ('+usd(c.sw)+'), Pro is '+(c.sw/PRO).toFixed(1)+'× cheaper and does the producer’s and the clipper’s work too.';
+  const W={shows:+$('vShows').value,kol:+$('vKol').value,views:+$('vViews').value,users:+$('vUsers').value}, vp=+$('vPt').value/100;
+  $('vShowsV').textContent=W.shows; $('vKolV').textContent=W.kol; $('vViewsV').textContent=k(W.views); $('vUsersV').textContent=W.users; $('vPtV').textContent=vp<.34?'low end':vp>.66?'high end':'middle';
+  const v=ledger(V,$('vLed'),W,vp,offV), ven=W.shows<=4?VEN:VEN+(W.shows-4)*1500;
+  bars($('vCmp'),[['Production',v.sw,'var(--signal)'],['Reach',v.ppl,'var(--amber)'],['Market total',v.tot,'var(--short)'],['EarnDuel Venues',ven,'var(--volt)']]);
+  $('vX').textContent=(v.tot/ven).toFixed(v.tot/ven>=10?0:1)+'× less'; $('vXs').textContent=usd(ven)+' a month'+(W.shows>4?' (4 shows plus '+(W.shows-4)+' pilot-rate shows)':'')+' against '+usd(v.tot)+'.';
+  const cac=mix(150,300,vp); $('vCac').innerHTML='Per new funded trader: a venue pays about <b>'+usd(cac)+'</b> through ads and referrals today (first-deposit benchmark). At '+W.users+' funded traders a month, the Venues plan works out at <b>'+usd(ven/W.users)+'</b> each. The funded-trader count is a lever, not a forecast.';
+  $('cts').textContent=usd(CTS); $('marg').textContent=Math.round((PRO-CTS*L.shows)/PRO*100)+'%';
+  build(); }
+function build(){ const ks=42, pm=2.94*Math.pow(ks,1.0997), all=pm*1.4, us=194000/12, sen=405000/12;
+  $('b1').textContent='$'+(all*us/1e6).toFixed(1)+'M–$'+(all*sen/1e6).toFixed(1)+'M';
+  $('b1l').innerHTML='<li>'+Math.round(pm)+' person-months of engineering, '+Math.round(all)+' with design and product</li><li>About 12 people for '+Math.round(all/12)+' months</li><li>$194k a year loaded (BLS median × 1.43) up to $405k (Levels.fyi senior)</li>';
+  const dm=all/3; $('b2').textContent='$'+Math.round(dm*4500/1e3)+'k–$'+Math.round(dm*9000/1e3)+'k';
+  $('b2l').innerHTML='<li>'+Math.round(dm)+' person-months at three times the baseline</li><li>About 5 people for '+Math.round(dm/5)+' months</li><li>$4.5k–9k a month blended: Lagos seniors ($0.8–1.7k local) with remote leads</li>';
+  const f=+$('fSpend').value; $('b3').textContent=f?usd(f):'Your figure';
+  $('b3r').textContent=f?('About '+Math.round(all*us/f)+'× less than the traditional team and '+Math.round(dm*4500/f)+'× less than the small team'):'Enter the spend to see the multiple'; }
+['cShows','cViews','cRev','cSp','cPt','vShows','vKol','vViews','vUsers','vPt','fSpend'].forEach(id=>$(id).addEventListener('input',paint));
+$('cLed').addEventListener('change',e=>{const i=e.target.dataset.i; if(i==null)return; e.target.checked?offC.delete(+i):offC.add(+i); paint();});
+$('vLed').addEventListener('change',e=>{const i=e.target.dataset.i; if(i==null)return; e.target.checked?offV.delete(+i):offV.add(+i); paint();});
+paint();
+</script>

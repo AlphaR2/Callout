@@ -1,0 +1,360 @@
+<style>
+.accb.ms{grid-template-columns:1fr;gap:6px}
+.ms-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0 4px;font:500 11px var(--mono);color:var(--muted)}
+.ms-t{display:inline-block;font:600 10.5px var(--mono);letter-spacing:.04em;padding:1px 7px;border-radius:999px;white-space:nowrap;border:1px solid var(--line);color:var(--muted)}
+.ms-t.hero{color:var(--volt);border-color:var(--volt)} .ms-t.std{color:var(--signal);border-color:var(--signal)} .ms-t.micro{color:var(--violet);border-color:var(--violet)} .ms-t.none{color:var(--faint)}
+.ms-t.p0{color:var(--short);border-color:var(--short)} .ms-t.p1{color:var(--amber);border-color:var(--amber)} .ms-t.p2{color:var(--faint)}
+.ms-s{font:600 11px var(--mono);color:var(--signal)} .ms-s.off{color:var(--faint);font-weight:500}
+tr.ms-grp td{background:var(--raised);font:600 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--volt)}
+.ms-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}
+.ms-flow > div{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:10px 12px;font-size:13px}
+.ms-flow b{display:block;font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--volt);margin-bottom:4px}
+.ms-flow .s b{color:var(--signal)}
+.ms-score{font:600 12px var(--mono);text-align:center} .ms-score.w{color:var(--volt)}
+.ms-pick{color:var(--volt);font-weight:600}
+.ms-player{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0b0c0e;margin:6px 0 10px}
+.ms-stage{position:relative;width:100%;overflow:hidden;background:#0b0c0e}
+.ms-world{position:absolute;left:0;top:0;transform-origin:0 0}
+.ms-world > img.bgimg{position:absolute;left:0;top:0;width:100%;height:100%}
+.accb .ms-world img{display:block;aspect-ratio:auto;border:0;border-radius:0;background:none;max-width:none}
+.ms-world .lyr{position:absolute;will-change:transform,opacity}
+.ms-world .clip{position:absolute;overflow:hidden}
+.ms-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;background:var(--surface);border-top:1px solid var(--line)}
+.ms-ctl button{font:600 12px var(--mono);padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--raised);color:var(--text);cursor:pointer}
+.ms-ctl button.on{border-color:var(--volt);color:var(--volt)}
+.ms-ctl input[type=range]{flex:1 1 220px;accent-color:var(--volt);min-width:0}
+.ms-ctl .tt{font:500 12px var(--mono);color:var(--muted);min-width:96px;font-variant-numeric:tabular-nums}
+.ms-cues{position:relative;height:22px;margin:0 12px 10px;border-top:1px dashed var(--line)}
+.ms-cues span{position:absolute;top:4px;transform:translateX(-50%);font:600 10px var(--mono);color:var(--signal);white-space:nowrap}
+.ms-cues span::before{content:"";position:absolute;left:50%;top:-5px;width:1px;height:5px;background:var(--signal)}
+.ms-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:12px 0}
+.ms-board button{text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);padding:10px 12px;cursor:pointer;font:13px var(--body)}
+.ms-board button:hover{border-color:var(--signal)}
+.ms-board button b{display:block;font:600 11px var(--mono);color:var(--signal);letter-spacing:.06em;margin-bottom:2px}
+.ms-board button.bed b{color:var(--amber)} .ms-board button.on{border-color:var(--amber);background:var(--raised)}
+.ms-board button span{color:var(--muted);font-size:12.5px}
+.ms-mix{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:6px 0 12px;font:500 12px var(--mono);color:var(--muted)}
+.ms-mix input{accent-color:var(--amber)}
+</style>
+
+<h2 id="motion">15 · Motion and sound: how the show moves and sounds</h2>
+<p class="lede">Added 2 Oct 2026. The overlays look right standing still. This section covers how each one arrives, changes and leaves, and what the program sounds like around it. It covers what needs motion, what needs sound, and what should stay still and silent. It also picks the tools, says where this lives, and shows the key moments drawn in Figma and played back here with prototype sound.</p>
+
+<p class="note"><b>Built in Producer V7 (2 Oct).</b> The motion and the sound below now run in V7: every move is computed from the show clock with these tokens, and S0–S14 and B1–B3 play into the take's own audio, ducked under the host, within the sting budget, behind a −1 dBTP limiter. The sounds are still the synthesized stand-ins until the designer's kit arrives; since 3 Oct the whole programme (voices, screen audio, stings, beds) goes through one bus with a slow leveller to −14 LUFS, the limiter and a −1.5 dBFS ceiling, every take is measured with a BS.1770 meter in the page, and CI (<code>sg/lufs.py</code>) fails a take out of range (last run: −14.4 LUFS, −1.5 dBFS).</p>
+<h3>What exists today</h3>
+<ul>
+<li><b>Motion tokens exist.</b> The Figma file has an <i>EarnDuel · Motion</i> collection of 35 variables: durations (90 to 900 ms), easings (enter, exit, punch, standard, anticipate), staggers, distances, a spring and loop periods. The Producer reads them as CSS variables.</li>
+<li><b>Entrances exist for about ten overlays.</b> The Producer animates the lower third (wipe and stagger), the alert (drop and punch), versus (slam), the countdown (digit punch and rays) and the stinger (the lock). Board B7 has static storyboards for five of them.</li>
+<li><b>Missing:</b> exits for most overlays; every state change (rank swaps, tags, tile states); layout changes on the stage grid; the bell, results, bracket and champion moments; and anything for the seven new stage layouts.</li>
+<li><b>On-air animation flickers in the recording.</b> The CSS animations restart when the recorder captures a frame (§1, R196), so on-air motion has to be driven by the show clock, not left free-running.</li>
+<li><b>No program sound.</b> The program carries the host’s microphone and the caller’s voice. The only sound effects in the code are a card rip and a tick for Reveal’s sealed pack. They play on the operator’s screen, not on air, and Reveal is shelved (R245).</li>
+</ul>
+
+<h3>What comparable shows do</h3>
+<div class="tw"><table>
+<thead><tr><th>Show type</th><th>Motion</th><th>Sound</th><th>What we take</th></tr></thead>
+<tbody>
+<tr><td><b>Formula 1</b> (timing tower)</td><td>Positions slide past each other when the order changes; gaps update in place; big graphics only for real moments.</td><td>None on data graphics; the sound is the race itself.</td><td>The scorebug and sidebars animate rank swaps and stay silent.</td></tr>
+<tr><td><b>Esports</b> (Riot’s Worlds broadcasts)</td><td>A full motion package: stingers between segments, replays bracketed by a stinger, hero cards for big plays and winners.</td><td>A sonic identity used across the show; stingers carry the brand sound; music lifts at big moments.</td><td>One stinger (the lock) for segment changes and replays, plus a sonic logo used everywhere.</td></tr>
+<tr><td><b>Poker</b> (WSOP-style tables)</td><td>Cards and win-percentage bars animate; eliminations get their own graphic.</td><td>Quiet, short stings on reveals and eliminations; nothing on every chip movement.</td><td>Tapped out gets a respectful sting. Fills and P&amp;L changes don’t.</td></tr>
+<tr><td><b>Game shows</b> (quiz and countdown formats)</td><td>A clock everyone can see; lock-in and reveal moments are staged.</td><td>Ticking clocks, reveal stings, and beds that rise as the stakes rise.</td><td>The bell is a countdown with pitched ticks. A tension layer comes into the bed in the last 5 minutes.</td></tr>
+<tr><td><b>Team sports</b> (score bugs)</td><td>The score bug updates in place with a short flourish on a score.</td><td>Horns and buzzers belong to the venue; graphics are mostly silent.</td><td>The closing bell is a real bell, our “buzzer”.</td></tr>
+<tr><td><b>Trading contests</b> today</td><td>From what we could find, mostly leaderboards and screen shares.</td><td>Mostly the streamer’s voice.</td><td>Produced motion and sound is the gap EarnDuel can own.</td></tr>
+</tbody></table></div>
+<p><b>The principle that falls out:</b> motion for every change, sized to how much it matters; sound only for changes of state that matter, never for data. A viewer should be able to follow the show with the sound off, and know what happened with their eyes closed.</p>
+
+<h3>The gap analysis: what needs motion, what needs sound, and what doesn’t</h3>
+<div class="ms-legend"><span><span class="ms-t hero">HERO</span> 0.9–4 s, owns the frame</span><span><span class="ms-t std">STANDARD</span> 240–640 ms in and out</span><span><span class="ms-t micro">MICRO</span> 90–240 ms in place</span><span><span class="ms-t none">NONE</span> cut, or a linear crawl</span><span><span class="ms-t p0">P0</span> launch</span><span><span class="ms-t p1">P1</span> next</span><span><span class="ms-t p2">P2</span> later</span></div>
+<div class="tw"><table>
+<thead><tr><th>Overlay or moment</th><th>Motion today</th><th>Motion needed</th><th>Sound</th><th>Priority</th><th>Why</th></tr></thead>
+<tbody>
+<tr class="ms-grp"><td colspan="6">Always on · L1, L2</td></tr>
+<tr><td>Bug (LIVE, BREAK, HELD)</td><td>LIVE dot pulse</td><td><span class="ms-t micro">MICRO</span> crossfade between states, 240 ms</td><td class="ms-s off">silent</td><td><span class="ms-t p0">P0</span></td><td>A state change, but the bug is furniture; the stinger carries the sound.</td></tr>
+<tr><td>Scorebug</td><td>Entrance only</td><td><span class="ms-t micro">MICRO</span> rank swap 640 ms (M6); P&amp;L rolls 240 ms; last 10 s of a heat the clock turns amber</td><td class="ms-s off">silent</td><td><span class="ms-t p0">P0</span></td><td>Data never makes noise (R253). The F1 tower rule.</td></tr>
+<tr><td>Tape, markets, partners strips</td><td>CSS crawl</td><td><span class="ms-t none">LINEAR</span> crawl driven by the clock; partner logos crossfade every 8 s</td><td class="ms-s off">silent</td><td><span class="ms-t p1">P1</span></td><td>Background reading. A sponsor never gets a sound inside a heat.</td></tr>
+<tr><td>Run of show (playhead)</td><td>None</td><td><span class="ms-t micro">MICRO</span> playhead fills linearly; the segment chip flips 160 ms</td><td class="ms-s off">silent</td><td><span class="ms-t p1">P1</span></td><td>Orientation, not an event.</td></tr>
+<tr class="ms-grp"><td colspan="6">Lower thirds and sidebars · L3</td></tr>
+<tr><td>Trader, Market, Stat, Proof, Host, Up next, Colour line (N4), Movers (N3), Trader focus (N1)</td><td>Wipe in, text stagger</td><td><span class="ms-t std">STANDARD</span> keep the entrance; add the matching exit (240 ms, ease/exit)</td><td class="ms-s off">silent</td><td><span class="ms-t p0">P0</span></td><td>They carry words the host or caller may be saying. A sound would talk over them.</td></tr>
+<tr><td>Trade alert, Copy CTA</td><td>Wipe in</td><td><span class="ms-t std">STANDARD</span></td><td class="ms-s off">silent</td><td><span class="ms-t p1">P1</span></td><td>Big fills already have an alert sound. A promotion never gets one.</td></tr>
+<tr><td>Leaderboard sidebar</td><td>Entrance only</td><td><span class="ms-t micro">MICRO</span> rows reorder with a 2% lift, 640 ms; sparklines draw</td><td class="ms-s off">silent</td><td><span class="ms-t p1">P1</span></td><td>Data.</td></tr>
+<tr><td>Race bar, split race bar</td><td>Static per update</td><td><span class="ms-t micro">MICRO</span> the split tweens 400 ms per update</td><td class="ms-s off">silent</td><td><span class="ms-t p1">P1</span></td><td>The tension layer (B3) carries the feeling, not the bar.</td></tr>
+<tr><td>Poll, split poll</td><td>Entrance only</td><td><span class="ms-t micro">MICRO</span> bars grow 640 ms</td><td class="ms-s">S11 on the result only</td><td><span class="ms-t p2">P2</span></td><td>The result is a reveal; voting isn’t.</td></tr>
+<tr><td>Caller, split caller</td><td>Wipe in</td><td><span class="ms-t std">STANDARD</span></td><td class="ms-s">S14 line open</td><td><span class="ms-t p1">P1</span></td><td>Tells the viewer a new voice is coming.</td></tr>
+<tr class="ms-grp"><td colspan="6">Moments · L4</td></tr>
+<tr><td>Starting soon, show open</td><td>LED clock</td><td><span class="ms-t hero">HERO</span> idle brand loop; the stinger at go-live</td><td class="ms-s">B1 bed, then S0 sonic logo + S1</td><td><span class="ms-t p0">P0</span></td><td>The first thing anyone hears. It sets the brand.</td></tr>
+<tr><td>Lineup, Walk-in</td><td>Entrance only</td><td><span class="ms-t std">STANDARD</span> cards stagger 90 ms; READY chips pop</td><td class="ms-s">B1 bed; S11 per READY</td><td><span class="ms-t p1">P1</span></td><td>Builds anticipation without a fanfare.</td></tr>
+<tr><td>Versus, Three-way, Battle card</td><td>Slam (B7)</td><td><span class="ms-t std">STANDARD</span> keep; driven by the clock</td><td class="ms-s">S10b versus hit</td><td><span class="ms-t p1">P1</span></td><td>The face-off is a beat.</td></tr>
+<tr><td>Round title</td><td>Wipe</td><td><span class="ms-t hero">HERO</span> title wipe after the stinger</td><td class="ms-s">S1 stinger</td><td><span class="ms-t p0">P0</span></td><td>A segment change.</td></tr>
+<tr><td>Countdown 3-2-1-TRADE, Bell layout</td><td>Digit punch (flickers in the recording)</td><td><span class="ms-t hero">HERO</span> clock-driven, M3</td><td class="ms-s">S2 ticks + GO</td><td><span class="ms-t p0">P0</span></td><td>Everyone starts together. Pitched ticks rise into the hit.</td></tr>
+<tr><td>Round results, Standings (N6)</td><td>None</td><td><span class="ms-t hero">HERO</span> winner card, then rows stagger 90 ms, cut line draws (M4)</td><td class="ms-s">S11 per row (bright through, muted out)</td><td><span class="ms-t p0">P0</span></td><td>Must-air at every bell. The rhythm of the reveal is the drama.</td></tr>
+<tr><td>Bracket</td><td>None</td><td><span class="ms-t std">STANDARD</span> paths draw 640 ms; advancing names slide on</td><td class="ms-s">S11 per advance</td><td><span class="ms-t p1">P1</span></td><td>Shows the path, quietly.</td></tr>
+<tr><td>Head-to-head, P&amp;L race, Trade of the round</td><td>None</td><td><span class="ms-t std">STANDARD</span> bars and lines draw on</td><td class="ms-s off">silent</td><td><span class="ms-t p2">P2</span></td><td>Analysis under talk.</td></tr>
+<tr><td>Replay</td><td>None</td><td><span class="ms-t std">STANDARD</span> bracketed by the stinger</td><td class="ms-s">S1 in and out</td><td><span class="ms-t p1">P1</span></td><td>Viewers must know it isn’t live.</td></tr>
+<tr><td>Break card, Caller desk</td><td>None</td><td><span class="ms-t std">STANDARD</span> zones build in a 90 ms stagger</td><td class="ms-s">B2 bed under the host</td><td><span class="ms-t p1">P1</span></td><td>Room to talk.</td></tr>
+<tr><td>Recap, Podium</td><td>None</td><td><span class="ms-t std">STANDARD</span> numbers count up; podium rises</td><td class="ms-s">B1 bed; S12 at the podium</td><td><span class="ms-t p1">P1</span></td><td>The close.</td></tr>
+<tr><td>Champion · belt holder</td><td>None</td><td><span class="ms-t hero">HERO</span> glow, seal punch, title stagger, confetti (M5)</td><td class="ms-s">S12 fanfare</td><td><span class="ms-t p0">P0</span></td><td>The biggest moment of the show.</td></tr>
+<tr class="ms-grp"><td colspan="6">Alerts · L5 and the alert-sized new overlays</td></tr>
+<tr><td>New leader</td><td>Drop, punch</td><td><span class="ms-t std">STANDARD</span> keep; add the exit</td><td class="ms-s">S4</td><td><span class="ms-t p0">P0</span></td><td>The lead is the headline.</td></tr>
+<tr><td>Big fill</td><td>Drop, punch</td><td><span class="ms-t std">STANDARD</span></td><td class="ms-s">S5 (no coins, no cash register)</td><td><span class="ms-t p1">P1</span></td><td>Celebrates skill, not money.</td></tr>
+<tr><td>Stopped out</td><td>Drop</td><td><span class="ms-t std">STANDARD</span></td><td class="ms-s">S6 (low, short, never mocking)</td><td><span class="ms-t p1">P1</span></td><td>Same guard as the copy (“never mocking”).</td></tr>
+<tr><td>Combo, Streak tag (N7)</td><td>Pop</td><td><span class="ms-t micro">MICRO</span> tag pops 180 ms</td><td class="ms-s">S8 (one step higher per win in the streak)</td><td><span class="ms-t p1">P1</span></td><td>A rising pitch makes a streak audible.</td></tr>
+<tr><td>Tapped out, T-OUT tile</td><td>Drop</td><td><span class="ms-t std">STANDARD</span> the tile changes state in place (M2)</td><td class="ms-s">S7</td><td><span class="ms-t p0">P0</span></td><td>A player leaves the heat; it deserves a respectful beat.</td></tr>
+<tr><td>TIME</td><td>Drop</td><td><span class="ms-t std">STANDARD</span></td><td class="ms-s">S3 closing bell</td><td><span class="ms-t p0">P0</span></td><td>The bell is the show’s spine.</td></tr>
+<tr><td>Cut line (N2)</td><td>None</td><td><span class="ms-t std">STANDARD</span> the line draws, the gap rolls</td><td class="ms-s">S9 once, then B3 tension layer</td><td><span class="ms-t p1">P1</span></td><td>The climax of each heat.</td></tr>
+<tr><td>Upset (N5)</td><td>None</td><td><span class="ms-t hero">HERO</span> seal punch</td><td class="ms-s">S10</td><td><span class="ms-t p1">P1</span></td><td>The moment of the round.</td></tr>
+<tr><td>Card torn</td><td>Exists</td><td colspan="4">Shelved with Reveal (R245). Keep as is; no new work.</td></tr>
+<tr class="ms-grp"><td colspan="6">Stage grid · §14</td></tr>
+<tr><td>Layout change inside a heat (Quad ↔ Spotlight, Split, Duel)</td><td>Hard cut</td><td><span class="ms-t std">STANDARD</span> zones morph to their new rectangles, 640 ms, ease/standard (M1)</td><td class="ms-s off">silent</td><td><span class="ms-t p0">P0</span></td><td>A cut, not an event. The alert that caused it carries the sound.</td></tr>
+<tr><td>Segment change (into the break, walk-in, the bell, the result)</td><td>Hard cut</td><td><span class="ms-t hero">HERO</span> the stinger covers the cut</td><td class="ms-s">S1</td><td><span class="ms-t p0">P0</span></td><td>Tells the viewer the show has turned a page.</td></tr>
+<tr><td>Tile tag change (THROUGH, CUT LINE)</td><td>None</td><td><span class="ms-t micro">MICRO</span> chip swaps 160 ms</td><td class="ms-s off">silent (until the bell)</td><td><span class="ms-t p1">P1</span></td><td>Changes every few seconds near the cut; sound would nag.</td></tr>
+<tr><td>Technical hold, T-HOLD tile</td><td>None</td><td><span class="ms-t std">STANDARD</span> the dim and the card fade in; the timer counts</td><td class="ms-s">S13 once, soft</td><td><span class="ms-t p1">P1</span></td><td>Reassure, don’t alarm.</td></tr>
+<tr><td>Nameplate, delay tag, zone furniture</td><td>None</td><td><span class="ms-t none">NONE</span></td><td class="ms-s off">silent</td><td>—</td><td>Furniture. Moving it would compete with the faces.</td></tr>
+</tbody></table></div>
+<p class="note"><b>Counts.</b> Of the 47 overlays and the stage grid’s states, about a third need new motion for launch (P0). 15 sound cues and 3 beds cover everything that should make a sound. Everything else is silent by design, and that silence is a rule (R253), not an omission.</p>
+
+<h3>Where it lives</h3>
+<p><b>Mostly agreed: it belongs in the overlay sequencer, as this section.</b> When a graphic moves, how long it holds, which sound plays, whether two stings collide and whether the bed ducks under the host are all sequencing decisions. The same brain makes them on the same clock, with the same traffic rules that already stop two alerts colliding (R74). A separate document would split one decision in two.</p>
+<p><b>One part goes elsewhere: the sonic identity.</b> The sonic logo, the key, the tempo and the sound palette are brand, like the mark and the colours. They will also be used outside the broadcast: app notifications, social clips, the takes. Their master copy belongs in the brand system beside the Ezudo tokens, and this section uses them. In practice:</p>
+<div class="ms-flow">
+<div><b>Design · Figma</b>Motion tokens (EarnDuel · Motion), the B7 storyboards and the B9 motion studies, animated on the timeline.</div>
+<div><b>Read back</b>Figma’s motion context returns each layer’s exact keyframes, so the studies become timeline files in the kit (motion/timelines/*.json).</div>
+<div><b>Play · compositor</b>One engine: every overlay timeline is a function of the show clock, seeked, never free-running (R251).</div>
+<div class="s"><b>Sound design</b>A sound designer makes the sonic logo and master kit; ElevenLabs drafts and variants. The files and the manifest (sound/) live in the brand system.</div>
+<div class="s"><b>Cue engine · compositor</b>Web Audio schedules each cue on the same clock, with buses, ducking and a limiter (R254–R256).</div>
+<div class="s"><b>Out</b>The compositor page’s picture and sound go out together through LiveKit Web Egress, so the recording has the same mix (R258).</div>
+</div>
+
+<h3>The tools: rubric and choice</h3>
+<p>Each candidate is scored 0–5 on what matters for a live, recorded, data-driven show. The weights add to 100.</p>
+<div class="tw"><table>
+<thead><tr><th>Criterion</th><th>Weight</th><th>What it means here</th></tr></thead>
+<tbody>
+<tr><td>Ceiling</td><td>20</td><td>Can it reach broadcast quality (esports-package level)?</td></tr>
+<tr><td>Clock-driven</td><td>20</td><td>Can every frame be computed from the show clock, so the recording never flickers (R196, R251)?</td></tr>
+<tr><td>Live data</td><td>15</td><td>Names, P&amp;L and ranks change every second; can the animation take them?</td></tr>
+<tr><td>Fit</td><td>15</td><td>Fits our HTML compositor and Figma workflow without a new pipeline.</td></tr>
+<tr><td>Agent-ready</td><td>10</td><td>Is there an official skill or MCP server, so Claude Code can build and change it?</td></tr>
+<tr><td>Cost and licence</td><td>10</td><td>Commercial use allowed; predictable price.</td></tr>
+<tr><td>Runtime weight</td><td>10</td><td>Cheap enough to run 1080p overlays inside the compositor page.</td></tr>
+</tbody></table></div>
+<div class="tw"><table>
+<thead><tr><th>Motion candidate</th><th>Ceil.</th><th>Clock</th><th>Data</th><th>Fit</th><th>Agent</th><th>Cost</th><th>Weight</th><th>Score</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr><td><b>GSAP 3</b> + official GSAP skills</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score">4</td><td class="ms-score w">98</td><td><span class="ms-pick">Chosen: the runtime.</span> Timelines can be paused and seeked to any time, so the show clock drives every frame. Free for commercial use, all plugins included, since April 2025. GreenSock publishes agent skills.</td></tr>
+<tr><td><b>Figma Motion</b> + figma-use-motion, figma-implement-motion</td><td class="ms-score">4</td><td class="ms-score">4</td><td class="ms-score">2</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score">—</td><td class="ms-score w">80*</td><td><span class="ms-pick">Chosen: the design source.</span> Our components are already there. Motion is keyframed on the real frames, and the keyframes come back as data. *Design-time only, so not scored on weight.</td></tr>
+<tr><td><b>Rive</b> + official Rive MCP</td><td class="ms-score">5</td><td class="ms-score">4</td><td class="ms-score">4</td><td class="ms-score">3</td><td class="ms-score">4</td><td class="ms-score">3</td><td class="ms-score">4</td><td class="ms-score">80</td><td><span class="ms-pick">Phase 2</span>, for four hero pieces: the champion belt, the upset seal, the stinger and the idle brand loop. State machines and data binding are strong. It needs an editor seat to export (Cadet, $17 a seat a month) and its MCP runs only in the desktop editor.</td></tr>
+<tr><td><b>Remotion</b> + official skills</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score">4</td><td class="ms-score">3</td><td class="ms-score">5</td><td class="ms-score">2</td><td class="ms-score">—</td><td class="ms-score">76*</td><td><span class="ms-pick">Phase 2</span>, for rendered pieces only: the show open, recaps and social clips. It renders video, not live overlays. A company licence is needed above a small team size; check before use.</td></tr>
+<tr><td>Lottie / dotLottie (After Effects)</td><td class="ms-score">4</td><td class="ms-score">4</td><td class="ms-score">2</td><td class="ms-score">2</td><td class="ms-score">2</td><td class="ms-score">4</td><td class="ms-score">3</td><td class="ms-score">60</td><td>No. It needs After Effects in the loop, and live text and numbers are awkward.</td></tr>
+<tr><td>motion.dev</td><td class="ms-score">4</td><td class="ms-score">3</td><td class="ms-score">4</td><td class="ms-score">3</td><td class="ms-score">3</td><td class="ms-score">5</td><td class="ms-score">4</td><td class="ms-score">70</td><td>No. Figma emits its code, but GSAP gives us seekable timelines for the recorder.</td></tr>
+<tr><td>CSS @keyframes (today)</td><td class="ms-score">3</td><td class="ms-score">1</td><td class="ms-score">3</td><td class="ms-score">5</td><td class="ms-score">4</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score">66</td><td>Retire on air. Its free-running animations restart in the recorder (the flicker). It stays fine for the operator’s screens.</td></tr>
+</tbody></table></div>
+<div class="tw"><table>
+<thead><tr><th>Sound candidate</th><th>Ceil.</th><th>Clock</th><th>Data</th><th>Fit</th><th>Agent</th><th>Cost</th><th>Weight</th><th>Score</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr><td><b>A sound designer</b> (commission)</td><td class="ms-score">5</td><td class="ms-score">—</td><td class="ms-score">—</td><td class="ms-score">4</td><td class="ms-score">1</td><td class="ms-score">2</td><td class="ms-score">—</td><td class="ms-score w">human</td><td><span class="ms-pick">Chosen for the sonic logo and the master kit.</span> A brand sound must be owned outright and must hang together in one key. AI is not there yet for that. The brief is the palette below.</td></tr>
+<tr><td><b>ElevenLabs</b> Sound Effects + Music API, official ElevenLabs skills</td><td class="ms-score">4</td><td class="ms-score">—</td><td class="ms-score">—</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score">—</td><td class="ms-score w">chosen</td><td><span class="ms-pick">Chosen for drafts, variants and beds.</span> Generate several takes of each cue from the briefs, pick, then hand them to the designer. Commercial use is on the paid plans, with an API key.</td></tr>
+<tr><td>Stable Audio 2.5 (Stability API)</td><td class="ms-score">4</td><td class="ms-score">—</td><td class="ms-score">—</td><td class="ms-score">3</td><td class="ms-score">2</td><td class="ms-score">4</td><td class="ms-score">—</td><td class="ms-score">backup</td><td>Good music beds; no official agent skill. Backup for B1–B3.</td></tr>
+<tr><td>Stock libraries (Soundly, Splice)</td><td class="ms-score">4</td><td class="ms-score">—</td><td class="ms-score">—</td><td class="ms-score">3</td><td class="ms-score">1</td><td class="ms-score">4</td><td class="ms-score">—</td><td class="ms-score">fill-ins</td><td>Only for one-off textures; licences per file.</td></tr>
+<tr><td><b>Web Audio API</b> (built into the browser) + a small cue engine</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score w">100</td><td><span class="ms-pick">Chosen: the runtime.</span> It schedules each cue to the sample on the audio clock, locked to the show clock. It has buses, ducking and a limiter, and plays in the compositor page that Web Egress records. Tone.js (MIT) is optional for the adaptive layers.</td></tr>
+<tr><td><b>ffmpeg loudness meter</b> (ebur128) in CI</td><td class="ms-score">5</td><td class="ms-score">—</td><td class="ms-score">—</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score">5</td><td class="ms-score w">chosen</td><td>Measures every test recording against the loudness target (R256). Free.</td></tr>
+</tbody></table></div>
+<h3>What to get: keys, seats and skills</h3>
+<div class="tw"><table>
+<thead><tr><th>Item</th><th>For</th><th>Key or install</th><th>Cost</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>ElevenLabs API key</td><td>Sound effect and music drafts</td><td><code>ELEVENLABS_API_KEY</code> · skills: <code>npx skills add elevenlabs/skills</code> (sound-effects, music, setup-api-key)</td><td>Creator $22/mo to start (605 sound-effect generations, 147 music minutes); Pro $99/mo if heavy</td><td>P0</td></tr>
+<tr><td>GSAP</td><td>The runtime timelines</td><td><code>npm i gsap</code> · skills: <code>npx skills add https://github.com/greensock/gsap-skills</code></td><td>Free</td><td>P0</td></tr>
+<tr><td>Figma Motion skills</td><td>Animating the studies, reading keyframes back</td><td>Already connected (figma-use-motion, figma-implement-motion, get_motion_context)</td><td>Current plan</td><td>Now</td></tr>
+<tr><td>A sound designer</td><td>Sonic logo + master kit (15 cues, 3 beds, stems)</td><td>Brief: the palette below</td><td>Estimate US$1.5k–5k; get 2–3 quotes</td><td>P0</td></tr>
+<tr><td>Rive (Cadet seat) + Rive MCP</td><td>Four hero pieces</td><td><code>claude mcp add --transport http rive http://127.0.0.1:9791/mcp</code> (desktop editor)</td><td>$17 a seat a month</td><td>P2</td></tr>
+<tr><td>Remotion</td><td>Rendered show open, recaps, social clips</td><td><code>npx skills add remotion-dev/skills</code></td><td>Company licence if above the free team size</td><td>P2</td></tr>
+<tr><td>Stability API key (optional)</td><td>Backup beds</td><td><code>STABILITY_API_KEY</code></td><td>Pay as you go</td><td>Optional</td></tr>
+</tbody></table></div>
+
+<h3>The motion system</h3>
+<ul>
+<li><b>One clock.</b> Every on-air animation is a timeline seeked to the show clock: <code>tl.seek(clock.now() − cue.start)</code>. The recorder renders any frame by asking for time t, so play and seek give the same picture (R251).</li>
+<li><b>The existing tokens are the vocabulary.</b> Enter 420 ms ease/enter; exit 240 ms ease/exit, always faster than enter; punch 180 ms ease/punch (106% peak); stagger 60 ms tight, 90 ms for lineups and rows; reorders 640 ms ease/standard with a 2% lift; hero 900 ms. Nothing on air uses a duration or curve outside the collection.</li>
+<li><b>Signature moves.</b> The lock (stinger) for segment changes. The volt wipe for lower thirds. The drop and punch for alerts. The zone morph for layout changes. The rank slide for every reorder.</li>
+<li><b>One hero at a time.</b> A hero moment owns the frame; alerts queue behind it, 600 ms after the previous exit, as today (R252).</li>
+<li><b>Cameras stay still.</b> Inside a camera zone only that tile’s nameplate, tag and state card move (R249). The tile itself moves only in a layout morph.</li>
+</ul>
+
+<h3>The sound system</h3>
+<p><b>One key, one tempo, one family.</b> Everything is in D, with beds at 120 and 90 BPM, so every sting resolves into whatever bed is playing. The palette is bright mallets, glassy synth bells, a deep sub and air. There are no coins, cash registers, slot-machine sounds or crowd cheers: this is skill, not gambling. Losses are quiet and never comic.</p>
+<div class="tw"><table>
+<thead><tr><th>Cue</th><th>When</th><th>Character</th><th>Length</th><th>Tier</th><th>Draft prompt for ElevenLabs</th></tr></thead>
+<tbody>
+<tr><td><b>S0</b> Sonic logo</td><td>Go-live, champion, end of show, takes</td><td>Four rising notes A–D–E–A over a D chord, mallet + glass bell, shimmer tail</td><td>2.4 s</td><td>Hero</td><td><i>“Short bright broadcast sonic logo, four rising notes in D major, glassy mallet and synth bell, warm sub swell, sparkling tail, modern esports, no vocals, 2.4 seconds”</i></td></tr>
+<tr><td><b>S1</b> Stinger · the lock</td><td>Segment changes, replay in and out</td><td>Air whoosh, a two-part latch, sub hit, logo tail</td><td>0.7 s</td><td>Hero</td><td><i>“Fast cinematic whoosh into a heavy metallic latch lock click, deep sub hit, short bright bell tail, broadcast transition, 0.7 seconds”</i></td></tr>
+<tr><td><b>S2</b> Countdown + GO</td><td>Heat start (3-2-1-TRADE)</td><td>Pitched ticks D, E, F♯ then a D-major stab, sub drop, air burst</td><td>3.6 s</td><td>Hero</td><td><i>“Three clean rising countdown beeps one second apart then a powerful synth stab and sub drop, game show start, no voice”</i></td></tr>
+<tr><td><b>S3</b> Closing bell</td><td>TIME</td><td>A real brass bell, two strikes, with a low hit</td><td>1.8 s</td><td>Hero</td><td><i>“Stock exchange closing bell, two bright brass bell strikes with long ring and a soft low impact underneath”</i></td></tr>
+<tr><td><b>S4</b> New leader</td><td>Lead change</td><td>Two-note rise D→A, bright pluck + shimmer</td><td>0.6 s</td><td>Standard</td><td><i>“Short uplifting two-note rising synth pluck notification, bright and confident, broadcast graphic accent, 0.6 seconds”</i></td></tr>
+<tr><td><b>S5</b> Big fill</td><td>A large winning close</td><td>Deep thunk + airy swell</td><td>0.7 s</td><td>Standard</td><td><i>“Deep satisfying impact thunk with a short rising airy swell, premium UI success, no coins”</i></td></tr>
+<tr><td><b>S6</b> Stopped out</td><td>A stop is hit</td><td>Low muted thud, short downward filter</td><td>0.5 s</td><td>Soft</td><td><i>“Soft low muted thud with a gentle downward filter sweep, neutral, not comic, 0.5 seconds”</i></td></tr>
+<tr><td><b>S7</b> Tapped out</td><td>A player hits the cap</td><td>Descending A→D soft mallet over a low drone</td><td>1.2 s</td><td>Soft</td><td><i>“Two descending soft marimba notes over a quiet low drone, respectful elimination cue, calm, 1.2 seconds”</i></td></tr>
+<tr><td><b>S8</b> Combo</td><td>Each win in a streak</td><td>One pluck, one step higher per win (D E F♯ A B)</td><td>0.3 s</td><td>Standard</td><td><i>Five versions of: “single bright pluck note, short, clean” at D5, E5, F♯5, A5, B5</i></td></tr>
+<tr><td><b>S9</b> Cut line</td><td>N2 airs</td><td>Two low heartbeats</td><td>0.6 s</td><td>Standard</td><td><i>“Two deep cinematic heartbeat thumps, tense, sub-heavy, dry”</i></td></tr>
+<tr><td><b>S10</b> Upset</td><td>N5; S10b versus hit</td><td>Reverse swell into an impact and bell cluster</td><td>1.2 s</td><td>Hero</td><td><i>“Reverse cymbal swell into a huge cinematic impact with a bright bell cluster, dramatic sports upset sting”</i></td></tr>
+<tr><td><b>S11</b> Reveal tick</td><td>Each results row, bracket advance, READY</td><td>Soft pluck; bright for through, muted for out</td><td>0.15 s</td><td>Soft</td><td><i>“Very short soft glass pluck, subtle UI tick”</i> (bright and muted versions)</td></tr>
+<tr><td><b>S12</b> Champion</td><td>Champion, podium</td><td>Fanfare built on S0: brass-synth, timpani roll, shimmer</td><td>4 s</td><td>Hero</td><td><i>“Triumphant short fanfare in D major built on a four-note rising motif, brass synth and timpani roll, sparkling shimmer, championship moment, 4 seconds”</i></td></tr>
+<tr><td><b>S13</b> Hold tone</td><td>Technical hold</td><td>Neutral two-tone pad</td><td>0.8 s</td><td>Soft</td><td><i>“Calm neutral two-tone soft pad notification, reassuring, not an alarm”</i></td></tr>
+<tr><td><b>S14</b> Caller line</td><td>A caller comes on</td><td>Short radio line-open chirp</td><td>0.3 s</td><td>Soft</td><td><i>“Short clean radio line open chirp, two quick tones”</i></td></tr>
+<tr><td><b>B1</b> Pre-show and walk-in bed</td><td>Doors, walk-in, recap</td><td>120 BPM, D, light pulse, loopable</td><td>32 bars</td><td>Bed</td><td><i>“Modern minimal electronic loop, 120 BPM, D, light pulse and soft synth chords, anticipatory, loopable, no vocals”</i></td></tr>
+<tr><td><b>B2</b> Break and desk bed</td><td>Break, caller desk</td><td>90 BPM, D, warm, sits under talk</td><td>32 bars</td><td>Bed</td><td><i>“Warm lo-fi electronic bed, 90 BPM, D, soft keys, sits under speech, loopable”</i></td></tr>
+<tr><td><b>B3</b> Tension layer</td><td>Last 5 minutes when the cut line is close</td><td>Pulse + heartbeat stem; louder as the gap closes</td><td>stem</td><td>Bed</td><td><i>“Tense minimal pulse stem, 120 BPM, D, low heartbeat kick and ticking hi-hat, loopable”</i></td></tr>
+</tbody></table></div>
+<div class="tw"><table>
+<thead><tr><th>Mix and loudness</th><th>Rule</th></tr></thead>
+<tbody>
+<tr><td>Program target</td><td>−14 LUFS integrated (±1), true peak ≤ −1 dBTP; the streaming norm (EBU R128 broadcast is −23 if we ever deliver to TV)</td></tr>
+<tr><td>Tiers</td><td>Hero cues peak about 4 LU under the host’s voice; standard 8 LU under; soft 12 LU under; beds 18 LU under with no one talking</td></tr>
+<tr><td>Voice first</td><td>Host and caller voices drive a sidechain: beds duck 12 dB, effects 6 dB, with a 60 ms attack and 400 ms release. No sting starts within 1.5 s of a caller starting.</td></tr>
+<tr><td>Traffic</td><td>One sting at a time, in alert priority order, at least 2 s apart; at most 6 a minute inside a heat (the countdown counts as one). Beds only in the pre-show, walk-in, break and result, plus B3 in the last 5 minutes.</td></tr>
+<tr><td>Master</td><td>Bus → compressor → limiter at −1 dBTP, in the compositor page, so the program and the recording get the same mix.</td></tr>
+<tr><td>Operator</td><td>Producer audio desk: effects on or off, bed level, B3 on or off, and a kill-all that silences effects and beds without touching voices.</td></tr>
+</tbody></table></div>
+
+<h3 class="acc-g">Motion studies, drawn in Figma</h3>
+<p>Each study was animated on Figma’s timeline from our components (Broadcast page, <i>B9 · Motion studies</i>), using the EarnDuel · Motion tokens. The keyframes were read back from Figma and are played here by the same kind of engine the compositor will use: every frame is a function of time. Drag the slider to any moment and you get the same picture as in playback. The sounds are prototypes synthesized in your browser to show timing and character; the real kit comes from the sound designer.</p>
+<div id="msStudies"></div>
+
+<h3>Sound board (prototype)</h3>
+<p>Click to hear each cue. Turn on a bed, then “host talking” to hear the duck. These are browser-made stand-ins with the right timing, pitch and weight, not the final sounds.</p>
+<div class="ms-mix"><label>Master <input type="range" id="msVol" min="0" max="1" step="0.01" value="0.8"></label><label><input type="checkbox" id="msDuck"> Host talking (beds −12 dB, effects −6 dB)</label></div>
+<div class="ms-board" id="msBoard"></div>
+
+<h3>Proposed rules R251–R258</h3>
+<div class="tw"><table>
+<thead><tr><th>Rule</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td><b>R251 · Motion runs on the show clock</b></td><td>Every on-air animation is a timeline seeked to the show clock, never a free-running animation. Any frame can be rendered from its time, so playback, seeking and the recording match (extends R196).</td></tr>
+<tr><td><b>R252 · One hero at a time</b></td><td>A hero moment owns the frame; alerts and lower thirds queue behind it. Exits are always faster than entrances, and every entrance has an exit. Only the EarnDuel · Motion tokens are used on air.</td></tr>
+<tr><td><b>R253 · Data never makes noise</b></td><td>Continuously changing data (P&amp;L, prices, ranks, tags, strips, sidebars, race bars) animates small and silently. Sound marks a change of state, never a change of number.</td></tr>
+<tr><td><b>R254 · One palette, one key</b></td><td>Only cues in the sound manifest (S0–S14, B1–B3) play on air, all in D. No coins, cash registers, slot or crowd sounds; losses are quiet and never comic.</td></tr>
+<tr><td><b>R255 · Voice first</b></td><td>The host and caller always win: beds duck 12 dB and effects 6 dB under a voice, and no sting starts within 1.5 s of a caller starting.</td></tr>
+<tr><td><b>R256 · Loudness</b></td><td>The program measures −14 LUFS integrated (±1) with true peak at or below −1 dBTP. Every test recording is measured in CI and fails the build if out of range.</td></tr>
+<tr><td><b>R257 · Sting budget</b></td><td>One sting at a time, at least 2 s apart, at most 6 a minute inside a heat; beds only in the pre-show, walk-in, break and result, plus the tension layer in the last 5 minutes.</td></tr>
+<tr><td><b>R258 · The operator holds the fader</b></td><td>The Producer has an audio desk (effects, bed level, tension layer, kill-all). The compositor page is the single mix, so the program and the recording sound the same.</td></tr>
+</tbody></table></div>
+
+<h3>Build order and how we’ll know it works</h3>
+<ol>
+<li><b>P0 · the engine.</b> A clock-driven timeline runner (GSAP) and a cue engine (Web Audio, buses, ducking, limiter) in the compositor. Port the existing entrances; add every exit. Then the zone morph, tile states, the bell, results, champion, the sonic logo, the stinger and beds B1 and B2.</li>
+<li><b>P1.</b> The rest of the P1 cues, sidebar reorders, the caller blip, the hold tone, the B3 tension layer tied to the cut-line gap, and the Producer audio desk.</li>
+<li><b>P2.</b> Rive hero pieces, the Remotion show open and recaps, poll results, a paid sponsor sting at breaks (if sold).</li>
+</ol>
+<p><b>Checks.</b> A frame test renders each timeline at 20 random times twice, by playback and by seeking, and compares the pixels; they must match. A recording test replays a show and looks for the countdown flicker. The loudness check (ffmpeg ebur128) runs on every test recording. A traffic test counts stings per minute and checks spacing. The operator’s kill-all must take effects and beds to silence within 100 ms.</p>
+<p class="meta">Sources: F1 timing tower (racefans.net, motorsportmagazine.com), Riot Worlds broadcast (riotgames.com), PokerGFX (pokergfx.io), ElevenLabs API pricing (elevenlabs.io/pricing/api), ElevenLabs skills (github.com/elevenlabs/skills), GSAP licence and skills (gsap.com, skills.sh/greensock), Rive pricing and MCP (rive.app/docs), Remotion skills (github.com/remotion-dev/skills), loudness targets (forasoft.com, EBU R128).</p>
+
+<script id="msData" type="application/json">{{STUDIES}}</script>
+<script>
+(function(){
+  var DATA=JSON.parse(document.getElementById('msData').textContent);
+  /* ---------- easing ---------- */
+  function bez(p){ var x1=p[0],y1=p[1],x2=p[2],y2=p[3];
+    function cx(t){return 3*x1*t*(1-t)*(1-t)+3*x2*t*t*(1-t)+t*t*t;} function cy(t){return 3*y1*t*(1-t)*(1-t)+3*y2*t*t*(1-t)+t*t*t;}
+    return function(x){ if(x<=0)return 0; if(x>=1)return 1; var lo=0,hi=1,t=x; for(var i=0;i<30;i++){ var v=cx(t); if(Math.abs(v-x)<1e-5)break; if(v<x)lo=t; else hi=t; t=(lo+hi)/2; } return cy(t); }; }
+  var EC={};
+  function ev(keys,t){ if(t<=keys[0][0]) return keys[0][1]; var n=keys.length; if(t>=keys[n-1][0]) return keys[n-1][1];
+    for(var i=0;i<n-1;i++){ var a=keys[i],b=keys[i+1]; if(t>=a[0]&&t<b[0]){ var e=b[2]; if(e==='hold') return a[1]; var p=(t-a[0])/(b[0]-a[0]); var f=e?(EC[e]||(EC[e]=bez(e))):function(x){return x;}; return a[1]+(b[1]-a[1])*f(p);} } return keys[n-1][1]; }
+  /* ---------- audio: prototype synth ---------- */
+  var AC=null, master, comp, sfxBus, bedBus, rev;
+  var N={D3:146.83,A3:220,D4:293.66,E4:329.63,Fs4:369.99,A4:440,B4:493.88,D5:587.33,E5:659.25,Fs5:739.99,A5:880,B5:987.77,D6:1174.66,A6:1760};
+  function ac(){ if(AC) { if(AC.state==='suspended') AC.resume(); return AC; } try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; }
+    comp=AC.createDynamicsCompressor(); comp.threshold.value=-8; comp.ratio.value=12; comp.attack.value=0.003; comp.release.value=0.2;
+    master=AC.createGain(); master.gain.value=+(document.getElementById('msVol')||{value:.8}).value; master.connect(comp); comp.connect(AC.destination);
+    sfxBus=AC.createGain(); bedBus=AC.createGain(); sfxBus.connect(master); bedBus.connect(master);
+    rev=AC.createConvolver(); var len=AC.sampleRate*2.2, b=AC.createBuffer(2,len,AC.sampleRate); for(var c=0;c<2;c++){ var d=b.getChannelData(c); for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3); } rev.buffer=b; var rg=AC.createGain(); rg.gain.value=0.22; rev.connect(rg); rg.connect(master);
+    applyDuck(); return AC; }
+  function env(g,t,a,peak,r){ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(0.0001,t+a+r); }
+  function out(node,send){ node.connect(sfxBus); if(send) node.connect(rev); }
+  function osc(type,f,t,a,peak,r,send,dest){ var o=AC.createOscillator(),g=AC.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); env(g,t,a,peak,r); o.connect(g); if(dest) g.connect(dest); else out(g,send); o.start(t); o.stop(t+a+r+0.05); return o; }
+  function bell(f,t,peak,dur){ var c=AC.createOscillator(),m=AC.createOscillator(),mg=AC.createGain(),g=AC.createGain(); c.frequency.value=f; m.frequency.value=f*3.5; mg.gain.setValueAtTime(f*2.2,t); mg.gain.exponentialRampToValueAtTime(f*0.05,t+dur); m.connect(mg); mg.connect(c.frequency); env(g,t,0.004,peak,dur); c.connect(g); out(g,true); c.start(t); m.start(t); c.stop(t+dur+0.1); m.stop(t+dur+0.1); osc('sine',f*2.76,t,0.003,peak*0.25,dur*0.5,true); }
+  function pluck(f,t,peak,dark){ var o=AC.createOscillator(),fl=AC.createBiquadFilter(),g=AC.createGain(); o.type='triangle'; o.frequency.value=f; fl.type='lowpass'; fl.frequency.setValueAtTime(dark?900:5200,t); fl.frequency.exponentialRampToValueAtTime(dark?300:900,t+0.25); env(g,t,0.004,peak,dark?0.18:0.32); o.connect(fl); fl.connect(g); out(g,!dark); o.start(t); o.stop(t+0.5); }
+  function noise(t,dur,f0,f1,peak,type,q){ var len=Math.floor(AC.sampleRate*dur), b=AC.createBuffer(1,len,AC.sampleRate), d=b.getChannelData(0); for(var i=0;i<len;i++) d[i]=Math.random()*2-1; var s=AC.createBufferSource(); s.buffer=b; var fl=AC.createBiquadFilter(); fl.type=type||'bandpass'; fl.Q.value=q||0.9; fl.frequency.setValueAtTime(f0,t); fl.frequency.exponentialRampToValueAtTime(f1,t+dur); var g=AC.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+dur*0.6); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); s.connect(fl); fl.connect(g); out(g,true); s.start(t); s.stop(t+dur+0.02); }
+  function sub(t,f0,f1,dur,peak){ var o=AC.createOscillator(),g=AC.createGain(); o.type='sine'; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+dur); env(g,t,0.005,peak,dur); o.connect(g); out(g,false); o.start(t); o.stop(t+dur+0.05); }
+  function click(t,peak){ noise(t,0.03,3000,6000,peak,'highpass',0.5); }
+  function pad(fs,t,dur,peak){ fs.forEach(function(f){ var o=AC.createOscillator(),o2=AC.createOscillator(),fl=AC.createBiquadFilter(),g=AC.createGain(); o.type='sawtooth'; o2.type='sawtooth'; o.frequency.value=f; o2.frequency.value=f*1.006; fl.type='lowpass'; fl.frequency.value=1400; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+dur*0.35); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.connect(fl); o2.connect(fl); fl.connect(g); out(g,true); o.start(t); o2.start(t); o.stop(t+dur+0.05); o2.stop(t+dur+0.05); }); }
+  function logo(t,k){ k=k||1; [N.A4,N.D5,N.E5,N.A5].forEach(function(f,i){ bell(f,t+i*0.16,0.16*k,0.9); pluck(f,t+i*0.16,0.10*k); }); pad([N.D4,N.Fs4,N.A4],t+0.3,2.1,0.035*k); bell(N.D6,t+0.66,0.08*k,1.8); sub(t+0.48,90,45,0.7,0.35*k); }
+  var CUES={
+    S0:{n:'Sonic logo',d:'Go-live, champion, end of show',f:function(t){ logo(t); }},
+    S1:{n:'Stinger \u00b7 the lock',d:'Segment changes, replays',f:function(t){ noise(t,0.42,350,3200,0.35,'bandpass',0.8); click(t+0.32,0.5); click(t+0.37,0.6); sub(t+0.36,120,40,0.45,0.5); bell(N.A5,t+0.4,0.07,0.8); }},
+    S1s:{n:'Soft swish',d:'A card arrives (soft tier)',f:function(t){ noise(t,0.26,600,2600,0.12,'bandpass',0.8); }},
+    S2a:{n:'Tick \u00b7 3',d:'Countdown',f:function(t){ osc('sine',N.D5,t,0.003,0.28,0.12,true); click(t,0.18); }},
+    S2b:{n:'Tick \u00b7 2',d:'Countdown',f:function(t){ osc('sine',N.E5,t,0.003,0.28,0.12,true); click(t,0.18); }},
+    S2c:{n:'Tick \u00b7 1',d:'Countdown',f:function(t){ osc('sine',N.Fs5,t,0.003,0.30,0.12,true); click(t,0.2); }},
+    S2go:{n:'GO \u00b7 TRADE',d:'Heat starts',f:function(t){ [N.D4,N.Fs4,N.A4,N.D5].forEach(function(f){ var o=AC.createOscillator(),fl=AC.createBiquadFilter(),g=AC.createGain(); o.type='sawtooth'; o.frequency.value=f; fl.type='lowpass'; fl.frequency.setValueAtTime(5000,t); fl.frequency.exponentialRampToValueAtTime(500,t+0.6); env(g,t,0.005,0.09,0.7); o.connect(fl); fl.connect(g); out(g,true); o.start(t); o.stop(t+0.8); }); sub(t,110,38,0.6,0.6); noise(t,0.35,5000,1200,0.25,'bandpass',0.6); bell(N.D6,t+0.02,0.08,1.2); }},
+    S2:{n:'Countdown + GO',d:'3 \u00b7 2 \u00b7 1 \u00b7 TRADE',f:function(t){ CUES.S2a.f(t); CUES.S2b.f(t+1); CUES.S2c.f(t+2); CUES.S2go.f(t+3); }},
+    S3:{n:'Closing bell',d:'TIME',f:function(t){ [0,0.42].forEach(function(o){ [1,2.0,2.76,5.4].forEach(function(r,i){ osc('sine',830*r,t+o,0.002,[0.22,0.1,0.08,0.03][i],1.6-i*0.3,true); }); }); sub(t,80,40,0.5,0.4); }},
+    S4:{n:'New leader',d:'Lead change',f:function(t){ pluck(N.D5,t,0.3); pluck(N.A5,t+0.11,0.32); bell(N.A6,t+0.12,0.05,0.6); }},
+    S5:{n:'Big fill',d:'Large winning close',f:function(t){ sub(t,140,48,0.35,0.6); noise(t+0.05,0.55,400,4200,0.14,'lowpass',0.7); bell(N.D5,t+0.06,0.06,0.6); }},
+    S6:{n:'Stopped out',d:'A stop is hit (never mocking)',f:function(t){ sub(t,90,45,0.3,0.35); pluck(N.A3,t,0.16,true); }},
+    S7:{n:'Tapped out',d:'A player leaves the heat',f:function(t){ pluck(N.A4,t,0.22,true); pluck(N.D4,t+0.2,0.22,true); osc('sine',N.D3,t+0.1,0.3,0.06,1.0,true); }},
+    S8:{n:'Combo \u00b7 step 1\u20135',d:'Each win in a streak',f:function(t){ [N.D5,N.E5,N.Fs5,N.A5,N.B5].forEach(function(f,i){ pluck(f,t+i*0.32,0.26); }); }},
+    S9:{n:'Cut line',d:'N2 airs',f:function(t){ sub(t,62,40,0.22,0.7); sub(t+0.28,58,38,0.26,0.55); }},
+    S10:{n:'Upset',d:'A low seed knocks out a high one',f:function(t){ noise(t,0.6,800,9000,0.2,'highpass',0.4); sub(t+0.6,130,35,0.7,0.7); [N.D5,N.Fs5,N.A5,N.D6].forEach(function(f){ bell(f,t+0.6,0.06,1.2); }); }},
+    S11t:{n:'Reveal tick \u00b7 through',d:'Results row, bracket, READY',f:function(t){ pluck(N.A5,t,0.18); }},
+    S11o:{n:'Reveal tick \u00b7 out',d:'Results row (eliminated)',f:function(t){ pluck(N.D4,t,0.16,true); }},
+    S12:{n:'Champion',d:'The belt goes to the winner',f:function(t){ for(var i=0;i<14;i++) sub(t+i*0.045,70,60,0.08,0.18+i*0.015); sub(t+0.25,120,36,0.9,0.7); logo(t+0.3,1.2); [N.D5,N.Fs5,N.A5].forEach(function(f,i){ var o=AC.createOscillator(),fl=AC.createBiquadFilter(),g=AC.createGain(); o.type='sawtooth'; o.frequency.value=f; fl.type='lowpass'; fl.frequency.value=2200; env(g,t+1.0,0.08,0.06,2.4); o.connect(fl); fl.connect(g); out(g,true); o.start(t+1.0); o.stop(t+3.6); }); for(var k=0;k<8;k++) bell([N.D6,N.A5,N.Fs5][k%3]*2,t+0.8+k*0.12,0.03,0.5); }},
+    S13:{n:'Hold tone',d:'Technical hold (calm)',f:function(t){ osc('sine',N.D5,t,0.12,0.08,0.7,true); osc('sine',N.A4,t+0.18,0.12,0.07,0.7,true); }},
+    S14:{n:'Caller line',d:'A caller comes on',f:function(t){ var bp=AC.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1500; bp.Q.value=2; bp.connect(sfxBus); osc('square',1200,t,0.002,0.06,0.06,false,bp); osc('square',1600,t+0.08,0.002,0.06,0.07,false,bp); }}
+  };
+  function play(id,when){ if(!ac()) return; var c=CUES[id]; if(c) c.f(when==null?AC.currentTime+0.02:when); }
+  /* beds */
+  var bed=null, bedTimer=null;
+  function startBed(kind){ if(!ac()) return; stopBed(); bed={kind:kind,next:AC.currentTime+0.05,step:0}; bedTimer=setInterval(schedBed,50); }
+  function stopBed(){ if(bedTimer) clearInterval(bedTimer); bedTimer=null; bed=null; }
+  function bo(type,f,t,a,peak,r){ var o=AC.createOscillator(),g=AC.createGain(); o.type=type; o.frequency.value=f; env(g,t,a,peak,r); o.connect(g); g.connect(bedBus); o.start(t); o.stop(t+a+r+0.05); }
+  function schedBed(){ if(!bed) return; var bpm=bed.kind==='B2'?90:120, spb=60/bpm/2; while(bed.next<AC.currentTime+0.2){ var t=bed.next, s=bed.step%16;
+      if(bed.kind==='B1'){ if(s%4===0) { var o=AC.createOscillator(),g=AC.createGain(); o.frequency.setValueAtTime(110,t); o.frequency.exponentialRampToValueAtTime(45,t+0.18); env(g,t,0.003,0.35,0.2); o.connect(g); g.connect(bedBus); o.start(t); o.stop(t+0.3);} if(s%2===1){ var len=Math.floor(AC.sampleRate*0.04),b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0); for(var i=0;i<len;i++) d[i]=Math.random()*2-1; var sN=AC.createBufferSource(); sN.buffer=b; var hp=AC.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=7000; var g2=AC.createGain(); g2.gain.value=0.05; sN.connect(hp); hp.connect(g2); g2.connect(bedBus); sN.start(t);} if(s===0){ [N.D4,N.Fs4,N.A4].forEach(function(f){ bo('triangle',f,t,0.3,0.035,1.6); }); } if(s===8){ [N.B4/2*2,N.D4,N.Fs4].forEach(function(f){ bo('triangle',f,t,0.3,0.03,1.6); }); } }
+      else if(bed.kind==='B2'){ if(s%4===0) bo('sine',[N.D4,N.Fs4,N.A4,N.E4][(s/4)|0],t,0.02,0.07,0.9); if(s===0) [N.D3,N.A3].forEach(function(f){ bo('triangle',f,t,0.6,0.05,3.2); }); }
+      else if(bed.kind==='B3'){ if(s%4===0){ var o3=AC.createOscillator(),g3=AC.createGain(); o3.frequency.setValueAtTime(62,t); o3.frequency.exponentialRampToValueAtTime(40,t+0.2); env(g3,t,0.004,0.5,0.22); o3.connect(g3); g3.connect(bedBus); o3.start(t); o3.stop(t+0.3); } if(s%4===1){ var o4=AC.createOscillator(),g4=AC.createGain(); o4.frequency.setValueAtTime(58,t); env(g4,t,0.004,0.32,0.2); o4.connect(g4); g4.connect(bedBus); o4.start(t); o4.stop(t+0.3);} bo('square',N.D6,t,0.001,0.012,0.04); }
+      bed.next+=spb; bed.step++; } }
+  function applyDuck(){ if(!AC) return; var on=document.getElementById('msDuck')&&document.getElementById('msDuck').checked; var t=AC.currentTime; bedBus.gain.setTargetAtTime(on?0.25*0.25:0.25,t,on?0.02:0.13); sfxBus.gain.setTargetAtTime(on?0.5:1,t,on?0.02:0.13); }
+  /* board */
+  var board=document.getElementById('msBoard');
+  ['S0','S1','S2','S3','S4','S5','S6','S7','S8','S9','S10','S11t','S11o','S12','S13','S14'].forEach(function(id){ var c=CUES[id], b=document.createElement('button'); b.type='button'; b.innerHTML='<b>'+id.replace(/(t|o)$/,'')+' \u00b7 '+c.n+'</b><span>'+c.d+'</span>'; b.addEventListener('click',function(){ play(id); }); board.appendChild(b); });
+  [['B1','Pre-show bed','120 BPM \u00b7 D \u00b7 toggle'],['B2','Break bed','90 BPM \u00b7 D \u00b7 toggle'],['B3','Tension layer','Last 5 minutes \u00b7 toggle']].forEach(function(x){ var b=document.createElement('button'); b.type='button'; b.className='bed'; b.innerHTML='<b>'+x[0]+' \u00b7 '+x[1]+'</b><span>'+x[2]+'</span>'; b.addEventListener('click',function(){ var on=b.classList.contains('on'); board.querySelectorAll('.bed').forEach(function(o){o.classList.remove('on');}); if(on){ stopBed(); } else { b.classList.add('on'); startBed(x[0]); } }); board.appendChild(b); });
+  document.getElementById('msVol').addEventListener('input',function(e){ if(master) master.gain.value=+e.target.value; });
+  document.getElementById('msDuck').addEventListener('change',applyDuck);
+  /* ---------- study players ---------- */
+  var host=document.getElementById('msStudies');
+  DATA.forEach(function(S,si){
+    var d=document.createElement('details'); d.className='acc sgacc'; if(si===0) d.open=true;
+    var cueTxt=S.cues.length?S.cues.map(function(c){return c[1];}).filter(function(v,i,a){return a.indexOf(v)===i;}).join(', '):'silent';
+    d.innerHTML='<summary><span class="lay">M'+(si+1)+'</span><span class="nm">'+S.title.replace(/^M\d \u00b7 /,'')+'</span><span class="jb">'+S.dur.toFixed(1)+' s \u00b7 sound: '+cueTxt+'</span><span class="pill new">FIGMA</span><span class="chev" aria-hidden="true"></span></summary><div class="accb ms"></div>';
+    host.appendChild(d);
+    var built=false;
+    function build(){ if(built) return; built=true; var body=d.querySelector('.accb');
+      var pl=document.createElement('div'); pl.className='ms-player';
+      var st=document.createElement('div'); st.className='ms-stage'; st.style.aspectRatio=S.w+' / '+S.h; if(S.w<1000){ st.style.maxWidth=(S.w)+'px'; }
+      var w=document.createElement('div'); w.className='ms-world'; w.style.width=S.w+'px'; w.style.height=S.h+'px';
+      var bgi=document.createElement('img'); bgi.className='bgimg'; bgi.alt=S.title+' background'; bgi.src=S.bg; w.appendChild(bgi);
+      var L=S.layers.map(function(l){ var el; if(l.img){ el=document.createElement('img'); el.src=l.img; el.alt=''; } else { el=document.createElement('div'); el.setAttribute('style',l.css); }
+        el.className='lyr'; var par=w, ox=0, oy=0; if(l.clip){ var c=document.createElement('div'); c.className='clip'; c.style.left=l.clip[0]+'px'; c.style.top=l.clip[1]+'px'; c.style.width=l.clip[2]+'px'; c.style.height=l.clip[3]+'px'; w.appendChild(c); par=c; ox=l.clip[0]; oy=l.clip[1]; }
+        el.style.left=(l.p[0]-ox)+'px'; el.style.top=(l.p[1]-oy)+'px'; el.style.width=l.p[2]+'px'; el.style.height=l.p[3]+'px';
+        el.style.transformOrigin=(l.o?l.o[0]+'px '+l.o[1]+'px':'50% 50%'); par.appendChild(el); return {el:el,tr:l.tr}; });
+      st.appendChild(w); pl.appendChild(st);
+      var ctl=document.createElement('div'); ctl.className='ms-ctl';
+      ctl.innerHTML='<button type="button" class="pp">Play</button><button type="button" class="snd on">Sound on</button><input type="range" min="0" max="'+S.dur+'" step="0.01" value="'+S.dur+'" aria-label="Scrub time"><span class="tt"></span>';
+      pl.appendChild(ctl);
+      var cues=document.createElement('div'); cues.className='ms-cues'; var lastX=-1; S.cues.forEach(function(c){ var x=c[0]/S.dur; if(lastX>=0&&x-lastX<0.1) return; lastX=x; var s=document.createElement('span'); s.style.left='calc('+(c[0]/S.dur*100)+'% )'; s.textContent=c[1].replace(/(a|b|c|go|s|t|o)$/,function(m){return m==='go'?' GO':'';}); cues.appendChild(s); });
+      if(!S.cues.length){ var s0=document.createElement('span'); s0.style.left='50%'; s0.style.color='var(--faint)'; s0.textContent='silent by design (R253)'; cues.appendChild(s0); }
+      pl.appendChild(cues); body.appendChild(pl);
+      var p=document.createElement('p'); p.className='meta'; p.textContent='Figma frame: B9 \u00b7 '+S.title+' \u00b7 keyframes read back from Figma \u00b7 every frame = f(t)'; body.appendChild(p);
+      var pp=ctl.querySelector('.pp'), snd=ctl.querySelector('.snd'), rng=ctl.querySelector('input'), tt=ctl.querySelector('.tt');
+      function fit(){ var k=st.clientWidth/S.w; w.style.transform='scale('+k+')'; }
+      function render(t){ L.forEach(function(x){ var tr=x.tr, X=tr.x?ev(tr.x,t):0, Y=tr.y?ev(tr.y,t):0, Sc=tr.s?ev(tr.s,t):1, R=tr.r?ev(tr.r,t):0, O=tr.o?ev(tr.o,t):1; x.el.style.transform='translate('+X+'px,'+Y+'px) rotate('+R+'deg) scale('+Sc+')'; x.el.style.opacity=O; }); rng.value=t; tt.textContent='t = '+t.toFixed(2)+' s'; }
+      var raf=null, t0=0, last=0, sOn=true;
+      function stop(){ if(raf) cancelAnimationFrame(raf); raf=null; pp.textContent='Play'; }
+      function tick(now){ var t=(now-t0)/1000; if(t>=S.dur){ t=S.dur; } if(sOn&&AC){ S.cues.forEach(function(c){ if(c[0]>last-1e-6&&c[0]<=t&&!(last===0&&c[0]<0)) play(c[1]); }); } last=t+1e-6; render(t); if(t<S.dur) raf=requestAnimationFrame(tick); else stop(); }
+      pp.addEventListener('click',function(){ if(raf){ stop(); return; } if(sOn) ac(); last=-1; t0=performance.now(); pp.textContent='Pause'; raf=requestAnimationFrame(tick); });
+      snd.addEventListener('click',function(){ sOn=!sOn; snd.classList.toggle('on',sOn); snd.textContent=sOn?'Sound on':'Sound off'; });
+      rng.addEventListener('input',function(){ stop(); render(+rng.value); });
+      window.addEventListener('resize',fit); fit(); render(S.dur); setTimeout(fit,50);
+    }
+    d.addEventListener('toggle',function(){ if(d.open) build(); }); if(d.open) build();
+  });
+})();
+</script>

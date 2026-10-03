@@ -1,0 +1,17 @@
+/* ===== EarnDuel V6 · faces and seats (R155) ===== */
+#v6Face{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:80;display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:rgba(18,19,22,.94);border:1px solid var(--ed-ink-700);box-shadow:0 12px 30px -12px rgba(0,0,0,.8);font-family:var(--ed-font-body)}
+#v6Face .lab{font:500 9px/1 var(--ed-font-mono);letter-spacing:.12em;color:var(--ed-ink-500);padding:0 6px 0 8px}
+#v6Face button{height:28px;padding:0 12px;border:0;border-radius:14px;background:none;color:var(--ed-ink-300);font:600 12px/1 var(--ed-font-body);cursor:pointer}
+#v6Face button[aria-pressed="true"]{background:var(--ed-brand-volt);color:var(--ed-ink-950);cursor:default}
+#v6Face .seat{display:inline-flex;align-items:center;gap:6px;padding:0 8px;height:28px;border-radius:14px;background:var(--ed-signal-a14);color:var(--ed-brand-signal);font:600 10px/1 var(--ed-font-mono);letter-spacing:.1em}
+#v6Face .seat i{width:6px;height:6px;border-radius:50%;background:var(--ed-brand-signal)}
+#v6Face .who{font:400 12px/1 var(--ed-font-body);color:var(--ed-ink-300);padding-right:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw}
+/* a seat's face: the host's controls are not there */
+body.seatmode #edAir,body.seatmode #edAirMini,body.seatmode [data-door="live"]{display:none!important}
+@media (max-width:560px){#v6Face{left:8px;bottom:calc(76px + env(safe-area-inset-bottom,0px))} #v6Face .who{display:none}}
+/* the player faces: the V3 console is the Producer frame's to rearrange; on a player face it stays out of sight */
+body.face-play #v3,body.face-seat #v3{display:none!important}
+#v6Face.insess{position:static;margin:12px 0 0;box-shadow:none;background:var(--ed-ink-950);align-self:flex-start;width:max-content;max-width:100%}
+#v6Face.insess .who{max-width:220px}
+@media (max-width:560px){#v6Face.insess{margin-top:8px}}
+@media (max-height:520px){#v6Face.insess{position:fixed;top:6px;right:6px;margin:0;z-index:90;transform:scale(.82);transform-origin:top right;box-shadow:0 8px 20px -10px #000}}

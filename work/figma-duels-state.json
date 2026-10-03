@@ -1,0 +1,114 @@
+{
+ "runId": "duels-2026-10-02",
+ "fileKey": "0y5FgDAx9wrAQNGT4j7PGC",
+ "scope": "component family: 12 duel components + 3 shared parts, on a new page 'Duels'",
+ "foundations": {
+  "collection": "Ezudo \u00b7 Color (mode Dark)",
+  "reuse": [
+   "brand/volt 3:3",
+   "brand/signal 3:4",
+   "ink/950 3:5",
+   "ink/900 3:6",
+   "ink/800 3:7",
+   "ink/700 3:8",
+   "ink/500 3:9",
+   "ink/300 3:10",
+   "paper 3:11",
+   "market/long 3:12",
+   "market/short 3:13",
+   "event/amber 3:14",
+   "event/violet 3:15",
+   "space/* 3:17-3:23",
+   "radius/chip 3:24",
+   "radius/card 3:25",
+   "radius/pill 3:26"
+  ],
+  "add": [
+   "corner/a -> alias brand/signal",
+   "corner/b -> alias event/violet",
+   "duel/belt -> alias brand/volt"
+  ],
+  "textStyles": [
+   "Label/Mono",
+   "Data/M",
+   "Body/M",
+   "Heading/M",
+   "Display/L",
+   "Data/XL",
+   "Display/XL"
+  ]
+ },
+ "inventory": [
+  "Corner avatar (set)",
+  "Corner button (set)",
+  "Rules strip (set Full/Mini)",
+  "Head-to-head chip",
+  "Duel card (set Live/Result/Void)",
+  "Duel scorebug",
+  "Versus lower third",
+  "Duel invite pass (set Sent/Accepted)",
+  "Pick a corner sheet",
+  "Rivalry card",
+  "The Daily board",
+  "Open Floor seat card",
+  "Pairing reveal",
+  "Duel result share card",
+  "Duel end card",
+  "Guardrail tile (set Normal/Tripped)"
+ ],
+ "entities": {
+  "page": "226:5938",
+  "lib": "226:5939",
+  "vars": {
+   "corner/a": "VariableID:226:5935",
+   "corner/b": "VariableID:226:5936",
+   "duel/belt": "VariableID:226:5937"
+  },
+  "components": {
+   "Corner avatar": "226:5952",
+   "Corner button": "226:5961",
+   "Head-to-head chip": "226:5962",
+   "Rules strip": "226:5986",
+   "Duel card": "227:6051",
+   "Duel scorebug": "227:6052",
+   "Versus lower third": "227:6086",
+   "Duel invite pass": "228:6016",
+   "Pick a corner": "228:6017",
+   "Rivalry card": "228:6057",
+   "The Daily board": "228:6075",
+   "Open Floor seat card": "229:6005",
+   "Pairing reveal": "229:6025",
+   "Duel result share card": "229:6061",
+   "Duel end card": "229:6110",
+   "Guardrail tile": "229:6167"
+  },
+  "propKeys": {
+   "Initials": "Initials#226:0",
+   "Label": "Label#226:7",
+   "Record": "Record#226:12"
+  },
+  "review": "229:46083",
+  "tintVars": [
+   "tint/live-16",
+   "tint/amber-16",
+   "tint/neutral-16",
+   "tint/scrim-92",
+   "tint/corner-a-14",
+   "tint/corner-b-16",
+   "tint/corner-a-45",
+   "tint/corner-b-45",
+   "tint/belt-7",
+   "tint/corner-a-16",
+   "tint/amber-55"
+  ]
+ },
+ "completedSteps": [
+  "discovery",
+  "foundations+base-parts",
+  "duel-card+broadcast",
+  "pass+sheet+rivalry+daily",
+  "floor+reveal+share+end+guardrail",
+  "tint-variables",
+  "review-frame"
+ ]
+}

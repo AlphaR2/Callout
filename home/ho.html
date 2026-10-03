@@ -1,0 +1,508 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PERCH · Production Handover</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0F0F11;--s1:#141417;--s2:#1A1A1E;--hair:#26262F;--edge:#33333D;--ink:#F2F2F5;--ink2:#C9C9D2;--mute:#8E8E99;--faint:#5C5C68;--mint:#35E1D0;--coral:#FF3B5C;--amber:#FFB020;--ok:#2ECC8A;--mono:'JetBrains Mono',ui-monospace,monospace;--ui:Inter,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--ui)}
+nav{position:sticky;top:0;z-index:5;display:flex;gap:2px;overflow-x:auto;padding:10px 16px;background:rgba(15,15,17,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--hair);scrollbar-width:none}nav a{flex:none;padding:6px 10px;border-radius:7px;color:var(--mute);text-decoration:none;font:600 11px var(--mono);letter-spacing:.08em}nav a:hover{color:var(--ink);background:var(--s2)}
+main{max-width:1120px;margin:0 auto;padding:36px 24px 140px}
+h1{font:800 34px/1.1 var(--ui);letter-spacing:-.02em;margin:0 0 8px}h2{font:700 24px/1.2 var(--ui);letter-spacing:-.01em;margin:64px 0 6px;padding-top:22px;border-top:1px solid var(--hair)}h3{font:700 16px var(--ui);margin:30px 0 8px;color:var(--ink)}h4{font:600 13px var(--mono);letter-spacing:.1em;color:var(--mint);margin:20px 0 6px;text-transform:uppercase}
+.k{font:500 11px var(--mono);letter-spacing:.14em;color:var(--mute);text-transform:uppercase}.does{font:500 11px var(--mono);letter-spacing:.12em;color:var(--ink2);margin:0 0 14px}
+p{color:var(--ink2);max-width:78ch}p.lede{font-size:17px;color:var(--ink)}
+pre{font:12.5px/1.55 var(--mono);color:var(--ink2);background:var(--s1);border:1px solid var(--hair);border-radius:10px;padding:14px 16px;overflow:auto;margin:10px 0 16px}pre b{color:var(--ink)}pre i{color:var(--faint);font-style:normal}pre em{color:var(--mint);font-style:normal}
+code{font:500 12px var(--mono);background:var(--s2);padding:2px 6px;border-radius:5px;color:var(--mint)}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 16px}th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--hair);vertical-align:top}th{font:600 10.5px var(--mono);letter-spacing:.1em;color:var(--mute);text-transform:uppercase}td b{font-weight:600;color:var(--ink)}
+.stub{border:1px solid var(--edge);border-radius:14px;padding:18px 20px;margin:18px 0;background:var(--s1)}.stub h3{margin:0 0 4px}.stub .st{display:inline-block;font:700 9.5px var(--mono);letter-spacing:.14em;padding:3px 8px;border-radius:6px;margin:0 0 10px}.st.stub-now{background:rgba(255,59,92,.14);color:var(--coral)}.st.builtlocal{background:rgba(46,204,138,.14);color:var(--ok)}.st.seam{background:rgba(255,176,32,.14);color:var(--amber)}.st.built{background:rgba(46,204,138,.14);color:var(--ok)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}@media(max-width:800px){.grid2{grid-template-columns:1fr}}
+.box{background:var(--s2);border:1px solid var(--hair);border-radius:10px;padding:12px 14px;min-width:0} .box pre{margin:0;max-width:100%}.box .k{display:block;margin-bottom:6px}
+ul{color:var(--ink2);padding-left:20px}li{margin:4px 0}
+.flow{font:12px/1.6 var(--mono);color:var(--ink2);background:var(--s1);border:1px solid var(--hair);border-radius:10px;padding:14px 16px;white-space:pre;overflow:auto}
+.aside{border-left:3px solid var(--mint);padding:8px 14px;background:var(--s1);border-radius:0 10px 10px 0;margin:12px 0}.aside p{margin:0}
+.map td:first-child{white-space:nowrap}
+</style></head><body>
+<nav><a href="#mvp">MVP</a><a href="#where">Where things are</a><a href="#types">Data structures</a><a href="#flows">Pipeline flows</a><a href="#stubs">§13 · the stubs, developed</a><a href="#multiview">Multiview in production</a><a href="#modules">Modules</a><a href="#rooms">Rooms &amp; pot</a><a href="#store">Contest store</a><a href="#turn">4f · The turn</a><a href="#floor">4g · Open Floor</a><a href="#arch">Deployment</a><a href="#evals">Eval inventory</a><a href="#order">Build order</a></nav>
+<main>
+<div class="k">PERCH · Arena &amp; Producer · September 2026</div>
+<h1>Production handover</h1>
+<p class="lede">One document a developer can build from — now a spec: the data structures as they exist in the prototype (typed, with the fields the code actually uses), the pipelines as flows with owners, every stub in the rulebook's §13 developed into a design with data, services, deployment and the evals that will prove it, and the order to build them in.</p>
+<p>The prototype is two single-file apps sharing one spine. Everything below is extracted from that code, not invented beside it — where a type has a field, the code has that field. Where production needs something the prototype fakes, the section says so and says what replaces it.</p>
+
+
+<aside id="v2pointer" style="border-left:3px solid #4FD6C8;padding:10px 14px;margin:14px 0;background:rgba(79,214,200,.08);border-radius:0 10px 10px 0"><b>EarnDuel batch:</b> for PERCH Arena V5 and PERCH Producer V5 this document continues as <a href="https://claude.ai/artifact/M7Mr2vzvAAukGXneQe9d6B">PERCH Production Handover V2</a> — the EarnDuel Score, the 15% drawdown cap, free entry with prizes to the top 40%, copies from $10 at 1.5% of liquidity, the broadcast layers and Go live V3. This V1 stays the record for the V3 apps.</aside>
+<h2 id="mvp">0 · The MVP — what is built now, and what the next stage is</h2>
+<p class="does">WHAT THIS SECTION DOES · draws the line between what runs today and what the first server release adds</p>
+<div class="grid2"><div class="box"><span class="k">MVP · built and running in the prototype</span>
+<ul style="margin:0;padding-left:18px;font-size:13.5px">
+<li>Two apps on one spine: the seat app and the producer app, each reachable by its own link.</li>
+<li>A contest of 1–16 seats with a run of show, cuts at round ends, a leaderboard that follows the bracket.</li>
+<li>Any number of instruments from any venue, in a registry; three loaded across two chains.</li>
+<li>Consent → order → fill → ledger, with fees and slippage; net P&L; return on risk ranks.</li>
+<li>Reader calibration folded from outcomes; a producer's knobs; the production record; consent per feed; local screen capture.</li>
+<li>The switchboard, schedule, intent pipeline, multiview with PIP, the take, the OBS overlay.</li>
+<li><b>Contests as data</b>: a store of validated contest records; attaching to any contest boots its own world — tape, instruments, seats, bracket, standings, calls — from its record (§4e).</li>
+<li>The producer console (v3): one air control (hold + slide to go on air), a contests sheet, the tape of calls on the ticker, any buy-in with re-pricing, a phone held sideways filling the screen.</li>
+<li><b>PERCH Arena V2</b>: the seat app in the console's dress — every Arena feature, moved by id into the console frame (HUD with a seven-segment clock and one air control, stage with tally, run-of-show strip, icon row, seat tiles). R53.</li>
+<li><b>Evals, all green</b>: 133 on the host's own contest and up to 139 once live or attached in the console (desktop, phone, sideways phone, every contest in the store); 82 in producer v2; 60 in the seat app; 69 in Arena V2 before the start and 74 once live (desktop, phone, sideways phone).</li>
+</ul></div>
+<div class="box"><span class="k">Stage 1 · the first server release — what makes it real</span>
+<ul style="margin:0;padding-left:18px;font-size:13.5px">
+<li><b>P1</b> Spine as a package; evals as CI.</li>
+<li><b>P2</b> <code>CONTEST_API</code>, the contest store and <code>PRODUCTION</code> behind HTTP + Postgres — the objects exist, only the transport changes. <code>GET /contests/:id/world</code> replaces the page's <code>worldOf</code>.</li>
+<li><b>P3</b> One market adapter — Phoenix — emitting <code>Print</code>s to <code>registerInstrument</code>.</li>
+<li><b>P4</b> <code>VENUE.fill()</code> for Phoenix: watch the wallet, verify the fill. Personas become a rehearsal flag.</li>
+<li>That is a live, verifiable contest on one on-chain venue with real fills and real costs. Feeds (SFU), voice (TTS) and CME follow and none of them blocks it.</li>
+</ul></div></div>
+<p>Three stubs stay <b>SEAM</b> after this turn — 13.5 markets, 13.6 remote feeds, 13.9 voice — and each for the same reason: its far side is a running process or a secret (a venue socket, a media server, a provider key) that a static page cannot hold. In each case the near side — the contract, the model, the surfaces, the evals — is built, so the remaining work is a transport swap rather than a design.</p>
+
+<!-- ======================================================================= -->
+<h2 id="where">1 · Where things are</h2>
+<p class="does">WHAT THIS SECTION DOES · maps every artefact so nothing has to be hunted for</p>
+<table class="map"><thead><tr><th>Artefact</th><th>What it is</th><th>Where</th></tr></thead><tbody>
+<tr><td><b>perch-arena.html</b></td><td>The seat app. Spine + tape + cards + consent + ledger + leaderboard. The file <code>perch-studio.html</code> is the same build under its working name.</td><td>outputs / artifact CPJx3JiYikfA3bLx6BjEED</td></tr>
+<tr><td><b>perch-arena-v3.html</b></td><td><b>PERCH Arena V3 — the current seat app.</b> <b>Two formats (R59):</b> Reveal (default) and Open Floor — own trades from the Trade key, one shared window from the Screen key, venue-confirmed fills only (R60), other seats 60 s late (R61), no live copying (R62), screens in Open Floor only (R63); rulebook §20. V2 with first look stripped (17 items, rulebook §19.4) and the sealed reveal in: <code>SEAL</code> (windows, face-down decisions, the lock print, the flip), <code>RIDERS</code> (simulated audience, pooled pro-rata fills under a 10× cap, split shown after the flip), <code>FEATURE</code> (camera ring only). 60-second window. Evals: 82/82 at rest at every size, 87/87 live in both formats, including nine R56–R58 and five R59–R63 evals.</td><td>outputs / artifact 6zoyk95X4dsVmHMTy4tvYe</td></tr>
+<tr><td><b>perch-arena-v2.html</b></td><td><i>Superseded by V3 (still runs first look).</i> PERCH Arena V2 — the seat app in the console's style. The whole of perch-arena.html (spine, tape, cards, consent, ledger, table, agents, account, chart, contest sheet) plus a skin block <code>&lt;style id="ar2"&gt;</code> and a shell <code>AR2</code> at the end of the app script that builds the console frame and moves the Arena's elements into it by id. Replaces the Go-live sheet's chips with the console's layout (ruled sliders via <code>makeRuler</code>, the named run of show, × close, red Go live) through an <code>A2L</code> table like the console's <code>LSL</code>, without rooms. Adds six skin evals. The original perch-arena.html is untouched. Note for developers: the artifact host wraps a page and moves its <code>&lt;head&gt;</code> into the body, so no <code>&lt;style&gt;</code> or <code>&lt;link&gt;</code> may share an id with a selector the page styles (the skin's stylesheet is <code>ar2-skin</code> for that reason); test a build inside the wrapper before publishing.</td><td>outputs / artifact GJ19Fcg2PpvZqamr7FYzAe</td></tr>
+<tr><td><b>perch-producer-v2.html</b></td><td>The producer app. Same spine, editor skin, switchboard, schedule, intent, feeds, contests, evals.</td><td>outputs / artifact J1wnEnHVnfUBQGi6onSGJu</td></tr>
+<tr><td><b>perch-producer-v3.html</b></td><td>The producer console — the current producer app. Its stylesheet is <code>&lt;style id="v3-skin"&gt;</code> (never <code>v3</code>: the frame is <code>#v3</code>, R54). Going live asks for the host's camera (R55); the camera works in a downloaded copy opened from disk, and inside the artifact viewer only where the host frame allows it. Same spine and evals as v2; the console layout (HUD, hot zone, icon row, tiles), the output pipeline, rooms and the pot, the contest store, the air control, the contests sheet.</td><td>outputs / artifact Auz7t4qM4cVfvDK6EM2jPe</td></tr>
+<tr><td><b>arena-pipeline-and-rulebook.html</b></td><td>Part E. The models in prose, the 53 rules with index, the run of show, the intent pipeline, instruments, rooms, the output pipeline, the contest store (§18), §17 stubs.</td><td>outputs / artifact 6XWsJrHswmY1w8iL51E3VY</td></tr>
+<tr><td><b>perch-producer-v2-design.html</b></td><td>The producer's design system and feature inventory.</td><td>outputs / artifact AM44ukh6dZDKMBzn1eQWkA</td></tr>
+<tr><td><b>perch-turn-council.html</b></td><td>The turn council (27 Sep 2026): six ways the turn could work with audience copy trading, scored by five judges. <b>Adopted:</b> B · Sealed Reveal is the standard turn (R56–R58, rulebook §19); first look (R19) is retired.</td><td>outputs / artifact 8vzBhjaom5DiGd2YktZFwj</td></tr>
+<tr><td><b>perch-studio-merge-analysis.html</b></td><td>The original PERCH × Studio merge decisions (D1–D5).</td><td>outputs / artifact 1QdbpzWQ4Q2dMQjnbEZ3ET</td></tr>
+<tr><td><b>this document</b></td><td>The production handover: types, flows, stub plans, deployment, build order.</td><td>outputs / perch-production-handover.html</td></tr>
+</tbody></table>
+<p>Inside the app files the spine is the block that begins <code>/* ================= the spine</code> and ends at <code>return { SYMBOL, INSTRUMENTS, MARKETS, … }</code>. Everything a server will need lives there; everything above it is UI. In production the spine becomes a package imported by both apps and by the ledger service — the evals that assert the two bands match (R31) exist precisely because the prototype has two copies.</p>
+
+<!-- ======================================================================= -->
+<h2 id="types">2 · Data structures</h2>
+<p class="does">WHAT THIS SECTION DOES · the schema, as TypeScript, field-for-field with the prototype; production additions marked</p>
+
+<h3>2.1 · Identity, contest, session</h3>
+<pre><b>type Role</b> = 'host' | 'seat' | 'producer';
+
+<b>interface Contest</b> {
+  id: string;                 <i>// 'c-' + hash(name, createdAt) — deterministic (eval: id is deterministic and unique)</i>
+  name: string;
+  host: SeatId;
+  createdAt: number;          <i>// ms epoch</i>
+  size: number;               <i>// 1..16 — fixed to the seats occupied at go-live (R33)</i>
+  bracket: number[];          <i>// bracketOf(size): 8 → [8,4,2,1]; 1 → [1,1]; 2 → [2,1]</i>
+  roundMin: number; breakMin: number; preshowMin: number; resultMin: number;
+  startedAt: number | null;   <i>// tape time; null until live</i>
+  endedAt: number | null;
+  thumb: { bg: string; mark: string } | null;
+  venues: string[];           <em>// production: the declared venues; instruments are their lists (R3)</em>
+  instruments: string[];      <em>// production: the resolved list at go-live, frozen for the contest</em>
+}
+
+<b>interface Links</b> { seat: string; producer: string; }   <i>// #contest=&lt;id&gt;&amp;role=seat · #contest=&lt;id&gt;&amp;role=producer&amp;key=&lt;k&gt;</i>
+<i>// producerKey(contest) = hash(id + '|producer') — bound to the contest (eval: key is bound)</i>
+
+<b>interface Session</b> { role: Role; contest: string | null; attachedAt: number | null; producerName: string; }
+<b>function rights</b>(role): { trade, actAs, setup, produce, stream }   <i>// producer: trade=false, actAs=false (evals: producer is read-only)</i></pre>
+
+<h3>2.1a · The contest record (the store — §4e)</h3>
+<pre><b>interface ContestRecord</b> {             <i>// the unit of storage; everything a page shows about a contest is folded from this</i>
+  v: 1; id: string; name: string; host: { id: UserId; name: string }; createdAt: number; tint: number;
+  room:   { access: 'open' | 'invite'; entry: 'free' | 'paid'; buyIn: number; currency: 'USDC'; rakeBps: number };
+  format: { size: 1|2|4|8|16|32; roundMin: number; breakMin: number; preshowMin: number; resultMin: number };
+  tape:   { seed: number; rotate: number; instruments: Symbol[] };   <i>// [0] is a primary listing; prototype only: seed/rotate script the tape</i>
+  seated: UserId[]; lobby: UserId[];
+  clock:  { startMin: number | null; anchorAt: number; anchorMin: number; pace: number } | null;
+}                                        <i>// production: clock is replaced by startedAt (wall) + the market service's own time</i>
+<b>interface ContestSummary</b> { id, name, phase: 'draft'|'open'|'live'|'done', seats, seated, host, access, entry, buyIn, lobby, instruments, where, leftMin, runtime }
+<b>interface World</b> {                      <i>// worldOf(record) — the only shape an app consumes</i>
+  id; name; host; phase; tape: { seed; rotate; instruments: { symbol; def; anchor; seed; rotate }[] };
+  seats: Player[]; invited: UserId[]; lobby: UserId[]; contest: Format; room: Room; startMin: number | null; nowMin: number; pace: number; }
+<b>function validate</b>(rec): string[]                  <i>// [] = bootable (evals: every record bootable; malformed refused)</i>
+<b>function phaseOf</b>(rec, wall) · <b>nowMin</b>(rec, wall) · <b>runtimeMin</b>(rec) · <b>segmentOf</b>(rec, wall) · <b>summary</b>(rec, wall)   <i>// pure</i>
+<b>function boot</b>(hash): { local: true } | { local: false; id; role; key; rec; world }</pre>
+
+<h3>2.2 · Instruments and markets</h3>
+<pre><b>interface Instrument</b> {
+  symbol: string;             <i>// 'ESZ6' | 'SOL-PERP' | 'JUP/USDC' — the registry key</i>
+  venue: string;              <i>// 'CME·FUTURES' | 'PHOENIX·PERPS' | 'JUPITER·SPOT' — gates the readers (VENUES table)</i>
+  chain: 'cme' | 'solana' | string;
+  kind: 'spot' | 'perp' | 'future';
+  tick: number;               <i>// price increment; stops and bins scale from it</i>
+  pointValue: number;         <i>// dollars per 1.0 of price per contract — converts ticks to money</i>
+  name?: string;
+}
+<b>Registry</b>: INSTRUMENTS: Record&lt;symbol, Instrument&gt;;  MARKETS: Record&lt;symbol, Market&gt;   <i>// unbounded (eval: add at runtime)</i>
+
+<b>interface Print</b> { t: number; p: number; q: number; s: 1 | -1; }   <i>// time, price, size, aggressor side</i>
+<b>interface Session/Tape</b> { instrument, venue, tick, bin, t0, bracketMs, events: Print[] }
+<b>interface Market</b> extends Tape { n, gLo, binOf(p), priceOf(b), priceNum(b), checkpoints, samples, gate }   <i>// buildMarket(tape)</i>
+<b>marketOf(call)</b> → Market;  <b>instrumentOf(call)</b> → Instrument   <i>// every fold resolves through the call (R35)</i></pre>
+
+<h3>2.3 · Calls, entries, books</h3>
+<pre><b>interface Call</b> {
+  id: string;                 <i>// '&lt;instrument&gt;:&lt;agent&gt;#&lt;n&gt;' — unique across markets</i>
+  instrument: string; venue: string;
+  agent: AgentId;             <i>// 'wyckoff-03' …; the reader that proposed it</i>
+  side: 'LONG' | 'SHORT';
+  born: number;               <i>// tape time the lot lands</i>
+  px: number; dec: number;    <i>// entry and its display precision (from tick)</i>
+  stop: number;               <i>// distance in price, scaled to the instrument's tick</i>
+  mult: number;               <i>// take = stop × mult</i>
+  hold: number;               <i>// ms; expires unfilled after</i>
+  consent: number;            <i>// seconds of wall clock from landing to the lock (60, R56)</i>
+  perp: boolean; lev: number; size: number;   <i>// perp: size is margin, lev on rungs [2,5,10,20]; spot: size is capital</i>
+  code: string; why: string; conv: number; refs: { regime, strength, poc, va, cumDelta };
+  liveSize?: number; liveLev?: number;        <i>// the ruler's current position — UI state, never persisted as a decision</i>
+  conf?: number;              <i>// 0.55 | 0.7 | 0.85 | 0.95 — the seat's stated confidence, a number on the card</i>
+  seq?: number;               <i>// order of arrival; the featured seat is seated[seq % n] — a camera choice only (R58)</i>
+}
+
+<b>type LedgerEntry</b> =
+  | { kind: 'back'; t; call: Call; amt: number; lev: number; asked: number; lever: number; perp?: boolean }
+  | { kind: 'pass'; t; call: Call; missed?: boolean; gated?: boolean }   <i>// gated: refused by R5, recorded as a pass</i>
+  | { kind: 'judge'; t; call: Call; verdict: 'back' | 'pass'; conf: number }
+  | { kind: 'topup'; t; amt: number };
+<i>// R32: two answers, back or pass. No fade.  Production adds:</i>
+<em>  | { kind: 'fill'; t; call; instrument; venue; qty; px; fee; txSig?: string; orderId?: string }   // the venue-verified fill (R36)</em>
+
+<b>interface Seat</b> { id, name, av, col, human: boolean, entries: LedgerEntry[], curve: {t, bal}[], wallet?: string, apiKeyRef?: string }
+
+<b>interface Book</b> {                     <i>// seatBook(seat, t) — a fold, never stored</i>
+  realized, unreal, equity, balance, risk, notional, contracts, trades, missed, judged,
+  open: { e: LedgerEntry; j: Outcome; pnl: number }[],
+  cal: number | null,         <i>// Brier score over judged calls (R8)</i>
+  maxDD, out: boolean,        <i>// out: balance ≤ 50% of start (R6)</i>
+  byInst: Record&lt;symbol, number&gt;,   <i>// P&amp;L per instrument (eval: sums to equity)</i>
+  ror: number,                <i>// equity ÷ max(risk, 5% of start) — the ranking basis (R4)</i>
+}
+<b>interface Outcome</b> { outcome: 'OPEN'|'TOOK'|'STOPPED'|'EXPIRED'; at: number|null; exit: number; pts: number }   <i>// pure function of the tape (eval)</i>
+
+<b>interface StandingRow</b> { seat, book, score: equity, ror, cal, out, cutRound: number|null, rank }   <i>// standingsLive(t): cuts folded in (R34)</i></pre>
+
+<h3>2.4 · Schedule, contest state</h3>
+<pre><b>interface Segment</b> { kind: 'preshow'|'round'|'break'|'result'; name: string; from: number; to: number; seats: number; keep?: number; round?: number; after?: number }
+<b>interface Schedule</b> { segs: Segment[]; from; to; runtime; rounds }   <i>// contestSchedule(contest) — a fold (R21); segments tile (R22)</i>
+<b>interface ContestState</b> { phase: 'idle'|'countdown'|'live'|'done'; round; rounds; field: Seat[]; cuts: Cut[]; champion; seg; onBreak; left; next: { at, seg, in } }
+<b>interface Cut</b> { round; name; at; through: Seat[]; out: { seat, d }[] }   <i>// at a round's end, never in a break (R20)</i></pre>
+
+<h3>2.5 · Intent, feeds, production</h3>
+<pre><b>type IntentKind</b> = 'arrived'|'viewing'|'listening'|'reading'|'studying'|'travelling'|'sizing'|'sizingup'|'opening'|'holding'|'backed'|'faded'|'passed'|'expired'|'idle';
+<b>interface Signal</b> { seat: SeatId; kind: IntentKind; at: number; tape: number; call: Call|null; agent; side; px; detail; heat: 0|1|2|3 }
+<i>// INTENT.raise(seat, kind, call, detail) is the only way in; VOCAB[kind] = { verb, heat, phrase } is the only way out (R23–R27)</i>
+
+<b>interface Feed</b> { kind: 'screen'|'camera'|'mic'; seat: SeatId; state: 'live'|'reconstructed'|'muted'|'absent'; track: MediaStreamTrack|null; since: number|null }
+<i>// screen is never 'absent': reconstructed from tape + ledger when not captured (evals)</i>
+
+<b>interface Program</b> { seat: Seat|null; kind: 'screen'|'camera'; log: { at, tape, seat, kind, contest, producer }[] }
+<b>Cards</b>: { key: 'rg'|'sh'|'lb'|'l3'|'tk'|'pt'; zone: 'upper-left'|'right'|'lower'|'ticker'|'partners' }   <i>// one occupant per zone (takeAir)</i>
+<b>interface Beat</b> { at, tape, title, kind: 'regime'|'headline'|'watch'|'levels'|'struct'|'flow'|'tournament'|'intent'|'program'|'session', spoken, facts: string[] }   <i>// SAID — the read log; every fact cites a reader (eval)</i></pre>
+
+<!-- ======================================================================= -->
+<h2 id="flows">3 · Pipeline flows</h2>
+<p class="does">WHAT THIS SECTION DOES · each pipeline as inputs → fold → outputs, with the service that owns it in production</p>
+
+<h4>3.1 · Tape</h4>
+<div class="flow">venue feed (websocket / RPC)  →  adapter  →  Print[]  →  buildMarket  →  Market (bins, checkpoints, samples)
+                                                            ↳ stateAt(M, idx) : profile, delta, structure at any moment   <b>owner: market service</b></div>
+<h4>3.2 · Readers → calls</h4>
+<div class="flow">Market.samples  →  readAll(M, state) : { flow, levels, struct, shape, regime }  →  proposeCalls(M) : Call[]
+gap per agent scales with the number of markets (tape does not flood)                                   <b>owner: reader service</b></div>
+<h4>3.3 · Consent → ledger</h4>
+<div class="flow">Call lands for every seat at once (born ≤ t)  →  60 s sealed window: each seat locks back (size, confidence) or pass face down, changeable  →  LOCK: one print  →  FLIP: every seat revealed together  →  LedgerEntry 'judge' + 'back' | 'pass' for every seat at lockT
+                                              gate: ≤3 live (R5) · balance floor (R6) · venue gate                       <b>owner: ledger service</b>
+production: 'back' becomes an order to the venue; the FILL that returns is the entry of record (R36)</div>
+<h4>3.4 · Standings → bracket</h4>
+<div class="flow">seatBook(seat, t) for the FIELD  →  standings (rank by ror)  →  contestState(t) : cuts at each round's end  →  standingsLive : out + cutRound
+                                                                                                                     <b>owner: ledger service (fold), served to both apps</b></div>
+<h4>3.5 · Schedule</h4>
+<div class="flow">Contest{startedAt, roundMin, breakMin, bracket}  →  contestSchedule : Segment[]  →  segmentAt(t) · nextTouch(t)  →  playhead, leaderboard header, countdowns   <b>owner: spine (pure)</b></div>
+<h4>3.6 · Intent</h4>
+<div class="flow">UI listeners (tear · play · TX · maximise · travel · ruler · open · hold · verdict)  →  INTENT.raise  →  Signal  →  INTENT.state(seat) / phrase(seat)
+simulated seats raise the same signals from their ledger timings                                          <b>owner: seat app → intent topic → producer</b></div>
+<h4>3.7 · Feeds</h4>
+<div class="flow">seat screen (capture or reconstruct) + camera  →  seatFeeds(seat)  →  multiview tiles + programme PIP  →  compositor 1280×720 @15fps  →  take / RTMP   <b>owner: SFU + producer</b></div>
+<h4>3.8 · Handover</h4>
+<div class="flow">host creates contest  →  id + seat link + producer link  →  seats join (phase open)  →  producers attach (any phase, key-checked)  →  each producer: own Program, own take   <b>owner: contest service</b></div>
+
+<!-- ======================================================================= -->
+<h2 id="stubs">4 · §13 — every stub, developed</h2>
+<p class="does">WHAT THIS SECTION DOES · takes each thing the rulebook admits is faked or missing and turns it into a build: current state, target, data, service, deployment, evals, risk</p>
+<p>Nine stubs, every one with a built path and evals. Tags after this pass: <span class="st stub-now">STUB</span> the prototype fakes it entirely · <span class="st seam">SEAM</span> the interface exists and only the far side is missing · <span class="st built">BUILT</span> done in the prototype and only needs to be moved server-side.</p>
+
+<!-- 13.1 -->
+<div class="stub" id="s1"><h3>13.1 · Real seats — fills replace personas</h3><span class="st builtlocal">BUILTlocal</span>
+<div class="grid2" style="margin:6px 0 12px"><div class="box"><span class="k">Built now — running in the prototype, with evals</span><p style="margin:0;font-size:13px">The full order path: consent places an <code>Order</code>, a <code>VENUE</code> adapter fills it at the next print plus one tick of slippage and charges the instrument's taker fee, and the <code>Fill</code> becomes the entry of record with <code>orderId</code>, <code>fills[]</code>, <code>txSig</code>/<code>venueTradeId</code>, <code>verified</code>. Evals: every back is an order with a fill; fills price within reach of the quote; nothing unverified reaches the standings; the book's fees are the fills' fees.</p></div><div class="box"><span class="k">Left for production</span><p style="margin:0;font-size:13px">Only <code>VENUE.fill()</code> changes: the Solana adapter watches the seat's wallet for the fill on the venue program; the CEX adapter polls <code>/fills</code> with the read-only key. The order and fill types, the ledger fold and the evals are unchanged. Cannot be BUILT here because it needs a wallet, a chain RPC and a key — none of which a static page can hold.</p></div></div><p><b>Was:</b> eight deterministic personas trade against the readers so that ledgers exist; <code>simulateSeat()</code> writes their entries at go-live. A human seat's entries come from consent, but its "trade" is an entry, not a fill.</p>
+<p><b>Target:</b> a seat's ledger is built from venue-verified fills. Consent produces an <em>order</em>; the venue's fill is the entry of record. Personas remain only as a rehearsal mode, flagged.</p>
+<div class="grid2"><div class="box"><span class="k">Data</span><pre>Order { id, contest, seat, call, instrument, venue, side, qty, px, lev, placedAt, status: 'placed'|'filled'|'partial'|'rejected'|'expired' }
+Fill  { id, orderId, seat, instrument, venue, qty, px, fee, at, txSig (solana) | venueTradeId (cex), verified: boolean }
+LedgerEntry 'back' gains { orderId, fills: Fill[] }; P&L folds from fills' px/qty, not the call's px</pre></div>
+<div class="box"><span class="k">Service · ledger</span><pre>POST /contests/:id/orders          (seat)   consent → order → venue adapter
+GET  /contests/:id/ledger/:seat    (any)    entries with fills
+WS   ledger.:contest               (all)    fill events, book deltas
+adapters: solana (wallet + RPC: watch signatures for the seat's wallet on the venue program)
+          cex (read-only key: poll /fills, dedupe by venueTradeId)</pre></div></div>
+<p><b>Deployment:</b> the ledger service is the first server. Postgres for orders/fills/entries (append-only), Redis for live books, one WS topic per contest. Seats sign nothing in the app: on Solana the wallet signs the order in the venue's own UI or a wallet adapter; the app only watches for the fill.</p>
+<p><b>Evals to add:</b> every 'back' with a fill has px within the venue's tick of the fill · a fill with no order is rejected · a seat's book from fills equals its book from entries within fees · an unverified fill never reaches the standings.</p>
+<p><b>Risk:</b> partial fills and latency between consent and fill. Rule: the ledger shows <em>placed</em> until filled; standings fold only fills.</p></div>
+
+<!-- 13.2 -->
+<div class="stub" id="s2"><h3>13.2 · Reader calibration</h3><span class="st built">BUILT</span>
+<div class="grid2" style="margin:6px 0 12px"><div class="box"><span class="k">Built now — running in the prototype, with evals</span><p style="margin:0;font-size:13px"><code>readerScores(t)</code> folds every judged outcome into a score per reader per venue — n, hits, hit rate, Brier, and a <code>muted</code> flag below 35% over eight or more. <code>readerConf(call, t)</code> is the earned hit rate. Evals: every reader carries a score per venue; a call's reader confidence is its earned hit rate.</p></div><div class="box"><span class="k">Left for production</span><p style="margin:0;font-size:13px">Run it as a nightly job over the ledger store and cache the result; put <code>readerConf</code> on the card and in the caller's phrasing; have <code>proposeCalls</code> skip muted readers per venue. The fold is done; the schedule and the two UI surfaces are what remain.</p></div></div><p><b>Was:</b> the regime reader agrees with the scripted tape ~7/10; exhaustion is weakest. Every sentence on air inherits that, uncalibrated.</p>
+<p><b>Target:</b> tier-2 calibration: each reader carries a measured hit rate per regime per venue, updated from outcomes, and the caller's words carry a confidence the reader has earned.</p>
+<div class="grid2"><div class="box"><span class="k">Data</span><pre>ReaderScore { agent, venue, regime, n, hits, brier, window: '7d'|'30d'|'all', updatedAt }
+Call gains { readerConf: number }   // from ReaderScore at proposal time
+Beat gains { conf }                 // the words say how sure the reader is</pre></div>
+<div class="box"><span class="k">Service · calibration job</span><pre>nightly: for every judged call, outcome vs verdict → ReaderScore
+gate: a reader below 0.55 hit on a venue is muted there (venue gate extended to readers)
+API: GET /readers/:agent/scores</pre></div></div>
+<p><b>Deployment:</b> a scheduled job over the ledger store; scores cached to the reader service. No UI change beyond the confidence on the card and in the caller's phrasing.</p>
+<p><b>Evals to add:</b> readerConf equals the stored score at the call's birth · a muted reader proposes nothing on that venue · Brier over the last N judged calls matches the stored brier.</p></div>
+
+<!-- 13.3 -->
+<div class="stub" id="s3"><h3>13.3 · Costs — fees and slippage</h3><span class="st built">BUILT</span>
+<div class="grid2" style="margin:6px 0 12px"><div class="box"><span class="k">Built now — running in the prototype, with evals</span><p style="margin:0;font-size:13px">Instruments carry <code>feeBps {maker, taker}</code>; the book folds <code>fees</code> (from fills where present, else modelled) and <code>slip</code> (actual fill-vs-quote where filled, else one tick); <code>net = gross − fees − slip</code>; <code>ror</code> and the standings rank on net. Evals: net never exceeds gross; rank is on net.</p></div><div class="box"><span class="k">Left for production</span><p style="margin:0;font-size:13px">Real fee schedules per venue (Phoenix and Jupiter publish theirs), and slippage from live book depth at consent rather than a tick — a small change to <code>VENUE.place()</code>.</p></div></div><p><b>Was:</b> no commission, no slippage. Scalper personas are flattered materially.</p>
+<p><b>Target:</b> every fill carries its fee; every order models expected slippage from the book at the moment of consent; P&L is net.</p>
+<div class="grid2"><div class="box"><span class="k">Data</span><pre>Instrument gains { feeBps: { maker, taker }, minSize, lotStep }
+Fill.fee (actual)  ·  Order.expectedSlipBps (from the book depth at consent)
+Book gains { fees, slippage, net = equity − fees − slippage }; ror uses net</pre></div>
+<div class="box"><span class="k">Where</span><pre>fees: from the venue's fill record (solana: the instruction's fee; cex: /fills.fee)
+slippage: consent sheet shows "≈ −$3 slip" from depth at the ruler's size; recorded on the order</pre></div></div>
+<p><b>Evals to add:</b> net ≤ gross for every seat · a $0-fee venue leaves net = gross · standings rank on net ror.</p></div>
+
+<!-- 13.4 -->
+<div class="stub" id="s4"><h3>13.4 · Beat rate — the producer's knobs</h3><span class="st built">BUILT</span>
+<div class="grid2" style="margin:6px 0 12px"><div class="box"><span class="k">Built now — running in the prototype, with evals</span><p style="margin:0;font-size:13px"><code>PREFS</code> — auto-accept, a gap per card kind, beats per minute — persisted to storage and enforced in the engine's accept path. Evals: no two beats of one kind inside its gap; the knobs persist.</p></div><div class="box"><span class="k">Left for production</span><p style="margin:0;font-size:13px">Store the prefs on the production record server-side (13.8) instead of the browser; expose them in the producer UI beyond the AUTO key.</p></div></div><p><b>Was:</b> ~20 beats/hour in a busy 8-seat session; auto-accept and per-kind gaps are the knobs, already in the engine.</p>
+<p><b>Target:</b> the same knobs as producer preferences persisted per producer, plus a rate limiter by card kind so the lower third never fires more than once per N seconds.</p>
+<div class="grid2"><div class="box"><span class="k">Data</span><pre>ProducerPrefs { producer, contest, autoAccept: boolean, gapSec: Record&lt;CardKind, number&gt;, maxBeatsPerMin }</pre></div>
+<div class="box"><span class="k">Service</span><pre>stored with the production (13.8); applied in the engine's accept path</pre></div></div>
+<p><b>Evals to add:</b> no two beats of one kind within its gap · beats/min never exceeds the cap.</p></div>
+
+<!-- 13.5 -->
+<div class="stub" id="s5"><h3>13.5 · The market is the tape — real prints, real impact</h3><span class="st seam">SEAM</span>
+<div class="grid2" style="margin:6px 0 12px"><div class="box"><span class="k">Built now — running in the prototype, with evals</span><p style="margin:0;font-size:13px">The adapter contract is real: <code>registerInstrument(record, tape)</code> takes any <code>Print[]</code>; three instruments load through it; a fourth is registered at runtime by an eval. Snapshots are what <code>buildMarket</code> already produces.</p></div><div class="box"><span class="k">Left for production</span><p style="margin:0;font-size:13px">A process that subscribes to a venue and emits <code>Print</code>s. Cannot be BUILT here: a static page cannot hold a websocket to Phoenix or a licensed CME feed open on someone's behalf. This is the one stub whose far side is a running service by definition.</p></div></div><p><b>Was:</b> tapes are scripted and re-priced per instrument; seats do not move them. The adapter interface (<code>sessionFromCSV</code>, <code>scriptedSession</code>, <code>registerInstrument</code>) is the seam.</p>
+<p><b>Target:</b> a market service per instrument that ingests the venue's prints live, bins them, and serves <code>Market</code> snapshots and deltas to every client; seats' own fills appear in the tape because they are venue prints.</p>
+<div class="grid2"><div class="box"><span class="k">Adapters</span><pre>solana/phoenix : subscribe to the market's event log (fills, with aggressor side) → Print
+solana/jupiter : aggregate swaps on the pair (route-level) → Print (side from the taker)
+cme            : licensed feed (Databento/CQG) → Print
+each adapter: normalise → Print{t,p,q,s}; the spine's buildMarket is unchanged</pre></div>
+<div class="box"><span class="k">Service · market</span><pre>WS   market.:instrument     snapshots every 5s, prints as they come
+GET  /markets/:instrument/tape?from&amp;to   for replay (R10 disputes)
+stores: prints append-only (Clickhouse or Timescale); checkpoints cached</pre></div></div>
+<p><b>Deployment:</b> one worker per instrument, horizontally scaled by instrument count (R3: unbounded). Clients build the Market locally from snapshot + deltas so <code>stateAt</code> stays client-side and replay stays deterministic.</p>
+<p><b>Evals to add:</b> a rebuilt Market from stored prints equals the live one at every checkpoint · a seat's fill appears as a print within one snapshot.</p></div>
+
+<!-- 13.6 -->
+<div class="stub" id="s6"><h3>13.6 · Feeds 2–4 — cameras, captured screens, distribution</h3><span class="st seam">SEAM</span>
+<div class="grid2" style="margin:6px 0 12px"><div class="box"><span class="k">Built now — running in the prototype, with evals</span><p style="margin:0;font-size:13px">Consent per feed (<code>FEEDS.consent</code>, R14) and a real captured screen for the local seat via <code>getDisplayMedia</code>, which reads as <code>live</code> only with a consent record. The host's camera was already real. Evals: a screen without consent is never live.</p></div><div class="box"><span class="k">Left for production</span><p style="margin:0;font-size:13px">Other seats' tracks: an SFU room per contest and the per-producer egress. Cannot be BUILT here: transporting another person's camera needs a media server. The local half — capture, consent, the Feed model, the PIP surfaces — is done.</p></div></div><p><b>Was:</b> Feed 1 (reconstructed screens) is built; the host's own camera works locally; every other camera reads 'absent'. The <code>Feed</code> model and the PIP surfaces exist.</p>
+<p><b>Target:</b> an SFU carries each seat's camera and (with consent, R14) captured screen; the producer subscribes to all; the programme composites and pushes to distribution.</p>
+<div class="grid2"><div class="box"><span class="k">Service · SFU</span><pre>LiveKit or mediasoup, one room per contest
+tracks: seat.camera, seat.screen (consented), producer.program
+Feed.track ← the subscribed MediaStreamTrack; Feed.state ← track health
+consent per feed stored: { seat, kind, granted, at }   (R14)</pre></div>
+<div class="box"><span class="k">Distribution</span><pre>compositor (exists, 15fps) → WebRTC egress → RTMP (Twitch/YouTube) or HLS
+each producer has its own egress (R30: many producers, one contest)
+#overlay route stays for OBS browser-source users</pre></div></div>
+<p><b>Evals to add:</b> a feed never reads 'live' without a subscribed track · a screen without consent is reconstructed, never captured · the programme's egress carries exactly the compositor's frame.</p></div>
+
+<!-- 13.7 -->
+<div class="stub" id="s7"><h3>13.7 · Contest service — the remote tape by id</h3><span class="st built">BUILT</span>
+<div class="grid2" style="margin:6px 0 12px"><div class="box"><span class="k">Built now — running in the prototype, with evals</span><p style="margin:0;font-size:13px"><code>CONTEST_API</code> — create, directory, join, attach, live, hold, schedule — is the surface the server will expose; every mutation in the apps goes through it; it persists to storage. <b>The directory is now the contest store</b> (§4e): five seeded records across four instruments sets and three phases, and attaching to one boots that contest's world from its record. Evals: the service answers the directory and the schedule; join is refused when seats are closed; plus the twelve handover evals.</p></div><div class="box"><span class="k">Left for production</span><p style="margin:0;font-size:13px">Move the same object behind HTTP + Postgres. The remote tape by id then comes from 13.5. Marked BUILT because the API contract and its behaviour are running and tested; the transport is a swap.</p></div></div><p><b>Was:</b> contests, links, roles, rights and the directory were real, but the directory's other contests were three placeholder names, and attaching to one only recorded the id. <b>Now:</b> attaching boots that contest's whole world from its record in the store (§4e) — its tape, instruments, seats, bracket, clock and standings.</p>
+<p><b>Target:</b> a contest service that owns Contest records, mints links and keys, tracks phase, and hands clients the instrument list, the schedule and the ledger/market topics for that id.</p>
+<div class="grid2"><div class="box"><span class="k">API</span><pre>POST /contests                 (host)      → Contest + Links
+GET  /contests?phase=          (producer)  directory
+POST /contests/:id/seats       (seat link) join; refused unless phase = open (eval)
+POST /contests/:id/attach      (producer link + key) → Session; read-only rights
+POST /contests/:id/live        (host)      freezes size/bracket/instruments (R33), sets startedAt
+POST /contests/:id/hold        (host|producer) R28
+GET  /contests/:id/schedule    → Segment[] (or clients fold it: it is pure)
+GET  /contests/:id/world       → World (worldOf, server side) — the page boots from this
+PUT  /contests/:id             (host)      whole record, validated (422 with validate()'s reasons)</pre></div>
+<div class="box"><span class="k">Stores</span><pre>contests, seats_in_contest, producer_sessions, holds (append-only event log per contest)
+the phase machine is forward-only (eval)</pre></div></div>
+<p><b>Evals to add:</b> the same as the prototype's twelve handover evals, run against the API instead of the in-memory model.</p></div>
+
+<!-- 13.8 -->
+<div class="stub" id="s8"><h3>13.8 · The production — programme, cards, take, per producer</h3><span class="st built">BUILT</span>
+<div class="grid2" style="margin:6px 0 12px"><div class="box"><span class="k">Built now — running in the prototype, with evals</span><p style="margin:0;font-size:13px"><code>PRODUCTION</code> persists the programme, cards on air, the switch log and the take per contest per producer, and <code>programAt(t)</code> replays the log. Evals: the production persists; replaying the switch log reproduces the programme.</p></div><div class="box"><span class="k">Left for production</span><p style="margin:0;font-size:13px">The same record on the production service; takes to object storage.</p></div></div><p><b>Was:</b> Program, cards-on-air, the switch log and the take exist in the producer app, in memory.</p>
+<p><b>Target:</b> a Production record per producer per contest, persisted, so a producer can reconnect and so the read log (SAID) and switch log are the disputable record of what went out (R10, R17).</p>
+<div class="grid2"><div class="box"><span class="k">Data</span><pre>Production { id, contest, producer, program: { seat, kind }, air: Record&lt;CardKey, boolean&gt;, prefs: ProducerPrefs, switches: Program.log[], said: Beat[], take: { startedAt, endedAt, url } }</pre></div>
+<div class="box"><span class="k">Service</span><pre>WS production.:id   switches and takes as events; SAID appended as beats fire
+takes stored to object storage; url on the record</pre></div></div>
+<p><b>Evals to add:</b> replaying the switch log reproduces the programme at any t · every beat in SAID cites a reader or a signal (exists) · a take's duration equals endedAt − startedAt.</p></div>
+
+<!-- 13.9 -->
+<div class="stub" id="s9"><h3>13.9 · The voice — the caller as a service</h3><span class="st seam">SEAM</span>
+<div class="grid2" style="margin:6px 0 12px"><div class="box"><span class="k">Built now — running in the prototype, with evals</span><p style="margin:0;font-size:13px">The memo, the count-in, the waveform and the transcript fallback. The adapter point is <code>speakText()</code>.</p></div><div class="box"><span class="k">Left for production</span><p style="margin:0;font-size:13px">A TTS render per call cached by id. Cannot be BUILT here: it needs a provider key that must not ship in a page. Small: one function and a cache.</p></div></div><p><b>Was:</b> the caller uses the browser's SpeechSynthesis with a count-in and a fallback that shows the transcript; the memo text and the waveform exist.</p>
+<p><b>Target:</b> a TTS service (ElevenLabs or equivalent) renders each call's memo to audio once, cached by call id; the card plays the file; the producer's programme can mix it.</p>
+<div class="grid2"><div class="box"><span class="k">Data</span><pre>Memo { callId, text, voice, audioUrl, durationMs, renderedAt }
+Call gains { memo: Memo }</pre></div>
+<div class="box"><span class="k">Service</span><pre>on call proposal: render → store → attach url; clients preload on land
+fallback stays: SpeechSynthesis, then transcript</pre></div></div>
+<p><b>Evals to add:</b> every call has a memo url or a transcript · durationMs matches the waveform's clock within a second.</p></div>
+
+
+<h2 id="multiview">4b · Getting multiview to show real logged-in screens</h2>
+<p class="does">WHAT THIS SECTION DOES · the exact steps from today's build to several people's screens on one producer's multiview</p>
+<p>Today every seat's screen reads <code>reconstructed</code> except the machine you are sitting at. That is not a missing feature in the UI — the tiles, the PIP, the consent model and the states are all built — it is that nothing carries another person's track to you. The seam is now explicit:</p>
+<pre><b>FeedTransport</b>  publish(seatId, kind, track) · unpublish(seatId, kind) · subscribe(seatId, kind) · participants() · on(event, fn)
+<b>kinds</b>           'screen' · 'camera' · 'mic'   <i>// three separate feeds, three separate consents (R14)</i>
+<b>LocalTransport</b> implements it for this machine only — which is why remote tiles read 'reconstructed' (eval)
+<b>seatFeeds(seat)</b> asks the transport first, then falls back: <em>a subscribed track makes a tile live with no other change</em></pre>
+<h3>What a developer does, in order</h3>
+<ol style="color:var(--ink2)">
+<li><b>Stand up an SFU.</b> LiveKit Cloud is the shortest path; self-hosted LiveKit or mediasoup otherwise. One <b>room per contest id</b>.</li>
+<li><b>Mint join tokens.</b> The contest service (13.7) already knows who may be in a contest and in what role. Add <code>POST /contests/:id/feed-token</code> → a room token with identity = <code>seatId</code>, publish rights for seats, subscribe-only for producers (R15, R30).</li>
+<li><b>Write <code>LiveKitTransport</code></b> against the five methods above. <code>publish</code> → <code>room.localParticipant.publishTrack(track, { name: kind })</code>; <code>subscribe</code> → find the remote participant by identity and return the track publication for that name; <code>participants</code> → the room's remote participants; <code>on</code> → the room's <code>TrackSubscribed</code> / <code>ParticipantDisconnected</code> events.</li>
+<li><b>Swap one line:</b> <code>FeedTransport.use(new LiveKitTransport(url, token))</code> instead of <code>LocalTransport</code>. Nothing else in either app changes — the multiview, the programme PIP, the band and the feed states already read through the transport.</li>
+<li><b>Each seat shares once, per feed.</b> <b>SCREEN</b> → <code>getDisplayMedia</code>; <b>CAMERA</b> → <code>getUserMedia({video, audio:false})</code>; <b>MIC</b> → <code>getUserMedia({audio})</code>. Three keys, three consent records, three published tracks. The camera is deliberately silent — a face never ships a microphone with it.</li>
+<li><b>Open multiview.</b> Tiles bind by <code>participants()</code>; a seat with a published screen shows it live, one without still shows the reconstruction. Nothing is ever black (eval).</li>
+</ol>
+<h3>The evals that will already be guarding it</h3>
+<p>Eleven run today against <code>LocalTransport</code> and will run unchanged against LiveKit: the contract is four calls and an event · a published track is subscribable · participants list what they publish · unpublishing removes the track · a seat with no publisher reads reconstructed, never black · a screen is live only with consent and a track · a seat has three feeds · a camera carries no sound · a mic is absent until consented · muting leaves the feed present but silent · the take takes the mic feed rather than a second microphone.</p>
+<div class="aside"><p><b>Test it with two browsers before an SFU exists:</b> open the producer on one machine and the seat app on another, and you will see exactly the split this build shows — your own feeds live, everyone else reconstructed. That is the correct behaviour of <code>LocalTransport</code>, and the moment step 4 is done the same screens go live with no UI work.</p></div>
+
+<h2 id="modules">4c · Breaking the app into modules</h2>
+<p class="does">WHAT THIS SECTION DOES · the package split, with what moves into each and what it depends on</p>
+<table><thead><tr><th>Package</th><th>Contains</th><th>Depends on</th></tr></thead><tbody>
+<tr><td><b>@perch/spine</b></td><td>buildMarket, stateAt, readAll, proposeCalls, seatBook, qtyFor, standings, judgeTicket, INSTRUMENTS/MARKETS registry, RULES</td><td>—</td></tr>
+<tr><td><b>@perch/contest</b></td><td>contestId, links, producerKey, phase machine, bracketOf, contestSchedule, contestState, standingsLive, CONTEST_API</td><td>spine</td></tr>
+<tr><td><b>@perch/store</b></td><td>ContestRecord, CATALOG (listings), validate, phaseOf / nowMin / runtimeMin / segmentOf / summary, worldOf, boot — pure; the server's contest table implements <code>all/get/put</code></td><td>— (no spine import: a record is data)</td></tr>
+<tr><td><b>@perch/ledger</b></td><td>VENUE adapters, ORDERS, FILLS, addEntry, fees and slippage, the gate laws</td><td>spine, contest</td></tr>
+<tr><td><b>@perch/intent</b></td><td>INTENT vocabulary, raise/state/phrase, the listeners' names</td><td>spine</td></tr>
+<tr><td><b>@perch/feeds</b></td><td>FeedTransport, LocalTransport, LiveKitTransport, seatFeeds (screen · camera · mic), consent, mute</td><td>—</td></tr>
+<tr><td><b>@perch/production</b></td><td>CARDS, ENGINE, PREFS, PROGRAM, PRODUCTION, compositor, take</td><td>spine, contest, intent</td></tr>
+<tr><td><b>@perch/ui</b></td><td>the band (one component, R31), the ruler, the poker table, the tape, the switchboard keys</td><td>all of the above</td></tr>
+<tr><td><b>apps/seat</b> · <b>apps/producer</b></td><td>routing, layout, the two skins — which are now one design language (R53): the seat app's V2 shell (HUD, air control, strip, icon row, tiles) is the console's, so in production these become shared <code>@perch/ui</code> components with a role prop, not two copies</td><td>ui</td></tr>
+</tbody></table>
+<p>The evals split the same way, which is the test that the split is right: each package's assertions should run without importing another app.</p>
+
+
+<h2 id="rooms">4d · Rooms, the lobby and the pot — spec</h2>
+<p class="does">WHAT THIS SECTION DOES · the objects, services, API and escrow a developer builds for free and paid rooms</p>
+<div class="grid2"><div class="box"><span class="k">Types</span><pre>Room { id, access: 'invite'|'open', entry: 'free'|'paid', buyIn, currency, rakeBps, rakeCapBps, holdSec, size, phase }
+Seat { roomId, userId, via, joinedAt }
+LobbyEntry { roomId, userId, joinedAt, status, offeredAt? }
+PotEntry { roomId, kind: 'buyin'|'refund'|'rake'|'payout', seat?, place?, amount, at, tx }
+Settlement { roomId, at, pool, rake, payouts[] }   // one per room
+money: integer minor units (USDC base units, 1e6)</pre></div>
+<div class="box"><span class="k">API · contest service</span><pre>POST /rooms/:id/lobby            join the queue (open rooms)
+DELETE /rooms/:id/lobby          leave it
+GET  /rooms/:id/lobby            { waiting: n, you: position }
+POST /rooms/:id/offers/:uid/accept   take the offered seat
+POST /rooms/:id/offers/:uid/decline  pass it on
+POST /rooms/:id/seats            invite link holders sit
+DELETE /rooms/:id/seats/:uid     stand (refund if paid, pre-start)
+POST /rooms/:id/live             409 unless gate passes (R43)
+POST /rooms/:id/cancel           refund all, phase → cancelled
+PUT  /rooms/:id/price            { buyIn } $1–$10,000, whole cents; 409 after live; re-prices paid seats (R52)
+WS   room.:id                    lobby size, offers, seats, pot</pre></div></div>
+<div class="grid2"><div class="box"><span class="k">Escrow · Solana program</span><pre>init_room(room_id, buy_in, rake_bps, house, payout_table)
+buy_in(room_id, player)          player-signed transfer → escrow PDA
+refund(room_id, player)          only before 'live'
+reprice(room_id, new_buy_in)     before 'live': refunds the difference, or holds the seat until the player signs a top-up
+settle(room_id, places[])        pays pool by table + rake → house, once
+invariants on-chain: Σ buy_in = Σ refund + Σ payout + rake</pre></div>
+<div class="box"><span class="k">Jobs</span><pre>offer-timer: expire offers after holdSec → next in line
+confirm-watcher: seat on confirmed buy_in signature
+settle-on-done: when contest phase = done, call settle() with the final standings
+reconcile: rebuild the pot ledger from chain signatures nightly; alert on any difference</pre></div></div>
+<p><b>Built now in the prototype:</b> the Room model, the lobby queue with offers and declines, the start gate, the pot ledger with buy-ins, refunds, rake and payouts, settlement in standings order, dust to first place, a buy-in of any amount with −/+ and typed entry, re-pricing as refund-and-recharge on the ledger (R52), and fourteen evals over all of it. <b>Left for production:</b> real identities in the lobby, the escrow program, the confirm-watcher and the offer timer as server jobs. <b>Before launch:</b> legal review of paid-entry contests in each market (see the rulebook, §15.3).</p>
+
+<h2 id="store">4e · The contest store — contests as data (spec)</h2>
+<p class="does">WHAT THIS SECTION DOES · specifies the store of contest records and the boot path from a link to a whole contest's world, so a producer can attach to any contest and call it</p>
+<p>In the prototype this is <code>window.ContestStore</code>, a separate script block ahead of the app. It imports nothing from the app or the spine — a record is data — and the app never reads a record's fields directly: it reads <code>worldOf(record)</code>. Rulebook §18, R46–R49.</p>
+<div class="grid2"><div class="box"><span class="k">Pipeline</span><pre>store      all · get · list(filter) · put(validated) · remove
+validate   the record is bootable, or a list of reasons
+fold       phaseOf · nowMin · runtimeMin · segmentOf · summary   (record, wall) → pure
+world      worldOf(record) → World
+boot       boot(location.hash) → local | { rec, world, role, key }
+attach     sheet → attachTo(id) → producer link → the page boots the world</pre></div>
+<div class="box"><span class="k">What booting a world does in the app</span><pre>tape        scriptedSession(seed, { rotate }) → M; every other listing
+            scaleSession(scriptedSession(seed_i, rotate_i), anchor, tick)
+seats       SEAT_DEFS = world.seats (seated + lobby); simulated for rehearsal
+field       LIVEST.invited = world.invited; FIELD() excludes the producer
+contest     size, bracket (R33), roundMin, breakMin, preshow, result
+room        access, entry, buyIn, rake; seated sit; lobby queued
+clock       startedAt = t0 + startMin; playhead = t0 + nowMin; playing if live
+programme   the leader's screen, so there is something to call
+ledger key  per contest id, so nothing of yours mixes into theirs</pre></div></div>
+<table><thead><tr><th>Seeded record</th><th>Phase on load</th><th>Why it is in the seed</th></tr></thead><tbody>
+<tr><td><b>Lagos Late Session</b> · 8 seats · ESZ6 + SOL-PERP · paid $25</td><td>live, semi-final</td><td>a paid live room mid-bracket</td></tr>
+<tr><td><b>Sunday Sprint</b> · 4 seats · ESZ6 + SOL-PERP + JUP/USDC · free</td><td>live, final</td><td>a small field, three instruments across two chains</td></tr>
+<tr><td><b>Perps Ladder</b> · 16 seats · ESZ6 + BTC/ETH/SOL perps · paid $10 at 5%</td><td>live, round of 16</td><td>the widest field at 10× leverage — the case that found R46</td></tr>
+<tr><td><b>Friday Invitational</b> · 16 seats · ESZ6 + NQZ6 · paid $50</td><td>open, 5/16 seated, 12 in lobby</td><td>a filling room and a long queue</td></tr>
+<tr><td><b>Wednesday Nightcap</b> · 8 seats · ESZ6 + JUP/USDC · invite, free</td><td>done</td><td>a finished contest for replay; seat links refused</td></tr>
+</tbody></table>
+<div class="grid2"><div class="box"><span class="k">Left for production</span><ul style="margin:0;padding-left:18px;font-size:13px">
+<li>The store's <code>all/get/put</code> become the contest table (Postgres) behind §13.7's API; <code>list</code> becomes <code>GET /contests?phase=</code> with the summary computed server side.</li>
+<li><code>clock</code> is replaced by the contest's real <code>startedAt</code>; <code>nowMin</code> is the market service's time; <code>pace</code> exists only in rehearsal.</li>
+<li><code>tape.seed</code>/<code>rotate</code> script the rehearsal tape only; in production the world's tape is the market service's prints for the record's listings (§13.5).</li>
+<li>Players become users; temperaments drive only the rehearsal simulator. A live contest's seats' entries come from fills (§13.1).</li>
+<li>The page boots from <code>GET /contests/:id/world</code> instead of the in-page store; reloading on attach becomes a route change in the SPA.</li>
+</ul></div>
+<div class="box"><span class="k">Evals guarding it (run on every contest in the store)</span><ul style="margin:0;padding-left:18px;font-size:13px">
+<li>Every contest in the store is a record the fold can boot</li><li>A malformed record is refused at the door</li><li>A record describes one world, every time</li><li>A contest's phase is a fold of its record and the clock</li><li>The directory is the store, not placeholders</li><li>An attached contest boots its own world · The local contest is a world like any other</li><li>A seat the floor takes is closed out there (R46)</li>
+</ul></div></div>
+<p><b>The console pieces that ship with it.</b> <b>One air control</b> (R48): the hold key and a slide to go on air in one HUD unit — for the host, sliding on starts the contest through the room gate and sliding off ends it; for an attached producer, on and off air touch only their programme (eval: going on air never restarts a running contest). <b>The contests sheet</b>: a bottom sheet with a scrim, filtered All / Live / Open / Finished, each row a record's summary with Produce, Replay or Back — never inside the stage. <b>The tape of calls</b> (R50) on the ticker, preview and output alike. <b>One tap, one switch</b> (R49) and a row that pans sideways. <b>Sideways fit</b> (R51): the frame measured to the height, the side column taking the rest.</p>
+
+
+<!-- ======================================================================= -->
+<h2 id="turn">4f · The turn — sealed reveal (spec)</h2>
+<p><b>Standard from 27 Sep 2026.</b> The rulebook's §19 is the source: the clock, R56–R58, the data shapes, the 17-item inventory of what was stripped and the evals. This is what each service owns.</p>
+<div class="grid2" style="margin:6px 0 12px"><div class="box"><span class="k">The clock</span><p style="margin:0;font-size:13px">0 s the call lands for every seat and every viewer · 0–60 s sealed: players lock back/pass with size and confidence, viewers pick whom to ride; both changeable · 50 s ten-second warning · <b>60 s the lock</b>: every back and every copy fills at the one lock print · 60–65 s the flip · 65 s the crowd split ("62% rode Ben"). A call the tape settles inside the window is void for everyone.</p></div>
+<div class="box"><span class="k">Who owns what</span><p style="margin:0;font-size:13px"><b>Ledger service</b> holds <code>SealedDecision</code>s server-side, unreadable to every client but the seat's own, and at the lock writes all entries at one <code>lockT</code>. <b>Venue adapter</b> places one order per seat plus one pooled order per ridden seat at the lock; the fills are the entries of record (R36). <b>Rider service</b> holds picks and follows, applies the per-player cap (10× the player's risk) and scales pro-rata. <b>Broadcast</b> reads the <code>Reveal</code> record for the flip; it has nothing to show before it.</p></div></div>
+<p><b>Regulatory flag.</b> Riders copying players with their own money is regulated in many places (investment advice or portfolio management). Legal review per market before the rider service handles real funds; the prototype's riders are simulated.</p>
+<p><b>Next port.</b> Producer V3 still carries first look (14 references); it is out of step with R56 until it is ported the same way.</p>
+
+<!-- ======================================================================= -->
+<h2 id="floor">4g · Open Floor — the second format (spec)</h2>
+<p><b>Approved 28 Sep 2026.</b> Source: rulebook §20. A contest's <code>play</code> is <code>'reveal'</code> (default) or <code>'floor'</code>, fixed at start.</p>
+<div class="grid2" style="margin:6px 0 12px"><div class="box"><span class="k">What each service owns</span><p style="margin:0;font-size:13px"><b>Venue adapter</b> reads each contestant's dedicated account (read-only API key, or a wallet on a public chain) and emits fills marked <code>verified</code>; only those reach the ledger's score (R60). <b>SFU</b> carries one screen track per seat (window or tab only) and the producer can unpublish any of them in one tap (R63). <b>Egress</b> applies the 60-second delay to the programme; the seat app draws other seats from the book 60 s late (R61). <b>Rider service</b> is off for <code>play: 'floor'</code>; a follow made there applies to the next Reveal contest (R62).</p></div>
+<div class="box"><span class="k">Contest setup for Open Floor</span><p style="margin:0;font-size:13px">Every contestant: a dedicated account funded with the start balance, the same instrument list, the same leverage cap, the same window. Contestants do not receive the live programme during a round. Exchange charts on a public stream are redistribution (R13) — check each venue's and chart provider's terms before the first public stream.</p></div></div>
+<!-- ======================================================================= -->
+<h2 id="arch">5 · Deployment architecture</h2>
+<p class="does">WHAT THIS SECTION DOES · the services, stores and topics the stubs above resolve into, and the phases to ship them</p>
+<div class="flow"><b>clients</b>   seat app (PWA)        producer app (PWA)        OBS overlay
+             │ WS ledger, market, contest, intent                │ WS + SFU subscribe          │ WS cards
+<b>edge</b>      API gateway (auth: wallet-signature or session; role from contest key)
+<b>services</b>  contest ──── ledger ──── market×N ──── reader ──── calibration(job) ──── production ──── voice ──── SFU + egress
+<b>stores</b>    Postgres (contests, seats, orders, fills, entries, productions)   Clickhouse/Timescale (prints)   Redis (live books, intent)   S3 (takes, memos)
+<b>topics</b>    contest.:id  ledger.:id  market.:instrument  intent.:id  production.:id</div>
+<table><thead><tr><th>Phase</th><th>Ships</th><th>Closes stubs</th><th>Gate to pass</th></tr></thead><tbody>
+<tr><td><b>P1 · spine as a package</b></td><td>the spine extracted, imported by both apps and the ledger service; evals as a test suite</td><td>—</td><td>61 evals green in CI against the package</td></tr>
+<tr><td><b>P2 · contest + production</b></td><td>contest service, links, the contest store behind it (records, validate, worldOf), productions persisted</td><td>13.7, 13.8</td><td>handover evals against the API; a producer reconnects and sees its own programme</td></tr>
+<tr><td><b>P3 · markets</b></td><td>market service with Phoenix and Jupiter adapters; CME behind a licence flag</td><td>13.5</td><td>rebuilt tape equals live at checkpoints; a seat's fill shows as a print</td></tr>
+<tr><td><b>P4 · ledger from fills</b></td><td>orders, venue adapters, fills, fees, net P&L, standings from fills</td><td>13.1, 13.3</td><td>book-from-fills equals book-from-entries within fees; nothing unverified in standings</td></tr>
+<tr><td><b>P5 · feeds</b></td><td>SFU, consent per feed, egress</td><td>13.6</td><td>feed evals against real tracks</td></tr>
+<tr><td><b>P6 · voice + calibration</b></td><td>TTS memos; nightly reader scores; readerConf on air</td><td>13.2, 13.9, 13.4</td><td>muted readers propose nothing; every call has audio or transcript</td></tr>
+</tbody></table>
+
+<!-- ======================================================================= -->
+<h2 id="evals">6 · Eval inventory</h2>
+<p class="does">WHAT THIS SECTION DOES · the assertions that exist — 133 to 139 in the console, 82 in producer v2, 60 in the seat app, 69 to 74 in Arena V2 — grouped by the module they guard, so the test suite in P1 has its list</p>
+<table><thead><tr><th>Module</th><th>Assertions (as named in the app)</th></tr></thead><tbody>
+<tr><td><b>Ledger &amp; standings</b></td><td>Standings are derived, not stored · Every P&L traces to that seat's entries · Replay is deterministic · Ticket outcomes are a pure function of tape · R5 gate law · R6 elimination is absorbing · No seat below zero · Calibration is Brier · Every fact cites a reader · Venue gate in force</td></tr>
+<tr><td><b>Formats (Open Floor)</b></td><td>R59 format fixed at start, no calls dealt · R60 only venue-confirmed fills scored · R61 other seats 60 s late · R62 no riders · R63 one window, floor only</td></tr>
+<tr><td><b>Calls &amp; the turn</b></td><td>R18 calls shared · R56 no trace of first look · every seat can lock every open call · the seal holds · one price · change until the lock · the flip counts everyone · a settled call fills nobody · R57 riders fair · R58 featured is not first</td></tr>
+<tr><td><b>Bracket &amp; leaderboard</b></td><td>The bracket halves and is deterministic · The leaderboard loses a seat when the contest does · The cut is written on the row · Survivors rank above the eliminated · One seat is left standing · The bracket is cut from the seats that sat</td></tr>
+<tr><td><b>Schedule</b></td><td>Rounds and the breaks between them · Segments tile the runtime · Runtime is the sum of its parts · Rounds named by field · Any field shape schedules itself · No break means no break · A break is a segment you can be inside · Next touch point always known · The last segment has an end</td></tr>
+<tr><td><b>Handover</b></td><td>Contest id deterministic and unique · One contest, two links · Key bound to contest · Wrong key refused · State machine forward-only · Seats cannot join a finished contest · Producer can attach to a finished contest · Producer read-only · Producer cannot open consent · Attach is logged · Producers independent · Programme log carries the contest</td></tr>
+<tr><td><b>Feeds</b></td><td>Every seat has two feeds · A feed always has a state · A screen is never missing · A camera says so when absent · Every tile carries a PIP · The programme carries the seat's camera</td></tr>
+<tr><td><b>HUD</b></td><td>The HUD is one component · Every band figure comes from the fold</td></tr>
+<tr><td><b>Intent</b></td><td>Every kind has a word · A signal carries what raised it · No stutter · Latest signal is the state · Heat rises with commitment · Signals expire · Seats speak through the pipeline · Strongest signals reach the read log</td></tr>
+<tr><td><b>Contest store</b></td><td>Every contest in the store is a record the fold can boot · A malformed record is refused at the door · A record describes one world, every time · A contest's phase is a fold of its record and the clock · The directory is the store, not placeholders · An attached contest boots its own world · The local contest is a world like any other</td></tr>
+<tr><td><b>Console</b></td><td>Hold and the air switch are one control · Going on air never restarts a running contest · One tap on an icon is one switch · The icon row scrolls sideways under a finger · The ticker is the tape of calls · Contests open in a sheet, not in the stage · Sideways, the frame fills its column · No stylesheet or script shares an id with the page (R54) · The air control never covers the clock (R38) · Going live puts the host on camera · The camera never blames the host for a missing button (R55)</td></tr>
+<tr><td><b>Arena V2 skin</b></td><td>V2 · the skin moves the Arena's parts, never copies them · Every door of the Arena has a key on the icon row · The LED is the schedule, not its own clock · The tiles are the standings, in order · One front door: Go live is the air control, the old swipe is retired · The Go-live sheet is the console's</td></tr>
+<tr><td><b>Rooms &amp; pot</b></td><td>Every payout table shares out the whole pool · The pot is buy-ins less the rake · Rounding dust to first · The rake is capped · No early start · Lobby FIFO · Declined offer passes on · Sitting is paying · Leaving refunds · Cancelling refunds everyone · Every cent in is a cent out · Places in standings order · Settles once · Any buy-in, and the pot follows it</td></tr>
+<tr><td><b>Liquidation</b></td><td>A seat the floor takes is closed out there · No seat goes below zero · The leaderboard loses a seat when the contest does (busted seats never pass a cut)</td></tr>
+<tr><td><b>Instruments</b></td><td>Every call names a registered instrument · Every instrument has a tape · Equity = Σ per-instrument P&L · Dollars are dollars across instruments · Rank is return on risk · An instrument can be added at runtime</td></tr>
+</tbody></table>
+
+<!-- ======================================================================= -->
+<h2 id="order">7 · Build order and the first week</h2>
+<p class="does">WHAT THIS SECTION DOES · what a team does on day one</p>
+<ol style="color:var(--ink2);padding-left:22px">
+<li><b>Extract the spine.</b> Cut the block between <code>/* the spine</code> and its <code>return {…}</code> into <code>@perch/spine</code> (TypeScript, the types in §2). Port the evals (§6) to a test file, and run them once per record in the contest store — different data is the cheapest test there is. Both apps import it. This removes the R31 duplication and is the gate for everything after.</li>
+<li><b>Stand up the contest service</b> (§13.7) with Postgres and the forward-only phase machine, with the contest store (§4e) as its table: records validated on write, <code>GET /contests/:id/world</code> for boot. Point the directory at it. Run the twelve handover evals against HTTP.</li>
+<li><b>Persist productions</b> (§13.8). A producer that refreshes sees its own programme and switch log.</li>
+<li><b>Market service with one adapter</b> — Phoenix first (an on-chain book with aggressor side, the cleanest Print). Serve snapshots; clients fold <code>stateAt</code> locally.</li>
+<li><b>Ledger from fills</b> for that one venue; net P&L; standings from fills. Personas become a rehearsal flag.</li>
+<li>Then feeds, voice, calibration in that order — each is additive and none blocks a live contest.</li>
+</ol>
+<div class="aside"><p><b>What not to build:</b> a solo mode (R29), a fade action (R32), a second HUD (R31), a stored schedule (R21), a stored leaderboard (eval 1). Each was tried in the prototype and removed for a reason recorded in the rulebook.</p></div>
+</main></body></html>

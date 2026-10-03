@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volume Profile &amp; Order Flow — a working reference</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Spectral:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E9EBE1;
+  --paper-hi:#F3F5ED;
+  --paper-lo:#DFE2D6;
+  --ink:#16191A;
+  --ink-2:#4B524C;
+  --ink-3:#6E756D;
+  --rule:#C7CCBD;
+  --rule-fine:#D6DACC;
+  --poc:#A8382A;
+  --va:#9A7420;
+  --va-fill:#CDB273;
+  --pencil:#4C6275;
+
+  --term:#0F1A21;
+  --term-hi:#17262F;
+  --term-rule:#263B47;
+  --term-tx:#CBD9DE;
+  --term-dim:#7C929C;
+  --bid:#3FA98F;
+  --ask:#D9584B;
+  --amber:#DFA43C;
+
+  --measure:37rem;
+  --wide:54rem;
+  --pad:1.5rem;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:Spectral,Georgia,'Times New Roman',serif;
+  font-size:1.0625rem;
+  font-weight:400;
+  line-height:1.62;
+  font-feature-settings:"liga" 1,"onum" 1;
+}
+
+/* graph-paper ground, very faint */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(var(--rule-fine) 1px,transparent 1px),linear-gradient(90deg,var(--rule-fine) 1px,transparent 1px);
+  background-size:26px 26px;
+  opacity:.32;
+}
+.wrap{position:relative;z-index:1}
+
+a{color:var(--poc);text-underline-offset:.18em;text-decoration-thickness:.05em}
+a:hover{color:var(--ink)}
+:focus-visible{outline:2px solid var(--pencil);outline-offset:3px}
+
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:1rem;top:1rem;position:fixed;z-index:99;background:var(--ink);color:var(--paper);padding:.6rem 1rem}
+
+/* ---------- layout ---------- */
+.shell{max-width:72rem;margin:0 auto;padding:0 var(--pad)}
+.col{max-width:var(--measure);margin-left:0}
+.col-wide{max-width:var(--wide)}
+
+p{margin:0 0 1.15em}
+h1,h2,h3,h4{font-weight:600;line-height:1.14;letter-spacing:-.012em;margin:0}
+h2{font-size:clamp(1.75rem,3.6vw,2.4rem);margin:0 0 .1em}
+h3{font-size:1.28rem;line-height:1.28;margin:2.4em 0 .5em;letter-spacing:-.005em}
+h4{font-size:1.02rem;margin:1.9em 0 .35em;font-weight:600}
+h3:first-child,h4:first-child{margin-top:0}
+
+strong{font-weight:600}
+em{font-style:italic}
+
+.mono{font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace}
+.tick{font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;font-size:.86em;background:var(--paper-hi);border:1px solid var(--rule-fine);padding:.05em .3em;white-space:nowrap}
+
+/* ---------- masthead ---------- */
+.masthead{padding:3.5rem 0 0}
+.rule-heavy{height:3px;background:var(--ink);margin:0 0 1.1rem}
+.rule-fine{height:1px;background:var(--rule);margin:1.1rem 0}
+.kicker{font-family:'IBM Plex Mono',monospace;font-size:.74rem;letter-spacing:.06em;color:var(--ink-3);margin:0 0 1.6rem}
+h1{
+  font-size:clamp(2.5rem,7.2vw,4.5rem);
+  font-weight:700;
+  line-height:.98;
+  letter-spacing:-.028em;
+  max-width:16ch;
+  margin:0 0 .5rem;
+}
+h1 .sub{display:block;font-weight:300;font-style:italic;font-size:.44em;letter-spacing:-.01em;line-height:1.2;color:var(--ink-2);margin-top:.7rem;max-width:30ch}
+.standfirst{max-width:34rem;font-size:1.19rem;line-height:1.55;color:var(--ink-2);margin:1.6rem 0 0}
+
+/* ---------- sticky section rail ---------- */
+.rail{display:none}
+@media(min-width:76rem){
+  .shell{display:grid;grid-template-columns:9.5rem minmax(0,1fr);column-gap:3rem}
+  .masthead,#main,.foot{grid-column:2}
+  .rail{
+    display:block;grid-column:1;grid-row:2;
+    position:sticky;top:2.5rem;align-self:start;
+    max-height:calc(100vh - 5rem);overflow:auto;
+    padding-top:4.6rem;
+  }
+  .rail ol{list-style:none;margin:0;padding:0}
+  .rail li{margin:0}
+  .rail a{
+    display:block;text-decoration:none;color:var(--ink-3);
+    font-size:.78rem;line-height:1.25;padding:.32rem 0 .32rem .62rem;
+    border-left:2px solid var(--rule);
+  }
+  .rail a:hover{color:var(--ink);border-left-color:var(--ink-3)}
+  .rail a.on{color:var(--poc);border-left-color:var(--poc);font-weight:600}
+}
+
+/* ---------- hero pair ---------- */
+.heropair{display:grid;grid-template-columns:1fr;gap:1.25rem;margin:2.6rem 0 0}
+.herocard{min-width:0}
+.herocard svg{display:block;width:100%;height:auto}
+.herocap{font-size:.9rem;line-height:1.4;color:var(--ink-2);margin:.6rem 0 0;padding-top:.55rem;border-top:1px solid var(--rule)}
+.herocap b{font-weight:600;color:var(--ink)}
+@media(min-width:60rem){
+  .heropair{grid-template-columns:1fr 1fr;gap:0}
+  .herocard--l{padding-right:1.25rem;border-right:1px solid var(--rule)}
+  .herocard--r{padding-left:1.25rem}
+}
+
+/* ---------- toc ---------- */
+.toc{margin:3.5rem 0 0;padding:1.6rem 0 0;border-top:3px solid var(--ink)}
+.toc ol{list-style:none;margin:0;padding:0;columns:2;column-gap:2.5rem}
+@media(max-width:40rem){.toc ol{columns:1}}
+.toc li{break-inside:avoid;margin:0 0 .1rem}
+.toc a{display:flex;gap:.85rem;text-decoration:none;color:var(--ink);padding:.34rem 0;border-bottom:1px solid var(--rule-fine);font-size:.98rem}
+.toc a:hover{color:var(--poc)}
+.toc .n{font-family:'IBM Plex Mono',monospace;font-size:.76rem;color:var(--ink-3);padding-top:.24em;min-width:1.4rem}
+
+/* ---------- parts ---------- */
+.part{padding:4.5rem 0 0;scroll-margin-top:1rem}
+.parthead{margin:0 0 1.9rem;padding-top:1.1rem;border-top:1px solid var(--ink)}
+.partno{font-family:'IBM Plex Mono',monospace;font-size:.76rem;color:var(--poc);letter-spacing:.05em;margin:0 0 .7rem}
+.deck{font-size:1.12rem;color:var(--ink-2);max-width:36rem;margin:.75rem 0 0;line-height:1.5;font-style:italic;font-weight:300}
+
+/* ---------- prose furniture ---------- */
+ul.plain,ol.steps,ul.checks{max-width:var(--measure)}
+ul.plain{padding-left:1.1rem;margin:0 0 1.2em}
+ul.plain li{margin:0 0 .45em;padding-left:.2rem}
+ul.plain li::marker{color:var(--ink-3)}
+
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:1.4rem 0}
+ol.steps>li{counter-increment:s;position:relative;padding:0 0 1.35rem 3rem;margin:0}
+ol.steps>li::before{
+  content:counter(s,decimal-leading-zero);
+  position:absolute;left:0;top:.12em;
+  font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--paper);
+  background:var(--ink);width:1.85rem;height:1.5rem;display:grid;place-items:center;
+}
+ol.steps>li>b,ol.steps>li>strong{display:block;font-weight:600;margin-bottom:.12em}
+
+ul.checks{list-style:none;padding:0;margin:1.2rem 0}
+ul.checks li{position:relative;padding:.42rem 0 .42rem 1.9rem;border-bottom:1px solid var(--rule-fine);font-size:.99rem}
+ul.checks li::before{content:"";position:absolute;left:0;top:.78em;width:.8rem;height:.8rem;border:1.5px solid var(--ink-3);background:var(--paper-hi)}
+
+blockquote.aside{
+  margin:1.8rem 0;padding:1.05rem 1.25rem;
+  background:var(--paper-hi);border-left:3px solid var(--va);
+  max-width:var(--measure);font-size:1rem;
+}
+blockquote.aside p:last-child{margin-bottom:0}
+blockquote.aside .lbl{font-weight:600;font-style:normal}
+
+.warn{border-left-color:var(--poc)}
+
+/* ---------- figures ---------- */
+figure{margin:2.4rem 0;max-width:var(--wide)}
+figure svg{display:block;width:100%;height:auto}
+figcaption{font-size:.9rem;line-height:1.45;color:var(--ink-2);margin-top:.7rem;padding-top:.5rem;border-top:1px solid var(--rule);max-width:44rem}
+figcaption b{color:var(--ink);font-weight:600}
+
+.smallmults{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:1.1rem;margin:0}
+.smallmults .sm{min-width:0}
+.smallmults h4{margin:.55rem 0 .15rem;font-size:.95rem}
+.smallmults p{font-size:.86rem;line-height:1.38;color:var(--ink-2);margin:0}
+
+/* ---------- tables ---------- */
+.tablewrap{overflow-x:auto;margin:2rem 0;max-width:var(--wide);-webkit-overflow-scrolling:touch;
+  box-shadow:inset -15px 0 12px -12px rgba(22,25,26,.3)}
+.term .tablewrap{box-shadow:inset -15px 0 12px -12px rgba(0,0,0,.55)}
+@media(min-width:62rem){.tablewrap,.term .tablewrap{box-shadow:none}}
+.dom{min-width:26rem}
+table{border-collapse:collapse;width:100%;min-width:44rem;font-size:.94rem}
+th,td{text-align:left;vertical-align:top;padding:.62rem .85rem;border-bottom:1px solid var(--rule-fine)}
+thead th{border-bottom:2px solid var(--ink);font-weight:600;font-size:.86rem;line-height:1.25}
+tbody th{font-weight:600;width:11rem;color:var(--ink)}
+td.vp{background:rgba(205,178,115,.16)}
+td.of{background:rgba(63,169,143,.11)}
+tbody tr:hover td,tbody tr:hover th{background:var(--paper-hi)}
+table .mono{font-size:.88em}
+
+/* ---------- terminal panels ---------- */
+.term{
+  background:var(--term);color:var(--term-tx);
+  margin:2.6rem 0;padding:1.6rem 1.35rem 1.75rem;
+  max-width:var(--wide);
+  font-size:1rem;
+}
+.term h3,.term h4{color:#fff}
+.term h3{margin-top:0}
+.term p{color:var(--term-tx)}
+.term .termlbl{
+  font-family:'IBM Plex Mono',monospace;font-size:.72rem;letter-spacing:.06em;
+  color:var(--amber);margin:0 0 .9rem;padding-bottom:.7rem;border-bottom:1px solid var(--term-rule);
+}
+.term ul.plain li::marker{color:var(--term-dim)}
+.term figcaption{color:var(--term-dim);border-top-color:var(--term-rule)}
+.term figcaption b{color:#fff}
+.term a{color:var(--amber)}
+.term ol.steps>li::before{background:var(--bid);color:var(--term)}
+.term ul.checks li{border-bottom-color:var(--term-rule)}
+.term ul.checks li::before{border-color:var(--term-dim);background:var(--term-hi)}
+.term .tick{background:var(--term-hi);border-color:var(--term-rule);color:var(--term-tx)}
+.term table th,.term table td{border-bottom-color:var(--term-rule)}
+.term thead th{border-bottom-color:var(--term-dim);color:#fff}
+.term tbody th{color:#fff}
+.term tbody tr:hover td,.term tbody tr:hover th{background:var(--term-hi)}
+.term blockquote.aside{background:var(--term-hi);border-left-color:var(--amber)}
+.term blockquote.aside .lbl{color:#fff}
+
+/* DOM ladder */
+.dom{width:100%;min-width:22rem;font-family:'IBM Plex Mono',monospace;font-size:.82rem;border-collapse:collapse}
+.dom th{font-family:Spectral,serif;font-size:.78rem;color:var(--term-dim);font-weight:500;border-bottom:1px solid var(--term-rule);padding:.3rem .5rem}
+.dom td{padding:.24rem .5rem;border-bottom:1px solid rgba(38,59,71,.5);text-align:right}
+.dom .px{text-align:center;color:#fff;background:var(--term-hi);width:5.5rem}
+.dom .b{color:var(--bid)}
+.dom .a{color:var(--ask)}
+.dom .bar-b{background:linear-gradient(to left,rgba(63,169,143,.28),rgba(63,169,143,.28)) no-repeat right center}
+.dom .bar-a{background:linear-gradient(to left,rgba(217,88,75,.28),rgba(217,88,75,.28)) no-repeat right center}
+.dom tr.last .px{background:var(--amber);color:var(--term);font-weight:600}
+.dom .note{text-align:left;color:var(--term-dim);font-family:Spectral,serif;font-size:.8rem;font-style:italic;width:11rem}
+
+/* ---------- playbook cards ---------- */
+.play{border-top:2px solid var(--ink);padding:.9rem 0 0;margin:2.2rem 0 0;max-width:var(--wide)}
+.term .play{border-top-color:var(--bid)}
+.playhead{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:baseline;margin:0 0 .55rem}
+.playhead h4{margin:0;font-size:1.14rem}
+.tag{font-family:'IBM Plex Mono',monospace;font-size:.68rem;letter-spacing:.05em;padding:.14rem .45rem;border:1px solid var(--rule);color:var(--ink-2);white-space:nowrap}
+.tag-rev{border-color:var(--poc);color:var(--poc)}
+.tag-con{border-color:var(--pencil);color:var(--pencil)}
+.term .tag{border-color:var(--term-rule);color:var(--term-dim)}
+.term .tag-rev{border-color:var(--ask);color:var(--ask)}
+.term .tag-con{border-color:var(--bid);color:var(--bid)}
+.playgrid{display:grid;grid-template-columns:1fr;gap:0;margin:.9rem 0 0}
+.playgrid div{padding:.5rem 0;border-top:1px solid var(--rule-fine);display:grid;grid-template-columns:6.5rem 1fr;gap:.9rem;font-size:.95rem}
+.term .playgrid div{border-top-color:var(--term-rule)}
+.playgrid dt,.playgrid .k{font-weight:600;font-size:.83rem;padding-top:.15em;color:var(--ink-2)}
+.term .playgrid .k{color:var(--term-dim)}
+@media(max-width:34rem){
+  .playgrid div{grid-template-columns:1fr;gap:.1rem}
+  .playgrid .k{font-size:.78rem}
+}
+
+/* ---------- timeline ---------- */
+.tl{margin:2rem 0;max-width:var(--wide);border-left:2px solid var(--ink)}
+.tl-row{display:grid;grid-template-columns:6rem 1fr;gap:1.2rem;padding:.9rem 0 .9rem 1.2rem;border-bottom:1px solid var(--rule-fine)}
+.tl-row:last-child{border-bottom:0}
+.tl-t{font-family:'IBM Plex Mono',monospace;font-size:.82rem;color:var(--poc);padding-top:.15em}
+.tl-b b{display:block;font-weight:600;margin-bottom:.1em}
+.tl-b span{font-size:.96rem;color:var(--ink-2)}
+@media(max-width:34rem){.tl-row{grid-template-columns:1fr;gap:.2rem}}
+
+/* ---------- glossary ---------- */
+.gloss{max-width:var(--wide);margin:1.5rem 0;columns:2;column-gap:2.5rem}
+@media(max-width:46rem){.gloss{columns:1}}
+.gloss div{break-inside:avoid;padding:.55rem 0;border-bottom:1px solid var(--rule-fine)}
+.gloss b{display:block;font-size:.95rem}
+.gloss span{font-size:.9rem;color:var(--ink-2);line-height:1.42;display:block}
+
+/* ---------- footer ---------- */
+.foot{margin:5rem 0 0;padding:1.6rem 0 4rem;border-top:3px solid var(--ink);font-size:.9rem;color:var(--ink-2);max-width:44rem}
+.foot p{margin:0 0 .7em}
+
+/* ---------- hero draw animation: one orchestrated moment ---------- */
+@media(prefers-reduced-motion:no-preference){
+  .grow{transform:scaleX(0);transform-origin:right center;animation:grow .85s cubic-bezier(.22,.8,.3,1) forwards}
+  @keyframes grow{to{transform:scaleX(1)}}
+  .fadecell{opacity:0;animation:fc .5s ease forwards}
+  @keyframes fc{to{opacity:1}}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the document</a>
+<div class="wrap">
+<div class="shell">
+
+<nav class="rail" aria-label="Sections">
+  <ol>
+    <li><a href="#p1">The auction</a></li>
+    <li><a href="#p2">Profile data</a></li>
+    <li><a href="#p3">Profile structure</a></li>
+    <li><a href="#p4">Order flow data</a></li>
+    <li><a href="#p5">Tape and book</a></li>
+    <li><a href="#p6">Side by side</a></li>
+    <li><a href="#p7">Which markets</a></li>
+    <li><a href="#p8">Profile workflow</a></li>
+    <li><a href="#p9">Order flow workflow</a></li>
+    <li><a href="#p10">Both together</a></li>
+    <li><a href="#p11">Risk and sizing</a></li>
+    <li><a href="#p12">Practice</a></li>
+    <li><a href="#p13">Failures, glossary</a></li>
+  </ol>
+</nav>
+
+<header class="masthead">
+  <div class="rule-heavy"></div>
+  <p class="kicker">A working reference for discretionary futures and equity traders</p>
+  <h1>Volume Profile and Order&nbsp;Flow
+    <span class="sub">Two ways of reading the same auction — what each one actually measures, and how to trade them.</span>
+  </h1>
+  <p class="standfirst">One tells you <em>where</em> the market agreed on value. The other tells you <em>who</em> was forced to pay for it. Most traders confuse them, use one to do the other's job, and wonder why the edge never shows up.</p>
+
+  <div class="heropair">
+    <div class="herocard herocard--l">
+      <svg viewBox="0 0 440 470" role="img" aria-label="A volume profile: horizontal bars showing volume traded at each price, with the point of control and value area marked.">
+        <g font-family="'IBM Plex Mono',monospace">
+          <!-- value area bracket -->
+          <g stroke="#9A7420" stroke-width="1.5" fill="none">
+            <path d="M14 208 H24 M14 208 V376 M14 376 H24"/>
+          </g>
+          <text x="8" y="298" font-size="10" fill="#9A7420" transform="rotate(-90 8 298)" text-anchor="middle">value area, 70% of volume</text>
+
+          <!-- bars: x from 380 leftwards -->
+          <g>
+            <rect class="grow" style="animation-delay:.02s" x="358" y="44"  width="22"  height="20" fill="#16191A" opacity=".28"/>
+            <rect class="grow" style="animation-delay:.05s" x="342" y="72"  width="38"  height="20" fill="#16191A" opacity=".28"/>
+            <rect class="grow" style="animation-delay:.08s" x="319" y="100" width="61"  height="20" fill="#16191A" opacity=".28"/>
+            <rect class="grow" style="animation-delay:.11s" x="286" y="128" width="94"  height="20" fill="#16191A" opacity=".28"/>
+            <rect class="grow" style="animation-delay:.14s" x="239" y="156" width="141" height="20" fill="#16191A" opacity=".28"/>
+            <rect class="grow" style="animation-delay:.17s" x="178" y="184" width="202" height="20" fill="#16191A" opacity=".28"/>
+            <rect class="grow" style="animation-delay:.20s" x="111" y="212" width="269" height="20" fill="#CDB273"/>
+            <rect class="grow" style="animation-delay:.23s" x="50"  y="240" width="330" height="20" fill="#A8382A"/>
+            <rect class="grow" style="animation-delay:.26s" x="90"  y="268" width="290" height="20" fill="#CDB273"/>
+            <rect class="grow" style="animation-delay:.29s" x="156" y="296" width="224" height="20" fill="#CDB273"/>
+            <rect class="grow" style="animation-delay:.32s" x="220" y="324" width="160" height="20" fill="#CDB273"/>
+            <rect class="grow" style="animation-delay:.35s" x="288" y="352" width="92"  height="20" fill="#CDB273"/>
+            <rect class="grow" style="animation-delay:.38s" x="333" y="380" width="47"  height="20" fill="#16191A" opacity=".28"/>
+            <rect class="grow" style="animation-delay:.41s" x="360" y="408" width="20"  height="20" fill="#16191A" opacity=".28"/>
+          </g>
+
+          <!-- price axis -->
+          <line x1="381" y1="38" x2="381" y2="434" stroke="#16191A" stroke-width="1.5"/>
+          <g font-size="11" fill="#4B524C">
+            <text x="388" y="58">5646</text>
+            <text x="388" y="86">5645</text>
+            <text x="388" y="114">5644</text>
+            <text x="388" y="142">5643</text>
+            <text x="388" y="170">5642</text>
+            <text x="388" y="198">5641</text>
+            <text x="388" y="226" fill="#9A7420" font-weight="600">5640</text>
+            <text x="388" y="254" fill="#A8382A" font-weight="600">5639</text>
+            <text x="388" y="282">5638</text>
+            <text x="388" y="310">5637</text>
+            <text x="388" y="338">5636</text>
+            <text x="388" y="366" fill="#9A7420" font-weight="600">5635</text>
+            <text x="388" y="394">5634</text>
+            <text x="388" y="422">5633</text>
+          </g>
+          <!-- annotations -->
+          <g font-size="10.5" font-weight="600">
+            <text x="44" y="254" fill="#A8382A" text-anchor="end">POC</text>
+            <text x="105" y="226" fill="#9A7420" text-anchor="end">VAH</text>
+            <text x="282" y="366" fill="#9A7420" text-anchor="end">VAL</text>
+          </g>
+          <text x="0" y="452" font-size="10" fill="#6E756D">volume traded at price, one session</text>
+        </g>
+      </svg>
+      <p class="herocap"><b>Volume profile.</b> A histogram of how much traded at each price over a chosen window. It is a map of accepted value. It has no clock inside it — the bars would look identical if the day had run backwards.</p>
+    </div>
+
+    <div class="herocard herocard--r">
+      <svg viewBox="0 0 440 470" role="img" aria-label="A footprint chart: three price bars showing buy and sell volume executed at each price level, with imbalances and absorption highlighted.">
+        <rect x="0" y="0" width="440" height="470" fill="#0F1A21"/>
+        <g font-family="'IBM Plex Mono',monospace">
+          <!-- price gutter -->
+          <g font-size="10" fill="#7C929C">
+            <text x="6" y="58">5646</text><text x="6" y="86">5645</text><text x="6" y="114">5644</text>
+            <text x="6" y="142">5643</text><text x="6" y="170">5642</text><text x="6" y="198">5641</text>
+            <text x="6" y="226">5640</text><text x="6" y="254">5639</text><text x="6" y="282">5638</text>
+            <text x="6" y="310">5637</text><text x="6" y="338">5636</text><text x="6" y="366">5635</text>
+          </g>
+          <line x1="42" y1="38" x2="42" y2="380" stroke="#263B47"/>
+
+          <!-- BAR 1 -->
+          <g font-size="10.5" class="fadecell" style="animation-delay:.30s">
+            <rect x="54" y="296" width="116" height="84" fill="#17262F"/>
+            <text x="60" y="310" fill="#D9584B">402</text><text x="104" y="310" fill="#7C929C">×</text><text x="118" y="310" fill="#3FA98F">318</text>
+            <text x="60" y="338" fill="#D9584B">691</text><text x="104" y="338" fill="#7C929C">×</text><text x="118" y="338" fill="#3FA98F">744</text>
+            <text x="60" y="366" fill="#D9584B">288</text><text x="104" y="366" fill="#7C929C">×</text><text x="118" y="366" fill="#3FA98F">905</text>
+            <rect x="54" y="240" width="116" height="56" fill="#17262F"/>
+            <text x="60" y="254" fill="#D9584B">211</text><text x="104" y="254" fill="#7C929C">×</text><text x="118" y="254" fill="#3FA98F">1204</text>
+            <text x="60" y="282" fill="#D9584B">260</text><text x="104" y="282" fill="#7C929C">×</text><text x="118" y="282" fill="#3FA98F">1188</text>
+            <rect x="112" y="242" width="56" height="22" fill="none" stroke="#3FA98F" stroke-width="1.5"/>
+            <rect x="112" y="270" width="56" height="22" fill="none" stroke="#3FA98F" stroke-width="1.5"/>
+          </g>
+
+          <!-- BAR 2 -->
+          <g font-size="10.5" class="fadecell" style="animation-delay:.48s">
+            <rect x="182" y="156" width="116" height="140" fill="#17262F"/>
+            <text x="188" y="170" fill="#D9584B">262</text><text x="232" y="170" fill="#7C929C">×</text><text x="246" y="170" fill="#3FA98F">1470</text>
+            <text x="188" y="198" fill="#D9584B">340</text><text x="232" y="198" fill="#7C929C">×</text><text x="246" y="198" fill="#3FA98F">1618</text>
+            <text x="188" y="226" fill="#D9584B">418</text><text x="232" y="226" fill="#7C929C">×</text><text x="246" y="226" fill="#3FA98F">1522</text>
+            <text x="188" y="254" fill="#D9584B">881</text><text x="232" y="254" fill="#7C929C">×</text><text x="246" y="254" fill="#3FA98F">944</text>
+            <text x="188" y="282" fill="#D9584B">670</text><text x="232" y="282" fill="#7C929C">×</text><text x="246" y="282" fill="#3FA98F">512</text>
+            <rect x="240" y="158" width="56" height="22" fill="none" stroke="#3FA98F" stroke-width="1.5"/>
+            <rect x="240" y="186" width="56" height="22" fill="none" stroke="#3FA98F" stroke-width="1.5"/>
+            <rect x="240" y="214" width="56" height="22" fill="none" stroke="#3FA98F" stroke-width="1.5"/>
+            <path d="M180 158 L174 158 L174 236 L180 236" fill="none" stroke="#3FA98F" stroke-width="1"/>
+            <text x="166" y="192" font-size="9.5" fill="#3FA98F" text-anchor="end">three stacked</text>
+            <text x="166" y="204" font-size="9.5" fill="#3FA98F" text-anchor="end">buy imbalances</text>
+          </g>
+
+          <!-- BAR 3 : absorption at the high -->
+          <g font-size="10.5" class="fadecell" style="animation-delay:.66s">
+            <rect x="310" y="44" width="116" height="112" fill="#17262F"/>
+            <text x="316" y="58"  fill="#D9584B">311</text><text x="366" y="58"  fill="#7C929C">×</text><text x="380" y="58"  fill="#3FA98F">2940</text>
+            <text x="316" y="86"  fill="#D9584B">288</text><text x="366" y="86"  fill="#7C929C">×</text><text x="380" y="86"  fill="#3FA98F">3180</text>
+            <text x="316" y="114" fill="#D9584B">402</text><text x="366" y="114" fill="#7C929C">×</text><text x="380" y="114" fill="#3FA98F">2610</text>
+            <text x="316" y="142" fill="#D9584B">690</text><text x="366" y="142" fill="#7C929C">×</text><text x="380" y="142" fill="#3FA98F">1120</text>
+            <rect x="374" y="46" width="52" height="22" fill="none" stroke="#DFA43C" stroke-width="1.5"/>
+            <rect x="374" y="74" width="52" height="22" fill="none" stroke="#DFA43C" stroke-width="1.5"/>
+            <rect x="374" y="102" width="52" height="22" fill="none" stroke="#DFA43C" stroke-width="1.5"/>
+            <path d="M368 166 L368 186" stroke="#DFA43C" stroke-width="1.5"/>
+            <text x="368" y="202" font-size="9.5" fill="#DFA43C" text-anchor="middle">8,730 bought</text>
+            <text x="368" y="215" font-size="9.5" fill="#DFA43C" text-anchor="middle">high never broke</text>
+            <text x="368" y="232" font-size="10" font-weight="600" fill="#DFA43C" text-anchor="middle">absorption</text>
+          </g>
+
+          <g font-size="9.5" fill="#7C929C">
+            <text x="54" y="404">buys × sells executed at each price</text>
+            <text x="54" y="420">teal = bought at the offer   coral = sold at the bid</text>
+          </g>
+        </g>
+      </svg>
+      <p class="herocap"><b>Order flow.</b> The same prices, rebuilt from the trade-by-trade record: who crossed the spread, at what price, in what order. It is a map of aggression and the liquidity that met it.</p>
+    </div>
+  </div>
+
+  <nav class="toc" aria-label="Contents">
+    <ol>
+      <li><a href="#p1"><span class="n mono">01</span><span>The auction both methods describe</span></a></li>
+      <li><a href="#p2"><span class="n mono">02</span><span>Volume profile: what the data is</span></a></li>
+      <li><a href="#p3"><span class="n mono">03</span><span>Reading profile structure</span></a></li>
+      <li><a href="#p4"><span class="n mono">04</span><span>Order flow: what the data is</span></a></li>
+      <li><a href="#p5"><span class="n mono">05</span><span>Reading the tape and the book</span></a></li>
+      <li><a href="#p6"><span class="n mono">06</span><span>Side by side</span></a></li>
+      <li><a href="#p7"><span class="n mono">07</span><span>Which markets each works in</span></a></li>
+      <li><a href="#p8"><span class="n mono">08</span><span>Workflow: trading the profile</span></a></li>
+      <li><a href="#p9"><span class="n mono">09</span><span>Workflow: trading order flow</span></a></li>
+      <li><a href="#p10"><span class="n mono">10</span><span>Running both together</span></a></li>
+      <li><a href="#p11"><span class="n mono">11</span><span>Risk, sizing and expectancy</span></a></li>
+      <li><a href="#p12"><span class="n mono">12</span><span>Practice, review and metrics</span></a></li>
+      <li><a href="#p13"><span class="n mono">13</span><span>Failure modes and glossary</span></a></li>
+    </ol>
+  </nav>
+</header>
+
+<main id="main">
+
+<!-- ============ PART 1 ============ -->
+<section class="part" id="p1">
+  <div class="parthead">
+    <p class="partno">Part 01</p>
+    <h2>The auction both methods describe</h2>
+    <p class="deck">Before separating them, it is worth being precise about the thing they are both looking at.</p>
+  </div>
+
+  <div class="col">
+    <p>A market is a two-sided auction whose job is to find a price at which trade happens. It advertises a price, waits to see whether volume arrives, and moves on if it doesn't. Price is the advertisement; volume and time are the verification. This is the framework Peter Steidlmayer formalised at the Chicago Board of Trade in 1984, and everything below is a downstream consequence of it.</p>
+
+    <p>Three things follow, and they are the load-bearing ideas for both methods:</p>
+
+    <ul class="plain">
+      <li><strong>Prices where a lot traded are prices both sides accepted.</strong> Buyers were willing to pay and sellers were willing to sell. Those prices have gravity — the market has agreed they're fair, so it returns to them.</li>
+      <li><strong>Prices where very little traded are prices one side rejected.</strong> The market moved through fast because there was nothing there to hold it. Those prices are unstable, and they tend to be traversed quickly again.</li>
+      <li><strong>An auction that ends without excess is unfinished.</strong> A real high is made when the market probes up, finds no buyers, and gets rejected hard — leaving a visible tail. A high made by simply running out of time is not a real high, and the market usually goes back to test it.</li>
+    </ul>
+
+    <p>Volume profile and order flow are both attempts to see this process. The difference is the resolution and the axis they organise the data on.</p>
+
+    <p><strong>Volume profile organises trades by price and throws away time.</strong> It answers: <em>where has this market agreed value is?</em> That is a question about structure, and structure is slow-moving, so profile levels stay relevant for hours, days, sometimes months.</p>
+
+    <p><strong>Order flow organises trades by sequence and keeps everything.</strong> It answers: <em>at this exact price, right now, who is being aggressive and are they getting anywhere?</em> That is a question about the current balance of force, and force decays in seconds to minutes.</p>
+
+    <blockquote class="aside">
+      <p><span class="lbl">The distinction that matters.</span> Volume profile is a <em>location</em> tool. Order flow is a <em>timing and confirmation</em> tool. Almost every problem traders have with these methods comes from asking one of them to do the other's job — hunting entries off a profile level with no confirmation, or scalping footprint signals in the middle of nowhere with no structural reason to be there.</p>
+    </blockquote>
+
+    <p>They are not competing methods. They are different magnifications of one microscope, and the professional workflow in Part 10 uses both at their correct magnification.</p>
+  </div>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section class="part" id="p2">
+  <div class="parthead">
+    <p class="partno">Part 02</p>
+    <h2>Volume profile: what the data actually is</h2>
+    <p class="deck">A histogram rotated ninety degrees. Simple to compute, easy to misread.</p>
+  </div>
+
+  <div class="col">
+    <p>Take every trade in a chosen window. Bin them by price. Draw the total at each price as a horizontal bar. That's it — that's the whole computation. There is no smoothing, no lookback parameter, no fitted model. Which is precisely why it's durable: there is nothing in it to curve-fit.</p>
+
+    <p>The only real decisions you make are the <strong>window</strong> and the <strong>bin size</strong>, and both matter more than beginners expect.</p>
+
+    <h3>TPO profile versus volume profile</h3>
+
+    <p>The original 1984 Market Profile did not use volume at all, because intraday volume-at-price wasn't available on the CBOT floor. Instead it counted <em>time</em>. The session was cut into 30-minute brackets, each given a letter, and a letter was printed at every price the market touched during that bracket. Stack the letters left to right and a distribution emerges. A <span class="tick">TPO</span> — time price opportunity — is one letter at one price: proof the market offered that price for that half hour.</p>
+
+    <p>Volume profile came later and replaced the letter count with actual contracts traded. The two usually agree, and where they disagree the disagreement is informative:</p>
+
+    <ul class="plain">
+      <li><strong>TPO POC above volume POC</strong> — the market spent a lot of <em>time</em> up there without much trade. Time without volume is weak acceptance. Often a sign of a market grinding on thin participation.</li>
+      <li><strong>Volume POC above TPO POC</strong> — a lot of contracts changed hands quickly at a price the market didn't linger at. Something large transacted. That price often matters later.</li>
+    </ul>
+
+    <p>In practice most traders now run volume profiles and keep TPO for its shape vocabulary and its 30-minute period structure, which is genuinely useful for tracking how a day is developing in real time.</p>
+  </div>
+
+  <figure>
+    <svg viewBox="0 0 900 300" role="img" aria-label="Diagram of a TPO profile built from lettered half-hour brackets, next to the equivalent volume profile.">
+      <g font-family="'IBM Plex Mono',monospace" font-size="12">
+        <text x="0" y="14" font-size="11" fill="#6E756D">TPO profile — one letter per half hour the price traded</text>
+        <g fill="#16191A">
+          <text x="0" y="46">5646</text><text x="52" y="46" letter-spacing="7">GH</text>
+          <text x="0" y="66">5645</text><text x="52" y="66" letter-spacing="7">FGHI</text>
+          <text x="0" y="86">5644</text><text x="52" y="86" letter-spacing="7">EFGHI</text>
+          <text x="0" y="106">5643</text><text x="52" y="106" letter-spacing="7">DEFGHIJ</text>
+          <text x="0" y="126">5642</text><text x="52" y="126" letter-spacing="7">CDEFGHIJK</text>
+          <text x="0" y="146" fill="#A8382A" font-weight="600">5641</text><text x="52" y="146" letter-spacing="7" fill="#A8382A" font-weight="600">BCDEFGHIJKL</text>
+          <text x="0" y="166">5640</text><text x="52" y="166" letter-spacing="7">ABCDEFGHIJ</text>
+          <text x="0" y="186">5639</text><text x="52" y="186" letter-spacing="7">ABCDJK</text>
+          <text x="0" y="206">5638</text><text x="52" y="206" letter-spacing="7">ABC</text>
+          <text x="0" y="226">5637</text><text x="52" y="226" letter-spacing="7">AB</text>
+          <text x="0" y="246">5636</text><text x="52" y="246" letter-spacing="7">A</text>
+        </g>
+        <text x="52" y="274" font-size="10.5" fill="#6E756D">single print at 5636 — one bracket only</text>
+        <path d="M46 240 L36 240 L36 262 L60 262" fill="none" stroke="#6E756D" stroke-width="1"/>
+
+        <line x1="470" y1="24" x2="470" y2="256" stroke="#C7CCBD"/>
+
+        <text x="510" y="14" font-size="11" fill="#6E756D">Volume profile — same session, contracts traded</text>
+        <g>
+          <rect x="800" y="34"  width="20"  height="14" fill="#16191A" opacity=".3"/>
+          <rect x="770" y="54"  width="50"  height="14" fill="#16191A" opacity=".3"/>
+          <rect x="742" y="74"  width="78"  height="14" fill="#16191A" opacity=".3"/>
+          <rect x="700" y="94"  width="120" height="14" fill="#CDB273"/>
+          <rect x="648" y="114" width="172" height="14" fill="#CDB273"/>
+          <rect x="612" y="134" width="208" height="14" fill="#CDB273"/>
+          <rect x="560" y="154" width="260" height="14" fill="#A8382A"/>
+          <rect x="676" y="174" width="144" height="14" fill="#CDB273"/>
+          <rect x="758" y="194" width="62"  height="14" fill="#CDB273"/>
+          <rect x="788" y="214" width="32"  height="14" fill="#16191A" opacity=".3"/>
+          <rect x="812" y="234" width="8"   height="14" fill="#16191A" opacity=".3"/>
+        </g>
+        <text x="510" y="166" font-size="10.5" fill="#A8382A">volume POC one tick lower</text>
+        <text x="510" y="152" font-size="10.5" fill="#6E756D">than the TPO POC</text>
+      </g>
+    </svg>
+    <figcaption><b>The same session, counted two ways.</b> The TPO profile says the market spent most <em>time</em> at 5641. The volume profile says most <em>contracts</em> changed hands at 5640. That one-tick disagreement says buyers were being filled a tick below where the market was advertising — a small tell that the grind higher was thinner than it looked.</figcaption>
+  </figure>
+
+  <div class="col">
+    <h3>The four numbers you actually use</h3>
+
+    <p>Every profile reduces to a handful of levels. These are the ones that carry information:</p>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th style="width:9rem">Level</th><th style="width:16rem">Definition</th><th>What it means at the hard right edge</th></tr></thead>
+      <tbody>
+        <tr><th>POC</th><td>Point of control — the single price with the most volume in the window.</td><td>The fairest price of that window. Acts as a magnet. Price returning to POC is normal; price rejecting POC on a retest is a genuine signal that the market has repriced.</td></tr>
+        <tr><th>VAH / VAL</th><td>The upper and lower bounds of the smallest price range containing 70% of the window's volume, grown outward from the POC.</td><td>The edges of agreement. Inside value, the market is in balance and mean-reverts. Outside value, it is trending or attempting to. The transition across these lines is where most profile setups live.</td></tr>
+        <tr><th>HVN</th><td>High volume node — any local peak in the histogram, not just the POC.</td><td>Prior acceptance. Price entering an HVN slows down and chops. Bad place to initiate a breakout trade; good place to take profit on one.</td></tr>
+        <tr><th>LVN</th><td>Low volume node — a local trough, a visible pinch in the histogram.</td><td>Prior rejection. Price entering an LVN accelerates. Good place to enter on rejection, good place to hide a stop just beyond, bad place to expect support.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="col">
+    <blockquote class="aside">
+      <p><span class="lbl">On the 70%.</span> The value area is a convention, not a law. It approximates one standard deviation of a normal distribution, which is a borrowed assumption — real profiles are frequently not normal. The number matters less than consistency. Pick 70%, use it for everything, and let your own statistics tell you what it's worth in your market.</p>
+    </blockquote>
+
+    <h3>Choosing the window</h3>
+
+    <p>This is the decision most people get wrong. A profile is only meaningful if its window corresponds to a real period of auction. Arbitrary windows produce arbitrary levels.</p>
+
+    <ul class="plain">
+      <li><strong>Session profile.</strong> One per trading day. For US index futures, run these on the regular session (09:30–16:00 ET) separately from the overnight Globex session — they are different auctions with different participants, and blending them smears the levels. Overnight profile is worth having as its own object: the overnight high and low are common intraday reference points.</li>
+      <li><strong>Composite profile.</strong> Multiple sessions merged into one distribution. Anchor it to something structural — the start of a trend leg, a gap, an earnings release, a central bank meeting, the start of the quarter. A composite anchored to a real event tells you where the market has built value <em>since that event</em>. A composite anchored to "the last 30 days" tells you very little.</li>
+      <li><strong>Fixed-range / visible-range profile.</strong> Drawn over a manually selected swing. The most flexible and the most abused. Useful for asking "where did value form inside this specific move" — for example profiling a consolidation to find the LVN that a breakout will accelerate through.</li>
+      <li><strong>Developing value.</strong> A live, still-forming value area for the current session, redrawn as the day progresses. Watching VAH and VAL migrate through the day is one of the better real-time reads available: value migrating steadily higher through the session is a trend confirmation that price alone doesn't give you.</li>
+    </ul>
+
+    <h3>Bin size and tick resolution</h3>
+
+    <p>Bin the profile at the instrument's actual tick where you can — 0.25 for ES and NQ, 0.01 for CL. Coarser bins hide LVNs, and LVNs are where the tradeable information is. If your platform aggregates by default, turn it off. The cost is a slower chart; the benefit is that a pinch two ticks wide stays visible instead of being averaged into the surrounding bars.</p>
+
+    <h3>What a profile structurally cannot tell you</h3>
+
+    <p>Being explicit about this saves a great deal of misplaced confidence:</p>
+
+    <ul class="plain">
+      <li><strong>No sequence.</strong> A bar at 5640 doesn't say whether that volume traded at 09:35 or 15:55. Two completely different days can produce identical profiles.</li>
+      <li><strong>No aggressor.</strong> Every trade has a buyer and a seller. Volume at a price says trade occurred; it says nothing about which side was crossing the spread to get filled. A huge bar could be persistent buying into a wall of offers, or the exact opposite.</li>
+      <li><strong>No intent.</strong> Volume from an index rebalance, an expiry roll, or a delta hedge sits in the profile identically to volume from a directional position. Around quarterly roll and expiry, profiles carry real distortion.</li>
+      <li><strong>It is backward-looking by construction.</strong> A level's significance is inferred entirely from past behaviour. Nothing in the profile tells you whether the market will still respect it.</li>
+    </ul>
+
+    <p>Each of those four gaps is precisely what order flow fills. That is the whole argument for using them together.</p>
+  </div>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section class="part" id="p3">
+  <div class="parthead">
+    <p class="partno">Part 03</p>
+    <h2>Reading profile structure</h2>
+    <p class="deck">Shape carries information. Five distributions cover most of what you will see.</p>
+  </div>
+
+  <div class="col">
+    <p>The value of the shape vocabulary is that it turns a day into a hypothesis. Once you can name what is forming, you know what usually happens next and — more importantly — what would prove you wrong.</p>
+  </div>
+
+  <figure>
+    <div class="smallmults">
+      <div class="sm">
+        <svg viewBox="0 0 130 190" role="img" aria-label="D-shaped balanced profile">
+          <g fill="#16191A" opacity=".82">
+            <rect x="108" y="6"   width="18" height="11"/>
+            <rect x="92"  y="21"  width="34" height="11"/>
+            <rect x="70"  y="36"  width="56" height="11"/>
+            <rect x="44"  y="51"  width="82" height="11"/>
+            <rect x="22"  y="66"  width="104" height="11"/>
+          </g>
+          <rect x="6" y="81" width="120" height="11" fill="#A8382A"/>
+          <g fill="#16191A" opacity=".82">
+            <rect x="24"  y="96"  width="102" height="11"/>
+            <rect x="48"  y="111" width="78" height="11"/>
+            <rect x="74"  y="126" width="52" height="11"/>
+            <rect x="94"  y="141" width="32" height="11"/>
+            <rect x="110" y="156" width="16" height="11"/>
+          </g>
+        </svg>
+        <h4>D — balance</h4>
+        <p>Two-sided auction, fat middle, symmetric tails. Fade the extremes toward the POC. The default state; markets are in balance most of the time.</p>
+      </div>
+      <div class="sm">
+        <svg viewBox="0 0 130 190" role="img" aria-label="P-shaped profile, fat at the top">
+          <g fill="#16191A" opacity=".82">
+            <rect x="84"  y="6"   width="42" height="11"/>
+            <rect x="40"  y="21"  width="86" height="11"/>
+            <rect x="14"  y="36"  width="112" height="11"/>
+          </g>
+          <rect x="6" y="51" width="120" height="11" fill="#A8382A"/>
+          <g fill="#16191A" opacity=".82">
+            <rect x="26"  y="66"  width="100" height="11"/>
+            <rect x="66"  y="81"  width="60" height="11"/>
+            <rect x="102" y="96"  width="24" height="11"/>
+            <rect x="108" y="111" width="18" height="11"/>
+            <rect x="106" y="126" width="20" height="11"/>
+            <rect x="110" y="141" width="16" height="11"/>
+            <rect x="108" y="156" width="18" height="11"/>
+          </g>
+        </svg>
+        <h4>P — short covering</h4>
+        <p>Thin tail below, bulge on top. Buying that was mostly forced, not fresh. Bullish while the bulge holds; the thin stem below is unfinished business.</p>
+      </div>
+      <div class="sm">
+        <svg viewBox="0 0 130 190" role="img" aria-label="b-shaped profile, fat at the bottom">
+          <g fill="#16191A" opacity=".82">
+            <rect x="108" y="6"   width="18" height="11"/>
+            <rect x="106" y="21"  width="20" height="11"/>
+            <rect x="110" y="36"  width="16" height="11"/>
+            <rect x="104" y="51"  width="22" height="11"/>
+            <rect x="98"  y="66"  width="28" height="11"/>
+            <rect x="64"  y="81"  width="62" height="11"/>
+            <rect x="24"  y="96"  width="102" height="11"/>
+          </g>
+          <rect x="6" y="111" width="120" height="11" fill="#A8382A"/>
+          <g fill="#16191A" opacity=".82">
+            <rect x="16"  y="126" width="110" height="11"/>
+            <rect x="46"  y="141" width="80" height="11"/>
+            <rect x="88"  y="156" width="38" height="11"/>
+          </g>
+        </svg>
+        <h4>b — long liquidation</h4>
+        <p>The mirror. Selling driven by exits rather than conviction. Bearish while the bulge caps; the thin stem above will usually get revisited.</p>
+      </div>
+      <div class="sm">
+        <svg viewBox="0 0 130 190" role="img" aria-label="B-shaped double distribution profile">
+          <g fill="#16191A" opacity=".82">
+            <rect x="86"  y="6"   width="40" height="11"/>
+            <rect x="42"  y="21"  width="84" height="11"/>
+          </g>
+          <rect x="20" y="36" width="106" height="11" fill="#A8382A"/>
+          <g fill="#16191A" opacity=".82">
+            <rect x="52"  y="51"  width="74" height="11"/>
+            <rect x="102" y="66"  width="24" height="11"/>
+          </g>
+          <rect x="112" y="81" width="14" height="11" fill="#16191A" opacity=".4"/>
+          <g fill="#16191A" opacity=".82">
+            <rect x="100" y="96"  width="26" height="11"/>
+            <rect x="56"  y="111" width="70" height="11"/>
+          </g>
+          <rect x="18" y="126" width="108" height="11" fill="#A8382A"/>
+          <g fill="#16191A" opacity=".82">
+            <rect x="48"  y="141" width="78" height="11"/>
+            <rect x="94"  y="156" width="32" height="11"/>
+          </g>
+          <line x1="12" y1="87" x2="126" y2="87" stroke="#9A7420" stroke-width="1.2" stroke-dasharray="3 3"/>
+        </svg>
+        <h4>B — double distribution</h4>
+        <p>Two separate auctions with a pinch between them. The market repriced mid-session. The LVN between the two is the decision line.</p>
+      </div>
+      <div class="sm">
+        <svg viewBox="0 0 130 190" role="img" aria-label="Thin elongated trend day profile">
+          <g fill="#16191A" opacity=".82">
+            <rect x="82" y="6"   width="44" height="11"/>
+            <rect x="76" y="21"  width="50" height="11"/>
+            <rect x="80" y="36"  width="46" height="11"/>
+            <rect x="70" y="51"  width="56" height="11"/>
+            <rect x="78" y="66"  width="48" height="11"/>
+            <rect x="72" y="81"  width="54" height="11"/>
+          </g>
+          <rect x="62" y="96" width="64" height="11" fill="#A8382A"/>
+          <g fill="#16191A" opacity=".82">
+            <rect x="74" y="111" width="52" height="11"/>
+            <rect x="80" y="126" width="46" height="11"/>
+            <rect x="76" y="141" width="50" height="11"/>
+            <rect x="84" y="156" width="42" height="11"/>
+          </g>
+        </svg>
+        <h4>Thin — trend day</h4>
+        <p>Elongated, no meaningful bulge anywhere. Nobody defended a level all day. Never fade this. Buy pullbacks to the developing VAL and hold.</p>
+      </div>
+    </div>
+    <figcaption><b>The five shapes.</b> Read them as they form, not after the close. By roughly the third half-hour bracket you can usually tell whether the day is building a fat middle or refusing to, and that single call changes whether you should be fading extremes or buying pullbacks.</figcaption>
+  </figure>
+
+  <div class="col">
+    <h3>Excess, poor structure and unfinished business</h3>
+
+    <p>The single most useful distinction in profile reading is between an auction that <em>ended properly</em> and one that merely <em>stopped</em>.</p>
+
+    <ul class="plain">
+      <li><strong>Excess</strong> is a tail: several prices at the extreme with only one bracket's worth of trade, made by a sharp probe and immediate rejection. It is the market's signature that it found the wrong price and knew it. Excess highs and lows are real and they hold better than anything else on the chart.</li>
+      <li><strong>A poor high or poor low</strong> is the opposite: multiple brackets stacked flat at the extreme, no tail, price just stalling there until the bell. Buyers were still there when time ran out. The auction is unfinished, and unfinished auctions get revisited — often within a day or two. Poor highs are one of the highest-quality profile-based targets available.</li>
+      <li><strong>Single prints</strong> — prices touched in only one bracket in the middle of a distribution — mark a gap in acceptance. They frequently get filled.</li>
+      <li><strong>A naked POC</strong> is a prior session's point of control that price has not traded back to since. It is a price the market once considered maximally fair and has not revisited. They act as magnets, and marking every unvisited POC from the last few weeks gives you a clean set of unbiased targets.</li>
+    </ul>
+
+    <h3>Developing value and the day's evolution</h3>
+
+    <p>Static levels from yesterday are the setup. Today's developing value is the confirmation. Track it as a sequence:</p>
+
+    <ul class="plain">
+      <li><strong>Initial balance</strong> — the range of the first hour (the first two 30-minute brackets). Its width sets expectations. A narrow IB means the day has range left in it and extension is likely; a wide IB often means the day's work is largely done and the rest is rotation.</li>
+      <li><strong>Range extension</strong> — trade beyond the IB. Extension in one direction only, holding, is the signature of a trend day. Extension both ways that fails both ways is a neutral day, and neutral days close near the middle.</li>
+      <li><strong>Value migration</strong> — compare today's developing value area to yesterday's. Higher value with a higher POC is genuine acceptance upward. A higher <em>price</em> with value unchanged is a probe that hasn't been accepted yet, and probes that don't get accepted come back.</li>
+      <li><strong>One-timeframing</strong> — consecutive 30-minute brackets each making a higher low (or lower high) without violating the prior bracket's extreme. While it persists, the trend is intact; the first bracket to break it is the first evidence of a change.</li>
+    </ul>
+
+    <blockquote class="aside warn">
+      <p><span class="lbl">The most common profile mistake.</span> Treating VAH and VAL as support and resistance lines to bounce off mechanically. They are not lines, they are the edges of a probability distribution. What matters is not that price touched VAL — it is whether the market <em>accepts</em> below it. Acceptance means time and volume building there, and that takes brackets, not ticks. Most people are fading a level that the market is in the process of leaving.</p>
+    </blockquote>
+  </div>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section class="part" id="p4">
+  <div class="parthead">
+    <p class="partno">Part 04</p>
+    <h2>Order flow: what the data actually is</h2>
+    <p class="deck">Not a chart of price. A reconstruction of the transaction record and the resting liquidity around it.</p>
+  </div>
+
+  <div class="col">
+    <p>Order flow is a family of tools sharing one input: the raw, sequenced record of what happened in the order book. Two distinct data streams feed it, and conflating them is the source of a lot of confusion.</p>
+
+    <ul class="plain">
+      <li><strong>Executions — the tape.</strong> Every trade, with price, size and timestamp. This is fact. It happened.</li>
+      <li><strong>Resting orders — the book.</strong> The limit orders sitting at each price waiting to be hit. This is intention, and intention can be withdrawn at any moment.</li>
+    </ul>
+
+    <p>Almost everything reliable in order flow is built from the first stream. The second is useful but treacherous, for reasons covered below.</p>
+
+    <h3>How the aggressor side is determined</h3>
+
+    <p>The central move in order flow analysis is classifying each trade as buyer-initiated or seller-initiated. A trade printing at or above the prevailing best offer was a buyer crossing the spread to get filled — an aggressive buy. A trade at or below the best bid was an aggressive sell. Everything downstream, including delta and imbalance, rests on this classification.</p>
+
+    <p>Two things worth knowing about it. First, on centralised futures exchanges the classification is very accurate, because there is one book and the quote is unambiguous. Second, in equities it is an <em>estimate</em> — the Lee-Ready algorithm and its descendants infer the aggressor by comparing the print to the quote at the time, and with fragmented venues, latency between feeds, and a large share of volume printing off-exchange, the error rate is real. Do not assume equity delta is as clean as futures delta.</p>
+
+    <blockquote class="aside">
+      <p><span class="lbl">Delta does not mean net buying.</span> Every contract bought was sold by someone. Volume is always perfectly balanced. Delta measures only which side was <em>impatient</em> — willing to pay the spread rather than wait. Positive delta means aggressive buyers were the ones lifting offers; it says nothing about the size or conviction of the passive sellers who filled them. This misunderstanding is why so many traders buy strong positive delta at the exact high of the day.</p>
+    </blockquote>
+  </div>
+
+  <div class="term">
+    <p class="termlbl">THE INSTRUMENT PANEL</p>
+    <h3>Six tools, and what each one is for</h3>
+    <p>They overlap heavily. Most working traders use two or three, not all six.</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th style="width:11rem">Tool</th><th>What it shows</th><th style="width:15rem">Best used for</th></tr></thead>
+        <tbody>
+          <tr><th>Time &amp; sales</th><td>The raw print-by-print tape: price, size, aggressor, time.</td><td>Speed of trade, and spotting unusually large single prints. Largely superseded by footprint for analysis, but still the ground truth.</td></tr>
+          <tr><th>DOM / ladder</th><td>Resting bid and offer size at each price, updating live.</td><td>Execution. Seeing the liquidity you are about to trade into. Poor for prediction.</td></tr>
+          <tr><th>Footprint / cluster chart</th><td>Each bar opened up to show buy and sell volume executed at every price inside it.</td><td>The workhorse. Absorption, imbalance, exhaustion, and where inside a bar the volume actually was.</td></tr>
+          <tr><th>Delta &amp; cumulative delta</th><td>Aggressive buys minus aggressive sells, per bar and as a running total.</td><td>Divergence against price. Confirming or doubting a move's participation.</td></tr>
+          <tr><th>Volume-at-price on the bar</th><td>Per-bar profile and per-bar POC.</td><td>Finding the level inside a bar that will matter on the retest.</td></tr>
+          <tr><th>Liquidity heatmap</th><td>Resting book size rendered as colour intensity over time, so you can see orders appear, sit, and vanish.</td><td>Seeing large passive players defend a level — and seeing spoofed size get pulled.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Anatomy of a footprint cell</h3>
+    <p>The bid × ask footprint is the standard display. Each row is one tick of price. The left number is volume that traded at the bid — aggressive selling, shown in coral. The right number is volume that traded at the offer — aggressive buying, shown in teal. That colour convention holds everywhere in this document: teal is buying, coral is selling.</p>
+
+    <figure>
+      <svg viewBox="0 0 900 330" role="img" aria-label="Diagram explaining how a footprint bar displays buy and sell volume per price, and how diagonal imbalance is calculated.">
+        <g font-family="'IBM Plex Mono',monospace">
+          <rect x="250" y="30" width="200" height="200" fill="#17262F"/>
+          <line x1="350" y1="30" x2="350" y2="230" stroke="#263B47"/>
+          <g font-size="14">
+            <text x="286" y="52" fill="#D9584B" text-anchor="middle">204</text><text x="414" y="52" fill="#3FA98F" text-anchor="middle">1890</text>
+            <text x="286" y="92" fill="#D9584B" text-anchor="middle">318</text><text x="414" y="92" fill="#3FA98F" text-anchor="middle">1544</text>
+            <text x="286" y="132" fill="#D9584B" text-anchor="middle">960</text><text x="414" y="132" fill="#3FA98F" text-anchor="middle">1102</text>
+            <text x="286" y="172" fill="#D9584B" text-anchor="middle">1230</text><text x="414" y="172" fill="#3FA98F" text-anchor="middle">640</text>
+            <text x="286" y="212" fill="#D9584B" text-anchor="middle">880</text><text x="414" y="212" fill="#3FA98F" text-anchor="middle">402</text>
+          </g>
+          <g font-size="11.5" fill="#7C929C">
+            <text x="238" y="52" text-anchor="end">5644</text>
+            <text x="238" y="92" text-anchor="end">5643</text>
+            <text x="238" y="132" text-anchor="end">5642</text>
+            <text x="238" y="172" text-anchor="end">5641</text>
+            <text x="238" y="212" text-anchor="end">5640</text>
+          </g>
+          <g font-size="11" fill="#7C929C">
+            <text x="286" y="252" text-anchor="middle" fill="#D9584B">sold at the bid</text>
+            <text x="414" y="252" text-anchor="middle" fill="#3FA98F">bought at the offer</text>
+          </g>
+
+          <!-- diagonal comparison -->
+          <rect x="356" y="76" width="88" height="24" fill="none" stroke="#DFA43C" stroke-width="1.5"/>
+          <rect x="258" y="116" width="80" height="24" fill="none" stroke="#DFA43C" stroke-width="1.5"/>
+          <path d="M356 100 L338 116" stroke="#DFA43C" stroke-width="1.5"/>
+          <g font-size="11.5" fill="#DFA43C">
+            <text x="470" y="88">1544 bought at 5643</text>
+            <text x="470" y="106">compared diagonally against</text>
+            <text x="470" y="124">960 sold at 5642</text>
+            <text x="470" y="150" font-weight="600">ratio 1.6× — below a 3× threshold,</text>
+            <text x="470" y="168" font-weight="600">so not flagged</text>
+          </g>
+          <text x="470" y="204" font-size="11.5" fill="#CBD9DE">The diagonal is the point: a buyer at 5643</text>
+          <text x="470" y="222" font-size="11.5" fill="#CBD9DE">had to take out the seller resting at 5642</text>
+          <text x="470" y="240" font-size="11.5" fill="#CBD9DE">to get there. Same-row comparison would</text>
+          <text x="470" y="258" font-size="11.5" fill="#CBD9DE">compare two people who never met.</text>
+
+          <text x="0" y="20" font-size="11" fill="#7C929C">one footprint bar, five ticks of range</text>
+          <path d="M250 290 L450 290" stroke="#263B47"/>
+          <text x="250" y="310" font-size="11.5" fill="#7C929C">bar delta:</text>
+          <text x="340" y="310" font-size="11.5" fill="#3FA98F" font-weight="600">+1,986</text>
+          <text x="400" y="310" font-size="11.5" fill="#7C929C">bar POC: 5642</text>
+        </g>
+      </svg>
+      <figcaption><b>Reading a footprint bar.</b> Imbalance is always measured on the diagonal, never across the row. An aggressive buyer at one price is transacting against the seller who was resting one tick below — that is the pair worth comparing. Most platforms let you set the ratio; 3× is a reasonable starting threshold on liquid index futures.</figcaption>
+    </figure>
+
+    <h3>Settings that change what you see</h3>
+    <ul class="plain">
+      <li><strong>Bar type.</strong> Time bars distort footprint badly, because a quiet 5-minute bar and a violent one get the same visual weight. Use <em>volume bars</em> or <em>tick (trade-count) bars</em> so every bar contains the same amount of activity. On ES, something in the 1,500–5,000 contract range per bar is a common starting point; tune it so a normal bar holds five to fifteen price rows.</li>
+      <li><strong>Imbalance ratio.</strong> Too low and everything flags; too high and nothing does. Start at 3×, then adjust until roughly 5–10% of cells flag on a normal day.</li>
+      <li><strong>Minimum volume filter.</strong> Require an absolute minimum on both sides of the diagonal (say 50 contracts) before flagging. Without it, a 9 × 3 comparison flags as a 3× imbalance and means nothing.</li>
+      <li><strong>Stacked threshold.</strong> Three or more consecutive imbalances in the same direction is the standard bar for treating it as real initiative rather than noise.</li>
+    </ul>
+  </div>
+
+  <div class="col">
+    <h3>What order flow structurally cannot tell you</h3>
+
+    <ul class="plain">
+      <li><strong>The book is not a promise.</strong> Resting size can be cancelled in microseconds and frequently is. Layering large visible orders with no intent to trade — spoofing — is illegal under Dodd-Frank §747 and has been prosecuted, but the DOM still shows plenty of size that evaporates on approach. Treat resting orders as evidence only once they have been <em>traded against</em> and held.</li>
+      <li><strong>It has no memory beyond the visible window.</strong> Order flow will tell you a seller is defending 5644 today. It will not tell you that 5644 was the value area high for the last two weeks. Structure has to come from somewhere else.</li>
+      <li><strong>Signal density is punishingly high.</strong> A footprint chart flags dozens of imbalances a day. Most are noise. Without a location filter, order flow trading degenerates into reacting to everything, which is the main reason its practitioners overtrade.</li>
+      <li><strong>Passive intent is invisible until it acts.</strong> You cannot see a large resting buyer who is working an iceberg until size starts refilling. You infer them after the fact.</li>
+      <li><strong>Latency is part of the edge.</strong> The faster tools — heatmaps especially — are competing against participants with vastly better infrastructure. Reading the book at retail latency to predict the next 200 milliseconds is not a contest worth entering. Reading it to judge the next several minutes is.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ PART 5 ============ -->
+<section class="part" id="p5">
+  <div class="parthead">
+    <p class="partno">Part 05</p>
+    <h2>Reading the tape and the book</h2>
+    <p class="deck">Four readings do most of the work. Everything else is a variation on them.</p>
+  </div>
+
+  <div class="term">
+    <p class="termlbl">READING 01 — ABSORPTION</p>
+    <h3>Heavy aggression, no progress</h3>
+    <p>The most valuable single read in order flow. A large volume of aggressive orders hits a price and the price does not move. Someone is sitting there filling all of it passively, and they have more size than the aggressors have conviction.</p>
+    <p>The logic is straightforward. Aggressive buyers pay the spread because they want in now. If thousands of contracts are lifted at one price and the offer keeps refreshing rather than clearing, the passive seller is winning. When the aggressive buyers stop — and they always do, because impatience is finite — there is nobody left to buy, and the passive seller is now the only player with a position and the incentive to push.</p>
+
+    <figure>
+      <svg viewBox="0 0 900 350" role="img" aria-label="A price sequence showing three bars of heavy aggressive buying that fail to extend the high, followed by collapsing delta and a reversal.">
+        <g font-family="'IBM Plex Mono',monospace">
+          <!-- the level -->
+          <line x1="20" y1="70" x2="880" y2="70" stroke="#DFA43C" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <text x="20" y="60" font-size="11" fill="#DFA43C">passive seller resting at 5644</text>
+
+          <!-- candles: wick then body -->
+          <g stroke="#3FA98F" fill="#3FA98F">
+            <line x1="90"  y1="92"  x2="90"  y2="176" stroke-width="1.2"/><rect x="77"  y="104" width="26" height="60"/>
+            <line x1="180" y1="72"  x2="180" y2="118" stroke-width="1.2"/><rect x="167" y="78"  width="26" height="30"/>
+            <line x1="270" y1="70"  x2="270" y2="100" stroke-width="1.2"/><rect x="257" y="76"  width="26" height="12"/>
+          </g>
+          <g stroke="#7C929C" fill="#17262F">
+            <line x1="360" y1="70" x2="360" y2="98" stroke-width="1.2"/><rect x="347" y="78" width="26" height="10" stroke-width="1.2"/>
+          </g>
+          <g stroke="#D9584B" fill="#D9584B">
+            <line x1="450" y1="72"  x2="450" y2="112" stroke-width="1.2"/><rect x="437" y="78"  width="26" height="22"/>
+            <line x1="540" y1="86"  x2="540" y2="150" stroke-width="1.2"/><rect x="527" y="96"  width="26" height="42"/>
+            <line x1="630" y1="128" x2="630" y2="204" stroke-width="1.2"/><rect x="617" y="136" width="26" height="58"/>
+            <line x1="720" y1="186" x2="720" y2="252" stroke-width="1.2"/><rect x="707" y="192" width="26" height="52"/>
+          </g>
+
+          <!-- delta row -->
+          <line x1="20" y1="308" x2="880" y2="308" stroke="#263B47"/>
+          <text x="20" y="330" font-size="10.5" fill="#7C929C">delta</text>
+          <g font-size="11" text-anchor="middle">
+            <text x="90"  y="330" fill="#3FA98F">+2940</text>
+            <text x="180" y="330" fill="#3FA98F">+3180</text>
+            <text x="270" y="330" fill="#3FA98F">+2610</text>
+            <text x="360" y="330" fill="#7C929C">+180</text>
+            <text x="450" y="330" fill="#D9584B">−840</text>
+            <text x="540" y="330" fill="#D9584B">−1960</text>
+            <text x="630" y="330" fill="#D9584B">−2480</text>
+            <text x="720" y="330" fill="#D9584B">−2110</text>
+          </g>
+
+          <!-- stage brackets -->
+          <g stroke="#7C929C" fill="none" stroke-width="1">
+            <path d="M64 262 V272 H296 V262"/>
+            <path d="M334 262 V272 H476 V262"/>
+            <path d="M514 262 V272 H746 V262"/>
+          </g>
+          <g font-size="11.5" text-anchor="middle">
+            <text x="180" y="290" fill="#CBD9DE" font-weight="600">8,730 bought, one tick gained</text>
+            <text x="405" y="290" fill="#CBD9DE" font-weight="600">buyers stop arriving</text>
+            <text x="630" y="290" fill="#CBD9DE" font-weight="600">the seller pushes</text>
+          </g>
+
+          <!-- annotation on the level -->
+          <path d="M270 40 L270 62" stroke="#DFA43C" stroke-width="1.2"/>
+          <text x="270" y="32" font-size="11" fill="#DFA43C" text-anchor="middle">the high refuses to extend</text>
+
+          <path d="M762 50 L878 50" stroke="#7C929C" stroke-width="1" stroke-dasharray="3 3"/>
+          <text x="820" y="42" font-size="10.5" fill="#7C929C" text-anchor="middle">stop 5644.75</text>
+        </g>
+      </svg>
+      <figcaption><b>Absorption resolves in one of two ways</b>, and this is the whole trade. Either the passive side holds and price reverses, or the aggressors clear the level and it becomes a breakout with real fuel behind it. You do not need to guess which — you wait for the resolution and trade it, with a stop just beyond the absorbing price.</figcaption>
+    </figure>
+
+    <p><strong>What confirms it:</strong> delta strongly positive while the bar's high refuses to extend; the offer at that price refilling repeatedly on the DOM; per-bar POC pinned at the same tick across consecutive bars.</p>
+    <p><strong>What kills it:</strong> price clearing the level with a stacked imbalance through it. At that point the absorbing player has been overwhelmed or has pulled, and the trade is now the other way.</p>
+  </div>
+
+  <div class="term">
+    <p class="termlbl">READING 02 — INITIATIVE AND STACKED IMBALANCE</p>
+    <h3>Aggression that is getting paid</h3>
+    <p>The inverse case. Three or more consecutive imbalanced cells in the same direction means aggressive orders are consuming resting liquidity level after level and price is moving as a result. That is somebody with a reason, working an order rather than reacting.</p>
+    <p>Stacked imbalances matter most in two places: <em>through</em> a level everyone was watching (a breakout with participation rather than a drift), and on the <em>retest</em> of that level, where the stack forming again on the pullback tells you the initiative side is still there.</p>
+    <p>The price zone where a stack occurred becomes a reference. If the market comes back to it and holds, the initiative was real. If it comes back and slices through with no resistance, the initiative was a false start and the people who took it are now trapped — which is Reading 04.</p>
+  </div>
+
+  <div class="term">
+    <p class="termlbl">READING 03 — DELTA DIVERGENCE AND EXHAUSTION</p>
+    <h3>Price going one way, participation going the other</h3>
+    <p>Cumulative delta is the running sum of aggressive buying minus aggressive selling. Under normal conditions it tracks price. When they separate, something is happening beneath the surface.</p>
+
+    <figure>
+      <svg viewBox="0 0 900 280" role="img" aria-label="Chart showing price making a higher high while cumulative delta makes a lower high, a bearish divergence.">
+        <g font-family="'IBM Plex Mono',monospace" font-size="11">
+          <text x="0" y="14" fill="#7C929C">price</text>
+          <path d="M40 110 L120 74 L190 96 L280 46 L360 62 L440 34 L520 58 L600 96 L690 146 L780 178 L860 196"
+                fill="none" stroke="#CBD9DE" stroke-width="2"/>
+          <circle cx="280" cy="46" r="4" fill="#CBD9DE"/>
+          <circle cx="440" cy="34" r="4" fill="#DFA43C"/>
+          <path d="M280 34 L440 22" stroke="#DFA43C" stroke-width="1" stroke-dasharray="4 3"/>
+          <text x="452" y="26" fill="#DFA43C">higher high in price</text>
+
+          <line x1="0" y1="150" x2="900" y2="150" stroke="#263B47"/>
+
+          <text x="0" y="176" fill="#7C929C">cumulative delta</text>
+          <path d="M40 256 L120 226 L190 240 L280 190 L360 208 L440 216 L520 234 L600 250 L690 262 L780 268 L860 272"
+                fill="none" stroke="#3FA98F" stroke-width="2"/>
+          <circle cx="280" cy="190" r="4" fill="#3FA98F"/>
+          <circle cx="440" cy="216" r="4" fill="#DFA43C"/>
+          <path d="M280 178 L440 204" stroke="#DFA43C" stroke-width="1" stroke-dasharray="4 3"/>
+          <text x="452" y="212" fill="#DFA43C">lower high in delta</text>
+
+          <line x1="440" y1="20" x2="440" y2="276" stroke="#DFA43C" stroke-width="1" opacity=".45"/>
+        </g>
+      </svg>
+      <figcaption><b>Bearish delta divergence.</b> Price makes a new high; the aggressive buying that produced the previous high does not return. The move up is being carried by an absence of sellers rather than the presence of buyers — a much weaker structure. This is a warning, not a trade. It says stop looking for longs. It does not say short here.</figcaption>
+    </figure>
+
+    <p><strong>Exhaustion</strong> is the terminal form. At the extreme of a move, the aggressive volume that has been driving it thins out sharply — the last few bars show small delta and shrinking range while price grinds a tick or two further. The buyers didn't get overwhelmed; they simply ran out. Exhaustion at a structural level is one of the better reversal signatures available.</p>
+    <p>Two cautions. Cumulative delta resets are arbitrary — session-anchored, week-anchored, or continuous all give different pictures, so pick one and stay with it. And divergence can persist far longer than a stop can survive; it is a filter for direction, never a standalone entry.</p>
+  </div>
+
+  <div class="term">
+    <p class="termlbl">READING 04 — TRAPPED TRADERS</p>
+    <h3>Aggression that immediately goes offside</h3>
+    <p>Heavy aggressive buying prints at a new high, and within a bar or two price is back below the level where that buying occurred. Everyone who lifted the offer up there is now losing, and every one of them has a stop below. Their exits are fuel for the move against them.</p>
+    <p>This is the cleanest read on the tape because the evidence is unambiguous: you can see exactly how much volume transacted in the trap zone, and therefore roughly how much forced selling is queued up beneath it. It is also the mechanism behind failed breakouts generally — the more volume that transacted above a broken level, the more violent the failure.</p>
+    <p>The setup is at its best when the trap occurs at a level with structural meaning: a poor high, a prior session's VAH, an overnight high. Those are exactly the prices where breakout orders cluster.</p>
+  </div>
+
+  <div class="term">
+    <p class="termlbl">THE DOM — AND WHY TO BE CAREFUL WITH IT</p>
+    <h3>Resting liquidity, live</h3>
+    <p>The ladder shows what is waiting. Read left to right: resting bids below the market, resting offers above, last traded price in the middle.</p>
+
+    <div class="tablewrap">
+      <table class="dom">
+        <thead><tr><th>bid size</th><th style="text-align:center">price</th><th>ask size</th><th class="note">read</th></tr></thead>
+        <tbody>
+          <tr><td></td><td class="px">5645.00</td><td class="a bar-a" style="background-size:38% 100%">412</td><td class="note"></td></tr>
+          <tr><td></td><td class="px">5644.75</td><td class="a bar-a" style="background-size:24% 100%">266</td><td class="note"></td></tr>
+          <tr><td></td><td class="px">5644.50</td><td class="a bar-a" style="background-size:100% 100%">1,980</td><td class="note">large — but has it traded?</td></tr>
+          <tr><td></td><td class="px">5644.25</td><td class="a bar-a" style="background-size:18% 100%">188</td><td class="note"></td></tr>
+          <tr class="last"><td></td><td class="px">5644.00</td><td class="a bar-a" style="background-size:12% 100%">124</td><td class="note">last traded</td></tr>
+          <tr><td class="b bar-b" style="background-size:16% 100%">160</td><td class="px">5643.75</td><td></td><td class="note"></td></tr>
+          <tr><td class="b bar-b" style="background-size:22% 100%">228</td><td class="px">5643.50</td><td></td><td class="note"></td></tr>
+          <tr><td class="b bar-b" style="background-size:61% 100%">640</td><td class="px">5643.25</td><td></td><td class="note">refilled 4× after being hit</td></tr>
+          <tr><td class="b bar-b" style="background-size:19% 100%">196</td><td class="px">5643.00</td><td></td><td class="note"></td></tr>
+          <tr><td class="b bar-b" style="background-size:14% 100%">142</td><td class="px">5642.75</td><td></td><td class="note"></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>The 1,980 lot sitting at 5644.50 is the eye-catching number and the least trustworthy thing on the ladder. It has not been tested. It may be genuine, it may be a hedge, it may vanish the moment price approaches. The 640 at 5643.25 is the informative one, because it has been hit repeatedly and keeps coming back — that is a passive buyer who is actually transacting.</p>
+
+    <blockquote class="aside">
+      <p><span class="lbl">The rule.</span> Displayed size is a hypothesis. Traded-and-replenished size is evidence. Weight them accordingly, and never place a trade on the basis of a large order you have not yet seen trade.</p>
+    </blockquote>
+  </div>
+</section>
+
+<!-- ============ PART 6 ============ -->
+<section class="part" id="p6">
+  <div class="parthead">
+    <p class="partno">Part 06</p>
+    <h2>Side by side</h2>
+    <p class="deck">The differences that change how you should use them.</p>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th style="width:11rem"></th><th style="width:50%">Volume profile</th><th>Order flow</th></tr></thead>
+      <tbody>
+        <tr><th>Underlying data</th><td class="vp">Aggregated volume binned by price. Available from ordinary historical data.</td><td class="of">Sequenced trade-by-trade records with aggressor classification, plus book depth. Requires a real depth feed.</td></tr>
+        <tr><th>Organising axis</th><td class="vp">Price. Time is discarded inside the window.</td><td class="of">Sequence. Every event keeps its position in the queue.</td></tr>
+        <tr><th>Question it answers</th><td class="vp">Where has this market agreed value is, and where has it refused to trade?</td><td class="of">At this price, right now, who is aggressive and is it working?</td></tr>
+        <tr><th>Signal lifespan</th><td class="vp">Hours to months. A composite POC from six weeks ago can still matter.</td><td class="of">Seconds to tens of minutes. A footprint signal is stale almost immediately.</td></tr>
+        <tr><th>Decision it supports</th><td class="vp">Where to be interested. Where to put the target. Where the stop is structurally safe.</td><td class="of">Whether to press the button now. Whether the level is holding. Whether to get out early.</td></tr>
+        <tr><th>Signal frequency</th><td class="vp">Low. A handful of genuine levels per session.</td><td class="of">Very high. Dozens of flags per session, most of them noise.</td></tr>
+        <tr><th>Failure mode</th><td class="vp">Being right about the level and wrong about the timing. Getting run through a level that "should" have held.</td><td class="of">Overtrading. Reacting to signals with no structural context. Death by commissions.</td></tr>
+        <tr><th>Data cost</th><td class="vp">Low. Most charting packages include it. Historical volume-at-price is cheap.</td><td class="of">Moderate to high. Depth-of-market feeds carry exchange fees, and quality historical tick data for testing costs real money.</td></tr>
+        <tr><th>Screen time needed</th><td class="vp">Moderate. Levels can be prepared before the open and traded from alerts.</td><td class="of">High. It is inherently a live-attention tool.</td></tr>
+        <tr><th>Learning curve</th><td class="vp">Concepts are quick; reading developing structure in real time takes months.</td><td class="of">Mechanics are quick; distinguishing signal from noise takes considerably longer, and most people never do.</td></tr>
+        <tr><th>Automatable?</th><td class="vp">Levels compute cleanly and can be coded. The interpretation is harder.</td><td class="of">Individual patterns code easily. The context they require does not.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="col">
+    <p>Read the table as a division of labour rather than a scorecard. The row that matters most is <em>decision it supports</em>. Profile answers "where"; order flow answers "when". A trader using only profile has good locations and terrible entries. A trader using only order flow has excellent entries into locations that were never worth trading.</p>
+  </div>
+</section>
+
+<!-- ============ PART 7 ============ -->
+<section class="part" id="p7">
+  <div class="parthead">
+    <p class="partno">Part 07</p>
+    <h2>Which markets each actually works in</h2>
+    <p class="deck">Both methods assume a single, complete, centralised record of trade. That assumption holds in some markets and fails badly in others.</p>
+  </div>
+
+  <div class="col">
+    <p>This section decides more outcomes than any technique in the document. If your instrument doesn't produce the data the method needs, no amount of skill fixes it.</p>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th style="width:10rem">Market</th><th style="width:9rem">Profile</th><th style="width:9rem">Order flow</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><th>Exchange-listed futures</th><td class="vp">Excellent</td><td class="of">Excellent</td><td>One central book, one tape, complete volume, unambiguous quote. ES, NQ, CL, GC, ZN, ZB, 6E and the European equivalents are where both methods were developed and where they work best. The micros (MES, MNQ) share the same data and let you size down while learning.</td></tr>
+        <tr><th>US equities &amp; ETFs</th><td class="vp">Good</td><td class="of">Compromised</td><td>Volume is fragmented across a dozen-plus lit venues and a large off-exchange share, so consolidated volume-at-price is broadly reliable but depth and aggressor classification are not. Order flow on a single-venue feed sees a fraction of the picture. Workable on the highest-liquidity names and ETFs; unreliable below that.</td></tr>
+        <tr><th>Spot FX</th><td class="vp">Poor</td><td class="of">Poor</td><td>No central exchange and no consolidated tape. Your broker's "volume" is tick count or their own internal flow, not the market's. If you want to apply these methods to currencies, trade the futures — 6E, 6J, 6B — where there is a real book.</td></tr>
+        <tr><th>Crypto</th><td class="vp">Good</td><td class="of">Good, per venue</td><td>Major venues publish full order book and trade data, often better than equities. The catch is fragmentation across exchanges and the presence of wash trading on some. Analyse the venue you actually trade on; do not aggregate.</td></tr>
+        <tr><th>Cash bonds, OTC</th><td class="vp">Not applicable</td><td class="of">Not applicable</td><td>Dealer markets with no continuous public book. Use the futures.</td></tr>
+        <tr><th>Illiquid anything</th><td class="vp">Misleading</td><td class="of">Misleading</td><td>Both methods are statistical. With thin volume, a single participant creates the entire structure and the "levels" describe one person's order, not a market's opinion.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="col">
+    <blockquote class="aside warn">
+      <p><span class="lbl">Before anything else.</span> Confirm your data feed is genuinely tick-by-tick and unfiltered. Many retail feeds deliver snapshots several times a second rather than every trade, which silently destroys footprint accuracy — your delta will simply be wrong, and you will never know. Exchange-direct feeds for futures, or a professional vendor, are a prerequisite for order flow. They are not required for profile work.</p>
+    </blockquote>
+  </div>
+</section>
+
+<!-- ============ PART 8 ============ -->
+<section class="part" id="p8">
+  <div class="parthead">
+    <p class="partno">Part 08</p>
+    <h2>Workflow: trading the profile</h2>
+    <p class="deck">A repeatable session process — preparation, classification, playbooks, management.</p>
+  </div>
+
+  <div class="col">
+    <p>Profile trading is preparation-heavy and execution-light. The work happens before the open. During the session you are mostly waiting for price to reach a level you already marked, then classifying what happens there.</p>
+
+    <h3>Stage one — pre-session preparation</h3>
+
+    <ol class="steps">
+      <li><b>Build the composite.</b> Anchor a multi-session profile to the last structurally significant event — a gap, a breakout from a long balance, a major data release. Note its POC, VAH and VAL. These are your macro reference points and they change slowly.</li>
+      <li><b>Mark the prior session.</b> Yesterday's POC, VAH, VAL, high and low. On a chart with several days visible, also mark any naked POCs from the last two or three weeks. This is your target list.</li>
+      <li><b>Classify yesterday's shape and close.</b> Was it D, P, b, B, or a trend day? Did it close inside value or outside it? Was the high a proper excess high or a poor one? A poor high from yesterday is an active target today.</li>
+      <li><b>Add the overnight session.</b> Overnight high, overnight low, and the overnight POC. Note whether the overnight range sits inside yesterday's value, above it, or below it — this single fact sets the opening framework.</li>
+      <li><b>Form the framework, in writing.</b> One or two sentences: <em>"Balanced yesterday, closed mid-value. Overnight inside value. Expect rotation between 5636 and 5641 until proven otherwise; the trade is fading the edges. Poor high at 5648 is the upside target if we break out."</em> If you cannot write it, you do not have a plan.</li>
+      <li><b>Set alerts, then step away from the chart.</b> Alerts at each marked level. Watching an empty middle is how you talk yourself into a bad trade.</li>
+    </ol>
+
+    <h3>Stage two — classify the open</h3>
+
+    <p>The first thirty to sixty minutes tells you which playbook is live. There are four recognised open types and they have genuinely different implications:</p>
+
+    <ul class="plain">
+      <li><strong>Open drive.</strong> Price opens and goes, directionally, immediately, and doesn't look back. Highest-conviction open. Strong odds of a trend day. Do not fade it — join pullbacks to the developing value area.</li>
+      <li><strong>Open test drive.</strong> Opens, probes one way, fails, then drives the other. The failed probe is the confirmation. Trade the drive direction, stop beyond the failed probe.</li>
+      <li><strong>Open rejection reverse.</strong> Opens, moves one way, gets rejected, comes all the way back through the open. Less conviction. Often builds a double distribution or ends up neutral.</li>
+      <li><strong>Open auction.</strong> Opens and rotates around the open price with no direction. If it happens <em>inside</em> yesterday's value, expect a rotational day and fade the value area edges. If it happens <em>outside</em> value, the market is exploring new territory — be much more careful, and watch whether value migrates to follow.</li>
+    </ul>
+  </div>
+
+  <div class="col-wide">
+    <h3>Stage three — the playbooks</h3>
+  </div>
+
+  <div class="play">
+    <div class="playhead"><h4>Value area edge fade</h4><span class="tag tag-rev">mean reversion</span><span class="tag">balanced days only</span></div>
+    <p style="max-width:var(--measure)">The bread-and-butter rotational trade. In a balanced market, price at the edge of value is at the edge of a distribution the market has already agreed on. Absent new information, it rotates back.</p>
+    <div class="playgrid">
+      <div><span class="k">Context</span><span>Yesterday D-shaped. Today opening inside or near value. No scheduled news. Developing profile is building a fat middle, not elongating.</span></div>
+      <div><span class="k">Trigger</span><span>Price reaches VAH or VAL and <em>fails to find acceptance</em> beyond it — probes through, no volume builds out there, comes back inside within a bracket.</span></div>
+      <div><span class="k">Entry</span><span>On re-entry into value, not on the touch. The touch is where you get run over; the failure to hold outside is the signal.</span></div>
+      <div><span class="k">Stop</span><span>Beyond the nearest LVN outside value, or beyond the session extreme. Not a fixed tick count — the structure decides.</span></div>
+      <div><span class="k">Target</span><span>POC first, scale there. Runner to the opposite value area edge.</span></div>
+      <div><span class="k">Invalidated</span><span>Volume accepting outside value: two consecutive brackets building out there, developing VAH or VAL migrating to follow. That is not a failed fade, that is a breakout, and you should be considering the other side.</span></div>
+    </div>
+  </div>
+
+  <div class="play">
+    <div class="playhead"><h4>The 80% rule</h4><span class="tag tag-rev">mean reversion</span><span class="tag">high conviction, low frequency</span></div>
+    <p style="max-width:var(--measure)">A specific and unusually well-defined setup. If price opens <em>outside</em> yesterday's value area, then trades back <em>inside</em> and holds there for two consecutive 30-minute brackets, the market has effectively rejected the excursion and re-accepted the old value — and it has a strong tendency to traverse the full value area to the far side.</p>
+    <div class="playgrid">
+      <div><span class="k">Context</span><span>Open outside yesterday's value. Yesterday balanced, ideally D-shaped with a well-formed value area.</span></div>
+      <div><span class="k">Trigger</span><span>Two full consecutive brackets closing inside value. Two — not one, not "mostly". The discipline is the edge.</span></div>
+      <div><span class="k">Entry</span><span>At the close of the second bracket, in the direction of travel across value.</span></div>
+      <div><span class="k">Stop</span><span>Back outside the value area edge you just entered through.</span></div>
+      <div><span class="k">Target</span><span>The opposite value area edge. Scale at POC.</span></div>
+      <div><span class="k">Reality check</span><span>The "80%" is folklore from floor-era observation, not a measured constant, and it varies by instrument and regime. Treat it as a strong tendency worth tracking in your own journal, not a published probability.</span></div>
+    </div>
+  </div>
+
+  <div class="play">
+    <div class="playhead"><h4>LVN rejection</h4><span class="tag tag-con">continuation</span><span class="tag">works in trend</span></div>
+    <p style="max-width:var(--measure)">Low volume nodes are prices the market previously refused. When price returns to one and refuses again, you get an unusually tight, unusually clean entry — because the level is thin, the stop can be small, and if you are wrong you find out immediately.</p>
+    <div class="playgrid">
+      <div><span class="k">Context</span><span>Trending or post-breakout. An identifiable pinch in the composite profile between two high volume nodes.</span></div>
+      <div><span class="k">Trigger</span><span>Price pulls back into the LVN and stalls rather than passing through it. On a footprint, the tell is aggressive volume arriving with no progress.</span></div>
+      <div><span class="k">Entry</span><span>On the rejection, in the direction of the prevailing trend.</span></div>
+      <div><span class="k">Stop</span><span>The other side of the LVN. This is the setup's whole appeal — LVNs are thin, so the stop is genuinely small while remaining structurally valid.</span></div>
+      <div><span class="k">Target</span><span>The next HVN in the trend direction. Volume nodes are where the market slows down, which makes them natural exits.</span></div>
+      <div><span class="k">Invalidated</span><span>Price trading <em>through</em> the LVN and building volume in it. An LVN that fills in is no longer an LVN; the structure has changed and the trade is void.</span></div>
+    </div>
+  </div>
+
+  <div class="play">
+    <div class="playhead"><h4>Poor high / poor low repair</h4><span class="tag tag-con">target-driven</span><span class="tag">multi-session</span></div>
+    <p style="max-width:var(--measure)">An unfinished auction is an open invitation. When yesterday's high has no excess — flat, multiple brackets, no tail — buyers were still active when the session ended. That business tends to get finished.</p>
+    <div class="playgrid">
+      <div><span class="k">Context</span><span>Yesterday's extreme is flat with two or more TPOs at the high and no rejection tail.</span></div>
+      <div><span class="k">Trigger</span><span>Today's auction turning up from value with the poor high overhead and no news to argue against it.</span></div>
+      <div><span class="k">Entry</span><span>From a value area level with the poor high as the target, rather than chasing near the level itself.</span></div>
+      <div><span class="k">Stop</span><span>Below the entry structure. The setup is a target thesis, not an entry trigger; entry quality has to come from elsewhere.</span></div>
+      <div><span class="k">Target</span><span>A tick or two through the poor high. Expect the repair itself to be fast and then to fail — take the money at the level rather than assuming continuation.</span></div>
+      <div><span class="k">Note</span><span>These can take several sessions to resolve. Keep a standing list; do not force it today.</span></div>
+    </div>
+  </div>
+
+  <div class="play">
+    <div class="playhead"><h4>Initial balance extension</h4><span class="tag tag-con">continuation</span><span class="tag">trend days</span></div>
+    <p style="max-width:var(--measure)">A narrow first hour means the day has stored energy. When price extends beyond that range and value follows it, the day type has resolved and the correct behaviour changes completely — from fading to holding.</p>
+    <div class="playgrid">
+      <div><span class="k">Context</span><span>Initial balance materially narrower than the instrument's recent average. Ideally an open drive.</span></div>
+      <div><span class="k">Trigger</span><span>Range extension beyond the IB that holds, followed by developing value migrating in that direction.</span></div>
+      <div><span class="k">Entry</span><span>The first pullback to the IB edge or the developing VAL (for an up day), not the initial break.</span></div>
+      <div><span class="k">Stop</span><span>Back inside the initial balance. If the extension was real, price should not return there.</span></div>
+      <div><span class="k">Target</span><span>Measured move of one IB width beyond the IB, then trail. On a genuine trend day, hold into the close — this is one of the few setups where the runner is the whole trade.</span></div>
+      <div><span class="k">Invalidated</span><span>Extension both directions. That is a neutral day, and neutral days close in the middle. Stand down and switch to rotation logic.</span></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <h3 style="margin-top:3rem">Stage four — session checklist</h3>
+    <ul class="checks">
+      <li>Composite, prior session and overnight levels marked before the open</li>
+      <li>Written framework sentence, with the invalidation stated</li>
+      <li>Open type classified by the end of the first bracket</li>
+      <li>Day type hypothesis by the end of the second — and revisited each bracket after</li>
+      <li>Developing value tracked, not just price</li>
+      <li>Every entry has a named level and a named playbook, or it does not happen</li>
+      <li>Stop placed on structure, sized to a fixed risk amount, before the entry order goes in</li>
+      <li>No new positions in the last thirty minutes unless the setup was pre-planned</li>
+      <li>End-of-day note: day type, what worked, which level failed and whether the failure was informative</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ PART 9 ============ -->
+<section class="part" id="p9">
+  <div class="parthead">
+    <p class="partno">Part 09</p>
+    <h2>Workflow: trading order flow</h2>
+    <p class="deck">Execution-heavy, preparation-light — and dangerous without a location filter.</p>
+  </div>
+
+  <div class="col">
+    <p>Where profile trading is mostly waiting, order flow trading is mostly filtering. The chart will offer you a signal every couple of minutes. The skill is refusing almost all of them.</p>
+  </div>
+
+  <div class="term">
+    <p class="termlbl">STAGE ONE — CONFIGURATION</p>
+    <h3>Set the tools up before you need them</h3>
+    <ol class="steps">
+      <li><b>Verify the feed.</b> Unfiltered tick data, exchange-direct where possible. Test it: compare a session's total footprint volume against the exchange's published volume. If they disagree, everything downstream is wrong.</li>
+      <li><b>Choose the bar type.</b> Volume bars or tick bars, not time bars. Calibrate so a typical bar spans five to fifteen price rows — enough structure to read, not so much that it becomes a profile.</li>
+      <li><b>Tune the imbalance settings.</b> A 3× diagonal ratio and a minimum-volume floor of roughly 50 contracts on liquid index futures. Then look at a week of history and check that a sensible fraction of cells flag. Tuning until the chart looks pretty is curve fitting; tune until the flag rate is reasonable and leave it.</li>
+      <li><b>Add cumulative delta on a fixed anchor.</b> Session-anchored is the usual choice. Whichever you pick, never change it mid-session — the shape of a divergence depends entirely on the anchor.</li>
+      <li><b>Mark the structural levels from Part 08.</b> This is the step people skip, and skipping it is the single biggest reason order flow traders fail. The footprint tells you what is happening; it cannot tell you whether the place it is happening matters.</li>
+    </ol>
+  </div>
+
+  <div class="term">
+    <p class="termlbl">STAGE TWO — THE PLAYBOOKS</p>
+    <h3>Four setups, all requiring location</h3>
+
+    <div class="play">
+      <div class="playhead"><h4>Absorption reversal</h4><span class="tag tag-rev">reversal</span><span class="tag">the primary setup</span></div>
+      <p style="max-width:var(--measure)">Trade the failure of aggression at a level that already mattered.</p>
+      <div class="playgrid">
+        <div><span class="k">Location</span><span>Required. A prior VAH/VAL, a naked POC, an overnight extreme, or a well-formed session high. Absorption in the middle of nowhere is somebody hedging.</span></div>
+        <div><span class="k">Trigger</span><span>Two or three consecutive bars with strongly one-sided delta and no extension of the extreme. Bar POC pinned at the same tick. On the DOM, the opposing side refilling after being hit.</span></div>
+        <div><span class="k">Entry</span><span>When delta flips or collapses and price ticks away from the level. Not while absorption is still in progress — you do not know yet who wins.</span></div>
+        <div><span class="k">Stop</span><span>Two to four ticks beyond the absorbing price. Tight by construction: if that level trades through, the absorber lost and your reason is gone.</span></div>
+        <div><span class="k">Target</span><span>First scale at the nearest opposing structure — usually the POC. Runner to the far side of value.</span></div>
+        <div><span class="k">Common error</span><span>Entering on the first heavy-delta bar. Absorption often takes several bars to resolve, and it resolves the other way often enough to matter.</span></div>
+      </div>
+    </div>
+
+    <div class="play">
+      <div class="playhead"><h4>Stacked imbalance continuation</h4><span class="tag tag-con">continuation</span><span class="tag">breakouts</span></div>
+      <p style="max-width:var(--measure)">Trade the retest of a level that was broken with genuine participation.</p>
+      <div class="playgrid">
+        <div><span class="k">Location</span><span>A level that just broke — value area edge, IB extreme, overnight high — where the break itself carried three or more stacked imbalances through it.</span></div>
+        <div><span class="k">Trigger</span><span>Price returns to the broken level and holds, with fresh imbalance in the breakout direction forming on the retest.</span></div>
+        <div><span class="k">Entry</span><span>On the retest, once the imbalance appears. Chasing the break itself is where the risk-reward dies.</span></div>
+        <div><span class="k">Stop</span><span>Below the retest low (or above the retest high) — beyond the stacked zone, not inside it.</span></div>
+        <div><span class="k">Target</span><span>Next structural level. On a trend day, trail behind the developing value area rather than taking a fixed target.</span></div>
+        <div><span class="k">Invalidated</span><span>Price cutting back through the stacked zone with no resistance. Those aggressors are now trapped, and the setup has inverted.</span></div>
+      </div>
+    </div>
+
+    <div class="play">
+      <div class="playhead"><h4>Trapped breakout</h4><span class="tag tag-rev">reversal</span><span class="tag">highest reward</span></div>
+      <p style="max-width:var(--measure)">Trade against a burst of aggression that is immediately underwater.</p>
+      <div class="playgrid">
+        <div><span class="k">Location</span><span>Just beyond a widely watched level — a poor high, prior session high, round number, overnight extreme. Places where breakout stops cluster.</span></div>
+        <div><span class="k">Trigger</span><span>Heavy aggressive volume prints beyond the level, then price returns back inside within a bar or two. Delta was strongly positive; price is now below where that buying happened.</span></div>
+        <div><span class="k">Entry</span><span>On the re-entry back through the level.</span></div>
+        <div><span class="k">Stop</span><span>Beyond the trap high. If price goes back up there, the trapped traders were right after all.</span></div>
+        <div><span class="k">Target</span><span>POC, then the opposite extreme. These move fast, because the fuel is forced liquidation rather than opinion.</span></div>
+        <div><span class="k">Why it works</span><span>You can measure the fuel. The volume that transacted in the trap zone is visible on the footprint, and it is a direct estimate of how many stops sit above you.</span></div>
+      </div>
+    </div>
+
+    <div class="play">
+      <div class="playhead"><h4>Exhaustion at the extreme</h4><span class="tag tag-rev">reversal</span><span class="tag">needs patience</span></div>
+      <p style="max-width:var(--measure)">Trade the point where the aggressive side simply stops arriving.</p>
+      <div class="playgrid">
+        <div><span class="k">Location</span><span>At an extended session extreme, ideally against a composite level, with cumulative delta already diverging.</span></div>
+        <div><span class="k">Trigger</span><span>Progressive shrinking of bar volume, bar range and delta over several consecutive bars while price grinds a tick or two further. Not a spike — a fade.</span></div>
+        <div><span class="k">Entry</span><span>On the first bar that closes back inside the prior bar's range with opposing delta.</span></div>
+        <div><span class="k">Stop</span><span>Beyond the extreme.</span></div>
+        <div><span class="k">Target</span><span>First scale at the nearest HVN; the rest toward value.</span></div>
+        <div><span class="k">Caution</span><span>Exhaustion is the setup most often seen where it isn't. In a genuine trend, thinning volume at new highs can persist all afternoon. Require the structural level; without it, skip.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="term">
+    <p class="termlbl">STAGE THREE — EXECUTION MECHANICS</p>
+    <h3>The details that decide whether the edge survives</h3>
+    <p>Order flow setups produce small stops, which means slippage and commission are a large fraction of the trade. Execution is not an afterthought here — it is a material part of the expectancy.</p>
+    <ul class="plain">
+      <li><strong>Prefer limit entries at the level.</strong> If your thesis is that a price will hold, join the passive side rather than paying the spread to chase it. Accept that you will miss some.</li>
+      <li><strong>Use stop-market only for confirmation entries</strong> — retests and breakout continuations where being filled matters more than the tick.</li>
+      <li><strong>Place the protective stop beyond the structure, and make it a market stop.</strong> Order flow reversals fail fast; a stop-limit that doesn't fill in a fast market is how a small planned loss becomes a large one.</li>
+      <li><strong>Scale out.</strong> These setups have high hit rates on the first target and much lower ones on the runner. Taking a partial at the first structural level and moving the stop to break-even converts an anxious trade into a free one.</li>
+      <li><strong>Count your costs honestly.</strong> On ES a tick is $12.50. If your average winner is six ticks and your round-turn cost is roughly a tick, you are giving away a sixth of the gross. On MES, where a tick is $1.25, the same commission is a far larger proportion — the micros are excellent for learning and poor for scalping.</li>
+    </ul>
+
+    <blockquote class="aside warn">
+      <p><span class="lbl">The discipline that matters most.</span> An order flow signal with no structural level is not a trade. Write the level on the ticket before you place it. If you cannot name it, you are pattern-matching on noise — and the footprint chart will generate that pattern for you all day long.</p>
+    </blockquote>
+  </div>
+</section>
+
+<!-- ============ PART 10 ============ -->
+<section class="part" id="p10">
+  <div class="parthead">
+    <p class="partno">Part 10</p>
+    <h2>Running both together</h2>
+    <p class="deck">The combination most professionals actually use, and how a session runs.</p>
+  </div>
+
+  <div class="col">
+    <p>The integration rule is one sentence: <strong>profile chooses the level, order flow chooses the moment, and the profile chooses the target.</strong></p>
+
+    <p>Concretely, that means a three-filter sequence, applied in order, where failing any filter ends the process:</p>
+
+    <ol class="steps">
+      <li><b>Location filter — profile.</b> Is price at a level I marked before the open? If no, there is no trade. This filter alone removes most losing trades, because most of the day happens in places that don't matter.</li>
+      <li><b>Direction filter — profile.</b> What does the structure say should happen here — rotation back into value, or continuation through? This determines which side you are allowed to take. Taking the other side because the footprint looks good is how you end up short in a trend day.</li>
+      <li><b>Timing filter — order flow.</b> Is the tape confirming the structural thesis at this level right now? Absorption, exhaustion, trap, or stacked imbalance in the permitted direction. If the level is reached but the flow says the opposite, the level is failing — do not take the trade, and consider whether the failure is itself the signal.</li>
+    </ol>
+
+    <p>The third filter does something people underrate: it saves you from your own good levels. A profile trader without order flow takes the fade at VAH every time and loses badly on the day VAH breaks. A profile trader watching the tape sees the stacked imbalances chewing through the offers, doesn't take the fade, and is positioned for the breakout instead.</p>
+  </div>
+
+  <div class="col-wide">
+    <h3>A session, start to finish</h3>
+    <p style="max-width:var(--measure)">A worked example on ES. Times are US Eastern; the structure of the day is the point, not the specific numbers.</p>
+  </div>
+
+  <div class="tl">
+    <div class="tl-row"><div class="tl-t">08:15</div><div class="tl-b"><b>Preparation</b><span>Yesterday: D-shaped, POC 5639, value 5635–5643, closed 5641 inside value, proper excess low, <em>poor high at 5648</em>. Composite anchored to last week's breakout has its POC at 5622. Overnight ranged 5638–5645, inside yesterday's value at the low end. Framework written: balanced, expect rotation, poor high at 5648 is the target if buyers show up. Alerts at 5635, 5643, 5648.</span></div></div>
+    <div class="tl-row"><div class="tl-t">09:30</div><div class="tl-b"><b>Open</b><span>Opens 5642, inside value, immediately rotates both ways in a two-point band. Open auction inside value. Playbook: fade the edges. No trade yet — the middle is not a level.</span></div></div>
+    <div class="tl-row"><div class="tl-t">10:04</div><div class="tl-b"><b>First filter passes</b><span>Price reaches 5643.50, just above VAH. Location filter: yes. Direction filter: balanced structure, so the permitted trade is short back into value.</span></div></div>
+    <div class="tl-row"><div class="tl-t">10:06</div><div class="tl-b"><b>Third filter fails</b><span>Footprint shows four stacked buy imbalances driving through 5643. Cumulative delta breaking to a new session high with price. This is initiative, not a failed probe. <em>No short.</em> The structural thesis is being invalidated in real time, and the value of the tape here is entirely in the trade it stopped.</span></div></div>
+    <div class="tl-row"><div class="tl-t">10:20</div><div class="tl-b"><b>Reframe</b><span>Price holds 5644–5646, developing VAH migrating up. Value is following price — this is acceptance, not a probe. New framework: breakout in progress, poor high at 5648 now a live target. Permitted trade flips to long on a pullback.</span></div></div>
+    <div class="tl-row"><div class="tl-t">10:41</div><div class="tl-b"><b>Entry</b><span>Pullback to 5643.25, the broken VAH and the top of the stacked imbalance zone. Footprint: aggressive selling arrives, price doesn't break, bid refills twice. Absorption on the retest, in the permitted direction. Long 5643.50. Stop 5641.75, below the stack. Risk 7 ticks.</span></div></div>
+    <div class="tl-row"><div class="tl-t">11:15</div><div class="tl-b"><b>First target</b><span>5647.75, a tick below the poor high. Scale half — poor highs repair fast and fail fast. Stop to break-even on the remainder.</span></div></div>
+    <div class="tl-row"><div class="tl-t">11:32</div><div class="tl-b"><b>Repair and reject</b><span>5648.75 prints. Poor high repaired. Footprint immediately shows heavy buy volume with no further progress and delta collapsing — absorption at the extreme. Exit the runner into it rather than waiting for a stop. Total: roughly +3.5R.</span></div></div>
+    <div class="tl-row"><div class="tl-t">11:40 →</div><div class="tl-b"><b>Stand down</b><span>The day's thesis has played out. The remaining session is rotation between the new value area and the old one, which is a lower-quality environment. The discipline is doing nothing.</span></div></div>
+    <div class="tl-row"><div class="tl-t">16:15</div><div class="tl-b"><b>Review</b><span>Log the day type, the reframe at 10:20 and what triggered it, and the fact that the best decision of the session was the short not taken at 10:06.</span></div></div>
+  </div>
+
+  <div class="col">
+    <blockquote class="aside">
+      <p><span class="lbl">Note what carried the session.</span> One trade. The rest was classification and refusal. That ratio is normal, and traders who cannot tolerate it substitute activity for edge.</p>
+    </blockquote>
+  </div>
+</section>
+
+<!-- ============ PART 11 ============ -->
+<section class="part" id="p11">
+  <div class="parthead">
+    <p class="partno">Part 11</p>
+    <h2>Risk, sizing and expectancy</h2>
+    <p class="deck">Neither method survives contact with poor position sizing. This part is not optional.</p>
+  </div>
+
+  <div class="col">
+    <p>Both methods produce structurally defined stops, which is their great practical advantage: you are never guessing where to put it. That advantage is wasted if position size doesn't adapt to the stop distance.</p>
+
+    <h3>Size from the stop, never the other way round</h3>
+    <p>Fix the dollar risk per trade first. Then let the structure set the stop distance. Then compute contracts:</p>
+
+    <p class="mono" style="background:var(--paper-hi);border:1px solid var(--rule);padding:.9rem 1rem;font-size:.92rem">contracts = risk per trade ÷ (stop distance in ticks × tick value)</p>
+
+    <p>A $400 risk budget with a 7-tick stop on ES ($12.50 a tick) gives $400 ÷ (7 × 12.50) = 4.57, so four contracts. The same $400 with a 20-tick stop gives one contract. The stop does not shrink to fit the size you wanted; the size shrinks to fit the stop the structure demands. Getting this backwards — picking a size, then placing the stop where it "feels" affordable — is the most common way competent analysis produces an unprofitable account.</p>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th style="width:9rem">Contract</th><th style="width:7rem">Tick size</th><th style="width:7rem">Tick value</th><th>Notes for these methods</th></tr></thead>
+      <tbody>
+        <tr><th>ES / MES</th><td class="mono">0.25</td><td class="mono">$12.50 / $1.25</td><td>The reference instrument. Deep book, clean footprint, well-behaved profiles. MES for learning.</td></tr>
+        <tr><th>NQ / MNQ</th><td class="mono">0.25</td><td class="mono">$5.00 / $0.50</td><td>Faster and wider-ranging. Stops must be wider; profile levels are respected less precisely.</td></tr>
+        <tr><th>CL</th><td class="mono">0.01</td><td class="mono">$10.00</td><td>Excellent profile structure, brutal speed around inventory data. Not a beginner's order flow instrument.</td></tr>
+        <tr><th>GC</th><td class="mono">0.10</td><td class="mono">$10.00</td><td>Good profiles. Thinner book than ES, so DOM reads are less reliable.</td></tr>
+        <tr><th>ZN</th><td class="mono">1/64</td><td class="mono">$15.625</td><td>Very deep book, superb absorption reads, small ranges. Highly sensitive to scheduled data.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="col">
+    <h3>Expectancy, and what the numbers have to be</h3>
+    <p>Expectancy per trade is the only figure that matters:</p>
+    <p class="mono" style="background:var(--paper-hi);border:1px solid var(--rule);padding:.9rem 1rem;font-size:.92rem">E = (win rate × average win) − (loss rate × average loss) − costs</p>
+    <p>The two methods sit in different places on this curve, and knowing which one you are running tells you what to expect from your own statistics.</p>
+
+    <ul class="plain">
+      <li><strong>Profile setups</strong> tend toward lower win rates with larger winners. Fading a value area edge to the POC and running the rest to the far side gives you a distribution where a few trades carry the month. Expect a win rate in the region of 40–50% and a reward-to-risk above 2. Emotionally hard, statistically fine.</li>
+      <li><strong>Order flow setups</strong> tend toward higher win rates with smaller winners. Tight structural stops and a first scale at nearby structure produce a lot of small wins. Expect 55–65% with a reward-to-risk near 1 to 1.5 — and note that at those ratios, costs become a serious drag, and a modest deterioration in either number flips the expectancy negative.</li>
+    </ul>
+
+    <p>Both can work. They cannot be evaluated by the same yardstick, and a trader running both should track them as separate strategies with separate statistics. Blending them in one performance log hides which one is actually paying.</p>
+
+    <blockquote class="aside warn">
+      <p><span class="lbl">Sample size.</span> Thirty trades tells you almost nothing. With a genuine 55% edge, losing runs of six or seven are routine, and a 30-trade sample can easily show 40% or 70%. Do not change a method — or conclude you have found one — on fewer than a hundred trades, and preferably several hundred.</p>
+    </blockquote>
+  </div>
+</section>
+
+<!-- ============ PART 12 ============ -->
+<section class="part" id="p12">
+  <div class="parthead">
+    <p class="partno">Part 12</p>
+    <h2>Practice, review and metrics</h2>
+    <p class="deck">Neither method backtests conventionally. Here is what works instead.</p>
+  </div>
+
+  <div class="col">
+    <p>You cannot backtest "absorption at a level" in a spreadsheet, because the judgement is the strategy. But "unbacktestable" is not a licence to skip measurement. The substitute is structured replay plus a journal designed to produce statistics.</p>
+
+    <h3>Market replay, done properly</h3>
+    <ol class="steps">
+      <li><b>Get tick-level replay data.</b> Bar replay is useless for order flow — you need the actual sequence of trades. Most serious futures platforms offer this; some charge for the historical tick archive, and it is worth paying for.</li>
+      <li><b>Replay at realistic speed.</b> Replaying at 10× teaches you to recognise patterns you will never see at real speed. Run at 1×, including the boring parts. Learning to sit through the boring parts <em>is</em> the training.</li>
+      <li><b>Prepare each session blind.</b> Mark levels from the prior session before you start the replay. Write the framework sentence. Then run it. This is the only way to practise the part of the process that actually happens before the open.</li>
+      <li><b>Log every decision, including refusals.</b> The trades you did not take are data. A log of "reached VAH, flow said continuation, stood down, correct" builds the filter faster than a log of fills.</li>
+      <li><b>Replay the same session twice, weeks apart.</b> The second run tests whether you learned the principle or memorised the outcome. If your second run is much better, you memorised it.</li>
+    </ol>
+
+    <h3>Metrics worth tracking</h3>
+    <p>Beyond profit and loss, which is too noisy to steer by in the short run:</p>
+    <ul class="plain">
+      <li><strong>Expectancy in R, per setup.</strong> Each playbook logged separately. Most traders discover one setup is carrying them and two are bleeding.</li>
+      <li><strong>Trades with a named level versus trades without.</strong> The gap between these two buckets is usually enormous, and seeing it in your own numbers is more persuasive than any amount of advice.</li>
+      <li><strong>Maximum adverse excursion.</strong> How far winners went against you before working. If winners rarely go more than four ticks offside, a twelve-tick stop is donating money to the market.</li>
+      <li><strong>Maximum favourable excursion on losers.</strong> How far losers went in your favour before failing. If losers routinely show three ticks of profit first, your first scale is in the wrong place.</li>
+      <li><strong>Day-type accuracy.</strong> Did your pre-noon day-type call match the close? This measures the profile skill directly, independently of whether you made money.</li>
+      <li><strong>Trades per session.</strong> Rising trade count with flat expectancy is the earliest reliable signal of discipline decay.</li>
+    </ul>
+
+    <h3>A sensible progression</h3>
+    <ul class="checks">
+      <li>Learn profile structure first — it is the filter everything else depends on</li>
+      <li>Trade profile levels alone, with simple price confirmation, for at least a hundred trades</li>
+      <li>Add the footprint as an observation tool only: watch what happens at your levels without trading it</li>
+      <li>Then add order flow as the third filter, still trading only profile-identified levels</li>
+      <li>Only then consider order-flow-led setups, and treat them as a separate strategy with separate statistics</li>
+      <li>Size in micros throughout. The lessons are identical and the tuition is a tenth of the price</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ PART 13 ============ -->
+<section class="part" id="p13">
+  <div class="parthead">
+    <p class="partno">Part 13</p>
+    <h2>Failure modes and glossary</h2>
+    <p class="deck">The mistakes are predictable enough to list.</p>
+  </div>
+
+  <div class="col-wide">
+    <h3>Where profile traders go wrong</h3>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th style="width:16rem">Mistake</th><th>What to do instead</th></tr></thead>
+      <tbody>
+        <tr><th>Treating VAH/VAL as bounce lines</th><td>Wait for evidence of acceptance or rejection beyond the level. The level is a zone of changing probability, not a wall.</td></tr>
+        <tr><th>Arbitrary composite anchors</th><td>Anchor to structural events — gaps, breakouts, releases. A "last 30 days" composite is a number with no story behind it.</td></tr>
+        <tr><th>Fading a trend day</th><td>Classify the day type by the second bracket. On a thin elongated profile with one-directional extension, fading is the single most expensive habit available.</td></tr>
+        <tr><th>Blending RTH and overnight</th><td>Keep them as separate profiles. Different participants, different auctions.</td></tr>
+        <tr><th>Ignoring value migration</th><td>Track developing value, not just price. Price without value is a probe; price with value is a trend.</td></tr>
+        <tr><th>Too many levels on the chart</th><td>If everything is a level, nothing is. Five or six marked prices per session is plenty.</td></tr>
+        <tr><th>Trading profiles around roll and expiry</th><td>Volume from index rebalancing and contract roll distorts the distribution. Reduce size or stand aside.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="term">
+    <p class="termlbl">WHERE ORDER FLOW TRADERS GO WRONG</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th style="width:16rem">Mistake</th><th>What to do instead</th></tr></thead>
+        <tbody>
+          <tr><th>Trading signals with no location</th><td>Require a named structural level on every ticket. This one change fixes more accounts than any technique.</td></tr>
+          <tr><th>Reading delta as net buying</th><td>Delta measures impatience, not demand. Large positive delta at a stalling high is a warning, not a confirmation.</td></tr>
+          <tr><th>Trusting untested DOM size</th><td>Displayed liquidity is a hypothesis. Only size that has been traded against and replenished is evidence.</td></tr>
+          <tr><th>Entering during absorption rather than after</th><td>Wait for the resolution. Absorption regularly breaks in the direction of the aggressors.</td></tr>
+          <tr><th>Time-based bars</th><td>Volume or tick bars. Time bars make quiet periods look as significant as violent ones.</td></tr>
+          <tr><th>Over-tuning imbalance settings</th><td>Set a sensible ratio and floor, then leave them. Tuning until the chart looks clean is fitting the past.</td></tr>
+          <tr><th>Overtrading</th><td>Cap the number of trades per session in advance. The tool generates signals continuously; your edge does not.</td></tr>
+          <tr><th>Scalping the micros</th><td>Commission as a fraction of a $1.25 tick is punishing. Use micros to learn the method, not to run a 4-tick scalp.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="col-wide">
+    <h3>Glossary</h3>
+  </div>
+  <div class="gloss">
+    <div><b>Absorption</b><span>Heavy aggressive volume at a price with no resulting price movement, indicating a large passive participant filling it.</span></div>
+    <div><b>Acceptance</b><span>Time and volume building at a price, confirming the market considers it fair. The opposite of a probe.</span></div>
+    <div><b>Aggressor</b><span>The side of a trade that crossed the spread — the impatient party.</span></div>
+    <div><b>Composite profile</b><span>A volume profile spanning multiple sessions, anchored to a structural event.</span></div>
+    <div><b>Cumulative delta (CVD)</b><span>The running sum of aggressive buys minus aggressive sells from a chosen anchor point.</span></div>
+    <div><b>Delta</b><span>Aggressive buy volume minus aggressive sell volume, per bar or per price.</span></div>
+    <div><b>Developing value</b><span>The still-forming value area of the current session, redrawn as the day progresses.</span></div>
+    <div><b>DOM</b><span>Depth of market. The ladder of resting bid and offer size at each price.</span></div>
+    <div><b>Excess</b><span>A sharp probe and rejection at an extreme, leaving a tail. The signature of a properly completed auction.</span></div>
+    <div><b>Exhaustion</b><span>Aggressive volume thinning out at the end of a move — the drivers running out rather than being overwhelmed.</span></div>
+    <div><b>Footprint chart</b><span>A bar chart where each bar is opened up to show buy and sell volume at every price inside it.</span></div>
+    <div><b>HVN</b><span>High volume node. A local peak in the profile; a price of prior acceptance that slows price down.</span></div>
+    <div><b>Iceberg</b><span>A large order displaying only a fraction of its size, refilling as it is hit.</span></div>
+    <div><b>Imbalance</b><span>A large ratio between buy volume at one price and sell volume one tick below (or vice versa), measured diagonally.</span></div>
+    <div><b>Initial balance (IB)</b><span>The price range of the first hour of the session.</span></div>
+    <div><b>LVN</b><span>Low volume node. A trough in the profile; a price of prior rejection that price moves through quickly.</span></div>
+    <div><b>Naked POC</b><span>A prior session's point of control that price has not since traded back to. Acts as a magnet.</span></div>
+    <div><b>One-timeframing</b><span>Consecutive brackets each making a higher low without breaching the prior bracket's low, or the inverse.</span></div>
+    <div><b>POC</b><span>Point of control. The price with the greatest volume in the profile window.</span></div>
+    <div><b>Poor high / poor low</b><span>An extreme with no excess tail, indicating an unfinished auction likely to be revisited.</span></div>
+    <div><b>R</b><span>One unit of planned risk. A trade making three times its stop distance is +3R.</span></div>
+    <div><b>Range extension</b><span>Trade beyond the initial balance.</span></div>
+    <div><b>Single print</b><span>A price touched in only one TPO bracket, marking a gap in acceptance.</span></div>
+    <div><b>Spoofing</b><span>Placing large visible orders with no intent to trade them. Illegal, and still visible on the ladder.</span></div>
+    <div><b>Stacked imbalance</b><span>Three or more consecutive imbalanced cells in the same direction — evidence of genuine initiative.</span></div>
+    <div><b>TPO</b><span>Time price opportunity. One half-hour bracket's letter printed at one price.</span></div>
+    <div><b>Trapped traders</b><span>Aggressive participants whose entry immediately goes offside, whose forced exits fuel the opposing move.</span></div>
+    <div><b>Value area</b><span>The price range containing roughly 70% of a window's volume, centred on the POC.</span></div>
+  </div>
+</section>
+
+<footer class="foot">
+  <p><b>What this document is.</b> An educational reference on two market-analysis methods and the workflows commonly built around them. It is not financial advice, not a recommendation to trade anything, and not a solicitation. I'm not a financial adviser or a registered investment professional.</p>
+  <p>Leveraged futures trading carries a substantial risk of loss and is not suitable for everyone. The setups described here are conventions used by discretionary traders, not tested strategies with published results — the probabilities attached to things like the 80% rule are floor-era folklore rather than measured constants, and they vary by instrument and by regime. Verify everything against your own data before risking money, size in micros while you do, and treat any figure in this document as a starting hypothesis rather than a fact about the future.</p>
+  <div class="rule-fine"></div>
+  <p class="mono" style="font-size:.78rem;color:var(--ink-3)">Volume Profile &amp; Order Flow — a working reference</p>
+</footer>
+
+</main>
+</div>
+</div>
+
+<script>
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('.rail a'));
+  if(!links.length || !('IntersectionObserver' in window)) return;
+  var map = {}, visible = {};
+  links.forEach(function(a){
+    var id = a.getAttribute('href').slice(1);
+    if(document.getElementById(id)) map[id] = a;
+  });
+  function paint(){
+    var current = null;
+    Object.keys(map).forEach(function(id){ if(visible[id]) current = current || id; });
+    links.forEach(function(l){ l.classList.remove('on'); });
+    if(current) map[current].classList.add('on');
+  }
+  var obs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ visible[e.target.id] = e.isIntersecting; });
+    paint();
+  }, { rootMargin: '-12% 0px -70% 0px' });
+  Object.keys(map).forEach(function(id){ obs.observe(document.getElementById(id)); });
+})();
+</script>
+</body>
+</html>

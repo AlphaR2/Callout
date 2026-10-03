@@ -1,0 +1,76 @@
+D+0:00    Q1   COLOUR   Starting soon                 held 12 s
+          layout: Starting soon (L4)
+          zones:  L4 (full frame): STARTING SOON · Thursday Open · THE BELL RINGS WHEN EVERYONE IS READY · 7 of 8 ready · BUG: DOORS OPEN · STRIP: the rundown
+          trigger: on air: the doors opened
+          why:    the show is on before anyone is ready; this is the cover, and it says when the action starts
+D+0:12    Q2   COLOUR   Lineup                        held 8 s
+          layout: Full · lineup
+          zones:  F: 8 cards in seed order (You, Ada Okafor, Ben Ruiz, Chen Wei, Dara Nwosu, Eli Berg, Fatima Sy, Gus Marino) · tags SEED n + READY/WAITING · SB: DOORS OPEN
+          trigger: 8 in the field (2 or more, held 2 s)
+          why:    the cast: who is here and who is ready
+D+0:20    Q3   COLOUR   Bracket · how it works        held 6 s
+          layout: Full · bracket
+          zones:  F: the bracket’s shape, empty slots · 8 → 4 → 2 → 1 · a caption under each round (who trades, how many go through)
+          trigger: after the lineup, once per pre-show
+          why:    how it works before who is where: the shape of the contest
+D+0:26    Q4   COLOUR   Full bracket                  held 6 s
+          layout: Full · bracket
+          zones:  F: the bracket, named · round 1 grouped by table (Table A: You, Chen Wei, Dara Nwosu, Gus Marino · Table B: Ada Okafor, Ben Ruiz, Eli Berg, Fatima Sy) · snake seeding
+          trigger: after the shape
+          why:    where each player starts: the bracket with every name, by table
+D+0:32    Q6   PBP      Quad · Table A                held 12 s
+          layout: Quad
+          zones:  T1–T4: You, Chen Wei, Dara Nwosu, Gus Marino · cameras 1/4 live (a tile without one shows the player’s card) · tags READY/WAITING · SB: DOORS OPEN
+          trigger: Table A: 4 of 4 ready, held 2 s
+          why:    the players are set: show their faces, live (Table A, 4 of 4 ready)
+D+0:44    Q7   PBP      Split · You                   held 5 s
+          layout: Split · screen
+          zones:  C: your trading window (live) · CAM: You · C-L3: seed 1, Table A
+          trigger: after the quad, each player of Table A with a screen (live)
+          why:    what you will trade on: the player and the trading window
+D+0:49    Q7   PBP      Split · Chen Wei              skipped
+          layout: Split · screen
+          why:    skipped: Chen Wei is a simulated seat; its trading window is rebuilt from the tape, which starts at the bell (never an empty window)
+D+0:49    Q7   PBP      Split · Dara Nwosu            skipped
+          layout: Split · screen
+          why:    skipped: Dara Nwosu is a simulated seat; its trading window is rebuilt from the tape, which starts at the bell (never an empty window)
+D+0:49    Q7   PBP      Split · Gus Marino            skipped
+          layout: Split · screen
+          why:    skipped: Gus Marino is a simulated seat; its trading window is rebuilt from the tape, which starts at the bell (never an empty window)
+D+0:49    Q8   COLOUR   Duel · Chen Wei v Dara Nwosu  held 7 s
+          layout: Duel
+          zones:  CAM-A: Chen Wei · C-MID: 2 past meetings, Chen 1–1, last: Wednesday Open · CAM-B: Dara Nwosu
+          trigger: a ledger fact: Chen Wei and Dara Nwosu met in 2 rooms
+          why:    a rivalry is the best story in a pre-show
+D+0:56    Q6   PBP      Quad · Table B                held 12 s
+          layout: Quad
+          zones:  T1–T4: Ada Okafor, Ben Ruiz, Eli Berg, Fatima Sy · cameras 0/4 live (a tile without one shows the player’s card) · tags READY/WAITING · SB: DOORS OPEN
+          trigger: Table B: 4 of 4 ready, held 2 s
+          why:    the players are set: show their faces, live (Table B, 4 of 4 ready)
+D+1:08    Q7   PBP      Split · Ada Okafor            skipped
+          layout: Split · screen
+          why:    skipped: Ada Okafor is a simulated seat; its trading window is rebuilt from the tape, which starts at the bell (never an empty window)
+D+1:08    Q7   PBP      Split · Ben Ruiz              skipped
+          layout: Split · screen
+          why:    skipped: Ben Ruiz is a simulated seat; its trading window is rebuilt from the tape, which starts at the bell (never an empty window)
+D+1:08    Q7   PBP      Split · Eli Berg              skipped
+          layout: Split · screen
+          why:    skipped: Eli Berg is a simulated seat; its trading window is rebuilt from the tape, which starts at the bell (never an empty window)
+D+1:08    Q7   PBP      Split · Fatima Sy             skipped
+          layout: Split · screen
+          why:    skipped: Fatima Sy is a simulated seat; its trading window is rebuilt from the tape, which starts at the bell (never an empty window)
+D+1:08    Q8   COLOUR   Duel · Ada Okafor v Ben Ruiz  held 7 s
+          layout: Duel
+          zones:  CAM-A: Ada Okafor · C-MID: 1 past meeting, Ada 1–0, last: Friday Final · CAM-B: Ben Ruiz
+          trigger: a ledger fact: Ada Okafor and Ben Ruiz met in 1 room
+          why:    a rivalry is the best story in a pre-show
+D+1:15    Q5   COLOUR   Table A lineup                held 2.6 s
+          layout: Full · lineup
+          zones:  F: Table A · 4 cards (You, Chen Wei, Dara Nwosu, Gus Marino) · 4 of 4 ready
+          trigger: loop while the doors are open (waiting for a table to be set)
+          why:    who sits at Table A and who is ready
+D+1:17    Q9   PBP      Bell                          held 15 s
+          layout: Bell
+          zones:  CD: 15 → GO · S1, S2 · CD · S3, S4: Table A then Table B
+          trigger: the host rang the bell (P0: cuts in at once)
+          why:    everyone starts together; the tables take turns beside the countdown

@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part C — The scrubber: plan and prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Spectral:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g0:#15181C; --g1:#1D2126; --g2:#262B31; --g3:#343A42; --g4:#4A525B;
+  --tx:#ECE7DD; --tx2:#B7B1A6; --tx3:#7F7A71;
+  --cool:#4E6F84; --warm:#C9A24B; --hot:#E8613C; --amber:#DFA43C;
+  --buy:#3FA98F; --sell:#D9584B;
+  /* one colour per shape, used identically in ribbon, card and ghost */
+  --sD:#6E7E8B; --sP:#C9A24B; --sb:#9A79B5; --sB:#5B8DB8; --sT:#E8613C;
+  --measure:38rem;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--g0:#15181C;--tx:#ECE7DD}}
+:root[data-theme="dark"]{--g0:#15181C;--tx:#ECE7DD}
+*{box-sizing:border-box}
+body{margin:0;background:var(--g0);color:var(--tx);font-family:Spectral,Georgia,serif;font-size:1.04rem;line-height:1.6}
+a{color:var(--amber);text-underline-offset:.18em}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+h1,h2,h3,h4{font-weight:600;line-height:1.12;letter-spacing:-.015em;margin:0}
+h1{font-size:clamp(2.1rem,5.4vw,3.4rem);font-weight:700;letter-spacing:-.025em;max-width:20ch}
+h2{font-size:clamp(1.6rem,3.4vw,2.2rem)}
+h3{font-size:1.25rem;margin:2.2rem 0 .5rem}
+h4{font-size:1rem;margin:1.4rem 0 .3rem}
+p{margin:0 0 1em;max-width:var(--measure)}
+ul,ol{max-width:var(--measure);padding-left:1.15rem}
+li{margin:0 0 .5em}
+li b,p b{font-weight:600}
+code,.mono{font-family:'IBM Plex Mono',ui-monospace,Menlo,monospace}
+code{font-size:.86em;background:var(--g2);padding:.05em .3em;border-radius:2px}
+pre{font-family:'IBM Plex Mono',monospace;font-size:.8rem;line-height:1.5;background:var(--g1);border:1px solid var(--g3);padding:1rem 1.1rem;overflow-x:auto;max-width:min(54rem,100%);color:var(--tx2)}
+pre b{color:var(--tx);font-weight:600}
+pre i{color:var(--amber);font-style:normal}
+.shell{max-width:76rem;margin:0 auto;padding:0 1.4rem}
+.topnav{position:sticky;top:0;z-index:20;background:rgba(21,24,28,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--g3)}
+.topnav ol{list-style:none;margin:0 auto;padding:0 1.4rem;display:flex;gap:1.6rem;max-width:76rem;overflow-x:auto;scrollbar-width:none}
+.topnav a{display:block;padding:.75rem 0;color:var(--tx2);text-decoration:none;font-size:.9rem;border-bottom:2px solid transparent;white-space:nowrap}
+.topnav a:hover,.topnav a.on{color:var(--tx);border-bottom-color:var(--amber)}
+.mast{padding:3rem 0 1.6rem;border-bottom:1px solid var(--g3)}
+.lede{color:var(--tx2);font-size:1.12rem;max-width:40rem;margin:1rem 0 0}
+.part{padding:3.6rem 0 1rem;scroll-margin-top:3.4rem}
+.partno{font-family:'IBM Plex Mono',monospace;font-size:.74rem;color:var(--amber);letter-spacing:.05em;margin:0 0 .6rem}
+.deck{color:var(--tx2);font-size:1.1rem;font-style:italic;font-weight:300;margin:.6rem 0 1.6rem}
+.aside{border-left:3px solid var(--amber);background:var(--g1);padding:.9rem 1.1rem;max-width:var(--measure);margin:1.4rem 0;font-size:.98rem}
+.aside p:last-child{margin:0}
+.decisions{max-width:var(--measure);margin:1.2rem 0;border-top:1px solid var(--g3)}
+.decisions div{padding:.7rem 0;border-bottom:1px solid var(--g2);display:grid;grid-template-columns:2rem 1fr;gap:.6rem}
+.decisions .n{font-family:'IBM Plex Mono',monospace;color:var(--amber);font-size:.8rem;padding-top:.2rem}
+.decisions b{display:block}
+.decisions span{color:var(--tx2);font-size:.95rem}
+
+/* ---------- controls ---------- */
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .6rem;margin:0 0 1rem;padding:.7rem 0;border-top:1px solid var(--g3);border-bottom:1px solid var(--g3)}
+.ctl button,.ctl select,.ctl label.file{font:500 .82rem 'IBM Plex Mono',monospace;color:var(--tx);background:var(--g2);border:1px solid var(--g4);padding:.5rem .8rem;cursor:pointer;min-height:44px}
+.ctl button:hover,.ctl label.file:hover{background:var(--g3)}
+.ctl button[aria-pressed="true"]{background:var(--amber);color:var(--g0);border-color:var(--amber)}
+.ctl button:disabled{opacity:.4;cursor:default}
+.ctl .sp{flex:1 1 auto}
+.ctl .stat{font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--tx2)}
+.ctl .stat b{color:var(--tx);font-weight:500}
+.ctl input[type=file]{position:absolute;left:-9999px}
+
+/* ---------- prototype layout ---------- */
+.proto{display:grid;grid-template-columns:1fr;gap:1.2rem}
+@media(min-width:60rem){.proto{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+.panel{background:var(--g1);border:1px solid var(--g3);padding:.9rem .9rem .8rem;min-width:0}
+.phead{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;font-size:.86rem;margin:0 0 .6rem;color:var(--tx2)}
+.phead b{color:var(--tx);font-weight:600}
+.phead .lbl{font-family:'IBM Plex Mono',monospace;font-size:.68rem;letter-spacing:.05em}
+
+/* equalizer with ghost */
+.eqwrap{position:relative}
+.eq{display:flex;flex-direction:column;gap:2px;position:relative}
+.eq .r{display:grid;grid-template-columns:3.6rem 1fr;align-items:center;height:12px;gap:.8rem;position:relative}
+.eq .px{font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:var(--tx3);text-align:right;line-height:12px;opacity:0}
+.eq .r.lbl .px{opacity:1}
+.eq .r.va .px{color:var(--tx2);opacity:1}
+.eq .r.poc .px{color:var(--hot);font-weight:600;opacity:1}
+.eq .bar{display:flex;gap:2px;height:9px;position:relative}
+.eq .seg{flex:1 1 0;min-width:0;background:var(--g2);border-radius:1px}
+.eq .seg.on.z1{background:var(--cool)}
+.eq .seg.on.z2{background:var(--warm)}
+.eq .seg.on.z3{background:var(--hot)}
+.eq .r.poc .seg.on{filter:brightness(1.15)}
+.eq .vaband{position:absolute;left:4.4rem;right:0;background:rgba(201,162,75,.06);border-top:1px solid rgba(201,162,75,.4);border-bottom:1px solid rgba(201,162,75,.4);pointer-events:none}
+.eq .cursor{position:absolute;left:3.75rem;top:0;width:7px;height:7px;margin-top:2.5px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber);pointer-events:none;transition:transform .12s}
+.ghost{position:absolute;left:4.4rem;right:0;top:0;bottom:0;pointer-events:none}
+.ghost path{fill:rgba(236,231,221,.07);stroke:rgba(236,231,221,.9);stroke-width:1.2;stroke-dasharray:4 3}
+.eqfoot{display:flex;flex-wrap:wrap;gap:.9rem;font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--tx3);margin-top:.6rem}
+.eqfoot b{color:var(--tx2);font-weight:500}
+
+/* cards */
+.cards{display:grid;grid-template-columns:1fr;gap:.9rem}
+.card{background:var(--g1);border:1px solid var(--g3);padding:.85rem .9rem}
+.card h4{margin:0 0 .5rem;font-size:.95rem;display:flex;justify-content:space-between;gap:.5rem;align-items:baseline}
+.card h4 .tag{font-family:'IBM Plex Mono',monospace;font-size:.62rem;letter-spacing:.05em;color:var(--tx3);border:1px solid var(--g3);padding:.1rem .4rem;font-weight:400}
+.shape .row{display:grid;grid-template-columns:7.2rem 1fr 3rem;gap:.6rem;align-items:center;font-size:.82rem;margin:0 0 .3rem}
+.shape .row .k{font-family:'IBM Plex Mono',monospace;color:var(--tx2)}
+.shape .row .t{height:8px;background:var(--g2);position:relative}
+.shape .row .t i{position:absolute;left:0;top:0;bottom:0;transition:width .2s}
+.shape .row .v{font-family:'IBM Plex Mono',monospace;text-align:right;color:var(--tx2)}
+.shape .row.lead .k,.shape .row.lead .v{color:var(--tx);font-weight:600}
+.ev{margin:.7rem 0 0;padding-top:.6rem;border-top:1px solid var(--g2);font-size:.86rem;color:var(--tx2)}
+.ev b{display:block;color:var(--tx3);font-family:'IBM Plex Mono',monospace;font-size:.64rem;letter-spacing:.05em;font-weight:500;margin:.3rem 0 .15rem}
+.ev ul{margin:0;padding-left:1rem}
+.ev li{margin:0 0 .15rem}
+.kv{display:grid;grid-template-columns:8rem 1fr;gap:.25rem .8rem;font-size:.86rem}
+.kv dt{color:var(--tx3);font-family:'IBM Plex Mono',monospace;font-size:.72rem;padding-top:.15em}
+.kv dd{margin:0;color:var(--tx2)}
+.kv dd b{color:var(--tx);font-weight:600}
+.kv dd .pos{color:var(--buy)} .kv dd .neg{color:var(--sell)}
+
+/* timeline */
+.tl{background:var(--g1);border:1px solid var(--g3);padding:.9rem .9rem 1rem;margin-top:1.2rem}
+.tl .head{display:flex;justify-content:space-between;gap:1rem;font-size:.82rem;color:var(--tx2);margin:0 0 .5rem;flex-wrap:wrap}
+.tl .head b{color:var(--tx)}
+.tl .live{font-family:'IBM Plex Mono',monospace;font-size:.7rem;padding:.15rem .5rem;border:1px solid var(--g4);color:var(--tx3)}
+.tl .live.on{border-color:var(--buy);color:var(--buy)}
+.tl .live.on::before{content:"● "}
+.scrub{position:relative;height:44px;margin:0 3.6rem 0 0}
+.scrub input{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;position:absolute;left:0;top:0;cursor:ew-resize}
+.scrub input::-webkit-slider-runnable-track{height:2px;background:var(--g4)}
+.scrub input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:24px;background:var(--amber);border-radius:2px;margin-top:-11px;box-shadow:0 0 8px rgba(223,164,60,.6)}
+.scrub input::-moz-range-track{height:2px;background:var(--g4)}
+.scrub input::-moz-range-thumb{width:14px;height:24px;background:var(--amber);border:0;border-radius:2px}
+.ticks{position:relative;height:16px;margin:0 3.6rem 0 0;font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:var(--tx3)}
+.ticks span{position:absolute;top:0;transform:translateX(-50%)}
+.ticks span::before{content:"";position:absolute;left:50%;top:-8px;height:6px;width:1px;background:var(--g4)}
+.ribbonwrap{position:relative;margin:.5rem 3.6rem 0 0}
+.ribbon{display:block;width:100%;height:64px}
+.ribbon .future{fill:rgba(21,24,28,.72)}
+.ribbon .head{stroke:var(--amber);stroke-width:1.5}
+.legend{display:flex;flex-wrap:wrap;gap:.8rem;font-family:'IBM Plex Mono',monospace;font-size:.66rem;color:var(--tx3);margin:.4rem 0 0}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:1px;vertical-align:-1px;margin-right:.3rem}
+.markers{position:relative;height:18px;margin:.4rem 3.6rem 0 0}
+.markers span{position:absolute;top:0;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid var(--amber);transform:translateX(-50%);cursor:help}
+.markers span.flow{border-bottom-color:var(--sell)}
+.markers span.struct{border-bottom-color:var(--tx2)}
+.mlist{font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--tx3);display:flex;flex-wrap:wrap;gap:.3rem 1rem;margin:.4rem 0 0}
+.mlist b{color:var(--tx2);font-weight:500}
+
+.schema{display:grid;grid-template-columns:1fr;gap:1rem;max-width:64rem}
+.schema>div{min-width:0}
+@media(min-width:56rem){.schema{grid-template-columns:1fr 1fr}}
+.foot{border-top:1px solid var(--g3);padding:1.2rem 0 3rem;color:var(--tx3);font-size:.86rem;max-width:44rem;margin-top:3rem}
+</style>
+</head>
+<body>
+<nav class="topnav" aria-label="Sections"><ol>
+  <li><a href="#plan">The plan</a></li>
+  <li><a href="#proto">Prototype</a></li>
+  <li><a href="#data">Data contract and the patch</a></li>
+</ol></nav>
+
+<div class="shell">
+<header class="mast">
+  <p class="partno">Part C · candidate section for the design exploration</p>
+  <h1>The scrubber: a self-reading profile</h1>
+  <p class="lede">Everything on screen becomes a function of the tape at the playhead. Drag backward and the profile un-forms; stop anywhere and the readers say what they believe the session will become, why, and what would change their mind. This page holds the plan for mark-up, a working prototype on dummy sessions, and the exact seam where real data goes in.</p>
+</header>
+
+<!-- ============================ PLAN ============================ -->
+<section class="part" id="plan">
+  <p class="partno">Section 1</p>
+  <h2>The plan</h2>
+  <p class="deck">In the order the decisions actually need to be made.</p>
+
+  <h3>1. One rule: everything is a function of the tape at time t</h3>
+  <p>The tape is the only source of truth. No view holds its own state. The equalizer, the ladder, the levels, the cards and the predictions are all <code>render(fold(events ≤ t))</code>. Three pieces make this practical:</p>
+  <ul>
+    <li><b>Event log.</b> An append-only list of trades: time, price, size, side. Live mode appends; the playhead sits at the end.</li>
+    <li><b>Checkpoints.</b> A snapshot of the folded state every few hundred trades. Seeking to any <em>t</em> is: load the nearest checkpoint, replay the remainder. Scrubbing a 40,000-trade session stays instant.</li>
+    <li><b>Readers.</b> Pure functions with one signature: <code>read(state) → { verdict, probabilities, evidence[], invalidators[] }</code>. Shape prediction is a reader. Absorption detection is a reader. Levels are a reader. A card is a reader rendered; a marker on the timeline is a reader that fired.</li>
+  </ul>
+  <p>This is what makes "nobody draws or marks anything" real, and it makes every completed session auditable: scrub to 10:04 and see exactly what the system believed then.</p>
+
+  <h3>2. What "predict the shape" has to mean</h3>
+  <p>Predicting the final shape from a developing profile is classification. Three things have to be right before any model is:</p>
+  <ul>
+    <li><b>A deterministic labeler.</b> "P-shape" is a trader's word; scoring anything needs a rule that labels every completed session identically. Proposed, in test order: <em>thin</em> if value-area width ÷ range &gt; 0.75 and range &gt; 1.3× the 20-day average; <em>B</em> if two local maxima are separated by a trough under 50% of the smaller peak; <em>P</em> if the POC sits in the top third with a low-volume stem below of at least 25% of the range; <em>b</em> the mirror; else <em>D</em>. Thresholds are tunable but must be frozen before anything learns from them.</li>
+    <li><b>Probabilities, not a label.</b> Early in the session the honest answer is mostly the base rate, sharpening through the day. The interface shows a distribution that visibly narrows — never a single confident word at 09:45.</li>
+    <li><b>Three tiers, shipped in order.</b> <em>Tier 1</em>, a heuristic reader from auction theory (what the prototype below runs). <em>Tier 2</em>, a classifier trained on roughly a thousand labelled sessions, features sampled every five minutes, calibrated, and audited by time of day — it replaces tier 1 only where it beats it. <em>Tier 3</em>, an agent that reads the structured state and the tier-2 output and writes the framework sentence. The model produces the numbers; the agent produces the words. Never the reverse.</li>
+  </ul>
+  <div class="aside"><p><b>The coupling that matters.</b> Order-flow readers feed the shape reader. Absorption at the high is evidence against a thin trend day; a delta divergence raises the odds of a <em>b</em> reversal. Flow informs profile; profile filters flow. That is the "everything thinking at once".</p></div>
+
+  <h3>3. What it looks like</h3>
+  <ul>
+    <li><b>The scrubber</b> carries the half-hour brackets as ticks. Drag it and every panel re-derives. Release and you stay detached, with a return-to-live control while the live edge keeps accumulating behind you.</li>
+    <li><b>The shape ribbon</b> is a stacked probability strip along the timeline, one band per shape, so you see the prediction sharpen. On a completed day it doubles as a calibration audit.</li>
+    <li><b>The ghost</b> puts the prediction in space: a soft outline of the expected final distribution behind the live segments, faint while uncertain. Peak-hold shows the past; the ghost shows the expected future.</li>
+    <li><b>Reader markers</b> on the timeline are the automatic annotations — the marks a trader used to draw.</li>
+    <li><b>Every card explains itself</b> with evidence and, more importantly, its invalidator. "What would change this" is the line that keeps a probability from becoming a belief.</li>
+  </ul>
+
+  <h3>4. Phasing</h3>
+  <ol>
+    <li><b>Prototype</b> — event log, checkpoints, scrubber, ribbon, tier-1 reader, ghost, evidence cards, on simulated sessions plus a CSV loader. That is this page.</li>
+    <li><b>Data and calibration</b> — labeler frozen, historical dataset, tier-2 trained, reliability audit view. Where the prediction earns the right to show a number.</li>
+    <li><b>Narration and more readers</b> — open type, playbook selection, auto-levels, and the unified screen with a shared price axis between profile and ladder.</li>
+  </ol>
+
+  <h3>5. Decisions needed</h3>
+  <div class="decisions">
+    <div><span class="n">D1</span><div><b>Instrument and data.</b><span>ES first? Do you have tick, or at least one-minute volume-at-price, history for it — and how many sessions?</span></div></div>
+    <div><span class="n">D2</span><div><b>The labeler.</b><span>Accept the definition in §2 as the starting point? Everything downstream inherits it.</span></div></div>
+    <div><span class="n">D3</span><div><b>Form.</b><span>Ribbon plus ghost, as prototyped below — or card only to begin with?</span></div></div>
+    <div><span class="n">D4</span><div><b>Scrub domain.</b><span>The prototype scrubs by trade index with time ticks. Scrubbing by clock time is the alternative; it makes quiet periods long and busy ones short.</span></div></div>
+  </div>
+</section>
+
+<!-- ============================ PROTOTYPE ============================ -->
+<section class="part" id="proto">
+  <p class="partno">Section 2</p>
+  <h2>Prototype on dummy sessions</h2>
+  <p class="deck">Five scripted sessions, each engineered to finish as a different shape. Scrub, replay, or simulate live and watch the readers commit.</p>
+
+  <div class="ctl" id="ctl">
+    <select id="sessSel" aria-label="Dummy session"></select>
+    <button data-act="live">Simulate live</button>
+    <button data-act="play" aria-pressed="false">Play</button>
+    <button data-act="speed">Speed 1×</button>
+    <button data-act="end">Return to end</button>
+    <label class="file" for="csv">Load CSV…</label><input type="file" id="csv" accept=".csv,text/csv">
+    <span class="sp"></span>
+    <span class="stat" id="stat"></span>
+  </div>
+
+  <div class="proto">
+    <div class="panel">
+      <div class="phead"><b>Equalizer with ghost</b><span class="lbl">SEGMENTS = NOW, OUTLINE = EXPECTED CLOSE</span></div>
+      <div class="eqwrap">
+        <div class="eq" id="eq"><div class="vaband" id="vaband"></div><div class="cursor" id="cursor"></div></div>
+        <svg class="ghost" id="ghost" preserveAspectRatio="none"><path id="ghostPath" d=""/></svg>
+      </div>
+      <div class="eqfoot"><span id="fPoc">POC —</span><span id="fVa">value —</span><span id="fVol">0 contracts</span><span id="fLast">last —</span></div>
+    </div>
+
+    <div class="cards">
+      <div class="card shape" id="cShape">
+        <h4><span>Final shape</span><span class="tag" id="cShapeTag">HEURISTIC · TIER 1</span></h4>
+        <div id="shapeRows"></div>
+        <div class="ev"><b>BECAUSE</b><ul id="shapeEv"></ul><b>WOULD CHANGE IF</b><ul id="shapeInv"></ul></div>
+      </div>
+      <div class="card" id="cStruct">
+        <h4><span>Structure</span><span class="tag">READERS</span></h4>
+        <dl class="kv" id="structKv"></dl>
+      </div>
+      <div class="card" id="cLevels">
+        <h4><span>Levels</span><span class="tag">DERIVED</span></h4>
+        <dl class="kv" id="levelsKv"></dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="tl">
+    <div class="head"><span><b id="tlTime">—</b> <span id="tlBracket"></span></span><span class="live" id="liveTag">detached</span></div>
+    <div class="scrub"><input type="range" id="scrub" min="0" max="1" value="0" step="1" aria-label="Playhead"></div>
+    <div class="ticks" id="ticks"></div>
+    <div class="ribbonwrap"><svg class="ribbon" id="ribbon" viewBox="0 0 1000 64" preserveAspectRatio="none"></svg></div>
+    <div class="legend"><span><i style="background:var(--sD)"></i>D balance</span><span><i style="background:var(--sP)"></i>P</span><span><i style="background:var(--sb)"></i>b</span><span><i style="background:var(--sB)"></i>B double</span><span><i style="background:var(--sT)"></i>thin trend</span><span style="margin-left:auto">ribbon = what the reader believed at each moment</span></div>
+    <div class="markers" id="markers"></div>
+    <div class="mlist" id="mlist"></div>
+  </div>
+
+  <p style="margin-top:1.4rem;color:var(--tx2);font-size:.95rem">What to look for: the ribbon starts near the base rates and commits as brackets accumulate; the ghost is faint early and firms up with the reader; the "would change if" line names the level or condition that would flip the leading shape. Scrub back into the morning of the P-day and the reader will honestly still favour D.</p>
+</section>
+
+<!-- ============================ DATA ============================ -->
+<section class="part" id="data">
+  <p class="partno">Section 3</p>
+  <h2>Data contract, and the patch</h2>
+  <p class="deck">The seam is one object. Everything above it is dummy; everything below it is the product.</p>
+
+  <div class="schema">
+    <div>
+      <h4>What the page consumes</h4>
+<pre><b>Session</b> {
+  instrument: "ES",
+  tick:      0.25,      <i>// exchange tick</i>
+  bin:       0.50,      <i>// display bin (multiple of tick)</i>
+  t0:        1758029400000, <i>// session open, ms epoch</i>
+  bracketMs: 1800000,   <i>// 30 min TPO periods</i>
+  context: {            <i>// prior-session facts the readers use</i>
+    priorPoc: 5639.5, priorVaLo: 5636, priorVaHi: 5643,
+    avgRange: 14, avgIb: 6, avgVolume: 1.2e6
+  },
+  events: <b>Trade</b>[]       <i>// sorted by t, append-only</i>
+}
+<b>Trade</b> { t: ms, p: price, q: contracts, s: +1 buy | -1 sell }</pre>
+    </div>
+    <div>
+      <h4>What it produces at any playhead</h4>
+<pre><b>State</b>  = fold(events[0..i])
+  vol[], buy[], sell[]   per bin
+  hi, lo, last, total, cumDelta
+  brackets[]  { hi, lo, open, close, vol, delta }
+<b>Reading</b> = read(state, context)
+  shape:  { probs:{D,P,b,B,thin}, lead, w,
+            evidence[], invalidators[] }
+  struct: { openType, ib, extension, streak, migration }
+  levels: { poc, vaLo, vaHi, hvn[], lvn[], nakedPoc }
+  events: [{ i, kind, label }]   <i>// markers</i></pre>
+    </div>
+  </div>
+
+  <h3>The patch</h3>
+  <p>The dummy data lives in one block, marked <code>DUMMY:BEGIN … DUMMY:END</code> in the script. Removing it leaves a page that only knows how to load a <code>Session</code>. The CSV loader in the controls above is already the real path — it builds the same <code>Session</code> object and calls the same <code>loadSession()</code> the dummies use.</p>
+<pre><i>// 1. delete everything between these two comments in the script</i>
+<b>/* DUMMY:BEGIN */</b> … <b>/* DUMMY:END */</b>
+
+<i>// 2. the only entry point that remains</i>
+loadSession(session)   <i>// a Session as above</i>
+
+<i>// 3. CSV shape the loader accepts (header required, any order)</i>
+time,price,size,side
+2026-09-16T13:30:00.120Z,5638.25,3,buy
+2026-09-16T13:30:00.410Z,5638.00,12,sell
+<i>// time: ISO-8601 or epoch ms · side: buy|sell|B|S|1|-1</i>
+<i>// t0 = first trade's time unless ?t0= is set; context fields default when absent</i></pre>
+  <p>Two things the real integration adds that the prototype fakes: the <code>context</code> block (prior value, twenty-day averages) has to come from the previous sessions, and the tier-1 reader's thresholds should be re-checked on the instrument's actual range before anyone reads the probabilities as numbers.</p>
+
+  <div class="foot"><p>All sessions on this page are simulated for design purposes. The probabilities are from an uncalibrated heuristic and are shown to demonstrate the interaction, not to be traded. This is a design study, not trading software or advice.</p></div>
+</section>
+</div>
+<script>
+(function(){
+'use strict';
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const SHAPES = ['D','P','b','B','thin'];
+const SHAPE_NAME = { D:'D balance', P:'P short-cover', b:'b liquidation', B:'B double', thin:'thin trend' };
+const SHAPE_VAR = { D:'--sD', P:'--sP', b:'--sb', B:'--sB', thin:'--sT' };
+const PRIOR = { D:.44, P:.17, b:.17, B:.10, thin:.12 };
+const SEG = 32, CK = 400;
+const fmtN = n => (n < 0 ? '−' : n > 0 ? '+' : '') + Math.abs(Math.round(n)).toLocaleString();
+const pct = x => Math.round(x * 100) + '%';
+const smooth = (x,a,b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ======================================================================
+   DUMMY:BEGIN — five scripted sessions. Delete this block for production.
+   ====================================================================== */
+const T0 = Date.UTC(2026, 8, 16, 13, 30, 0); // 09:30 New York
+const OPEN = 5640, TICK = 0.25, BRACKET = 30 * 60 * 1000, N_BR = 13;
+const CTX = { priorPoc: 5639.5, priorVaLo: 5636.5, priorVaHi: 5643, avgRange: 12, avgIb: 5, avgVolume: 78000 };
+const P_SPEC = { seed: 23, size: 1.1,
+  centers: [1, 4, 7, 8, 8.5, 8, 8.5, 8, 7.5, 8, 8.5, 8, 8.5],
+  vols:    [2, 2.4, 2.2, 1.6, 1.4, 1.4, 1.4, 1.4, 1.5, 1.4, 1.4, 1.5, 1.5],
+  bias:    [.35, .45, .4, .1, 0, -.05, .05, 0, -.05, .05, 0, 0, .05] };
+const SCEN = {
+  'D-day — balance':            { seed: 11, size: 1, centers: [0,.5,-.5,1,0,-1,.5,0,-.5,1,0,.5,0], vols: [2.2,2,1.8,1.8,1.6,1.6,1.5,1.5,1.6,1.7,1.8,2,2.2], bias: [0,.05,-.05,.1,0,-.1,0,0,-.05,.1,0,0,0] },
+  'P-day — short covering':     P_SPEC,
+  'b-day — long liquidation':   { seed: 37, size: P_SPEC.size, centers: P_SPEC.centers.map(c => -c), vols: P_SPEC.vols, bias: P_SPEC.bias.map(b => -b) },
+  'B-day — double distribution':{ seed: 41, size: 1, centers: [0,.5,0,.5,0,3.5,7,7.5,7,7.5,8,7.5,7], vols: [1.8,1.6,1.6,1.6,1.5,2.6,2.2,1.5,1.4,1.5,1.4,1.5,1.6], bias: [0,0,0,0,.1,.5,.4,0,0,.05,0,0,0] },
+  'thin — trend day':           { seed: 57, size: .85, centers: [1,2.5,4,5.5,7,8,9.5,11,12,13,14,15,16], vols: [1.5,1.5,1.4,1.4,1.4,1.5,1.4,1.4,1.5,1.4,1.4,1.5,1.5], bias: [.3,.3,.25,.3,.25,.2,.3,.25,.2,.3,.25,.2,.25], pull: .06 },
+};
+function makeDummySession(name){
+  const sp = SCEN[name], rnd = mulberry32(sp.seed), ev = [];
+  let p = OPEN; const pull = sp.pull || .12;
+  for (let k = 0; k < N_BR; k++) {
+    const n = 420 + Math.floor(rnd() * 60), c = OPEN + sp.centers[k], v = sp.vols[k];
+    for (let j = 0; j < n; j++) {
+      const t = T0 + k * BRACKET + Math.floor((j + rnd()) / n * BRACKET);
+      const force = (c - p) * pull + (rnd() - .5) * v;
+      let moved = 0;
+      if (Math.abs(force) > .16) { moved = Math.sign(force); p += TICK * moved; }
+      let q = 1 + Math.floor(Math.pow(rnd(), 2.2) * 40); if (rnd() < .04) q *= 4; q = Math.max(1, Math.round(q * sp.size));
+      const s = rnd() < .5 + sp.bias[k] / 2 + moved * .08 ? 1 : -1;
+      ev.push({ t, p: Math.round(p / TICK) * TICK, q, s });
+    }
+  }
+  return { instrument: 'ES (simulated)', tick: TICK, bin: .5, t0: T0, bracketMs: BRACKET, context: Object.assign({}, CTX), events: ev, name };
+}
+/* ================================ DUMMY:END ================================ */
+
+/* ---------------------------------------------------------------- fold */
+let S = null;                // the loaded session plus derived grid
+function newState(){ const n = S.n; return { i: -1, vol: new Float64Array(n), buy: new Float64Array(n), sell: new Float64Array(n), tpo: new Float64Array(n), hi: -1, lo: n, last: -1, lastT: S.t0, total: 0, cumDelta: 0, brackets: [], hiBuy: 0, hiSell: 0, hiSince: 0, loBuy: 0, loSell: 0, loSince: 0 }; }
+function cloneState(st){ const c = Object.assign({}, st); c.vol = st.vol.slice(); c.buy = st.buy.slice(); c.sell = st.sell.slice(); c.tpo = st.tpo.slice(); c.brackets = st.brackets.map(b => Object.assign({}, b, { touched: new Set(b.touched) })); return c; }
+function apply(st, tr, idx){
+  const b = S.binOf(tr.p), k = clamp(Math.floor((tr.t - S.t0) / S.bracketMs), 0, 40);
+  let br = st.brackets[st.brackets.length - 1];
+  if (!br || br.k !== k) { br = { k, hi: b, lo: b, open: b, close: b, vol: 0, delta: 0, touched: new Set() }; st.brackets.push(br); }
+  st.i = idx; st.last = b; st.lastT = tr.t; st.total += tr.q; st.cumDelta += tr.q * tr.s;
+  st.vol[b] += tr.q; if (tr.s > 0) st.buy[b] += tr.q; else st.sell[b] += tr.q;
+  br.close = b; br.vol += tr.q; br.delta += tr.q * tr.s; if (b > br.hi) br.hi = b; if (b < br.lo) br.lo = b;
+  if (!br.touched.has(b)) { br.touched.add(b); st.tpo[b] += 1; }
+  if (b > st.hi) { st.hi = b; st.hiBuy = 0; st.hiSell = 0; st.hiSince = idx; }
+  if (b < st.lo) { st.lo = b; st.loBuy = 0; st.loSell = 0; st.loSince = idx; }
+  if (b === st.hi) { if (tr.s > 0) st.hiBuy += tr.q; else st.hiSell += tr.q; }
+  if (b === st.lo) { if (tr.s > 0) st.loBuy += tr.q; else st.loSell += tr.q; }
+}
+function stateAt(idx){
+  const ck = S.checkpoints[Math.floor((idx + 1) / CK)];
+  const st = cloneState(ck);
+  for (let i = st.i + 1; i <= idx; i++) apply(st, S.events[i], i);
+  return st;
+}
+
+/* ------------------------------------------------------------- readers */
+function valueArea(vol, lo, hi){
+  let total = 0, max = 0, poc = -1;
+  for (let i = lo; i <= hi; i++) { total += vol[i]; if (vol[i] > max) { max = vol[i]; poc = i; } }
+  if (!total) return { poc: -1, lo: -1, hi: -1, total: 0, max: 0 };
+  let a = poc, b = poc, acc = vol[poc];
+  while (acc < total * .7 && (a > lo || b < hi)) { const up = b < hi ? vol[b + 1] : -1, dn = a > lo ? vol[a - 1] : -1; if (up >= dn) { b++; acc += up; } else { a--; acc += dn; } }
+  return { poc, lo: a, hi: b, total, max };
+}
+function readLevels(st){
+  const va = valueArea(st.vol, Math.max(0, st.lo), Math.max(0, st.hi));
+  const hvn = [], lvn = [];
+  if (va.poc >= 0) {
+    const R = st.hi - st.lo + 1;
+    for (let i = st.lo + 1; i < st.hi; i++) {
+      const v = st.vol[i], l = st.vol[i - 1], r = st.vol[i + 1];
+      if (i !== va.poc && v >= l && v >= r && v > va.max * .45) hvn.push(i);
+      if (v <= l && v <= r && v < Math.max(l, r) * .5 && v < va.max * .35 && R > 4) lvn.push(i);
+    }
+    hvn.sort((a, b) => st.vol[b] - st.vol[a]); lvn.sort((a, b) => st.vol[a] - st.vol[b]);
+  }
+  const pb = S.binOf(S.context.priorPoc);
+  const naked = pb >= 0 && pb < S.n ? (st.tpo[pb] > 0 ? 'tested' : 'untouched') : 'off screen';
+  const poorHigh = st.hi >= 0 && st.tpo[st.hi] >= 2 && st.vol[st.hi] > va.max * .12;
+  const poorLow = st.lo < S.n && st.tpo[st.lo] >= 2 && st.vol[st.lo] > va.max * .12;
+  return { va, hvn: hvn.slice(0, 2), lvn: lvn.slice(0, 2), naked, poorHigh, poorLow };
+}
+function readStruct(st){
+  const br = st.brackets, done = br.length, ctx = S.context;
+  const f = clamp((st.lastT - S.t0) / (S.bracketMs * S.nBrackets), 0, 1);
+  const r = { f, done, ib: null, ibNote: '—', extUp: false, extDown: false, streak: 0, streakDir: 0, openType: '—', migration: '—', absorb: null };
+  if (done >= 2) {
+    const ibHi = Math.max(br[0].hi, br[1].hi), ibLo = Math.min(br[0].lo, br[1].lo), w = (ibHi - ibLo + 1) * S.bin;
+    r.ib = { hi: ibHi, lo: ibLo, w }; r.ibNote = w < ctx.avgIb * .8 ? 'narrow' : w > ctx.avgIb * 1.25 ? 'wide' : 'average';
+    if (done >= 3 || (done === 2 && st.brackets[1].vol > 0)) { r.extUp = st.hi > ibHi && done >= 3; r.extDown = st.lo < ibLo && done >= 3; }
+  }
+  if (done >= 3) {
+    const A = br[0], B = br[1], ra = Math.max(1, A.hi - A.lo), dA = A.close - A.open;
+    const inVal = A.open >= S.binOf(ctx.priorVaLo) && A.open <= S.binOf(ctx.priorVaHi);
+    if (Math.abs(dA) > .55 * ra && Math.sign(B.close - A.close) === Math.sign(dA)) r.openType = 'open drive';
+    else if (Math.abs(dA) > .35 * ra && ((dA > 0 && A.lo < A.open - .3 * ra) || (dA < 0 && A.hi > A.open + .3 * ra))) r.openType = 'open test drive';
+    else if (Math.abs(dA) < .25 * ra) r.openType = 'open auction ' + (inVal ? 'in value' : 'out of value');
+    else r.openType = 'open rejection reverse';
+  }
+  // one-timeframing: consecutive completed brackets not violating the prior bracket's extreme
+  if (done >= 3) {
+    let up = 0, dn = 0;
+    for (let k = done - 2; k >= 1; k--) { if (br[k].lo >= br[k - 1].lo) up++; else break; }
+    for (let k = done - 2; k >= 1; k--) { if (br[k].hi <= br[k - 1].hi) dn++; else break; }
+    if (up >= dn) { r.streak = up; r.streakDir = up ? 1 : 0; } else { r.streak = dn; r.streakDir = -1; }
+  }
+  const va = valueArea(st.vol, Math.max(0, st.lo), Math.max(0, st.hi));
+  if (va.poc >= 0 && done >= 2) {
+    const pl = S.binOf(ctx.priorVaLo), ph = S.binOf(ctx.priorVaHi), pp = S.binOf(ctx.priorPoc);
+    const d = (va.poc - pp) * S.bin;
+    r.migration = va.lo > ph ? 'value above yesterday' : va.hi < pl ? 'value below yesterday' : va.lo >= pl && va.hi <= ph ? 'value inside yesterday' : 'value overlapping';
+    r.migration += ' · POC ' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2);
+  }
+  // absorption at an extreme: one side keeps paying, the extreme holds, and it is very one-sided
+  const sz = S.context.avgVolume / 78000;
+  if (st.hi >= 0 && st.hiBuy >= 320 * sz && st.hiBuy >= 2 * Math.max(1, st.hiSell) && st.i - st.hiSince >= 70 && st.last >= st.hi - 2) r.absorb = { side: 'top', bin: st.hi, q: st.hiBuy };
+  else if (st.lo < S.n && st.loSell >= 320 * sz && st.loSell >= 2 * Math.max(1, st.loBuy) && st.i - st.loSince >= 70 && st.last <= st.lo + 2) r.absorb = { side: 'bot', bin: st.lo, q: st.loSell };
+  return r;
+}
+function templates(R){
+  const T = {}; SHAPES.forEach(s => T[s] = new Float64Array(R));
+  for (let i = 0; i < R; i++) {
+    const u = R > 1 ? i / (R - 1) : .5, g = (m, w) => Math.exp(-Math.pow((u - m) / w, 2));
+    T.D[i] = g(.5, .24); T.P[i] = g(.74, .15) + .1 * (u < .5 ? 1 : 0); T.b[i] = g(.26, .15) + .1 * (u > .5 ? 1 : 0);
+    T.B[i] = g(.76, .12) + g(.24, .12); T.thin[i] = .62 + .12 * Math.sin(u * 9);
+  }
+  return T;
+}
+function readShape(st, struct, levels){
+  const f = struct.f, R = st.hi >= st.lo ? st.hi - st.lo + 1 : 0, va = levels.va, ctx = S.context;
+  const out = { probs: Object.assign({}, PRIOR), lead: 'D', w: 0, evidence: [], invalidators: [], feats: {} };
+  if (R < 4 || va.poc < 0 || struct.done < 1) { out.invalidators.push('nothing yet — base rates until the first bracket completes'); return out; }
+  const s = (va.poc - st.lo) / (R - 1), c = (va.hi - va.lo + 1) / R, rangePts = R * S.bin, rr = rangePts / ctx.avgRange;
+  const stemBelow = (va.lo - st.lo) / R, stemAbove = (st.hi - va.hi) / R;
+  // bimodality on a 3-bin smoothed profile
+  const sm = new Float64Array(R); for (let i = 0; i < R; i++) { const b = st.lo + i; sm[i] = (st.vol[b] + (b > 0 ? st.vol[b - 1] : 0) + (b < S.n - 1 ? st.vol[b + 1] : 0)) / 3; }
+  let mx = 0; for (let i = 0; i < R; i++) mx = Math.max(mx, sm[i]);
+  const peaks = []; for (let i = 1; i < R - 1; i++) if (sm[i] >= sm[i - 1] && sm[i] >= sm[i + 1] && sm[i] > mx * .4) peaks.push(i);
+  let bimod = 0, trough = null, p1 = -1, p2 = -1;
+  for (let a = 0; a < peaks.length; a++) for (let b = a + 1; b < peaks.length; b++) {
+    if (peaks[b] - peaks[a] < Math.max(4, R * .28)) continue;
+    let tr = Infinity, ti = -1; for (let i = peaks[a]; i <= peaks[b]; i++) if (sm[i] < tr) { tr = sm[i]; ti = i; }
+    const ratio = tr / Math.min(sm[peaks[a]], sm[peaks[b]]), sc = ratio < .7 ? clamp((.7 - ratio) / .45, 0, 1) : 0;
+    if (sc > bimod) { bimod = sc; trough = ti; p1 = peaks[a]; p2 = peaks[b]; }
+  }
+  const streak = struct.streak, sd = struct.streakDir, extUp = struct.extUp, extDown = struct.extDown;
+  const sc = {
+    D:    1.25 + 1.6 * Math.max(0, .3 - Math.abs(s - .5)) + (c > .35 && c < .7 ? .4 : 0) - 1.6 * bimod - 1.3 * Math.max(0, rr - 1.15) - .18 * streak,
+    P:    2.9 * Math.max(0, s - .55) + 1.5 * Math.max(0, stemBelow - .18) + (extUp && !extDown ? .5 : 0) + (sd > 0 ? .1 * streak : 0) - 1.2 * bimod - .9 * Math.max(0, c - .62),
+    b:    2.9 * Math.max(0, .45 - s) + 1.5 * Math.max(0, stemAbove - .18) + (extDown && !extUp ? .5 : 0) + (sd < 0 ? .1 * streak : 0) - 1.2 * bimod - .9 * Math.max(0, c - .62),
+    B:    3.4 * bimod + (extUp || extDown ? .25 : 0),
+    thin: 2.8 * Math.max(0, c - .6) + 1.5 * Math.max(0, rr - 1.05) + .22 * streak + (extUp !== extDown ? .35 : 0) - 1.6 * bimod - 1.2 * Math.max(0, .45 - c),
+  };
+  if (struct.absorb) { if (struct.absorb.side === 'top') { sc.P -= .5; sc.thin -= .6; sc.D += .3; sc.b += .25; } else { sc.b -= .5; sc.thin -= .6; sc.D += .3; sc.P += .25; } }
+  let z = 0; const soft = {}; SHAPES.forEach(k => { soft[k] = Math.exp(sc[k]); z += soft[k]; }); SHAPES.forEach(k => soft[k] /= z);
+  const w = (.12 + .86 * smooth(f, .06, .82)) * smooth(R, 3, 8);
+  SHAPES.forEach(k => out.probs[k] = (1 - w) * PRIOR[k] + w * soft[k]);
+  out.w = w; out.lead = SHAPES.reduce((a, k) => out.probs[k] > out.probs[a] ? k : a, 'D');
+  out.feats = { s, c, rr, bimod, stemBelow, stemAbove, trough: trough === null ? null : st.lo + trough, R };
+  // evidence, weighted so the strongest facts come first
+  const ev = [];
+  ev.push([Math.abs(s - .5) * 3, 'POC sits ' + pct(s) + ' of the way up the range' + (s > .6 ? ' — top-heavy' : s < .4 ? ' — bottom-heavy' : ' — centred')]);
+  ev.push([Math.abs(c - .5) * 2.5, 'value area is ' + pct(c) + ' of the range' + (c > .65 ? ' — volume spread thin' : c < .4 ? ' — tight middle' : '')]);
+  if (bimod > .2) ev.push([bimod * 4, 'two distributions, trough at ' + S.priceOf(st.lo + trough) + ' is ' + pct(1 - bimod * .45 - .3) + ' of the smaller peak']);
+  if (stemBelow > .18) ev.push([stemBelow * 3, 'low-volume stem below value, ' + pct(stemBelow) + ' of the range']);
+  if (stemAbove > .18) ev.push([stemAbove * 3, 'low-volume stem above value, ' + pct(stemAbove) + ' of the range']);
+  ev.push([Math.abs(rr - 1) * 2, 'range ' + rangePts.toFixed(1) + ' pts against a ' + ctx.avgRange + ' pt average']);
+  if (struct.ib) ev.push([struct.ibNote === 'average' ? .3 : 1.2, 'initial balance ' + struct.ibNote + ' (' + struct.ib.w.toFixed(1) + ' pts)']);
+  if (streak >= 2) ev.push([streak * .6, 'one-timeframing ' + (sd > 0 ? 'up' : 'down') + ' for ' + streak + ' brackets']);
+  if (extUp || extDown) ev.push([1, 'range extension ' + (extUp && extDown ? 'both ways — neutral' : extUp ? 'above the initial balance' : 'below the initial balance')]);
+  if (struct.absorb) ev.push([2.2, 'absorption holding the ' + (struct.absorb.side === 'top' ? 'high' : 'low') + ' at ' + S.priceOf(struct.absorb.bin) + ' — ' + Math.round(struct.absorb.q).toLocaleString() + ' contracts, no progress']);
+  ev.sort((a, b) => b[0] - a[0]); out.evidence = ev.slice(0, 4).map(e => e[1]);
+  const vaH = S.priceOf(va.hi), vaL = S.priceOf(va.lo);
+  const inv = {
+    D: ['acceptance beyond ' + vaH + ' or ' + vaL + ' for two brackets → P or b', 'extension past the initial balance that holds and value follows → thin'],
+    P: ['the stem below ' + vaL + ' filling in with volume → D', 'value migrating back down through ' + vaL + ' → b or B'],
+    b: ['the stem above ' + vaH + ' filling in with volume → D', 'value migrating back up through ' + vaH + ' → P or B'],
+    B: ['the trough' + (trough === null ? '' : ' at ' + S.priceOf(st.lo + trough)) + ' filling in → D', 'one distribution overwhelming the other → P or b'],
+    thin: ['a fat middle forming — value area narrowing below 60% of range → D or ' + (sd >= 0 ? 'P' : 'b'), 'a bracket trading through the prior bracket\'s ' + (sd >= 0 ? 'low' : 'high') + ' → exhaustion, likely ' + (sd >= 0 ? 'P' : 'b')],
+  }[out.lead];
+  out.invalidators = inv;
+  if (w < .35) out.invalidators.unshift('mostly base rates — ' + Math.round((1 - w) * 100) + '% prior weight this early');
+  return out;
+}
+function readAll(st){ const levels = readLevels(st), struct = readStruct(st), shape = readShape(st, struct, levels); return { levels, struct, shape }; }
+
+/* -------------------------------------------------------------- session */
+function loadSession(sess){
+  const ev = sess.events; if (!ev.length) return;
+  let lo = Infinity, hi = -Infinity; ev.forEach(e => { if (e.p < lo) lo = e.p; if (e.p > hi) hi = e.p; });
+  // display bin: the session's, doubled until the grid fits in 64 rows (row density is a tuning knob, see the plan)
+  let bin = sess.bin || sess.tick * 2, gLo, gHi, n;
+  for (;;) { gLo = Math.floor(lo / bin) * bin; gHi = Math.ceil(hi / bin) * bin; n = Math.round((gHi - gLo) / bin) + 1; if (n <= 64) break; bin *= 2; }
+  S = Object.assign({}, sess, { bin, n, gLo, binOf: p => clamp(Math.round((p - gLo) / bin), 0, n - 1), priceOf: b => (gLo + b * bin).toFixed(2), nBrackets: Math.max(1, Math.ceil((ev[ev.length - 1].t - sess.t0) / sess.bracketMs)) });
+  S.context = Object.assign({ priorPoc: OPEN_OF(ev), priorVaLo: OPEN_OF(ev) - 3, priorVaHi: OPEN_OF(ev) + 3, avgRange: (gHi - gLo) || 10, avgIb: ((gHi - gLo) || 10) * .4, avgVolume: ev.reduce((a, e) => a + e.q, 0) }, sess.context || {});
+  // checkpoints, ribbon samples and markers in one deterministic pass
+  const st = newState(); S.checkpoints = [cloneState(st)]; S.samples = []; S.markers = [];
+  const SAMPLE = Math.max(15, Math.floor(ev.length / 170));
+  let prev = null;
+  for (let i = 0; i < ev.length; i++) {
+    apply(st, ev[i], i);
+    if ((i + 1) % CK === 0) S.checkpoints.push(cloneState(st));
+    if (i % SAMPLE === 0 || i === ev.length - 1) {
+      const r = readAll(st); S.samples.push({ i, probs: r.shape.probs });
+      if (prev) {
+        if (prev.struct.openType === '—' && r.struct.openType !== '—') S.markers.push({ i, kind: 'struct', label: r.struct.openType });
+        if (!prev.struct.extUp && r.struct.extUp) S.markers.push({ i, kind: 'struct', label: 'IB extended up' });
+        if (!prev.struct.extDown && r.struct.extDown) S.markers.push({ i, kind: 'struct', label: 'IB extended down' });
+        if (!prev.struct.absorb && r.struct.absorb) S.markers.push({ i, kind: 'flow', label: 'absorption at ' + S.priceOf(r.struct.absorb.bin) });
+        if (prev.shape.lead !== r.shape.lead && r.shape.w > .3) S.markers.push({ i, kind: 'shape', label: 'reader shifts to ' + r.shape.lead });
+      }
+      prev = r;
+    }
+  }
+  // bracket tick positions in event index space
+  S.ticks = []; let k = -1;
+  for (let i = 0; i < ev.length; i++) { const kk = Math.floor((ev[i].t - S.t0) / S.bracketMs); if (kk !== k) { k = kk; S.ticks.push({ i, k }); } }
+  buildEq();
+  UI.N = ev.length; scrub.max = UI.N - 1; UI.head = UI.N - 1; UI.mode = 'review'; UI.playing = false;
+  document.getElementById('stat').innerHTML = '<b>' + (S.name || S.instrument) + '</b> · ' + UI.N.toLocaleString() + ' trades · ' + S.n + ' bins of ' + S.bin;
+  renderTicks(); render(true);
+}
+function OPEN_OF(ev){ return ev[0].p; }
+
+/* --------------------------------------------------------------- render */
+const eqEl = document.getElementById('eq'), vaband = document.getElementById('vaband'), cursor = document.getElementById('cursor');
+const ghostSvg = document.getElementById('ghost'), ghostPath = document.getElementById('ghostPath');
+const scrub = document.getElementById('scrub');
+const UI = { N: 0, head: 0, mode: 'review', playing: false, speed: 1, rows: [], segs: [], lit: [] };
+const ROW = 14;
+function buildEq(){
+  eqEl.querySelectorAll('.r').forEach(r => r.remove()); UI.rows = []; UI.segs = []; UI.lit = [];
+  for (let b = S.n - 1; b >= 0; b--) {
+    const r = document.createElement('div'); r.className = 'r' + (b % 4 === 0 ? ' lbl' : '');
+    const px = document.createElement('div'); px.className = 'px'; px.textContent = S.priceOf(b);
+    const bar = document.createElement('div'); bar.className = 'bar'; const segs = [];
+    for (let j = 0; j < SEG; j++) { const s = document.createElement('i'); s.className = 'seg ' + (j < SEG * .55 ? 'z1' : j < SEG * .8 ? 'z2' : 'z3'); bar.appendChild(s); segs.push(s); }
+    r.appendChild(px); r.appendChild(bar); eqEl.insertBefore(r, vaband); UI.rows[b] = r; UI.segs[b] = segs; UI.lit[b] = 0;
+  }
+  const H = S.n * ROW - 2; ghostSvg.setAttribute('viewBox', '0 0 100 ' + H); ghostSvg.style.height = H + 'px';
+}
+const rowTop = b => (S.n - 1 - b) * ROW;
+function render(force){
+  if (!S) return;
+  const idx = UI.head, st = stateAt(idx), r = readAll(st), va = r.levels.va, f = r.struct.f;
+  // expected final distribution → ghost, and a stable scale for the segments
+  let scale = Math.max(1, va.max), ghost = null;
+  if (st.hi >= st.lo && va.poc >= 0) {
+    const R = st.hi - st.lo + 1, T = templates(R), mix = new Float64Array(R); let mm = 0;
+    for (let i = 0; i < R; i++) { let m = 0; SHAPES.forEach(k => m += r.shape.probs[k] * T[k][i]); mix[i] = m; if (m > mm) mm = m; }
+    const g = new Float64Array(R); let gs = 0;
+    for (let i = 0; i < R; i++) { g[i] = f * (st.vol[st.lo + i] / va.max) + (1 - f) * (mix[i] / mm); gs += g[i]; }
+    const expTotal = Math.max(st.total, .5 * st.total / Math.max(f, .1) + .5 * S.context.avgVolume);
+    ghost = new Float64Array(R); let gmax = 0;
+    for (let i = 0; i < R; i++) { ghost[i] = g[i] / gs * expTotal; if (ghost[i] > gmax) gmax = ghost[i]; }
+    scale = Math.max(scale, gmax);
+    let d = '';
+    for (let i = R - 1; i >= 0; i--) { const b = st.lo + i, x = clamp(ghost[i] / scale * 100, 0, 100), y0 = rowTop(b), y1 = y0 + ROW - 2; d += (i === R - 1 ? 'M0 ' + y0 + ' ' : '') + 'L' + x.toFixed(2) + ' ' + y0 + ' L' + x.toFixed(2) + ' ' + y1 + ' '; }
+    d += 'L0 ' + (rowTop(st.lo) + ROW - 2) + ' Z';
+    ghostPath.setAttribute('d', d); ghostPath.style.opacity = (.35 + .65 * r.shape.w).toFixed(2);
+  } else ghostPath.setAttribute('d', '');
+  for (let b = 0; b < S.n; b++) {
+    let n = Math.round(st.vol[b] / scale * SEG); if (st.vol[b] > 0 && n === 0) n = 1;
+    if (n !== UI.lit[b] || force) { const segs = UI.segs[b], a = force ? 0 : Math.min(n, UI.lit[b]), z = force ? SEG : Math.max(n, UI.lit[b]); for (let j = a; j < z; j++) segs[j].classList.toggle('on', j < n); UI.lit[b] = n; }
+    const row = UI.rows[b]; row.classList.toggle('va', va.poc >= 0 && b >= va.lo && b <= va.hi); row.classList.toggle('poc', b === va.poc);
+  }
+  if (va.poc >= 0) { vaband.style.top = rowTop(va.hi) - 1 + 'px'; vaband.style.height = (va.hi - va.lo + 1) * ROW - 1 + 'px'; vaband.style.opacity = 1; } else vaband.style.opacity = 0;
+  if (st.last >= 0) { cursor.style.transform = 'translateY(' + rowTop(st.last) + 'px)'; cursor.style.opacity = 1; } else cursor.style.opacity = 0;
+  document.getElementById('fPoc').innerHTML = va.poc >= 0 ? 'POC <b>' + S.priceOf(va.poc) + '</b>' : 'POC —';
+  document.getElementById('fVa').innerHTML = va.poc >= 0 ? 'value <b>' + S.priceOf(va.lo) + '–' + S.priceOf(va.hi) + '</b>' : 'value —';
+  document.getElementById('fVol').innerHTML = '<b>' + Math.round(st.total).toLocaleString() + '</b> contracts';
+  document.getElementById('fLast').innerHTML = st.last >= 0 ? 'last <b>' + S.priceOf(st.last) + '</b>' : 'last —';
+  renderCards(r, st); renderTimeline(st, r);
+}
+function renderCards(r, st){
+  const sh = r.shape, rows = document.getElementById('shapeRows'); rows.innerHTML = '';
+  SHAPES.forEach(k => { const d = document.createElement('div'); d.className = 'row' + (k === sh.lead ? ' lead' : ''); d.innerHTML = '<span class="k">' + SHAPE_NAME[k] + '</span><span class="t"><i style="width:' + (sh.probs[k] * 100).toFixed(1) + '%;background:var(' + SHAPE_VAR[k] + ')"></i></span><span class="v">' + pct(sh.probs[k]) + '</span>'; rows.appendChild(d); });
+  document.getElementById('cShapeTag').textContent = 'HEURISTIC · TIER 1 · ' + Math.round(sh.w * 100) + '% MODEL';
+  document.getElementById('shapeEv').innerHTML = sh.evidence.map(e => '<li>' + e + '</li>').join('') || '<li>—</li>';
+  document.getElementById('shapeInv').innerHTML = sh.invalidators.map(e => '<li>' + e + '</li>').join('');
+  const s = r.struct, kv = [];
+  kv.push(['elapsed', '<b>' + pct(s.f) + '</b> · bracket ' + (st.brackets.length ? LETTERS[st.brackets[st.brackets.length - 1].k] || '?' : '—')]);
+  kv.push(['open type', s.openType]);
+  kv.push(['initial balance', s.ib ? '<b>' + s.ibNote + '</b> · ' + S.priceOf(s.ib.lo) + '–' + S.priceOf(s.ib.hi) : 'forming']);
+  kv.push(['extension', s.extUp && s.extDown ? 'both — neutral' : s.extUp ? '<span class="pos">up</span>' : s.extDown ? '<span class="neg">down</span>' : 'none']);
+  kv.push(['one-timeframing', s.streak >= 2 ? '<b>' + (s.streakDir > 0 ? 'up' : 'down') + ' ×' + s.streak + '</b>' : '—']);
+  kv.push(['value migration', s.migration]);
+  kv.push(['cum. delta', '<span class="' + (st.cumDelta >= 0 ? 'pos' : 'neg') + '">' + fmtN(st.cumDelta) + '</span>']);
+  kv.push(['absorption', s.absorb ? '<b>' + (s.absorb.side === 'top' ? 'high' : 'low') + ' held at ' + S.priceOf(s.absorb.bin) + '</b>' : 'none active']);
+  document.getElementById('structKv').innerHTML = kv.map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('');
+  const L = r.levels, va = L.va, lv = [];
+  lv.push(['POC', va.poc >= 0 ? '<b>' + S.priceOf(va.poc) + '</b>' : '—']);
+  lv.push(['value', va.poc >= 0 ? S.priceOf(va.lo) + ' – ' + S.priceOf(va.hi) : '—']);
+  lv.push(['HVN', L.hvn.length ? L.hvn.map(b => S.priceOf(b)).join(', ') : '—']);
+  lv.push(['LVN', L.lvn.length ? L.lvn.map(b => S.priceOf(b)).join(', ') : '—']);
+  lv.push(['session', st.hi >= 0 ? S.priceOf(st.lo) + ' – ' + S.priceOf(st.hi) + (L.poorHigh ? ' · <b>poor high</b>' : '') + (L.poorLow ? ' · <b>poor low</b>' : '') : '—']);
+  lv.push(['prior POC', S.context.priorPoc.toFixed(2) + ' · ' + L.naked]);
+  document.getElementById('levelsKv').innerHTML = lv.map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('');
+}
+function renderTicks(){
+  const t = document.getElementById('ticks'); t.innerHTML = '';
+  S.ticks.forEach(({ i, k }) => { const s = document.createElement('span'); s.style.left = (i / (UI.N - 1) * 100) + '%'; s.textContent = LETTERS[k] || k; t.appendChild(s); });
+}
+function renderTimeline(st, r){
+  scrub.value = UI.head;
+  const t = new Date(st.lastT), clock = t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/New_York' });
+  document.getElementById('tlTime').textContent = clock + ' ET';
+  document.getElementById('tlBracket').textContent = '· trade ' + (UI.head + 1).toLocaleString() + ' of ' + UI.N.toLocaleString() + (UI.mode === 'live' && UI.head < UI.N - 1 ? ' · future hidden' : '');
+  const live = document.getElementById('liveTag'), atEnd = UI.head >= UI.N - 1;
+  live.textContent = UI.mode === 'live' ? (atEnd ? 'live' : 'simulating') : (atEnd ? 'end of session' : 'detached'); live.classList.toggle('on', UI.mode === 'live' && atEnd);
+  // ribbon
+  const svg = document.getElementById('ribbon'), W = 1000, H = 64, xOf = i => i / (UI.N - 1) * W;
+  const vis = UI.mode === 'live' ? S.samples.filter(s => s.i <= UI.head) : S.samples;
+  let html = '';
+  if (vis.length > 1) {
+    const cum = vis.map(() => 0);
+    SHAPES.forEach(k => {
+      let top = '', bot = '';
+      vis.forEach((s, j) => { const y0 = H - cum[j] * H, y1 = H - (cum[j] + s.probs[k]) * H; top += (j ? 'L' : 'M') + xOf(s.i).toFixed(1) + ' ' + y1.toFixed(2) + ' '; bot = 'L' + xOf(s.i).toFixed(1) + ' ' + y0.toFixed(2) + ' ' + bot; cum[j] += s.probs[k]; });
+      html += '<path d="' + top + bot + 'Z" fill="var(' + SHAPE_VAR[k] + ')" opacity=".85"/>';
+    });
+  }
+  if (UI.mode !== 'live' && UI.head < UI.N - 1) html += '<rect class="future" x="' + xOf(UI.head).toFixed(1) + '" y="0" width="' + (W - xOf(UI.head)).toFixed(1) + '" height="' + H + '"/>';
+  html += '<line class="head" x1="' + xOf(UI.head).toFixed(1) + '" y1="0" x2="' + xOf(UI.head).toFixed(1) + '" y2="' + H + '"/>';
+  svg.innerHTML = html;
+  // markers
+  const mk = document.getElementById('markers'), ml = document.getElementById('mlist'); mk.innerHTML = ''; const list = [];
+  S.markers.forEach(m => {
+    if (UI.mode === 'live' && m.i > UI.head) return;
+    const s = document.createElement('span'); s.className = m.kind; s.style.left = (m.i / (UI.N - 1) * 100) + '%'; s.title = m.label; if (m.i > UI.head) s.style.opacity = .3; mk.appendChild(s);
+    const tt = new Date(S.events[m.i].t).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/New_York' });
+    list.push('<span' + (m.i > UI.head ? ' style="opacity:.4"' : '') + '><b>' + tt + '</b> ' + m.label + '</span>');
+  });
+  ml.innerHTML = list.join('') || '<span>no reader events yet</span>';
+}
+
+/* ------------------------------------------------------------- controls */
+const ctl = document.getElementById('ctl'), sel = document.getElementById('sessSel');
+const btn = a => ctl.querySelector('[data-act="' + a + '"]');
+function setPlaying(p){ UI.playing = p; btn('play').textContent = p ? 'Pause' : 'Play'; btn('play').setAttribute('aria-pressed', p); }
+btn('play').addEventListener('click', () => { if (UI.head >= UI.N - 1 && !UI.playing) { UI.head = 0; } setPlaying(!UI.playing); });
+btn('live').addEventListener('click', () => { UI.mode = 'live'; UI.head = 0; setPlaying(true); render(true); });
+btn('end').addEventListener('click', () => { UI.head = UI.N - 1; setPlaying(false); render(true); });
+const speeds = [1, 2, 4, 8, .5]; let si = 0;
+btn('speed').addEventListener('click', () => { si = (si + 1) % speeds.length; UI.speed = speeds[si]; btn('speed').textContent = 'Speed ' + (speeds[si] === .5 ? '½' : speeds[si]) + '×'; });
+scrub.addEventListener('input', () => { setPlaying(false); UI.head = +scrub.value; render(); });
+let last = performance.now(), accum = 0;
+function loop(now){
+  const dt = Math.min(now - last, 100); last = now;
+  if (UI.playing && S) {
+    accum += dt * 0.05 * UI.speed; const n = Math.floor(accum); accum -= n;
+    if (n) { UI.head = Math.min(UI.N - 1, UI.head + n); render(); if (UI.head >= UI.N - 1) setPlaying(false); }
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// CSV → Session. Header required; columns time,price,size,side in any order.
+document.getElementById('csv').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    const lines = rd.result.split(/\r?\n/).filter(l => l.trim());
+    const hdr = lines[0].toLowerCase().split(',').map(s => s.trim());
+    const ix = { t: hdr.indexOf('time'), p: hdr.indexOf('price'), q: hdr.indexOf('size'), s: hdr.indexOf('side') };
+    if (Object.values(ix).some(v => v < 0)) { alert('CSV needs a header with time, price, size, side'); return; }
+    const ev = [];
+    for (let i = 1; i < lines.length; i++) {
+      const c = lines[i].split(','); const tRaw = c[ix.t].trim(); const t = /^\d+$/.test(tRaw) ? +tRaw : Date.parse(tRaw);
+      const sv = c[ix.s].trim().toLowerCase(); const s = (sv === 'buy' || sv === 'b' || sv === '1' || sv === '+1') ? 1 : -1;
+      const p = parseFloat(c[ix.p]), q = parseFloat(c[ix.q]); if (!isFinite(t) || !isFinite(p) || !isFinite(q)) continue;
+      ev.push({ t, p, q, s });
+    }
+    ev.sort((a, b) => a.t - b.t); if (!ev.length) { alert('no rows parsed'); return; }
+    // tick = smallest positive gap between distinct prices (robust to how many decimals the file prints)
+    const uniq = Array.from(new Set(ev.map(e => e.p))).sort((x, y) => x - y); let tick = Infinity;
+    for (let i = 1; i < uniq.length; i++) { const d = uniq[i] - uniq[i - 1]; if (d > 1e-9 && d < tick) tick = d; }
+    if (!isFinite(tick)) tick = .25; tick = +tick.toFixed(6);
+    loadSession({ instrument: file.name, tick, bin: tick * 2, t0: ev[0].t, bracketMs: 30 * 60 * 1000, context: {}, events: ev, name: file.name });
+  };
+  rd.readAsText(file);
+});
+
+/* DUMMY:BEGIN — wiring the five scripted sessions into the selector */
+Object.keys(SCEN).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k; sel.appendChild(o); });
+sel.addEventListener('change', () => { setPlaying(false); loadSession(makeDummySession(sel.value)); });
+loadSession(makeDummySession(Object.keys(SCEN)[1]));
+sel.value = Object.keys(SCEN)[1];
+/* DUMMY:END */
+
+// section highlighting
+(function(){ const links = Array.from(document.querySelectorAll('.topnav a')), vis = {}; if (!('IntersectionObserver' in window)) return;
+  const obs = new IntersectionObserver(es => { es.forEach(e => vis[e.target.id] = e.isIntersecting); let cur = null; ['plan','proto','data'].forEach(id => { if (vis[id] && !cur) cur = id; }); links.forEach(l => l.classList.toggle('on', l.getAttribute('href') === '#' + cur)); }, { rootMargin: '-20% 0px -60% 0px' });
+  ['plan','proto','data'].forEach(id => obs.observe(document.getElementById(id))); })();
+})();
+
+</script>
+</body>
+</html>

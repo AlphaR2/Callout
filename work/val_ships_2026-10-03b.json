@@ -1,0 +1,19 @@
+{
+ "id": "2026-10-03b",
+ "as_of": "3 Oct 2026",
+ "end": "2026-10-03",
+ "since": "the morning of 3 Oct",
+ "headline": "Later on 3 Oct: every Paper market, leverage per market, the new Paper terminal",
+ "measured": "Code: perch-producer-v7.html grew 2,442,338 → 2,497,983 bytes (+55,645): the market catalogue and leverage cap (feed, engine, host, desk, picker styles), the Paper terminal skin (ed-paper.js mountSkin and its styles) and the on-air terminal (stage grid paperZone). Pipeline: build_producer7.py +829 bytes. Words: Overlay Sequencing §17 additions (five cards, R270), rulebook rows R270–R273 and the R208 note, the handover's four new entries, the pipeline paragraph, build-doc D14 and its prompt lines.",
+ "items": [
+  { "id": "markets", "date": "3 Oct", "title": "Every Paper market and leverage per market",
+    "what": "A searchable catalogue of Phoenix's markets with each market's maximum leverage (rehearsal list, labelled, when Phoenix cannot be reached); markets added live from a seat or the host desk; the engine caps leverage at the lower of the room's cap and the market's maximum; the desk sets the room's cap.",
+    "rules": "R271–R272", "refs": "ed-paper-feed.js · ed-paper-core.js · ed-paper.js · ed-paper-v7.js", "app": { "perch-producer-v7.html": 12000 }, "pipe": 829, "words": 620, "rules_to": 272 },
+  { "id": "skin", "date": "3 Oct", "title": "The Paper terminal skin, designed in Figma",
+    "what": "The founder's reference terminal read as two clusters (market left, me right), drawn in Figma in EarnDuel's tokens with the house ruler, the LED timer and the Long button, then built: margin and leverage on rulers, bucketed candles with the trader's lines, positions, fills, standings and the book in tabs, the contest card and the paper account.",
+    "rules": "R273", "refs": "Figma Screens · Paper · Terminal 16:9 · P1 · ed-paper.js mountSkin", "app": { "perch-producer-v7.html": 36000 }, "pipe": 0, "words": 540, "rules_to": 273 },
+  { "id": "onair", "date": "3 Oct", "title": "On air, the trader's own terminal",
+    "what": "Paper's 16:9 on the stage is now the terminal of the trader on camera (their chart lines, positions, place, clock and account), drawn on the stage canvas; with nobody in focus it shows the room's market and standings.",
+    "rules": "R270 (proposed), R273", "refs": "ed-stagegrid.js paperZone", "app": { "perch-producer-v7.html": 7645 }, "pipe": 0, "words": 760, "rules_to": 273 }
+ ]
+}

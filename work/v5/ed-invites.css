@@ -1,0 +1,11 @@
+/* EarnDuel V7 · R218 · invitation tiles: tap selects (the pass follows), the corner × revokes (twice). Tokens only. */
+.gl-seat[data-pid]{position:relative}
+.gl-seat[data-pid][aria-pressed="true"]{outline:2px solid var(--ed-brand-volt);outline-offset:2px}
+.gl-seat .gl-ist{display:block;font:500 9px var(--ed-font-mono);letter-spacing:.06em;color:var(--ed-ink-300);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.gl-seat .gl-ist[data-s="checked_in"],.gl-seat .gl-ist[data-s="claimed"]{color:var(--ed-brand-signal)}
+.gl-seat .gl-ist[data-s="issued"],.gl-seat .gl-ist[data-s="opened"]{color:var(--ed-event-amber)}
+.gl-seat .gl-rv{position:absolute;top:4px;right:4px;min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;display:inline-grid;place-items:center;border-radius:11px;background:var(--ed-ink-800);border:1px solid var(--ed-ink-700);color:var(--ed-ink-300);font:600 9.5px var(--ed-font-mono);letter-spacing:.04em;cursor:pointer;z-index:2}
+.gl-seat .gl-rv:hover{color:var(--ed-paper);border-color:var(--ed-ink-500)}
+.gl-seat .gl-rv.armed{background:var(--ed-event-amber);border-color:var(--ed-event-amber);color:var(--ed-ink-950)}
+.gl-seat .gl-rv:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:1px}
+.gl-seat:has(.gl-rv) .sd{right:32px!important}

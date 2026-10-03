@@ -1,0 +1,672 @@
+const assetPathPrefix = "https://www.figma.com/api/mcp/asset/c416b1d5-7654-4d4c-8acc-98d465006a1d";
+const imgIconMic = `${assetPathPrefix}/57391.svg`;
+const imgIconMic1 = `${assetPathPrefix}/db120.svg`;
+const imgTicketBody = `${assetPathPrefix}/13550.svg`;
+const imgStubTint = `${assetPathPrefix}/65553.svg`;
+const imgWatermark = `${assetPathPrefix}/9c065.svg`;
+const imgEarnDuelMarkPrimaryCurlClaspMonoInk = `${assetPathPrefix}/b946e.svg`;
+const imgVector = `${assetPathPrefix}/82a40.svg`;
+const imgEllipse = `${assetPathPrefix}/00df9.svg`;
+const imgEarnDuelMarkPrimaryCurlClaspMonoInk1 = `${assetPathPrefix}/e9ddb.svg`;
+export default function Frame() {
+  return (
+    <div className="flex flex-col gap-[12px] items-start size-full" data-name="Frame">
+      <div className="flex items-center justify-between w-full " data-name="Frame">
+        <div className="flex flex-col gap-[2px] items-start shrink-0" data-name="Frame">
+          <p className="font-['Geist:SemiBold'] font-semibold leading-[1.3] text-[#f3f3ee] text-[16px] tracking-[-0.16px]">
+            The field
+          </p>
+          <p className="font-['Geist_Mono:Medium'] font-medium leading-[1.4] text-[#5c606b] text-[9px] tracking-[0.72px] uppercase">
+            SEATED TRADERS · CAMERA AND MIC CHECK
+          </p>
+        </div>
+        <div className="flex gap-[6px] items-center shrink-0" data-name="Frame">
+          <p className="font-['Geist_Mono:Bold'] font-bold leading-none text-[#f3f3ee] text-[26px] tracking-[-0.52px]">
+            7
+          </p>
+          <p className="font-['Geist_Mono:Medium'] font-medium leading-[1.4] text-[#5c606b] text-[10px] tracking-[0.8px] uppercase">
+            / 8 SEATED
+          </p>
+        </div>
+      </div>
+      <div className="content-start flex flex-wrap gap-[12px] items-start w-full" data-name="Frame">
+        <div className="bg-gradient-to-b from-[#473614] h-[106.667px] rounded-[12px] to-[#121316] w-[128px]" data-name="Seat tile">
+          <div className="absolute bg-[#0b0c0e] flex items-start px-[4.267px] py-[1.422px] right-[7.11px] rounded-[4px] top-[7.11px]" data-name="P&L">
+            <p className="font-['Geist_Mono:Medium'] font-medium leading-[1.3] text-[8.53px] text-[color:#a2a6b0] ">
+              #1 SEED
+            </p>
+          </div>
+          <p className="-translate-x-1/2 absolute font-['Unbounded:SemiBold'] font-semibold leading-[1.1] left-[64px] text-[21.33px] text-[color:#f0ae3c] text-center top-[41.6px] tracking-[-0.4266px] w-[113.778px]">
+            CW
+          </p>
+          <p className="absolute font-['Geist:SemiBold'] font-semibold leading-[1.3] left-[8.53px] text-[8.53px] text-[color:#f3f3ee] top-[88.18px] tracking-[-0.0853px] ">
+            Chen
+          </p>
+          <div className="absolute bottom-[7.82px] right-[8.53px] size-[9.956px]" data-name="Icon/mic">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgIconMic} />
+          </div>
+        </div>
+        <div className="bg-gradient-to-b from-[#29264d] h-[106.667px] rounded-[12px] to-[#121316] w-[128px]" data-name="Seat tile">
+          <div className="absolute bg-[#0b0c0e] flex items-start px-[4.267px] py-[1.422px] right-[7.11px] rounded-[4px] top-[7.11px]" data-name="P&L">
+            <p className="font-['Geist_Mono:Medium'] font-medium leading-[1.3] text-[8.53px] text-[color:#a2a6b0] ">
+              #2 SEED
+            </p>
+          </div>
+          <p className="-translate-x-1/2 absolute font-['Unbounded:SemiBold'] font-semibold leading-[1.1] left-[64px] text-[21.33px] text-[color:#8e7cf8] text-center top-[41.6px] tracking-[-0.4266px] w-[113.778px]">
+            AO
+          </p>
+          <p className="absolute font-['Geist:SemiBold'] font-semibold leading-[1.3] left-[8.53px] text-[8.53px] text-[color:#f3f3ee] top-[88.18px] tracking-[-0.0853px] ">
+            Ada
+          </p>
+          <div className="absolute bottom-[7.82px] right-[8.53px] size-[9.956px]" data-name="Icon/mic">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgIconMic} />
+          </div>
+        </div>
+        <div className="bg-gradient-to-b from-[#29264d] h-[106.667px] rounded-[12px] to-[#121316] w-[128px]" data-name="Seat tile">
+          <div className="absolute bg-[#0b0c0e] flex items-start px-[4.267px] py-[1.422px] right-[7.11px] rounded-[4px] top-[7.11px]" data-name="P&L">
+            <p className="font-['Geist_Mono:Medium'] font-medium leading-[1.3] text-[8.53px] text-[color:#a2a6b0] ">
+              #3 SEED
+            </p>
+          </div>
+          <p className="-translate-x-1/2 absolute font-['Unbounded:SemiBold'] font-semibold leading-[1.1] left-[64px] text-[21.33px] text-[color:#8e7cf8] text-center top-[41.6px] tracking-[-0.4266px] w-[113.778px]">
+            EB
+          </p>
+          <p className="absolute font-['Geist:SemiBold'] font-semibold leading-[1.3] left-[8.53px] text-[8.53px] text-[color:#f3f3ee] top-[88.18px] tracking-[-0.0853px] ">
+            Eli
+          </p>
+          <div className="absolute bottom-[7.82px] right-[8.53px] size-[9.956px]" data-name="Icon/mic">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgIconMic} />
+          </div>
+        </div>
+        <div className="bg-gradient-to-b from-[#29264d] h-[106.667px] rounded-[12px] to-[#121316] w-[128px]" data-name="Seat tile">
+          <div className="absolute bg-[#0b0c0e] flex items-start px-[4.267px] py-[1.422px] right-[7.11px] rounded-[4px] top-[7.11px]" data-name="P&L">
+            <p className="font-['Geist_Mono:Medium'] font-medium leading-[1.3] text-[8.53px] text-[color:#a2a6b0] ">
+              #4 SEED
+            </p>
+          </div>
+          <p className="-translate-x-1/2 absolute font-['Unbounded:SemiBold'] font-semibold leading-[1.1] left-[64px] text-[21.33px] text-[color:#8e7cf8] text-center top-[41.6px] tracking-[-0.4266px] w-[113.778px]">
+            KA
+          </p>
+          <p className="absolute font-['Geist:SemiBold'] font-semibold leading-[1.3] left-[8.53px] text-[8.53px] text-[color:#f3f3ee] top-[88.18px] tracking-[-0.0853px] ">
+            Kemi
+          </p>
+          <div className="absolute bottom-[7.82px] right-[8.53px] size-[9.956px]" data-name="Icon/mic">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgIconMic} />
+          </div>
+        </div>
+        <div className="bg-gradient-to-b from-[#29264d] h-[106.667px] rounded-[12px] to-[#121316] w-[128px]" data-name="Seat tile">
+          <div className="absolute bg-[#0b0c0e] flex items-start px-[4.267px] py-[1.422px] right-[7.11px] rounded-[4px] top-[7.11px]" data-name="P&L">
+            <p className="font-['Geist_Mono:Medium'] font-medium leading-[1.3] text-[8.53px] text-[color:#a2a6b0] ">
+              #5 SEED
+            </p>
+          </div>
+          <p className="-translate-x-1/2 absolute font-['Unbounded:SemiBold'] font-semibold leading-[1.1] left-[64px] text-[21.33px] text-[color:#8e7cf8] text-center top-[41.6px] tracking-[-0.4266px] w-[113.778px]">
+            GM
+          </p>
+          <p className="absolute font-['Geist:SemiBold'] font-semibold leading-[1.3] left-[8.53px] text-[8.53px] text-[color:#f3f3ee] top-[88.18px] tracking-[-0.0853px] ">
+            Gus
+          </p>
+          <div className="absolute bottom-[7.82px] right-[8.53px] size-[9.956px]" data-name="Icon/mic">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgIconMic} />
+          </div>
+        </div>
+        <div className="bg-gradient-to-b from-[#29264d] h-[106.667px] rounded-[12px] to-[#121316] w-[128px]" data-name="Seat tile">
+          <div className="absolute bg-[#0b0c0e] flex items-start px-[4.267px] py-[1.422px] right-[7.11px] rounded-[4px] top-[7.11px]" data-name="P&L">
+            <p className="font-['Geist_Mono:Medium'] font-medium leading-[1.3] text-[8.53px] text-[color:#a2a6b0] ">
+              #6 SEED
+            </p>
+          </div>
+          <p className="-translate-x-1/2 absolute font-['Unbounded:SemiBold'] font-semibold leading-[1.1] left-[64px] text-[21.33px] text-[color:#8e7cf8] text-center top-[41.6px] tracking-[-0.4266px] w-[113.778px]">
+            FS
+          </p>
+          <p className="absolute font-['Geist:SemiBold'] font-semibold leading-[1.3] left-[8.53px] text-[8.53px] text-[color:#f3f3ee] top-[88.18px] tracking-[-0.0853px] ">
+            Fatima
+          </p>
+          <div className="absolute bottom-[7.82px] right-[8.53px] size-[9.956px]" data-name="Icon/mic">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgIconMic} />
+          </div>
+        </div>
+        <div className="bg-gradient-to-b from-[#29264d] h-[106.667px] rounded-[12px] to-[#121316] w-[128px]" data-name="Seat tile">
+          <div className="absolute bg-[#0b0c0e] flex items-start px-[4.267px] py-[1.422px] right-[7.11px] rounded-[4px] top-[7.11px]" data-name="P&L">
+            <p className="font-['Geist_Mono:Medium'] font-medium leading-[1.3] text-[8.53px] text-[color:#a2a6b0] ">
+              #7 SEED
+            </p>
+          </div>
+          <p className="-translate-x-1/2 absolute font-['Unbounded:SemiBold'] font-semibold leading-[1.1] left-[64px] text-[21.33px] text-[color:#8e7cf8] text-center top-[41.6px] tracking-[-0.4266px] w-[113.778px]">
+            DN
+          </p>
+          <p className="absolute font-['Geist:SemiBold'] font-semibold leading-[1.3] left-[8.53px] text-[8.53px] text-[color:#f3f3ee] top-[88.18px] tracking-[-0.0853px] ">
+            Dara
+          </p>
+          <div className="absolute bottom-[7.82px] right-[8.53px] size-[9.956px]" data-name="Icon/mic">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgIconMic1} />
+          </div>
+        </div>
+        <div className="bg-[rgba(79,214,200,0.05)] border-[1.5px] border-[rgba(79,214,200,0.6)] border-dashed flex flex-col gap-[6px] h-[107px] items-center justify-center rounded-[10px] w-[128px] " data-name="Frame">
+          <p className="font-['Unbounded:SemiBold'] font-semibold leading-[1.1] text-[#4fd6c8] text-[24px] tracking-[-0.48px]">
+            +
+          </p>
+          <p className="font-['Geist:SemiBold'] font-semibold leading-[1.3] text-[#f3f3ee] text-[12px] tracking-[-0.12px]">
+            Send a pass
+          </p>
+          <p className="font-['Geist_Mono:Medium'] font-medium leading-[1.4] text-[#5c606b] text-[8px] tracking-[0.64px] uppercase">
+            SEAT C-08
+          </p>
+        </div>
+      </div>
+      <div className="bg-[#121316] flex gap-[12px] items-center px-[12px] py-[10px] rounded-[12px] w-full" data-name="Frame">
+        <div className="h-[54.545px] w-[150px]" data-name="Boarding pass">
+          <div className="absolute h-[54.545px] left-0 top-0 w-[150px]" data-name="ticket body">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgTicketBody} />
+          </div>
+          <div className="absolute h-[54.545px] left-[10.17px] top-0 w-[38.182px]" data-name="stub tint">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgStubTint} />
+          </div>
+          <div className="absolute h-[43.636px] left-[3.27px] rounded-[10px] top-[5.45px] w-[4px]" style={{ backgroundImage: "linear-gradient(93.93289636959855deg, rgb(79, 214, 199) 14.286%, rgb(143, 125, 247) 39.286%, rgb(214, 240, 74) 64.286%, rgb(79, 214, 199) 85.714%)" }} data-name="holo foil stripe (print: holographic foil)" />
+          <div className="absolute left-[65.45px] size-[50.909px] top-[3.64px]" data-name="watermark">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgWatermark} />
+          </div>
+          <div className="absolute left-[10.91px] size-[5.818px] top-[4.73px]" data-name="EarnDuel/Mark/Primary · Curl Clasp · Mono ink">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEarnDuelMarkPrimaryCurlClaspMonoInk} />
+          </div>
+          <p className="absolute font-['Unbounded:SemiBold'] font-semibold leading-[1.1] left-[18.18px] text-[3.09px] text-[color:#f3f3ee] top-[5.64px] tracking-[-0.0618px] ">
+            EARNDUEL
+          </p>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.4] left-[43.64px] text-[1.64px] text-[color:#a2a6b0] top-[6.55px] tracking-[0.1312px] uppercase ">
+            BOARDING PASS
+          </p>
+          <div className="absolute bg-[#4fd6c8] flex items-start left-[88.09px] px-[1.273px] py-[0.727px] rounded-[8px] top-[5.64px]" data-name="Frame">
+            <p className="font-['Geist_Mono:Medium'] font-medium leading-[1.4] text-[1.45px] text-[color:#0b0c0e] tracking-[0.116px] uppercase ">
+              QUALIFIER INVITE
+            </p>
+          </div>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.4] left-[10.91px] text-[1.45px] text-[color:#5c606b] top-[15.27px] tracking-[0.116px] uppercase ">
+            FROM
+          </p>
+          <p className="absolute font-['Unbounded:Bold'] font-bold leading-none left-[10.36px] text-[13.64px] text-[color:#f3f3ee] top-[17.09px] tracking-[-0.4092px] ">
+            QLF
+          </p>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.4] left-[11.09px] text-[1.45px] text-[color:#a2a6b0] top-[32.55px] tracking-[0.116px] uppercase ">
+            QUALIFIERS · ONLINE
+          </p>
+          <div className="absolute h-[2.88px] left-[45.45px] top-[24.55px] w-[13.6px]" data-name="Vector">
+            <div className="absolute inset-[-6.94%_-1.47%]">
+              <img alt="" className="block max-w-none size-full" src={imgVector} />
+            </div>
+          </div>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.4] left-[61.82px] text-[1.45px] text-[color:#5c606b] top-[15.27px] tracking-[0.116px] uppercase ">
+            TO
+          </p>
+          <p className="absolute font-['Unbounded:Bold'] font-bold leading-none left-[61.27px] text-[13.64px] text-[color:#4fd6c8] top-[17.09px] tracking-[-0.4092px] ">
+            ARN
+          </p>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.4] left-[62px] text-[1.45px] text-[color:#a2a6b0] top-[32.55px] tracking-[0.116px] uppercase ">
+            THE ARENA · LAGOS
+          </p>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.4] left-[10.91px] text-[1.27px] text-[color:#5c606b] top-[38.18px] tracking-[0.1016px] uppercase ">
+            PLAYER
+          </p>
+          <p className="absolute font-['Geist:SemiBold'] font-semibold leading-[1.3] left-[10.91px] text-[2.73px] text-[color:#f3f3ee] top-[40.18px] tracking-[-0.0273px] ">
+            Chen Wu
+          </p>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.4] left-[36.36px] text-[1.27px] text-[color:#5c606b] top-[38.18px] tracking-[0.1016px] uppercase ">
+            SEED
+          </p>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.3] left-[36.36px] text-[2.36px] text-[color:#f3f3ee] top-[40.18px] ">
+            #1
+          </p>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.4] left-[45.45px] text-[1.27px] text-[color:#5c606b] top-[38.18px] tracking-[0.1016px] uppercase ">
+            SEAT
+          </p>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.3] left-[45.45px] text-[2.36px] text-[color:#4fd6c8] top-[40.18px] ">
+            C-04
+          </p>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.4] left-[58.18px] text-[1.27px] text-[color:#5c606b] top-[38.18px] tracking-[0.1016px] uppercase ">
+            DATE
+          </p>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.3] left-[58.18px] text-[2.36px] text-[color:#f3f3ee] top-[40.18px] ">
+            THU 15 OCT
+          </p>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.4] left-[81.82px] text-[1.27px] text-[color:#5c606b] top-[38.18px] tracking-[0.1016px] uppercase ">
+            DOORS
+          </p>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.3] left-[81.82px] text-[2.36px] text-[color:#f3f3ee] top-[40.18px] ">
+            09:00
+          </p>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.4] left-[94.55px] text-[1.27px] text-[color:#5c606b] top-[38.18px] tracking-[0.1016px] uppercase ">
+            FIRST BELL
+          </p>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.3] left-[94.55px] text-[2.36px] text-[color:#f3f3ee] top-[40.18px] ">
+            09:35 WAT
+          </p>
+          <div className="absolute h-[5.727px] left-[10.91px] opacity-85 top-[46px] w-[42.545px]" data-name="Ticket/Barcode">
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-0 top-0 w-[0.327px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[0.49px] top-0 w-[0.327px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[1.23px] top-0 w-[0.245px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[1.72px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[2.13px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[2.54px] top-0 w-[0.245px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[3.19px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[3.85px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[4.75px] top-0 w-[0.327px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[5.48px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[6.22px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[6.63px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[7.28px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[8.18px] top-0 w-[0.245px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[8.67px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[9.25px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[9.98px] top-0 w-[0.327px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[10.47px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[10.88px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[11.45px] top-0 w-[0.327px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[11.95px] top-0 w-[0.327px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[12.52px] top-0 w-[0.245px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[12.93px] top-0 w-[0.245px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[13.42px] top-0 w-[0.327px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[13.91px] top-0 w-[0.327px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[14.65px] top-0 w-[0.245px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[15.14px] top-0 w-[0.327px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[15.71px] top-0 w-[0.245px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[16.12px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[16.85px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[17.43px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[18.16px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[18.49px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[18.82px] top-0 w-[0.245px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[19.23px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[19.96px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[20.54px] top-0 w-[0.245px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[21.03px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[21.68px] top-0 w-[0.245px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[22.09px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[22.5px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[22.83px] top-0 w-[0.245px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[23.48px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[23.81px] top-0 w-[0.245px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[24.46px] top-0 w-[0.245px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[24.95px] top-0 w-[0.245px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[25.45px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[25.85px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[26.59px] top-0 w-[0.327px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[27.33px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[28.23px] top-0 w-[0.327px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[28.96px] top-0 w-[0.327px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[29.45px] top-0 w-[0.327px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[30.19px] top-0 w-[0.327px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[30.93px] top-0 w-[0.245px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[31.42px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[31.99px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[32.4px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[33.3px] top-0 w-[0.245px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[33.79px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[34.53px] top-0 w-[0.245px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[34.94px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[35.84px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[36.57px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[36.98px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[37.31px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[37.72px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[38.45px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[39.03px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[39.35px] top-0 w-[0.327px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[39.85px] top-0 w-[0.164px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[40.25px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[40.99px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[41.65px] top-0 w-[0.491px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] h-[5.727px] left-[42.3px] top-0 w-[0.164px]" data-name="Rectangle" />
+          </div>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.3] left-[56.36px] text-[1.45px] text-[color:#5c606b] top-[48.18px] ">
+            ED-TO26-QF-0001
+          </p>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.4] left-[81.82px] text-[1.45px] text-[color:#4fd6c8] top-[48.18px] tracking-[0.116px] uppercase ">
+            QUARTER-FINAL SEAT
+          </p>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[4.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[6.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[8.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[10.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[12.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[14.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[16.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[18.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[20.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[22.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[24.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[26.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[28.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[30.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[32.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[34.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[36.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[38.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[40.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[42.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[44.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[46.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[48.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <div className="absolute left-[111.55px] size-[0.545px] top-[50.36px]" data-name="Ellipse">
+            <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEllipse} />
+          </div>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.4] left-[116.91px] text-[1.36px] text-[color:#4fd6c8] top-[5.64px] tracking-[0.1088px] uppercase ">
+            ADMIT ONE · QUALIFIER
+          </p>
+          <p className="absolute font-['Geist:SemiBold'] font-semibold leading-[1.3] left-[116.91px] text-[2.55px] text-[color:#f3f3ee] top-[8.36px] tracking-[-0.0255px] ">
+            Chen Wu
+          </p>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.4] left-[116.91px] text-[1.27px] text-[color:#5c606b] top-[13.27px] tracking-[0.1016px] uppercase ">
+            SEAT
+          </p>
+          <p className="absolute font-['Unbounded:Bold'] font-bold leading-none left-[116.36px] text-[6.55px] text-[color:#4fd6c8] top-[14.73px] tracking-[-0.1965px] ">
+            C-04
+          </p>
+          <div className="absolute bg-[#f3f3ee] left-[116.91px] rounded-[16px] size-[20.455px] top-[29px]" data-name="Ticket/QR code (placeholder)">
+            <div className="absolute bg-[#0b0c0e] left-[6.55px] rounded-[2px] size-[0.818px] top-0" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[7.36px] rounded-[2px] size-[0.818px] top-0" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[8.18px] rounded-[2px] size-[0.818px] top-0" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9px] rounded-[2px] size-[0.818px] top-0" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9.82px] rounded-[2px] size-[0.818px] top-0" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[10.64px] rounded-[2px] size-[0.818px] top-0" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[11.45px] rounded-[2px] size-[0.818px] top-0" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.09px] rounded-[2px] size-[0.818px] top-0" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[6.55px] rounded-[2px] size-[0.818px] top-[0.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[7.36px] rounded-[2px] size-[0.818px] top-[0.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9px] rounded-[2px] size-[0.818px] top-[0.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9.82px] rounded-[2px] size-[0.818px] top-[0.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[10.64px] rounded-[2px] size-[0.818px] top-[0.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[11.45px] rounded-[2px] size-[0.818px] top-[0.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[6.55px] rounded-[2px] size-[0.818px] top-[1.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[7.36px] rounded-[2px] size-[0.818px] top-[1.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[11.45px] rounded-[2px] size-[0.818px] top-[1.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.09px] rounded-[2px] size-[0.818px] top-[1.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[6.55px] rounded-[2px] size-[0.818px] top-[2.45px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[8.18px] rounded-[2px] size-[0.818px] top-[2.45px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9.82px] rounded-[2px] size-[0.818px] top-[2.45px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[12.27px] rounded-[2px] size-[0.818px] top-[2.45px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[7.36px] rounded-[2px] size-[0.818px] top-[3.27px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9.82px] rounded-[2px] size-[0.818px] top-[3.27px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[11.45px] rounded-[2px] size-[0.818px] top-[3.27px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[12.27px] rounded-[2px] size-[0.818px] top-[3.27px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[6.55px] rounded-[2px] size-[0.818px] top-[4.09px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9.82px] rounded-[2px] size-[0.818px] top-[4.09px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[10.64px] rounded-[2px] size-[0.818px] top-[4.09px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[6.55px] rounded-[2px] size-[0.818px] top-[4.91px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[7.36px] rounded-[2px] size-[0.818px] top-[4.91px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9px] rounded-[2px] size-[0.818px] top-[4.91px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9.82px] rounded-[2px] size-[0.818px] top-[4.91px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[10.64px] rounded-[2px] size-[0.818px] top-[4.91px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[11.45px] rounded-[2px] size-[0.818px] top-[4.91px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[12.27px] rounded-[2px] size-[0.818px] top-[4.91px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.09px] rounded-[2px] size-[0.818px] top-[4.91px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[7.36px] rounded-[2px] size-[0.818px] top-[5.73px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9px] rounded-[2px] size-[0.818px] top-[5.73px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9.82px] rounded-[2px] size-[0.818px] top-[5.73px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[2.45px] rounded-[2px] size-[0.818px] top-[6.55px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[6.55px] rounded-[2px] size-[0.818px] top-[6.55px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9.82px] rounded-[2px] size-[0.818px] top-[6.55px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[12.27px] rounded-[2px] size-[0.818px] top-[6.55px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.91px] rounded-[2px] size-[0.818px] top-[6.55px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[14.73px] rounded-[2px] size-[0.818px] top-[6.55px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18.82px] rounded-[2px] size-[0.818px] top-[6.55px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[1.64px] rounded-[2px] size-[0.818px] top-[7.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[3.27px] rounded-[2px] size-[0.818px] top-[7.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[4.09px] rounded-[2px] size-[0.818px] top-[7.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[4.91px] rounded-[2px] size-[0.818px] top-[7.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[5.73px] rounded-[2px] size-[0.818px] top-[7.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[7.36px] rounded-[2px] size-[0.818px] top-[7.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[8.18px] rounded-[2px] size-[0.818px] top-[7.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9.82px] rounded-[2px] size-[0.818px] top-[7.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[10.64px] rounded-[2px] size-[0.818px] top-[7.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[11.45px] rounded-[2px] size-[0.818px] top-[7.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[12.27px] rounded-[2px] size-[0.818px] top-[7.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.91px] rounded-[2px] size-[0.818px] top-[7.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[14.73px] rounded-[2px] size-[0.818px] top-[7.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[17.18px] rounded-[2px] size-[0.818px] top-[7.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[0.818px] top-[7.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18.82px] rounded-[2px] size-[0.818px] top-[7.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-0 rounded-[2px] size-[0.818px] top-[8.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[4.91px] rounded-[2px] size-[0.818px] top-[8.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[5.73px] rounded-[2px] size-[0.818px] top-[8.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9.82px] rounded-[2px] size-[0.818px] top-[8.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[10.64px] rounded-[2px] size-[0.818px] top-[8.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.09px] rounded-[2px] size-[0.818px] top-[8.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.91px] rounded-[2px] size-[0.818px] top-[8.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[14.73px] rounded-[2px] size-[0.818px] top-[8.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[17.18px] rounded-[2px] size-[0.818px] top-[8.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[0.818px] top-[8.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18.82px] rounded-[2px] size-[0.818px] top-[8.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-0 rounded-[2px] size-[0.818px] top-[9px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[1.64px] rounded-[2px] size-[0.818px] top-[9px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[2.45px] rounded-[2px] size-[0.818px] top-[9px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[3.27px] rounded-[2px] size-[0.818px] top-[9px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9.82px] rounded-[2px] size-[0.818px] top-[9px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[12.27px] rounded-[2px] size-[0.818px] top-[9px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.09px] rounded-[2px] size-[0.818px] top-[9px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.91px] rounded-[2px] size-[0.818px] top-[9px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[14.73px] rounded-[2px] size-[0.818px] top-[9px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[16.36px] rounded-[2px] size-[0.818px] top-[9px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[0.818px] top-[9px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[19.64px] rounded-[2px] size-[0.818px] top-[9px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[2.45px] rounded-[2px] size-[0.818px] top-[9.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[5.73px] rounded-[2px] size-[0.818px] top-[9.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[6.55px] rounded-[2px] size-[0.818px] top-[9.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9px] rounded-[2px] size-[0.818px] top-[9.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[10.64px] rounded-[2px] size-[0.818px] top-[9.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[11.45px] rounded-[2px] size-[0.818px] top-[9.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.91px] rounded-[2px] size-[0.818px] top-[9.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[15.55px] rounded-[2px] size-[0.818px] top-[9.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[16.36px] rounded-[2px] size-[0.818px] top-[9.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[17.18px] rounded-[2px] size-[0.818px] top-[9.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18.82px] rounded-[2px] size-[0.818px] top-[9.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-0 rounded-[2px] size-[0.818px] top-[10.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[0.82px] rounded-[2px] size-[0.818px] top-[10.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[2.45px] rounded-[2px] size-[0.818px] top-[10.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[3.27px] rounded-[2px] size-[0.818px] top-[10.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[4.91px] rounded-[2px] size-[0.818px] top-[10.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[5.73px] rounded-[2px] size-[0.818px] top-[10.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[8.18px] rounded-[2px] size-[0.818px] top-[10.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[11.45px] rounded-[2px] size-[0.818px] top-[10.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[12.27px] rounded-[2px] size-[0.818px] top-[10.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[15.55px] rounded-[2px] size-[0.818px] top-[10.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[17.18px] rounded-[2px] size-[0.818px] top-[10.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-0 rounded-[2px] size-[0.818px] top-[11.45px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[3.27px] rounded-[2px] size-[0.818px] top-[11.45px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[4.09px] rounded-[2px] size-[0.818px] top-[11.45px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[4.91px] rounded-[2px] size-[0.818px] top-[11.45px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[5.73px] rounded-[2px] size-[0.818px] top-[11.45px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[7.36px] rounded-[2px] size-[0.818px] top-[11.45px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.09px] rounded-[2px] size-[0.818px] top-[11.45px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[17.18px] rounded-[2px] size-[0.818px] top-[11.45px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[0.818px] top-[11.45px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-0 rounded-[2px] size-[0.818px] top-[12.27px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[0.82px] rounded-[2px] size-[0.818px] top-[12.27px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[2.45px] rounded-[2px] size-[0.818px] top-[12.27px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[6.55px] rounded-[2px] size-[0.818px] top-[12.27px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[8.18px] rounded-[2px] size-[0.818px] top-[12.27px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[10.64px] rounded-[2px] size-[0.818px] top-[12.27px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[11.45px] rounded-[2px] size-[0.818px] top-[12.27px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[14.73px] rounded-[2px] size-[0.818px] top-[12.27px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18.82px] rounded-[2px] size-[0.818px] top-[12.27px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[2.45px] rounded-[2px] size-[0.818px] top-[13.09px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[3.27px] rounded-[2px] size-[0.818px] top-[13.09px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[4.91px] rounded-[2px] size-[0.818px] top-[13.09px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[5.73px] rounded-[2px] size-[0.818px] top-[13.09px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[6.55px] rounded-[2px] size-[0.818px] top-[13.09px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[7.36px] rounded-[2px] size-[0.818px] top-[13.09px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[8.18px] rounded-[2px] size-[0.818px] top-[13.09px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9px] rounded-[2px] size-[0.818px] top-[13.09px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[11.45px] rounded-[2px] size-[0.818px] top-[13.09px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[16.36px] rounded-[2px] size-[0.818px] top-[13.09px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[0.818px] top-[13.09px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18.82px] rounded-[2px] size-[0.818px] top-[13.09px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[8.18px] rounded-[2px] size-[0.818px] top-[13.91px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9px] rounded-[2px] size-[0.818px] top-[13.91px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[10.64px] rounded-[2px] size-[0.818px] top-[13.91px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.09px] rounded-[2px] size-[0.818px] top-[13.91px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.91px] rounded-[2px] size-[0.818px] top-[13.91px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[14.73px] rounded-[2px] size-[0.818px] top-[13.91px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[16.36px] rounded-[2px] size-[0.818px] top-[13.91px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[17.18px] rounded-[2px] size-[0.818px] top-[13.91px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[0.818px] top-[13.91px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18.82px] rounded-[2px] size-[0.818px] top-[13.91px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[6.55px] rounded-[2px] size-[0.818px] top-[14.73px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[8.18px] rounded-[2px] size-[0.818px] top-[14.73px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9.82px] rounded-[2px] size-[0.818px] top-[14.73px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[10.64px] rounded-[2px] size-[0.818px] top-[14.73px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[11.45px] rounded-[2px] size-[0.818px] top-[14.73px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.09px] rounded-[2px] size-[0.818px] top-[14.73px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.91px] rounded-[2px] size-[0.818px] top-[14.73px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[14.73px] rounded-[2px] size-[0.818px] top-[14.73px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[16.36px] rounded-[2px] size-[0.818px] top-[14.73px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18.82px] rounded-[2px] size-[0.818px] top-[14.73px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[8.18px] rounded-[2px] size-[0.818px] top-[15.55px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9px] rounded-[2px] size-[0.818px] top-[15.55px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9.82px] rounded-[2px] size-[0.818px] top-[15.55px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[10.64px] rounded-[2px] size-[0.818px] top-[15.55px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[12.27px] rounded-[2px] size-[0.818px] top-[15.55px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.91px] rounded-[2px] size-[0.818px] top-[15.55px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[16.36px] rounded-[2px] size-[0.818px] top-[15.55px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[17.18px] rounded-[2px] size-[0.818px] top-[15.55px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18.82px] rounded-[2px] size-[0.818px] top-[15.55px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[6.55px] rounded-[2px] size-[0.818px] top-[16.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[7.36px] rounded-[2px] size-[0.818px] top-[16.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[10.64px] rounded-[2px] size-[0.818px] top-[16.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[11.45px] rounded-[2px] size-[0.818px] top-[16.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[12.27px] rounded-[2px] size-[0.818px] top-[16.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.09px] rounded-[2px] size-[0.818px] top-[16.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[15.55px] rounded-[2px] size-[0.818px] top-[16.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[19.64px] rounded-[2px] size-[0.818px] top-[16.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[8.18px] rounded-[2px] size-[0.818px] top-[17.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9px] rounded-[2px] size-[0.818px] top-[17.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[11.45px] rounded-[2px] size-[0.818px] top-[17.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.91px] rounded-[2px] size-[0.818px] top-[17.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[14.73px] rounded-[2px] size-[0.818px] top-[17.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[17.18px] rounded-[2px] size-[0.818px] top-[17.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[0.818px] top-[17.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18.82px] rounded-[2px] size-[0.818px] top-[17.18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[6.55px] rounded-[2px] size-[0.818px] top-[18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[8.18px] rounded-[2px] size-[0.818px] top-[18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9.82px] rounded-[2px] size-[0.818px] top-[18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[10.64px] rounded-[2px] size-[0.818px] top-[18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.91px] rounded-[2px] size-[0.818px] top-[18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[14.73px] rounded-[2px] size-[0.818px] top-[18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[17.18px] rounded-[2px] size-[0.818px] top-[18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18px] rounded-[2px] size-[0.818px] top-[18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[18.82px] rounded-[2px] size-[0.818px] top-[18px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[7.36px] rounded-[2px] size-[0.818px] top-[18.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[9px] rounded-[2px] size-[0.818px] top-[18.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.91px] rounded-[2px] size-[0.818px] top-[18.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[14.73px] rounded-[2px] size-[0.818px] top-[18.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[16.36px] rounded-[2px] size-[0.818px] top-[18.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[6.55px] rounded-[2px] size-[0.818px] top-[19.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[8.18px] rounded-[2px] size-[0.818px] top-[19.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[10.64px] rounded-[2px] size-[0.818px] top-[19.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[13.91px] rounded-[2px] size-[0.818px] top-[19.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[15.55px] rounded-[2px] size-[0.818px] top-[19.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[16.36px] rounded-[2px] size-[0.818px] top-[19.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-0 rounded-[8px] size-[5.727px] top-0" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] left-[0.82px] rounded-[5px] size-[4.091px] top-[0.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[1.64px] rounded-[3px] size-[2.455px] top-[1.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[14.73px] rounded-[8px] size-[5.727px] top-0" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] left-[15.55px] rounded-[5px] size-[4.091px] top-[0.82px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[16.36px] rounded-[3px] size-[2.455px] top-[1.64px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-0 rounded-[8px] size-[5.727px] top-[14.73px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] left-[0.82px] rounded-[5px] size-[4.091px] top-[15.55px]" data-name="Rectangle" />
+            <div className="absolute bg-[#0b0c0e] left-[1.64px] rounded-[3px] size-[2.455px] top-[16.36px]" data-name="Rectangle" />
+            <div className="absolute bg-[#f3f3ee] left-[7.94px] rounded-[12px] size-[4.582px] top-[7.94px]" data-name="Rectangle" />
+            <div className="absolute left-[8.43px] size-[3.6px] top-[8.43px]" data-name="EarnDuel/Mark/Primary · Curl Clasp · Mono ink">
+              <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgEarnDuelMarkPrimaryCurlClaspMonoInk1} />
+            </div>
+          </div>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.3] left-[139px] text-[1.27px] text-[color:#5c606b] top-[47.82px] ">
+            0001
+          </p>
+          <p className="absolute font-['Geist_Mono:Medium'] font-medium leading-[1.3] left-[139px] text-[1.64px] text-[color:#f3f3ee] top-[29.36px] ">
+            15·10·26
+          </p>
+        </div>
+        <div className="flex flex-[1_0_0] flex-col gap-[2px] items-start min-w-px " data-name="Frame">
+          <p className="font-['Geist:SemiBold'] font-semibold leading-[1.3] text-[#f3f3ee] text-[13px] tracking-[-0.13px]">
+            Boarding passes
+          </p>
+          <p className="font-['Geist_Mono:Medium'] font-medium leading-[1.4] text-[#5c606b] text-[9px] tracking-[0.72px] uppercase">
+            8 SENT · 7 CLAIMED · 1 OPENED, NOT CLAIMED
+          </p>
+        </div>
+        <div className="bg-[#121316] border border-[#2a2d33] flex items-center px-[18px] py-[11px] rounded-[8px] shrink-0" data-name="Button">
+          <p className="font-['Geist_Mono:Medium'] font-medium leading-[1.4] text-[12px] text-[color:#a2a6b0] tracking-[0.96px] uppercase ">
+            NUDGE
+          </p>
+        </div>
+      </div>
+      <div className="bg-[#121316] flex gap-[4px] items-start p-[4px] rounded-[10px] w-full" data-name="Frame">
+        <div className="bg-[#2a2d33] flex flex-[1_0_0] items-start justify-center min-w-px py-[8px] rounded-[7px]" data-name="Frame">
+          <p className="font-['Geist:SemiBold'] font-semibold leading-[1.3] text-[#f3f3ee] text-[12px] tracking-[-0.12px] ">
+            From qualifiers
+          </p>
+        </div>
+        <div className="flex flex-[1_0_0] items-start justify-center min-w-px py-[8px] rounded-[7px]" data-name="Frame">
+          <p className="font-['Geist:SemiBold'] font-semibold leading-[1.3] text-[#5c606b] text-[12px] tracking-[-0.12px] ">
+            Invite only
+          </p>
+        </div>
+        <div className="flex flex-[1_0_0] items-start justify-center min-w-px py-[8px] rounded-[7px]" data-name="Frame">
+          <p className="font-['Geist:SemiBold'] font-semibold leading-[1.3] text-[#5c606b] text-[12px] tracking-[-0.12px] ">
+            Open lobby
+          </p>
+        </div>
+      </div>
+      <div className="bg-[rgba(240,174,60,0.1)] flex items-center px-[12px] py-[10px] rounded-[10px] w-full" data-name="Frame">
+        <p className="flex-[1_0_0] font-['Geist:Regular'] font-normal leading-[1.5] min-w-px text-[#f3f3ee] text-[12px]">
+          Dara’s mic is muted. Seat C-08 is still open; the show can start with 7.
+        </p>
+      </div>
+    </div>
+  );
+}

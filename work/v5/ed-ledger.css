@@ -1,0 +1,37 @@
+/* EarnDuel V7 · R219 · the Ledger widget (rail tab) and dashboard. Tokens only. Status: signal = healthy, amber = attention. */
+.lg-f{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 10px}
+.lg-f button{font:500 10.5px var(--ed-font-mono);letter-spacing:.05em;padding:5px 9px;border-radius:999px;border:1px solid var(--ed-ink-700);background:transparent;color:var(--ed-ink-300);cursor:pointer}
+.lg-f button[aria-pressed="true"]{background:var(--ed-paper);color:var(--ed-ink-950);border-color:var(--ed-paper)}
+.lg-ns{display:grid;gap:2px;padding:12px;border-radius:12px;background:var(--ed-ink-800);border:1px solid var(--ed-ink-700);margin-bottom:10px}
+.lg-ns i{font:500 9.5px var(--ed-font-mono);letter-spacing:.1em;color:var(--ed-brand-volt);font-style:normal}
+.lg-ns b{font:600 28px/1.1 var(--ed-font-display,var(--ed-font-body));font-variant-numeric:tabular-nums;color:var(--ed-paper)}
+.lg-ns span{font:500 10.5px/1.4 var(--ed-font-mono);color:var(--ed-ink-300)}
+.lg-ns.big b{font-size:clamp(34px,5vw,56px)}
+.lg-t{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.lg-t.wide{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.lg-t > div{display:grid;gap:1px;padding:8px 10px;border-radius:10px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-800);min-width:0}
+.lg-t i{font:500 9px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-ink-500);font-style:normal;text-transform:uppercase}
+.lg-t b{font:600 17px var(--ed-font-body);font-variant-numeric:tabular-nums;color:var(--ed-paper)}
+.lg-t span{font:500 9.5px var(--ed-font-mono);color:var(--ed-ink-300);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-rs{display:grid;gap:4px;margin-bottom:10px}
+.lg-r{display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-bottom:1px solid var(--ed-ink-800);min-width:0}
+.lg-r b{font:600 12px var(--ed-font-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-r span{font:500 10px var(--ed-font-mono);color:var(--ed-ink-300);white-space:nowrap}
+.lg-open,.lg-act button{font:600 11.5px var(--ed-font-mono);letter-spacing:.04em;padding:9px 12px;border-radius:var(--ed-radius-chip,8px);border:1px solid var(--ed-brand-volt);background:var(--ed-brand-volt);color:var(--ed-ink-950);cursor:pointer;width:100%}
+.lg-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.lg-act button{width:auto;background:var(--ed-ink-800);color:var(--ed-paper);border-color:var(--ed-ink-700)}
+.lg-note{font:500 10px var(--ed-font-mono);color:var(--ed-ink-500);margin:8px 0 0}
+#v7Ledger{position:fixed;inset:0;z-index:2147482500;background:var(--ed-ink-950);color:var(--ed-paper);overflow:auto;padding:max(16px,env(safe-area-inset-top,0px)) clamp(16px,3vw,40px) 40px;font:14px/1.45 var(--ed-font-body)}
+#v7Ledger[hidden]{display:none}
+.lg-dh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.lg-dh > div:first-child{display:grid;margin-right:auto}.lg-dh i{font:500 10px var(--ed-font-mono);letter-spacing:.12em;color:var(--ed-brand-volt);font-style:normal}.lg-dh b{font:600 22px var(--ed-font-display,var(--ed-font-body))}
+.lg-x{font:600 12px var(--ed-font-mono);padding:8px 14px;border-radius:8px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-800);color:var(--ed-paper);cursor:pointer}
+.lg-cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:16px}
+@media (max-width:900px){.lg-cols{grid-template-columns:1fr}}
+.lg-cols h4{font:600 12px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-ink-300);margin:0 0 8px}
+.lg-tbl{overflow-x:auto;border:1px solid var(--ed-ink-800);border-radius:10px}
+.lg-tbl table{border-collapse:collapse;width:100%;font:12px var(--ed-font-body);font-variant-numeric:tabular-nums}
+.lg-tbl th{font:500 9.5px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-ink-500);text-align:left;padding:8px 10px;border-bottom:1px solid var(--ed-ink-800);white-space:nowrap}
+.lg-tbl td{padding:7px 10px;border-bottom:1px solid var(--ed-ink-900);white-space:nowrap}
+.lg-hl{display:grid;gap:1px;padding:8px 10px;border-left:3px solid var(--ed-event-amber);background:var(--ed-ink-900);border-radius:4px;margin-bottom:6px}
+.lg-hl[data-ok="1"]{border-left-color:var(--ed-brand-signal)}
+.lg-hl b{font:600 12px var(--ed-font-body)}.lg-hl span{font:500 10.5px/1.4 var(--ed-font-mono);color:var(--ed-ink-300)}

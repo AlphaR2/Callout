@@ -1,0 +1,171 @@
+<div class="doc">
+<header class="top">
+  <svg class="mark" viewBox="0 0 240 240" aria-label="EarnDuel"><use href="#ed-mark"/></svg>
+  <div><p class="eyebrow">EarnDuel · V5 batch · Batch 0</p><h1>Gap map</h1></div>
+</header>
+<p class="lede">The EarnDuel handbook and Figma file decide how everything looks, reads and moves. PERCH Arena V3 and Producer V3 decide what everything does. This map takes every <b>Current</b> item in the design inventory, says which V3 feature it is drawn from, and what V5 does with it. Superseded and deprecated items are left out.</p>
+
+<div class="keys">
+  <span class="k"><span class="st ex">Exists</span> in V3; V5 redraws it to the design</span>
+  <span class="k"><span class="st pa">Partial</span> part of it is in V3; V5 adds the rest</span>
+  <span class="k"><span class="st mi">Missing</span> not in V3; V5 builds it on simulated data, marked as simulated</span>
+  <span class="k"><span class="st co">Conflict</span> V3 does it differently; resolved below</span>
+</div>
+
+<section>
+<h2>Conflicts, resolved</h2>
+<p class="note">You decided: the design is final, the old apps supply the features. Where a product rule shows on a Figma screen, the design's rule wins.</p>
+<div class="tw"><table>
+<thead><tr><th>#</th><th>V3 today</th><th>Design</th><th>V5</th></tr></thead>
+<tbody>
+<tr><td>C1</td><td>Ranked by return on risk; P&amp;L shown first</td><td>EarnDuel Score (return ÷ max drawdown, 0–100) is the sort; drawdown beside return</td><td><b>Design.</b> Score = 50 + 50·tanh(Calmar ÷ 4), Calmar = return % ÷ max(max drawdown %, 1). Every standings surface sorts by it; P&amp;L is a column.</td></tr>
+<tr><td>C2</td><td>Out at 50% of the start balance</td><td>15% drawdown cap taps a trader out</td><td><b>Design.</b> Tapped out when equity falls 15% below its peak. R6 amended.</td></tr>
+<tr><td>C3</td><td>Paid rooms: buy-in $1–$10,000, pot, rake ≤20%, payout tables; season-points blind per call</td><td>Entry free; prizes to the top 40% by score; sponsorship Off / Free / Paid</td><td><b>Design.</b> Paid entry, buy-in, rake and the points blind retire. Prizes: a sponsor-funded pool split over the top 40%. Lobby access stays as the seating control (From qualifiers · Invite only · Open lobby).</td></tr>
+<tr><td>C4</td><td>Sealed reveal: shared calls, 60 s face-down window, one flip (R56)</td><td>Cards dealt, torn, 90 s expiry; research card shows the room on the card</td><td><b>Both.</b> The design's card, ticket and consent sheet draw the sealed reveal. New card states in the same language: <i>Locked face down</i> and <i>Flipped</i>. The research card shows the room only after the flip. Card clock reads LOCKS IN, 60 s.</td></tr>
+<tr><td>C5</td><td>Riders capped at 10× the player's risk, $25 tickets</td><td>Copies from $10; capacity 1–2% of market liquidity; loss cap for auto-copy</td><td><b>Design.</b> Capacity 1.5% of the market's liquidity per card, pro-rata above it; copies from $10.</td></tr>
+<tr><td>C6</td><td>Open Floor: own trades, screen share, 60 s delay, no live copy (R59–R63)</td><td>Not in the design</td><td><b>Kept.</b> A Reveal / Open Floor control sits beside the format drum in Go live step 1; Open Floor screens use the design's camera box, stage and ticket.</td></tr>
+<tr><td>C7</td><td>PERCH on screen</td><td>EarnDuel mark and wordmark</td><td><b>Design.</b> EarnDuel on every screen. File names stay "PERCH … V5".</td></tr>
+<tr><td>C8</td><td>Fight-night words absent</td><td>Bout, The Bell, Corner, Ringside, Slip, Combo, Tapped out, Belt holder</td><td><b>Design</b> on every label. Market verbs stay literal: Long, Short, Risk, Fill.</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>1 · Foundations</h2>
+<div class="tw"><table>
+<thead><tr><th>Design item</th><th>Node</th><th>V3 source</th><th>Status</th><th>V5 action</th></tr></thead>
+<tbody>
+<tr><td>Colour tokens (volt, signal, ink 950–300, paper, long, short, amber, violet)</td><td>tokens.json</td><td>Arena/Producer CSS vars (--agent, --up, --down…)</td><td><span class="st co">Conflict</span></td><td>Replace every colour with the tokens; one shared kit for both apps</td></tr>
+<tr><td>Type: Unbounded · Geist · Geist Mono, 7 styles</td><td>tokens.css</td><td>Archivo, JetBrains Mono, IBM Plex</td><td><span class="st co">Conflict</span></td><td>Swap fonts; every changing number in Geist Mono tabular</td></tr>
+<tr><td>Space 4–48, radius 6 / 14 / pill</td><td>tokens.json</td><td>ad-hoc px</td><td><span class="st co">Conflict</span></td><td>Tokens only</td></tr>
+<tr><td>Motion tokens, show style ×0.75 / ×1 / ×1.4, reduced motion = 120 ms fade</td><td>89:9455</td><td>ad-hoc transitions</td><td><span class="st mi">Missing</span></td><td>Motion tokens; show style set in Go live, drives every duration</td></tr>
+<tr><td>Mark · Curl Clasp · Mono ink</td><td>95:1672</td><td>"P." PERCH logo</td><td><span class="st co">Conflict</span></td><td>Handbook SVG of 95:1672, seam and keyline intact, ≥16 px</td></tr>
+<tr><td>28 icons, 20 px, 1.6 stroke</td><td>12:1236–12:1310</td><td>AR2 ICON set (11)</td><td><span class="st pa">Partial</span></td><td>Handbook icon paths for every key</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>2 · Primitives</h2>
+<div class="tw"><table>
+<thead><tr><th>Design item</th><th>Node</th><th>V3 source</th><th>Status</th><th>V5 action</th></tr></thead>
+<tbody>
+<tr><td>Button (Long, Short, Pass, Primary, Reveal, Ghost, Live)</td><td>12:1374</td><td>.ctab, .btn, air control</td><td><span class="st ex">Exists</span></td><td>One button with seven kinds</td></tr>
+<tr><td>Badge (Done, Live, Lead, Host, Out, Voice, Rare, You)</td><td>12:1335</td><td>HUD chip, tile tags, rarity</td><td><span class="st ex">Exists</span></td><td>Redraw; Out reads "Tapped out"</td></tr>
+<tr><td>P&amp;L pill · Stat cell</td><td>12:1346 · 14:1137</td><td>seat band cells, board ±$</td><td><span class="st ex">Exists</span></td><td>HUD bar and rows use them</td></tr>
+<tr><td>Avatar · Seat tile</td><td>14:1154 · 14:1280</td><td>room tiles, multiview tiles</td><td><span class="st ex">Exists</span></td><td>Redraw; camera video inside the tile</td></tr>
+<tr><td>Toolbar item · Dock</td><td>14:1183 · 18:1284</td><td>AR2 icon row, V3 card rail</td><td><span class="st ex">Exists</span></td><td>Dock; active, on, dot states</td></tr>
+<tr><td>Ticker item · Strip/Activity</td><td>14:1203 · 30:3591</td><td>crawl, call tape</td><td><span class="st ex">Exists</span></td><td>LIVE TAPE strip: Longed, Shorted, Slipped</td></tr>
+<tr><td>Timeline segment · Show timeline</td><td>14:1218 · 17:1408</td><td>AR2 strip, V3 ruler</td><td><span class="st ex">Exists</span></td><td>Pre, Round, Break, Final, Result; playhead; scrub in the producer</td></tr>
+<tr><td>LED digit, colon, timer</td><td>21:2444–21:2448</td><td>sevenSeg()</td><td><span class="st ex">Exists</span></td><td>Redraw segments to the Figma geometry, signal glow</td></tr>
+<tr><td>Venue mark and tag (Jupiter, Phoenix, Che)</td><td>29:2476 · 29:2495</td><td>venueOf() marks</td><td><span class="st ex">Exists</span></td><td>Redraw</td></tr>
+<tr><td>Verified tick · EarnDuel Score · Proof strip</td><td>66:1121 · 66:1133 · 66:1135</td><td>—</td><td><span class="st mi">Missing</span></td><td>Built from the ledger fold (C1); verified = venue-confirmed fills</td></tr>
+<tr><td>Copy status chip · Capacity meter · Copy wave toast</td><td>61:3240 · 66:1151 · 61:3241</td><td>RIDERS (simulated)</td><td><span class="st pa">Partial</span></td><td>Fed by the rider simulation</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>3 · Composite components</h2>
+<div class="tw"><table>
+<thead><tr><th>Design item</th><th>Node</th><th>V3 source</th><th>Status</th><th>V5 action</th></tr></thead>
+<tbody>
+<tr><td>Trade card: Sealed, Tearing, Exposed, Filled, Passed, Expired</td><td>15:1806</td><td>sealed pack, sealCard tear, cardHTML</td><td><span class="st co">Conflict</span></td><td>Redraw; add Locked face down and Flipped (C4); Passed stamps SLIP</td></tr>
+<tr><td>Trade ticket (Long, Short)</td><td>19:2056</td><td>revealed card face</td><td><span class="st ex">Exists</span></td><td>The opened card becomes the ticket beside the hand</td></tr>
+<tr><td>Consent sheet (Default, Holding)</td><td>19:2329</td><td>#shPay, 900 ms hold</td><td><span class="st ex">Exists</span></td><td>Worst and best case, hold to lock (sealed) or fill (Open Floor)</td></tr>
+<tr><td>Risk slider · Voice note</td><td>19:1542 · 19:1543</td><td>makeRuler, memo player</td><td><span class="st ex">Exists</span></td><td>Redraw; ruler keeps its behaviour</td></tr>
+<tr><td>Standings row V2</td><td>66:1256</td><td>room tiles, board rows</td><td><span class="st co">Conflict</span></td><td>Sorted by score (C1), drawdown beside return</td></tr>
+<tr><td>Leader desk · contestant</td><td>67:1673</td><td>RIDERS results</td><td><span class="st mi">Missing</span></td><td>Simulated copiers, their P&amp;L, gap, 10% pending payout, capacity, ladder</td></tr>
+<tr><td>Copy sheet V2 · Signal · Share card · Research card · Room chat</td><td>66:1430 · 67:1313 · 67:1314 · 67:1618 · 67:1778</td><td>—</td><td><span class="st mi">Missing</span></td><td>Spectator surfaces; not in these two apps. Research card appears in the producer as an on-air overlay after the flip</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>4 · Arena V5 · Trader V2.1 (68:2703, 83:7668, 83:7955)</h2>
+<div class="tw"><table>
+<thead><tr><th>Region</th><th>V3 source</th><th>Status</th><th>V5 action</th></tr></thead>
+<tbody>
+<tr><td>HUD bar: YOU #rank, Balance, Open, P&amp;L, Fills, At risk, Return / risk</td><td>#aband seat band</td><td><span class="st ex">Exists</span></td><td>Redraw as stat cells</td></tr>
+<tr><td>Session header: bout name ▾, LIVE, regime line, field, LED clock, round, hold + Go live</td><td>AR2 HUD, air control</td><td><span class="st ex">Exists</span></td><td>Redraw; slide-to-go-live keeps its safety (tap never switches)</td></tr>
+<tr><td>Stage: program feed, "The stage is you · camera off", brand bug, camera box, position banner</td><td>#stage, camera R55, Open Floor screen</td><td><span class="st pa">Partial</span></td><td>Brand bug and position banner are new; shared window fills the stage in Open Floor</td></tr>
+<tr><td>Hand of sealed cards + trade ticket</td><td>deck, tear, reveal</td><td><span class="st ex">Exists</span></td><td>Three cards in the hand, ticket at right</td></tr>
+<tr><td>LIVE TAPE strip</td><td>crawl</td><td><span class="st ex">Exists</span></td><td>Redraw</td></tr>
+<tr><td>Show timeline</td><td>AR2 timeline</td><td><span class="st ex">Exists</span></td><td>Redraw</td></tr>
+<tr><td>Dock: You, Tape, Chart, Table, Ledger, Agents | Board, Bout</td><td>AR2 doors (+ Trade, Screen, Camera)</td><td><span class="st pa">Partial</span></td><td>Trade, Screen, Camera keep their keys after the divider</td></tr>
+<tr><td>Right column: Leader desk, "Ringside · by EarnDuel Score", standings rows</td><td>room tiles, #bdTot</td><td><span class="st pa">Partial</span></td><td>Leader desk simulated; standings by score</td></tr>
+<tr><td>Mobile portrait: session pill, stage, one-card carousel, bottom tabs, avatar row</td><td>V3 phone layout</td><td><span class="st pa">Partial</span></td><td>Built from its own frame</td></tr>
+<tr><td>Mobile landscape: side rail, three cards scaled</td><td>V3 sideways layout</td><td><span class="st pa">Partial</span></td><td>Built from its own frame</td></tr>
+<tr><td>Sheets with no frame: Ledger, Table, Agents, Account, Board, Chart, Go live (seat), Trade (Open Floor)</td><td>V3 sheets</td><td><span class="st ex">Exists</span></td><td>Rebuilt from the design system: ink panels, stat cells, standings rows, buttons</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>5 · Producer V5 · Producer V4.2 (118:16143, 83:8238, 83:9476)</h2>
+<div class="tw"><table>
+<thead><tr><th>Region</th><th>V3 source</th><th>Status</th><th>V5 action</th></tr></thead>
+<tbody>
+<tr><td>PROGRAM header + monitor with tally</td><td>hot zone, #hottally, program</td><td><span class="st ex">Exists</span></td><td>Redraw; the monitor is what the take records</td></tr>
+<tr><td>On-air overlays: scorebug, sponsor tab, lower thirds, alerts, leaderboard V2, brand bug, strips</td><td>on-air cards (regime, shape, leaderboard, lower third, ticker, partners)</td><td><span class="st pa">Partial</span></td><td>Graphics engine L1–L5 with the traffic rules; commentary beats feed L3</td></tr>
+<tr><td>On air now panel</td><td>ENGINE.air</td><td><span class="st pa">Partial</span></td><td>List of live graphics with take-out</td></tr>
+<tr><td>Sources bar: cameras by score, PGM / PVW, layouts, Auto · Lock, Take</td><td>setProgram, tiles, multiview</td><td><span class="st pa">Partial</span></td><td>Preview then Take; layouts Single, Duel, PIP, Quad</td></tr>
+<tr><td>Cryptex picker · L3</td><td>—</td><td><span class="st mi">Missing</span></td><td>Graphic, Size, Position drums per layer</td></tr>
+<tr><td>Alert queue · L5</td><td>notifications, beats queue</td><td><span class="st pa">Partial</span></td><td>Game events queue: lead change, big fill, stop hit, combo, tapped out, card torn, time</td></tr>
+<tr><td>Right rail tabs: Social, Integrity, Sponsors, Seats, Motion, Clips</td><td>—</td><td><span class="st mi">Missing</span></td><td>Simulated social pulse, integrity (aggregates only), sponsor inventory; seats from the field; motion panel; clips list</td></tr>
+<tr><td>Bottom nav: L1–L5 | Camera, Mic, Screen, Record, Auto, Settings</td><td>card rail switches</td><td><span class="st ex">Exists</span></td><td>Redraw</td></tr>
+<tr><td>Contests directory and attach</td><td>ContestStore, Contests sheet</td><td><span class="st ex">Exists</span></td><td>Bouts sheet from the bout name ▾</td></tr>
+<tr><td>Take recorder, the take sheet</td><td>REC, compositor</td><td><span class="st ex">Exists</span></td><td>Record key; compositor draws the new graphics</td></tr>
+<tr><td>Sealed reveal, riders, Open Floor, screen share</td><td>Arena V3 only</td><td><span class="st pa">Partial</span></td><td>Ported into the producer (it still runs first look today)</td></tr>
+<tr><td>Mobile portrait and landscape</td><td>V3 phone layout</td><td><span class="st pa">Partial</span></td><td>Portrait from its frame; landscape frame still to extract</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>6 · Go live V3 · four steps</h2>
+<div class="tw"><table>
+<thead><tr><th>Item</th><th>Node</th><th>V3 source</th><th>Status</th><th>V5 action</th></tr></thead>
+<tbody>
+<tr><td>Header: mark, title, bout name, step rail, funding bar, first bell LED, close</td><td>191:2567 · 189:42845</td><td>Go-live sheet header</td><td><span class="st pa">Partial</span></td><td>Every step stays clickable; only Hold to go live is gated</td></tr>
+<tr><td>Step 1 Show: field, passes, seating, start and sponsorship, format drums, run of show, markets, house rules, preview, show style, colour</td><td>191:2566 · 195:5406</td><td>felt table, sliders, run of show, colour</td><td><span class="st pa">Partial</span></td><td>Drums replace sliders; Reveal / Open Floor control; passes simulated</td></tr>
+<tr><td>Step 2 Partners</td><td>191:43729</td><td>partners roll card</td><td><span class="st mi">Missing</span></td><td>Simulated partner library, assets and checks</td></tr>
+<tr><td>Step 3 Sponsorship (Paid, Free), funding milestone, partner offer view</td><td>191:44356 · 195:45112 · 139:18220 · 142:19052</td><td>buy-in and pot (retired)</td><td><span class="st mi">Missing</span></td><td>Simulated offers and payments; funding gate for Paid only</td></tr>
+<tr><td>Step 4 Pre-flight, Quick game</td><td>191:45238 · 195:5439</td><td>ROOMS.gate, camera check</td><td><span class="st pa">Partial</span></td><td>Real checks where they exist (seats, camera, mic, markets); simulated partner items</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>7 · Kept from V3 with no Figma frame</h2>
+<ul class="plain">
+<li><b>Engine:</b> tape, readers, calls, ledger fold, replay determinism, bracket and cuts, gate law, venue fills, the commentary engine, the intent pipeline, the contest store, the air control's safety.</li>
+<li><b>Turn and formats:</b> sealed reveal (lock, change, flip, void), Open Floor (own trades, 60 s delay, verified-only scoring), featured seat.</li>
+<li><b>Devices:</b> camera on going live (R55), mic feed, window-only screen share, feed transport seam, take recorder.</li>
+<li><b>Sheets:</b> ledger (open, booked, missed, record, said, corners, terms), agents ladder, account and wallet, chart full frame, the take.</li>
+</ul>
+</section>
+
+<section>
+<h2>8 · Retired in V5</h2>
+<ul class="plain">
+<li>Paid entry, buy-in stepper, reprice, rake and payout tables (C3). Lobby access stays.</li>
+<li>The season-points blind per call (C3).</li>
+<li>PERCH logo, V3 colours and fonts, the Lake island as a separate HUD (its notifications become the design's alerts and position banner).</li>
+<li>Producer V3's first-look turn (replaced by the sealed reveal).</li>
+</ul>
+</section>
+
+<section>
+<h2>9 · Real services still to build (simulated in V5)</h2>
+<p class="note">Listed in Handover V2 as production work: pooled-order copy engine and capacity from real liquidity; payments and payouts (leader 10%, prizes, sponsorship); partner asset upload and review; clip pipeline and thumbnails; the spectator app; KYC and verified records; the SFU for other contestants' feeds.</p>
+</section>
+
+<section>
+<h2>10 · Figma extraction status</h2>
+<p class="note">Specs pulled for Trader V2.1 (desktop, portrait, landscape), every trade card state, consent sheet, ticket, leader desk, standings row, Producer V4.2 and its overlays and panels, Go live steps 1–4, and 21 primitives. The Figma connection hit its tool-call limit before these: Producer mobile landscape (83:9476), Quick game (195:5439), bracket match, app lower third, countdown, round title, battle card and the results board. They are rebuilt from the handbook and the screenshots until the limit resets.</p>
+</section>
+
+<section>
+<h2>11 · How it is checked</h2>
+<ul class="plain">
+<li><b>Parity:</b> every V3 control, sheet and flow listed in the inventory has a home in V5; all 88 Arena and 144 Producer evals still pass or are amended with the rule they follow.</li>
+<li><b>Design evals in the pages:</b> tokens only (computed colours are tokens), Geist Mono tabular on every changing number, red and green only on money, volt under 5% of the screen, contrast ≥ 4.5:1, focus visible, touch targets ≥ 44 px on phones, reduced motion = 120 ms fade, money never counts up, one hero animation at a time, fight-night words on screen, standings sorted by score with drawdown beside return, L1–L5 traffic rules.</li>
+<li><b>Tests:</b> inside the host's wrapper at five sizes; scripted bouts in both formats; Go live in Off, Free and Paid; side-by-side screenshots against each Figma frame.</li>
+</ul>
+</section>
+<footer>Sources: EarnDuel handbook export (27–28 Sep 2026) · Figma file 0y5FgDAx9wrAQNGT4j7PGC · PERCH Arena V3 · PERCH Producer V3.</footer>
+</div>

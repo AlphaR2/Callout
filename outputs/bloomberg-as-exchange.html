@@ -1,0 +1,359 @@
+<title>If Bloomberg Were an Exchange</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0B0C0E;--surface:#121316;--raised:#1A1B1F;--line:#2A2D33;--soft:#1E2024;
+  --text:#F3F3EE;--muted:#A2A6B0;--faint:#6B707B;
+  --volt:#D7F04A;--on-volt:#0B0C0E;--signal:#4FD6C8;--long:#3DDC84;--short:#F0445A;--amber:#F0AE3C;--violet:#8E7CF8;
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --body:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){color-scheme:light;
+    --bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;
+    --text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;
+    --volt:#B9D12A;--signal:#127A70;--long:#15804A;--short:#C21F36;--amber:#9A6103;--violet:#5642C9;}
+}
+:root[data-theme="light"]{color-scheme:light;
+  --bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;
+  --text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;
+  --volt:#B9D12A;--signal:#127A70;--long:#15804A;--short:#C21F36;--amber:#9A6103;--violet:#5642C9;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:15px/1.6 var(--body);margin:0;padding-inline:20px;padding-block:0 72px}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:56px}
+a{color:var(--signal);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+h1{font:700 clamp(30px,5.2vw,56px)/1.04 var(--display);letter-spacing:-.025em;margin:0;text-wrap:balance;max-width:16ch}
+h2{font:500 clamp(21px,2.6vw,27px)/1.2 var(--display);margin:0;text-wrap:balance;max-width:30ch}
+h3{font:600 16px/1.3 var(--body);margin:0}
+p{margin:0;max-width:68ch}
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.lede{font-size:18px;line-height:1.55}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+section{display:grid;gap:18px}
+header.hero{padding-top:48px;display:grid;gap:22px}
+.brand{display:flex;align-items:center;gap:10px;font:500 11px var(--mono);letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--volt)}
+.answer{border-left:3px solid var(--volt);padding:2px 0 2px 18px;font:500 clamp(17px,2vw,21px)/1.45 var(--display);max-width:52ch}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stat{background:var(--surface);padding:16px 18px;display:grid;gap:4px}
+.stat b{font:500 28px/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+.stat em{font:11px var(--mono);font-style:normal;color:var(--faint)}
+.path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.step{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:16px 18px;display:grid;gap:8px;align-content:start;position:relative}
+.step .n{font:500 11px var(--mono);color:var(--faint);letter-spacing:.08em}
+.step h3{font:600 18px var(--body)}
+.step p{font-size:14px;color:var(--muted)}
+.step:not(:last-child)::after{content:"→";position:absolute;right:-12px;top:50%;transform:translate(50%,-50%);font:500 16px var(--mono);color:var(--volt);background:var(--bg);padding:2px 4px;z-index:1}
+.routes{display:grid;gap:0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.route{display:grid;grid-template-columns:150px 1fr;gap:16px;padding:14px 18px;border-top:1px solid var(--soft);align-items:center}
+.route:first-child{border-top:0}
+.route b{font-weight:600}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:500 12px var(--mono)}
+.chain span{padding:5px 8px;border-radius:6px;background:var(--raised);white-space:nowrap}
+.chain span.on{background:var(--volt);color:var(--on-volt)}
+.chain span.late{outline:1px dashed var(--amber);background:transparent;color:var(--amber)}
+.chain i{font-style:normal;color:var(--faint)}
+.route p{font-size:13.5px;color:var(--muted);grid-column:2}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:760px}
+th{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-top:1px solid var(--soft);vertical-align:middle}
+tr:first-child td{border-top:0}
+td.num,th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+td.sc{text-align:center;font-family:var(--mono);color:var(--muted)}
+td.sc.hi{color:var(--text)}
+tr.ed td{background:color-mix(in srgb,var(--volt) 7%,transparent)}
+tr.ed td:first-child{box-shadow:inset 3px 0 0 var(--volt)}
+.chainmark{font:500 9.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--violet);border:1px solid color-mix(in srgb,var(--violet) 50%,transparent);border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:1px}
+.tier{font:500 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:3px 6px;border-radius:4px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.bar{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--signal)}
+tr.ed .bar i{background:var(--volt)}
+.dims{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.dim{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface);display:grid;gap:6px}
+.dim .h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.dim .w{font:500 12px var(--mono);color:var(--volt)}
+.dim p{font-size:13.5px;color:var(--muted)}
+.chart{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:18px 18px 10px;overflow-x:auto}
+.chart svg{display:block;width:100%;min-width:560px;height:auto}
+.chart text{font-family:var(--mono);font-size:11px}
+.formula{font:500 clamp(16px,2.2vw,22px)/1.4 var(--mono);padding:18px 20px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow-x:auto;white-space:nowrap}
+.formula b{color:var(--volt);font-weight:500}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.k{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:2px;background:var(--surface)}
+.k b{font:500 24px var(--mono)}
+.k span{font-size:12.5px;color:var(--muted)}
+.calc{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:18px 20px;display:grid;gap:16px}
+.calc label{display:grid;gap:8px;font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.calc input[type=range]{width:100%;accent-color:var(--volt)}
+.calc .rev{font:500 26px var(--mono);color:var(--text);letter-spacing:0;text-transform:none}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.o{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:4px}
+.o.hl{border-color:var(--volt)}
+.o i{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-style:normal}
+.o b{font:500 26px var(--mono);font-variant-numeric:tabular-nums}
+.o span{font-size:12.5px;color:var(--muted)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.panel{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:18px 20px;display:grid;gap:10px;align-content:start}
+ul.lines{list-style:none;margin:0;padding:0;display:grid}
+ul.lines li{padding:9px 0;border-top:1px solid var(--soft);font-size:14px}
+ul.lines li:first-child{border-top:0}
+ul.lines b{font-weight:600}
+.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stg{border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:8px;align-content:start;background:var(--surface)}
+.stg.now{border-color:var(--volt)}
+.stg .t{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.stg .t span{font:500 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.stg.now .t span{color:var(--volt)}
+.stg p{font-size:13.5px;color:var(--muted)}
+.stg .kap{font:500 13px var(--mono);color:var(--text)}
+.note{font-size:13px;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:12px 14px}
+.sources{font-size:13px;color:var(--muted);margin:0;padding-left:18px;display:grid;gap:5px}
+footer{font:12px var(--mono);color:var(--faint);border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:wrap;gap:16px}
+@media (max-width:720px){
+  .path,.stages{grid-template-columns:1fr}
+  .step:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-12px;transform:translate(50%,50%)}
+  .route{grid-template-columns:1fr;gap:8px}.route p{grid-column:1}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+
+<header class="hero">
+  <div class="brand"><i></i>EarnDuel · strategy note · 28 Sep 2026</div>
+  <h1>If Bloomberg were an exchange</h1>
+  <p class="answer">It would be the largest exchange group in the world by revenue. It got there by owning the audience first and the venue last. That is the order EarnDuel follows.</p>
+  <div class="stats">
+    <div class="stat"><b>$15.0B</b><span>Bloomberg L.P. revenue</span><em>2024</em></div>
+    <div class="stat"><b>$13.1B</b><span>ICE, the largest listed exchange group by revenue</span><em>TTM · Sep 2026</em></div>
+    <div class="stat"><b>$212B</b><span>Bloomberg at CME’s revenue multiple (14.1×)</span><em>vs CME’s own $95B</em></div>
+    <div class="stat"><b>3.2×</b><span>The premium the market pays Robinhood over the median venue</span><em>the EarnDuel coefficient, κ</em></div>
+  </div>
+</header>
+
+<section id="order">
+  <div class="eyebrow">The argument, in order</div>
+  <h2>Creators, then broadcasting, then the venue</h2>
+  <p class="lede muted">Bloomberg built reporters and analysts, then the terminal and TV that carry them, then the trading venues its users already sit in front of. The venue came last and it is the smallest part of the business. The audience is the moat.</p>
+  <div class="path">
+    <div class="step"><span class="n">STEP 1 · SUPPLY</span><h3>Creators</h3><p>People whose calls others want to see. Bloomberg: 2,700 journalists and analysts. EarnDuel: verified traders who qualify for a seat.</p></div>
+    <div class="step"><span class="n">STEP 2 · DISTRIBUTION</span><h3>Broadcasting</h3><p>A daily habit that carries the creators to an audience. Bloomberg: the terminal, TV and chat, open all day. EarnDuel: produced live bouts, clipped in five formats.</p></div>
+    <div class="step"><span class="n">STEP 3 · EXECUTION</span><h3>The venue</h3><p>The place the audience acts. Bloomberg: FXGO, TSOX, its swap execution facility and MTF. EarnDuel: partner venues now, its own venue later.</p></div>
+  </div>
+  <div class="routes" aria-label="Which layers each company started with">
+    <div class="route"><b>Bloomberg</b><div class="chain"><span class="on">Creators</span><i>→</i><span class="on">Broadcasting</span><i>→</i><span class="on">Venue</span></div><p>All three, in the order above. Terminal seats are still about three quarters of revenue.</p></div>
+    <div class="route"><b>Stake · Kick</b><div class="chain"><span class="on">Venue</span><i>→</i><span class="on">Broadcasting</span><i>→</i><span class="late">Creators, bought</span></div><p>The casino built Kick after Twitch banned its streams, and pays streamers 95% of subscriptions to fill it. Kick was the fourth most-watched live platform in Q3 2025.</p></div>
+    <div class="route"><b>Robinhood</b><div class="chain"><span class="on">Venue app</span><i>→</i><span class="late">Social, 2026</span></div><p>Social launched in beta in March 2026: KYC-verified traders, follow and discuss, manual copying only. The creators arrive last.</p></div>
+    <div class="route"><b>Pump.fun</b><div class="chain"><span class="on">Launchpad</span><i>→</i><span class="late">Livestreams</span></div><p>Streams sit on top of token trading; the co-founder says it is “nibbling the lunch” of Rumble and Kick. Viewer numbers are not published.</p></div>
+    <div class="route"><b>eToro</b><div class="chain"><span class="on">Broker</span><i>→</i><span>Copy feed</span><i>·</i><span>no show</span></div><p>Copy trading since 2010, but as a feed of portfolios, not live content. The market prices it at about 2× revenue.</p></div>
+    <div class="route"><b>EarnDuel</b><div class="chain"><span class="on">Creators</span><i>→</i><span class="on">Broadcasting</span><i>→</i><span class="late">Venue: partners now</span></div><p>Starts where Bloomberg started. Six partner venues bring their own markets (Jupiter, Meteora, Hyperliquid, Phoenix, NectarFi, Roots Wallet); owning one is stage three.</p></div>
+  </div>
+</section>
+
+<section id="rubric">
+  <div class="eyebrow">The rubric</div>
+  <h2>Six things an exchange can own, weighted by what the market pays for</h2>
+  <p class="muted">Each company scores 0 to 5 on each dimension; the weighted total is out of 5. The scores are our judgement from public information, written down so they can be argued with.</p>
+  <div class="dims">
+    <div class="dim"><div class="h"><h3>A · Order-flow origination</h3><span class="w">20%</span></div><p>Owns the moment a person decides to trade: the app, screen or show where the decision is made.</p></div>
+    <div class="dim"><div class="h"><h3>B · Execution and price formation</h3><span class="w">20%</span></div><p>Matches, clears or makes the price. A monopoly contract or a deep order book scores 5.</p></div>
+    <div class="dim"><div class="h"><h3>C · Data rights</h3><span class="w">15%</span></div><p>Sells or controls data others must buy: prices, indices, reference data, verified records.</p></div>
+    <div class="dim"><div class="h"><h3>D · Attention</h3><span class="w">20%</span></div><p>Hours of engaged, repeat viewing: live content, creators, a feed people open daily.</p></div>
+    <div class="dim"><div class="h"><h3>E · Lock-in and network effects</h3><span class="w">15%</span></div><p>What it costs a user or a market maker to leave: workflow, chat, liquidity, identity.</p></div>
+    <div class="dim"><div class="h"><h3>F · Regulatory moat</h3><span class="w">10%</span></div><p>Licences, clearing status or designations that take years for a new entrant to earn.</p></div>
+  </div>
+</section>
+
+<section id="hierarchy">
+  <div class="eyebrow">The hierarchy</div>
+  <h2>Where each one ranks</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>Company</th><th>Tier</th><th class="num">A</th><th class="num">B</th><th class="num">C</th><th class="num">D</th><th class="num">E</th><th class="num">F</th><th class="num">Score</th><th class="num">Mkt cap</th><th class="num">Revenue</th><th class="num">Multiple</th></tr></thead>
+    <tbody id="rank"></tbody>
+  </table></div>
+  <p class="note">Multiple = market cap ÷ trailing revenue, as of late September 2026. Hyperliquid uses circulating token value ($18.3B, 27 Aug 2026) over H1 2026 revenue annualised ($611M); its fully diluted value is about $82B. eToro’s multiple uses 2024 net revenue ($931M); its reported gross revenue includes the value of crypto sold. Bloomberg is private. EarnDuel rows score the design, not traction: it has no audience yet. Onchain rows use circulating token value over protocol revenue (what the protocol keeps, not total trading fees), annualised from the latest 30 days where the trailing year is distorted; token value is not equity, and float, unlocks and speculation move it.</p>
+</section>
+
+<section id="onchain">
+  <div class="eyebrow">Onchain venues</div>
+  <h2>Where the onchain venues land</h2>
+  <p class="muted">EarnDuel’s venue family is onchain: Jupiter, Meteora, Hyperliquid and Phoenix trade on Solana or their own chain. Scored on the same rubric, onchain venues cluster low, between 1.85 and 2.65. They are strong on execution (B) and weak on everything a Bloomberg owns: origination, attention, data rights and a regulatory moat. That gap is the product EarnDuel sells them.</p>
+  <div class="two">
+    <div class="panel">
+      <h3>What the ranking says</h3>
+      <ul class="lines">
+        <li><b>Hyperliquid</b> is the best onchain venue at 2.65, level with Nasdaq on the rubric. It wins on execution and scores 1 on attention.</li>
+        <li><b>Jupiter</b> is the most complete onchain player at 2.55: it is the front door for Solana traders, with an app and a wallet, which is why it scores 4 on origination.</li>
+        <li><b>Pump.fun</b> scores highest on attention among onchain players (3) because of its streams, yet trades at only 3.6× revenue. The market discounts memecoin revenue as temporary.</li>
+        <li><b>Meteora and Raydium</b> are pure liquidity (1.85): they make prices but own no audience, so they depend on whoever routes flow to them.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>What the multiples say</h3>
+      <ul class="lines">
+        <li>The onchain median is about <b>22×</b> protocol revenue, three times the listed venue median of 7.2×. On token value, onchain venues already trade at κ ≈ 3.</li>
+        <li>Token prices run ahead of revenue: Jupiter keeps about $42M a year against a $1.2B token; Uniswap about $70M against $5.8B. Those teams need volume growth to justify their prices, and volume comes from distribution.</li>
+        <li>So an onchain venue is the partner most willing to pay for attention: routing rev-share, sponsorship of the prize pot and the native skin plan are all ways to buy the audience its rubric score lacks.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="multiples">
+  <div class="eyebrow">Valuation</div>
+  <h2>The market pays for owning the decision, not for owning the match</h2>
+  <p class="muted">Listed pure venues cluster at 6 to 8 times revenue, with CME higher for its futures monopoly; onchain venues sit higher on token value (violet), with a wide spread. Robinhood, which owns the screen where 27.4 million funded customers decide, trades at 23 times. eToro, which has copy trading but no show and flat funded accounts, trades near 2 times.</p>
+  <div class="chart" role="img" aria-label="Market cap to revenue multiples. Listed: eToro 2.2, Nasdaq 6.4, ICE 6.6, Coinbase 7.8, CME 14.1, Robinhood 23.3. Onchain on token value: Pump.fun 3.6, Meteora 4.1, Lighter 18.0, dYdX 19.0, Raydium 22.1, Jupiter 29.4, Hyperliquid 30.0, Aster 37.4, Uniswap 83.4">
+    <svg id="mchart" viewBox="0 0 760 330"></svg>
+  </div>
+</section>
+
+<section id="coefficient">
+  <div class="eyebrow">The EarnDuel coefficient</div>
+  <h2>κ: how many times the median venue multiple a business earns</h2>
+  <div class="formula">κ = <b>M<sub>operator</sub></b> ÷ M<sub>venue median</sub> &nbsp;&nbsp;·&nbsp;&nbsp; M<sub>venue median</sub> = 7.2× &nbsp;&nbsp;·&nbsp;&nbsp; value ≈ revenue × 7.2 × <b>κ</b></div>
+  <p class="muted">The venue median is the middle of CME (14.1×), ICE (6.6×), Nasdaq (6.4×) and Coinbase (7.8×). κ below 1 means the market treats the business as a feature. κ above 1 means it owns something venues cannot buy.</p>
+  <div class="kgrid">
+    <div class="k"><b style="color:var(--short)">0.3</b><span>eToro · copy trading as a feed</span></div>
+    <div class="k"><b>0.9</b><span>Nasdaq · ICE · venue and data</span></div>
+    <div class="k"><b>1.1</b><span>Coinbase · venue with its own app</span></div>
+    <div class="k"><b>2.0</b><span>CME · a monopoly venue</span></div>
+    <div class="k"><b style="color:var(--long)">3.2</b><span>Robinhood · owns the decision</span></div>
+    <div class="k"><b>4.2</b><span>Hyperliquid · onchain, with crypto beta</span></div>
+    <div class="k"><b style="color:var(--violet)">3.1</b><span>Onchain median (22×) · on token value</span></div>
+  </div>
+  <div class="calc">
+    <label for="rev">EarnDuel annual revenue <span class="rev" id="revOut">$50M</span></label>
+    <input id="rev" type="range" min="0" max="100" step="1" value="50" aria-describedby="revHint">
+    <p id="revHint" class="muted" style="font-size:13px">Drag to see what the same revenue is worth at each coefficient. Illustrative only; not a forecast.</p>
+    <div class="out">
+      <div class="o"><i>Priced as copy trading · κ 0.3</i><b id="v1">—</b><span>What happens if the show never forms and EarnDuel reads as a feed.</span></div>
+      <div class="o"><i>Priced as a venue · κ 1.0</i><b id="v2">—</b><span>Partner venues, rev-share on routed copies.</span></div>
+      <div class="o hl"><i>Priced as distribution · κ 3.2</i><b id="v3">—</b><span>Owns the moment a viewer decides to trade, like Robinhood.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="why">
+  <div class="eyebrow">Why EarnDuel matters</div>
+  <h2>Undervalued as copy trading, in a bigger market as distribution</h2>
+  <div class="two">
+    <div class="panel">
+      <h3>If it is priced as copy trading, it is small</h3>
+      <p class="muted">eToro is the listed benchmark: 3.9 million funded accounts, $17.6B under administration and a $2.1B market cap, down 36% in a year. Copy trading as a portfolio feed does not earn a premium.</p>
+    </div>
+    <div class="panel">
+      <h3>If it is priced as distribution, it is Robinhood’s market</h3>
+      <p class="muted">The prize is the moment a person decides to trade. Robinhood owns it in an app and is worth $107B. Bloomberg owns it for 365,000 professionals. Nobody owns it inside a live show, where the decision is watched, made together and copied in one tap at the same price.</p>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>Why now</h3>
+    <ul class="lines">
+      <li><b>The incumbents are moving toward us.</b> Robinhood Social went to 10,000 customers in Q1 2026 with verified traders and manual copying. It has the venue and is adding the creators last.</li>
+      <li><b>Venues already pay for attention.</b> Stake built Kick and pays streamers 95% of subscriptions to keep its audience. Pump.fun put streams on a trading venue.</li>
+      <li><b>Onchain venues want distribution.</b> Hyperliquid does $1.29T in six months with 54.5% of onchain derivatives and almost no audience layer. A show that routes copies to it is a customer it cannot build.</li>
+      <li><b>The show is the difference from eToro.</b> Same order and same price, ranked by risk-adjusted score, a produced bout with a bell and a belt. It is content first, with the trade as the action inside it.</li>
+    </ul>
+  </div>
+  <div class="stages" aria-label="EarnDuel stages and their coefficient">
+    <div class="stg"><div class="t"><h3>1 · Creators</h3><span>Qualifiers</span></div><p>Free online qualifiers turn traders into verified records and seeds. Revenue is sponsorship. Comparable: media and social trading.</p><span class="kap">κ ≈ 0.3–1.0</span></div>
+    <div class="stg now"><div class="t"><h3>2 · Broadcasting</h3><span>Built now</span></div><p>The Arena, the Producer with its auto-producer, the Spectator and clips. Copies route to six partner venues. Revenue adds routing rev-share and the copy fee.</p><span class="kap">κ ≈ 1.0–2.0 · rubric 3.00</span></div>
+    <div class="stg"><div class="t"><h3>3 · The venue</h3><span>Later</span></div><p>Own the venue the audience trades on, keep the fees and the data. On the rubric this scores 3.85, just above Bloomberg’s 3.80.</p><span class="kap">κ ≈ 2.0–3.2 · rubric 3.85</span></div>
+  </div>
+</section>
+
+<section id="against">
+  <div class="eyebrow">The case against</div>
+  <h2>What would make this wrong</h2>
+  <div class="panel">
+    <ul class="lines">
+      <li><b>Multiples are not only about distribution.</b> Robinhood’s includes growth and crypto; Hyperliquid’s includes token speculation, and its trailing revenue fell while the token rose. κ is a frame, not a law.</li>
+      <li><b>eToro shows social alone is not enough.</b> If live bouts do not hold an audience between shows, EarnDuel is priced like eToro, not Robinhood.</li>
+      <li><b>Regulation shapes copy trading.</b> Robinhood launched Social with manual copying only in the US. Automatic copying needs licences market by market.</li>
+      <li><b>Owning a venue is expensive.</b> Bloomberg sold its Tradebook agency brokerage to Virtu in 2019 and kept the venues that fit its users. Stage three may be a partnership, not a build.</li>
+      <li><b>The rubric is judgement.</b> The scores are ours and the weights reflect this argument. Change them and the ranking moves; the table is there so the scores can be checked and changed.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="sources">
+  <div class="eyebrow">Sources</div>
+  <ol class="sources">
+    <li><a href="https://en.wikipedia.org/wiki/Bloomberg_L.P.">Bloomberg L.P. — revenue $15B (2024), 88% owned by Michael Bloomberg</a></li>
+    <li><a href="https://brief.bismarckanalysis.com/p/bloomberg-is-wall-streets-biggest">Bismarck Analysis — 365,000 terminal subscribers at $30,000 a year; terminals about 75% of revenue</a></li>
+    <li><a href="https://professional.bloomberg.com/products/trading/trading-venues/swap-execution-facility">Bloomberg — swap execution facility and trading venues</a> · <a href="https://www.euromoney.com/article/63b6av7h4qw4wg880ocsog4cc/awards/foreign-exchange-awards/the-worlds-best-multi-dealer-platform-2025-bloomberg-fxgo/">Euromoney — FXGO</a></li>
+    <li><a href="https://companiesmarketcap.com/cme-group/marketcap/">CME</a>, <a href="https://companiesmarketcap.com/intercontinental-exchange/marketcap/">ICE</a>, <a href="https://companiesmarketcap.com/nasdaq/marketcap/">Nasdaq</a>, <a href="https://companiesmarketcap.com/coinbase/marketcap/">Coinbase</a>, <a href="https://companiesmarketcap.com/robinhood/marketcap/">Robinhood</a>, <a href="https://companiesmarketcap.com/etoro/marketcap/">eToro</a> — market caps, 24–27 Sep 2026, and trailing revenue</li>
+    <li><a href="https://www.businesstoday.in/markets/stocks/story/nse-ipo-sgx-lse-ice-and-cme-group-how-nse-compares-with-global-peers-556117-2026-09-17">Business Today — exchange P/E multiples, Sep 2026</a></li>
+    <li><a href="https://www.21shares.com/en-us/insights/hyperliquid-fees-revenue-h1-2026">21Shares — Hyperliquid H1 2026: $1.29T volume, $305M revenue, 54.5% of onchain derivatives</a> · <a href="https://www.investing.com/analysis/hype-the-18-billion-question--can-hyperliquid-outgrow-its-valuation-200686830">Investing.com — $18.3B circulating, 25–32× sales</a></li>
+    <li><a href="https://investors.robinhood.com/news-releases/news-release-details/robinhood-reports-first-quarter-2026-results">Robinhood Q1 2026 — 27.4M funded customers, Social beta to 10,000</a> · <a href="https://fortune.com/2026/03/18/robinhood-rolls-out-long-awaited-social-feature-to-let-users-track-and-copy-other-traders/">Fortune — Robinhood Social, manual copying only</a></li>
+    <li><a href="https://sacra.com/c/etoro/">Sacra — eToro revenue $931M (2024), 3.9M funded accounts, $17.6B AUA</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Kick_(service)">Kick — owned by Easygo with Stake; 95% subscription split; fourth most-watched in Q3 2025</a></li>
+    <li><a href="https://defillama.com/protocol/jupiter">DefiLlama</a> — token value and protocol revenue for <a href="https://defillama.com/protocol/jupiter">Jupiter</a>, <a href="https://defillama.com/protocol/uniswap">Uniswap</a>, <a href="https://defillama.com/protocol/pump">Pump.fun</a>, <a href="https://defillama.com/protocol/aster">Aster</a>, <a href="https://defillama.com/protocol/lighter">Lighter</a>, <a href="https://defillama.com/protocol/meteora">Meteora</a>, <a href="https://defillama.com/protocol/raydium">Raydium</a>, <a href="https://defillama.com/protocol/dydx">dYdX</a> (read 28 Sep 2026)</li>
+    <li><a href="https://www.dlnews.com/articles/markets/pump-fun-token-3bn-market-cofounder-nibble-lunch-rumble-kick/">DL News — Pump.fun livestreams and its co-founder on Rumble and Kick</a></li>
+  </ol>
+</section>
+
+<footer><span>EarnDuel · If Bloomberg were an exchange</span><span>28 Sep 2026 · public sources · not investment advice</span></footer>
+</div>
+
+<script>
+(function(){
+  const W = [.20,.20,.15,.20,.15,.10];
+  const rows = [
+    {n:'EarnDuel · stage 3', t:'Full stack (planned)', s:[4,4,3,5,4,2], ed:1, cap:null, rev:null, note:'owns a venue'},
+    {n:'Bloomberg', t:'Full stack', s:[4,2,5,4,5,3], cap:null, rev:15.0},
+    {n:'CME Group', t:'Venue utility', s:[1,5,4,1,5,5], cap:95.10, rev:6.75},
+    {n:'ICE', t:'Venue utility', s:[1,5,5,1,4,5], cap:86.62, rev:13.07},
+    {n:'Coinbase', t:'Distribution venue', s:[4,4,2,2,3,4], cap:51.47, rev:6.56},
+    {n:'Robinhood', t:'Distribution venue', s:[5,2,2,3,3,3], cap:107.35, rev:4.61},
+    {n:'EarnDuel · stage 2', t:'Broadcast (built)', s:[4,1,3,5,3,1], ed:1, cap:null, rev:null, note:'partner venues'},
+    {n:'Stake · Kick', t:'Attention venue', s:[3,3,1,5,2,1], cap:null, rev:null},
+    {n:'Nasdaq', t:'Venue utility', s:[1,4,4,1,3,4], cap:52.85, rev:8.30},
+    {n:'Hyperliquid', t:'Onchain venue', s:[3,5,2,1,3,1], cap:18.34, rev:.611, oc:1},
+    {n:'Pump.fun', t:'Attention venue', s:[4,3,2,3,2,0], cap:2.25, rev:.633, oc:1},
+    {n:'eToro', t:'Social, no show', s:[4,2,1,2,2,3], cap:2.09, rev:.931},
+    {n:'Jupiter', t:'Onchain venue', s:[4,3,2,2,3,0], cap:1.22, rev:.0415, oc:1},
+    {n:'Uniswap', t:'Onchain venue', s:[3,4,2,1,3,1], cap:5.84, rev:.070, oc:1},
+    {n:'dYdX', t:'Onchain venue', s:[2,4,2,1,2,1], cap:.112, rev:.0059, oc:1},
+    {n:'Aster', t:'Onchain venue', s:[2,4,1,2,2,0], cap:1.97, rev:.0527, oc:1},
+    {n:'Lighter', t:'Onchain venue', s:[2,4,2,1,2,0], cap:1.17, rev:.0649, oc:1},
+    {n:'Meteora', t:'Onchain venue', s:[1,4,1,2,2,0], cap:.195, rev:.0477, oc:1},
+    {n:'Raydium', t:'Onchain venue', s:[2,4,1,1,2,0], cap:.543, rev:.0246, oc:1}
+  ];
+  rows.forEach(r => r.score = r.s.reduce((a,v,i) => a + v*W[i], 0));
+  rows.sort((a,b) => b.score - a.score);
+  const fmtB = v => v == null ? '<span style="color:var(--faint)">—</span>' : v < 1 ? '$' + Math.round(v * 1000) + 'M' : '$' + (v >= 10 ? v.toFixed(1) : v.toFixed(2)) + 'B';
+  document.getElementById('rank').innerHTML = rows.map((r,i) => {
+    const m = r.cap && r.rev ? (r.cap / r.rev).toFixed(1) + '×' : '<span style="color:var(--faint)">' + (r.n === 'Bloomberg' ? 'private' : '—') + '</span>';
+    return '<tr' + (r.ed ? ' class="ed"' : r.oc ? ' class="oc"' : '') + '><td class="num">' + String(i+1).padStart(2,'0') + '</td><td><b>' + r.n + '</b>' + (r.oc ? ' <span class="chainmark">onchain</span>' : '') + (r.note ? '<br><span style="font-size:12px;color:var(--muted)">' + r.note + '</span>' : '') + '</td><td><span class="tier">' + r.t + '</span></td>' +
+      r.s.map(v => '<td class="sc' + (v >= 4 ? ' hi' : '') + '">' + v + '</td>').join('') +
+      '<td class="num"><span class="bar"><i style="width:' + Math.round(r.score / 5 * 70) + 'px"></i>' + r.score.toFixed(2) + '</span></td><td class="num">' + fmtB(r.cap) + '</td><td class="num">' + fmtB(r.rev) + '</td><td class="num">' + m + '</td></tr>';
+  }).join('');
+
+  /* the multiples chart: one linear scale, 0–32× */
+  const M = [['eToro',2.2,'short'],['Nasdaq',6.4],['ICE',6.6],['Coinbase',7.8],['CME',14.1],['Robinhood',23.3,'long'],['Pump.fun',3.6,'oc'],['Meteora',4.1,'oc'],['Lighter',18.0,'oc'],['dYdX',19.0,'oc'],['Raydium',22.1,'oc'],['Jupiter',29.4,'oc'],['Hyperliquid',30.0,'oc'],['Aster',37.4,'oc'],['Uniswap',83.4,'oc']];
+  const svg = document.getElementById('mchart'), x0 = 110, x1 = 690, top = 16, rh = 30, max = 40, X = v => x0 + v / max * (x1 - x0), med = 7.2;
+  let h = '';
+  [0,10,20,30,40].forEach(v => { h += '<line x1="' + X(v) + '" x2="' + X(v) + '" y1="' + (top - 6) + '" y2="' + (top + M.length * rh + 30) + '" stroke="var(--soft)" stroke-width="1"/><text x="' + X(v) + '" y="' + (top + M.length * rh + 48) + '" text-anchor="middle" fill="var(--faint)">' + v + '×</text>'; });
+  M.forEach((m,i) => { const y = top + i * rh + (i >= 6 ? 30 : 0), over = m[1] > max, v = Math.min(m[1], max), col = m[2] === 'oc' ? 'var(--violet)' : m[2] ? 'var(--' + m[2] + ')' : 'var(--signal)'; if (i === 6) h += '<line x1="8" x2="750" y1="' + (y - 22) + '" y2="' + (y - 22) + '" stroke="var(--line)" stroke-dasharray="2 4"/><text x="8" y="' + (y - 6) + '" fill="var(--violet)">ONCHAIN · TOKEN VALUE ÷ PROTOCOL REVENUE</text>';
+    h += '<text x="' + (x0 - 12) + '" y="' + (y + 18) + '" text-anchor="end" fill="var(--text)">' + m[0] + '</text><rect x="' + x0 + '" y="' + (y + 7) + '" width="' + (X(v) - x0).toFixed(1) + '" height="16" rx="4" fill="' + col + '" fill-opacity=".85"/><text x="' + (X(v) + 8).toFixed(1) + '" y="' + (y + 19) + '" fill="var(--muted)">' + m[1].toFixed(1) + '×' + (over ? ' ›' : '') + '</text>'; });
+  h += '<line x1="' + X(med) + '" x2="' + X(med) + '" y1="' + (top - 8) + '" y2="' + (top + M.length * rh + 32) + '" stroke="var(--volt)" stroke-width="2" stroke-dasharray="4 4"/><text x="' + (X(med) + 6) + '" y="' + (top + M.length * rh + 66) + '" fill="var(--volt)">venue median 7.2× · κ = 1</text>';
+  svg.setAttribute('viewBox', '0 0 760 ' + (top + M.length * rh + 76)); svg.innerHTML = h;
+
+  /* the calculator: a log scale from $1M to $1B */
+  const rev = document.getElementById('rev'), out = document.getElementById('revOut');
+  const money = v => v >= 1e9 ? '$' + (v / 1e9).toFixed(v >= 1e10 ? 0 : 1) + 'B' : '$' + Math.round(v / 1e6) + 'M';
+  function paint(){ const r = Math.pow(10, 6 + (+rev.value) / 100 * 3); out.textContent = money(r);
+    [['v1',.3],['v2',1],['v3',3.2]].forEach(([id,k]) => { document.getElementById(id).textContent = money(r * 7.2 * k); }); }
+  rev.value = String(Math.round((Math.log10(5e7) - 6) / 3 * 100)); rev.addEventListener('input', paint); paint();
+})();
+</script>

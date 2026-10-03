@@ -1,0 +1,51 @@
+/* EarnDuel V7 · the split tile (R212) placed by style rules, never by a timer (R213).
+   The sizes are CSS variables that SPLIT.measure() writes only when the program's size changes; the rules below decide
+   when the split applies, so any element V6 creates (a new screen video on a cut, a rebuilt camera tile) is in its tile
+   from its first frame. The split applies while a seat is on the program with its camera tile, and never while the
+   program is the trader's own camera (R167: the trader fills the frame) or the camera layer is off. */
+
+/* ---- the Producer's program monitor: the screen (or the reconstructed chart, or the slate) in the 16:9 tile ---- */
+body:not(.nopip) #hotzone:has(#v2pip:not([hidden])):not(:has(#program[data-src="camera"], #program[data-src="camslate"])) #program.on > :is(video, svg, canvas, div){
+  position:absolute!important;left:var(--v7s-l)!important;top:var(--v7s-t)!important;width:var(--v7s-w)!important;height:var(--v7s-h)!important;
+  right:auto!important;bottom:auto!important;margin:0!important;max-width:none!important;max-height:none!important;
+  border-radius:var(--v7s-r)!important;border:1px solid var(--ed-ink-700);background:var(--ed-ink-900);overflow:hidden;object-fit:contain!important;box-sizing:border-box}
+/* ---- the trader in the 2:3 tile beside it ---- */
+body:not(.nopip) #hotzone:has(#program.on):not(:has(#program[data-src="camera"], #program[data-src="camslate"])) #v2pip:not([hidden]){
+  position:absolute!important;left:var(--v7c-l)!important;top:var(--v7c-t)!important;width:var(--v7c-w)!important;height:var(--v7c-h)!important;
+  right:auto!important;bottom:auto!important;margin:0!important;transform:none!important;
+  border-radius:var(--v7c-r)!important;border:1px solid var(--ed-ink-700);background:var(--ed-ink-900);box-shadow:none!important;overflow:hidden;z-index:6}
+body:not(.nopip) #hotzone:has(#program.on) #v2pip:not([hidden]) video{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover!important}
+body:not(.nopip) #hotzone:has(#program.on) #v2pip:not([hidden]) > i{width:34%!important;height:auto!important;aspect-ratio:1;font-size:clamp(11px,2.2vw,22px)!important;display:grid;place-items:center;border-radius:50%}
+body:not(.nopip) #hotzone:has(#program.on) #v2pip:not([hidden]) .lbl{left:8px!important;right:auto!important;bottom:8px!important;border-radius:6px;padding:4px 8px;font-size:9px;display:block!important}
+
+/* ---- the Arena (player face), while a shared window is the stage on a landscape screen ---- */
+body:has(#ed):has(#stage.scr[data-v7split="true"]) #stageVid{
+  position:absolute!important;left:var(--v7as-l)!important;top:var(--v7as-t)!important;width:var(--v7as-w)!important;height:var(--v7as-h)!important;
+  right:auto!important;bottom:auto!important;margin:0!important;border-radius:var(--v7as-r)!important;object-fit:contain!important;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);box-sizing:border-box}
+body:has(#ed):has(#stage.scr[data-v7split="true"]) #edCam{
+  position:absolute!important;left:var(--v7ac-l)!important;top:var(--v7ac-t)!important;width:var(--v7ac-w)!important;height:var(--v7ac-h)!important;
+  right:auto!important;bottom:auto!important;margin:0!important;border-radius:var(--v7ac-r)!important;border:1px solid var(--ed-ink-700);background:var(--ed-ink-900);overflow:hidden;z-index:6}
+body:has(#ed):has(#stage.scr[data-v7split="true"]) #edCam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* ---- R214 · Paper and Venues: the app in the 16:9 tile, the trader beside it (placed by rules; sizes from STAGESPLIT) ---- */
+/* the board answers to its own tile's size: the compact layout applies inside the 16:9 tile */
+body.v7ss-paper #ppStage .ppv7-board{container-type:size;container-name:ppstage;position:absolute!important;left:var(--v7app-l)!important;top:var(--v7app-t)!important;width:var(--v7app-w)!important;height:var(--v7app-h)!important;flex:none!important;
+  border-radius:var(--v7app-r);border:1px solid var(--ed-ink-700);background:var(--ed-ink-950);padding:8px 10px!important;box-sizing:border-box}
+body.v7ss-canvas #vcHost{inset:auto!important;left:var(--v7app-l)!important;top:var(--v7app-t)!important;width:var(--v7app-w)!important;height:var(--v7app-h)!important;right:auto!important;bottom:auto!important;
+  border-radius:var(--v7app-r);border:1px solid var(--ed-ink-700);box-sizing:border-box}
+#v7Cam{display:none}
+body.v7ss-paper #v7Cam,body.v7ss-canvas #v7Cam{display:block;position:absolute;left:var(--v7cam-l);top:var(--v7cam-t);width:var(--v7cam-w);height:var(--v7cam-h);z-index:45;
+  border-radius:var(--v7cam-r);border:1px solid var(--ed-ink-700);background:var(--ed-ink-900);overflow:hidden;box-sizing:border-box}
+#v7Cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#v7Cam[data-mirror="true"] video{transform:scaleX(-1)}
+#v7Cam[data-live="false"] video{display:none}
+#v7Cam .v7c-slate{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px}
+#v7Cam[data-live="true"] .v7c-slate{display:none}
+#v7Cam .v7c-slate i{width:38%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:var(--ed-ink-800);color:var(--ed-paper);font:600 clamp(12px,2vw,26px)/1 var(--ed-font-display);font-style:normal}
+#v7Cam .v7c-slate span{font:500 10px var(--ed-font-mono);letter-spacing:.1em;color:var(--ed-ink-500)}
+#v7Cam .v7c-plate{position:absolute;left:8px;bottom:8px;padding:4px 8px;border-radius:6px;background:rgba(11,12,14,.82);font:500 10px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-paper)}
+#v7Cam .v7c-plate:empty{display:none}
+
+/* R216 · a new source prerolls hidden behind what is on air until its first frame (no black flash on a cut) */
+#program > video.vk-pre{visibility:hidden!important}
+#program:has(> video.vk-pre:only-child){background:transparent!important}

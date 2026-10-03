@@ -1,0 +1,84 @@
+/* EarnDuel V7 · R231 · the rail and its bottom sheets. Tokens only (ed-kit); motion from EarnDuel · Motion. */
+body.v7-rail{--r7-in:420ms;--r7-out:240ms;--r7-enter:cubic-bezier(.16,1,.3,1);--r7-exit:cubic-bezier(.7,0,.84,0);--r7-punch:cubic-bezier(.34,1.56,.64,1);--r7-w:84px}
+/* the side pane is gone: the stage takes the width, the rail takes the edge */
+body.v7-rail #pd .rcol{display:none!important}
+body.v7-rail #pdAlerts{display:none!important}
+body.v7-rail:not(.v7-phone) #pd{grid-template-columns:minmax(0,1fr)!important;padding-right:var(--r7-w)!important}
+body.v7-rail.v7-phone #pd{padding-right:calc(64px + env(safe-area-inset-right,0px))!important}
+
+/* ---------- the rail ---------- */
+#v7Rail{position:fixed;z-index:2147482450;right:max(14px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:16px;transition:opacity var(--r7-out) var(--r7-exit)}
+#v7Rail[hidden]{display:none!important}
+body.v7-phone #v7Rail{top:auto;transform:none;right:max(8px,env(safe-area-inset-right,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));gap:14px}
+body.v7-phone.r7-open #v7Rail{opacity:0;pointer-events:none}
+.r7-btn{display:grid;justify-items:center;gap:3px;padding:0;border:0;background:none;color:var(--ed-paper);cursor:pointer;-webkit-tap-highlight-color:transparent;font:600 11px/1.1 var(--ed-font-body);text-shadow:0 1px 6px rgba(0,0,0,.65)}
+.r7-ic{position:relative;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(18,19,22,.74);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(243,243,238,.08);box-shadow:0 6px 18px rgba(0,0,0,.38);transition:transform 180ms var(--r7-punch),background-color 160ms ease,color 160ms ease,box-shadow 160ms ease}
+.r7-btn:hover .r7-ic{background:rgba(42,45,51,.92)}
+.r7-btn:active .r7-ic{transform:scale(.88)}
+.r7-btn.on .r7-ic{background:var(--ed-paper);color:var(--ed-ink-950);box-shadow:0 0 0 3px rgba(79,214,200,.35),0 6px 18px rgba(0,0,0,.38)}
+.r7-btn:focus-visible{outline:none}
+.r7-btn:focus-visible .r7-ic{outline:2px solid var(--ed-brand-signal);outline-offset:3px}
+.r7-lb{letter-spacing:.01em}
+.r7-st{min-height:12px;font:500 10px/1.2 var(--ed-font-mono);color:var(--ed-ink-300);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.r7-badge{position:absolute;top:1px;right:1px;width:11px;height:11px;border-radius:50%;border:2px solid var(--ed-ink-950);background:var(--ed-ink-300)}
+.r7-badge[hidden]{display:none}
+.r7-badge[data-k="live"]{background:var(--ed-market-short,#F0445A)}
+.r7-badge[data-k="doors"]{background:var(--ed-event-amber)}
+.r7-badge[data-k="bell"]{background:var(--ed-brand-volt)}
+.r7-badge[data-k="cam"]{background:var(--ed-brand-signal)}
+.r7-badge[data-k="test"]{background:var(--ed-event-violet,#8E7CF8)}
+/* the doors are open and the bell is waiting: the Show icon asks for attention */
+.r7-btn[data-state="doors"] .r7-ic{animation:r7ask 1600ms ease-in-out infinite}
+.r7-btn[data-state="doors"] .r7-st{color:var(--ed-event-amber)}
+.r7-btn[data-state="bell"] .r7-st{color:var(--ed-brand-volt)}
+.r7-btn[data-state="live"] .r7-st{color:var(--ed-paper)}
+@keyframes r7ask{0%,100%{box-shadow:0 0 0 0 rgba(240,174,60,.55),0 6px 18px rgba(0,0,0,.38)}55%{box-shadow:0 0 0 9px rgba(240,174,60,0),0 6px 18px rgba(0,0,0,.38)}}
+
+/* ---------- scrim: tap outside to close ---------- */
+#v7RailScrim{position:fixed;inset:0;z-index:2147482350;background:rgba(5,6,8,.56);opacity:0;pointer-events:none;transition:opacity var(--r7-out) var(--r7-exit)}
+#v7RailScrim.on{opacity:1;pointer-events:auto;transition:opacity var(--r7-in) var(--r7-enter)}
+
+/* ---------- bottom sheets ---------- */
+.r7-sheet{position:fixed;z-index:2147482400;bottom:0;left:0;right:0;margin-inline:auto;width:min(560px,100vw);max-height:min(86vh,880px);display:flex;flex-direction:column;
+  background:var(--ed-ink-900);color:var(--ed-paper);border:1px solid var(--ed-ink-700);border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -18px 48px rgba(0,0,0,.5);
+  padding-bottom:env(safe-area-inset-bottom,0px);transform:translateY(calc(100% + 24px));visibility:hidden;
+  transition:transform var(--r7-out) var(--r7-exit),visibility 0s linear var(--r7-out);will-change:transform;outline:none}
+body:not(.v7-phone) .r7-sheet{left:auto;right:calc(var(--r7-w) + 12px);margin:0;width:min(520px,calc(100vw - var(--r7-w) - 36px))}
+.r7-sheet.on{transform:translateY(0);visibility:visible;transition:transform var(--r7-in) var(--r7-enter),visibility 0s}
+.r7-sheet.drag{transition:none}
+.r7-grab{display:flex;justify-content:center;padding:10px 0 4px;cursor:grab;touch-action:none}
+.r7-grab i{width:40px;height:5px;border-radius:3px;background:var(--ed-ink-700)}
+.r7-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 16px 12px;cursor:grab;touch-action:none;border-bottom:1px solid var(--ed-ink-800,#1A1B1F)}
+.r7-h b{display:block;font:700 17px/1.1 var(--ed-font-display,var(--ed-font-body))}
+.r7-h span{display:block;margin-top:4px;font:500 10.5px/1.3 var(--ed-font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ed-ink-300)}
+.r7-x{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--ed-ink-700);background:var(--ed-ink-800);color:var(--ed-paper);cursor:pointer;transition:background-color 160ms ease,transform 180ms var(--r7-punch)}
+.r7-x:hover{background:var(--ed-ink-700)}
+.r7-x:active{transform:scale(.9)}
+.r7-x:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+.r7-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 16px 20px;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin}
+.r7-sheet.on .r7-body>*{animation:r7in var(--r7-in) var(--r7-enter) both;animation-delay:calc(var(--r7i,0) * 40ms + 60ms)}
+@keyframes r7in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* the moved sections fit their sheet */
+.r7-body #pdSess{position:static!important;left:auto!important;top:auto!important;transform:none!important;visibility:visible!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;grid-column:auto!important;grid-row:auto!important;flex:none;height:auto!important;max-height:none!important;min-height:0;overflow:visible;margin:0!important;width:auto!important;max-width:none!important;padding:0!important;background:transparent!important}
+.r7-body #pdTabs{flex:none;overflow-x:auto;scrollbar-width:none}
+.r7-body #pdPanel{flex:none;height:auto;min-height:320px;max-height:none}
+.r7-body #v7WatchCard,.r7-body #v7Dock,.r7-body #v7TestSeat{margin:0}
+
+@media (prefers-reduced-motion: reduce){
+  .r7-sheet,.r7-sheet.on{transform:none;opacity:0;transition:opacity 120ms linear,visibility 0s linear 120ms}
+  .r7-sheet.on{opacity:1;transition:opacity 120ms linear,visibility 0s}
+  .r7-sheet.on .r7-body>*{animation:none}
+  .r7-btn[data-state="doors"] .r7-ic{animation:none;box-shadow:0 0 0 3px rgba(240,174,60,.6)}
+  #v7RailScrim,#v7RailScrim.on{transition:opacity 120ms linear}
+  .r7-ic,.r7-x{transition:none}
+}
+/* a full-screen console sheet (contest setup, More) owns the screen: the rail steps aside */
+body.v7-sheet #v7Rail{opacity:0;pointer-events:none}
+/* the phone hides the director deck outside Manual; in its sheet it always shows */
+.r7-body #pdTabs{display:flex!important;position:static!important;visibility:visible!important}
+.r7-body #pdPanel{display:flex!important;flex-direction:column;position:static!important;visibility:visible!important}
+/* the phone bar steps aside while a sheet is up */
+body.r7-open #v7Nav{opacity:0;pointer-events:none;transition:opacity var(--r7-out) var(--r7-exit)}
+/* touch: the close key is 44 px on phones (Design · touch targets) */
+@media (pointer:coarse),(max-width:760px){.r7-x{width:44px;height:44px}}

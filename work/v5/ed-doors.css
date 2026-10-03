@@ -1,0 +1,48 @@
+/* EarnDuel V7 · R215 · the doors bar: on air, the clock waiting for the host's bell. Tokens only (ed-kit). */
+#v7Doors{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147482000;width:min(760px,calc(100% - 24px));
+  display:grid;gap:8px;padding:10px 12px;border-radius:var(--ed-radius-card,14px);background:var(--ed-ink-900);border:1px solid var(--ed-amber-a50,rgba(255,176,32,.5));
+  box-shadow:0 10px 34px rgba(0,0,0,.5);font:14px/1.4 var(--ed-font-body);color:var(--ed-paper)}
+#v7Doors[hidden]{display:none!important}
+#v7Doors.inrail{position:static;transform:none;width:auto;margin-top:10px;box-shadow:none;padding:10px}
+#v7Doors.inrail .v7d-seats{flex-wrap:wrap;overflow:visible}
+#v7Doors.inrail .v7d-seat{padding:3px 8px 3px 3px}
+#v7Doors.inrail .v7d-seat i{width:22px;height:22px;font-size:9px}
+#v7Doors.inrail .v7d-row.act{gap:6px}
+#v7Doors.inrail .v7d-btn.bell{flex:1 1 100%;order:-1;padding:11px 12px;font-size:13px}
+#v7Doors .v7d-row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+#v7Doors .v7d-row.act{align-items:center}
+#v7Doors .v7d-k{font:600 10.5px var(--ed-font-mono);letter-spacing:.12em;color:var(--ed-event-amber)}
+#v7Doors .v7d-k.bell{color:var(--ed-brand-volt)}
+#v7Doors .v7d-big{font:600 15px var(--ed-font-display,var(--ed-font-body));font-variant-numeric:tabular-nums}
+#v7Doors .v7d-sub{font:500 11px var(--ed-font-mono);letter-spacing:.04em;color:var(--ed-ink-300)}
+#v7Doors .v7d-sp{flex:1}
+#v7Doors .v7d-seats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+#v7Doors .v7d-seat{flex:none;display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:7px;align-items:center;padding:5px 9px 5px 5px;border-radius:10px;background:var(--ed-ink-800);border:1px solid var(--ed-ink-700)}
+#v7Doors .v7d-seat i{grid-row:1/3;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:600 10px var(--ed-font-mono);font-style:normal;background:var(--ed-ink-700);color:var(--ed-paper)}
+#v7Doors .v7d-seat b{font:600 12px var(--ed-font-body)}
+#v7Doors .v7d-seat em{font:500 9.5px var(--ed-font-mono);letter-spacing:.06em;font-style:normal;color:var(--ed-event-amber)}
+/* status, not money: ready reads signal, waiting reads amber */
+#v7Doors .v7d-seat[data-ok="1"] em{color:var(--ed-brand-signal)}
+#v7Doors .v7d-seat[data-ok="1"] i{box-shadow:0 0 0 2px var(--ed-brand-signal)}
+#v7Doors .v7d-seat[data-ok="0"] i{box-shadow:0 0 0 2px var(--ed-event-amber)}
+#v7Doors .v7d-seat[data-sim="1"] em{color:var(--ed-ink-300)}
+#v7Doors .v7d-btn{font:600 12px var(--ed-font-mono);letter-spacing:.04em;padding:8px 12px;border-radius:var(--ed-radius-chip,8px);border:1px solid var(--ed-ink-700);background:var(--ed-ink-800);color:var(--ed-paper);cursor:pointer}
+#v7Doors .v7d-btn.ghost{background:transparent;color:var(--ed-ink-300)}
+#v7Doors .v7d-btn.bell{background:var(--ed-brand-volt);color:var(--ed-ink-950);border-color:var(--ed-brand-volt)}
+#v7Doors .v7d-btn.bell[aria-disabled="true"]{opacity:.4;cursor:not-allowed}
+#v7Doors .v7d-btn:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+.gl-hold.doors{cursor:pointer;background:var(--ed-brand-volt);color:var(--ed-ink-950);border-color:var(--ed-brand-volt)}
+.gl-hold.doors em{color:var(--ed-ink-950);opacity:.75}
+.gl-hold.doors.wait{background:var(--ed-ink-800);color:var(--ed-paper);border-color:var(--ed-amber-a50,rgba(255,176,32,.5))}
+.gl-hold.doors.wait em{color:var(--ed-event-amber);opacity:1}
+@media (max-width:560px){#v7Doors .v7d-btn{padding:8px 10px}#v7Doors .v7d-row.act .v7d-sp{display:none}}
+#v7Doors.pre{border-color:var(--ed-ink-700)}
+#v7Doors.pre .v7d-k{color:var(--ed-ink-300)}
+#v7Doors.pre .v7d-btn.bell{pointer-events:none}
+
+/* R288 · on a desktop console the bell bar has its own row above the bottom bar: it never covers the timeline */
+#v7Doors.inflow{position:static;transform:none;flex:0 0 auto;align-self:center;width:min(760px,calc(100% - 32px));margin:2px auto 8px;box-shadow:none}
+#v7Doors.inflow{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:16px;row-gap:6px;padding:8px 12px;width:min(1100px,calc(100% - 32px))}
+#v7Doors.inflow .v7d-row.act{grid-column:2;grid-row:1/span 6;flex-wrap:nowrap}
+#v7Doors.inflow .v7d-row.act .v7d-btn.bell{min-width:220px}
+#v7Doors .v7d-sub.v7d-out{color:var(--ed-event-amber)}

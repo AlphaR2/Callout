@@ -1,0 +1,35 @@
+/* EarnDuel V7 · R230 · the phone console. Tokens only. */
+#v7Stack{display:block;margin:12px 16px 0}
+body.v7-phone #v7Stack #pdSess{position:static!important;left:auto!important;top:auto!important;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;transform:none!important;margin:0!important;display:block!important;visibility:visible!important}
+body.v7-phone #v7Stack #pdSess > .top{display:none}
+body.v7-phone:not(.v7-manual) #pd #pdDeck,body.v7-phone:not(.v7-manual) #pd #pdAlerts,body.v7-phone:not(.v7-manual) #pd #pdChips,body.v7-phone:not(.v7-manual) #pdTabbar{display:none!important}
+body.v7-phone:not(.v7-manual) #pd{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+#v7Nav{display:none}
+body.v7-phone:not(.v7-manual) #v7Nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;justify-content:space-around;gap:2px;padding:6px 8px max(8px,env(safe-area-inset-bottom,0px));background:var(--ed-ink-950);border-top:1px solid var(--ed-ink-800)}
+#v7Nav button{flex:1 1 0;min-width:0;display:grid;justify-items:center;gap:3px;padding:6px 2px;border:0;border-radius:10px;background:transparent;color:var(--ed-ink-300);font:600 11px var(--ed-font-body);cursor:pointer}
+#v7Nav button[hidden]{display:none}
+#v7Nav button.on{color:var(--ed-brand-signal);background:var(--ed-ink-900)}
+#v7Nav button span{white-space:normal;text-align:center;line-height:1.15;max-width:100%}
+body.v7-phone #v7Doors.inrail{margin-top:10px}
+/* the test seat card and the test seat tab banner (TEST ONLY) */
+#v7TestSeat{margin-top:10px;padding:10px;border-radius:12px;border:1px dashed var(--ed-event-amber);background:var(--ed-ink-900);display:grid;gap:8px;color:var(--ed-paper);font:13px/1.4 var(--ed-font-body)}
+#v7TestSeat .ts-h{display:flex;justify-content:space-between;align-items:center}#v7TestSeat .ts-h b{font:600 13px var(--ed-font-body)}
+#v7TestSeat .ts-pill{font:600 9.5px var(--ed-font-mono);letter-spacing:.1em;color:var(--ed-event-amber)}
+#v7TestSeat .ts-n{margin:0;font:500 10.5px/1.45 var(--ed-font-mono);color:var(--ed-ink-500)}#v7TestSeat .ts-n.ok{color:var(--ed-brand-signal)}
+#v7TestSeat .ts-row{display:flex;gap:6px;flex-wrap:wrap}
+#v7TestSeat select{flex:1 1 140px;min-width:0;font:500 12px var(--ed-font-mono);padding:7px 8px;border-radius:8px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-950);color:var(--ed-paper)}
+#v7TestSeat button{font:600 11.5px var(--ed-font-mono);padding:8px 10px;border-radius:8px;border:1px solid var(--ed-event-amber);background:transparent;color:var(--ed-event-amber);cursor:pointer}
+#v7TestBanner{position:fixed;left:0;right:0;top:0;z-index:2147483100;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:max(6px,env(safe-area-inset-top,0px)) 12px 6px;background:var(--ed-event-amber);color:var(--ed-ink-950);font:600 12px var(--ed-font-body)}
+#v7TestBanner .tb-k{font:700 10px var(--ed-font-mono);letter-spacing:.12em}
+#v7TestBanner .tb-s{font:500 12px var(--ed-font-mono)}
+#v7TestBanner button{font:700 11px var(--ed-font-mono);padding:5px 9px;border-radius:7px;border:1px solid var(--ed-ink-950);background:transparent;color:var(--ed-ink-950);cursor:pointer}
+body.v7-testseat{padding-top:34px}
+/* R228 · New contest */
+.gl-hold.newc{cursor:pointer;background:var(--ed-brand-volt);color:var(--ed-ink-950);border-color:var(--ed-brand-volt)}
+.gl-hold.newc em{color:var(--ed-ink-950);opacity:.75}
+/* R229 · TEST ONLY · an invited player never sees the host's controls: no on-air switch, no face switch, no contest setup */
+body.v7-testseat #edAir,body.v7-testseat #v6Face,body.v7-testseat [data-door="live"],body.v7-testseat #edBadge,body.v7-testseat #edPillBadge,body.v7-testseat #v3air{display:none!important}
+
+/* a sheet owns the bottom of the screen: its own Next / Create sits where the nav is, so the nav steps aside */
+body.v7-sheet #v7Nav{display:none!important}
+@media (pointer:coarse),(max-width:760px){button.pill{min-height:44px}} /* Design · touch targets on phones */

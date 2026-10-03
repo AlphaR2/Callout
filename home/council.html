@@ -1,0 +1,322 @@
+<title>The Turn Council</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+:root{
+  --bg:#F3F5F7; --paper:#FFFFFF; --ink:#15191E; --ink2:#48515C; --mute:#77808B; --line:#DDE2E8; --line2:#EAEEF2;
+  --accent:#0E8F84; --accentSoft:#DDF3F0; --live:#D9304F; --liveSoft:#FBE3E8; --warn:#B87400; --warnSoft:#FBEFD6;
+  --h1:#E7F6F4; --h2:#C9ECE8; --h3:#9EDCD5; --h4:#5FC5BA; --h5:#16A396; --h1t:#15191E; --h5t:#FFFFFF;
+  --display:"Archivo","Arial Narrow",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,-apple-system,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121417; --paper:#1A1D21; --ink:#EEF1F4; --ink2:#B6BEC7; --mute:#8A939D; --line:#2C3238; --line2:#23282D;
+  --accent:#35E1D0; --accentSoft:#12302D; --live:#FF5C78; --liveSoft:#3A1C23; --warn:#FFB84D; --warnSoft:#35291A;
+  --h1:#1C2A29; --h2:#1D3D3A; --h3:#1F5A54; --h4:#23847A; --h5:#2FC4B4; --h1t:#EEF1F4; --h5t:#0B1413;
+  color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#121417; --paper:#1A1D21; --ink:#EEF1F4; --ink2:#B6BEC7; --mute:#8A939D; --line:#2C3238; --line2:#23282D;
+  --accent:#35E1D0; --accentSoft:#12302D; --live:#FF5C78; --liveSoft:#3A1C23; --warn:#FFB84D; --warnSoft:#35291A;
+  --h1:#1C2A29; --h2:#1D3D3A; --h3:#1F5A54; --h4:#23847A; --h5:#2FC4B4; --h1t:#EEF1F4; --h5t:#0B1413;
+  color-scheme:dark;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 15.5px/1.6 var(--body);padding-inline:16px;padding-block:0 64px}
+.wrap{max-width:1040px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(34px,5.4vw,56px);font-weight:800;font-stretch:88%;line-height:1.02}
+h2{font-size:clamp(22px,2.8vw,30px);font-weight:750;font-stretch:92%;line-height:1.15}
+h3{font-size:19px;font-weight:700;font-stretch:95%;line-height:1.25}
+p{margin:0;max-width:68ch}
+.eyebrow{font:600 11.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.mono{font-family:var(--mono)}
+.num{font-variant-numeric:tabular-nums}
+section{display:grid;gap:18px;padding-block:44px;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0}
+.lede{font-size:18px;color:var(--ink2);max-width:62ch}
+
+/* header */
+header{display:grid;gap:22px;padding-block:48px 36px}
+.verdict{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.verdict .big{font:800 58px/1 var(--display);font-stretch:80%;color:var(--accent)}
+.verdict b{font-family:var(--display);font-size:22px;font-stretch:92%;display:block;margin-bottom:4px}
+.verdict p{color:var(--ink2);font-size:15px}
+.stamp{display:inline-flex;gap:8px;align-items:center;font:700 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);background:var(--accentSoft);padding:6px 9px;border-radius:6px;width:max-content}
+
+/* rubric */
+.rubric{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.rub{border-top:3px solid var(--accent);padding-top:10px;display:grid;gap:4px;align-content:start}
+.rub .w{font:700 22px/1 var(--mono);color:var(--ink)}
+.rub b{font-size:14.5px}
+.rub span{font-size:13px;color:var(--mute);line-height:1.45}
+
+/* ranking */
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+table{border-collapse:collapse;width:100%;min-width:720px}
+th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line2);vertical-align:middle}
+th{font:600 11px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);background:var(--paper)}
+tr:last-child td{border-bottom:0}
+td.rank{font:800 26px/1 var(--display);color:var(--mute);width:44px}
+tr.win td.rank{color:var(--accent)}
+td.opt b{display:block;font-family:var(--display);font-size:16.5px;font-stretch:95%}
+td.opt span{font-size:12.5px;color:var(--mute)}
+td.c{text-align:center;font:600 13px/1 var(--mono);width:64px}
+.h1{background:var(--h1);color:var(--h1t)} .h2{background:var(--h2);color:var(--h1t)} .h3{background:var(--h3);color:var(--h1t)} .h4{background:var(--h4);color:var(--h5t)} .h5{background:var(--h5);color:var(--h5t)}
+.tot{width:190px}
+.bar{display:flex;align-items:center;gap:10px}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--line);flex:1;position:relative;overflow:hidden}
+.bar i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--v);background:var(--accent);border-radius:4px}
+.bar b{font:700 15px/1 var(--mono);min-width:38px;text-align:right}
+tr.win{background:color-mix(in srgb,var(--accentSoft) 55%,transparent)}
+.note{font-size:13px;color:var(--mute)}
+
+/* options */
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:760px){.opts{grid-template-columns:1fr}}
+.opt{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px 18px 16px;display:grid;gap:12px;align-content:start}
+.opt.win{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.opt-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.opt-h .letter{font:800 13px/1 var(--mono);color:var(--mute);letter-spacing:.08em}
+.opt-h .score{font:700 20px/1 var(--mono)}
+.opt .rule{font-size:15px;color:var(--ink)}
+.opt dl{display:grid;grid-template-columns:92px 1fr;gap:6px 12px;margin:0;font-size:14px}
+.opt dt{font:600 11px/1.6 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.opt dd{margin:0;color:var(--ink2)}
+.said{display:grid;gap:8px;border-top:1px solid var(--line2);padding-top:12px}
+.said div{font-size:13.5px;color:var(--ink2);display:grid;grid-template-columns:18px 1fr;gap:6px}
+.said .plus{color:var(--accent);font-weight:700} .said .minus{color:var(--live);font-weight:700}
+
+/* council */
+.judges{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.judge{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:6px;align-content:start}
+.judge b{font-family:var(--display);font-size:16px;font-stretch:95%}
+.judge span{font-size:13px;color:var(--mute);line-height:1.45}
+.judge .pick{font:700 11px/1 var(--mono);letter-spacing:.08em;color:var(--accent);margin-top:4px}
+
+/* recommendation */
+.rec{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:20px}
+.steps{display:grid;gap:0;counter-reset:s}
+.step{display:grid;grid-template-columns:86px 1fr;gap:16px;padding:14px 0;border-top:1px solid var(--line2)}
+.step:first-child{border-top:0}
+.step .t{font:700 13px/1.3 var(--mono);color:var(--accent)}
+.step b{display:block;font-size:15.5px;margin-bottom:2px}
+.step p{font-size:14.5px;color:var(--ink2)}
+.layers{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.layer{border-left:3px solid var(--accent);padding:4px 0 4px 12px;display:grid;gap:3px}
+.layer.later{border-left-color:var(--warn)}
+.layer b{font-size:14.5px}
+.layer span{font-size:13.5px;color:var(--ink2)}
+.layer em{font:600 10.5px/1 var(--mono);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+svg text{font-family:var(--mono)}
+.tl{overflow-x:auto}
+.tl svg{display:block;min-width:640px;width:100%;height:auto}
+
+.qs{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.qs li{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:13px 15px;font-size:14.5px;color:var(--ink2)}
+.qs li b{color:var(--ink)}
+.caveat{background:var(--warnSoft);border-radius:10px;padding:14px 16px;font-size:14px;color:var(--ink)}
+footer{padding-top:28px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+@media (max-width:520px){.verdict{grid-template-columns:1fr}.step{grid-template-columns:1fr;gap:4px}.opt dl{grid-template-columns:1fr}}
+</style>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">PERCH Arena · design council · 27 September 2026</span>
+  <h1>Whose turn is it?</h1>
+  <p class="lede">Today a call is dealt to one player for 20 seconds of “first look”, and everyone else sees “Ada has first look” with their button dimmed. People read that as a turn they lost. Now the audience will copy trades too. We drafted six ways the table could work and put them to a council of five independent judges.</p>
+  <div class="verdict">
+    <div class="big num">5/5</div>
+    <div><b>Sealed Reveal wins, unanimously.</b><p>Everyone decides at the same time and in secret. Every decision flips over at once, and players and their copiers all fill at the same price. It scored 88.8 out of 100; the next best was 66.6.</p></div>
+  </div>
+</header>
+
+<section>
+  <span class="eyebrow">How it was judged</span>
+  <h2>Six criteria, weighted by what matters for a streamed contest with copy trading</h2>
+  <div class="rubric">
+    <div class="rub"><span class="w">25%</span><b>Clarity</b><span>Can a first-time viewer say whose turn it is, and what they can do now, after 30 seconds?</span></div>
+    <div class="rub"><span class="w">20%</span><b>Copy-trading fit</b><span>Is it obvious what you copy, is it one tap, and do copiers get the player’s price?</span></div>
+    <div class="rub"><span class="w">20%</span><b>Fairness</b><span>No click race, no front-running, no leaked signal, hard to collude.</span></div>
+    <div class="rub"><span class="w">15%</span><b>Drama</b><span>Moments worth watching and talking about.</span></div>
+    <div class="rub"><span class="w">10%</span><b>Skill</b><span>Good traders separate from bad ones.</span></div>
+    <div class="rub"><span class="w">10%</span><b>Build cost</b><span>5 means a small change to today’s code; 1 means a rebuild.</span></div>
+  </div>
+  <p class="note">Each judge scored each option 1–5 on every criterion. The table shows the average of five judges; the total is the weighted average as a score out of 100.</p>
+</section>
+
+<section>
+  <span class="eyebrow">The ranking</span>
+  <h2>Sealed Reveal leads on four of six criteria</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>#</th><th>Option</th><th>Clarity</th><th>Copy</th><th>Fair</th><th>Drama</th><th>Skill</th><th>Build</th><th class="tot">Score / 100</th></tr></thead>
+    <tbody>
+      <tr class="win"><td class="rank">1</td><td class="opt"><b>B · Sealed Reveal</b><span>No turns; simultaneous secret decisions</span></td><td class="c h4 num">4.0</td><td class="c h5 num">5.0</td><td class="c h5 num">5.0</td><td class="c h5 num">4.8</td><td class="c h4 num">4.2</td><td class="c h3 num">3.0</td><td class="tot"><div class="bar"><i style="--v:88.8%"></i><b class="num">88.8</b></div></td></tr>
+      <tr><td class="rank">2</td><td class="opt"><b>A · The Dealer’s Button</b><span>First look, made explicit</span></td><td class="c h4 num">4.2</td><td class="c h2 num">2.8</td><td class="c h2 num">2.0</td><td class="c h4 num">4.0</td><td class="c h2 num">2.2</td><td class="c h5 num">5.0</td><td class="tot"><div class="bar"><i style="--v:66.6%"></i><b class="num">66.6</b></div></td></tr>
+      <tr><td class="rank">3</td><td class="opt"><b>D · The Hot Seat</b><span>One trader at a time, in shifts</span></td><td class="c h5 num">5.0</td><td class="c h3 num">3.0</td><td class="c h1 num">1.8</td><td class="c h3 num">3.2</td><td class="c h1 num">1.6</td><td class="c h3 num">3.0</td><td class="tot"><div class="bar"><i style="--v:63%"></i><b class="num">63.0</b></div></td></tr>
+      <tr><td class="rank">4</td><td class="opt"><b>C · Snake Draft</b><span>Calls are claimed, not shared</span></td><td class="c h3 num">3.0</td><td class="c h4 num">4.0</td><td class="c h2 num">2.6</td><td class="c h3 num">3.0</td><td class="c h3 num">3.0</td><td class="c h1 num">1.8</td><td class="tot"><div class="bar"><i style="--v:60%"></i><b class="num">60.0</b></div></td></tr>
+      <tr><td class="rank">5</td><td class="opt"><b>E · Three Tickets</b><span>A budget per round instead of a turn</span></td><td class="c h3 num">3.2</td><td class="c h2 num">2.2</td><td class="c h2 num">2.2</td><td class="c h2 num">2.4</td><td class="c h5 num">4.6</td><td class="c h4 num">4.0</td><td class="tot"><div class="bar"><i style="--v:58%"></i><b class="num">58.0</b></div></td></tr>
+      <tr><td class="rank">6</td><td class="opt"><b>F · The Crowd Seat</b><span>The audience votes as one extra player</span></td><td class="c h2 num">2.6</td><td class="c h2 num">2.8</td><td class="c h2 num">2.2</td><td class="c h4 num">4.2</td><td class="c h3 num">3.0</td><td class="c h1 num">2.0</td><td class="tot"><div class="bar"><i style="--v:55.6%"></i><b class="num">55.6</b></div></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Sealed Reveal is weakest on build cost (3.0): it needs a new lock-and-reveal step and a shared fill at the reveal price. The Dealer’s Button is the cheapest to build but scored lowest on fairness, because the button-holder’s choice becomes a public signal others trade after.</p>
+</section>
+
+<section>
+  <span class="eyebrow">The six options</span>
+  <h2>How each one would work, and what the council said</h2>
+  <div class="opts">
+
+    <article class="opt win">
+      <div class="opt-h"><h3>B · Sealed Reveal</h3><span class="score num">88.8</span></div>
+      <p class="rule">No turns. Everyone decides secretly within the window, then every decision flips over at once.</p>
+      <dl><dt>The call</dt><dd>Goes to everyone. Back, pass or fade with a size, face down. Nobody sees anyone else’s choice.</dd>
+          <dt>The reveal</dt><dd>At the window’s close: “4 BACK · 2 FADE · 2 PASS”. Every back fills at the same reveal price.</dd>
+          <dt>Audience</dt><dd>Before the reveal, each viewer picks whom to ride on this call. Their copy fills at the same reveal price as that player.</dd></dl>
+      <div class="said">
+        <div><span class="plus">+</span><span>Removes the click race, front-running and the leaked signal all at once. Every call ends in a card-flip payoff.</span></div>
+        <div><span class="minus">−</span><span>Nothing visible happens during the window, so the camera needs a focus. Thousands of copies filling at one price need pooled, capped execution.</span></div>
+      </div>
+    </article>
+
+    <article class="opt">
+      <div class="opt-h"><h3>A · The Dealer’s Button</h3><span class="score num">66.6</span></div>
+      <p class="rule">A poker-style button moves one seat per call. Its holder decides first, on camera, for 15 seconds; then the call opens to the table.</p>
+      <dl><dt>The call</dt><dd>15 s for the button-holder only, then 60 s open to everyone.</dd>
+          <dt>Audience</dt><dd>One tap: “Ride with Ada” copies the button-holder’s decision and size.</dd></dl>
+      <div class="said">
+        <div><span class="plus">+</span><span>The most readable focal point on screen, and the smallest change to today’s code.</span></div>
+        <div><span class="minus">−</span><span>The button-holder’s choice is public before the table acts, so others and fast copiers trade on it; slow copiers get a worse price. At 16 players the button comes round rarely.</span></div>
+      </div>
+    </article>
+
+    <article class="opt">
+      <div class="opt-h"><h3>D · The Hot Seat</h3><span class="score num">63.0</span></div>
+      <p class="rule">One player trades at a time, for a 5-tape-minute shift, then the seat passes on.</p>
+      <dl><dt>The call</dt><dd>Only the hot-seat player can trade; the others watch.</dd>
+          <dt>Audience</dt><dd>“Copy the hot seat” follows whoever is in it.</dd></dl>
+      <div class="said">
+        <div><span class="plus">+</span><span>The clearest format of all, scoring 5.0 on clarity from every judge.</span></div>
+        <div><span class="minus">−</span><span>Which calls happen to land in your five minutes decides the result, most players sit idle, and the whole audience piles into one person: the worst concentration risk of the six.</span></div>
+      </div>
+    </article>
+
+    <article class="opt">
+      <div class="opt-h"><h3>C · Snake Draft</h3><span class="score num">60.0</span></div>
+      <p class="rule">Calls are owned. Players claim them in snake-draft order; a claimed call is theirs alone.</p>
+      <dl><dt>The call</dt><dd>On your pick, claim the call in front of you or pass it down the line. Hold up to three.</dd>
+          <dt>Audience</dt><dd>“Copy Chen’s call”: every call has exactly one owner.</dd></dl>
+      <div class="said">
+        <div><span class="plus">+</span><span>Copying is unambiguous.</span></div>
+        <div><span class="minus">−</span><span>Draft position beats judgement, passing calls down lets friends steer calls to each other, and it throws away the shared-call engine (a near rebuild).</span></div>
+      </div>
+    </article>
+
+    <article class="opt">
+      <div class="opt-h"><h3>E · Three Tickets</h3><span class="score num">58.0</span></div>
+      <p class="rule">No turns. Every call is open to everyone, but each player has three tickets a round, and backing a call spends one.</p>
+      <dl><dt>The call</dt><dd>Open to all for the whole window. Passing is free; tickets refill each round.</dd>
+          <dt>Audience</dt><dd>“Follow Dara” mirrors her whole book, with a size cap and a short delay.</dd></dl>
+      <div class="said">
+        <div><span class="plus">+</span><span>The best test of skill: choosing which calls deserve a ticket.</span></div>
+        <div><span class="minus">−</span><span>No focal moment on air, and the delayed mirror means copiers always fill after the player at a worse price.</span></div>
+      </div>
+    </article>
+
+    <article class="opt">
+      <div class="opt-h"><h3>F · The Crowd Seat</h3><span class="score num">55.6</span></div>
+      <p class="rule">The audience is one extra seat. Viewers vote on each call; the Crowd Seat trades the majority.</p>
+      <dl><dt>The call</dt><dd>Players decide at the same time; a live vote bar shows the crowd.</dd>
+          <dt>Audience</dt><dd>Money follows the Crowd Seat by default, or a player the viewer picks.</dd></dl>
+      <div class="said">
+        <div><span class="plus">+</span><span>“Beat the crowd” is a strong storyline; the competing trader gave it 74.</span></div>
+        <div><span class="minus">−</span><span>A visible vote leaks to the players, can be flooded by bots or fake accounts, and makes the crowd’s order everyone’s exit liquidity. Heavy to build.</span></div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">The council</span>
+  <h2>Five judges, each from a different seat, scoring without seeing each other</h2>
+  <div class="judges">
+    <div class="judge"><b>Game designer</b><span>Are the rules legible, fair and fun, and does skill show?</span><span class="pick">PICK B · 89</span></div>
+    <div class="judge"><b>Copy-trading viewer</b><span>A viewer on a phone with real money: what am I copying, and at what price?</span><span class="pick">PICK B · 89</span></div>
+    <div class="judge"><b>Broadcast producer</b><span>One focal point on screen, and moments that build and pay off over two hours.</span><span class="pick">PICK B · 89</span></div>
+    <div class="judge"><b>Market integrity</b><span>Front-running, fill fairness, collusion, vote manipulation and herding.</span><span class="pick">PICK B · 89</span></div>
+    <div class="judge"><b>Competing trader</b><span>A fair shot at good calls, and room for my judgement and sizing to matter.</span><span class="pick">PICK B · 88</span></div>
+  </div>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Judge</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr></thead>
+    <tbody class="num">
+      <tr><td>Game designer</td><td>66</td><td><b>89</b></td><td>58</td><td>60</td><td>59</td><td>50</td></tr>
+      <tr><td>Copy-trading viewer</td><td>66</td><td><b>89</b></td><td>62</td><td>65</td><td>55</td><td>48</td></tr>
+      <tr><td>Broadcast producer</td><td>73</td><td><b>89</b></td><td>60</td><td>72</td><td>55</td><td>57</td></tr>
+      <tr><td>Market integrity</td><td>66</td><td><b>89</b></td><td>62</td><td>60</td><td>60</td><td>49</td></tr>
+      <tr><td>Competing trader</td><td>62</td><td><b>88</b></td><td>58</td><td>58</td><td>61</td><td>74</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Each judge also named what they would actually ship. Four of five would add Three Tickets on top of the reveal, three would show the audience’s picks only after the reveal, one asked for a featured seat on camera, and one asked for pooled, capped copier fills.</p>
+</section>
+
+<section>
+  <span class="eyebrow">The chairman’s synthesis</span>
+  <h2>What to build: Sealed Reveal, with a camera focus and a fair fill</h2>
+  <p>This combines the winning option with the additions the judges converged on. The turn disappears; nobody ever sees “someone else has first look” again.</p>
+  <div class="rec">
+    <div class="tl">
+      <svg viewBox="0 0 920 150" role="img" aria-label="Timeline of one call under Sealed Reveal: land at 0 seconds, sealed decisions until 75 seconds, reveal at 75, fill at the reveal price, then the market decides.">
+        <rect x="20" y="52" width="880" height="26" rx="5" fill="var(--line2)"/>
+        <rect x="20" y="52" width="640" height="26" rx="5" fill="var(--accentSoft)"/>
+        <rect x="660" y="52" width="70" height="26" fill="var(--liveSoft)"/>
+        <rect x="730" y="52" width="170" height="26" rx="5" fill="var(--line)"/>
+        <text x="32" y="69" font-size="12" font-weight="700" fill="var(--accent)">SEALED · EVERYONE DECIDES</text>
+        <text x="668" y="69" font-size="12" font-weight="700" fill="var(--live)">REVEAL</text>
+        <text x="742" y="69" font-size="12" font-weight="700" fill="var(--ink2)">MARKET DECIDES</text>
+        <g fill="var(--ink2)" font-size="11">
+          <line x1="20" y1="44" x2="20" y2="86" stroke="var(--ink2)"/><text x="20" y="34">0 s · call lands</text>
+          <line x1="660" y1="44" x2="660" y2="86" stroke="var(--live)" stroke-width="2"/><text x="600" y="34">75 s · lock</text>
+          <line x1="730" y1="44" x2="730" y2="86" stroke="var(--ink2)"/><text x="736" y="104">one fill price</text>
+        </g>
+        <g font-size="11" fill="var(--mute)">
+          <text x="20" y="104">players: back / pass / fade + size + confidence, face down</text>
+          <text x="20" y="122">viewers: pick whom to ride (or keep their saved follow)</text>
+          <text x="20" y="140">camera: the featured seat for this call, no head start</text>
+        </g>
+      </svg>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="t">0 s</span><div><b>The call lands for everyone at once.</b><p>No first look, no dimmed buttons. The camera features one player per call, rotating, only so the director has a face to cut to. That player gets no head start.</p></div></div>
+      <div class="step"><span class="t">0–75 s</span><div><b>Everyone decides face down.</b><p>Players lock back, pass or fade with a size and a confidence; they can change their mind until the lock. Viewers pick whom to ride on this call, or keep a “Follow Dara” they set once. Passing costs a copier nothing.</p></div></div>
+      <div class="step"><span class="t">75 s</span><div><b>The flip.</b><p>All cards turn over together: “4 BACK · 2 FADE · 2 PASS”. The audience stat appears only now, after the reveal: “62% rode Ben”. It is never a live, tradeable vote.</p></div></div>
+      <div class="step"><span class="t">Fill</span><div><b>Players and their copiers get the same price.</b><p>Every back fills at the reveal price. Copier orders are pooled, allocated pro-rata and capped per player, so the size of a crowd cannot move the price against its own members.</p></div></div>
+      <div class="step"><span class="t">Later</span><div><b>The market decides, exactly as today.</b><p>Take, stop or hold expiry. The points pot scores the confidences that were locked face down, so it finally fits the flow naturally.</p></div></div>
+    </div>
+    <div class="layers">
+      <div class="layer"><em>Ship first</em><b>Sealed lock and reveal</b><span>Replaces first look. Uses today’s 90-second window and shared calls.</span></div>
+      <div class="layer"><em>Ship first</em><b>Pick to ride, and a saved follow</b><span>One tap per call, or set once and forget.</span></div>
+      <div class="layer"><em>Ship first</em><b>One reveal price, pooled copies</b><span>The fairness guarantee that makes copying safe to offer.</span></div>
+      <div class="layer later"><em>Round two</em><b>Three tickets a round</b><span>Four judges wanted it for skill. It sits alongside the three-open-calls limit.</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Decisions for you</span>
+  <h2>Four things to settle before we build it</h2>
+  <ul class="qs">
+    <li><b>How long is the sealed window?</b> 75 seconds of the current 90 is the draft. Shorter makes the show tighter; longer gives players and viewers time to think.</li>
+    <li><b>What do viewers see before they pick a rider?</b> A player’s record this contest (return on risk, calls won) helps them choose, without revealing anything about the current call.</li>
+    <li><b>How are copies sized?</b> The same share of the player’s balance, a fixed amount per call, or a viewer-set cap. The integrity judge asked for a per-player cap in every case.</li>
+    <li><b>Do the tickets come in now or later?</b> They add skill but also one more thing to explain; the producer suggested adding them once the reveal feels natural.</li>
+  </ul>
+  <div class="caveat"><b>Before real money:</b> letting an audience copy other people’s trades with their own money is regulated in many places, often as investment advice or portfolio management. Take legal advice for each market you launch in before the copy feature handles real funds.</div>
+</section>
+
+<footer>
+  <p><b>How this was made.</b> The six options were drafted from how PERCH Arena works today. Five separate AI judges each received the same brief and rubric, with a different point of view, and scored independently without seeing each other. They all run on the same underlying model, so their agreement is less independent than five people’s would be. The same author wrote both the options and this summary, and Sealed Reveal was the option described with fairness most explicitly. Treat the ranking as a strong signal, not a vote of five different minds.</p>
+</footer>
+</div>

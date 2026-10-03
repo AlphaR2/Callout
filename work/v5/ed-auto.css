@@ -1,0 +1,28 @@
+/* ---- the Director tab (auto-producer) ---- */
+#pdPanel .apseg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:12px;background:var(--ed-ink-950);border:1px solid var(--ed-ink-700);margin:0 0 10px}
+#pdPanel .apseg button{height:32px;border:0;border-radius:9px;background:transparent;color:var(--ed-ink-300);font:600 11px var(--ed-font-mono);letter-spacing:.08em;cursor:pointer}
+#pdPanel .apseg button[aria-pressed="true"]{background:var(--ed-brand-volt);color:var(--ed-ink-950)}
+#pdPanel .apst{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}
+#pdPanel .apst span{display:flex;flex-direction:column;gap:3px;padding:8px 10px;border-radius:10px;background:var(--ed-ink-950);border:1px solid var(--ed-ink-700);min-width:0}
+#pdPanel .apst i{font:500 9px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-ink-500);font-style:normal}
+#pdPanel .apst b{font:500 11px var(--ed-font-mono);letter-spacing:.04em;color:var(--ed-paper);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pdPanel .apst b.ap-peak{color:var(--ed-event-amber)} #pdPanel .apst b.ap-build{color:var(--ed-paper)} #pdPanel .apst b.ap-fade{color:var(--ed-event-violet)} #pdPanel .apst b.ap-relax{color:var(--ed-brand-signal)}
+#pdPanel .apar{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;border:1px solid var(--ed-amber-a40);background:var(--ed-amber-a10);margin:0 0 10px}
+#pdPanel .apar > div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px} #pdPanel .apar i{font:500 9px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-event-amber);font-style:normal} #pdPanel .apar b{font-size:12px;color:var(--ed-paper);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pdPanel .apar button{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-900);color:var(--ed-paper);font:600 10px var(--ed-font-mono);letter-spacing:.08em;cursor:pointer} #pdPanel .apar button.go{background:var(--ed-brand-volt);color:var(--ed-ink-950);border-color:transparent}
+#pdPanel .apbtn{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px}
+#pdPanel .apbtn button{height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-950);color:var(--ed-paper);font:600 10px var(--ed-font-mono);letter-spacing:.08em;cursor:pointer}
+#pdPanel .apbtn button.on,#pdPanel .apbtn button[aria-pressed="true"]{border-color:var(--ed-amber-a50);color:var(--ed-event-amber)}
+#pdPanel .apbtn span{margin-left:auto;font:500 10px var(--ed-font-mono);letter-spacing:.06em;color:var(--ed-event-violet)}
+#pdPanel .aplog{display:flex;flex-direction:column;max-height:300px;overflow-y:auto;border:1px solid var(--ed-ink-700);border-radius:12px;background:var(--ed-ink-950)}
+#pdPanel .apl{display:grid;grid-template-columns:42px 34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--ed-ink-800);font-size:11.5px}
+#pdPanel .apl em{font:500 10px var(--ed-font-mono);color:var(--ed-ink-500);font-style:normal;font-variant-numeric:tabular-nums}
+#pdPanel .apl u{font:500 10px var(--ed-font-mono);color:var(--ed-brand-volt);text-decoration:none}
+#pdPanel .apl span{color:var(--ed-ink-300);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pdPanel .apl i{font:500 9px var(--ed-font-mono);letter-spacing:.06em;text-transform:uppercase;font-style:normal;padding:2px 6px;border-radius:6px;background:var(--ed-ink-900);color:var(--ed-ink-300)}
+#pdPanel .apl i.ok{color:var(--ed-brand-signal)} #pdPanel .apl i.am{color:var(--ed-event-amber)}  #pdPanel .apl i.vi{color:var(--ed-event-violet)} #pdPanel .apl i.sg{color:var(--ed-paper)} #pdPanel .apl i.mu{color:var(--ed-ink-500)}
+#pdPanel .apfrz{margin-top:10px} #pdPanel .apfrz summary{cursor:pointer;font:500 10px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-ink-500)}
+#pdPanel .apfrz div{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px} #pdPanel .apfrz button{height:24px;min-width:36px;border-radius:6px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-950);color:var(--ed-ink-300);font:500 10px var(--ed-font-mono);cursor:pointer} #pdPanel .apfrz button[aria-pressed="true"]{border-color:var(--ed-amber-a50);color:var(--ed-event-amber)}
+/* the drawdown lower third (C13) */
+.edov .ovl3.apdd .apddbar{display:block;width:360px;height:8px;border-radius:4px;background:var(--ed-ink-700);overflow:hidden;margin-top:6px}
+.edov .ovl3.apdd .apddbar i{display:block;height:100%;background:linear-gradient(90deg,var(--ed-event-amber),var(--ed-market-short))}

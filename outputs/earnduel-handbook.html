@@ -1,0 +1,1970 @@
+<title>EarnDuel Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0B0C0E;--surface:#121316;--raised:#1A1B1F;--line:#2A2D33;--line-soft:#1E2024;
+  --text:#F3F3EE;--muted:#A2A6B0;--faint:#6B707B;
+  --volt:#D7F04A;--on-volt:#0B0C0E;--signal:#4FD6C8;--link:#4FD6C8;
+  --long:#3DDC84;--short:#F0445A;--amber:#F0AE3C;--violet:#8E7CF8;
+  --code:#0F1012;--mark:rgba(215,240,74,.14);
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --body:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    color-scheme:light;
+    --bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--line-soft:#E4E4DB;
+    --text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;
+    --signal:#127A70;--link:#127A70;--long:#15804A;--short:#C21F36;--amber:#9A6103;--violet:#5642C9;
+    --code:#EDEDE5;--mark:rgba(170,195,20,.22);
+  }
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--line-soft:#E4E4DB;
+  --text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;
+  --signal:#127A70;--link:#127A70;--long:#15804A;--short:#C21F36;--amber:#9A6103;--violet:#5642C9;
+  --code:#EDEDE5;--mark:rgba(170,195,20,.22);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+section[role="tabpanel"]>*,.block>*,.grid2>*,.grid3>*,.flowgrid>*,.slides>*{min-width:0}
+body{background:var(--bg);color:var(--text);font:15px/1.6 var(--body);padding-inline:20px;padding-block:0 64px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);border-bottom:1px solid var(--line);margin-inline:-20px;padding-inline:20px}
+.brandrow{display:flex;align-items:center;gap:14px;padding-block:18px 12px;flex-wrap:wrap}
+.mark{width:34px;height:34px;flex:none}
+.brandrow h1{font:700 20px/1.1 var(--display);letter-spacing:.01em;margin:0}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.chip{font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:6px 8px;border:1px solid var(--line);border-radius:6px;color:var(--muted);white-space:nowrap}
+.chip.v{background:var(--volt);color:var(--on-volt);border-color:var(--volt)}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-bottom:-1px}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{font:500 14px var(--body);color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px 12px;cursor:pointer;white-space:nowrap}
+nav.tabs button:hover{color:var(--text)}
+nav.tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--volt)}
+main{padding-top:36px}
+section[role="tabpanel"]{display:grid;gap:40px}
+h2{font:500 26px/1.2 var(--display);margin:0;text-wrap:balance}
+h3{font:600 17px/1.3 var(--body);margin:0 0 10px}
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:12px}
+.lede{font-size:18px;line-height:1.55;max-width:68ch;color:var(--text);margin:0}
+.muted{color:var(--muted)}
+p{margin:0;max-width:72ch}
+.block{display:grid;gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.thesis{border-left:3px solid var(--volt);padding:4px 0 4px 18px}
+.thesis p{font:500 20px/1.45 var(--display);max-width:60ch}
+.thesis .sl{display:block;font-weight:700;font-size:1.25em;margin-bottom:6px}
+.promise p{font:700 clamp(28px,5vw,48px)/1.08 var(--display);letter-spacing:-.02em;max-width:18ch;margin:0;text-wrap:balance}
+.promise .offer{font:600 clamp(18px,2.4vw,24px)/1.3 var(--body);margin:14px 0 0;max-width:none}
+.promise .offer::after{display:none}
+.offer span{color:var(--muted)}
+.offer-sm{font:600 20px/1.3 var(--body);margin:0}
+.promise p:first-of-type::after{content:"";display:block;width:56px;height:4px;background:var(--volt);margin-top:18px;border-radius:2px}
+ol.lines,ul.lines{margin:0;padding:0;list-style:none;display:grid;gap:0}
+ol.lines{counter-reset:s}
+ol.lines li,ul.lines li{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:9px 0;border-top:1px solid var(--line-soft)}
+ol.lines li:first-child,ul.lines li:first-child{border-top:0}
+ol.lines li::before{counter-increment:s;content:counter(s,decimal-leading-zero);font:500 12px/1.9 var(--mono);color:var(--faint)}
+ul.lines li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint);margin-top:9px}
+ul.lines.dot-v li::before{background:var(--volt)}
+.lines b{font-weight:600}
+.k{font:500 12px var(--mono);color:var(--muted)}
+.tag{display:inline-block;font:500 10.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 6px;border-radius:4px;border:1px solid var(--line);color:var(--muted);vertical-align:1px}
+.tag.cur{color:var(--long);border-color:color-mix(in srgb,var(--long) 45%,transparent)}
+.tag.sup{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 45%,transparent)}
+.tag.dep{color:var(--short);border-color:color-mix(in srgb,var(--short) 45%,transparent)}
+.tag.hyp{color:var(--violet);border-color:color-mix(in srgb,var(--violet) 45%,transparent)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--surface);position:sticky;top:0}
+td{padding:10px 14px;border-top:1px solid var(--line-soft);vertical-align:top}
+tr:first-child td{border-top:0}
+td.mono,.mono{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums}
+td.term{font-weight:600;white-space:nowrap}
+.method{font:500 11px var(--mono);padding:3px 6px;border-radius:4px;background:var(--raised)}
+.m-get{color:var(--signal)}.m-post{color:var(--long)}.m-patch,.m-put{color:var(--amber)}.m-del{color:var(--short)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input[type="search"]{font:14px var(--body);color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:0;width:min(360px,100%)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{font:500 12px var(--mono);color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 10px;cursor:pointer}
+.seg button[aria-pressed="true"]{color:var(--on-volt);background:var(--volt);border-color:var(--volt)}
+.count{font:12px var(--mono);color:var(--faint)}
+pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:16px 18px;overflow-x:auto;font:12.5px/1.6 var(--mono);color:var(--text)}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.copy{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:none;border:1px solid var(--line);border-radius:6px;padding:5px 8px;cursor:pointer}
+.c-c{color:var(--faint)}.c-k{color:var(--signal)}.c-s{color:var(--amber)}
+.flowgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.states{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.state{font:500 11.5px var(--mono);padding:5px 8px;border-radius:6px;background:var(--raised);color:var(--text)}
+.arrow{color:var(--faint);font:12px var(--mono)}
+.stat{display:grid;gap:4px}
+.stat .n{font:500 30px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.stat .l{font-size:13px;color:var(--muted);max-width:32ch}
+.stat .s{font:11px var(--mono);color:var(--faint)}
+.yes{color:var(--long);font-weight:600}.no{color:var(--short)}.part{color:var(--amber)}
+td.c{text-align:center;white-space:nowrap}
+.slides{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;counter-reset:sl}
+.slide{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--surface);display:grid;gap:6px;align-content:start}
+.slide .no{font:500 11px var(--mono);color:var(--faint)}
+.slide h4{margin:0;font:600 15px var(--body)}
+.slide p{font-size:13.5px;color:var(--muted)}
+.flywheel{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.flywheel span{font:500 13px var(--body);padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+.flywheel i{font-style:normal;color:var(--faint);font-family:var(--mono)}
+.sources{font-size:13px;color:var(--muted)}
+.sources li{margin-bottom:6px}
+.note{font-size:13px;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:12px 14px}
+mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 2px}
+footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font:12px var(--mono);color:var(--faint);display:flex;gap:16px;flex-wrap:wrap}
+.markgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.spec{margin:0;border-radius:12px;border:1px solid var(--line);aspect-ratio:1;max-width:100%;display:grid;place-items:center;position:relative;padding:18px}
+.spec .m-lg{width:62%;height:auto}
+.spec figcaption{position:absolute;left:12px;bottom:10px;font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.sizes{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.sizes>div{display:grid;justify-items:center;gap:6px}
+.lockups{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.lock{border-radius:12px;border:1px solid var(--line);min-height:150px;display:flex;align-items:center;justify-content:center;gap:14px;padding:20px}
+.lock.stack{flex-direction:column;gap:10px}
+.wm{font:700 24px/1 var(--display);letter-spacing:.02em}
+.appicon{width:104px;height:104px;border-radius:24px;background:#0B0C0E;display:grid;place-items:center;border:1px solid #2A2D33}
+.ratio{display:flex;border-radius:10px;overflow:hidden;border:1px solid var(--line);font:500 11px var(--mono)}
+.ratio span{padding:10px 12px;white-space:nowrap;overflow:hidden}
+.swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.sw{display:grid;grid-template-columns:84px 1fr;gap:12px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px}
+.chipc{height:84px;border-radius:8px;display:flex;align-items:flex-end;padding:8px;font:500 11px var(--mono);border:1px solid rgba(128,128,128,.25)}
+.swt{display:grid;gap:3px;font-size:13px}.swt b{font:500 13px var(--mono)}.swt span:last-child{color:var(--muted)}
+.types{display:grid;gap:0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.ty{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:20px;padding:18px 20px;border-top:1px solid var(--line-soft);align-items:center}
+.ty:first-child{border-top:0}
+.tym{display:grid;gap:4px;font-size:13px}.tym b{font-weight:600;font-size:14px}
+.tys{overflow-wrap:anywhere;min-width:0}
+.spaces{display:grid;gap:8px}
+.sp{display:grid;grid-template-columns:80px 1fr;align-items:center;gap:10px}
+.sp i{display:block;height:12px;background:var(--signal);border-radius:3px;max-width:100%}
+.radii{display:flex;gap:18px;flex-wrap:wrap}
+.radii>div{display:grid;gap:8px;justify-items:start}
+.radii>div>span:first-child{width:96px;height:56px;border:2px solid var(--signal);background:var(--raised)}
+.curves{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.curve{display:grid;gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12.5px}
+.curve svg{width:100%;height:auto}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.ic{display:grid;justify-items:center;gap:8px;padding:14px 6px;background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--text)}
+.stage{background:#0B0C0E;color:#F3F3EE;border:1px solid #2A2D33;border-radius:14px;padding:6px 18px;display:grid}
+.spec-row{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid #1E2024;align-items:center}
+.spec-row:first-child{border-top:0}
+.spec-l{font:500 11px var(--mono);letter-spacing:.05em;color:#6B707B;text-transform:uppercase}
+.row-w{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-width:0}
+.btn{font:500 12px var(--mono);letter-spacing:.06em;padding:11px 16px;border-radius:8px;display:inline-flex;align-items:center;gap:8px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.badge{font:500 10px var(--mono);letter-spacing:.06em;padding:4px 6px;border-radius:4px}
+.pnl{font:500 14px var(--mono);padding:4px 8px;border-radius:6px;font-variant-numeric:tabular-nums}
+.stat-c{display:grid;gap:2px;padding:6px 12px;border-left:2px solid;background:#121316}
+.stat-c span{font:500 10px var(--mono);letter-spacing:.08em;color:#5C606B}.stat-c b{font:500 16px var(--mono);font-variant-numeric:tabular-nums}
+.av{width:36px;height:36px;border-radius:50%;background:#2A2D33;color:#F3F3EE;display:inline-grid;place-items:center;font:600 12px var(--body)}
+.seat{display:grid;gap:4px;padding:10px 12px;border:1px solid #2A2D33;border-radius:10px;background:#121316;min-width:150px}
+.seat .ini{font:500 22px var(--display)}.seat .nm{font-size:12px;color:#A2A6B0}.seat .pnl{justify-self:start;font-size:12px}
+.proof{display:flex;border-radius:10px;overflow:hidden;background:#121316;border:1px solid #2A2D33;flex-wrap:wrap}
+.proof>div{display:grid;gap:2px;padding:8px 12px;border-right:1px solid #2A2D33}.proof>div:last-child{border-right:0}
+.proof span{font:500 9px var(--mono);letter-spacing:.08em;color:#5C606B}.proof b{font:500 13px var(--mono)}
+.led{display:flex;align-items:center;gap:3px;filter:drop-shadow(0 0 4px rgba(79,214,200,.55))}
+.led .colon{display:grid;gap:10px;margin:0 3px}.led .colon i{width:5px;height:5px;background:#4FD6C8;border-radius:1px;display:block}
+.venue{display:inline-flex;align-items:center;gap:8px;font:500 11px var(--mono);padding:5px 10px 5px 5px;border:1px solid #2A2D33;border-radius:8px;background:#121316}
+.venue i{font-style:normal;width:20px;height:20px;border-radius:5px;display:grid;place-items:center;color:#0B0C0E;font:700 11px var(--body)}
+.tl{display:flex;gap:3px;width:100%;min-width:0}
+.tl span{height:24px;border-radius:4px;font:500 10px var(--mono);display:flex;align-items:center;padding-left:6px;overflow:hidden;white-space:nowrap;min-width:0}
+.cchip{font:500 11px var(--mono);padding:7px 12px;border:1px solid;border-radius:999px;display:inline-flex;gap:8px}
+.inv-sum{display:flex;gap:10px;flex-wrap:wrap}
+@media (max-width:560px){.ty,.spec-row{grid-template-columns:1fr;gap:8px}}
+
+.thgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.thf{margin:0;display:grid;gap:8px;min-width:0}
+.thf figcaption{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.thf figcaption b{font-weight:500;color:var(--text)}
+.thformats{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
+.thf-16x9{flex:1 1 420px}.thf-9x16{flex:0 1 170px}.thf-1x1{flex:0 1 230px}.thf-4x5{flex:0 1 210px}
+.thsmall{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+.thf-sm{width:120px}
+.th{container-type:inline-size;position:relative;width:100%;max-width:100%;background:#0B0C0E;overflow:hidden;border-radius:10px;border:1px solid #2A2D33;color:#F3F3EE;isolation:isolate}
+.th i{display:block;position:absolute}
+.th-glow{inset:auto;left:-5%;top:10%;width:90%;height:90%;border-radius:50%;background:var(--glow);opacity:.22;filter:blur(8cqw)}
+.th-hz{position:absolute;overflow:hidden}
+.th-w .th-hz{left:0;top:0;width:55%;height:100%}
+.th-s .th-hz,.th-t .th-hz{left:0;right:0;bottom:0}
+.th-s .th-hz{top:52%}.th-t .th-hz{top:47%;bottom:16.7%}
+.th-hero{position:absolute;inset:0;background:radial-gradient(60% 60% at 50% 75%,color-mix(in srgb,var(--g) 40%,transparent),transparent 70%)}
+.th-hero svg{width:100%;height:100%;display:block}
+.th-rim{width:.6cqw;top:0;bottom:0;right:0}
+.th-s .th-rim,.th-t .th-rim{height:.7cqw;width:auto;left:0;right:0;top:0;bottom:auto}
+.th-vs{display:flex}.th-vs .th-hero{position:relative;flex:1}
+.th-split{width:1cqw;top:-10%;height:120%;left:50%;background:#D7F04A;transform:rotate(12deg)}
+.th-vsb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:17cqw;height:17cqw;border-radius:50%;background:#D7F04A;color:#0B0C0E;display:grid;place-items:center;font:700 7cqw/1 var(--display)}
+.th-w .th-vs{width:100%}
+.th-line{display:flex;gap:1.5cqw;padding:0 4.5cqw;align-items:center}
+.th-w .th-line{width:100%;top:50%;height:44%}
+.th-l{flex:1;height:80%;border-radius:1.5cqw;overflow:hidden;position:relative;border:1px solid #2A2D33}
+.th-l.on{border:.5cqw solid #D7F04A}
+.th-card{position:absolute;width:15cqw;aspect-ratio:3/4.3;background:#121316;border:.3cqw solid #F0445A;border-radius:1.2cqw;transform:rotate(-8deg);display:grid;align-content:center;justify-items:center;gap:1cqw;font-family:var(--mono)}
+.th-w .th-card{left:34%;top:22%}.th-s .th-card,.th-t .th-card,.th-card{right:5%}
+.th-w .th-card{right:auto}
+.th-s .th-card{top:58%}.th-t .th-card{top:55%}
+.th-card span{font-size:2cqw;color:#F0445A}.th-card b{font-size:1.8cqw}.th-card em{font-style:normal;font-size:3cqw;color:#4FD6C8}
+.th-av{position:absolute;display:flex}
+.th-av span{width:6.5cqw;height:6.5cqw;border-radius:50%;background:#2A2D33;border:.5cqw solid #0B0C0E;margin-left:-1.8cqw;display:grid;place-items:center;font:600 1.8cqw var(--body)}
+.th-w .th-av{left:57%;bottom:12%}.th-s .th-av,.th-t .th-av{left:6.5%;bottom:6%}.th-t .th-av{bottom:18%}
+.th-seal{position:absolute;width:24cqw}
+.th-seal svg{width:100%;height:auto;display:block}
+.th-w .th-seal{left:4%;bottom:5%;width:18cqw}.th-s .th-seal{right:5%;bottom:5%}.th-t .th-seal{right:5%;bottom:19%}.th-s .th-seal,.th-t .th-seal{width:34cqw}
+.th-loss{left:0;right:0;bottom:0;height:.9cqw;background:#F0445A}
+.th-t .th-loss{bottom:16.7%}
+.th-ui{left:0;right:0;background:rgba(240,68,90,.0)}
+.th-mark{position:absolute;left:4.5cqw;top:4.5cqw;width:10cqw;height:10cqw}
+.th-t .th-mark{top:12cqw;left:5.5cqw}
+.th-chip{position:absolute;right:4.5cqw;top:5.5cqw;font:500 1.9cqw/1 var(--mono);letter-spacing:.06em;padding:1cqw 1.4cqw;border:.25cqw solid #F3F3EE;border-radius:.8cqw;background:rgba(11,12,14,.85);white-space:nowrap}
+.th-t .th-chip,.th-s .th-chip{font-size:2.6cqw;top:6cqw}.th-t .th-chip{top:14.5cqw}
+.th-claim{position:absolute;display:grid;gap:.8cqw;min-width:0}
+.th-w .th-claim{left:57.5%;right:4.5%;top:50%;transform:translateY(-55%)}
+.th-s .th-claim,.th-t .th-claim{left:5.5cqw;right:5.5cqw}
+.th-s .th-claim{top:16cqw}.th-t .th-claim{top:26cqw}
+.th-h{font:700 5.6cqw/1 var(--display);letter-spacing:-.03em;display:flex;align-items:center;gap:1.4cqw;white-space:nowrap}
+.th-s .th-h,.th-t .th-h{font-size:10cqw}
+.th-arrow{height:.9em;width:auto}
+.th-n{font:700 8.6cqw/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.th-s .th-n,.th-t .th-n{font-size:15cqw}
+.th-nm{font:600 1.9cqw/1.2 var(--body);color:#A2A6B0}
+.th-s .th-nm,.th-t .th-nm{font-size:3.6cqw}
+.th-w .th-claim-vs{left:4.5%;right:auto;top:auto;bottom:6%;transform:none}
+.th-claim-vs .th-h{font-size:6cqw}
+.th-w [class*="th-l"]{}
+.th-w .th-hz.th-line+.th-claim,.th-w .th-line~.th-claim{left:4.5%;top:19%;transform:none}
+.th-w .th-line~.th-claim .th-h{font-size:5cqw}.th-w .th-line~.th-claim .th-n{font-size:7cqw}
+
+@media (max-width:560px){
+  .brandrow h1{font-size:17px}
+  .meta{margin-left:0}
+  .meta .chip:not(.v){display:none}
+  .brandrow{padding-block:14px 8px}
+  h2{font-size:21px}
+  .thesis p{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><clipPath id="ed-clip"><rect x="30.4" y="30.4" width="179.2" height="179.2" rx="89.6"/></clipPath></defs><symbol id="ed-mark" viewBox="0 0 240 240"><circle cx="120" cy="120" r="114" fill="#D7F04A"/><path d="M179.526 53.0314C197.976 69.4432 209.6 93.364 209.6 120C209.6 146.636 197.976 170.556 179.526 186.968C179.524 186.966 179.523 186.963 179.521 186.961C175.75 181.906 171.46 177.04 164.968 174.037C161.72 172.535 157.738 171.588 153.557 170.886C149.377 170.184 144.959 169.722 140.851 169.203C136.708 168.68 131.827 168.54 127.233 168.401C122.622 168.26 118.314 168.12 115.267 167.606C112.212 167.09 110.109 166.438 108.451 165.658C106.794 164.879 105.564 163.963 104.253 162.891C102.965 161.837 101.795 160.529 100.951 159.169C100.102 157.804 99.6001 156.418 99.6 155.2C99.6 153.983 100.102 152.596 100.951 151.232C101.795 149.872 102.965 148.564 104.253 147.51C106.834 145.399 109.492 143.982 115.281 142.792C118.169 142.199 122.481 141.86 126.929 141.539C131.36 141.22 135.921 140.919 139.262 140.396C145.888 139.358 151.314 138.39 155.379 136.358C159.485 134.304 161.777 130.856 163.534 128.222C165.342 125.508 166 122.709 166 120C166 117.292 165.342 114.492 163.534 111.778C161.777 109.144 159.485 105.696 155.379 103.643C151.314 101.61 145.888 100.642 139.262 99.6046C135.921 99.0814 131.36 98.7804 126.929 98.4611C122.481 98.1404 118.169 97.8017 115.281 97.2081C109.492 96.0186 106.834 94.6016 104.253 92.4904C102.965 91.4361 101.795 90.1282 100.951 88.7687C100.102 87.4039 99.6001 86.0177 99.6 84.7999C99.6001 83.5822 100.103 82.1959 100.951 80.8312C101.795 79.4717 102.965 78.1637 104.253 77.1095C105.564 76.0375 106.794 75.1213 108.451 74.3419C110.109 73.5617 112.212 72.9105 115.267 72.3947C118.314 71.8803 122.622 71.74 127.233 71.5997C131.827 71.4599 136.708 71.3199 140.851 70.797C144.959 70.2785 149.377 69.8161 153.557 69.1144C157.738 68.4125 161.72 67.4655 164.968 65.963C171.46 62.9603 175.75 58.0944 179.521 53.0392C179.523 53.0367 179.524 53.0338 179.526 53.0314Z" fill="#0B0C0E" fill-opacity="0.25"/><path d="M120 30.4C142.848 30.4 163.699 38.9521 179.526 53.0299C179.524 53.0327 179.522 53.0359 179.52 53.0387C175.749 58.094 171.46 62.9598 164.967 65.9625C161.719 67.465 157.737 68.4121 153.556 69.1139C149.376 69.8156 144.958 70.278 140.85 70.7965C136.708 71.3193 131.826 71.4594 127.232 71.5992C122.622 71.7396 118.313 71.8798 115.266 72.3942C112.211 72.91 110.108 73.5612 108.45 74.3414C106.794 75.1208 105.563 76.0369 104.253 77.109C102.964 78.1633 101.795 79.4711 100.95 80.8307C100.102 82.1954 99.5994 83.5817 99.5992 84.7994C99.5992 86.0172 100.102 87.4034 100.95 88.7682C101.795 90.1277 102.964 91.4356 104.253 92.4899C106.833 94.6012 109.491 96.0181 115.28 97.2076C118.169 97.8012 122.48 98.14 126.928 98.4606C131.359 98.7799 135.921 99.0809 139.261 99.6041C145.887 100.642 151.313 101.609 155.379 103.642C159.485 105.695 161.777 109.144 163.533 111.778C165.342 114.491 166 117.291 166 120C166 122.708 165.342 125.508 163.533 128.221C161.777 130.856 159.485 134.304 155.379 136.357C151.313 138.39 145.887 139.357 139.261 140.395C135.921 140.918 131.359 141.219 126.928 141.539C122.48 141.859 118.169 142.198 115.28 142.792C109.491 143.981 106.833 145.398 104.253 147.509C102.964 148.564 101.795 149.871 100.95 151.231C100.102 152.596 99.5993 153.982 99.5992 155.2C99.5993 156.418 100.102 157.804 100.95 159.169C101.795 160.528 102.964 161.836 104.253 162.89C105.563 163.962 106.794 164.878 108.45 165.658C110.108 166.438 112.211 167.089 115.266 167.605C118.313 168.119 122.622 168.26 127.232 168.4C131.826 168.54 136.708 168.68 140.85 169.203C144.958 169.721 149.376 170.184 153.556 170.885C157.737 171.587 161.719 172.534 164.967 174.037C171.46 177.039 175.749 181.905 179.52 186.961C179.522 186.963 179.524 186.966 179.526 186.968C163.699 201.047 142.848 209.6 120 209.6C70.5151 209.6 30.4 169.484 30.4 120C30.4002 70.5152 70.5152 30.4002 120 30.4Z" fill="#0B0C0E"/><g clip-path="url(#ed-clip)"><path d="M195.2 8C193.84 12.56 189.84 27.76 187.2 35.2C184.56 42.64 182.96 47.76 179.2 52.8C175.44 57.84 171.2 62.64 164.8 65.6C158.4 68.56 149.04 69.36 140.8 70.4C132.56 71.44 121.36 70.96 115.2 72C109.04 73.04 106.64 74.64 104 76.8C101.36 78.96 99.2001 82.16 99.2001 84.8C99.2001 87.44 101.36 90.64 104 92.8C106.64 94.96 109.36 96.4 115.2 97.6C121.04 98.8 132.56 98.96 139.2 100C145.84 101.04 151.2 102 155.2 104C159.2 106 161.44 109.36 163.2 112C164.96 114.64 165.6 117.36 165.6 120C165.6 122.64 164.96 125.36 163.2 128C161.44 130.64 159.2 134 155.2 136C151.2 138 145.84 138.96 139.2 140C132.56 141.04 121.04 141.2 115.2 142.4C109.36 143.6 106.64 145.04 104 147.2C101.36 149.36 99.2001 152.56 99.2001 155.2C99.2001 157.84 101.36 161.04 104 163.2C106.64 165.36 109.04 166.96 115.2 168C121.36 169.04 132.56 168.56 140.8 169.6C149.04 170.64 158.4 171.44 164.8 174.4C171.2 177.36 175.44 182.16 179.2 187.2C182.96 192.24 184.56 197.36 187.2 204.8C189.84 212.24 193.84 227.44 195.2 232" stroke="#0B0C0E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><path d="M240 120C240 186.274 186.274 240 120 240C53.7258 240 0 186.274 0 120C0 53.7258 53.7258 0 120 0C186.274 0 240 53.7258 240 120ZM8 120C8 181.856 58.1441 232 120 232C181.856 232 232 181.856 232 120C232 58.1441 181.856 8 120 8C58.1441 8 8 58.1441 8 120Z" fill="#0B0C0E"/></symbol></svg>
+
+<header class="top">
+  <div class="brandrow">
+    <svg class="mark" viewBox="0 0 240 240" role="img" aria-label="EarnDuel mark"><use href="#ed-mark"/></svg>
+    <h1>EarnDuel Handbook</h1>
+    <div class="meta">
+      <span class="chip v">Dated 28 Sep 2026</span>
+      <span class="chip">v0.9 · design complete, pre-build</span>
+      <span class="chip">Figma 0y5FgDAx9wrAQNGT4j7PGC</span>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Handbook sections">
+    <button role="tab" id="t-overview" aria-controls="overview" aria-selected="true">Overview</button>
+    <button role="tab" id="t-system" aria-controls="system" aria-selected="false">Design system</button>
+    <button role="tab" id="t-thumbs" aria-controls="thumbs" aria-selected="false">Thumbnails</button>
+    <button role="tab" id="t-glossary" aria-controls="glossary" aria-selected="false">Glossary</button>
+    <button role="tab" id="t-how" aria-controls="how" aria-selected="false">How it works</button>
+    <button role="tab" id="t-inventory" aria-controls="inventory" aria-selected="false">Design inventory</button>
+    <button role="tab" id="t-build" aria-controls="build" aria-selected="false">Build spec</button>
+    <button role="tab" id="t-pitch" aria-controls="pitch" aria-selected="false">Pitch</button>
+    <button role="tab" id="t-decisions" aria-controls="decisions" aria-selected="false">Decisions</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ================= OVERVIEW ================= -->
+<section role="tabpanel" id="overview" aria-labelledby="t-overview">
+  <div class="promise"><div class="eyebrow">The promise · to creators</div><p>Grow your trading audience with EarnDuel.</p><p class="offer">Just stream your trades, <span>we’ll do the rest.</span></p></div>
+  <div class="block">
+    <div class="eyebrow">What EarnDuel is</div>
+    <h2>A production company that runs live trading bouts, where viewers copy the traders at the same price.</h2>
+    <p class="lede">Verified traders duel on a produced stream. Every trade is dealt, torn open and taken on air. Viewers follow and copy them in one tap, filled in the same pooled order as the trader. Every moment is clipped into every screen size within a minute, and partners pay to be part of the show.</p>
+  </div>
+
+  <div class="thesis"><div class="eyebrow">The supporting line · why now, and why us</div><p><b class="sl">Tomorrow’s trading desk is social.</b> People will trade by copying the creators they watch. Exchanges bolt that on; EarnDuel is built for it from the ground up, with creators and content first and the trade as the action inside it.</p></div>
+
+  <div class="block">
+    <div class="eyebrow">The question that made EarnDuel · <a href="https://claude.ai/artifact/D4331TDH7v5iyQjzfr4fsg">full analysis</a></div>
+    <h2>If Bloomberg were an exchange, it would be the biggest one.</h2>
+    <p class="lede">Bloomberg earns $15B a year, more than ICE ($13.1B), the largest listed exchange group. It got there in a set order: creators (reporters and analysts), then distribution (the terminal, TV and chat), and only then venues (FXGO, TSOX, its swap facility). Priced at CME’s multiple it would be worth about $212B. EarnDuel follows the same order: creators first, broadcasting second, the venue last.</p>
+    <div class="grid3">
+      <div class="panel stat"><span class="n">3.80</span><span class="l">Bloomberg’s score on our six-part exchange rubric, first of 19 listed and onchain venues</span><span class="s">EarnDuel stage 3, owning a venue, scores 3.85</span></div>
+      <div class="panel stat"><span class="n">3.2×</span><span class="l">The EarnDuel coefficient κ: Robinhood, which owns the moment people decide, earns 3.2× the median venue multiple (7.2×)</span><span class="s">eToro, copy trading without a show, is 0.3×</span></div>
+      <div class="panel stat"><span class="n">1.85–2.65</span><span class="l">Where onchain venues score: strong on execution, weak on audience. That gap is what EarnDuel sells them.</span><span class="s">Hyperliquid, Jupiter, Pump.fun, Uniswap, Meteora and more</span></div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="eyebrow">The business model · outcome as a service · <a href="https://claude.ai/artifact/AkLsPQHR3Z9hBoVWA7TEgb">cost ledger</a></div>
+    <h2>Creators and venues pay for the show, not for the tools.</h2>
+    <p class="lede">Today a trading creator stacks a streaming studio, overlays, clipping apps, an editor, a producer, a clipping marketplace and an agency to get a produced show and its clips. A venue buys livestreams, KOLs and clipping campaigns to get traders on camera. EarnDuel delivers the result, so it charges a subscription for the result. Because every job is a pipeline with written rules and automated checks, the cost to serve is compute, not people, and the price can sit an order of magnitude under the market.</p>
+    <div class="grid3">
+      <div class="panel stat"><span class="n">67×</span><span class="l">cheaper for a creator: Pro at $99 a month against about $6,700 for the same month bought piece by piece (8 shows)</span><span class="s">Starter $29 · Pro $99 · Studio $299</span></div>
+      <div class="panel stat"><span class="n">10×</span><span class="l">cheaper for a venue: a weekly show at $4,900 a month against about $50,000 of livestreams, KOLs and clipping campaigns</span><span class="s">About $25 per funded trader against $150–300 today</span></div>
+      <div class="panel stat"><span class="n">$4.1M+</span><span class="l">what a traditional US team would have spent to build what exists today (about 42,000 lines, 3 apps, 404 checks, 139 rules); a small domain team about $0.4–0.75M</span><span class="s">Built by one founder on an automated pipeline</span></div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="eyebrow">How a show works, start to finish</div>
+    <ol class="lines">
+      <li><span><b>Qualify.</b> Traders enter free online qualifiers; their results become verified records and seeds.</span></li>
+      <li><span><b>Invite.</b> Qualifiers receive a boarding pass (email, wallet, social, print) for a seat in a live bout.</span></li>
+      <li><span><b>Seat check.</b> The pass link opens the same check in every format: sign in with one EarnDuel ID, upload a photo, pass a real camera and microphone check, agree the rules, open the account. Only the account step changes by format (<a href="https://claude.ai/artifact/Gk97RcnycN8n91u9k4Vcyz">onboarding and identity</a>).</span></li>
+      <li><span><b>Fund (optional).</b> Sponsorship is Off, Free or Paid. A Paid show has a prize pot ($5K to $50K) escrowed onchain in USDC before the bell; the package around it pays for production (<a href="https://claude.ai/artifact/XGvdyYgQAaLRM1a67tLFAz">Sponsorship desk</a>).</span></li>
+      <li><span><b>Go live.</b> The producer works through four steps (Show, Partners, Sponsorship, Pre-flight), starts instantly or on a schedule, and holds to go live.</span></li>
+      <li><span><b>Duel.</b> Contestants are dealt sealed trade cards, tear them open and pass, long or short with a set dollar risk.</span></li>
+      <li><span><b>Rank.</b> Everyone is ranked by EarnDuel Score (risk-adjusted), never raw P&amp;L; breaching the 15% drawdown cap taps a trader out.</span></li>
+      <li><span><b>Copy.</b> Viewers follow for signals or copy a trade from $10, filled in the same pooled order at the same price.</span></li>
+      <li><span><b>Clip.</b> A 120-second buffer catches every moment; clips publish in five formats within 60 seconds, each carrying a copy link.</span></li>
+      <li><span><b>Settle.</b> Results, bracket and champion; champions stay copyable in the Hall; leaders earn 10% of what copiers keep.</span></li>
+    </ol>
+  </div>
+
+  <div class="block">
+    <div class="eyebrow">Who uses it</div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Role</th><th>What they do</th><th>Main surfaces</th></tr></thead>
+      <tbody>
+        <tr><td class="term">Contestant</td><td>Trades live cards in a bout; earns a share of copier profits.</td><td>Trader V2.1 (desktop, mobile), leader desk</td></tr>
+        <tr><td class="term">Spectator / copier</td><td>Watches, follows, copies, shares, climbs the copier league.</td><td>Spectator V2.1 (Watch, Copy, League, Rooms, Hall), watch app</td></tr>
+        <tr><td class="term">Producer (director)</td><td>Sets up the show, switches cameras, fires overlays, runs the queue.</td><td>Go live, Producer V4.2, cryptex picker</td></tr>
+        <tr><td class="term">Clipper</td><td>Approves and publishes auto-detected moments in every format.</td><td>Clip desk</td></tr>
+        <tr><td class="term">Motion designer</td><td>Authors overlay motion as token-based specs.</td><td>Motion studio</td></tr>
+        <tr><td class="term">Integrity</td><td>Watches capacity, trader–copier gap and exit flags; never sees individual copiers.</td><td>Integrity monitor (producer only)</td></tr>
+        <tr><td class="term">Partner / sponsor</td><td>Uploads brand assets, accepts and pays sponsorship offers.</td><td>Partner upload link, sponsorship offer page</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel block">
+      <h3>House rules that shape every screen</h3>
+      <ul class="lines dot-v">
+        <li><span>Same order, same price: copiers never fill after the trader.</span></li>
+        <li><span>Rank by EarnDuel Score; P&amp;L is a column, never the sort.</span></li>
+        <li><span>Drawdown always sits next to return (the proof strip).</span></li>
+        <li><span>Contestants cannot copy; the producer sees aggregates only.</span></li>
+        <li><span>Entry is free; prizes go to the top 40%.</span></li>
+        <li><span>Red and green mean money only; lime (volt) stays under 5% of any screen.</span></li>
+        <li><span>One hero animation at a time; money values never count up.</span></li>
+      </ul>
+    </div>
+    <div class="panel block">
+      <h3>Where the work stands</h3>
+      <ul class="lines">
+        <li><span><span class="tag cur">Designed</span> Brand, 100+ components, broadcast package, all app screens, IRL kit, merch, production tools.</span></li>
+        <li><span><span class="tag cur">Prototyped</span> Card rip, 14 micro-animations, cryptex overlay picker (interactive, outside Figma).</span></li>
+        <li><span><span class="tag hyp">Not built</span> Pooled-order engine, payments, KYC, venue adapters, clip pipeline, licensing review.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DESIGN SYSTEM ================= -->
+<section role="tabpanel" id="system" aria-labelledby="t-system" hidden>
+  <div class="block">
+    <div class="eyebrow">Design system · pulled from Figma</div>
+    <h2>The EarnDuel brand, tokens and core components</h2>
+    <p class="muted">Every value here comes from the Figma file: the primary mark is the exported SVG of node 95:1672, icons are the exported SVGs of the 28 icon components, and colours, spacing, type and motion come from the variable collections and text styles. Component specimens are rebuilt in code from those tokens; open the Figma node for the full variant set.</p>
+    <p class="note">Naming to confirm: in Figma the colour and spacing collections are called <b>Ezudo · Color</b> and <b>Ezudo · Space &amp; Radius</b>, while motion is <b>EarnDuel · Motion</b>. Pick one name before tokens are exported to code.</p>
+  </div>
+
+  <div class="block">
+    <h3>Primary mark · Curl Clasp · Mono ink <span class="tag cur">Default</span> <a class="k" href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=95-1672">95:1672</a></h3>
+    <p class="muted">Two locked hands. The black E fist is you; the tinted hand is your opponent; one continuous seam joins them. The lime badge, ink seam and ink keyline travel with the mark, so it holds on any background.</p>
+    <div class="markgrid">
+      <figure class="spec" style="background:#0B0C0E"><svg viewBox="0 0 240 240" class="m-lg" role="img" aria-label="EarnDuel mark on ink"><use href="#ed-mark"/></svg><figcaption style="color:#A2A6B0">On ink</figcaption></figure>
+      <figure class="spec" style="background:#F3F3EE"><svg viewBox="0 0 240 240" class="m-lg" role="img" aria-label="EarnDuel mark on paper"><use href="#ed-mark"/></svg><figcaption style="color:#5C606B">On paper</figcaption></figure>
+      <figure class="spec" style="background:#D7F04A"><svg viewBox="0 0 240 240" class="m-lg" role="img" aria-label="EarnDuel mark on lime"><use href="#ed-mark"/></svg><figcaption style="color:#0B0C0E">On lime</figcaption></figure>
+      <figure class="spec" style="background:#8E7CF8"><svg viewBox="0 0 240 240" class="m-lg" role="img" aria-label="EarnDuel mark on violet"><use href="#ed-mark"/></svg><figcaption style="color:#0B0C0E">On colour</figcaption></figure>
+      <figure class="spec" style="background:linear-gradient(135deg,#1F3A3E,#2A2640 55%,#3a1d24)"><svg viewBox="0 0 240 240" class="m-lg" role="img" aria-label="EarnDuel mark on video"><use href="#ed-mark"/></svg><figcaption style="color:#F3F3EE">On video</figcaption></figure>
+    </div>
+    <div class="grid2">
+      <div class="panel block">
+        <div class="eyebrow">Sizes</div>
+        <div class="sizes">
+          <div><svg viewBox="0 0 240 240" width="96" height="96" aria-hidden="true"><use href="#ed-mark"/></svg><span class="k">96</span></div>
+          <div><svg viewBox="0 0 240 240" width="64" height="64" aria-hidden="true"><use href="#ed-mark"/></svg><span class="k">64</span></div>
+          <div><svg viewBox="0 0 240 240" width="32" height="32" aria-hidden="true"><use href="#ed-mark"/></svg><span class="k">32</span></div>
+          <div><svg viewBox="0 0 240 240" width="24" height="24" aria-hidden="true"><use href="#ed-mark"/></svg><span class="k">24</span></div>
+          <div><svg viewBox="0 0 240 240" width="16" height="16" aria-hidden="true"><use href="#ed-mark"/></svg><span class="k">16 min</span></div>
+        </div>
+      </div>
+      <div class="panel block">
+        <div class="eyebrow">Anatomy</div>
+        <ul class="lines">
+          <li><span><b>Lime badge</b> brand/volt disc that carries the mark on dark backgrounds.</span></li>
+          <li><span><b>Black E fist</b> “you”, ink/950.</span></li>
+          <li><span><b>Opponent hand</b> ink at 25% over lime.</span></li>
+          <li><span><b>Seam</b> one continuous ink curve, 8 px at 240.</span></li>
+          <li><span><b>Keyline</b> 8 px ink ring that holds the edge on light backgrounds.</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="panel block">
+      <div class="eyebrow">Rules</div>
+      <ul class="lines">
+        <li><span>Clear space equals one E knuckle (about ⅕ of the disc) on every side.</span></li>
+        <li><span>Minimum size 16 px on screen, 8 mm in print.</span></li>
+        <li><span>Never remove the seam or keyline; never recolour either hand red or green.</span></li>
+        <li><span>The black E is always “you”; the tinted hand is always the opponent.</span></li>
+        <li><span>The lime/white version is archived (108:1932); the handshake seal (10:997) is the badge for champions and the belt.</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3>Lockups</h3>
+    <div class="lockups">
+      <div class="lock" style="background:#0B0C0E"><svg viewBox="0 0 240 240" width="56" height="56" aria-hidden="true"><use href="#ed-mark"/></svg><span class="wm" style="color:#F3F3EE">EARNDUEL</span></div>
+      <div class="lock" style="background:#D7F04A"><svg viewBox="0 0 240 240" width="56" height="56" aria-hidden="true"><use href="#ed-mark"/></svg><span class="wm" style="color:#0B0C0E">EARNDUEL</span></div>
+      <div class="lock stack" style="background:#F3F3EE"><svg viewBox="0 0 240 240" width="72" height="72" aria-hidden="true"><use href="#ed-mark"/></svg><span class="wm" style="color:#0B0C0E">EARNDUEL</span></div>
+      <div class="lock" style="background:#1A1B1F;justify-content:center"><div class="appicon"><svg viewBox="0 0 240 240" width="76" height="76" aria-hidden="true"><use href="#ed-mark"/></svg></div><span class="k" style="color:#A2A6B0">App icon</span></div>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3>Colour · <span class="k">collection “Ezudo · Color”, mode Dark</span></h3>
+    <div class="ratio" aria-label="Colour ratio: about 80% ink, 15% paper and grey text, at most 5% volt"><span style="flex:80;background:#121316;color:#A2A6B0">~80% ink</span><span style="flex:15;background:#F3F3EE;color:#0B0C0E">~15% paper</span><span style="flex:5;background:#D7F04A;color:#0B0C0E">≤5%</span></div>
+    <div class="swatches" id="swatches"></div>
+  </div>
+
+  <div class="block">
+    <h3>Typography · <span class="k">7 text styles</span></h3>
+    <div class="types" id="types"></div>
+    <p class="muted">Unbounded rhymes with the circular mark and reads at broadcast distance; Geist keeps panels calm; Geist Mono has tabular figures so prices never jitter.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="panel block">
+      <h3>Space · <span class="k">Ezudo · Space &amp; Radius</span></h3>
+      <div id="spaces" class="spaces"></div>
+    </div>
+    <div class="panel block">
+      <h3>Radius</h3>
+      <div class="radii">
+        <div><span style="border-radius:6px"></span><span class="k">radius/chip · 6</span></div>
+        <div><span style="border-radius:14px"></span><span class="k">radius/card · 14</span></div>
+        <div><span style="border-radius:999px"></span><span class="k">radius/pill · 999</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3>Motion · <span class="k">EarnDuel · Motion, three modes</span></h3>
+    <div class="curves" id="curves"></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Token</th><th>Snappy</th><th>Standard</th><th>Cinematic</th><th>Use</th></tr></thead>
+      <tbody id="motion-body"></tbody>
+    </table></div>
+  </div>
+
+  <div class="block">
+    <h3>Icons · <span class="k">28 components, 20 px, stroke 1.6</span></h3>
+    <div class="icons" id="icons"></div>
+  </div>
+
+  <div class="block">
+    <h3>Core components</h3>
+    <p class="muted">Specimens rebuilt from the tokens on the ink stage the app uses. Node IDs link to the full variant sets in Figma.</p>
+    <div class="stage">
+      <div class="spec-row"><span class="spec-l">Button · 12:1374</span>
+        <div class="row-w">
+          <span class="btn" style="background:#3DDC84;color:#0B0C0E">LONG ↑</span>
+          <span class="btn" style="background:#F0445A;color:#F3F3EE">SHORT ↓</span>
+          <span class="btn" style="border:1px solid #2A2D33;color:#F3F3EE">PASS</span>
+          <span class="btn" style="background:#D7F04A;color:#0B0C0E">GO LIVE</span>
+          <span class="btn" style="background:linear-gradient(90deg,#4FD6C8,#9EEDD9);color:#0B0C0E">TEAR TO REVEAL</span>
+          <span class="btn" style="border:1px solid #2A2D33;color:#A2A6B0">GHOST</span>
+          <span class="btn" style="background:rgba(240,68,90,.16);color:#F0445A"><i class="dot" style="background:#F0445A"></i>LIVE</span>
+        </div></div>
+      <div class="spec-row"><span class="spec-l">Badge · 12:1335</span>
+        <div class="row-w" id="badges"></div></div>
+      <div class="spec-row"><span class="spec-l">P&amp;L pill · 12:1346</span>
+        <div class="row-w"><span class="pnl" style="color:#3DDC84;background:rgba(61,220,132,.14)">+$2,166</span><span class="pnl" style="color:#F0445A;background:rgba(240,68,90,.14)">−$503</span><span class="pnl" style="color:#A2A6B0;background:#1A1B1F">$0</span></div></div>
+      <div class="spec-row"><span class="spec-l">Stat cell · 14:1137</span>
+        <div class="row-w">
+          <div class="stat-c" style="border-color:#2A2D33"><span>BALANCE</span><b>$10,260</b></div>
+          <div class="stat-c" style="border-color:#3DDC84"><span>P&amp;L</span><b style="color:#3DDC84">+$300</b></div>
+          <div class="stat-c" style="border-color:#F0445A"><span>AT RISK</span><b style="color:#F0445A">$3,000</b></div>
+          <div class="stat-c" style="border-color:#4FD6C8"><span>RETURN</span><b style="color:#4FD6C8">8.7%</b></div>
+        </div></div>
+      <div class="spec-row"><span class="spec-l">Avatar · Seat tile · 14:1154 · 14:1280</span>
+        <div class="row-w">
+          <span class="av" style="background:#D7F04A;color:#0B0C0E">YU</span><span class="av">CW</span><span class="av">AO</span>
+          <div class="seat" style="border-color:#4FD6C8"><span class="ini" style="color:#D7F04A">CW</span><span class="pnl" style="color:#3DDC84;background:rgba(61,220,132,.14)">+$2,166</span><span class="nm">Chen · #1 seed</span></div>
+          <div class="seat" style="opacity:.5"><span class="ini">FS</span><span class="pnl" style="color:#F0445A;background:rgba(240,68,90,.14)">−$503</span><span class="nm">Fatima · out</span></div>
+        </div></div>
+      <div class="spec-row"><span class="spec-l">EarnDuel Score · Proof strip · 66:1133 · 66:1135</span>
+        <div class="row-w">
+          <svg width="64" height="64" viewBox="0 0 64 64" aria-label="Score 82"><circle cx="32" cy="32" r="28" fill="none" stroke="#2A2D33" stroke-width="5"/><circle cx="32" cy="32" r="28" fill="none" stroke="#D7F04A" stroke-width="5" stroke-linecap="round" stroke-dasharray="144.3 175.9" transform="rotate(-90 32 32)"/><text x="32" y="34" text-anchor="middle" fill="#F3F3EE" font-family="Geist Mono,monospace" font-size="16" font-weight="500">82</text><text x="32" y="46" text-anchor="middle" fill="#5C606B" font-family="Geist Mono,monospace" font-size="7">SCORE</text></svg>
+          <div class="proof"><div><span>RETURN</span><b style="color:#3DDC84">+18.4%</b></div><div><span>MAX DD</span><b style="color:#F0445A">−6.2%</b></div><div><span>RECORD</span><b>11–3</b></div><div><span>RISK</span><b>2 / 5</b></div><div><span>GAP</span><b style="color:#3DDC84">0.4 pt</b></div></div>
+        </div></div>
+      <div class="spec-row"><span class="spec-l">LED timer · 21:2448</span>
+        <div class="row-w"><div id="led" class="led"></div><span class="k" style="color:#A2A6B0">Italic seven-segment, brand/signal with glow</span></div></div>
+      <div class="spec-row"><span class="spec-l">Venue tag · Timeline segment · 29:2495 · 14:1218</span>
+        <div class="row-w">
+          <span class="venue"><i style="background:#4FD6C8">J</i>JUPITER · SPOT</span><span class="venue"><i style="background:#F0AE3C">P</i>PHOENIX · PERP</span><span class="venue"><i style="background:#8E7CF8">C</i>CHE · FUTURE</span>
+          <div class="tl"><span style="flex:1;background:#2A2640;color:#8E7CF8">PRE</span><span style="flex:3;background:#16403c;color:#4FD6C8">QUARTER-FINAL</span><span style="flex:.6;background:#1A1B1F"></span><span style="flex:3;background:#16403c;color:#4FD6C8">SEMI-FINAL</span><span style="flex:.6;background:#1A1B1F"></span><span style="flex:3;background:#16403c;color:#4FD6C8">FINAL</span><span style="flex:1.2;background:#3d2f12;color:#F0AE3C">RESULT</span></div>
+        </div></div>
+      <div class="spec-row"><span class="spec-l">Copy status chip · 61:3240</span>
+        <div class="row-w"><span class="cchip" style="color:#3DDC84;border-color:rgba(61,220,132,.6);background:rgba(61,220,132,.12)">COPYING CHEN <b>+$18</b></span><span class="cchip" style="color:#F0AE3C;border-color:rgba(240,174,60,.6);background:rgba(240,174,60,.12)">PAUSED · CHEN</span><span class="cchip" style="color:#4FD6C8;border-color:rgba(79,214,200,.6);background:rgba(79,214,200,.12)">FOLLOWING CHEN</span></div></div>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Larger components</th><th>Node</th><th>Variants</th></tr></thead>
+      <tbody id="bigcomps"></tbody>
+    </table></div>
+  </div>
+
+  <div class="block">
+    <h3>Voice · the fight-night lexicon</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Plain word</th><th>On screen</th></tr></thead>
+      <tbody>
+        <tr><td>Contest</td><td class="term">Bout</td></tr>
+        <tr><td>Session start</td><td class="term">The Bell</td></tr>
+        <tr><td>Seat</td><td class="term">Corner</td></tr>
+        <tr><td>The room / spectators</td><td class="term">Ringside</td></tr>
+        <tr><td>Pass</td><td class="term">Slip</td></tr>
+        <tr><td>Win streak</td><td class="term">Combo</td></tr>
+        <tr><td>Eliminated</td><td class="term">Tapped out</td></tr>
+        <tr><td>Winner</td><td class="term">Belt holder</td></tr>
+        <tr><td>Long, Short, Risk, Fill</td><td class="term">Always literal</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ================= THUMBNAILS ================= -->
+<section role="tabpanel" id="thumbs" aria-labelledby="t-thumbs" hidden>
+  <div class="block">
+    <div class="eyebrow">Thumbnails · Figma page “Thumbnails” · added 27 Sep 2026</div>
+    <h2>The fight poster: one face, one number, three words</h2>
+    <p class="lede">Every clip ships with its own thumbnail and cover, generated from what actually happened in the bout. Eight archetypes cover every game event, in four formats, built only from the design system. Three variants per clip go to YouTube’s Test &amp; Compare.</p>
+  </div>
+
+  <div class="block">
+    <h3>Eight archetypes · 16:9</h3>
+    <p class="muted">Previews rebuilt from the tokens; the originals are the <span class="mono">Thumbnail/16:9</span> set (<a class="mono" href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=176-2998">176:2998</a>). Faces are placeholder silhouettes; production uses the trader’s real camera frame.</p>
+    <div class="thgrid" id="th-169"></div>
+  </div>
+
+  <div class="block">
+    <h3>Same event, every format</h3>
+    <div class="thformats" id="th-fmts"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel block">
+      <h3>What the research says</h3>
+      <ul class="lines">
+        <li><span><b>Watch time decides.</b> YouTube’s Test &amp; Compare picks the winner by watch time per impression, not clicks, so misleading thumbnails lose.</span></li>
+        <li><span><b>Faces and contrast.</b> 80% of the top 50 breakout videos show a face; 89% use a face or high-contrast colour.</span></li>
+        <li><span><b>Few words.</b> Winning thumbnails with text use about five words at most; most use two to four.</span></li>
+        <li><span><b>Small first.</b> It must read at ~120 px wide, the mobile search size.</span></li>
+        <li><span><b>Emotion in the image.</b> Strong sentiment in the picture lifts views; strong sentiment in caption text lowers them (16,215 videos).</span></li>
+        <li><span><b>Vertical UI.</b> Covers lose the top ~130 px and bottom ~250–320 px to app UI; profile grids crop to the centre.</span></li>
+      </ul>
+    </div>
+    <div class="panel block">
+      <h3>Eight rules</h3>
+      <ol class="lines">
+        <li><span><b>One hero:</b> the highest-emotion frame of one trader; two only for Versus.</span></li>
+        <li><span><b>One number:</b> Geist Mono Bold; green or red only for money, lime for ranks and counts.</span></li>
+        <li><span><b>Three words:</b> Unbounded uppercase; adds what the title leaves out.</span></li>
+        <li><span><b>True to the event:</b> every name and number comes from the event record.</span></li>
+        <li><span><b>Contrast first:</b> ink field, one lit accent, hero rim-lit in the room colour.</span></li>
+        <li><span><b>Same anchor:</b> the mark top-left, same size, every time.</span></li>
+        <li><span><b>Keep clear:</b> YouTube’s duration corner and vertical app UI zones.</span></li>
+        <li><span><b>Three variants:</b> face-led, number-led, duel-led.</span></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3>Event → archetype → copy formula</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Game event</th><th>Archetype</th><th>Hero</th><th>Number</th><th>Headline formula</th><th>Example</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">big_fill · take hit</td><td class="term">The Number</td><td>Trader, peak joy</td><td class="mono" style="color:var(--long)">+$X</td><td class="mono">ONE CARD · IN {N} MIN</td><td>+$2,166 · ONE CARD</td></tr>
+        <tr><td class="mono">stop_hit · tapped_out</td><td class="term">Wipeout</td><td>Trader, hands on head</td><td class="mono" style="color:var(--short)">−X%</td><td class="mono">TAPPED OUT</td><td>−11% · TAPPED OUT</td></tr>
+        <tr><td class="mono">lead_change</td><td class="term">Takeover</td><td>New leader</td><td class="mono">#1</td><td class="mono">TAKEOVER</td><td>#1 · TAKEOVER</td></tr>
+        <tr><td class="mono">round_start · final</td><td class="term">Versus</td><td>Both traders</td><td class="mono">VS</td><td class="mono">{A} VS {B} · {STAGE}</td><td>CHEN VS ADA · THE FINAL</td></tr>
+        <tr><td class="mono">card_torn (conviction ≥ 50)</td><td class="term">The Card</td><td>Trader + torn card</td><td class="mono">—</td><td class="mono">{SIDE} {PAIR}</td><td>SHORT JUP</td></tr>
+        <tr><td class="mono">copy_wave</td><td class="term">The Crowd</td><td>Leader + avatar stack</td><td class="mono">{N}</td><td class="mono">COPIED</td><td>312 · COPIED</td></tr>
+        <tr><td class="mono">champion</td><td class="term">Belt</td><td>Champion + seal</td><td class="mono">record</td><td class="mono">BELT HOLDER</td><td>3–0 · BELT HOLDER</td></tr>
+        <tr><td class="mono">full episode</td><td class="term">Recap</td><td>Lineup, winner lit</td><td class="mono">#{N}</td><td class="mono">{SHOW}</td><td>THURSDAY OPEN #14</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel block">
+      <h3>Formats and safe zones</h3>
+      <ul class="lines">
+        <li><span><b>16:9 · 1280 × 720</b> YouTube, X, VOD; keep the bottom-right 220 × 120 clear for the duration badge.</span></li>
+        <li><span><b>9:16 · 1080 × 1920</b> Shorts, TikTok, Reels cover; clear top 130 and bottom 320; claim inside the centre 3:4 crop; also burned in as the clip’s first frame.</span></li>
+        <li><span><b>1:1 · 1080 × 1080</b> feeds, in-app signals, X.</span></li>
+        <li><span><b>4:5 · 1080 × 1350</b> Instagram feed; 90 px top and bottom margin.</span></li>
+      </ul>
+    </div>
+    <div class="panel block">
+      <h3>Automation, event to published poster</h3>
+      <ol class="lines">
+        <li><span>A moment is approved in the Clip desk.</span></li>
+        <li><span>The event kind picks the archetype.</span></li>
+        <li><span>The hero frame is chosen from the trader’s camera buffer (±3 s): face found, eyes open, sharp, highest emotion.</span></li>
+        <li><span>Name, number, pair, stage and rank fill the text slots from event data.</span></li>
+        <li><span>4 formats × 3 variants are rendered.</span></li>
+        <li><span>Checks: 120 px downscale and OCR, number contrast ≥ 4.5:1, safe zones, data matches the event.</span></li>
+        <li><span>Uploaded with the clip; Test &amp; Compare runs on YouTube; archetype weights update weekly from watch time per impression.</span></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3>The 120 px test</h3>
+    <div class="thsmall" id="th-small"></div>
+  </div>
+
+  <div class="block">
+    <h3>Sources</h3>
+    <ul class="sources">
+      <li><a href="https://ppc.land/youtube-expands-a-b-testing-to-include-titles-alongside-thumbnails/">YouTube expands A/B testing to titles, PPC Land (Dec 2025)</a></li>
+      <li><a href="https://frameos.studio/blog/youtube-thumbnail-best-practices">YouTube Thumbnail Best Practices 2026, FrameOS (500 breakout videos, specs)</a></li>
+      <li><a href="https://www.clickstudio.co/blog/youtube-thumbnail-design-guide">YouTube Thumbnail Design Guide, Click Studio (120 px test, word counts)</a></li>
+      <li><a href="https://www.sciencedirect.com/science/article/abs/pii/S0148296324003539">Cui et al., Clicks for money, Journal of Business Research (2024)</a></li>
+      <li><a href="https://kreatli.com/guides/safe-zone-guide">Safe Zone Hub 2026, Kreatli</a></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section role="tabpanel" id="glossary" aria-labelledby="t-glossary" hidden>
+  <div class="block">
+    <div class="eyebrow">Glossary</div>
+    <h2>Every term, in one line</h2>
+    <p class="muted">Show terms use the fight lexicon on screen; market verbs (Long, Short, Risk, Fill) are always literal.</p>
+  </div>
+  <div class="tools">
+    <label class="sr" for="g-search" hidden>Search the glossary</label>
+    <input type="search" id="g-search" placeholder="Search terms, e.g. capacity">
+    <div class="seg" id="g-filter"></div>
+    <span class="count" id="g-count"></span>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Term</th><th>Area</th><th>Meaning</th></tr></thead>
+    <tbody id="g-body"></tbody>
+  </table></div>
+</section>
+
+<!-- ================= HOW IT WORKS ================= -->
+<section role="tabpanel" id="how" aria-labelledby="t-how" hidden>
+  <div class="block">
+    <div class="eyebrow">How everything is supposed to work</div>
+    <h2>Flows, state machines and the rules between them</h2>
+    <p class="muted">Each flow lists its states first, then the steps in order. States map one-to-one to the schemas in Build spec.</p>
+  </div>
+  <div class="flowgrid" id="flows"></div>
+</section>
+
+<!-- ================= INVENTORY ================= -->
+<section role="tabpanel" id="inventory" aria-labelledby="t-inventory" hidden>
+  <div class="block">
+    <div class="eyebrow">Design inventory</div>
+    <h2>Everything in the Figma file, with node IDs</h2>
+    <p class="muted">Open a node with <span class="mono">figma.com/design/0y5FgDAx9wrAQNGT4j7PGC?node-id=</span> plus the ID with the colon swapped for a dash (for example <span class="mono">66-1135</span>). Status: <span class="tag cur">Current</span> build this, <span class="tag sup">Superseded</span> kept for history, <span class="tag dep">Deprecated</span> do not build. Node IDs link straight to Figma.</p>
+    <div class="inv-sum"><span class="chip">9 pages</span><span class="chip">189 components and component sets</span><span class="chip">Updated 27 Sep 2026, 23:58 WAT</span></div>
+  </div>
+  <div class="tools">
+    <input type="search" id="i-search" placeholder="Search components, e.g. copy sheet" aria-label="Search the design inventory">
+    <div class="seg" id="i-filter"></div>
+    <span class="count" id="i-count"></span>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Page</th><th>Name</th><th>Node</th><th>Status</th><th>What it is</th></tr></thead>
+    <tbody id="i-body"></tbody>
+  </table></div>
+  <div class="note">Interactive prototypes built outside Figma: the card-rip simulation, the micro-animation lab (14 animations with Snappy / Standard / Cinematic and reduced motion), and the cryptex overlay picker. They use the motion tokens below and are the behavioural reference for developers.</div>
+</section>
+
+<!-- ================= BUILD SPEC ================= -->
+<section role="tabpanel" id="build" aria-labelledby="t-build" hidden>
+  <div class="block">
+    <div class="eyebrow">Build spec · handoff</div>
+    <h2>Data structures, APIs, events, widgets and tokens</h2>
+    <p class="muted">A proposed contract for developers. Names are suggestions; the existing platform wins wherever it already has an equivalent. Fill the “Existing system” column first, then build only the gaps.</p>
+  </div>
+
+  <div class="block">
+    <h3>1 · Services and how they map to the existing system</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Capability</th><th>What EarnDuel needs</th><th>Existing system</th></tr></thead>
+      <tbody id="svc-body"></tbody>
+    </table></div>
+  </div>
+
+  <div class="block">
+    <h3>2 · Core schemas</h3>
+    <p class="muted">TypeScript for readability. Money is integer cents in USD; times are ISO 8601 UTC; IDs are opaque strings.</p>
+    <div id="schemas" class="block"></div>
+  </div>
+
+  <div class="block">
+    <h3>3 · State machines</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Object</th><th>States, in order</th><th>Rules</th></tr></thead>
+      <tbody id="sm-body"></tbody>
+    </table></div>
+  </div>
+
+  <div class="block">
+    <h3>4 · REST API</h3>
+    <div class="tools">
+      <input type="search" id="a-search" placeholder="Filter endpoints, e.g. offers" aria-label="Filter endpoints">
+      <span class="count" id="a-count"></span>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Method</th><th>Path</th><th>Purpose</th><th>Who calls it</th></tr></thead>
+      <tbody id="a-body"></tbody>
+    </table></div>
+  </div>
+
+  <div class="block">
+    <h3>5 · Realtime events</h3>
+    <p class="muted">One WebSocket per client, subscribed by channel. Every payload carries <span class="mono">ts</span> and <span class="mono">seq</span> so clients can reorder and detect gaps.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Event</th><th>Channel</th><th>Payload</th><th>Drives</th></tr></thead>
+      <tbody id="e-body"></tbody>
+    </table></div>
+  </div>
+
+  <div class="block">
+    <h3>6 · Widgets and the data they read</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Widget</th><th>Node</th><th>Reads</th><th>Actions</th></tr></thead>
+      <tbody id="w-body"></tbody>
+    </table></div>
+  </div>
+
+  <div class="block">
+    <h3>7 · Design tokens</h3>
+    <p class="muted">Exported from the Figma variable collections: EarnDuel · Color, EarnDuel · Space &amp; Radius, EarnDuel · Motion (three modes).</p>
+    <div id="tokens"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel block">
+      <h3>Build order</h3>
+      <ol class="lines">
+        <li><span>Pooled-order copy engine with capacity, tested in simulation until fill parity is exactly zero.</span></li>
+        <li><span>Contest, card and scoring services, with the drawdown cap.</span></li>
+        <li><span>Trader and spectator apps on the realtime event bus.</span></li>
+        <li><span>Graphics engine (overlay state, motion specs) and producer console.</span></li>
+        <li><span>Replay buffer, moment detection and clip rendering.</span></li>
+        <li><span>Partners, sponsorship offers, payments and the funding gate.</span></li>
+        <li><span>Invites, wallet passes, print exports and the watch app.</span></li>
+      </ol>
+    </div>
+    <div class="panel block">
+      <h3>Open questions before build</h3>
+      <ul class="lines">
+        <li><span>Licensing: can copy trading and leader profit share run in each launch market?</span></li>
+        <li><span>Custody: who holds pooled-order funds, and can each venue accept a parent order?</span></li>
+        <li><span>Payments: provider for card, bank transfer and USDC; invoicing and refunds.</span></li>
+        <li><span>KYC depth for contestants, copiers and IRL seats.</span></li>
+        <li><span>Content rights: contestant release for clips, sponsor usage rights.</span></li>
+        <li><span>Retention: how long raw buffer and per-camera recordings are kept.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PITCH ================= -->
+<section role="tabpanel" id="pitch" aria-labelledby="t-pitch" hidden>
+  <div class="block">
+    <div class="eyebrow">Pitch · deck summary</div>
+    <div class="promise"><p>Grow your trading audience with EarnDuel.</p><p class="offer">Just stream your trades, <span>we’ll do the rest.</span></p></div>
+    <h2>Tomorrow’s trading desk is social.</h2>
+    <p class="lede">People will trade by copying the creators they watch. Every venue that offers copy trading started as an exchange and added a leaderboard. EarnDuel is built for the social desk from the ground up: creators and content first, then the trade, and the two are one object.</p>
+  </div>
+
+  <div class="block">
+    <h3>Message house · three lines, three jobs</h3>
+    <p class="muted">Read top to bottom, they answer what you get, what you do, and why it is true. Use them in this order; never swap the jobs.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Role</th><th>Line</th><th>Speaks to</th><th>Where it goes</th></tr></thead>
+      <tbody>
+        <tr><td class="term">Promise<br><span class="k">what you get</span></td><td><b>Grow your trading audience with EarnDuel.</b></td><td>Trading creators</td><td>Landing hero headline, deck title, creator ads, social bios.</td></tr>
+        <tr><td class="term">Offer<br><span class="k">what you do</span></td><td><b>Just stream your trades, we’ll do the rest.</b></td><td>Trading creators, at the moment of sign-up</td><td>Subhead under the promise, sign-up and onboarding screens, the “Start streaming” button area, creator ads and short videos, the product slide, recruiting DMs to traders.</td></tr>
+        <tr><td class="term">Supporting<br><span class="k">why it is true</span></td><td><b>Tomorrow’s trading desk is social.</b> People will trade by copying the creators they watch. Exchanges bolt that on; EarnDuel is built for it from the ground up.</td><td>Investors, partners, press</td><td>Under the promise in long form, pitch headline, thesis slide, investor emails.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="grid2">
+      <div class="panel block">
+        <h3>Why the offer line fits there</h3>
+        <ul class="lines dot-v">
+          <li><span><b>It answers the creator’s real objection:</b> “I already trade; I don’t have time to run a media company.”</span></li>
+          <li><span><b>It is the proof of “production is inside the product”</b> in eight words a creator can repeat.</span></li>
+          <li><span><b>It pairs with the promise:</b> the promise is the outcome, the offer is the effort. Outcome plus low effort is the classic hero-and-subhead pair.</span></li>
+          <li><span><b>Not for viewers or investors.</b> Viewers don’t stream; investors need the why, so they get the supporting line.</span></li>
+          <li><span><b>Wording:</b> “Stream your trades” is one action, not two, so “Just” holds; “your trades” tells creators they change nothing but going live. One sentence with a comma reads as one breath.</span></li>
+        </ul>
+      </div>
+      <div class="panel block">
+        <h3>“The rest”, spelled out</h3>
+        <p class="muted">Every claim below is designed in the product; use them as the three to five bullets under the offer line.</p>
+        <ul class="lines">
+          <li><span><b>Produced show:</b> overlays, scorebug, lower thirds and stingers, run by the producer console.</span></li>
+          <li><span><b>Clips:</b> every moment clipped into five formats within 60 seconds, captioned.</span></li>
+          <li><span><b>Thumbnails and covers:</b> generated from the event, three variants tested on YouTube.</span></li>
+          <li><span><b>Copy links:</b> every clip carries one, so views turn into copiers.</span></li>
+          <li><span><b>Sponsors and payouts:</b> partner offers, funding and 10% of copier profit paid to you.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3>Framing · the promise and the proof</h3>
+    <p class="muted">Each line scored 1–5 on the same seven criteria, weighted to 100. <b>A · Promise</b> “Grow your trading audience with EarnDuel.” <b>B · Old thesis</b> “Trading venues start with trades and bolt on content. EarnDuel starts with creators and content, and the trade is the action inside it.” <b>C · Supporting line</b> “Tomorrow’s trading desk is social. People will trade by copying the creators they watch. Exchanges bolt that on; EarnDuel is built for it from the ground up.”</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Criterion</th><th>Weight</th><th>A · Promise</th><th>B · Old thesis</th><th>C · Supporting</th><th>Why</th></tr></thead>
+      <tbody id="fr-body"></tbody>
+    </table></div>
+    <div class="grid2">
+      <div class="panel block">
+        <h3>Verdict: keep both, as a pair</h3>
+        <ul class="lines dot-v">
+          <li><span><b>A stays the main line.</b> It wins for a crowd (78): six words, spoken to “you”, with an outcome anyone can picture.</span></li>
+          <li><span><b>C replaces B as the supporting line</b> (75 vs 63). It keeps B’s “only we can say it” and adds what B lacked: a quotable first sentence and a reason why now.</span></li>
+          <li><span><b>A and C are a pair.</b> A is what a creator gets; C is why the world is moving that way and why EarnDuel is built for it. A’s weak scores are C’s strong ones.</span></li>
+          <li><span><b>Order:</b> the promise leads (headline, title slide, hero, ads, bios); the supporting line follows (Overview, pitch headline, slide 02, investor intros).</span></li>
+          <li><span><b>“Creators”, not “influencers”.</b> Influencer promotion of trading draws regulator scrutiny in several markets; creator is also the word the rest of the product already uses.</span></li>
+        </ul>
+      </div>
+      <div class="panel block">
+        <h3>Where each line goes</h3>
+        <ul class="lines">
+          <li><span><b>Promise (A):</b> Overview headline, deck title slide, landing hero, creator ads, social bios, clip end card.</span></li>
+          <li><span><b>Offer:</b> “Just stream your trades, we’ll do the rest.” directly under the promise; sign-up, onboarding, creator ads, the product slide.</span></li>
+          <li><span><b>Supporting (C):</b> directly under the promise, the pitch headline, the thesis slide, “why now”, and investor emails. The first sentence, “Tomorrow’s trading desk is social.”, can stand alone on a slide or a post.</span></li>
+          <li><span><b>Gap:</b> A speaks to creators (supply). Viewers and copiers keep their own line: “Watch traders duel live, and copy them at their price.”</span></li>
+          <li><span><b>Why no “social”:</b> an audience is already social, and “social trading” is exchange jargon for copy trading. The word lives in the supporting line (“Tomorrow’s trading desk is social.”), where the argument is made.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel block">
+      <h3>The problem with trade-first venues</h3>
+      <ul class="lines">
+        <li><span>Leaders are strangers on a leaderboard; there is no story to follow and no reason to stay.</span></li>
+        <li><span>Copiers fill after the leader and become exit liquidity: in a 90-day study of 100,236 outcomes, 97% of leaders profited against 43–48% of followers.</span></li>
+        <li><span>Content happens elsewhere, so every trade that could be a post is lost.</span></li>
+      </ul>
+    </div>
+    <div class="panel block">
+      <h3>The problem for creators</h3>
+      <ul class="lines">
+        <li><span>A trading creator runs a stream tool, a streaming platform, a clipping marketplace, a chat server and an exchange referral link.</span></li>
+        <li><span>Clip money leaks to middlemen: reporting on the clipping economy finds most of it goes to clippers, not the original creator.</span></li>
+        <li><span>Referral links pay on sign-ups, not on whether followers made money.</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3>The insight</h3>
+    <div class="grid3">
+      <div class="panel"><div class="eyebrow">The stream</div><p>is the proof. A record made live, under rules, cannot be faked.</p></div>
+      <div class="panel"><div class="eyebrow">The trade</div><p>is the post. Every card torn on air is a story with a result.</p></div>
+      <div class="panel"><div class="eyebrow">The clip</div><p>is the ad. It carries a copy link, so distribution converts.</p></div>
+      <div class="panel"><div class="eyebrow">The copy</div><p>is the call to action, at the trader’s own price.</p></div>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3>Why EarnDuel wins: production is inside the product</h3>
+    <p class="offer offer-sm">Just stream your trades, <span>we’ll do the rest.</span></p>
+    <p class="muted">A creator streams, and when the stream ends the clips already exist in every format, each with a copy link. No second app.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th></th><th>Exchange copy trading</th><th>Streaming platforms</th><th>Clipping marketplaces</th><th>Token livestreams</th><th>EarnDuel</th></tr></thead>
+      <tbody>
+        <tr><td class="term">Verified live track record</td><td class="c part">Partial</td><td class="c no">No</td><td class="c no">No</td><td class="c no">No</td><td class="c yes">Yes</td></tr>
+        <tr><td class="term">Produced live show</td><td class="c no">No</td><td class="c yes">Yes</td><td class="c no">No</td><td class="c part">Raw</td><td class="c yes">Yes</td></tr>
+        <tr><td class="term">Clips in every format, built in</td><td class="c no">No</td><td class="c part">Manual</td><td class="c yes">Yes</td><td class="c no">No</td><td class="c yes">Yes</td></tr>
+        <tr><td class="term">Copy at the leader’s price</td><td class="c no">No</td><td class="c no">No</td><td class="c no">No</td><td class="c no">No</td><td class="c yes">Yes</td></tr>
+        <tr><td class="term">Creator paid on follower outcomes</td><td class="c part">Profit share</td><td class="c no">No</td><td class="c no">Per view</td><td class="c part">Token fees</td><td class="c yes">Yes, deferred</td></tr>
+        <tr><td class="term">Skill-ranked, drawdown shown</td><td class="c part">Some</td><td class="c no">No</td><td class="c no">No</td><td class="c no">No</td><td class="c yes">Yes</td></tr>
+        <tr><td class="term">Sponsor inventory and IRL events</td><td class="c part">Campaigns</td><td class="c part">Ads</td><td class="c no">No</td><td class="c no">No</td><td class="c yes">Yes</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Categories, not named competitors: exchange copy trading (Binance, Bitget, Bybit, eToro), streaming (Twitch, Kick, YouTube Live), clipping marketplaces (Whop, Vyro), token livestreams (pump.fun). Token livestreams show demand for trading-as-content, but prices tend to rise only while the stream runs.</p>
+  </div>
+
+  <div class="block">
+    <h3>The flywheel</h3>
+    <div class="flywheel">
+      <span>Bout</span><i>→</i><span>Live content</span><i>→</i><span>Clips in 5 formats</span><i>→</i><span>Viewers</span><i>→</i><span>Copiers</span><i>→</i><span>Leader earnings</span><i>→</i><span>More creators</span><i>→</i><span>Bigger bouts</span>
+    </div>
+    <p class="muted">Sponsors fund the IRL seats and prizes, which makes each bout bigger and each clip more shareable.</p>
+  </div>
+
+  <div class="block">
+    <h3>Why now</h3>
+    <p class="muted">The social desk is already forming: copy trading is how a large share of new traders start, and they follow people they watch.</p>
+    <div class="grid3">
+      <div class="panel stat"><span class="n">$310B</span><span class="l">creator economy in 2026, growing about 23% a year</span><span class="s">Grand View Research</span></div>
+      <div class="panel stat"><span class="n">~120B h</span><span class="l">of live streams watched across major platforms in 2025</span><span class="s">Streams Charts via NeonStreamLab</span></div>
+      <div class="panel stat"><span class="n">31.4B h</span><span class="l">watched in Q2 2026, the largest quarter on record</span><span class="s">Streams Charts via ShaneTheGamer</span></div>
+      <div class="panel stat"><span class="n">10–20M</span><span class="l">people actively copy trading</span><span class="s">Industry estimate, Coinmonks</span></div>
+      <div class="panel stat"><span class="n">~40%</span><span class="l">of new exchange users start with copy trading (up from 25%)</span><span class="s">Social trading playbook</span></div>
+      <div class="panel stat"><span class="n">520,451</span><span class="l">entrants in one exchange trading contest (Bybit WSOT 2025)</span><span class="s">Social trading playbook</span></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel block">
+      <h3>Business model</h3>
+      <ul class="lines">
+        <li><span><span class="tag hyp">Hypothesis</span> Fees on copied volume routed through pooled orders.</span></li>
+        <li><span><span class="tag cur">Designed</span> Sponsorship packages: headline, partner strip, copy lower third, seat sponsor, break slate, clip end card, prize pool.</span></li>
+        <li><span><span class="tag hyp">Proposed</span> Creator subscription, outcome as a service: Starter $29, Pro $99, Studio $299 a month; players never pay to enter (<a href="https://claude.ai/artifact/AkLsPQHR3Z9hBoVWA7TEgb">cost ledger</a>).</span></li>
+        <li><span><span class="tag hyp">Proposed</span> Venues plan: a weekly show for $4,900 a month, or a $1,500 pilot show; about a tenth of a venue’s livestream, KOL and clipping budget.</span></li>
+        <li><span><span class="tag cur">Designed</span> Venue partnerships: partner markets on the strip, attributed prices, and the Venues format, where a venue’s app fills the stage.</span></li>
+        <li><span><span class="tag cur">Designed</span> Native skin plan: a venue pays ($2,500 a show in the model) for its own look inside the canvas; EarnDuel’s overlays stay.</span></li>
+        <li><span><span class="tag cur">Designed</span> Prize pots: $5K to $50K, 36–53% of a $14K–$95K package (<a href="https://claude.ai/artifact/K8NnWRzRHKbPQhWvzDwr6c">spec</a>).</span></li>
+        <li><span><span class="tag hyp">Hypothesis</span> Merch and IRL tickets as brand, not core revenue.</span></li>
+        <li><span>Cost of creators is variable: 10% of copier realized profit, paid after 30 days.</span></li>
+      </ul>
+    </div>
+    <div class="panel block">
+      <h3>Targets that prove it works</h3>
+      <ul class="lines">
+        <li><span>30%+ of new users make a copy their first funded action.</span></li>
+        <li><span>Trader–copier gap under 1 point a month; fill parity exactly zero.</span></li>
+        <li><span>20%+ of closed copies shared as a card.</span></li>
+        <li><span>Copiers retained at D30 twice as well as non-copiers.</span></li>
+        <li><span>Every clip published under 60 seconds after the event.</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3>If Bloomberg were an exchange · <a class="k" href="https://claude.ai/artifact/D4331TDH7v5iyQjzfr4fsg">the full analysis</a></h3>
+    <p class="muted">Bloomberg is the proof of the order EarnDuel follows. It owned the audience first and the venue last, and its $15B of revenue would make it the largest exchange group in the world. The market pays for owning the moment people decide to trade: Robinhood trades at 23× revenue, pure venues at about 7×, and eToro, copy trading without a show, at about 2×. Priced as copy trading, EarnDuel is small; priced as distribution, it is in Robinhood’s market.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Stage</th><th>What EarnDuel owns</th><th>Coefficient κ</th><th>Rubric score</th></tr></thead>
+      <tbody>
+        <tr><td class="term">1 · Creators</td><td>Verified traders from free qualifiers</td><td class="mono">0.3–1.0</td><td class="mono">—</td></tr>
+        <tr><td class="term">2 · Broadcasting</td><td>The produced show, clips and copies routed to six partner venues (built now)</td><td class="mono">1.0–2.0</td><td class="mono">3.00</td></tr>
+        <tr><td class="term">3 · The venue</td><td>A venue of its own: fees and data</td><td class="mono">2.0–3.2</td><td class="mono">3.85, above Bloomberg’s 3.80</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="block">
+    <h3>Deck outline, one line per slide</h3>
+    <div class="slides" id="slides"></div>
+  </div>
+
+  <div class="block">
+    <h3>Sources</h3>
+    <ul class="sources">
+      <li><a href="https://www.grandviewresearch.com/industry-analysis/creator-economy-market-report">Creator Economy Market Report, Grand View Research (2026)</a></li>
+      <li><a href="https://neonstreamlab.com/blog/live-streaming-statistics-2026">Live Streaming Statistics 2026, NeonStreamLab (Streams Charts totals)</a></li>
+      <li><a href="https://www.shanethegamer.com/research/streaming-platform-market-share/">Twitch vs Kick vs YouTube Gaming Statistics 2026, ShaneTheGamer (Streams Charts Q2 2026)</a></li>
+      <li><a href="https://www.npr.org/2026/05/12/nx-s1-5794670/influencers-creators-video-clips">The clipping economy, NPR (May 2026)</a></li>
+      <li><a href="https://medium.com/coinmonks/copy-trading-why-is-the-market-growing-so-fast-729b8269ee59">Copy trading: why is the market growing so fast?, Coinmonks (Feb 2026)</a></li>
+      <li><a href="https://www.thestreet.com/crypto/newsroom/best-copy-trading-platforms-for-2026">Best Copy Trading Platforms for 2026, TheStreet (profit-share norms)</a></li>
+      <li><a href="https://beincrypto.com/the-risks-and-opportunities-of-streaming-tokens/">Pump.fun and streaming tokens, BeInCrypto (Sep 2025)</a></li>
+      <li>Social trading playbook (internal document supplied by the founder): 97% vs 43–48% study, 40% copy-first, Bybit WSOT 2025.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= DECISIONS ================= -->
+<section role="tabpanel" id="decisions" aria-labelledby="t-decisions" hidden>
+  <div class="block">
+    <div class="eyebrow">Decisions log · 27 September 2026</div>
+    <h2>What was decided, and why</h2>
+    <p class="muted">Newest first. Each line supersedes anything earlier that contradicts it.</p>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Time (WAT)</th><th>Area</th><th>Decision</th><th>Why</th></tr></thead>
+    <tbody id="d-body"></tbody>
+  </table></div>
+</section>
+
+</main>
+
+<footer>
+  <span>EarnDuel Handbook · dated 27 September 2026</span>
+  <span>Source of truth for design: Figma 0y5FgDAx9wrAQNGT4j7PGC</span>
+</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+/* ---------------- tabs ---------------- */
+const tabs=[...document.querySelectorAll('[role="tab"]')];
+function show(id,push){
+  tabs.forEach(t=>{const on=t.getAttribute('aria-controls')===id;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;document.getElementById(t.getAttribute('aria-controls')).hidden=!on;});
+  if(push){try{history.replaceState(null,'','#'+id)}catch(e){} try{localStorage.setItem('ed-tab',id)}catch(e){}}
+  window.scrollTo({top:0});
+}
+tabs.forEach((t,i)=>{
+  t.addEventListener('click',()=>show(t.getAttribute('aria-controls'),true));
+  t.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=tabs[(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length];n.focus();n.click();}});
+});
+let start=(location.hash||'').slice(1);
+if(!document.getElementById(start)){try{start=localStorage.getItem('ed-tab')||'overview'}catch(e){start='overview'}}
+if(!document.getElementById(start))start='overview';
+show(start,false);
+
+/* ---------------- glossary ---------------- */
+const G=[
+['Bout','Show','A live contest between seated traders; the on-screen word for “contest”.'],
+['The Bell','Show','The start of a round; the first bell starts the show.'],
+['Corner','Show','A contestant’s seat in the bout, labelled like C-04.'],
+['Ringside','Show','The spectator room and its verified chat.'],
+['Slip','Show','A pass on a trade card.'],
+['Combo','Show','A win streak.'],
+['Tapped out','Show','Eliminated from the bout, including by breaching the drawdown cap.'],
+['Belt holder','Show','The champion of a bout; enters the Hall of champions.'],
+['Qualifier','Show','Free online contest that produces verified records and seeds.'],
+['Seed','Show','A contestant’s ranking going into a bout, from qualifiers.'],
+['Round','Show','A timed stage: quarter-final, semi-final, final.'],
+['Run of show','Show','The ordered timeline: pre-show, rounds, breaks, final, results.'],
+['Venues (format)','Show','The third format: a partner venue’s own trading app fills the stage and EarnDuel’s overlays frame it; built on the Venue Canvas standard.'],
+['Creator subscription','Business','What a creator pays for the produced show, clips and sponsor desk: Starter $29, Pro $99, Studio $299 a month (proposed).'],
+['Outcome as a service','Business','Selling the result (a produced, clipped, sponsored show) rather than the tools to make it; priced at a tenth of the market or less.'],
+['Seat check','Show','The onboarding every player passes before a seat counts: sign in, photo, camera, microphone, rules, account. The same in every format.'],
+['EarnDuel ID','Identity','One identity per person holding the photo, checks, record, KYC tier and payout wallet; signed in through Privy.'],
+['Linked account','Identity','A venue wallet or exchange account proved by signature or OAuth and attached to an EarnDuel ID; never the ID itself.'],
+['KYC tier','Identity','0 watch, 1 seat (seat check + sanctions screen), 2 payout (ID document and liveness), 3 tax (US W-9 at $2,000).'],
+['Pre-flight','Show','The checklist that must pass before a show can go live; step 4 of Go live.'],
+['Go live steps','Show','Show setup in four steps: Show, Partners, Sponsorship, Pre-flight; every step stays clickable, only Hold to go live is gated.'],
+['Instant start','Show','The show goes live as soon as pre-flight passes and the producer holds; a two-minute pre-show, then the first bell.'],
+['Scheduled start','Show','The show has a date, doors time and first bell; passes and offers carry the date.'],
+['Sponsorship mode','Partners','Off (no sponsors, steps 2–3 skipped), Free (partners at $0, no funding gate) or Paid (priced offers, funding gate).'],
+['Free placement','Partners','A sponsorship offer at $0: the partner accepts and uploads assets, nothing is charged.'],
+['Step rail','Show','The Go live header that shows the four steps, which one you are on, and what is left in each.'],
+['Funding milestone','Show','Paid sponsorship against the minimum to run and the full IRL goal; blocks Go live until met.'],
+['Trade card','Trading','A sealed trade dealt to a contestant: pair, side, entry, take, stop, hold, expiry.'],
+['Tear','Trading','Revealing a sealed card; animated as a foil rip.'],
+['Consent sheet','Trading','The hold-to-confirm step that sizes and confirms a trade.'],
+['Risk','Trading','Dollars lost if the stop is hit; the unit every trade and copy is sized in.'],
+['R (reward:risk)','Trading','Distance to take divided by distance to stop, for example 1.5R.'],
+['Venue','Trading','Where a trade executes: Jupiter (spot), Phoenix (perps), Che (futures).'],
+['Drawdown cap','Trading','Maximum drawdown (15%) that taps a trader out of the bout.'],
+['EarnDuel Score','Proof','Risk-adjusted rank from 0 to 100: return divided by max drawdown, scaled.'],
+['Proof strip','Proof','Return, max drawdown, record, risk and gap, always shown together.'],
+['Verified','Proof','A record produced under EarnDuel rules with real money; shown as a tick.'],
+['Gap','Proof','Trader return minus median copier return; target under 1 point a month.'],
+['Follow','Copy','Free subscription to a trader’s signals; no money moves.'],
+['Copy','Copy','A real trade that mirrors a trader, sized in dollars, from $10.'],
+['Pooled order','Copy','The trader’s and copiers’ money executed as one parent order at one price.'],
+['Same order, same price','Copy','The copy promise: copiers never fill after the trader.'],
+['Capacity','Copy','Cap on copied notional per card, 1–2% of the market’s liquidity.'],
+['Basket','Copy','Copying 3–5 traders by score, with a 40% cap per trader.'],
+['Loss cap','Copy','Maximum loss per round for auto-copy; required.'],
+['Auto-copy','Copy','Copy every card a trader takes until the bell.'],
+['New trades only','Copy','Late joiners copy the next card, not open positions.'],
+['Copy wave','Copy','100+ copies of one trade within 60 seconds; aired as a toast.'],
+['Signal','Social','An alert with the dollar size and a copy action inside.'],
+['Research card','Social','Where the room is positioned on the current card, from verified positions.'],
+['Share card','Social','Image of a closed copy with the result and a scan-to-copy code.'],
+['Leader desk','Social','A contestant’s view of copiers, pending payout, gap and capacity.'],
+['Leader payout','Social','10% of copiers’ realized profit, paid after 30 days, reversed if copiers lose it.'],
+['Ladder','Social','Cadet → Contender → Champion; leader status tiers.'],
+['Copier league','Social','Seasonal league of copiers ranked by risk-adjusted copy returns.'],
+['Squad','Social','A team of copiers competing in the league together.'],
+['Hall of champions','Social','Past belt holders, permanently copyable.'],
+['Layers L0–L5','Broadcast','Program feed, frame and bug, persistent HUD, contextual, full-screen moments, alerts.'],
+['Scorebug','Broadcast','Persistent L2 graphic with clock and top traders.'],
+['Lower third','Broadcast','L3 caption graphic: trader, trade alert, host, caller, proof, copy call to action.'],
+['Alert','Broadcast','L5 event graphic: lead change, big fill, stop hit, combo, tapped out, time.'],
+['Stinger','Broadcast','Transition that covers a cut; ours is “the lock”.'],
+['PGM / PVW','Broadcast','Program (on air) and preview (next up).'],
+['Tally','Broadcast','Red border for on air, green for preview.'],
+['Sources bar','Broadcast','Camera switcher showing every contestant by score.'],
+['Take / Auto','Broadcast','Cut to air, or transition to air with the motion preset.'],
+['Cryptex picker','Broadcast','Wheel picker per layer with Graphic, Size and Position drums.'],
+['Motion preset','Motion','Slide, Rise, Punch, Lock, Tear, Cut.'],
+['Show style','Motion','Motion speed mode: Snappy (×0.75), Standard, Cinematic (×1.4).'],
+['Motion budget','Motion','At most one hero and two supporting moves on screen at once.'],
+['Motion spec','Motion','JSON describing a graphic’s animation using token names.'],
+['Replay buffer','Clips','Rolling 120 seconds of every source.'],
+['Moment score','Clips','Rank of an auto-detected moment’s clip-worthiness.'],
+['Reframe','Clips','Re-laying a clip for 16:9, 9:16, 1:1, 4:5 and watch.'],
+['Complication','Watch','A watch-face widget: circular, corner, rectangular, inline.'],
+['Partner library','Partners','Reusable partner records and approved assets.'],
+['Presented by','Partners','Headline sponsor tab under the scorebug.'],
+['Partner strip','Partners','Bottom rail of partner markets with a presented-by slot.'],
+['Sponsorship offer','Partners','A priced package sent to a partner to accept and pay.'],
+['Seat sponsor','Partners','Package that funds one IRL seat’s travel and stay.'],
+['Boarding pass','IRL','Invite ticket in three tiers (Qualifier, Finalist, Champion), digital and print.'],
+['Credential','IRL','Lanyard badge by role: Player, Crew, Press, Guest.'],
+['Curl Clasp · Mono ink','Brand','The primary mark: black E fist wrapping a lime-tinted opponent hand in a lime badge.'],
+['Volt · Signal · Ink · Paper','Brand','Core colours: lime accent, teal live state, near-black canvas, off-white text.'],
+['Thumbnail archetype','Thumbnails','One of eight poster layouts picked by the event kind: Number, Wipeout, Takeover, Versus, Card, Crowd, Belt, Recap.'],
+['Hero frame','Thumbnails','The sharpest, highest-emotion camera frame of the trader within ±3 s of the moment.'],
+['Brand anchor','Thumbnails','The mark, top-left at a fixed size on every thumbnail so the channel is recognisable in a feed.'],
+['120 px test','Thumbnails','Automatic check that headline, number and face still read when the thumbnail is shrunk to 120 px wide.'],
+['Test & Compare','Thumbnails','YouTube’s built-in A/B test; picks among up to three thumbnails by watch time per impression.'],
+['Cover frame','Thumbnails','The 9:16 thumbnail used as the Shorts, TikTok or Reels cover, also burned in as the clip’s first frame.']
+];
+const gAreas=['All',...new Set(G.map(g=>g[1]))];let gArea='All';
+$('#g-filter').innerHTML=gAreas.map(a=>`<button type="button" aria-pressed="${a==='All'}" data-a="${a}">${a}</button>`).join('');
+function renderG(){const q=$('#g-search').value.trim().toLowerCase();const rows=G.filter(g=>(gArea==='All'||g[1]===gArea)&&(!q||(g[0]+' '+g[2]).toLowerCase().includes(q)));
+  $('#g-body').innerHTML=rows.map(g=>`<tr><td class="term">${esc(g[0])}</td><td><span class="tag">${g[1]}</span></td><td>${esc(g[2])}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">No terms match. Try a shorter word.</td></tr>';
+  $('#g-count').textContent=rows.length+' of '+G.length;}
+$('#g-search').addEventListener('input',renderG);
+$('#g-filter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;gArea=b.dataset.a;[...$('#g-filter').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderG();});
+renderG();
+
+/* ---------------- flows ---------------- */
+const F=[
+['Contest lifecycle',['Draft','Funding','Seating','Pre-flight','Live','Settled'],[
+ 'Producer creates the contest in Go live: format, field, round, break, markets, colour, show style.',
+ 'Sponsorship offers go out; paid money must reach the minimum to run.',
+ 'Boarding passes go to qualifiers; seats fill as passes are claimed.',
+ 'Pre-flight checks funding, cameras, mics, markets, partners and the clip buffer.',
+ 'Hold to go live starts the pre-show; the run of show plays: intro, rounds, breaks, final, results.',
+ 'Settlement pays prizes, schedules leader payouts and sends partner placement reports.']],
+['Trade card',['Sealed','Tearing','Exposed','Filled · Passed · Expired'],[
+ 'A card is dealt to a contestant with an expiry countdown.',
+ 'The contestant tears it open (drag or tap) to expose pair, side, levels and voice note.',
+ 'They pass (Slip) or take the side with a risk set on the slider.',
+ 'The consent sheet shows worst and best case; a hold confirms the trade.',
+ 'The pooled order fills; the card stamps Filled, Passed or Expired.']],
+['Copy a trade',['Idle','Following','Setup','Copying','Paused','Ended'],[
+ 'Viewer follows a trader to receive signals; no money moves.',
+ 'Copy opens the sheet: this trade, auto-copy the round, or a basket.',
+ 'Risk is set in dollars from $10; auto-copy requires a round loss cap.',
+ 'A hold joins the trader’s pooled order; everyone fills at one price.',
+ 'Exits mirror the trader; capacity caps copied size per card.',
+ 'Auto-stops when the trader is tapped out, the bell rings or the loss cap is hit; a receipt lists every fill.']],
+['Scoring and ranking',['Live','Final'],[
+ 'Every fill updates return, max drawdown and record.',
+ 'EarnDuel Score = return ÷ max drawdown, scaled 0–100.',
+ 'Standings, scorebug, leaderboard and sources bar sort by score.',
+ 'Breaching the 15% drawdown cap taps a trader out.',
+ 'Prizes go to the top 40% by score.']],
+['Broadcast control',['Off','Preview','On air','Auto'],[
+ 'The program feed (L0) sits under five overlay layers.',
+ 'The sources bar picks cameras by score; Take cuts, Auto transitions.',
+ 'Each layer icon in the bottom nav opens a cryptex picker: Graphic, Size, Position.',
+ 'L2 and L3 toggle directly; L4 arms to preview first; L5 runs from the automatic queue.',
+ 'Traffic rules: one L5 at a time, L4 hides L3, lower thirds replace rather than stack.']],
+['Motion',['Layer default','Show style','Override','Preview','Fire'],[
+ 'Every graphic inherits its layer preset (L2 Rise, L3 Slide, L4 Lock, L5 Punch, cards Tear).',
+ 'The producer sets the show style once; one variable mode re-times every duration.',
+ 'Any graphic can override In, Out and Speed.',
+ 'Preview on PVW, then take to program; Out plays at the hold time or on cue.',
+ 'Reduced motion replaces every preset with a 120 ms fade.']],
+['Clip factory',['Buffer','Detect','Assemble','Reframe','Review','Publish','Measure'],[
+ 'Every source records into a rolling 120-second buffer.',
+ 'Game events, the Clip hotkey or a chat spike create a scored moment.',
+ 'Auto in/out at −8 s to +6 s, with captions and an end card.',
+ 'Reframed into 16:9, 9:16, 1:1, 4:5 and watch; graphics re-stack, never crop.',
+ 'The clipper approves; integrity checks for copier data and disclaimers.',
+ 'Publishes to social and the in-app feed within 60 seconds, with a copy link.',
+ 'Views, shares and copies per clip feed the moment score.']],
+['Partners and sponsorship',['Draft','Sent','Viewed','Accepted','Paid'],[
+ 'Partners live in a library; assets are uploaded once and reused on every show.',
+ 'Asset checks: contrast, 24 px legibility, title-safe, transparent background.',
+ 'Partners can upload through a private link; the producer approves before air.',
+ 'Offers are priced packages; prices are editable until accepted, then lock.',
+ 'Editing a sent offer sends a revised nudge; accepted offers are paid by card, bank or USDC.',
+ 'Paid totals update the funding milestone in Go live.']],
+['Go live steps',['1 Show','2 Partners','3 Sponsorship','4 Pre-flight','Live'],[
+ 'Go live opens on step 1: field, seating, format, run of show, markets, rules, preview.',
+ 'Step 1 also sets Start (Instant or Scheduled) and Sponsorship (Off, Free or Paid).',
+ 'Off skips steps 2 and 3; Free keeps them but offers are $0 and there is no funding gate; Paid adds the funding gate.',
+ 'Instant with Paid sponsorship is allowed only once the minimum is paid; otherwise schedule it or switch to Free or Off.',
+ 'Step 2 assigns partners from the library and checks their assets for air.',
+ 'Step 3 prices and sends sponsorship offers; paid money fills the funding bar.',
+ 'Step 4 runs pre-flight; anything not ready points back to its step.',
+ 'The rail shows done, waiting or blocked per step; every step stays clickable because offers take days.',
+ 'Only Hold to go live is gated: paid funding at the minimum and every pre-flight item ready or waived.']],
+['Player onboarding',['Invited','Signed in','Photo','Camera','Mic','Rules','Account','Ready','Checked in','Cleared'],[
+ 'The boarding pass link carries the contest, seat, tier and, for Venues, the venue.',
+ 'The player signs in once with an EarnDuel ID (Privy: email, Google, Apple, X or a wallet); an embedded Solana and EVM wallet comes with it.',
+ 'In Venues, “Continue with the venue” signs a message with the venue wallet and links that account to the EarnDuel ID; it never replaces it.',
+ 'Photo: one face, 256 px or more; camera: real frames and enough light; microphone: a voice heard.',
+ 'Rules: free entry, ranked by score, recording and clip release, camera and mic on.',
+ 'Account: an EarnDuel contest account in Reveal and Open Floor, the linked venue account in Venues. The only step that changes.',
+ 'Ready: the seat counts as taken and Go live shows it green; the host’s own check blocks going live.',
+ 'Before any payout: a full identity check and a sanctions screen of the payout wallet.']],
+['Invites and IRL',['Issued','Opened','Claimed','Checked in'],[
+ 'A boarding pass is issued per seat with a serial and QR.',
+ 'It is delivered by email, wallet pass and share cards.',
+ 'The trader claims the seat before the deadline or it goes to the next seed.',
+ 'On the day, the QR checks them in; credentials and placards are printed from the same data.']],
+['Leader economics',['Pending','Payable','Paid','Reversed'],[
+ 'A leader earns 10% of copiers’ realized profit.',
+ 'Payouts hold for 30 days and reverse if copiers give the profit back.',
+ 'The ladder (Cadet, Contender, Champion) raises capacity and visibility.',
+ 'Champions stay copyable in the Hall of champions.']],
+['Thumbnail automation',['Moment','Archetype','Hero frame','Fill','Render','Check','Ship'],[
+ 'A moment is approved in the Clip desk.',
+ 'The event kind picks one of eight archetypes.',
+ 'The best face frame within ±3 s is picked from the camera buffer.',
+ 'Name, number, pair, stage and rank fill the text slots from event data.',
+ 'Four formats × three variants are rendered from the Figma templates.',
+ '120 px OCR, contrast ≥ 4.5:1, safe zones and data match must pass.',
+ 'Uploaded with the clip; Test & Compare picks the winner; weights update weekly.']]
+];
+$('#flows').innerHTML=F.map(f=>`<div class="panel"><h3>${f[0]}</h3><div class="states">${f[1].map((s,i)=>`${i?'<span class="arrow">→</span>':''}<span class="state">${s}</span>`).join('')}</div><ol class="lines">${f[2].map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol></div>`).join('');
+
+/* ---------------- inventory ---------------- */
+const C='cur',S='sup',D='dep';
+const I=[
+['Identity','Mark masters board','2:2',C,'Hosts the mark components; the primary mark also sits in the 01-B masters board.'],
+['Identity','Primary mark · Curl Clasp · Mono ink','95:1672',C,'The EarnDuel mark: black E fist wraps a lime-tinted opponent hand in a lime badge with ink seam and keyline.'],
+['Identity','Archive · Curl Clasp (no keyline)','108:1932',S,'Earlier lime/white full-colour version of the mark.'],
+['Identity','Handshake seal · fill','10:997',C,'Arm-wrestle grip on a ring; the sealed badge, champion emblem and belt plate.'],
+['Identity','Handshake masters board','8:900',C,'Hosts the six handshake components.'],
+['Identity','Handshake 1 Grip / 2 E-Grip / 3 Seal · line + fill','10:900 · 10:920 · 10:939 · 10:958 · 10:978',S,'Explorations of the grip in line and fill.'],
+['Identity','Early marks 01 Guard · 02 Clash · 03 Bracket · 04 Tape · 05 Knockout','2:3 · 2:15 · 2:30 · 2:34 · 2:44',S,'First-round logo directions.'],
+['Identity','Fist 02 Side · 03 Duel E·D · 04 Clasp · 05 Jab','6:382 · 6:392 · 6:409 · 6:432',S,'Fist-E explorations; Clasp was primary before Curl Clasp.'],
+['Identity','Fist 06 Soft Clasp · 07 Interlock · 08 Wrap · 09 Wrap disc · 10 Ribbon','92:1117 · 92:1137 · 92:1159 · 92:1174 · 92:1191',S,'E + D derivatives.'],
+['Identity','Fist 12 Curl E·D','95:1682',S,'Curl Clasp with a D counter; scored 90.'],
+['Identity','01-B masters board','92:1116',C,'Hosts the derivatives and the primary mark component.'],
+['Identity','Board 04 · Design System','3:34',C,'Header, lockups and app icon, colour, type ramp, in-context parts, fight-night lexicon.'],
+['Identity','Board 00 · Contest handshake','11:900',S,'Three handshake concepts in two treatments.'],
+['Identity','Board 01 · Fists that form an E','7:382',S,'Five fist marks A–E.'],
+['Identity','Board 02 · Other directions','4:142',S,'Guard, Clash, Bracket, Tape, Knockout compared.'],
+['Identity','Board 03 · Heuristic, scorecard and research','4:512',C,'The seven weighted criteria every mark is scored on.'],
+['Identity','Board 01-B · Locked hands as E + D','93:1116',S,'Derivatives with scores.'],
+['Identity','Board 01-C · Final reassessment','96:1698',C,'All nine candidates re-scored; Curl Clasp wins at 96.'],
+['Identity','Board 01-D · Logo contrast system','109:2000',C,'Before/after on six backgrounds, usage variants and rules.'],
+['App components','Component library board','12:1231',C,'The main library canvas.'],
+['App components','Icons (28)','12:1236–12:1310',C,'20 px, 1.6 stroke: user, tape, chart, eye, ledger, layers, board, video, mic, screen, record, auto, settings, partners, regime, shape, lowerThird, ticker, pause, play, chevronDown, expand, close, arrows, voice, trophy.'],
+['App components','Badge','12:1335',C,'Status chips: Done, Live, Lead, Host, Out, Voice, Rare, You.'],
+['App components','P&L pill','12:1346',C,'Profit, Loss, Neutral.'],
+['App components','Button','12:1374',C,'Long, Short, Pass, Primary, Reveal, Ghost, Live.'],
+['App components','Stat cell','14:1137',C,'HUD number: Default, Profit, Loss, Signal.'],
+['App components','Avatar','14:1154',C,'Sm, Md, Lg × You, Other.'],
+['App components','Toolbar item','14:1183',C,'Nav item: Default, Active, Accent, On; icon, label, dot.'],
+['App components','Ticker item','14:1203',C,'Tape event: Passed, Longed, Shorted.'],
+['App components','Timeline segment','14:1218',C,'Pre, Round, Break, Final, Result.'],
+['App components','Seat tile','14:1280',C,'Default, You, Lead, Out, Host, Voice.'],
+['App components','Trade card','15:1806',C,'Sealed, Tearing, Exposed Short/Long, Filled, Passed, Expired.'],
+['App components','Risk slider','19:1542',C,'Signal and Amber tones.'],
+['App components','Voice note','19:1543',C,'Play, waveform, timestamp, TX.'],
+['App components','Trade ticket','19:2056',C,'Short and Long expanded tickets.'],
+['App components','Consent sheet','19:2329',C,'Default and Holding; worst/best case, hold to fill.'],
+['App components','LED digit / LED colon / LED timer','21:2444 · 21:2445 · 21:2448',C,'Seven-segment clock parts.'],
+['App components','Venue mark / Venue tag','29:2476 · 29:2495',C,'Jupiter, Phoenix, Che, Generic; drop real logos into the logo layer.'],
+['App components','Widget · HUD bar','17:1183',C,'Balance, open, P&L, fills, at risk, return.'],
+['App components','Widget · Session header','17:1210',C,'Title, LIVE, field, LED clock, Go live.'],
+['App components','Widget · Ticker tape','17:1356',C,'Row of ticker items.'],
+['App components','Widget · Show timeline','17:1408',C,'Stage track with playhead.'],
+['App components','Widget · Toolbar dock','18:1284',C,'Producer dock; Regime and Shape removed.'],
+['App components','Widget · Camera box / Position banner','18:1408 · 18:1413',C,'Self-view and open-position line.'],
+['App components','Widget · Bracket match','18:1540',C,'Two-player matchup with result.'],
+['App components','Widget · Lower third (app)','18:1558',C,'In-app lower third with break timer.'],
+['App components','Leaderboard row','18:1467',S,'Leader, Podium, You, Field rows; replaced by Standings row V2.'],
+['App components','Widget · Room panel / Room stats / Leaderboard','17:1268 · 17:1241 · 18:1468',D,'Replaced by room standings.'],
+['App components','Standings row / Widget · Room standings','58:2729 · 58:2730',S,'V1 accordion; superseded by Standings row V2.'],
+['App components','Example · Live room','19:2330',S,'Early live room assembled from components.'],
+['App components','C0 · Copy trading pipeline','60:2935',S,'V1 copy rules; V2 pooled orders supersede its fill order.'],
+['App components','C1 · Copy trading widget board','61:2935',S,'Hosts the V1 copy sheet, chip and toast.'],
+['App components','Copy sheet (V1)','61:3214',S,'Five-state V1 copy flow; superseded by Copy sheet V2.'],
+['App components','Copy status chip','61:3240',C,'Copying, Paused, Following.'],
+['App components','Copy wave toast','61:3241',C,'“312 viewers copied Chen’s short”, with Copy.'],
+['Broadcast','B0 · Broadcast pipeline','22:1130',C,'Layer stack L0–L5, traffic rules, run of show, safe areas.'],
+['Broadcast','B1 · On-air components board','23:1116',C,'Hosts scorebug, lower third, alert, bug.'],
+['Broadcast','Scorebug','23:1120',C,'L2 clock and top two traders.'],
+['Broadcast','Lower third','23:1323',C,'L3: Trader, Trade alert, Host, Caller, Stat, Market.'],
+['Broadcast','Alert','23:1393',C,'L5: Lead change, Big fill, Stop hit, Combo, Tapped out, Card torn, Time.'],
+['Broadcast','Brand bug','23:1484',C,'L1: Live, Replay, Break.'],
+['Broadcast','B2 · Round moments board','25:1307',C,'Countdown, round title, battle cards, versus.'],
+['Broadcast','Countdown','25:1377',C,'3, 2, 1, Trade with draining ring.'],
+['Broadcast','Round title','25:1438',C,'Quarter-final, Semi-final, Final.'],
+['Broadcast','Battle card','25:1532',C,'Ready, Live, Winner, Eliminated.'],
+['Broadcast','Versus 1v1 / 3-way / Lineup 4','25:1537 · 25:1614 · 25:1738',C,'L4 walk-out overlays.'],
+['Broadcast','B3 · Infographics board','26:1620',C,'Hosts the seven infographics.'],
+['Broadcast','Race bar · H2H · P&L race · Stat donut · Session recap · Trade of the round · Poll','26:1624 · 26:1643 · 26:1693 · 26:1728 · 26:1733 · 26:1756 · 26:1787',C,'Explainer graphics.'],
+['Broadcast','B4 · Results board','27:1627',C,'Hosts results graphics.'],
+['Broadcast','Bracket · Round results · Champion · Podium · Up next','27:1631 · 27:1768 · 27:1832 · 27:1936 · 27:1962',C,'Results and progression.'],
+['Broadcast','Program feed placeholders','28:1728 · 28:1907',C,'Camera and Chart feed stand-ins.'],
+['Broadcast','B5 · Styled scenes','28:1908',C,'Nine full-frame scenes from components.'],
+['Broadcast','B6 · Tickers and strips board','30:3588',C,'Hosts the bottom-rail strips.'],
+['Broadcast','Strip/Activity · Strip/Stack','30:3591 · 30:3723',C,'Live tape and the standard bottom rail.'],
+['Broadcast','Strip/Partners','30:3696',C,'Named partner slots and open logo slots.'],
+['Broadcast','Strip/Markets','30:3636',S,'Replaced by Strip/Partner markets.'],
+['Broadcast','Strip/Partner markets','62:16620',C,'Partner-attributed prices with a presented-by slot.'],
+['Broadcast','Sponsor tab (under scorebug)','62:16660',C,'Presented-by tab.'],
+['Broadcast','B7 · Motion storyboards','31:3881',C,'Countdown, stinger, versus, lower third, alert keyframes.'],
+['Screens','Trader V2 + parts','35:1117 · 35:2303',S,'Base for Trader V2.1.'],
+['Screens','Producer V3 + parts','36:2257 · 36:3676',S,'Base for Producer V4.'],
+['Screens','M0 · Mobile reassembly pipeline','40:3676',C,'Priority tiers, devices, 16 transform rules.'],
+['Screens','Trader portrait / landscape (V1)','41:3678 · 41:4046',S,'Base for Trader V2.1 mobile.'],
+['Screens','Producer portrait / landscape (V1)','43:4474 · 43:5293',S,'Base for Producer V4 mobile.'],
+['Invites & IRL','I1 · Boarding pass board','45:1117',C,'Pass tiers and parts.'],
+['Invites & IRL','Boarding pass','45:2754',C,'Qualifier, Finalist, Champion at 5.5 × 2 in.'],
+['Invites & IRL','Ticket/QR code · Ticket/Barcode','45:1123 · 45:1360',C,'Placeholders; generate per seat.'],
+['Invites & IRL','I2 · Digital invite kit board','46:2203',C,'Wallet, email, social.'],
+['Invites & IRL','Wallet pass · Email · Social post 4:5 · Social story 9:16','46:2209 · 46:2492 · 46:2990 · 46:3446',C,'Digital invite kit.'],
+['Invites & IRL','I3 · IRL print board','47:3398',C,'Print kit and specs.'],
+['Invites & IRL','Credential (3 × 4 in)','47:4514',C,'Player, Crew, Press, Guest.'],
+['Invites & IRL','Seat placard · Print spec','47:4516 · 47:4569',C,'Table tent face; dieline, bleed, safe zone.'],
+['Event & merch','E1 · Venue and stage board','55:1117',C,'Stage and venue print.'],
+['Event & merch','Backdrop/Stage LED · Step and repeat · Roll-up','55:1126 · 55:1271 · 55:1776',C,'Stage wall, press wall, banner.'],
+['Event & merch','Wayfinding sign · Stage/Desk front','55:2198 · 55:2203',C,'Four sign variants; per-seat desk panel.'],
+['Event & merch','E2 · Interviews board','56:1992',C,'Exit and winner interviews.'],
+['Event & merch','Interview lower third · Run recap card','56:2026 · 56:2028',C,'Tapped out, Advances, Champion; their run.'],
+['Event & merch','Social/Tapped out · Mic flag','56:2048 · 56:2103',C,'GG card; four-face mic cube.'],
+['Event & merch','E3 · Merch board','57:2664',C,'All merch with production notes.'],
+['Event & merch','Polo · Cap · Tee','57:2802 · 57:2912 · 57:2969',C,'Role colourways; three caps; three tee drops.'],
+['Event & merch','Sticker sheet · Belt centre plate · Wristband','57:2975 · 57:3116 · 57:3305',C,'A5 kiss-cut; champion belt; access bands.'],
+['Event & merch','E4 · Promo board','59:3095',C,'Run-up and results promo.'],
+['Event & merch','Poster · Countdown post · Stream thumbnail · Results post','59:3101 · 59:3383 · 59:3435 · 59:3508',C,'A2 poster and social promo.'],
+['Social V2','S0 · Playbook gap analysis','65:1117',C,'Five layers, scorecard, gaps, removals, pipeline, targets.'],
+['Social V2','S1 · Proof and copy components board','66:1116',C,'Hosts proof and copy V2.'],
+['Social V2','Verified tick · EarnDuel Score','66:1121 · 66:1133',C,'Proof primitives.'],
+['Social V2','Proof strip · Copy capacity meter','66:1135 · 66:1151',C,'Return, DD, record, risk, gap; capacity used.'],
+['Social V2','Standings row V2','66:1256',C,'Collapsed and expanded; ranked by score.'],
+['Social V2','Copy sheet V2','66:1430',C,'This trade or Basket; same order, same price.'],
+['Social V2','S2 · Content, signal, status board','67:1251',C,'Hosts social components.'],
+['Social V2','Signal','67:1313',C,'Trade, Closed, Drawdown, Card.'],
+['Social V2','Share card · Research card','67:1314 · 67:1618',C,'Closed-copy card; where the room is on this card.'],
+['Social V2','Leader desk · Copy portfolio + league · Room chat','67:1673 · 67:1711 · 67:1778',C,'Creator economics, copier view, verified chat.'],
+['Social V2','S3 · Producer on-air + control board','72:4458',C,'Producer V2 components.'],
+['Social V2','Leaderboard V2 (on-air)','72:4483',C,'Ranked by score, drawdown shown.'],
+['Social V2','Lower third V2 · Proof / Copy CTA','72:4595 · 72:4627',C,'Proof on air; copy at his price with QR.'],
+['Social V2','Overlay V2 · Research card / Copier league','72:4872 · 72:4927',C,'On-air overlays.'],
+['Social V2','Producer · Social pulse / Integrity monitor / Sponsor inventory','72:4965 · 72:5001 · 72:5037',C,'Producer panels.'],
+['Social V2','Producer · Cryptex picker · L3','122:16064',C,'Graphic, Size, Position drums, preview, Take, Take out.'],
+['Social V2','Producer · Funding milestone','139:18220',C,'Paid, accepted, out vs minimum and IRL goal.'],
+['Social V2','Producer · Go live sheet (V1)','131:17056',S,'First adaptation of the reference; superseded.'],
+['Social V2','Spectator V2 (desktop)','68:1592',S,'Superseded by V2.1.'],
+['Social V2','Spectator V2.1 + other rail tabs','115:14070 · 115:14417',C,'Everything above the fold; Room, Signals, Chat, My copies.'],
+['Social V2','Spectator Copy · League · Rooms · Hall of champions','106:12112 · 106:12499 · 107:12454 · 107:13269',C,'Top-nav destinations.'],
+['Social V2','Spectator mobile portrait / landscape','82:6587 · 82:7123',C,'Mobile spectator.'],
+['Social V2','Feed · Copy · Share (mobile)','69:3550 · 69:4078 · 69:4223',C,'One-handed social flows.'],
+['Social V2','Trader V2.1 (desktop, portrait, landscape)','68:2703 · 83:7668 · 83:7955',C,'With leader desk.'],
+['Social V2','Producer V4 · V4.1','72:5066 · 104:10798',S,'Social producer; V4.1 adds the sources bar.'],
+['Social V2','Producer V4.2','118:16143',C,'Overlays in the bottom nav with cryptex picker; On air now.'],
+['Social V2','Producer V4 mobile portrait / landscape','83:8238 · 83:9476',C,'Mobile producer.'],
+['Social V2','Go live V3 · 1 Show','191:2566',C,'Step 1: field, seating, format drums, run of show, markets, house rules, preview and show style.'],
+['Social V2','Go live V3 · 2 Partners','191:43729',C,'Step 2: partners on this show beside the partner asset panel (uploads, placements, checks, upload link, approve for air).'],
+['Social V2','Go live V3 · 3 Sponsorship','191:44356',C,'Step 3: funding, costs, offers pipeline with editable prices, beside the partner’s offer view.'],
+['Social V2','Go live V3 · 4 Pre-flight','191:45238',C,'Step 4: final preview, pre-flight checklist, funding and Hold to go live.'],
+['Social V2','Producer/Go live · Start & sponsorship','195:5406',C,'Step 1 control: Start (Instant, Scheduled) × Sponsorship (Off, Free, Paid); six variants with the rule notes.'],
+['Social V2','Go live V3 · Quick game (Instant, sponsorship off)','195:5439',C,'Step 4 on the fast path: steps 2–3 marked Off, no funding gate, Hold to go live ready.'],
+['Social V2','Go live V3 · Free sponsorship · 3 Sponsorship','195:45112',C,'Step 3 with $0 offers that only need accepting, no funding bar, partner view says Free placement.'],
+['Social V2','Producer/Go live step · Go live step rail','189:19921 · 189:42845',C,'Step item (Current, Done, Todo) and the header rail (Step=1–4) that replaces the Go live tabs; status badges per step.'],
+['Social V2','Go live V2 · Show / Partners / Sponsorship tabs','133:16143 · 138:17215 · 141:18250',S,'Three-tab version with drawers; superseded by the V3 steps.'],
+['Social V2','Sponsorship offer (partner view)','142:19052',C,'Offer and accepted states with Accept & pay.'],
+['Production','P0 · Audit and pipelines','73:1117',C,'Audit, motion workflow, clip pipeline, formats.'],
+['Production','P1 · Motion presets board','74:1116',C,'Presets and producer control.'],
+['Production','Motion preset · Motion panel','74:1191 · 74:1192',C,'Six presets; producer motion controls.'],
+['Production','P2 · Clip factory board','75:1140',C,'Clip components and format family.'],
+['Production','Clip/Replay buffer · Clip/Moment card','75:1144 · 75:1549',C,'Buffer; Ready, Rendering, Published.'],
+['Production','Format · 16:9 · 4:5 · 9:16 · 1:1','85:5319 · 85:5798 · 75:1551 · 75:1880',C,'Clip templates at full export size.'],
+['Production','Format · End card 16:9 / 9:16 · Watch glance','85:6102 · 75:2415 · 75:2414',C,'End cards; Live, Copy, Alert glances.'],
+['Production','Clip desk','76:2385',C,'Multiview, buffer, queue, editor, recap builder.'],
+['Production','P3 · Watch board','80:4564',C,'Faces and watch-app screens.'],
+['Production','Watch complication · circular / rectangular / corner','80:4650 · 80:4787 · 80:4877',C,'Full and tinted; live round, your copy, leaderboard; curved corners.'],
+['Production','P4 · Motion system · P5 · Micro-animation · P6 · Motion spec','86:9106 · 87:9083 · 89:9455',C,'Grammar, 16 micro-animations, JSON spec.'],
+['Production','Motion studio','89:9516',C,'Library, canvas, timeline, inspector, export.'],
+['Thumbnails','T0 · Thumbnail language','175:2567',C,'Research, eight rules, event-to-archetype map, anatomy and automation pipeline.'],
+['Thumbnails','Thumbnail / 16:9','176:2998',C,'Eight archetypes at 1280×720: Number, Wipeout, Takeover, Versus, Card, Crowd, Belt, Recap; duration corner kept clear.'],
+['Thumbnails','Thumbnail / 1:1','176:3428',C,'Same eight archetypes at 1080×1080 for feeds, signals and X.'],
+['Thumbnails','Thumbnail / 9:16','177:3598',C,'Shorts, TikTok and Reels covers at 1080×1920 with app-UI keep-clear zones.'],
+['Thumbnails','Thumbnail / 4:5','177:4028',C,'Instagram feed at 1080×1350.'],
+['Thumbnails','T1 · Templates board','176:2566',C,'All 32 templates; named text layers headline, number, name, context are the automation slots.'],
+['Thumbnails','T2 · In use','178:3749',C,'One event in four formats, the A/B trio, the 120 px test and the 9:16 safe-zone overlay.']
+];
+
+const iPages=['All',...new Set(I.map(x=>x[0]))];let iPage='All';
+$('#i-filter').innerHTML=iPages.map(a=>`<button type="button" aria-pressed="${a==='All'}" data-a="${a}">${a}</button>`).join('');
+const stTag={cur:'<span class="tag cur">Current</span>',sup:'<span class="tag sup">Superseded</span>',dep:'<span class="tag dep">Deprecated</span>'};
+function renderI(){const q=$('#i-search').value.trim().toLowerCase();const rows=I.filter(x=>(iPage==='All'||x[0]===iPage)&&(!q||x.join(' ').toLowerCase().includes(q)));
+  $('#i-body').innerHTML=rows.map(x=>`<tr><td class="muted">${esc(x[0])}</td><td class="term">${esc(x[1])}</td><td class="mono"><a href="https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=${x[2].split(/[ ·–]/)[0].replace(':','-')}">${esc(x[2])}</a></td><td>${stTag[x[3]]}</td><td>${esc(x[4])}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Nothing matches. Try a component name.</td></tr>';
+  $('#i-count').textContent=rows.length+' of '+I.length;}
+$('#i-search').addEventListener('input',renderI);
+$('#i-filter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;iPage=b.dataset.a;[...$('#i-filter').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderI();});
+renderI();
+
+/* ---------------- services ---------------- */
+const SV=[
+['Identity and KYC','Accounts, verified tick, roles (contestant, copier, producer, clipper, partner), KYC tiers.'],
+['Wallets and balances','Available balance, top-up, holds for risk and loss caps.'],
+['Venue adapters','Jupiter spot, Phoenix perps, Che futures: prices, parent orders, fills.'],
+['Market data','Prices for cards, the partner strip and research card.'],
+['Contest service','Contests, rounds, seats, run of show, pre-flight, go-live gate.'],
+['Card dealer','Deals sealed cards per round with expiry.'],
+['Copy engine','Pooled orders, pro-rata allocation, capacity, exit mirroring, auto-stop.'],
+['Scoring','EarnDuel Score, drawdown cap, standings, gap, cohort returns.'],
+['Social','Follows, signals, chat, share cards, leagues, squads.'],
+['Graphics engine','Overlay state per layer, motion specs, show style, switcher tally.'],
+['Media pipeline','Ingest, per-camera recording, replay buffer, clip render, reframe, publish.'],
+['Partners and payments','Partner library, assets, offers, payments, funding milestone, receipts.'],
+['Notifications','Push, email, wallet passes, watch complications.'],
+['Analytics','Copy-first rate, gap, share rate, retention, clip performance.']
+];
+$('#svc-body').innerHTML=SV.map(s=>`<tr><td class="term">${s[0]}</td><td>${esc(s[1])}</td><td class="muted">To confirm</td></tr>`).join('');
+
+/* ---------------- schemas ---------------- */
+const SC=[
+['Contest, round, seat',`type Contest = {
+  id: string; name: string; number: number;            // "Thursday Open", 14
+  mode: "irl" | "online"; venueName?: string;
+  format: "bracket" | "room" | "duel" | "qualifier" | "sprint";
+  fieldSize: 2 | 4 | 8 | 16 | 32;
+  roundMinutes: number; breakMinutes: number;
+  markets: MarketRef[];                                // venue + symbol
+  roomColour: "signal" | "violet" | "amber" | "long" | "short";
+  showStyle: "snappy" | "standard" | "cinematic";
+  seating: "from_qualifiers" | "invite_only" | "open_lobby";
+  entry: "free" | "paid";                              // default "free"
+  rules: { rankBy: "earnduel_score"; drawdownCapPct: 15;
+           copy: { enabled: boolean; capacityPct: number };
+           prizes: "top_40" | "top_3" | "winner" };
+  status: "draft" | "funding" | "seating" | "preflight" | "live" | "settled";
+  start: "instant" | "scheduled";                     // instant = live when pre-flight passes
+  firstBellAt?: string; doorsAt?: string;              // required when scheduled
+  sponsorship: "off" | "free" | "paid";                // off skips partners + sponsorship; only paid has a funding gate
+  runOfShow: Segment[];
+};
+type Segment = { kind: "pre" | "round" | "break" | "final" | "result";
+                 label: string; startsAt: string; minutes: number };
+type Seat = { id: string; contestId: string; code: string;   // "C-04"
+              traderId?: string; seed?: number;
+              passSerial?: string; cameraOk: boolean; micOk: boolean;
+              sponsorOfferId?: string };`],
+['Trade card and consent',`type TradeCard = {
+  id: string; roundId: string; traderId: string;
+  market: MarketRef; side: "long" | "short";
+  entry: number; take: number; stop: number; holdMinutes: number;
+  conviction?: number; voiceNoteUrl?: string;
+  dealtAt: string; expiresAt: string;
+  status: "sealed" | "tearing" | "exposed" | "filled" | "passed" | "expired";
+};
+type Consent = {
+  id: string; cardId: string; riskCents: number;
+  worstCaseCents: number; bestCaseCents: number; rMultiple: number;
+  holdMs: 600; confirmedAt?: string;
+};`],
+['Copy and pooled orders',`type CopySubscription = {
+  id: string; copierId: string;
+  target: { kind: "trader"; traderId: string }
+        | { kind: "basket"; traderIds: string[]; maxPerTraderPct: 40 };
+  mode: "this_trade" | "auto_round";
+  riskPerTradeCents: number;          // min 1000 ($10)
+  roundLossCapCents?: number;         // required for auto_round
+  newTradesOnly: boolean;
+  firstCopyCreditCents?: number;      // "$10 on us"
+  status: "idle" | "following" | "setup" | "copying" | "paused" | "ended";
+};
+type PooledOrder = {
+  id: string; cardId: string; leaderId: string; venue: string;
+  leaderNotionalCents: number; copiedNotionalCents: number;
+  capacityCents: number;              // 1–2% of market liquidity
+  fillPrice?: number; filledAt?: string;
+  allocations: { copyId: string; notionalCents: number }[];  // pro-rata
+  exit?: { price: number; at: string; reason: "take" | "stop" | "leader" | "cap" };
+};
+type CopyReceipt = { copyId: string; fills: CopyFill[];
+                     netCents: number; skipped: { cardId: string; reason: string }[] };`],
+['Proof and scoring',`type Proof = {
+  traderId: string; verified: boolean;
+  returnPct: number; maxDrawdownPct: number;
+  record: { wins: number; losses: number };
+  riskLevel: 1 | 2 | 3 | 4 | 5;
+  gapPts: number;                     // leader return − median copier return
+  score: number;                      // 0–100, return ÷ maxDD, scaled
+  copiers: number; followers: number;
+  ladder: "cadet" | "contender" | "champion";
+};
+type Standing = { contestId: string; traderId: string; rank: number;
+                  score: number; maxDrawdownPct: number; pnlCents: number;
+                  status: "live" | "tapped_out" };`],
+['Social',`type Signal = { id: string; traderId: string;
+  kind: "card" | "trade" | "closed" | "drawdown";
+  text: string; sizeCents?: number; clipId?: string;
+  action?: { label: string; deepLink: string } };
+type LeaderPayout = { leaderId: string; periodEnd: string;
+  copierRealizedProfitCents: number; sharePct: 10;
+  status: "pending" | "payable" | "paid" | "reversed"; payableAt: string };
+type LeagueEntry = { season: number; userId: string; rank: number;
+  score: number; returnPct: number; maxDrawdownPct: number; squadId?: string };
+type ChatMessage = { id: string; roomId: string; userId: string; verified: boolean;
+  text: string; attachedPosition?: { traderId: string; pnlCents: number } };`],
+['Broadcast and motion',`type OverlayState = {
+  showId: string; layer: "L1" | "L2" | "L3" | "L4" | "L5";
+  graphic: string;                    // "lower_third.trade_alert"
+  size: "S" | "M" | "L" | "full"; position: string;
+  state: "off" | "preview" | "on_air" | "auto";
+  motionSpecId: string; startedAt?: string;
+};
+type Switcher = { showId: string; pgm: SourceId; pvw?: SourceId;
+  layout: "single" | "duel" | "pip" | "quad" };
+type MotionSpec = {
+  id: string;                         // "alert.lead_change.in"
+  layer: string; trigger: string;
+  preset: "slide" | "rise" | "punch" | "lock" | "tear" | "cut";
+  speed: "$showStyle"; budget: "hero" | "supporting" | "ambient";
+  tracks: { target: string; prop: string; stagger?: string;
+            keys: [number | string, number | string][]; ease: string }[];
+  hold: string;                       // token, e.g. "hold/alert"
+  out: { mirror: boolean; duration: string; ease: string };
+  then?: string[]; reduced: { preset: "cut" };
+};`],
+['Clips',`type Moment = { id: string; showId: string;
+  kind: "lead_change" | "big_fill" | "stop_hit" | "tapped_out" | "copy_wave" | "time" | "manual" | "chat_spike";
+  at: string; score: number; sources: SourceId[] };
+type Clip = { id: string; momentId?: string; inMs: number; outMs: number;
+  caption: string; burnCaptions: boolean; endCard: boolean;
+  partnerSlotId?: string; disclaimer: boolean;
+  renders: { format: "16x9" | "9x16" | "1x1" | "4x5" | "watch"; url?: string;
+             status: "queued" | "rendering" | "ready" }[];
+  status: "ready" | "rendering" | "published";
+  publishedAt?: string; channels: string[];
+  createdBy: "auto" | "clipper" | "viewer"; referralCode?: string };`],
+['Partners, offers, funding',`type Partner = { id: string; name: string; kind: "venue" | "brand";
+  assets: PartnerAsset[]; brandColour: string; contactEmail?: string };
+type PartnerAsset = { id: string;
+  kind: "mark_square" | "logo_dark" | "logo_light" | "wordmark" | "sting";
+  url: string; status: "uploaded" | "review" | "approved";
+  checks: { contrast: number; legible24: boolean; titleSafe: boolean; transparent: boolean } };
+type SponsorshipOffer = { id: string; contestId: string; partnerId?: string;
+  package: "headline" | "partner_strip" | "copy_lower_third" | "seat_sponsor"
+         | "break_slate" | "clip_end_card" | "prize_pool";
+  seatId?: string; priceCents: number; suggestedRangeCents?: [number, number];
+  includes: string[]; expiresAt: string;
+  status: "draft" | "sent" | "viewed" | "accepted" | "paid";
+  priceLocked: boolean };             // true once accepted; priceCents 0 = free placement (no pay step)
+type Funding = { contestId: string; paidCents: number; acceptedCents: number;
+  outCents: number; minToRunCents: number; fullGoalCents: number;
+  costs: { label: string; cents: number; status: "covered" | "part" | "open" }[] };`],
+['Identity and seat check',`type EdUser = { id: string; handle: string; photoUrl?: string;
+  privyDid: string; embeddedWallets: { chain: "solana" | "evm"; address: string }[];
+  payoutWallet?: string; kycTier: 0 | 1 | 2 | 3 };
+type LinkedAccount = { userId: string; kind: "venue_wallet" | "coinbase_oauth" | "hl_builder" | "external_wallet";
+  venue?: string; address?: string; proof: { method: "siws" | "siwe" | "oauth" | "builder_approval"; signedAt: string } };
+type SeatCheck = { userId: string; contestId: string; seatId: string; format: "reveal" | "floor" | "canvas";
+  signIn: boolean; photo: boolean; camera?: { w: number; h: number; light: number }; mic?: { level: number };
+  rulesVersion?: string; account?: { kind: "earnduel" | "venue"; venue?: string };
+  status: "invited" | "opened" | "in_progress" | "ready" | "checked_in" };`],
+['Invites',`type BoardingPass = { serial: string;          // "ED-TO26-QF-0001"
+  contestId: string; seatId: string; traderId: string;
+  tier: "qualifier" | "finalist" | "champion";
+  status: "issued" | "opened" | "claimed" | "checked_in";
+  claimBy: string; qrPayload: string; walletPassUrl?: string };`],
+['Thumbnail',`type ThumbnailSpec = {
+  id: string; clipId: string; eventId: string;
+  archetype: "number" | "wipeout" | "takeover" | "versus" | "card" | "crowd" | "belt" | "recap";
+  format: "16:9" | "1:1" | "9:16" | "4:5";
+  variant: "face" | "number" | "duel";
+  slots: { headline: string; number?: string; name: string; context: string };
+  heroFrame: { cameraId: string; tMs: number; emotion: number; sharpness: number };
+  checks: { ocr120: boolean; contrast: number; safeZones: boolean; dataMatch: boolean };
+  status: "rendered" | "failed_checks" | "published" | "winner";
+  imageUrl: string };`]
+];
+function hl(code){return esc(code).replace(/(\/\/[^\n]*)/g,'<span class="c-c">$1</span>').replace(/\b(type)\b/g,'<span class="c-k">$1</span>').replace(/(&quot;|")([^"\n]*?)(")/g,'<span class="c-s">"$2"</span>');}
+$('#schemas').innerHTML=SC.map((s,i)=>`<div><div class="codehead"><span class="k">${s[0]}</span><button class="copy" type="button" data-i="${i}">Copy</button></div><pre id="sc-${i}">${hl(s[1])}</pre></div>`).join('');
+$('#schemas').addEventListener('click',async e=>{const b=e.target.closest('.copy');if(!b)return;const txt=SC[b.dataset.i][1];
+  try{await navigator.clipboard.writeText(txt);b.textContent='Copied';}catch(err){const r=document.createRange();r.selectNodeContents(document.getElementById('sc-'+b.dataset.i));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected';}
+  setTimeout(()=>b.textContent='Copy',1600);});
+
+/* ---------------- state machines ---------------- */
+const SM=[
+['Contest','draft → funding (paid only) → seating → preflight → live → settled','Paid: Go live needs paid funding ≥ minimum. Off or Free: no funding gate. Always: every pre-flight item ready or waived. Instant starts the pre-show on hold.'],
+['Trade card','sealed → tearing → exposed → filled | passed | expired','Expiry forces expired; a fill requires a confirmed consent.'],
+['Copy','idle → following → setup → copying ⇄ paused → ended','Ends on trader tapped out, the bell, or the loss cap; stop exits at market.'],
+['Sponsorship offer','draft → sent → viewed → accepted → paid (free: ends at accepted)','Price editable until accepted; editing a sent offer re-sends it; free placements have no pay step.'],
+['Overlay','off → preview → on_air (auto for L5)','L4 must pass through preview; L4 on air hides L3; one L5 at a time.'],
+['Clip','ready → rendering → published','Publish needs clipper approval and the integrity check.'],
+['Leader payout','pending → payable → paid | reversed','Payable after 30 days; reversed if copiers give the profit back.'],
+['Boarding pass','issued → opened → claimed → checked_in','Unclaimed by the deadline passes the seat to the next seed.'],
+['Partner asset','uploaded → review → approved','Only approved assets can air.'],
+['Thumbnail','rendered → checked → published → winner','Fails any check → failed_checks; never published.']
+];
+$('#sm-body').innerHTML=SM.map(s=>`<tr><td class="term">${s[0]}</td><td class="mono">${esc(s[1])}</td><td>${esc(s[2])}</td></tr>`).join('');
+
+/* ---------------- endpoints ---------------- */
+const A=[
+['POST','/v1/contests','Create a contest from Go live','Producer'],
+['PATCH','/v1/contests/:id','Update format, field, start (instant or scheduled), sponsorship mode, markets, colour, show style','Producer'],
+['GET','/v1/contests/:id/preflight','Pre-flight checklist and blocking items','Producer'],
+['GET','/v1/contests/:id/steps','Per-step status for the Go live rail: done, waiting or blocked, with badge text','Producer'],
+['POST','/v1/contests/:id/go-live','Start the pre-show now (instant) or arm for the scheduled bell; rejects if blocked','Producer'],
+['POST','/v1/contests/:id/seats/:seat/invite','Issue a boarding pass for a seat','Producer'],
+['GET','/v1/contests/:id/standings','Standings sorted by score','All'],
+['POST','/v1/rounds/:id/deal','Deal sealed cards to contestants','System'],
+['POST','/v1/cards/:id/tear','Expose a card','Contestant'],
+['POST','/v1/cards/:id/decision','Pass or take a side with a risk; returns a consent','Contestant'],
+['POST','/v1/consents/:id/confirm','Confirm after the hold; places the pooled order','Contestant'],
+['GET','/v1/traders/:id/proof','Proof strip, score, ladder','All'],
+['POST','/v1/follows','Follow a trader','Spectator'],
+['DEL','/v1/follows/:id','Unfollow','Spectator'],
+['POST','/v1/copies','Start a copy (trade, auto-copy or basket)','Spectator'],
+['PATCH','/v1/copies/:id','Pause or resume','Spectator'],
+['DEL','/v1/copies/:id','Stop copying; exits open copies at market','Spectator'],
+['GET','/v1/copies/:id/receipt','Every fill, skip and net result','Spectator'],
+['GET','/v1/leaders/:id/capacity','Capacity used on the current card','All'],
+['GET','/v1/leaders/:id/payouts','Pending and paid leader payouts','Contestant'],
+['GET','/v1/signals','Signals from followed traders','Spectator'],
+['POST','/v1/rooms/:id/messages','Post to chat, optionally with an attached position','Spectator'],
+['GET','/v1/leagues/:season/standings','Copier league standings','All'],
+['POST','/v1/squads','Create a squad and invite friends','Spectator'],
+['GET','/v1/shows/:id/overlays','Current state of every layer','Producer'],
+['PUT','/v1/shows/:id/overlays/:layer','Take a graphic (graphic, size, position, variant)','Producer'],
+['DEL','/v1/shows/:id/overlays/:layer','Take out','Producer'],
+['POST','/v1/shows/:id/switch','Set PGM, PVW and layout','Producer'],
+['PUT','/v1/shows/:id/motion','Show style and reduced motion','Producer'],
+['GET','/v1/motion-specs','List motion specs','Motion studio'],
+['PUT','/v1/motion-specs/:id','Save a motion spec','Motion studio'],
+['GET','/v1/shows/:id/moments','Moment queue sorted by score','Clipper'],
+['POST','/v1/clips','Create a clip from a moment or in/out range','Clipper, viewer'],
+['POST','/v1/clips/:id/render','Render formats','Clipper'],
+['POST','/v1/clips/:id/publish','Publish to channels and feed','Clipper'],
+['POST','/v1/partners','Add a partner to the library','Producer'],
+['POST','/v1/partners/:id/invite','Send a private upload link','Producer'],
+['POST','/v1/partners/:id/assets','Upload an asset (multipart, kind)','Producer, partner'],
+['POST','/v1/partners/:id/assets/:assetId/approve','Approve an asset for air','Producer'],
+['POST','/v1/contests/:id/offers','Create a sponsorship offer','Producer'],
+['PATCH','/v1/offers/:id','Edit price or terms (before accepted)','Producer'],
+['POST','/v1/offers/:id/send','Send or re-send the offer','Producer'],
+['POST','/v1/offers/:id/accept','Accept an offer','Partner'],
+['POST','/v1/offers/:id/pay','Create a payment for an accepted offer','Partner'],
+['GET','/v1/contests/:id/funding','Funding milestone totals and costs','Producer'],
+['GET','/v1/passes/:serial','Load a boarding pass','Trader'],
+['POST','/v1/passes/:serial/claim','Claim the seat','Trader'],
+['POST','/v1/passes/:serial/check-in','Scan in at the venue','Crew'],
+['POST','/v1/clips/:id/thumbnails','Render 4 formats × 3 variants for a clip','System'],
+['GET','/v1/clips/:id/thumbnails','List thumbnails, checks and test results','Producer'],
+['POST','/v1/thumbnails/:id/publish','Attach to the upload and start Test & Compare','Producer']
+];
+const mc={GET:'m-get',POST:'m-post',PATCH:'m-patch',PUT:'m-put',DEL:'m-del'};
+function renderA(){const q=$('#a-search').value.trim().toLowerCase();const rows=A.filter(a=>!q||a.join(' ').toLowerCase().includes(q));
+  $('#a-body').innerHTML=rows.map(a=>`<tr><td><span class="method ${mc[a[0]]}">${a[0]==='DEL'?'DELETE':a[0]}</span></td><td class="mono">${esc(a[1])}</td><td>${esc(a[2])}</td><td class="muted">${a[3]}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">No endpoints match.</td></tr>';
+  $('#a-count').textContent=rows.length+' of '+A.length;}
+$('#a-search').addEventListener('input',renderA);renderA();
+
+/* ---------------- events ---------------- */
+const E=[
+['clock.tick','show.{id}','phase, round, secondsLeft','LED clocks, scorebug, watch'],
+['standings.update','show.{id}','rows[traderId, rank, score, maxDd, pnl, copiers]','Room standings, leaderboard, sources bar'],
+['card.dealt · card.torn · card.decision','show.{id}','cardId, traderId, market, side','Trade cards, research card, tape'],
+['trade.filled','show.{id}','traderId, pooledOrderId, side, price, riskCents, copierCount','Tape, alerts, signals'],
+['copy.filled','user.{id}','copyId, price, notionalCents','Copy sheet, copying chip, watch'],
+['copy.wave','show.{id}','traderId, count, windowSec','Copy wave toast, social pulse'],
+['copy.capacity','show.{id}','leaderId, cardId, usedPct','Capacity meter, integrity'],
+['position.closed','show.{id}','traderId, pnlCents, reason','Share card, signals, P&L pill'],
+['signal.new','user.{id}','Signal','Signal feed, push, watch notification'],
+['overlay.state','show.{id}.gfx','OverlayState','Program output, On air now list, overlay icons'],
+['switcher.tally','show.{id}.gfx','pgm, pvw, layout','Sources bar tally'],
+['moment.detected','show.{id}.media','momentId, kind, score, at','Moment queue, replay buffer markers'],
+['clip.rendered · clip.published','show.{id}.media','clipId, format, url','Clip desk, feed'],
+['integrity.flag','show.{id}.ops','leaderId, gapPts, capacityPct, exitFlags','Integrity monitor, alert queue'],
+['funding.updated','contest.{id}','paid, accepted, out, min, goal','Funding milestone, pre-flight, header bar'],
+['offer.status','contest.{id}','offerId, status','Offers pipeline'],
+['chat.message','room.{id}','ChatMessage','Ringside chat'],
+['thumbnail.rendered','clip.{id}','thumbnailId, archetype, format, variant, checks','Clip desk, share sheet']
+];
+$('#e-body').innerHTML=E.map(e=>`<tr><td class="mono">${esc(e[0])}</td><td class="mono muted">${esc(e[1])}</td><td class="mono">${esc(e[2])}</td><td>${esc(e[3])}</td></tr>`).join('');
+
+/* ---------------- widgets ---------------- */
+const W=[
+['Standings row V2','66:1256','standings.update, GET proof','Expand, Follow, Copy'],
+['Copy sheet V2','66:1430','GET proof, GET capacity, wallet balance','POST copies (hold)'],
+['Proof strip','66:1135','GET proof','None'],
+['Capacity meter','66:1151','copy.capacity','None'],
+['Signal','67:1313','signal.new','Copy at price, Forward, Share'],
+['Share card','67:1314','position.closed, copy receipt','Share, scan-to-copy'],
+['Research card / Now on the card','67:1618','card.dealt, standings, positions','Copy, Follow all, Open research'],
+['Leader desk','67:1673','GET payouts, copy.capacity, proof','None'],
+['Trade card + consent','15:1806 · 19:2329','card.*','Tear, Pass, Long/Short, hold'],
+['Scorebug · Leaderboard V2','23:1120 · 72:4483','clock.tick, standings.update','None (on air)'],
+['Copy wave toast','—','copy.wave','Copy'],
+['Sources bar','104:10798','switcher.tally, standings.update','Preview, Take, Auto, layout'],
+['Cryptex picker','122:16064','overlay.state, motion specs','PUT / DELETE overlays'],
+['Integrity monitor','72:5001','integrity.flag','Review, reduce capacity'],
+['Clip desk','76:2385','moment.detected, clip.*','Create, render, publish'],
+['Funding milestone','139:18220','funding.updated','Open sponsorship'],
+['Go live step rail','189:42845','GET steps, funding.updated, offer.status','Jump to any step'],
+['Go live step 2 · Partners','191:43729','GET partner, asset checks','Upload, invite, approve'],
+['Go live step 3 · Sponsorship','191:44356','offer.status, funding.updated','Create, edit price, send, nudge'],
+['Go live step 4 · Pre-flight','191:45238','GET preflight, funding.updated','Hold to go live'],
+['Watch complications','80:4650 · 80:4877','clock.tick, copy.filled, standings','Stop copy (app)'],
+['Thumbnail sets','176:2998 · 176:3428 · 177:3598 · 177:4028','thumbnail.rendered, GET thumbnails','Pick variant, publish']
+];
+$('#w-body').innerHTML=W.map(w=>`<tr><td class="term">${esc(w[0])}</td><td class="mono">${esc(w[1])}</td><td class="mono">${esc(w[2])}</td><td>${esc(w[3])}</td></tr>`).join('');
+
+/* ---------------- tokens ---------------- */
+const tokens=`{
+  "color": {
+    "brand/volt": "#D7F04A", "brand/signal": "#4FD6C8",
+    "ink/950": "#0B0C0E", "ink/900": "#121316", "ink/800": "#1A1B1F",
+    "ink/700": "#2A2D33", "ink/500": "#5C606B", "ink/300": "#A2A6B0",
+    "paper": "#F3F3EE",
+    "market/long": "#3DDC84", "market/short": "#F0445A",
+    "event/amber": "#F0AE3C", "event/violet": "#8E7CF8"
+  },
+  "space": [4, 8, 12, 16, 24, 32, 48],
+  "radius": { "chip": 6, "card": 14, "pill": 999 },
+  "type": {
+    "display/xl": "Unbounded 700 72", "display/l": "Unbounded 600 40",
+    "heading/m": "Geist 600 22", "body/m": "Geist 400 15",
+    "label/mono": "Geist Mono 500 11", "data/m": "Geist Mono 500 16 tabular",
+    "data/xl": "Geist Mono 700 40 tabular"
+  },
+  "motion": {
+    "modes": { "snappy": 0.75, "standard": 1, "cinematic": 1.4 },
+    "duration": { "xs": 90, "s": 160, "m": 240, "l": 420, "xl": 640, "xxl": 900 },
+    "hold": { "alert": 4000, "lower-third": 6000, "versus": 5000, "results": 8000 },
+    "stagger": { "tight": 40, "loose": 90 },
+    "loop": { "pulse": 1600, "idle": 8000 },
+    "distance": { "nudge": 2, "s": 8, "m": 24, "l": 64 },
+    "scale": { "lift": 1.02, "pop": 1.06 }, "blur": { "enter": 12 },
+    "spring": { "stiffness": 320, "damping": 26, "mass": 1 },
+    "ease": {
+      "enter": "cubic-bezier(0.16,1,0.3,1)", "exit": "cubic-bezier(0.7,0,0.84,0)",
+      "punch": "cubic-bezier(0.34,1.56,0.64,1)", "standard": "cubic-bezier(0.2,0,0,1)",
+      "anticipate": "cubic-bezier(0.36,0,0.66,-0.56)", "linear": "linear"
+    }
+  }
+}`;
+$('#tokens').innerHTML=`<div class="codehead"><span class="k">tokens.json</span><button class="copy" type="button" id="tok-copy">Copy</button></div><pre id="tok-pre">${esc(tokens)}</pre>`;
+$('#tok-copy').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(tokens);b.textContent='Copied';}catch(err){const r=document.createRange();r.selectNodeContents($('#tok-pre'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected';}setTimeout(()=>b.textContent='Copy',1600);});
+
+/* ---------------- slides ---------------- */
+const SL=[
+['Title','Grow your trading audience with EarnDuel. Subline: traders duel live, and viewers copy them at their price.'],
+['The thesis','Tomorrow’s trading desk is social: people trade by copying the creators they watch. Exchanges bolt that on; EarnDuel is built for it from the ground up.'],
+['The problem','Venues start with trades and bolt on content; followers lose while leaders win (97% vs 43–48%).'],
+['The creator problem','Trading creators juggle five tools, and clip money leaks to middlemen.'],
+['The insight','The stream is the proof, the trade is the post, the clip is the ad, the copy is the call to action.'],
+['The product','Just stream your trades, we’ll do the rest: the produced show, clips in every format, thumbnails, copy links, sponsors and payouts, in one app.'],
+['How a show works','Qualify, boarding pass, bout, copy, clip, champion.'],
+['Why it is fair','Same order, same price; ranked by risk-adjusted score; drawdown always shown.'],
+['Why we win','Production inside the product; competitors are either venues or media, never both.'],
+['If Bloomberg were an exchange','Bloomberg owned creators, then distribution, then venues, and would be the largest exchange group ($15B revenue). The market pays 3.2× for owning the decision (κ); EarnDuel follows the same order.'],
+['Market','$310B creator economy, ~120B hours of live viewing, 10–20M copy traders.'],
+['Outcome as a service','Creators and venues pay for the show, not the tools: Pro at $99 a month does what a $6,700 stack of software, a producer and clippers does; a venue’s weekly show is $4,900 against about $50,000.'],
+['Business model','Creator subscriptions and the Venues plan; copy volume fees; sponsorship packages built around a $5K–$50K prize pot; the venue’s native look as a paid plan; creators paid on copier outcomes.'],
+['Why the burn is low','Every job is a pipeline with rules and checks. One founder built what a traditional team would have spent $4M+ on, so prices can sit a tenth under the market.'],
+['Go-to-market','A weekly Thursday Open, campus squads, clips carrying invite links.'],
+['Metrics and ask','30% copy-first, gap under 1 point, 20% share rate; what the raise unlocks.']
+];
+$('#slides').innerHTML=SL.map((s,i)=>`<div class="slide"><span class="no">SLIDE ${String(i+1).padStart(2,'0')}</span><h4>${esc(s[0])}</h4><p>${esc(s[1])}</p></div>`).join('');
+
+/* ---------------- design system ---------------- */
+const SW=[
+['Brand','brand/volt','#D7F04A','Primary brand. “You”, the E, primary CTA focus. Never body text on paper.'],
+['Brand','brand/signal','#4FD6C8','Selection, live state, active seat border, progress.'],
+['Ink','ink/950','#0B0C0E','Canvas and stage background.'],
+['Ink','ink/900','#121316','Surface: panels, cards.'],
+['Ink','ink/800','#1A1B1F','Raised surface, hover.'],
+['Ink','ink/700','#2A2D33','Hairlines.'],
+['Ink','ink/500','#5C606B','Disabled, tertiary labels.'],
+['Ink','ink/300','#A2A6B0','Secondary text.'],
+['Ink','paper','#F3F3EE','Primary text on dark; light-mode canvas.'],
+['Market','market/long','#3DDC84','Long, profit, positive P&L. Money only.'],
+['Market','market/short','#F0445A','Short, loss, live and record. Money only.'],
+['Event','event/amber','#F0AE3C','Timers, expiry, results stage.'],
+['Event','event/violet','#8E7CF8','Voice, callers, partners, guests.']
+];
+const light=h=>{const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>150;};
+$('#swatches').innerHTML=SW.map(s=>`<div class="sw"><div class="chipc" style="background:${s[2]};color:${light(s[2])?'#0B0C0E':'#F3F3EE'}">${s[2]}</div><div class="swt"><span class="k">${s[0]}</span><b>${s[1]}</b><span>${esc(s[3])}</span></div></div>`).join('');
+
+const TY=[
+['Display/XL','Unbounded','700',72,'-3%','100%','Wordmark, win screens, broadcast titles','Belt holder',"var(--display)"],
+['Display/L','Unbounded','600',40,'-2%','110%','Section titles, bracket stage names','Semi-final',"var(--display)"],
+['Heading/M','Geist','600',22,'-1%','130%','Panel headings, player names','Chen Wu',"var(--body)"],
+['Body/M','Geist','400',15,'0%','150%','Copy, descriptions','Copies fill in the same order, at the same price.',"var(--body)"],
+['Label/Mono','Geist Mono','500',11,'8%','140%','Eyebrows, stat labels, ticker','EXPIRES IN · SEMI-FINAL',"var(--mono)"],
+['Data/M','Geist Mono','500',16,'0%','130%','Prices, P&L, balances (tabular)','+$2,166 · 0.873',"var(--mono)"],
+['Data/XL','Geist Mono','700',40,'-2%','100%','Clocks, round timers','25:37',"var(--mono)"]
+];
+$('#types').innerHTML=TY.map(t=>`<div class="ty"><div class="tym"><b>${t[0]}</b><span class="k">${t[1]} ${t[2]} · ${t[3]} px · tracking ${t[4]} · line ${t[5]}</span><span class="muted">${t[6]}</span></div><div class="tys" style="font-family:${t[8]};font-weight:${t[2]};font-size:min(${t[3]}px,${t[3]>30?'9vw':t[3]+'px'});letter-spacing:${parseFloat(t[4])/100}em;line-height:${t[5]};${t[0]==='Label/Mono'?'text-transform:uppercase;':''}font-variant-numeric:tabular-nums">${esc(t[7])}</div></div>`).join('');
+
+$('#spaces').innerHTML=[4,8,12,16,24,32,48].map(v=>`<div class="sp"><span class="k">space/${v}</span><i style="width:${v*3}px"></i></div>`).join('');
+
+const MT=[
+['duration/xs',68,90,126,'Digit ticks, colour flashes (ms)'],['duration/s',120,160,224,'Toggles, hovers, chip changes'],['duration/m',180,240,336,'Exits, value swaps'],['duration/l · duration/in',315,420,588,'Panel entrances'],['duration/xl',480,640,896,'Arc sweeps, rank reshuffles'],['duration/xxl',675,900,1260,'Stingers, champion moments'],['duration/out',180,240,336,'Exit is always faster than enter'],['duration/punch',135,180,252,'Scale punch on ticks and alerts'],['duration/stagger',45,60,84,'Delay between list items'],['stagger/tight',30,40,56,'Avatar stacks, list cascades'],['stagger/loose',68,90,126,'Lineups, bracket columns'],['duration/tick',750,1000,1400,'Countdown digit interval'],['hold/alert',3400,4000,5000,'L5 alerts auto-dismiss'],['hold/lower-third',5100,6000,7500,'L3 lower thirds auto-dismiss'],['hold/versus',4250,5000,6250,'Versus card on screen'],['hold/results',6800,8000,10000,'Round results'],['loop/pulse',1200,1600,2240,'LIVE dot pulse period'],['loop/idle',6000,8000,11200,'Idle brand loop period'],['distance nudge · s · m · l','2 · 8 · 24 · 64','same','same','Value nudge to full-screen travel (px)'],['scale lift · pop','102 · 106%','same','same','Row lift, punch peak'],['blur/enter','12 px','same','same','Motion blur at entrance start'],['spring','320 / 26 / 1','same','same','Stiffness, damping, mass']
+];
+$('#motion-body').innerHTML=MT.map(m=>`<tr><td class="mono">${m[0]}</td><td class="mono">${m[1]}</td><td class="mono"><b>${m[2]}</b></td><td class="mono">${m[3]}</td><td class="muted">${m[4]}</td></tr>`).join('');
+
+const EZ=[['ease/enter',[0.16,1,0.3,1],'Entrances'],['ease/exit',[0.7,0,0.84,0],'Exits'],['ease/punch',[0.34,1.56,0.64,1],'Impact, overshoot'],['ease/standard',[0.2,0,0,1],'Neutral moves'],['ease/anticipate',[0.36,0,0.66,-0.56],'Wind-up'],['ease/linear',[0,0,1,1],'Progress, crawls']];
+$('#curves').innerHTML=EZ.map(e=>{const [a,b,c,d]=e[1],x0=14,y0=94,W=112,H=64;return `<div class="curve"><svg viewBox="0 0 140 120" aria-hidden="true"><path d="M${x0} ${y0-H}V${y0}H${x0+W}" fill="none" stroke="var(--line)"/><line x1="${x0}" y1="${y0}" x2="${x0+a*W}" y2="${y0-b*H}" stroke="var(--faint)" stroke-dasharray="2 2"/><line x1="${x0+W}" y1="${y0-H}" x2="${x0+c*W}" y2="${y0-d*H}" stroke="var(--faint)" stroke-dasharray="2 2"/><path d="M${x0} ${y0}C${x0+a*W} ${y0-b*H} ${x0+c*W} ${y0-d*H} ${x0+W} ${y0-H}" fill="none" stroke="var(--signal)" stroke-width="2.5" stroke-linecap="round"/></svg><b class="mono">${e[0]}</b><span class="k">${e[1].join(', ')}</span><span class="muted">${e[2]}</span></div>`}).join('');
+
+const IC={
+user:'<circle cx="10" cy="7" r="2.4"/><path d="M4 17C4 12.5 16 12.5 16 17"/>',
+tape:'<rect x="3.8" y="4.8" width="12.4" height="10.4" rx="1.2"/><path d="M10 4V16"/>',
+chart:'<path d="M3 14L7 9L11 12L17 5"/>',
+eye:'<path d="M2 10C5 5 15 5 18 10C15 15 5 15 2 10Z"/><circle cx="10" cy="10" r="1.7"/>',
+ledger:'<rect x="5.8" y="3.8" width="8.4" height="12.4" rx="1.2"/><path d="M8 7H12M8 10H12M8 13H11"/>',
+layers:'<path d="M10 3L17 7L10 11L3 7L10 3Z"/><path d="M3 11L10 15L17 11"/>',
+board:'<path d="M4 17H16M6 14V9M10 14V5M14 14V11"/>',
+video:'<rect x="3.8" y="6.8" width="8.4" height="6.4" rx="1.2"/><path d="M13 9L17 7V13L13 11V9Z"/>',
+mic:'<rect x="8.8" y="3.8" width="2.4" height="6.4" rx="1.2"/><path d="M5 10C5 14.5 15 14.5 15 10M10 14V17"/>',
+screen:'<rect x="3.8" y="4.8" width="12.4" height="8.4" rx="1.2"/><path d="M7 17H13M10 14V17"/>',
+record:'<circle cx="10" cy="10" r="5.7"/><circle cx="10" cy="10" r="2.8" fill="currentColor" stroke="none"/>',
+auto:'<path d="M16 8C14 4 7 4 5 8"/><path d="M4 12C6 16 13 16 15 12"/><path d="M16 4V8H12"/><path d="M4 16V12H8"/>',
+settings:'<path d="M3 6H17M3 14H17"/><circle cx="7" cy="6" r="1.2"/><circle cx="13" cy="14" r="1.2"/>',
+partners:'<rect x="3.8" y="3.8" width="4.4" height="4.4" rx=".6"/><rect x="11.8" y="3.8" width="4.4" height="4.4" rx=".6"/><rect x="3.8" y="11.8" width="4.4" height="4.4" rx=".6"/><rect x="11.8" y="11.8" width="4.4" height="4.4" rx=".6"/>',
+regime:'<path d="M4 14C4 7 16 7 16 14"/><path d="M10 14L13 9"/>',
+shape:'<path d="M4 16V11M8 16V6M12 16V9M16 16V4"/>',
+lowerThird:'<rect x="3.8" y="5.8" width="12.4" height="8.4" rx="1.2"/><path d="M5 12H12"/>',
+ticker:'<path d="M3 8H17"/><path d="M3 12H6M8 12H11M13 12H17"/>',
+pause:'<path d="M8 5V15M12 5V15"/>',
+play:'<path d="M7 5L15 10L7 15V5Z" fill="currentColor" stroke="none"/>',
+chevronDown:'<path d="M6 8L10 12L14 8"/>',
+expand:'<path d="M4 8V4H8M12 4H16V8M16 12V16H12M8 16H4V12"/>',
+close:'<path d="M6 6L14 14M14 6L6 14"/>',
+arrowRight:'<path d="M4 10H16M12 14L16 10L12 6"/>',
+arrowUp:'<path d="M10 16V4M14 8L10 4L6 8"/>',
+arrowDown:'<path d="M10 4V16M14 12L10 16L6 12"/>',
+voice:'<path d="M4 9V11M7 7V13M10 4V16M13 7V13M16 9V11"/>',
+trophy:'<path d="M6 3H14V8C14 11 6 11 6 8V3Z"/><path d="M10 11V15M7 17H13"/><path d="M6 5H3C3 8 5 9 6 9M14 5H17C17 8 15 9 14 9"/>'
+};
+$('#icons').innerHTML=Object.entries(IC).map(([n,p])=>`<div class="ic"><svg viewBox="0 0 20 20" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg><span class="k">${n}</span></div>`).join('');
+
+const BD=[['DONE','#A2A6B0','#1A1B1F'],['LIVE','#F3F3EE','#F0445A'],['LEAD','#0B0C0E','#F0AE3C'],['HOST','#8E7CF8','rgba(142,124,248,.16)'],['OUT','#F0445A','rgba(240,68,90,.14)'],['VOICE','#0B0C0E','#8E7CF8'],['RARE','#0B0C0E','#4FD6C8'],['YOU','#0B0C0E','#D7F04A']];
+$('#badges').innerHTML=BD.map(b=>`<span class="badge" style="color:${b[1]};background:${b[2]}">${b[0]}</span>`).join('');
+
+const SEG={a:[3,0,14,4],b:[17,3,4,16],c:[17,21,4,16],d:[3,36,14,4],e:[-1,21,4,16],f:[-1,3,4,16],g:[3,18,14,4]};
+const MAP={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcfgd'};
+const dig=d=>`<svg viewBox="-2 -1 25 42" width="26" height="44" aria-hidden="true"><g transform="skewX(-7)">${Object.entries(SEG).map(([k,[x,y,w,h]])=>`<rect x="${x+2}" y="${y}" width="${w}" height="${h}" rx="2" fill="#4FD6C8" opacity="${MAP[d].includes(k)?1:.12}"/>`).join('')}</g></svg>`;
+$('#led').innerHTML=dig(2)+dig(5)+'<span class="colon"><i></i><i></i></span>'+dig(3)+dig(7);
+
+const BIG=[
+['Trade card','15:1806','Sealed, Tearing, Exposed Short, Exposed Long, Filled, Passed, Expired'],
+['Consent sheet','19:2329','Default, Holding'],
+['Trade ticket','19:2056','Short, Long'],
+['Standings row V2','66:1256','Collapsed, Expanded'],
+['Copy sheet V2','66:1430','This trade, Basket'],
+['Signal','67:1313','Trade, Closed, Drawdown, Card'],
+['Scorebug','23:1120','Single'],
+['Lower third','23:1323','Trader, Trade alert, Host, Caller, Stat, Market'],
+['Alert','23:1393','Lead change, Big fill, Stop hit, Combo, Tapped out, Card torn, Time'],
+['Battle card','25:1532','Ready, Live, Winner, Eliminated'],
+['Boarding pass','45:2754','Qualifier, Finalist, Champion'],
+['Cryptex picker · L3','122:16064','Single'],
+['Funding milestone','139:18220','Single'],
+['Go live step rail','189:42845','Step=1, 2, 3, 4 (items: Current, Done, Todo)'],
+['Motion preset','74:1191','Slide, Rise, Punch, Lock, Tear, Cut'],
+['Watch complications','80:4650 · 80:4787 · 80:4877','Circular ×8, rectangular ×3, corner ×4']
+];
+const fl=id=>`https://www.figma.com/design/0y5FgDAx9wrAQNGT4j7PGC/?node-id=${id.split(' ')[0].replace(':','-')}`;
+$('#bigcomps').innerHTML=BIG.map(b=>`<tr><td class="term">${b[0]}</td><td class="mono"><a href="${fl(b[1])}">${b[1]}</a></td><td>${b[2]}</td></tr>`).join('');
+
+/* ---------------- thumbnails ---------------- */
+const TA={
+ Number:{g:'#3DDC84',h:'ONE CARD',n:'+$2,166',nc:'#3DDC84',nm:'CHEN WU · SEMI-FINAL',ch:'JUP/USDC · SHORT'},
+ Wipeout:{g:'#F0445A',h:'TAPPED OUT',n:'−11%',nc:'#F0445A',nm:'GUS MENSAH · SEMI-FINAL',ch:'DRAWDOWN CAP HIT',dim:1},
+ Takeover:{g:'#D7F04A',h:'TAKEOVER',n:'#1',nc:'#D7F04A',nm:'CHEN WU · 03 → 01',ch:'LEAD CHANGE'},
+ Versus:{g:'#4FD6C8',h:'THE FINAL',n:'',nc:'#D7F04A',nm:'CHEN VS ADA',ch:'THURSDAY OPEN #14'},
+ Card:{g:'#F0445A',h:'SHORT JUP',n:'',nc:'#F3F3EE',nm:'CHEN WU · CARD #14',ch:'CONVICTION 55'},
+ Crowd:{g:'#4FD6C8',h:'COPIED',n:'312',nc:'#D7F04A',nm:'CHEN’S SHORT · IN 60 S',ch:'SAME PRICE'},
+ Belt:{g:'#D7F04A',h:'BELT HOLDER',n:'3–0',nc:'#F3F3EE',nm:'CHEN WU',ch:'THURSDAY OPEN #14'},
+ Recap:{g:'#8E7CF8',h:'THURSDAY OPEN',n:'#14',nc:'#D7F04A',nm:'FULL FINAL · 8 TRADERS',ch:'FULL EPISODE'}
+};
+const sil=(g,dim)=>`<div class="th-hero" style="--g:${g};opacity:${dim?0.55:1}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="50" cy="44" r="14" fill="#2F3238"/><path d="M16 104C16 74 33 63 50 63C67 63 84 74 84 104Z" fill="#2F3238"/></svg></div>`;
+function thumb(k,fmt){const a=TA[k];const wide=fmt==='16/9',tall=fmt==='9/16';const cls='th '+(wide?'th-w':tall?'th-t':'th-s');
+ let hero='';
+ if(k==='Versus')hero=`<div class="th-hz th-vs">${sil('#4FD6C8')}${sil('#8E7CF8')}<i class="th-split"></i><b class="th-vsb">VS</b></div>`;
+ else if(k==='Recap')hero=`<div class="th-hz th-line">${[0,1,2,3].map(i=>`<div class="th-l ${i?'':'on'}">${sil(i?'#2A2D33':'#D7F04A',i)}</div>`).join('')}</div>`;
+ else hero=`<div class="th-hz">${sil(a.g,a.dim)}<i class="th-rim" style="background:${a.g}"></i></div>`;
+ let extra='';
+ if(k==='Card')extra=`<div class="th-card"><span>SHORT</span><b>JUP/USDC</b><em>01:12</em></div>`;
+ if(k==='Crowd')extra=`<div class="th-av">${['AB','KO','TM','NA','DM'].map(x=>`<span>${x}</span>`).join('')}</div>`;
+ if(k==='Belt')extra=`<div class="th-seal"><svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg></div>`;
+ if(k==='Wipeout')extra=`<i class="th-loss"></i>`;
+ const arrow=k==='Number'?`<svg class="th-arrow" viewBox="0 0 60 110" aria-hidden="true"><path d="M0 60L30 0L60 60M30 0V110" fill="none" stroke="#3DDC84" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>`:'';
+ return `<div class="${cls}" style="aspect-ratio:${fmt};--glow:${a.g}"><i class="th-glow"></i>${hero}${extra}${tall?'<i class="th-ui th-ui-t"></i><i class="th-ui th-ui-b"></i>':''}
+  <svg class="th-mark" viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg><span class="th-chip" style="${a.g==='#D7F04A'?'color:#D7F04A;border-color:#D7F04A':''}">${a.ch}</span>
+  <div class="th-claim ${k==='Versus'?'th-claim-vs':''}"><b class="th-h">${a.h}${arrow}</b>${a.n?`<b class="th-n" style="color:${a.nc}">${a.n}</b>`:''}<span class="th-nm">${a.nm}</span></div></div>`;}
+$('#th-169').innerHTML=Object.keys(TA).map(k=>`<figure class="thf">${thumb(k,'16/9')}<figcaption><b>${k}</b></figcaption></figure>`).join('');
+$('#th-fmts').innerHTML=[['16/9','YouTube · 16:9'],['9/16','Shorts · TikTok · Reels · 9:16'],['1/1','Feed · 1:1'],['4/5','Instagram · 4:5']].map(([f,l])=>`<figure class="thf thf-${f.replace('/','x')}">${thumb('Number',f)}<figcaption>${l}</figcaption></figure>`).join('');
+$('#th-small').innerHTML=Object.keys(TA).map(k=>`<figure class="thf thf-sm">${thumb(k,'16/9')}<figcaption>${k}</figcaption></figure>`).join('')+'<p class="muted" style="flex-basis:100%">Every template at 120 px wide. Pass rule: headline and number still readable, face still a face.</p>';
+
+/* ---------------- framing ---------------- */
+const FR=[
+['Clear at a glance',15,5,3,4,'A is one plain sentence; C opens with five words; B needs a second read.'],
+['Speaks to the crowd',20,5,2,3,'A says “your”; C talks about people like the reader; B talks about venues.'],
+['Promises an outcome',15,5,2,3,'A promises growth; C promises a future the reader can join; B explains a design choice.'],
+['Only we can say it',20,2,5,5,'Any copy-trading venue could claim A; B and C describe how EarnDuel is built.'],
+['Memorable and repeatable',10,4,2,4,'A fits a bio; C’s first sentence is quotable on its own; B is 23 words.'],
+['Product can prove it',10,4,5,4,'A: clips and copy links grow audiences. C is a forecast, backed by copy-first adoption.'],
+['On brand',10,2,3,3,'None uses the fight-night voice; B and C keep the trade as the action.']
+];
+const frT=i=>FR.reduce((a,r)=>a+r[1]*r[i],0)/5;
+const frC=(r,i)=>`<td class="mono"${r[i]===Math.max(r[2],r[3],r[4])?' style="color:var(--long);font-weight:600"':''}>${r[i]}</td>`;
+$('#fr-body').innerHTML=FR.map(r=>`<tr><td class="term">${r[0]}</td><td class="mono">${r[1]}</td>${frC(r,2)}${frC(r,3)}${frC(r,4)}<td class="muted">${esc(r[5])}</td></tr>`).join('')+`<tr><td class="term">Weighted score</td><td class="mono">100</td><td class="mono"><b>${frT(2)}</b></td><td class="mono"><b>${frT(3)}</b></td><td class="mono"><b>${frT(4)}</b></td><td class="muted">A leads; C is the supporting line; B is retired.</td></tr>`;
+
+/* ---------------- decisions ---------------- */
+const DL=[
+['28 Sep · 15:55','Onboarding','Every seat passes one seat check before it counts: sign in, photo, camera, microphone, rules, account, the same in every format; only the account step changes. One EarnDuel ID per person through Privy; venue accounts are links; full KYC only before payouts (R140–R147).','The stream needs every player on camera and on mic; one identity keeps a player’s record whole across EarnDuel’s formats and every venue; KYC where money moves keeps sign-up light.'],
+['28 Sep · 15:25','Business model','Creators pay a subscription for the outcome (Starter $29, Pro $99, Studio $299 a month); venues pay $4,900 a month for a weekly show or $1,500 a pilot. Every plan sits at a tenth of the market or less; players never pay to enter.','A creator buys a result, not a tool stack; automation keeps the cost to serve at compute, so the price can undercut the market by an order of magnitude and still make money.'],
+['28 Sep · 15:05','Formats','The third format is called Venues on screen (Reveal stays Reveal). The partner integration standard keeps the name Venue Canvas.','Short names for the Format wheel; the technical name stays where developers read it.'],
+['28 Sep · 14:40','Strategy','“If Bloomberg were an exchange” added to the Overview and the Pitch, with a rubric ranking 19 listed and onchain venues and the EarnDuel coefficient κ.','It is the question that made EarnDuel: owning the audience first is what makes a venue valuable.'],
+['28 Sep · 14:35','Sponsorship','A Paid show has a prize pot from $5K to $50K, escrowed onchain in USDC before the bell, paid by score, never by chance (R128–R134).','A prize is the story on air; escrow keeps EarnDuel out of custody; free entry and no draws keep it a skill contest.'],
+['28 Sep · 14:20','Venues','The venue brings its app and its logo; EarnDuel brings every overlay. The venue’s own look inside the canvas is a paid plan (R125–R126).','The overlays are what make EarnDuel recognisable; the native look is worth paying for.'],
+['23:58','Go live','Step 1 adds Start (Instant or Scheduled) and Sponsorship (Off, Free or Paid). Only Paid has a funding gate; Off skips steps 2–3; Instant with Paid waits for the minimum.','Lets games run as fast as possible or unsponsored, while funded IRL shows keep the gate.'],
+['23:47','Go live','Go live becomes four steps (Show, Partners, Sponsorship, Pre-flight) with a clickable step rail; pre-flight moves to its own final step. Replaces the three tabs.','The setup has a real order, and pre-flight checks the later steps; the rail stays open because offers take days to be paid.'],
+['19:15','Pitch','Promise shortened to “Grow your trading audience with EarnDuel.”','“Social” was redundant with “audience”, read as exchange jargon, and repeated the supporting line; the shorter line speaks to every trading creator.'],
+['18:36','Pitch','Offer line reworded to “Just stream your trades, we’ll do the rest.”','One action instead of two; “your” pairs with the promise and says the trading they already do is the content.'],
+['17:42','Pitch','“Just trade and stream. We’ll do the rest.” is the offer line: subhead under the promise, sign-up and onboarding, creator ads and the product slide.','It turns “production is inside the product” into what the creator does and doesn’t have to do; it completes a three-line message house.'],
+['15:33','Pitch','Supporting line: “Tomorrow’s trading desk is social. People will trade by copying the creators they watch. Exchanges bolt that on; EarnDuel is built for it from the ground up.” It replaces the old thesis and becomes the pitch headline.','Adds why now to why us; scores 75 vs 63 for the old thesis while keeping the differentiation.'],
+['15:26','Pitch','“Grow your social trading audience with EarnDuel.” leads the Overview and the deck; the content-first thesis stays underneath as the proof.','Scored 78 vs 63 for a crowd, but the thesis is the only line competitors cannot copy, so the two work as promise and proof.'],
+['14:39','Process','The handbook is updated with every Figma change.','Keeps the handoff doc and the design file in step.'],
+['14:39','Thumbnails','Every clip ships with auto-generated thumbnails: eight event archetypes in 16:9, 1:1, 9:16 and 4:5, three variants each.','Thumbnails decide clicks where clips are watched; faces, one number and few words win.'],
+['13:40','Handbook','Handbook uses the primary Curl Clasp · Mono ink mark and gains a Design system tab; inventory re-taken from Figma.','The header showed an old stand-in mark; the inventory had gaps and one mislabelled node.'],
+['06:23','Go live','Offer prices are editable until accepted; accepted and paid prices lock.','Price follows pulling power; partners need certainty once they agree.'],
+['06:23','Go live','Go live has three tabs: Show, Partners, Sponsorship, with live badges and a header funding bar.','Partner and sponsorship views were only reachable from buried buttons.'],
+['06:05','Funding','Sponsorship offers work like invites; paid funding must reach the minimum before Go live.','IRL seats cost real money; the show should not start unfunded.'],
+['05:59','Partners','Partners register and upload once to a library, then get assigned per show.','Avoids re-uploading assets before every show.'],
+['05:52','Go live','Go live is a production pre-flight built from our own components.','The first version copied the reference layout instead of our system.'],
+['05:27','Producer','Overlays are controlled by a cryptex (wheel) picker per layer.','Compact, works without looking, maps to hardware dials.'],
+['05:24','Producer','V4.2 simplified: layer icons in the bottom nav; graphics deck removed.','The first V4.2 added too many controls.'],
+['05:19','Producer','Regime and Shape removed from the dock.','They controlled nothing on air.'],
+['05:15','Spectator','Spectator V2.1 keeps everything above the fold in a tabbed rail.','The below-fold row was invisible while watching and duplicated the rail.'],
+['04:54','Brand','Mono ink lime badge is the primary mark everywhere.','Holds on any background; founder’s preferred look.'],
+['04:50','Brand','The mark carries its own contrast (ink seam and keyline).','Lime and white are almost the same brightness (1.15:1).'],
+['04:43','Producer','Sources bar restored as an always-visible camera switcher.','Choosing who is on screen is the director’s core job.'],
+['04:25','Brand','Curl Clasp replaces Clasp.','Removes the straight palm edge; fluid seam; scored 96.'],
+['03:40','Clips','Five clip formats at full export size: 16:9, 4:5, 9:16, 1:1, watch.','Landscape and 4:5 were missing.'],
+['03:33','Watch','Watch designed with complications, faces, Always On and a crown copy flow.','The first watch glance was a shrunken phone card.'],
+['03:26','Production','Motion is producer-selectable: presets, three speed modes, per-graphic override.','The product is the video; motion must be directed.'],
+['03:19','Producer','Producer V4 added: score leaderboard, copy lower third, integrity, sponsors.','The stream is the content layer of the playbook.'],
+['03:07','Social','Copy V2 uses pooled orders: same order, same price.','V1 filled copiers after the leader, making them exit liquidity.'],
+['03:07','Social','Rank by EarnDuel Score, not P&L; drawdown shown next to return.','Raw P&L rewards gambling.'],
+['02:58','Room','Card preview and Watch removed from the expanded row.','Non-actionable buttons and duplicate controls.'],
+['02:54','Copy','Follow and Copy are separate actions.','Follow is free and social; Copy is money and needs consent.'],
+['02:54','Broadcast','Partner markets replace markets on the strip.','The live tape already tells the contest story; partners pay.'],
+['02:45','Room','Room panel and leaderboard merged into one accordion.','They showed the same people twice.'],
+['02:09','IRL','Boarding pass designed at print size with digital versions.','One design for email, wallet, social and print.']
+];
+$('#d-body').innerHTML=DL.map(d=>`<tr><td class="mono">${d[0]}</td><td><span class="tag">${esc(d[1])}</span></td><td>${esc(d[2])}</td><td class="muted">${esc(d[3])}</td></tr>`).join('');
+</script>

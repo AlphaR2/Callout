@@ -1,0 +1,36 @@
+/* EarnDuel V7 · R278 · the start screen. Tokens only (ed-kit). */
+#v7Home{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147481500;display:grid;place-items:center;padding:24px 16px;overflow:auto;
+  background:radial-gradient(1200px 600px at 50% 30%,rgba(215,240,74,.06),transparent 60%),var(--ed-ink-950);color:var(--ed-paper);font:15px/1.5 var(--ed-font-body)}
+#v7Home[hidden]{display:none!important}
+#v7Home .h7-card{width:min(640px,100%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
+#v7Home .h7-mark{width:72px;height:72px}
+#v7Home .h7-k{font:600 11px var(--ed-font-mono);letter-spacing:.14em;color:var(--ed-brand-signal)}
+#v7Home h1{margin:0;font:700 clamp(32px,5vw,52px)/1.05 var(--ed-font-display,var(--ed-font-body));letter-spacing:-.02em;text-wrap:balance}
+#v7Home .h7-sub{margin:0;max-width:46ch;color:var(--ed-ink-300)}
+#v7Home .h7-acts{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;margin-top:10px;width:100%}
+#v7Home .h7-go{appearance:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:12px;border:1px solid var(--ed-brand-volt);background:var(--ed-brand-volt);color:var(--ed-ink-950);font:700 16px var(--ed-font-body)}
+#v7Home .h7-join{display:flex;gap:6px;flex:1 1 280px;max-width:360px}
+#v7Home .h7-join input{flex:1;min-width:0;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-900);color:var(--ed-paper);font:500 15px var(--ed-font-body)}
+#v7Home .h7-join input:focus{outline:none;border-color:var(--ed-brand-signal)}
+#v7Home .h7-join button,#v7Home .h7-take button{appearance:none;cursor:pointer;min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--ed-ink-700);background:transparent;color:var(--ed-brand-signal);font:600 15px var(--ed-font-body)}
+#v7Home button:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+#v7Home .h7-err{margin:0;color:var(--ed-event-amber);font:600 13px var(--ed-font-body)}
+#v7Home .h7-take{margin-top:22px;width:100%;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;text-align:left;padding:12px 14px;border-top:1px solid var(--ed-ink-800)}
+#v7Home .h7-take .h7-k{grid-column:1;color:var(--ed-ink-500)}
+#v7Home .h7-take b{grid-column:1;font:600 15px var(--ed-font-body)}
+#v7Home .h7-take span:not(.h7-k){grid-column:1;font:500 12px var(--ed-font-mono);color:var(--ed-ink-300)}
+#v7Home .h7-take button{grid-column:2;grid-row:1/span 3;min-height:44px}
+#v7Home .h7-res{margin-top:18px;width:100%;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;text-align:left;padding:14px 16px;border:1px solid var(--ed-ink-700);border-radius:12px;background:var(--ed-ink-900)}
+#v7Home .h7-res .h7-k{grid-column:1;color:var(--ed-ink-500)}
+#v7Home .h7-res b{grid-column:1;font:600 16px var(--ed-font-body)}
+#v7Home .h7-res span:not(.h7-k){grid-column:1;font:500 12px var(--ed-font-mono);color:var(--ed-ink-300)}
+#v7Home .h7-res button{grid-column:2;grid-row:1/span 3;appearance:none;cursor:pointer;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--ed-brand-signal);background:transparent;color:var(--ed-brand-signal);font:600 15px var(--ed-font-body)}
+#v7Home .h7-res .h7-note{grid-column:1/-1;margin:6px 0 0;font:500 12px var(--ed-font-body);color:var(--ed-ink-500)}
+/* on the start screen nothing of a show is on screen */
+body.v7-fresh #v7Doors,body.v7-fresh #v7Session,body.v7-fresh .ppv7-desk{display:none!important}
+
+/* R288 · when the window is wider than the 16:9 monitor can use, the monitor sits in the middle, not on the left */
+body.pd[data-layout="desktop"] #pdRow{justify-content:center;padding-right:16px}
+/* R291 · a closed sheet is hidden, not only transparent: no keyboard focus or screen reader lands in a sheet nobody can see (the fade still plays) */
+.sheet:not(.on){visibility:hidden;transition:opacity var(--ed-duration-m,.2s),visibility 0s linear var(--ed-duration-m,.2s)}
+.sheet.on{visibility:visible;transition:opacity var(--ed-duration-m,.2s),visibility 0s}

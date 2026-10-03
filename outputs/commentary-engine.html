@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part D — The commentary engine: plan, rubric, prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Spectral:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g0:#15181C; --g1:#1D2126; --g2:#262B31; --g3:#343A42; --g4:#4A525B;
+  --tx:#ECE7DD; --tx2:#B7B1A6; --tx3:#7F7A71;
+  --amber:#DFA43C; --buy:#3FA98F; --sell:#D9584B; --hot:#E8613C; --warm:#C9A24B; --cool:#4E6F84;
+  --sD:#6E7E8B; --sP:#C9A24B; --sb:#9A79B5; --sB:#5B8DB8; --sT:#E8613C;
+  --onair:#E23B3B;
+  --measure:38rem;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--g0:#15181C;--tx:#ECE7DD}}
+:root[data-theme="dark"]{--g0:#15181C;--tx:#ECE7DD}
+*{box-sizing:border-box}
+body{margin:0;background:var(--g0);color:var(--tx);font-family:Spectral,Georgia,serif;font-size:1.04rem;line-height:1.6}
+a{color:var(--amber);text-underline-offset:.18em}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+h1,h2,h3,h4{font-weight:600;line-height:1.12;letter-spacing:-.015em;margin:0}
+h1{font-size:clamp(2.1rem,5.4vw,3.4rem);font-weight:700;letter-spacing:-.025em;max-width:20ch}
+h2{font-size:clamp(1.6rem,3.4vw,2.2rem)}
+h3{font-size:1.25rem;margin:2.2rem 0 .5rem}
+h4{font-size:1rem;margin:1.4rem 0 .3rem}
+p{margin:0 0 1em;max-width:var(--measure)}
+ul,ol{max-width:var(--measure);padding-left:1.15rem}
+li{margin:0 0 .5em}
+li b,p b{font-weight:600}
+code,.mono{font-family:'IBM Plex Mono',ui-monospace,Menlo,monospace}
+code{font-size:.86em;background:var(--g2);padding:.05em .3em;border-radius:2px}
+pre{font-family:'IBM Plex Mono',monospace;font-size:.8rem;line-height:1.5;background:var(--g1);border:1px solid var(--g3);padding:1rem 1.1rem;overflow-x:auto;max-width:min(54rem,100%);color:var(--tx2)}
+pre b{color:var(--tx);font-weight:600} pre i{color:var(--amber);font-style:normal}
+.shell{max-width:80rem;margin:0 auto;padding:0 1.4rem}
+.topnav{position:sticky;top:0;z-index:20;background:rgba(21,24,28,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--g3)}
+.topnav ol{list-style:none;margin:0 auto;padding:0 1.4rem;display:flex;gap:1.6rem;max-width:80rem;overflow-x:auto;scrollbar-width:none}
+.topnav a{display:block;padding:.75rem 0;color:var(--tx2);text-decoration:none;font-size:.9rem;border-bottom:2px solid transparent;white-space:nowrap}
+.topnav a:hover,.topnav a.on{color:var(--tx);border-bottom-color:var(--amber)}
+.mast{padding:3rem 0 1.6rem;border-bottom:1px solid var(--g3)}
+.lede{color:var(--tx2);font-size:1.12rem;max-width:42rem;margin:1rem 0 0}
+.part{padding:3.6rem 0 1rem;scroll-margin-top:3.4rem}
+.partno{font-family:'IBM Plex Mono',monospace;font-size:.74rem;color:var(--amber);letter-spacing:.05em;margin:0 0 .6rem}
+.deck{color:var(--tx2);font-size:1.1rem;font-style:italic;font-weight:300;margin:.6rem 0 1.6rem;max-width:44rem}
+.aside{border-left:3px solid var(--amber);background:var(--g1);padding:.9rem 1.1rem;max-width:var(--measure);margin:1.4rem 0;font-size:.98rem}
+.aside.warn{border-left-color:var(--sell)}
+.aside p:last-child{margin:0}
+.pipe{font-family:'IBM Plex Mono',monospace;font-size:.78rem;line-height:1.7;background:var(--g1);border:1px solid var(--g3);padding:1rem 1.2rem;max-width:54rem;color:var(--tx2);overflow-x:auto;white-space:pre}
+.pipe b{color:var(--amber);font-weight:500}
+.crit{max-width:54rem;margin:1.2rem 0;border-top:1px solid var(--g3)}
+.crit div{padding:.8rem 0;border-bottom:1px solid var(--g2);display:grid;grid-template-columns:2.2rem 1fr;gap:.6rem}
+.crit .n{font-family:'IBM Plex Mono',monospace;color:var(--sell);font-size:.78rem;padding-top:.2rem}
+.crit b{display:block}
+.crit span{color:var(--tx2);font-size:.95rem;display:block}
+.crit span em{color:var(--tx);font-style:normal;font-weight:500}
+/* rubric tables */
+.tw{overflow-x:auto;margin:1.2rem 0;max-width:60rem}
+table{border-collapse:collapse;width:100%;min-width:40rem;font-size:.88rem}
+th,td{text-align:left;vertical-align:top;padding:.5rem .7rem;border-bottom:1px solid var(--g2)}
+thead th{border-bottom:2px solid var(--g4);font-size:.78rem;color:var(--tx2);font-weight:500;font-family:'IBM Plex Mono',monospace}
+tbody th{font-weight:600;color:var(--tx);width:13rem}
+td.num{font-family:'IBM Plex Mono',monospace;text-align:right;color:var(--tx2)}
+td.num.win,th.win{color:var(--amber);font-weight:600}
+tr.total td,tr.total th{border-top:1px solid var(--g4);font-weight:600}
+.pick{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:.68rem;letter-spacing:.05em;border:1px solid var(--amber);color:var(--amber);padding:.1rem .45rem;margin-left:.4rem;vertical-align:middle}
+
+/* ---------- controls ---------- */
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .6rem;margin:0 0 1rem;padding:.7rem 0;border-top:1px solid var(--g3);border-bottom:1px solid var(--g3)}
+.ctl button,.ctl select,.ctl label.range{font:500 .8rem 'IBM Plex Mono',monospace;color:var(--tx);background:var(--g2);border:1px solid var(--g4);padding:.5rem .75rem;cursor:pointer;min-height:44px}
+.ctl label.range{display:flex;align-items:center;gap:.5rem;cursor:default}
+.ctl label.range input{width:6rem}
+.ctl button:hover{background:var(--g3)}
+.ctl button[aria-pressed="true"]{background:var(--amber);color:var(--g0);border-color:var(--amber)}
+.ctl button.air[aria-pressed="true"]{background:var(--onair);border-color:var(--onair);color:#fff;animation:air 1.4s ease-in-out infinite}
+@keyframes air{50%{box-shadow:0 0 0 4px rgba(226,59,59,.25)}}
+.ctl button.rec[aria-pressed="true"]{background:var(--onair);border-color:var(--onair);color:#fff}
+.ctl button.rec[aria-pressed="true"]::before{content:"● "}
+.ctl .sp{flex:1 1 auto}
+.ctl .stat{font-family:'IBM Plex Mono',monospace;font-size:.76rem;color:var(--tx2)}
+.ctl .stat b{color:var(--tx);font-weight:500}
+.scrubrow{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;margin:0 0 1rem;font-family:'IBM Plex Mono',monospace;font-size:.74rem;color:var(--tx3)}
+.scrubrow input{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0;cursor:ew-resize}
+.scrubrow input::-webkit-slider-runnable-track{height:2px;background:var(--g4)}
+.scrubrow input::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:20px;background:var(--amber);border-radius:2px;margin-top:-9px}
+.scrubrow input::-moz-range-track{height:2px;background:var(--g4)} .scrubrow input::-moz-range-thumb{width:12px;height:20px;background:var(--amber);border:0;border-radius:2px}
+
+/* ---------- commentator view ---------- */
+.studio{display:grid;grid-template-columns:1fr;gap:1.1rem}
+@media(min-width:64rem){.studio{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+.panel{background:var(--g1);border:1px solid var(--g3);min-width:0;display:flex;flex-direction:column}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:.6rem .85rem;border-bottom:1px solid var(--g3);font-size:.84rem;color:var(--tx2)}
+.phead b{color:var(--tx);font-weight:600}
+.phead .lbl{font-family:'IBM Plex Mono',monospace;font-size:.66rem;letter-spacing:.05em}
+.phead .mini{display:flex;gap:.35rem}
+.phead .mini button{font:500 .68rem 'IBM Plex Mono',monospace;background:var(--g2);color:var(--tx2);border:1px solid var(--g4);padding:.3rem .5rem;cursor:pointer;min-height:32px}
+.phead .mini button[aria-pressed="true"]{background:var(--g4);color:var(--tx)}
+.pbody{padding:.85rem;flex:1;min-height:0}
+
+/* teleprompter */
+.tele{position:relative;height:420px;overflow:hidden;background:#000;border-radius:2px}
+.tele.mirror .tscroll{transform:scaleX(-1)}
+.tele .line{position:absolute;left:0;right:0;top:36%;height:2px;background:rgba(223,164,60,.55);pointer-events:none;z-index:2}
+.tele .line::before{content:"";position:absolute;left:10px;top:-6px;border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:9px solid var(--amber)}
+.tscroll{position:absolute;left:0;right:0;top:0;padding:36% 2.2rem 60% 2.6rem;will-change:transform}
+.beat{margin:0 0 1.6rem;font-size:1.65rem;line-height:1.38;color:#8f8a80;transition:color .3s}
+.beat.cur{color:#fff}
+.beat.done{color:#4c4944}
+.beat .bt{display:block;font-family:'IBM Plex Mono',monospace;font-size:.7rem;letter-spacing:.06em;color:var(--amber);margin:0 0 .3rem;opacity:.85}
+.beat.done .bt{color:#4c4944}
+.tele .empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--tx3);font-style:italic;font-size:1rem;padding:2rem;text-align:center}
+.tfoot{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.7rem}
+.tfoot button{font:500 .78rem 'IBM Plex Mono',monospace;color:var(--tx);background:var(--g2);border:1px solid var(--g4);padding:.5rem .8rem;cursor:pointer;min-height:44px}
+.tfoot button[aria-pressed="true"]{background:var(--amber);color:var(--g0);border-color:var(--amber)}
+.tfoot .k{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--tx3);margin-left:auto}
+
+/* queue */
+.queue{display:flex;flex-direction:column;gap:.55rem;max-height:420px;overflow:auto}
+.qb{background:var(--g2);border:1px solid var(--g3);padding:.6rem .7rem;font-size:.9rem}
+.qb .qh{display:flex;gap:.5rem;align-items:center;margin-bottom:.3rem;font-family:'IBM Plex Mono',monospace;font-size:.66rem;color:var(--tx3)}
+.qb .qh b{color:var(--tx2);font-weight:500;letter-spacing:.05em}
+.qb .badge{padding:.05rem .35rem;border:1px solid var(--g4)}
+.qb .badge.new{border-color:var(--buy);color:var(--buy)}
+.qb .badge.chg{border-color:var(--amber);color:var(--amber)}
+.qb .badge.hi{border-color:var(--sell);color:var(--sell)}
+.qb .qt{color:var(--tx);line-height:1.4}
+.qb .qa{display:flex;gap:.4rem;margin-top:.5rem}
+.qb .qa button{font:500 .7rem 'IBM Plex Mono',monospace;background:var(--g1);color:var(--tx2);border:1px solid var(--g4);padding:.35rem .6rem;cursor:pointer;min-height:36px}
+.qb .qa button.acc{color:var(--buy);border-color:var(--buy)}
+.qb .qa button:hover{background:var(--g3)}
+.qempty{color:var(--tx3);font-style:italic;font-size:.9rem}
+
+/* prose */
+.prose{font-size:1rem;line-height:1.6;color:var(--tx2);max-height:300px;overflow:auto}
+.prose p{max-width:none;margin:0 0 .8em}
+.prose p:first-child{color:var(--tx)}
+.prose .stamp{font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--tx3);margin-bottom:.5rem}
+
+/* broadcast preview */
+.bcast{position:relative;aspect-ratio:16/9;background:#0b0e12 radial-gradient(ellipse at 50% 40%,#182028,#0b0e12 70%);border:1px solid var(--g3);overflow:hidden;font-family:'IBM Plex Mono',monospace}
+.bcast .onair{position:absolute;top:3%;right:2.5%;font-size:.6rem;letter-spacing:.1em;color:var(--tx3);border:1px solid var(--g4);padding:.15rem .45rem}
+.bcast .onair.on{color:#fff;background:var(--onair);border-color:var(--onair)}
+.bcast .card{position:absolute;transition:opacity .35s,transform .35s;opacity:0;transform:translateY(8px)}
+.bcast .card.air{opacity:1;transform:none}
+.bcast .l3{left:3%;bottom:13%;width:62%;background:rgba(21,24,28,.92);border-left:4px solid var(--amber);padding:.5rem .8rem}
+.bcast .l3 .who{font-size:.62rem;letter-spacing:.08em;color:var(--amber)}
+.bcast .l3 .what{font-family:Spectral,serif;font-size:clamp(.8rem,1.6vw,1.15rem);font-weight:600;color:#fff;line-height:1.25;margin-top:.15rem}
+.bcast .l3 .sub{font-size:.62rem;color:var(--tx2);margin-top:.25rem}
+.bcast .tk{left:0;right:0;bottom:0;height:8%;background:rgba(21,24,28,.95);border-top:1px solid var(--g3);display:flex;align-items:center;gap:1.4rem;padding:0 2%;font-size:.62rem;white-space:nowrap;overflow:hidden;color:var(--tx2)}
+.bcast .tk b{color:#fff;font-weight:500}
+.bcast .sh{right:2.5%;top:12%;width:26%;background:rgba(21,24,28,.92);padding:.5rem .6rem;font-size:.6rem}
+.bcast .sh .t{color:var(--tx3);letter-spacing:.08em;margin-bottom:.35rem}
+.bcast .sh .r{display:grid;grid-template-columns:2.4rem 1fr 2rem;gap:.35rem;align-items:center;margin:0 0 .22rem;color:var(--tx2)}
+.bcast .sh .r i{display:block;height:5px;background:var(--g3)} .bcast .sh .r i b{display:block;height:100%}
+.bcast .sh .r.lead{color:#fff}
+.bcast .wt{left:3%;top:12%;width:34%;background:rgba(21,24,28,.92);border-left:4px solid var(--sell);padding:.45rem .7rem;font-size:.62rem;color:var(--tx2)}
+.bcast .wt .t{color:var(--sell);letter-spacing:.08em;margin-bottom:.25rem}
+.bcast .wt .x{font-family:Spectral,serif;font-size:clamp(.72rem,1.3vw,.95rem);color:#fff;line-height:1.3}
+.bcast .pf{right:2.5%;bottom:13%;width:26%;background:rgba(21,24,28,.92);padding:.5rem .6rem}
+.bcast .pf svg{display:block;width:100%;height:auto}
+.bcast .pf .t{font-size:.6rem;color:var(--tx3);letter-spacing:.08em;margin-bottom:.3rem}
+.takes{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}
+.takes button{font:500 .7rem 'IBM Plex Mono',monospace;background:var(--g2);color:var(--tx2);border:1px solid var(--g4);padding:.35rem .6rem;cursor:pointer;min-height:36px}
+.takes button[aria-pressed="true"]{background:var(--g4);color:#fff;border-color:var(--tx3)}
+.takes .k{font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--tx3);align-self:center;margin-left:auto}
+
+/* read log */
+.rlog{font-family:'IBM Plex Mono',monospace;font-size:.74rem;color:var(--tx2);max-height:220px;overflow:auto;line-height:1.5}
+.rlog div{padding:.2rem 0;border-bottom:1px solid var(--g2)}
+.rlog b{color:var(--amber);font-weight:500;margin-right:.5rem}
+.rlog .say{color:var(--tx3)}
+.rec{margin-top:.6rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;font-size:.8rem;color:var(--tx3)}
+.rec audio{height:34px}
+
+.schema{display:grid;grid-template-columns:1fr;gap:1rem;max-width:64rem}
+@media(min-width:56rem){.schema{grid-template-columns:1fr 1fr}}
+.schema>div{min-width:0}
+.foot{border-top:1px solid var(--g3);padding:1.2rem 0 3rem;color:var(--tx3);font-size:.86rem;max-width:44rem;margin-top:3rem}
+</style>
+</head>
+<body>
+<nav class="topnav" aria-label="Sections"><ol>
+  <li><a href="#plan">Plan</a></li>
+  <li><a href="#crit">Critical review</a></li>
+  <li><a href="#rubric">Rubric and recommendation</a></li>
+  <li><a href="#studio">Prototype: the studio</a></li>
+  <li><a href="#contract">Pipeline contract</a></li>
+</ol></nav>
+
+<div class="shell">
+<header class="mast">
+  <p class="partno">Part D · candidate section for the design exploration</p>
+  <h1>The commentary engine</h1>
+  <p class="lede">The readers already produce structured facts every few trades. This part turns those facts into words a person can perform — a teleprompter, written prose, and broadcast cards — for streaming, television and events. The engine is a producer, not the anchor: it drafts, queues and cites; the commentator decides what goes to air.</p>
+</header>
+
+<!-- ============================ PLAN ============================ -->
+<section class="part" id="plan">
+  <p class="partno">Section 1</p>
+  <h2>The plan</h2>
+  <p class="deck">One source of truth, one normalised layer of facts, many surfaces. Nothing is said that cannot be traced to a reader.</p>
+
+  <h3>1. The pipeline</h3>
+  <div class="pipe">tape ─► fold(state) ─► <b>readers</b> ─► readings
+                                  │
+                                  ▼
+                           <b>facts</b>   normalised statements: text, spoken, importance,
+                                  │       confidence, changed-since-last, refs → reader + numbers
+                                  ▼
+                           <b>beats</b>   facts grouped into speakable units; versioned;
+                                  │       LOCKED once accepted to the prompter
+                                  ▼
+        ┌──────────────┬──────────┴───────┬──────────────┬──────────────┐
+   <b>teleprompter</b>     <b>prose</b>            <b>cards</b>          <b>overlay</b>       <b>read log</b>
+   speakable, wpm     written register  lower-third,   16:9 for OBS   what was said,
+   locked beats       on demand         ticker, watch  browser source when, from which
+                                                                      fact</div>
+
+  <h3>2. Five principles that are also constraints</h3>
+  <ul>
+    <li><b>Describe, never prescribe.</b> The engine narrates market state — value, structure, force, what the readers believe and why. It never emits a directive: no "buy", "sell", "go long", "target". This is the line between commentary and advice, and it is enforced by the fact grammar, not by a filter afterwards.</li>
+    <li><b>Every sentence carries its own uncertainty.</b> The shape reader's model weight <em>w</em> sets the verb: below a third it is "too early to call"; in the middle it "leans"; above it "favours". Percentages are spoken as rough fractions on the prompter and as numbers in prose.</li>
+    <li><b>The script never moves under the reader.</b> Text is emitted as beats. A beat accepted to the prompter is frozen. When the underlying fact changes, a new version is queued below — it never rewrites what is being read.</li>
+    <li><b>The talent decides.</b> Beats arrive in a producer queue with NEW / CHANGED / HIGH badges. Accept, skip, or let auto-accept take anything above a threshold. Cards go to air only when taken.</li>
+    <li><b>Traceable, or not said.</b> Each fact keeps its refs: which reader, which numbers. That is what makes the read log auditable and what keeps a language model, if one is added later, honest.</li>
+  </ul>
+
+  <h3>3. Three tiers of language, shipped in order</h3>
+  <ul>
+    <li><b>Tier 1 — templates with variants</b> (what the prototype runs). Deterministic, instant, auditable, monotonous over a long broadcast. Variety comes from a small pool of phrasings per fact, chosen by version so the same fact repeated is not the same sentence.</li>
+    <li><b>Tier 2 — constrained rewrite.</b> A language model rephrases tier-1 output for flow and register, under a hard rule: it may not add, remove or change any number, level or verdict. A fact-diff check compares the numbers extracted from input and output; a mismatch rejects the rewrite and the template goes out instead. Used for written prose and pre/post-show, not the live prompter.</li>
+    <li><b>Tier 3 — voice and audience.</b> Persona per commentator, register per outlet (retail stream, professional desk, events), languages. Same facts, different surfaces.</li>
+  </ul>
+
+  <h3>4. Surfaces</h3>
+  <ul>
+    <li><b>Teleprompter.</b> Large type, reading line, scroll speed in words per minute, mirror mode for a real prompter glass, next / hold, and a queue that appends below the reading line. Beats are marked read as they pass the line, which feeds the read log.</li>
+    <li><b>Prose.</b> A written note regenerated on demand or at bracket boundaries, never on every tick. Stamped with time and version. This is what a newsletter, a caption, or a post-session recap starts from.</li>
+    <li><b>Cards and overlay.</b> Lower-third (name, headline, one-line why), shape ticker, levels strip, "watch" callout, profile card. Rendered in a 16:9 preview and, in production, at a dedicated overlay route that OBS or any broadcast tool loads as a browser source.</li>
+    <li><b>Record and go live.</b> Recording captures the microphone and the read log together, so the archive is not just audio but <em>which facts were spoken when</em>. Going live means the overlay route is on air and the tape is in live mode; the video pipe itself stays in the broadcast tool.</li>
+  </ul>
+
+  <h3>5. Phasing</h3>
+  <ol>
+    <li><b>Prototype (this page):</b> facts, beats, prompter, queue, prose, cards, preview, mic recording, read log — on the dummy sessions from Part C.</li>
+    <li><b>Production pipeline:</b> the overlay route; the tier-2 rewriter with fact-diff; persona and register settings; recording to storage with the read log attached; exchange data licensing for anything shown publicly.</li>
+    <li><b>Many commentators:</b> accounts, per-stream settings, an audit view that plays a recording back against the beats that were queued at the time, and a moderation layer for anything user-editable that goes to air.</li>
+  </ol>
+</section>
+
+<!-- ============================ CRITICAL REVIEW ============================ -->
+<section class="part" id="crit">
+  <p class="partno">Section 2</p>
+  <h2>Critical review</h2>
+  <p class="deck">Where this can go wrong, in order of how much damage each would do. Some of these are why the design looks the way it does; some are open.</p>
+  <div class="crit">
+    <div><span class="n">R1</span><div><b>Words amplify uncalibrated numbers.</b><span>The shape reader is a tier-1 heuristic. On a card, "P 54%" is a hint; spoken to an audience it is a claim. <em>Mitigation built in:</em> hedged verbs driven by the model weight, base-rate language early, and no percentage spoken above the model's own confidence. <em>Still open:</em> until the reader is calibrated on real sessions, the prototype should not be used on air with real money behind the audience.</span></div></div>
+    <div><span class="n">R2</span><div><b>Commentary drifts into advice.</b><span>"Value is holding at fifty-six forty-four" is description. "That's your long" is advice, and in most jurisdictions it changes the regulatory category of the broadcast. <em>Mitigation built in:</em> the fact grammar has no directive forms. <em>Still open:</em> the commentator's own words are not controlled by the engine, and any editable text that reaches the overlay needs moderation before many people use it.</span></div></div>
+    <div><span class="n">R3</span><div><b>A moving script is unusable.</b><span>The most natural implementation — regenerate prose from the latest state — would rewrite the sentence someone is halfway through. <em>Mitigation built in:</em> beats are versioned and locked on accept; changes queue below. <em>Trade-off:</em> the prompter is always slightly behind the tape. That is correct for a human reader and wrong for a machine one; if text-to-speech is ever the consumer, the policy changes.</span></div></div>
+    <div><span class="n">R4</span><div><b>Sameness.</b><span>Templates produce the same shapes of sentence for six hours. Audiences notice within twenty minutes. <em>Mitigation:</em> variant pools, and the tier-2 rewriter for the written surface. <em>Honest limit:</em> the live prompter will still read like a wire service, not like a person, until tier 3.</span></div></div>
+    <div><span class="n">R5</span><div><b>A language model in the live loop.</b><span>Adds one to three seconds of latency and a nonzero rate of invented numbers. <em>Decision:</em> keep it out of the live prompter; use it for prose and post-show with a fact-diff gate. This is a deliberate loss of fluency for a gain in trust.</span></div></div>
+    <div><span class="n">R6</span><div><b>Data rights.</b><span>Showing derived exchange data — profiles, levels, delta — on a public broadcast is redistribution, and CME and other exchanges license it. This is a real cost that arrives the day the first stream goes public, and no design choice removes it.</span></div></div>
+    <div><span class="n">R7</span><div><b>Going live in a browser.</b><span>Browsers cannot push RTMP. Building WebRTC-to-RTMP relays is a product in itself. <em>Decision:</em> ship an overlay route for OBS and StreamYard-type tools instead. Everyone who streams already has one of these; nobody wants another.</span></div></div>
+    <div><span class="n">R8</span><div><b>What I cannot judge from here.</b><span>Audience sophistication, jurisdiction, whether commentators want a producer queue or find it noise, and how much the read log matters to anyone but a compliance officer. Each of those changes weights in the rubric below. The prototype exists so those can be tested rather than guessed.</span></div></div>
+  </div>
+</section>
+
+<!-- ============================ RUBRIC ============================ -->
+<section class="part" id="rubric">
+  <p class="partno">Section 3</p>
+  <h2>Rubric and recommendation</h2>
+  <p class="deck">Four decisions had to be made to build this. Here are the criteria, the weights, the scores, and where the answer would flip.</p>
+
+  <h3>Criteria and weights</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Criterion</th><th>Weight</th><th>What a 5 means</th></tr></thead>
+    <tbody>
+      <tr><th>Fidelity</th><td class="num">25</td><td>Every word is traceable to a reading; no number or verdict appears that the readers did not produce.</td></tr>
+      <tr><th>Stability</th><td class="num">20</td><td>Text on the prompter never changes while it is being read; graphics do not flicker.</td></tr>
+      <tr><th>Talent control</th><td class="num">15</td><td>The commentator can accept, skip, edit and take to air without leaving the flow of speaking.</td></tr>
+      <tr><th>Latency</th><td class="num">10</td><td>Graphics under 200 ms from a reading; prompter text under a second.</td></tr>
+      <tr><th>Auditability</th><td class="num">10</td><td>A recording can be replayed against what was queued and what was said, fact by fact.</td></tr>
+      <tr><th>Variety</th><td class="num">10</td><td>Six hours on air without the audience hearing the same sentence shape.</td></tr>
+      <tr><th>Cost and complexity</th><td class="num">10</td><td>Buildable by a small team, runs in a browser, no new infrastructure.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Weights reflect a public, financial, live product: being wrong on air costs more than being dull. If the first use is private events or an internal desk, variety and control rise and fidelity can fall to 20 — noted below where it changes the answer.</p>
+
+  <h3>Decision A — how the words are generated <span class="pick">templates live · hybrid for prose</span></h3>
+  <div class="tw"><table>
+    <thead><tr><th>Option</th><th>Fidelity ×25</th><th>Stability ×20</th><th>Control ×15</th><th>Latency ×10</th><th>Audit ×10</th><th>Variety ×10</th><th>Cost ×10</th><th>Score /100</th></tr></thead>
+    <tbody>
+      <tr><th class="win">Templates with variants</th><td class="num">5</td><td class="num">5</td><td class="num">4</td><td class="num">5</td><td class="num">5</td><td class="num">2</td><td class="num">5</td><td class="num win">91</td></tr>
+      <tr><th>Hybrid: templates + constrained rewrite</th><td class="num">4</td><td class="num">4</td><td class="num">4</td><td class="num">3</td><td class="num">4</td><td class="num">4</td><td class="num">3</td><td class="num">76</td></tr>
+      <tr><th>Free language-model generation</th><td class="num">2</td><td class="num">2</td><td class="num">3</td><td class="num">2</td><td class="num">2</td><td class="num">5</td><td class="num">3</td><td class="num">51</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Recommendation:</b> templates for the live prompter and cards; the hybrid for written prose and anything produced off-air. <b>Where it flips:</b> it does not, for anything live — re-weighting variety to 25 and stability to 10 still leaves templates ahead, 83 to 76. For the written surface, where stability and latency do not apply, the two are within two points (79 to 77) and the hybrid wins on feel. That is the tier-2 milestone, not the first build.</p>
+
+  <h3>Decision B — when text updates <span class="pick">event-driven beats, locked on accept</span></h3>
+  <div class="tw"><table>
+    <thead><tr><th>Option</th><th>Fidelity ×25</th><th>Stability ×20</th><th>Control ×15</th><th>Latency ×10</th><th>Audit ×10</th><th>Variety ×10</th><th>Cost ×10</th><th>Score /100</th></tr></thead>
+    <tbody>
+      <tr><th>Continuous — regenerate every tick</th><td class="num">5</td><td class="num">1</td><td class="num">1</td><td class="num">5</td><td class="num">2</td><td class="num">3</td><td class="num">4</td><td class="num">60</td></tr>
+      <tr><th>Fixed cadence — every 30 seconds</th><td class="num">4</td><td class="num">3</td><td class="num">3</td><td class="num">3</td><td class="num">4</td><td class="num">3</td><td class="num">5</td><td class="num">71</td></tr>
+      <tr><th class="win">Event-driven beats, versioned and locked</th><td class="num">5</td><td class="num">5</td><td class="num">5</td><td class="num">4</td><td class="num">5</td><td class="num">3</td><td class="num">3</td><td class="num win">90</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Recommendation:</b> beats. A beat is emitted when a reader's verdict changes or a marker fires, not on a clock. <b>Where it flips:</b> it does not — the continuous option is unusable for a human reader under any weighting. It becomes right only if the consumer is text-to-speech.</p>
+
+  <h3>Decision C — how it reaches the broadcast <span class="pick">overlay route for OBS-class tools</span></h3>
+  <div class="tw"><table>
+    <thead><tr><th>Option</th><th>Fidelity ×25</th><th>Stability ×20</th><th>Control ×15</th><th>Latency ×10</th><th>Audit ×10</th><th>Variety ×10</th><th>Cost ×10</th><th>Score /100</th></tr></thead>
+    <tbody>
+      <tr><th class="win">Overlay route as a browser source</th><td class="num">5</td><td class="num">5</td><td class="num">5</td><td class="num">4</td><td class="num">4</td><td class="num">4</td><td class="num">5</td><td class="num win">94</td></tr>
+      <tr><th>In-browser capture to a relay (WebRTC → RTMP)</th><td class="num">5</td><td class="num">3</td><td class="num">3</td><td class="num">3</td><td class="num">4</td><td class="num">4</td><td class="num">1</td><td class="num">70</td></tr>
+      <tr><th>Native integration with one streaming platform</th><td class="num">5</td><td class="num">4</td><td class="num">3</td><td class="num">4</td><td class="num">4</td><td class="num">3</td><td class="num">2</td><td class="num">76</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Recommendation:</b> a transparent overlay page any broadcast tool can load, plus the studio view in its own window. It is how every streaming graphic already works, and it keeps the video pipe out of our code. <b>Where it flips:</b> only if the product must be one-click for people who do not own a streaming tool — an events-kiosk use — where the native integration becomes worth its cost.</p>
+
+  <h3>Decision D — recording <span class="pick">local capture with the read log attached</span></h3>
+  <div class="tw"><table>
+    <thead><tr><th>Option</th><th>Fidelity ×25</th><th>Stability ×20</th><th>Control ×15</th><th>Latency ×10</th><th>Audit ×10</th><th>Variety ×10</th><th>Cost ×10</th><th>Score /100</th></tr></thead>
+    <tbody>
+      <tr><th class="win">Local microphone capture + read log</th><td class="num">5</td><td class="num">5</td><td class="num">5</td><td class="num">5</td><td class="num">4</td><td class="num">3</td><td class="num">5</td><td class="num win">94</td></tr>
+      <tr><th>Server-side recording of the stream</th><td class="num">5</td><td class="num">4</td><td class="num">3</td><td class="num">3</td><td class="num">5</td><td class="num">3</td><td class="num">2</td><td class="num">76</td></tr>
+      <tr><th>Rely on the streaming platform's VOD</th><td class="num">5</td><td class="num">4</td><td class="num">2</td><td class="num">4</td><td class="num">1</td><td class="num">3</td><td class="num">5</td><td class="num">73</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Recommendation:</b> record locally and attach the read log — the pairing is the valuable artifact, because it records not just what was said but which fact it came from. <b>Where it flips:</b> at many-commentator scale the server-side option becomes necessary for retention and compliance, but it is additive; the read log is still produced client-side.</p>
+
+  <div class="aside warn"><p><b>The honest bottom line.</b> This is buildable and the architecture is sound. What it is <em>not</em> yet is safe to put in front of a paying audience: the readings underneath are uncalibrated, the data is unlicensed for redistribution, and the only thing standing between "commentary" and "advice" is a grammar and the commentator's discipline. The prototype is for testing the interaction with real commentators — which is exactly what should happen before any of the three tiers above are funded.</p></div>
+</section>
+
+<!-- ============================ STUDIO ============================ -->
+<section class="part" id="studio">
+  <p class="partno">Section 4</p>
+  <h2>Prototype: the studio</h2>
+  <p class="deck">The same readers and dummy sessions as Part C, feeding the engine. Go live, accept beats from the queue, read from the prompter, take cards to air, record.</p>
+
+  <div class="ctl" id="ctl">
+    <select id="sessSel" aria-label="Dummy session"></select>
+    <button data-act="live" class="air" aria-pressed="false">Go live</button>
+    <button data-act="play" aria-pressed="false">Play</button>
+    <button data-act="speed">Speed 2×</button>
+    <button data-act="rec" class="rec" aria-pressed="false">Record</button>
+    <button data-act="auto" aria-pressed="true">Auto-accept</button>
+    <span class="sp"></span>
+    <span class="stat" id="stat"></span>
+  </div>
+  <div class="scrubrow"><input type="range" id="scrub" min="0" max="1" value="0" step="1" aria-label="Playhead"><span id="clock">—</span></div>
+
+  <div class="studio">
+    <div class="panel">
+      <div class="phead"><b>Teleprompter</b><span class="mini"><button data-act="mirror" aria-pressed="false">Mirror</button><button data-act="bigger">A+</button><button data-act="smaller">A−</button></span></div>
+      <div class="pbody">
+        <div class="tele" id="tele"><div class="line"></div><div class="tscroll" id="tscroll"></div><div class="empty" id="tempty">Nothing accepted yet. Go live or press Play, then accept beats from the queue — or leave auto-accept on.</div></div>
+        <div class="tfoot">
+          <button data-act="roll" aria-pressed="false">Roll</button>
+          <button data-act="next">Next beat</button>
+          <button data-act="hold">Hold</button>
+          <label class="range mono" style="font-size:.74rem;color:var(--tx2);display:flex;align-items:center;gap:.5rem">wpm <input type="range" id="wpm" min="90" max="200" value="140" style="width:6rem"> <span id="wpmv">140</span></label>
+          <span class="k" id="tk">0 beats read</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="phead"><b>Producer queue</b><span class="lbl" id="qcount">0 WAITING</span></div>
+      <div class="pbody"><div class="queue" id="queue"><div class="qempty">Beats appear here as the readers change their minds.</div></div></div>
+    </div>
+
+    <div class="panel">
+      <div class="phead"><b>Broadcast preview</b><span class="lbl">16:9 · OBS BROWSER SOURCE</span></div>
+      <div class="pbody">
+        <div class="bcast" id="bcast">
+          <span class="onair" id="bcAir">STANDBY</span>
+          <div class="card l3" id="cL3"><div class="who" id="l3who">MARKET DESK</div><div class="what" id="l3what">—</div><div class="sub" id="l3sub"></div></div>
+          <div class="card sh" id="cSh"><div class="t">FINAL SHAPE · READER</div><div id="shRows"></div></div>
+          <div class="card wt" id="cWt"><div class="t">WATCH</div><div class="x" id="wtx">—</div></div>
+          <div class="card pf" id="cPf"><div class="t">PROFILE · LIVE</div><svg id="pfsvg" viewBox="0 0 100 60" preserveAspectRatio="none"></svg></div>
+          <div class="card tk" id="cTk"><span id="tkx">—</span></div>
+        </div>
+        <div class="takes" id="takes">
+          <button data-card="cL3" aria-pressed="true">Lower third</button>
+          <button data-card="cSh" aria-pressed="true">Shape</button>
+          <button data-card="cWt" aria-pressed="false">Watch</button>
+          <button data-card="cPf" aria-pressed="true">Profile</button>
+          <button data-card="cTk" aria-pressed="true">Levels ticker</button>
+          <span class="k">take / clear</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="phead"><b>Written prose</b><span class="mini"><button data-act="prose">Refresh note</button></span></div>
+      <div class="pbody"><div class="prose" id="prose"><div class="stamp">—</div><p>Press Refresh, or wait for a bracket to complete.</p></div></div>
+    </div>
+
+    <div class="panel" style="grid-column:1/-1">
+      <div class="phead"><b>Read log and recording</b><span class="lbl">WHAT WAS SAID, WHEN, FROM WHICH FACT</span></div>
+      <div class="pbody">
+        <div class="rlog" id="rlog"><div class="say">Empty. Beats are logged as they pass the reading line.</div></div>
+        <div class="rec" id="recrow"><span id="recstat">Microphone off. Record captures audio in this page only; saving to disk is a runtime capability to add.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ CONTRACT ============================ -->
+<section class="part" id="contract">
+  <p class="partno">Section 5</p>
+  <h2>Pipeline contract</h2>
+  <p class="deck">Two objects. Facts are what the readers assert; beats are what a person is handed to say.</p>
+  <div class="schema">
+    <div><h4>Fact</h4>
+<pre><b>Fact</b> {
+  id:         "shape.lead",        <i>// stable per fact kind</i>
+  kind:       "shape"|"struct"|"levels"|"flow"|"event"|"clock",
+  written:    "The reader favours a P-shape (54%).",
+  spoken:     "The reader now favours a P-shape, a little over half.",
+  importance: 0.9,                  <i>// 0–1, drives queue order and auto-accept</i>
+  confidence: 0.62,                 <i>// the reader's own model weight</i>
+  changed:    true,                 <i>// differs from the last emitted version</i>
+  refs:       { reader:"shape", probs:{P:.54,D:.16}, w:.62 }
+}</pre></div>
+    <div><h4>Beat</h4>
+<pre><b>Beat</b> {
+  id:        "headline#7",         <i>// kind + version</i>
+  kind:      "headline"|"structure"|"levels"|"flow"|"watch"|"event",
+  title:     "HEADLINE",
+  spoken:    "It's twelve fourteen … favours a P-shape …",
+  written:   "…",
+  importance:0.9,
+  status:    "queued"|"accepted"|"read"|"skipped",
+  facts:     ["clock.now","shape.lead","shape.why"],
+  t:         1758031440000          <i>// tape time it was emitted at</i>
+}
+<i>// A beat's text is immutable. A change produces a new version.</i></pre></div>
+  </div>
+  <h4>What is stubbed here, and what replaces it</h4>
+  <ul>
+    <li><b>Tier 2 rewrite</b> is not present; the prose panel is tier-1 output in a written register. The seam is one function, <code>rewrite(written, refs) → written'</code>, that must pass <code>sameNumbers(input, output)</code> or be discarded.</li>
+    <li><b>The overlay route</b> is the preview div. In production the same renderer is served at its own URL with a transparent background and no chrome.</li>
+    <li><b>Recording</b> captures the microphone into memory and plays it back; persisting it needs the page's download or storage capability, and the read log should be written alongside it as JSON.</li>
+    <li><b>Personas</b> do not exist. The variant pools are the place they plug in: a persona is a different pool, not different facts.</li>
+  </ul>
+  <div class="foot"><p>All sessions are simulated. The readings are from an uncalibrated heuristic and the words generated from them are for testing the interaction, not for broadcast. This is a design study, not trading software, financial commentary or advice. Recording asks for microphone permission and keeps audio in this page only.</p></div>
+</section>
+</div>
+<script>
+(function(){
+'use strict';
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const SHAPES = ['D','P','b','B','thin'];
+const SHAPE_NAME = { D:'D balance', P:'P short covering', b:'b liquidation', B:'B double', thin:'thin trend' };
+const SHAPE_VAR = { D:'--sD', P:'--sP', b:'--sb', B:'--sB', thin:'--sT' };
+const PRIOR = { D:.44, P:.17, b:.17, B:.10, thin:.12 };
+const SEG = 32, CK = 400;
+const fmtN = n => (n < 0 ? '−' : n > 0 ? '+' : '') + Math.abs(Math.round(n)).toLocaleString();
+const pct = x => Math.round(x * 100) + '%';
+const smooth = (x,a,b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ======================================================================
+   DUMMY:BEGIN — five scripted sessions. Delete this block for production.
+   ====================================================================== */
+const T0 = Date.UTC(2026, 8, 16, 13, 30, 0); // 09:30 New York
+const OPEN = 5640, TICK = 0.25, BRACKET = 30 * 60 * 1000, N_BR = 13;
+const CTX = { priorPoc: 5639.5, priorVaLo: 5636.5, priorVaHi: 5643, avgRange: 12, avgIb: 5, avgVolume: 78000 };
+const P_SPEC = { seed: 23, size: 1.1,
+  centers: [1, 4, 7, 8, 8.5, 8, 8.5, 8, 7.5, 8, 8.5, 8, 8.5],
+  vols:    [2, 2.4, 2.2, 1.6, 1.4, 1.4, 1.4, 1.4, 1.5, 1.4, 1.4, 1.5, 1.5],
+  bias:    [.35, .45, .4, .1, 0, -.05, .05, 0, -.05, .05, 0, 0, .05] };
+const SCEN = {
+  'D-day — balance':            { seed: 11, size: 1, centers: [0,.5,-.5,1,0,-1,.5,0,-.5,1,0,.5,0], vols: [2.2,2,1.8,1.8,1.6,1.6,1.5,1.5,1.6,1.7,1.8,2,2.2], bias: [0,.05,-.05,.1,0,-.1,0,0,-.05,.1,0,0,0] },
+  'P-day — short covering':     P_SPEC,
+  'b-day — long liquidation':   { seed: 37, size: P_SPEC.size, centers: P_SPEC.centers.map(c => -c), vols: P_SPEC.vols, bias: P_SPEC.bias.map(b => -b) },
+  'B-day — double distribution':{ seed: 41, size: 1, centers: [0,.5,0,.5,0,3.5,7,7.5,7,7.5,8,7.5,7], vols: [1.8,1.6,1.6,1.6,1.5,2.6,2.2,1.5,1.4,1.5,1.4,1.5,1.6], bias: [0,0,0,0,.1,.5,.4,0,0,.05,0,0,0] },
+  'thin — trend day':           { seed: 57, size: .85, centers: [1,2.5,4,5.5,7,8,9.5,11,12,13,14,15,16], vols: [1.5,1.5,1.4,1.4,1.4,1.5,1.4,1.4,1.5,1.4,1.4,1.5,1.5], bias: [.3,.3,.25,.3,.25,.2,.3,.25,.2,.3,.25,.2,.25], pull: .06 },
+};
+function makeDummySession(name){
+  const sp = SCEN[name], rnd = mulberry32(sp.seed), ev = [];
+  let p = OPEN; const pull = sp.pull || .12;
+  for (let k = 0; k < N_BR; k++) {
+    const n = 420 + Math.floor(rnd() * 60), c = OPEN + sp.centers[k], v = sp.vols[k];
+    for (let j = 0; j < n; j++) {
+      const t = T0 + k * BRACKET + Math.floor((j + rnd()) / n * BRACKET);
+      const force = (c - p) * pull + (rnd() - .5) * v;
+      let moved = 0;
+      if (Math.abs(force) > .16) { moved = Math.sign(force); p += TICK * moved; }
+      let q = 1 + Math.floor(Math.pow(rnd(), 2.2) * 40); if (rnd() < .04) q *= 4; q = Math.max(1, Math.round(q * sp.size));
+      const s = rnd() < .5 + sp.bias[k] / 2 + moved * .08 ? 1 : -1;
+      ev.push({ t, p: Math.round(p / TICK) * TICK, q, s });
+    }
+  }
+  return { instrument: 'ES (simulated)', tick: TICK, bin: .5, t0: T0, bracketMs: BRACKET, context: Object.assign({}, CTX), events: ev, name };
+}
+/* ================================ DUMMY:END ================================ */
+
+/* ---------------------------------------------------------------- fold */
+let S = null;                // the loaded session plus derived grid
+function newState(){ const n = S.n; return { i: -1, vol: new Float64Array(n), buy: new Float64Array(n), sell: new Float64Array(n), tpo: new Float64Array(n), hi: -1, lo: n, last: -1, lastT: S.t0, total: 0, cumDelta: 0, brackets: [], hiBuy: 0, hiSell: 0, hiSince: 0, loBuy: 0, loSell: 0, loSince: 0 }; }
+function cloneState(st){ const c = Object.assign({}, st); c.vol = st.vol.slice(); c.buy = st.buy.slice(); c.sell = st.sell.slice(); c.tpo = st.tpo.slice(); c.brackets = st.brackets.map(b => Object.assign({}, b, { touched: new Set(b.touched) })); return c; }
+function apply(st, tr, idx){
+  const b = S.binOf(tr.p), k = clamp(Math.floor((tr.t - S.t0) / S.bracketMs), 0, 40);
+  let br = st.brackets[st.brackets.length - 1];
+  if (!br || br.k !== k) { br = { k, hi: b, lo: b, open: b, close: b, vol: 0, delta: 0, touched: new Set() }; st.brackets.push(br); }
+  st.i = idx; st.last = b; st.lastT = tr.t; st.total += tr.q; st.cumDelta += tr.q * tr.s;
+  st.vol[b] += tr.q; if (tr.s > 0) st.buy[b] += tr.q; else st.sell[b] += tr.q;
+  br.close = b; br.vol += tr.q; br.delta += tr.q * tr.s; if (b > br.hi) br.hi = b; if (b < br.lo) br.lo = b;
+  if (!br.touched.has(b)) { br.touched.add(b); st.tpo[b] += 1; }
+  if (b > st.hi) { st.hi = b; st.hiBuy = 0; st.hiSell = 0; st.hiSince = idx; }
+  if (b < st.lo) { st.lo = b; st.loBuy = 0; st.loSell = 0; st.loSince = idx; }
+  if (b === st.hi) { if (tr.s > 0) st.hiBuy += tr.q; else st.hiSell += tr.q; }
+  if (b === st.lo) { if (tr.s > 0) st.loBuy += tr.q; else st.loSell += tr.q; }
+}
+function stateAt(idx){
+  const ck = S.checkpoints[Math.floor((idx + 1) / CK)];
+  const st = cloneState(ck);
+  for (let i = st.i + 1; i <= idx; i++) apply(st, S.events[i], i);
+  return st;
+}
+
+/* ------------------------------------------------------------- readers */
+function valueArea(vol, lo, hi){
+  let total = 0, max = 0, poc = -1;
+  for (let i = lo; i <= hi; i++) { total += vol[i]; if (vol[i] > max) { max = vol[i]; poc = i; } }
+  if (!total) return { poc: -1, lo: -1, hi: -1, total: 0, max: 0 };
+  let a = poc, b = poc, acc = vol[poc];
+  while (acc < total * .7 && (a > lo || b < hi)) { const up = b < hi ? vol[b + 1] : -1, dn = a > lo ? vol[a - 1] : -1; if (up >= dn) { b++; acc += up; } else { a--; acc += dn; } }
+  return { poc, lo: a, hi: b, total, max };
+}
+function readLevels(st){
+  const va = valueArea(st.vol, Math.max(0, st.lo), Math.max(0, st.hi));
+  const hvn = [], lvn = [];
+  if (va.poc >= 0) {
+    const R = st.hi - st.lo + 1;
+    for (let i = st.lo + 1; i < st.hi; i++) {
+      const v = st.vol[i], l = st.vol[i - 1], r = st.vol[i + 1];
+      if (i !== va.poc && v >= l && v >= r && v > va.max * .45) hvn.push(i);
+      if (v <= l && v <= r && v < Math.max(l, r) * .5 && v < va.max * .35 && R > 4) lvn.push(i);
+    }
+    hvn.sort((a, b) => st.vol[b] - st.vol[a]); lvn.sort((a, b) => st.vol[a] - st.vol[b]);
+  }
+  const pb = S.binOf(S.context.priorPoc);
+  const naked = pb >= 0 && pb < S.n ? (st.tpo[pb] > 0 ? 'tested' : 'untouched') : 'off screen';
+  const poorHigh = st.hi >= 0 && st.tpo[st.hi] >= 2 && st.vol[st.hi] > va.max * .12;
+  const poorLow = st.lo < S.n && st.tpo[st.lo] >= 2 && st.vol[st.lo] > va.max * .12;
+  return { va, hvn: hvn.slice(0, 2), lvn: lvn.slice(0, 2), naked, poorHigh, poorLow };
+}
+function readStruct(st){
+  const br = st.brackets, done = br.length, ctx = S.context;
+  const f = clamp((st.lastT - S.t0) / (S.bracketMs * S.nBrackets), 0, 1);
+  const r = { f, done, ib: null, ibNote: '—', extUp: false, extDown: false, streak: 0, streakDir: 0, openType: '—', migration: '—', absorb: null };
+  if (done >= 2) {
+    const ibHi = Math.max(br[0].hi, br[1].hi), ibLo = Math.min(br[0].lo, br[1].lo), w = (ibHi - ibLo + 1) * S.bin;
+    r.ib = { hi: ibHi, lo: ibLo, w }; r.ibNote = w < ctx.avgIb * .8 ? 'narrow' : w > ctx.avgIb * 1.25 ? 'wide' : 'average';
+    if (done >= 3 || (done === 2 && st.brackets[1].vol > 0)) { r.extUp = st.hi > ibHi && done >= 3; r.extDown = st.lo < ibLo && done >= 3; }
+  }
+  if (done >= 3) {
+    const A = br[0], B = br[1], ra = Math.max(1, A.hi - A.lo), dA = A.close - A.open;
+    const inVal = A.open >= S.binOf(ctx.priorVaLo) && A.open <= S.binOf(ctx.priorVaHi);
+    if (Math.abs(dA) > .55 * ra && Math.sign(B.close - A.close) === Math.sign(dA)) r.openType = 'open drive';
+    else if (Math.abs(dA) > .35 * ra && ((dA > 0 && A.lo < A.open - .3 * ra) || (dA < 0 && A.hi > A.open + .3 * ra))) r.openType = 'open test drive';
+    else if (Math.abs(dA) < .25 * ra) r.openType = 'open auction ' + (inVal ? 'in value' : 'out of value');
+    else r.openType = 'open rejection reverse';
+  }
+  // one-timeframing: consecutive completed brackets not violating the prior bracket's extreme
+  if (done >= 3) {
+    let up = 0, dn = 0;
+    for (let k = done - 2; k >= 1; k--) { if (br[k].lo >= br[k - 1].lo) up++; else break; }
+    for (let k = done - 2; k >= 1; k--) { if (br[k].hi <= br[k - 1].hi) dn++; else break; }
+    if (up >= dn) { r.streak = up; r.streakDir = up ? 1 : 0; } else { r.streak = dn; r.streakDir = -1; }
+  }
+  const va = valueArea(st.vol, Math.max(0, st.lo), Math.max(0, st.hi));
+  if (va.poc >= 0 && done >= 2) {
+    const pl = S.binOf(ctx.priorVaLo), ph = S.binOf(ctx.priorVaHi), pp = S.binOf(ctx.priorPoc);
+    const d = (va.poc - pp) * S.bin;
+    r.migration = va.lo > ph ? 'value above yesterday' : va.hi < pl ? 'value below yesterday' : va.lo >= pl && va.hi <= ph ? 'value inside yesterday' : 'value overlapping';
+    r.migration += ' · POC ' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2);
+  }
+  // absorption at an extreme: one side keeps paying, the extreme holds, and it is very one-sided
+  const sz = S.context.avgVolume / 78000;
+  if (st.hi >= 0 && st.hiBuy >= 320 * sz && st.hiBuy >= 2 * Math.max(1, st.hiSell) && st.i - st.hiSince >= 70 && st.last >= st.hi - 2) r.absorb = { side: 'top', bin: st.hi, q: st.hiBuy };
+  else if (st.lo < S.n && st.loSell >= 320 * sz && st.loSell >= 2 * Math.max(1, st.loBuy) && st.i - st.loSince >= 70 && st.last <= st.lo + 2) r.absorb = { side: 'bot', bin: st.lo, q: st.loSell };
+  return r;
+}
+function templates(R){
+  const T = {}; SHAPES.forEach(s => T[s] = new Float64Array(R));
+  for (let i = 0; i < R; i++) {
+    const u = R > 1 ? i / (R - 1) : .5, g = (m, w) => Math.exp(-Math.pow((u - m) / w, 2));
+    T.D[i] = g(.5, .24); T.P[i] = g(.74, .15) + .1 * (u < .5 ? 1 : 0); T.b[i] = g(.26, .15) + .1 * (u > .5 ? 1 : 0);
+    T.B[i] = g(.76, .12) + g(.24, .12); T.thin[i] = .62 + .12 * Math.sin(u * 9);
+  }
+  return T;
+}
+function readShape(st, struct, levels){
+  const f = struct.f, R = st.hi >= st.lo ? st.hi - st.lo + 1 : 0, va = levels.va, ctx = S.context;
+  const out = { probs: Object.assign({}, PRIOR), lead: 'D', w: 0, evidence: [], invalidators: [], feats: {} };
+  if (R < 4 || va.poc < 0 || struct.done < 1) { out.invalidators.push('nothing yet — base rates until the first bracket completes'); return out; }
+  const s = (va.poc - st.lo) / (R - 1), c = (va.hi - va.lo + 1) / R, rangePts = R * S.bin, rr = rangePts / ctx.avgRange;
+  const stemBelow = (va.lo - st.lo) / R, stemAbove = (st.hi - va.hi) / R;
+  // bimodality on a 3-bin smoothed profile
+  const sm = new Float64Array(R); for (let i = 0; i < R; i++) { const b = st.lo + i; sm[i] = (st.vol[b] + (b > 0 ? st.vol[b - 1] : 0) + (b < S.n - 1 ? st.vol[b + 1] : 0)) / 3; }
+  let mx = 0; for (let i = 0; i < R; i++) mx = Math.max(mx, sm[i]);
+  const peaks = []; for (let i = 1; i < R - 1; i++) if (sm[i] >= sm[i - 1] && sm[i] >= sm[i + 1] && sm[i] > mx * .4) peaks.push(i);
+  let bimod = 0, trough = null, p1 = -1, p2 = -1;
+  for (let a = 0; a < peaks.length; a++) for (let b = a + 1; b < peaks.length; b++) {
+    if (peaks[b] - peaks[a] < Math.max(4, R * .28)) continue;
+    let tr = Infinity, ti = -1; for (let i = peaks[a]; i <= peaks[b]; i++) if (sm[i] < tr) { tr = sm[i]; ti = i; }
+    const ratio = tr / Math.min(sm[peaks[a]], sm[peaks[b]]), sc = ratio < .7 ? clamp((.7 - ratio) / .45, 0, 1) : 0;
+    if (sc > bimod) { bimod = sc; trough = ti; p1 = peaks[a]; p2 = peaks[b]; }
+  }
+  const streak = struct.streak, sd = struct.streakDir, extUp = struct.extUp, extDown = struct.extDown;
+  const sc = {
+    D:    1.25 + 1.6 * Math.max(0, .3 - Math.abs(s - .5)) + (c > .35 && c < .7 ? .4 : 0) - 1.6 * bimod - 1.3 * Math.max(0, rr - 1.15) - .18 * streak,
+    P:    2.9 * Math.max(0, s - .55) + 1.5 * Math.max(0, stemBelow - .18) + (extUp && !extDown ? .5 : 0) + (sd > 0 ? .1 * streak : 0) - 1.2 * bimod - .9 * Math.max(0, c - .62),
+    b:    2.9 * Math.max(0, .45 - s) + 1.5 * Math.max(0, stemAbove - .18) + (extDown && !extUp ? .5 : 0) + (sd < 0 ? .1 * streak : 0) - 1.2 * bimod - .9 * Math.max(0, c - .62),
+    B:    3.4 * bimod + (extUp || extDown ? .25 : 0),
+    thin: 2.8 * Math.max(0, c - .6) + 1.5 * Math.max(0, rr - 1.05) + .22 * streak + (extUp !== extDown ? .35 : 0) - 1.6 * bimod - 1.2 * Math.max(0, .45 - c),
+  };
+  if (struct.absorb) { if (struct.absorb.side === 'top') { sc.P -= .5; sc.thin -= .6; sc.D += .3; sc.b += .25; } else { sc.b -= .5; sc.thin -= .6; sc.D += .3; sc.P += .25; } }
+  let z = 0; const soft = {}; SHAPES.forEach(k => { soft[k] = Math.exp(sc[k]); z += soft[k]; }); SHAPES.forEach(k => soft[k] /= z);
+  const w = (.12 + .86 * smooth(f, .06, .82)) * smooth(R, 3, 8);
+  SHAPES.forEach(k => out.probs[k] = (1 - w) * PRIOR[k] + w * soft[k]);
+  out.w = w; out.lead = SHAPES.reduce((a, k) => out.probs[k] > out.probs[a] ? k : a, 'D');
+  out.feats = { s, c, rr, bimod, stemBelow, stemAbove, trough: trough === null ? null : st.lo + trough, R };
+  // evidence, weighted so the strongest facts come first
+  const ev = [];
+  ev.push([Math.abs(s - .5) * 3, 'POC sits ' + pct(s) + ' of the way up the range' + (s > .6 ? ' — top-heavy' : s < .4 ? ' — bottom-heavy' : ' — centred')]);
+  ev.push([Math.abs(c - .5) * 2.5, 'value area is ' + pct(c) + ' of the range' + (c > .65 ? ' — volume spread thin' : c < .4 ? ' — tight middle' : '')]);
+  if (bimod > .2) ev.push([bimod * 4, 'two distributions, trough at ' + S.priceOf(st.lo + trough) + ' is ' + pct(1 - bimod * .45 - .3) + ' of the smaller peak']);
+  if (stemBelow > .18) ev.push([stemBelow * 3, 'low-volume stem below value, ' + pct(stemBelow) + ' of the range']);
+  if (stemAbove > .18) ev.push([stemAbove * 3, 'low-volume stem above value, ' + pct(stemAbove) + ' of the range']);
+  ev.push([Math.abs(rr - 1) * 2, 'range ' + rangePts.toFixed(1) + ' pts against a ' + ctx.avgRange + ' pt average']);
+  if (struct.ib) ev.push([struct.ibNote === 'average' ? .3 : 1.2, 'initial balance ' + struct.ibNote + ' (' + struct.ib.w.toFixed(1) + ' pts)']);
+  if (streak >= 2) ev.push([streak * .6, 'one-timeframing ' + (sd > 0 ? 'up' : 'down') + ' for ' + streak + ' brackets']);
+  if (extUp || extDown) ev.push([1, 'range extension ' + (extUp && extDown ? 'both ways — neutral' : extUp ? 'above the initial balance' : 'below the initial balance')]);
+  if (struct.absorb) ev.push([2.2, 'absorption holding the ' + (struct.absorb.side === 'top' ? 'high' : 'low') + ' at ' + S.priceOf(struct.absorb.bin) + ' — ' + Math.round(struct.absorb.q).toLocaleString() + ' contracts, no progress']);
+  ev.sort((a, b) => b[0] - a[0]); out.evidence = ev.slice(0, 4).map(e => e[1]);
+  const vaH = S.priceOf(va.hi), vaL = S.priceOf(va.lo);
+  const inv = {
+    D: ['acceptance beyond ' + vaH + ' or ' + vaL + ' for two brackets → P or b', 'extension past the initial balance that holds and value follows → thin'],
+    P: ['the stem below ' + vaL + ' filling in with volume → D', 'value migrating back down through ' + vaL + ' → b or B'],
+    b: ['the stem above ' + vaH + ' filling in with volume → D', 'value migrating back up through ' + vaH + ' → P or B'],
+    B: ['the trough' + (trough === null ? '' : ' at ' + S.priceOf(st.lo + trough)) + ' filling in → D', 'one distribution overwhelming the other → P or b'],
+    thin: ['a fat middle forming — value area narrowing below 60% of range → D or ' + (sd >= 0 ? 'P' : 'b'), 'a bracket trading through the prior bracket\'s ' + (sd >= 0 ? 'low' : 'high') + ' → exhaustion, likely ' + (sd >= 0 ? 'P' : 'b')],
+  }[out.lead];
+  out.invalidators = inv;
+  if (w < .35) out.invalidators.unshift('mostly base rates — ' + Math.round((1 - w) * 100) + '% prior weight this early');
+  return out;
+}
+function readAll(st){ const levels = readLevels(st), struct = readStruct(st), shape = readShape(st, struct, levels); return { levels, struct, shape }; }
+
+
+/* ------------------------------------------------------------ session */
+function OPEN_OF(ev){ return ev[0].p; }
+const UI = { N: 0, head: 0, mode: 'review', playing: false, speed: 2, auto: true, lastFactsAt: -1e9 };
+function loadSession(sess){
+  const ev = sess.events; if (!ev.length) return;
+  let lo = Infinity, hi = -Infinity; ev.forEach(e => { if (e.p < lo) lo = e.p; if (e.p > hi) hi = e.p; });
+  let bin = sess.bin || sess.tick * 2, gLo, gHi, n;
+  for (;;) { gLo = Math.floor(lo / bin) * bin; gHi = Math.ceil(hi / bin) * bin; n = Math.round((gHi - gLo) / bin) + 1; if (n <= 64) break; bin *= 2; }
+  S = Object.assign({}, sess, { bin, n, gLo, binOf: p => clamp(Math.round((p - gLo) / bin), 0, n - 1), priceOf: b => (gLo + b * bin).toFixed(2), priceNum: b => gLo + b * bin, nBrackets: Math.max(1, Math.ceil((ev[ev.length - 1].t - sess.t0) / sess.bracketMs)) });
+  S.context = Object.assign({ priorPoc: OPEN_OF(ev), priorVaLo: OPEN_OF(ev) - 3, priorVaHi: OPEN_OF(ev) + 3, avgRange: (gHi - gLo) || 10, avgIb: ((gHi - gLo) || 10) * .4, avgVolume: ev.reduce((a, e) => a + e.q, 0) }, sess.context || {});
+  const st = newState(); S.checkpoints = [cloneState(st)]; S.markers = [];
+  const SAMPLE = Math.max(15, Math.floor(ev.length / 170)); let prev = null;
+  for (let i = 0; i < ev.length; i++) {
+    apply(st, ev[i], i);
+    if ((i + 1) % CK === 0) S.checkpoints.push(cloneState(st));
+    if (i % SAMPLE === 0 || i === ev.length - 1) {
+      const r = readAll(st);
+      if (prev) {
+        if (prev.struct.openType === '—' && r.struct.openType !== '—') S.markers.push({ i, kind: 'struct', label: 'Open classified: ' + r.struct.openType, spoken: 'The open reads as an ' + r.struct.openType.replace('open ', '') + '.' });
+        if (!prev.struct.extUp && r.struct.extUp) S.markers.push({ i, kind: 'struct', label: 'Initial balance extended up', spoken: 'Range extension above the initial balance — the first hour\'s high has gone.' });
+        if (!prev.struct.extDown && r.struct.extDown) S.markers.push({ i, kind: 'struct', label: 'Initial balance extended down', spoken: 'Range extension below the initial balance — the first hour\'s low has gone.' });
+        if (!prev.struct.absorb && r.struct.absorb) S.markers.push({ i, kind: 'flow', label: 'Absorption at ' + S.priceOf(r.struct.absorb.bin), spoken: 'Absorption at ' + spokenPrice(S.priceNum(r.struct.absorb.bin)) + ': ' + (r.struct.absorb.side === 'top' ? 'buyers keep paying up and the high is not moving' : 'sellers keep hitting it and the low is not moving') + '. Someone is sitting there.' });
+        if (prev.shape.lead !== r.shape.lead && r.shape.w > .3) S.markers.push({ i, kind: 'shape', label: 'Reader shifts to ' + SHAPE_NAME[r.shape.lead], spoken: 'The shape reader has moved — it now leans ' + spokenShape(r.shape.lead) + '.' });
+      }
+      prev = r;
+    }
+  }
+  UI.N = ev.length; scrub.max = UI.N - 1; UI.head = UI.N - 1; UI.mode = 'review'; UI.playing = false;
+  document.getElementById('stat').innerHTML = '<b>' + (S.name || S.instrument) + '</b> · ' + UI.N.toLocaleString() + ' trades';
+  ENGINE.reset(); render(true);
+}
+
+/* --------------------------------------------------------- speech helpers */
+const ONES = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+const TENS = ['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+function two(n){ n = Math.round(n); if (n < 20) return ONES[n]; return TENS[Math.floor(n / 10)] + (n % 10 ? '-' + ONES[n % 10] : ''); }
+function spokenPrice(p){
+  const ip = Math.floor(p), frac = Math.round((p - ip) * 100), hi = Math.floor(ip / 100), lo = ip % 100;
+  let s = hi >= 100 ? String(ip) : hi ? two(hi) + ' ' + (lo < 10 ? 'oh-' + ONES[lo] : two(lo)) : two(lo);
+  if (frac === 50) s += ' and a half'; else if (frac === 25) s += ' and a quarter'; else if (frac === 75) s += ' and three quarters'; else if (frac) s += ' point ' + frac;
+  return s;
+}
+function spokenPct(x){ const p = Math.round(x * 100); if (p >= 80) return 'better than four in five'; if (p >= 65) return 'about two thirds'; if (p >= 55) return 'a little over half'; if (p >= 45) return 'about half'; if (p >= 30) return 'about a third'; if (p >= 20) return 'roughly one in four'; return 'well under a quarter'; }
+function spokenShape(k){ return { D: 'a balanced D-shape', P: 'a P-shape — short covering', b: 'a b-shape — long liquidation', B: 'a double distribution', thin: 'a thin trend day' }[k]; }
+const VAR = (pool, v) => pool[v % pool.length];
+const clockOf = t => new Date(t).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/New_York' });
+function spokenClock(t){ const d = new Date(t), h = +d.toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/New_York' }), m = +d.toLocaleString('en-US', { minute: 'numeric', timeZone: 'America/New_York' }); return two(h > 12 ? h - 12 : h) + (m === 0 ? ' o\'clock' : m < 10 ? ' oh-' + ONES[m] : ' ' + two(m)); }
+
+/* ---------------------------------------------------------------- facts */
+// Every fact: written + spoken text, importance, confidence, refs. Descriptive grammar only — there are no directive forms here.
+function buildFacts(r, st){
+  const F = [], sh = r.shape, s = r.struct, L = r.levels, va = L.va, w = sh.w, lead = sh.lead, p = sh.probs[lead];
+  const add = (id, kind, written, spoken, importance, confidence, refs) => F.push({ id, kind, written, spoken, importance, confidence, refs });
+  const bk = st.brackets.length ? LETTERS[st.brackets[st.brackets.length - 1].k] : '—';
+  add('clock.now', 'clock', clockOf(st.lastT) + ' ET, bracket ' + bk + ', ' + pct(s.f) + ' of the session done.', 'It\'s ' + spokenClock(st.lastT) + ' New York, bracket ' + bk + ', ' + spokenPct(s.f) + ' of the session done.', .3, 1, { reader: 'clock' });
+  // shape — the verb is set by the model weight, never by the probability alone
+  const runner = SHAPES.filter(k => k !== lead).reduce((a, k) => sh.probs[k] > sh.probs[a] ? k : a, SHAPES.find(k => k !== lead));
+  const close = sh.probs[lead] - sh.probs[runner] < .1;
+  if (w < .33) add('shape.lead', 'shape', 'Too early to call a shape; base rates favour balance (D ' + pct(sh.probs.D) + ').', VAR(['Too early to call a shape. The base rate still says balance.', 'No shape call yet — this early, the reader is mostly reading base rates, and base rates say balance.'], st.brackets.length), .55, w, { reader: 'shape', probs: sh.probs, w });
+  else if (w < .6) add('shape.lead', 'shape', 'The profile is leaning ' + SHAPE_NAME[lead] + ' (' + pct(p) + ')' + (close ? ', with ' + SHAPE_NAME[runner] + ' close behind (' + pct(sh.probs[runner]) + ').' : '.'), VAR(['The profile is leaning toward ' + spokenShape(lead) + ', ' + spokenPct(p) + (close ? ', with ' + spokenShape(runner) + ' close behind.' : '.'), 'Early lean: ' + spokenShape(lead) + ', ' + spokenPct(p) + '.' + (close ? ' Not decisive — ' + spokenShape(runner) + ' is right behind it.' : '')], st.brackets.length), .85, w, { reader: 'shape', probs: sh.probs, w });
+  else add('shape.lead', 'shape', 'The reader favours ' + SHAPE_NAME[lead] + ' (' + pct(p) + ')' + (close ? '; ' + SHAPE_NAME[runner] + ' remains live (' + pct(sh.probs[runner]) + ').' : '.'), VAR(['The reader now favours ' + spokenShape(lead) + ', ' + spokenPct(p) + '.' + (close ? ' It is not alone: ' + spokenShape(runner) + ' is still live.' : ''), 'This is reading as ' + spokenShape(lead) + ' — ' + spokenPct(p) + ' on the reader.' + (close ? ' ' + spokenShape(runner) + ' is close behind, so hold that loosely.' : '')], st.brackets.length), .95, w, { reader: 'shape', probs: sh.probs, w });
+  if (sh.evidence.length) add('shape.why', 'shape', 'Because: ' + sh.evidence.slice(0, 2).join('; ') + '.', 'Why: ' + speakable(sh.evidence[0]) + (sh.evidence[1] ? ', and ' + speakable(sh.evidence[1]) : '') + '.', .7, w, { reader: 'shape', evidence: sh.evidence });
+  if (sh.invalidators.length) { const inv = sh.invalidators.find(x => !x.startsWith('mostly base rates')) || sh.invalidators[0]; add('shape.watch', 'shape', 'That changes if ' + inv + '.', 'What would change that: ' + speakable(inv) + '.', .8, w, { reader: 'shape', invalidator: inv }); }
+  // structure
+  if (s.openType !== '—') add('struct.open', 'struct', 'Open type: ' + s.openType + '.', 'The open was an ' + s.openType.replace('open ', '') + '.', s.done <= 4 ? .7 : .35, 1, { reader: 'struct' });
+  if (s.ib && s.done >= 3) add('struct.ib', 'struct', 'Initial balance ' + s.ibNote + ', ' + S.priceOf(s.ib.lo) + '–' + S.priceOf(s.ib.hi) + '.', 'The initial balance is ' + s.ibNote + ' — ' + spokenPrice(S.priceNum(s.ib.lo)) + ' to ' + spokenPrice(S.priceNum(s.ib.hi)) + '.', s.done <= 4 ? .65 : .3, 1, { reader: 'struct', ib: s.ib });
+  if (s.extUp || s.extDown) add('struct.ext', 'struct', 'Range extension ' + (s.extUp && s.extDown ? 'both ways — a neutral day so far' : s.extUp ? 'above the initial balance' : 'below the initial balance') + '.', s.extUp && s.extDown ? 'Range has extended both ways — that reads neutral, and neutral days close in the middle.' : 'Range has extended ' + (s.extUp ? 'above' : 'below') + ' the initial balance and is holding.', .6, 1, { reader: 'struct' });
+  if (s.streak >= 2) add('struct.otf', 'struct', 'One-timeframing ' + (s.streakDir > 0 ? 'up' : 'down') + ' for ' + s.streak + ' brackets.', 'One-timeframing ' + (s.streakDir > 0 ? 'higher' : 'lower') + ' for ' + two(s.streak) + ' brackets running — ' + (s.streakDir > 0 ? 'no bracket has traded below the last one\'s low' : 'no bracket has traded above the last one\'s high') + '.', .6 + .05 * s.streak, 1, { reader: 'struct' });
+  if (s.migration !== '—' && s.done >= 3) { const cat = s.migration.split(' · ')[0], spokenMig = { 'value above yesterday': 'Value has built above yesterday\'s — that is acceptance higher, not a probe.', 'value below yesterday': 'Value has built below yesterday\'s — acceptance lower.', 'value inside yesterday': 'Value is sitting inside yesterday\'s value — a balanced, rotational picture so far.', 'value overlapping': 'Value is overlapping yesterday\'s — no clear migration yet.' }[cat] || cat; add('struct.mig', 'struct', s.migration.replace(' · POC', '; POC') + ' vs yesterday.', spokenMig, .5, 1, { reader: 'struct' }); }
+  // levels
+  if (va.poc >= 0) {
+    add('levels.poc', 'levels', 'POC ' + S.priceOf(va.poc) + '; value ' + S.priceOf(va.lo) + '–' + S.priceOf(va.hi) + '.', 'Point of control ' + spokenPrice(S.priceNum(va.poc)) + '. ' + (va.lo === va.hi ? 'Value is a single level so far.' : 'Value from ' + spokenPrice(S.priceNum(va.lo)) + ' up to ' + spokenPrice(S.priceNum(va.hi)) + '.'), .6, 1, { reader: 'levels', poc: va.poc, lo: va.lo, hi: va.hi });
+    if (L.lvn.length) add('levels.lvn', 'levels', 'Low-volume node' + (L.lvn.length > 1 ? 's' : '') + ' at ' + L.lvn.map(b => S.priceOf(b)).join(' and ') + '.', 'Thin spot' + (L.lvn.length > 1 ? 's' : '') + ' in the profile at ' + L.lvn.map(b => spokenPrice(S.priceNum(b))).join(' and ') + ' — price tends to move fast through those.', .45, 1, { reader: 'levels', lvn: L.lvn });
+    if (L.poorHigh || L.poorLow) add('levels.poor', 'levels', (L.poorHigh ? 'Poor high at ' + S.priceOf(st.hi) : '') + (L.poorHigh && L.poorLow ? '; ' : '') + (L.poorLow ? 'poor low at ' + S.priceOf(st.lo) : '') + ' — unfinished.', (L.poorHigh ? 'The high at ' + spokenPrice(S.priceNum(st.hi)) + ' is a poor high — flat, no tail, unfinished business up there.' : '') + (L.poorLow ? (L.poorHigh ? ' ' : '') + 'The low at ' + spokenPrice(S.priceNum(st.lo)) + ' is a poor low — no rejection, likely to be revisited.' : ''), .7, 1, { reader: 'levels' });
+    add('levels.prior', 'levels', 'Yesterday\'s POC ' + S.context.priorPoc.toFixed(2) + ' is ' + L.naked + '.', 'Yesterday\'s point of control at ' + spokenPrice(S.context.priorPoc) + ' ' + (L.naked === 'untouched' ? 'has not been touched today — it is still a magnet below.' : L.naked === 'tested' ? 'has been tested.' : 'is off the screen.'), L.naked === 'untouched' ? .5 : .25, 1, { reader: 'levels' });
+  }
+  // flow
+  add('flow.delta', 'flow', 'Cumulative delta ' + fmtN(st.cumDelta) + '.', 'Cumulative delta is ' + (st.cumDelta >= 0 ? 'positive' : 'negative') + ', ' + (Math.abs(st.cumDelta) > 3000 ? 'strongly' : 'modestly') + ' — ' + (st.cumDelta >= 0 ? 'buyers' : 'sellers') + ' have been the ones paying the spread.', .4 + Math.min(.3, Math.abs(st.cumDelta) / 20000), 1, { reader: 'flow', delta: st.cumDelta });
+  if (s.absorb) add('flow.absorb', 'flow', 'Absorption at ' + S.priceOf(s.absorb.bin) + ': ' + Math.round(s.absorb.q).toLocaleString() + ' contracts ' + (s.absorb.side === 'top' ? 'bought into the high' : 'sold into the low') + ' without progress.', 'Absorption at ' + spokenPrice(S.priceNum(s.absorb.bin)) + ' — ' + (s.absorb.side === 'top' ? 'buyers have paid up ' : 'sellers have hit ') + Math.round(s.absorb.q / 100) * 100 + ' contracts there and the ' + (s.absorb.side === 'top' ? 'high' : 'low') + ' has not moved. Someone is absorbing it.', .95, 1, { reader: 'flow', absorb: s.absorb });
+  return F;
+}
+function speakable(t){ // written evidence → speakable: numbers to words, symbols to prose
+  return t.replace(/\b(\d{4}\.\d{2})\b/g, m => spokenPrice(parseFloat(m))).replace(/(\d+)%/g, (m, d) => d + ' percent').replace(/ → /g, ' — that would point to ').replace(/×/g, 'times').replace(/ — /g, ', ').replace(/\bPOC\b/g, 'point of control').replace(/\bpts?\b/g, 'points').replace(/\bIB\b/g, 'initial balance');
+}
+
+/* ---------------------------------------------------------------- beats */
+const ENGINE = {
+  lastFacts: {}, versions: {}, queue: [], accepted: [], readCount: 0, log: [], seenMarkers: new Set(),
+  reset(){ this.lastFacts = {}; this.lastSig = {}; this.lastAt = {}; this.versions = {}; this.queue = []; this.accepted = []; this.readCount = 0; this.log = []; this.seenMarkers = new Set(); TELE.reset(); renderQueue(); renderLog(); },
+  // group facts into beats. A new version is emitted only when the group's MATERIALITY signature
+  // changes — not when a number drifts by a tick or the clock advances. This is what makes the
+  // prompter readable: the event-driven policy from the rubric, made concrete.
+  lastSig: {}, lastAt: {},
+  step(facts, st, r){
+    const byId = {}; facts.forEach(f => byId[f.id] = f);
+    const sh = r.shape, s = r.struct, L = r.levels, va = L.va, done = st.brackets.length;
+    const tier = sh.w < .33 ? 0 : sh.w < .6 ? 1 : 2;
+    const sigs = {
+      headline:  { lead: sh.lead, tier, p: sh.probs[sh.lead], done },
+      watch:     { lead: sh.lead, tier, done },
+      structure: { open: s.openType, ib: s.ibNote, up: s.extUp, dn: s.extDown, streak: s.streak < 2 ? 0 : Math.min(s.streak, 4), mig: s.migration.split(' · ')[0] },
+      levels:    { poc: va.poc, lo: va.lo, hi: va.hi, ph: L.poorHigh, pl: L.poorLow, naked: L.naked, done },
+      flow:      { sign: Math.sign(st.cumDelta), strong: Math.abs(st.cumDelta) > 3000, abs: s.absorb ? s.absorb.side + s.absorb.bin : '' },
+    };
+    const material = {
+      headline:  (a, b) => a.lead !== b.lead || a.tier !== b.tier || Math.abs(a.p - b.p) >= .1 || a.done !== b.done,
+      watch:     (a, b) => a.lead !== b.lead || a.tier !== b.tier,
+      structure: (a, b) => JSON.stringify(a) !== JSON.stringify(b),
+      levels:    (a, b) => Math.abs(a.poc - b.poc) >= 2 || Math.abs(a.lo - b.lo) >= 3 || Math.abs(a.hi - b.hi) >= 3 || a.ph !== b.ph || a.pl !== b.pl || a.naked !== b.naked,
+      flow:      (a, b) => JSON.stringify(a) !== JSON.stringify(b),
+    };
+    const groups = [
+      ['headline', 'HEADLINE', ['clock.now', 'shape.lead', 'shape.why'], .9],
+      ['watch', 'WHAT WOULD CHANGE IT', ['shape.watch'], .8],
+      ['structure', 'STRUCTURE', ['struct.open', 'struct.ib', 'struct.ext', 'struct.otf', 'struct.mig'], .6],
+      ['levels', 'LEVELS', ['levels.poc', 'levels.lvn', 'levels.poor', 'levels.prior'], .55],
+      ['flow', 'ORDER FLOW', ['flow.absorb', 'flow.delta'], s.absorb ? .95 : .45],
+    ];
+    const MIN_GAP = 90 * 1000; // tape-seconds between versions of the same kind, unless high importance
+    groups.forEach(([kind, title, ids, imp]) => {
+      const fs = ids.map(i => byId[i]).filter(Boolean); if (!fs.length) return;
+      const sig = sigs[kind], prevSig = this.lastSig[kind];
+      if (prevSig && !material[kind](sig, prevSig)) return;
+      if (prevSig && imp < .9 && st.lastT - (this.lastAt[kind] || 0) < MIN_GAP) return;
+      const prevKey = this.lastFacts[kind] || '';
+      const changedIds = fs.filter(f => !prevKey.includes(f.spoken)).map(f => f.id);
+      this.lastSig[kind] = sig; this.lastAt[kind] = st.lastT; this.lastFacts[kind] = fs.map(f => f.spoken).join(' ');
+      const v = (this.versions[kind] = (this.versions[kind] || 0) + 1);
+      const beat = { id: kind + '#' + v, kind, title, spoken: fs.map(f => f.spoken).join(' '), written: fs.map(f => f.written).join(' '), importance: imp, confidence: Math.min(...fs.map(f => f.confidence)), status: 'queued', facts: fs.map(f => f.id), changed: changedIds, isNew: v === 1, t: st.lastT };
+      this.enqueue(beat);
+    });
+    // markers become event beats once
+    S.markers.forEach(m => { if (m.i <= st.i && !this.seenMarkers.has(m.i)) { this.seenMarkers.add(m.i); const v = (this.versions.event = (this.versions.event || 0) + 1); this.enqueue({ id: 'event#' + v, kind: 'event', title: 'EVENT · ' + m.kind.toUpperCase(), spoken: m.spoken, written: m.label + '.', importance: 1, confidence: 1, status: 'queued', facts: ['marker.' + m.i], changed: [], isNew: true, t: S.events[m.i].t }); } });
+  },
+  enqueue(beat){
+    const j = this.queue.findIndex(b => b.kind === beat.kind); if (j >= 0) this.queue.splice(j, 1); // a newer version supersedes a waiting one
+    if (UI.auto && beat.importance >= .5) this.accept(beat); else this.queue.push(beat);
+    this.queue.sort((a, b) => b.importance - a.importance);
+    renderQueue();
+  },
+  accept(beat){ beat.status = 'accepted'; this.accepted.push(beat); TELE.append(beat); this.queue = this.queue.filter(b => b !== beat); renderQueue(); },
+  skip(beat){ beat.status = 'skipped'; this.queue = this.queue.filter(b => b !== beat); renderQueue(); },
+  markRead(beat){ if (beat.status === 'read') return; beat.status = 'read'; this.readCount++; this.log.push({ at: Date.now(), tape: beat.t, beat }); renderLog(); document.getElementById('tk').textContent = this.readCount + ' beats read'; },
+};
+
+/* ----------------------------------------------------------- teleprompter */
+const TELE = {
+  el: document.getElementById('tele'), scroll: document.getElementById('tscroll'), y: 0, rolling: false, fontPx: 26, beats: [],
+  reset(){ this.scroll.innerHTML = ''; this.y = 0; this.beats = []; this.rolling = false; this.scroll.style.transform = ''; document.getElementById('tempty').style.display = ''; setPressed('roll', false); },
+  append(beat){
+    document.getElementById('tempty').style.display = 'none';
+    const d = document.createElement('div'); d.className = 'beat'; d.style.fontSize = this.fontPx + 'px';
+    d.innerHTML = '<span class="bt">' + beat.title + (beat.isNew ? '' : ' · UPDATED') + '</span>' + beat.spoken;
+    this.scroll.appendChild(d); this.beats.push({ beat, el: d }); this.mark();
+  },
+  tick(dt){
+    if (!this.rolling || !this.beats.length) return;
+    const wpm = +document.getElementById('wpm').value, lineH = this.fontPx * 1.38, wordsPerLine = Math.max(4, Math.floor(this.el.clientWidth / (this.fontPx * .52 * 5.6)));
+    const pxPerSec = (wpm / 60) / wordsPerLine * lineH;
+    const maxY = this.scroll.scrollHeight - this.el.clientHeight * .36 - this.el.clientHeight * .6;
+    this.y = Math.min(Math.max(0, maxY), this.y + pxPerSec * dt / 1000);
+    this.scroll.style.transform = 'translateY(' + (-this.y) + 'px)';
+    this.mark();
+  },
+  mark(){
+    const lineY = this.el.getBoundingClientRect().top + this.el.clientHeight * .36; let cur = null;
+    this.beats.forEach(b => { const r = b.el.getBoundingClientRect(); b.el.classList.remove('cur', 'done'); if (r.bottom < lineY) { b.el.classList.add('done'); ENGINE.markRead(b.beat); } else if (r.top <= lineY + 8) { cur = b; } });
+    if (!cur) cur = this.beats.find(b => !b.el.classList.contains('done'));
+    if (cur) cur.el.classList.add('cur');
+  },
+  next(){ const cur = this.beats.find(b => b.el.classList.contains('cur')), i = cur ? this.beats.indexOf(cur) : -1, nx = this.beats[i + 1]; if (!nx) return; this.y = nx.el.offsetTop - this.el.clientHeight * .36 + 4; this.scroll.style.transform = 'translateY(' + (-this.y) + 'px)'; this.mark(); },
+  resize(d){ this.fontPx = clamp(this.fontPx + d, 18, 44); this.beats.forEach(b => b.el.style.fontSize = this.fontPx + 'px'); },
+};
+
+/* --------------------------------------------------------------- render */
+const scrub = document.getElementById('scrub');
+let lastR = null, lastSt = null;
+function render(force){
+  if (!S) return;
+  const st = stateAt(UI.head), r = readAll(st); lastR = r; lastSt = st;
+  scrub.value = UI.head; document.getElementById('clock').textContent = clockOf(st.lastT) + ' ET · trade ' + (UI.head + 1).toLocaleString() + ' of ' + UI.N.toLocaleString();
+  if (force || Math.abs(UI.head - UI.lastFactsAt) >= 25) { UI.lastFactsAt = UI.head; ENGINE.step(buildFacts(r, st), st, r); }
+  renderCards(r, st);
+}
+function renderQueue(){
+  const q = document.getElementById('queue'); q.innerHTML = '';
+  document.getElementById('qcount').textContent = ENGINE.queue.length + ' WAITING';
+  if (!ENGINE.queue.length) { q.innerHTML = '<div class="qempty">' + (UI.auto ? 'Auto-accept is on — beats above 0.5 importance go straight to the prompter; lower ones wait here.' : 'Beats appear here as the readers change their minds.') + '</div>'; return; }
+  ENGINE.queue.forEach(b => {
+    const d = document.createElement('div'); d.className = 'qb';
+    d.innerHTML = '<div class="qh"><b>' + b.title + '</b><span class="badge ' + (b.isNew ? 'new' : 'chg') + '">' + (b.isNew ? 'NEW' : 'CHANGED') + '</span>' + (b.importance >= .8 ? '<span class="badge hi">HIGH</span>' : '') + '<span>' + clockOf(b.t) + '</span><span>conf ' + Math.round(b.confidence * 100) + '%</span></div><div class="qt">' + b.spoken + '</div><div class="qa"><button class="acc">Accept</button><button class="skp">Skip</button></div>';
+    d.querySelector('.acc').addEventListener('click', () => ENGINE.accept(b)); d.querySelector('.skp').addEventListener('click', () => ENGINE.skip(b));
+    q.appendChild(d);
+  });
+}
+function renderLog(){
+  const l = document.getElementById('rlog'); if (!ENGINE.log.length) { l.innerHTML = '<div class="say">Empty. Beats are logged as they pass the reading line.</div>'; return; }
+  l.innerHTML = ENGINE.log.slice().reverse().map(e => '<div><b>' + new Date(e.at).toLocaleTimeString('en-US', { hour12: false }) + '</b>' + e.beat.title + ' · tape ' + clockOf(e.tape) + ' · ' + e.beat.facts.join(', ') + '<br><span class="say">' + e.beat.spoken + '</span></div>').join('');
+}
+function renderCards(r, st){
+  const sh = r.shape, L = r.levels, va = L.va, lead = sh.lead;
+  const verb = sh.w < .33 ? 'Too early to call — base rates favour balance' : sh.w < .6 ? 'Leaning ' + SHAPE_NAME[lead] : 'Reading as ' + SHAPE_NAME[lead];
+  document.getElementById('l3what').textContent = verb + (sh.w >= .33 ? ' · ' + pct(sh.probs[lead]) : '');
+  document.getElementById('l3sub').textContent = sh.evidence[0] ? sh.evidence[0] : '';
+  document.getElementById('shRows').innerHTML = SHAPES.map(k => '<div class="r' + (k === lead ? ' lead' : '') + '"><span>' + k + '</span><i><b style="width:' + (sh.probs[k] * 100).toFixed(0) + '%;background:var(' + SHAPE_VAR[k] + ')"></b></i><span>' + pct(sh.probs[k]) + '</span></div>').join('');
+  const inv = sh.invalidators.find(x => !x.startsWith('mostly')) || sh.invalidators[0] || '—';
+  document.getElementById('wtx').textContent = inv;
+  const parts = [];
+  if (va.poc >= 0) { parts.push('POC <b>' + S.priceOf(va.poc) + '</b>'); parts.push('VALUE <b>' + S.priceOf(va.lo) + '–' + S.priceOf(va.hi) + '</b>'); parts.push('SESSION <b>' + S.priceOf(st.lo) + '–' + S.priceOf(st.hi) + '</b>'); }
+  if (L.lvn.length) parts.push('LVN <b>' + L.lvn.map(b => S.priceOf(b)).join(' ') + '</b>');
+  parts.push('Δ <b>' + fmtN(st.cumDelta) + '</b>'); if (r.struct.absorb) parts.push('ABSORB <b>' + S.priceOf(r.struct.absorb.bin) + '</b>');
+  document.getElementById('tkx').innerHTML = parts.join('<span style="opacity:.35">│</span>');
+  // profile card: a small histogram over the traded range
+  const svg = document.getElementById('pfsvg'); let html = '';
+  if (st.hi >= st.lo && va.max) { const R = st.hi - st.lo + 1, h = 60 / R; for (let i = 0; i < R; i++) { const b = st.hi - i, wv = st.vol[b] / va.max * 96; html += '<rect x="0" y="' + (i * h).toFixed(2) + '" width="' + wv.toFixed(2) + '" height="' + Math.max(.5, h - .6).toFixed(2) + '" fill="' + (b === va.poc ? '#E8613C' : b >= va.lo && b <= va.hi ? '#C9A24B' : '#4E6F84') + '"/>'; } }
+  svg.innerHTML = html;
+  document.getElementById('bcAir').textContent = UI.mode === 'live' ? 'ON AIR' : 'STANDBY'; document.getElementById('bcAir').classList.toggle('on', UI.mode === 'live');
+}
+function renderProse(){
+  if (!lastR) return; const r = lastR, st = lastSt, F = buildFacts(r, st), by = {}; F.forEach(f => by[f.id] = f);
+  const para = ids => ids.map(i => by[i] && by[i].written).filter(Boolean).join(' ');
+  const html = ['<div class="stamp">MARKET NOTE · ' + clockOf(st.lastT) + ' ET · ' + (S.name || S.instrument) + ' · tier-1 templates, written register</div>',
+    '<p>' + para(['shape.lead', 'shape.why', 'shape.watch']) + '</p>',
+    '<p>' + para(['struct.open', 'struct.ib', 'struct.ext', 'struct.otf', 'struct.mig']) + '</p>',
+    '<p>' + para(['levels.poc', 'levels.lvn', 'levels.poor', 'levels.prior']) + '</p>',
+    '<p>' + para(['flow.absorb', 'flow.delta']) + '</p>'].filter(x => !x.endsWith('<p></p>'));
+  document.getElementById('prose').innerHTML = html.join('');
+}
+
+/* -------------------------------------------------------------- controls */
+const ctl = document.getElementById('ctl'), sel = document.getElementById('sessSel');
+const btn = a => document.querySelector('[data-act="' + a + '"]');
+function setPressed(a, v){ const b = btn(a); if (b) b.setAttribute('aria-pressed', v ? 'true' : 'false'); }
+function setPlaying(p){ UI.playing = p; btn('play').textContent = p ? 'Pause' : 'Play'; setPressed('play', p); }
+btn('play').addEventListener('click', () => { if (UI.head >= UI.N - 1 && !UI.playing) { UI.head = 0; ENGINE.reset(); } setPlaying(!UI.playing); });
+btn('live').addEventListener('click', () => { const on = btn('live').getAttribute('aria-pressed') !== 'true'; setPressed('live', on); if (on) { UI.mode = 'live'; UI.head = 0; ENGINE.reset(); setPlaying(true); TELE.rolling = true; setPressed('roll', true); render(true); } else { UI.mode = 'review'; setPlaying(false); render(); } });
+const speeds = [2, 4, 8, 1]; let si = 0;
+btn('speed').addEventListener('click', () => { si = (si + 1) % speeds.length; UI.speed = speeds[si]; btn('speed').textContent = 'Speed ' + speeds[si] + '×'; });
+btn('auto').addEventListener('click', () => { UI.auto = !UI.auto; setPressed('auto', UI.auto); renderQueue(); });
+btn('roll').addEventListener('click', () => { TELE.rolling = !TELE.rolling; setPressed('roll', TELE.rolling); });
+btn('hold').addEventListener('click', () => { TELE.rolling = false; setPressed('roll', false); });
+btn('next').addEventListener('click', () => TELE.next());
+btn('mirror').addEventListener('click', () => { const on = btn('mirror').getAttribute('aria-pressed') !== 'true'; setPressed('mirror', on); TELE.el.classList.toggle('mirror', on); });
+btn('bigger').addEventListener('click', () => TELE.resize(3)); btn('smaller').addEventListener('click', () => TELE.resize(-3));
+btn('prose').addEventListener('click', renderProse);
+document.getElementById('wpm').addEventListener('input', e => document.getElementById('wpmv').textContent = e.target.value);
+document.querySelectorAll('#takes button[data-card]').forEach(b => { const apply = () => document.getElementById(b.dataset.card).classList.toggle('air', b.getAttribute('aria-pressed') === 'true'); b.addEventListener('click', () => { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); apply(); }); apply(); });
+scrub.addEventListener('input', () => { setPlaying(false); UI.head = +scrub.value; render(); });
+// recording: microphone only, kept in memory; the read log is the paired artifact
+let rec = null, chunks = [];
+btn('rec').addEventListener('click', async () => {
+  const stat = document.getElementById('recstat');
+  if (rec && rec.state === 'recording') { rec.stop(); setPressed('rec', false); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { stat.textContent = 'Recording is not available in this browser.'; return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); chunks = []; rec = new MediaRecorder(stream);
+    rec.ondataavailable = e => chunks.push(e.data);
+    rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); const url = URL.createObjectURL(new Blob(chunks, { type: rec.mimeType })); const row = document.getElementById('recrow'); row.innerHTML = '<span>Take recorded · ' + ENGINE.log.length + ' beats in the read log</span>'; const a = document.createElement('audio'); a.controls = true; a.src = url; row.appendChild(a); };
+    rec.start(); setPressed('rec', true); stat.textContent = 'Recording microphone…';
+  } catch (e) { stat.textContent = 'Microphone permission was not granted.'; }
+});
+let last = performance.now(), accum = 0, lastBracket = -1;
+function loop(now){
+  const dt = Math.min(now - last, 100); last = now;
+  if (UI.playing && S) { accum += dt * .05 * UI.speed; const n = Math.floor(accum); accum -= n; if (n) { UI.head = Math.min(UI.N - 1, UI.head + n); render(); if (UI.head >= UI.N - 1) setPlaying(false); } }
+  if (lastSt) { const k = lastSt.brackets.length; if (k !== lastBracket) { lastBracket = k; if (k > 1) renderProse(); } }
+  TELE.tick(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* DUMMY:BEGIN — the five scripted sessions from Part C */
+Object.keys(SCEN).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k; sel.appendChild(o); });
+sel.addEventListener('change', () => { setPlaying(false); setPressed('live', false); loadSession(makeDummySession(sel.value)); });
+loadSession(makeDummySession(Object.keys(SCEN)[1])); sel.value = Object.keys(SCEN)[1];
+/* DUMMY:END */
+
+(function(){ const links = Array.from(document.querySelectorAll('.topnav a')), ids = ['plan','crit','rubric','studio','contract'], vis = {}; if (!('IntersectionObserver' in window)) return;
+  const obs = new IntersectionObserver(es => { es.forEach(e => vis[e.target.id] = e.isIntersecting); let cur = null; ids.forEach(id => { if (vis[id] && !cur) cur = id; }); links.forEach(l => l.classList.toggle('on', l.getAttribute('href') === '#' + cur)); }, { rootMargin: '-20% 0px -60% 0px' });
+  ids.forEach(id => obs.observe(document.getElementById(id))); })();
+})();
+</script>
+</body>
+</html>

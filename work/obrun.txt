@@ -1,0 +1,40 @@
+start {"live":false,"st":false,"gate":{"ok":false,"why":"WHAT ARE YOU STREAMING? SET UP THE SHOW FIRST","step":1},"ob":"closed","live_sheet":false,"step":1,"ready":false}
+AIR.on false
+after on {"live":false,"st":false,"gate":{"ok":false,"why":"WHAT ARE YOU STREAMING? SET UP THE SHOW FIRST","step":1},"ob":"closed","live_sheet":true,"step":1,"ready":false}
+at step 4 {"live":false,"st":false,"gate":{"ok":false,"why":"YOUR SEAT CHECK IS NOT DONE · SIGN-IN, PHOTO, CAMERA, MIC, RULES, ACCOUNT","step":4,"onboard":true},"ob":"closed","live_sheet":true,"step":4,"ready":false}
+after hold {"live":false,"st":false,"gate":{"ok":false,"why":"YOUR SEAT CHECK IS NOT DONE · SIGN-IN, PHOTO, CAMERA, MIC, RULES, ACCOUNT","step":4,"onboard":true},"ob":"closed","live_sheet":true,"step":4,"ready":false}
+onboard fix button: True
+after fix {"live":false,"st":false,"gate":{"ok":false,"why":"YOUR SEAT CHECK IS NOT DONE · SIGN-IN, PHOTO, CAMERA, MIC, RULES, ACCOUNT","step":4,"onboard":true},"ob":"open","live_sheet":true,"step":4,"ready":false}
+mic says: We didn’t hear you · check the input in your system settings and try again | peak {"id":true,"photo":true,"cam":true,"mic":false,"rules":false,"acct":false}
+Traceback (most recent call last):
+  File "/Users/nzubechukwuezudo/Downloads/earnduel/work/t_obflow.py", line 61, in <module>
+    asyncio.run(main())
+  File "/usr/lib/python3.11/asyncio/runners.py", line 190, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/asyncio/base_events.py", line 654, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/Users/nzubechukwuezudo/Downloads/earnduel/work/t_obflow.py", line 43, in main
+    for k in range(3): print('  mic now', await pg.evaluate(ST)); await pg.wait_for_timeout(1000)
+                                          ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/dist-packages/playwright/async_api/_generated.py", line 8514, in evaluate
+    await self._impl_obj.evaluate(
+  File "/usr/local/lib/python3.11/dist-packages/playwright/_impl/_page.py", line 467, in evaluate
+    return await self._main_frame.evaluate(expression, arg)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/dist-packages/playwright/_impl/_frame.py", line 320, in evaluate
+    await self._channel.send(
+  File "/usr/local/lib/python3.11/dist-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/dist-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.evaluate: SyntaxError: missing ) after argument list
+    at Object.EV (file:///Users/nzubechukwuezudo/Downloads/earnduel/work/t_p5.html:6051:631)
+    at eval (eval at evaluate (:290:30), <anonymous>:1:9)
+    at UtilityScript.evaluate (<anonymous>:297:18)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)

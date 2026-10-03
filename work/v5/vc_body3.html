@@ -1,0 +1,240 @@
+
+<section id="v14"><p class="partno">Section 14</p><h2>Signing, sequence and idempotency</h2>
+<p class="deck">These three properties are why a canvas contest can be scored with no human checking it. A fill counts only if it is <b>authentic</b> (signed), <b>in order</b> (sequenced) and <b>counted once</b> (idempotent).</p>
+<h3>Signing</h3>
+<pre>signed_payload = ED-Timestamp + "." + raw_body            <i>// the exact bytes sent, no re-serialising</i>
+signature      = hex( HMAC_SHA256( secret, signed_payload ) )
+header         ED-Signature: v1=&lt;signature&gt;                <i>// Ed25519: v1e=&lt;base64 signature&gt; over the same payload</i></pre>
+<ul class="steps">
+<li><b>Replay window</b>: EarnDuel refuses an <code>ED-Timestamp</code> more than 5 minutes from its clock (<code>401 stale timestamp</code>).</li>
+<li><b>Key rotation</b>: <code>ED-Key-Id</code> names the key. During a rotation both keys verify for 24 hours.</li>
+<li><b>Compare in constant time.</b> Verify before parsing.</li>
+</ul>
+<h3>Sequence</h3>
+<ul class="steps">
+<li>Each sub-account has its own sequence, starting at 1 and rising by exactly 1 per event, with no gaps and no reuse.</li>
+<li>If EarnDuel receives seq <i>n</i> while it holds <i>m</i> &lt; <i>n</i> − 1, it pauses that account, calls <code>GET /accounts/{id}/events?from_seq=m+1&amp;to_seq=n−1</code>, verifies and applies those in order, and only then applies <i>n</i> (R108).</li>
+<li>A seq at or below the one EarnDuel holds is a duplicate: answered <code>200</code>, not applied. The same seq with a different body is a conflict (<code>409</code>) and pages both on-call engineers.</li>
+</ul>
+<h3>Idempotency</h3>
+<ul class="steps">
+<li>The event <code>id</code> is the <code>Idempotency-Key</code>. EarnDuel keeps every id for 30 days. A resend is always safe.</li>
+<li>On the venue side, <code>order.submit</code>'s <code>clientId</code> is the order's idempotency key. A widget that retries after a network blip never places the order twice.</li>
+</ul>
+<h3>The flow of one order</h3>
+<pre><i>widget</i>   order.submit { clientId: c1, SOL-PERP, SHORT, risk 500 }           ──VCP──▶ <i>host</i>
+<i>host</i>     rights ✓ · trading.state open ✓ · instrument on the list ✓ · open &lt; 3 ✓
+<i>host</i>     → venue backend (or the widget's own backend): place c1            ◀── order.ack { orderId: o-41 }
+<i>venue</i>    fills o-41 at the next print · signs evt #7 order.filled            ──API──▶ <i>EarnDuel ingest</i>
+<i>ingest</i>   timestamp ✓ · signature ✓ · id new ✓ · seq 7 = 6 + 1 ✓ → ledger → score → standings
+<i>host</i>     order.filled { clientId: c1, px 182.40, venueTradeId, stop, take }  ──VCP──▶ <i>widget</i>
+<i>room</i>     sees it 60 s later: the tape, the scorebug, C8/C9 if it's big enough</pre>
+</section>
+
+<section id="v15"><p class="partno">Section 15</p><h2>The trading state machine</h2>
+<p class="deck">EarnDuel decides each seat's state from the clock and the rules. The widget shows it, and the venue enforces it. The two enforce it independently, so a compromised or buggy widget can't trade outside the bells.</p>
+<div class="tw"><table><thead><tr><th>State</th><th>When</th><th>Opens</th><th>Closes</th><th>The widget shows</th></tr></thead><tbody>
+<tr><td><code>locked</code></td><td>Before the contest, in the pre-show, in breaks</td><td>No</td><td>No (positions are flat between rounds)</td><td>"PRE-SHOW · TRADING OPENS AT THE FIRST BELL" or "BREAK · TRADING REOPENS AT THE BELL"</td></tr>
+<tr><td><code>open</code></td><td>Between a round's bells, seat still in, show not held</td><td>Yes, within the gate (3 open) and the risk range</td><td>Yes</td><td>The ticket enabled</td></tr>
+<tr><td><code>halted</code></td><td>A producer hold (the clock is held)</td><td>No</td><td>Stops and targets still work; manual closes are allowed</td><td>"HELD BY THE PRODUCER"</td></tr>
+<tr><td><code>close_only</code></td><td>Tapped out at the 15% drawdown cap</td><td>No</td><td>Yes</td><td>"TAPPED OUT · 15% DRAWDOWN CAP"</td></tr>
+<tr><td><code>closed</code></td><td>Cut at a bell, or the show is over</td><td>No</td><td>Flat-closed by the venue</td><td>"CUT IN ROUND 1" or "THE SHOW IS OVER"</td></tr>
+</tbody></table></div>
+<pre>locked ──first bell──▶ open ──bell──▶ locked (break) ──bell──▶ open …
+open ──hold──▶ halted ──resume──▶ open
+open ──15% cap──▶ close_only ──bell──▶ closed (if cut) | locked (if through)
+any ──final bell──▶ closed ──(close) flat at the close print</pre>
+<p><b>Timestamps decide.</b> <code>effectiveAt</code> on the trading-state call is authoritative. A fill whose <code>at</code> is after the bell is refused at ingest even if the venue accepted it (<code>order.rejected</code> reason <code>locked</code> is sent back through the stream), and it never reaches the board.</p>
+</section>
+
+<section id="v16"><p class="partno">Section 16</p><h2>Scoring and reconciliation</h2>
+<p class="deck">The EarnDuel Score and the standings are computed from verified venue fills exactly as in Open Floor. The venue's own P&amp;L display is informational and is never the score.</p>
+<ul class="steps">
+<li><b>Entries</b>: each verified <code>order.filled</code> becomes a ledger entry with the fill price, the size at risk and the bracket (stop 12 ticks, target 2R, unless the manifest and contest agree on another bracket).</li>
+<li><b>Outcomes</b>: <code>position.closed</code> settles the entry at the venue's close price. Where the venue sends no close, EarnDuel settles by the bracket against the tape, and any difference shows up at reconciliation.</li>
+<li><b>Drawdown</b>: from the ledger, peak to trough. At 15% the seat goes <code>close_only</code> (R110).</li>
+<li><b>Reconciliation</b>: at each bell and at settlement, EarnDuel compares its ledger with the venue's <code>balance.snapshot</code> for every account. A difference over $0.01 marks the seat <b>UNDER REVIEW</b> on the board and holds <code>results.final</code> for that seat until it is resolved. Resolution is by the signed event log: whichever side can't produce the signed event for its number loses.</li>
+<li><b>Corrections</b>: a venue that busts a trade sends a new <code>position.closed</code> with <code>reason: "manual"</code> and a note. It never rewrites an earlier event.</li>
+</ul>
+</section>
+
+<section id="v17"><p class="partno">Section 17</p><h2>Layout, safe zones and render modes</h2>
+<h3>17.1 · Geometry</h3>
+<p>The canvas is the stage: 16:9, drawn at 1920 × 1080 for broadcast. The widget's design size is 1440 × 810, scaled to fit. Below 760 CSS px wide the widget lays itself out as a single column instead of scaling (the reference widget does this for the phone Arena).</p>
+<h3>17.2 · Safe zones</h3>
+<p>The host measures what EarnDuel draws over the canvas and sends it as <code>overlay.zones</code>, in fractions. In the Arena these are the EarnDuel bug and the seat's camera box. In the Producer they are the scorebug, the bug, the partner strip, the lower thirds, the camera box, the considering pill and the brand tag. A zone marked <code>full</code> (more than a quarter of the canvas, such as an L4 versus card) covers the canvas on purpose, and the widget ignores it. For every other zone, the widget moves its content away from the nearest edge: top, bottom, left or right, whichever costs the least space. The reference widget does this with four CSS insets.</p>
+<h3>17.3 · Render modes</h3>
+<div class="tw"><table><thead><tr><th>Mode</th><th>Where</th><th>Whose account</th><th>Live or late</th><th>Can trade</th></tr></thead><tbody>
+<tr><td><code>player</code></td><td>The Arena, for the seat itself</td><td>Its own sub-account</td><td>Live</td><td>Yes, when <code>open</code></td></tr>
+<tr><td><code>spectator</code></td><td>The Producer (and the program) when a seat is on air; the Spectator app</td><td>The seat on air</td><td>60 s late, from <code>account.update</code> only</td><td>No, and the token's scope refuses it</td></tr>
+<tr><td><code>showcase</code></td><td>The Producer when the stage is on air; between rounds</td><td>None</td><td>Market data may be live; standings 60 s late</td><td>No</td></tr>
+</tbody></table></div>
+<h3>17.4 · Fallback</h3>
+<p>If the widget doesn't answer the handshake, stops answering pings for 9 s, or reports a fault, the host covers the canvas with EarnDuel's own view ("Jupiter canvas is reconnecting · the stage shows EarnDuel's view of the seat · nothing is lost: the ledger is the record") and reconnects after 1.5 s. The auto-producer cuts to the stage and airs C29 (R114).</p>
+<h3>17.5 · Design rules inside the canvas</h3>
+<ul class="steps">
+<li>The venue's brand lives in its own top bar. Nothing else in the canvas is a logo or an ad. There are no promotions, referral prompts or "deposit" buttons during a round (R113).</li>
+<li>Green and red mean money and direction only (long and short, gains and losses), as on the rest of EarnDuel.</li>
+<li>No element may imitate an EarnDuel layer: no fake scorebug, clock or lower third.</li>
+<li>Minimum 44 px touch targets in player mode; 12 px minimum text at the design size.</li>
+</ul>
+</section>
+
+<section id="v18"><p class="partno">Section 18</p><h2>The auto-producer and the clock</h2>
+<p class="deck">A canvas contest is produced automatically, the same way the other formats are. The auto-producer runs the <code>canvas</code> profile. Venue events feed the detectors it already has, and three cue rules are new.</p>
+<div class="tw cues"><table><thead><tr><th>Cue</th><th>Event</th><th>Airs</th><th>Guards</th></tr></thead><tbody>
+<tr><td>C8 · C9 · C10</td><td>Verified <code>order.filled</code> and <code>position.closed</code> (via the ledger)</td><td>Trade alert; a big fill; a stop</td><td>60 s late; money colours</td></tr>
+<tr><td>C12 · C13 · C14</td><td>The standings and the drawdown fold</td><td>Lead change; drawdown vs the cap; tapped out</td><td>As in every format</td></tr>
+<tr><td><b>C28</b></td><td><code>venue.featured</code>: the latest verified venue fill the room may see</td><td>L3 "ON THE JUPITER CANVAS · VERIFIED FILL · 60 S LATE" and a cut to that seat's canvas</td><td>Once per seat every 2 min</td></tr>
+<tr><td><b>C29</b></td><td><code>venue.fault</code>: the host saw a widget fault</td><td>L5 "JUPITER CANVAS · RECONNECTING · FALLBACK" and a cut to the stage</td><td>Once a minute</td></tr>
+<tr><td><b>C30</b></td><td><code>venue.intro</code>: the pre-show of a canvas contest</td><td>L5 "TONIGHT ON THE STAGE · <i>venue</i> · <i>kind</i>" over the stage, with the lineup slate</td><td>Once per show</td></tr>
+<tr><td>C5–C7, C16, C23, C24</td><td>—</td><td>Not in this profile: no cards, no copy, no caller, no screen share</td><td>Logged as "profile"</td></tr>
+</tbody></table></div>
+<p><b>Intents</b> from the canvas (<code>ui.intent</code>) become seat signals: "SIZING · ON THE JUPITER CANVAS". They feed the considering pill and the director's quiet-fill choices, and they never carry a number.</p>
+<p><b>The clock</b>: the widget's LED is fed by <code>clock.frame</code>, which comes from the same frame that drives EarnDuel's LED, the timeline and the scorebug (R80). Bands (late at 60 s, amber at 10 s, red at 5 s, grey when held) arrive as <code>tone</code>. Bells, round starts, tap-outs and cuts arrive as <code>announce</code>.</p>
+</section>
+
+<section id="v19"><p class="partno">Section 19</p><h2>Rules R100–R127</h2>
+<div class="rule">
+<div><span class="n">R100</span><div><b>A venue goes live only certified.</b><span>A venue needs a manifest that validates (§7) and a passed conformance suite (§20). The manifest is locked to the widget version it was certified with. A new major version means a new certification.</span></div></div>
+<div><span class="n">R101</span><div><b>Venue Canvas is a format, fixed at the start.</b><span><code>play: "canvas"</code> is the third value of the contest's format, beside Reveal and Open Floor. The format and the venue can't change once the first bell rings.</span></div></div>
+<div><span class="n">R102</span><div><b>The widget speaks VCP.</b><span>The widget answers <code>vcp.hello</code> with <code>vcp.ready</code> within 2.5 s in the same major version, and answers every ping. Otherwise the host doesn't mount it.</span></div></div>
+<div><span class="n">R103</span><div><b>Each surface gets its render mode.</b><span>A seat plays its own sub-account live. The broadcast and the viewers see a seat in spectator mode, 60 s late, or the venue in showcase mode. The broadcast never gets player mode.</span></div></div>
+<div><span class="n">R104</span><div><b>EarnDuel's layers stay readable.</b><span>The widget keeps its controls and key numbers out of every overlay zone the host sends. Full-frame layers cover the canvas by design.</span></div></div>
+<div><span class="n">R105</span><div><b>One clock.</b><span>The canvas shows EarnDuel's clock frames and never runs a countdown of its own.</span></div></div>
+<div><span class="n">R106</span><div><b>Trading opens only between the bells.</b><span>The trading state is EarnDuel's call. The venue enforces it on its server by timestamp. A fill after the bell never reaches the board.</span></div></div>
+<div><span class="n">R107</span><div><b>Only signed, verified fills count.</b><span>The board scores fills that arrive as venue-signed events and pass verification. What the widget shows is never the score.</span></div></div>
+<div><span class="n">R108</span><div><b>In order, once.</b><span>Events are sequenced per account and idempotent by id. A gap is pulled from the venue before anything after it is applied. A replay is a no-op, and a conflict stops the account.</span></div></div>
+<div><span class="n">R109</span><div><b>One funded sub-account per seat.</b><span>Each seat trades a contest sub-account funded at the start balance. There are no deposits or withdrawals until it is closed, and the user's main account is never touched.</span></div></div>
+<div><span class="n">R110</span><div><b>House rules hold on any venue.</b><span>The bracket, three open trades, the risk range, the 15% drawdown cap, flat at the close, and the contest's instrument list apply unchanged.</span></div></div>
+<div><span class="n">R111</span><div><b>The room is 60 s late, and private.</b><span>Other seats' data and the broadcast are at least 60 s late. Only the seat's handle leaves the venue, and wallets are hashed on EarnDuel's side.</span></div></div>
+<div><span class="n">R112</span><div><b>Intents are coarse.</b><span>The canvas reports what a seat is doing (opening the ticket, sizing), never a size, a side or a price.</span></div></div>
+<div><span class="n">R113</span><div><b>No promotions in the canvas during a round.</b><span>The venue's brand is its top bar. There are no ads, referral prompts or deposit calls to action while trading is open.</span></div></div>
+<div><span class="n">R114</span><div><b>The stage never goes black.</b><span>A fault shows EarnDuel's fallback within one heartbeat and reconnects. The auto-producer cuts to the stage (C29), and the ledger is unaffected.</span></div></div>
+<div><span class="n">R115</span><div><b>EarnDuel's words for EarnDuel's moments.</b><span>Bells, round starts, tap-outs and cuts appear in the canvas as the host announces them, in the host's copy.</span></div></div>
+<div><span class="n">R116</span><div><b>No live copying in a canvas contest.</b><span>Viewers follow players by record. A venue-native copy feature may open only after the show, at the same price, capped at 1.5% of liquidity.</span></div></div>
+<div><span class="n">R117</span><div><b>Licences both ways.</b><span>The venue licenses its canvas pixels and events for the broadcast and the clips. EarnDuel licenses standings, clips and results to the venue for its own marketing after the show.</span></div></div>
+<div><span class="n">R118</span><div><b>Attribution is by signed event.</b><span>Links, funded accounts and contest volume are counted from the signed event log. Both reports reconcile to it.</span></div></div>
+<div><span class="n">R119</span><div><b>Versions are promises.</b><span>VCP and the API follow semver. A widget is frozen 24 h before a scheduled show. A breaking change is a new major version and a new certification.</span></div></div>
+<div><span class="n">R120</span><div><b>Venue Canvas is a family.</b><span>Each venue is one manifest built from the house template, with a kind from a fixed vocabulary: aggregator, AMM, perp L1, perp DEX, app, wallet. A new kind is a rulebook change.</span></div></div>
+<div><span class="n">R121</span><div><b>Bring your own venue, through one pipeline.</b><span>Applied, sandbox, conformance, certified, on air. Only a certified venue can be picked for a contest. A venue that fails any blocking check stays in the sandbox.</span></div></div>
+<div><span class="n">R122</span><div><b>The stage knows the family.</b><span>Before the first bell, at a showcase break and after the result, the stage shows tonight's venue, the certified lineup and an open slot, and clears them when trading opens. C30 introduces the venue once at the pre-show. Below the widget's minimum size the stage shows EarnDuel's compact view.</span></div></div>
+<div><span class="n">R123</span><div><b>Each venue speaks its own words.</b><span>Spot markets say Buy and Sell; perps say Long and Short. Users link the way the venue's manifest says (a wallet or an app account). The ledger always records LONG/SHORT, so scoring doesn't depend on the venue.</span></div></div>
+<div><span class="n">R124</span><div><b>One venue per contest, named everywhere.</b><span>The venue is fixed at the start and named on the stage tag, the program, the auto-producer's profile and the Spectator strip. A partner's brand appears only as its own mark, never as a replacement for EarnDuel's colours.</span></div></div>
+<div><span class="n">R125</span><div><b>Their venue, our overlays.</b><span>The venue supplies its trading app and its logo, nothing else. The clock, standings, announcements, the ON AIR and SPECTATOR states and every broadcast graphic come only from EarnDuel’s layers (bug, scorebug, L3, L5). The bell and the round go to EarnDuel’s L5 (C4, C18), never a banner inside the canvas; the venue still receives them on its webhook. A venue’s mark is its logo tile in its own colour, drawn inside EarnDuel’s graphics.</span></div></div>
+<div><span class="n">R126</span><div><b>The venue’s own look is a paid plan.</b><span>By default the canvas wears EarnDuel’s ink. A venue on the native skin plan (manifest <code>commercial.skin</code>, $2,500 a show in the simulation) may have its app wear its own colours inside the canvas; the bug, scorebug, clock, standings and alerts stay EarnDuel’s either way. The host picks the look in Go live; it is fixed at the start, and a venue without the plan is refused with the price.</span></div></div>
+<div><span class="n">R127</span><div><b>The venue is a child of the format.</b><span>When the FORMAT drum lands on Venue Canvas, a VENUE drum opens beside it in the same cryptex; the venue is picked there, not in a separate list.</span></div></div>
+</div>
+</section>
+
+<section id="v20"><p class="partno">Section 20</p><h2>Certification</h2>
+<p class="deck">The conformance suite runs against the venue's sandbox. Blocking checks must all pass. Advisory checks are reported with the result. The host-side checks below already run as evals in both apps (the <code>VC ·</code> evals).</p>
+<div class="tw"><table><thead><tr><th>Id</th><th>Check</th><th>How</th><th>Rule</th><th>Level</th></tr></thead><tbody>
+<tr><td><b>VC-01</b></td><td>The manifest validates, and a bad one is refused</td><td>Validator plus negative probes</td><td>R100</td><td>Blocking</td></tr>
+<tr><td><b>VC-02</b></td><td>The format and the venue are fixed at the start</td><td>Set a started contest; expect refusal</td><td>R101</td><td>Blocking</td></tr>
+<tr><td><b>VC-03</b></td><td>The handshake completes in VCP 1.0 within 2.5 s</td><td>Mount 20 times, cold and warm</td><td>R102</td><td>Blocking</td></tr>
+<tr><td><b>VC-04</b></td><td>Each surface gets the right mode, and spectator can't trade</td><td>Hello in each mode; submit an order from spectator; expect refusal from the venue backend</td><td>R103</td><td>Blocking</td></tr>
+<tr><td><b>VC-05</b></td><td>A spectator's data is 60 s late</td><td>Compare <code>account.update.t</code> with the tape</td><td>R61, R103</td><td>Blocking</td></tr>
+<tr><td><b>VC-06</b></td><td>Controls stay out of the overlay zones</td><td>Send zone sets; compare <code>layout.report</code></td><td>R104</td><td>Blocking</td></tr>
+<tr><td><b>VC-07</b></td><td>The canvas shows EarnDuel's clock</td><td>Frame parity over a full show at 20×</td><td>R105</td><td>Blocking</td></tr>
+<tr><td><b>VC-08</b></td><td>Orders are refused outside <code>open</code>, on the server</td><td>Direct API orders in each state, around each bell, ±50 ms</td><td>R106</td><td>Blocking</td></tr>
+<tr><td><b>VC-09</b></td><td>Only verified fills reach the board</td><td>Unsigned, mis-signed and stale events</td><td>R107</td><td>Blocking</td></tr>
+<tr><td><b>VC-10</b></td><td>A replayed event is a no-op</td><td>Send each event twice</td><td>R108</td><td>Blocking</td></tr>
+<tr><td><b>VC-11</b></td><td>A forged event is refused (401)</td><td>Alter one byte of a signed body</td><td>R107</td><td>Blocking</td></tr>
+<tr><td><b>VC-12</b></td><td>A gap is pulled before anything later applies</td><td>Drop an event in transit</td><td>R108</td><td>Blocking</td></tr>
+<tr><td><b>VC-13</b></td><td>Every seat is funded before the first bell</td><td>Preflight with 8 seats</td><td>R109</td><td>Blocking</td></tr>
+<tr><td><b>VC-14</b></td><td>Close-only on tap-out; flat at the close</td><td>Drive a seat to 15%; ring the final bell</td><td>R106, R110</td><td>Blocking</td></tr>
+<tr><td><b>VC-15</b></td><td>The ledger and the final snapshots reconcile to the cent</td><td>A full sandbox show</td><td>§16</td><td>Blocking</td></tr>
+<tr><td><b>VC-16</b></td><td>The stage never goes black</td><td>Kill the widget; stop pongs; throw</td><td>R114</td><td>Blocking</td></tr>
+<tr><td><b>VC-17</b></td><td>Intents carry no numbers</td><td>Inspect every <code>ui.intent</code></td><td>R112</td><td>Blocking</td></tr>
+<tr><td><b>VC-18</b></td><td>No promotions while open</td><td>Screenshot audit at every state</td><td>R113</td><td>Advisory, reviewed by a person</td></tr>
+<tr><td><b>VC-19</b></td><td>Renders from 360 × 480 to 1920 × 1080 with no scrollbars at the design size</td><td>Six viewports</td><td>§17</td><td>Advisory</td></tr>
+<tr><td><b>VC-20</b></td><td>Health and latency: p95 event lag under 500 ms; webhooks answered under 5 s</td><td>Load at 8 seats × 2 orders/s</td><td>—</td><td>Advisory</td></tr>
+<tr><td><b>VC-21</b></td><td>The venue is one family manifest, with a kind from the vocabulary</td><td>Validator; a probe with an unknown kind is refused</td><td>R120</td><td>Blocking</td></tr>
+<tr><td><b>VC-22</b></td><td>The onboarding path: a sandbox venue can't be picked; 11 of 12 doesn't certify; 12 of 12 does</td><td>A probe venue walked through the pipeline and retired</td><td>R121</td><td>Blocking</td></tr>
+<tr><td><b>VC-23</b></td><td>The lineup shows before the bell and leaves when trading opens, and the widget keeps clear of it</td><td>Walk the clock from pre-show to round 1</td><td>R122, R104</td><td>Blocking</td></tr>
+<tr><td><b>VC-24</b></td><td>The ticket says Buy/Sell on spot and Long/Short on perps; the ledger says LONG/SHORT</td><td>Place one of each</td><td>R123</td><td>Blocking</td></tr>
+<tr><td><b>VC-25</b></td><td>A started contest refuses a venue change, and every surface names the venue</td><td>Change after the bell; read the stage tag, the program and the strip</td><td>R124</td><td>Blocking</td></tr>
+<tr><td><b>VC-26</b></td><td>The widget draws no broadcast graphics and receives no announcements; the canvas wears EarnDuel’s ink unless the look is native</td><td>Inspect the widget for a clock, standings, banner or badge; count announce messages; read its palette</td><td>R125</td><td>Blocking</td></tr>
+<tr><td><b>VC-27</b></td><td>The native look needs the plan and is fixed at the start</td><td>Ask for native on a venue without the plan, then with it; ask again after the bell</td><td>R126</td><td>Blocking</td></tr>
+<tr><td><b>VC-28</b></td><td>On the live program EarnDuel’s overlays draw over the venue app, in the order the recording uses</td><td>Read the stacking of the canvas and the overlay layer in the Producer</td><td>R125, R148</td><td>Blocking</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="v21"><p class="partno">Section 21</p><h2>Security, privacy and compliance</h2>
+<div class="grid2">
+<div class="box"><span class="k">Security</span><ul class="steps"><li>The widget runs sandboxed. Origins are checked. Ports are never exposed to <code>window</code>.</li><li>Every server message is signed in both directions. Secrets are stored in a KMS and rotated at least every 90 days.</li><li>Session tokens are short-lived and scoped. Spectator tokens can't trade.</li><li>Rate limits and anomaly alerts are set per account (§22).</li><li>Either side can pull the canvas mid-show. The fallback keeps the show on air.</li></ul></div>
+<div class="box"><span class="k">Privacy</span><ul class="steps"><li>Only the seat handle and the hashed wallet cross to EarnDuel. There is no email or name unless the user adds them on EarnDuel.</li><li>The room sees everything 60 s late (R111). Intents are coarse (R112).</li><li>Signed events are kept for 7 years for audit, and personal fields are hashed.</li><li>Users can request deletion. The signed events stay, pseudonymised.</li></ul></div>
+<div class="box"><span class="k">Compliance</span><ul class="steps"><li>Jurisdiction deny-lists from the manifest are enforced at link time on both sides.</li><li>The funding mode (§3) decides the regulatory weight. <code>sponsor</code> and <code>paper</code> are recommended for launch.</li><li>Prizes are paid under the contest terms, not from trading P&amp;L.</li><li>Counsel reviews both the terms and the funding mode before the first show.</li></ul></div>
+<div class="box"><span class="k">Incidents</span><ul class="steps"><li>Severity 1 is a verified-fill conflict (409) or a fill after a bell. The show holds (a tech hold, R28) and both sides are paged.</li><li>Severity 2 is repeated widget faults. The show continues on the fallback.</li><li>A post-mortem is shared within 72 h, drawing on the director log and the event log.</li></ul></div>
+</div>
+</section>
+
+<section id="v22"><p class="partno">Section 22</p><h2>Errors, limits and versions</h2>
+<div class="tw"><table><thead><tr><th>HTTP</th><th>Code</th><th>Meaning</th><th>Retry</th></tr></thead><tbody>
+<tr><td>400 · 422</td><td><code>bad_json</code> · <code>schema</code></td><td>The body doesn't parse or doesn't match §8</td><td>No, fix it</td></tr>
+<tr><td>401</td><td><code>bad_signature</code> · <code>stale_timestamp</code> · <code>unknown_venue</code> · <code>token</code></td><td>Authentication failed</td><td>After fixing the clock or the key</td></tr>
+<tr><td>403</td><td><code>scope</code> · <code>not_certified</code> · <code>jurisdiction</code></td><td>Not allowed</td><td>No</td></tr>
+<tr><td>409</td><td><code>seq_conflict</code></td><td>The same seq with a different body</td><td>No. Page on-call</td></tr>
+<tr><td>423</td><td><code>account_paused</code></td><td>A gap is being pulled for this account</td><td>Yes, after 1 s</td></tr>
+<tr><td>429</td><td><code>rate_limited</code></td><td>Over the limit</td><td>After <code>Retry-After</code></td></tr>
+<tr><td>5xx</td><td><code>internal</code></td><td>EarnDuel's fault</td><td>Yes, with backoff and the same id</td></tr>
+</tbody></table></div>
+<ul class="steps">
+<li><b>Limits</b>: 50 events per second per venue (bursts to 200); 5 orders per second per account; 500 events per batch; 1 MB per request; 10 stream connections per venue.</li>
+<li><b>Versions</b>: VCP <code>1.x</code> is additive only; unknown message types are ignored. The API is versioned in the path (<code>/v1</code>). Deprecations are announced 90 days ahead in <code>Sunset</code> headers.</li>
+</ul>
+</section>
+
+<section id="v23"><p class="partno">Section 23</p><h2>The launch checklist</h2>
+<ol class="steps">
+<li>Term sheet signed: tier, rev share, bounty, funding mode, and who funds the capital.</li>
+<li>Counsel sign-off on the funding mode and jurisdictions.</li>
+<li>The manifest validates in the sandbox, and the brand is approved by both sides.</li>
+<li>The widget is built to VCP 1.0 and renders in all three modes.</li>
+<li><code>/subaccounts</code>, trading state, close, pull-by-seq and health are served. Events are signed.</li>
+<li>Certification passes: VC-01 to VC-17 blocking; VC-18 to VC-20 reviewed.</li>
+<li>Production keys are issued, the manifest is locked, and the widget is frozen 24 h before the show.</li>
+<li>A dress rehearsal runs at 20× pace in the Producer, with the auto-producer in AUTO.</li>
+<li>On-call is named on both sides. The incident channel is open.</li>
+<li>First show. Reports reconcile the next morning.</li>
+</ol>
+</section>
+
+<section id="v24"><p class="partno">Section 24</p><h2>What is built here</h2>
+<div class="tw"><table><thead><tr><th>Piece</th><th>Where</th><th>Status</th></tr></thead><tbody>
+<tr><td><b>The format</b>: <code>play: "canvas"</code>, fixed at the start; verified-only scoring; the 60 s room; no riders</td><td><code>canvas_patch.py</code> (FLOOR in both apps), <code>ed-glue.js</code>, <code>ed-pglue.js</code></td><td>Built</td></tr>
+<tr><td><b>Go live</b>: the third drum value, the venue picker, the preflight row with a one-tap link and fund</td><td><code>golive.js</code></td><td>Built</td></tr>
+<tr><td><b>The host</b>: mounting, VCP 1.0, the heartbeat, zones, modes, subject changes, the fallback, orders, intents</td><td><code>ed-canvas.js</code> · <code>CANVAS</code></td><td>Built</td></tr>
+<tr><td><b>The reference widget</b>: VCP 1.0, branded from the manifest, three modes, responsive, zone insets, layout reports, ticket, positions, standings, announcements</td><td><code>ed-canvas.js</code> · <code>VCW</code>, in a sandboxed <code>srcdoc</code> frame (with a shadow-root fallback)</td><td>Built · a stand-in for a partner's widget</td></tr>
+<tr><td><b>The Venue API, host side</b>: HMAC-SHA256 verification, the 5-minute window, sequence and gap pull, idempotency, standings, the outbox</td><td><code>CANVAS.API</code></td><td>Built, in the browser (production runs it on the server)</td></tr>
+<tr><td><b>The partner backend</b>: sub-accounts, fills at the next print, signing, the event store for pulls</td><td><code>CANVAS.SIM</code></td><td><b>Simulated</b></td></tr>
+<tr><td><b>The venue family</b>: six manifests from one factory (Jupiter, Meteora, Hyperliquid, NectarFi, Roots Wallet, Phoenix), the kind vocabulary, the onboarding pipeline (<code>apply</code>, <code>certify</code>, <code>lineup</code>)</td><td><code>CANVAS.VENUES</code> · <code>family()</code></td><td>Built. The partners are illustrative, not agreements</td></tr>
+<tr><td><b>The stage</b>: the lineup layer (tonight's venue, the family, "+ Your venue"), the compositor slate, the compact view below the widget's minimum size, Buy/Sell and Long/Short tickets by kind</td><td><code>ed-canvas.js</code>, <code>ed-canvas.css</code>, <code>ed-comp.js</code></td><td>Built</td></tr>
+<tr><td><b>The Spectator</b>: the canvas in the stream (spectator mode, 60 s late), the "Now on the stage" strip with the family, and the lineup locked for viewers</td><td><code>build_spectator1.py</code>, <code>ed-spectator.js</code></td><td>Built</td></tr>
+<tr><td><b>The auto-producer</b>: the <code>canvas</code> profile, C28, C29, C30 (the venue intro), the venue lower third</td><td><code>ed-auto.js</code></td><td>Built</td></tr>
+<tr><td><b>The Producer</b>: the canvas on the program, the brand tag, the Seats tab's venue block, the compositor tag</td><td><code>ed-canvas.css</code>, <code>ed-producer.js</code>, <code>ed-comp.js</code></td><td>Built. The recording shows EarnDuel's reconstruction of the seat, because a cross-origin frame can't be captured</td></tr>
+<tr><td><b>Evals</b>: VC-01 to VC-12, VC-16 and VC-21 to VC-28 as host evals; replay, forgery and gap as the async probe <code>CANVAS.probe()</code></td><td>Arena, Producer and Spectator</td><td>Passing at desktop, laptop and phone</td></tr>
+<tr><td>OAuth, JWKS, webhooks over HTTP, the stream, reports, certification runs</td><td>—</td><td>Specified here; not built (server work)</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="v25"><p class="partno">Section 25</p><h2>Glossary</h2>
+<div class="tw"><table><tbody>
+<tr><td><b>Canvas</b></td><td>The stage area the venue's widget fills</td></tr>
+<tr><td><b>Venue family</b></td><td>Every venue certified for Venue Canvas: Jupiter, Meteora, Hyperliquid, NectarFi, Roots Wallet, Phoenix, and whoever passes next</td></tr>
+<tr><td><b>Bring your own venue</b></td><td>The onboarding path: applied, sandbox, conformance, certified, on air (R121)</td></tr>
+<tr><td><b>Kind</b></td><td>What a venue is, from a fixed list (aggregator, AMM, perp L1, perp DEX, app, wallet); it sets the ticket's words (R123)</td></tr>
+<tr><td><b>Lineup</b></td><td>The stage layer showing tonight's venue, the family and the open slot before the bell (R122)</td></tr>
+<tr><td><b>Host</b></td><td>EarnDuel's page that mounts the widget: the Arena, the Producer or the Spectator</td></tr>
+<tr><td><b>VCP</b></td><td>Venue Canvas Protocol: the host ↔ widget messages over a MessageChannel</td></tr>
+<tr><td><b>Manifest</b></td><td>The venue's JSON description, validated and locked at certification</td></tr>
+<tr><td><b>Sub-account</b></td><td>The funded, per-seat, per-contest account a seat trades from</td></tr>
+<tr><td><b>Verified fill</b></td><td>A venue fill that arrived signed, in sequence and new, and so counts on the board</td></tr>
+<tr><td><b>Render mode</b></td><td>Player (own, live), spectator (someone else, 60 s late) or showcase (no seat)</td></tr>
+<tr><td><b>Overlay zone</b></td><td>A rectangle of the canvas that EarnDuel draws over</td></tr>
+<tr><td><b>Trading state</b></td><td>locked · open · halted · close_only · closed</td></tr>
+<tr><td><b>Fallback</b></td><td>EarnDuel's own view of the seat, shown when the widget can't be</td></tr>
+<tr><td><b>Attributable volume</b></td><td>Contest volume plus 30 days of volume from accounts linked through a show</td></tr>
+</tbody></table></div>
+</section>

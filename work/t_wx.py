@@ -1,0 +1,33 @@
+import asyncio
+from playwright.async_api import async_playwright
+S='/Users/nzubechukwuezudo/Downloads/earnduel/work/'
+async def main():
+  async with async_playwright() as p:
+    b=await p.chromium.launch()
+    pg=await b.new_page(viewport=dict(width=1440,height=900)); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
+    await pg.goto('file://'+S+'t_s1.html'); await pg.wait_for_timeout(2500)
+    await pg.evaluate("s=>__T.EV(s)", "SPEC.setPage('copy')"); await pg.wait_for_timeout(900)
+    print(await pg.evaluate("s=>__T.EV(s)", "JSON.stringify({live:SPEC.isLive(), screen:WATCH.W.screen, card:!!SPEC.curCard(), deck: typeof DECK!=='undefined' && Object.keys(DECK).length})"))
+    await pg.screenshot(path=S+'wx_copy.png')
+    await pg.evaluate("s=>__T.EV(s)", "WATCH.demo('alert')"); await pg.wait_for_timeout(900)
+    el=await pg.query_selector('#wxSec'); await el.screenshot(path=S+'wx_alert.png')
+    await pg.evaluate("s=>__T.EV(s)", "WATCH.demo('memo')"); await pg.wait_for_timeout(700)
+    await pg.click('.wx-play'); await pg.wait_for_timeout(4200)
+    await el.screenshot(path=S+'wx_memo.png')
+    print(await pg.evaluate("s=>__T.EV(s)", "JSON.stringify({go: !!document.querySelector('.wx-cta.memo.go'), p: document.querySelector('.wx-memo .wv') && document.querySelector('.wx-memo .wv').style.getPropertyValue('--p'), txt: document.querySelector('.wx-tx').textContent, mark: WATCH.W.memo.mark, secs: WATCH.W.memo.secs})"))
+    await pg.wait_for_timeout(9000); await el.screenshot(path=S+'wx_memo2.png')
+    print(await pg.evaluate("s=>__T.EV(s)", "JSON.stringify({go: !!document.querySelector('.wx-cta.memo.go')})"))
+    await pg.click('.wx-cta.memo'); await pg.wait_for_timeout(1200); await el.screenshot(path=S+'wx_done.png')
+    print(await pg.evaluate("s=>__T.EV(s)", "JSON.stringify({screen:WATCH.W.screen, info: WATCH.W.info, copies: SPEC.S.copies.length})"))
+    print('errs',errs[:3])
+    await pg.close()
+    pg=await b.new_page(viewport=dict(width=900,height=900))
+    await pg.goto('file://'+S+'t_s1.html#wrist'); await pg.wait_for_timeout(2500)
+    await pg.evaluate("s=>__T.EV(s)", "WATCH.demo('alert')"); await pg.wait_for_timeout(900)
+    await pg.screenshot(path=S+'wx_full.png')
+    pg2=await b.new_page(viewport=dict(width=198,height=242))
+    await pg2.goto('file://'+S+'t_s1.html#wrist'); await pg2.wait_for_timeout(2500)
+    await pg2.evaluate("s=>__T.EV(s)", "WATCH.demo('memo')"); await pg2.wait_for_timeout(900)
+    await pg2.screenshot(path=S+'wx_bare.png')
+    await b.close()
+asyncio.run(main())

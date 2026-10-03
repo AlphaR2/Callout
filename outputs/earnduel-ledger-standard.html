@@ -1,0 +1,154 @@
+<title>EarnDuel Ledger Standard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0B0C0E;--surface:#121316;--raised:#1A1B1F;--line:#2A2D33;--soft:#1E2024;--text:#F3F3EE;--muted:#A2A6B0;--faint:#6B707B;--volt:#D7F04A;--signal:#4FD6C8;--short:#F0445A;--amber:#F0AE3C;--long:#3DDC84;
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;--body:"Geist",ui-sans-serif,system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){color-scheme:light;--bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;--text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;--volt:#6F8208;--signal:#127A70;--short:#C21F36;--amber:#9A6103;--long:#1E8449}}
+:root[data-theme="light"]{color-scheme:light;--bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;--text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;--volt:#6F8208;--signal:#127A70;--short:#C21F36;--amber:#9A6103;--long:#1E8449}
+:root[data-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:15px/1.62 var(--body);margin:0;padding-inline:20px;padding-block:0 72px}
+.wrap{max-width:960px;margin:0 auto}
+a{color:var(--signal)}
+h1{font:700 clamp(26px,4vw,40px)/1.1 var(--display);letter-spacing:-.02em;margin:48px 0 12px;text-wrap:balance}
+h2{font:500 21px/1.25 var(--display);margin:52px 0 12px;text-wrap:balance}
+h3{font:600 16px var(--body);margin:26px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+ul,ol{padding-left:20px;margin:0 0 12px;max-width:74ch} li{margin-bottom:6px}
+.meta{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.lede{font-size:17px;color:var(--muted)}
+code{font:13px var(--mono);background:var(--raised);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;font:12.5px/1.6 var(--mono);margin:12px 0}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:720px}
+th{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:left;padding:9px 12px;border-bottom:1px solid var(--line)}
+td{padding:9px 12px;border-top:1px solid var(--soft);vertical-align:top}
+tr:first-child td{border-top:0}
+td code{white-space:nowrap}
+.st{font:500 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;display:inline-block}
+.st.live{color:var(--signal);border-color:color-mix(in srgb,var(--signal) 50%,transparent)}
+.st.sim{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 50%,transparent)}
+.st.no{color:var(--faint)}
+.ns{border:1px solid var(--volt);border-radius:14px;padding:18px 20px;margin:18px 0;background:var(--surface);display:grid;gap:6px}
+.ns .k{font:500 11px var(--mono);letter-spacing:.1em;color:var(--volt)}
+.ns b{font:700 clamp(20px,3vw,28px)/1.2 var(--display)}
+.ns p{margin:0;color:var(--muted)}
+.tree{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0}
+.tree div{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 14px}
+.tree h4{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--signal);margin:0 0 6px}
+.tree ul{margin:0;padding-left:16px;font-size:13.5px;color:var(--muted)}
+.note{font-size:13.5px;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:12px 14px;margin:12px 0}
+nav.toc{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:12px 16px;margin:20px 0;font-size:14px}
+nav.toc ol{margin:6px 0 0;padding-left:20px;columns:2;column-gap:28px}
+@media (max-width:600px){nav.toc ol{columns:1}}
+.rb{display:grid;grid-template-columns:minmax(150px,1fr) 2fr;gap:4px 16px;padding:12px 0;border-top:1px solid var(--soft)}
+.rb b{font-weight:600} .rb span{color:var(--muted)}
+@media (max-width:600px){.rb{grid-template-columns:1fr}}
+footer{font:12px var(--mono);color:var(--faint);border-top:1px solid var(--line);padding-top:14px;margin-top:48px}
+</style>
+<div class="wrap">
+<p class="meta" style="margin-top:40px">EarnDuel · Standard · v1 · 1 Oct 2026 · pairs with the Leaderboard and Identity API, the Cost Ledger and the Producer V7</p>
+<h1>The EarnDuel Ledger Standard</h1>
+<p class="lede">Every room is a trading desk. The company is the sum of its desks. This page defines that sum: one north star, the numbers that drive it, where each comes from, and what to check when a number looks wrong. The Ledger widget in the Producer, the landing page strip and any report read these definitions; none keeps its own.</p>
+
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol>
+<li><a href="#ns">The north star</a></li><li><a href="#tree">The metric tree</a></li><li><a href="#defs">Every metric, defined</a></li><li><a href="#added">What we were missing</a></li>
+<li><a href="#events">The event log</a></li><li><a href="#where">Where it shows</a></li><li><a href="#trouble">Troubleshooting</a></li><li><a href="#real">From this browser to the company</a></li></ol></nav>
+
+<h2 id="ns">1 · The north star</h2>
+<div class="ns"><span class="k">NORTH STAR</span><b>Verified volume in real-money rooms</b><p>The USD notional of verified fills inside contest windows, across every real-money room EarnDuel has run. Reported all-time and per 7 days.</p></div>
+<p><strong>Why this one.</strong> Volume is the thing every other part of the business is paid from: the fees on Solana, the copy fees, the venues' interest, the sponsors' reach. It only grows when rooms are created, filled, reach the bell and are traded hard, so it pulls the whole funnel with it. It is also the one number a trader, a venue and an investor all read the same way.</p>
+<p><strong>What it never includes.</strong> Paper rooms (simulated by design) and simulated rooms (seats or a pot with nothing real behind them) are counted beside the north star, never inside it. A fill outside the contest window, a failed fill or an unverified fill is not volume. In Reveal, trades are sealed until the flip, so a room's volume appears as its cards are revealed.</p>
+<p class="note">Today every room in the build runs on simulated seats or a simulated pot, so the north star reads <b>$0</b> and the widget shows the simulated volume beside it. That is correct, not a bug: the north star moves the day the first real-money room rings its bell.</p>
+
+<h2 id="tree">2 · The metric tree</h2>
+<p>The north star is the product of four things we can work on directly. Each group has an owner question.</p>
+<div class="tree">
+<div><h4>Supply · rooms</h4><ul><li>Rooms created</li><li>Rooms live now</li><li>Bell rate (reached the bell)</li><li>Hosts, rooms per host</li></ul></div>
+<div><h4>Demand · traders</h4><ul><li>Traders on the board (unique)</li><li>Returning traders</li><li>Seats filled, fill rate</li><li>Pass funnel: sent → claimed → checked in, revoked</li></ul></div>
+<div><h4>Activity · trading</h4><ul><li>Verified volume (north star)</li><li>Fills</li><li>Fees on Solana</li><li>Copies filled</li></ul></div>
+<div><h4>Money · the pot</h4><ul><li>Buy-ins (gross)</li><li>Rake (EarnDuel revenue)</li><li>Pool paid to players</li><li>Sponsorship paid, paid to creators</li></ul></div>
+<div><h4>Operations · the show</h4><ul><li>Doors → bell (median wait on air)</li><li>Simulated share</li><li>Chain verified, last event</li></ul></div>
+</div>
+
+<h2 id="defs">3 · Every metric, defined</h2>
+<p>Status: <span class="st live">Live in V7</span> computed from real events in the Producer · <span class="st sim">Simulated</span> computed, but the inputs are simulated until a service exists · <span class="st no">Not instrumented</span> defined, not yet measured.</p>
+<div class="tw"><table>
+<thead><tr><th>Metric</th><th>Definition</th><th>Formula (fold over events)</th><th>Unit</th><th>Status</th></tr></thead><tbody>
+<tr><td><b>Verified volume</b> · north star</td><td>Notional of verified fills inside contest windows, real-money rooms only</td><td>Σ over rooms (not paper, not sim) of the last <code>desk.snapshot</code>: Σ seats <code>notional</code></td><td>USD</td><td><span class="st sim">Simulated</span></td></tr>
+<tr><td>Volume traded (all)</td><td>The same, every room run here, simulated included (what the widget shows beside the north star)</td><td>Σ rooms run here, last snapshot notional</td><td>USD</td><td><span class="st sim">Simulated</span></td></tr>
+<tr><td>Rooms created</td><td>Every room that exists: run here, or known to the contest service</td><td>count(distinct room) over <code>room.created</code> ∪ directory</td><td>rooms</td><td><span class="st live">Live in V7</span></td></tr>
+<tr><td>Rooms live now</td><td>Doors open or between bell and final bell</td><td>rooms with phase doors or live</td><td>rooms</td><td><span class="st live">Live in V7</span></td></tr>
+<tr><td>Bell rate</td><td>Share of rooms that went live and reached the first bell</td><td>rooms with <code>room.bell</code> ÷ rooms with <code>room.created</code></td><td>%</td><td><span class="st live">Live in V7</span></td></tr>
+<tr><td>Traders on the board</td><td>Unique seats that traded in any room</td><td>count(distinct seat id) over snapshots</td><td>people</td><td><span class="st sim">Simulated</span></td></tr>
+<tr><td>Returning traders</td><td>Share of traders seen in more than one room</td><td>traders with rooms ≥ 2 ÷ traders</td><td>%</td><td><span class="st sim">Simulated</span></td></tr>
+<tr><td>Seats filled · fill rate</td><td>Seated players, and seated ÷ seats offered</td><td>Σ seated ÷ Σ size</td><td>seats, %</td><td><span class="st live">Live in V7</span></td></tr>
+<tr><td>Pass funnel</td><td>Boarding passes issued, claimed, checked in at the bell, revoked</td><td>count <code>seat.issued</code> / <code>seat.claimed</code> / <code>seat.checked_in</code> / <code>seat.revoked</code></td><td>passes</td><td><span class="st sim">Simulated</span> (claim is instant until the pass service exists)</td></tr>
+<tr><td>Fills</td><td>Verified fills inside contest windows</td><td>Σ seats <code>trades</code>, last snapshot per room</td><td>fills</td><td><span class="st sim">Simulated</span></td></tr>
+<tr><td>Fees on Solana</td><td>Venue and network fees on those fills</td><td>Σ seats <code>fees</code></td><td>USD</td><td><span class="st sim">Simulated</span></td></tr>
+<tr><td>Buy-ins · rake · pool</td><td>Gross entry money, EarnDuel's take, what goes to players</td><td>pot <code>gross</code>, <code>rake</code> (capped), <code>pool</code>; directory rooms: buy-in × seated</td><td>USD</td><td><span class="st sim">Simulated</span></td></tr>
+<tr><td>Doors → bell</td><td>Median time on air before the first bell (R215)</td><td>median(<code>room.bell.at</code> − <code>room.doors.at</code>)</td><td>min</td><td><span class="st live">Live in V7</span></td></tr>
+<tr><td>Sponsorship paid</td><td>Offers paid for the show</td><td>Σ offers at stage paid</td><td>USD</td><td><span class="st sim">Simulated</span></td></tr>
+<tr><td>Copies filled</td><td>Spectator copy orders filled at the same price</td><td>count copy fills</td><td>fills</td><td><span class="st no">Not instrumented</span></td></tr>
+<tr><td>Paid to creators</td><td>Copy fee and sponsorship share paid to hosts</td><td>Σ creator payouts</td><td>USD</td><td><span class="st no">Not instrumented</span></td></tr>
+<tr><td>Viewers · watch minutes</td><td>Peak concurrent viewers and minutes watched per room</td><td>from the player</td><td>people, min</td><td><span class="st no">Not instrumented</span></td></tr>
+</tbody></table></div>
+
+<h2 id="added">4 · What we were missing, added now</h2>
+<p>The landing page strip carried six numbers (volume, fees, rooms live, copies, paid to creators, traders). They describe the output; they do not tell you why it moved. These were added to the standard and, where the data exists, to the widget:</p>
+<ul>
+<li><strong>Rooms created and bell rate.</strong> "Rooms live" is a snapshot; created-to-bell tells you whether hosts who start a room actually run it.</li>
+<li><strong>Fill rate and the pass funnel.</strong> Empty seats are lost volume. Sent → claimed → checked in → revoked shows where players drop out.</li>
+<li><strong>Returning traders.</strong> Growth that does not come back is marketing spend, not a product.</li>
+<li><strong>Doors → bell.</strong> New with the split between going live and the bell (R215): long waits on air lose viewers.</li>
+<li><strong>Rake and pool, not just buy-ins.</strong> Gross is what players put in; rake is EarnDuel's revenue; pool is what players take home.</li>
+<li><strong>Real vs paper vs simulated, always apart.</strong> A filter on every view and a hard rule on the north star.</li>
+<li><strong>Data health.</strong> Chain verified, last snapshot age, simulated share, storage errors: so a wrong number is found in seconds.</li>
+<li><strong>Still to instrument:</strong> copies filled, paid to creators, viewers and watch minutes, and cost per room (the Cost Ledger's numbers joined to each room).</li>
+</ul>
+
+<h2 id="events">5 · The event log</h2>
+<p>The ledger is append-only and hash-chained, the same shape the Leaderboard API specifies (<code>seq</code>, <code>prev</code>, <code>hash</code>). Numbers are never stored; they are folded from events every time, so a definition change re-computes history instead of leaving two versions of the truth.</p>
+<pre>{ seq, at, type, room, sim, paper, data, prev, hash }   hash = H(prev | seq | at | type | room | data)</pre>
+<div class="tw"><table>
+<thead><tr><th>Type</th><th>When</th><th>Data</th></tr></thead><tbody>
+<tr><td><code>room.created</code></td><td>The first time a room goes on air</td><td>name, format, size, access, entry, buy-in, rake, currency, host</td></tr>
+<tr><td><code>room.doors</code></td><td>Go live: on air, clock waiting</td><td>format</td></tr>
+<tr><td><code>room.bell</code></td><td>The host rings the first bell</td><td>seated, doorsAt</td></tr>
+<tr><td><code>desk.snapshot</code></td><td>At the bell, every 30 s on air, and at the end</td><td>per seat: trades, notional, fees, net · pot: gross, rake, pool</td></tr>
+<tr><td><code>room.ended</code></td><td>The host ends the show</td><td>—</td></tr>
+<tr><td><code>seat.issued · opened · claimed · checked_in · revoked</code></td><td>Each step of each invitation (R218)</td><td>invitation id, person, seat</td></tr>
+</tbody></table></div>
+<p>A room's volume is its <em>last</em> snapshot, never the sum of snapshots. Rooms the contest service knows but that never ran in this app appear as <em>record only</em>: seats and pot from the record, no volume.</p>
+
+<h2 id="where">6 · Where it shows</h2>
+<ul>
+<li><strong>The widget.</strong> Producer V7, right rail, tab <b>Ledger</b>: the north star, eight tiles, the latest rooms, a filter (All, Real money, Paper, Simulated).</li>
+<li><strong>The dashboard.</strong> "Open the dashboard" in the widget: every tile, every room, the health checks, and copy-out as JSON or CSV.</li>
+<li><strong>The landing page strip.</strong> Today it shows preview figures. It switches to these definitions when the ledger service publishes totals (section 8). Its six cells map to: Volume traded → verified volume; Fees on Solana → fees; Rooms live → rooms live now; Copies filled → copies; Paid to creators → paid to creators; Traders on the board → traders.</li>
+<li><strong>The console.</strong> <code>window.EDLEDGER</code> in the Producer: <code>totals()</code>, <code>rooms()</code>, <code>verify()</code>, <code>health()</code>, <code>export()</code>, <code>csv()</code>, <code>events()</code>.</li>
+</ul>
+
+<h2 id="trouble">7 · Troubleshooting</h2>
+<p>Open the dashboard first: its Health column runs these checks live. Then work down this list.</p>
+<div class="rb"><b>The north star is $0</b><span>Every room is simulated or paper. Switch the filter to All: the simulated volume is there. The north star counts real money only.</span></div>
+<div class="rb"><b>A Reveal room shows $0 volume</b><span>Reveal seals each decision until the flip. Volume appears as cards are revealed; that is the format, not a missing fill.</span></div>
+<div class="rb"><b>A finished room has no volume</b><span>Its closing snapshot is missing. Health → "Finished rooms". The room was closed by a reload instead of the end key; the last 30-second snapshot still holds its volume.</span></div>
+<div class="rb"><b>Chain broken at event #n</b><span>Something edited or removed an event (a manual storage edit, a bad import). Export, keep the copy, and start a fresh log; never patch events in place.</span></div>
+<div class="rb"><b>Snapshot older than 75 s while on air</b><span>The tab is in the background (browsers slow timers there) or the page errored. Bring the tab forward; check the console for "ledger" errors.</span></div>
+<div class="rb"><b>Numbers differ between two computers</b><span>Each browser keeps its own copy (<code>ed.ledger.v1</code>) until the service exists. Export from each and compare; the service will be the single copy.</span></div>
+<div class="rb"><b>Passes counted twice</b><span>Invitations made before a show has an id move to the id when it goes live (R218). If a count still doubles, check <code>INVITES.book()</code> for two books with the same name.</span></div>
+<div class="rb"><b>Paper volume appears in the north star</b><span>That must never happen: the R219 check in the Producer's evals fails. Report it with an export.</span></div>
+<div class="rb"><b>Storage error</b><span>The browser refused to save (private window, full quota). Health → "Storage" names the error.</span></div>
+
+<h2 id="real">8 · From this browser to the company</h2>
+<p>V7 keeps the ledger in the browser that ran the room. To make it the company's ledger, three pieces, in order:</p>
+<ol>
+<li><strong>Ingest.</strong> <code>POST /v1/ledger/events</code>: the Producer sends each event as it appends it; the service checks <code>prev</code>, re-hashes with SHA-256 and stores. Same shape, no new fields.</li>
+<li><strong>Totals.</strong> <code>GET /v1/ledger/totals?window=all|7d|30d&amp;filter=real|paper|sim</code>: the same fold, server-side. The landing page strip and the widget read it.</li>
+<li><strong>Join the real sources.</strong> Fills from venues (verified), buy-ins and payouts from the payments service, copies from the copy service, viewers from the player. Each replaces a simulated input; the definitions above do not change.</li>
+</ol>
+<footer>EarnDuel Ledger Standard v1 · rules R219 (ledger), R218 (invitations), R215 (doors and the bell) · source of truth: the fold in Producer V7 (<code>ed-ledger.js</code>)</footer>
+</div>

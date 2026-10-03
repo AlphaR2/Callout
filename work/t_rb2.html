@@ -1,0 +1,1086 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arena Pipeline and Rulebook V2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================================
+   EarnDuel design kit · shared by Arena V5, Producer V5, Rulebook V2, Handover V2
+   Source: EarnDuel handbook export (tokens.json / tokens.css, 27–28 Sep 2026),
+   Figma file 0y5FgDAx9wrAQNGT4j7PGC. Tokens only: every colour, size, space,
+   radius and duration below comes from the handbook; alpha tints are written as
+   rgba() of a token and named here once.
+   ============================================================================ */
+:root{
+  /* colour */
+  --ed-brand-volt:#D7F04A; --ed-brand-signal:#4FD6C8;
+  --ed-ink-950:#0B0C0E; --ed-ink-900:#121316; --ed-ink-800:#1A1B1F; --ed-ink-700:#2A2D33; --ed-ink-500:#5C606B; --ed-ink-300:#A2A6B0;
+  --ed-paper:#F3F3EE; --ed-market-long:#3DDC84; --ed-market-short:#F0445A; --ed-event-amber:#F0AE3C; --ed-event-violet:#8E7CF8;
+  /* named tints (token + alpha, as drawn in Figma) */
+  --ed-short-a16:rgba(240,68,90,.16); --ed-short-a50:rgba(240,68,90,.5); --ed-long-a16:rgba(61,220,132,.16); --ed-long-a50:rgba(61,220,132,.5);
+  --ed-amber-a10:rgba(240,174,60,.10); --ed-amber-a12:rgba(240,174,60,.12); --ed-amber-a16:rgba(240,174,60,.16); --ed-amber-a40:rgba(240,174,60,.4); --ed-amber-a50:rgba(240,174,60,.5);
+  --ed-signal-a14:rgba(79,214,200,.14); --ed-signal-a55:rgba(79,214,200,.55); --ed-signal-a90:rgba(79,214,200,.9);
+  --ed-volt-a08:rgba(215,240,74,.08); --ed-volt-a50:rgba(215,240,74,.5);
+  --ed-violet-a16:rgba(142,124,248,.16);
+  --ed-ink950-a60:rgba(11,12,14,.6); --ed-ink950-a92:rgba(11,12,14,.92); --ed-ink700-a55:rgba(42,45,51,.55); --ed-ink500-a70:rgba(92,96,107,.7);
+  /* space · radius */
+  --ed-space-4:4px; --ed-space-8:8px; --ed-space-12:12px; --ed-space-16:16px; --ed-space-24:24px; --ed-space-32:32px; --ed-space-48:48px;
+  --ed-radius-chip:6px; --ed-radius-card:14px; --ed-radius-pill:999px;
+  /* type */
+  --ed-font-display:"Unbounded",system-ui,sans-serif; --ed-font-body:"Geist",system-ui,-apple-system,sans-serif; --ed-font-mono:"Geist Mono",ui-monospace,Menlo,monospace;
+  /* motion (standard); show style re-times through --ed-motion-scale */
+  --ed-motion-scale:1;
+  --ed-duration-xs:calc(90ms * var(--ed-motion-scale)); --ed-duration-s:calc(160ms * var(--ed-motion-scale)); --ed-duration-m:calc(240ms * var(--ed-motion-scale));
+  --ed-duration-l:calc(420ms * var(--ed-motion-scale)); --ed-duration-xl:calc(640ms * var(--ed-motion-scale)); --ed-duration-xxl:calc(900ms * var(--ed-motion-scale));
+  --ed-duration-out:calc(240ms * var(--ed-motion-scale)); --ed-duration-punch:calc(180ms * var(--ed-motion-scale)); --ed-loop-pulse:calc(1600ms * var(--ed-motion-scale));
+  --ed-ease-enter:cubic-bezier(0.16,1,0.3,1); --ed-ease-exit:cubic-bezier(0.7,0,0.84,0); --ed-ease-punch:cubic-bezier(0.34,1.56,0.64,1); --ed-ease-standard:cubic-bezier(0.2,0,0,1); --ed-ease-anticipate:cubic-bezier(0.36,0,0.66,-0.56); --ed-ease-linear:linear;
+  color-scheme:dark;
+}
+[data-show-style="snappy"]{--ed-motion-scale:.75}
+[data-show-style="cinematic"]{--ed-motion-scale:1.4}
+/* reduced motion: every preset becomes a 120 ms fade (house rule 22) */
+@media (prefers-reduced-motion: reduce){
+  :root{--ed-motion-scale:0}
+  *,*::before,*::after{animation-duration:120ms!important;animation-iteration-count:1!important;transition-duration:120ms!important;transition-property:opacity!important;scroll-behavior:auto!important}
+}
+/* type styles */
+.ed-display-xl{font-family:var(--ed-font-display);font-weight:700;font-size:72px;letter-spacing:-0.03em;line-height:100%}
+.ed-display-l{font-family:var(--ed-font-display);font-weight:600;font-size:40px;letter-spacing:-0.02em;line-height:110%}
+.ed-heading-m{font-family:var(--ed-font-body);font-weight:600;font-size:22px;letter-spacing:-0.01em;line-height:130%}
+.ed-body-m{font-family:var(--ed-font-body);font-weight:400;font-size:15px;letter-spacing:0;line-height:150%}
+.ed-label-mono{font-family:var(--ed-font-mono);font-weight:500;font-size:11px;letter-spacing:0.08em;line-height:140%;text-transform:uppercase}
+.ed-data-m{font-family:var(--ed-font-mono);font-weight:500;font-size:16px;letter-spacing:0;line-height:130%;font-variant-numeric:tabular-nums}
+.ed-data-xl{font-family:var(--ed-font-mono);font-weight:700;font-size:40px;letter-spacing:-0.02em;line-height:100%;font-variant-numeric:tabular-nums}
+/* every changing number */
+.ed-num,[data-num]{font-family:var(--ed-font-mono);font-variant-numeric:tabular-nums}
+/* focus is always visible (house rule 17) */
+:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+
+
+:root{--g0:var(--ed-ink-800);--g1:var(--ed-ink-800);--g2:var(--ed-ink-700);--g3:var(--ed-ink-700);--g4:var(--ed-ink-500);--tx:var(--ed-paper);--tx2:var(--ed-ink-300);--tx3:var(--ed-ink-500);--amber:var(--ed-event-amber);--buy:var(--ed-brand-signal);--sell:var(--ed-market-short);--hot:var(--ed-market-short);--measure:40rem}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--g0:var(--ed-ink-800);--tx:var(--ed-paper)}}
+:root[data-theme="dark"]{--g0:var(--ed-ink-800);--tx:var(--ed-paper)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--g0);color:var(--tx);font-family:var(--ed-font-body);font-size:1.04rem;line-height:1.6}
+a{color:var(--amber)}
+h1,h2,h3,h4{font-weight:600;line-height:1.12;letter-spacing:-.015em;margin:0}
+h1{font-size:clamp(2.1rem,5.4vw,3.4rem);font-weight:700;letter-spacing:-.025em;max-width:20ch}
+h2{font-size:clamp(1.6rem,3.4vw,2.2rem)}
+h3{font-size:1.25rem;margin:2.2rem 0 .5rem}
+h4{font-size:1rem;margin:1.4rem 0 .3rem}
+p{margin:0 0 1em;max-width:var(--measure)}
+ul,ol{max-width:var(--measure);padding-left:1.15rem} li{margin:0 0 .5em} li b,p b{font-weight:600}
+code{font-family:var(--ed-font-mono);font-size:.86em;background:var(--g2);padding:.05em .3em;border-radius:2px}
+pre{font-family:var(--ed-font-mono);font-size:.78rem;line-height:1.55;background:var(--g1);border:1px solid var(--g3);padding:1rem 1.1rem;overflow-x:auto;max-width:min(58rem,100%);color:var(--tx2);white-space:pre}
+pre b{color:var(--tx);font-weight:600} pre i{color:var(--amber);font-style:normal}
+.shell{max-width:80rem;margin:0 auto;padding:0 1.4rem}
+.topnav{position:sticky;top:0;z-index:20;background:rgba(26,27,31,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--g3)}
+.topnav ol{list-style:none;margin:0 auto;padding:0 1.4rem;display:flex;gap:1.6rem;max-width:80rem;overflow-x:auto;scrollbar-width:none}
+.topnav a{display:block;padding:.75rem 0;color:var(--tx2);text-decoration:none;font-size:.9rem;border-bottom:2px solid transparent;white-space:nowrap}
+.topnav a:hover,.topnav a.on{color:var(--tx);border-bottom-color:var(--amber)}
+.mast{padding:3rem 0 1.6rem;border-bottom:1px solid var(--g3)}
+.lede{color:var(--tx2);font-size:1.12rem;max-width:44rem;margin:1rem 0 0}
+.part{padding:3.6rem 0 1rem;scroll-margin-top:3.4rem}
+.partno{font-family:var(--ed-font-mono);font-size:.74rem;color:var(--amber);letter-spacing:.05em;margin:0 0 .6rem}
+.deck{color:var(--tx2);font-size:1.1rem;font-style:italic;font-weight:300;margin:.6rem 0 1.6rem;max-width:44rem}
+.aside{border-left:3px solid var(--amber);background:var(--g1);padding:.9rem 1.1rem;max-width:var(--measure);margin:1.4rem 0;font-size:.98rem}
+.aside.warn{border-left-color:var(--sell)} .aside p:last-child{margin:0}
+.tw{overflow-x:auto;margin:1.2rem 0;max-width:62rem}
+table{border-collapse:collapse;width:100%;min-width:40rem;font-size:.9rem}
+th,td{text-align:left;vertical-align:top;padding:.55rem .75rem;border-bottom:1px solid var(--g2)}
+thead th{border-bottom:2px solid var(--g4);font-size:.76rem;color:var(--tx2);font-weight:500;font-family:var(--ed-font-mono)}
+tbody th{font-weight:600;color:var(--tx);width:12rem}
+td.mono{font-family:var(--ed-font-mono);font-size:.82rem;color:var(--tx2)}
+.rule{max-width:58rem;margin:1.2rem 0;border-top:1px solid var(--g3)}
+.rule div{padding:.8rem 0;border-bottom:1px solid var(--g2);display:grid;grid-template-columns:3.2rem 1fr;gap:.6rem}
+.rule .n{font-family:var(--ed-font-mono);color:var(--amber);font-size:.78rem;padding-top:.2rem}
+.rule b{display:block} .rule span{color:var(--tx2);font-size:.95rem;display:block} .rule span em{color:var(--tx);font-style:normal;font-weight:500}
+.foot{border-top:1px solid var(--g3);padding:1.2rem 0 3rem;color:var(--tx3);font-size:.86rem;max-width:44rem;margin-top:3rem}
+
+
+body{background:var(--ed-ink-950)!important;color:var(--ed-paper)!important;font-family:var(--ed-font-body)!important}
+h1,h2{font-family:var(--ed-font-display)!important;letter-spacing:-.02em!important;color:var(--ed-paper)}
+h1{font-weight:700!important} h2{font-weight:600!important} h3,h4{font-family:var(--ed-font-body)!important;font-weight:600!important}
+code,pre,.flow,.k,.does,th,.partno,.st{font-family:var(--ed-font-mono)!important}
+.edtop{display:flex;align-items:center;gap:14px;margin:0 0 18px} .edtop .mark{width:48px;height:48px} .edtop span{font-family:var(--ed-font-mono);font-weight:500;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ed-ink-300)}
+.v2tag{display:inline-block;margin-left:6px;padding:2px 6px;border-radius:6px;background:var(--ed-signal-a14);color:var(--ed-brand-signal);font-family:var(--ed-font-mono);font-weight:500;font-size:10px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;vertical-align:1px}
+.v2note{display:block;margin-top:4px;color:var(--ed-brand-signal);font-size:.92em}
+.tw{overflow-x:auto;border:1px solid var(--ed-ink-700);border-radius:14px;background:var(--ed-ink-900);margin:10px 0 18px}
+.tw table{margin:0;min-width:720px} .tw th,.tw td{padding:10px 12px;border-bottom:1px solid var(--ed-ink-700);vertical-align:top;text-align:left} .tw tr:last-child td{border-bottom:0}
+.flow{font:12px/1.6 var(--ed-font-mono);color:var(--ed-ink-300);background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);border-radius:10px;padding:14px 16px;white-space:pre;overflow:auto;margin:10px 0 16px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}@media(max-width:800px){.grid2{grid-template-columns:1fr}}
+.box{background:var(--ed-ink-800);border:1px solid var(--ed-ink-700);border-radius:10px;padding:12px 14px;min-width:0} .box pre{margin:0;overflow:auto;white-space:pre} .box .k{display:block;margin-bottom:6px}
+.mergelog li{margin:6px 0} .mergelog b{color:var(--ed-paper)}
+section.v2{border-top:2px solid var(--ed-brand-signal)!important}
+
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="ed-clip"><rect x="30.4" y="30.4" width="179.2" height="179.2" rx="89.6"/></clipPath><symbol id="ed-mark" viewBox="0 0 240 240"><circle cx="120" cy="120" r="114" fill="#D7F04A"/><path d="M179.526 53.0314C197.976 69.4432 209.6 93.364 209.6 120C209.6 146.636 197.976 170.556 179.526 186.968C179.524 186.966 179.523 186.963 179.521 186.961C175.75 181.906 171.46 177.04 164.968 174.037C161.72 172.535 157.738 171.588 153.557 170.886C149.377 170.184 144.959 169.722 140.851 169.203C136.708 168.68 131.827 168.54 127.233 168.401C122.622 168.26 118.314 168.12 115.267 167.606C112.212 167.09 110.109 166.438 108.451 165.658C106.794 164.879 105.564 163.963 104.253 162.891C102.965 161.837 101.795 160.529 100.951 159.169C100.102 157.804 99.6001 156.418 99.6 155.2C99.6 153.983 100.102 152.596 100.951 151.232C101.795 149.872 102.965 148.564 104.253 147.51C106.834 145.399 109.492 143.982 115.281 142.792C118.169 142.199 122.481 141.86 126.929 141.539C131.36 141.22 135.921 140.919 139.262 140.396C145.888 139.358 151.314 138.39 155.379 136.358C159.485 134.304 161.777 130.856 163.534 128.222C165.342 125.508 166 122.709 166 120C166 117.292 165.342 114.492 163.534 111.778C161.777 109.144 159.485 105.696 155.379 103.643C151.314 101.61 145.888 100.642 139.262 99.6046C135.921 99.0814 131.36 98.7804 126.929 98.4611C122.481 98.1404 118.169 97.8017 115.281 97.2081C109.492 96.0186 106.834 94.6016 104.253 92.4904C102.965 91.4361 101.795 90.1282 100.951 88.7687C100.102 87.4039 99.6001 86.0177 99.6 84.7999C99.6001 83.5822 100.103 82.1959 100.951 80.8312C101.795 79.4717 102.965 78.1637 104.253 77.1095C105.564 76.0375 106.794 75.1213 108.451 74.3419C110.109 73.5617 112.212 72.9105 115.267 72.3947C118.314 71.8803 122.622 71.74 127.233 71.5997C131.827 71.4599 136.708 71.3199 140.851 70.797C144.959 70.2785 149.377 69.8161 153.557 69.1144C157.738 68.4125 161.72 67.4655 164.968 65.963C171.46 62.9603 175.75 58.0944 179.521 53.0392C179.523 53.0367 179.524 53.0338 179.526 53.0314Z" fill="#0B0C0E" fill-opacity="0.25"/><path d="M120 30.4C142.848 30.4 163.699 38.9521 179.526 53.0299C179.524 53.0327 179.522 53.0359 179.52 53.0387C175.749 58.094 171.46 62.9598 164.967 65.9625C161.719 67.465 157.737 68.4121 153.556 69.1139C149.376 69.8156 144.958 70.278 140.85 70.7965C136.708 71.3193 131.826 71.4594 127.232 71.5992C122.622 71.7396 118.313 71.8798 115.266 72.3942C112.211 72.91 110.108 73.5612 108.45 74.3414C106.794 75.1208 105.563 76.0369 104.253 77.109C102.964 78.1633 101.795 79.4711 100.95 80.8307C100.102 82.1954 99.5994 83.5817 99.5992 84.7994C99.5992 86.0172 100.102 87.4034 100.95 88.7682C101.795 90.1277 102.964 91.4356 104.253 92.4899C106.833 94.6012 109.491 96.0181 115.28 97.2076C118.169 97.8012 122.48 98.14 126.928 98.4606C131.359 98.7799 135.921 99.0809 139.261 99.6041C145.887 100.642 151.313 101.609 155.379 103.642C159.485 105.695 161.777 109.144 163.533 111.778C165.342 114.491 166 117.291 166 120C166 122.708 165.342 125.508 163.533 128.221C161.777 130.856 159.485 134.304 155.379 136.357C151.313 138.39 145.887 139.357 139.261 140.395C135.921 140.918 131.359 141.219 126.928 141.539C122.48 141.859 118.169 142.198 115.28 142.792C109.491 143.981 106.833 145.398 104.253 147.509C102.964 148.564 101.795 149.871 100.95 151.231C100.102 152.596 99.5993 153.982 99.5992 155.2C99.5993 156.418 100.102 157.804 100.95 159.169C101.795 160.528 102.964 161.836 104.253 162.89C105.563 163.962 106.794 164.878 108.45 165.658C110.108 166.438 112.211 167.089 115.266 167.605C118.313 168.119 122.622 168.26 127.232 168.4C131.826 168.54 136.708 168.68 140.85 169.203C144.958 169.721 149.376 170.184 153.556 170.885C157.737 171.587 161.719 172.534 164.967 174.037C171.46 177.039 175.749 181.905 179.52 186.961C179.522 186.963 179.524 186.966 179.526 186.968C163.699 201.047 142.848 209.6 120 209.6C70.5151 209.6 30.4 169.484 30.4 120C30.4002 70.5152 70.5152 30.4002 120 30.4Z" fill="#0B0C0E"/><g clip-path="url(#ed-clip)"><path d="M195.2 8C193.84 12.56 189.84 27.76 187.2 35.2C184.56 42.64 182.96 47.76 179.2 52.8C175.44 57.84 171.2 62.64 164.8 65.6C158.4 68.56 149.04 69.36 140.8 70.4C132.56 71.44 121.36 70.96 115.2 72C109.04 73.04 106.64 74.64 104 76.8C101.36 78.96 99.2001 82.16 99.2001 84.8C99.2001 87.44 101.36 90.64 104 92.8C106.64 94.96 109.36 96.4 115.2 97.6C121.04 98.8 132.56 98.96 139.2 100C145.84 101.04 151.2 102 155.2 104C159.2 106 161.44 109.36 163.2 112C164.96 114.64 165.6 117.36 165.6 120C165.6 122.64 164.96 125.36 163.2 128C161.44 130.64 159.2 134 155.2 136C151.2 138 145.84 138.96 139.2 140C132.56 141.04 121.04 141.2 115.2 142.4C109.36 143.6 106.64 145.04 104 147.2C101.36 149.36 99.2001 152.56 99.2001 155.2C99.2001 157.84 101.36 161.04 104 163.2C106.64 165.36 109.04 166.96 115.2 168C121.36 169.04 132.56 168.56 140.8 169.6C149.04 170.64 158.4 171.44 164.8 174.4C171.2 177.36 175.44 182.16 179.2 187.2C182.96 192.24 184.56 197.36 187.2 204.8C189.84 212.24 193.84 227.44 195.2 232" stroke="#0B0C0E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><path d="M240 120C240 186.274 186.274 240 120 240C53.7258 240 0 186.274 0 120C0 53.7258 53.7258 0 120 0C186.274 0 240 53.7258 240 120ZM8 120C8 181.856 58.1441 232 120 232C181.856 232 232 181.856 232 120C232 58.1441 181.856 8 120 8C58.1441 8 8 58.1441 8 120Z" fill="#0B0C0E"/></symbol></defs></svg>
+
+<nav class="topnav" aria-label="Sections"><ol>
+  <li><a href="#v2">V2 · EarnDuel</a></li>
+  <li><a href="#what">What this is</a></li>
+  <li><a href="#model">Data model</a></li>
+  <li><a href="#pipeline">Pipeline</a></li>
+  <li><a href="#workflow">Workflow</a></li>
+  <li><a href="#rules">Rulebook</a></li>
+  <li><a href="#plug">Plugging in real seats</a></li>
+  <li><a href="#feeds">The feeds</a></li>
+  <li><a href="#handover">The handover</a></li>
+  <li><a href="#runofshow">The run of show</a></li>
+  <li><a href="#intent">The intent pipeline</a></li>
+  <li><a href="#instruments">Instruments and venues</a></li>
+  <li><a href="#rooms">Rooms, the lobby and the pot</a></li>
+  <li><a href="#output">The output pipeline</a></li>
+  <li><a href="#store">The contest store</a></li>
+  <li><a href="#turn">The turn</a></li>
+  <li><a href="#floor">Open Floor</a></li>
+  <li><a href="#honest">What is still stubbed</a></li>
+</ol></nav>
+
+<div class="shell">
+<header class="mast">
+  <div class="edtop"><svg class="mark" viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg><span>EarnDuel · Part E · the tournament application · V2</span></div>
+  <h1>Arena pipeline and rulebook, V2</h1>
+  <p class="lede">How eight seats, one clock, a set of readers and a commentary engine are strung together into a tournament that can be scrubbed, replayed, audited and broadcast — and the rules under which it is played. Everything in this document is implemented in the Studio; nothing here describes a plan that is not running.</p>
+</header>
+
+<section class="part v2" id="v2">
+  <p class="partno">Version 2 · EarnDuel</p>
+  <h2>What V2 changes</h2>
+  <p class="lede">V2 is the rulebook for the EarnDuel batch: PERCH Arena V5 and PERCH Producer V5. The features are the V3 features; the look is the EarnDuel handbook and Figma file, and where a product rule shows on a Figma screen, the design's rule wins. Everything below V2's sections is the V1 rulebook, carried whole, with each rule V2 touches marked <span class="v2tag">Amended V2</span> where it stands.</p>
+  <h3>The rules V2 amends</h3>
+  <div class="tw"><table>
+    <tr><th>#</th><th>V1 (V3 apps)</th><th>V2 (V5 apps)</th><th>Where</th></tr>
+    <tr><td><b>R4</b> · C1</td><td>Score is return on risk; dollars shown</td><td><b>The EarnDuel Score is the sort.</b> Score = 50 + 50·tanh(Calmar ÷ 4), Calmar = return % ÷ max(max drawdown %, 1). 0–100, 50 is flat. The dollars are a column, never the sort. Ties: net dollars, then calibration.</td><td><code>seatBook → ed</code>, <code>standings</code>, <code>standingsLive</code></td></tr>
+    <tr><td><b>R6</b> · C2</td><td>Out at 50% of the start balance</td><td><b>Tapped out at a 15% drawdown.</b> A seat is out the moment its equity is 15% below its own peak. The book is closed out there (R46).</td><td><code>RULES.ddCap = 0.15</code>, <code>seatBook → out</code></td></tr>
+    <tr><td><b>R20 / R34</b></td><td>A cut keeps the best round P&amp;L</td><td><b>A cut keeps the best EarnDuel Score at the round's end</b>; seats already tapped out go first; ties by the round's dollars, then the shallower drawdown.</td><td><code>contestStateRaw</code> cuts</td></tr>
+    <tr><td><b>R43</b> · C3</td><td>Paid rooms: buy-in $1–$10,000, pot, rake ≤ 20%, payout tables</td><td><b>Entry is free.</b> Paid entry, buy-in, rake and re-pricing leave the setup. The room keeps its seating control (From qualifiers · Invite only · Open lobby) and its start gate (every seat filled). The pot ledger stays in the code, dormant, so its evals still hold.</td><td><code>ROOM.entry = 'free'</code>, Go live step 1</td></tr>
+    <tr><td><b>Table</b> · C3</td><td>A season-points blind per call</td><td><b>The blind is retired.</b> The house puts up a 10-point pot per seat; nobody pays in.</td><td><code>TABLE.blind = 0</code>, <code>TABLE.house</code></td></tr>
+    <tr><td><b>R57</b> · C5</td><td>Riders capped at 10× the player's risk, $25 tickets</td><td><b>Copies from $10, capped at 1.5% of the market's liquidity per card</b> (traded notional over the hour before the call); above the cap every copier is scaled pro-rata. Copies still fill at the player's price, after the flip.</td><td><code>RIDERS.ticket = 10</code>, <code>RIDERS.capOf</code></td></tr>
+    <tr><td><b>R46</b></td><td>The floor liquidates<span class="v2tag">Amended V2</span><span class="v2note">V2: triggered by the 15% cap</span></td><td>Unchanged in kind; the trigger is the 15% cap instead of the 50% floor.</td><td><code>simulateSeat</code>, <code>seatBook</code></td></tr>
+  </table></div>
+  <h3>The rules V2 adds</h3>
+  <div class="tw"><table>
+    <tr><th>#</th><th>Rule</th><th>Why</th></tr>
+    <tr><td><b>R64</b></td><td><b>Prizes go to the top 40% by score</b>, from a sponsor-funded pool when sponsorship is Paid, from the producer when it is Free or Off. Nobody pays to sit.</td><td>C3. Shown in Go live's house rules; the payout service is a seam (Handover V2 §V5.5).</td></tr>
+    <tr><td><b>R65</b></td><td><b>Go live is four steps — Show, Partners, Sponsorship, Pre-flight — and only "Hold to go live" is gated.</b> Paid sponsorship gates it on the minimum paid; Off skips steps 2–3; the room's own start gate (every seat filled) still applies in the Producer.</td><td>Go live V3. Every step stays open; the rail's badges say what is left.</td></tr>
+    <tr><td><b>R66</b></td><td><b>Five broadcast layers, with traffic rules.</b> L1 bug · L2 scorebug and strips · L3 lower thirds, leaderboard, shape, camera box · L4 moments · L5 alerts. One L5 at a time; an L4 moment hides L3; a lower third replaces the one before it.</td><td>Producer V4.2. The layer is a property of each on-air graphic; <code>takeAir</code> enforces the zones.</td></tr>
+    <tr><td><b>R67</b></td><td><b>A source is previewed before it is cut.</b> A click puts a contestant on PVW; TAKE cuts it to PGM. AUTO · LOCK keeps the leader on program.</td><td>The vision mixer. The cut is the same <code>setProgram</code> the V3 tiles called.</td></tr>
+    <tr><td><b>R68</b></td><td><b>One design system.</b> Colours are tokens; every changing number is tabular; red and green mean money, direction or live; volt stays under 5% of a screen; money never counts up; one hero animation at a time; reduced motion turns every preset into a 120 ms fade; touch targets are 44 px on phones.</td><td>The handbook's house rules, asserted by the design evals in both apps.</td></tr>
+    <tr><td><b>R69</b></td><td><b>A panel with no service behind it says SIMULATED.</b> The copier desk, social pulse, integrity, sponsors, clips, partners, sponsorship, boarding passes and mic checks run on the rider pool and the ledgers until their services exist.</td><td>Honesty on screen; each seam is listed in Handover V2.</td></tr>
+  </table></div>
+  <h3>The words on screen</h3>
+  <p>The fight-night lexicon labels the show — Bout, The Bell, Corner, Ringside, Slip, Combo, Tapped out, Belt holder — and the market's verbs stay literal: Long, Short, Risk, Fill. The retired turn's words, the blind, the balance floor and the buy-in are gone from both screens (a design eval checks the rendered text). The card's clock reads <b>LOCKS IN</b>, because the sealed reveal's window ends at the lock (R56).</p>
+  <h3>The workflow, as the V5 screens draw it</h3>
+  <div class="flow">sealed card (foil · LOCKS IN mm:ss · TEAR TO REVEAL)
+   └─ tear (drag, or tap the button) ──► exposed card in the hand · the focused one takes the ticket
+        ├─ PASS ───────────────► SEAL.lock(pass)     locked face down · CHANGE until the lock
+        └─ SHORT/LONG $ ─► consent sheet (CONFIRM · ruler · −$ if stopped · +$ if it takes · R · contracts)
+                             └─ hold ─► SEAL.lock(back)   locked face down
+lock (60 s after the deal) ─► every seat written at one tape time, every back filled at the lock print
+flip ─► stamps: FILLED · +$ / PASSED / EXPIRED · copies fill (R57, 1.5% cap) · standings re-sort by score</div>
+  <h3>How V2 is checked</h3>
+  <p>Arena V5 runs 100 evals at rest and 105 live (the V3 evals with R4/R6 amended, the V5 frame's, Go live's and the design's). Producer V5 runs 170 at rest and 176 live (Producer V3's, the sealed reveal and Open Floor ported in, the V5 frame's, Go live's and the design's). Both pass at 1440×900, 1280×760, 1920×1200, a phone held upright (390×844) and sideways (844×390).</p>
+</section>
+
+<section class="part" id="what">
+  <p class="partno">Section 1</p>
+  <h2>What this is, from first principles</h2>
+  <p class="deck">A tournament is a time, a market, some seats, and rules. Everything else is derived.</p>
+  <p>The temptation, when a chart product grows a competition around it, is to bolt on a scoreboard: keep a table of scores somewhere, update it as trades come in, and show it. That is the stale-thinking version, and it fails in the ways scoreboards always fail — it drifts from the truth it summarises, it cannot be rewound, and when two people disagree about it there is nothing to appeal to.</p>
+  <p>The Arena takes the rule the Studio already lives by and extends it: <b>the tape is the only source of truth, and every seat's book is an append-only ledger against that tape.</b> Score, rank, leader, lock-out, "who is long" — none of these are stored. They are recomputed from the tape and the ledgers at whatever moment the playhead points to. Scrub back to 11:04 and the standings <em>are</em> the standings at 11:04. That single property is what makes the tournament fair to run, honest to commentate and possible to audit.</p>
+  <ul>
+    <li><b>One clock.</b> The playhead is a time, not a trade index, because seats on their own tapes have different trade counts. Every market and every ledger folds to the same instant.</li>
+    <li><b>One market on screen; the model allows more.</b> A seat references a market, so the model supports seats on different instruments. The screen does not offer it: a broadcast has one market, or one per tile, and there is no honest "desk" that could stand in for eight different tapes. So the Studio runs one market, and the market itself is the first tile in the strip — <em>House</em>, no ledger, no rank — which is what a viewer sees before any seat has done anything and between seat cuts.</li>
+    <li><b>Rules are a function.</b> Score, limits and tie-breaks are code applied to (market state, ledger state). Changing a rule and replaying the session shows exactly what would have happened.</li>
+    <li><b>Standings are readings.</b> Leader changes, lock-outs and the balance of the book are readers over standings, and they emit facts like any other reader — so the commentary engine treats the tournament as one more thing to read, not a special case.</li>
+  </ul>
+</section>
+
+<section class="part" id="model">
+  <p class="partno">Section 2</p>
+  <h2>Data model</h2>
+  <p class="deck">Six objects. Two are stored; four are derived.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Object</th><th>Stored or derived</th><th>Holds</th><th>Invariant</th></tr></thead>
+    <tbody>
+      <tr><th>Market</th><td>Stored</td><td>An instrument's tape (<code>events[]</code> of <code>{t, p, q, s}</code>), tick, bin, session open, bracket length, prior-session context.</td><td>Append-only, sorted by <code>t</code>. Never edited.</td></tr>
+      <tr><th>Seat</th><td>Stored</td><td>Identity (id, name, avatar), a reference to its market, and its ledger.</td><td>A seat references exactly one market. Its identity never changes mid-session.</td></tr>
+      <tr><th>Ledger</th><td>Stored</td><td><code>fills[]</code> of <code>{t, side, qty, price, lock?}</code>, sorted by <code>t</code>.</td><td>Append-only. A fill's <code>t</code> is market time. <code>lock</code> marks the fill that enforced a rule, so the audit shows why.</td></tr>
+      <tr><th>State</th><td>Derived</td><td>The fold of a market's tape to time <em>t</em>: volume, buy and sell at price, brackets, bars, extremes, delta, the flow readers' working memory.</td><td>Pure function of (market, <em>t</em>). Cached at checkpoints every 400 trades; any <em>t</em> is checkpoint plus replay.</td></tr>
+      <tr><th>Book</th><td>Derived</td><td>The fold of a ledger to <em>t</em> against the market's last price: position, average, realised, unrealised, equity, fills, max drawdown, locked.</td><td>Pure function of (ledger, market state at <em>t</em>). Recomputed on every render; ledgers are small.</td></tr>
+      <tr><th>Standings</th><td>Derived</td><td>Every seat's Book at <em>t</em> scored by the rules, ranked, with the leader under hysteresis.</td><td>Pure function of (all seats, rules, <em>t</em>). The only stateful piece is the leader's hysteresis counter, which is itself replayable.</td></tr>
+    </tbody>
+  </table></div>
+  <h4>The shapes, exactly as the code uses them</h4>
+<pre><b>Market</b>   { instrument, tick, bin, t0, bracketMs, context:{priorPoc, priorVaLo, priorVaHi, avgRange, avgIb, avgVolume}, events:[{t,p,q,s}] }
+<b>Seat</b>     { id, name, av, col, market: Market, fills:[Fill], persona? }     <i>// persona exists only for simulated seats</i>
+<b>Fill</b>     { t, side:+1|-1, qty, price, lock?:true }
+<b>Book(t)</b>  { pos, avg, realized, unreal, equity, trades, maxDD, locked, lockedAt }
+<b>Row(t)</b>   { seat, snap:{st, r, ledger:Book, lastPrice}, score, dd, pos, locked, regime, rank }
+<b>Tour(t)</b>  { leader:Row, second:Row, gap, longs, shorts, flats, locked:[Row], mover:{row,d}|null, top3:[Row] }</pre>
+  <div class="aside"><p><b>Why the Book is not stored.</b> A stored P&L is a claim; a derived one is a proof. If a seat disputes its score, the answer is not "the database says" but "here is the tape and here are your fills — press play." That is also why the fill that enforced a lock-out is marked in the ledger rather than recorded in a separate log.</p></div>
+</section>
+
+<section class="part" id="pipeline">
+  <p class="partno">Section 3</p>
+  <h2>Pipeline</h2>
+  <p class="deck">From a trade to a spoken sentence about a trader, every stage is a pure function of the stage before it.</p>
+<pre>market tape ──► <b>fold</b> ──► State(t) ──► <b>market readers</b> ──► readings   (levels, structure, shape, flow, regime)
+                                                    │
+seat ledger ──► <b>fold</b> ──► Book(t) ─────────────────┤
+                                                    ▼
+                        all seats ──► <b>rules</b> ──► Standings(t) ──► <b>tournament readers</b> ──► tour readings
+                                                    │
+                                                    ▼
+                                             <b>facts</b>   market facts + seat.book fact + tournament facts
+                                                    │       each with written, spoken, importance, confidence, refs
+                                                    ▼
+                                             <b>beats</b>   grouped by kind, versioned, emitted on MATERIAL change only,
+                                                    │       locked once accepted, stamped with tape time
+                       ┌────────────┬───────────────┼───────────────┬──────────────┐
+                    script      broadcast cards   written note   read log      standings tab
+                 (producer)   (lower third, regime,  (on demand,   (what was     (rank table,
+                              shape, ticker,         bracket       said, when,    rules in force)
+                              leaderboard)           boundaries)   which fact)</pre>
+  <h3>Readers, and what each is allowed to say</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Reader</th><th>Input</th><th>Produces</th><th>Emits a beat when</th></tr></thead>
+    <tbody>
+      <tr><th>Levels</th><td>State</td><td>POC, value area, HVN/LVN, poor high/low</td><td>POC moves 2 bins, an edge moves 3, or a poor extreme appears — at most every 6 tape-minutes</td></tr>
+      <tr><th>Structure</th><td>State, context</td><td>Open type, initial balance, extension, one-timeframing, value migration</td><td>Any discrete field changes</td></tr>
+      <tr><th>Shape</th><td>State, structure, levels</td><td>Probabilities over D, P, b, B, thin; evidence; invalidators; model weight <em>w</em></td><td>Lead changes, confidence tier changes, lead probability moves 10 points, or a bracket completes</td></tr>
+      <tr><th>Flow</th><td>State (bars)</td><td>Absorption, stacked imbalance, delta divergence, exhaustion, trapped traders; regime and its strength</td><td>Any flag changes; regime only after four consecutive readings agree</td></tr>
+      <tr><th>Book</th><td>Ledger, State</td><td>Position, average, unrealised per contract, session equity, locked</td><td>Position, average or lock changes</td></tr>
+      <tr><th>Tournament</th><td>Standings</td><td>Leader (hysteresis), gap, top three, long/short/flat count, biggest mover per bracket, lock-outs</td><td>Leader or lock-out changes (immediately); otherwise top-three, book-balance or mover changes at most every 9 tape-minutes</td></tr>
+    </tbody>
+  </table></div>
+  <p>The rule that governs all of them: <b>describe, never prescribe.</b> A reader may say that Ada is long from above value and offside. It may not say what Ada should do, and it may not say what anyone watching should do. This is enforced by the fact grammar — there are no directive forms in it — not by a filter afterwards.</p>
+</section>
+
+<section class="part" id="workflow">
+  <p class="partno">Section 4</p>
+  <h2>Workflow: how it strings together</h2>
+  <p class="deck">What happens at load, what happens per frame, and what happens at each cadence.</p>
+  <h3>At load</h3>
+  <ol>
+    <li><b>Build the market.</b> Bin the price grid (halving resolution until the grid fits 48 rows), then fold the whole tape once: write a checkpoint every 400 trades, take a reading every ~30 trades, record markers where a reading changed (open classified, initial balance extended, stacked imbalances, divergence, trapped, shape shift), and keep the regime trace for validation.</li>
+    <li><b>Build the seats.</b> Every seat references the market; the House tile is the market with no ledger. Then each seat gets its ledger — in the prototype, generated by a persona against that market's readings (the seam marked <code>DUMMY</code>); in production, loaded from the venue.</li>
+    <li><b>Set the clock.</b> Session start is the earliest market open; session end is the latest last trade. The scrubber spans that range in seconds.</li>
+  </ol>
+  <h3>Per frame</h3>
+  <ol>
+    <li>The playhead advances by tape time × speed (in review) or holds at the live edge.</li>
+    <li>The focused market folds to <em>t</em> (checkpoint plus replay) and all readers run. The focused seat's Book folds against last price.</li>
+    <li>The instruments render: five-minute candles aggregated from the same tape (with the value lines, the POC, the seat's fills and a regime ribbon of the reader's history), profile segments, pressure ladder for the current bar, value fill on the profile side, the seat's fills as arrows and its average as a dashed line on the flow side, the HUD regime with its strength, the viewport gliding — and, in fit mode, the row pitch shrinking — to keep value and price inside. Candles, profile and ladder share one set of rows, so a candle's high sits beside the profile bar for that price.</li>
+  </ol>
+  <h3>At cadences</h3>
+  <ul>
+    <li><b>Every 60 tape-seconds</b> (arena only): every seat's Book and readings are sampled, standings are computed and ranked, the tournament readers run, the seat strip and the standings tab redraw, and the previous bracket's scores are kept for the "biggest mover" reading.</li>
+    <li><b>Every 90 tape-seconds:</b> facts are rebuilt — market facts for the focused seat, its Book fact, and the tournament facts — and the engine steps. Each beat kind compares its materiality signature to the last emitted one; only material change produces a new version, and minimum gaps apply per kind. Beats above 0.5 importance auto-accept if the switch is on; the rest wait in the queue.</li>
+    <li><b>At bracket boundaries:</b> the written note regenerates.</li>
+    <li><b>On focus change:</b> the market kinds' signatures include the seat id, so switching seats emits that seat's headline, structure and book as new beats rather than "updates" of the previous seat's.</li>
+  </ul>
+  <div class="aside"><p><b>The sync guarantee.</b> A beat is stamped with the tape time it was emitted at, and never changes afterwards. The script header shows the latest beat's time against the tape. If they differ, the words are behind — by design — and the number tells you by how much. Nothing on any surface is ever regenerated from a later state and shown as if it were earlier.</p></div>
+</section>
+
+<section class="part" id="rules">
+  <p class="partno">Section 5 · the rulebook</p>
+  <p class="k" style="font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 6px">WHAT THIS SECTION DOES · the single index of every rule in force, and where each one is defined in full</p>
+  <h2>Rulebook</h2>
+  <p class="deck">The rules in force in the prototype, written so they can be argued with. Numbers are parameters; the structure is the point. <b>Every rule the app enforces is listed here.</b> R1–R13 are defined below; R14–R27 govern later pipelines and are defined in their own sections — the index says which.</p>
+  <div class="tw"><table>
+    <thead><tr><th style="width:52px">Rule</th><th>What it governs</th><th style="width:170px">Defined in</th></tr></thead>
+    <tbody>
+      <tr><td><b>R1</b></td><td>Seats — one to sixteen, one identity per contest</td><td>§5 below</td></tr>
+      <tr><td><b>R2</b></td><td>Session window</td><td>§5 below</td></tr>
+      <tr><td><b>R3</b></td><td>The market list is whatever the venues supply — amended from one market</td><td>§5 below</td></tr>
+      <tr><td><b>R4</b></td><td>Score is return on risk; dollars shown, ties only — amended<span class="v2tag">Amended V2</span><span class="v2note">V2: the EarnDuel Score is the sort (C1)</span></td><td>§5 below</td></tr>
+      <tr><td><b>R5</b></td><td>Position limit — the gate law</td><td>§5 below</td></tr>
+      <tr><td><b>R6</b></td><td>Drawdown lock-out<span class="v2tag">Amended V2</span><span class="v2note">V2: tapped out at a 15% drawdown from the peak (C2)</span></td><td>§5 below</td></tr>
+      <tr><td><b>R7</b></td><td>Flat at the close</td><td>§5 below</td></tr>
+      <tr><td><b>R8</b></td><td>Ranking and ties</td><td>§5 below</td></tr>
+      <tr><td><b>R9</b></td><td>Leader, with hysteresis</td><td>§5 below</td></tr>
+      <tr><td><b>R10</b></td><td>Disputes, settled by replay</td><td>§5 below</td></tr>
+      <tr><td><b>R11</b></td><td>Disclosure</td><td>§5 below</td></tr>
+      <tr><td><b>R12</b></td><td>Commentary — describe, never prescribe</td><td>§5 below</td></tr>
+      <tr><td><b>R13</b></td><td>Data and its licence</td><td>§5 below</td></tr>
+      <tr><td><b>R14</b></td><td>Consent per feed — camera, screen, recording</td><td><a href="#feeds">§8 · the feeds</a></td></tr>
+      <tr><td><b>R15</b></td><td>The audience sees the program only</td><td><a href="#feeds">§8 · the feeds</a></td></tr>
+      <tr><td><b>R16</b></td><td>A seat's screen shows what is in front of them, never what they will do</td><td><a href="#feeds">§8 · the feeds</a></td></tr>
+      <tr><td><b>R17</b></td><td>The take records the program</td><td><a href="#feeds">§8 · the feeds</a></td></tr>
+      <tr><td><b>R18</b></td><td>Calls are shared, never claimed</td><td>§5 below</td></tr>
+      <tr><td><b><s>R19</s></b></td><td><s>First look rotates</s> — retired; replaced by R56</td><td><a href="#turn">§19 · the turn</a></td></tr>
+      <tr><td><b>R56</b></td><td>No turns: every seat decides face down in one 60-second window; one lock, one flip, one fill price for everyone</td><td><a href="#turn">§19 · the turn</a></td></tr>
+      <tr><td><b>R57</b></td><td>Viewers ride a person, chosen before the lock; copies fill at the players' price, pooled pro-rata under a cap; the crowd number shows only after the flip<span class="v2tag">Amended V2</span><span class="v2note">V2: copies from $10, capped at 1.5% of liquidity (C5)</span></td><td><a href="#turn">§19 · the turn</a></td></tr>
+      <tr><td><b>R58</b></td><td>The featured seat is a camera choice, never a head start</td><td><a href="#turn">§19 · the turn</a></td></tr>
+      <tr><td><b>R59</b></td><td>A contest has one format — Reveal (default) or Open Floor — fixed at the start</td><td><a href="#floor">§20 · Open Floor</a></td></tr>
+      <tr><td><b>R60</b></td><td>Open Floor scores only fills the venue confirms; the screen is the show, never the score</td><td><a href="#floor">§20 · Open Floor</a></td></tr>
+      <tr><td><b>R61</b></td><td>Everything about another seat is 60 seconds late</td><td><a href="#floor">§20 · Open Floor</a></td></tr>
+      <tr><td><b>R62</b></td><td>No live copying in Open Floor; follow by record for a later Reveal contest</td><td><a href="#floor">§20 · Open Floor</a></td></tr>
+      <tr><td><b>R63</b></td><td>A shared screen is one window, consented, in Open Floor only</td><td><a href="#floor">§20 · Open Floor</a></td></tr>
+      <tr><td><b>R20</b></td><td>A cut happens at a round's end, never inside a break<span class="v2tag">Amended V2</span><span class="v2note">V2: the cut keeps the best EarnDuel Score</span></td><td><a href="#runofshow">§10 · the run of show</a></td></tr>
+      <tr><td><b>R21</b></td><td>The schedule is a fold, not a record</td><td><a href="#runofshow">§10 · the run of show</a></td></tr>
+      <tr><td><b>R22</b></td><td>Segments tile the runtime</td><td><a href="#runofshow">§10 · the run of show</a></td></tr>
+      <tr><td><b>R23</b></td><td>One vocabulary — no surface writes its own words</td><td><a href="#intent">§11 · the intent pipeline</a></td></tr>
+      <tr><td><b>R24</b></td><td>A signal is something that happened</td><td><a href="#intent">§11 · the intent pipeline</a></td></tr>
+      <tr><td><b>R25</b></td><td>Signals expire</td><td><a href="#intent">§11 · the intent pipeline</a></td></tr>
+      <tr><td><b>R26</b></td><td>Heat is colour; the verb is text</td><td><a href="#intent">§11 · the intent pipeline</a></td></tr>
+      <tr><td><b>R27</b></td><td>Intent never reveals the future</td><td><a href="#intent">§11 · the intent pipeline</a></td></tr>
+      <tr><td><b>R28</b></td><td>A hold stops the show for everyone; rehearsal controls are not production controls</td><td><a href="#runofshow">§10 · the run of show</a></td></tr>
+      <tr><td><b>R29</b></td><td>The contest is the only unit; a table for one is a contest of one</td><td><a href="#runofshow">§10 · the run of show</a></td></tr>
+      <tr><td><b>R30</b></td><td>One app per role — seat app and producer app, no toggle</td><td><a href="#feeds">§8 · the feeds</a> · <a href="#handover">§9 · the handover</a></td></tr>
+      <tr><td><b>R31</b></td><td>One HUD, drawn from one fold — the same band in both apps</td><td><a href="#handover">§9 · the handover</a></td></tr>
+      <tr><td><b>R32</b></td><td>Two answers to a call: back it or pass — FADE removed</td><td><a href="#handover">§9 · the handover</a></td></tr>
+      <tr><td><b>R33</b></td><td>The bracket is cut from the seats that sat down</td><td><a href="#runofshow">§10 · the run of show</a></td></tr>
+      <tr><td><b>R34</b></td><td>The standings are the contest's standings — cuts included<span class="v2tag">Amended V2</span><span class="v2note">V2: sorted by EarnDuel Score</span></td><td><a href="#runofshow">§10 · the run of show</a></td></tr>
+      <tr><td><b>R35</b></td><td>The ledger is instrument-agnostic</td><td><a href="#instruments">§12 · instruments and venues</a></td></tr>
+      <tr><td><b>R36</b></td><td>A trade is a fill the venue can vouch for</td><td><a href="#instruments">§12 · instruments and venues</a></td></tr>
+      <tr><td><b>R43</b></td><td>A room starts when it has the players it needs, and in a paid room when all have paid<span class="v2tag">Amended V2</span><span class="v2note">V2: entry is free; the seat gate stays (C3)</span></td><td><a href="#rooms">§15 · rooms, the lobby and the pot</a></td></tr>
+      <tr><td><b>R44</b></td><td>The lobby is first in, first out — offers held, then passed on</td><td><a href="#rooms">§15 · rooms, the lobby and the pot</a></td></tr>
+      <tr><td><b>R45</b></td><td>Every cent into the pot comes out of it, once — rake capped, dust to first</td><td><a href="#rooms">§15 · rooms, the lobby and the pot</a></td></tr>
+      <tr><td><b>R41</b></td><td>The hot zone is the broadcast frame — element capture or the compositor, never the whole tab, never a crop</td><td><a href="#output">§16 · the output pipeline</a></td></tr>
+      <tr><td><b>R42</b></td><td>The tally frames what is going out and never goes out itself</td><td><a href="#output">§16 · the output pipeline</a></td></tr>
+      <tr><td><b>R40</b></td><td>One row of icons under the stage — cards, then the producer's switches; a tap switches, a slide does not</td><td><a href="#feeds">§8 · the feeds</a></td></tr>
+      <tr><td><b>R39</b></td><td>The preview is the output — 16:9 on every device; vertical is a second output, not a phone layout</td><td><a href="#feeds">§8 · the feeds</a></td></tr>
+      <tr><td><b>R38</b></td><td>The HUD in three sections — name and seats · a seven-segment clock to the next cut · hold and stream</td><td><a href="#runofshow">§10 · the run of show</a></td></tr>
+      <tr><td><b>R37</b></td><td>A contestant is a tile: tap = programme, mute = their mic — never the book (amended from channel strips)</td><td><a href="#feeds">§8 · the feeds</a></td></tr>
+      <tr><td><b>R46</b></td><td>The floor liquidates: a seat that goes out is closed out at that moment, never below zero, and cannot take a place through a cut</td><td><a href="#runofshow">§10 · the run of show</a></td></tr>
+      <tr><td><b>R47</b></td><td>A contest is a record; its world is booted from the record — the same fold for yours and everyone else's</td><td><a href="#store">§18 · the contest store</a></td></tr>
+      <tr><td><b>R48</b></td><td>One air control — slide on, slide off, hold in the same unit; going on air never restarts a running contest</td><td><a href="#store">§18 · the contest store</a></td></tr>
+      <tr><td><b>R49</b></td><td>One tap, one switch — the icon row switches on the click alone and scrolls sideways under a finger</td><td><a href="#store">§18 · the contest store</a></td></tr>
+      <tr><td><b>R50</b></td><td>The ticker is the tape of calls — what landed, who backed it, who passed, how it went</td><td><a href="#output">§16 · the output pipeline</a></td></tr>
+      <tr><td><b>R51</b></td><td>Sideways, the frame takes the height and the side column takes the width that is left</td><td><a href="#output">§16 · the output pipeline</a></td></tr>
+      <tr><td><b>R52</b></td><td>Any buy-in from $1 to $10,000; a change re-prices every paid seat on the ledger, and the price is fixed at the start</td><td><a href="#rooms">§15 · rooms, the lobby and the pot</a></td></tr>
+      <tr><td><b>R55</b></td><td>Going live puts the host on camera; a camera that does not start says why</td><td><a href="#store">§18 · the contest store</a></td></tr>
+      <tr><td><b>R54</b></td><td>A page never styles its own tags — no stylesheet or script shares an id with the page, and every build is checked inside the host's wrapper</td><td><a href="#store">§18 · the contest store</a></td></tr>
+      <tr><td><b>R53</b></td><td>One design language, two apps — a skin moves the app's own parts and never copies them; every door keeps a key</td><td><a href="#store">§18 · the contest store</a></td></tr>
+    </tbody>
+  </table></div>
+  <div class="aside"><p><b>House rule for this document.</b> Any change to a pipeline, a workflow or the app's behaviour lands here in the same pass: a rule if it constrains, an eval if it can be asserted, and a row in this index either way. A rule that exists only in a section and not in this index is a rule nobody can find.</p></div>
+  <p class="k" style="font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);margin:14px 0 6px">RULES OF PLAY · R1–R13, R18–R19 — defined here in full. Numbers are never reused; R14–R17 and R20–R27 are defined in their own sections and indexed above.</p>
+  <div class="rule">
+    <div><span class="n">R1</span><div><b>Seats.</b><span>A contest holds one to sixteen seats. A seat is one identity for the whole session; seats cannot be transferred, merged or renamed once the contest is open. <em>Amended: the field was fixed at eight.</em></span></div></div>
+    <div><span class="n">R2</span><div><b>Session window.</b><span>The tournament runs from the market's regular-session open to its close. Fills outside the window are void. The clock is the exchange's; the Arena's playhead follows it.</span></div></div>
+    <div><span class="n">R3</span><div><b>The market list is whatever the venues supply.</b><span>A contest declares its venues; the instruments are the venues' own lists, however long. Every instrument carries a tape, a tick and a point value in dollars, and the ledger treats one instrument and one hundred exactly alike. <em>Amended: this rule was "one market". The single market was a convenience of the prototype, never a property of the contest.</em></span></div></div>
+    <div><span class="n">R4</span><div><b>Score is return on risk.</b><span>A seat is ranked on what it made against what it put at stake — session P&amp;L divided by capital at risk, with a floor of five percent of the starting balance so a single tiny bet cannot buy the top of the table. The dollar figure is shown beside it and used only to break ties. <em>Amended: the score was raw session P&amp;L, which with many instruments rewards whoever chose the most volatile one rather than whoever traded best.</em></span></div></div>
+    <div><span class="n">R5</span><div><b>Position limit.</b><span>Maximum absolute position of <em>4 contracts</em>. A fill that would breach it is rejected at the venue, not trimmed after the fact.</span></div></div>
+    <div><span class="n">R6</span><div><b>Drawdown lock-out.</b><span>If equity falls <em>20 points</em> below its session peak, the seat is flattened at the next mark and locked: no re-entry. The flattening fill carries the <code>lock</code> flag so the ledger itself records the enforcement. A locked seat keeps its rank; it is not removed.</span></div></div>
+    <div><span class="n">R7</span><div><b>Flat at the close.</b><span>Any open position is flattened at the session's last trade. Overnight risk is not part of the game.</span></div></div>
+    <div><span class="n">R8</span><div><b>Ranking and ties.</b><span>Ranked by score, descending. Ties broken by lower maximum drawdown; a further tie by fewer fills.</span></div></div>
+    <div><span class="n">R9</span><div><b>Leader.</b><span>A change of leader is declared only after the new leader holds first place for <em>three consecutive standings readings</em> (about three tape-minutes). This stops the broadcast flip-flopping on noise and is the same hysteresis the regime reader uses.</span></div></div>
+    <div><span class="n">R10</span><div><b>Disputes.</b><span>The tape and the ledgers are the record. A dispute is settled by replay: scrub to the moment, read the standings. No stored figure overrides a replay.</span></div></div>
+    <div><span class="n">R11</span><div><b>Disclosure.</b><span>Seats do not see each other's positions during the session. The broadcast does. What the audience sees is delayed by the venue's public-data delay, and the commentary engine reads only what the broadcast may show.</span></div></div>
+    <div><span class="n">R12</span><div><b>Commentary.</b><span>The engine describes; it never prescribes. It does not suggest trades to seats or to the audience, and the fact grammar has no directive forms. Every sentence carries the reader's confidence and can be traced to its refs.</span></div></div>
+    <div><span class="n">R13</span><div><b>Data.</b><span>Showing derived exchange data on a public broadcast is redistribution and is licensed by the exchange. This is a cost, not a design choice, and it arrives with the first public stream.</span></div></div>
+    <div><span class="n">R18</span><div><b>Calls are shared, never claimed.</b><span>Every agent call reaches every seat. Two seats may back the same call and the tape settles it identically for both — scarcity is not invented where the market has none. Seats are separated by <em>which</em> calls they take, how much they put behind each, and what they pass, bounded by the gate law of at most three live calls each (R5's successor in this build). There is no race to claim a call: speed would reward latency and connection quality over judgement, and would collapse the consent window the whole design rests on.</span></div></div>
+    <div><span class="n" style="text-decoration:line-through;opacity:.6">R19</span><div><b>First look — retired 27 Sep 2026.</b><span>One seat used to get each call for twenty seconds before the room, on a rotating button. Players read it as a turn someone else had taken, and with the audience copying trades a head start for one seat is a signal others can trade on. Replaced by <b>R56 · sealed reveal</b> (<a href="#turn">§19 · the turn</a>), adopted from the turn council (<a href="https://claude.ai/artifact/8vzBhjaom5DiGd2YktZFwj">perch-turn-council.html</a>). Every part of first look is inventoried in §19.4 and stripped in PERCH Arena V3.</span></div></div>
+  </div>
+  <div class="aside warn"><p><b>Where the numbers come from.</b> Four contracts and twenty points are placeholders sized to the simulated ES-like tape so that lock-outs actually happen in a demo session. In production they should be set from the instrument's average daily range and the seats' declared risk, and they should be visible on the standings tab at all times — as they are now.</p></div>
+</section>
+
+<section class="part" id="plug">
+  <p class="partno">Section 6</p>
+  <h2>Plugging in real seats</h2>
+  <p class="deck">The seam is the ledger. Everything above it stays.</p>
+  <p>A real seat's ledger is its venue fills, mapped to <code>{t, side, qty, price}</code>. The Arena does not care how they were produced. Three things have to hold:</p>
+  <ul>
+    <li><b>Time base.</b> Fill times must be on the market tape's clock. If the venue timestamps differ from the data feed's, align them before load — the fold assumes a fill at <em>t</em> happened after every trade with an earlier <em>t</em>.</li>
+    <li><b>Enforcement at the venue.</b> R5 and R6 are enforced where the orders are placed; the Arena computes them again from the ledger to confirm and to annotate. If the two disagree, the ledger is wrong or the venue is, and the replay shows which.</li>
+    <li><b>Live append.</b> During a live session fills append to the seat's ledger and trades append to the market's tape; the fold at the live edge is checkpoint plus the tail, exactly as in replay. There is no separate live path.</li>
+  </ul>
+<pre><i>// the only entry points that survive removing the DUMMY blocks</i>
+buildMarket(session)            <i>// Session → Market with checkpoints, samples, markers</i>
+seat = { id, name, av, col, market, fills }   <i>// fills from the venue</i>
+buildArena()                    <i>// wires seats to the market; in production, from your roster</i>
+
+<i>// CSV a seat's fills can arrive in (header required)</i>
+time,side,qty,price
+2026-09-16T14:02:11.480Z,buy,2,5641.50
+2026-09-16T14:31:05.020Z,sell,2,5644.00</pre>
+</section>
+
+
+<!-- ============================ THE FEEDS ============================ -->
+<section class="part" id="feeds">
+  <p class="partno">Section 8 · the feeds</p><p class="k" style="font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 6px">WHAT THIS SECTION DOES · defines every contestant's screen and camera as tracks with states, and how the producer sees both</p>
+  <h2>Every contestant's screen and camera, and the producer's switch</h2>
+  <p class="deck">A contest broadcast is not one stage. It is eight stages and a switcher. This section is the pipeline for pulling every trader's screen and camera, seeing all of them at once, and putting any one of them on the program the audience watches and the take records.</p>
+
+  <h3>What was lost in the merge, and what it becomes</h3>
+  <p>The Studio's Arena had a strip: the House and every seat as tiles; tap one and the instrument and the script became that seat's. The merge kept the leaderboard and the table seats and dropped the strip — a loss, not a conflict. It returns as something larger: a <b>multiview</b> of all eight contestants in producer mode, each with a live P&amp;L, a camera thumbnail and a view of their screen, and a <b>program switch</b> — tap a contestant and the broadcast becomes their screen with their camera in the corner, the cards still over it, the take still recording.</p>
+
+  <h3>The principle that makes it buildable now</h3>
+  <div class="aside"><p><b>A contestant's screen can be reconstructed before it can be captured.</b> Everything a trader sees in the Arena is a fold of the tape and their ledger — their open lots, their P&amp;L, their island, their board row. So the producer can draw any seat's view from data it already has, with no capture and no permission. A captured screen is the authentic feed and arrives when the transport exists; the reconstructed view is the fallback that is never missing. The switch never shows a black tile.</p></div>
+
+  <h3>The model</h3>
+<pre><b>Feed</b>     { seatId, kind: 'screen' | 'camera' | 'mic', track?, state, since, quality }
+          state: 'live' | 'reconstructed' | 'muted' | 'absent'
+          <i>// a seat has THREE: a screen, a camera and a mic, each consented on its own (R14).
+          // the camera is silent by design — sharing a face never ships a microphone with it;
+          // a producer mutes a voice (state 'muted', track still subscribed) without touching the picture. The producer shows the screen full-frame
+          // and the camera as a picture-in-picture over it — on every multiview tile and on the programme.
+          // screen never reads 'absent': with no captured track it is reconstructed from the tape and that
+          // seat's ledger, so a tile is never black. camera reads 'live' only when it carries a track.</i>
+<b>Program</b>  { seatId | 'host', layout: 'stage' | 'screen+pip' | 'split' | 'multiview', cardsOnAir }
+<b>Consent</b>  { seatId, camera: bool, screen: bool, record: bool, since }        <i>// per contestant, revocable, in the ledger</i>
+
+contestant device                        the producer                          the audience
+────────────────                        ────────────                          ────────────
+camera + mic ──┐                        multiview: 8 tiles                     program only
+screen (tab) ──┼── WebRTC ──► SFU ──►   ├ camera thumb · screen thumb · P&L    (never the multiview)
+ledger writes ─┘   (signalled            ├ tap = program switch
+                    by the ledger        ├ preview / program / cards
+                    service)             └ compositor ──► take (recording)
+                                                        ──► #overlay / OBS ──► RTMP / HLS
+the spine (tape + ledgers) ──────────►   reconstructed views for any seat, always available</pre>
+
+  <h3>Sources, per contestant</h3>
+  <ul>
+    <li><b>Camera and microphone</b> — <code>getUserMedia</code>, 360p at 30 fps for the thumbnail and the picture-in-picture, 720p when they are the program. The mic is theirs to mute; the producer never unmutes anyone.</li>
+    <li><b>Screen</b> — <code>getDisplayMedia</code> of their Arena tab (or their own charts, if they trade elsewhere), 720p at 15 fps. Shared by choice, revocable at any time; when it stops, the reconstructed view takes its place without a cut to black.</li>
+    <li><b>Ledger writes</b> — already flowing through the ledger service. They drive the reconstructed view, the P&amp;L on the tile, and the leaderboard; they are the truth the feeds are pictures of.</li>
+  </ul>
+
+  <h3>Transport</h3>
+  <p>Eight contestants sending two tracks each to one producer is sixteen inbound streams; a peer mesh would make every contestant send to every viewer. So the feeds go through a <b>selective forwarding unit</b> — the producer subscribes to all sixteen; contestants subscribe to none of each other's, only to the program if they want to watch it. Signalling rides the same WebSocket as the ledger service, so a seat that is connected to the ledger is a seat that can be asked for its feeds. Bandwidth: roughly 2.5 Mb/s per contestant up, about 20 Mb/s to the producer, well within a studio connection. The SFU is the one new piece of infrastructure, and it is off-the-shelf.</p>
+
+  <h3>The producer's surfaces</h3>
+  <ul>
+    <li><b>Multiview</b> — one tile per seat: that seat's own band on top (balance, open lots with unrealised, P&amp;L, and the lot in front of them), their screen beneath it, and <b>their camera as a picture-in-picture in the corner of their screen</b>, bordered mint when it is live and hatched when it is muted or absent. The tile's foot names both feeds' states — <code>RECONSTRUCTED · CAM LIVE</code>. Tap a tile: it becomes the program, and the same camera moves to the programme's corner at full size with a label. Nothing on a tile is an arena total; the room's aggregates live on the top bar and the board.</li>
+    <li><b>Program</b> — what the audience sees and the take records: the stage, or a contestant's screen with their camera in the corner, or a split of two, or the multiview itself for a wide shot. The cards on air stay in their positions over whichever program is up; the lower third names the contestant on program.</li>
+    <li><b>The compositor</b> — the same 1280×720 renderer the take already uses, now with a program layer under the cards. The <code>#overlay</code> route keeps its job for OBS, and the compositor's stream can itself be the OBS source, so nothing on the audience side changes when the program switches.</li>
+  </ul>
+
+  <h3>Rules that come with feeds</h3>
+  <div class="rule">
+    <div><span class="n">R32</span><div><b>Two answers to a call: back it or pass.</b><span>A lot is answered one of two ways — <b>BACK</b> takes the position the reader proposed, at the size the ruler sets; <b>PASS</b> takes none. There is no third answer. <em>Amended: an earlier draft allowed FADE — a position against the call, scored for the pot — at the table only. It is removed: it doubled the vocabulary of every surface for a move that was available in one mode, and a seat that disagrees with a call already expresses it by passing and keeping its powder dry.</em> Confidence is a separate axis and stays: it is a number on the card, not a verdict.</span></div></div>
+    <div><span class="n">R31</span><div><b>One HUD, drawn from one fold.</b><span>Both apps read a seat's numbers from the same component — avatar, rank, balance, open lots with unrealised, session P&amp;L, fills and at-risk, folded from that seat's ledger by <code>seatBook</code>. The seat app wears it as its top bar; the producer wears it above a seat's screen and, smaller, on every multiview tile. There is no second HUD to drift: a change to the fold changes every surface, and a number that does not come from the fold does not go on screen.</span></div></div>
+    <div><span class="n">R30</span><div><b>One app per role.</b><span>The seat app seats players; the producer app produces. There is no toggle between them — the seat link opens one, the producer link opens the other, and opening a producer link in the seat app says so rather than changing what the app is. Going live starts the contest; it does not turn a player into a producer or start a take. A producer attaches to the contest and runs their own programme (R30 works with the handover in §9).</span></div></div>
+    <div><span class="n">R14</span><div><b>Consent per feed.</b><span>A contestant grants camera, screen and recording separately, and can revoke any of them mid-session. Revocation is a ledger entry; the producer's multiview shows the tile go to reconstructed or muted, never to a frozen last frame.</span></div></div>
+    <div><span class="n">R15</span><div><b>The audience sees the program only.</b><span>The multiview is the producer's, never distributed. A contestant's screen reaches the audience only when the producer puts it on program, and the lower third says whose it is.</span></div></div>
+    <div><span class="n">R16</span><div><b>A seat's screen shows what is in front of them, never what they will do.</b><span>The program and the multiview show each seat's own HUD — balance, open, session P&amp;L — and the lot in front of them: which call they are looking at, which side, and where their ruler sits. That is the contest, and it costs nobody an edge: every call reaches every seat anyway (R18), so watching someone consider one reveals no information a rival did not already have. <em>Amended from the original rule, which redacted pending consent; the redaction protected nothing and hid the only moment worth watching.</em> What remains private is the future: nothing on any surface reveals a seat's decision before they make it, and a seat's ruler is shown at its current position only, never at the value they will eventually choose.</span></div></div>
+    <div><span class="n">R17</span><div><b>The take records the program.</b><span>What was on program, when, and whose it was is written to the read log alongside what was said, so a replay of the broadcast can be reconstructed from the ledger and the switch log even if the video is lost.</span></div></div>
+  </div>
+
+  <h3>Phases</h3>
+  <div class="phase">
+        <div class="ph"><div class="k">FEEDS 1<small>BUILT</small></div><div><b>Multiview and the switch, on reconstructed views — shipped.</b><ul><li>Producer → Multiview: eight tiles, each drawing that seat's view from the tape and their ledger, with rank, session P&amp;L, open lots and fills.</li><li>Tap a tile to put it on program; the broadcast, the compositor and the take follow; PROGRAM · THE STAGE returns to the host.</li><li>Every switch is written to the read log with the tape time and whose screen it was (R17).</li><li>The host's camera appears in the corner of the program when it is on.</li></ul><div class="exit">exit met: switched between all eight during a take; the recording shows each one, labelled</div></div></div>
+    <div class="ph"><div class="k">FEEDS 2<small>SFU + signalling</small></div><div><b>Live cameras.</b><ul><li>Contestants join the session from the ledger service's socket; camera and mic through the SFU; thumbnails in the multiview; camera-in-corner on program.</li><li>Consent entries in the ledger; mute and revoke honoured within a second.</li></ul><div class="exit">exit: eight faces live in the multiview from eight devices</div></div></div>
+    <div class="ph"><div class="k">FEEDS 3<small>screens</small></div><div><b>Captured screens.</b><ul><li>Screen share per contestant through the same SFU; the tile marks captured vs reconstructed; the program prefers captured, falls back without a cut.</li><li>R16 redaction on the reconstructed view; the delay on switching to a captured screen.</li></ul><div class="exit">exit: a contestant's own charts on program, and their tile falling back cleanly when they stop sharing</div></div></div>
+    <div class="ph"><div class="k">FEEDS 4<small>distribution</small></div><div><b>The audience.</b><ul><li>The compositor's stream as the OBS source, or direct RTMP from the producer's machine; HLS for the web; the #overlay route for hybrid setups.</li><li>The data licence from R13 before the first public stream.</li></ul><div class="exit">exit: one public stream, eight contestants, a producer switching between them, a take that matches</div></div></div>
+  </div>
+  <p>Feeds 1 needs nothing external and restores what the merge lost, with the program switch and the compositor on top. Feeds 2 and 3 need the SFU and the ledger service's socket — the same backend Phase 4 already calls for, so they arrive together. Feeds 4 is the last mile.</p>
+</section>
+
+<!-- ============================ THE HANDOVER ============================ -->
+<section class="part" id="handover">
+  <p class="partno">Section 9 · the handover</p><p class="k" style="font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 6px">WHAT THIS SECTION DOES · defines the contest as the unit, its two links, its roles and what each role may do</p>
+  <h2>The contest is the unit; the link is its address; the producer is a subscriber</h2>
+  <p class="deck">A commentator is not a player who flipped a switch. They are a party who attaches to a contest that already exists, with their own credentials and their own output. This section is the framework for that: what a contest is, the two doors into it, who may do what, and how a standalone producer app would find contests and run them — with the assumptions written as evals so none of them stays in inventory.</p>
+
+  <h3>The model</h3>
+<pre><b>Contest</b>   { id, name, host, createdAt, size, roundMin, bracket, startedAt, endedAt, phase }
+            phase: draft → open → live → done          <i>// forward only; no skipping, no reversing</i>
+            id = hash(name, createdAt)                 <i>// deterministic, unique</i>
+
+<b>Links</b>     seat:     #contest=&lt;id&gt;&amp;role=seat                      <i>// join and trade — refused unless phase = open</i>
+            producer: #contest=&lt;id&gt;&amp;role=producer&amp;key=&lt;k&gt;      <i>// attach — k derives from id; any phase</i>
+
+<b>Roles</b>     host      creates, sets up, goes live, may produce its own stream
+            seat      trades, judges at the table, is scored
+            producer  attaches read-only: tape, every ledger, every feed; can NEVER trade or act as a seat
+
+<b>Session</b>   { role, contest, attachedAt, producerName }   <i>// per device, from the link it opened with</i>
+<b>Production</b> { program, cards on air, take, switch log }    <i>// per producer, never shared between producers</i></pre>
+
+  <h3>Why the link is the handover</h3>
+  <ul>
+    <li><b>One truth, two apps.</b> The seat app and the producer app share the spine and the contest record; they differ only in role and in surface. A separate build ships the producer half against the same spine — the id is the seam, not a new protocol.</li>
+    <li><b>Rights are enforced in code, not in rules.</b> A producer session cannot open the consent sheet, cannot act as a seat, cannot write to any ledger. The evals check this by trying.</li>
+    <li><b>Many producers, one contest.</b> Three commentators attach with the same producer link and each gets their own programme, cards, take and switch log. What is shared is the contest; what is private is the production. A switch by one is not a switch by another.</li>
+    <li><b>Attach in any phase.</b> Pre-show (open), during (live), or after (done — a finished contest can be produced cold from replay, because the replay is a fold of the ledgers and the tape).</li>
+    <li><b>The key is bound to the contest.</b> It derives from the id; a key from one contest cannot attach to another; a tampered key is refused and the session is left as it was.</li>
+  </ul>
+
+  <h3>The producer app, as a flow</h3>
+<pre>open the app  ──►  DIRECTORY  ──►  pick a contest (open · live · done)  ──►  ATTACH (link or tap)
+                     │                                                          │
+                     │  what you can see: contests you hold a key for,          ▼
+                     │  plus public ones in your organisation                 the contest's tape, ledgers, feeds
+                     │                                                          │
+                     └──────────────────────────────────────────────────────────▼
+                                             SWITCHBOARD · MULTIVIEW · BEATS · REPLAY · EVALS
+                                                        │
+                                                        ▼
+                                             your programme → your take → your stream</pre>
+  <p>In the current build the directory is the contest store (§18): every entry is a record, and attaching to one boots that contest's whole world — its tape, instruments, seats, bracket, clock and standings — from the record, so the producer can call it. In production the same record comes from the contest service and the tape from the market service (Phase 3); the shape the page boots from does not change.</p>
+
+  <h3>Assumptions, each with its eval</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Assumption</th><th>Eval</th></tr></thead>
+    <tbody>
+      <tr><th>A contest has one identity</th><td>A contest id is deterministic and unique</td></tr>
+      <tr><th>The two doors are different doors</th><td>One contest, two links, two doors — both carry the id, only the producer link carries a key</td></tr>
+      <tr><th>A key cannot be lifted from one contest to another</th><td>A producer key is bound to its contest</td></tr>
+      <tr><th>A bad key does nothing</th><td>A wrong producer key is refused, and the session is left untouched</td></tr>
+      <tr><th>A contest cannot go backwards</th><td>The state machine only moves forward</td></tr>
+      <tr><th>Seats close when the contest does</th><td>Seats cannot join a finished contest</td></tr>
+      <tr><th>Producers can produce a replay</th><td>A producer can attach to a finished contest</td></tr>
+      <tr><th>A producer is a spectator with tools</th><td>A producer is read-only · A producer cannot open the consent sheet</td></tr>
+      <tr><th>Attaching is an event, not a state</th><td>Attaching is logged with the contest id</td></tr>
+      <tr><th>Productions do not bleed into each other</th><td>Producers are independent</td></tr>
+      <tr><th>Every switch knows which contest and which producer</th><td>The programme log carries the contest</td></tr>
+      <tr><th>A seat is two feeds, not one</th><td>Every seat has two feeds</td></tr>
+      <tr><th>A feed is never in an unknown state</th><td>A feed always has a state</td></tr>
+      <tr><th>A screen is never black</th><td>A screen is never missing — reconstructed when not captured</td></tr>
+      <tr><th>A camera never claims to be live without a track</th><td>A camera says so when it is not there</td></tr>
+      <tr><th>The producer sees screen and camera together</th><td>Every multiview tile carries a picture-in-picture · The programme carries the seat's camera</td></tr>
+    </tbody>
+  </table></div>
+  <p>These sit in the app's EVALS tab beside the rules of play, and run against the live spine. One hundred and thirty-three assertions on the host's own contest in the console, and up to one hundred and thirty-nine once it is live or attached; sixty-nine in the seat app's V2 skin before the start and seventy-four once live (the bracket and air evals run only once a contest has started) — all green at the time of writing on desktop, phone and sideways phone, against every contest in the store.</p>
+
+  <h3>What the standalone producer app would add</h3>
+  <ul>
+    <li><b>A directory served by the ledger service</b> — contests you hold keys for, plus public ones; search, filter by phase, favourites.</li>
+    <li><b>Tape by id</b> — attaching loads that contest's tape and ledgers over the socket; the spine folds them exactly as it folds the local ones. <em>The in-page half is built: attaching boots the world from the record (§18); only the transport remains.</em></li>
+    <li><b>Producer identity</b> — a name on the switch log and the take, so three commentators' outputs are attributable.</li>
+    <li><b>Output routing</b> — each producer's compositor to their own RTMP or OBS source; the contest itself has no "official" stream unless the host makes one.</li>
+  </ul>
+</section>
+
+<!-- ============================ THE RUN OF SHOW ============================ -->
+<section class="part" id="runofshow">
+  <p class="partno">Section 10 · the run of show</p><p class="k" style="font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 6px">WHAT THIS SECTION DOES · defines the contest's time — segments, rounds, breaks, cuts — and the playhead that reads it</p>
+  <h2>The schedule is the pipeline; the playhead is its face</h2>
+  <p class="deck">A contest is not a clock that counts down once. It is a run of show: a pre-show, rounds named by the field they hold, breaks between them, and a result at the end. Every surface that speaks about time — the playhead, the leaderboard's header, the cuts, the lower third, the countdowns — reads from one fold of the contest's own settings. Nothing about timing is stored anywhere else.</p>
+
+  <h3>The model</h3>
+<pre><b>Contest</b>    { size, bracket, roundMin, breakMin, preshowMin, resultMin, startedAt }
+
+<b>Segment</b>    { kind, name, from, to, seats, keep?, round? }
+            kind: 'preshow' | 'round' | 'break' | 'result'
+            name: rounds are named by the field they hold —
+                  32 → ROUND OF 32 · 16 → ROUND OF 16 · 8 → QUARTER-FINAL · 4 → SEMI-FINAL · 2 → FINAL
+
+<b>Schedule</b>   contestSchedule(c) → { segs[], from, to, runtime, rounds }
+            a pure fold of the contest; no state, no storage, recomputed at every frame
+
+<b>Reads</b>      segmentAt(t)   → the segment the playhead is inside
+            nextTouch(t)   → { at, seg, in } — the next boundary and the time to it
+            contestState(t)→ round, field, cuts, phase; cuts happen at each ROUND's end, never in a break</pre>
+
+  <h3>An eight-seat contest, laid out</h3>
+<pre>PRE-SHOW │ QUARTER-FINAL      │ BREAK │ SEMI-FINAL         │ BREAK │ FINAL              │ RESULT
+  5 min  │ 30 min · 8 seats→4 │ 5 min │ 30 min · 4 seats→2 │ 5 min │ 30 min · 2 seats→1 │ 5 min
+0────────5───────────────────35──────40──────────────────70──────75──────────────────105─────110
+
+runtime 110 min · 3 rounds · 2 breaks · 2 shoulders</pre>
+  <p>Change the field to sixteen and the schedule grows a round and a break by itself: ROUND OF 16 → QUARTER-FINAL → SEMI-FINAL → FINAL, 140 minutes. Set the break to none and the break segments simply do not exist. The bracket, the names, the runtime and the cut points all follow from <code>size</code>, <code>roundMin</code> and <code>breakMin</code>.</p>
+
+  <h3>The playhead</h3>
+  <ul>
+    <li><b>The ruler is the run of show.</b> Each segment is a block in its own colour — rounds mint, breaks graphite, pre-show blue, result amber — labelled with its name and, for a round, the field it holds and the field it passes on (<code>8 SEATS → 4</code>).</li>
+    <li><b>Boundaries are marked and clocked.</b> Every segment's start carries a tick and its wall time under the rule, so a producer can see when the next thing happens without arithmetic.</li>
+    <li><b>The head reports two things</b>: where it is, and what is next. <code>QUARTER-FINAL · 8→4 · BREAK IN 03:22</code>, or inside a break, <code>BREAK · SEMI-FINAL IN 02:05</code>.</li>
+    <li><b>Scrubbing walks the show.</b> Drag anywhere on the schedule and everything recomputes at that moment — standings, cuts already made, the field still in.</li>
+    <li><b>Before it starts</b> the playhead shows the whole planned runtime, so a producer can see the shape of the night before anyone sits down.</li>
+    <li><b>There is no transport under the programme.</b> The clock belongs to the contest: it starts when the contest goes live and otherwise moves only when a producer moves it. The one live control is <b>HOLD</b>, the key on the left of the air control in the HUD (R28, R48). Play, pace and jump-to-start are rehearsal controls and live in REPLAY · SIM.</li>
+  </ul>
+
+  <h3>Rules that come with the run of show</h3>
+  <div class="rule">
+    <div><span class="n">R20</span><div><b>A cut happens at the end of a round, never inside a break.</b><span>The field halves on the round's own P&amp;L — the difference between each seat's equity at the round's end and at its start. A break carries no scoring and no elimination; balances and open positions carry across it untouched.</span></div></div>
+    <div><span class="n">R33</span><div><b>The bracket is cut from the seats that sat down.</b><span>At the moment a contest goes live the field is fixed to the seats actually occupied, and the bracket is derived from that number — not from the size chosen in setup. Five seats give 5 → 2 → 1, not 8 → 4 → 2 → 1 with one seat eliminated. The schedule's rounds follow the bracket, so the runtime shown before the start is the runtime that runs.</span></div></div>
+    <div><span class="n">R34</span><div><b>The standings are the contest's standings.</b><span>A seat is out if its own book locked it out (R6) <em>or</em> if it was cut at the end of a round (R20), and the standings carry the round it went out in. Survivors rank first; the eliminated sit below them, most recently cut first. Every surface that reads the standings — the leaderboard, the switchboard keys, the multiview, the room totals, the producer's board — inherits the elimination from the same fold. <em>Found by eval: the board painted the cut but the standings did not carry it, so SEATS LIVE read 8/8 through a whole bracket.</em></span></div></div>
+    <div><span class="n">R35</span><div><b>The ledger is instrument-agnostic.</b><span>Every entry's call names its instrument and its venue; every fold — outcome, P&amp;L, risk, the screen a producer sees — looks the tape up from that name. Nothing anywhere holds "the market". Adding an instrument is registering a record and a tape; no surface, no rule and no eval has to change, and an eval registers one at runtime to prove it.</span></div></div>
+    <div><span class="n">R36</span><div><b>A trade is a fill the venue can vouch for.</b><span>The screen is not the record; the ledger is, and the ledger is built from fills. On-chain venues — Phoenix, Jupiter, any Solana market — publish every fill as a transaction, so a seat registers a wallet and its trades are verified by anyone. A centralised venue needs the seat's read-only key so the fills can be pulled. What cannot be verified from the venue is not in the ledger, whatever the screen showed.</span></div></div>
+    <div><span class="n">R37</span><div><b>A contestant is a tile, and a tile does two things.</b><span>On the console (producer v3) every seat at the table is a tile, like a video call, plus one for the stage and one for the caller. The tile shows the person — their camera when it is live, their colour and initials when it is not — with their rank or P&amp;L and a green ring that grows with how engaged they are. Tapping the tile puts that seat on programme, and the tile takes the programme's red border. The mute button silences that seat's microphone feed (the feed stays subscribed and reads <code>muted</code>). Nothing on a tile changes what a seat trades or how it is scored. <em>Amended: the tile replaces a channel strip with a fader and solo. A per-person level is left to the media server's normalising; the caller's volume is a show setting.</em></span></div></div>
+    <div><span class="n">R38</span><div><b>The HUD answers one question — where is the contest now — in three sections.</b><span>Left: the contest's name, and under it the seats (<em>5/8 seated</em> before the start, <em>8/8 in</em> falling to <em>4/8 in</em> as the cuts land). Middle: the time to the next touch point — the cut in a round, the next round's start in a break — on a seven-segment clock, with one line under it (<em>Round 1/3</em>, <em>Round 2/3 next</em>, <em>Held · …</em>, <em>Champion · Eli</em>) and a thin line that fills as the stretch runs out. Right: one air control — the hold key and the slide to go on air in a single unit (R48). The clock's colour is its state: teal in a round, amber in a break or a hold, red in the last minute before a cut. Live, held and recording are not repeated as lights; the take's running time sits inside the air control. <em>Amended: Hold and Stream were two buttons.</em> The leader, room totals and money at risk belong to the tiles and the standings, not the cluster. <em>Amended: on a wide screen the air control takes its own row under the name and the clock. It needs 212px and the HUD card is 384–420px, so as a third column it was squeezed to about 113px and spilled left over the clock digits; an eval now asserts the air control never covers the clock, at every size.</em></span></div></div>
+    <div><span class="n">R39</span><div><b>The preview is the output.</b><span>What the producer sees inside the hot zone (R41) is exactly what the broadcast carries, on every device, at the stream's own aspect — 16:9 — letterboxed rather than stretched or cropped. A phone shows the same frame smaller, and every cell of the band shrinks to fit rather than being dropped. Held sideways, a phone takes the desktop arrangement — the frame and the icon row on the left, the HUD over the contestants on the right, the timeline reduced to a strip of segments. A page can ask for landscape but cannot always force it: on Android the Landscape control goes full screen and locks the orientation; iOS does not let a page lock orientation, so there the control asks the producer to turn the phone. A vertical 9:16 programme is a second output with its own layout, not a phone setting. <em>Amended: the band above the picture was producer-only; it is now part of the broadcast, inside the hot zone, and the 16:9 is the band and the stage together.</em></span></div></div>
+    <div><span class="n">R40</span><div><b>One row of icons under the stage: the cards, then the producer's switches.</b><span>Directly under the programme, at the programme's own width, runs one row of labelled icons that scrolls sideways when it runs out of room. The first group is the seven cards on air — Regime, Shape, Leaderboard, Lower third, Ticker, Partners and Camera box — which light in their colour, several at once. Camera box is on by default; switching it off takes the player's camera out of the corner of the programme and out of the recorded take together, so the preview and the output never disagree (R39). The band above the picture is the producer's readout and is never part of the output, so the camera is not moved there. After a divider come the switches that belong to the producer alone: Camera, Mic, Screen, Record, Auto and Settings. One tap is one switch, and it happens on the click alone — a finger that scrolls the row sideways never produces a click, so scrolling switches nothing (R49). Multiview, standings, beats and evals are not repeated here: they open from the contest's name. <em>Amended twice: the cards were a vertical ruler, then an icon pane beside the stage; the controls were a grid of pads. One row does both jobs and gives the stage and the contestants the space.</em></span></div></div>
+    <div><span class="n">R41</span><div><b>The hot zone is the broadcast frame, and only it goes out.</b><span>One element, <code>#hotzone</code>, holds the band and the stage at a fixed 16:9 and nothing else. The timeline, the HUD, the tiles, the icon row and the tally are outside it. The output is taken from it one of two ways and no other: <b>element capture</b> (the browser renders only the hot zone's own subtree — <code>RestrictionTarget</code>), or, where the browser does not offer that, the <b>compositor</b>, which redraws the hot zone from its own data — the band from the band's cells, the programme from its picture, every card, the partners strip, the considering pill and the camera box. A whole-tab picture is never sent. Region crop is not used, because it crops pixels and would carry anything drawn over the frame. Anything visible inside the frame must be drawn by the compositor, and nothing is shown inside the frame that the output would not carry. The camera box shows the player's camera when there is one and, when there is not, a camera-off slate — their colour, initials and name — which the compositor draws identically; the idle considering pill is hidden in both. <em>Corrected: an earlier pass hid the camera box whenever there was no live camera, which in practice hid it for every remote player.</em></span></div></div>
+    <div><span class="n">R42</span><div><b>The tally tells the producer what is going out, and never goes out itself.</b><span>Whenever the show is live or recording, the hot zone is framed in red with a Live mark (Rec when recording off air) — a tab above the frame's corner on desktop, above it on a phone. The tally is a sibling laid over the hot zone, never part of it, so element capture cannot see it; the compositor never draws it. It is the producer's tally light, not the audience's.</span></div></div>
+    <div><span class="n">R43</span><div><b>A room starts when it has the players it needs — and, if it is paid, when every one of them has paid.</b><span>Every contest is played in a Room. Access is <em>invite</em> (seats go to whoever holds the seat link, first come) or <em>open</em> (strangers queue in a lobby). The start is gated: the seated count must reach the field size, and in a paid room each seated player must have a buy-in in the pot ledger. The gate names what is missing — seats to fill, players to pay. A paid room needs at least two players. Once live, the bracket follows who sat (R33).</span></div></div>
+    <div><span class="n">R44</span><div><b>The lobby is first in, first out.</b><span>In an open room, players wait in a queue whose length everyone can see. An open seat is offered to whoever has waited longest, held for them for a fixed time (thirty seconds), and passed to the next in line if they decline or let it lapse. A player who stands up before the start rejoins the back of the queue. Invite-only rooms have no lobby.</span></div></div>
+    <div><span class="n">R45</span><div><b>Every cent into the pot comes out of it, once.</b><span>Money lives in its own append-only pot ledger — buy-ins, refunds, the rake, payouts — in integer minor units, never in the trading ledger. The pot is buy-ins less refunds; the house rake is a set percentage of it, capped at twenty; the prize pool is the rest. At the finish the pool is paid by the payout table for the field size (2: 100% · 4: 70/30 · 8: 50/30/20 · 16: 40/25/15/10/5/5), in the standings' own order (R34), with any rounding remainder going to first place. A room settles once. Leaving before the start refunds the buy-in in full; cancelling refunds everyone. After settlement, money in equals money out: payouts plus rake.</span></div></div>
+    <div><span class="n">R46</span><div><b>The floor liquidates.</b><span>When a seat's balance reaches the floor (R6) it is out, and everything it holds is closed at that moment: its open lots stop moving its book, its balance is frozen, and a loss that would carry it past zero is the venue's liquidation shortfall, never a negative balance. At a cut, seats the floor has already taken rank below every solvent seat and cannot take a place through — if fewer solvent seats remain than the bracket keeps, the next round simply holds fewer. <em>Found by the contest store: a sixteen-seat perps ladder at 10× broke the old rule on its first boot, with two seats below zero and busted seats "surviving" a cut.</em></span></div></div>
+    <div><span class="n">R21</span><div><b>The schedule is a fold, not a record.</b><span>It is recomputed from the contest's settings and its start time every time it is read. There is no stored timetable to drift out of step with the tape, and scrubbing backwards un-runs the show exactly.</span></div></div>
+    <div><span class="n">R22</span><div><b>Segments tile the runtime.</b><span>Every moment from the pre-show to the result belongs to exactly one segment: no gaps, no overlaps, and the next touch point is always knowable except past the end.</span></div></div>
+    <div><span class="n">R29</span><div><b>The contest is the only unit; a table for one is a contest of one.</b><span>There is no solo mode and no practice mode. A player alone is a contest with one seat, one round and no cut — the same schedule, the same ledger, the same links, the same evals. Adding friends changes the field, not the code path: at two seats the round becomes a FINAL, at four a SEMI-FINAL, and the bracket takes over. Nothing in the app branches on "alone" versus "together".</span></div></div>
+    <div><span class="n">R28</span><div><b>A hold stops the show for everyone.</b><span>A producer may hold the contest — a fault, an incident, a break that has to run long. The hold stops the playhead, and because every fold reads its time from the playhead, the round, the break, the countdown to the next cut and every seat's book freeze with it. There is no separate paused state to drift out of step. Rehearsal controls — play, pace, jump to start — are not production controls and live only in REPLAY · SIM; the live surface carries one control, HOLD, inside the air control (R48).</span></div></div>
+  </div>
+
+  <h3>Assumptions, each with its eval</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Assumption</th><th>Eval</th></tr></thead>
+    <tbody>
+      <tr><th>A schedule is rounds with breaks between them, not around them</th><td>A schedule is rounds and the breaks between them</td></tr>
+      <tr><th>Time is fully accounted for</th><td>Segments tile the runtime with no gap and no overlap</td></tr>
+      <tr><th>The runtime is what its parts add to</th><td>Runtime is the sum of its parts</td></tr>
+      <tr><th>A round's name comes from its field</th><td>Rounds are named by the field they hold</td></tr>
+      <tr><th>Any field size schedules itself</th><td>Any field shape schedules itself (4, 8, 16)</td></tr>
+      <tr><th>No break means no break</th><td>A contest with no break has no break segment</td></tr>
+      <tr><th>A break is a place, not a gap</th><td>A break is a segment you can be inside</td></tr>
+      <tr><th>The producer always knows what is next</th><td>The next touch point is always known</td></tr>
+      <tr><th>The end is the end</th><td>The last segment has no next segment but has an end</td></tr>
+      <tr><th>Cuts follow the schedule's rounds</th><td>The bracket halves and is deterministic — cutting at each round's end</td></tr>
+      <tr><th>The leaderboard loses a seat when the contest does</th><td>The leaderboard loses a seat when the contest does</td></tr>
+      <tr><th>A row carries the round it went out in</th><td>The cut is written on the row</td></tr>
+      <tr><th>The living rank above the eliminated</th><td>Survivors rank above the eliminated</td></tr>
+      <tr><th>A bracket ends with one seat</th><td>One seat is left standing</td></tr>
+      <tr><th>The seated field defines the bracket</th><td>The bracket is cut from the seats that sat</td></tr>
+    </tbody>
+  </table></div>
+  <div class="aside"><p><b>These evals earned their keep immediately.</b> Written against the model, they failed four times on first run: the result segment was pushed without advancing the schedule's clock, so the runtime came out five minutes short, the end-of-show read wrong, and the bracket eval was still assuming rounds ran back to back. All four were real bugs in the new code, found before anything was published. Forty assertions now pass.</p></div>
+</section>
+
+<!-- ============================ THE INTENT PIPELINE ============================ -->
+<section class="part" id="intent">
+  <p class="partno">Section 11 · the intent pipeline</p><p class="k" style="font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 6px">WHAT THIS SECTION DOES · turns what a contestant actually does into the words the broadcast speaks about them</p>
+  <h2>INTENT — what a seat is doing, in words the broadcast can use</h2>
+  <p class="deck">Signals in, vocabulary out. Every phrase a producer reads about a contestant — on the programme's pill, on a multiview tile, in the read log — is the last signal that seat emitted, mapped through one table. Nothing writes its own words, and nothing is inferred from a guess about what someone might be thinking.</p>
+
+  <h3>11.1 · The signal</h3>
+<pre><b>Signal</b>  { seat, kind, at, tape, call, agent, side, px, detail, heat }
+        at    wall time · tape  the playhead's time, so a replay can re-say it
+        heat  0 idle · 1 looking · 2 working · 3 committing  — drives colour, never text</pre>
+
+  <h3>11.2 · The listeners — what raises a signal</h3>
+  <div class="tw"><table>
+    <thead><tr><th>What the seat did</th><th>Signal</th><th>Words on air</th><th>Heat</th></tr></thead>
+    <tbody>
+      <tr><td>A lot lands on their tape</td><td><code>arrived</code></td><td>A LOT LANDED · WYCKOFF-03</td><td>0</td></tr>
+      <tr><td>They tear the pack open</td><td><code>viewing</code></td><td>VIEWING · WYCKOFF-03</td><td>1</td></tr>
+      <tr><td>They press play on the memo</td><td><code>listening</code></td><td>HEARING WYCKOFF-03 OUT</td><td>1</td></tr>
+      <tr><td>They open the transcript (TX)</td><td><code>reading</code></td><td>READING THE MEMO</td><td>1</td></tr>
+      <tr><td>They maximise the chart</td><td><code>studying</code></td><td>SERIOUSLY CONSIDERING · SHORT 5640.25</td><td>2</td></tr>
+      <tr><td>They drag the expanded chart back through the tape</td><td><code>travelling</code></td><td>CHECKING THE TAPE · 15 MIN BACK</td><td>2</td></tr>
+      <tr><td>They move the ruler on the card</td><td><code>sizing</code></td><td>SIZING · $650</td><td>2</td></tr>
+      <tr><td>They move the ruler in the expanded chart or the consent sheet</td><td><code>sizingup</code></td><td>SIZING UP · 5×</td><td>3</td></tr>
+      <tr><td>The consent sheet opens</td><td><code>opening</code></td><td>ABOUT TO ACT · LONG 5639.00</td><td>3</td></tr>
+      <tr><td>They begin the hold</td><td><code>holding</code></td><td>COMMITTING · $650</td><td>3</td></tr>
+      <tr><td>The verdict lands</td><td><code>backed</code> · <code>faded</code> · <code>passed</code> · <code>expired</code></td><td>BACKED · $650 · 5× ON $500</td><td>3</td></tr>
+      <tr><td>Nothing in front of them</td><td><code>idle</code></td><td>HOLDING 2 · NOTHING IN FRONT OF THEM</td><td>0</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>11.3 · The rules of the pipeline</h3>
+  <div class="rule">
+    <div><span class="n">R23</span><div><b>One vocabulary.</b><span>No surface writes its own phrase. A tile, the programme pill and the read log all call <code>INTENT.phrase(seat)</code>; changing a word changes it everywhere, and a word that is not in the table cannot appear on the broadcast.</span></div></div>
+    <div><span class="n">R24</span><div><b>A signal is something that happened.</b><span>Raised by a listener on a real interaction — a tear, a play, a maximise, a drag, an open, a hold, a verdict — never by a timer and never by a guess. The simulated seats raise the same signals from their own ledger timings, so there is no special path for them.</span></div></div>
+    <div><span class="n">R25</span><div><b>Signals expire.</b><span>Each kind carries a time-to-live; past it the seat reads as idle. Nobody is ever shown as considering a lot they looked at ten minutes ago.</span></div></div>
+    <div><span class="n">R26</span><div><b>Heat is colour; the verb is text.</b><span>The pill and the tile take their colour from the signal's heat — grey looking, amber working, mint committing — and their words from the verb. A producer can read the room's temperature without reading a sentence.</span></div></div>
+    <div><span class="n">R27</span><div><b>Intent never reveals the future.</b><span>The pipeline says what a seat is doing now, never what they will decide. A seat sizing at $650 may still pass; nothing in the model knows their verdict before they give it.</span></div></div>
+  </div>
+
+  <h3>11.4 · Assumptions, each with its eval</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Assumption</th><th>Eval</th></tr></thead>
+    <tbody>
+      <tr><th>Every kind has a word and a heat</th><td>Every signal kind has a word</td></tr>
+      <tr><th>A signal records its cause</th><td>A signal carries what raised it</td></tr>
+      <tr><th>Repeats are not a stream</th><td>The pipeline does not stutter</td></tr>
+      <tr><th>State is the latest signal</th><td>The latest signal is the state</td></tr>
+      <tr><th>Heat rises toward commitment</th><td>Heat rises with commitment</td></tr>
+      <tr><th>Stale signals do not lie</th><td>A signal expires rather than lying</td></tr>
+      <tr><th>Simulated seats use the same path</th><td>The seats speak through the pipeline</td></tr>
+      <tr><th>Commitments are recorded</th><td>The strongest signals reach the read log</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>11.5 · The chart's direction, and where the volume grid belongs</h3>
+  <p><b>Time reads left to right, newest at the right.</b> Early in a session the bars now accumulate from the left edge into a fixed window and only begin to scroll once that window is full — before this change the whole set hugged the right edge and marched leftward, which read as mirrored even though the convention was correct.</p>
+  <p><b>The volume grid stays on the right</b>, against the price axis, with the pressure ladder outboard of it. That is where volume-at-price belongs: the profile is read against the same prices as the candles, and the price scale sits between them so the eye crosses from bar to level without a jump. What was jarring was not the side but the collision — with a proper right margin between the newest bar and the profile, the three panels read as one instrument.</p>
+
+  <h3>11.6 · The playhead is a clock, not an engine</h3>
+  <p>The playhead no longer runs on load. It starts when the contest goes live, and otherwise moves only when a producer moves it — play, pace, or a drag on the schedule. This matters beyond tidiness: the playhead is the pipeline that every other fold reads its time from, so a playhead that runs by itself means standings, cuts and intent all advance before anyone has sat down.</p>
+</section>
+
+<!-- ============================ INSTRUMENTS AND VENUES ============================ -->
+<section class="part" id="instruments">
+  <p class="partno">Section 12 · instruments and venues</p><p class="k" style="font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 6px">WHAT THIS SECTION DOES · lets a contest run on every instrument the venues supply, keeps the ledger indifferent to how many, and scores fairly across them</p>
+  <h2>Many instruments, one ledger</h2>
+  <p class="deck">A contest is not one market. It is whatever the declared venues list, and the ledger must not care whether that is one instrument or a hundred. The limit that matters is not tracking — tracking is unbounded — it is fairness of scoring and the producer's attention, and those are solved separately: scoring by normalising to return on risk, attention by the switchboard.</p>
+
+  <h3>12.1 · The model</h3>
+<pre><b>Instrument</b>  { symbol, venue, chain, kind: 'spot'|'perp'|'future', tick, pointValue }   <i>// a registry entry</i>
+<b>Registry</b>    INSTRUMENTS[symbol]  → the record         <i>// a map, unbounded</i>
+            MARKETS[symbol]      → its tape, binned  <i>// registerInstrument(def, session) adds both</i>
+<b>Call</b>        { …, instrument, venue, px, stop, mult }  <i>// stop scales with the instrument's tick</i>
+<b>Ledger entry</b>{ kind, t, call, amt, lev }              <i>// the instrument is reached through the call</i>
+<b>Folds</b>       marketOf(call)      → the tape to judge on
+            instrumentOf(call)  → tick, point value, venue, kind
+            seatBook(seat, t)   → equity, risk, byInst{ symbol → P&L }, ror = equity ÷ max(risk, 5% of start)</pre>
+  <p>Three instruments are loaded in this build — <code>ESZ6</code> on CME, <code>SOL-PERP</code> on Phoenix, <code>JUP/USDC</code> on Jupiter — from two chains, with different ticks and point values. They are records, not special cases: the readers, the agents, the cards, the ruler, the consent, the standings and the producer's screens all resolve the instrument from the call and never assume one.</p>
+
+  <h3>12.2 · Why "three to five" was wrong</h3>
+  <p>The earlier recommendation of three to five instruments conflated two different limits. The ledger has none: an eval registers a fourth instrument at runtime, watches it build a tape and propose calls on itself, and confirms every fold still runs. The real limits are elsewhere — a producer cannot put forty charts on screen, and commentary needs a shared story — and those belong to the switchboard and the run of show, not to the data model. The venue supplies the list; the producer chooses what to show.</p>
+
+  <h3>12.3 · Scoring across instruments</h3>
+  <p>Raw dollars would rank whoever picked the most volatile instrument. Score is therefore <b>return on risk</b>: what a seat made against what it put at stake, floored at five percent of the starting balance so a single small winning bet cannot take the table. Risk, P&amp;L and the ruler are all in dollars regardless of instrument — a $500 lot on a $0.87 token and a $500 lot on a $5,640 future are the same bet — because each instrument's point value converts its ticks to money before anything is compared.</p>
+
+  <h3>12.4 · Verification — what makes it trackable</h3>
+  <ul>
+    <li><b>On-chain venues</b> (Phoenix, Jupiter, any Solana market): a seat registers a wallet; every fill is a public transaction; anyone can verify the ledger without trusting the app.</li>
+    <li><b>Centralised venues</b>: the seat connects a read-only API key; fills are pulled from the venue. Verifiable, but by permission.</li>
+    <li><b>The screen is never the record.</b> A captured screen can show anything. What is not a venue-verified fill is not in the ledger (R36).</li>
+  </ul>
+
+  <h3>12.5 · Assumptions, each with its eval</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Assumption</th><th>Eval</th></tr></thead>
+    <tbody>
+      <tr><th>No call exists off the registry</th><td>Every call names an instrument in the registry</td></tr>
+      <tr><th>Every instrument can be judged</th><td>Every instrument has its own tape</td></tr>
+      <tr><th>No P&amp;L is unattributed</th><td>A seat's equity is the sum of its per-instrument P&amp;L</td></tr>
+      <tr><th>A dollar of risk is a dollar of risk</th><td>Dollars are dollars across instruments</td></tr>
+      <tr><th>Rank cannot be bought with volatility</th><td>Rank is return on risk, not raw dollars</td></tr>
+      <tr><th>The count of instruments is nobody's concern</th><td>An instrument can be added without touching anything else</td></tr>
+    </tbody>
+  </table></div>
+  <div class="aside"><p><b>Still a seam:</b> the three tapes here are re-priced from one scripted session. In production each instrument's tape comes from its venue's feed and each seat's fills from the chain or the key — the registry and the folds are built for that, the adapters are Phase 3 and 4.</p></div>
+</section>
+
+<!-- ============================ THE OUTPUT PIPELINE ============================ -->
+
+<!-- ============================ ROOMS, THE LOBBY AND THE POT ============================ -->
+<section class="part" id="rooms">
+  <p class="partno">Section 15 · rooms, the lobby and the pot</p><p class="k" style="font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 6px">WHAT THIS SECTION DOES · defines who may sit, how strangers queue, and how a paid pot is collected, held and paid out</p>
+  <h2>Who sits, who waits, who pays</h2>
+  <p class="deck">A contest decides who trades best. A Room decides who gets to play, in what order, and for what stake. Keeping them apart means the trading ledger never touches money, and the money ledger never depends on a price.</p>
+  <h3>15.1 · The objects</h3>
+<pre><b>Room</b>      { id = contest.id, access: 'invite' | 'open', entry: 'free' | 'paid',
+            buyIn, currency: 'USDC', rakeBps, rakeCapBps: 2000, holdSec: 30,
+            size (the field), phase }
+<b>Seat</b>      { roomId, userId, via: 'host' | 'invite' | 'lobby', joinedAt }
+<b>LobbyEntry</b>{ roomId, userId, joinedAt, status: 'waiting' | 'offered' | 'seated' | 'left', offeredAt? }
+<b>PotEntry</b>  { roomId, kind: 'buyin' | 'refund' | 'rake' | 'payout', seat?, place?, amount (minor units), at, tx }
+<b>PayoutTable</b> by field: 2 → [1] · 4 → [.7,.3] · 8 → [.5,.3,.2] · 16 → [.4,.25,.15,.1,.05,.05]
+<b>Settlement</b>{ at, pool, rake, payouts: [{ place, seat, amount }] }        <i>// written once</i></pre>
+  <h3>15.2 · The phases</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Phase</th><th>Means</th><th>Leaves by</th></tr></thead>
+    <tbody>
+      <tr><th>open</th><td>Links live; lobby taking names (open rooms)</td><td>a second player sits → filling</td></tr>
+      <tr><th>filling</th><td>Seats being taken; in a paid room each seat is a buy-in</td><td>gate passes → ready; host cancels → cancelled</td></tr>
+      <tr><th>ready</th><td>Full, and everyone paid</td><td>host goes live → live; a player stands → filling</td></tr>
+      <tr><th>live</th><td>The contest runs; seats are locked; no refunds</td><td>the bracket ends → done</td></tr>
+      <tr><th>done</th><td>A champion; standings final</td><td>settlement written → settled</td></tr>
+      <tr><th>settled / cancelled</th><td>Terminal. Money in = money out</td><td>—</td></tr>
+    </tbody>
+  </table></div>
+  <h3>15.3 · The money path</h3>
+  <p>In production the pot is not held by PERCH. Each paid room opens an escrow — an on-chain program account on Solana, keyed by the room id. A buy-in is the player's own signed transfer into it; the seat is taken when that transfer confirms. Refunds and payouts are instructions the escrow executes against the settlement record, and the rake is paid to the house address in the same settlement. The pot ledger mirrors the chain: every entry carries its transaction signature, so the ledger can be rebuilt from the chain and checked against it.</p>
+  <div class="aside"><p><b>Before paid rooms launch:</b> paid-entry prize contests are regulated differently by country and US state (contest of skill, sweepstakes, or gaming), and taking in entry fees can bring money-transmission and identity-verification obligations. Escrow reduces custody exposure but does not settle the question. This needs legal review before any real money is accepted.</p></div>
+  <h3>15.3a · The price of a seat (R52)</h3>
+  <p>The host sets the buy-in to any amount from $1 to $10,000 in whole cents — by the ruler's quick stops, by − and + (a step that suits the number: $1 under $10, $5 under $100, $25 under $1,000, $100 above), or by typing it. Until the contest starts the price may change; a change after buy-ins are in <b>re-prices every paid seat</b>: the old buy-in is refunded in full and the new one taken, two lines per seat on the pot ledger, so the pot is always seats × price and nothing is edited in place. In production a lower price is a refund the escrow executes; a higher one needs each player's signature on a top-up, and a player who does not sign stands up (R43 closes the gate again). Once the contest starts, the price is fixed.</p>
+  <div class="rule"><div><span class="n">R52</span><div><b>Any buy-in; re-pricing is refund-and-recharge; fixed at the start.</b><span>Validated at the door: under $1, over $10,000, fractions of a cent and non-numbers are refused with the reason shown beside the field. <em>Amended: the price used to lock the moment the first buy-in landed — which, because switching a room to paid charges the seats already sitting, meant it locked immediately and could never be set.</em></span></div></div></div>
+  <h3>15.4 · Assumptions, each with its eval</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Assumption</th><th>Eval</th></tr></thead>
+    <tbody>
+      <tr><th>The payout tables are sound</th><td>Every payout table shares out the whole pool</td></tr>
+      <tr><th>The pot is only buy-ins less rake</th><td>The pot is buy-ins, less the rake, and nothing else</td></tr>
+      <tr><th>No cent is lost to rounding</th><td>Rounding dust goes to first place, never to nobody</td></tr>
+      <tr><th>The house cannot take too much</th><td>The rake is capped</td></tr>
+      <tr><th>No early start</th><td>A room cannot start until it has the players it needs</td></tr>
+      <tr><th>Fair queueing</th><td>The lobby is first in, first out · A declined offer passes to the next in line</td></tr>
+      <tr><th>No free seat in a paid room</th><td>In a paid room, sitting down is paying in</td></tr>
+      <tr><th>Leaving is free before the start</th><td>Leaving before the start refunds the buy-in · Cancelling a room refunds everyone</td></tr>
+      <tr><th>Conservation</th><td>Every cent in is a cent out</td></tr>
+      <tr><th>Winners are the standings’ winners</th><td>Places are paid in the standings’ order</td></tr>
+      <tr><th>No double payment</th><td>A room settles once</td></tr>
+      <tr><th>Any price, fairly changed</th><td>Any buy-in, and the pot follows it (R52)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+<section class="part" id="output">
+  <p class="partno">Section 16 · the output pipeline</p><p class="k" style="font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 6px">WHAT THIS SECTION DOES · defines what viewers see, how it leaves the producer's screen, and how the producer knows</p>
+  <h2>Frame, capture, encode, tally</h2>
+  <p class="deck">The console is the producer's instrument; the broadcast is one rectangle inside it. This section fixes that rectangle, the only two ways it may be captured, and the light that tells the producer it is live — which must never reach the audience.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Stage</th><th>What it is</th><th>Owner</th><th>Guarantee</th></tr></thead>
+    <tbody>
+      <tr><th>1 · Frame</th><td><code>#hotzone</code>: the band over the stage, 16:9, nothing else</td><td>producer app</td><td>Timeline, HUD, tiles, icon row and tally are outside it (eval: the hot zone is the broadcast frame)</td></tr>
+      <tr><th>2 · Capture</th><td>Element capture of <code>#hotzone</code> (<code>RestrictionTarget</code>); otherwise the compositor redraws it at 1280×720</td><td>recorder / egress</td><td>Never the whole tab; never a region crop (eval: the whole tab is never sent)</td></tr>
+      <tr><th>3 · Parity</th><td>The compositor draws the band from the band's cells, the programme, every card, partners, the considering pill, the camera box, and the tape of calls scrolling at the preview's pace</td><td>compositor</td><td>Nothing shown in the frame that the output lacks (eval: everything in the hot zone is in the output)</td></tr>
+      <tr><th>4 · Encode</th><td>MediaRecorder for the take; WebRTC egress to the SFU for the stream. Audio: the tab's voice (the caller) mixed with the mic feed</td><td>recorder / SFU (13.6)</td><td>The take and the stream carry the same picture</td></tr>
+      <tr><th>5 · Tally</th><td>A red frame and Live mark laid over the hot zone while live or recording</td><td>producer app</td><td>Sibling, not child: invisible to capture (eval: the tally is never in the output)</td></tr>
+    </tbody>
+  </table></div>
+  <h3>The ticker is the tape of calls (R50)</h3>
+  <p>The strip along the foot of the frame is the tape: the last ten calls, newest first — when each landed, long or short, the instrument and its price, the agent that called it, who in the field backed it (by name, the first two and a count) and how many passed, and how it has gone so far: <em>LIVE</em>, <em>TOOK</em>, <em>STOPPED</em> or <em>EXPIRED</em>. It is one fold, <code>callTape(t)</code>, of the calls and the field's own ledgers at the playhead — nothing from the future, nothing from a seat outside the field — and the preview and the compositor draw the same list. It is labelled <b>TAPE</b> in a red tab and loops seamlessly from its first frame. <em>Amended: the ticker carried market statistics, and started off-screen, so switching it on showed nothing for several seconds.</em></p>
+  <h3>A phone held sideways (R51)</h3>
+  <p>Sideways, the console keeps the desktop arrangement — the frame, timeline and icon row on the left, the HUD over the contestants on the right — and the layout is measured, not guessed: everything in the left column that is not the frame is summed, the frame gets all the height that remains at 16:9, and the left column is exactly as wide as the frame. The side column takes whatever width is left (never less than about 230px). There is no empty band beside the frame. Re-measured on resize and rotation.</p>
+  <div class="rule">
+    <div><span class="n">R50</span><div><b>The ticker is the tape of calls.</b><span>Calls, the field's answers and the outcomes, newest first, from one fold at the playhead; the output draws the same list at the same pace. It never names a seat outside the field and never shows a call from the future.</span></div></div>
+    <div><span class="n">R51</span><div><b>Sideways, the frame takes the height.</b><span>On a phone held sideways the frame is sized from the height left after the timeline and the icon row, at 16:9; its column is exactly its width; the side column takes the rest.</span></div></div>
+  </div>
+  <h3>Why not simply crop the tab</h3>
+  <p>A region crop keeps every pixel inside the rectangle, including anything painted on top of it — the tally, a tooltip, an open menu. Element capture keeps only the element's own content, which is what a broadcast wants. Where a browser has neither, the compositor is the safe fallback because it draws from data, not from the screen.</p>
+  <h3>Production</h3>
+  <p>In production the same hot zone feeds the SFU's egress (13.6): the producer's browser publishes the element-captured track, or the compositor's canvas track, as <code>production.program</code>, and each producer's egress carries only that track. The tally is driven by the egress state, not by the recorder alone, so a producer sees red exactly when viewers can see them.</p>
+</section>
+<!-- ============================ THE CONTEST STORE ============================ -->
+<section class="part" id="store">
+  <p class="partno">Section 18 · the contest store</p><p class="k" style="font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 6px">WHAT THIS SECTION DOES · makes every contest a record, so attaching to one boots its whole world — tape, instruments, seats, bracket, standings, calls — and the producer can call it</p>
+  <h2>Contests as data</h2>
+  <p class="deck">A contest used to be one world drawn by the page and three placeholder names in a list. Now a contest is a record in a store, and the page is a function of the record. Your own table and a stranger's sixteen-seat perps ladder go through the same door.</p>
+  <h3>18.1 · The record</h3>
+<pre><b>ContestRecord</b> { v: 1, id: 'c-…', name, host: { id, name }, createdAt, tint,
+  room:   { access: 'open' | 'invite', entry: 'free' | 'paid', buyIn, currency, rakeBps },
+  format: { size, roundMin, breakMin, preshowMin, resultMin },
+  tape:   { seed, rotate, instruments: ['ESZ6', 'SOL-PERP', …] },   <i>// the first is the primary listing</i>
+  play:   'reveal' | 'floor',                                      <i>// R59 — the format, fixed at start</i>
+  seated: [playerId, …], lobby: [playerId, …],
+  clock:  { startMin | null, anchorAt, anchorMin, pace } }       <i>// null start = not started</i>
+<b>CATALOG</b>  symbol → { def: { venue, chain, kind, tick, pointValue, feeBps }, anchor }   <i>// ESZ6 NQZ6 SOL-PERP BTC-PERP ETH-PERP JUP/USDC</i>
+<b>PLAYERS</b>  id → { name, av, col, skill, nerve, appetite }                    <i>// temperament drives the rehearsal simulator only</i></pre>
+  <h3>18.2 · The pipeline</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Stage</th><th>Function</th><th>Guarantee</th></tr></thead>
+    <tbody>
+      <tr><th>1 · Store</th><td><code>ContestStore.all / get / list / put / remove</code> — seeded directory plus your own records (localStorage here, Postgres there)</td><td>A record the fold cannot boot is refused at <code>put</code> (eval)</td></tr>
+      <tr><th>2 · Validate</th><td><code>validate(rec)</code> — id shape, size ∈ {1,2,4,8,16,32}, known instruments with a primary first, known players, nobody both seated and waiting, paid rooms ≥ 2 seats with rake ≤ 20% and a buy-in $1–$10,000, a show that ends before the tape closes</td><td>Every seeded record passes (eval)</td></tr>
+      <tr><th>3 · Fold</th><td><code>phaseOf / nowMin / runtimeMin / segmentOf / summary</code> — pure functions of (record, wall clock)</td><td>Live until start + runtime, then done; no start is open (eval)</td></tr>
+      <tr><th>4 · World</th><td><code>worldOf(rec)</code> → the one shape the app consumes: tape spec (seed, order of regimes, instruments with their own seeds), seats, invited, lobby, format, room, start and now</td><td>Pure: the same record gives the same world (eval)</td></tr>
+      <tr><th>5 · Boot</th><td><code>boot(location.hash)</code> — a link in, a world out. No link, or a link to nothing, boots the local contest</td><td>An attached contest's markets, field and start are its record's (eval)</td></tr>
+      <tr><th>6 · Attach</th><td>The contests sheet → <code>attachTo(id)</code> → the producer link → the page boots that world</td><td>The directory is the store, not placeholders (eval)</td></tr>
+    </tbody>
+  </table></div>
+  <p>What changes when you attach: a different tape (its own seed and its own order of the day's regimes), different instruments (a perps ladder trades BTC, ETH and SOL perps beside the future), a different field with its own temperaments, its own bracket, its own start, and a clock that is already running — a live contest opens mid-round with its leader's screen on programme, a finished one opens at its final bell for replay, an open one shows who is seated and who is waiting. The producer is read-only there (R30): no trade, no setup; the air control only takes <em>this producer's</em> programme on and off air.</p>
+  <div class="rule">
+    <div><span class="n">R47</span><div><b>A contest is a record; its world is booted from the record.</b><span>Nothing about any contest is drawn by hand. The local contest is a record-shaped spec too, so the host's table and an attached contest share every fold, every surface and every eval. The directory is the store's list; a name in it that does not resolve to a bootable record is a bug.</span></div></div>
+    <div><span class="n">R48</span><div><b>One air control.</b><span>Hold and going on air are one unit in the HUD: a hold key on its left (shown once the contest has started) and a slide filling the rest. Slide right to go on air, slide back to come off; the unit turns red while on air, amber-keyed while held, and carries the take's running time. A tap never switches it — it nudges and says to slide; for a host before the start, a tap opens the setup. For the host, going on air starts the contest through the room gate (R43) and coming off ends it for everyone; for an attached producer, on and off air touch only their programme — the contest's start never moves. Enter and Space switch it from the keyboard.</span></div></div>
+    <div><span class="n">R55</span><div><b>Going live puts the host on camera.</b><span>Sliding to go live (or pressing Go live) asks the browser for the host's camera in the same gesture — the slide is the host's own act and the browser's prompt is the consent, so R14's per-feed consent still holds (the camera is video only; the mic stays its own feed). Ending the contest turns the camera off only if going live turned it on. A camera that does not start names the cause — blocked for this page, no camera found, in use by another app, or a page with no secure context — and the contest goes live regardless. The camera switch never depends on a button that might not exist: <code>toggleCam</code> used to set <code>#cambtn</code> after the camera started, and the seat app (V1 and V2) has no such button, so the call threw, reported <em>CAMERA NOT GRANTED</em> and left the switch dark while the camera ran. Arena V2 now has a Camera key on its icon row, and the host's tile shows the camera when it is on. <em>Found by the user on the downloaded Arena V2 file.</em></span></div></div>
+    <div><span class="n">R54</span><div><b>A page never styles its own tags.</b><span>The artifact host wraps every published page in its own document and moves the page's <code>&lt;head&gt;</code> into the body. A stylesheet that carries an id the page also styles is then matched by those rules: the console's stylesheet was <code>&lt;style id="v3"&gt;</code> and the console's frame is <code>#v3</code>, so the stylesheet became a fixed, full-screen grid and its CSS text showed behind the console and in a strip along the bottom. No <code>&lt;style&gt;</code>, <code>&lt;link&gt;</code> or <code>&lt;script&gt;</code> may share an id with anything else on the page (the console's is now <code>v3-skin</code>, Arena V2's <code>ar2-skin</code>), an eval asserts it, and every build is tested inside the host's wrapper before it is published, not only as a bare file. <em>Found by the user on the published console and on Arena V2.</em></span></div></div>
+    <div><span class="n">R53</span><div><b>One design language, two apps; a skin moves parts, it never copies them.</b><span>The seat app wears the console's dress in <b>PERCH Arena V2</b> — the flat charcoal chassis, the HUD with the contest's name, a seven-segment clock to the next touch point and one air control (R38, R48), the stage with the seat's band over it and a red tally when live (R42), the run of show as a strip under the stage, one row of labelled icons (R40, R49) and a tile per seat ranked from the standings (R37). It is a skin, not a second app: the frame is built once and every Arena element — the band, the stage, the tape of cards, the island, the ticker, the totals — is <em>moved</em> into it by id, so every feature that finds its element by id is the same code path as the original Arena. The only new parts are read-outs of the same folds (the clock is <code>contestState</code>, the strip is <code>contestSchedule</code>, the tiles are <code>standingsLive</code> in order) and one door, the air control, which calls the Arena's own <code>setLive</code>. The Go-live sheet is the console's too — the table and the contest's name on the left, ruled sliders for the field, round length and break on the right, the run of show with its segments named, an × to close and a red Go live button — over the Arena's own settings and the same <code>setLive</code>; the console's rooms and pot are not added, because the Arena has none: tap opens the contest sheet, slide right goes live, slide back ends, the hold key stops the tape. Every door of the Arena keeps a key on the icon row — You, Tape, Chart, Table, Ledger, Agents, Board and Contest — and lights while its sheet is open. The seat app keeps its own rules: a seat is not a producer (R30), so the tiles open the ledger or the board, never a programme. <em>Found while skinning: the Arena's island went blank after its first notice, because a second notice rewrote the layer's class without keeping it active. Fixed in V2; the island now fades out between notices. And found after publishing: the page host moves a page's <code>&lt;head&gt;</code> into its body, so the skin's stylesheet, which carried the id <code>ar2</code>, matched the frame's own <code>#ar2</code> rules and was drawn as a full-screen layer — its CSS text showed behind the console. The stylesheet is now <code>ar2-skin</code>, and every skin build is tested inside the host's wrapper, not only as a bare file.</em></span></div></div>
+    <div><span class="n">R49</span><div><b>One tap, one switch.</b><span>The icon row switches a card or a control on the click alone. It used to switch on the finger's lift and then again on the click the browser synthesises after it, which on a phone switched the card on and straight back off — the "flash and disappear". The row pans sideways under a finger (<code>touch-action: pan-x</code>); a pan never produces a click.</span></div></div>
+  </div>
+  <h3>18.3 · Assumptions, each with its eval</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Assumption</th><th>Eval</th></tr></thead>
+    <tbody>
+      <tr><th>The store only holds bootable contests</th><td>Every contest in the store is a record the fold can boot · A malformed record is refused at the door</td></tr>
+      <tr><th>A record is deterministic</th><td>A record describes one world, every time</td></tr>
+      <tr><th>Phase is derived, not stored</th><td>A contest's phase is a fold of its record and the clock</td></tr>
+      <tr><th>No placeholders</th><td>The directory is the store, not placeholders</td></tr>
+      <tr><th>Attaching loads the contest</th><td>An attached contest boots its own world · The local contest is a world like any other</td></tr>
+      <tr><th>Air is one control, and safe</th><td>Hold and the air switch are one control · Going on air never restarts a running contest</td></tr>
+      <tr><th>Taps are honest</th><td>One tap on an icon is one switch · The icon row scrolls sideways under a finger</td></tr>
+      <tr><th>The ticker tells the story of the calls</th><td>The ticker is the tape of calls</td></tr>
+      <tr><th>The contests list never covers the frame</th><td>Contests open in a sheet, not in the stage</td></tr>
+      <tr><th>Sideways uses the whole screen</th><td>Sideways, the frame fills its column</td></tr>
+      <tr><th>Going out means closing out</th><td>A seat the floor takes is closed out there · No seat goes below zero</td></tr>
+      <tr><th>The host's camera (R55)</th><td>Going live puts the host on camera · The camera never blames the host for a missing button · V2 · the camera has a door on the rail, and its lamp tells the truth</td></tr>
+      <tr><th>The page never paints its own code (R54)</th><td>No stylesheet or script shares an id with the page · The air control never covers the clock (R38)</td></tr>
+      <tr><th>A skin is not a second app (R53)</th><td>V2 · the skin moves the Arena's parts, never copies them · every door of the Arena has a key on the icon row · the LED is the schedule, not its own clock · the tiles are the standings, in order · one front door: Go live is the air control · the Go-live sheet is the console's</td></tr>
+    </tbody>
+  </table></div>
+  <div class="aside"><p><b>The store paid for itself on the first boot.</b> The first time the sixteen-seat perps ladder booted, four evals failed that had never failed on the host's own table: two seats had gone below zero, a busted seat had survived a cut, a P&amp;L no longer traced to its entries, and a seat link was accepted on a finished contest the page had booted into. Each was a real rule gap (now R46 and a phase check at attach), not a test artefact. Different data is the cheapest test there is.</p></div>
+</section>
+<!-- ============================ THE TURN ============================ -->
+<section class="part" id="turn">
+  <p class="partno">Section 19 · the turn</p><p class="k" style="font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 6px">WHAT THIS SECTION DOES · makes the sealed reveal the standard turn, sets its clock for players and viewers, and inventories every part of first look that PERCH Arena V3 strips out</p>
+  <h2>No turns: decide face down, flip together, fill at one price</h2>
+  <p class="deck">Adopted 27 September 2026 from the turn council, where all five judges picked it (88.8 of 100; the next option 66.6). It replaces R19. Nobody ever waits for someone else's turn again, and nobody can trade on anyone else's decision, player or viewer.</p>
+
+  <h3>19.1 · The clock — one clock for players and viewers</h3>
+  <div class="tw"><table>
+    <thead><tr><th>When</th><th>Players</th><th>Viewers</th><th>Screen</th></tr></thead>
+    <tbody>
+      <tr><th>0 s · lands</th><td>The call reaches every seat at once. No seat is ahead of any other.</td><td>The call is on the broadcast; the agent's read plays.</td><td>A row of face-down cards, one per seat.</td></tr>
+      <tr><th>0–60 s · sealed</th><td>Back (with a size and a confidence) or pass, face down. A seat can change its mind as often as it likes until the lock. Nothing about the decision leaves the seat — not the verdict, not the size, not the confidence.</td><td>Pick whom to ride on this call, or keep the saved follow. Changeable until the lock. Nobody sees how many ride whom.</td><td>A seat's card shows <i>locked</i> once it has decided — never what.</td></tr>
+      <tr><th>50 s</th><td colspan="2">Ten-second warning: the clock goes hot on every card and on the broadcast.</td><td>The LED turns red.</td></tr>
+      <tr><th>60 s · the lock</th><td>Every locked back fills at <b>the lock print</b> — the tape's print at that moment, the same price for every seat. No decision = a pass (missed).</td><td>Every rider's copy fills at the same lock print as the player they ride, pooled and pro-rata under the cap.</td><td>—</td></tr>
+      <tr><th>60–65 s · the flip</th><td colspan="2">All cards turn over together: <i>3 BACK · 5 PASS</i>. The fills already happened, so seeing the flip is worth nothing to anyone.</td><td>The flip is the broadcast's moment.</td></tr>
+      <tr><th>65 s</th><td colspan="2">The crowd number appears: <i>62% rode Ben</i>. It is a stat after the fact, never a live vote.</td><td>Riders see their fill.</td></tr>
+      <tr><th>Later</th><td colspan="2">The market decides at the take, the stop or the hold window, exactly as before. The points pot scores the confidences that were locked face down.</td><td></td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Why 60 seconds and not 90.</b> The agent's read takes 15–20 seconds, leaving about 40 to size and decide — tight enough to keep the show moving, and short enough that the lock print is close to the price the call was made at. Viewers share the clock because a sealed window leaks nothing, so an earlier deadline for them would add a rule without protecting anyone. Two answers only: back or pass (R32 stands — fade stays removed; a simulated seat's internal "fade" judgement counts as a pass on the flip).</p>
+  <p><b>A call the tape settles before the lock is void for everyone.</b> If the take or the stop prints inside the window, nobody fills — player or rider — and the flip says <i>VOID · THE TAPE DECIDED FIRST</i>. The same holds for a seat at the gate (R5: three live calls at the lock) or out (R6): its back is turned into a pass at the lock and the flip says why. In the prototype the tape runs at 20×, so the 60-second window spans about 20 tape-minutes; in production at 1× it is 60 seconds of market.</p>
+
+  <h3>19.2 · The rules</h3>
+  <div class="rule">
+    <div><span class="n">R56</span><div><b>No turns: one window, one lock, one flip, one price.</b><span>Every call opens to every seat at the same moment for one 60-second window. Decisions are sealed: until the lock, no surface — the ledger, the board, the crawl, the table, the intent pipeline, the producer — shows any seat's verdict, size or confidence on that call, only that it has locked. At the lock every back fills at the same lock print and the flip reveals all seats together. A decision can be changed until the lock and never after. Nothing gates a seat on another seat.</span></div></div>
+    <div><span class="n">R57</span><div><b>Viewers ride a person, before the lock, at the player's price.</b><span>A viewer's pick (or saved follow) is committed by the lock. At the lock the copies riding each player who backed are pooled, filled at the same lock print as the player, and capped per player at 10× that player's own risk; above the cap every rider is scaled down by the same fraction (pro-rata), never first-come. A player who passed fills nobody. The crowd split ("62% rode Ben") is shown only after the flip.</span></div></div>
+    <div><span class="n">R58</span><div><b>The featured seat is a camera choice, never a head start.</b><span>Each call features one seat on the broadcast, rotating, so the director has a face to cut to during the silent window. It changes nothing about the call: the featured seat decides at the same time, under the same seal, at the same price, and no button anywhere is dimmed for anyone.</span></div></div>
+  </div>
+
+  <h3>19.3 · Data</h3>
+<pre><b>SealedDecision</b> { call, seat, verdict: 'back' | 'pass', conf, amt?, lev?, perp?, lockedAt, changes }   <i>// held by the seat, never published before the lock</i>
+<b>Reveal</b>         { call, lockT, px,                                  <i>// the lock: tape time and the one print</i>
+                 void: null | 'decided',                             <i>// the tape settled first → nobody fills</i>
+                 tally: { back, pass }, seats: [{ seat, verdict, conf, amt, lev, why? }],
+                 riders: { crowd, bySeat: { seatId: { n, want, cap, filled, scale } } } }
+<b>Rider</b>          { viewer, follow: seatId | null, pick: { callId: seatId } }   <i>// the pick for a call overrides the follow</i></pre>
+
+  <h3>19.4 · What PERCH Arena V3 strips out — the inventory</h3>
+  <p>Every part of first look found in PERCH Arena V2, by line, and what replaces it. V3 is built from V2 with each of these removed; §19.6 checks that none of them is left.</p>
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>In V2</th><th>What it did</th><th>In V3</th></tr></thead>
+    <tbody>
+      <tr><th>1</th><td><code>const FIRST = { window: 20000, of, openAt, closedToMe }</code> (l.1848)</td><td>The rotating button: which seat owned each call's first 20 seconds, and whether the call was closed to you</td><td><b>Deleted.</b> Replaced by <code>SEAL</code> (lock, unlock, reveal, the one print)</td></tr>
+      <tr><th>2</th><td><code>&lt;div class="firstlook"&gt;</code> in the card markup (l.1694)</td><td>The banner slot on every card</td><td><b>Deleted.</b> The card carries the seal row: one face-down chip per seat</td></tr>
+      <tr><th>3</th><td>The banner painter in <code>renderDeck</code> (l.1743)</td><td>Wrote <i>YOUR FIRST LOOK</i> / <i>ADA HAS FIRST LOOK · 12s</i> and set <code>.waiting</code> on the card</td><td><b>Deleted.</b> Replaced by the seal-row painter (locked / not yet, never what)</td></tr>
+      <tr><th>4</th><td>CSS <code>.card .firstlook…</code> (l.358–359)</td><td>The banner's look</td><td><b>Deleted</b></td></tr>
+      <tr><th>5</th><td>CSS <code>.card.waiting .cta .ctab.yes, .ctab.fade { opacity:.35; pointer-events:none }</code> (l.360)</td><td>The dimmed, dead Long/Short button everyone else saw</td><td><b>Deleted.</b> No button is ever dimmed by another seat</td></tr>
+      <tr><th>6</th><td>The back-button gate on the card (l.1759)</td><td>Refused your back with <i>ADA HAS FIRST LOOK · 12S</i></td><td><b>Deleted.</b> Back opens the size sheet for everyone, always</td></tr>
+      <tr><th>7</th><td>The back-button gate in the full-frame chart (l.1586)</td><td>The same refusal from the chart view</td><td><b>Deleted.</b> Pass and back there lock face down like the card</td></tr>
+      <tr><th>8</th><td>The consent gate in the size sheet (l.1822)</td><td><i>FIRST LOOK IS NOT YOURS YET</i></td><td><b>Deleted.</b> Holding to confirm now <i>locks</i> the back face down</td></tr>
+      <tr><th>9</th><td>Table sheet copy, before going live (l.1850)</td><td>"one seat gets first look for 20 seconds and the button rotates"</td><td><b>Rewritten</b> to the sealed reveal</td></tr>
+      <tr><th>10</th><td>Table sheet copy, during a round (l.1855)</td><td>"First look: yours / Ada's on this call"</td><td><b>Rewritten:</b> the window, the locked seats, and after the flip the tally and the riders</td></tr>
+      <tr><th>11</th><td>Ledger → Terms copy (l.1885)</td><td>"first look rotates seat by seat for 20 seconds"</td><td><b>Rewritten</b> to R56–R58</td></tr>
+      <tr><th>12</th><td>Eval <i>R19 · first look rotates evenly</i> (l.2228–2231)</td><td>Asserted the rotation was even</td><td><b>Deleted.</b> Replaced by the R56–R58 evals in §19.6</td></tr>
+      <tr><th>13</th><td>Simulated seats judge at <code>born + 20 s</code> and act at <code>born + 30 s</code> (l.1336–1337)</td><td>Timed to the end of first look; their decisions were public the moment they were made</td><td><b>Changed:</b> on a call in an open window their decisions are held face down and re-timed to the lock; elsewhere they lock at the nominal 60 s</td></tr>
+      <tr><th>14</th><td>Immediate fill at the moment you confirm (<code>consent → addEntry → VENUE.fill</code>, l.1822, 1776)</td><td>Each seat filled at the print after its own click — a click race in all but name</td><td><b>Changed:</b> confirm locks; the fill is written at the lock, at the lock print, for every seat</td></tr>
+      <tr><th>15</th><td>Decisions made public during the window: your verdict to the ledger at the click (<code>judge</code>, l.1761), the table's seat answers (l.1853), sizes and <i>BACKED</i> on the intent pipeline (l.1753–54, 1776, 1812–14, 2199), other seats' backs on the crawl (l.1843)</td><td>Leaked who did what, and at what size, while others could still act</td><td><b>Sealed:</b> nothing is written until the lock; the intent pipeline carries only <i>considering</i> and <i>locked</i> for a sealed call, with no size or side of the seat's own</td></tr>
+      <tr><th>16</th><td>The <code>.locked</code> card state (judged, not yet backed, l.1742)</td><td>A half-state from the old two-step answer</td><td><b>Replaced</b> by <code>.sealed</code>: locked face down, with a Change button</td></tr>
+      <tr><th>17</th><td>The window: <code>consent: 90</code> on every call (l.1275, 1289, 1290)</td><td>90 seconds to expiry</td><td><b>Changed</b> to 60 seconds to the lock; the card's clock reads <i>LOCKS IN</i></td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Left alone on purpose:</b> <code>.beat.waiting</code> (the producer's queued commentary beats, unrelated) and the <code>first()</code> name helper in the V2 skin. <b>Not in this build:</b> Producer V3 carries its own copy of first look (14 references: the same <code>FIRST</code> object, the card and chart gates, a fade gate, the table copy). It reads the same spine, so it is the next port — until then Producer V3 still shows first look and is out of step with R56.</p>
+
+  <h3>19.5 · What V3 adds</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Part</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><th><code>SEAL</code></th><td><code>lock(c, decision)</code> · <code>unlock(c)</code> · <code>isOpen(c)</code> · <code>reveal(c)</code> — holds your decision, hides every seat's decision on an open call, and at the lock writes all seats' entries at one tape time with one print</td></tr>
+      <tr><th>The seal row</th><td>On every card: a chip per seat — face down, <i>locked</i> once decided, turned over at the flip</td></tr>
+      <tr><th>The flip</th><td>The tally on the card's stamp and on the broadcast notice, held five seconds</td></tr>
+      <tr><th><code>RIDERS</code></th><td>A simulated audience (the viewer app is a seam): picks weighted by the standings, hidden until the flip; pooled, capped, pro-rata fills at the lock print</td></tr>
+      <tr><th>The featured seat</th><td>A ring on that seat's tile in the room, rotating per call; never a gate</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>19.6 · The evals that prove it</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Assumption</th><th>Eval</th></tr></thead>
+    <tbody>
+      <tr><th>First look is gone, not hidden</th><td>R56 · no trace of first look — no <code>FIRST</code> object, no banner element, no dimming rule, no first-look words anywhere in the page's code or text</td></tr>
+      <tr><th>Nobody is gated</th><td>R56 · every seat can lock every open call</td></tr>
+      <tr><th>The seal holds</th><td>R56 · while a window is open no seat's decision on it is in any ledger, feed or intent</td></tr>
+      <tr><th>One price</th><td>R56 · every back on a revealed call fills at the same tape time and the same print</td></tr>
+      <tr><th>Change until the lock</th><td>R56 · a decision can be changed until the lock and never after</td></tr>
+      <tr><th>The flip counts everyone</th><td>R56 · the flip accounts for every seat, back or pass</td></tr>
+      <tr><th>A settled call fills nobody</th><td>R56 · a call the tape decides inside the window is void for every seat</td></tr>
+      <tr><th>Riders are fair</th><td>R57 · riders fill at the players' print, pro-rata under the cap, and the crowd split is hidden until the flip</td></tr>
+      <tr><th>Featured is not first</th><td>R58 · the featured seat rotates and gates nothing</td></tr>
+      <tr><th>Everything else still holds</th><td>Every existing Arena and V2 eval, unchanged</td></tr>
+    </tbody>
+  </table></div>
+  <div class="aside" id="turnresults"><p><b>Results — PERCH Arena V3, 27 Sep 2026.</b> Built from V2 with all 17 items above stripped. A scan of V3 for every first-look marker (the <code>FIRST</code> object, <code>closedToMe</code>, the banner class, the dimming rule, the <code>.card.locked</code> state, <code>consent: 90</code>, the 20-second sim timing, the R19 eval) finds none; the only matches left are unrelated words ("most recent first", a name helper <code>first()</code>, a ruler's own <code>locked</code> class).</p>
+<p><b>Evals:</b> 77 of 77 pass at rest at every size inside the host's wrapper (desktop, laptop, wide, phone, sideways); 82 of 82 pass live on desktop and phone. All nine turn evals ran against real flips, not empty history: a live run locked a back, changed it to a pass, changed it back, and flipped 2 BACK · 5 PASS with every back and your venue fill at one lock print; a fast run flipped 14 calls (16 backs, 82 passes, 1 void) with no leak, no second price and no fill on the void.</p>
+<p><b>Found and fixed while testing:</b> (1) a card that ran out of time was dissolved before its flip was drawn — elapsed windows now stay on the deck until they flip, and hold 5 seconds; (2) calls pushed off the deck unopened lost their flip — a window now runs on its own clock, card or no card, and always flips; (3) the R6 eval counted a face-down decision as a fill after a seat's elimination — a held decision is not a fill, and the floor turns it into a pass at the lock.</p>
+<p><b>One thing to decide.</b> The rehearsal tape runs at 20×, so a 60-second window is about 20 minutes of tape and many calls settle inside it: in a real-time 3½-minute run 9 of 24 flips were void. At 1× in production the window is one minute of market and voids will be rare. If rehearsals should feel like production, the tape can drop to 1× while a window is open — not built, pending your call.</p></div>
+</section>
+
+<!-- ============================ OPEN FLOOR ============================ -->
+<section class="part" id="floor">
+  <p class="partno">Section 20 · the second format</p><p class="k" style="font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 6px">WHAT THIS SECTION DOES · adds Open Floor beside the sealed reveal: contestants trade freely and share their screens, the leaderboard is built from venue-verified fills, the broadcast runs on a delay, and live copying is off</p>
+  <h2>Open Floor — share the screen, trade freely, score only what the venue confirms</h2>
+  <p class="deck">Approved 28 September 2026. A contest is now one of two formats, fixed before it starts. <b>Reveal</b> stays the default (§19). <b>Open Floor</b> is the classic trading-contest show: each contestant trades their own ideas on their own screen, and the audience watches the screens, the leaderboard and the commentary.</p>
+
+  <h3>20.1 · The two formats side by side</h3>
+  <div class="tw"><table>
+    <thead><tr><th></th><th>Reveal (default)</th><th>Open Floor</th></tr></thead>
+    <tbody>
+      <tr><th>What seats trade</th><td>The agents' shared calls, in a sealed 60 s window</td><td>Anything on the contest's instrument list, whenever they like, from the Trade key</td></tr>
+      <tr><th>The agents</th><td>Deal the calls</td><td>Commentary only — their reads still drive the engine; nothing is dealt</td></tr>
+      <tr><th>The main feed</th><td>The cards, the flip, the host's camera</td><td>Contestants' shared windows; the camera as a picture-in-picture</td></tr>
+      <tr><th>What counts</th><td>The lock-print fills</td><td>Only fills the venue confirms (R60) — the screen is the show, never the score</td></tr>
+      <tr><th>What others see</th><td>Nothing until the flip</td><td>Everything, 60 seconds late (R61)</td></tr>
+      <tr><th>Audience copying</th><td>Ride a player, same print (R57)</td><td><b>Off.</b> Follow by record for a later Reveal contest (R62)</td></tr>
+      <tr><th>Screen sharing</th><td>Not allowed — a screen would show a sealed decision</td><td>One window, consented, stoppable by its owner and by the producer (R63)</td></tr>
+      <tr><th>Bracket, rounds, cuts, floor, gate law, return on risk</th><td colspan="2">The same in both</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>20.2 · The rules</h3>
+  <div class="rule">
+    <div><span class="n">R59</span><div><b>A contest has one format, fixed at the start.</b><span><code>ContestRecord.play</code> is <code>'reveal'</code> (default) or <code>'floor'</code>. It can be changed in the Go-live sheet until the contest starts and never after. In Open Floor no call is dealt to the deck and no sealed window opens.</span></div></div>
+    <div><span class="n">R60</span><div><b>Open Floor scores only fills the venue confirms.</b><span>Every trade on the leaderboard carries a venue fill marked verified — read-only exchange API keys, or a wallet address on a public chain. A trade that is only seen on a screen, or a fill that cannot be matched, counts for nothing. Every contestant trades a dedicated account funded with the contest's start balance, under the same instrument list, leverage cap and window.</span></div></div>
+    <div><span class="n">R61</span><div><b>Everything about another seat is 60 seconds late.</b><span>The broadcast and every surface a contestant can see — the room's tiles, the board, the crawl, other seats' screens — show other seats as they were 60 seconds ago. A seat sees its own book live. Contestants do not get the live programme during a round. In production the video delay is applied at the egress; in the prototype the data surfaces are delayed and the video seam is named.</span></div></div>
+    <div><span class="n">R62</span><div><b>No live copying in Open Floor.</b><span>A viewer who copied what they see on a delayed screen would always fill later and worse than the player, and anyone faster could trade ahead of them. So riders do not ride in Open Floor. A viewer can follow a contestant <i>by record</i>, and that follow applies in the next Reveal contest, where copies fill at the player's price.</span></div></div>
+    <div><span class="n">R63</span><div><b>A shared screen is one window, in Open Floor only.</b><span>Sharing asks the browser for a single window or another browser tab — the exchange in a tab counts — never the whole desktop and never the Arena's own tab, with its own consent (R14). A share of the whole screen is refused and stopped. The owner can stop it at any time; the producer can pull any screen off air in one tap. In Reveal the Screen key refuses, because a trading screen would show a sealed decision.</span></div></div>
+  </div>
+
+  <h3>20.3 · Data</h3>
+<pre><b>ContestRecord</b>.play   'reveal' | 'floor'                                  <i>// R59 — fixed at start</i>
+<b>OwnTrade</b>  { id: 'own:seat#n', instrument, side, born, px, stop, mult, hold, own: true }   <i>// a seat's own idea, ledgered like a call</i>
+<b>Fill</b>      { …, verified: boolean, source: 'venue' | 'chain' | 'sim' }             <i>// R60 — unverified fills are not scored</i>
+<b>ScreenFeed</b> { seat, track, surface: 'window', consentAt, delaySec: 60 }         <i>// R63</i></pre>
+
+  <h3>20.4 · What changes in PERCH Arena V3</h3>
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>Part</th><th>Change</th></tr></thead>
+    <tbody>
+      <tr><th>1</th><td>Go-live sheet</td><td>A Format row: Reveal · Open Floor, locked once the contest starts</td></tr>
+      <tr><th>2</th><td>The deck</td><td>Empty in Open Floor: no call is dealt, no window opens, riders never deal</td></tr>
+      <tr><th>3</th><td>Trade key (icon row)</td><td>Opens a ticket for your own trade — long or short the primary instrument at the current print, sized on the same ruler and held to confirm; filled by the venue and marked verified. In Reveal it explains that you trade the calls</td></tr>
+      <tr><th>4</th><td>Screen key (icon row)</td><td>Shares one window to the stage; refused in Reveal and for a whole screen; stops cleanly when the window closes</td></tr>
+      <tr><th>5</th><td>The stage</td><td>Shows the shared window (not mirrored, letterboxed) with an "On air · 60 s delay" badge; the camera stays on your tile</td></tr>
+      <tr><th>6</th><td>The room, the board, the crawl</td><td>Other seats drawn 60 seconds late in Open Floor</td></tr>
+      <tr><th>7</th><td>The ledger's scoring</td><td>In Open Floor a back without a verified fill is not scored; simulated seats' trades carry simulated venue fills so they are scored like everyone else's</td></tr>
+      <tr><th>8</th><td>The table sheet and Terms</td><td>Explain the format in play</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Untouched:</b> the sealed reveal and every R56–R58 rule (Reveal is still the default), the bracket and cuts, the floor and gate law, the camera. <b>Not in the prototype:</b> other contestants' real screens (they need the SFU, §13.6), the video delay at the egress, the producer's pull-off-air key (Producer V3 is the next port for both formats), and real venue verification (the adapter seam, R36).</p>
+
+  <h3>20.5 · The evals</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Assumption</th><th>Eval</th></tr></thead>
+    <tbody>
+      <tr><th>One format per contest</th><td>R59 · the format is fixed once the contest starts, and Open Floor deals no calls</td></tr>
+      <tr><th>Screens are not scores</th><td>R60 · in Open Floor only venue-verified fills are scored</td></tr>
+      <tr><th>Nobody watches a rival live</th><td>R61 · every surface shows other seats 60 seconds late</td></tr>
+      <tr><th>No late copies</th><td>R62 · riders never deal or settle in Open Floor</td></tr>
+      <tr><th>Screens are windows, floor only</th><td>R63 · the screen asks for one window, refuses the whole screen, and is refused in Reveal</td></tr>
+      <tr><th>Reveal is unchanged</th><td>Every R56–R58 eval and every existing eval, still passing</td></tr>
+    </tbody>
+  </table></div>
+  <div class="aside" id="floorresults"><p><b>Results — PERCH Arena V3 with Open Floor, 28 Sep 2026.</b> Built into the same V3 page. <b>Evals:</b> 82 of 82 at rest at every size in the host's wrapper; 87 of 87 live, in both formats, on desktop and phone.</p>
+<p><b>Open Floor, driven end to end:</b> Reveal refused the Screen key; the Format row switched to Open Floor, turned the scoring rule on, and refused a change once live; no card, window or rider appeared on the deck; a long from the Trade key filled at the print and was marked venue-confirmed; the Screen key put a shared window on the stage with the delay badge; the room, the board and the crawl read other seats as they were 60 seconds ago (20 tape-minutes at 20×); a dry run showed a trade with no fill, and a fill the venue did not confirm, add nothing to the score.</p>
+<p><b>Reveal, unchanged:</b> the same live run as before — lock, change, change back, flip 2 BACK · 5 PASS at one print — and 14 fast flips with one void, all nine R56–R58 evals passing.</p>
+<p><b>Also changed for honesty:</b> simulated seats' trades now carry simulated venue fills (marked <code>source: 'sim'</code>, same fees as before), so they are scored under R60 like anyone else's, and a sealed back's fill is rewritten to the lock print when it flips.</p>
+<p><b>Seams, named:</b> other contestants' real screens need the SFU (§13.6); the 60-second video delay belongs to the egress; the producer's one-tap pull-off-air key and both formats in Producer V3 are the next port; real venue confirmation is the adapter (R36).</p></div>
+</section>
+
+<section class="part" id="honest">
+  <p class="partno">Section 17</p><p class="k" style="font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 6px">WHAT THIS SECTION DOES · names everything the prototype fakes or lacks, and points each one at its build plan in the production handover</p>
+  <h2>What is still stubbed, honestly</h2>
+  <p class="deck">Nothing here is hidden. Six of nine stubs are now <b>built</b> in the prototype with evals on their path; three remain <b>seams</b> whose far side is a running process or a secret. Each has a developed spec — data, service, deployment, the evals that will prove it — in the <b>Production Handover</b> (perch-production-handover.html, §4). This section is the index; that document is the build.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Stub</th><th>What the prototype does instead</th><th>Status</th><th>Plan</th></tr></thead>
+    <tbody>
+      <tr><th>13.1 · Real seats</th><td>Consent places an order; a local venue fills it at the next print with fee and slippage; the fill is the entry of record. Personas remain for rehearsal.</td><td>BUILT · local venue</td><td>Handover §13.1 — orders → venue fills → ledger of record (R36)</td></tr>
+      <tr><th>13.2 · Reader calibration</th><td>Scores per reader per venue folded from judged outcomes — hit rate, Brier, muted below 35%; readerConf on any call.</td><td>BUILT</td><td>§13.2 — nightly ReaderScore, readerConf on every call, muted readers per venue</td></tr>
+      <tr><th>13.3 · Costs</th><td>Fees per instrument, slippage per fill, net P&amp;L; the standings rank on net return on risk.</td><td>BUILT</td><td>§13.3 — fees from fills, slippage from depth at consent, net P&amp;L ranks</td></tr>
+      <tr><th>13.4 · Beat rate</th><td>PREFS persisted: auto-accept, a gap per kind, a cap per minute, enforced in the engine.</td><td>BUILT</td><td>§13.4 — producer prefs persisted; per-kind rate limit</td></tr>
+      <tr><th>13.5 · The market is the tape</th><td>The adapter contract takes any Print[]; the far side is a venue socket a page cannot hold.</td><td>SEAM</td><td>§13.5 — market service per instrument; Phoenix and Jupiter adapters; CME behind a licence</td></tr>
+      <tr><th>13.6 · Feeds 2–4</th><td>Three feed kinds with their own consents, a transport seam, local capture of screen, camera and mic; other seats' tracks need an SFU.</td><td>SEAM</td><td>§13.6 — SFU per contest, consent per feed (R14), per-producer egress</td></tr>
+      <tr><th>13.7 · Contest service</th><td>CONTEST_API — create, directory, join, attach, live, hold, schedule — is the server's surface, running and persisted. The directory is now the contest store (§18): real records, validated, each one booting its own world on attach.</td><td>BUILT</td><td>§13.7 — contest API, forward-only phase machine, the twelve handover evals over HTTP</td></tr>
+      <tr><th>13.8 · The production</th><td>PRODUCTION persists per contest per producer; programAt(t) replays the switch log.</td><td>BUILT</td><td>§13.8 — Production record per producer, persisted, replayable</td></tr>
+      <tr><th>13.9 · The voice</th><td>Memo, count-in, waveform and transcript are built; a TTS render needs a provider key a page cannot ship.</td><td>SEAM</td><td>§13.9 — TTS memos rendered once per call, cached</td></tr>
+    </tbody>
+  </table></div>
+  <p>All markets, seats and fills on the Arena are simulated. Scores are for testing the interaction. This is a design study, not trading software, financial commentary or advice, and it is not a running competition.</p>
+</section>
+<section class="part" id="mergelog"><p class="partno">V2 · merge log</p><h2>What was merged into V2, and when</h2><ul class="mergelog">
+<li><b>Batch 0 · gap map.</b> Every Figma frame and component set against the V3 apps: exists, partial, missing or conflict; conflicts C1–C8 resolved, design wins on look and on rules shown on screen.</li>
+<li><b>Batch 1–2 · the kit.</b> Tokens, fonts, motion scale, mark, 28 icons, the component primitives; <code>retone</code> maps every V3 colour to its token.</li>
+<li><b>Batch 3 · Arena V5.</b> The Trader V2.1 frame around Arena V3's engine (desktop, portrait, landscape); the card in seven states; the ticket; the consent sheet; the copier desk; standings by score; Go live V3. Rules R4, R6, R20/R34, R43, R57 and the table blind amended.</li>
+<li><b>Batch 4 · Producer V5.</b> The sealed reveal and Open Floor ported onto Producer V3 (FIRST and FADE retired); the same rules; the Producer V4.2 frame around the V3 console; broadcast layers L1–L5; the vision mixer's PVW/TAKE; the L3 cryptex; L4 moments; the L5 alert queue; the right rail; the phone's deck; Go live V3; the compositor redrawn.</li>
+<li><b>Batch 5 · these documents.</b> Rulebook V2 (rules amended and added, R64–R69) and Handover V2 (build, map, data, services, evals, open items); V1 of each points here.</li>
+<li><b>Batch 6 · checks.</b> Design evals (R68) in both apps; parity and frame evals; flows at five sizes; published as new artifacts.</li>
+</ul></section>
+</div>
+<script>
+(function(){ const ids = ['what','model','pipeline','workflow','rules','plug','feeds','handover','runofshow','intent','instruments','rooms','output','store','honest'], links = Array.from(document.querySelectorAll('.topnav a')), vis = {}; if (!('IntersectionObserver' in window)) return;
+  const obs = new IntersectionObserver(es => { es.forEach(e => vis[e.target.id] = e.isIntersecting); let cur = null; ids.forEach(id => { if (vis[id] && !cur) cur = id; }); links.forEach(l => l.classList.toggle('on', l.getAttribute('href') === '#' + cur)); }, { rootMargin: '-20% 0px -60% 0px' });
+  ids.forEach(id => obs.observe(document.getElementById(id))); })();
+</script>

@@ -1,0 +1,45 @@
+field 8 rows ['YOU:0', 'Ada Okafor:0', 'Ben Ruiz:0', 'Chen Wei:0', 'Dara Nwosu:0', 'Eli Berg:0', 'Fatima Sy:0', 'Gus Marino:0']
+round 1789565613646 1789567413646 keep 4
+   r1_02_quad quad · L2 · home: Table B on camera
+   r1_04_window data · L14 · focus: window · You
+   r1_05_window data · L14 · focus: window · You
+   r1_06_gap data · L14 · focus: gap · You
+   r1_07_gap data · L14 · focus: gap · You
+   r1_13_race data · colour card: race · You
+   r1_14_race data · colour card: race · You
+   r1_20_window data · L14 · focus: window · Ada Okafor
+   r1_21_window data · L14 · focus: window · Ada Okafor
+   r1_22_gap data · L14 · focus: gap · Ada Okafor
+   r1_23_gap data · L14 · focus: gap · Ada Okafor
+   r1_29_board data · colour card: board · You
+   r1_30_board data · colour card: board · You
+   r1_40_quad quad · L2 · home: Table A on camera
+   r1_69_data data · colour card: ended · Eli Berg
+round log:
+   L1 P0 | GO: the first picture is the traders trading
+   L14 COLOUR | focus segment: You on camera, their window then the gap
+   L2 HOME | back to faces
+   L7 COLOUR | the P&L race; camera on the biggest mover of the last 2 min
+   L2 HOME | back to faces
+   L14 COLOUR | focus segment: Ada Okafor on camera, their window then the gap
+   L2 HOME | back to faces
+   L8 COLOUR | the leaderboard; camera on the leader
+   L2 HOME | back to faces
+   L14 COLOUR | focus segment: Ben Ruiz on camera, their window then the gap
+   L2 HOME | back to faces
+   L9 COLOUR | If it ended now; camera on the first one out
+   L2 HOME | back to faces
+   L6 PBP | the cut line moved (held 5 s): Fatima Sy dropped below it
+   L9 PBP | the card’s subject changed and held 5 s: camera to Ben Ruiz
+   L2 HOME | back to faces
+   L6 PBP | the cut line moved (held 5 s): Ada Okafor dropped below it
+   L9 PBP | the card’s subject changed and held 5 s: camera to You
+   L2 HOME | back to faces
+   L6 PBP | the cut line moved (held 5 s): Fatima Sy dropped below it
+   L2 HOME | back to faces
+   L6 PBP | the cut line moved (held 5 s): Chen Wei dropped below it
+   L2 HOME | back to faces
+   L12 PBP | the last minute: the stakes on screen, the clock inside OUT
+layouts: ['walk', 'lineup', 'soon', 'bell', 'quad', 'quad', 'data', 'data', 'quad', 'quad', 'data', 'quad', 'quad', 'data', 'data', 'quad', 'quad', 'data', 'quad', 'quad', 'data', 'data', 'quad', 'quad', 'data', 'quad', 'quad', 'data', 'quad', 'quad', 'data', 'quad', 'data', 'quad', 'data', 'quad', 'data']
+evals 343 / 343
+errors []

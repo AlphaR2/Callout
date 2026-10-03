@@ -1,0 +1,18 @@
+{
+ "id": "2026-10-03e",
+ "as_of": "3 Oct 2026",
+ "end": "2026-10-03",
+ "since": "the night of 3 Oct",
+ "headline": "Morning of 3 Oct: the console opens fresh; the rehearsal checks fixed",
+ "measured": "Code: perch-producer-v7.html 2,574,271 → 2,583,884 bytes (+9,613). ed-home7.js 8,357 + ed-home7.css 2,721; ed-doors.js, ed-room7.js, ed-session7.js, ed-hostplay.js and five build patches about 2,300; the rest is whitespace. Tests: sg/home.py.",
+ "items": [
+  {"id": "freshstart", "date": "3 Oct", "title": "The console opens fresh",
+   "what": "A start screen until a room exists (New contest, a pass or watch link, the last take), the bottom bar and rail left uncovered, the bell bar lifted above the bottom bar, a created room's settings restored after a reload, and no start on a shelved format.",
+   "rules": "R278", "refs": "ed-home7.js · ed-home7.css · ed-doors.js · ed-room7.js",
+   "app": {"perch-producer-v7.html": 11400}, "pipe": 0, "tests": 1, "test_bytes": 2600, "checks": 5, "words": 650, "rules_to": 278},
+  {"id": "rehearsalfix", "date": "3 Oct", "title": "Rehearsal checks independent of the open contest",
+   "what": "The auto-producer's rehearsal is a fixed reference show; R87 reads the same one; the lineup drops traders cut at earlier bells (both copies of the overlay module); R223 handles a room with no rival.",
+   "rules": "R70, R74, R87, R159, R223", "refs": "build_producer7.py subn · rowsNow · dryRun · ed-hostplay.js",
+   "app": {"perch-producer-v7.html": 1500}, "pipe": 0, "checks": 0, "words": 450, "rules_to": 278}
+ ]
+}

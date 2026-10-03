@@ -1,0 +1,596 @@
+const assetPathPrefix = "https://www.figma.com/api/mcp/asset/03225655-ed37-48ea-9d09-1db9cd9ad38b";
+const imgIconArrowRight = `${assetPathPrefix}/c8a17.svg`;
+function ProducerFundingMilestone({ className }: { className?: string }) {
+  return (
+    <div c={className || "bg-[#121316] border border-[rgba(240,174,60,0.5)] flex flex-col gap-[10px] pb-[14px] pt-[12px] px-[14px] rounded-[14px] w-[572px]"} data-name="Producer/Funding milestone">
+      <div c="flex items-center justify-between w-full">
+        <div c="flex flex-col gap-[2px] shrink-0">
+          <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[15px] tracking-[-0.15px]">
+            Show funding
+          </p>
+          <p c="GMono leading-[1.4] text-[#5c606b] text-[8px] tracking-[0.64px] UP">
+            PAID MONEY UNLOCKS THE SHOW · IRL SEATS NEED THE FULL GOAL
+          </p>
+        </div>
+        <div c="flex gap-[4px] items-end shrink-0">
+          <p c="font-['Geist_Mono:Bold'] leading-none text-[#3ddc84] text-[24px] tracking-[-0.48px]">
+            $6,500
+          </p>
+          <p c="GMono leading-[1.4] text-[#5c606b] text-[9px] tracking-[0.72px] UP">
+            / $12,000 PAID
+          </p>
+        </div>
+      </div>
+      <div c="h-[34px] w-[544px]">
+        <div c="absolute bg-[#2a2d33] h-[14px] left-0 rounded-[7px] top-[10px] w-[544px]" data-name="Rectangle" />
+        <div c="absolute bg-[#3ddc84] h-[14px] left-0 rounded-[7px] top-[10px] w-[294.667px]" data-name="Rectangle" />
+        <div c="absolute bg-[rgba(240,174,60,0.85)] h-[14px] left-[294.67px] top-[10px] w-[136px]" data-name="Rectangle" />
+        <div c="absolute border-[1.5px] border-[rgba(79,214,200,0.8)] border-dashed h-[14px] left-[430.67px] top-[10px] w-[90.667px]" data-name="Rectangle" />
+        <div c="absolute bg-[#f3f3ee] h-[26px] left-[361.67px] top-[4px] w-[2px]" data-name="Rectangle" />
+        <p c="absolute GMono leading-[1.4] left-[316.67px] text-[#f3f3ee] text-[8px] top-[-8px] tracking-[0.64px] UP">
+          MIN TO RUN $8,000
+        </p>
+        <div c="absolute bg-[#d7f04a] h-[26px] left-[542px] top-[4px] w-[2px]" data-name="Rectangle" />
+        <p c="absolute GMono leading-[1.4] left-[457px] text-[#d7f04a] text-[8px] top-[-8px] tracking-[0.64px] UP">
+          FULL IRL $12,000
+        </p>
+      </div>
+      <div c="flex gap-[14px] shrink-0">
+        <div c="flex gap-[6px] items-center shrink-0">
+          <div c="bg-[#3ddc84] h-[8px] rounded-[2px] w-[12px]" data-name="Rectangle" />
+          <p c="Geist400 leading-[1.5] text-[#a2a6b0] text-[11px]">
+            Paid $6,500
+          </p>
+        </div>
+        <div c="flex gap-[6px] items-center shrink-0">
+          <div c="bg-[#f0ae3c] h-[8px] rounded-[2px] w-[12px]" data-name="Rectangle" />
+          <p c="Geist400 leading-[1.5] text-[#a2a6b0] text-[11px]">
+            Accepted, awaiting payment $3,000
+          </p>
+        </div>
+        <div c="flex gap-[6px] items-center shrink-0">
+          <div c="border-[#4fd6c8] border-[1.5px] border-dashed h-[8px] rounded-[2px] w-[12px]" data-name="Rectangle" />
+          <p c="Geist400 leading-[1.5] text-[#a2a6b0] text-[11px]">
+            Offers out $2,000
+          </p>
+        </div>
+      </div>
+      <div c="bg-[rgba(240,174,60,0.1)] flex gap-[8px] items-center px-[10px] py-[8px] rounded-[8px] w-full">
+        <p c="flex-[1_0_0] Geist400 leading-[1.5] text-[#f3f3ee] text-[12px]">
+          $1,500 more paid unlocks Go live. Phoenix’s accepted $3,000 clears it once paid.
+        </p>
+        <div c="bg-[rgba(240,174,60,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0">
+          <p c="GMono leading-[1.4] text-[#f0ae3c] text-[9px] tracking-[0.72px] UP">
+            OPEN SPONSORSHIP
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+export default function SponsorshipDrawer() {
+  return (
+    <div c="bg-[#121316] border border-[#2a2d33] flex flex-col gap-[16px] px-[28px] py-[24px] rounded-[16px] size-full" data-name="Sponsorship drawer">
+      <div c="flex items-center w-full">
+        <div c="flex flex-[1_0_0] flex-col gap-[3px] overflow-clip">
+          <p c="Unb-SemiBold leading-[1.1] text-[#f3f3ee] text-[24px] tracking-[-0.48px]">
+            Sponsorship
+          </p>
+          <p c="GMono leading-[1.4] text-[#5c606b] text-[9px] tracking-[0.72px] UP">
+            THURSDAY OPEN #14 · IRL · THE ARENA, LAGOS
+          </p>
+        </div>
+      </div>
+      <ProducerFundingMilestone c="bg-[#121316] border border-[rgba(240,174,60,0.5)] flex flex-col gap-[10px] pb-[14px] pt-[12px] px-[14px] rounded-[14px] w-full" />
+      <div c="flex gap-[8px] w-full">
+        <div c="bg-[#0b0c0e] flex flex-[1_0_0] flex-col gap-[3px] px-[12px] py-[10px] rounded-[10px]">
+          <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[13px] tracking-[-0.13px]">
+            IRL seats
+          </p>
+          <p c="Geist400 leading-[1.5] text-[#5c606b] text-[11px]">
+            8 × $600 travel + stay
+          </p>
+          <div c="flex gap-[6px] items-center shrink-0">
+            <p c="GMono leading-[1.3] text-[#f3f3ee] text-[14px]">
+              $4,800
+            </p>
+            <div c="bg-[rgba(61,220,132,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0">
+              <p c="GMono leading-[1.4] text-[#3ddc84] text-[8px] tracking-[0.64px] UP">
+                COVERED
+              </p>
+            </div>
+          </div>
+        </div>
+        <div c="bg-[#0b0c0e] flex flex-[1_0_0] flex-col gap-[3px] px-[12px] py-[10px] rounded-[10px]">
+          <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[13px] tracking-[-0.13px]">
+            Venue + production
+          </p>
+          <p c="Geist400 leading-[1.5] text-[#5c606b] text-[11px]">
+            Arena, cameras, crew
+          </p>
+          <div c="flex gap-[6px] items-center shrink-0">
+            <p c="GMono leading-[1.3] text-[#f3f3ee] text-[14px]">
+              $3,200
+            </p>
+            <div c="bg-[rgba(240,174,60,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0">
+              <p c="GMono leading-[1.4] text-[#f0ae3c] text-[8px] tracking-[0.64px] UP">
+                PART-COVERED
+              </p>
+            </div>
+          </div>
+        </div>
+        <div c="bg-[#0b0c0e] flex flex-[1_0_0] flex-col gap-[3px] px-[12px] py-[10px] rounded-[10px]">
+          <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[13px] tracking-[-0.13px]">
+            Prize pool
+          </p>
+          <p c="Geist400 leading-[1.5] text-[#5c606b] text-[11px]">
+            Top 40% of copiers + traders
+          </p>
+          <div c="flex gap-[6px] items-center shrink-0">
+            <p c="GMono leading-[1.3] text-[#f3f3ee] text-[14px]">
+              $2,500
+            </p>
+            <div c="bg-[rgba(162,166,176,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0">
+              <p c="GMono leading-[1.4] text-[#a2a6b0] text-[8px] tracking-[0.64px] UP">
+                OPEN
+              </p>
+            </div>
+          </div>
+        </div>
+        <div c="bg-[#0b0c0e] flex flex-[1_0_0] flex-col gap-[3px] px-[12px] py-[10px] rounded-[10px]">
+          <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[13px] tracking-[-0.13px]">
+            Contingency
+          </p>
+          <p c="Geist400 leading-[1.5] text-[#5c606b] text-[11px]">
+            Delays, extra travel
+          </p>
+          <div c="flex gap-[6px] items-center shrink-0">
+            <p c="GMono leading-[1.3] text-[#f3f3ee] text-[14px]">
+              $1,500
+            </p>
+            <div c="bg-[rgba(162,166,176,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0">
+              <p c="GMono leading-[1.4] text-[#a2a6b0] text-[8px] tracking-[0.64px] UP">
+                OPEN
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div c="flex items-center justify-between w-full">
+        <div c="flex flex-col gap-[2px] overflow-clip">
+          <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[16px] tracking-[-0.16px]">
+            Offers
+          </p>
+          <p c="GMono leading-[1.4] text-[#5c606b] text-[9px] tracking-[0.72px] UP">
+            SENT LIKE BOARDING PASSES · PARTNERS ACCEPT AND PAY FROM THE OFFER
+          </p>
+        </div>
+        <div c="bg-gradient-to-r flex from-[#4fd6c7] gap-[8px] items-center px-[18px] py-[11px] rounded-[8px] to-[#9eedd9]" data-name="Button">
+          <p c="GMono leading-[1.4] text-[12px] text-[#0b0c0e] tracking-[0.96px] UP">
+            + NEW OFFER
+          </p>
+          <div c="size-[16px]" data-name="Icon/arrowRight">
+          </div>
+        </div>
+      </div>
+      <div c="flex flex-col gap-[6px] w-full">
+        <div c="bg-[#0b0c0e] flex gap-[12px] items-center pl-[12px] pr-[10px] py-[10px] rounded-[10px] w-full">
+          <div c="bg-[#1a1b1f] flex items-center justify-center rounded-[9px] size-[38px]">
+            <div c="size-[26.4px]" data-name="Venue mark">
+              <div c="absolute bg-[#4fd6c8] inset-0 rounded-[6px]" data-name="logo" />
+              <div c="absolute flex flex-col Unb-SemiBold inset-0 justify-center leading-[0] text-[14.3px] text-[#0b0c0e] text-center tracking-[-0.286px]">
+                <p>J</p>
+              </div>
+            </div>
+          </div>
+          <div c="flex flex-col gap-[3px] w-[250px]">
+            <div c="flex gap-[6px] items-center shrink-0">
+              <div c="bg-[rgba(79,214,200,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0">
+                <p c="GMono leading-[1.4] text-[#4fd6c8] text-[8px] tracking-[0.64px] UP">
+                  HEADLINE
+                </p>
+              </div>
+              <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[13px] tracking-[-0.13px]">
+                Jupiter
+              </p>
+            </div>
+            <p c="Geist400 leading-[1.5] text-[#5c606b] text-[11px]">
+              Scorebug tab, strip end, all clips
+            </p>
+          </div>
+          <div c="bg-[#121316] border border-[#2a2d33] flex gap-[6px] items-center pl-[10px] pr-[8px] py-[6px] rounded-[8px]">
+            <p c="GMono leading-[1.3] text-[#a2a6b0] text-[15px]">
+              $5,000
+            </p>
+            <p c="Geist400 leading-[1.5] text-[#5c606b] text-[11px]">
+              🔒
+            </p>
+          </div>
+          <div c="flex flex-[1_0_0] gap-[3px] items-center relative">
+            <div c="bg-[#3ddc84] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#3ddc84] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#3ddc84] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#3ddc84] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#3ddc84] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <p c="GMono leading-[1.4] text-[#3ddc84] text-[8px] tracking-[0.64px] UP">
+              PAID
+            </p>
+          </div>
+          <div c="bg-[#121316] border border-[#2a2d33] flex items-center px-[18px] py-[11px] rounded-[8px] shrink-0" data-name="Button">
+            <p c="GMono leading-[1.4] text-[12px] text-[#a2a6b0] tracking-[0.96px] UP">
+              RECEIPT
+            </p>
+          </div>
+        </div>
+        <div c="bg-[#0b0c0e] flex gap-[12px] items-center pl-[12px] pr-[10px] py-[10px] rounded-[10px] w-full">
+          <div c="bg-[#1a1b1f] flex items-center justify-center rounded-[9px] size-[38px]">
+            <div c="size-[26.4px]" data-name="Venue mark">
+              <div c="absolute bg-[#8e7cf8] inset-0 rounded-[6px]" data-name="logo" />
+              <div c="absolute flex flex-col Unb-SemiBold inset-0 justify-center leading-[0] text-[14.3px] text-[#0b0c0e] text-center tracking-[-0.286px]">
+                <p>C</p>
+              </div>
+            </div>
+          </div>
+          <div c="flex flex-col gap-[3px] w-[250px]">
+            <div c="flex gap-[6px] items-center shrink-0">
+              <div c="bg-[rgba(79,214,200,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0">
+                <p c="GMono leading-[1.4] text-[#4fd6c8] text-[8px] tracking-[0.64px] UP">
+                  PARTNER STRIP
+                </p>
+              </div>
+              <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[13px] tracking-[-0.13px]">
+                Che
+              </p>
+            </div>
+            <p c="Geist400 leading-[1.5] text-[#5c606b] text-[11px]">
+              Rotating strip, 4 slots
+            </p>
+          </div>
+          <div c="bg-[#121316] border border-[#2a2d33] flex gap-[6px] items-center pl-[10px] pr-[8px] py-[6px] rounded-[8px]">
+            <p c="GMono leading-[1.3] text-[#a2a6b0] text-[15px]">
+              $1,500
+            </p>
+            <p c="Geist400 leading-[1.5] text-[#5c606b] text-[11px]">
+              🔒
+            </p>
+          </div>
+          <div c="flex flex-[1_0_0] gap-[3px] items-center relative">
+            <div c="bg-[#3ddc84] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#3ddc84] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#3ddc84] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#3ddc84] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#3ddc84] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <p c="GMono leading-[1.4] text-[#3ddc84] text-[8px] tracking-[0.64px] UP">
+              PAID
+            </p>
+          </div>
+          <div c="bg-[#121316] border border-[#2a2d33] flex items-center px-[18px] py-[11px] rounded-[8px] shrink-0" data-name="Button">
+            <p c="GMono leading-[1.4] text-[12px] text-[#a2a6b0] tracking-[0.96px] UP">
+              RECEIPT
+            </p>
+          </div>
+        </div>
+        <div c="bg-[#0b0c0e] border border-[rgba(240,174,60,0.6)] flex gap-[12px] items-center pl-[12px] pr-[10px] py-[10px] rounded-[10px] w-full">
+          <div c="bg-[#1a1b1f] flex items-center justify-center rounded-[9px] size-[38px]">
+            <div c="size-[26.4px]" data-name="Venue mark">
+              <div c="absolute bg-[#f0ae3c] inset-0 rounded-[6px]" data-name="logo" />
+              <div c="absolute flex flex-col Unb-SemiBold inset-0 justify-center leading-[0] text-[14.3px] text-[#0b0c0e] text-center tracking-[-0.286px]">
+                <p>P</p>
+              </div>
+            </div>
+          </div>
+          <div c="flex flex-col gap-[3px] w-[250px]">
+            <div c="flex gap-[6px] items-center shrink-0">
+              <div c="bg-[rgba(79,214,200,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0">
+                <p c="GMono leading-[1.4] text-[#4fd6c8] text-[8px] tracking-[0.64px] UP">
+                  COPY LOWER THIRD
+                </p>
+              </div>
+              <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[13px] tracking-[-0.13px]">
+                Phoenix
+              </p>
+            </div>
+            <p c="Geist400 leading-[1.5] text-[#5c606b] text-[11px]">
+              Every copy CTA on air + share cards
+            </p>
+          </div>
+          <div c="bg-[#121316] border border-[#2a2d33] flex gap-[6px] items-center pl-[10px] pr-[8px] py-[6px] rounded-[8px]">
+            <p c="GMono leading-[1.3] text-[#a2a6b0] text-[15px]">
+              $3,000
+            </p>
+            <p c="Geist400 leading-[1.5] text-[#5c606b] text-[11px]">
+              🔒
+            </p>
+          </div>
+          <div c="flex flex-[1_0_0] gap-[3px] items-center relative">
+            <div c="bg-[#f0ae3c] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#f0ae3c] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#f0ae3c] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#f0ae3c] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#2a2d33] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <p c="GMono leading-[1.4] text-[#f0ae3c] text-[8px] tracking-[0.64px] UP">
+              ACCEPTED
+            </p>
+          </div>
+          <div c="bg-[#d7f04a] flex items-center px-[18px] py-[11px] rounded-[8px] shrink-0" data-name="Button">
+            <p c="GMono leading-[1.4] text-[12px] text-[#0b0c0e] tracking-[0.96px] UP">
+              NUDGE TO PAY
+            </p>
+          </div>
+        </div>
+        <div c="bg-[#0b0c0e] flex gap-[12px] items-center pl-[12px] pr-[10px] py-[10px] rounded-[10px] w-full">
+          <div c="bg-[#1a1b1f] flex items-center justify-center rounded-[9px] size-[38px]">
+            <div c="size-[26.4px]" data-name="Venue mark">
+              <div c="absolute bg-[#8e7cf8] inset-0 rounded-[6px]" data-name="logo" />
+              <div c="absolute flex flex-col Unb-SemiBold inset-0 justify-center leading-[0] text-[14.3px] text-[#0b0c0e] text-center tracking-[-0.286px]">
+                <p>C</p>
+              </div>
+            </div>
+          </div>
+          <div c="flex flex-col gap-[3px] w-[250px]">
+            <div c="flex gap-[6px] items-center shrink-0">
+              <div c="bg-[rgba(215,240,74,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0">
+                <p c="GMono leading-[1.4] text-[#d7f04a] text-[8px] tracking-[0.64px] UP">
+                  SEAT SPONSOR
+                </p>
+              </div>
+              <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[13px] tracking-[-0.13px]">
+                Che
+              </p>
+            </div>
+            <p c="Geist400 leading-[1.5] text-[#5c606b] text-[11px]">
+              Desk panel, boarding pass, placard
+            </p>
+          </div>
+          <div c="bg-[#1a1b1f] border border-[rgba(79,214,200,0.6)] flex gap-[6px] items-center pl-[10px] pr-[8px] py-[6px] rounded-[8px]">
+            <p c="GMono leading-[1.3] text-[#f3f3ee] text-[15px]">
+              $1,200
+            </p>
+            <p c="Geist400 leading-[1.5] text-[#4fd6c8] text-[11px]">
+              ✎
+            </p>
+          </div>
+          <div c="flex flex-[1_0_0] gap-[3px] items-center relative">
+            <div c="bg-[#4fd6c8] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#4fd6c8] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#4fd6c8] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#2a2d33] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#2a2d33] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <p c="GMono leading-[1.4] text-[#a2a6b0] text-[8px] tracking-[0.64px] UP">
+              VIEWED
+            </p>
+          </div>
+          <div c="bg-[#121316] border border-[#2a2d33] flex items-center px-[18px] py-[11px] rounded-[8px] shrink-0" data-name="Button">
+            <p c="GMono leading-[1.4] text-[12px] text-[#a2a6b0] tracking-[0.96px] UP">
+              REVISE · NUDGE
+            </p>
+          </div>
+        </div>
+        <div c="bg-[#0b0c0e] flex gap-[12px] items-center pl-[12px] pr-[10px] py-[10px] rounded-[10px] w-full">
+          <div c="bg-[#1a1b1f] flex items-center justify-center rounded-[9px] size-[38px]">
+            <div c="size-[26.4px]" data-name="Venue mark">
+              <div c="absolute bg-[#4fd6c8] inset-0 rounded-[6px]" data-name="logo" />
+              <div c="absolute flex flex-col Unb-SemiBold inset-0 justify-center leading-[0] text-[14.3px] text-[#0b0c0e] text-center tracking-[-0.286px]">
+                <p>J</p>
+              </div>
+            </div>
+          </div>
+          <div c="flex flex-col gap-[3px] w-[250px]">
+            <div c="flex gap-[6px] items-center shrink-0">
+              <div c="bg-[rgba(79,214,200,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0">
+                <p c="GMono leading-[1.4] text-[#4fd6c8] text-[8px] tracking-[0.64px] UP">
+                  BREAK SLATE
+                </p>
+              </div>
+              <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[13px] tracking-[-0.13px]">
+                Jupiter
+              </p>
+            </div>
+            <p c="Geist400 leading-[1.5] text-[#5c606b] text-[11px]">
+              Full-screen during breaks
+            </p>
+          </div>
+          <div c="bg-[#1a1b1f] border border-[rgba(79,214,200,0.6)] flex gap-[6px] items-center pl-[10px] pr-[8px] py-[6px] rounded-[8px]">
+            <p c="GMono leading-[1.3] text-[#f3f3ee] text-[15px]">
+              $800
+            </p>
+            <p c="Geist400 leading-[1.5] text-[#4fd6c8] text-[11px]">
+              ✎
+            </p>
+          </div>
+          <div c="flex flex-[1_0_0] gap-[3px] items-center relative">
+            <div c="bg-[#4fd6c8] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#4fd6c8] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#2a2d33] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#2a2d33] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#2a2d33] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <p c="GMono leading-[1.4] text-[#a2a6b0] text-[8px] tracking-[0.64px] UP">
+              SENT
+            </p>
+          </div>
+          <div c="bg-[#121316] border border-[#2a2d33] flex items-center px-[18px] py-[11px] rounded-[8px] shrink-0" data-name="Button">
+            <p c="GMono leading-[1.4] text-[12px] text-[#a2a6b0] tracking-[0.96px] UP">
+              REVISE · RESEND
+            </p>
+          </div>
+        </div>
+        <div c="bg-[#0b0c0e] flex gap-[12px] items-center pl-[12px] pr-[10px] py-[10px] rounded-[10px] w-full">
+          <div c="border-[#5c606b] border-[1.5px] border-dashed flex items-center justify-center rounded-[9px] size-[38px]">
+            <p c="Geist600 leading-[1.3] text-[#5c606b] text-[14px] tracking-[-0.14px]">
+              ?
+            </p>
+          </div>
+          <div c="flex flex-col gap-[3px] w-[250px]">
+            <div c="flex gap-[6px] items-center shrink-0">
+              <div c="bg-[rgba(79,214,200,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0">
+                <p c="GMono leading-[1.4] text-[#4fd6c8] text-[8px] tracking-[0.64px] UP">
+                  PRIZE POOL
+                </p>
+              </div>
+              <p c="Geist600 leading-[1.3] text-[#5c606b] text-[13px] tracking-[-0.13px]">
+                Unassigned
+              </p>
+            </div>
+            <p c="Geist400 leading-[1.5] text-[#5c606b] text-[11px]">
+              Named prizes, champion moment
+            </p>
+          </div>
+          <div c="bg-[#1a1b1f] border border-[rgba(79,214,200,0.6)] flex gap-[6px] items-center pl-[10px] pr-[8px] py-[6px] rounded-[8px]">
+            <p c="GMono leading-[1.3] text-[#f3f3ee] text-[15px]">
+              $2,500
+            </p>
+            <p c="Geist400 leading-[1.5] text-[#4fd6c8] text-[11px]">
+              ✎
+            </p>
+          </div>
+          <div c="flex flex-[1_0_0] gap-[3px] items-center relative">
+            <div c="bg-[#4fd6c8] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#2a2d33] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#2a2d33] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#2a2d33] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <div c="bg-[#2a2d33] h-[6px] rounded-[3px] w-[26px]" data-name="Rectangle" />
+            <p c="GMono leading-[1.4] text-[#a2a6b0] text-[8px] tracking-[0.64px] UP">
+              DRAFT
+            </p>
+          </div>
+          <div c="bg-gradient-to-r flex from-[#4fd6c7] gap-[8px] items-center px-[18px] py-[11px] rounded-[8px] to-[#9eedd9]" data-name="Button">
+            <p c="GMono leading-[1.4] text-[12px] text-[#0b0c0e] tracking-[0.96px] UP">
+              SEND
+            </p>
+            <div c="size-[16px]" data-name="Icon/arrowRight">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div c="bg-[#0b0c0e] flex items-center px-[12px] py-[8px] rounded-[8px] w-full">
+        <p c="Geist400 leading-[1.5] text-[#a2a6b0] text-[12px] w-[820px]">
+          ✎ Prices are editable until an offer is accepted. Editing a sent offer sends the partner a revised nudge. Accepted and paid prices lock (🔒).
+        </p>
+      </div>
+      <div c="bg-[#0b0c0e] border border-[rgba(79,214,200,0.5)] flex flex-col gap-[12px] pb-[16px] pt-[14px] px-[16px] rounded-[14px] w-full">
+        <p c="Geist600 leading-[1.3] text-[#f3f3ee] text-[15px] tracking-[-0.15px]">
+          New offer · Seat sponsor
+        </p>
+        <div c="content-start flex flex-wrap gap-[6px] w-full">
+          <div c="bg-[#121316] border border-[#2a2d33] flex px-[10px] py-[6px] rounded-[14px] shrink-0">
+            <p c="Geist400 leading-[1.5] text-[#a2a6b0] text-[12px]">
+              Headline
+            </p>
+          </div>
+          <div c="bg-[#121316] border border-[#2a2d33] flex px-[10px] py-[6px] rounded-[14px] shrink-0">
+            <p c="Geist400 leading-[1.5] text-[#a2a6b0] text-[12px]">
+              Partner strip
+            </p>
+          </div>
+          <div c="bg-[#121316] border border-[#2a2d33] flex px-[10px] py-[6px] rounded-[14px] shrink-0">
+            <p c="Geist400 leading-[1.5] text-[#a2a6b0] text-[12px]">
+              Copy lower third
+            </p>
+          </div>
+          <div c="bg-[rgba(79,214,200,0.16)] border border-[#4fd6c8] flex px-[10px] py-[6px] rounded-[14px] shrink-0">
+            <p c="Geist400 leading-[1.5] text-[#4fd6c8] text-[12px]">
+              Seat sponsor
+            </p>
+          </div>
+          <div c="bg-[#121316] border border-[#2a2d33] flex px-[10px] py-[6px] rounded-[14px] shrink-0">
+            <p c="Geist400 leading-[1.5] text-[#a2a6b0] text-[12px]">
+              Break slate
+            </p>
+          </div>
+          <div c="bg-[#121316] border border-[#2a2d33] flex px-[10px] py-[6px] rounded-[14px] shrink-0">
+            <p c="Geist400 leading-[1.5] text-[#a2a6b0] text-[12px]">
+              Clip end card
+            </p>
+          </div>
+          <div c="bg-[#121316] border border-[#2a2d33] flex px-[10px] py-[6px] rounded-[14px] shrink-0">
+            <p c="Geist400 leading-[1.5] text-[#a2a6b0] text-[12px]">
+              Prize pool
+            </p>
+          </div>
+        </div>
+        <div c="flex gap-[10px] w-full">
+          <div c="flex flex-[1_0_0] flex-col gap-[4px] relative">
+            <p c="GMono leading-[1.4] text-[#5c606b] text-[8px] tracking-[0.64px] UP">
+              PARTNER
+            </p>
+            <div c="bg-[#121316] border border-[#2a2d33] flex px-[10px] py-[8px] rounded-[8px] w-full">
+              <p c="GMono leading-[1.3] text-[#a2a6b0] text-[13px]">
+                Choose from library ▾
+              </p>
+            </div>
+          </div>
+          <div c="flex flex-col gap-[4px] shrink-0">
+            <p c="GMono leading-[1.4] text-[#5c606b] text-[8px] tracking-[0.64px] UP">
+              SEAT
+            </p>
+            <div c="bg-[#121316] border border-[#2a2d33] flex px-[10px] py-[8px] rounded-[8px] w-full">
+              <p c="GMono leading-[1.3] text-[#f3f3ee] text-[13px]">
+                C-08
+              </p>
+            </div>
+          </div>
+          <div c="flex flex-col gap-[4px] shrink-0">
+            <p c="GMono leading-[1.4] text-[#5c606b] text-[8px] tracking-[0.64px] UP">
+              PRICE
+            </p>
+            <div c="bg-[#121316] border border-[rgba(79,214,200,0.7)] flex px-[10px] py-[8px] rounded-[8px] w-full">
+              <p c="GMono leading-[1.3] text-[#d7f04a] text-[13px]">
+                $1,200
+              </p>
+            </div>
+            <p c="GMono leading-[1.4] text-[#4fd6c8] text-[8px] tracking-[0.64px] UP">
+              SUGGESTED $900–$1,500
+            </p>
+          </div>
+          <div c="flex flex-col gap-[4px] shrink-0">
+            <p c="GMono leading-[1.4] text-[#5c606b] text-[8px] tracking-[0.64px] UP">
+              EXPIRES
+            </p>
+            <div c="bg-[#121316] border border-[#2a2d33] flex px-[10px] py-[8px] rounded-[8px] w-full">
+              <p c="GMono leading-[1.3] text-[#f3f3ee] text-[13px]">
+                Mon 12 Oct
+              </p>
+            </div>
+          </div>
+        </div>
+        <div c="flex gap-[6px] shrink-0">
+          <div c="bg-[rgba(61,220,132,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0">
+            <p c="GMono leading-[1.4] text-[#3ddc84] text-[9px] tracking-[0.72px] UP">
+              ✓ DESK PANEL
+            </p>
+          </div>
+          <div c="bg-[rgba(61,220,132,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0">
+            <p c="GMono leading-[1.4] text-[#3ddc84] text-[9px] tracking-[0.72px] UP">
+              ✓ BOARDING PASS
+            </p>
+          </div>
+          <div c="bg-[rgba(61,220,132,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0">
+            <p c="GMono leading-[1.4] text-[#3ddc84] text-[9px] tracking-[0.72px] UP">
+              ✓ SEAT PLACARD
+            </p>
+          </div>
+          <div c="bg-[rgba(61,220,132,0.16)] flex px-[7px] py-[3px] rounded-[5px] shrink-0">
+            <p c="GMono leading-[1.4] text-[#3ddc84] text-[9px] tracking-[0.72px] UP">
+              ✓ LOWER THIRD CREDIT
+            </p>
+          </div>
+        </div>
+        <div c="flex gap-[8px] items-center w-full">
+          <p c="flex-[1_0_0] Geist400 leading-[1.5] text-[#5c606b] text-[12px]">
+            Funds one IRL seat. Price suggested from pulling power: 2.4k live, 180k clip views, seat C-08 unseeded. Edit freely until accepted.
+          </p>
+          <div c="bg-[#121316] border border-[#2a2d33] flex items-center px-[18px] py-[11px] rounded-[8px] shrink-0" data-name="Button">
+            <p c="GMono leading-[1.4] text-[12px] text-[#a2a6b0] tracking-[0.96px] UP">
+              PREVIEW OFFER
+            </p>
+          </div>
+          <div c="bg-[#d7f04a] flex items-center px-[18px] py-[11px] rounded-[8px] shrink-0" data-name="Button">
+            <p c="GMono leading-[1.4] text-[12px] text-[#0b0c0e] tracking-[0.96px] UP">
+              SEND OFFER
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

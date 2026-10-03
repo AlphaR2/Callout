@@ -1,0 +1,409 @@
+{
+ "inputs": {
+  "app_bytes": 3096900,
+  "per": {
+   "perch-producer-v7.html": 1971258,
+   "perch-arena-v5.html": 313429,
+   "perch-spectator-v1.html": 761439,
+   "earnduel-watch.html": 28630,
+   "earnduel-paper-lab.html": 22144
+  },
+  "pipe": 217959,
+  "tests": 336414,
+  "vendor": 306590,
+  "ksloc_meas": 82.9,
+  "ksloc": 66.3,
+  "pm_eng": 296.1,
+  "pm_des": 42.3,
+  "pm_doc": 42.3,
+  "pm_total": 380.7,
+  "design_h": 1450,
+  "doc_h": 768,
+  "cal": 53,
+  "wd": 39,
+  "founder_pm": 2.05,
+  "tdev_none": 24.3,
+  "ratio": "1 designer + 1 product manager per 7 engineers"
+ },
+ "markets": [
+  {
+   "k": "us",
+   "name": "United States \u00b7 in-house",
+   "pm": [
+    16188,
+    24969,
+    33750
+   ],
+   "src": "BLS median $135,980 \u00f7 0.70 loaded (ECEC) to Levels.fyi senior $405k",
+   "scen": {
+    "none": {
+     "parts": {
+      "eng": 7393321,
+      "des": 1056189,
+      "doc": 1056189
+     },
+     "total": 9505698,
+     "tech": 7393321,
+     "range": [
+      6162772,
+      12848625
+     ],
+     "tech_range": [
+      4793267,
+      9993375
+     ],
+     "pm": 380.7,
+     "months": 24.3,
+     "team": 15.7,
+     "day": 20611,
+     "team_days": 7233
+    },
+    "tools": {
+     "parts": {
+      "eng": 6161101,
+      "des": 880157,
+      "doc": 880157
+     },
+     "total": 7921415,
+     "tech": 6161101,
+     "range": [
+      4565016,
+      11680568
+     ],
+     "tech_range": [
+      3550568,
+      9084886
+     ],
+     "pm": 317.3,
+     "months": 22.9,
+     "team": 13.8,
+     "day": 18201,
+     "team_days": 6028
+    },
+    "native": {
+     "parts": {
+      "eng": 2464440,
+      "des": 352063,
+      "doc": 352063
+     },
+     "total": 3168566,
+     "tech": 2464440,
+     "range": [
+      1540693,
+      6424313
+     ],
+     "tech_range": [
+      1198317,
+      4996688
+     ],
+     "pm": 126.9,
+     "months": 17.1,
+     "team": 7.4,
+     "day": 9742,
+     "team_days": 2411
+    }
+   }
+  },
+  {
+   "k": "uk",
+   "name": "United Kingdom \u00b7 contractors",
+   "pm": [
+    6792,
+    11732,
+    16178
+   ],
+   "src": "\u00a3275\u2013655 a day (IT Jobs Watch senior, 10th\u201390th), median \u00a3475; \u00a31 = $1.30 assumed",
+   "scen": {
+    "none": {
+     "parts": {
+      "eng": 3473845,
+      "des": 496264,
+      "doc": 496264
+     },
+     "total": 4466372,
+     "tech": 3473845,
+     "range": [
+      2585714,
+      6158965
+     ],
+     "tech_range": [
+      2011111,
+      4790306
+     ],
+     "pm": 380.7,
+     "months": 24.3,
+     "team": 15.7,
+     "day": 9684,
+     "team_days": 7233
+    },
+    "tools": {
+     "parts": {
+      "eng": 2894871,
+      "des": 413553,
+      "doc": 413553
+     },
+     "total": 3721977,
+     "tech": 2894871,
+     "range": [
+      1915344,
+      5599059
+     ],
+     "tech_range": [
+      1489712,
+      4354823
+     ],
+     "pm": 317.3,
+     "months": 22.9,
+     "team": 13.8,
+     "day": 8552,
+     "team_days": 6028
+    },
+    "native": {
+     "parts": {
+      "eng": 1157948,
+      "des": 165421,
+      "doc": 165421
+     },
+     "total": 1488791,
+     "tech": 1157948,
+     "range": [
+      646429,
+      3079482
+     ],
+     "tech_range": [
+      502778,
+      2395153
+     ],
+     "pm": 126.9,
+     "months": 17.1,
+     "team": 7.4,
+     "day": 4578,
+     "team_days": 2411
+    }
+   }
+  },
+  {
+   "k": "ee",
+   "name": "Eastern Europe & LatAm \u00b7 agency",
+   "pm": [
+    6080,
+    9880,
+    13680
+   ],
+   "src": "$40\u201390 an hour, senior agency band within the $25\u2013149 regional range",
+   "scen": {
+    "none": {
+     "parts": {
+      "eng": 2925468,
+      "des": 417924,
+      "doc": 417924
+     },
+     "total": 3761316,
+     "tech": 2925468,
+     "range": [
+      2314656,
+      5207976
+     ],
+     "tech_range": [
+      1800288,
+      4050648
+     ],
+     "pm": 380.7,
+     "months": 24.3,
+     "team": 15.7,
+     "day": 8155,
+     "team_days": 7233
+    },
+    "tools": {
+     "parts": {
+      "eng": 2437890,
+      "des": 348270,
+      "doc": 348270
+     },
+     "total": 3134430,
+     "tech": 2437890,
+     "range": [
+      1714560,
+      4734524
+     ],
+     "tech_range": [
+      1333547,
+      3682407
+     ],
+     "pm": 317.3,
+     "months": 22.9,
+     "team": 13.8,
+     "day": 7202,
+     "team_days": 6028
+    },
+    "native": {
+     "parts": {
+      "eng": 975156,
+      "des": 139308,
+      "doc": 139308
+     },
+     "total": 1253772,
+     "tech": 975156,
+     "range": [
+      578664,
+      2603988
+     ],
+     "tech_range": [
+      450072,
+      2025324
+     ],
+     "pm": 126.9,
+     "months": 17.1,
+     "team": 7.4,
+     "day": 3855,
+     "team_days": 2411
+    }
+   }
+  },
+  {
+   "k": "ng",
+   "name": "Nigeria \u00b7 senior engineers",
+   "pm": [
+    3496,
+    4879,
+    6840
+   ],
+   "src": "$23\u201345 an hour (Lemon.io 2026), average $32.10",
+   "scen": {
+    "none": {
+     "parts": {
+      "eng": 1444672,
+      "des": 206382,
+      "doc": 206382
+     },
+     "total": 1857435,
+     "tech": 1444672,
+     "range": [
+      1330927,
+      2603988
+     ],
+     "tech_range": [
+      1035166,
+      2025324
+     ],
+     "pm": 380.7,
+     "months": 24.3,
+     "team": 15.7,
+     "day": 4027,
+     "team_days": 7233
+    },
+    "tools": {
+     "parts": {
+      "eng": 1203893,
+      "des": 171985,
+      "doc": 171985
+     },
+     "total": 1547863,
+     "tech": 1203893,
+     "range": [
+      985872,
+      2367262
+     ],
+     "tech_range": [
+      766789,
+      1841204
+     ],
+     "pm": 317.3,
+     "months": 22.9,
+     "team": 13.8,
+     "day": 3556,
+     "team_days": 6028
+    },
+    "native": {
+     "parts": {
+      "eng": 481557,
+      "des": 68794,
+      "doc": 68794
+     },
+     "total": 619145,
+     "tech": 481557,
+     "range": [
+      332732,
+      1301994
+     ],
+     "tech_range": [
+      258791,
+      1012662
+     ],
+     "pm": 126.9,
+     "months": 17.1,
+     "team": 7.4,
+     "day": 1904,
+     "team_days": 2411
+    }
+   }
+  }
+ ],
+ "founder_multiple": 185.7,
+ "founder_multiple_eng": 144.4,
+ "sens": [
+  [
+   30,
+   0,
+   110.5,
+   668,
+   13892387
+  ],
+  [
+   30,
+   20,
+   88.4,
+   522,
+   10869384
+  ],
+  [
+   30,
+   40,
+   66.3,
+   381,
+   7921544
+  ],
+  [
+   40,
+   0,
+   82.9,
+   487,
+   10124691
+  ],
+  [
+   40,
+   20,
+   66.3,
+   381,
+   7921544
+  ],
+  [
+   40,
+   40,
+   49.7,
+   277,
+   5773175
+  ],
+  [
+   60,
+   0,
+   55.2,
+   312,
+   6482376
+  ],
+  [
+   60,
+   20,
+   44.2,
+   244,
+   5071802
+  ],
+  [
+   60,
+   40,
+   33.1,
+   178,
+   3696299
+  ]
+ ]
+}

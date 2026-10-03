@@ -1,0 +1,421 @@
+<header class="mast">
+  <div class="edtop"><svg class="mark" viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg><span>EarnDuel · PERCH · the automated producer · V1</span></div>
+  <h1>Auto-Producer pipeline</h1>
+  <p class="lede">The promise is simple: <b>the contestants stream, EarnDuel does the rest.</b> This document is the pipeline that keeps it. The game emits events, the auto-producer listens, and every graphic, callout, camera cut, alert and companion asset (clips, thumbnails, signals, share cards) is chosen and fired from those events. No operator is needed. A producer can still watch, steer or take over at any moment.</p>
+  <div class="facts"><span><b>Sources</b>Figma Broadcast B0–B7, Production P0–P6, Thumbnails T0–T2, handbook §05 flows and realtime events, Rulebook V2, Producer V5</span><span><b>Runs in</b>Producer V5 (live now, in the browser) · the director service (production)</span><span><b>Rules added</b>R70–R79</span><span><b>Status</b>Built into Producer V5 as <code>AUTO</code> with a Director tab and 11 evals, on the <a href="https://claude.ai/artifact/D4nQvPnEMqQvH7FhLeY1be">Time pipeline</a> · SEAM in production: the event bus transport, the clip renderer</span></div>
+</header>
+
+<nav class="toc" aria-label="Contents"><ol>
+<li><a href="#s1">1 · The promise and the roles it replaces</a></li><li><a href="#s2">2 · The pipeline, end to end</a></li><li><a href="#s3">3 · The event catalogue</a></li><li><a href="#s4">4 · The vocabulary</a></li><li><a href="#s5">5 · Detectors: events the game doesn’t say out loud</a></li><li><a href="#s6">6 · The rulebook of cues</a></li><li><a href="#s7">7 · The traffic controller</a></li><li><a href="#s8">8 · The director: camera and program</a></li><li><a href="#s9">9 · The run of show, automated</a></li><li><a href="#s10">10 · Filling the quiet</a></li><li><a href="#s11">11 · Format profiles</a></li><li><a href="#s12">12 · Guards: what the auto-producer may never do</a></li><li><a href="#s13">13 · Companion assets</a></li><li><a href="#s14">14 · Human in the loop</a></li><li><a href="#s15">15 · Data model</a></li><li><a href="#s16">16 · Production deployment</a></li><li><a href="#s17">17 · Rules R70–R79</a></li><li><a href="#s18">18 · Evals</a></li><li><a href="#s19">19 · Where this is recorded</a></li>
+</ol></nav>
+
+<section id="s1"><p class="partno">Section 1</p><h2>The promise and the roles it replaces</h2>
+<p>The Production board (Figma P0) splits the broadcast into four jobs: a <b>Director</b> who cuts cameras and fires graphics, a <b>Graphics</b> operator who keeps the layers tidy, a <b>Clipper</b> who cuts moments into every format, and an <b>Integrity</b> desk that checks what goes out. At a small show, one person did all four. The auto-producer does all four from the event stream. The human roles become optional supervisors.</p>
+<div class="tw"><table><thead><tr><th>Role (P0)</th><th>What it did by hand</th><th>What the auto-producer does</th><th>What a human can still do</th></tr></thead><tbody>
+<tr><td><b>Director</b></td><td>Picked the camera, cut on moments, ran the run of show</td><td>The director (§8, §9): chooses the program seat from events, holds the dwell rules, plays timed scenes off the clock</td><td>Pin a seat, take a scene early, hold the show</td></tr>
+<tr><td><b>Graphics</b></td><td>Took lower thirds, alerts and moments in and out</td><td>The cue rules (§6) and the traffic controller (§7), on the five layers</td><td>Fire or kill any graphic, switch to Assist or Manual</td></tr>
+<tr><td><b>Clipper</b></td><td>Marked moments, trimmed, reframed, published</td><td>The moment detector and clip factory (§13): score, in/out, formats, thumbnail archetype</td><td>Approve, reject or re-trim before publish</td></tr>
+<tr><td><b>Integrity</b></td><td>Checked for leaks and bad claims before air</td><td>The guards (§12) run on every cue before it airs; a cue that fails is dropped and logged</td><td>Read the director log; freeze a graphic kind</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="s2"><p class="partno">Section 2</p><h2>The pipeline, end to end</h2>
+<p class="deck">Sources → event bus → detectors → cue rules → guards → traffic → director → output, with companions and the log branching off. Each stage is a pure step over the one before it, so a replay of the event log reproduces the broadcast exactly (R10, R17).</p>
+<div class="flowsvg" role="img" aria-label="Pipeline diagram"><svg viewBox="0 0 1160 430">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ahp"/></marker></defs>
+<g class="col" transform="translate(10,20)"><rect width="190" height="300" rx="14"/><text x="16" y="30" class="h">1 · SOURCES</text>
+<text x="16" y="62">Clock &amp; run of show</text><text x="16" y="88">Cards · the seal · the flip</text><text x="16" y="114">Ledger · fills · outcomes</text><text x="16" y="140">Standings · score · cuts</text><text x="16" y="166">Intent · seat signals</text><text x="16" y="192">Copy · rides · crowd</text><text x="16" y="218">Open Floor · screens</text><text x="16" y="244">Caller · voice</text><text x="16" y="270">Sponsorship · partners</text></g>
+<g class="col a" transform="translate(240,20)"><rect width="170" height="140" rx="14"/><text x="16" y="30" class="h">2 · EVENT BUS</text><text x="16" y="62">typed, stamped with</text><text x="16" y="84">tape time and wall time</text><text x="16" y="106">show.{id} topics</text></g>
+<g class="col a" transform="translate(240,180)"><rect width="170" height="140" rx="14"/><text x="16" y="30" class="h">3 · DETECTORS</text><text x="16" y="62">lead change · combo</text><text x="16" y="84">big fill · comeback</text><text x="16" y="106">photo finish · wave</text></g>
+<g class="col b" transform="translate(450,20)"><rect width="170" height="300" rx="14"/><text x="16" y="30" class="h">4 · CUE RULES</text><text x="16" y="62">event → graphic</text><text x="16" y="88">layer L1–L5</text><text x="16" y="114">hold · priority</text><text x="16" y="140">cooldown · format</text><text x="16" y="166">preconditions</text><text x="16" y="200" class="m">§6</text></g>
+<g class="col c" transform="translate(660,20)"><rect width="150" height="140" rx="14"/><text x="16" y="30" class="h">5 · GUARDS</text><text x="16" y="62">seal · delay</text><text x="16" y="84">describe only</text><text x="16" y="106">money colours</text></g>
+<g class="col c" transform="translate(660,180)"><rect width="150" height="140" rx="14"/><text x="16" y="30" class="h">6 · TRAFFIC</text><text x="16" y="62">one L5 · queue</text><text x="16" y="84">L4 hides L3</text><text x="16" y="106">L3 replaces</text></g>
+<g class="col d" transform="translate(850,20)"><rect width="150" height="300" rx="14"/><text x="16" y="30" class="h">7 · DIRECTOR</text><text x="16" y="62">program seat</text><text x="16" y="88">dwell rules</text><text x="16" y="114">run of show</text><text x="16" y="140">quiet fill</text><text x="16" y="166">show style</text></g>
+<g class="col e" transform="translate(1030,20)"><rect width="120" height="300" rx="14"/><text x="14" y="30" class="h">8 · OUT</text><text x="14" y="62">overlay</text><text x="14" y="84">state</text><text x="14" y="110">tally</text><text x="14" y="136">compositor</text><text x="14" y="162">egress</text></g>
+<g class="col f" transform="translate(450,350)"><rect width="700" height="64" rx="14"/><text x="16" y="28" class="h">COMPANIONS · §13</text><text x="16" y="50">moments → clips (5 formats) → thumbnail archetype → signals · share cards · recap</text><text x="470" y="28" class="h">DIRECTOR LOG</text><text x="470" y="50">every event, decision, drop</text></g>
+<path class="ln" d="M200 170 H240" marker-end="url(#ah)"/><path class="ln" d="M325 160 V180" marker-end="url(#ah)"/><path class="ln" d="M410 90 H450" marker-end="url(#ah)"/><path class="ln" d="M410 250 H450" marker-end="url(#ah)"/><path class="ln" d="M620 90 H660" marker-end="url(#ah)"/><path class="ln" d="M735 160 V180" marker-end="url(#ah)"/><path class="ln" d="M810 250 H850" marker-end="url(#ah)"/><path class="ln" d="M1000 170 H1030" marker-end="url(#ah)"/><path class="ln" d="M925 320 V350" marker-end="url(#ah)"/>
+</svg></div>
+<ol class="steps">
+<li><b>Sources</b> are the folds the apps already run: the clock (<code>contestState</code>, <code>contestSchedule</code>), the seal (<code>SEAL.log</code>), the ledger (<code>seatBook</code>, <code>ticketOutcomeAt</code>), the standings (<code>standingsLive</code>), intent (<code>INTENT.log</code>), riders (<code>RIDERS.picks</code>), Open Floor (<code>FLOOR</code>, <code>SCREEN</code>), the caller and Go live.</li>
+<li><b>The event bus</b> turns every change into a typed event with a stable id, so it fires once and replays the same way.</li>
+<li><b>Detectors</b> derive the events nobody emits, such as a lead change held through the R9 hysteresis, a combo, a comeback or a photo finish.</li>
+<li><b>Cue rules</b> map each event to a graphic on a layer, with its hold, priority, cooldown, preconditions and the formats it runs in.</li>
+<li><b>Guards</b> check every cue against the contest rules before it can air (§12).</li>
+<li><b>The traffic controller</b> places cues on the layers under the B0 traffic rules.</li>
+<li><b>The director</b> picks the program seat and plays the timed scenes.</li>
+<li><b>Output</b> is the overlay state, drawn in the hot zone and recorded by the take (R41).</li>
+</ol>
+</section>
+
+<section id="s3"><p class="partno">Section 3</p><h2>The event catalogue</h2>
+<p class="deck">Every event the auto-producer hears. Ids are stable (<code>kind|subject|instance</code>), so an event fires once however often the fold is read. Names follow the handbook's realtime events where one exists.</p>
+<div class="tw"><table class="ev"><thead><tr><th>Event</th><th>Fires when</th><th>Payload</th><th>Source today</th><th>Handbook topic</th></tr></thead><tbody>
+<tr class="grp"><td colspan="5">Show and clock</td></tr>
+<tr><td><code>show.golive</code></td><td>Hold to go live completes</td><td>contest, format, field, style</td><td>Go live · <code>setLive</code></td><td>—</td></tr>
+<tr><td><code>show.preshow</code></td><td>Pre-show segment starts (T-15:00 to 0:00)</td><td>startsIn</td><td><code>segmentAt</code></td><td>clock.tick</td></tr>
+<tr><td><code>round.ready</code></td><td>15 s (wall) before a round starts · TIME mark <b>ready</b></td><td>round, name, seats→keep</td><td><code>nextTouch</code></td><td>clock.tick</td></tr>
+<tr><td><code>round.start_3s</code></td><td>3 s before a round starts</td><td>round</td><td><code>nextTouch</code></td><td>clock.tick</td></tr>
+<tr><td><code>round.started</code></td><td>The bell: a round segment begins</td><td>round, field</td><td><code>contestState</code></td><td>clock.tick</td></tr>
+<tr><td><code>round.last_minute</code></td><td>60 s to the cut</td><td>round, left</td><td><code>contestState.left</code></td><td>clock.tick</td></tr>
+<tr><td><code>round.ended</code></td><td>The cut at a round's end (R20)</td><td>round, through[], out[]</td><td><code>contestState.cuts</code></td><td>standings.update</td></tr>
+<tr><td><code>break.started</code> · <code>break.ending</code></td><td>A break begins · 60 s before it ends</td><td>next round, left</td><td><code>segmentAt</code></td><td>clock.tick</td></tr>
+<tr><td><code>show.held</code> · <code>show.resumed</code></td><td>A hold (R28) and its release</td><td>by</td><td><code>UI.playing</code></td><td>—</td></tr>
+<tr><td><code>session.ended</code></td><td>The last cut: a champion</td><td>champion, record</td><td><code>contestState.champion</code></td><td>standings.update</td></tr>
+<tr class="grp"><td colspan="5">Cards and the sealed reveal (Reveal format)</td></tr>
+<tr><td><code>card.dealt</code></td><td>A call lands for every seat (R18)</td><td>call, market, side, agent</td><td><code>DECK</code></td><td>card.dealt</td></tr>
+<tr><td><code>window.opened</code> · <code>window.warning</code></td><td>The 60 s window opens · 10 s left</td><td>call, left</td><td><code>SEAL.log</code> · <code>SEAL.win</code></td><td>card.decision</td></tr>
+<tr><td><code>seat.locked</code></td><td>A seat locks face down (only <i>that</i> it locked, R56)</td><td>seat, call</td><td><code>INTENT</code> kind <code>sealed</code></td><td>card.decision</td></tr>
+<tr><td><code>card.flipped</code></td><td>The lock print and the flip</td><td>call, px, tally, seats[]</td><td><code>SEAL.results</code></td><td>card.torn</td></tr>
+<tr><td><code>card.void</code></td><td>The tape settled inside the window</td><td>call</td><td><code>Reveal.void</code></td><td>—</td></tr>
+<tr><td><code>crowd.split</code></td><td>65 s: the riders' split is public (R57)</td><td>call, bySeat</td><td><code>Reveal.riders</code></td><td>copy.wave</td></tr>
+<tr class="grp"><td colspan="5">Ledger and outcomes</td></tr>
+<tr><td><code>trade.filled</code></td><td>A back fills (Reveal: at the lock; Open Floor: venue-verified, R60)</td><td>seat, side, price, risk, copiers</td><td>entries · <code>fills</code></td><td>trade.filled</td></tr>
+<tr><td><code>position.took</code> · <code>position.stopped</code> · <code>position.expired</code></td><td>The market settles a lot</td><td>seat, call, pnl, R</td><td><code>ticketOutcomeAt</code></td><td>position.closed</td></tr>
+<tr><td><code>seat.liquidated</code></td><td>The floor takes a seat (R46)</td><td>seat, at</td><td><code>seat.outAt</code></td><td>position.closed</td></tr>
+<tr class="grp"><td colspan="5">Standings (derived, §5)</td></tr>
+<tr><td><code>rank.changed</code></td><td>A seat's rank moves by score</td><td>seat, from, to</td><td><code>standingsLive</code></td><td>standings.update</td></tr>
+<tr><td><code>lead.changed</code></td><td>A new #1 holds three readings (R9)</td><td>seat, prev, net</td><td>detector</td><td>standings.update</td></tr>
+<tr><td><code>drawdown.warning</code> · <code>drawdown.danger</code></td><td>A seat passes 10% · 13% drawdown</td><td>seat, ddPct</td><td><code>book.ddPct</code></td><td>standings.update</td></tr>
+<tr><td><code>player.out</code></td><td>The 15% cap taps a seat out (R6)</td><td>seat, net</td><td><code>book.out</code></td><td>standings.update</td></tr>
+<tr><td><code>combo</code></td><td>Three profitable closes in a row</td><td>seat, run, pnl</td><td>detector</td><td>—</td></tr>
+<tr><td><code>big.fill</code></td><td>A close of +$500 or more</td><td>seat, pnl</td><td>detector</td><td>—</td></tr>
+<tr><td><code>comeback</code></td><td>From the bottom half to the top half in one round</td><td>seat, from, to</td><td>detector</td><td>—</td></tr>
+<tr><td><code>photo.finish</code></td><td>Last minute, the cut line within 3 score points</td><td>above, below, gap</td><td>detector</td><td>—</td></tr>
+<tr class="grp"><td colspan="5">Crowd, copy and social</td></tr>
+<tr><td><code>copy.wave</code></td><td>100+ riders on one seat within 60 s</td><td>seat, count</td><td><code>RIDERS.picks</code></td><td>copy.wave</td></tr>
+<tr><td><code>copy.capacity</code></td><td>A card's copy capacity passes 80%</td><td>seat, usedPct</td><td><code>RIDERS.capOf</code></td><td>copy.capacity</td></tr>
+<tr class="grp"><td colspan="5">Seats, feeds, voice</td></tr>
+<tr><td><code>seat.intent</code></td><td>A seat's heat reaches 2 (working) or 3 (committing)</td><td>seat, kind, heat</td><td><code>INTENT.log</code></td><td>—</td></tr>
+<tr><td><code>screen.shared</code> · <code>screen.stopped</code></td><td>Open Floor: one window shared or stopped (R63)</td><td>seat</td><td><code>SCREEN</code></td><td>—</td></tr>
+<tr><td><code>caller.reading</code></td><td>The caller starts reading a revealed call</td><td>call, agent</td><td><code>CALLER.cur</code></td><td>—</td></tr>
+<tr><td><code>regime.changed</code></td><td>The regime reader changes its call</td><td>regime, strength</td><td><code>readAll</code></td><td>—</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="s4"><p class="partno">Section 4</p><h2>The vocabulary</h2>
+<p class="deck">One verb table for every surface. Money words stay literal, and fight words are only for the competitive layer (Figma 04 · Monikers). The director log, the lower thirds and the alerts all read from this table. None of them writes its own words (R23).</p>
+<div class="tw"><table><thead><tr><th>Event</th><th>Verb on air</th><th>Kicker</th><th>Example line</th></tr></thead><tbody>
+<tr><td>round.started</td><td>THE BELL</td><td>ROUND n IS LIVE</td><td>TRADE · Round 2 is live</td></tr>
+<tr><td>card.dealt</td><td>DEALT</td><td>CARD DEALT</td><td>JUP/USDC · SHORT · 01:00</td></tr>
+<tr><td>seat.locked</td><td>LOCKED</td><td>FACE DOWN</td><td>Chen locked · face down</td></tr>
+<tr><td>card.flipped</td><td>THE FLIP</td><td>CARD TORN</td><td>3 BACK · 5 SLIP</td></tr>
+<tr><td>pass</td><td>SLIP</td><td>—</td><td>Gus slips the card</td></tr>
+<tr><td>position.took</td><td>BANKS THE TAKE</td><td>BIG FILL</td><td>Ada banks the take · +$750</td></tr>
+<tr><td>position.stopped</td><td>STOPPED OUT</td><td>STOPPED OUT</td><td>Ben’s stop is hit · −$500</td></tr>
+<tr><td>combo</td><td>ON A RUN</td><td>3× COMBO</td><td>Gus is on a run</td></tr>
+<tr><td>lead.changed</td><td>TAKEOVER</td><td>NEW LEADER</td><td>Chen takes #1</td></tr>
+<tr><td>player.out</td><td>TAPPED OUT</td><td>TAPPED OUT</td><td>Fatima is eliminated</td></tr>
+<tr><td>round.ended</td><td>TIME</td><td>TIME</td><td>Round 2 is over</td></tr>
+<tr><td>copy.wave</td><td>COPY WAVE</td><td>COPY WAVE</td><td>312 viewers copied Chen’s short</td></tr>
+<tr><td>session.ended</td><td>BELT HOLDER</td><td>CHAMPION</td><td>Chen Wu · belt holder</td></tr>
+<tr><td>a seat</td><td>CORNER</td><td>—</td><td>Chen’s corner</td></tr>
+<tr><td>the audience</td><td>RINGSIDE</td><td>—</td><td>2,418 ringside</td></tr>
+<tr><td>a contest</td><td>BOUT</td><td>—</td><td>Semi-final · bout 2</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="s5"><p class="partno">Section 5</p><h2>Detectors: events the game doesn’t say out loud</h2>
+<p>A detector is a small fold over the standings and ledgers. It emits a derived event with a stable id, and every detector is replayable.</p>
+<div class="tw"><table><thead><tr><th>Detector</th><th>Rule</th><th>Id (fires once)</th><th>Why it matters</th></tr></thead><tbody>
+<tr><td><b>Lead change</b></td><td>A new #1 by EarnDuel Score for 3 consecutive standings readings (R9)</td><td>lead|seat|minute</td><td>The single biggest story beat; alert P1 and a camera cut</td></tr>
+<tr><td><b>Combo</b></td><td>3 profitable closes in a row, each within 2 minutes of the last</td><td>combo|seat|call</td><td>A run is the second story beat; alert P4</td></tr>
+<tr><td><b>Big fill</b></td><td>A close ≥ $500, or in the top decile of closes this show</td><td>fill|seat|call</td><td>Alert P3; clip moment score 0.7</td></tr>
+<tr><td><b>Stop hit</b></td><td>A lot stops out</td><td>stop|seat|call</td><td>Alert P2; tension</td></tr>
+<tr><td><b>Drawdown warning / danger</b></td><td>10% / 13% below peak (the cap is 15%)</td><td>dd10|seat · dd13|seat</td><td>A stat lower third before a tap-out lands</td></tr>
+<tr><td><b>Tap-out</b></td><td>The 15% cap or the floor</td><td>out|seat</td><td>Alert P0, camera on the seat for 5 s</td></tr>
+<tr><td><b>Comeback</b></td><td>Bottom half at a round's start, top half now</td><td>comeback|seat|round</td><td>Trader lower third</td></tr>
+<tr><td><b>Photo finish</b></td><td>Last 60 s, the last seat through and the first seat out are within 3 score points</td><td>photo|round</td><td>Race bar on the two of them</td></tr>
+<tr><td><b>Copy wave</b></td><td>≥ 100 riders on one seat in 60 s</td><td>wave|seat|call</td><td>Copy wave toast (Reveal only, after the flip)</td></tr>
+<tr><td><b>Quiet</b></td><td>No L3/L4/L5 on air for 90 s in a live round</td><td>quiet|minute</td><td>Starts the quiet rotation (§10)</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="s6"><p class="partno">Section 6</p><h2>The rulebook of cues</h2>
+<p class="deck">Every row is a rule the engine runs. Holds come from the motion tokens (hold/alert 4 s, hold/lower-third 6 s, hold/versus 5 s, hold/results 8 s) and scale with the show style (Snappy ×0.75, Standard ×1, Cinematic ×1.4). Priorities: P0 first, and a P0 interrupts an L4 moment.</p>
+<div class="tw"><table class="cues"><thead><tr><th>#</th><th>Event</th><th>Cue</th><th>Layer</th><th>Hold</th><th>Priority</th><th>Cooldown</th><th>Formats</th><th>Camera</th></tr></thead><tbody>
+<tr><td>C1</td><td>show.golive · pre-show marks</td><td>Bug + scorebug (+ partners strip); walk-out (lineup · 3-way · versus · battle card) at T-2:00; bracket reveal at T-1:00 (field ≥ 4)</td><td>L1–L2 · L4</td><td>persistent · 8 s · 8 s</td><td>—</td><td>once</td><td>all</td><td>stage</td></tr>
+<tr><td>C2</td><td>round.ready (15 s)</td><td>Round title → versus (1v1 · 3-way · lineup by field); ends before the countdown</td><td>L4</td><td>5 s + 5 s</td><td>—</td><td>per round</td><td>field ≥ 2</td><td>stage</td></tr>
+<tr><td>C3</td><td>round.start_3s (4 s)</td><td>Countdown 3 · 2 · 1 · TRADE, driven by the clock so TRADE lands on the bell</td><td>L4</td><td>4 s</td><td>P0</td><td>per round</td><td>all</td><td>leader</td></tr>
+<tr><td>C4</td><td>round.started</td><td>Scorebug + live tape on; bug LIVE</td><td>L1–L2</td><td>persistent</td><td>—</td><td>—</td><td>all</td><td>featured</td></tr>
+<tr><td>C5</td><td>card.dealt</td><td>Market lower third (pair, regime) if the market changed</td><td>L3</td><td>6 s</td><td>—</td><td>90 s</td><td>Reveal</td><td>featured (R58)</td></tr>
+<tr><td>C6</td><td>window.warning</td><td>—; the card’s ring goes amber (no graphic: the seal; the round LED is not recoloured, R86)</td><td>L2</td><td>—</td><td>—</td><td>—</td><td>Reveal</td><td>—</td></tr>
+<tr><td>C7</td><td>card.flipped</td><td>Alert CARD TORN: pair · side · tally</td><td>L5</td><td>4 s</td><td>P4</td><td>—</td><td>Reveal</td><td>biggest back</td></tr>
+<tr><td>C8</td><td>trade.filled</td><td>Trade alert lower third for the program seat's fill</td><td>L3</td><td>6 s</td><td>—</td><td>45 s per seat</td><td>all</td><td>that seat</td></tr>
+<tr><td>C9</td><td>big.fill</td><td>Alert BIG FILL</td><td>L5</td><td>4 s</td><td>P3</td><td>60 s per seat</td><td>all</td><td>that seat</td></tr>
+<tr><td>C10</td><td>position.stopped</td><td>Alert STOPPED OUT</td><td>L5</td><td>4 s</td><td>P2</td><td>60 s per seat</td><td>all</td><td>that seat</td></tr>
+<tr><td>C11</td><td>combo</td><td>Alert 3× COMBO</td><td>L5</td><td>3 s</td><td>P4</td><td>per run</td><td>all</td><td>that seat</td></tr>
+<tr><td>C12</td><td>lead.changed</td><td>Alert NEW LEADER → trader lower third</td><td>L5 → L3</td><td>4 s + 6 s</td><td>P1</td><td>2 min</td><td>field ≥ 2</td><td>new leader</td></tr>
+<tr><td>C13</td><td>drawdown.danger</td><td>Stat lower third: drawdown vs the 15% cap</td><td>L3</td><td>6 s</td><td>—</td><td>once per seat</td><td>all</td><td>that seat</td></tr>
+<tr><td>C14</td><td>player.out</td><td>Alert TAPPED OUT</td><td>L5</td><td>5 s</td><td>P0</td><td>once per seat</td><td>all</td><td>that seat, 5 s</td></tr>
+<tr><td>C15</td><td>photo.finish</td><td>Race bar on the two seats either side of the cut</td><td>L3</td><td>to the cut</td><td>—</td><td>once per round</td><td>field ≥ 4</td><td>split duel</td></tr>
+<tr><td>C16</td><td>copy.wave</td><td>Copy CTA lower third ("copy at his price")</td><td>L3</td><td>6 s</td><td>—</td><td>3 min per seat</td><td>Reveal</td><td>that seat</td></tr>
+<tr><td>C17</td><td>round.last_minute</td><td>Up next lower third</td><td>L3</td><td>6 s</td><td>—</td><td>per round</td><td>all</td><td>—</td></tr>
+<tr><td>C18</td><td>round.ended</td><td>Alert TIME → round results → bracket advance</td><td>L5 → L4</td><td>4 s + 8 s + 8 s</td><td>P0</td><td>per round</td><td>field ≥ 2</td><td>winner</td></tr>
+<tr><td>C19</td><td>break.started</td><td>Break scene: trade of the round, leaderboard, up next, partners strip</td><td>L4 · L3 · L2</td><td>break</td><td>—</td><td>per break</td><td>all</td><td>stage</td></tr>
+<tr><td>C20</td><td>break.ending (45 s, wall)</td><td>Poll L3, ending before the round title (C2) and the countdown (C3)</td><td>L3</td><td>30 s</td><td>—</td><td>per break</td><td>field ≥ 2</td><td>—</td></tr>
+<tr><td>C21</td><td>session.ended</td><td>Champion (belt holder) → podium → recap</td><td>L4</td><td>∞ · 8 s · 8 s</td><td>P0</td><td>once</td><td>all</td><td>champion</td></tr>
+<tr><td>C22</td><td>show.held</td><td>Bug HELD; all queues pause</td><td>L1</td><td>hold</td><td>—</td><td>—</td><td>all</td><td>stay</td></tr>
+<tr><td>C23</td><td>caller.reading</td><td>Caller lower third</td><td>L3</td><td>6 s</td><td>—</td><td>2 min</td><td>Reveal</td><td>stay</td></tr>
+<tr><td>C24</td><td>screen.shared</td><td>Trader lower third "on the floor" + camera PIP</td><td>L3</td><td>6 s</td><td>—</td><td>per share</td><td>Open Floor</td><td>that screen (60 s late)</td></tr>
+<tr><td>C25</td><td>regime.changed</td><td>Market lower third</td><td>L3</td><td>6 s</td><td>—</td><td>5 min</td><td>all</td><td>stay</td></tr>
+<tr><td>C26</td><td>quiet</td><td>The quiet rotation (§10)</td><td>L3 / L4</td><td>6–8 s</td><td>—</td><td>90 s</td><td>all</td><td>rotation</td></tr>
+<tr><td>C27</td><td>comeback</td><td>Trader lower third: “climbs from #6 to #3”</td><td>L3</td><td>6 s</td><td>—</td><td>5 min per seat</td><td>field ≥ 4</td><td>stay</td></tr>
+<tr><td>C28</td><td>venue.featured</td><td>Lower third “ON THE <i>VENUE</i> CANVAS · VERIFIED FILL · 60 S LATE” (tonight’s venue from the family) and a cut to that seat’s canvas</td><td>L3</td><td>6 s</td><td>—</td><td>2 min per seat</td><td>Venue Canvas only</td><td>cut</td></tr>
+<tr><td>C29</td><td>venue.fault</td><td>Alert “<i>VENUE</i> CANVAS · RECONNECTING · FALLBACK”, cut to the stage (R114)</td><td>L5</td><td>alert hold</td><td>1</td><td>1 min</td><td>Venue Canvas only</td><td>stage</td></tr>
+<tr><td>C30</td><td>venue.intro</td><td>Alert “TONIGHT ON THE STAGE · <i>venue</i> · <i>kind</i>” over the stage while the lineup slate shows (R122)</td><td>L5</td><td>alert hold</td><td>2</td><td>once per show</td><td>Venue Canvas only</td><td>stage</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="s7"><p class="partno">Section 7</p><h2>The traffic controller</h2>
+<p>The B0 traffic rules are enforced in one place:</p>
+<ul>
+<li><b>One L5 at a time.</b> The rest queue by priority (P0 first) with a 600 ms gap. A queued alert older than 20 s is dropped as stale and logged.</li>
+<li><b>An L4 moment hides every L3</b> and pauses the L5 queue, except for P0 alerts, which interrupt.</li>
+<li><b>Lower thirds never stack.</b> A newer one replaces the older (240 ms out, then 420 ms in).</li>
+<li><b>L2 stays on</b> in every live state (scorebug, tape, strip) and slides off only for L4 moments.</li>
+<li><b>Money is coloured by outcome</b> (green profit, red loss); lime means "you" or "the show", never money.</li>
+<li><b>Everything sits inside title-safe</b> (96 px left and right, 54 px top and bottom at 1080p).</li>
+</ul>
+<p>The controller also keeps a <b>budget</b>: at most one L3 every 20 s and one L4 every 90 s outside the timed run of show, so the picture is never buried in graphics. The L0 program is never covered more than 40% while a round is live (B0).</p>
+<p><b>The clock’s bands</b> (<a href="https://claude.ai/artifact/D4nQvPnEMqQvH7FhLeY1be">Time pipeline</a> §5) are traffic too. In the last 10 s of a round (amber, then red) nothing new goes up on L3 or L4, and alerts wait for the bell unless they are P0. Timed cues carry a rank (countdown and champion first, then the round title and results, then the bracket, the trade of the round and the walk-out) and a deadline before the bell. When a rehearsal break is too short for all of them at 20×, the lower-ranked ones are <b>squeezed</b> and logged; at 1× the whole run of show fits. How busy the graphics are follows the intensity director (Relax · Build · Peak · Fade, Time pipeline §10): the quiet rotation runs only in Relax and Build, and the camera’s longest dwell is 40 s, 20 s or 12 s by state.</p>
+</section>
+
+<section id="s8"><p class="partno">Section 8</p><h2>The director: camera and program</h2>
+<p class="deck">The program seat is chosen, not random. It follows the story, with rules that keep it watchable.</p>
+<ol>
+<li><b>Event cuts.</b> A cue names a seat, and the director cuts to it (lead change → new leader; tap-out → that seat for 5 s, then back; big fill or stop → that seat).</li>
+<li><b>Dwell.</b> Minimum 6 s on a seat, maximum 40 s. Past the maximum, it rotates to the next seat by score that has not been on air for longest. The rotation respects R58: the featured seat is a camera choice and never a head start.</li>
+<li><b>Sealed windows (Reveal).</b> The camera goes to the featured seat and stays until the flip. The heat of a seat's intent may pick a face; it never reveals a decision (R27, R56).</li>
+<li><b>After the flip.</b> Cut to the seat with the biggest back. If everyone slipped, cut to the leader.</li>
+<li><b>Open Floor.</b> The program is a contestant's shared window with their camera as a picture-in-picture, always drawn 60 s late (R61). The leader's screen is preferred; the director never shows a screen without consent (R63).</li>
+<li><b>Breaks and results.</b> The stage (host) is on program.</li>
+<li><b>Never</b> cut to a seat that has tapped out except for its tap-out moment, and never cut twice within 4 s.</li>
+</ol>
+</section>
+
+<section id="s9"><p class="partno">Section 9</p><h2>The run of show, automated</h2>
+<div class="ros">
+<div><b>01 · PRE-SHOW</b><i>T-15:00 → 0:00</i><span>Starting-soon scene with LED countdown <em>TIMED</em></span><span>Show open sting <em>AUTO at T-0:10</em></span><span>Lineup / battle cards walk-out <em>AUTO at T-2:00</em></span><span>Bracket reveal <em>AUTO at T-1:00</em></span></div>
+<div><b>02 · ROUND INTRO</b><i>≈ 60 s</i><span>Round title → versus <em>AUTO round.ready</em></span><span>Market reveal <em>AUTO</em></span><span>Countdown 3·2·1·TRADE <em>AUTO −3 s</em></span></div>
+<div><b>03 · LIVE ROUND</b><i>25–30 min</i><span>Scorebug, tape <em>PERSISTENT</em></span><span>Race bar <em>AUTO photo.finish</em></span><span>Trade alert <em>AUTO trade.filled</em></span><span>Lead · fill · stop · combo <em>AUTO L5</em></span><span>Card torn <em>AUTO flip</em></span><span>Quiet rotation <em>AUTO §10</em></span></div>
+<div><b>04 · ROUND END</b><i>≈ 90 s</i><span>TIME <em>AUTO</em></span><span>Tapped out <em>AUTO</em></span><span>Round results <em>AUTO +2 s</em></span><span>Bracket advance <em>AUTO</em></span></div>
+<div><b>05 · BREAK</b><i>5 min</i><span>Break scene + LED <em>TIMED</em></span><span>Trade of the round <em>AUTO</em></span><span>Leaderboard <em>AUTO</em></span><span>Poll <em>AUTO T-1:00</em></span><span>Up next <em>TIMED T-0:60</em></span></div>
+<div><b>06 · FINAL &amp; WRAP</b><i>≈ 3 min</i><span>Champion · belt holder <em>AUTO</em></span><span>Podium <em>AUTO</em></span><span>Session recap <em>AUTO</em></span></div>
+</div>
+<p>Everything marked HOTKEY in the Figma B0 run of show becomes AUTO under the auto-producer, and can still be fired by hand from the deck (F1–F4) or the L4 picker.</p>
+</section>
+
+<section id="s10"><p class="partno">Section 10</p><h2>Filling the quiet</h2>
+<p>When no L3, L4 or L5 graphic has aired for 90 s in a live round, the director runs one item from the rotation. It picks the item with the highest relevance that has not aired for the longest time:</p>
+<div class="tw"><table><thead><tr><th>Item</th><th>Relevant when</th><th>Layer</th></tr></thead><tbody>
+<tr><td>Race bar (top two)</td><td>The top-two score gap is under 10 points</td><td>L3</td></tr>
+<tr><td>Leaderboard sidebar</td><td>Any rank changed in the last 3 minutes</td><td>L3</td></tr>
+<tr><td>Stat lower third (win rate)</td><td>The program seat has 4+ closes</td><td>L3</td></tr>
+<tr><td>Market lower third</td><td>No market lower third this round</td><td>L3</td></tr>
+<tr><td>Head-to-head</td><td>Mid-round, field ≥ 2</td><td>L4</td></tr>
+<tr><td>P&amp;L race</td><td>Past the round's halfway mark</td><td>L4</td></tr>
+<tr><td>Poll (from the crowd's rides)</td><td>Once per round, mid-round</td><td>L3</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="s11"><p class="partno">Section 11</p><h2>Format profiles</h2>
+<p class="deck">One pipeline, several contest shapes. A profile switches cues on or off and changes camera rules. It never forks the engine.</p>
+<div class="tw"><table><thead><tr><th>Profile</th><th>On</th><th>Off</th><th>Director</th></tr></thead><tbody>
+<tr><td><b>Sealed Reveal</b> (default, R56)</td><td>C5–C7, C16, C23, crowd split</td><td>C24</td><td>Featured seat in the window; biggest back after the flip</td></tr>
+<tr><td><b>Open Floor</b> (R59–R63)</td><td>C24; every seat-derived event read 60 s late</td><td>C5–C7, C16 (no live copy, R62)</td><td>Shared screens, 60 s late; leader's screen preferred</td></tr>
+<tr><td><b>Venue Canvas</b> (R100–R124)</td><td>C28, C29, C30; every seat-derived event read 60 s late; fills only once verified</td><td>C5–C7, C16, C23 (no cards, no live copy), C24 (the canvas is the screen)</td><td>The seat’s canvas in spectator mode, 60 s late; the stage in showcase mode between rounds and on a fault</td></tr>
+<tr><td><b>Solo</b> (field 1, R29)</td><td>Countdown, fills, stops, personal-best stat</td><td>Versus, bracket, results, lead change, photo finish</td><td>The one seat</td></tr>
+<tr><td><b>Duel</b> (field 2)</td><td>Versus 1v1, race bar always on in the last minute</td><td>Bracket, lineup</td><td>Alternates the two</td></tr>
+<tr><td><b>3-way / 4 / 8 / 16</b></td><td>Versus 3-way (3), lineup (4+), bracket (4+)</td><td>—</td><td>Top 4 by score in rotation</td></tr>
+<tr><td><b>Sponsorship Off</b></td><td>—</td><td>Sponsor tab, partners strip, presented-by</td><td>—</td></tr>
+<tr><td><b>Sponsorship Free / Paid</b></td><td>Sponsor tab under the scorebug, partners strip in breaks, presented-by on the copy CTA</td><td>—</td><td>—</td></tr>
+<tr><td><b>Show style</b> Snappy · Standard · Cinematic</td><td colspan="3">Scales every hold and motion (×0.75 · ×1 · ×1.4). Reduced motion turns every preset into a 120 ms fade.</td></tr>
+<tr><td><b>Rehearsal</b> (tape at 20×)</td><td colspan="3">Cooldowns and holds are measured on the wall clock, not the tape, so a rehearsal plays like a show.</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="s12"><p class="partno">Section 12</p><h2>Guards: what the auto-producer may never do</h2>
+<div class="tw"><table><thead><tr><th>Guard</th><th>Rule</th><th>What happens to a failing cue</th></tr></thead><tbody>
+<tr><td><b>The seal</b></td><td>R56 · no verdict, size or confidence of a seat on an open call may reach the output</td><td>Dropped; logged <code>blocked:seal</code></td></tr>
+<tr><td><b>The delay</b></td><td>R61 · in Open Floor, anything about another seat is at least 60 s old</td><td>Re-timed to the delayed stream</td></tr>
+<tr><td><b>Describe, never prescribe</b></td><td>R12 · no directive words ("buy", "copy now", "guaranteed")</td><td>Dropped; logged <code>blocked:prescribe</code></td></tr>
+<tr><td><b>No hype copy</b></td><td>C0 guardrails · no win rate as a promise, past ≠ future</td><td>Copy CTA carries "same price · capped at 1.5%" only</td></tr>
+<tr><td><b>Money colours</b></td><td>B0 · green profit, red loss, lime never money</td><td>Enforced by the component, eval-checked</td></tr>
+<tr><td><b>Integrity</b></td><td>Copier data is aggregate only; no individual copier on air</td><td>Dropped</td></tr>
+<tr><td><b>Data licence</b></td><td>R13 · partner market prices only for licensed venues</td><td>Strip falls back to the tape</td></tr>
+<tr><td><b>Out seats</b></td><td>A tapped-out seat is only on air for its tap-out moment</td><td>Camera cue re-routed to the leader</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="s13"><p class="partno">Section 13</p><h2>Companion assets</h2>
+<p>Every cue that tells a story also leaves something behind.</p>
+<div class="tw"><table><thead><tr><th>Event</th><th>Moment score</th><th>Clip (−8 s → +6 s)</th><th>Thumbnail archetype (T0)</th><th>Signal to followers</th></tr></thead><tbody>
+<tr><td>big.fill · position.took</td><td>0.7 + stake</td><td>16:9 · 9:16 · 1:1 · 4:5 · watch</td><td>The Number · +$X · ONE CARD</td><td>"Closed · +$X" share card</td></tr>
+<tr><td>position.stopped · player.out</td><td>0.8</td><td>all formats</td><td>Wipeout · −X% · TAPPED OUT</td><td>"Drawdown" signal</td></tr>
+<tr><td>lead.changed</td><td>0.9</td><td>all formats</td><td>Takeover · #1</td><td>"Takeover" signal</td></tr>
+<tr><td>round.ready (final)</td><td>0.6</td><td>16:9 · 9:16</td><td>Versus · A VS B · THE FINAL</td><td>—</td></tr>
+<tr><td>card.flipped (conviction ≥ 50)</td><td>0.5</td><td>9:16 · 1:1</td><td>The Card · SIDE PAIR</td><td>"Card" signal</td></tr>
+<tr><td>copy.wave</td><td>0.6</td><td>9:16</td><td>The Crowd · N · COPIED</td><td>"Copy wave" toast</td></tr>
+<tr><td>session.ended</td><td>1.0</td><td>all formats + end card</td><td>Belt · record · BELT HOLDER</td><td>"Champion" signal</td></tr>
+<tr><td>full episode</td><td>—</td><td>recap builder</td><td>Recap · SHOW #N</td><td>—</td></tr>
+</tbody></table></div>
+<p>In Producer V5, moments go into the <b>Clips</b> panel with their score, archetype and headline, taken straight from the event record (T0 rule 4: every name and number comes from the event). Since batch 9 every clip opens in the Producer: the archetype in four formats and three variants, the animated cover, and a 14 s video cut from the program recording, saved as MP4 or WebM, or sent to air as an L4 replay (C19 airs the round’s best at the break). Server-side rendering and publishing to socials remain the media service (SEAM, §16).</p>
+</section>
+
+<section id="s14"><p class="partno">Section 14</p><h2>Human in the loop</h2>
+<div class="tw"><table><thead><tr><th>Mode</th><th>What fires</th><th>What the producer does</th></tr></thead><tbody>
+<tr><td><b>AUTO</b> (default)</td><td>Every cue that passes the guards</td><td>Nothing required. Watch the director log; pin, skip or kill any cue</td></tr>
+<tr><td><b>ASSIST</b></td><td>Cues arm on preview (PVW) with a 3 s countdown and auto-take unless skipped</td><td>Skip or take early</td></tr>
+<tr><td><b>MANUAL</b></td><td>Nothing; cues appear as suggestions in the log</td><td>Fire from the deck, the pickers and the alert queue</td></tr>
+</tbody></table></div>
+<p><b>Always available:</b> hold the graphics (a kill switch that clears L3–L5 and pauses the engine), pin a seat on program, freeze a cue kind for the show, and the air control's hold (R28). Every manual action is written to the same log as the engine's.</p>
+</section>
+
+<section id="s15"><p class="partno">Section 15</p><h2>Data model</h2>
+<pre><b>DirectorEvent</b> { id, kind, at, tape, seat?, call?, round?, data }       <i>// id is stable: kind|subject|instance</i>
+<b>CueRule</b>       { id: 'C1'…, on: kind, when?(ev, ctx), cue(ev, ctx) → Cue, formats: Profile[], cooldownMs, cooldownKey?(ev) }
+<b>Cue</b>           { rule, layer: 1..5, graphic, kind, seat?, holdMs, priority: 0..4 | null, camera?: seatId | 'stage' | 'leader' }
+<b>Decision</b>      { at, event, rule, cue?, outcome: 'aired' | 'queued' | 'armed' | 'suggested' | 'blocked:seal' | 'blocked:prescribe' | 'blocked:budget' | 'cooldown' | 'profile' | 'stale', note }
+<b>Profile</b>       { play: 'reveal' | 'floor' | 'canvas', field, spons: 'off' | 'free' | 'paid', style: 'snappy' | 'standard' | 'cinematic', rehearsal }
+<b>Moment</b>        { id, event, seat, at, score, archetype, headline, number, formats[] }
+<b>OverlayState</b>  { bug, sb, tk, pt, l3: { kind, seat } | null, lb, mo: { kind } | null, al: Alert | null, program: { seat, kind } }   <i>// overlay.state</i></pre>
+</section>
+
+<section id="s16"><p class="partno">Section 16</p><h2>Production deployment</h2>
+<div class="grid2"><div class="box"><span class="k">Producer V5 (built)</span><p>The engine runs in the producer's browser as <code>AUTO</code> (the director). It reads the same folds the app draws from, emits events, runs detectors, cue rules, guards, traffic and director, and writes the director log. It is covered by evals and runs in both formats and every field size, on simulated seats.</p></div>
+<div class="box"><span class="k">Left for production</span><p>The same engine moves into a <b>director service</b> per show. It subscribes to <code>show.{id}</code> (standings.update, trade.filled, card.*, copy.*, clock.tick) and publishes <code>show.{id}.gfx</code> (overlay.state, switcher.tally) and <code>show.{id}.media</code> (moment.detected). Latency budget: event → on air in under 500 ms. Idempotent by event id. The browser keeps the manual override and becomes a subscriber. Clip and thumbnail rendering is the media service (SEAM).</p></div></div>
+</section>
+
+<section id="s17"><p class="partno">Section 17</p><h2>Rules R70–R79</h2>
+<div class="rule">
+<div><span class="n">R70</span><div><b>The show produces itself.</b><span>Every graphic, alert, camera cut and companion asset can be fired from game events without an operator. A producer is a supervisor, not a requirement.</span></div></div>
+<div><span class="n">R71</span><div><b>An event fires once.</b><span>Every event has a stable id (kind, subject, instance). Reading the folds again never re-fires a cue, and a replay of the event log reproduces the broadcast.</span></div></div>
+<div><span class="n">R72</span><div><b>One vocabulary for the producer.</b><span>The director's lines come from one verb table (§4). Money words stay literal, and fight words are for the competitive layer only.</span></div></div>
+<div><span class="n">R73</span><div><b>Guards run before air.</b><span>No cue airs without passing the seal (R56), the delay (R61), describe-never-prescribe (R12), the integrity rules and the licence rule (R13). A cue that fails is dropped and logged, never softened.</span></div></div>
+<div><span class="n">R74</span><div><b>The traffic rules are law.</b><span>One L5 at a time, L4 hides L3, and lower thirds replace rather than stack. There is a budget of one unscheduled L3 per 20 s and one L4 per 90 s, and at most 40% of the program is covered in a live round.</span></div></div>
+<div><span class="n">R75</span><div><b>The camera follows the story, watchably.</b><span>Event cuts, a 6 s minimum and 40 s maximum dwell, no cut within 4 s of the last. The featured seat is a camera choice only (R58), and a tapped-out seat airs only for its tap-out.</span></div></div>
+<div><span class="n">R76</span><div><b>One pipeline, every format.</b><span>Profiles switch cues and camera rules for Reveal, Open Floor, solo, duel, 3-way and larger fields, sponsorship and show style. They never fork the engine.</span></div></div>
+<div><span class="n">R77</span><div><b>Every story leaves an asset.</b><span>A storytelling event creates a scored moment with its clip formats and thumbnail archetype, filled only from the event's own record.</span></div></div>
+<div><span class="n">R78</span><div><b>A human can always take over.</b><span>AUTO, ASSIST and MANUAL modes; a kill switch for graphics; pins and freezes. Manual and automatic actions share one log.</span></div></div>
+<div><span class="n">R79</span><div><b>The director log is the record.</b><span>Every event, every rule consulted, every cue aired, queued or blocked, with its reason, is logged with tape time. Disputes about what went out are settled by the log (R10, R17).</span></div></div>
+</div>
+</section>
+
+<section id="s18"><p class="partno">Section 18</p><h2>Evals</h2>
+<p>These run in Producer V5's EVALS panel. The same assertions will run against the director service.</p>
+<div class="tw"><table><thead><tr><th>Assumption</th><th>Eval</th></tr></thead><tbody>
+<tr><td>Every event kind has a rule or is logged as unhandled</td><td>AP · the catalogue and the rules agree</td></tr>
+<tr><td>Events fire once (R71)</td><td>AP · reading the folds twice emits nothing new</td></tr>
+<tr><td>The seal holds (R73)</td><td>AP · no cue during an open window names a seat's decision</td></tr>
+<tr><td>Traffic (R74)</td><td>AP · never two L5 on air; an L4 hides L3; the budget holds</td></tr>
+<tr><td>Camera (R75)</td><td>AP · no cut within 4 s; no out seat on program past its moment</td></tr>
+<tr><td>Profiles (R76)</td><td>AP · Open Floor fires no card or copy cues; solo fires no versus or bracket</td></tr>
+<tr><td>Companions (R77)</td><td>AP · every lead change, tap-out and big fill leaves a moment with an archetype</td></tr>
+<tr><td>Modes (R78)</td><td>AP · MANUAL airs nothing on its own; the kill switch clears L3–L5</td></tr>
+<tr><td>The log (R79)</td><td>AP · every aired graphic has a log line with its event and rule</td></tr>
+<tr><td>End to end</td><td>AP · a full rehearsal from go-live to champion airs the whole run of show with no operator</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="s18b"><p class="partno">Section 18b · batch 8</p><h2>Scenes and the producer’s hand</h2>
+<p>The nine Figma B5 scenes are one-tap presets in the Producer (the L4 pop, and Shift+1…9). A scene sets the program source, the layers and the moment together; taking one while the director runs in AUTO or ASSIST holds the director’s graphics (<code>AUTO.kill</code>) so the scene is not undone on the next event, and <b>Release · back to auto</b> hands the graphics back (R97).</p>
+<div class="tw"><table><tr><th>#</th><th>Scene</th><th>Program</th><th>Layers</th><th>Director trigger</th></tr>
+<tr><td>1</td><td>Starting soon</td><td>none (brand gradient)</td><td>starting-soon card (LED to the bell, schedule), Partners strip</td><td>pre-show · timed</td></tr>
+<tr><td>2</td><td>Walk-out · versus</td><td>camera</td><td>versus slam; no bug, no scorebug</td><td>round_ready (C2)</td></tr>
+<tr><td>3</td><td>Countdown</td><td>chart</td><td>countdown on L5 over the armed scorebug and bug</td><td>round_start −3 s</td></tr>
+<tr><td>4</td><td>Live round · events</td><td>the leader’s chart</td><td>bug, scorebug, tape + partner markets, leaderboard, trade alert, lead change</td><td>live play</td></tr>
+<tr><td>5</td><td>Head-to-head</td><td>camera</td><td>poll (0.8×), caller (0.85×), race bar together — the one place several L3 graphics share the frame</td><td>hotkey</td></tr>
+<tr><td>6</td><td>Round results</td><td>chart under a scrim</td><td>TIME at y54, results; scorebug and strips off</td><td>round_end</td></tr>
+<tr><td>7</td><td>Bracket update</td><td>camera under a scrim</td><td>bracket</td><td>round_end +</td></tr>
+<tr><td>8</td><td>Break</td><td>none (amber gradient)</td><td>BREAK bug, the LED, trade of the round, leaderboard, up next; tape + Partners</td><td>break · timed</td></tr>
+<tr><td>9</td><td>Champion</td><td>camera</td><td>champion; no bug</td><td>session_end</td></tr></table></div>
+<p>The layer rule is amended (R98): an L4 moment takes the scorebug and the strips off, except what its scene keeps. The fallback alert queue that runs when the director is off now uses the B0 table (priorities P0–P4, holds, the 600 ms gap, big fill at $500), the same as the director’s. The overlay is morphed zone by zone so the motion the director times actually plays; the Spectator shows the same program to viewers.</p>
+</section>
+<section id="s18c"><p class="partno">Section 18c · batch 9</p><h2>Replays, and the Venue Canvas profile</h2>
+<p><b>Replays.</b> C19 now fires three L4 moments at the break: the trade of the round, then <b>the round’s best moment as a replay</b> (<code>L4('clip')</code>, rank 6), then the leaderboard. The replay is the top-scored clip of the round, drawn as its thumbnail archetype with the motion presets, with a REPLAY tag; the compositor records the same still. Every moment now keeps its call and its data (P&amp;L, the combo count, net, the previous leader, the round, the tally), so a clip names who, what and how much from the event itself (T0 rule 4).</p>
+<p><b>Venue Canvas.</b> A third profile, <code>canvas</code> (<a href="https://claude.ai/artifact/7YSCdeqAm5t48r6js2hJzU">the Venue Canvas guide</a>). Verified venue fills feed the same fill, stop, lead and drawdown cues as Open Floor, 60 s late. Two new events come from the canvas host: <code>venue.featured</code> (the latest verified venue fill the room may see) → <b>C28</b>, the venue lower third and a cut to that seat’s canvas, once per seat every 2 minutes; and <code>venue.fault</code> → <b>C29</b>, an alert and a cut to the stage while EarnDuel’s fallback covers the canvas. The director cuts to a seat’s canvas in spectator mode; the profile line reads VENUE CANVAS · JUPITER. The catalogue is C1–C30.</p>
+</section>
+
+<section id="s18d"><p class="partno">Section 18d · batch 10</p><h2>The venue family on the program</h2>
+<p>Venue Canvas is a family of venues (Jupiter, Meteora, Hyperliquid, NectarFi, Roots Wallet and Phoenix), so the canvas profile no longer assumes Jupiter: the profile line, C28’s lower third and C29’s alert name whichever venue the contest picked. A new event, <code>venue.intro</code>, fires once when a canvas contest enters its pre-show and triggers <b>C30</b>: an L5 “TONIGHT ON THE STAGE · <i>venue</i> · <i>kind</i>” while the stage shows the lineup slate (tonight’s venue, the certified family, “+ Your venue”), which the compositor draws on the recording too. The slate leaves when trading opens. See <a href="https://claude.ai/artifact/7YSCdeqAm5t48r6js2hJzU#v7b">the Venue Canvas guide §7b</a> and Rulebook V2 §27.</p>
+</section>
+
+<section id="s18e"><p class="partno">Section 18e · batch 12</p><h2>Overlays follow the run of show (R135)</h2>
+<p>Every overlay, on screen and in the recording, takes its stage from the segment the clock is in, never from a counter. One label function (<code>ovRoundLabel</code>) and one resolver (<code>BX.cur()</code>) serve the scorebug, the round title, the countdown, versus, the poll, the race, the trade of the round and the results.</p>
+<div class="tw"><table><thead><tr><th>Segment on the timeline</th><th>Scorebug label</th><th>Announce graphics (round title, countdown, versus, poll)</th><th>Recap graphics (race, trade of the round, results)</th></tr></thead><tbody>
+<tr><td>Not started</td><td>PRE-SHOW · NOT STARTED</td><td>Round 1</td><td>Round 1 (nothing played yet)</td></tr>
+<tr><td>Scheduled, before the doors</td><td>PRE-SHOW · STARTS IN mm:ss</td><td>Round 1</td><td>—</td></tr>
+<tr><td>Pre-show</td><td>PRE-SHOW · QF NEXT</td><td>Quarter-final</td><td>—</td></tr>
+<tr><td>Quarter-final</td><td>QUARTER-FINAL · R1</td><td>Quarter-final</td><td>Quarter-final</td></tr>
+<tr><td>Break 1</td><td>BREAK · SF NEXT</td><td>Semi-final (up next)</td><td>Quarter-final (just played)</td></tr>
+<tr><td>Semi-final</td><td>SEMI-FINAL · R2</td><td>Semi-final</td><td>Semi-final</td></tr>
+<tr><td>Break 2</td><td>BREAK · FINAL NEXT</td><td>The final (up next)</td><td>Semi-final (just played)</td></tr>
+<tr><td>Final</td><td>FINAL · R3</td><td>The final</td><td>The final</td></tr>
+<tr><td>Result</td><td>RESULT</td><td>—</td><td>The final</td></tr>
+</tbody></table></div>
+<p>A 4-seat field starts at the semi-final and a 2-seat field at the final; the labels follow the bracket (QF, SF, FINAL, R16, R32). The auto-producer’s cues (C19 at the break, the countdown before each bell) fire from the same segments, so what it takes to air and what the scorebug says always agree. The fault it fixes: the break resolver added one to a round number that was already the next round, so the pre-show said “SEMI-FINAL” and the first break said “FINAL”.</p>
+<p><b>Venues (R148).</b> In a Venues show the partner’s app is the program picture and every overlay in this table draws on top of it, live in the Producer and in the recording alike: the canvas sits inside the stage layer, under the overlays.</p>
+<p><b>Seat check (R150).</b> Going live waits on the host’s seat check; a blocked hold opens it, every step hands on to the next missing one, and a new Producer show starts with sponsorship Off. A cut repaints its tile and camera box at once (R151).</p>
+<p><b>The take (R154).</b> The recording is the element capture of the program while it sends pictures, and the compositor’s drawing whenever it does not; never a blank file. <b>Voice (R152).</b> The caller’s voice drives one waveform everywhere it shows, on air included. <b>The wrist (R153).</b> Copy alerts and the card’s voice memo reach the Spectator’s watch app.</p>
+<p><b>Faces (R155).</b> Producer V6 runs the host’s producer face, the host’s player face and a seat’s face from one file; only the producer face runs the director, and only the host can go live, cut or record. <b>The room (R156).</b> The Producer’s rail carries the players’ accordion leaderboard.</p>
+<p><b>The take carries every overlay (R157–R159) · pipeline rule.</b> Whatever the director airs is in the recording: the browser films the program itself where it can, and otherwise the compositor rasterizes each scene from the overlay. Adding a graphic means adding it to the overlay; if it lives in a new zone, the take must carry that zone before the checks pass. The strips crawl in the take; the lineup and the bracket hold the whole field of the round.</p>
+<p><b>Open Floor (R160) · pipeline rule.</b> In Open Floor the program is a live screen: the host shares a window (never this tab or the whole screen), the program cuts to it full frame, the camera sits in the camera box, every overlay draws on top, and the director cuts only to a live screen. A seat with no screen is a slate; the Reveal view is never aired in Open Floor.</p>
+<p><b>Pre-show and ending (R161, R162) · pipeline rule.</b> The pre-show length is set on its own drum (None to 15 min) and the run of show follows it. Go Live starts and ends the show; nothing else does. If the browser stops filming the tab (Chrome’s Stop sharing), the take carries on through the compositor.</p>
+<p><b>The Spectator follows the air (R166–R169) · pipeline rule.</b> The auto-director runs once, on the Producer. Its output, the air frame (the cut, every graphic, the moment, the alert, the scene, the mode, the contest and its clock), is published while live, and every Spectator draws from it on the same ledgers. A Spectator directs itself only when no producer is on air, and says so. A seat on air is the trader’s camera or card, never the order-flow chart. In Auto the Producer’s sources fold to a multiview.</p>
+<p><b>One ledger, one clock, one fold (R170–R179) · pipeline rule.</b> The Leaderboard and Identity API is the pipeline’s source: identity decides whose activity it is, the watch registry and the classifier decide what counts, the clock decides when, and the fold ranks it. The auto-producer’s cues, the overlays, the commentary, the Spectator and the payout all read that same fold, so what is on the board is what is on air.</p>
+<p><b>The take and the one app (R180–R187) · pipeline rule.</b> A take is recorded from one source for its whole length, at 1080p, and never alternates. Standing graphics change in place; only new graphics enter. The director prefers a live picture. The director runs on the host’s device on any face, so a solo host on a phone is still directed; seats never run it.</p>
+<p><b>Overlay sequencing (R188–R199, proposed) · pipeline rule.</b> The cue rulebook gains a story model and a planner: storylines from the fold decide the beats, an action score decides the camera, and each segment runs a rundown sized to its real seconds, so the bell’s standings and the bracket always air. See the Overlay Sequencing document; not yet built.</p>
+<p><b>Deliverables per show (R201) · pipeline output.</b> What the landing page promises is what the pipeline produces at the final bell: the 1080p take, a recap reel, the highlight moments the clip desk marks (big fill, stop, knockout, lead change, card flip, copy wave, session end, round ready, recap), each rendered in 16:9, 9:16, 1:1, 4:5 and watch with a copy badge, the contest thumbnail, the per-seat invite kit and the champion card. If the pipeline changes any of these, the page changes with it.</p>
+<p><b>Deliverable heroes (R203) · pipeline output.</b> The landing page counts what the pipeline hands over: 47 graphics that the compositor draws into the 1080p take and every clip, 8 KIT pieces per seat made at invite time, and the seat flow from Send a pass to the cut bracket.</p>
+<p><b>One record in, finished work out (R204) · pipeline shape.</b> The landing page’s hero graphic is this pipeline drawn for a buyer: inputs (camera, screen, trades) → the record (47 graphics, 12 automated jobs) → the take, recap, clips in 5 formats, thumbnails, copy badges and the invite kit.</p>
+<p><b>Desks (R205) · pipeline input.</b> A room is a desk: the same ledger and fold that run a contest also roll members’ counted trades into desk P&amp;L, volume and fees on Solana. The auto-producer can read the desk board for storylines (room against room) exactly as it reads a contest board.</p>
+<p><b>The ledger totals (R206) · pipeline output.</b> Every desk’s volume, fees and copies roll up into one public total that the website headline reads.</p>
+<p><b>Copy path in version 1 (R207).</b> The copy link in every clip and overlay opens a user-signed trade on the venue; the pipeline never holds funds and never submits an order for a viewer. The pooled-order stage stays specified but switched off until a licensed partner runs it.</p>
+<p><b>Paper engine as an event source (R208, R210 · built in V7).</b> In a Paper bout the engine emits order.placed, fill, position, stop.hit, tp.hit, dd.breach, bout.state and standings the moment they happen (no 60 s room delay), each stamped mode:'sim'. The board on the stage, the seat terminals and the Paper desk read them; the ledger totals, desk boards and track records refuse them (R210). The contest’s own bells ring and end the Paper bout; at the bell the desk folds so the board is clean on air.</p>
+<p><b>The split tile (R212) · output rule.</b> When a screen is on the program and the camera layer is on, the take draws the screen at 16:9 on the left and the trader as a 2:3 portrait on the right, the same height, centred; every overlay still sits on top. No camera box is drawn over a screen in V7.</p>
+<p><b>The split in Paper and Venues (R214) · output rule.</b> When an app holds the stage (the Paper board, a venue’s app), the program is the app at 16:9 beside the trader’s camera at 2:3, on screen and in the take; in Paper the take carries no V6 graphic.</p>
+<p><b>Doors, then the bell (R215) · listener rule.</b> Go live means on air with the doors open; the contest has not started until <code>startedAt</code> is set by the host’s bell. Listeners must treat “on air, startedAt empty” as the pre-show: no rounds, no trading, no scoring. The bell sets <code>startedAt</code> so round one begins 15 s later (wall clock).</p>
+<p><b>The ledger (R219) · listener rule.</b> Every room appends to one hash-chained log: room.created, room.doors, room.bell, desk.snapshot (bell, every 30 s, end), room.ended, seat.* (R218). Listeners read totals from the fold, never from their own counters; paper and simulated rooms never enter the north star (verified volume, real money). <b>Video (R216):</b> a listener that shows a stream asks VKEEP for its element; it never builds a new &lt;video&gt;. <b>Faces (R217):</b> the host has two faces, Console and My desk, and a live show survives the switch.</p>
+<p><b>Watch link and output (R220–R222) · output rule.</b> Every contest has a watch link from creation; it is the only public surface (no keys, read-only) and the only Spectator. The program leaves the console twice from one picture on one 30 fps clock: the take (WebCodecs, H.264/AAC MP4 on a fixed frame grid) and the stream (WHIP, 1080p30, 6 Mb/s, holding frame rate). <b>Setup (R221):</b> listeners read the host setup from one record, whichever face is open.</p>
+<p><b>The playing host (R223) · listener rule.</b> A host who plays is a seat: every listener on the console that shows another seat reads it at <code>HOSTPLAY.tFor(seat, t)</code> (the broadcast delay), and the auto-director cuts. A host who produces only sees everything live and cannot trade. The choice locks at the bell.</p>
+<p><b>The watch page is a listener (R224).</b> It reads the console's state (doors, bell, live, finished, delayed standings) and the program picture; it never asks for a camera or acts as a host. <b>Minimal console (R225):</b> manual-only controls appear only when the director is on Manual.</p>
+<p><b>Release check (R226).</b> No release ships until the end-to-end walk passes in all four formats: open with no camera request, Go live, doors, bell, round one, a trade, the end.</p>
+<p><b>New contest, then Go live (R228).</b> A contest is created first (New contest, then Create contest: id, watch link, boarding passes; nothing on air). Go live only goes live: it opens the doors, and the host rings the bell. No new contest while one is live. <b>Test seat (R229, TEST ONLY):</b> a second tab as an invited player over the local relay; left out of release builds. <b>Phone (R230):</b> the phone console is the desktop session rail with a bottom bar. <b>Watch (R227):</b> the player has Sound and Full screen; the slate leaves when the picture arrives.</p>
+<p><b>The stage grid (proposed R248–R250).</b> The director now chooses a layout as well as a source: Quad (four 2:3 cameras) while a heat trades, Split (16:9 content beside a 2:3 camera) for screens, results and breaks, Full for the lineup and bracket, Solo for one trader. Events can cut to four more: Duel when 2nd and 3rd fight for the cut line or two finalists separate, Bell for each start and closing bell, Spotlight on a lead change, big fill or surge (8–20 s, then back to Quad), and Walk-in at each heat’s doors until all four are READY. Incidents keep the grid still: a tapped-out player’s tile greys in place with a TAPPED OUT card to the bell, a dropped feed shows its last frame with a reconnect timer (Trader Focus card at 1:00) while trading and the clock go on, and the break runs on the Caller desk (host, the two through, a caller, the replay desk). Every cue names its zone, the traffic controller counts graphics per zone, and nothing is drawn over a camera except that person's nameplate and tag. See Overlay Sequencing §14.</p>
+<p><b>Motion and sound (proposed R251–R258).</b> Every cue the director fires now also carries its motion and its sound. Timelines and sound cues run on the show clock, so the program and the recording match frame for frame. Data changes (P&amp;L, ranks, tags, strips) move silently. State changes that matter get one cue from a fixed palette in D: the sonic logo and stinger at segment changes, ticks and GO at the bell, the closing bell at TIME, a cue each for new leader, big fill, stopped out, tapped out, combo, cut line, upset and champion, and soft ticks as results reveal. The traffic controller treats stings like alerts: one at a time, at least 2 s apart, at most 6 a minute in a heat. Voices duck everything. Beds play in the pre-show, walk-in, break and result, with a tension layer in the last 5 minutes when the cut is close. The operator has an audio desk with a kill-all. See Overlay Sequencing §15.</p>
+<p><b>Built in Producer V7 (2 Oct).</b> The director's choice of layout, the zone motion and the sound cues now run in V7: one canvas, drawn from the show clock, is both the screen's program and the take. The brain's reasons and every cue it plays are logged under Director → Stage, where the producer can pin a layout, mute effects or beds, or kill all sound.</p>
+<p><b>The cue sheet (R259–R262, built in Producer V7 on 3 Oct).</b> The director runs on numbered cues in one queue with two tracks: play-by-play (events, readiness and the clock; a 2 s settle, a 4 s gap) goes first; colour fills the gaps and never interrupts. Each cue holds for its minimum before anything of equal priority replaces it, and the run log writes each cue with its layout, graphics, trigger and reason. The pre-show order and the timeline guide (what fires each cue: clock marks at T−10:00, T−8:00, T−3:00 and T−0:15; room state; ledger facts; host actions) are in Overlay Sequencing §16.</p>
+<p><b>How the pre-show listens (built).</b> The director reads four triggers: the clock (a scheduled bell: T−3:00 forces play-by-play), the room (seats and readiness from the doors bar; a table is set at 3 of 4 ready), the ledger (past rooms shared by two players at a table) and the host (the bell). Each trigger must hold 2 s before it counts. Colour cues finish their minimum hold before play-by-play takes over; the Bell cuts in at once. Every cue and every skip is written to the run log with its reason, so a wrong choice can be named by its Q number and corrected.</p>
+<p><b>How round one listens (R263–R266, built in Producer V7 on 3 Oct, both modes).</b> In a live round the leaderboard drives play-by-play: a new #1 held 2 s fires the Spotlight (not again within 45 s); the cut line moving, held 5 s, fires “If it ended now” with the trader who just dropped below on camera; a tapped-out trader brings the Quad to their table; fills only take the alert zone. Between stories the round rests on the home shot, the Quad alternating tables, and colour visits three 16:9 cards beside a 2:3 camera in a fixed rotation: the P&amp;L race, the leaderboard, If it ended now. In the last part the rotation narrows to If it ended now and the cut-line duel.</p>
+<p><b>Paper listens to Paper (built 3 Oct).</b> In Paper the director's alerts come from Paper's engine events (drawdown locks, stops, targets, big fills, a new leader), never from V6's simulated seats.</p>
+<p><b>One person per split (R270, built 3 Oct).</b> When the director puts a trader's camera beside the 16:9, it picks only cards about that trader: their window, their tape, the gap, distance to tap-out, hot and cold. Room-wide cards (race, leaderboard, If it ended now) choose their subject first and the camera follows. In Paper the trader's window is their own terminal, drawn on the stage.</p>
+<p><b>Round one, as built (3 Oct).</b> Home is the Quad alternating tables every 30 s; a tap-out takes it to their table. Every 45 s (30 s in the last part) the director visits colour in a fixed rotation: a focus segment (that trader's window, then their tape or the gap, 12 s each, their camera in the 2:3), the P&amp;L race (camera: the biggest mover of 2 min), a focus segment, the leaderboard (the leader), a focus segment, If it ended now (the first one out, the round clock inside OUT). Distance to tap-out takes the race's turn when anyone is past half the 15% limit. The last part narrows to If it ended now, the cut-line duel and focus on the two traders at the line; the last minute fires once. A card's camera follows its subject when a change has held 5 s. Every cue, return home and dropped story is in the round log with its reason (Director → Stage; <code>STAGEGRID.roundLog()</code>).</p>
+<p><b>New contest feeds the pipeline from a room (R274–R277, built 3 Oct).</b> The room is the unit the director reads: its play, its fixed size (the bracket follows it), its passes (a seat counts once its pass is joined; ready at the doors), its timing and its sponsor line (the watch card). Nothing in the room setup touches the cue sheet; markets and house rules are house defaults.</p>
+<p><b>The console opens fresh (R278, built 3 Oct).</b> The director has nothing to read until a room exists: the start screen replaces the stage, and the first cue of any show is still Q1 after the doors open. <b>The auto-producer's rehearsal is a fixed reference show</b> (8 traders, 10-minute rounds, 5-minute pre-show, breaks and result): R70, R74 and R87 grade the director on it, never on the contest that happens to be open.</p>
+<p><b>Loudness is part of the programme (R256, built 3 Oct).</b> Voices, screen audio, stings and beds share one bus: a slow leveller to −14 LUFS, the glue compressor, the limiter and a −1.5 dBFS ceiling. The take is measured and the result is on the session bar; CI fails a take out of range.</p>
+<p><b>One clock, one pace, one plan (3 Oct, R191, R199, R284–R286).</b> The director now reads time three ways and keeps them together. The show clock (the schedule) is the authority for every format; Paper's bout ends with the show's round and shows the same seconds (R284). The show runs in real time after the bell (R286; a 20× rehearsal pace is a Director switch for tests). And each round's rundown is planned in the seconds viewers actually watch: at GO, after a pace change or a clock jump, the planner reserves the last part, counts how many colour visits keep faces at 60%, puts the must-airs first and spaces them evenly (R191). Between a round's cut and the next bell, the director and every graphic read the round just played (R285). News must be decisive: a lead of $10 and $5 clear, a cut line $5 wide, never in the first seconds of a round (R266).</p>
+<p><b>Before the first bell: the host's path, walked as a first-timer (3 Oct evening, R287–R294).</b> The pipeline's first stage is the host's, and it now has an order nothing can skip: the start screen (always, on opening; a room from an earlier visit is offered, never entered); the room (name and the drum); the passes (each drawn with the room's real round and times as it is typed; rehearsed passes take the holder's name); Go live (the seat check, then hold; open seats are a check, not a block, because the doors are where people join); the doors (the bell bar names who is ready and whose pass is not in yet; ringing over them is explicit); the bell. On the console the run of show is never covered: the bell bar has its own row, the desk and take keys sit in the program header, and the monitor is centred and re-fitted whenever a row changes.</p>
+<p><b>What the director shows of a Paper trader (R281).</b> The 16:9 beside a Paper trader's camera is their real terminal, rasterized from the component they trade on, four times a second; the director never draws a substitute.</p>
+<p><b>Reveal shelved (batch 44, proposed R245).</b> The Reveal profile (dealt cards, the sealed window, the flip, riders) is switched off with the format; its cues and scenes stay in the code, untouched, behind the format flag, and come back with it. Open Floor (R246) and Venues (R247) are the live profiles beside Paper; Open Floor is the default.</p>
+<p><b>Live Rooms (batch 44, proposed).</b> The next build moves the show off one browser: a server-side room with four live seats at most (R233), the Fours bracket of heats of four with the top two through (R232), a timeline whose doors count up until the host rings each bell (R234), and the story brain reading the room's event stream (R235). See the Live Rooms build doc.</p>
+<p><b>Build valuation.</b> Replacement cost of the pipeline and apps is recorded in the EarnDuel Build Valuation page and moves with every ship (latest batch: 3 Oct, round one, the room and loudness).</p>
+<p><b>The rail (R231).</b> The console's side pane is four icons on the right edge (Show, Watch, Seats, Director), each opening a bottom sheet; Go live and Ring the bell are in Show, and the Show icon pulses Ring when the doors are open. The alert queue (L5) is retired from the console.</p>
+<p><b>Show lifecycle.</b> Going live is asked for (R136); ending a show clears the stage and gives the auto-producer a fresh engine, keeping its mode (R137). The recorded take draws the real mark (R138).</p>
+</section>
+
+<section id="s19"><p class="partno">Section 19</p><h2>Where this is recorded</h2>
+<p>This document is the source for the auto-producer. The other documents point here and carry only what they need:</p>
+<ul>
+<li><b>Arena Pipeline and Rulebook V2:</b> R70–R79 in the rule index, with §21 pointing here.</li>
+<li><b>PERCH Production Handover V2:</b> the director service as a module, its topics, its place in the build order, and its evals, pointing here.</li>
+<li><b>Producer V5:</b> the engine (<code>AUTO</code>), the Director tab in the right rail (AUTO · ASSIST · MANUAL, hold graphics, pin program, freeze a cue, the director log), and the AP evals.</li>
+<li><b>Time pipeline:</b> the clock events (§3) and the band rules (§7) come from <a href="https://claude.ai/artifact/D4nQvPnEMqQvH7FhLeY1be">the Time pipeline</a>; a change to timing lands there first.</li>
+</ul>
+<ul><li><b>Batch 14 · Venues on the live program</b> (R148–R149): the venue app sits under every overlay in the Producer, as in the recording (§18e); evals never end a live show; Rulebook V2 §32, Handover V5.18.</li></ul>
+<ul><li><b>Batch 12–13 · overlays in step, shows asked for and cleared, seats checked</b> (R135–R147): the stage table in §18e; ending a show gives the director a fresh engine (<code>AUTO.fresh</code>); a seat that has not passed the seat check is not on the program (<a href="https://claude.ai/artifact/Gk97RcnycN8n91u9k4Vcyz">Player onboarding and identity</a>); Rulebook V2 §30–§31, Handover V5.16–V5.17.</li></ul>
+<ul><li><b>Batch 11 · their venue, our overlays</b> (R125–R127): in a Venue Canvas show the bell and the round are announced only by C4 and C18 on EarnDuel’s L5; the venue’s app draws no graphics of its own, and its logo tile appears in the partner strips (Rulebook V2 §28, Handover V5.14).</li></ul>
+<ul><li><b>Batch 10 · the venue family</b> (<a href="https://claude.ai/artifact/7YSCdeqAm5t48r6js2hJzU#v7b">guide §7b</a>): C30 and the lineup slate (§18d); Rulebook V2 §27; Handover V2 §V5.13.</li></ul>
+<ul><li><b>Batch 9 · Venue Canvas</b> (<a href="https://claude.ai/artifact/7YSCdeqAm5t48r6js2hJzU">guide</a>): the <code>canvas</code> profile, C28 and C29 (§18c); Rulebook V2 §25–§26; Handover V2 §V5.11–V5.12.</li></ul>
+<ul><li><b>Batch 8 · Spectator V1</b> (<a href="https://claude.ai/artifact/AjWAqq2A2i1NzFcHtumtrL">artifact</a>): the viewer’s stream is this pipeline’s program, run in AUTO; Rulebook V2 §23–§24 and R97–R98; Handover V2 §V5.8.</li></ul>
+<p>House rule (from the Rulebook): a change to the pipeline lands here first, then in the rule index and the handover in the same pass.</p>
+</section>

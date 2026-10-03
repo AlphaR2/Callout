@@ -1,0 +1,199 @@
+<title>Player Onboarding and Identity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0B0C0E;--surface:#121316;--raised:#1A1B1F;--line:#2A2D33;--soft:#1E2024;--text:#F3F3EE;--muted:#A2A6B0;--faint:#6B707B;--volt:#D7F04A;--signal:#4FD6C8;--short:#F0445A;--amber:#F0AE3C;
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;--body:"Geist",ui-sans-serif,system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){color-scheme:light;--bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;--text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;--volt:#8FA510;--signal:#127A70;--short:#C21F36;--amber:#9A6103}}
+:root[data-theme="light"]{color-scheme:light;--bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;--text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;--volt:#8FA510;--signal:#127A70;--short:#C21F36;--amber:#9A6103}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:15px/1.62 var(--body);margin:0;padding-inline:20px;padding-block:0 72px}
+.wrap{max-width:860px;margin:0 auto}
+a{color:var(--signal)}
+h1{font:700 clamp(26px,4vw,40px)/1.1 var(--display);letter-spacing:-.02em;margin:48px 0 12px;text-wrap:balance}
+h2{font:500 21px/1.25 var(--display);margin:44px 0 12px;text-wrap:balance}
+h3{font:600 16px var(--body);margin:24px 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+.meta{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.lede{font-size:17px;color:var(--muted)}
+code{font:13px var(--mono);background:var(--raised);padding:1px 5px;border-radius:4px}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;font:12.5px/1.6 var(--mono)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}
+th{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:left;padding:9px 12px;border-bottom:1px solid var(--line)}
+td{padding:9px 12px;border-top:1px solid var(--soft);vertical-align:top}
+tr:first-child td{border-top:0}
+td.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rule{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--soft)}
+.rule b.id{font:500 13px var(--mono);color:var(--volt)}
+.rule span{color:var(--muted)}
+.rule strong{color:var(--text)}
+ol.steps{padding-left:20px}
+ol.steps li{margin-bottom:8px}
+.note{font-size:13.5px;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:12px 14px;margin:12px 0}
+nav.toc{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:12px 16px;margin:20px 0;font-size:14px}
+nav.toc ol{margin:6px 0 0;padding-left:20px;columns:2;column-gap:28px}
+footer{font:12px var(--mono);color:var(--faint);border-top:1px solid var(--line);padding-top:14px;margin-top:48px}
+@media (max-width:560px){ nav.toc ol{columns:1} }
+.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:14px 0}
+.pipe div{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:10px 12px;display:grid;gap:3px;align-content:start}
+.pipe b{font:500 11px var(--mono);letter-spacing:.06em;color:var(--volt)}
+.pipe span{font-size:13px;font-weight:600}
+.pipe i{font-style:normal;font-size:12px;color:var(--muted)}
+.pipe div.f{border-color:var(--signal)} .pipe div.f b{color:var(--signal)}
+.layers{display:grid;gap:8px;margin:14px 0}
+.layers div{display:grid;grid-template-columns:150px 1fr;gap:14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:12px 14px}
+.layers div.core{border-color:var(--volt)}
+.layers b{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.layers div.core b{color:var(--volt)}
+.layers span{font-size:14px;color:var(--muted)} .layers span strong{color:var(--text)}
+.rec{border:1px solid var(--volt);border-radius:12px;padding:16px 18px;margin:16px 0;background:var(--surface)}
+.rec p{margin:0 0 8px} .rec p:last-child{margin:0}
+@media (max-width:560px){ .layers div{grid-template-columns:1fr;gap:4px} }
+</style>
+<div class="wrap">
+<p class="meta" style="margin-top:36px">EarnDuel · pipeline and spec · 28 Sep 2026 · rules R140–R147</p>
+<h1>Player onboarding and identity</h1>
+<p class="lede">How a player goes from an invite link to a seat that is ready for the bell, in every format, and how one EarnDuel identity carries them through EarnDuel’s own shows and through partner venues, with KYC only where money moves.</p>
+<nav class="toc"><b>Contents</b><ol><li><a href="#s1">The recommendation</a></li><li><a href="#s2">The pipeline</a></li><li><a href="#s3">What changes by format</a></li><li><a href="#s4">Identity architecture</a></li><li><a href="#s5">Choosing the ID layer</a></li><li><a href="#s6">KYC tiers</a></li><li><a href="#s7">Rules R140–R147</a></li><li><a href="#s8">Data model</a></li><li><a href="#s9">Where it is built</a></li><li><a href="#s10">Evals</a></li><li><a href="#s11">Open questions</a></li><li><a href="#s12">Sources</a></li></ol></nav>
+
+<h2 id="s1">1 · The recommendation</h2>
+<div class="rec">
+<p><b>Own the identity; rent the login; link the venues.</b></p>
+<p><b>EarnDuel ID is the record.</b> One ID per person holds the photo, the seat checks, the record and score, the KYC tier and the payout wallet. It is what the Hall, the league and the leader payouts hang on, so EarnDuel keeps it.</p>
+<p><b>Privy is how people sign in.</b> Email, Google, Apple, X or a wallet, with an embedded Solana and EVM wallet created on the first sign-in. Privy is owned by Stripe, SOC 2 Type II, used by Hyperliquid, and free under 500 monthly users ($299 a month to 2,500).</p>
+<p><b>A venue account is a link, never the identity.</b> A Jupiter, Hyperliquid or Meteora user proves their venue wallet by signing a message (Sign-In With Solana or Ethereum), and that account is attached to their EarnDuel ID. The same person keeps one record across Reveal, Open Floor and every venue.</p>
+<p><b>KYC only where money moves.</b> Watching and playing need the seat check; prize and leader payouts need a full identity check (Didit, with Smile ID for Nigerian NIN and BVN) and a sanctions screen of the payout wallet.</p>
+</div>
+<p>Why not the alternatives. <b>Venue IDs as the identity</b>: each venue would own a slice of the player, the record would split per venue, and Reveal and Open Floor, which EarnDuel runs itself, would have no ID at all. Most venues do not even offer a login (Jupiter and Hyperliquid have none; Binance’s OAuth is for close partners only). <b>Building auth from scratch</b>: wallets, key custody, social login and fraud controls are a company of their own, which is what Privy is.</p>
+
+<h2 id="s2">2 · The pipeline</h2>
+<p>One pipeline for every seat, whatever the format. It starts when a boarding pass goes out and ends when the seat is checked in at the bell. The producer sees each seat’s stage in Go live.</p>
+<div class="pipe">
+<div><b>O1</b><span>Invite</span><i>Boarding pass link: contest, seat, tier, format, venue</i></div>
+<div><b>O2</b><span>Sign in</span><i>EarnDuel ID via Privy, or Continue with the venue</i></div>
+<div><b>O3</b><span>Photo</span><i>One face, 256 px or more, not blank; a person reviews when the browser cannot detect</i></div>
+<div><b>O4</b><span>Camera</span><i>Frames arrive; light between 18 and 240 of 255; 720p advised</i></div>
+<div><b>O5</b><span>Microphone</span><i>A voice heard over the noise floor within 12 s</i></div>
+<div><b>O6</b><span>Rules</span><i>Free entry, score and drawdown, recording and clip release, camera and mic on</i></div>
+<div class="f"><b>O7</b><span>Account</span><i>The only step that changes with the format</i></div>
+<div><b>O8</b><span>Ready</span><i>The seat counts as taken; the producer sees it green</i></div>
+<div><b>O9</b><span>Checked in</span><i>At the bell: camera and mic live, or the seat passes to the next seed</i></div>
+<div><b>O10</b><span>Cleared</span><i>Before any payout: full KYC and wallet screening</i></div>
+</div>
+<div class="tw"><table><thead><tr><th>Stage</th><th>What passes it</th><th>What it blocks</th><th>Stored</th></tr></thead><tbody>
+<tr><td>O1 Invite</td><td>A signed pass link (serial, contest, seat, tier; a venue id for Venues)</td><td>—</td><td>Pass: issued, opened, claimed</td></tr>
+<tr><td>O2 Sign in</td><td>Privy session; for a venue invite, a signed message from the venue wallet</td><td>Everything after</td><td>EarnDuel ID, auth method, embedded wallet, linked venue account</td></tr>
+<tr><td>O3 Photo</td><td>Image checks; face detection or a person’s review</td><td>The seat (R140)</td><td>A 384 px square photo on the ID</td></tr>
+<tr><td>O4 Camera</td><td>Real frames from getUserMedia; resolution and light measured</td><td>The seat</td><td>Result only: size, light, time. Never the frames (R147)</td></tr>
+<tr><td>O5 Microphone</td><td>A voice above the threshold for six frames</td><td>The seat</td><td>Result only: level, time</td></tr>
+<tr><td>O6 Rules</td><td>Three ticks, versioned</td><td>The seat</td><td>Which version was agreed, when</td></tr>
+<tr><td>O7 Account</td><td>See section 3</td><td>The seat</td><td>Account kind, link proof</td></tr>
+<tr><td>O8 Ready</td><td>O2–O7 done</td><td>Your own seat blocks Go live (R145)</td><td>Seat status</td></tr>
+<tr><td>O9 Checked in</td><td>Camera and mic live at the bell</td><td>Unclaimed seats pass to the next seed</td><td>Check-in time</td></tr>
+<tr><td>O10 Cleared</td><td>KYC tier 2 and a clean wallet screen</td><td>Any payout (R132, R144)</td><td>Tier and vendor reference; documents stay with the vendor</td></tr>
+</tbody></table></div>
+<p class="note">The handbook’s existing flows (“Invites and IRL”: issued, opened, claimed, checked in) are the outer states of this pipeline; O2–O8 sit between opened and claimed. A pass is claimed only once the seat check is done.</p>
+
+<h2 id="s3">3 · What changes by format</h2>
+<p>Only step O7 changes. The photo, the camera, the microphone and the rules are the same in every format, because every format puts the player on camera.</p>
+<div class="tw"><table><thead><tr><th></th><th>Reveal</th><th>Open Floor</th><th>Venues</th></tr></thead><tbody>
+<tr><td>Who runs it</td><td>EarnDuel</td><td>EarnDuel</td><td>A partner venue, inside EarnDuel’s show</td></tr>
+<tr><td>O2 sign in</td><td colspan="2">EarnDuel ID via Privy</td><td>“Continue with the venue”: sign with the venue wallet; EarnDuel ID created or found</td></tr>
+<tr><td>O7 account</td><td colspan="2">An EarnDuel contest account funded for the show; the embedded wallet receives prizes</td><td>The venue account is linked to the ID, and a contest sub-account is funded (Venue Canvas guide)</td></tr>
+<tr><td>Attribution</td><td colspan="2">EarnDuel</td><td>The venue’s own rails: a Hyperliquid builder code, a Jupiter referral key</td></tr>
+<tr><td>Payout</td><td colspan="3">USDC to the EarnDuel ID’s payout wallet, after O10</td></tr>
+</tbody></table></div>
+
+<h2 id="s4">4 · Identity architecture</h2>
+<div class="layers">
+<div class="core"><b>EarnDuel ID</b><span><strong>The record.</strong> ed_ id, handle, photo, seat checks, score and record, KYC tier, payout wallet, consents. One per person.</span></div>
+<div><b>Sign-in methods</b><span><strong>Privy.</strong> Email code, Google, Apple, X, an external wallet. Any of them opens the same ID. An embedded Solana and EVM wallet is created with it.</span></div>
+<div><b>Linked accounts</b><span><strong>Proved, not trusted.</strong> Venue wallets by SIWS or SIWE signature (Phantom Connect for Solana users), Coinbase by OAuth, Hyperliquid by builder-code approval. Many per ID.</span></div>
+<div><b>Credentials</b><span><strong>Earned or imported.</strong> KYC tier from Didit or Smile ID; fast paths from Coinbase Verifications (onchain attestations on Base) and Binance’s account-bound token. A fast path speeds up a check; it does not replace it.</span></div>
+<div><b>Later</b><span><strong>Continue with EarnDuel.</strong> Privy’s global wallet lets a partner venue on Privy offer EarnDuel sign-in in its own app, so a player’s EarnDuel record travels into the venue.</span></div>
+</div>
+
+<h2 id="s5">5 · Choosing the ID layer</h2>
+<div class="tw"><table><thead><tr><th>Option</th><th>Price</th><th>For EarnDuel</th></tr></thead><tbody>
+<tr><td><b>Privy</b> (Stripe)</td><td>Free to 499 monthly users; $299 to 2,499; $499 to 9,999</td><td>Recommended. Solana and EVM, social and wallet login, server wallets, global wallets for cross-app sign-in (EVM confirmed; confirm Solana), used by Hyperliquid. No KYC of its own.</td></tr>
+<tr><td>Para</td><td>Free to 1,200; $200 at 2,500; $500 at 10,000</td><td>The fallback: wallets follow the user’s email from app to app natively.</td></tr>
+<tr><td>Dynamic (Fireblocks)</td><td>About $249 at 5,000</td><td>Strong multi-chain; now inside a custody company.</td></tr>
+<tr><td>Coinbase CDP embedded wallets</td><td>5,000 operations free, then $0.005</td><td>Cheap; tied to Coinbase’s stack.</td></tr>
+<tr><td>Turnkey</td><td>$0.05–0.10 a signature</td><td>Keys only; EarnDuel would build login itself.</td></tr>
+<tr><td>Magic</td><td>—</td><td>Avoid: its wallet business was sold to Kraken’s parent in July 2026.</td></tr>
+<tr><td>Venue IDs as primary</td><td>—</td><td>Rejected: no ID for Reveal and Open Floor, a split record, and most venues have no login.</td></tr>
+</tbody></table></div>
+
+<h2 id="s6">6 · KYC tiers</h2>
+<div class="tw"><table><thead><tr><th>Tier</th><th>Who</th><th>What is checked</th><th>Vendor and cost</th></tr></thead><tbody>
+<tr><td>0 · Watch</td><td>Spectators, followers</td><td>Nothing; sign-in only to chat or follow</td><td>—</td></tr>
+<tr><td>1 · Seat</td><td>Every player</td><td>The seat check (O2–O7); the embedded wallet screened against sanctions lists</td><td>Chainalysis sanctions API, free</td></tr>
+<tr><td>2 · Payout</td><td>Prize winners, leaders earning payouts, copiers above a limit</td><td>ID document, liveness, sanctions and PEP screening; Nigeria through NIN or BVN</td><td>Didit: 500 checks a month free, then $0.33; Smile ID for NIN/BVN</td></tr>
+<tr><td>3 · Tax</td><td>US winners at $2,000 or more in a year</td><td>W-9 and tax ID; 1099-MISC</td><td>Threshold rose from $600 to $2,000 for 2026</td></tr>
+</tbody></table></div>
+<p class="note">Regulatory notes to take to counsel: Nigeria’s Investments and Securities Act 2025 treats digital assets as securities and registers platforms with the SEC, so whether copy trading counts as investment business needs Nigerian advice. The FATF travel rule binds licensed crypto providers; paying prizes from EarnDuel’s own treasury to a self-custody wallet mostly falls outside it, but payouts to exchange deposit addresses may draw information requests.</p>
+
+<h2 id="s7">7 · Rules R140–R147</h2>
+<div class="rule"><b class="id">R140</b><span><strong>A seat is taken only after the seat check.</strong> Sign-in, photo, camera, microphone, rules and account, in that order. Until then the pass is opened, not claimed.</span></div>
+<div class="rule"><b class="id">R141</b><span><strong>One EarnDuel ID per person, and EarnDuel keeps it.</strong> A sign-in method opens the ID; it is not the ID. A seat link opens the seat check first.</span></div>
+<div class="rule"><b class="id">R142</b><span><strong>A venue account is a link, never the identity.</strong> It is proved by a signature from the venue wallet and attached to the ID; one ID can link many venues.</span></div>
+<div class="rule"><b class="id">R143</b><span><strong>One pipeline for every format.</strong> Only the account step changes: an EarnDuel contest account for Reveal and Open Floor, a linked venue account for Venues.</span></div>
+<div class="rule"><b class="id">R144</b><span><strong>Money moves only to verified people.</strong> A full identity check before any prize or leader payout, and a sanctions screen of every payout wallet (extends R132).</span></div>
+<div class="rule"><b class="id">R145</b><span><strong>The producer sees every seat’s checks.</strong> Go live shows each seat’s photo and four checks; pre-flight lists who is not through; the host’s own seat check blocks going live.</span></div>
+<div class="rule"><b class="id">R146</b><span><strong>Checks are real.</strong> The camera check reads real frames and measures light; the microphone check listens for a voice; a photo needs one face, or a person’s review.</span></div>
+<div class="rule"><b class="id">R147</b><span><strong>Store the least.</strong> The photo and the check results live on the ID; camera frames and microphone audio from the checks are never stored; identity documents stay with the KYC vendor.</span></div>
+
+<h2 id="s8">8 · Data model</h2>
+<pre>type EdUser = { id: string;                 // "ed_…"
+  handle: string; displayName: string; photoUrl?: string;
+  privyDid: string; embeddedWallets: { chain: "solana" | "evm"; address: string }[];
+  payoutWallet?: string; kycTier: 0 | 1 | 2 | 3; createdAt: string };
+type LinkedAccount = { userId: string;
+  kind: "venue_wallet" | "coinbase_oauth" | "hl_builder" | "external_wallet";
+  venue?: string;                             // "jupiter", "hyperliquid", …
+  address?: string; proof: { method: "siws" | "siwe" | "oauth" | "builder_approval"; signedAt: string; message?: string };
+  status: "linked" | "revoked" };
+type SeatCheck = { userId: string; contestId: string; seatId: string;
+  format: "reveal" | "floor" | "canvas";
+  signIn: boolean; photo: boolean; camera?: { w: number; h: number; light: number; at: string };
+  mic?: { level: number; at: string }; rulesVersion?: string;
+  account?: { kind: "earnduel" | "venue"; venue?: string; linkedAccountId?: string };
+  status: "invited" | "opened" | "in_progress" | "ready" | "checked_in" };
+type Credential = { userId: string; kind: "kyc" | "sanctions" | "coinbase_verified" | "babt" | "w9";
+  vendor: string; ref: string; result: "pass" | "fail" | "review"; at: string; expiresAt?: string };</pre>
+
+<h2 id="s9">9 · Where it is built</h2>
+<p><b>In the apps now</b> (Arena V5 and Producer V5, module <code>ed-onboard.js</code>): the <b>seat check</b>, a seven-step sheet that opens by itself from a seat link, from Arena’s “Seat check” button, or from pre-flight’s fix. The camera and microphone checks are real; sign-in, KYC and the venue signature are simulated and say so. Go live step 1 shows each seat’s photo and four dots (photo, camera, mic, sign-in); pre-flight adds a <b>Players</b> row; the hold stays locked until your own seat check is done (R145). The other seats run on a simulated status with a “Nudge” fix, until a seat service exists.</p>
+<p><b>In production</b>: the Privy SDK in both apps; a seat-check service that stores <code>SeatCheck</code> records and pushes <code>seat.status</code> events to Go live; Didit and Smile ID webhooks writing <code>Credential</code>; a payout service that refuses any transfer without tier 2 and a clean screen.</p>
+
+<h2 id="s10">10 · Evals</h2>
+<div class="tw"><table><thead><tr><th>Eval</th><th>Checks</th><th>Status</th></tr></thead><tbody>
+<tr><td>R140</td><td>A fresh ID is missing all six steps and the seat is not ready</td><td>Built, in both apps</td></tr>
+<tr><td>R143</td><td>The steps are identical in all three formats; a Reveal-ready player moving to Venues is missing only the account</td><td>Built</td></tr>
+<tr><td>R145</td><td>Every seat reports its checks to Go live</td><td>Built</td></tr>
+<tr><td>Flow test</td><td>A seat link opens the check; a real (test) camera and microphone pass; the photo passes; Venues asks for the venue link</td><td>Built (browser test)</td></tr>
+<tr><td>OB-01</td><td>A venue signature links to an existing ID instead of creating a second one</td><td>With the Privy integration</td></tr>
+<tr><td>OB-02</td><td>A payout without tier 2 is refused</td><td>With the payout service</td></tr>
+</tbody></table></div>
+
+<h2 id="s11">11 · Open questions</h2>
+<ul>
+<li>Confirm Privy global wallets on Solana, and the price once Stripe folds Privy in.</li>
+<li>The prize threshold for tier 2: every payout, or above a small amount?</li>
+<li>Minors: an age gate at sign-in, and what counts as proof.</li>
+<li>Photo moderation: automated face detection in production, or a person for every new player?</li>
+<li>Nigerian counsel on copy trading under ISA 2025.</li>
+</ul>
+
+<h2 id="s12">12 · Sources</h2>
+<ol style="font-size:13px;color:var(--muted)">
+<li><a href="https://www.privy.io/pricing">Privy pricing</a> · <a href="https://docs.privy.io/wallets/global-wallets/overview">Privy global wallets</a> · <a href="https://privy.io/blog/privy-renews-soc-2-type-ii-compliance">Privy SOC 2</a> · <a href="https://siliconangle.com/2025/06/11/stripe-acquires-crypto-wallet-infrastructure-provider-privy/">Stripe acquires Privy, SiliconANGLE</a></li>
+<li><a href="https://www.getpara.com/pricing">Para pricing</a> · <a href="https://www.fireblocks.com/blog/fireblocks-acquires-dynamic">Fireblocks acquires Dynamic</a> · <a href="https://docs.cdp.coinbase.com/embedded-wallets/pricing">Coinbase CDP pricing</a> · <a href="https://www.turnkey.com/pricing">Turnkey pricing</a> · <a href="https://www.fintechfutures.com/m-a/payward-buys-magic-labs-wallet-business">Payward buys Magic’s wallet business</a></li>
+<li><a href="https://docs.phantom.com/phantom-connect">Phantom Connect</a> · <a href="https://phantom.com/learn/developers/sign-in-with-solana">Sign-In With Solana</a> · <a href="https://developers.binance.com/docs/login/introduction">Binance Login</a> · <a href="https://www.coinbase.com/developer-platform/products/sign-in-with-coinbase">Sign in with Coinbase</a> · <a href="https://hyperliquid.gitbook.io/hyperliquid-docs/trading/builder-codes">Hyperliquid builder codes</a></li>
+<li><a href="https://didit.me/pricing/">Didit pricing</a> · <a href="https://docs.usesmileid.com/supported-id-types/for-individuals-kyc/backed-by-id-authority/supported-countries/nigeria/nin-v2">Smile ID Nigeria NIN</a> · <a href="https://github.com/coinbase/verifications/blob/main/README.md">Coinbase Verifications</a> · <a href="https://developers.binance.com/docs/babt/introduction">Binance BABT</a> · <a href="https://www.prnewswire.com/news-releases/chainalysis-launches-sanctions-screening-tools-free-of-charge-for-cryptocurrency-industry-301500350.html">Chainalysis free sanctions screening</a></li>
+<li><a href="https://cryptoslate.com/crypto-laws/nigeria-investments-securities-act-2025-virtual-digital-assets/">Nigeria ISA 2025, CryptoSlate</a> · <a href="https://www.verrill-law.com/blog/the-new-2000-threshold-for-sending-irs-form-1099-misc-to-prize-winners/">The $2,000 1099-MISC threshold, Verrill</a> · <a href="https://www.fatf-gafi.org/content/dam/fatf-gafi/recommendations/Best-Practices-Travel-Rule-Supervision.pdf">FATF travel rule supervision</a></li>
+</ol>
+<footer>EarnDuel · Player onboarding and identity · 28 Sep 2026 · pairs with the Handbook, the Venue Canvas guide and the Sponsorship spec</footer>
+</div>

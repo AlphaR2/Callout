@@ -1,0 +1,21 @@
+/* EarnDuel V7 · the stage grid (R248–R258): the program canvas in the hot zone, and the rail's Stage tab */
+#sgCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:60;pointer-events:none;background:#0B0C0E}
+body:not(.sg-on) #sgCanvas{display:none}
+.sgp{display:grid;gap:10px;padding:4px 2px 14px;font:13px Geist,system-ui,sans-serif;color:var(--ed-paper,#F3F3EE)}
+.sgp-h b{display:block;font:600 15px Unbounded,Geist,sans-serif}.sgp-h span{font:500 10.5px "Geist Mono",monospace;letter-spacing:.06em;color:#A2A6B0;text-transform:uppercase}
+.sgp-k{font:500 10px "Geist Mono",monospace;letter-spacing:.12em;color:#5C606B;margin-top:4px}
+.sgp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sgp-note{font:500 11px "Geist Mono",monospace;color:#F0AE3C}
+.sgp-grid{display:flex;flex-wrap:wrap;gap:6px}
+.sgp button{font:600 11.5px "Geist Mono",monospace;padding:6px 10px;border-radius:8px;border:1px solid #2A2D33;background:#1A1B1F;color:#F3F3EE;cursor:pointer}
+.sgp button[aria-pressed="true"]{border-color:#D7F04A;color:#D7F04A;background:rgba(215,240,74,.08)}
+.sgp button.kill{border-color:#F0445A;color:#F0445A}.sgp button.kill[aria-pressed="true"]{background:#F0445A;color:#0B0C0E}
+.sgp-grid.cues button{font-size:10.5px;padding:5px 8px}
+.sgp-now{border:1px solid #2A2D33;border-radius:10px;padding:10px 12px;background:#121316}
+.sgp-now i{display:block;font:500 10px "Geist Mono",monospace;letter-spacing:.12em;color:#4FD6C8;font-style:normal}.sgp-now b{display:block;font:600 18px Unbounded,Geist,sans-serif;margin:2px 0}.sgp-now span{color:#A2A6B0;font-size:12.5px}
+.sgp-bed{display:flex;gap:10px;align-items:center;font:500 11px "Geist Mono",monospace;color:#A2A6B0}.sgp-bed input{flex:1;accent-color:#F0AE3C}
+.sgp-meter{position:relative;height:22px;border-radius:6px;background:#1A1B1F;overflow:hidden}.sgp-meter i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#3DDC84,#D7F04A 70%,#F0445A)}.sgp-meter span{position:relative;font:500 10.5px "Geist Mono",monospace;color:#F3F3EE;padding:0 8px;line-height:22px}
+.sgp-log{margin:0;padding-left:18px;display:grid;gap:3px;font-size:12px;color:#A2A6B0}.sgp-log b{color:#F3F3EE;font-weight:600}
+body.sg-on #pdPgmTag{display:none}
+.sgp-log.cues{gap:8px}.sgp-log.cues li{line-height:1.45}.sgp-log.cues span{color:#7D818C;font-size:11px}.sgp-log.cues li.skip{opacity:.6}
+.sgp-log em{font-style:normal;font:600 10px ui-monospace,monospace;padding:0 5px;border-radius:999px;border:1px solid currentColor}.sgp-log em.pbp{color:#4FD6C8}.sgp-log em.col{color:#8E7CF8}
+.sgp-k button{margin-left:6px;font:600 10px ui-monospace,monospace;padding:2px 8px;border-radius:6px;border:1px solid #2A2D33;background:#1A1B1F;color:#F3F3EE;cursor:pointer}

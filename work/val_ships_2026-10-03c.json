@@ -1,0 +1,24 @@
+{
+ "id": "2026-10-03c",
+ "as_of": "3 Oct 2026",
+ "end": "2026-10-03",
+ "since": "the evening of 3 Oct",
+ "headline": "Late 3 Oct: Paper's bout gets the split",
+ "measured": "Code: perch-producer-v7.html 2,497,983 \u2192 2,495,816 bytes after the rebuild (the rotation and eval added about 2.6 KB; whitespace and a folded-desk default account for the rest). Words: the handover fix entry and the R270 status.",
+ "items": [
+  {
+   "id": "papersplit",
+   "date": "3 Oct",
+   "title": "Paper's bout rests on the split",
+   "what": "Focus segments in Paper: the trader's own terminal in the 16:9 beside their camera, 15 s each, twice, then the Quad; leaders first, locked seats skipped; logged with reasons; an eval checks one trader per split. The Paper desk starts folded.",
+   "rules": "R270",
+   "refs": "ed-stagegrid.js paperRotation \u00b7 ed-paper-v7.js",
+   "app": {
+    "perch-producer-v7.html": 2600
+   },
+   "pipe": 0,
+   "words": 210,
+   "rules_to": 273
+  }
+ ]
+}

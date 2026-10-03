@@ -1,0 +1,263 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset<title>V5 Gap Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;700&display=swap">
+<style id="ed-kit-css">/* ============================================================================
+   EarnDuel design kit · shared by Arena V5, Producer V5, Rulebook V2, Handover V2
+   Source: EarnDuel handbook export (tokens.json / tokens.css, 27–28 Sep 2026),
+   Figma file 0y5FgDAx9wrAQNGT4j7PGC. Tokens only: every colour, size, space,
+   radius and duration below comes from the handbook; alpha tints are written as
+   rgba() of a token and named here once.
+   ============================================================================ */
+:root{
+  /* colour */
+  --ed-brand-volt:#D7F04A; --ed-brand-signal:#4FD6C8;
+  --ed-ink-950:#0B0C0E; --ed-ink-900:#121316; --ed-ink-800:#1A1B1F; --ed-ink-700:#2A2D33; --ed-ink-500:#5C606B; --ed-ink-300:#A2A6B0;
+  --ed-paper:#F3F3EE; --ed-market-long:#3DDC84; --ed-market-short:#F0445A; --ed-event-amber:#F0AE3C; --ed-event-violet:#8E7CF8;
+  /* named tints (token + alpha, as drawn in Figma) */
+  --ed-short-a16:rgba(240,68,90,.16); --ed-short-a50:rgba(240,68,90,.5); --ed-long-a16:rgba(61,220,132,.16); --ed-long-a50:rgba(61,220,132,.5);
+  --ed-amber-a10:rgba(240,174,60,.10); --ed-amber-a12:rgba(240,174,60,.12); --ed-amber-a16:rgba(240,174,60,.16); --ed-amber-a40:rgba(240,174,60,.4); --ed-amber-a50:rgba(240,174,60,.5);
+  --ed-signal-a14:rgba(79,214,200,.14); --ed-signal-a55:rgba(79,214,200,.55); --ed-signal-a90:rgba(79,214,200,.9);
+  --ed-volt-a08:rgba(215,240,74,.08); --ed-volt-a50:rgba(215,240,74,.5);
+  --ed-violet-a16:rgba(142,124,248,.16);
+  --ed-ink950-a60:rgba(11,12,14,.6); --ed-ink950-a92:rgba(11,12,14,.92); --ed-ink700-a55:rgba(42,45,51,.55); --ed-ink500-a70:rgba(92,96,107,.7);
+  /* space · radius */
+  --ed-space-4:4px; --ed-space-8:8px; --ed-space-12:12px; --ed-space-16:16px; --ed-space-24:24px; --ed-space-32:32px; --ed-space-48:48px;
+  --ed-radius-chip:6px; --ed-radius-card:14px; --ed-radius-pill:999px;
+  /* type */
+  --ed-font-display:"Unbounded",system-ui,sans-serif; --ed-font-body:"Geist",system-ui,-apple-system,sans-serif; --ed-font-mono:"Geist Mono",ui-monospace,Menlo,monospace;
+  /* motion (standard); show style re-times through --ed-motion-scale */
+  --ed-motion-scale:1;
+  --ed-duration-xs:calc(90ms * var(--ed-motion-scale)); --ed-duration-s:calc(160ms * var(--ed-motion-scale)); --ed-duration-m:calc(240ms * var(--ed-motion-scale));
+  --ed-duration-l:calc(420ms * var(--ed-motion-scale)); --ed-duration-xl:calc(640ms * var(--ed-motion-scale)); --ed-duration-xxl:calc(900ms * var(--ed-motion-scale));
+  --ed-duration-out:calc(240ms * var(--ed-motion-scale)); --ed-duration-punch:calc(180ms * var(--ed-motion-scale)); --ed-loop-pulse:calc(1600ms * var(--ed-motion-scale));
+  --ed-ease-enter:cubic-bezier(0.16,1,0.3,1); --ed-ease-exit:cubic-bezier(0.7,0,0.84,0); --ed-ease-punch:cubic-bezier(0.34,1.56,0.64,1); --ed-ease-standard:cubic-bezier(0.2,0,0,1); --ed-ease-anticipate:cubic-bezier(0.36,0,0.66,-0.56); --ed-ease-linear:linear;
+  color-scheme:dark;
+}
+[data-show-style="snappy"]{--ed-motion-scale:.75}
+[data-show-style="cinematic"]{--ed-motion-scale:1.4}
+/* reduced motion: every preset becomes a 120 ms fade (house rule 22) */
+@media (prefers-reduced-motion: reduce){
+  :root{--ed-motion-scale:0}
+  *,*::before,*::after{animation-duration:120ms!important;animation-iteration-count:1!important;transition-duration:120ms!important;transition-property:opacity!important;scroll-behavior:auto!important}
+}
+/* type styles */
+.ed-display-xl{font-family:var(--ed-font-display);font-weight:700;font-size:72px;letter-spacing:-0.03em;line-height:100%}
+.ed-display-l{font-family:var(--ed-font-display);font-weight:600;font-size:40px;letter-spacing:-0.02em;line-height:110%}
+.ed-heading-m{font-family:var(--ed-font-body);font-weight:600;font-size:22px;letter-spacing:-0.01em;line-height:130%}
+.ed-body-m{font-family:var(--ed-font-body);font-weight:400;font-size:15px;letter-spacing:0;line-height:150%}
+.ed-label-mono{font-family:var(--ed-font-mono);font-weight:500;font-size:11px;letter-spacing:0.08em;line-height:140%;text-transform:uppercase}
+.ed-data-m{font-family:var(--ed-font-mono);font-weight:500;font-size:16px;letter-spacing:0;line-height:130%;font-variant-numeric:tabular-nums}
+.ed-data-xl{font-family:var(--ed-font-mono);font-weight:700;font-size:40px;letter-spacing:-0.02em;line-height:100%;font-variant-numeric:tabular-nums}
+/* every changing number */
+.ed-num,[data-num]{font-family:var(--ed-font-mono);font-variant-numeric:tabular-nums}
+/* focus is always visible (house rule 17) */
+:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+</style>
+<style id="ed-doc-css">/* EarnDuel document style (Rulebook V2, Handover V2, gap map) — built on ed-kit tokens */
+body{margin:0;background:var(--ed-ink-950);color:var(--ed-paper);font-family:var(--ed-font-body);font-size:15px;line-height:150%}
+.doc{max-width:1120px;margin:0 auto;padding-inline:var(--ed-space-16);padding-block:var(--ed-space-48)}
+.top{display:flex;align-items:center;gap:var(--ed-space-16);margin-bottom:var(--ed-space-24)}
+.top .mark{width:56px;height:56px;flex:0 0 auto}
+.eyebrow{margin:0 0 var(--ed-space-4);font-family:var(--ed-font-mono);font-weight:500;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ed-ink-300)}
+h1{margin:0;font-family:var(--ed-font-display);font-weight:700;font-size:clamp(32px,6vw,72px);letter-spacing:-0.03em;line-height:100%}
+h2{margin:0 0 var(--ed-space-12);font-family:var(--ed-font-display);font-weight:600;font-size:clamp(22px,3vw,28px);letter-spacing:-0.02em;line-height:110%}
+h3{margin:var(--ed-space-24) 0 var(--ed-space-8);font-family:var(--ed-font-body);font-weight:600;font-size:17px;letter-spacing:-0.01em}
+p{margin:0 0 var(--ed-space-12);max-width:72ch}
+.lede{font-size:17px;color:var(--ed-paper);max-width:70ch}
+.note{color:var(--ed-ink-300)}
+section{margin-top:var(--ed-space-48);padding-top:var(--ed-space-24);border-top:1px solid var(--ed-ink-700)}
+.keys{display:flex;flex-wrap:wrap;gap:var(--ed-space-8) var(--ed-space-16);align-items:center;color:var(--ed-ink-300);font-size:13px;margin-top:var(--ed-space-16)}
+.st{display:inline-block;padding:2px 6px;border-radius:var(--ed-radius-chip);font-family:var(--ed-font-mono);font-weight:500;font-size:10px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.st.ex{background:var(--ed-signal-a14);color:var(--ed-brand-signal)}
+.st.pa{background:var(--ed-amber-a16);color:var(--ed-event-amber)}
+.st.mi{background:var(--ed-violet-a16);color:var(--ed-event-violet)}
+.st.co{background:var(--ed-ink-700);color:var(--ed-paper)}
+.tw{overflow-x:auto;border:1px solid var(--ed-ink-700);border-radius:var(--ed-radius-card);background:var(--ed-ink-900)}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:13.5px}
+th,td{text-align:left;vertical-align:top;padding:var(--ed-space-12);border-bottom:1px solid var(--ed-ink-700)}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--ed-font-mono);font-weight:500;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ed-ink-300);background:var(--ed-ink-900)}
+td:first-child{color:var(--ed-paper)}
+td{color:var(--ed-ink-300)} td b{color:var(--ed-paper);font-weight:600}
+code{font-family:var(--ed-font-mono);font-size:.92em;color:var(--ed-paper);background:var(--ed-ink-800);padding:1px 4px;border-radius:4px}
+ul.plain{margin:0;padding-left:18px;color:var(--ed-ink-300);max-width:80ch} ul.plain li{margin-bottom:var(--ed-space-8)} ul.plain b{color:var(--ed-paper)}
+footer{margin-top:var(--ed-space-48);padding-top:var(--ed-space-16);border-top:1px solid var(--ed-ink-700);font-family:var(--ed-font-mono);font-size:11px;letter-spacing:.04em;color:var(--ed-ink-500)}
+a{color:var(--ed-brand-signal)}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><clipPath id="ed-clip"><rect x="30.4" y="30.4" width="179.2" height="179.2" rx="89.6"/></clipPath></defs><symbol id="ed-mark" viewBox="0 0 240 240"><circle cx="120" cy="120" r="114" fill="#D7F04A"/><path d="M179.526 53.0314C197.976 69.4432 209.6 93.364 209.6 120C209.6 146.636 197.976 170.556 179.526 186.968C179.524 186.966 179.523 186.963 179.521 186.961C175.75 181.906 171.46 177.04 164.968 174.037C161.72 172.535 157.738 171.588 153.557 170.886C149.377 170.184 144.959 169.722 140.851 169.203C136.708 168.68 131.827 168.54 127.233 168.401C122.622 168.26 118.314 168.12 115.267 167.606C112.212 167.09 110.109 166.438 108.451 165.658C106.794 164.879 105.564 163.963 104.253 162.891C102.965 161.837 101.795 160.529 100.951 159.169C100.102 157.804 99.6001 156.418 99.6 155.2C99.6 153.983 100.102 152.596 100.951 151.232C101.795 149.872 102.965 148.564 104.253 147.51C106.834 145.399 109.492 143.982 115.281 142.792C118.169 142.199 122.481 141.86 126.929 141.539C131.36 141.22 135.921 140.919 139.262 140.396C145.888 139.358 151.314 138.39 155.379 136.358C159.485 134.304 161.777 130.856 163.534 128.222C165.342 125.508 166 122.709 166 120C166 117.292 165.342 114.492 163.534 111.778C161.777 109.144 159.485 105.696 155.379 103.643C151.314 101.61 145.888 100.642 139.262 99.6046C135.921 99.0814 131.36 98.7804 126.929 98.4611C122.481 98.1404 118.169 97.8017 115.281 97.2081C109.492 96.0186 106.834 94.6016 104.253 92.4904C102.965 91.4361 101.795 90.1282 100.951 88.7687C100.102 87.4039 99.6001 86.0177 99.6 84.7999C99.6001 83.5822 100.103 82.1959 100.951 80.8312C101.795 79.4717 102.965 78.1637 104.253 77.1095C105.564 76.0375 106.794 75.1213 108.451 74.3419C110.109 73.5617 112.212 72.9105 115.267 72.3947C118.314 71.8803 122.622 71.74 127.233 71.5997C131.827 71.4599 136.708 71.3199 140.851 70.797C144.959 70.2785 149.377 69.8161 153.557 69.1144C157.738 68.4125 161.72 67.4655 164.968 65.963C171.46 62.9603 175.75 58.0944 179.521 53.0392C179.523 53.0367 179.524 53.0338 179.526 53.0314Z" fill="#0B0C0E" fill-opacity="0.25"/><path d="M120 30.4C142.848 30.4 163.699 38.9521 179.526 53.0299C179.524 53.0327 179.522 53.0359 179.52 53.0387C175.749 58.094 171.46 62.9598 164.967 65.9625C161.719 67.465 157.737 68.4121 153.556 69.1139C149.376 69.8156 144.958 70.278 140.85 70.7965C136.708 71.3193 131.826 71.4594 127.232 71.5992C122.622 71.7396 118.313 71.8798 115.266 72.3942C112.211 72.91 110.108 73.5612 108.45 74.3414C106.794 75.1208 105.563 76.0369 104.253 77.109C102.964 78.1633 101.795 79.4711 100.95 80.8307C100.102 82.1954 99.5994 83.5817 99.5992 84.7994C99.5992 86.0172 100.102 87.4034 100.95 88.7682C101.795 90.1277 102.964 91.4356 104.253 92.4899C106.833 94.6012 109.491 96.0181 115.28 97.2076C118.169 97.8012 122.48 98.14 126.928 98.4606C131.359 98.7799 135.921 99.0809 139.261 99.6041C145.887 100.642 151.313 101.609 155.379 103.642C159.485 105.695 161.777 109.144 163.533 111.778C165.342 114.491 166 117.291 166 120C166 122.708 165.342 125.508 163.533 128.221C161.777 130.856 159.485 134.304 155.379 136.357C151.313 138.39 145.887 139.357 139.261 140.395C135.921 140.918 131.359 141.219 126.928 141.539C122.48 141.859 118.169 142.198 115.28 142.792C109.491 143.981 106.833 145.398 104.253 147.509C102.964 148.564 101.795 149.871 100.95 151.231C100.102 152.596 99.5993 153.982 99.5992 155.2C99.5993 156.418 100.102 157.804 100.95 159.169C101.795 160.528 102.964 161.836 104.253 162.89C105.563 163.962 106.794 164.878 108.45 165.658C110.108 166.438 112.211 167.089 115.266 167.605C118.313 168.119 122.622 168.26 127.232 168.4C131.826 168.54 136.708 168.68 140.85 169.203C144.958 169.721 149.376 170.184 153.556 170.885C157.737 171.587 161.719 172.534 164.967 174.037C171.46 177.039 175.749 181.905 179.52 186.961C179.522 186.963 179.524 186.966 179.526 186.968C163.699 201.047 142.848 209.6 120 209.6C70.5151 209.6 30.4 169.484 30.4 120C30.4002 70.5152 70.5152 30.4002 120 30.4Z" fill="#0B0C0E"/><g clip-path="url(#ed-clip)"><path d="M195.2 8C193.84 12.56 189.84 27.76 187.2 35.2C184.56 42.64 182.96 47.76 179.2 52.8C175.44 57.84 171.2 62.64 164.8 65.6C158.4 68.56 149.04 69.36 140.8 70.4C132.56 71.44 121.36 70.96 115.2 72C109.04 73.04 106.64 74.64 104 76.8C101.36 78.96 99.2001 82.16 99.2001 84.8C99.2001 87.44 101.36 90.64 104 92.8C106.64 94.96 109.36 96.4 115.2 97.6C121.04 98.8 132.56 98.96 139.2 100C145.84 101.04 151.2 102 155.2 104C159.2 106 161.44 109.36 163.2 112C164.96 114.64 165.6 117.36 165.6 120C165.6 122.64 164.96 125.36 163.2 128C161.44 130.64 159.2 134 155.2 136C151.2 138 145.84 138.96 139.2 140C132.56 141.04 121.04 141.2 115.2 142.4C109.36 143.6 106.64 145.04 104 147.2C101.36 149.36 99.2001 152.56 99.2001 155.2C99.2001 157.84 101.36 161.04 104 163.2C106.64 165.36 109.04 166.96 115.2 168C121.36 169.04 132.56 168.56 140.8 169.6C149.04 170.64 158.4 171.44 164.8 174.4C171.2 177.36 175.44 182.16 179.2 187.2C182.96 192.24 184.56 197.36 187.2 204.8C189.84 212.24 193.84 227.44 195.2 232" stroke="#0B0C0E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><path d="M240 120C240 186.274 186.274 240 120 240C53.7258 240 0 186.274 0 120C0 53.7258 53.7258 0 120 0C186.274 0 240 53.7258 240 120ZM8 120C8 181.856 58.1441 232 120 232C181.856 232 232 181.856 232 120C232 58.1441 181.856 8 120 8C58.1441 8 8 58.1441 8 120Z" fill="#0B0C0E"/></symbol></svg>
+<div class="doc">
+<header class="top">
+  <svg class="mark" viewBox="0 0 240 240" aria-label="EarnDuel"><use href="#ed-mark"/></svg>
+  <div><p class="eyebrow">EarnDuel · V5 batch · Batch 0</p><h1>Gap map</h1></div>
+</header>
+<p class="lede">The EarnDuel handbook and Figma file decide how everything looks, reads and moves. PERCH Arena V3 and Producer V3 decide what everything does. This map takes every <b>Current</b> item in the design inventory, says which V3 feature it is drawn from, and what V5 does with it. Superseded and deprecated items are left out.</p>
+
+<div class="keys">
+  <span class="st ex">Exists</span> the feature is in V3; V5 redraws it to the design
+  <span class="st pa">Partial</span> some of it is in V3; V5 adds the rest
+  <span class="st mi">Missing</span> not in V3; V5 builds it on simulated data, marked as simulated
+  <span class="st co">Conflict</span> V3 does it differently; resolved below
+</div>
+
+<section>
+<h2>Conflicts, resolved</h2>
+<p class="note">You decided: the design is final, the old apps supply the features. Where a product rule shows on a Figma screen, the design's rule wins.</p>
+<div class="tw"><table>
+<thead><tr><th>#</th><th>V3 today</th><th>Design</th><th>V5</th></tr></thead>
+<tbody>
+<tr><td>C1</td><td>Ranked by return on risk; P&amp;L shown first</td><td>EarnDuel Score (return ÷ max drawdown, 0–100) is the sort; drawdown beside return</td><td><b>Design.</b> Score = 50 + 50·tanh(Calmar ÷ 4), Calmar = return % ÷ max(max drawdown %, 1). Every standings surface sorts by it; P&amp;L is a column.</td></tr>
+<tr><td>C2</td><td>Out at 50% of the start balance</td><td>15% drawdown cap taps a trader out</td><td><b>Design.</b> Tapped out when equity falls 15% below its peak. R6 amended.</td></tr>
+<tr><td>C3</td><td>Paid rooms: buy-in $1–$10,000, pot, rake ≤20%, payout tables; season-points blind per call</td><td>Entry free; prizes to the top 40% by score; sponsorship Off / Free / Paid</td><td><b>Design.</b> Paid entry, buy-in, rake and the points blind retire. Prizes: a sponsor-funded pool split over the top 40%. Lobby access stays as the seating control (From qualifiers · Invite only · Open lobby).</td></tr>
+<tr><td>C4</td><td>Sealed reveal: shared calls, 60 s face-down window, one flip (R56)</td><td>Cards dealt, torn, 90 s expiry; research card shows the room on the card</td><td><b>Both.</b> The design's card, ticket and consent sheet draw the sealed reveal. New card states in the same language: <i>Locked face down</i> and <i>Flipped</i>. The research card shows the room only after the flip. Card clock reads LOCKS IN, 60 s.</td></tr>
+<tr><td>C5</td><td>Riders capped at 10× the player's risk, $25 tickets</td><td>Copies from $10; capacity 1–2% of market liquidity; loss cap for auto-copy</td><td><b>Design.</b> Capacity 1.5% of the market's liquidity per card, pro-rata above it; copies from $10.</td></tr>
+<tr><td>C6</td><td>Open Floor: own trades, screen share, 60 s delay, no live copy (R59–R63)</td><td>Not in the design</td><td><b>Kept.</b> A Reveal / Open Floor control sits beside the format drum in Go live step 1; Open Floor screens use the design's camera box, stage and ticket.</td></tr>
+<tr><td>C7</td><td>PERCH on screen</td><td>EarnDuel mark and wordmark</td><td><b>Design.</b> EarnDuel on every screen. File names stay "PERCH … V5".</td></tr>
+<tr><td>C8</td><td>Fight-night words absent</td><td>Bout, The Bell, Corner, Ringside, Slip, Combo, Tapped out, Belt holder</td><td><b>Design</b> on every label. Market verbs stay literal: Long, Short, Risk, Fill.</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>1 · Foundations</h2>
+<div class="tw"><table>
+<thead><tr><th>Design item</th><th>Node</th><th>V3 source</th><th>Status</th><th>V5 action</th></tr></thead>
+<tbody>
+<tr><td>Colour tokens (volt, signal, ink 950–300, paper, long, short, amber, violet)</td><td>tokens.json</td><td>Arena/Producer CSS vars (--agent, --up, --down…)</td><td><span class="st co">Conflict</span></td><td>Replace every colour with the tokens; one shared kit for both apps</td></tr>
+<tr><td>Type: Unbounded · Geist · Geist Mono, 7 styles</td><td>tokens.css</td><td>Archivo, JetBrains Mono, IBM Plex</td><td><span class="st co">Conflict</span></td><td>Swap fonts; every changing number in Geist Mono tabular</td></tr>
+<tr><td>Space 4–48, radius 6 / 14 / pill</td><td>tokens.json</td><td>ad-hoc px</td><td><span class="st co">Conflict</span></td><td>Tokens only</td></tr>
+<tr><td>Motion tokens, show style ×0.75 / ×1 / ×1.4, reduced motion = 120 ms fade</td><td>89:9455</td><td>ad-hoc transitions</td><td><span class="st mi">Missing</span></td><td>Motion tokens; show style set in Go live, drives every duration</td></tr>
+<tr><td>Mark · Curl Clasp · Mono ink</td><td>95:1672</td><td>"P." PERCH logo</td><td><span class="st co">Conflict</span></td><td>Handbook SVG of 95:1672, seam and keyline intact, ≥16 px</td></tr>
+<tr><td>28 icons, 20 px, 1.6 stroke</td><td>12:1236–12:1310</td><td>AR2 ICON set (11)</td><td><span class="st pa">Partial</span></td><td>Handbook icon paths for every key</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>2 · Primitives</h2>
+<div class="tw"><table>
+<thead><tr><th>Design item</th><th>Node</th><th>V3 source</th><th>Status</th><th>V5 action</th></tr></thead>
+<tbody>
+<tr><td>Button (Long, Short, Pass, Primary, Reveal, Ghost, Live)</td><td>12:1374</td><td>.ctab, .btn, air control</td><td><span class="st ex">Exists</span></td><td>One button with seven kinds</td></tr>
+<tr><td>Badge (Done, Live, Lead, Host, Out, Voice, Rare, You)</td><td>12:1335</td><td>HUD chip, tile tags, rarity</td><td><span class="st ex">Exists</span></td><td>Redraw; Out reads "Tapped out"</td></tr>
+<tr><td>P&amp;L pill · Stat cell</td><td>12:1346 · 14:1137</td><td>seat band cells, board ±$</td><td><span class="st ex">Exists</span></td><td>HUD bar and rows use them</td></tr>
+<tr><td>Avatar · Seat tile</td><td>14:1154 · 14:1280</td><td>room tiles, multiview tiles</td><td><span class="st ex">Exists</span></td><td>Redraw; camera video inside the tile</td></tr>
+<tr><td>Toolbar item · Dock</td><td>14:1183 · 18:1284</td><td>AR2 icon row, V3 card rail</td><td><span class="st ex">Exists</span></td><td>Dock; active, on, dot states</td></tr>
+<tr><td>Ticker item · Strip/Activity</td><td>14:1203 · 30:3591</td><td>crawl, call tape</td><td><span class="st ex">Exists</span></td><td>LIVE TAPE strip: Longed, Shorted, Slipped</td></tr>
+<tr><td>Timeline segment · Show timeline</td><td>14:1218 · 17:1408</td><td>AR2 strip, V3 ruler</td><td><span class="st ex">Exists</span></td><td>Pre, Round, Break, Final, Result; playhead; scrub in the producer</td></tr>
+<tr><td>LED digit, colon, timer</td><td>21:2444–21:2448</td><td>sevenSeg()</td><td><span class="st ex">Exists</span></td><td>Redraw segments to the Figma geometry, signal glow</td></tr>
+<tr><td>Venue mark and tag (Jupiter, Phoenix, Che)</td><td>29:2476 · 29:2495</td><td>venueOf() marks</td><td><span class="st ex">Exists</span></td><td>Redraw</td></tr>
+<tr><td>Verified tick · EarnDuel Score · Proof strip</td><td>66:1121 · 66:1133 · 66:1135</td><td>—</td><td><span class="st mi">Missing</span></td><td>Built from the ledger fold (C1); verified = venue-confirmed fills</td></tr>
+<tr><td>Copy status chip · Capacity meter · Copy wave toast</td><td>61:3240 · 66:1151 · 61:3241</td><td>RIDERS (simulated)</td><td><span class="st pa">Partial</span></td><td>Fed by the rider simulation</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>3 · Composite components</h2>
+<div class="tw"><table>
+<thead><tr><th>Design item</th><th>Node</th><th>V3 source</th><th>Status</th><th>V5 action</th></tr></thead>
+<tbody>
+<tr><td>Trade card: Sealed, Tearing, Exposed, Filled, Passed, Expired</td><td>15:1806</td><td>sealed pack, sealCard tear, cardHTML</td><td><span class="st co">Conflict</span></td><td>Redraw; add Locked face down and Flipped (C4); Passed stamps SLIP</td></tr>
+<tr><td>Trade ticket (Long, Short)</td><td>19:2056</td><td>revealed card face</td><td><span class="st ex">Exists</span></td><td>The opened card becomes the ticket beside the hand</td></tr>
+<tr><td>Consent sheet (Default, Holding)</td><td>19:2329</td><td>#shPay, 900 ms hold</td><td><span class="st ex">Exists</span></td><td>Worst and best case, hold to lock (sealed) or fill (Open Floor)</td></tr>
+<tr><td>Risk slider · Voice note</td><td>19:1542 · 19:1543</td><td>makeRuler, memo player</td><td><span class="st ex">Exists</span></td><td>Redraw; ruler keeps its behaviour</td></tr>
+<tr><td>Standings row V2</td><td>66:1256</td><td>room tiles, board rows</td><td><span class="st co">Conflict</span></td><td>Sorted by score (C1), drawdown beside return</td></tr>
+<tr><td>Leader desk · contestant</td><td>67:1673</td><td>RIDERS results</td><td><span class="st mi">Missing</span></td><td>Simulated copiers, their P&amp;L, gap, 10% pending payout, capacity, ladder</td></tr>
+<tr><td>Copy sheet V2 · Signal · Share card · Research card · Room chat</td><td>66:1430 · 67:1313 · 67:1314 · 67:1618 · 67:1778</td><td>—</td><td><span class="st mi">Missing</span></td><td>Spectator surfaces; not in these two apps. Research card appears in the producer as an on-air overlay after the flip</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>4 · Arena V5 · Trader V2.1 (68:2703, 83:7668, 83:7955)</h2>
+<div class="tw"><table>
+<thead><tr><th>Region</th><th>V3 source</th><th>Status</th><th>V5 action</th></tr></thead>
+<tbody>
+<tr><td>HUD bar: YOU #rank, Balance, Open, P&amp;L, Fills, At risk, Return / risk</td><td>#aband seat band</td><td><span class="st ex">Exists</span></td><td>Redraw as stat cells</td></tr>
+<tr><td>Session header: bout name ▾, LIVE, regime line, field, LED clock, round, hold + Go live</td><td>AR2 HUD, air control</td><td><span class="st ex">Exists</span></td><td>Redraw; slide-to-go-live keeps its safety (tap never switches)</td></tr>
+<tr><td>Stage: program feed, "The stage is you · camera off", brand bug, camera box, position banner</td><td>#stage, camera R55, Open Floor screen</td><td><span class="st pa">Partial</span></td><td>Brand bug and position banner are new; shared window fills the stage in Open Floor</td></tr>
+<tr><td>Hand of sealed cards + trade ticket</td><td>deck, tear, reveal</td><td><span class="st ex">Exists</span></td><td>Three cards in the hand, ticket at right</td></tr>
+<tr><td>LIVE TAPE strip</td><td>crawl</td><td><span class="st ex">Exists</span></td><td>Redraw</td></tr>
+<tr><td>Show timeline</td><td>AR2 timeline</td><td><span class="st ex">Exists</span></td><td>Redraw</td></tr>
+<tr><td>Dock: You, Tape, Chart, Table, Ledger, Agents | Board, Bout</td><td>AR2 doors (+ Trade, Screen, Camera)</td><td><span class="st pa">Partial</span></td><td>Trade, Screen, Camera keep their keys after the divider</td></tr>
+<tr><td>Right column: Leader desk, "Ringside · by EarnDuel Score", standings rows</td><td>room tiles, #bdTot</td><td><span class="st pa">Partial</span></td><td>Leader desk simulated; standings by score</td></tr>
+<tr><td>Mobile portrait: session pill, stage, one-card carousel, bottom tabs, avatar row</td><td>V3 phone layout</td><td><span class="st pa">Partial</span></td><td>Built from its own frame</td></tr>
+<tr><td>Mobile landscape: side rail, three cards scaled</td><td>V3 sideways layout</td><td><span class="st pa">Partial</span></td><td>Built from its own frame</td></tr>
+<tr><td>Sheets with no frame: Ledger, Table, Agents, Account, Board, Chart, Go live (seat), Trade (Open Floor)</td><td>V3 sheets</td><td><span class="st ex">Exists</span></td><td>Rebuilt from the design system: ink panels, stat cells, standings rows, buttons</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>5 · Producer V5 · Producer V4.2 (118:16143, 83:8238, 83:9476)</h2>
+<div class="tw"><table>
+<thead><tr><th>Region</th><th>V3 source</th><th>Status</th><th>V5 action</th></tr></thead>
+<tbody>
+<tr><td>PROGRAM header + monitor with tally</td><td>hot zone, #hottally, program</td><td><span class="st ex">Exists</span></td><td>Redraw; the monitor is what the take records</td></tr>
+<tr><td>On-air overlays: scorebug, sponsor tab, lower thirds, alerts, leaderboard V2, brand bug, strips</td><td>on-air cards (regime, shape, leaderboard, lower third, ticker, partners)</td><td><span class="st pa">Partial</span></td><td>Graphics engine L1–L5 with the traffic rules; commentary beats feed L3</td></tr>
+<tr><td>On air now panel</td><td>ENGINE.air</td><td><span class="st pa">Partial</span></td><td>List of live graphics with take-out</td></tr>
+<tr><td>Sources bar: cameras by score, PGM / PVW, layouts, Auto · Lock, Take</td><td>setProgram, tiles, multiview</td><td><span class="st pa">Partial</span></td><td>Preview then Take; layouts Single, Duel, PIP, Quad</td></tr>
+<tr><td>Cryptex picker · L3</td><td>—</td><td><span class="st mi">Missing</span></td><td>Graphic, Size, Position drums per layer</td></tr>
+<tr><td>Alert queue · L5</td><td>notifications, beats queue</td><td><span class="st pa">Partial</span></td><td>Game events queue: lead change, big fill, stop hit, combo, tapped out, card torn, time</td></tr>
+<tr><td>Right rail tabs: Social, Integrity, Sponsors, Seats, Motion, Clips</td><td>—</td><td><span class="st mi">Missing</span></td><td>Simulated social pulse, integrity (aggregates only), sponsor inventory; seats from the field; motion panel; clips list</td></tr>
+<tr><td>Bottom nav: L1–L5 | Camera, Mic, Screen, Record, Auto, Settings</td><td>card rail switches</td><td><span class="st ex">Exists</span></td><td>Redraw</td></tr>
+<tr><td>Contests directory and attach</td><td>ContestStore, Contests sheet</td><td><span class="st ex">Exists</span></td><td>Bouts sheet from the bout name ▾</td></tr>
+<tr><td>Take recorder, the take sheet</td><td>REC, compositor</td><td><span class="st ex">Exists</span></td><td>Record key; compositor draws the new graphics</td></tr>
+<tr><td>Sealed reveal, riders, Open Floor, screen share</td><td>Arena V3 only</td><td><span class="st pa">Partial</span></td><td>Ported into the producer (it still runs first look today)</td></tr>
+<tr><td>Mobile portrait and landscape</td><td>V3 phone layout</td><td><span class="st pa">Partial</span></td><td>Portrait from its frame; landscape frame still to extract</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>6 · Go live V3 · four steps</h2>
+<div class="tw"><table>
+<thead><tr><th>Item</th><th>Node</th><th>V3 source</th><th>Status</th><th>V5 action</th></tr></thead>
+<tbody>
+<tr><td>Header: mark, title, bout name, step rail, funding bar, first bell LED, close</td><td>191:2567 · 189:42845</td><td>Go-live sheet header</td><td><span class="st pa">Partial</span></td><td>Every step stays clickable; only Hold to go live is gated</td></tr>
+<tr><td>Step 1 Show: field, passes, seating, start and sponsorship, format drums, run of show, markets, house rules, preview, show style, colour</td><td>191:2566 · 195:5406</td><td>felt table, sliders, run of show, colour</td><td><span class="st pa">Partial</span></td><td>Drums replace sliders; Reveal / Open Floor control; passes simulated</td></tr>
+<tr><td>Step 2 Partners</td><td>191:43729</td><td>partners roll card</td><td><span class="st mi">Missing</span></td><td>Simulated partner library, assets and checks</td></tr>
+<tr><td>Step 3 Sponsorship (Paid, Free), funding milestone, partner offer view</td><td>191:44356 · 195:45112 · 139:18220 · 142:19052</td><td>buy-in and pot (retired)</td><td><span class="st mi">Missing</span></td><td>Simulated offers and payments; funding gate for Paid only</td></tr>
+<tr><td>Step 4 Pre-flight, Quick game</td><td>191:45238 · 195:5439</td><td>ROOMS.gate, camera check</td><td><span class="st pa">Partial</span></td><td>Real checks where they exist (seats, camera, mic, markets); simulated partner items</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>7 · Kept from V3 with no Figma frame</h2>
+<ul class="plain">
+<li><b>Engine:</b> tape, readers, calls, ledger fold, replay determinism, bracket and cuts, gate law, venue fills, the commentary engine, the intent pipeline, the contest store, the air control's safety.</li>
+<li><b>Turn and formats:</b> sealed reveal (lock, change, flip, void), Open Floor (own trades, 60 s delay, verified-only scoring), featured seat.</li>
+<li><b>Devices:</b> camera on going live (R55), mic feed, window-only screen share, feed transport seam, take recorder.</li>
+<li><b>Sheets:</b> ledger (open, booked, missed, record, said, corners, terms), agents ladder, account and wallet, chart full frame, the take.</li>
+</ul>
+</section>
+
+<section>
+<h2>8 · Retired in V5</h2>
+<ul class="plain">
+<li>Paid entry, buy-in stepper, reprice, rake and payout tables (C3). Lobby access stays.</li>
+<li>The season-points blind per call (C3).</li>
+<li>PERCH logo, V3 colours and fonts, the Lake island as a separate HUD (its notifications become the design's alerts and position banner).</li>
+<li>Producer V3's first-look turn (replaced by the sealed reveal).</li>
+</ul>
+</section>
+
+<section>
+<h2>9 · Real services still to build (simulated in V5)</h2>
+<p class="note">Listed in Handover V2 as production work: pooled-order copy engine and capacity from real liquidity; payments and payouts (leader 10%, prizes, sponsorship); partner asset upload and review; clip pipeline and thumbnails; the spectator app; KYC and verified records; the SFU for other contestants' feeds.</p>
+</section>
+
+<section>
+<h2>10 · Figma extraction status</h2>
+<p class="note">Specs pulled for Trader V2.1 (desktop, portrait, landscape), every trade card state, consent sheet, ticket, leader desk, standings row, Producer V4.2 and its overlays and panels, Go live steps 1–4, and 21 primitives. The Figma connection hit its tool-call limit before these: Producer mobile landscape (83:9476), Quick game (195:5439), bracket match, app lower third, countdown, round title, battle card and the results board. They are rebuilt from the handbook and the screenshots until the limit resets.</p>
+</section>
+
+<section>
+<h2>11 · How it is checked</h2>
+<ul class="plain">
+<li><b>Parity:</b> every V3 control, sheet and flow listed in the inventory has a home in V5; all 88 Arena and 144 Producer evals still pass or are amended with the rule they follow.</li>
+<li><b>Design evals in the pages:</b> tokens only (computed colours are tokens), Geist Mono tabular on every changing number, red and green only on money, volt under 5% of the screen, contrast ≥ 4.5:1, focus visible, touch targets ≥ 44 px on phones, reduced motion = 120 ms fade, money never counts up, one hero animation at a time, fight-night words on screen, standings sorted by score with drawdown beside return, L1–L5 traffic rules.</li>
+<li><b>Tests:</b> inside the host's wrapper at five sizes; scripted bouts in both formats; Go live in Off, Free and Paid; side-by-side screenshots against each Figma frame.</li>
+</ul>
+</section>
+<footer>Sources: EarnDuel handbook export (27–28 Sep 2026) · Figma file 0y5FgDAx9wrAQNGT4j7PGC · PERCH Arena V3 · PERCH Producer V3.</footer>
+</div>
+</body></html>

@@ -1,0 +1,17 @@
+live True
+0 SAME P {'c': 'Thursday Open', 'prog': None, 'kind': 'stage', 'air': 'bug,mo,sb', 'l3': 'trader', 'mo': 'round', 'mode': 'auto', 't': 1789565611} 
+   S {'c': 'Thursday Open', 'prog': None, 'kind': 'stage', 'air': 'bug,mo,sb', 'l3': 'trader', 'mo': 'round', 'mode': 'manual', 't': 1789565610}
+1 SAME P {'c': 'Thursday Open', 'prog': None, 'kind': 'stage', 'air': 'bug,mo,sb', 'l3': 'trader', 'mo': 'countdown', 'mode': 'auto', 't': 1789565657} 
+   S {'c': 'Thursday Open', 'prog': None, 'kind': 'stage', 'air': 'bug,mo,sb', 'l3': 'trader', 'mo': 'countdown', 'mode': 'manual', 't': 1789565655}
+2 SAME None bug,mo,sb trader t 1789565701 1789565698 mode manual
+3 SAME you bug,sb,tk trader t 1789565738 1789565736 mode manual
+4 SAME s1 bug,l3,sb,tk market t 1789565783 1789565781 mode manual
+5 SAME s1 bug,l3,sb,tk market t 1789565822 1789565822 mode manual
+6 SAME s6 bug,sb,tk market t 1789565864 1789565864 mode manual
+7 SAME s6 bug,sb,tk market t 1789565905 1789565904 mode manual
+agree 8 / 8
+spectator evals true R168 · the Spectator sets its stream from the Producer’s air :: a frame with Ada on air, the leaderboard up and a seat lower third sets exactly that on the viewer; its own director stands down (manual)
+true R168 · with no producer on air the Spectator directs itself, and says so :: following the producer · last frame 2.3 s ago
+true R167 · a seat on air is the trader, never the order-flow chart :: a cut to Ada airs their card (camslate), no reconstructed chart in the program, and the take draws the same source
+after producer ends: AUTO-PRODUCED HERE auto
+errs []

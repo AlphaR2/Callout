@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Studio — one tape, one screen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Spectral:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g0:#15181C; --g1:#1D2126; --g2:#262B31; --g3:#343A42; --g4:#4A525B;
+  --tx:#ECE7DD; --tx2:#B7B1A6; --tx3:#7F7A71;
+  --amber:#DFA43C; --buy:#3FA98F; --sell:#D9584B; --hot:#E8613C; --warm:#C9A24B; --cool:#4E6F84;
+  --sD:#6E7E8B; --sP:#C9A24B; --sb:#9A79B5; --sB:#5B8DB8; --sT:#E8613C; --onair:#E23B3B;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--g0:#15181C;--tx:#ECE7DD}}
+:root[data-theme="dark"]{--g0:#15181C;--tx:#ECE7DD}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--g0);color:var(--tx);font-family:Spectral,Georgia,serif;font-size:.98rem;line-height:1.5}
+a{color:var(--amber)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button{font:500 .76rem 'IBM Plex Mono',monospace;color:var(--tx);background:var(--g2);border:1px solid var(--g4);padding:.45rem .7rem;cursor:pointer;min-height:38px}
+button:hover{background:var(--g3)}
+button[aria-pressed="true"]{background:var(--amber);color:var(--g0);border-color:var(--amber)}
+button.air[aria-pressed="true"]{background:var(--onair);border-color:var(--onair);color:#fff;animation:air 1.4s ease-in-out infinite}
+@keyframes air{50%{box-shadow:0 0 0 4px rgba(226,59,59,.25)}}
+button.rec[aria-pressed="true"]{background:var(--onair);border-color:var(--onair);color:#fff}
+button.rec[aria-pressed="true"]::before{content:"● "}
+select{font:500 .76rem 'IBM Plex Mono',monospace;color:var(--tx);background:var(--g2);border:1px solid var(--g4);padding:.45rem .6rem;min-height:38px;max-width:16rem}
+.mono{font-family:'IBM Plex Mono',monospace}
+
+/* ---------- the studio is one surface ---------- */
+.studio{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-height:100vh}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.6rem 1rem;border-bottom:1px solid var(--g3);background:var(--g1)}
+.top .brand{font-weight:600;letter-spacing:-.01em;margin-right:.6rem}
+.top .brand small{display:none}
+.menu{position:relative}
+.menu summary{list-style:none;cursor:pointer;font:500 .74rem 'IBM Plex Mono',monospace;color:var(--tx2);background:var(--g2);border:1px solid var(--g4);padding:.45rem .7rem;min-height:38px;display:flex;align-items:center;gap:.5rem;max-width:16rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary::after{content:'▾';color:var(--tx3)}
+.menu .pane{position:absolute;left:0;top:calc(100% + 6px);z-index:30;background:var(--g1);border:1px solid var(--g4);padding:.8rem;display:grid;gap:.6rem;min-width:18rem;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.menu .pane label{font:500 .72rem 'IBM Plex Mono',monospace;color:var(--tx3);display:grid;gap:.3rem}
+.menu .pane .row{display:flex;gap:.4rem;flex-wrap:wrap}
+.menu .pane select{max-width:none;width:100%}
+.top .sp{flex:1 1 auto}
+.top .clock{font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--tx2);white-space:nowrap}
+.top .clock b{color:var(--tx);font-weight:500}
+.onair{font-family:'IBM Plex Mono',monospace;font-size:.66rem;letter-spacing:.1em;padding:.3rem .55rem;border:1px solid var(--g4);color:var(--tx3)}
+.onair.on{color:#fff;background:var(--onair);border-color:var(--onair)}
+.scrubrow{display:none}
+.scrubrow input{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;margin:0;cursor:ew-resize}
+.scrubrow input::-webkit-slider-runnable-track{height:2px;background:var(--g4)}
+.scrubrow input::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:18px;background:var(--amber);border-radius:2px;margin-top:-8px}
+@media(max-width:44rem){.scrubrow{grid-template-columns:1fr}.scrubrow span{white-space:normal}.top .clock{white-space:normal}}
+.scrubrow span{min-width:0}
+.studio{max-width:100vw;overflow-x:hidden}
+.scrubrow input::-moz-range-track{height:2px;background:var(--g4)} .scrubrow input::-moz-range-thumb{width:12px;height:18px;background:var(--amber);border:0;border-radius:2px}
+.main{display:grid;grid-template-columns:1fr;gap:0;min-height:0}
+.vsw{display:none;gap:.2rem}
+.vsw button{min-height:36px;padding:.3rem .7rem;font-size:.7rem}
+@media(min-width:64rem){.main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+@media(max-width:63.99rem){.vsw{display:flex}.main .col{display:none}.main.show-arena .col:first-child{display:flex}.main.show-producer .col:last-child{display:flex}}
+.col{min-width:0;border-right:1px solid var(--g3);display:flex;flex-direction:column}
+.col:last-child{border-right:0}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.5rem .9rem;border-bottom:1px solid var(--g3);font-size:.8rem;color:var(--tx2);background:var(--g1)}
+.ch b{color:var(--tx);font-weight:600}
+.ch .lbl{font-family:'IBM Plex Mono',monospace;font-size:.62rem;letter-spacing:.06em;color:var(--tx3)}
+.ch .mini{display:flex;gap:.3rem}
+.ch .mini button{min-height:30px;padding:.25rem .5rem;font-size:.66rem}
+.cb{padding:.8rem .9rem;flex:1;min-height:0}
+
+/* instruments: a fixed-height viewport that follows price, with a minimap of the whole profile */
+:root{--ih:420px}
+@media(max-width:70rem){:root{--ih:322px}}
+.instwrap{display:block}
+.mmap{height:var(--ih);position:relative;cursor:pointer}
+.mmap svg{display:block;width:100%;height:100%}
+.mmap .win{fill:rgba(223,164,60,.14);stroke:var(--amber);stroke-width:.6}
+.vpwrap{position:relative;min-width:0}
+.vp{height:var(--ih);overflow:hidden;position:relative;display:flex;align-items:flex-start}
+.cand{flex:1 1 auto;min-width:0;position:relative}
+.cand svg{display:block;width:100%}
+.inst{flex:0 0 auto;width:calc(var(--prof) + 3.6rem + var(--lad) + 1rem)}
+:root{--prof:7.5rem;--lad:6rem}
+body.noprof{--prof:0rem} body.noflow{--lad:0rem}
+body.noprof .eqbar,body.noprof .lvl,body.noprof .vaband{display:none} body.noflow .trk{display:none}
+.ribbon{position:absolute;left:0;bottom:0;width:auto;height:5px;display:flex;pointer-events:none;z-index:2}
+.ribbon i{flex:1 1 0;display:block}
+.ribbon i.now{outline:1px solid var(--tx)}
+.hudwrap{display:flex;align-items:flex-end}
+.hudwrap .ch2{flex:1 1 auto;min-width:0;margin-right:.5rem;font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--tx3);letter-spacing:.06em;padding-bottom:.5rem;display:flex;gap:.6rem;align-items:baseline}
+.hudwrap .ch2 b{color:var(--tx2);font-weight:500}
+.hudwrap .ch2 button{min-height:22px;padding:.05rem .4rem;font-size:.58rem}
+.hudwrap .rest{flex:0 0 auto;width:calc(var(--prof) + 3.6rem + var(--lad) + 1rem)}
+@media(max-width:44rem){.cand,.ribbon,.hudwrap .ch2{display:none}.vp{display:block}.inst,.hudwrap .rest{width:100%}.irow,.hudrow,.ilbl{grid-template-columns:1fr 3.6rem 1fr}}
+body.nocand .cand,body.nocand .ribbon,body.nocand .hudwrap .ch2{display:none} body.nocand .vp{display:block} body.nocand .inst,body.nocand .hudwrap .rest{width:100%} body.nocand .irow,body.nocand .hudrow,body.nocand .ilbl{grid-template-columns:1fr 3.6rem 1fr}
+.vp.free{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--g4) transparent}
+.lvl{position:absolute;left:0;height:calc(var(--row) - 2px);line-height:calc(var(--row) - 2px);font-family:'IBM Plex Mono',monospace;font-size:.56rem;letter-spacing:.06em;padding:0 .3rem;background:var(--g1);border-radius:1px;pointer-events:none;z-index:2;font-weight:600}
+.lvl.poc{color:var(--hot);border-left:2px solid var(--hot)} .lvl.va{color:var(--warm);border-left:2px solid var(--warm)}
+.edge{position:absolute;left:0;right:0;display:flex;gap:.35rem;justify-content:flex-start;padding:0 .2rem;pointer-events:none;z-index:3}
+.edge.t{top:0} .edge.b{bottom:0}
+.edge span{font-family:'IBM Plex Mono',monospace;font-size:.56rem;letter-spacing:.05em;padding:.1rem .35rem;background:rgba(29,33,38,.95);border:1px solid var(--g4)}
+.edge span.poc{color:var(--hot);border-color:var(--hot)} .edge span.va{color:var(--warm);border-color:var(--warm)}
+.inst{position:relative}
+.inst{--row:14px}
+.irow{display:grid;grid-template-columns:var(--prof) 3.6rem var(--lad);align-items:center;height:calc(var(--row) - 2px);gap:.5rem;margin-bottom:2px;position:relative}
+.inst.tight .px{font-size:.5rem}
+.inst.tight .irow:not(.lbl):not(.poc):not(.cur) .px{opacity:0}
+.irow .px{font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--tx3);text-align:center;line-height:calc(var(--row) - 2px);border-radius:2px;transition:background .2s,color .2s}
+.irow.lbl .px,.irow.va .px{color:var(--tx2)}
+.irow.poc .px{color:var(--hot);font-weight:600}
+.irow.cur .px{background:var(--amber);color:var(--g0);font-weight:600}
+.eqbar{display:flex;flex-direction:row-reverse;gap:1px;opacity:.9;height:calc((var(--row) - 2px) * .75)}
+.seg{flex:1 1 0;min-width:0;background:var(--g2);border-radius:1px}
+.seg.on.z1{background:var(--cool)} .seg.on.z2{background:var(--warm)} .seg.on.z3{background:var(--hot)}
+.irow.poc .seg.on{filter:brightness(1.15)}
+.trk{position:relative;height:calc((var(--row) - 2px) * .75);display:flex;align-items:center;gap:5px}
+.trk .b{height:100%;width:0;flex:0 0 auto;transition:width .15s ease-out;border-radius:1px}
+.trk .b.s{background:var(--sell)} .trk .b.bu{background:var(--buy)}
+.trk .n{font-family:'IBM Plex Mono',monospace;font-size:.56rem;color:var(--tx3);line-height:9px;opacity:0}
+.irow.inbar .trk .n{opacity:1}
+.trk .wall{position:absolute;right:-2px;top:-3px;bottom:-3px;width:3px;background:var(--amber);box-shadow:0 0 8px var(--amber);opacity:0;transition:opacity .3s}
+.irow.abs .trk .wall{opacity:1}
+.vaband{position:absolute;left:0;width:var(--prof);z-index:1;background:rgba(201,162,75,.06);border-top:1px solid rgba(201,162,75,.45);border-bottom:1px solid rgba(201,162,75,.45);pointer-events:none}
+.vaband::before,.vaband::after{content:'';position:absolute;left:100%;width:3.6rem;height:0;border-top:1px dashed rgba(201,162,75,.3)}
+.vaband::before{top:-1px} .vaband::after{bottom:-1px}
+.ilbl{display:grid;grid-template-columns:var(--prof) 3.6rem var(--lad);gap:.5rem;align-items:end;font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--tx3);letter-spacing:.06em;margin:0 0 .5rem}
+.ilbl span:first-child,.ilbl>span:last-child{text-align:center}
+.hudrow{display:grid;grid-template-columns:var(--prof) 3.6rem var(--lad);gap:.5rem;margin:0 0 .6rem}
+
+.hud{grid-column:2;justify-self:center;width:max-content;display:flex;flex-direction:column;align-items:center;gap:.3rem}
+.hud .rg{position:relative;font:600 .64rem 'IBM Plex Mono',monospace;letter-spacing:.12em;padding:.3rem .9rem;color:var(--tx2);text-align:center;white-space:nowrap;transition:color .4s,transform .5s;transform:scale(var(--hs,1));text-shadow:0 0 0 transparent}
+.hud .rg::before,.hud .rg::after{content:"";position:absolute;top:0;bottom:0;width:7px;border:1px solid currentColor;opacity:.7}
+.hud .rg::before{left:0;border-right:0} .hud .rg::after{right:0;border-left:0}
+.hud .rg.c-bal{color:var(--tx2)}
+.hud .rg.c-up{color:#5FD3B3;animation:hud 1.5s ease-in-out infinite}
+.hud .rg.c-dn{color:#F0665A;animation:hud 1.5s ease-in-out infinite}
+.hud .rg.c-abs{color:var(--amber);animation:hud 1.1s ease-in-out infinite}
+.hud .rg.c-exh{color:var(--hot);animation:hud .8s ease-in-out infinite}
+@keyframes hud{50%{text-shadow:0 0 14px currentColor,0 0 3px currentColor;opacity:.75}}
+@media(prefers-reduced-motion:reduce){.hud .rg{animation:none !important}}
+.hud .dl{font:500 .62rem 'IBM Plex Mono',monospace;color:var(--tx3);letter-spacing:.04em}
+.hud .dl b{color:var(--tx2);font-weight:500}
+.hud .fl{display:flex;gap:.3rem;height:14px}
+.hud .fl span{font:500 .56rem 'IBM Plex Mono',monospace;padding:0 .3rem;line-height:14px;border:1px solid var(--amber);color:var(--amber);display:none}
+.hud .fl span.on{display:inline-block}
+/* arena: tabs, seat strip, position overlay, leaderboard */
+.tabsm{display:flex;gap:.2rem}
+.tabsm button{min-height:30px;padding:.25rem .7rem;font-size:.68rem;border-radius:2px}
+.seatline{display:flex;align-items:center;gap:.6rem;margin:0 0 .5rem;font-size:.86rem;color:var(--tx2)}
+.seatline .av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:600 .62rem 'IBM Plex Mono',monospace;color:#0b0e12}
+.seatline b{color:var(--tx);font-weight:600}
+.seatline .pos{font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--tx3)}
+.seatline .pos b{font-weight:500}
+.pl{color:var(--buy)} .mi{color:var(--sell)}
+.strip{display:flex;gap:.5rem;overflow-x:auto;padding:.6rem 0 .3rem;margin-top:.6rem;border-top:1px solid var(--g3);scrollbar-width:thin}
+.tile{flex:0 0 104px;background:var(--g2);border:1px solid var(--g3);border-left:3px solid var(--sc,var(--g4));padding:.5rem .55rem;cursor:pointer;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;gap:.1rem .5rem;align-items:center;transition:border-color .2s,transform .2s;text-align:left;color:var(--tx);min-height:44px}
+.tile .pnl{grid-column:1/3;font:600 .92rem 'IBM Plex Mono',monospace;letter-spacing:-.02em;margin-top:.15rem}
+.tile .pnl small{font:500 .56rem 'IBM Plex Mono',monospace;color:var(--tx3);margin-left:.35rem;letter-spacing:.04em}
+.tile:hover{border-color:var(--g4)}
+.tile[aria-pressed="true"]{border-color:var(--amber);border-left-color:var(--sc,var(--g4));box-shadow:inset 0 0 0 1px var(--amber);transform:translateY(-2px)}
+.tile .av{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 .58rem 'IBM Plex Mono',monospace;color:#0b0e12}
+.tile .nm{font-size:.74rem;font-weight:600;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .rk{font:500 .58rem 'IBM Plex Mono',monospace;color:var(--tx3)}
+.tile .rk b{color:var(--tx);font-weight:600}
+.tile svg{grid-column:1/3;width:100%;height:22px;display:block}
+.tile .rg{grid-column:1/3;display:flex;align-items:center;gap:.3rem;font:500 .54rem 'IBM Plex Mono',monospace;color:var(--tx3);letter-spacing:.04em;white-space:nowrap;overflow:hidden}
+.tile .rg i{width:6px;height:6px;border-radius:50%;flex:0 0 auto}
+.tile.locked{opacity:.55}
+.irow .fill{position:absolute;width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent;top:2px;pointer-events:none;left:calc(var(--prof) - .6rem)}
+.irow .fill.b{border-left:6px solid var(--buy)} .irow .fill.s{border-left:6px solid var(--sell)}
+.irow .avg{position:absolute;left:calc(var(--prof) + 4.1rem);right:0;top:5px;height:1px;border-top:1px dashed var(--amber);pointer-events:none}
+.irow .avg::after{content:attr(data-l);position:absolute;right:0;top:-8px;font:600 .52rem 'IBM Plex Mono',monospace;color:var(--amber);background:var(--g1);padding:0 .25rem}
+.bcast .lb{left:3%;top:22%;width:40%;background:rgba(21,24,28,.94);padding:.4rem .5rem;font-size:.5rem}
+.bcast .lb .t{color:var(--tx3);letter-spacing:.08em;margin-bottom:.25rem}
+.bcast .lb .r{display:grid;grid-template-columns:1rem 1fr auto auto auto;gap:.35rem;color:var(--tx2);padding:.08rem 0;border-bottom:1px solid rgba(52,58,66,.5)}
+.bcast .lb .r.lead{color:#fff} .bcast .lb .r.locked{opacity:.5}
+.delta{margin-top:.7rem;padding-top:.55rem;border-top:1px solid var(--g3)}
+.delta .dh{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:var(--tx3);margin-bottom:.25rem}
+.delta .dh b{color:var(--tx);font-weight:500}
+.delta svg{display:block;width:100%;height:64px}
+.transport{margin-top:.8rem;padding-top:.7rem;border-top:1px solid var(--g3);display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center}
+.sim{display:grid;gap:.25rem;justify-items:start}
+.sim .lb{font-family:'IBM Plex Mono',monospace;font-size:.58rem;letter-spacing:.08em;color:var(--tx3)}
+.tline .lb{font-family:'IBM Plex Mono',monospace;font-size:.58rem;letter-spacing:.08em;color:var(--tx3)}
+.tbtns{display:flex;gap:.35rem;align-items:center}
+.tbtns button{width:34px;height:34px;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--g2);border:1px solid var(--g4);color:var(--tx)}
+.tbtns button svg{width:16px;height:16px;fill:currentColor}
+.tbtns button.spd{width:auto;border-radius:20px;padding:0 .7rem;font:600 .68rem 'IBM Plex Mono',monospace}
+.tbtns button.livep{width:auto;border-radius:20px;padding:0 .7rem;font:600 .62rem 'IBM Plex Mono',monospace;letter-spacing:.08em}
+.ch .mini button.rec[aria-pressed="true"]{background:var(--onair);border-color:var(--onair);color:#fff}
+.tline{display:grid;grid-template-rows:auto auto;gap:.15rem;min-width:0}
+.tline .tt{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:var(--tx3)}
+.tline .tt b{color:var(--tx);font-weight:500}
+.tline input{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;margin:0;cursor:ew-resize}
+.tline input::-webkit-slider-runnable-track{height:3px;background:var(--g4);border-radius:2px}
+.tline input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--amber);margin-top:-5.5px;box-shadow:0 0 8px rgba(223,164,60,.5)}
+.tline input::-moz-range-track{height:3px;background:var(--g4)} .tline input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--amber);border:0}
+@media(max-width:40rem){.transport{grid-template-columns:1fr}}
+.gauge{margin-top:.8rem;padding-top:.6rem;border-top:1px solid var(--g3)}
+.gauge .gl{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:.66rem;color:var(--tx3);margin-bottom:.3rem}
+.gauge .gl b{color:var(--tx);font-weight:500}
+.track{position:relative;height:8px;background:linear-gradient(90deg,rgba(217,88,75,.35),var(--g2) 50%,rgba(63,169,143,.35));border-radius:2px}
+.track::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--tx3)}
+.needle{position:absolute;top:-4px;width:3px;height:16px;background:var(--tx);left:50%;margin-left:-1px;transition:left .25s}
+.hist{display:flex;align-items:center;gap:2px;height:28px;margin-top:.5rem}
+.hb{flex:0 0 6px;height:3px;background:var(--g4);border-radius:1px}
+.hb.pos{background:var(--buy)} .hb.neg{background:var(--sell)} .hb.stk{outline:1px solid var(--amber)}
+.regime{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-top:.7rem;font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--tx3)}
+.regime b{color:var(--tx);font-weight:500;padding:.2rem .5rem;border:1px solid var(--g4)}
+.regime .flag{padding:.15rem .45rem;border:1px solid var(--g3);color:var(--tx2)}
+.regime .flag.on{border-color:var(--amber);color:var(--amber)}
+
+/* teleprompter */
+.tele{position:relative;height:100%;min-height:380px;overflow:hidden;background:#000;border-radius:2px}
+.tele.mirror .tscroll{transform:scaleX(-1)}
+.tele .line{position:absolute;left:0;right:0;top:34%;height:2px;background:rgba(223,164,60,.55);pointer-events:none;z-index:2}
+.tele .line::before{content:"";position:absolute;left:10px;top:-6px;border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:9px solid var(--amber)}
+.tscroll{position:absolute;left:0;right:0;top:0;padding:34% 1.8rem 60% 2.2rem;will-change:transform}
+.beat{margin:0 0 1.5rem;font-size:1.5rem;line-height:1.38;color:#8f8a80;transition:color .3s}
+.beat.cur{color:#fff} .beat.done{color:#4c4944}
+.beat .bt{display:flex;gap:.7rem;font-family:'IBM Plex Mono',monospace;font-size:.62rem;letter-spacing:.06em;color:var(--amber);margin:0 0 .25rem;opacity:.85}
+.beat .bt i{font-style:normal;color:var(--tx3)}
+.beat.done .bt{color:#4c4944}
+.tele .empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--tx3);font-style:italic;padding:2rem;text-align:center}
+.tfoot{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:.6rem}
+.tfoot .sync{font-family:'IBM Plex Mono',monospace;font-size:.66rem;color:var(--tx3);margin-left:auto;text-align:right;line-height:1.3}
+.tfoot .sync b{color:var(--tx2);font-weight:500}
+.tfoot .sync.behind b{color:var(--amber)}
+.tcol{display:flex;flex-direction:column}
+.tcol .cb{display:flex;flex-direction:column}
+
+/* producer rail */
+.acc{margin-top:.8rem}
+.ptabs{display:flex;gap:.25rem;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--g3)}
+.ptab{flex:0 0 auto;display:grid;grid-template-columns:auto auto;gap:.15rem .5rem;align-items:center;background:transparent;border:0;border-bottom:2px solid transparent;padding:.45rem .6rem;color:var(--tx2);cursor:pointer;min-height:44px;text-align:left}
+.ptab[aria-selected="true"]{color:var(--tx);border-bottom-color:var(--amber);background:transparent}
+.ptab .nm{font-weight:600;font-size:.84rem;grid-column:1}
+.ptab .ct{font-family:'IBM Plex Mono',monospace;font-size:.58rem;color:var(--tx3);grid-column:1;white-space:nowrap}
+.ptab .ct b{color:var(--amber);font-weight:500}
+.ptab .dot{grid-column:2;grid-row:1/3;width:8px;height:8px;border-radius:50%;background:var(--g4)}
+.ptab .dot.on{background:var(--onair);box-shadow:0 0 6px var(--onair)}
+.pbody{padding:.6rem 0 0}
+.pbar{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin:0 0 .5rem}
+.pbar .air{font:600 .62rem 'IBM Plex Mono',monospace;letter-spacing:.08em;padding:.3rem .6rem;min-height:36px;border:1px solid var(--g4);background:var(--g2);color:var(--tx3);border-radius:2px}
+.pbar .air[aria-pressed="true"]{background:var(--onair);border-color:var(--onair);color:#fff}
+.pbar .hint{font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:var(--tx3)}
+.plist{display:flex;flex-direction:column;gap:.45rem;max-height:320px;overflow:auto}
+.ai{background:var(--g1);border:1px solid var(--g3)}
+.ai .ah{display:grid;grid-template-columns:auto 1fr auto auto;gap:.6rem;align-items:center;padding:.45rem .6rem;cursor:pointer;min-height:44px}
+.ai .ah .car{font-family:'IBM Plex Mono',monospace;color:var(--tx3);font-size:.7rem;width:.8rem;transition:transform .2s}
+.ai[open] .ah .car{transform:rotate(90deg)}
+.ai .ah .nm{font-weight:600;font-size:.88rem}
+.ai .ah .ct{font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:var(--tx3);white-space:nowrap}
+.ai .ah .ct b{color:var(--amber);font-weight:500}
+.ai .ah .air{font:600 .6rem 'IBM Plex Mono',monospace;letter-spacing:.08em;padding:.3rem .55rem;min-height:32px;border:1px solid var(--g4);background:var(--g2);color:var(--tx3);border-radius:2px}
+.ai .ah .air[aria-pressed="true"]{background:var(--onair);border-color:var(--onair);color:#fff}
+.ai .ab{display:none;padding:.2rem .6rem .6rem;max-height:280px;overflow:auto;border-top:1px solid var(--g3)}
+.ai[open] .ab{display:block}
+.script{display:flex;flex-direction:column;gap:.45rem;max-height:var(--ih);overflow:auto;margin-bottom:.4rem}
+.sb{background:var(--g2);border:1px solid var(--g3);padding:.5rem .65rem;font-size:.9rem;cursor:pointer;transition:opacity .3s}
+.sb .sh{display:flex;gap:.5rem;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--tx3);margin-bottom:.25rem;flex-wrap:wrap}
+.sb .sh b{color:var(--amber);font-weight:500;letter-spacing:.05em}
+.sb .st{color:var(--tx);line-height:1.4}
+.sb.read{opacity:.4} .sb.read .sh b{color:var(--tx3)}
+.sb.latest{border-color:var(--amber)}
+.sdiv{font:500 .6rem 'IBM Plex Mono',monospace;letter-spacing:.08em;color:var(--tx3);padding:.3rem 0 .1rem;border-bottom:1px solid var(--g3);margin-top:.3rem}
+.queue{display:flex;flex-direction:column;gap:.45rem}
+.qb{background:var(--g2);border:1px solid var(--g3);padding:.5rem .6rem;font-size:.84rem}
+.qb .qh{display:flex;gap:.45rem;align-items:center;margin-bottom:.25rem;font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--tx3);flex-wrap:wrap}
+.qb .qh b{color:var(--tx2);font-weight:500;letter-spacing:.05em}
+.badge{padding:.05rem .3rem;border:1px solid var(--g4)} .badge.new{border-color:var(--buy);color:var(--buy)} .badge.chg{border-color:var(--amber);color:var(--amber)} .badge.hi{border-color:var(--sell);color:var(--sell)}
+.qb .qt{color:var(--tx);line-height:1.35}
+.qb .qa{display:flex;gap:.35rem;margin-top:.4rem}
+.qb .qa button{min-height:32px;padding:.25rem .5rem;font-size:.64rem;background:var(--g1);color:var(--tx2)}
+.qb .qa button.acc{color:var(--buy);border-color:var(--buy)}
+.qempty{color:var(--tx3);font-style:italic;font-size:.84rem}
+.bcast{position:relative;aspect-ratio:16/9;background:#0b0e12 radial-gradient(ellipse at 50% 40%,#182028,#0b0e12 70%);border:1px solid var(--g3);overflow:hidden;font-family:'IBM Plex Mono',monospace;margin-top:.8rem}
+.bcast .card{position:absolute;transition:opacity .35s,transform .35s;opacity:0;transform:translateY(6px)}
+.bcast .card.on{opacity:1;transform:none}
+.bcast .l3{left:3%;bottom:14%;width:64%;background:rgba(21,24,28,.92);border-left:3px solid var(--amber);padding:.35rem .6rem}
+.bcast .l3 .who{font-size:.5rem;letter-spacing:.08em;color:var(--amber)}
+.bcast .l3 .what{font-family:Spectral,serif;font-size:clamp(.7rem,1.2vw,.95rem);font-weight:600;color:#fff;line-height:1.2;margin-top:.1rem}
+.bcast .l3 .sub{font-size:.5rem;color:var(--tx2);margin-top:.15rem}
+.bcast .tk{left:0;right:0;bottom:0;height:9%;background:rgba(21,24,28,.95);border-top:1px solid var(--g3);display:flex;align-items:center;gap:1rem;padding:0 2%;font-size:.5rem;white-space:nowrap;overflow:hidden;color:var(--tx2)}
+.bcast .tk b{color:#fff;font-weight:500}
+.bcast .sh{right:2.5%;top:8%;width:36%;background:rgba(21,24,28,.92);padding:.35rem .45rem;font-size:.5rem}
+.bcast .sh .t{color:var(--tx3);letter-spacing:.08em;margin-bottom:.25rem}
+.bcast .sh .r{display:grid;grid-template-columns:4.6rem 1fr 1.6rem;gap:.3rem;align-items:center;margin:0 0 .15rem;color:var(--tx2)}
+.bcast .sh .r i{display:block;height:4px;background:var(--g3)} .bcast .sh .r i b{display:block;height:100%}
+.bcast .sh .r.lead{color:#fff}
+.bcast .rg{left:3%;top:8%;background:rgba(21,24,28,.92);border-left:3px solid var(--buy);padding:.3rem .55rem;font-size:.5rem;color:var(--tx2)}
+.bcast .rg b{display:block;font-family:Spectral,serif;font-size:clamp(.66rem,1.1vw,.9rem);color:#fff;font-weight:600}
+.takes{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.5rem}
+.takes button{min-height:30px;padding:.25rem .5rem;font-size:.62rem;color:var(--tx2)}
+.takes button[aria-pressed="true"]{background:var(--g4);color:#fff;border-color:var(--tx3)}
+
+/* dock */
+.dock{border-top:1px solid var(--g3);background:var(--g1)}
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--g3);overflow-x:auto}
+.tabs button{border:0;border-bottom:2px solid transparent;background:transparent;color:var(--tx3);padding:.6rem 1rem;min-height:40px;font-size:.72rem}
+.tabs button[aria-selected="true"]{color:var(--tx);border-bottom-color:var(--amber);background:transparent}
+.tab{display:none;padding:.9rem 1rem 1.2rem;max-height:34vh;overflow:auto}
+.tab.on{display:block}
+.prose{font-size:.98rem;line-height:1.55;color:var(--tx2);max-width:60rem}
+.prose p{margin:0 0 .7em} .prose p:first-child{color:var(--tx)}
+.stamp{font-family:'IBM Plex Mono',monospace;font-size:.66rem;color:var(--tx3);margin-bottom:.5rem}
+.rlog{font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--tx2);line-height:1.45}
+.rlog div{padding:.2rem 0;border-bottom:1px solid var(--g2)} .rlog b{color:var(--amber);font-weight:500;margin-right:.5rem} .rlog .say{color:var(--tx3)}
+.rec{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;font-size:.8rem;color:var(--tx3)}
+table{border-collapse:collapse;width:100%;font-size:.74rem;font-family:'IBM Plex Mono',monospace}
+th,td{text-align:left;vertical-align:top;padding:.3rem .5rem;border-bottom:1px solid var(--g2)}
+thead th{color:var(--tx3);font-weight:500;border-bottom:1px solid var(--g4)}
+td.k{color:var(--amber)} td.r{color:var(--tx3);word-break:break-all}
+.val{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--tx2);margin:0 0 .8rem}
+.val b{color:var(--tx);font-weight:500}
+.val .ok{color:var(--buy)} .val .bad{color:var(--sell)}
+.note{font-size:.84rem;color:var(--tx3);max-width:60rem;margin:0 0 .8rem}
+.note b{color:var(--tx2)}
+</style>
+</head>
+<body>
+<div class="studio">
+  <div class="top">
+    <div class="brand">The Studio</div>
+    <details class="menu" id="menu"><summary id="menuLbl">Tape</summary><div class="pane">
+      <label>market session <select id="sessSel" aria-label="Session"></select></label>
+      <div class="row"><button data-act="follow" aria-pressed="true">Follow price</button><button data-act="cand" aria-pressed="true">Candles</button></div>
+      <span id="stat" style="font:400 .66rem 'IBM Plex Mono',monospace;color:var(--tx3)"></span>
+    </div></details>
+    <span class="vsw"><button data-vsw="arena" aria-pressed="true">Arena</button><button data-vsw="producer" aria-pressed="false">Producer</button></span>
+    <span class="sp"></span>
+    <span class="clock" id="clock">—</span>
+    <span class="onair" id="onair">STANDBY</span>
+  </div>
+
+  <div class="main show-arena">
+    <!-- instruments -->
+    <div class="col">
+      <div class="ch"><b>Arena</b><span class="lbl" id="instLbl">VOLUME AT PRICE · PRESSURE · CURRENT BAR</span><span class="mini"><button data-act="tprof" aria-pressed="true">Profile</button><button data-act="tflow" aria-pressed="true">Flow</button><button data-act="zin" title="Zoom in">+</button><button data-act="zout" title="Zoom out">−</button><button data-act="fit" aria-pressed="true" title="Fit value and price">Fit</button></span></div>
+      <div class="cb">
+        <div class="seatline" id="seatline" style="display:none"></div>
+        <div class="hudwrap"><div class="ch2"><b>CANDLES</b><button data-act="tf" title="Candle size">5m</button><button data-act="hin" title="Fewer candles, wider">⊕</button><button data-act="hout" title="More candles, narrower">⊖</button><span>· regime ribbon below</span></div><div class="rest">
+        <div class="hudrow"><span></span><span class="hud"><span class="rg c-bal" id="regime">—</span><span class="dl">Δ bar <b id="gBar">0</b> · cumulative <b id="gCum">0</b></span><span class="fl"><span id="fStack" title="stacked imbalances">STK</span><span id="fDiv" title="delta divergence">DIV</span><span id="fExh" title="exhaustion">EXH</span><span id="fTrap" title="trapped traders">TRAP</span><span id="fAbs" title="absorption">ABS</span></span></span><span></span></div>
+        <div class="ilbl"><span>VOLUME AT PRICE</span><span></span><span>SELL ◂ ▸ BUY</span></div></div></div>
+        <div class="instwrap"><div class="vpwrap"><div class="edge t" id="edgeT"></div><div class="vp" id="vp"><div class="cand" id="cand"><svg id="candsvg"></svg></div><div class="inst" id="inst"><div class="vaband" id="vaband"></div><div class="lvl va" id="lVah">VAH</div><div class="lvl poc" id="lPoc">POC</div><div class="lvl va" id="lVal">VAL</div></div></div><div class="edge b" id="edgeB"></div><div class="ribbon" id="ribbon"></div></div></div>
+        <div class="strip" id="strip" style="display:none"></div>
+        <div class="transport">
+          <div class="tline">
+            <span class="lb">REPLAY · ANY MOMENT OF THE SESSION</span>
+            <div class="tt"><span id="tStart">09:30</span><b id="tNow">—</b><span id="tEnd">16:00</span></div>
+            <input type="range" id="scrub" min="0" max="1" value="0" step="1" aria-label="Playhead">
+          </div>
+          <div class="sim">
+            <span class="lb">SIMULATOR · STANDS IN FOR A LIVE FEED</span>
+            <div class="tbtns">
+              <button data-act="start" title="To start" aria-label="To start"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zM13 2v12L6 8z"/></svg></button>
+              <button data-act="play" title="Play / pause" aria-label="Play or pause" aria-pressed="false"><svg viewBox="0 0 16 16" id="playIco"><path d="M4 2l10 6-10 6z"/></svg></button>
+              <button data-act="speed" class="spd" title="Speed">2×</button>
+              <button data-act="live" class="livep air" aria-pressed="false">LIVE</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- producer rail -->
+    <div class="col">
+      <div class="ch"><b>Producer</b><span class="lbl" id="sync">—</span><span class="mini"><button data-act="rec" class="rec" aria-pressed="false" title="Record microphone">● Rec</button><button data-act="auto" aria-pressed="true">Auto-accept</button></span></div>
+      <div class="cb">
+        <div class="bcast" id="bcast">
+          <div class="card rg on" id="cRg"><span>REGIME · READER</span><b id="rgx">—</b></div>
+          <div class="card lb" id="cLb"><div class="t">LEADERBOARD · POINTS · CONTRACTS TRADED · PER CONTRACT</div><div id="lbRows"></div><div class="t" id="lbFoot" style="margin:.3rem 0 0"></div></div>
+          <div class="card sh on" id="cSh"><div class="t">FINAL SHAPE · READER</div><div id="shRows"></div></div>
+          <div class="card l3 on" id="cL3"><div class="who" id="l3who">MARKET DESK</div><div class="what" id="l3what">—</div><div class="sub" id="l3sub"></div></div>
+          <div class="card tk on" id="cTk"><span id="tkx">—</span></div>
+        </div>
+        <div class="acc" id="acc"></div>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- dock -->
+  <div class="dock">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="tProse">Written note</button>
+      <button role="tab" aria-selected="false" data-tab="tLog">Read log</button>
+      <button role="tab" aria-selected="false" data-tab="tRec">Recording</button>
+      <button role="tab" aria-selected="false" data-tab="tFacts">Readers: facts and refs</button>
+      <button role="tab" aria-selected="false" data-tab="tVal">Validation against the tape</button>
+      <button role="tab" aria-selected="false" data-tab="tStand">Standings</button>
+    </div>
+    <div class="tab on" id="tProse"><div class="stamp" id="pstamp">—</div><div class="prose" id="prose"><p>Generated at bracket boundaries and on demand.</p></div><button data-act="prose" style="margin-top:.6rem">Refresh note now</button></div>
+    <div class="tab" id="tLog"><div class="rlog" id="rlog"><div class="say">Empty. Beats are logged as they pass the reading line.</div></div></div>
+    <div class="tab" id="tRec"><div class="rec" id="recrow"><span id="recstat">Microphone off. Record captures audio in this page only; saving to disk is a runtime capability to add.</span></div></div>
+    <div class="tab" id="tFacts"><p class="note">Every sentence on every surface is assembled from this table and nothing else. <b>refs</b> are the numbers the reader produced at the playhead.</p><table><thead><tr><th>fact</th><th>conf</th><th>imp</th><th>spoken</th><th>refs</th></tr></thead><tbody id="factRows"></tbody></table></div>
+    <div class="tab" id="tVal"><div id="valBody"></div></div>
+    <div class="tab" id="tStand"><div id="standBody"></div></div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const SHAPES = ['D','P','b','B','thin'];
+const SHAPE_NAME = { D:'D balance', P:'P short-cover', b:'b liquidation', B:'B double', thin:'thin trend' };
+const SHAPE_VAR = { D:'--sD', P:'--sP', b:'--sb', B:'--sB', thin:'--sT' };
+const PRIOR = { D:.44, P:.17, b:.17, B:.10, thin:.12 };
+const CK = 400;
+const fmtN = n => (n < 0 ? '−' : n > 0 ? '+' : '') + Math.abs(Math.round(n)).toLocaleString();
+const pct = x => Math.round(x * 100) + '%';
+const smooth = (x,a,b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+/* DUMMY:BEGIN */
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ======================================================================
+   DUMMY:BEGIN — five scripted sessions. Delete this block for production.
+   ====================================================================== */
+const T0 = Date.UTC(2026, 8, 16, 13, 30, 0); // 09:30 New York
+const OPEN = 5640, TICK = 0.25, BRACKET = 30 * 60 * 1000, N_BR = 13;
+const CTX = { priorPoc: 5639.5, priorVaLo: 5636.5, priorVaHi: 5643, avgRange: 12, avgIb: 5, avgVolume: 78000 };
+const P_SPEC = { seed: 23, size: 1.1,
+  centers: [1, 4, 7, 8, 8.5, 8, 8.5, 8, 7.5, 8, 8.5, 8, 8.5],
+  vols:    [2, 2.4, 2.2, 1.6, 1.4, 1.4, 1.4, 1.4, 1.5, 1.4, 1.4, 1.5, 1.5],
+  bias:    [.35, .45, .4, .1, 0, -.05, .05, 0, -.05, .05, 0, 0, .05] };
+const SCEN = {
+  'D-day — balance':            { seed: 11, size: 1, centers: [0,.5,-.5,1,0,-1,.5,0,-.5,1,0,.5,0], vols: [2.2,2,1.8,1.8,1.6,1.6,1.5,1.5,1.6,1.7,1.8,2,2.2], bias: [0,.05,-.05,.1,0,-.1,0,0,-.05,.1,0,0,0] },
+  'P-day — short covering':     P_SPEC,
+  'b-day — long liquidation':   { seed: 37, size: P_SPEC.size, centers: P_SPEC.centers.map(c => -c), vols: P_SPEC.vols, bias: P_SPEC.bias.map(b => -b) },
+  'B-day — double distribution':{ seed: 41, size: 1, centers: [0,.5,0,.5,0,3.5,7,7.5,7,7.5,8,7.5,7], vols: [1.8,1.6,1.6,1.6,1.5,2.6,2.2,1.5,1.4,1.5,1.4,1.5,1.6], bias: [0,0,0,0,.1,.5,.4,0,0,.05,0,0,0] },
+  'thin — trend day':           { seed: 57, size: .85, centers: [1,2.5,4,5.5,7,8,9.5,11,12,13,14,15,16], vols: [1.5,1.5,1.4,1.4,1.4,1.5,1.4,1.4,1.5,1.4,1.4,1.5,1.5], bias: [.3,.3,.25,.3,.25,.2,.3,.25,.2,.3,.25,.2,.25], pull: .06 },
+};
+function makeDummySession(name){
+  const sp = SCEN[name], rnd = mulberry32(sp.seed), ev = [];
+  let p = OPEN; const pull = sp.pull || .12;
+  for (let k = 0; k < N_BR; k++) {
+    const n = 420 + Math.floor(rnd() * 60), c = OPEN + sp.centers[k], v = sp.vols[k];
+    for (let j = 0; j < n; j++) {
+      const t = T0 + k * BRACKET + Math.floor((j + rnd()) / n * BRACKET);
+      const force = (c - p) * pull + (rnd() - .5) * v;
+      let moved = 0;
+      if (Math.abs(force) > .16) { moved = Math.sign(force); p += TICK * moved; }
+      let q = 1 + Math.floor(Math.pow(rnd(), 2.2) * 40); if (rnd() < .04) q *= 4; q = Math.max(1, Math.round(q * sp.size));
+      const s = rnd() < .5 + sp.bias[k] / 2 + moved * .08 ? 1 : -1;
+      ev.push({ t, p: Math.round(p / TICK) * TICK, q, s });
+    }
+  }
+  return { instrument: 'ES (simulated)', tick: TICK, bin: .5, t0: T0, bracketMs: BRACKET, context: Object.assign({}, CTX), events: ev, name };
+}
+
+/* ================= scripted-regime tape (Parts A/B script), truth kept beside events ================= */
+const REGIMES = { balance: 'balanced auction', drive_up: 'buyers driving higher', drive_down: 'sellers pushing lower', absorb_top: 'absorption at the high', absorb_bot: 'absorption at the low', exhaust_top: 'buyers exhausting at the high', exhaust_bot: 'sellers exhausting at the low' };
+const REG_COL = { balance: '#6E7E8B', drive_up: '#5FD3B3', drive_down: '#F0665A', absorb_top: '#DFA43C', absorb_bot: '#DFA43C', exhaust_top: '#E8613C', exhaust_bot: '#E8613C' };
+const SCRIPT = [
+  [55, 'balance',     { center: 'here', vol: 1.9, bias: 0,    size: 1 }],
+  [30, 'drive_up',    { drift: 1,  pm: .26, pd: .62, bias: .42,  size: 1.2 }],
+  [40, 'absorb_top',  { pin: 1,     bias: .62,  size: 1.9 }],
+  [30, 'exhaust_top', { drift: -1, pm: .2,  pd: .58, bias: .18,  size: .55, fade: true }],
+  [30, 'drive_down',  { drift: -1, pm: .26, pd: .62, bias: -.5,  size: 1.35 }],
+  [60, 'balance',     { center: 'here', vol: 1.8, bias: 0,    size: 1 }],
+  [30, 'drive_down',  { drift: -1, pm: .26, pd: .62, bias: -.42, size: 1.2 }],
+  [40, 'absorb_bot',  { pin: -1,    bias: -.62, size: 1.9 }],
+  [30, 'exhaust_bot', { drift: 1,  pm: .2,  pd: .58, bias: -.18, size: .55, fade: true }],
+  [45, 'balance',     { center: 'here', vol: 1.7, bias: 0,    size: 1 }],
+];
+function makeScriptedSession(seed){
+  const rnd = mulberry32(seed || 99), ev = [], truth = []; let p = OPEN, t = T0, pinLevel = null;
+  SCRIPT.forEach(([mins, regime, b]) => {
+    const n = Math.round(mins * 14.5), tEnd = t + mins * 60000; truth.push({ from: t, to: tEnd, regime });
+    if (b.pin) pinLevel = p + b.pin * 1.0;
+    const center = b.center === 'here' ? p : (b.center !== undefined ? OPEN + b.center : null);
+    for (let j = 0; j < n; j++) {
+      const tt = t + Math.floor((j + rnd()) / n * mins * 60000); let moved = 0;
+      if (center !== null) { const force = (center - p) * .12 + (rnd() - .5) * b.vol; if (Math.abs(force) > .16) { moved = Math.sign(force); p += TICK * moved; } }
+      else if (b.pin) { if ((b.pin > 0 && p < pinLevel - TICK) || (b.pin < 0 && p > pinLevel + TICK)) { moved = b.pin; p += TICK * moved; } else if (rnd() < .06 && Math.abs(p - pinLevel) <= TICK) { moved = b.pin; p += TICK * moved * (1 + (rnd() < .3 ? 1 : 0)); } else if (Math.abs(p - pinLevel) > TICK * 1.5) { moved = -b.pin; p += TICK * moved; } else if (rnd() < .3) { moved = (p === pinLevel ? -b.pin : b.pin); p += TICK * moved; } }
+      else { if (rnd() < b.pm) { moved = rnd() < b.pd ? b.drift : -b.drift; p += TICK * moved; } }
+      const fade = b.fade ? (1 - .6 * j / n) : 1;
+      let q = 1 + Math.floor(Math.pow(rnd(), 2.2) * 40); if (rnd() < .04) q *= 4; q = Math.max(1, Math.round(q * b.size * fade));
+      const bias = (b.pin && ((b.pin > 0 && p >= pinLevel - TICK) || (b.pin < 0 && p <= pinLevel + TICK))) ? b.bias * 1.3 : b.bias * fade;
+      ev.push({ t: tt, p: Math.round(p / TICK) * TICK, q, s: rnd() < .5 + bias / 2 + moved * .06 ? 1 : -1 });
+    }
+    t = tEnd;
+  });
+  return { instrument: 'ES (scripted regimes)', tick: TICK, bin: .5, t0: T0, bracketMs: BRACKET, context: Object.assign({}, CTX), events: ev, truth, name: 'Scripted regimes' };
+}
+/* ---- seats: eight personas, deterministic ledgers generated against their market ---- */
+const SEAT_DEFS = [
+  { id: 's1', name: 'Ada Okafor',   av: 'AO', col: '#DFA43C', persona: 'fader',     size: 2 },
+  { id: 's2', name: 'Ben Ruiz',     av: 'BR', col: '#3FA98F', persona: 'momentum',  size: 2 },
+  { id: 's3', name: 'Chen Wei',     av: 'CW', col: '#5B8DB8', persona: 'absorber',  size: 2 },
+  { id: 's4', name: 'Dara Nwosu',   av: 'DN', col: '#9A79B5', persona: 'breakout',  size: 3 },
+  { id: 's5', name: 'Eli Berg',     av: 'EB', col: '#E8613C', persona: 'scalper',   size: 1 },
+  { id: 's6', name: 'Fatima Sy',    av: 'FS', col: '#C9A24B', persona: 'sleeper',   size: 2 },
+  { id: 's7', name: 'Gus Marino',   av: 'GM', col: '#D9584B', persona: 'gambler',   size: 4 },
+  { id: 's8', name: 'Hana Ito',     av: 'HI', col: '#8FB8C9', persona: 'fader',     size: 1 },
+];
+const OWN_TAPES = [() => makeDummySession('D-day — balance'), () => makeDummySession('P-day — short covering'), () => makeDummySession('b-day — long liquidation'), () => makeDummySession('B-day — double distribution'), () => makeDummySession('thin — trend day'), () => makeScriptedSession(99), () => makeScriptedSession(7), () => makeScriptedSession(31)];
+/* ================================ DUMMY:END ================================ */
+
+/* ------------------------------------------------------------------ fold */
+let S = null; const BAR_N = 45; let CANDLE_MS = 5 * 60 * 1000;
+const withS = (M, fn) => { const prev = S; S = M; try { return fn(); } finally { S = prev; } };
+function newBar(st, b){ const n = S.n; return { sell: new Float64Array(n), buy: new Float64Array(n), n: 0, lo: b, hi: b, open: b, close: b, delta: 0, vol: 0, prevHi: st.hi, prevLo: st.lo, buyAtNewHi: 0, sellAtNewLo: 0 }; }
+function newState(){ const n = S.n; return { i: -1, vol: new Float64Array(n), buy: new Float64Array(n), sell: new Float64Array(n), tpo: new Float64Array(n), hi: -1, lo: n, last: -1, lastT: S.t0, total: 0, cumDelta: 0, brackets: [], hiBuy: 0, hiSell: 0, hiSince: 0, loBuy: 0, loSell: 0, loSince: 0, bar: null, bars: [], candles: [], cvdAtHi: null, cvdAtLo: null, div: null, trapWatch: null, trapped: null }; }
+function cloneState(st){ const c = Object.assign({}, st); ['vol','buy','sell','tpo'].forEach(k => c[k] = st[k].slice()); c.brackets = st.brackets.map(b => Object.assign({}, b, { touched: new Set(b.touched) })); c.bar = st.bar ? Object.assign({}, st.bar, { sell: st.bar.sell.slice(), buy: st.bar.buy.slice() }) : null; c.bars = st.bars.slice(); c.candles = st.candles.map(x => Object.assign({}, x)); c.div = st.div && Object.assign({}, st.div); c.trapWatch = st.trapWatch && Object.assign({}, st.trapWatch); c.trapped = st.trapped && Object.assign({}, st.trapped); return c; }
+function finishBar(st){
+  const b = st.bar, n = S.n; let runU = 0, maxU = 0, runD = 0, maxD = 0;
+  for (let i = 0; i < n; i++) { const iu = b.buy[i] >= 20 && i > 0 && b.buy[i] >= 3 * Math.max(1, b.sell[i - 1]); runU = iu ? runU + 1 : 0; maxU = Math.max(maxU, runU); const id = b.sell[i] >= 20 && i < n - 1 && b.sell[i] >= 3 * Math.max(1, b.buy[i + 1]); runD = id ? runD + 1 : 0; maxD = Math.max(maxD, runD); }
+  const k = st.bars.length, sz = S.context.avgVolume / 78000;
+  st.bars.push({ k, delta: b.delta, vol: b.vol, hi: b.hi, lo: b.lo, open: b.open, close: b.close, stackUp: maxU >= 3, stackDown: maxD >= 3, cvd: st.cumDelta, t: st.lastT }); if (st.bars.length > 60) st.bars.shift();
+  if (st.trapWatch) { if (k > st.trapWatch.k + 3) st.trapWatch = null; else if (st.trapWatch.side === 'top' && b.close < st.trapWatch.lo) { st.trapped = { side: 'top', bin: st.trapWatch.hi, q: st.trapWatch.q, k }; st.trapWatch = null; } else if (st.trapWatch.side === 'bot' && b.close > st.trapWatch.hi) { st.trapped = { side: 'bot', bin: st.trapWatch.lo, q: st.trapWatch.q, k }; st.trapWatch = null; } }
+  if (st.trapped && k > st.trapped.k + 4) st.trapped = null;
+  if (k >= 3 && b.prevHi >= 0 && b.hi > b.prevHi && b.close >= b.hi - 1 && b.buyAtNewHi >= 300 * sz) st.trapWatch = { side: 'top', k, lo: b.lo, hi: b.hi, q: b.buyAtNewHi };
+  else if (k >= 3 && b.prevLo < n && b.lo < b.prevLo && b.close <= b.lo + 1 && b.sellAtNewLo >= 300 * sz) st.trapWatch = { side: 'bot', k, lo: b.lo, hi: b.hi, q: b.sellAtNewLo };
+}
+function apply(st, tr, idx){
+  const b = S.binOf(tr.p), k = clamp(Math.floor((tr.t - S.t0) / S.bracketMs), 0, 40);
+  let br = st.brackets[st.brackets.length - 1];
+  if (!br || br.k !== k) { br = { k, hi: b, lo: b, open: b, close: b, vol: 0, delta: 0, touched: new Set() }; st.brackets.push(br); }
+  if (!st.bar || st.bar.n >= BAR_N) { if (st.bar) finishBar(st); st.bar = newBar(st, b); }
+  const ck5 = Math.floor((tr.t - S.t0) / CANDLE_MS); let cd = st.candles[st.candles.length - 1];
+  if (!cd || cd.k !== ck5) { cd = { k: ck5, t: S.t0 + ck5 * CANDLE_MS, o: b, h: b, l: b, c: b, v: 0, d: 0 }; st.candles.push(cd); }
+  cd.c = b; cd.v += tr.q; cd.d += tr.q * tr.s; if (b > cd.h) cd.h = b; if (b < cd.l) cd.l = b;
+  const bar = st.bar;
+  st.i = idx; st.last = b; st.lastT = tr.t; st.total += tr.q; st.cumDelta += tr.q * tr.s;
+  st.vol[b] += tr.q; if (tr.s > 0) st.buy[b] += tr.q; else st.sell[b] += tr.q;
+  br.close = b; br.vol += tr.q; br.delta += tr.q * tr.s; if (b > br.hi) br.hi = b; if (b < br.lo) br.lo = b;
+  if (!br.touched.has(b)) { br.touched.add(b); st.tpo[b] += 1; }
+  bar.n++; bar.close = b; bar.vol += tr.q; bar.delta += tr.q * tr.s; if (b > bar.hi) bar.hi = b; if (b < bar.lo) bar.lo = b;
+  if (tr.s > 0) bar.buy[b] += tr.q; else bar.sell[b] += tr.q;
+  if (b > bar.prevHi && tr.s > 0) bar.buyAtNewHi += tr.q; if (b < bar.prevLo && tr.s < 0) bar.sellAtNewLo += tr.q;
+  if (b > st.hi) { if (st.cvdAtHi !== null && st.hi >= 0 && st.cumDelta < st.cvdAtHi - 150) st.div = { side: 'top', at: idx, bin: b }; st.cvdAtHi = st.cumDelta; st.hi = b; st.hiBuy = 0; st.hiSell = 0; st.hiSince = idx; }
+  if (b < st.lo) { if (st.cvdAtLo !== null && st.lo < S.n && st.cumDelta > st.cvdAtLo + 150) st.div = { side: 'bot', at: idx, bin: b }; st.cvdAtLo = st.cumDelta; st.lo = b; st.loBuy = 0; st.loSell = 0; st.loSince = idx; }
+  if (st.div && idx - st.div.at > 260) st.div = null;
+  if (b === st.hi) { if (tr.s > 0) st.hiBuy += tr.q; else st.hiSell += tr.q; }
+  if (b === st.lo) { if (tr.s > 0) st.loBuy += tr.q; else st.loSell += tr.q; }
+}
+function stateAt(idx){ if (idx < 0) return newState(); const ck = S.checkpoints[Math.floor((idx + 1) / CK)], st = cloneState(ck); for (let i = st.i + 1; i <= idx; i++) apply(st, S.events[i], i); return st; }
+function idxAt(M, t){ let lo = 0, hi = M.events.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (M.events[m].t <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
+
+/* --------------------------------------------------------------- readers */
+function valueArea(vol, lo, hi){
+  let total = 0, max = 0, poc = -1;
+  for (let i = lo; i <= hi; i++) { total += vol[i]; if (vol[i] > max) { max = vol[i]; poc = i; } }
+  if (!total) return { poc: -1, lo: -1, hi: -1, total: 0, max: 0 };
+  // the standard method: compare the two rows above with the two rows below, take the heavier pair
+  let a = poc, b = poc, acc = vol[poc];
+  while (acc < total * .7 && (a > lo || b < hi)) { const up = b < hi ? vol[b + 1] + (b + 1 < hi ? vol[b + 2] : 0) : -1, dn = a > lo ? vol[a - 1] + (a - 1 > lo ? vol[a - 2] : 0) : -1; if (up >= dn) { const k = Math.min(2, hi - b); for (let i = 0; i < k; i++) { b++; acc += vol[b]; } } else { const k = Math.min(2, a - lo); for (let i = 0; i < k; i++) { a--; acc += vol[a]; } } }
+  return { poc, lo: a, hi: b, total, max };
+}
+function readLevels(st){
+  const va = valueArea(st.vol, Math.max(0, st.lo), Math.max(0, st.hi));
+  const hvn = [], lvn = [];
+  if (va.poc >= 0) {
+    const R = st.hi - st.lo + 1;
+    for (let i = st.lo + 1; i < st.hi; i++) {
+      const v = st.vol[i], l = st.vol[i - 1], r = st.vol[i + 1];
+      if (i !== va.poc && v >= l && v >= r && v > va.max * .45) hvn.push(i);
+      if (v <= l && v <= r && v < Math.max(l, r) * .5 && v < va.max * .35 && R > 4) lvn.push(i);
+    }
+    hvn.sort((a, b) => st.vol[b] - st.vol[a]); lvn.sort((a, b) => st.vol[a] - st.vol[b]);
+  }
+  const pb = S.binOf(S.context.priorPoc);
+  const naked = pb >= 0 && pb < S.n ? (st.tpo[pb] > 0 ? 'tested' : 'untouched') : 'off screen';
+  const poorHigh = st.hi >= 0 && st.tpo[st.hi] >= 2 && st.vol[st.hi] > va.max * .12;
+  const poorLow = st.lo < S.n && st.tpo[st.lo] >= 2 && st.vol[st.lo] > va.max * .12;
+  return { va, hvn: hvn.slice(0, 2), lvn: lvn.slice(0, 2), naked, poorHigh, poorLow };
+}
+function readStruct(st){
+  const br = st.brackets, done = br.length, ctx = S.context;
+  const f = clamp((st.lastT - S.t0) / (S.bracketMs * S.nBrackets), 0, 1);
+  const r = { f, done, ib: null, ibNote: '—', extUp: false, extDown: false, streak: 0, streakDir: 0, openType: '—', migration: '—', absorb: null };
+  if (done >= 2) {
+    const ibHi = Math.max(br[0].hi, br[1].hi), ibLo = Math.min(br[0].lo, br[1].lo), w = (ibHi - ibLo + 1) * S.bin;
+    r.ib = { hi: ibHi, lo: ibLo, w }; r.ibNote = w < ctx.avgIb * .8 ? 'narrow' : w > ctx.avgIb * 1.25 ? 'wide' : 'average';
+    if (done >= 3 || (done === 2 && st.brackets[1].vol > 0)) { r.extUp = st.hi > ibHi && done >= 3; r.extDown = st.lo < ibLo && done >= 3; }
+  }
+  if (done >= 3) {
+    const A = br[0], B = br[1], ra = Math.max(1, A.hi - A.lo), dA = A.close - A.open;
+    const inVal = A.open >= S.binOf(ctx.priorVaLo) && A.open <= S.binOf(ctx.priorVaHi);
+    if (Math.abs(dA) > .55 * ra && Math.sign(B.close - A.close) === Math.sign(dA)) r.openType = 'open drive';
+    else if (Math.abs(dA) > .35 * ra && ((dA > 0 && A.lo < A.open - .3 * ra) || (dA < 0 && A.hi > A.open + .3 * ra))) r.openType = 'open test drive';
+    else if (Math.abs(dA) < .25 * ra) r.openType = 'open auction ' + (inVal ? 'in value' : 'out of value');
+    else r.openType = 'open rejection reverse';
+  }
+  // one-timeframing: consecutive completed brackets not violating the prior bracket's extreme
+  if (done >= 3) {
+    let up = 0, dn = 0;
+    for (let k = done - 2; k >= 1; k--) { if (br[k].lo >= br[k - 1].lo) up++; else break; }
+    for (let k = done - 2; k >= 1; k--) { if (br[k].hi <= br[k - 1].hi) dn++; else break; }
+    if (up >= dn) { r.streak = up; r.streakDir = up ? 1 : 0; } else { r.streak = dn; r.streakDir = -1; }
+  }
+  const va = valueArea(st.vol, Math.max(0, st.lo), Math.max(0, st.hi));
+  if (va.poc >= 0 && done >= 2) {
+    const pl = S.binOf(ctx.priorVaLo), ph = S.binOf(ctx.priorVaHi), pp = S.binOf(ctx.priorPoc);
+    const d = (va.poc - pp) * S.bin;
+    r.migration = va.lo > ph ? 'value above yesterday' : va.hi < pl ? 'value below yesterday' : va.lo >= pl && va.hi <= ph ? 'value inside yesterday' : 'value overlapping';
+    r.migration += ' · POC ' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2);
+  }
+  // absorption at an extreme: one side keeps paying, the extreme holds, and it is very one-sided
+  const sz = S.context.avgVolume / 78000;
+  if (st.hi >= 0 && st.hiBuy >= 320 * sz && st.hiBuy >= 2 * Math.max(1, st.hiSell) && st.i - st.hiSince >= 70 && st.last >= st.hi - 2) r.absorb = { side: 'top', bin: st.hi, q: st.hiBuy };
+  else if (st.lo < S.n && st.loSell >= 320 * sz && st.loSell >= 2 * Math.max(1, st.loBuy) && st.i - st.loSince >= 70 && st.last <= st.lo + 2) r.absorb = { side: 'bot', bin: st.lo, q: st.loSell };
+  return r;
+}
+function templates(R){
+  const T = {}; SHAPES.forEach(s => T[s] = new Float64Array(R));
+  for (let i = 0; i < R; i++) {
+    const u = R > 1 ? i / (R - 1) : .5, g = (m, w) => Math.exp(-Math.pow((u - m) / w, 2));
+    T.D[i] = g(.5, .24); T.P[i] = g(.74, .15) + .1 * (u < .5 ? 1 : 0); T.b[i] = g(.26, .15) + .1 * (u > .5 ? 1 : 0);
+    T.B[i] = g(.76, .12) + g(.24, .12); T.thin[i] = .62 + .12 * Math.sin(u * 9);
+  }
+  return T;
+}
+function readShape(st, struct, levels){
+  const f = struct.f, R = st.hi >= st.lo ? st.hi - st.lo + 1 : 0, va = levels.va, ctx = S.context;
+  const out = { probs: Object.assign({}, PRIOR), lead: 'D', w: 0, evidence: [], invalidators: [], feats: {} };
+  if (R < 4 || va.poc < 0 || struct.done < 1) { out.invalidators.push('nothing yet — base rates until the first bracket completes'); return out; }
+  const s = (va.poc - st.lo) / (R - 1), c = (va.hi - va.lo + 1) / R, rangePts = R * S.bin, rr = rangePts / ctx.avgRange;
+  const stemBelow = (va.lo - st.lo) / R, stemAbove = (st.hi - va.hi) / R;
+  // bimodality on a 3-bin smoothed profile
+  const sm = new Float64Array(R); for (let i = 0; i < R; i++) { const b = st.lo + i; sm[i] = (st.vol[b] + (b > 0 ? st.vol[b - 1] : 0) + (b < S.n - 1 ? st.vol[b + 1] : 0)) / 3; }
+  let mx = 0; for (let i = 0; i < R; i++) mx = Math.max(mx, sm[i]);
+  const peaks = []; for (let i = 1; i < R - 1; i++) if (sm[i] >= sm[i - 1] && sm[i] >= sm[i + 1] && sm[i] > mx * .4) peaks.push(i);
+  let bimod = 0, trough = null, p1 = -1, p2 = -1;
+  for (let a = 0; a < peaks.length; a++) for (let b = a + 1; b < peaks.length; b++) {
+    if (peaks[b] - peaks[a] < Math.max(4, R * .28)) continue;
+    let tr = Infinity, ti = -1; for (let i = peaks[a]; i <= peaks[b]; i++) if (sm[i] < tr) { tr = sm[i]; ti = i; }
+    const ratio = tr / Math.min(sm[peaks[a]], sm[peaks[b]]), sc = ratio < .7 ? clamp((.7 - ratio) / .45, 0, 1) : 0;
+    if (sc > bimod) { bimod = sc; trough = ti; p1 = peaks[a]; p2 = peaks[b]; }
+  }
+  const streak = struct.streak, sd = struct.streakDir, extUp = struct.extUp, extDown = struct.extDown;
+  const sc = {
+    D:    1.25 + 1.6 * Math.max(0, .3 - Math.abs(s - .5)) + (c > .35 && c < .7 ? .4 : 0) - 1.6 * bimod - 1.3 * Math.max(0, rr - 1.15) - .18 * streak,
+    P:    2.9 * Math.max(0, s - .55) + 1.5 * Math.max(0, stemBelow - .18) + (extUp && !extDown ? .5 : 0) + (sd > 0 ? .1 * streak : 0) - 1.2 * bimod - .9 * Math.max(0, c - .62),
+    b:    2.9 * Math.max(0, .45 - s) + 1.5 * Math.max(0, stemAbove - .18) + (extDown && !extUp ? .5 : 0) + (sd < 0 ? .1 * streak : 0) - 1.2 * bimod - .9 * Math.max(0, c - .62),
+    B:    3.4 * bimod + (extUp || extDown ? .25 : 0),
+    thin: 2.8 * Math.max(0, c - .6) + 1.5 * Math.max(0, rr - 1.05) + .22 * streak + (extUp !== extDown ? .35 : 0) - 1.6 * bimod - 1.2 * Math.max(0, .45 - c),
+  };
+  if (struct.absorb) { if (struct.absorb.side === 'top') { sc.P -= .5; sc.thin -= .6; sc.D += .3; sc.b += .25; } else { sc.b -= .5; sc.thin -= .6; sc.D += .3; sc.P += .25; } }
+  let z = 0; const soft = {}; SHAPES.forEach(k => { soft[k] = Math.exp(sc[k]); z += soft[k]; }); SHAPES.forEach(k => soft[k] /= z);
+  const w = (.12 + .86 * smooth(f, .06, .82)) * smooth(R, 3, 8);
+  SHAPES.forEach(k => out.probs[k] = (1 - w) * PRIOR[k] + w * soft[k]);
+  out.w = w; out.lead = SHAPES.reduce((a, k) => out.probs[k] > out.probs[a] ? k : a, 'D');
+  out.feats = { s, c, rr, bimod, stemBelow, stemAbove, trough: trough === null ? null : st.lo + trough, R };
+  // evidence, weighted so the strongest facts come first
+  const ev = [];
+  ev.push([Math.abs(s - .5) * 3, 'POC sits ' + pct(s) + ' of the way up the range' + (s > .6 ? ' — top-heavy' : s < .4 ? ' — bottom-heavy' : ' — centred')]);
+  ev.push([Math.abs(c - .5) * 2.5, 'value area is ' + pct(c) + ' of the range' + (c > .65 ? ' — volume spread thin' : c < .4 ? ' — tight middle' : '')]);
+  if (bimod > .2) ev.push([bimod * 4, 'two distributions, trough at ' + S.priceOf(st.lo + trough) + ' is ' + pct(1 - bimod * .45 - .3) + ' of the smaller peak']);
+  if (stemBelow > .18) ev.push([stemBelow * 3, 'low-volume stem below value, ' + pct(stemBelow) + ' of the range']);
+  if (stemAbove > .18) ev.push([stemAbove * 3, 'low-volume stem above value, ' + pct(stemAbove) + ' of the range']);
+  ev.push([Math.abs(rr - 1) * 2, 'range ' + rangePts.toFixed(1) + ' pts against a ' + ctx.avgRange + ' pt average']);
+  if (struct.ib) ev.push([struct.ibNote === 'average' ? .3 : 1.2, 'initial balance ' + struct.ibNote + ' (' + struct.ib.w.toFixed(1) + ' pts)']);
+  if (streak >= 2) ev.push([streak * .6, 'one-timeframing ' + (sd > 0 ? 'up' : 'down') + ' for ' + streak + ' brackets']);
+  if (extUp || extDown) ev.push([1, 'range extension ' + (extUp && extDown ? 'both ways — neutral' : extUp ? 'above the initial balance' : 'below the initial balance')]);
+  if (struct.absorb) ev.push([2.2, 'absorption holding the ' + (struct.absorb.side === 'top' ? 'high' : 'low') + ' at ' + S.priceOf(struct.absorb.bin) + ' — ' + Math.round(struct.absorb.q).toLocaleString() + ' contracts, no progress']);
+  ev.sort((a, b) => b[0] - a[0]); out.evidence = ev.slice(0, 4).map(e => e[1]);
+  const vaH = S.priceOf(va.hi), vaL = S.priceOf(va.lo);
+  const inv = {
+    D: ['acceptance beyond ' + vaH + ' or ' + vaL + ' for two brackets → P or b', 'extension past the initial balance that holds and value follows → thin'],
+    P: ['the stem below ' + vaL + ' filling in with volume → D', 'value migrating back down through ' + vaL + ' → b or B'],
+    b: ['the stem above ' + vaH + ' filling in with volume → D', 'value migrating back up through ' + vaH + ' → P or B'],
+    B: ['the trough' + (trough === null ? '' : ' at ' + S.priceOf(st.lo + trough)) + ' filling in → D', 'one distribution overwhelming the other → P or b'],
+    thin: ['a fat middle forming — value area narrowing below 60% of range → D or ' + (sd >= 0 ? 'P' : 'b'), 'a bracket trading through the prior bracket\'s ' + (sd >= 0 ? 'low' : 'high') + ' → exhaustion, likely ' + (sd >= 0 ? 'P' : 'b')],
+  }[out.lead];
+  out.invalidators = inv;
+  if (w < .35) out.invalidators.unshift('mostly base rates — ' + Math.round((1 - w) * 100) + '% prior weight this early');
+  return out;
+}
+
+function readFlow(st, struct){
+  const r = { absorb: struct.absorb, stack: null, div: st.div, exhaust: null, trapped: st.trapped };
+  const bars = st.bars, L = bars.length, lastBar = L ? bars[L - 1] : null;
+  if (lastBar && (lastBar.stackUp || lastBar.stackDown)) r.stack = { dir: lastBar.stackUp ? 'up' : 'down', k: lastBar.k, hi: lastBar.hi, lo: lastBar.lo };
+  if (L >= 9) {
+    const rec = bars.slice(-3), pri = bars.slice(-9, -3), avg = (arr, f) => arr.reduce((x, y) => x + f(y), 0) / arr.length;
+    const dRatio = avg(rec, x => Math.abs(x.delta)) / Math.max(1, avg(pri, x => Math.abs(x.delta))), vRatio = avg(rec, x => x.vol) / Math.max(1, avg(pri, x => x.vol));
+    const priDelta = pri.reduce((x, y) => x + y.delta, 0), tol = Math.max(3, Math.round(2 / S.bin));
+    const nearHi = rec.every(x => x.close >= st.hi - tol) && bars.slice(-12).some(x => x.hi === st.hi), nearLo = rec.every(x => x.close <= st.lo + tol) && bars.slice(-12).some(x => x.lo === st.lo);
+    if (nearHi && dRatio < .5 && vRatio < .7 && priDelta > 0) r.exhaust = { side: 'top', bin: st.hi }; else if (nearLo && dRatio < .5 && vRatio < .7 && priDelta < 0) r.exhaust = { side: 'bot', bin: st.lo };
+  }
+  let regime = 'balance';
+  if (r.exhaust) regime = r.exhaust.side === 'top' ? 'exhaust_top' : 'exhaust_bot';
+  else if (r.absorb) regime = r.absorb.side === 'top' ? 'absorb_top' : 'absorb_bot';
+  else if (L >= 3) { const a = bars.slice(-3), d = a.reduce((x, y) => x + y.delta, 0), pos = a.filter(x => x.delta > 0).length, prog = (a[2].close - a[0].open) * S.bin; if (prog >= 1.5 && d > 0 && pos >= 2) regime = 'drive_up'; else if (prog <= -1.5 && d < 0 && pos <= 1) regime = 'drive_down'; }
+  let strength = .3;
+  if (regime === 'balance') strength = L >= 3 ? clamp(1 - Math.abs((bars[L - 1].close - bars[L - 3].open) * S.bin) / 1.5, .2, 1) : .3;
+  else if (regime === 'drive_up' || regime === 'drive_down') strength = clamp(Math.abs((bars[L - 1].close - bars[L - 3].open) * S.bin) / 4, .3, 1);
+  else if (r.absorb) strength = clamp(r.absorb.q / (640 * (S.context.avgVolume / 78000)), .3, 1); else strength = .6;
+  r.strength = strength; r.regime = regime; return r;
+}
+function readAll(st){ const levels = readLevels(st), struct = readStruct(st), shape = readShape(st, struct, levels), flow = readFlow(st, struct); return { levels, struct, shape, flow }; }
+
+/* ------------------------------------------------------------- markets */
+function OPEN_OF(ev){ return ev[0].p; }
+function buildMarket(sess){
+  const ev = sess.events; let lo = Infinity, hi = -Infinity; ev.forEach(e => { if (e.p < lo) lo = e.p; if (e.p > hi) hi = e.p; });
+  let bin = sess.bin || sess.tick * 2, gLo, gHi, n;
+  for (;;) { gLo = Math.floor(lo / bin) * bin - 3 * bin; gHi = Math.ceil(hi / bin) * bin + 3 * bin; n = Math.round((gHi - gLo) / bin) + 1; if (n <= 54) break; bin *= 2; }
+  const M = Object.assign({}, sess, { bin, n, gLo, binOf: p => clamp(Math.round((p - gLo) / bin), 0, n - 1), priceOf: b => (gLo + b * bin).toFixed(2), priceNum: b => gLo + b * bin, nBrackets: Math.max(1, Math.ceil((ev[ev.length - 1].t - sess.t0) / sess.bracketMs)) });
+  M.context = Object.assign({ priorPoc: OPEN_OF(ev), priorVaLo: OPEN_OF(ev) - 3, priorVaHi: OPEN_OF(ev) + 3, avgRange: (gHi - gLo) || 10, avgIb: ((gHi - gLo) || 10) * .4, avgVolume: ev.reduce((a, e) => a + e.q, 0) }, sess.context || {});
+  withS(M, () => {
+    const st = newState(); M.checkpoints = [cloneState(st)]; M.markers = []; M.regimeTrace = []; M.samples = [];
+    const SAMPLE = Math.max(15, Math.floor(ev.length / 200)); let prev = null;
+    for (let i = 0; i < ev.length; i++) {
+      apply(st, ev[i], i);
+      if ((i + 1) % CK === 0) M.checkpoints.push(cloneState(st));
+      if (i % SAMPLE === 0 || i === ev.length - 1) {
+        const r = readAll(st); M.regimeTrace.push({ i, t: st.lastT, regime: r.flow.regime }); M.samples.push({ i, t: st.lastT, last: st.last, va: r.levels.va, regime: r.flow.regime, ext: [r.struct.extUp, r.struct.extDown], streakDir: r.struct.streakDir, bars: st.bars.length });
+        if (prev) {
+          const Mk = (kind, label, spoken) => M.markers.push({ i, t: st.lastT, kind, label, spoken });
+          if (prev.struct.openType === '—' && r.struct.openType !== '—') Mk('struct', 'Open classified: ' + r.struct.openType, 'The open reads as an ' + r.struct.openType.replace('open ', '') + '.');
+          if (!prev.struct.extUp && r.struct.extUp) Mk('struct', 'Initial balance extended up', 'Range extension above the initial balance — the first hour\'s high has gone.');
+          if (!prev.struct.extDown && r.struct.extDown) Mk('struct', 'Initial balance extended down', 'Range extension below the initial balance — the first hour\'s low has gone.');
+          if (!prev.flow.stack && r.flow.stack) Mk('flow', 'Stacked ' + r.flow.stack.dir + ' imbalances', 'Stacked ' + (r.flow.stack.dir === 'up' ? 'buy' : 'sell') + ' imbalances in the last bar — that is initiative, not drift.');
+          if (!prev.flow.div && r.flow.div) Mk('flow', 'Delta divergence at the ' + (r.flow.div.side === 'top' ? 'high' : 'low'), 'Delta divergence: price made a new ' + (r.flow.div.side === 'top' ? 'high' : 'low') + ' at ' + spokenPrice(M.priceNum(r.flow.div.bin)) + ' but cumulative delta did not confirm it.');
+          if (!prev.flow.trapped && r.flow.trapped) Mk('flow', 'Trapped ' + (r.flow.trapped.side === 'top' ? 'buyers' : 'sellers') + ' at ' + M.priceOf(r.flow.trapped.bin), 'Trapped ' + (r.flow.trapped.side === 'top' ? 'buyers above ' : 'sellers below ') + spokenPrice(M.priceNum(r.flow.trapped.bin)) + ' — heavy aggression at the extreme, and price is already back through it. Their stops are the fuel now.');
+          if (prev.shape.lead !== r.shape.lead && r.shape.w > .3) Mk('shape', 'Reader shifts to ' + SHAPE_NAME[r.shape.lead], 'The shape reader has moved — it now leans ' + spokenShape(r.shape.lead) + '.');
+        }
+        prev = r;
+      }
+    }
+  });
+  return M;
+}
+
+/* ------------------------------------------------------------- ledgers */
+// Rules of the tournament (mirrored in the rules document). Score = session P&L in points × contracts.
+const RULES = { maxPos: 4, maxDD: 20, flatAtClose: true, hysteresisSamples: 3 };
+function ledgerAt(seat, t, lastPrice){
+  let pos = 0, avg = 0, realized = 0, trades = 0, locked = false, lockedAt = null, volume = 0;
+  for (const f of seat.fills) { if (f.t > t) break; trades++; volume += f.qty;
+    if (pos === 0 || Math.sign(pos) === f.side) { avg = (avg * Math.abs(pos) + f.price * f.qty) / (Math.abs(pos) + f.qty); pos += f.side * f.qty; }
+    else { const close = Math.min(Math.abs(pos), f.qty); realized += (f.price - avg) * close * Math.sign(pos); pos -= Math.sign(pos) * close; const rem = f.qty - close; if (rem > 0) { avg = f.price; pos = f.side * rem; } else if (pos === 0) avg = 0; }
+    if (f.lock) { locked = true; lockedAt = f.t; } }
+  const unreal = pos ? (lastPrice - avg) * pos : 0, equity = realized + unreal;
+  let peak = 0, maxDD = 0; for (const c of seat.curve) { if (c.t > t) break; peak = Math.max(peak, c.eq); maxDD = Math.max(maxDD, peak - c.eq); }
+  peak = Math.max(peak, equity); maxDD = Math.max(maxDD, peak - equity);
+  return { pos, avg, realized, unreal, equity, trades, maxDD, locked, lockedAt, volume, perContract: volume ? equity / volume : 0 };
+}
+// deterministic ledger for a persona against its market (DUMMY: a real seat's fills come from the venue)
+function makeLedger(def, M, seed){
+  const rnd = mulberry32(seed), fills = [], curve = []; let pos = 0, avg = 0, realized = 0, entryT = 0, peak = 0, locked = false, lastRegime = 'balance', sinceExt = 99;
+  const price = i => M.events[i].p;
+  const fill = (t, side, qty, p, lock) => { fills.push({ t, side, qty, price: p, lock: !!lock }); if (pos === 0 || Math.sign(pos) === side) { avg = (avg * Math.abs(pos) + p * qty) / (Math.abs(pos) + qty); pos += side * qty; } else { const close = Math.min(Math.abs(pos), qty); realized += (p - avg) * close * Math.sign(pos); pos -= Math.sign(pos) * close; const rem = qty - close; if (rem > 0) { avg = p; pos = side * rem; } } };
+  const flat = (t, p, lock) => { if (pos) fill(t, -Math.sign(pos), Math.abs(pos), p, lock); };
+  M.samples.forEach((sm, k) => {
+    if (locked) { curve.push({ t: sm.t, eq: realized }); return; }
+    const p = price(sm.i), eq = realized + (pos ? (p - avg) * pos : 0); peak = Math.max(peak, eq);
+    if (peak - eq >= RULES.maxDD) { flat(sm.t, p, true); locked = true; curve.push({ t: sm.t, eq: realized }); return; }
+    curve.push({ t: sm.t, eq });
+    if (k < 4) return;
+    const va = sm.va, sz = def.size, reg = sm.regime, last = sm.last, pts = pos ? (p - avg) * Math.sign(pos) : 0;
+    sinceExt = (sm.ext[0] || sm.ext[1]) ? sinceExt + 1 : 0;
+    switch (def.persona) {
+      case 'fader': if (!pos && reg === 'balance' && va.poc >= 0) { if (last <= va.lo) fill(sm.t, 1, sz, p); else if (last >= va.hi) fill(sm.t, -1, sz, p); } else if (pos && ((Math.sign(pos) > 0 && last >= va.poc) || (Math.sign(pos) < 0 && last <= va.poc) || pts < -3)) flat(sm.t, p); break;
+      case 'momentum': if (!pos && reg === 'drive_up') fill(sm.t, 1, sz, p); else if (!pos && reg === 'drive_down') fill(sm.t, -1, sz, p); else if (pos && (reg === 'balance' || (pos > 0 && reg === 'drive_down') || (pos < 0 && reg === 'drive_up') || pts < -2.5)) flat(sm.t, p); break;
+      case 'absorber': if (!pos && reg === 'absorb_top') fill(sm.t, -1, sz, p); else if (!pos && reg === 'absorb_bot') fill(sm.t, 1, sz, p); else if (pos && ((pos < 0 && last <= va.poc) || (pos > 0 && last >= va.poc) || pts < -3)) flat(sm.t, p); break;
+      case 'breakout': if (!pos && sinceExt === 1) fill(sm.t, sm.ext[0] ? 1 : -1, sz, p); else if (pos && (reg !== lastRegime || pts < -2.5 || pts > 6)) flat(sm.t, p); break;
+      case 'scalper': if (!pos && k % 5 === 0 && sm.bars >= 3) fill(sm.t, rnd() < .5 ? 1 : -1, sz, p); else if (pos && (k - entryT >= 3 || pts < -1.5)) flat(sm.t, p); break;
+      case 'sleeper': if (!pos && (k === 24 || k === 110) && sm.streakDir) fill(sm.t, sm.streakDir > 0 ? 1 : -1, sz, p); else if (pos && (pts > 5 || pts < -4 || k - entryT > 40)) flat(sm.t, p); break;
+      case 'gambler': if (!pos && k === 12) fill(sm.t, rnd() < .5 ? 1 : -1, sz, p); else if (pos && (pts < -8 || pts > 12)) flat(sm.t, p); break;
+    }
+    if (pos && fills[fills.length - 1].t === sm.t && Math.abs(pos) === Math.abs(fills[fills.length - 1].qty)) entryT = k;
+    lastRegime = reg;
+  });
+  if (RULES.flatAtClose && pos) { const e = M.events[M.events.length - 1]; flat(e.t, e.p); }
+  return { fills, curve };
+}
+
+/* ------------------------------------------------------------ tournament */
+const T = { mode: 'shared', seats: [], focus: -1, view: 'arena', desk: null, leader: null, leadPend: null, leadN: 0, prevStand: null };
+function buildArena(){
+  T.seats = SEAT_DEFS.map((def, i) => { const M = T.mode === 'shared' ? T.desk : buildMarket(OWN_TAPES[i]()); const L = withS(M, () => makeLedger(def, M, 1000 + i * 17)); return Object.assign({ market: M, fills: L.fills, curve: L.curve }, def); });
+  T.leader = null; T.leadPend = null; T.leadN = 0; T.prevStand = null;
+}
+function seatSnapshot(seat, t){ const M = seat.market; return withS(M, () => { const st = stateAt(idxAt(M, t)); const r = readAll(st); const lp = st.last >= 0 ? M.priceNum(st.last) : M.events[0].p; return { st, r, ledger: ledgerAt(seat, t, lp), lastPrice: lp }; }); }
+function standingsAt(t){
+  const rows = T.seats.map(s => { const snap = seatSnapshot(s, t); return { seat: s, snap, score: snap.ledger.equity, dd: snap.ledger.maxDD, pos: snap.ledger.pos, locked: snap.ledger.locked, regime: snap.r.flow.regime, vol: snap.ledger.volume, fills: snap.ledger.trades, perC: snap.ledger.perContract }; });
+  rows.sort((a, b) => b.score - a.score || a.dd - b.dd); rows.forEach((r, i) => r.rank = i + 1);
+  return rows;
+}
+function readTournament(rows, t){
+  const lead = rows[0], second = rows[1];
+  // leader with hysteresis: a new leader must hold for RULES.hysteresisSamples consecutive readings
+  if (T.leader === null) T.leader = lead.seat.id;
+  else if (lead.seat.id !== T.leader) { if (T.leadPend === lead.seat.id) T.leadN++; else { T.leadPend = lead.seat.id; T.leadN = 1; } if (T.leadN >= RULES.hysteresisSamples) { T.leader = lead.seat.id; T.leadPend = null; T.leadN = 0; } } else { T.leadPend = null; T.leadN = 0; }
+  const leaderRow = rows.find(r => r.seat.id === T.leader) || lead;
+  const longs = rows.filter(r => r.pos > 0).length, shorts = rows.filter(r => r.pos < 0).length, flats = rows.length - longs - shorts, locked = rows.filter(r => r.locked);
+  let mover = null; if (T.prevStand) { let best = 0; rows.forEach(r => { const p = T.prevStand.find(x => x.seat.id === r.seat.id); if (p) { const d = r.score - p.score; if (Math.abs(d) > Math.abs(best)) { best = d; mover = { row: r, d }; } } }); if (mover && Math.abs(mover.d) < 2) mover = null; }
+  const vol = rows.reduce((a, r) => a + r.vol, 0), fillsN = rows.reduce((a, r) => a + r.fills, 0), eff = rows.filter(r => r.vol >= 4).sort((a, b) => b.perC - a.perC)[0] || null;
+  return { vol, fillsN, eff, leader: leaderRow, second, gap: leaderRow.score - (rows.find(r => r.seat.id !== leaderRow.seat.id) || leaderRow).score, longs, shorts, flats, locked, mover, top3: rows.slice(0, 3) };
+}
+
+/* --------------------------------------------------------- speech helpers */
+/* --------------------------------------------------------- speech helpers */
+const ONES = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+const TENS = ['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+function two(n){ n = Math.round(n); if (n < 20) return ONES[n]; return TENS[Math.floor(n / 10)] + (n % 10 ? '-' + ONES[n % 10] : ''); }
+function spokenPrice(p){
+  const ip = Math.floor(p), frac = Math.round((p - ip) * 100), hi = Math.floor(ip / 100), lo = ip % 100;
+  let s = hi >= 100 ? String(ip) : hi ? two(hi) + ' ' + (lo < 10 ? 'oh-' + ONES[lo] : two(lo)) : two(lo);
+  if (frac === 50) s += ' and a half'; else if (frac === 25) s += ' and a quarter'; else if (frac === 75) s += ' and three quarters'; else if (frac) s += ' point ' + frac;
+  return s;
+}
+function spokenPct(x){ const p = Math.round(x * 100); if (p >= 80) return 'better than four in five'; if (p >= 65) return 'about two thirds'; if (p >= 55) return 'a little over half'; if (p >= 45) return 'about half'; if (p >= 30) return 'about a third'; if (p >= 20) return 'roughly one in four'; return 'well under a quarter'; }
+function spokenShape(k){ return { D: 'a balanced D-shape', P: 'a P-shape — short covering', b: 'a b-shape — long liquidation', B: 'a double distribution', thin: 'a thin trend day' }[k]; }
+const VAR = (pool, v) => pool[v % pool.length];
+const clockOf = t => new Date(t).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/New_York' });
+function spokenClock(t){ const d = new Date(t), h = +d.toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/New_York' }), m = +d.toLocaleString('en-US', { minute: 'numeric', timeZone: 'America/New_York' }); return two(h > 12 ? h - 12 : h) + (m === 0 ? ' o\'clock' : m < 10 ? ' oh-' + ONES[m] : ' ' + two(m)); }
+
+
+const spokenPts = x => { const a = Math.abs(x), i = Math.floor(a), d = Math.round((a - i) * 10) % 10; return (x < 0 ? 'minus ' : x > 0 ? 'plus ' : '') + (i > 99 ? String(i) : two(i)) + (d ? ' point ' + ONES[d] : '') + (a === 1 ? ' point' : ' points'); };
+const fmtPts = x => (x < 0 ? '−' : x > 0 ? '+' : '') + Math.abs(x).toFixed(1);
+
+/* ---------------------------------------------------------------- facts */
+function buildFacts(r, st, seat, ledger){
+  const F = [], sh = r.shape, s = r.struct, L = r.levels, fl = r.flow, va = L.va, w = sh.w, lead = sh.lead, p = sh.probs[lead];
+  const add = (id, kind, written, spoken, importance, confidence, refs) => F.push({ id, kind, written, spoken, importance, confidence, refs });
+  const bk = st.brackets.length ? LETTERS[st.brackets[st.brackets.length - 1].k] : '—';
+  add('clock.now', 'clock', clockOf(st.lastT) + ' ET, bracket ' + bk + ', ' + pct(s.f) + ' of the session done.', 'It\'s ' + spokenClock(st.lastT) + ' New York, bracket ' + bk + ', ' + spokenPct(s.f) + ' of the session done.', .3, 1, { reader: 'clock', t: st.lastT, f: +s.f.toFixed(3) });
+  add('flow.regime', 'flow', 'Regime: ' + REGIMES[fl.regime] + '.', { balance: 'The tape is in balance — two-sided, rotational, nothing being defended hard.', drive_up: 'Buyers are driving this higher — initiative, not drift.', drive_down: 'Sellers are pushing this lower — initiative, not drift.', absorb_top: 'Absorption at the high: buyers keep paying up and the high is not moving. Someone large is sitting on the offer.', absorb_bot: 'Absorption at the low: sellers keep hitting it and the low is not moving. Someone large is sitting on the bid.', exhaust_top: 'Buyers are exhausting at the high — each bar brings less delta and less volume, and price is barely adding to it.', exhaust_bot: 'Sellers are exhausting at the low — the pressure is thinning out bar by bar.' }[fl.regime], .85, 1, { reader: 'flow', regime: fl.regime, strength: +fl.strength.toFixed(2), bars: st.bars.slice(-3).map(b => ({ k: b.k, delta: Math.round(b.delta), vol: Math.round(b.vol), close: S.priceOf(b.close) })) });
+  const runner = SHAPES.filter(k => k !== lead).reduce((a, k) => sh.probs[k] > sh.probs[a] ? k : a, SHAPES.find(k => k !== lead)), close = sh.probs[lead] - sh.probs[runner] < .1;
+  if (w < .33) add('shape.lead', 'shape', 'Too early to call a shape; base rates favour balance (D ' + pct(sh.probs.D) + ').', VAR(['Too early to call a shape. The base rate still says balance.', 'No shape call yet — this early the reader is mostly reading base rates, and base rates say balance.'], st.brackets.length), .55, w, { reader: 'shape', probs: rp(sh.probs), w: +w.toFixed(2) });
+  else if (w < .6) add('shape.lead', 'shape', 'The profile is leaning ' + SHAPE_NAME[lead] + ' (' + pct(p) + ')' + (close ? ', with ' + SHAPE_NAME[runner] + ' close behind (' + pct(sh.probs[runner]) + ').' : '.'), VAR(['The profile is leaning toward ' + spokenShape(lead) + ', ' + spokenPct(p) + (close ? ', with ' + spokenShape(runner) + ' close behind.' : '.'), 'Early lean: ' + spokenShape(lead) + ', ' + spokenPct(p) + '.' + (close ? ' Not decisive — ' + spokenShape(runner) + ' is right behind it.' : '')], st.brackets.length), .85, w, { reader: 'shape', probs: rp(sh.probs), w: +w.toFixed(2) });
+  else add('shape.lead', 'shape', 'The reader favours ' + SHAPE_NAME[lead] + ' (' + pct(p) + ')' + (close ? '; ' + SHAPE_NAME[runner] + ' remains live (' + pct(sh.probs[runner]) + ').' : '.'), VAR(['The reader now favours ' + spokenShape(lead) + ', ' + spokenPct(p) + '.' + (close ? ' It is not alone: ' + spokenShape(runner) + ' is still live.' : ''), 'This is reading as ' + spokenShape(lead) + ' — ' + spokenPct(p) + ' on the reader.' + (close ? ' ' + spokenShape(runner) + ' is close behind, so hold that loosely.' : '')], st.brackets.length), .95, w, { reader: 'shape', probs: rp(sh.probs), w: +w.toFixed(2) });
+  if (sh.evidence.length) add('shape.why', 'shape', 'Because: ' + sh.evidence.slice(0, 2).join('; ') + '.', 'Why: ' + speakable(sh.evidence[0]) + (sh.evidence[1] ? ', and ' + speakable(sh.evidence[1]) : '') + '.', .7, w, { reader: 'shape', evidence: sh.evidence.slice(0, 2) });
+  if (sh.invalidators.length) { const inv = sh.invalidators.find(x => !x.startsWith('mostly base rates')) || sh.invalidators[0]; add('shape.watch', 'shape', 'That changes if ' + inv + '.', 'What would change that: ' + speakable(inv) + '.', .8, w, { reader: 'shape', invalidator: inv }); }
+  if (s.openType !== '—') add('struct.open', 'struct', 'Open type: ' + s.openType + '.', 'The open was an ' + s.openType.replace('open ', '') + '.', s.done <= 4 ? .7 : .35, 1, { reader: 'struct', openType: s.openType });
+  if (s.ib && s.done >= 3) add('struct.ib', 'struct', 'Initial balance ' + s.ibNote + ', ' + S.priceOf(s.ib.lo) + '–' + S.priceOf(s.ib.hi) + '.', 'The initial balance is ' + s.ibNote + ' — ' + spokenPrice(S.priceNum(s.ib.lo)) + ' to ' + spokenPrice(S.priceNum(s.ib.hi)) + '.', s.done <= 4 ? .65 : .3, 1, { reader: 'struct', ib: [S.priceOf(s.ib.lo), S.priceOf(s.ib.hi)], w: s.ib.w });
+  if (s.extUp || s.extDown) add('struct.ext', 'struct', 'Range extension ' + (s.extUp && s.extDown ? 'both ways — neutral so far' : s.extUp ? 'above the initial balance' : 'below the initial balance') + '.', s.extUp && s.extDown ? 'Range has extended both ways — that reads neutral, and neutral days close in the middle.' : 'Range has extended ' + (s.extUp ? 'above' : 'below') + ' the initial balance and is holding.', .6, 1, { reader: 'struct', extUp: s.extUp, extDown: s.extDown });
+  if (s.streak >= 2) add('struct.otf', 'struct', 'One-timeframing ' + (s.streakDir > 0 ? 'up' : 'down') + ' for ' + s.streak + ' brackets.', 'One-timeframing ' + (s.streakDir > 0 ? 'higher' : 'lower') + ' for ' + two(s.streak) + ' brackets running.', .6 + .05 * s.streak, 1, { reader: 'struct', streak: s.streak, dir: s.streakDir });
+  if (s.migration !== '—' && s.done >= 3) { const cat = s.migration.split(' · ')[0]; add('struct.mig', 'struct', s.migration.replace(' · POC', '; POC') + ' vs yesterday.', { 'value above yesterday': 'Value has built above yesterday\'s — that is acceptance higher, not a probe.', 'value below yesterday': 'Value has built below yesterday\'s — acceptance lower.', 'value inside yesterday': 'Value is sitting inside yesterday\'s value — a balanced, rotational picture so far.', 'value overlapping': 'Value is overlapping yesterday\'s — no clear migration yet.' }[cat] || cat, .5, 1, { reader: 'struct', migration: s.migration }); }
+  if (va.poc >= 0) {
+    add('levels.poc', 'levels', 'POC ' + S.priceOf(va.poc) + '; value ' + S.priceOf(va.lo) + '–' + S.priceOf(va.hi) + '.', 'Point of control ' + spokenPrice(S.priceNum(va.poc)) + '. ' + (va.lo === va.hi ? 'Value is a single level so far.' : 'Value from ' + spokenPrice(S.priceNum(va.lo)) + ' up to ' + spokenPrice(S.priceNum(va.hi)) + '.'), .6, 1, { reader: 'levels', poc: S.priceOf(va.poc), va: [S.priceOf(va.lo), S.priceOf(va.hi)] });
+    if (L.lvn.length) add('levels.lvn', 'levels', 'Low-volume node' + (L.lvn.length > 1 ? 's' : '') + ' at ' + L.lvn.map(b => S.priceOf(b)).join(' and ') + '.', 'Thin spot' + (L.lvn.length > 1 ? 's' : '') + ' in the profile at ' + L.lvn.map(b => spokenPrice(S.priceNum(b))).join(' and ') + ' — price tends to move fast through those.', .45, 1, { reader: 'levels', lvn: L.lvn.map(b => S.priceOf(b)) });
+    if (L.poorHigh || L.poorLow) add('levels.poor', 'levels', (L.poorHigh ? 'Poor high at ' + S.priceOf(st.hi) : '') + (L.poorHigh && L.poorLow ? '; ' : '') + (L.poorLow ? 'poor low at ' + S.priceOf(st.lo) : '') + ' — unfinished.', (L.poorHigh ? 'The high at ' + spokenPrice(S.priceNum(st.hi)) + ' is a poor high — flat, no tail, unfinished business up there.' : '') + (L.poorLow ? (L.poorHigh ? ' ' : '') + 'The low at ' + spokenPrice(S.priceNum(st.lo)) + ' is a poor low — no rejection, likely to be revisited.' : ''), .7, 1, { reader: 'levels', poorHigh: L.poorHigh, poorLow: L.poorLow });
+  }
+  if (fl.stack) add('flow.stack', 'flow', 'Stacked ' + fl.stack.dir + ' imbalances in the last bar (' + S.priceOf(fl.stack.lo) + '–' + S.priceOf(fl.stack.hi) + ').', 'Stacked ' + (fl.stack.dir === 'up' ? 'buy' : 'sell') + ' imbalances in the last bar, ' + spokenPrice(S.priceNum(fl.stack.lo)) + ' to ' + spokenPrice(S.priceNum(fl.stack.hi)) + ' — initiative chewing through resting orders.', .8, 1, { reader: 'flow', stack: fl.stack.dir, bar: fl.stack.k });
+  if (fl.div) add('flow.div', 'flow', 'Delta divergence at the ' + (fl.div.side === 'top' ? 'high' : 'low') + ' (' + S.priceOf(fl.div.bin) + ').', 'Delta divergence: a new ' + (fl.div.side === 'top' ? 'high' : 'low') + ' at ' + spokenPrice(S.priceNum(fl.div.bin)) + ' that cumulative delta did not confirm. A warning, not a signal.', .8, 1, { reader: 'flow', div: fl.div.side, at: S.priceOf(fl.div.bin) });
+  if (fl.trapped) add('flow.trap', 'flow', 'Trapped ' + (fl.trapped.side === 'top' ? 'buyers' : 'sellers') + ' at ' + S.priceOf(fl.trapped.bin) + ' (' + Math.round(fl.trapped.q) + ' contracts).', 'Trapped ' + (fl.trapped.side === 'top' ? 'buyers above ' : 'sellers below ') + spokenPrice(S.priceNum(fl.trapped.bin)) + ' — about ' + Math.round(fl.trapped.q / 50) * 50 + ' contracts went in aggressively at the extreme, and price is back through it.', .9, 1, { reader: 'flow', trapped: fl.trapped.side, at: S.priceOf(fl.trapped.bin), q: Math.round(fl.trapped.q) });
+  if (fl.absorb) add('flow.absorb', 'flow', 'Absorption at ' + S.priceOf(fl.absorb.bin) + ': ' + Math.round(fl.absorb.q).toLocaleString() + ' contracts without progress.', 'The absorption figure: ' + Math.round(fl.absorb.q / 100) * 100 + ' contracts at ' + spokenPrice(S.priceNum(fl.absorb.bin)) + ' and the ' + (fl.absorb.side === 'top' ? 'high' : 'low') + ' has not moved.', .7, 1, { reader: 'flow', absorb: fl.absorb.side, at: S.priceOf(fl.absorb.bin), q: Math.round(fl.absorb.q) });
+  add('flow.delta', 'flow', 'Cumulative delta ' + fmtN(st.cumDelta) + '.', 'Cumulative delta is ' + (st.cumDelta >= 0 ? 'positive' : 'negative') + ', ' + (Math.abs(st.cumDelta) > 3000 ? 'strongly' : 'modestly') + '.', .4 + Math.min(.3, Math.abs(st.cumDelta) / 20000), 1, { reader: 'flow', cumDelta: Math.round(st.cumDelta) });
+  // the seat's own book, read against the market: description only, never advice
+  if (seat && ledger) {
+    const nm = seat.name.split(' ')[0];
+    if (ledger.locked) add('seat.book', 'seat', nm + ' is locked out: drawdown limit reached, flat at ' + fmtPts(ledger.equity) + ' pts.', nm + ' is out — the drawdown limit hit and the book was flattened at ' + spokenPts(ledger.equity) + '.', .95, 1, { reader: 'ledger', seat: seat.id, locked: true, equity: +ledger.equity.toFixed(2) });
+    else if (ledger.pos) { const side = ledger.pos > 0 ? 'long' : 'short', vs = va.poc >= 0 ? (ledger.avg < S.priceNum(va.lo) ? ' below value' : ledger.avg > S.priceNum(va.hi) ? ' above value' : ' inside value') : '';
+      add('seat.book', 'seat', nm + ' is ' + side + ' ' + Math.abs(ledger.pos) + ' from ' + ledger.avg.toFixed(2) + vs + ', ' + fmtPts(ledger.unreal / Math.abs(ledger.pos)) + ' pts per contract; session ' + fmtPts(ledger.equity) + '.', nm + ' is ' + side + ' ' + two(Math.abs(ledger.pos)) + ' from ' + spokenPrice(ledger.avg) + vs + ', ' + spokenPts(+(ledger.unreal / Math.abs(ledger.pos)).toFixed(1)) + ' a contract. Session ' + spokenPts(+ledger.equity.toFixed(1)) + '.', .8, 1, { reader: 'ledger', seat: seat.id, pos: ledger.pos, avg: +ledger.avg.toFixed(2), unreal: +ledger.unreal.toFixed(2), equity: +ledger.equity.toFixed(2) }); }
+    else add('seat.book', 'seat', nm + ' is flat; session ' + fmtPts(ledger.equity) + ' pts over ' + ledger.trades + ' fills.', nm + ' is flat, ' + spokenPts(+ledger.equity.toFixed(1)) + ' on the session over ' + two(ledger.trades) + ' fills.', ledger.trades ? .5 : .3, 1, { reader: 'ledger', seat: seat.id, pos: 0, equity: +ledger.equity.toFixed(2), trades: ledger.trades });
+  }
+  return F;
+}
+function buildTournamentFacts(tr, rows){
+  const F = [], add = (id, written, spoken, importance, refs) => F.push({ id, kind: 'tournament', written, spoken, importance, confidence: 1, refs });
+  const nm = r => r.seat.name.split(' ')[0];
+  if (tr.leader.score === 0 && tr.gap === 0 && tr.longs + tr.shorts === 0) { add('tour.leader', 'All seats level and flat at the open.', 'All eight seats are flat and level at the open — nothing on the board yet.', .5, { reader: 'tournament', level: true }); return F; }
+  if (tr.leader.score < 1) add('tour.leader', 'No one has separated yet; ' + tr.leader.seat.name + ' nominally ahead at ' + fmtPts(tr.leader.score) + ' pts.', 'Nobody has separated from the field yet — ' + nm(tr.leader) + ' is nominally ahead at ' + spokenPts(+tr.leader.score.toFixed(1)) + '.', .6, { reader: 'tournament', leader: tr.leader.seat.id, score: +tr.leader.score.toFixed(2), gap: +tr.gap.toFixed(2) });
+  else add('tour.leader', 'Leader: ' + tr.leader.seat.name + ' at ' + fmtPts(tr.leader.score) + ' pts' + (tr.gap > 0 ? ', ' + fmtPts(tr.gap) + ' clear' : '') + '.', nm(tr.leader) + ' leads at ' + spokenPts(+tr.leader.score.toFixed(1)) + (tr.gap > .5 ? ', ' + spokenPts(+tr.gap.toFixed(1)).replace('plus ', '') + ' clear of the field.' : ', with the field right behind.'), .9, { reader: 'tournament', leader: tr.leader.seat.id, score: +tr.leader.score.toFixed(2), gap: +tr.gap.toFixed(2) });
+  add('tour.top3', 'Top three: ' + tr.top3.map(r => r.seat.name + ' ' + fmtPts(r.score)).join(', ') + '.', 'The top three: ' + tr.top3.map(r => nm(r) + ' at ' + spokenPts(+r.score.toFixed(1))).join(', ') + '.', .6, { reader: 'tournament', top3: tr.top3.map(r => [r.seat.id, +r.score.toFixed(2)]) });
+  add('tour.book', tr.longs + ' long, ' + tr.shorts + ' short, ' + tr.flats + ' flat.', (tr.flats === rows.length ? 'Everyone is flat' : two(tr.longs) + ' of the eight ' + (tr.longs === 1 ? 'is' : 'are') + ' long, ' + two(tr.shorts) + ' short, ' + two(tr.flats) + ' flat') + (tr.longs >= 6 ? ' — the room is crowded on one side.' : tr.shorts >= 6 ? ' — the room is crowded on one side.' : '.'), tr.longs >= 6 || tr.shorts >= 6 ? .8 : .45, { reader: 'tournament', longs: tr.longs, shorts: tr.shorts, flats: tr.flats });
+  if (tr.mover) add('tour.mover', 'Biggest move: ' + tr.mover.row.seat.name + ' ' + fmtPts(tr.mover.d) + ' pts since the last bracket.', 'Biggest mover since the last bracket: ' + nm(tr.mover.row) + ', ' + spokenPts(+tr.mover.d.toFixed(1)) + '.', .7, { reader: 'tournament', seat: tr.mover.row.seat.id, d: +tr.mover.d.toFixed(2) });
+  if (tr.vol > 0) add('tour.vol', 'Arena volume: ' + tr.vol + ' contracts over ' + tr.fillsN + ' fills' + (tr.eff ? '; best per contract ' + tr.eff.seat.name + ' at ' + fmtPts(tr.eff.perC) + '.' : '.'), 'The arena has traded ' + (tr.vol > 99 ? String(tr.vol) : two(tr.vol)) + ' contracts across ' + (tr.fillsN > 99 ? String(tr.fillsN) : two(tr.fillsN)) + ' fills.' + (tr.eff ? ' Most efficient per contract: ' + nm(tr.eff) + ', ' + spokenPts(+tr.eff.perC.toFixed(1)) + ' a contract' + (tr.eff.seat.id !== tr.leader.seat.id ? ' — not the leader, which tells you the leader is carrying size.' : '.') : ''), .55, { reader: 'tournament', volume: tr.vol, fills: tr.fillsN, best: tr.eff ? [tr.eff.seat.id, +tr.eff.perC.toFixed(2)] : null });
+  if (tr.locked.length) add('tour.lock', tr.locked.map(r => r.seat.name).join(', ') + ' locked out on drawdown.', tr.locked.map(nm).join(' and ') + (tr.locked.length > 1 ? ' are' : ' is') + ' out on the drawdown limit.', .9, { reader: 'tournament', locked: tr.locked.map(r => r.seat.id) });
+  return F;
+}
+const rp = o => { const r = {}; Object.keys(o).forEach(k => r[k] = +o[k].toFixed(2)); return r; };
+function speakable(t){ return t.replace(/\b(\d{4}\.\d{2})\b/g, m => spokenPrice(parseFloat(m))).replace(/(\d+)%/g, (m, d) => d + ' percent').replace(/ → /g, ' — that would point to ').replace(/×/g, 'times').replace(/ — /g, ', ').replace(/\bPOC\b/g, 'point of control').replace(/\bpts?\b/g, 'points').replace(/\bIB\b/g, 'initial balance'); }
+
+/* ---------------------------------------------------------------- beats */
+const ENGINE = {
+  lastFacts: {}, lastSig: {}, lastAt: {}, versions: {}, queue: [], accepted: [], readCount: 0, log: [], seenMarkers: new Set(), pend: null, pendN: 0,
+  reset(){ this.lastFacts = {}; this.lastSig = {}; this.lastAt = {}; this.versions = {}; this.queue = []; this.accepted = []; this.readCount = 0; this.log = []; this.seenMarkers = new Set(); this.pend = null; this.pendN = 0; TELE.reset(); renderQueue(); renderLog(); renderSync(); },
+  step(facts, st, r, ctx){
+    const byId = {}; facts.forEach(f => byId[f.id] = f);
+    const sh = r.shape, s = r.struct, L = r.levels, fl = r.flow, va = L.va, done = st.brackets.length, tier = sh.w < .33 ? 0 : sh.w < .6 ? 1 : 2, who = ctx.seat ? ctx.seat.id : 'desk', tr = ctx.tour, lg = ctx.ledger;
+    const sigs = {
+      regime: { who, regime: fl.regime }, headline: { who, lead: sh.lead, tier, p: sh.probs[sh.lead], done }, watch: { who, lead: sh.lead, tier },
+      structure: { who, open: s.openType, ib: s.ibNote, up: s.extUp, dn: s.extDown, streak: s.streak < 2 ? 0 : Math.min(s.streak, 4), mig: s.migration.split(' · ')[0] },
+      levels: { who, poc: va.poc, lo: va.lo, hi: va.hi, ph: L.poorHigh, pl: L.poorLow },
+      flow: { who, sign: Math.sign(st.cumDelta), strong: Math.abs(st.cumDelta) > 3000, abs: fl.absorb ? fl.absorb.side + fl.absorb.bin : '', stack: fl.stack ? fl.stack.dir + fl.stack.k : '', div: fl.div ? fl.div.side + fl.div.bin : '', trap: fl.trapped ? fl.trapped.side + fl.trapped.k : '' },
+      seat: lg ? { who, pos: lg.pos, avg: +lg.avg.toFixed(2), locked: lg.locked, trades: lg.trades } : null,
+      tournament: tr ? { leader: tr.leader.seat.id, top3: tr.top3.map(x => x.seat.id).join(), locked: tr.locked.length, book: (tr.longs >= 6 ? 'L' : tr.shorts >= 6 ? 'S' : 'mixed'), mover: tr.mover ? tr.mover.row.seat.id + Math.round(tr.mover.d) : '', vol: Math.floor(tr.vol / 25) } : null,
+    };
+    const material = {
+      regime: (a, b) => { if (a.who !== b.who) return true; if (a.regime === b.regime) { this.pend = null; this.pendN = 0; return false; } if (this.pend === a.regime) this.pendN++; else { this.pend = a.regime; this.pendN = 1; } if (this.pendN >= 4) { this.pend = null; this.pendN = 0; return true; } return false; },
+      headline: (a, b) => a.who !== b.who || a.lead !== b.lead || a.tier !== b.tier || Math.abs(a.p - b.p) >= .1 || a.done !== b.done,
+      watch: (a, b) => a.who !== b.who || a.lead !== b.lead || a.tier !== b.tier,
+      structure: (a, b) => JSON.stringify(a) !== JSON.stringify(b),
+      levels: (a, b) => a.who !== b.who || Math.abs(a.poc - b.poc) >= 2 || Math.abs(a.lo - b.lo) >= 3 || Math.abs(a.hi - b.hi) >= 3 || (a.ph && !b.ph) || (a.pl && !b.pl),
+      flow: (a, b) => JSON.stringify(a) !== JSON.stringify(b),
+      seat: (a, b) => JSON.stringify(a) !== JSON.stringify(b),
+      tournament: (a, b) => a.leader !== b.leader || a.top3 !== b.top3 || a.locked !== b.locked || a.book !== b.book || (a.mover && a.mover !== b.mover) || a.vol !== b.vol,
+    };
+    const hot = !!(fl.trapped || fl.stack || fl.div), pre = ctx.seat ? ctx.seat.name.split(' ')[0].toUpperCase() + ' · ' : '';
+    const tp = this.lastSig.tournament, tourHot = !!(sigs.tournament && tp && (sigs.tournament.leader !== tp.leader || sigs.tournament.locked !== tp.locked));
+    const groups = [
+      ['tournament', 'TOURNAMENT', ['tour.leader', 'tour.lock', 'tour.mover', 'tour.book', 'tour.top3', 'tour.vol'], tourHot ? .95 : .7],
+      ['seat', pre + 'BOOK', ['seat.book'], lg && (lg.locked || lg.pos) ? .8 : .45],
+      ['regime', pre + 'REGIME', ['flow.regime'], fl.regime === 'balance' ? .6 : .95],
+      ['headline', pre + 'HEADLINE', ['clock.now', 'shape.lead', 'shape.why'], .9],
+      ['watch', pre + 'WHAT WOULD CHANGE IT', ['shape.watch'], .8],
+      ['structure', pre + 'STRUCTURE', ['struct.open', 'struct.ib', 'struct.ext', 'struct.otf', 'struct.mig'], .6],
+      ['levels', pre + 'LEVELS', ['levels.poc', 'levels.lvn', 'levels.poor'], .55],
+      ['flow', pre + 'ORDER FLOW', ['flow.trap', 'flow.stack', 'flow.div', 'flow.absorb', 'flow.delta'], hot ? .92 : .45],
+    ];
+    const MIN_GAP = 90 * 1000;
+    groups.forEach(([kind, title, ids, imp]) => {
+      const fs = ids.map(i => byId[i]).filter(Boolean); if (!fs.length || !sigs[kind]) return;
+      const sig = sigs[kind], prevSig = this.lastSig[kind];
+      if (prevSig && !material[kind](sig, prevSig)) return;
+      if (prevSig && imp < .9 && st.lastT - (this.lastAt[kind] || 0) < (kind === 'levels' ? 4 * MIN_GAP : kind === 'tournament' ? 6 * MIN_GAP : MIN_GAP)) return;
+      const prevKey = this.lastFacts[kind] || '', changedIds = fs.filter(f => !prevKey.includes(f.spoken)).map(f => f.id);
+      this.lastSig[kind] = sig; this.lastAt[kind] = st.lastT; this.lastFacts[kind] = fs.map(f => f.spoken).join(' ');
+      const v = (this.versions[kind] = (this.versions[kind] || 0) + 1);
+      this.enqueue({ id: kind + '#' + v, kind, title, spoken: fs.map(f => f.spoken).join(' '), written: fs.map(f => f.written).join(' '), importance: imp, confidence: Math.min(...fs.map(f => f.confidence)), status: 'queued', facts: fs.map(f => f.id), changed: changedIds, isNew: v === 1, t: st.lastT, refs: fs.map(f => f.refs) });
+    });
+    (ctx.market.markers || []).forEach(m => { const key = who + ':' + m.i; if (m.t <= st.lastT && !this.seenMarkers.has(key)) { this.seenMarkers.add(key); const v = (this.versions.event = (this.versions.event || 0) + 1); this.enqueue({ id: 'event#' + v, kind: 'event', title: pre + 'EVENT · ' + m.kind.toUpperCase(), spoken: m.spoken, written: m.label + '.', importance: 1, confidence: 1, status: 'queued', facts: ['marker.' + m.i], changed: [], isNew: true, t: m.t, refs: [{ marker: m.label, i: m.i }] }); } });
+  },
+  enqueue(beat){ const j = this.queue.findIndex(b => b.kind === beat.kind); if (j >= 0) this.queue.splice(j, 1); if (UI.auto && beat.importance >= .5) this.accept(beat); else this.queue.push(beat); this.queue.sort((a, b) => b.importance - a.importance); renderQueue(); },
+  accept(beat){ beat.status = 'accepted'; this.accepted.push(beat); TELE.append(beat); this.queue = this.queue.filter(b => b !== beat); renderQueue(); },
+  skip(beat){ beat.status = 'skipped'; this.queue = this.queue.filter(b => b !== beat); renderQueue(); },
+  markRead(beat){ if (beat.status === 'read') return; beat.status = 'read'; this.readCount++; this.log.push({ at: Date.now(), tape: beat.t, beat }); renderLog(); },
+};
+
+/* --------------------------------------------------------------- producer accordion */
+// T.mode stays in the model ('shared' | 'own'); the screen no longer offers own tapes — a broadcast has one market, or one per tile.
+const CARDS = [
+  { key: 'cRg', name: 'Regime', kinds: ['regime', 'event'] },
+  { key: 'cSh', name: 'Shape', kinds: ['headline', 'watch'] },
+  { key: 'cL3', name: 'Lower third', kinds: ['structure', 'seat'] },
+  { key: 'cTk', name: 'Ticker', kinds: ['levels', 'flow'] },
+  { key: 'cLb', name: 'Leaderboard', kinds: ['tournament'] },
+];
+const ACC = { open: {}, air: { cRg: true, cSh: true, cL3: true, cTk: true, cLb: false } };
+const TELE = { cur: null, reset(){ this.cur = null; renderAcc(); }, append(beat){ this.cur = beat; renderAcc(); renderSync(); } };
+function beatEl(b, waiting){
+  const d = document.createElement('div'); d.className = waiting ? 'qb' : 'sb' + (b.status === 'read' ? ' read' : '') + (b === TELE.cur ? ' latest' : '');
+  d.innerHTML = '<div class="' + (waiting ? 'qh' : 'sh') + '"><b>' + b.title + (b.isNew ? '' : ' · UPDATED') + '</b>' + (waiting ? '<span class="badge ' + (b.isNew ? 'new' : 'chg') + '">' + (b.isNew ? 'NEW' : 'CHANGED') + '</span>' + (b.importance >= .8 ? '<span class="badge hi">HIGH</span>' : '') : '') + '<span>' + (waiting ? '' : 'as of ') + clockOf(b.t) + ' ET</span><span>conf ' + Math.round(b.confidence * 100) + '%</span></div><div class="' + (waiting ? 'qt' : 'st') + '">' + b.spoken + '</div>' + (waiting ? '<div class="qa"><button class="acc">Accept</button><button class="skp">Skip</button></div>' : '');
+  if (waiting) { d.querySelector('.acc').addEventListener('click', e => { e.stopPropagation(); ENGINE.accept(b); }); d.querySelector('.skp').addEventListener('click', e => { e.stopPropagation(); ENGINE.skip(b); }); }
+  else d.addEventListener('click', () => { ENGINE.markRead(b); renderAcc(); renderSync(); });
+  return d;
+}
+function renderAcc(){
+  const root = document.getElementById('acc'); root.innerHTML = ''; if (!ACC.sel) ACC.sel = 'cRg';
+  const tabs = document.createElement('div'); tabs.className = 'ptabs'; tabs.setAttribute('role', 'tablist'); let waitingAll = 0, selCard = null;
+  CARDS.forEach(c => {
+    const waiting = ENGINE.queue.filter(b => c.kinds.includes(b.kind)), accepted = ENGINE.accepted.filter(b => c.kinds.includes(b.kind)), unread = accepted.filter(b => b.status !== 'read').length; waitingAll += waiting.length;
+    const t = document.createElement('button'); t.className = 'ptab'; t.setAttribute('role', 'tab'); t.setAttribute('aria-selected', ACC.sel === c.key ? 'true' : 'false');
+    t.innerHTML = '<span class="nm">' + c.name + '</span><span class="ct">' + (waiting.length ? '<b>' + waiting.length + '</b> · ' : '') + unread + ' / ' + accepted.length + '</span><span class="dot' + (ACC.air[c.key] ? ' on' : '') + '" title="' + (ACC.air[c.key] ? 'on air' : 'off') + '"></span>';
+    t.addEventListener('click', () => { ACC.sel = c.key; renderAcc(); }); tabs.appendChild(t);
+    document.getElementById(c.key).classList.toggle('on', !!ACC.air[c.key]); if (ACC.sel === c.key) selCard = { c, waiting, accepted };
+  });
+  root.appendChild(tabs);
+  if (selCard) {
+    const { c, waiting, accepted } = selCard, body = document.createElement('div'); body.className = 'pbody';
+    body.innerHTML = '<div class="pbar"><span class="hint">' + c.name.toUpperCase() + ' · ' + (waiting.length ? waiting.length + ' waiting · ' : '') + accepted.length + ' accepted · tap a beat to mark it read</span><button class="air" aria-pressed="' + (ACC.air[c.key] ? 'true' : 'false') + '">' + (ACC.air[c.key] ? 'ON AIR' : 'TAKE TO AIR') + '</button></div><div class="plist"></div>';
+    body.querySelector('.air').addEventListener('click', () => { ACC.air[c.key] = !ACC.air[c.key]; renderAcc(); });
+    const list = body.querySelector('.plist'); if (!waiting.length && !accepted.length) list.innerHTML = '<div class="qempty">Nothing yet for this card.</div>';
+    waiting.forEach(b => list.appendChild(beatEl(b, true))); accepted.slice().reverse().forEach(b => list.appendChild(beatEl(b, false)));
+    root.appendChild(body);
+  }
+  const qc = document.getElementById('qcount'); if (qc) qc.textContent = waitingAll + ' WAITING';
+}
+function renderQueue(){ renderAcc(); }
+function renderSync(){ const el = document.getElementById('sync'); if (!TELE.cur || !lastSt) { el.textContent = '—'; return; } const m = Math.round(Math.max(0, lastSt.lastT - TELE.cur.t) / 60000), w = ENGINE.queue.length; el.textContent = 'LATEST ' + clockOf(TELE.cur.t) + (m < 1 ? ' · CURRENT' : ' · TAPE +' + m + ' MIN') + ' · ' + w + ' WAITING · ' + ENGINE.readCount + ' READ'; }
+
+/* ------------------------------------------------------------ instruments */
+const SEG = 16; let ROW = 14; const INST = { rows: [], segs: [], lit: [] }, VIEW = { lo: 0, hi: -1 }, ZOOM = { mode: 'fit', manual: 14 };
+function setRow(px){ px = clamp(Math.round(px), 6, 16); if (px === ROW) return; ROW = px; const inst = document.getElementById('inst'); inst.style.setProperty('--row', px + 'px'); inst.classList.toggle('tight', px < 10); }
+const rowTop = b => (VIEW.hi - b) * ROW;
+function buildInstruments(){
+  const root = document.getElementById('inst'); root.querySelectorAll('.irow').forEach(r => r.remove()); INST.rows = []; INST.segs = []; INST.lit = []; VIEW.lo = 0; VIEW.hi = -1;
+  for (let b = S.n - 1; b >= 0; b--) {
+    const r = document.createElement('div'); r.className = 'irow' + (b % 4 === 0 ? ' lbl' : '');
+    const eq = document.createElement('div'); eq.className = 'eqbar'; const segs = [];
+    for (let j = 0; j < SEG; j++) { const s = document.createElement('i'); s.className = 'seg ' + (j < SEG * .55 ? 'z1' : j < SEG * .8 ? 'z2' : 'z3'); eq.appendChild(s); segs.push(s); }
+    r.innerHTML = '<div></div><div class="px">' + S.priceOf(b) + '</div><div class="trk"><div class="b s"></div><span class="n"></span><span class="n" style="margin-left:auto"></span><div class="b bu"></div><div class="wall"></div></div>';
+    r.replaceChild(eq, r.firstChild); root.insertBefore(r, document.getElementById('vaband')); INST.rows[b] = r; INST.segs[b] = segs; INST.lit[b] = 0;
+  }
+}
+function renderInstruments(st, r, ledger, fills){
+  const va = r.levels.va, bar = st.bar; let maxSide = 30; if (bar) for (let i = 0; i < S.n; i++) maxSide = Math.max(maxSide, bar.sell[i], bar.buy[i]);
+  const anchor = st.hi >= 0 ? st.hi : S.binOf(S.events[0].p), floor = st.lo < S.n ? st.lo : anchor;
+  const vHi = Math.min(S.n - 1, anchor + 2), vLo = Math.max(0, floor - 2), grewAbove = VIEW.hi >= 0 ? Math.max(0, vHi - VIEW.hi) : 0;
+  if (vHi !== VIEW.hi || vLo !== VIEW.lo) { VIEW.hi = vHi; VIEW.lo = vLo; for (let b = 0; b < S.n; b++) INST.rows[b].style.display = (b >= vLo && b <= vHi) ? '' : 'none'; if (grewAbove) { VP.prog++; VP.el.scrollTop += grewAbove * ROW; if (VP.target !== null) VP.target += grewAbove * ROW; } }
+  const fillBins = {}; if (fills) fills.forEach(f => { if (f.t <= st.lastT) fillBins[S.binOf(f.price)] = f.side; });
+  const avgBin = ledger && ledger.pos ? S.binOf(ledger.avg) : -1;
+  for (let b = 0; b < S.n; b++) {
+    const row = INST.rows[b], segs = INST.segs[b]; let n = va.max ? Math.round(st.vol[b] / va.max * SEG) : 0; if (st.vol[b] > 0 && n === 0) n = 1;
+    if (n !== INST.lit[b]) { const a = Math.min(n, INST.lit[b]), z = Math.max(n, INST.lit[b]); for (let j = a; j < z; j++) segs[j].classList.toggle('on', j < n); INST.lit[b] = n; }
+    row.classList.toggle('va', va.poc >= 0 && b >= va.lo && b <= va.hi); row.classList.toggle('poc', b === va.poc); row.classList.toggle('cur', b === st.last);
+    const sv = bar ? bar.sell[b] : 0, bv = bar ? bar.buy[b] : 0, trk = row.children[2];
+    row.classList.toggle('inbar', sv + bv > 0);
+    trk.children[0].style.width = (sv / maxSide * 40) + '%'; trk.children[3].style.width = (bv / maxSide * 40) + '%';
+    trk.children[1].textContent = sv || ''; trk.children[2].textContent = bv || '';
+    row.classList.toggle('abs', !!(r.flow.absorb && r.flow.absorb.bin === b));
+    // position overlay: fills as arrows on the profile side, average price as a dashed line on the flow side
+    let fe = row.querySelector('.fill'); if (fillBins[b] !== undefined) { if (!fe) { fe = document.createElement('i'); row.appendChild(fe); } fe.className = 'fill ' + (fillBins[b] > 0 ? 'b' : 's'); } else if (fe) fe.remove();
+    let ae = row.querySelector('.avg'); if (b === avgBin) { if (!ae) { ae = document.createElement('i'); row.appendChild(ae); } ae.className = 'avg'; ae.setAttribute('data-l', (ledger.pos > 0 ? 'L' : 'S') + Math.abs(ledger.pos) + ' @ ' + ledger.avg.toFixed(2)); } else if (ae) ae.remove();
+  }
+  const vb = document.getElementById('vaband'); if (va.poc >= 0) { vb.style.top = rowTop(va.hi) - 1 + 'px'; vb.style.height = (va.hi - va.lo + 1) * ROW - 1 + 'px'; vb.style.opacity = 1; } else vb.style.opacity = 0;
+  document.getElementById('gBar').textContent = fmtN(bar ? bar.delta : 0); document.getElementById('gCum').textContent = fmtN(st.cumDelta);
+  followPrice(st, va); renderLevelLabels(st, va); renderCandles(st, r, fills);
+  const rg = document.getElementById('regime'); rg.textContent = REGIMES[r.flow.regime].toUpperCase(); rg.className = 'rg ' + ({ balance: 'c-bal', drive_up: 'c-up', drive_down: 'c-dn', absorb_top: 'c-abs', absorb_bot: 'c-abs', exhaust_top: 'c-exh', exhaust_bot: 'c-exh' }[r.flow.regime]); rg.style.setProperty('--hs', (0.92 + 0.22 * r.flow.strength).toFixed(3)); rg.title = 'reading strength ' + Math.round(r.flow.strength * 100) + '%';
+  document.getElementById('fStack').classList.toggle('on', !!r.flow.stack); document.getElementById('fDiv').classList.toggle('on', !!r.flow.div); document.getElementById('fExh').classList.toggle('on', !!r.flow.exhaust); document.getElementById('fTrap').classList.toggle('on', !!r.flow.trapped); document.getElementById('fAbs').classList.toggle('on', !!r.flow.absorb);
+}
+const VP = { el: document.getElementById('vp'), follow: true, prog: 0, target: null };
+let CAND_N = 48;
+function renderCandles(st, r, fills){
+  const svg = document.getElementById('candsvg'), W = Math.max(60, document.getElementById('cand').clientWidth), H = (VIEW.hi - VIEW.lo + 1) * ROW, va = r.levels.va;
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.style.height = H + 'px';
+  // candles are aggregated from the same tape as the rows they sit beside; the last CAND_N end at the playhead
+  const all = st.candles, cs = all.slice(-CAND_N), xw = W / CAND_N, x0 = W - cs.length * xw, out = [];
+  const yT = b => rowTop(b), yB = b => rowTop(b) + ROW - 2, yC = b => rowTop(b) + (ROW - 2) / 2;
+  // gauze: dotted rows at every fourth price, dotted columns every six candles (half an hour at 5m)
+  for (let b = VIEW.lo; b <= VIEW.hi; b++) if (b % 4 === 0) out.push('<line x1="0" y1="' + yC(b) + '" x2="' + W + '" y2="' + yC(b) + '" stroke="#343A42" stroke-dasharray="1 3" opacity=".8"/>');
+  cs.forEach((c, i) => { if (c.k % 6 === 0) out.push('<line x1="' + (x0 + i * xw).toFixed(1) + '" y1="0" x2="' + (x0 + i * xw).toFixed(1) + '" y2="' + H + '" stroke="#343A42" stroke-dasharray="1 3" opacity=".8"/>'); });
+  if (va.poc >= 0) { out.push('<rect x="0" y="' + yT(va.hi) + '" width="' + W + '" height="' + (yB(va.lo) - yT(va.hi)) + '" fill="rgba(201,162,75,.05)"/>'); [va.hi, va.lo].forEach(b => out.push('<line x1="0" y1="' + (b === va.hi ? yT(b) : yB(b)) + '" x2="' + W + '" y2="' + (b === va.hi ? yT(b) : yB(b)) + '" stroke="rgba(201,162,75,.45)"/>')); out.push('<line x1="0" y1="' + yC(va.poc) + '" x2="' + W + '" y2="' + yC(va.poc) + '" stroke="#E8613C" stroke-dasharray="3 3" opacity=".8"/>'); }
+  cs.forEach((c, i) => { const x = x0 + i * xw + xw / 2, up = c.c >= c.o, col = up ? '#3FA98F' : '#D9584B', bw = Math.max(1.5, xw * .6), live = c === all[all.length - 1];
+    out.push('<line x1="' + x.toFixed(1) + '" y1="' + yT(c.h) + '" x2="' + x.toFixed(1) + '" y2="' + yB(c.l) + '" stroke="' + col + '" stroke-width="1" opacity=".8"/>');
+    const top = yT(Math.max(c.o, c.c)), bot = yB(Math.min(c.o, c.c));
+    out.push('<rect x="' + (x - bw / 2).toFixed(1) + '" y="' + top + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, bot - top) + '" fill="' + col + '"' + (live ? ' opacity=".55" stroke="' + col + '"' : '') + '/>'); });
+  if (fills) fills.forEach(f => { if (f.t > st.lastT) return; const k = Math.floor((f.t - S.t0) / CANDLE_MS), i = cs.findIndex(c => c.k === k); if (i < 0) return; const x = x0 + i * xw + xw / 2, y = yC(S.binOf(f.price)); out.push(f.side > 0 ? '<path d="M' + (x - 4) + ' ' + (y + 3) + ' L' + (x + 4) + ' ' + (y + 3) + ' L' + x + ' ' + (y - 4) + 'Z" fill="#3FA98F" stroke="#15181C" stroke-width=".8"/>' : '<path d="M' + (x - 4) + ' ' + (y - 3) + ' L' + (x + 4) + ' ' + (y - 3) + ' L' + x + ' ' + (y + 4) + 'Z" fill="#D9584B" stroke="#15181C" stroke-width=".8"/>'); });
+  svg.innerHTML = out.join('');
+  // regime ribbon: the reader's history under the candles, one cell per candle
+  const rb = document.getElementById('ribbon'), trace = S.regimeTrace || []; let html = '';
+  cs.forEach((c, i) => { const tEnd = c.t + CANDLE_MS; let reg = 'balance'; for (let j = trace.length - 1; j >= 0; j--) if (trace[j].t < tEnd) { reg = trace[j].regime; break; } html += '<i style="background:' + REG_COL[reg] + '" title="' + clockOf(c.t) + ' · ' + REGIMES[reg] + '"' + (i === cs.length - 1 ? ' class="now"' : '') + '></i>'; });
+  rb.innerHTML = html; rb.style.width = document.getElementById('cand').clientWidth + 'px';
+}
+function followPrice(st, va){
+  if (st.last < 0) return;
+  // zoom: in fit mode the row pitch shrinks just enough for value and price to share the box
+  const h = VP.el.clientHeight;
+  if (ZOOM.mode === 'fit') { const rows = [st.last]; if (va && va.poc >= 0) rows.push(va.lo, va.hi); const need = Math.max.apply(null, rows) - Math.min.apply(null, rows) + 1 + 4; setRow(Math.min(14, Math.floor(h / need))); } else setRow(ZOOM.manual);
+  if (!VP.follow) return;
+  const m = ROW; let center = va && va.poc >= 0 ? (rowTop(va.hi) + rowTop(va.lo) + ROW) / 2 : rowTop(st.last) + ROW / 2; let top = center - h / 2;
+  const y = rowTop(st.last) + ROW / 2; if (y < top + m) top = y - m; else if (y > top + h - m) top = y - h + m;
+  VP.target = clamp(top, 0, VP.el.scrollHeight - h);
+}
+function glide(){ if (VP.target === null || !VP.follow) return; const cur = VP.el.scrollTop, d = VP.target - cur; if (Math.abs(d) < .5) return; VP.prog++; VP.el.scrollTop = cur + d * .18; if (lastSt && lastR) renderLevelLabels(lastSt, lastR.levels.va); }
+VP.el.addEventListener('scroll', () => { if (VP.prog > 0) { VP.prog--; return; } if (VP.follow) { VP.follow = false; setPressed('follow', false); VP.el.classList.add('free'); } });
+VP.el.addEventListener('wheel', () => { if (VP.follow) { VP.follow = false; setPressed('follow', false); VP.el.classList.add('free'); } }, { passive: true });
+function renderLevelLabels(st, va){
+  const L = { lVah: va.hi, lPoc: va.poc, lVal: va.lo }, show = va.poc >= 0;
+  const same = show && va.hi === va.lo, hiIsPoc = show && va.hi === va.poc, loIsPoc = show && va.lo === va.poc;
+  document.getElementById('lPoc').textContent = same ? 'POC · VAH · VAL' : hiIsPoc ? 'POC · VAH' : loIsPoc ? 'POC · VAL' : 'POC';
+  Object.keys(L).forEach(id => { const el = document.getElementById(id), hide = !show || (id === 'lVah' && hiIsPoc) || (id === 'lVal' && (loIsPoc || same)); el.style.display = hide ? 'none' : ''; if (!hide) el.style.top = rowTop(L[id]) + 'px'; });
+  const top = VP.el.scrollTop, bot = top + VP.el.clientHeight, Tt = [], B = [], seen = {};
+  if (show) [['POC', va.poc, 'poc'], ['VAH', va.hi, 'va'], ['VAL', va.lo, 'va']].forEach(([n, b, c]) => { if (seen[b]) return; seen[b] = 1; const y = rowTop(b); if (y < top) Tt.push('<span class="' + c + '">▲ ' + n + ' ' + S.priceOf(b) + '</span>'); else if (y + ROW > bot) B.push('<span class="' + c + '">▼ ' + n + ' ' + S.priceOf(b) + '</span>'); });
+  document.getElementById('edgeT').innerHTML = Tt.join(''); document.getElementById('edgeB').innerHTML = B.join('');
+}
+
+/* --------------------------------------------------------------- render */
+const scrub = document.getElementById('scrub');
+const UI = { t: 0, tStart: 0, tEnd: 1, mode: 'review', playing: false, speed: 2, auto: true, lastFactsT: -1e12, lastStandT: -1e12 };
+let lastR = null, lastSt = null, lastFacts = [], lastRows = null, lastTour = null, lastLedger = null;
+function focusMarket(){ return T.focus >= 0 ? T.seats[T.focus].market : T.desk; }
+function render(force){
+  const M = focusMarket(); if (!M) return;
+  const seat = T.focus >= 0 ? T.seats[T.focus] : null;
+  if (S !== M) { S = M; buildInstruments(); force = true; }
+  const st = stateAt(idxAt(M, UI.t)), r = readAll(st); lastR = r; lastSt = st;
+  const lp = st.last >= 0 ? M.priceNum(st.last) : M.events[0].p, ledger = seat ? ledgerAt(seat, UI.t, lp) : null; lastLedger = ledger;
+  scrub.value = Math.round((UI.t - UI.tStart) / 1000);
+  document.getElementById('tNow').textContent = clockOf(UI.t); document.getElementById('tStart').textContent = clockOf(UI.tStart); document.getElementById('tEnd').textContent = clockOf(UI.tEnd);
+  document.getElementById('clock').innerHTML = '<b>' + clockOf(UI.t) + ' ET</b> · bracket ' + (st.brackets.length ? LETTERS[st.brackets[st.brackets.length - 1].k] : '—');
+  document.getElementById('onair').textContent = UI.mode === 'live' ? 'ON AIR' : 'STANDBY'; document.getElementById('onair').classList.toggle('on', UI.mode === 'live');
+  renderInstruments(st, r, ledger, seat ? seat.fills : null);
+  renderSeatLine(seat, ledger, r);
+  // arena: standings and tournament readers at a slower cadence
+  let tour = null;
+  if (T.seats.length && (force || UI.t - UI.lastStandT >= 60 * 1000)) { UI.lastStandT = UI.t; lastRows = standingsAt(UI.t); tour = readTournament(lastRows, UI.t); lastTour = tour; T.prevStand = T.prevStand && Math.floor((UI.t - M.t0) / M.bracketMs) === T.prevStandK ? T.prevStand : (T.prevStandK = Math.floor((UI.t - M.t0) / M.bracketMs), lastRows.map(x => ({ seat: x.seat, score: x.score }))); renderStrip(lastRows); renderStandings(lastRows, tour); }
+  if (force || UI.t - UI.lastFactsT >= 90 * 1000) { UI.lastFactsT = UI.t; lastFacts = buildFacts(r, st, seat, ledger).concat(lastTour ? buildTournamentFacts(lastTour, lastRows) : []); ENGINE.step(lastFacts, st, r, { seat, ledger, market: M, tour: lastTour }); renderFactTable(); }
+  renderCards(r, st, ledger); renderSync();
+}
+function renderSeatLine(seat, ledger, r){
+  const el = document.getElementById('seatline'); el.style.display = '';
+  if (!seat) { document.getElementById('instLbl').textContent = 'MARKET · ' + (T.desk.name || T.desk.instrument).toUpperCase(); el.innerHTML = '<span class="av" style="background:var(--g4);color:var(--tx)">M</span><b>House</b><span class="pos">the market itself · no book · what every seat is trading</span>'; return; }
+  document.getElementById('instLbl').textContent = 'SEAT ' + (T.focus + 1) + ' OF ' + T.seats.length + ' · ' + (T.desk.name || T.desk.instrument).toUpperCase();
+  const posTxt = ledger.locked ? '<b class="mi">LOCKED OUT</b>' : ledger.pos ? '<b class="' + (ledger.pos > 0 ? 'pl' : 'mi') + '">' + (ledger.pos > 0 ? 'LONG ' : 'SHORT ') + Math.abs(ledger.pos) + '</b> @ ' + ledger.avg.toFixed(2) : '<b>FLAT</b>';
+  el.innerHTML = '<span class="av" style="background:' + seat.col + '">' + seat.av + '</span><b>' + seat.name + '</b><span class="pos">' + posTxt + ' · session <b class="' + (ledger.equity >= 0 ? 'pl' : 'mi') + '">' + fmtPts(ledger.equity) + '</b> pts · ' + ledger.trades + ' fills · ' + seat.persona + '</span>';
+}
+function miniProfile(st, M, va){ let html = ''; if (st.hi >= st.lo && va.max) { const R = st.hi - st.lo + 1, h = 22 / R; for (let i = 0; i < R; i++) { const b = st.hi - i, w = st.vol[b] / va.max * 100; html += '<rect x="' + (100 - w).toFixed(1) + '" y="' + (i * h).toFixed(2) + '" width="' + w.toFixed(1) + '" height="' + Math.max(.4, h - .4).toFixed(2) + '" fill="' + (b === va.poc ? '#E8613C' : (b >= va.lo && b <= va.hi) ? '#C9A24B' : '#4E6F84') + '"/>'; } if (st.last >= 0) html += '<rect x="0" y="' + ((st.hi - st.last) * h).toFixed(2) + '" width="100" height="' + Math.max(.6, h).toFixed(2) + '" fill="#DFA43C" opacity=".35"/>'; } return '<svg viewBox="0 0 100 22" preserveAspectRatio="none">' + html + '</svg>'; }
+function renderStrip(rows){
+  const el = document.getElementById('strip'); el.style.display = ''; el.innerHTML = '';
+  { const hs = withS(T.desk, () => { const st = stateAt(idxAt(T.desk, UI.t)); return { st, va: readLevels(st).va, regime: readFlow(st, readStruct(st)).regime }; });
+    const b = document.createElement('button'); b.className = 'tile'; b.setAttribute('aria-pressed', T.focus < 0 ? 'true' : 'false'); b.title = 'The market, with no book';
+    b.innerHTML = '<span class="av" style="background:var(--g4);color:var(--tx)">M</span><span class="nm">House</span><span class="rk">market</span><span class="pnl" style="color:var(--tx3);font-size:.7rem;font-weight:500">' + REGIMES[hs.regime] + '</span>';
+    b.addEventListener('click', () => { T.focus = -1; render(true); }); el.appendChild(b); }
+  T.seats.forEach((seat, i) => {
+    const row = rows.find(x => x.seat.id === seat.id), sn = row.snap, lg = sn.ledger;
+    const b = document.createElement('button'); b.className = 'tile' + (lg.locked ? ' locked' : ''); b.setAttribute('aria-pressed', i === T.focus ? 'true' : 'false'); b.title = seat.name + ' · ' + seat.persona;
+    b.style.setProperty('--sc', seat.col);
+    b.innerHTML = '<span class="av" style="background:' + seat.col + '">' + seat.av + '</span><span class="nm">' + seat.name.split(' ')[0] + '</span><span class="rk">#' + row.rank + (lg.locked ? ' · OUT' : lg.pos ? ' · ' + (lg.pos > 0 ? 'L' : 'S') + Math.abs(lg.pos) : '') + '</span><span class="pnl ' + (lg.equity >= 0 ? 'pl' : 'mi') + '">' + fmtPts(lg.equity) + '<small>PTS</small></span>';
+    b.addEventListener('click', () => { T.focus = i; render(true); });
+    el.appendChild(b);
+  });
+}
+function renderStandings(rows, tour){
+  const el = document.getElementById('standBody');
+  el.innerHTML = '<p class="note"><b>Rules in force:</b> score = session P&L in points × contracts, realised plus open; max position ' + RULES.maxPos + '; drawdown lock-out at ' + RULES.maxDD + ' pts (flattened, cannot re-enter); flat at the close; ties broken by lower drawdown; a leader change is announced only after it holds for ' + RULES.hysteresisSamples + ' readings. Standings are a pure function of each seat\'s market and ledger at ' + clockOf(UI.t) + ' ET — scrub to any moment and they recompute.</p><table><thead><tr><th>#</th><th>seat</th><th>persona</th><th>session pts</th><th>open</th><th>max DD</th><th>contracts</th><th>fills</th><th>pts / contract</th><th>regime</th></tr></thead><tbody>' + rows.map(r => '<tr' + (r.locked ? ' style="opacity:.5"' : '') + '><td class="k">' + r.rank + '</td><td>' + r.seat.name + '</td><td>' + r.seat.persona + '</td><td class="' + (r.score >= 0 ? 'pl' : 'mi') + '">' + fmtPts(r.score) + '</td><td>' + (r.locked ? 'locked' : r.pos ? (r.pos > 0 ? 'L' : 'S') + Math.abs(r.pos) + ' @ ' + r.snap.ledger.avg.toFixed(2) : 'flat') + '</td><td>' + r.dd.toFixed(1) + '</td><td>' + r.vol + '</td><td>' + r.fills + '</td><td>' + (r.vol ? fmtPts(r.perC) : '—') + '</td><td>' + REGIMES[r.regime] + '</td></tr>').join('') + '</tbody><tfoot><tr><td></td><td><b>Arena</b></td><td></td><td>' + fmtPts(rows.reduce((a, r) => a + r.score, 0)) + '</td><td></td><td></td><td><b>' + tour.vol + '</b></td><td>' + tour.fillsN + '</td><td>' + (tour.vol ? fmtPts(rows.reduce((a, r) => a + r.score, 0) / tour.vol) : '—') + '</td><td></td></tr></tfoot></table><p class="note" style="margin-top:.8rem">Contracts are what the seats traded, not the market\'s volume — that is on the profile and the House tile. Points per contract is shown as the efficiency read; it is not the ranking key unless the rules say so.</p>';
+  document.getElementById('lbRows').innerHTML = rows.map(r => '<div class="r' + (r.rank === 1 ? ' lead' : '') + (r.locked ? ' locked' : '') + '"><span>' + r.rank + '</span><span>' + r.seat.name.split(' ')[0] + '</span><span class="' + (r.score >= 0 ? 'pl' : 'mi') + '">' + fmtPts(r.score) + '</span><span>' + r.vol + 'c</span><span>' + (r.locked ? 'OUT' : r.pos ? (r.pos > 0 ? 'L' : 'S') + Math.abs(r.pos) : (r.vol ? fmtPts(r.perC) + '/c' : '—')) + '</span></div>').join('');
+  document.getElementById('lbFoot').textContent = 'ARENA ' + tour.vol + ' CONTRACTS · ' + tour.fillsN + ' FILLS' + (tour.eff ? ' · BEST PER CONTRACT ' + tour.eff.seat.name.split(' ')[0].toUpperCase() + ' ' + fmtPts(tour.eff.perC) : '');
+}
+function renderLog(){ const l = document.getElementById('rlog'); if (!ENGINE.log.length) { l.innerHTML = '<div class="say">Empty. Tap accepted beats to log them as read.</div>'; return; } l.innerHTML = ENGINE.log.slice().reverse().map(e => '<div><b>' + new Date(e.at).toLocaleTimeString('en-US', { hour12: false }) + '</b>' + e.beat.title + ' · tape ' + clockOf(e.tape) + ' · ' + e.beat.facts.join(', ') + '<br><span class="say">' + e.beat.spoken + '</span></div>').join(''); }
+function renderCards(r, st, ledger){
+  const sh = r.shape, L = r.levels, va = L.va, lead = sh.lead, seat = T.focus >= 0 ? T.seats[T.focus] : null;
+  document.getElementById('rgx').textContent = REGIMES[r.flow.regime];
+  document.getElementById('l3who').textContent = seat ? seat.name.toUpperCase() + ' · SEAT ' + (T.focus + 1) : 'HOUSE · THE MARKET';
+  document.getElementById('l3what').textContent = (sh.w < .33 ? 'Too early to call — base rates favour balance' : sh.w < .6 ? 'Leaning ' + SHAPE_NAME[lead] : 'Reading as ' + SHAPE_NAME[lead]) + (sh.w >= .33 ? ' · ' + pct(sh.probs[lead]) : '');
+  document.getElementById('l3sub').textContent = ledger ? (ledger.locked ? 'locked out on drawdown' : ledger.pos ? (ledger.pos > 0 ? 'long ' : 'short ') + Math.abs(ledger.pos) + ' @ ' + ledger.avg.toFixed(2) + ' · session ' + fmtPts(ledger.equity) + ' pts' : 'flat · session ' + fmtPts(ledger.equity) + ' pts') : (sh.evidence[0] || '');
+  document.getElementById('shRows').innerHTML = SHAPES.map(k => '<div class="r' + (k === lead ? ' lead' : '') + '"><span>' + SHAPE_NAME[k] + '</span><i><b style="width:' + (sh.probs[k] * 100).toFixed(0) + '%;background:var(' + SHAPE_VAR[k] + ')"></b></i><span>' + pct(sh.probs[k]) + '</span></div>').join('');
+  const parts = []; if (va.poc >= 0) { parts.push('POC <b>' + S.priceOf(va.poc) + '</b>'); parts.push('VALUE <b>' + S.priceOf(va.lo) + '–' + S.priceOf(va.hi) + '</b>'); } parts.push('Δ <b>' + fmtN(st.cumDelta) + '</b>'); if (r.flow.absorb) parts.push('ABSORB <b>' + S.priceOf(r.flow.absorb.bin) + '</b>'); if (lastTour) { parts.push('LEADER <b>' + lastTour.leader.seat.name.split(' ')[0] + ' ' + fmtPts(lastTour.leader.score) + '</b>'); parts.push('ARENA VOL <b>' + lastTour.vol + 'c</b>'); }
+  document.getElementById('tkx').innerHTML = parts.join('<span style="opacity:.35"> │ </span>');
+}
+function renderProse(){ if (!lastR) return; const by = {}; lastFacts.forEach(f => by[f.id] = f); const para = ids => ids.map(i => by[i] && by[i].written).filter(Boolean).join(' ');
+  document.getElementById('pstamp').textContent = 'MARKET NOTE · ' + clockOf(UI.t) + ' ET · ' + (T.focus >= 0 ? 'seat ' + (T.focus + 1) : 'house') + ' · tier-1 templates · same facts as the script, at the playhead';
+  document.getElementById('prose').innerHTML = [['tour.leader', 'tour.lock', 'tour.mover', 'tour.book', 'tour.top3'], ['seat.book'], ['flow.regime', 'shape.lead', 'shape.why', 'shape.watch'], ['struct.open', 'struct.ib', 'struct.ext', 'struct.otf', 'struct.mig'], ['levels.poc', 'levels.lvn', 'levels.poor'], ['flow.trap', 'flow.stack', 'flow.div', 'flow.absorb', 'flow.delta']].map(para).filter(Boolean).map(x => '<p>' + x + '</p>').join(''); }
+function renderFactTable(){ document.getElementById('factRows').innerHTML = lastFacts.map(f => '<tr><td class="k">' + f.id + '</td><td>' + Math.round(f.confidence * 100) + '%</td><td>' + f.importance.toFixed(2) + '</td><td>' + f.spoken + '</td><td class="r">' + JSON.stringify(f.refs) + '</td></tr>').join(''); }
+function renderValidation(){
+  const el = document.getElementById('valBody'), M = T.desk;
+  if (!M.truth) { el.innerHTML = '<p class="note">This desk session has no scripted truth. Choose <b>Scripted regimes</b> to test the regime reader against the script.</p>'; return; }
+  const per = {}; let agree = 0, n = 0;
+  M.regimeTrace.forEach(s => { const tr = M.truth.find(x => s.t >= x.from && s.t < x.to); if (!tr) return; n++; per[tr.regime] = per[tr.regime] || { n: 0, ok: 0, got: {} }; per[tr.regime].n++; per[tr.regime].got[s.regime] = (per[tr.regime].got[s.regime] || 0) + 1; if (s.regime === tr.regime) { agree++; per[tr.regime].ok++; } });
+  el.innerHTML = '<p class="note"><b>Regime reader against the script.</b> Overall agreement <b>' + Math.round(agree / n * 100) + '%</b> over ' + n + ' samples; not tuned further on purpose — tuning against one scripted tape would fit the script, not the market. The weak reader is exhaustion, a transition that needs several bars of thinning delta to see.</p><table><thead><tr><th>scripted regime</th><th>samples</th><th>read correctly</th><th>most common reading</th></tr></thead><tbody>' + Object.keys(per).map(k => { const p = per[k], top = Object.keys(p.got).sort((a, b) => p.got[b] - p.got[a])[0]; return '<tr><td class="k">' + REGIMES[k] + '</td><td>' + p.n + '</td><td class="' + (p.ok / p.n >= .6 ? 'ok' : 'bad') + '">' + Math.round(p.ok / p.n * 100) + '%</td><td>' + REGIMES[top] + '</td></tr>'; }).join('') + '</tbody></table>';
+}
+
+/* -------------------------------------------------------------- controls */
+const sel = document.getElementById('sessSel'), btn = a => document.querySelector('[data-act="' + a + '"]');
+function setPressed(a, v){ const b = btn(a); if (b) b.setAttribute('aria-pressed', v ? 'true' : 'false'); }
+function setPlaying(p){ UI.playing = p; setPressed('play', p); document.getElementById('playIco').innerHTML = p ? '<path d="M3 2h4v12H3zM9 2h4v12H9z"/>' : '<path d="M4 2l10 6-10 6z"/>'; }
+function setTimeRange(){ const Ms = [T.desk].concat(T.seats.map(s => s.market)); UI.tStart = Math.min.apply(null, Ms.map(M => M.t0)); UI.tEnd = Math.max.apply(null, Ms.map(M => M.events[M.events.length - 1].t)); scrub.max = Math.round((UI.tEnd - UI.tStart) / 1000); }
+function loadDesk(sess){ T.desk = buildMarket(sess); T.focus = -1; buildArena(); setTimeRange(); UI.t = UI.tEnd; UI.mode = 'review'; UI.playing = false; UI.lastFactsT = -1e12; UI.lastStandT = -1e12; S = null; document.getElementById('stat').textContent = T.desk.events.length.toLocaleString() + ' trades · ' + T.desk.n + ' bins of ' + T.desk.bin; document.getElementById('menuLbl').textContent = (T.desk.name || T.desk.instrument).split(' — ')[0]; ENGINE.reset(); renderValidation(); render(true); renderProse(); }
+btn('play').addEventListener('click', () => { if (UI.t >= UI.tEnd && !UI.playing) { UI.t = UI.tStart; ENGINE.reset(); T.leader = null; T.prevStand = null; } setPlaying(!UI.playing); });
+btn('live').addEventListener('click', () => { const on = btn('live').getAttribute('aria-pressed') !== 'true'; setPressed('live', on); if (on) { UI.mode = 'live'; UI.t = UI.tStart; ENGINE.reset(); T.leader = null; T.prevStand = null; UI.lastFactsT = -1e12; UI.lastStandT = -1e12; setPlaying(true); render(true); } else { UI.mode = 'review'; setPlaying(false); render(); } });
+const speeds = [2, 4, 8, 1]; let si = 0; btn('speed').addEventListener('click', () => { si = (si + 1) % speeds.length; UI.speed = speeds[si]; btn('speed').textContent = speeds[si] + '×'; });
+btn('start').addEventListener('click', () => { setPlaying(false); UI.t = UI.tStart; ENGINE.reset(); T.leader = null; T.prevStand = null; UI.lastFactsT = -1e12; UI.lastStandT = -1e12; render(true); });
+btn('auto').addEventListener('click', () => { UI.auto = !UI.auto; setPressed('auto', UI.auto); renderQueue(); });
+btn('follow').addEventListener('click', () => { VP.follow = btn('follow').getAttribute('aria-pressed') !== 'true'; setPressed('follow', VP.follow); VP.el.classList.toggle('free', !VP.follow); if (VP.follow && lastSt && lastR) followPrice(lastSt, lastR.levels.va); });
+btn('prose').addEventListener('click', renderProse);
+document.querySelectorAll('[data-vsw]').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('[data-vsw]').forEach(x => x.setAttribute('aria-pressed', x === b)); const m = document.querySelector('.main'); m.classList.toggle('show-arena', b.dataset.vsw === 'arena'); m.classList.toggle('show-producer', b.dataset.vsw === 'producer'); if (b.dataset.vsw === 'arena') render(true); }));
+const TFS = [5, 15, 30]; let tfi = 0;
+btn('tf').addEventListener('click', () => { tfi = (tfi + 1) % TFS.length; CANDLE_MS = TFS[tfi] * 60 * 1000; btn('tf').textContent = TFS[tfi] + 'm'; loadDesk(SESSIONS[sel.value] ? SESSIONS[sel.value]() : makeScriptedSession(99)); });
+btn('tprof').addEventListener('click', () => { const on = btn('tprof').getAttribute('aria-pressed') !== 'true'; setPressed('tprof', on); document.body.classList.toggle('noprof', !on); render(true); });
+btn('tflow').addEventListener('click', () => { const on = btn('tflow').getAttribute('aria-pressed') !== 'true'; setPressed('tflow', on); document.body.classList.toggle('noflow', !on); render(true); });
+btn('hin').addEventListener('click', () => { CAND_N = clamp(CAND_N - 12, 12, 120); render(true); });
+btn('hout').addEventListener('click', () => { CAND_N = clamp(CAND_N + 12, 12, 120); render(true); });
+btn('cand').addEventListener('click', () => { const on = btn('cand').getAttribute('aria-pressed') !== 'true'; setPressed('cand', on); document.body.classList.toggle('nocand', !on); render(true); });
+btn('fit').addEventListener('click', () => { ZOOM.mode = 'fit'; setPressed('fit', true); render(true); });
+btn('zin').addEventListener('click', () => { ZOOM.mode = 'manual'; ZOOM.manual = clamp(ROW + 2, 6, 16); setPressed('fit', false); render(true); });
+btn('zout').addEventListener('click', () => { ZOOM.mode = 'manual'; ZOOM.manual = clamp(ROW - 2, 6, 16); setPressed('fit', false); render(true); });
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b)); document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === b.dataset.tab)); if (b.dataset.tab === 'tProse') renderProse(); }));
+scrub.addEventListener('input', () => { setPlaying(false); UI.t = UI.tStart + (+scrub.value) * 1000; render(); });
+let rec = null, chunks = [];
+btn('rec').addEventListener('click', async () => { const stat = document.getElementById('recstat'); if (rec && rec.state === 'recording') { rec.stop(); setPressed('rec', false); return; } if (!navigator.mediaDevices || !window.MediaRecorder) { stat.textContent = 'Recording is not available in this browser.'; return; }
+  try { const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); chunks = []; rec = new MediaRecorder(stream); rec.ondataavailable = e => chunks.push(e.data); rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); const url = URL.createObjectURL(new Blob(chunks, { type: rec.mimeType })), row = document.getElementById('recrow'); row.innerHTML = '<span>Take recorded · ' + ENGINE.log.length + ' beats in the read log</span>'; const a = document.createElement('audio'); a.controls = true; a.src = url; row.appendChild(a); }; rec.start(); setPressed('rec', true); stat.textContent = 'Recording microphone…'; } catch (e) { stat.textContent = 'Microphone permission was not granted.'; } });
+let last = performance.now(), lastBracket = -1;
+function loop(now){ const dt = Math.min(now - last, 100); last = now; if (UI.playing && T.desk) { UI.t = Math.min(UI.tEnd, UI.t + dt * 200 * UI.speed); render(); if (UI.t >= UI.tEnd) setPlaying(false); } if (lastSt) { const k = lastSt.brackets.length; if (k !== lastBracket) { lastBracket = k; if (k > 1) renderProse(); } } glide(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+
+/* DUMMY:BEGIN — sessions wired into the menu */
+const SESSIONS = { 'Scripted regimes': () => makeScriptedSession(99) }; Object.keys(SCEN).forEach(k => SESSIONS[k] = () => makeDummySession(k));
+Object.keys(SESSIONS).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k; sel.appendChild(o); });
+sel.addEventListener('change', () => { setPlaying(false); setPressed('live', false); loadDesk(SESSIONS[sel.value]()); document.getElementById('menu').open = false; });
+loadDesk(makeScriptedSession(99));
+/* DUMMY:END */
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+/* EarnDuel V7 · R222 · the watch link card, the share kit and the watch page. Tokens only. */
+#v7WatchCard{margin-top:10px;padding:10px;border-radius:12px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-900);display:grid;gap:8px;font:13px/1.4 var(--ed-font-body);color:var(--ed-paper)}
+#v7WatchCard .w7-h{display:flex;justify-content:space-between;gap:8px;align-items:center}
+#v7WatchCard .w7-h b{font:600 13px var(--ed-font-body)}
+.w7-pill{font:500 9.5px var(--ed-font-mono);letter-spacing:.06em;color:var(--ed-brand-signal);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w7-url{width:100%;min-width:0;font:500 11px var(--ed-font-mono);padding:7px 8px;border-radius:8px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-950);color:var(--ed-ink-300)}
+.w7-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.w7-row > *{flex:1 1 auto}
+#v7WatchCard button,#v7Share button{font:600 11.5px var(--ed-font-mono);letter-spacing:.03em;padding:8px 10px;border-radius:8px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-800);color:var(--ed-paper);cursor:pointer}
+#v7WatchCard button.pri,#v7Share button.pri{background:var(--ed-brand-volt);border-color:var(--ed-brand-volt);color:var(--ed-ink-950)}
+.w7-n{font:500 10.5px/1.45 var(--ed-font-mono);color:var(--ed-ink-500);margin:0}
+.w7-n b[data-s="live"]{color:var(--ed-brand-signal)}
+#v7Share{position:fixed;inset:0;z-index:2147482600;background:rgba(5,6,8,.72);display:grid;place-items:center;padding:16px}
+#v7Share[hidden]{display:none}
+.w7-k{width:min(720px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);border-radius:16px;padding:18px;display:grid;gap:10px;color:var(--ed-paper);font:14px/1.45 var(--ed-font-body)}
+.w7-kh{display:flex;justify-content:space-between;gap:10px;align-items:center}.w7-kh i{display:block;font:500 10px var(--ed-font-mono);letter-spacing:.12em;color:var(--ed-brand-volt);font-style:normal}.w7-kh b{font:600 20px var(--ed-font-display,var(--ed-font-body))}
+.w7-l{font:500 10px var(--ed-font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ed-ink-300);margin-top:6px}
+.w7-m{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:10px;background:var(--ed-ink-950);border:1px solid var(--ed-ink-800)}
+.w7-m > div{flex:1;min-width:0}.w7-m i{font:500 9.5px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-ink-500);font-style:normal}.w7-m p{margin:2px 0 0;font-size:13px;overflow-wrap:anywhere}
+.w7-f{display:grid;gap:6px}.w7-f input{font:500 12px var(--ed-font-mono);padding:8px 10px;border-radius:8px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-950);color:var(--ed-paper);min-width:0}
+/* the watch page: the whole screen is the page */
+body.v7-watch{overflow:auto!important;background:var(--ed-ink-950)!important}
+body.v7-watch > *:not(#v7Watch):not(script):not(style){display:none!important}
+#v7Watch{min-height:100vh;color:var(--ed-paper);background:var(--ed-ink-950);font:15px/1.55 var(--ed-font-body);padding:max(16px,env(safe-area-inset-top,0px)) 16px max(24px,env(safe-area-inset-bottom,0px))}
+.w7p{max-width:980px;margin:0 auto;display:grid;gap:22px}
+.w7p header{display:flex;align-items:center;gap:10px}.w7p header b{font:600 16px var(--ed-font-display,var(--ed-font-body))}
+.w7p-mark{width:26px;height:26px;border-radius:50%;background:var(--ed-brand-volt)}
+.w7p-live{margin-left:auto;font:600 10.5px var(--ed-font-mono);letter-spacing:.12em;padding:4px 10px;border-radius:999px;border:1px solid var(--ed-ink-700);color:var(--ed-ink-300)}
+.w7p-live.on{background:var(--ed-event-red,#F0445A);border-color:transparent;color:#fff}
+.w7p-hero{display:grid;gap:12px}.w7p-hero i{font:500 11px var(--ed-font-mono);letter-spacing:.12em;color:var(--ed-brand-signal);font-style:normal}
+.w7p-hero h1{margin:0;font:700 clamp(28px,5vw,52px)/1.05 var(--ed-font-display,var(--ed-font-body));letter-spacing:-.02em;text-wrap:balance}
+.w7p-player{position:relative;aspect-ratio:16/9;max-width:100%;border-radius:16px;overflow:hidden;background:var(--ed-ink-900);border:1px solid var(--ed-ink-800)}
+.w7p-player video{position:absolute;inset:0;width:100%;height:100%;background:#000}
+.w7p-slate{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;text-align:center;padding:16px}
+.w7p-slate span{font:500 11px var(--ed-font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ed-ink-300)}
+.w7p-slate b{font:700 clamp(34px,8vw,84px)/1 var(--ed-font-display,var(--ed-font-body));font-variant-numeric:tabular-nums;color:var(--ed-brand-volt)}
+.w7p-slate em{font-style:normal;color:var(--ed-ink-300)}
+.w7p-act{display:flex;gap:8px;flex-wrap:wrap}
+.w7p-act button{font:600 13px var(--ed-font-mono);padding:11px 16px;border-radius:10px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-800);color:var(--ed-paper);cursor:pointer}
+.w7p-act button.pri{background:var(--ed-brand-volt);border-color:var(--ed-brand-volt);color:var(--ed-ink-950)}
+.w7p-n{margin:0;color:var(--ed-ink-300);font-size:13.5px}
+.w7p-sch{display:grid;gap:0;border:1px solid var(--ed-ink-800);border-radius:14px;overflow:hidden}
+.w7p-sch h2{margin:0;padding:12px 14px;font:500 11px var(--ed-font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ed-ink-300);border-bottom:1px solid var(--ed-ink-800)}
+.w7p-sch div{display:grid;grid-template-columns:120px 1fr;gap:10px;padding:11px 14px;border-bottom:1px solid var(--ed-ink-900)}.w7p-sch div:last-child{border-bottom:0}
+.w7p-sch b{font-weight:600}.w7p-sch span{color:var(--ed-ink-300)}
+.w7p footer{font:500 11px var(--ed-font-mono);color:var(--ed-ink-500)}
+@media (max-width:520px){.w7p-sch div{grid-template-columns:1fr}}
+
+.w7-warn{margin:0;font:500 11px/1.45 var(--ed-font-mono);color:var(--ed-event-amber)}
+#w7Toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9;background:var(--ed-ink-800);color:var(--ed-paper);border:1px solid var(--ed-ink-700);border-radius:10px;padding:10px 14px;font:500 12px var(--ed-font-mono);max-width:calc(100% - 32px)}
+#w7Toast[hidden]{display:none}
+#v7Watch [data-k="board"] div{display:grid;grid-template-columns:1fr auto;gap:10px;padding:10px 14px;border-bottom:1px solid var(--ed-ink-900)}
+#v7Watch [data-k="board"] div:last-child{border-bottom:0}
+#v7Watch [data-k="board"] span{font:500 13px var(--ed-font-mono);font-variant-numeric:tabular-nums;color:var(--ed-ink-300)}
+/* R227 · the slate leaves when the picture plays (an author display rule had kept it over the video) */
+.w7p-slate[hidden],#w7Vid[hidden],.w7p-act button[hidden]{display:none!important}
+.w7p-slate b{font-size:clamp(28px,6vw,56px)!important}
+.w7p-player:fullscreen{border-radius:0;border:0;background:#000}
+.w7p-player:fullscreen video{object-fit:contain}

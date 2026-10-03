@@ -1,0 +1,9 @@
+.tmp/
+.paths.json
+__pycache__/
+work/sg/*.png
+work/cold/shots/
+*.log
+*.done
+.venv/
+.DS_Store

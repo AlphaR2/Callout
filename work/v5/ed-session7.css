@@ -1,0 +1,26 @@
+/* EarnDuel V7 · R267–R269 · the session bar: end the show, save the take, start a new contest. Tokens only (ed-kit). */
+#v7Session{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147481990;width:min(760px,calc(100% - 24px));
+  display:grid;gap:8px;padding:10px 12px;border-radius:var(--ed-radius-card,14px);background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);
+  box-shadow:0 10px 34px rgba(0,0,0,.5);font:14px/1.4 var(--ed-font-body);color:var(--ed-paper)}
+#v7Session[hidden]{display:none!important}
+#v7Session.inrail{position:static;transform:none;width:auto;margin-top:10px;box-shadow:none;padding:10px}
+#v7Session .s7-row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+#v7Session .s7-row + .s7-row{border-top:1px solid var(--ed-ink-800);padding-top:8px}
+#v7Session .s7-row b{font:600 15px var(--ed-font-display,var(--ed-font-body))}
+#v7Session .s7-k{font:600 10.5px var(--ed-font-mono);letter-spacing:.12em;color:var(--ed-brand-signal)}
+#v7Session .s7-k.rec{color:var(--ed-event-amber)}
+#v7Session .s7-row.over .s7-k{color:var(--ed-brand-volt)}
+#v7Session .s7-sub{flex:1 1 100%;font:500 11px var(--ed-font-mono);letter-spacing:.04em;color:var(--ed-ink-300)}
+#v7Session .s7-btn{appearance:none;cursor:pointer;font:600 12.5px var(--ed-font-body);padding:9px 14px;border-radius:10px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-800);color:var(--ed-paper)}
+#v7Session .s7-btn:hover{border-color:var(--ed-ink-500)}
+#v7Session .s7-btn.end{background:var(--ed-brand-volt);color:var(--ed-ink-950);border-color:var(--ed-brand-volt)}
+#v7Session .s7-btn:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+#v7Session.mini{left:auto;right:16px;transform:none;width:min(420px,calc(100% - 32px));bottom:96px;padding:8px 10px;gap:6px}
+#v7Session.mini .s7-sub{display:none}
+#v7Session.mini .s7-row b{font-size:13px}
+#v7Session.mini .s7-btn{padding:6px 10px;font-size:12px;margin-left:auto}
+
+/* R288 · the take chip in the program header */
+#pdPgmH>#v7Session.mini.inhead{position:static;transform:none;left:auto;right:auto;bottom:auto;width:auto;margin-left:auto;padding:2px 4px 2px 10px;box-shadow:none;z-index:auto;display:flex;align-items:center}
+#pdPgmH>#v7Session.mini.inhead .s7-row{flex-wrap:nowrap}
+#pdPgmH>#v7Session.mini.inhead+#ppDesk{margin-left:10px}

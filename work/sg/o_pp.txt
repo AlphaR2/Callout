@@ -1,0 +1,3 @@
+grid on: True split: False paper host: True desk in hotzone: False
+source synthetic accounts you,s1,s2,s4,s6,s3,s5,s7
+   pp_pre1 bracket · Q5 · Bracket · Table B lit: where Table B sits in the path to the final

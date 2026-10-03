@@ -1,0 +1,1218 @@
+<canvas id="22:1116" name="Broadcast" x="0" y="0" width="0" height="0">
+  <frame id="22:1130" name="B0 · Broadcast pipeline" x="0" y="0" width="1940" height="2528">
+    <frame id="22:1131" name="Frame" x="96" y="96" width="1600" height="149">
+      <text id="22:1132" name="EarnDuel broadcast · graphics pipeline" x="0" y="0" width="284" height="15" />
+      <text id="22:1133" name="Run of show → trigger → layer → graphic" x="0" y="27" width="1470" height="64" />
+      <text id="22:1134" name="Every overlay in this file is placed on this pipeline. A graphic is either AUTO (fired by a game-data event), HOTKEY (fired by the producer) or TIMED (runs off the show clock). It lives on one of six layers, and layers decide what can overlap what." x="0" y="103" width="1600" height="46" />
+    </frame>
+    <frame id="22:1135" name="Frame" x="96" y="309" width="1620" height="197">
+      <text id="22:1136" name="01 — Layer stack (bottom → top)" x="0" y="0" width="231" height="15" />
+      <frame id="22:1137" name="Frame" x="0" y="31" width="1620" height="166">
+        <frame id="22:1138" name="Frame" x="0" y="0" width="260" height="146">
+          <text id="22:1139" name="L0" x="18" y="19" width="34" height="28" />
+          <text id="22:1140" name="Program feed" x="18" y="57" width="103" height="21" />
+          <text id="22:1141" name="Camera, chart or screen share. Never covered more than 40% in live play." x="18" y="88" width="224" height="40" />
+        </frame>
+        <frame id="22:1142" name="Frame" x="272" y="0" width="260" height="146">
+          <text id="22:1143" name="L1" x="18" y="19" width="34" height="28" />
+          <text id="22:1144" name="Frame &amp; bug" x="18" y="57" width="94" height="21" />
+          <text id="22:1145" name="Safe-area frame, brand watermark, camera box borders." x="18" y="88" width="224" height="40" />
+        </frame>
+        <frame id="22:1146" name="Frame" x="544" y="0" width="260" height="146">
+          <text id="22:1147" name="L2" x="18" y="19" width="34" height="28" />
+          <text id="22:1148" name="Persistent HUD" x="18" y="57" width="115" height="21" />
+          <text id="22:1149" name="Scorebug, ticker crawl, show timeline. On for the whole round." x="18" y="88" width="224" height="40" />
+        </frame>
+        <frame id="22:1150" name="Frame" x="816" y="0" width="260" height="146">
+          <text id="22:1151" name="L3" x="18" y="19" width="34" height="28" />
+          <text id="22:1152" name="Contextual" x="18" y="57" width="84" height="21" />
+          <text id="22:1153" name="Lower thirds, race bar, leaderboard sidebar, poll, card reveal." x="18" y="88" width="224" height="40" />
+        </frame>
+        <frame id="22:1154" name="Frame" x="1088" y="0" width="260" height="146">
+          <text id="22:1155" name="L4" x="18" y="19" width="34" height="28" />
+          <text id="22:1156" name="Full-screen moments" x="18" y="57" width="159" height="21" />
+          <text id="22:1157" name="Versus, round title, results, bracket, break, champion. Hides L3." x="18" y="88" width="224" height="40" />
+        </frame>
+        <frame id="22:1158" name="Frame" x="1360" y="0" width="260" height="166">
+          <text id="22:1159" name="L5" x="18" y="19" width="34" height="28" />
+          <text id="22:1160" name="Alerts &amp; stingers" x="18" y="57" width="126" height="21" />
+          <text id="22:1161" name="Countdown, lead change, fills, stops, eliminations, transitions. One at a time, queued." x="18" y="88" width="224" height="60" />
+        </frame>
+      </frame>
+    </frame>
+    <frame id="22:1162" name="Frame" x="96" y="570" width="1748" height="679">
+      <text id="22:1163" name="02 — Run of show" x="0" y="0" width="119" height="15" />
+      <frame id="22:1164" name="Frame" x="0" y="31" width="1748" height="648">
+        <frame id="22:1165" name="Frame" x="0" y="0" width="268" height="441">
+          <text id="22:1166" name="01 PRE-SHOW" x="16" y="19" width="97" height="17" />
+          <text id="22:1167" name="T−15:00 → 0:00" x="16" y="46" width="93" height="14" />
+          <frame id="22:1168" name="Frame" x="16" y="70" width="236" height="79">
+            <text id="22:1169" name="Starting-soon scene + LED countdown" x="10" y="8" width="216" height="40" />
+            <frame id="22:1170" name="Frame" x="10" y="54" width="72" height="17">
+              <frame id="22:1171" name="Frame" x="0" y="0" width="42" height="17">
+                <text id="22:1172" name="TIMED" x="6" y="2" width="30" height="13" />
+              </frame>
+              <frame id="22:1173" name="Frame" x="48" y="0" width="24" height="17">
+                <text id="22:1174" name="L4" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1175" name="Frame" x="16" y="159" width="236" height="59">
+            <text id="22:1176" name="Show open sting" x="10" y="8" width="216" height="20" />
+            <frame id="22:1177" name="Frame" x="10" y="34" width="78" height="17">
+              <frame id="22:1178" name="Frame" x="0" y="0" width="48" height="17">
+                <text id="22:1179" name="HOTKEY" x="6" y="2" width="36" height="13" />
+              </frame>
+              <frame id="22:1180" name="Frame" x="54" y="0" width="24" height="17">
+                <text id="22:1181" name="L5" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1182" name="Frame" x="16" y="228" width="236" height="59">
+            <text id="22:1183" name="Rules explainer infographic" x="10" y="8" width="216" height="20" />
+            <frame id="22:1184" name="Frame" x="10" y="34" width="78" height="17">
+              <frame id="22:1185" name="Frame" x="0" y="0" width="48" height="17">
+                <text id="22:1186" name="HOTKEY" x="6" y="2" width="36" height="13" />
+              </frame>
+              <frame id="22:1187" name="Frame" x="54" y="0" width="24" height="17">
+                <text id="22:1188" name="L4" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1189" name="Frame" x="16" y="297" width="236" height="59">
+            <text id="22:1190" name="Contestant walk-out · battle cards" x="10" y="8" width="216" height="20" />
+            <frame id="22:1191" name="Frame" x="10" y="34" width="78" height="17">
+              <frame id="22:1192" name="Frame" x="0" y="0" width="48" height="17">
+                <text id="22:1193" name="HOTKEY" x="6" y="2" width="36" height="13" />
+              </frame>
+              <frame id="22:1194" name="Frame" x="54" y="0" width="24" height="17">
+                <text id="22:1195" name="L4" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1196" name="Frame" x="16" y="366" width="236" height="59">
+            <text id="22:1197" name="Bracket reveal" x="10" y="8" width="216" height="20" />
+            <frame id="22:1198" name="Frame" x="10" y="34" width="78" height="17">
+              <frame id="22:1199" name="Frame" x="0" y="0" width="48" height="17">
+                <text id="22:1200" name="HOTKEY" x="6" y="2" width="36" height="13" />
+              </frame>
+              <frame id="22:1201" name="Frame" x="54" y="0" width="24" height="17">
+                <text id="22:1202" name="L4" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+        </frame>
+        <frame id="22:1203" name="Frame" x="268" y="0" width="28" height="66">
+          <text id="22:1204" name="→" x="6" y="40" width="16" height="26" />
+        </frame>
+        <frame id="22:1205" name="Frame" x="296" y="0" width="268" height="352">
+          <text id="22:1206" name="02 ROUND INTRO" x="16" y="19" width="122" height="17" />
+          <text id="22:1207" name="≈ 60 s" x="16" y="46" width="40" height="14" />
+          <frame id="22:1208" name="Frame" x="16" y="70" width="236" height="59">
+            <text id="22:1209" name="Round title card" x="10" y="8" width="216" height="20" />
+            <frame id="22:1210" name="Frame" x="10" y="34" width="152" height="17">
+              <frame id="22:1211" name="Frame" x="0" y="0" width="122" height="17">
+                <text id="22:1212" name="AUTO · round_ready" x="6" y="2" width="110" height="13" />
+              </frame>
+              <frame id="22:1213" name="Frame" x="128" y="0" width="24" height="17">
+                <text id="22:1214" name="L4" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1215" name="Frame" x="16" y="139" width="236" height="59">
+            <text id="22:1216" name="Versus: 1v1 / 3-way / lineup" x="10" y="8" width="216" height="20" />
+            <frame id="22:1217" name="Frame" x="10" y="34" width="152" height="17">
+              <frame id="22:1218" name="Frame" x="0" y="0" width="122" height="17">
+                <text id="22:1219" name="AUTO · round_ready" x="6" y="2" width="110" height="13" />
+              </frame>
+              <frame id="22:1220" name="Frame" x="128" y="0" width="24" height="17">
+                <text id="22:1221" name="L4" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1222" name="Frame" x="16" y="208" width="236" height="59">
+            <text id="22:1223" name="Market reveal (asset + regime)" x="10" y="8" width="216" height="20" />
+            <frame id="22:1224" name="Frame" x="10" y="34" width="146" height="17">
+              <frame id="22:1225" name="Frame" x="0" y="0" width="116" height="17">
+                <text id="22:1226" name="AUTO · market_set" x="6" y="2" width="104" height="13" />
+              </frame>
+              <frame id="22:1227" name="Frame" x="122" y="0" width="24" height="17">
+                <text id="22:1228" name="L3" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1229" name="Frame" x="16" y="277" width="236" height="59">
+            <text id="22:1230" name="Countdown 3 · 2 · 1 · TRADE" x="10" y="8" width="216" height="20" />
+            <frame id="22:1231" name="Frame" x="10" y="34" width="176" height="17">
+              <frame id="22:1232" name="Frame" x="0" y="0" width="146" height="17">
+                <text id="22:1233" name="AUTO · round_start −3s" x="6" y="2" width="134" height="13" />
+              </frame>
+              <frame id="22:1234" name="Frame" x="152" y="0" width="24" height="17">
+                <text id="22:1235" name="L5" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+        </frame>
+        <frame id="22:1236" name="Frame" x="564" y="0" width="28" height="66">
+          <text id="22:1237" name="→" x="6" y="40" width="16" height="26" />
+        </frame>
+        <frame id="22:1238" name="Frame" x="592" y="0" width="268" height="648">
+          <text id="22:1239" name="03 LIVE ROUND" x="16" y="19" width="114" height="17" />
+          <text id="22:1240" name="25–30 min" x="16" y="46" width="60" height="14" />
+          <frame id="22:1241" name="Frame" x="16" y="70" width="236" height="59">
+            <text id="22:1242" name="Scorebug (round, LED clock, top 2)" x="10" y="8" width="216" height="20" />
+            <frame id="22:1243" name="Frame" x="10" y="34" width="146" height="17">
+              <frame id="22:1244" name="Frame" x="0" y="0" width="116" height="17">
+                <text id="22:1245" name="AUTO · persistent" x="6" y="2" width="104" height="13" />
+              </frame>
+              <frame id="22:1246" name="Frame" x="122" y="0" width="24" height="17">
+                <text id="22:1247" name="L2" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1248" name="Frame" x="16" y="139" width="236" height="59">
+            <text id="22:1249" name="Ticker crawl" x="10" y="8" width="216" height="20" />
+            <frame id="22:1250" name="Frame" x="10" y="34" width="152" height="17">
+              <frame id="22:1251" name="Frame" x="0" y="0" width="122" height="17">
+                <text id="22:1252" name="AUTO · every event" x="6" y="2" width="110" height="13" />
+              </frame>
+              <frame id="22:1253" name="Frame" x="128" y="0" width="24" height="17">
+                <text id="22:1254" name="L2" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1255" name="Frame" x="16" y="208" width="236" height="59">
+            <text id="22:1256" name="Head-to-head race bar" x="10" y="8" width="216" height="20" />
+            <frame id="22:1257" name="Frame" x="10" y="34" width="134" height="17">
+              <frame id="22:1258" name="Frame" x="0" y="0" width="104" height="17">
+                <text id="22:1259" name="AUTO · pnl_tick" x="6" y="2" width="92" height="13" />
+              </frame>
+              <frame id="22:1260" name="Frame" x="110" y="0" width="24" height="17">
+                <text id="22:1261" name="L3" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1262" name="Frame" x="16" y="277" width="236" height="59">
+            <text id="22:1263" name="Trade alert lower third" x="10" y="8" width="216" height="20" />
+            <frame id="22:1264" name="Frame" x="10" y="34" width="158" height="17">
+              <frame id="22:1265" name="Frame" x="0" y="0" width="128" height="17">
+                <text id="22:1266" name="AUTO · order_filled" x="6" y="2" width="116" height="13" />
+              </frame>
+              <frame id="22:1267" name="Frame" x="134" y="0" width="24" height="17">
+                <text id="22:1268" name="L3" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1269" name="Frame" x="16" y="346" width="236" height="79">
+            <text id="22:1270" name="Lead change / big fill / stop hit / combo" x="10" y="8" width="216" height="40" />
+            <frame id="22:1271" name="Frame" x="10" y="54" width="66" height="17">
+              <frame id="22:1272" name="Frame" x="0" y="0" width="36" height="17">
+                <text id="22:1273" name="AUTO" x="6" y="2" width="24" height="13" />
+              </frame>
+              <frame id="22:1274" name="Frame" x="42" y="0" width="24" height="17">
+                <text id="22:1275" name="L5" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1276" name="Frame" x="16" y="435" width="236" height="59">
+            <text id="22:1277" name="Card torn → exposed" x="10" y="8" width="216" height="20" />
+            <frame id="22:1278" name="Frame" x="10" y="34" width="164" height="17">
+              <frame id="22:1279" name="Frame" x="0" y="0" width="134" height="17">
+                <text id="22:1280" name="AUTO · card_revealed" x="6" y="2" width="122" height="13" />
+              </frame>
+              <frame id="22:1281" name="Frame" x="140" y="0" width="24" height="17">
+                <text id="22:1282" name="L3" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1283" name="Frame" x="16" y="504" width="236" height="59">
+            <text id="22:1284" name="Prediction poll" x="10" y="8" width="216" height="20" />
+            <frame id="22:1285" name="Frame" x="10" y="34" width="78" height="17">
+              <frame id="22:1286" name="Frame" x="0" y="0" width="48" height="17">
+                <text id="22:1287" name="HOTKEY" x="6" y="2" width="36" height="13" />
+              </frame>
+              <frame id="22:1288" name="Frame" x="54" y="0" width="24" height="17">
+                <text id="22:1289" name="L3" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1290" name="Frame" x="16" y="573" width="236" height="59">
+            <text id="22:1291" name="Caller / guest ID" x="10" y="8" width="216" height="20" />
+            <frame id="22:1292" name="Frame" x="10" y="34" width="146" height="17">
+              <frame id="22:1293" name="Frame" x="0" y="0" width="116" height="17">
+                <text id="22:1294" name="AUTO · voice_join" x="6" y="2" width="104" height="13" />
+              </frame>
+              <frame id="22:1295" name="Frame" x="122" y="0" width="24" height="17">
+                <text id="22:1296" name="L3" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+        </frame>
+        <frame id="22:1297" name="Frame" x="860" y="0" width="28" height="66">
+          <text id="22:1298" name="→" x="6" y="40" width="16" height="26" />
+        </frame>
+        <frame id="22:1299" name="Frame" x="888" y="0" width="268" height="421">
+          <text id="22:1300" name="04 ROUND END" x="16" y="19" width="106" height="17" />
+          <text id="22:1301" name="≈ 90 s" x="16" y="46" width="40" height="14" />
+          <frame id="22:1302" name="Frame" x="16" y="70" width="236" height="59">
+            <text id="22:1303" name="Final bell: TIME" x="10" y="8" width="216" height="20" />
+            <frame id="22:1304" name="Frame" x="10" y="34" width="140" height="17">
+              <frame id="22:1305" name="Frame" x="0" y="0" width="110" height="17">
+                <text id="22:1306" name="AUTO · round_end" x="6" y="2" width="98" height="13" />
+              </frame>
+              <frame id="22:1307" name="Frame" x="116" y="0" width="24" height="17">
+                <text id="22:1308" name="L5" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1309" name="Frame" x="16" y="139" width="236" height="59">
+            <text id="22:1310" name="Tapped out (elimination)" x="10" y="8" width="216" height="20" />
+            <frame id="22:1311" name="Frame" x="10" y="34" width="146" height="17">
+              <frame id="22:1312" name="Frame" x="0" y="0" width="116" height="17">
+                <text id="22:1313" name="AUTO · player_out" x="6" y="2" width="104" height="13" />
+              </frame>
+              <frame id="22:1314" name="Frame" x="122" y="0" width="24" height="17">
+                <text id="22:1315" name="L5" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1316" name="Frame" x="16" y="208" width="236" height="59">
+            <text id="22:1317" name="Round results" x="10" y="8" width="216" height="20" />
+            <frame id="22:1318" name="Frame" x="10" y="34" width="164" height="17">
+              <frame id="22:1319" name="Frame" x="0" y="0" width="134" height="17">
+                <text id="22:1320" name="AUTO · round_end +2s" x="6" y="2" width="122" height="13" />
+              </frame>
+              <frame id="22:1321" name="Frame" x="140" y="0" width="24" height="17">
+                <text id="22:1322" name="L4" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1323" name="Frame" x="16" y="277" width="236" height="59">
+            <text id="22:1324" name="Bracket advance" x="10" y="8" width="216" height="20" />
+            <frame id="22:1325" name="Frame" x="10" y="34" width="66" height="17">
+              <frame id="22:1326" name="Frame" x="0" y="0" width="36" height="17">
+                <text id="22:1327" name="AUTO" x="6" y="2" width="24" height="13" />
+              </frame>
+              <frame id="22:1328" name="Frame" x="42" y="0" width="24" height="17">
+                <text id="22:1329" name="L4" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1330" name="Frame" x="16" y="346" width="236" height="59">
+            <text id="22:1331" name="Head-to-head recap infographic" x="10" y="8" width="216" height="20" />
+            <frame id="22:1332" name="Frame" x="10" y="34" width="78" height="17">
+              <frame id="22:1333" name="Frame" x="0" y="0" width="48" height="17">
+                <text id="22:1334" name="HOTKEY" x="6" y="2" width="36" height="13" />
+              </frame>
+              <frame id="22:1335" name="Frame" x="54" y="0" width="24" height="17">
+                <text id="22:1336" name="L4" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+        </frame>
+        <frame id="22:1337" name="Frame" x="1156" y="0" width="28" height="66">
+          <text id="22:1338" name="→" x="6" y="40" width="16" height="26" />
+        </frame>
+        <frame id="22:1339" name="Frame" x="1184" y="0" width="268" height="352">
+          <text id="22:1340" name="05 BREAK" x="16" y="19" width="73" height="17" />
+          <text id="22:1341" name="5 min" x="16" y="46" width="33" height="14" />
+          <frame id="22:1342" name="Frame" x="16" y="70" width="236" height="59">
+            <text id="22:1343" name="Break scene + LED countdown" x="10" y="8" width="216" height="20" />
+            <frame id="22:1344" name="Frame" x="10" y="34" width="72" height="17">
+              <frame id="22:1345" name="Frame" x="0" y="0" width="42" height="17">
+                <text id="22:1346" name="TIMED" x="6" y="2" width="30" height="13" />
+              </frame>
+              <frame id="22:1347" name="Frame" x="48" y="0" width="24" height="17">
+                <text id="22:1348" name="L4" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1349" name="Frame" x="16" y="139" width="236" height="59">
+            <text id="22:1350" name="Trade of the round" x="10" y="8" width="216" height="20" />
+            <frame id="22:1351" name="Frame" x="10" y="34" width="78" height="17">
+              <frame id="22:1352" name="Frame" x="0" y="0" width="48" height="17">
+                <text id="22:1353" name="HOTKEY" x="6" y="2" width="36" height="13" />
+              </frame>
+              <frame id="22:1354" name="Frame" x="54" y="0" width="24" height="17">
+                <text id="22:1355" name="L4" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1356" name="Frame" x="16" y="208" width="236" height="59">
+            <text id="22:1357" name="Standings sidebar" x="10" y="8" width="216" height="20" />
+            <frame id="22:1358" name="Frame" x="10" y="34" width="66" height="17">
+              <frame id="22:1359" name="Frame" x="0" y="0" width="36" height="17">
+                <text id="22:1360" name="AUTO" x="6" y="2" width="24" height="13" />
+              </frame>
+              <frame id="22:1361" name="Frame" x="42" y="0" width="24" height="17">
+                <text id="22:1362" name="L3" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1363" name="Frame" x="16" y="277" width="236" height="59">
+            <text id="22:1364" name="Up next" x="10" y="8" width="216" height="20" />
+            <frame id="22:1365" name="Frame" x="10" y="34" width="121" height="17">
+              <frame id="22:1366" name="Frame" x="0" y="0" width="91" height="17">
+                <text id="22:1367" name="TIMED · T−60s" x="6" y="2" width="79" height="13" />
+              </frame>
+              <frame id="22:1368" name="Frame" x="97" y="0" width="24" height="17">
+                <text id="22:1369" name="L3" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+        </frame>
+        <frame id="22:1370" name="Frame" x="1452" y="0" width="28" height="66">
+          <text id="22:1371" name="→" x="6" y="40" width="16" height="26" />
+        </frame>
+        <frame id="22:1372" name="Frame" x="1480" y="0" width="268" height="352">
+          <text id="22:1373" name="06 FINAL &amp; WRAP" x="16" y="19" width="130" height="17" />
+          <text id="22:1374" name="≈ 3 min" x="16" y="46" width="47" height="14" />
+          <frame id="22:1375" name="Frame" x="16" y="70" width="236" height="59">
+            <text id="22:1376" name="Champion · belt holder" x="10" y="8" width="216" height="20" />
+            <frame id="22:1377" name="Frame" x="10" y="34" width="152" height="17">
+              <frame id="22:1378" name="Frame" x="0" y="0" width="122" height="17">
+                <text id="22:1379" name="AUTO · session_end" x="6" y="2" width="110" height="13" />
+              </frame>
+              <frame id="22:1380" name="Frame" x="128" y="0" width="24" height="17">
+                <text id="22:1381" name="L4" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1382" name="Frame" x="16" y="139" width="236" height="59">
+            <text id="22:1383" name="Podium" x="10" y="8" width="216" height="20" />
+            <frame id="22:1384" name="Frame" x="10" y="34" width="66" height="17">
+              <frame id="22:1385" name="Frame" x="0" y="0" width="36" height="17">
+                <text id="22:1386" name="AUTO" x="6" y="2" width="24" height="13" />
+              </frame>
+              <frame id="22:1387" name="Frame" x="42" y="0" width="24" height="17">
+                <text id="22:1388" name="L4" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1389" name="Frame" x="16" y="208" width="236" height="59">
+            <text id="22:1390" name="Session recap infographic" x="10" y="8" width="216" height="20" />
+            <frame id="22:1391" name="Frame" x="10" y="34" width="78" height="17">
+              <frame id="22:1392" name="Frame" x="0" y="0" width="48" height="17">
+                <text id="22:1393" name="HOTKEY" x="6" y="2" width="36" height="13" />
+              </frame>
+              <frame id="22:1394" name="Frame" x="54" y="0" width="24" height="17">
+                <text id="22:1395" name="L4" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+          <frame id="22:1396" name="Frame" x="16" y="277" width="236" height="59">
+            <text id="22:1397" name="Outro sting + credits" x="10" y="8" width="216" height="20" />
+            <frame id="22:1398" name="Frame" x="10" y="34" width="78" height="17">
+              <frame id="22:1399" name="Frame" x="0" y="0" width="48" height="17">
+                <text id="22:1400" name="HOTKEY" x="6" y="2" width="36" height="13" />
+              </frame>
+              <frame id="22:1401" name="Frame" x="54" y="0" width="24" height="17">
+                <text id="22:1402" name="L5" x="6" y="2" width="12" height="13" />
+              </frame>
+            </frame>
+          </frame>
+        </frame>
+      </frame>
+    </frame>
+    <frame id="22:1403" name="Frame" x="96" y="1313" width="1348" height="560">
+      <frame id="22:1404" name="Frame" x="0" y="0" width="680" height="560">
+        <text id="22:1405" name="03 — Game event → graphic" x="0" y="0" width="187" height="15" />
+        <frame id="22:1406" name="Frame" x="0" y="15" width="100" height="100" />
+        <frame id="22:1407" name="Frame" x="0" y="115" width="680" height="35">
+          <text id="22:1408" name="event" x="0" y="10" width="190" height="14" />
+          <text id="22:1409" name="graphic" x="190" y="10" width="260" height="14" />
+          <text id="22:1410" name="layer" x="450" y="10" width="80" height="14" />
+          <text id="22:1411" name="hold" x="530" y="10" width="70" height="14" />
+          <text id="22:1412" name="priority" x="600" y="10" width="80" height="14" />
+        </frame>
+        <frame id="22:1413" name="Frame" x="0" y="150" width="680" height="41">
+          <text id="22:1414" name="round_ready" x="0" y="10" width="190" height="17" />
+          <text id="22:1415" name="Round title → Versus" x="190" y="10" width="260" height="20" />
+          <text id="22:1416" name="L4" x="450" y="10" width="80" height="20" />
+          <text id="22:1417" name="5s" x="530" y="10" width="70" height="20" />
+          <text id="22:1418" name="—" x="600" y="10" width="80" height="20" />
+        </frame>
+        <frame id="22:1419" name="Frame" x="0" y="191" width="680" height="41">
+          <text id="22:1420" name="round_start −3s" x="0" y="10" width="190" height="17" />
+          <text id="22:1421" name="Countdown 3·2·1·TRADE" x="190" y="10" width="260" height="20" />
+          <text id="22:1422" name="L5" x="450" y="10" width="80" height="20" />
+          <text id="22:1423" name="4s" x="530" y="10" width="70" height="20" />
+          <text id="22:1424" name="P0" x="600" y="10" width="80" height="20" />
+        </frame>
+        <frame id="22:1425" name="Frame" x="0" y="232" width="680" height="41">
+          <text id="22:1426" name="order_filled" x="0" y="10" width="190" height="17" />
+          <text id="22:1427" name="Trade alert lower third" x="190" y="10" width="260" height="20" />
+          <text id="22:1428" name="L3" x="450" y="10" width="80" height="20" />
+          <text id="22:1429" name="6s" x="530" y="10" width="70" height="20" />
+          <text id="22:1430" name="—" x="600" y="10" width="80" height="20" />
+        </frame>
+        <frame id="22:1431" name="Frame" x="0" y="273" width="680" height="41">
+          <text id="22:1432" name="pnl ≥ +$500 on fill" x="0" y="10" width="190" height="17" />
+          <text id="22:1433" name="Big fill alert" x="190" y="10" width="260" height="20" />
+          <text id="22:1434" name="L5" x="450" y="10" width="80" height="20" />
+          <text id="22:1435" name="4s" x="530" y="10" width="70" height="20" />
+          <text id="22:1436" name="P3" x="600" y="10" width="80" height="20" />
+        </frame>
+        <frame id="22:1437" name="Frame" x="0" y="314" width="680" height="41">
+          <text id="22:1438" name="stop_hit" x="0" y="10" width="190" height="17" />
+          <text id="22:1439" name="Stop hit alert" x="190" y="10" width="260" height="20" />
+          <text id="22:1440" name="L5" x="450" y="10" width="80" height="20" />
+          <text id="22:1441" name="4s" x="530" y="10" width="70" height="20" />
+          <text id="22:1442" name="P2" x="600" y="10" width="80" height="20" />
+        </frame>
+        <frame id="22:1443" name="Frame" x="0" y="355" width="680" height="41">
+          <text id="22:1444" name="rank_1_changed" x="0" y="10" width="190" height="17" />
+          <text id="22:1445" name="Lead change alert" x="190" y="10" width="260" height="20" />
+          <text id="22:1446" name="L5" x="450" y="10" width="80" height="20" />
+          <text id="22:1447" name="4s" x="530" y="10" width="70" height="20" />
+          <text id="22:1448" name="P1" x="600" y="10" width="80" height="20" />
+        </frame>
+        <frame id="22:1449" name="Frame" x="0" y="396" width="680" height="41">
+          <text id="22:1450" name="3 wins in a row" x="0" y="10" width="190" height="17" />
+          <text id="22:1451" name="Combo alert" x="190" y="10" width="260" height="20" />
+          <text id="22:1452" name="L5" x="450" y="10" width="80" height="20" />
+          <text id="22:1453" name="3s" x="530" y="10" width="70" height="20" />
+          <text id="22:1454" name="P4" x="600" y="10" width="80" height="20" />
+        </frame>
+        <frame id="22:1455" name="Frame" x="0" y="437" width="680" height="41">
+          <text id="22:1456" name="player_out" x="0" y="10" width="190" height="17" />
+          <text id="22:1457" name="Tapped out" x="190" y="10" width="260" height="20" />
+          <text id="22:1458" name="L5" x="450" y="10" width="80" height="20" />
+          <text id="22:1459" name="5s" x="530" y="10" width="70" height="20" />
+          <text id="22:1460" name="P0" x="600" y="10" width="80" height="20" />
+        </frame>
+        <frame id="22:1461" name="Frame" x="0" y="478" width="680" height="41">
+          <text id="22:1462" name="round_end" x="0" y="10" width="190" height="17" />
+          <text id="22:1463" name="TIME → Round results" x="190" y="10" width="260" height="20" />
+          <text id="22:1464" name="L5→L4" x="450" y="10" width="80" height="20" />
+          <text id="22:1465" name="8s" x="530" y="10" width="70" height="20" />
+          <text id="22:1466" name="P0" x="600" y="10" width="80" height="20" />
+        </frame>
+        <frame id="22:1467" name="Frame" x="0" y="519" width="680" height="41">
+          <text id="22:1468" name="session_end" x="0" y="10" width="190" height="17" />
+          <text id="22:1469" name="Champion" x="190" y="10" width="260" height="20" />
+          <text id="22:1470" name="L4" x="450" y="10" width="80" height="20" />
+          <text id="22:1471" name="∞" x="530" y="10" width="70" height="20" />
+          <text id="22:1472" name="P0" x="600" y="10" width="80" height="20" />
+        </frame>
+      </frame>
+      <frame id="22:1473" name="Frame" x="728" y="0" width="620" height="306">
+        <text id="22:1474" name="04 — Traffic rules" x="0" y="0" width="134" height="15" />
+        <text id="22:1475" name="— Only one L5 alert on screen. Others queue by priority (P0 first) with a 600 ms gap." x="0" y="29" width="620" height="23" />
+        <text id="22:1476" name="— An L4 full-screen moment hides all L3 graphics and pauses the L5 queue, except P0." x="0" y="66" width="620" height="23" />
+        <text id="22:1477" name="— Lower thirds never stack. A newer one replaces the older with a 240 ms exit, then a 420 ms enter." x="0" y="103" width="620" height="46" />
+        <text id="22:1478" name="— The scorebug and ticker (L2) stay on in every live state. They slide off only for L4 moments." x="0" y="163" width="620" height="46" />
+        <text id="22:1479" name="— Money is always coloured by outcome (long/profit green, short/loss red). Brand lime means &quot;you&quot; or &quot;the show&quot;, never money." x="0" y="223" width="620" height="46" />
+        <text id="22:1480" name="— Everything sits inside title-safe: 96 px left/right, 54 px top/bottom at 1080p." x="0" y="283" width="620" height="23" />
+      </frame>
+    </frame>
+    <frame id="22:1481" name="Frame" x="96" y="1937" width="1392" height="495">
+      <frame id="22:1482" name="Frame" x="0" y="0" width="704" height="495">
+        <text id="22:1483" name="05 — Motion tokens (saved as variables: EarnDuel · Motion)" x="0" y="0" width="433" height="15" />
+        <frame id="22:1484" name="Frame" x="0" y="23" width="656" height="32">
+          <text id="22:1485" name="duration/in" x="0" y="6" width="170" height="17" />
+          <text id="22:1486" name="420 ms" x="186" y="6" width="260" height="17" />
+          <text id="22:1487" name="Enter: panels, lower thirds, cards" x="462" y="6" width="194" height="20" />
+        </frame>
+        <frame id="22:1488" name="Frame" x="0" y="63" width="645" height="32">
+          <text id="22:1489" name="duration/out" x="0" y="6" width="170" height="17" />
+          <text id="22:1490" name="240 ms" x="186" y="6" width="260" height="17" />
+          <text id="22:1491" name="Exit is always faster than enter" x="462" y="6" width="183" height="20" />
+        </frame>
+        <frame id="22:1492" name="Frame" x="0" y="103" width="688" height="32">
+          <text id="22:1493" name="duration/stagger" x="0" y="6" width="170" height="17" />
+          <text id="22:1494" name="60 ms" x="186" y="6" width="260" height="17" />
+          <text id="22:1495" name="Delay between items in a list or lineup" x="462" y="6" width="226" height="20" />
+        </frame>
+        <frame id="22:1496" name="Frame" x="0" y="143" width="607" height="32">
+          <text id="22:1497" name="duration/tick" x="0" y="6" width="170" height="17" />
+          <text id="22:1498" name="1000 ms" x="186" y="6" width="260" height="17" />
+          <text id="22:1499" name="Countdown digit interval" x="462" y="6" width="145" height="20" />
+        </frame>
+        <frame id="22:1500" name="Frame" x="0" y="183" width="704" height="32">
+          <text id="22:1501" name="duration/punch" x="0" y="6" width="170" height="17" />
+          <text id="22:1502" name="180 ms" x="186" y="6" width="260" height="17" />
+          <text id="22:1503" name="Scale punch on countdown ticks &amp; alerts" x="462" y="6" width="242" height="20" />
+        </frame>
+        <frame id="22:1504" name="Frame" x="0" y="223" width="595" height="32">
+          <text id="22:1505" name="hold/alert" x="0" y="6" width="170" height="17" />
+          <text id="22:1506" name="4000 ms" x="186" y="6" width="260" height="17" />
+          <text id="22:1507" name="L5 alerts auto-dismiss" x="462" y="6" width="133" height="20" />
+        </frame>
+        <frame id="22:1508" name="Frame" x="0" y="263" width="632" height="32">
+          <text id="22:1509" name="hold/lower-third" x="0" y="6" width="170" height="17" />
+          <text id="22:1510" name="6000 ms" x="186" y="6" width="260" height="17" />
+          <text id="22:1511" name="L3 lower thirds auto-dismiss" x="462" y="6" width="170" height="20" />
+        </frame>
+        <frame id="22:1512" name="Frame" x="0" y="303" width="594" height="32">
+          <text id="22:1513" name="hold/versus" x="0" y="6" width="170" height="17" />
+          <text id="22:1514" name="5000 ms" x="186" y="6" width="260" height="17" />
+          <text id="22:1515" name="Versus card on screen" x="462" y="6" width="132" height="20" />
+        </frame>
+        <frame id="22:1516" name="Frame" x="0" y="343" width="545" height="32">
+          <text id="22:1517" name="hold/results" x="0" y="6" width="170" height="17" />
+          <text id="22:1518" name="8000 ms" x="186" y="6" width="260" height="17" />
+          <text id="22:1519" name="Round results" x="462" y="6" width="83" height="20" />
+        </frame>
+        <frame id="22:1520" name="Frame" x="0" y="383" width="588" height="32">
+          <text id="22:1521" name="ease/enter" x="0" y="6" width="170" height="17" />
+          <text id="22:1522" name="cubic-bezier(0.16, 1, 0.3, 1)" x="186" y="6" width="260" height="17" />
+          <text id="22:1523" name="Fast out, soft landing" x="462" y="6" width="126" height="20" />
+        </frame>
+        <frame id="22:1524" name="Frame" x="0" y="423" width="560" height="32">
+          <text id="22:1525" name="ease/exit" x="0" y="6" width="170" height="17" />
+          <text id="22:1526" name="cubic-bezier(0.7, 0, 0.84, 0)" x="186" y="6" width="260" height="17" />
+          <text id="22:1527" name="Accelerate away" x="462" y="6" width="98" height="20" />
+        </frame>
+        <frame id="22:1528" name="Frame" x="0" y="463" width="647" height="32">
+          <text id="22:1529" name="ease/punch" x="0" y="6" width="170" height="17" />
+          <text id="22:1530" name="cubic-bezier(0.34, 1.56, 0.64, 1)" x="186" y="6" width="260" height="17" />
+          <text id="22:1531" name="Overshoot for impact moments" x="462" y="6" width="185" height="20" />
+        </frame>
+      </frame>
+      <frame id="22:1532" name="Safe areas 1920×1080" x="752" y="0" width="640" height="360">
+        <rounded-rectangle id="22:1533" name="Rectangle" x="22.399999618530273" y="12.600000381469727" width="595.2000122070312" height="334.79998779296875" />
+        <rounded-rectangle id="22:1534" name="Rectangle" x="32" y="18" width="576" height="324" />
+        <text id="22:1535" name="TITLE SAFE · 96 / 54 px" x="40" y="26" width="156" height="14" />
+        <text id="22:1536" name="ACTION SAFE · 93%" x="40" y="330" width="115" height="14" />
+        <rounded-rectangle id="22:1537" name="Rectangle" x="40" y="40" width="170" height="40" />
+        <text id="22:1538" name="Scorebug" x="46" y="44" width="49" height="13" />
+        <rounded-rectangle id="22:1539" name="Rectangle" x="200" y="40" width="240" height="34" />
+        <text id="22:1540" name="Alerts" x="206" y="44" width="36" height="13" />
+        <rounded-rectangle id="22:1541" name="Rectangle" x="40" y="272" width="300" height="50" />
+        <text id="22:1542" name="Lower thirds" x="46" y="276" width="73" height="13" />
+        <rounded-rectangle id="22:1543" name="Rectangle" x="470" y="80" width="130" height="200" />
+        <text id="22:1544" name="Sidebar" x="476" y="84" width="43" height="13" />
+        <rounded-rectangle id="22:1545" name="Rectangle" x="32" y="328" width="576" height="14" />
+        <text id="22:1546" name="Ticker" x="38" y="332" width="36" height="13" />
+      </frame>
+    </frame>
+  </frame>
+  <frame id="23:1116" name="B1 · On-air components" x="2100" y="0" width="1592" height="2758">
+    <frame id="23:1117" name="Scorebug · L2" x="96" y="96" width="1400" height="160">
+      <text id="23:1118" name="Scorebug · L2" x="0" y="0" width="106" height="17" />
+      <text id="23:1119" name="Persistent top-left for the whole round: show mark, stage, LED clock, and the top two traders." x="0" y="35" width="1400" height="23" />
+      <symbol id="23:1120" name="Scorebug" x="0" y="76" width="482.20001220703125" height="84" />
+    </frame>
+    <frame id="23:1229" name="Lower third · L3" x="96" y="328" width="1400" height="979">
+      <text id="23:1230" name="Lower third · L3" x="0" y="0" width="130" height="17" />
+      <text id="23:1231" name="Six types, one skeleton: accent bar, identity, detail, value block. 1080p sizes. Hold 6 s; newer replaces older." x="0" y="35" width="1400" height="23" />
+      <frame id="23:1323" name="Lower third" x="0" y="76" width="798" height="903">
+        <symbol id="23:1232" name="Type=Trader" x="33" y="33" width="640" height="123" />
+        <symbol id="23:1245" name="Type=Trade alert" x="33" y="180" width="732" height="118" />
+        <symbol id="23:1258" name="Type=Host" x="33" y="322" width="352" height="123" />
+        <symbol id="23:1289" name="Type=Caller" x="33" y="469" width="503" height="118" />
+        <symbol id="23:1299" name="Type=Stat" x="33" y="611" width="693" height="117" />
+        <symbol id="23:1310" name="Type=Market" x="33" y="752" width="654" height="118" />
+      </frame>
+    </frame>
+    <frame id="23:1324" name="Alert · L5" x="96" y="1379" width="1400" height="1009">
+      <text id="23:1325" name="Alert · L5" x="0" y="0" width="81" height="17" />
+      <text id="23:1326" name="Top-centre banners fired by game events. One at a time, queued by priority. Enter with ease/punch, hold 4 s." x="0" y="35" width="1400" height="23" />
+      <frame id="23:1393" name="Alert" x="0" y="76" width="886" height="933">
+        <symbol id="23:1327" name="Type=Lead change" x="33" y="33" width="820" height="101" />
+        <symbol id="23:1338" name="Type=Big fill" x="33" y="158" width="820" height="101" />
+        <symbol id="23:1347" name="Type=Stop hit" x="33" y="283" width="820" height="101" />
+        <symbol id="23:1356" name="Type=Combo" x="33" y="408" width="820" height="101" />
+        <symbol id="23:1365" name="Type=Tapped out" x="33" y="533" width="820" height="101" />
+        <symbol id="23:1374" name="Type=Card revealed" x="33" y="658" width="820" height="101" />
+        <symbol id="23:1384" name="Type=Time" x="33" y="783" width="820" height="117" />
+      </frame>
+    </frame>
+    <frame id="23:1394" name="Brand bug · L1" x="96" y="2460" width="1400" height="202">
+      <text id="23:1395" name="Brand bug · L1" x="0" y="0" width="114" height="17" />
+      <text id="23:1396" name="Top-right watermark. Live pulses the red dot; Replay swaps to amber." x="0" y="35" width="1400" height="23" />
+      <frame id="23:1484" name="Brand bug" x="0" y="76" width="672" height="126">
+        <symbol id="23:1397" name="State=Live" x="33" y="33" width="186" height="60" />
+        <symbol id="23:1426" name="State=Replay" x="243" y="33" width="186" height="60" />
+        <symbol id="23:1455" name="State=Break" x="453" y="33" width="186" height="60" />
+      </frame>
+    </frame>
+  </frame>
+  <frame id="25:1307" name="B2 · Round moments &amp; contestants" x="3892" y="0" width="3234" height="6614">
+    <frame id="25:1308" name="Countdown · L5" x="96" y="96" width="3042" height="862">
+      <text id="25:1309" name="Countdown · L5" x="0" y="0" width="114" height="17" />
+      <text id="25:1310" name="Fires 3 s before round_start. Each tick: digit punches in (ease/punch, 180 ms), the ring drains, 1 turns amber, then TRADE bursts in lime with the mark." x="0" y="35" width="1600" height="23" />
+      <frame id="25:1377" name="Countdown" x="0" y="76" width="3042" height="786">
+        <symbol id="25:1311" name="Count=3" x="33" y="33" width="720" height="720" />
+        <symbol id="25:1318" name="Count=2" x="785" y="33" width="720" height="720" />
+        <symbol id="25:1325" name="Count=1" x="1537" y="33" width="720" height="720" />
+        <symbol id="25:1332" name="Count=Trade" x="2289" y="33" width="720" height="720" />
+      </frame>
+    </frame>
+    <frame id="25:1378" name="Round title card · L4" x="96" y="1030" width="1666" height="1226">
+      <text id="25:1379" name="Round title card · L4" x="0" y="0" width="171" height="17" />
+      <text id="25:1380" name="Opens every stage before the versus card. Final switches the accent to amber." x="0" y="35" width="1600" height="23" />
+      <frame id="25:1438" name="Round title" x="0" y="76" width="1666" height="1150">
+        <symbol id="25:1381" name="Stage=Quarter-final" x="33" y="33" width="1600" height="340" />
+        <symbol id="25:1400" name="Stage=Semi-final" x="33" y="405" width="1600" height="340" />
+        <symbol id="25:1419" name="Stage=Final" x="33" y="777" width="1600" height="340" />
+      </frame>
+    </frame>
+    <frame id="25:1439" name="Battle card · contestant" x="96" y="2328" width="1682" height="722">
+      <text id="25:1440" name="Battle card · contestant" x="0" y="0" width="195" height="17" />
+      <text id="25:1441" name="The trader’s card for walk-outs, versus screens and results. Replace the portrait with a photo (image fill on &quot;portrait&quot;); initials show when there is none." x="0" y="35" width="1600" height="23" />
+      <frame id="25:1532" name="Battle card" x="0" y="76" width="1682" height="646">
+        <symbol id="25:1442" name="State=Ready" x="33" y="33" width="380" height="580" />
+        <symbol id="25:1464" name="State=Live" x="445" y="33" width="380" height="580" />
+        <symbol id="25:1486" name="State=Winner" x="857" y="33" width="380" height="580" />
+        <symbol id="25:1508" name="State=Eliminated" x="1269" y="33" width="380" height="580" />
+      </frame>
+    </frame>
+    <frame id="25:1533" name="Versus overlays · L4" x="96" y="3122" width="1920" height="3396">
+      <text id="25:1534" name="Versus overlays · L4" x="0" y="0" width="163" height="17" />
+      <text id="25:1535" name="Full-frame overlays at 1920×1080 on a transparent background. Drop them straight onto the program feed." x="0" y="35" width="1600" height="23" />
+      <frame id="25:1536" name="Frame" x="0" y="76" width="1920" height="3320">
+        <symbol id="25:1537" name="Versus/1v1" x="0" y="0" width="1920" height="1080" />
+        <symbol id="25:1614" name="Versus/3-way" x="0" y="1120" width="1920" height="1080" />
+        <symbol id="25:1738" name="Versus/Lineup 4" x="0" y="2240" width="1920" height="1080" />
+      </frame>
+    </frame>
+  </frame>
+  <frame id="26:1620" name="B3 · Infographics" x="7326" y="0" width="1784" height="3368">
+    <frame id="26:1621" name="Head-to-head race bar · L3" x="96" y="96" width="1400" height="226">
+      <text id="26:1622" name="Head-to-head race bar · L3" x="0" y="0" width="212" height="17" />
+      <text id="26:1623" name="Tug-of-war of live P&amp;L between two traders. The split point moves on every pnl_tick; the leader side glows." x="0" y="35" width="1400" height="23" />
+      <symbol id="26:1624" name="Race bar" x="0" y="76" width="1200" height="150" />
+    </frame>
+    <frame id="26:1640" name="Head-to-head comparison · L4" x="96" y="394" width="1400" height="636">
+      <text id="26:1641" name="Head-to-head comparison · L4" x="0" y="0" width="228" height="17" />
+      <text id="26:1642" name="Mirror bars per metric. The better side of each row is lit; the other is dimmed." x="0" y="35" width="1400" height="23" />
+      <symbol id="26:1643" name="H2H comparison" x="0" y="76" width="1000" height="560" />
+    </frame>
+    <frame id="26:1690" name="P&amp;L race chart · L4" x="96" y="1102" width="1400" height="636">
+      <text id="26:1691" name="P&amp;L race chart · L4" x="0" y="0" width="154" height="17" />
+      <text id="26:1692" name="Everyone’s running P&amp;L across the round. Leader drawn thick in lime with an area wash; others are thin and labelled at their end point." x="0" y="35" width="1400" height="23" />
+      <symbol id="26:1693" name="P&amp;L race chart" x="0" y="76" width="1100" height="560" />
+    </frame>
+    <frame id="26:1724" name="Stat donut &amp; session recap · L4" x="96" y="1810" width="1592" height="396">
+      <text id="26:1725" name="Stat donut &amp; session recap · L4" x="0" y="0" width="252" height="17" />
+      <text id="26:1726" name="Recap for the end of a round or show. The donut is its own component so it can sit in lower thirds too." x="0" y="35" width="1400" height="23" />
+      <frame id="26:1727" name="Frame" x="0" y="76" width="1592" height="320">
+        <symbol id="26:1728" name="Stat donut" x="0" y="0" width="320" height="320" />
+        <symbol id="26:1733" name="Session recap" x="352" y="0" width="1240" height="320" />
+      </frame>
+    </frame>
+    <frame id="26:1753" name="Trade of the round · L4" x="96" y="2278" width="1400" height="516">
+      <text id="26:1754" name="Trade of the round · L4" x="0" y="0" width="187" height="17" />
+      <text id="26:1755" name="Break-time replay of the best trade: who, what, the path from entry to exit, and the result." x="0" y="35" width="1400" height="23" />
+      <symbol id="26:1756" name="Trade of the round" x="0" y="76" width="1200" height="440" />
+    </frame>
+    <frame id="26:1784" name="Prediction poll · L3" x="96" y="2866" width="1400" height="406">
+      <text id="26:1785" name="Prediction poll · L3" x="0" y="0" width="163" height="17" />
+      <text id="26:1786" name="Audience vote during live play. Bars fill live; the leading option is lit." x="0" y="35" width="1400" height="23" />
+      <symbol id="26:1787" name="Poll" x="0" y="76" width="760" height="330" />
+    </frame>
+  </frame>
+  <frame id="27:1627" name="B4 · Results, bracket &amp; champion" x="9310" y="0" width="2112" height="4310">
+    <frame id="27:1628" name="Bracket · L4" x="96" y="96" width="1640" height="936">
+      <text id="27:1629" name="Bracket · L4" x="0" y="0" width="97" height="17" />
+      <text id="27:1630" name="Full bracket. Winners carry a signal edge and advance along lit connectors; the champion slot fills in lime at the end of the final." x="0" y="35" width="1500" height="23" />
+      <symbol id="27:1631" name="Bracket" x="0" y="76" width="1640" height="860" />
+    </frame>
+    <frame id="27:1765" name="Round results · L4" x="96" y="1104" width="1640" height="796">
+      <text id="27:1766" name="Round results · L4" x="0" y="0" width="146" height="17" />
+      <text id="27:1767" name="Shown 2 s after round_end, held 8 s. Winner card on the left, the table on the right; advancing rows are tagged lime, eliminations red." x="0" y="35" width="1500" height="23" />
+      <symbol id="27:1768" name="Round results" x="0" y="76" width="1640" height="720" />
+    </frame>
+    <frame id="27:1829" name="Champion · belt holder · L4" x="96" y="1972" width="1920" height="1156">
+      <text id="27:1830" name="Champion · belt holder · L4" x="0" y="0" width="220" height="17" />
+      <text id="27:1831" name="session_end. The handshake Seal takes the centre, the name lands with ease/punch, and confetti falls in brand colours." x="0" y="35" width="1500" height="23" />
+      <symbol id="27:1832" name="Champion" x="0" y="76" width="1920" height="1080" />
+    </frame>
+    <frame id="27:1933" name="Podium · L4" x="96" y="3200" width="1500" height="716">
+      <text id="27:1934" name="Podium · L4" x="0" y="0" width="89" height="17" />
+      <text id="27:1935" name="Top three of the session. Heights encode rank; the centre block is always #1." x="0" y="35" width="1500" height="23" />
+      <symbol id="27:1936" name="Podium" x="0" y="76" width="1400" height="640" />
+    </frame>
+    <frame id="27:1959" name="Up next · L3" x="96" y="3988" width="1500" height="226">
+      <text id="27:1960" name="Up next · L3" x="0" y="0" width="97" height="17" />
+      <text id="27:1961" name="Runs in the last 60 s of a break." x="0" y="35" width="1500" height="23" />
+      <symbol id="27:1962" name="Up next" x="0" y="76" width="760" height="150" />
+    </frame>
+  </frame>
+  <frame id="28:1728" name="Program feed placeholders" x="11622" y="0" width="3920" height="1080">
+    <frame id="28:1907" name="Program feed" x="0" y="0" width="3920" height="1080">
+      <symbol id="28:1729" name="Feed=Chart" x="0" y="0" width="1920" height="1080" />
+      <symbol id="28:1903" name="Feed=Camera" x="2000" y="0" width="1920" height="1080" />
+    </frame>
+  </frame>
+  <frame id="28:1908" name="B5 · Styled scenes (1920×1080)" x="11622" y="1280" width="6320" height="4160">
+    <text id="28:1909" name="01 · Starting soon" x="120" y="120" width="461" height="48" />
+    <text id="28:1910" name="PRE-SHOW · TIMED · L4 — loops until T−0 with the LED countdown." x="120" y="180" width="612" height="30" />
+    <frame id="28:1911" name="Scene 1 · Starting soon" x="120" y="240" width="1920" height="1080">
+      <instance id="28:1912" name="EarnDuel/Mark/Primary · Curl Clasp · Mono ink" x="240" y="300" width="200" height="200" />
+      <text id="28:1935" name="EARNDUEL" x="480" y="316" width="1007" height="150" />
+      <text id="28:1936" name="THURSDAY OPEN · STARTING IN" x="244" y="560" width="476" height="36" />
+      <instance id="28:1937" name="LED timer" x="240" y="610" width="567.8399658203125" height="159.59999084472656" />
+      <rounded-rectangle id="28:1973" name="Rectangle" x="1170" y="560" width="560" height="92" />
+      <text id="28:1974" name="09:35" x="1196" y="590" width="72" height="31" />
+      <text id="28:1975" name="QUARTER-FINAL" x="1300" y="588" width="204" height="34" />
+      <text id="28:1976" name="8 → 4" x="1620" y="592" width="60" height="26" />
+      <rounded-rectangle id="28:1977" name="Rectangle" x="1170" y="670" width="560" height="92" />
+      <text id="28:1978" name="10:10" x="1196" y="700" width="72" height="31" />
+      <text id="28:1979" name="SEMI-FINAL" x="1300" y="698" width="147" height="34" />
+      <text id="28:1980" name="4 → 2" x="1620" y="702" width="60" height="26" />
+      <rounded-rectangle id="28:1981" name="Rectangle" x="1170" y="780" width="560" height="92" />
+      <text id="28:1982" name="10:45" x="1196" y="810" width="72" height="31" />
+      <text id="28:1983" name="THE FINAL" x="1300" y="808" width="128" height="34" />
+      <text id="28:1984" name="2 → 1" x="1620" y="812" width="60" height="26" />
+      <instance id="30:3935" name="Strip/Partners" x="0" y="1024" width="1920" height="56" />
+    </frame>
+    <text id="28:2049" name="02 · Walk-out · versus" x="2200" y="120" width="558" height="48" />
+    <text id="28:2050" name="ROUND INTRO · AUTO round_ready · L4 — after the round title card." x="2200" y="180" width="613" height="30" />
+    <frame id="28:2051" name="Scene 2 · Walk-out · versus" x="2200" y="240" width="1920" height="1080">
+      <instance id="28:2052" name="Program feed" x="0" y="0" width="1920" height="1080" />
+      <instance id="28:2056" name="Versus/1v1" x="0" y="0" width="1920" height="1080" />
+    </frame>
+    <text id="28:2133" name="03 · Countdown" x="4280" y="120" width="423" height="48" />
+    <text id="28:2134" name="ROUND INTRO · AUTO round_start −3s · L5 — the scorebug is already armed underneath." x="4280" y="180" width="805" height="30" />
+    <frame id="28:2135" name="Scene 3 · Countdown" x="4280" y="240" width="1920" height="1080">
+      <instance id="28:2136" name="Program feed" x="0" y="0" width="1920" height="1080" />
+      <instance id="28:2310" name="Scorebug" x="96" y="54" width="482.20001220703125" height="84" />
+      <instance id="28:2387" name="Brand bug" x="1638" y="54" width="186" height="60" />
+      <instance id="28:2416" name="Countdown" x="600" y="180" width="720" height="720" />
+      <instance id="62:16664" name="Sponsor tab (under scorebug)" x="112" y="138" width="232" height="38" />
+    </frame>
+    <text id="28:2423" name="04 · Live round · events" x="120" y="1480" width="598" height="48" />
+    <text id="28:2424" name="LIVE · L2 scorebug + ticker, L3 trade lower third + leaderboard, L5 lead-change alert." x="120" y="1540" width="767" height="30" />
+    <frame id="28:2425" name="Scene 4 · Live round · events" x="120" y="1600" width="1920" height="1080">
+      <instance id="28:2426" name="Program feed" x="0" y="0" width="1920" height="1080" />
+      <instance id="28:2600" name="Scorebug" x="96" y="54" width="482.20001220703125" height="84" />
+      <instance id="28:2677" name="Brand bug" x="1638" y="54" width="186" height="60" />
+      <instance id="28:2706" name="Alert" x="550" y="170" width="820" height="101" />
+      <instance id="28:2717" name="Widget/Leaderboard" x="1330" y="300" width="494" height="416" />
+      <instance id="28:2858" name="Lower third" x="96" y="848" width="732" height="118" />
+      <instance id="30:3962" name="Strip/Stack" x="0" y="996" width="1920" height="92" />
+      <instance id="62:16746" name="Sponsor tab (under scorebug)" x="112" y="138" width="232" height="38" />
+    </frame>
+    <text id="28:2907" name="05 · Live round · head-to-head" x="2200" y="1480" width="771" height="48" />
+    <text id="28:2908" name="LIVE · race bar (L3) + audience poll (L3) + caller ID, over the trader camera." x="2200" y="1540" width="670" height="30" />
+    <frame id="28:2909" name="Scene 5 · Live round · head-to-head" x="2200" y="1600" width="1920" height="1080">
+      <instance id="28:2910" name="Program feed" x="0" y="0" width="1920" height="1080" />
+      <instance id="28:2914" name="Scorebug" x="96" y="54" width="482.20001220703125" height="84" />
+      <instance id="28:2991" name="Brand bug" x="1638" y="54" width="186" height="60" />
+      <instance id="28:3020" name="Race bar" x="360" y="816" width="1200" height="150" />
+      <instance id="28:3034" name="Poll" x="1216" y="220" width="608" height="264" />
+      <instance id="28:3050" name="Lower third" x="96" y="560" width="427.4999694824219" height="99.79998779296875" />
+      <instance id="30:4068" name="Strip/Stack" x="0" y="996" width="1920" height="92" />
+      <instance id="62:16789" name="Sponsor tab (under scorebug)" x="112" y="138" width="232" height="38" />
+    </frame>
+    <text id="28:3096" name="06 · Round results" x="4280" y="1480" width="477" height="48" />
+    <text id="28:3097" name="ROUND END · TIME alert → results (L4, 8 s)." x="4280" y="1540" width="390" height="30" />
+    <frame id="28:3098" name="Scene 6 · Round results" x="4280" y="1600" width="1920" height="1080">
+      <instance id="28:3099" name="Program feed" x="0" y="0" width="1920" height="1080" />
+      <rounded-rectangle id="28:3273" name="Rectangle" x="0" y="0" width="1920" height="1080" />
+      <instance id="28:3274" name="Alert" x="550" y="54" width="820" height="117" />
+      <instance id="28:3283" name="Round results" x="140" y="250" width="1640" height="720" />
+      <instance id="28:3340" name="Brand bug" x="1638" y="54" width="186" height="60" />
+    </frame>
+    <text id="28:3369" name="07 · Bracket update" x="120" y="2840" width="520" height="48" />
+    <text id="28:3370" name="ROUND END · AUTO · L4 — winners advance along lit connectors." x="120" y="2900" width="591" height="30" />
+    <frame id="28:3371" name="Scene 7 · Bracket update" x="120" y="2960" width="1920" height="1080">
+      <instance id="28:3372" name="Program feed" x="0" y="0" width="1920" height="1080" />
+      <rounded-rectangle id="28:3376" name="Rectangle" x="0" y="0" width="1920" height="1080" />
+      <instance id="28:3377" name="Bracket" x="140" y="110" width="1640" height="860" />
+      <instance id="28:3497" name="Brand bug" x="1638" y="54" width="186" height="60" />
+    </frame>
+    <text id="28:3526" name="08 · Break" x="2200" y="2840" width="269" height="48" />
+    <text id="28:3527" name="BREAK · TIMED · L4 — trade of the round, standings and up next." x="2200" y="2900" width="585" height="30" />
+    <frame id="28:3528" name="Scene 8 · Break" x="2200" y="2960" width="1920" height="1080">
+      <text id="28:3529" name="BREAK · BACK IN" x="96" y="110" width="263" height="36" />
+      <instance id="28:3530" name="LED timer" x="96" y="150" width="351.52001953125" height="98.80000305175781" />
+      <instance id="28:3566" name="Trade of the round" x="96" y="330" width="1104" height="404.8000183105469" />
+      <instance id="28:3593" name="Widget/Leaderboard" x="1330" y="160" width="494" height="416" />
+      <instance id="28:3663" name="Up next" x="96" y="816" width="760" height="150" />
+      <instance id="28:3703" name="Brand bug" x="1638" y="54" width="186" height="60" />
+      <instance id="30:4307" name="Strip/Activity" x="0" y="984" width="1920" height="40" />
+      <instance id="30:4280" name="Strip/Partners" x="0" y="1024" width="1920" height="56" />
+    </frame>
+    <text id="28:3768" name="09 · Champion" x="4280" y="2840" width="384" height="48" />
+    <text id="28:3769" name="FINAL · AUTO session_end · L4 — held until the outro sting." x="4280" y="2900" width="536" height="30" />
+    <frame id="28:3770" name="Scene 9 · Champion" x="4280" y="2960" width="1920" height="1080">
+      <instance id="28:3771" name="Program feed" x="0" y="0" width="1920" height="1080" />
+      <instance id="28:3775" name="Champion" x="0" y="0" width="1920" height="1080" />
+    </frame>
+  </frame>
+  <frame id="30:3588" name="B6 · Tickers &amp; strips" x="2100" y="6814" width="2112" height="1025">
+    <text id="30:3589" name="Tickers &amp; strips · L2" x="96" y="96" width="171" height="17" />
+    <text id="30:3590" name="The bottom of the frame is a stack. The activity tape (what traders are doing) sits above the markets strip (partner venues and live prices), like a financial-TV crawl. The partners strip replaces markets during breaks and pre-show." x="96" y="169" width="1552" height="23" />
+    <symbol id="30:3591" name="Strip/Activity" x="96" y="248" width="1920" height="40" />
+    <symbol id="30:3636" name="Strip/Markets" x="96" y="344" width="1920" height="44" />
+    <symbol id="30:3696" name="Strip/Partners" x="96" y="444" width="1920" height="56" />
+    <symbol id="30:3723" name="Strip/Stack" x="96" y="556" width="1920" height="92" />
+    <text id="62:16619" name="Partner markets replaces Markets in the live stack: every price on screen is attributed to a partner, and the end slot is the headline sponsor. The sponsor tab hangs under the scorebug." x="96" y="704" width="1251" height="23" />
+    <symbol id="62:16620" name="Strip/Partner markets" x="96" y="783" width="1920" height="52" />
+    <symbol id="62:16660" name="Sponsor tab (under scorebug)" x="96" y="891" width="232" height="38" />
+  </frame>
+  <frame id="31:3881" name="B7 · Motion storyboards" x="2100" y="7750" width="1872" height="2181">
+    <frame id="31:3882" name="Frame" x="96" y="96" width="1500" height="124">
+      <text id="31:3883" name="Motion storyboards" x="0" y="0" width="146" height="17" />
+      <text id="31:3884" name="Every move, keyframed" x="0" y="27" width="900" height="64" />
+      <text id="31:3885" name="Frames are 1/6 scale of 1080p. Timings and curves reference the EarnDuel · Motion variables, so After Effects, Rive or code can match them exactly." x="0" y="101" width="1500" height="23" />
+    </frame>
+    <frame id="31:3886" name="Frame" x="96" y="284" width="1680" height="309">
+      <text id="31:3887" name="Countdown · 3 · 2 · 1 · TRADE" x="0" y="0" width="285" height="29" />
+      <text id="31:3888" name="Each digit punches from 120% to 100% in duration/punch with ease/punch; the ring drains linearly over duration/tick. TRADE bursts rays outward, then the whole piece exits at 3.6 s." x="0" y="43" width="1500" height="21" />
+      <frame id="31:3889" name="Frame" x="0" y="78" width="1680" height="231">
+        <frame id="31:3890" name="Frame" x="0" y="0" width="320" height="231">
+          <frame id="31:3891" name="Frame" x="0" y="0" width="320" height="180">
+            <instance id="31:3892" name="Countdown" x="52" y="-18" width="216.00001525878906" height="216.00001525878906" />
+          </frame>
+          <frame id="31:3899" name="Frame" x="0" y="188" width="111" height="17">
+            <text id="31:3900" name="0 ms" x="0" y="0" width="32" height="17" />
+            <frame id="31:3901" name="Frame" x="40" y="1" width="71" height="15">
+              <text id="31:3902" name="ease/punch" x="5" y="1" width="61" height="13" />
+            </frame>
+          </frame>
+          <text id="31:3903" name="&quot;3&quot; enters at 120%, 0 opacity" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:3904" name="Frame" x="340" y="0" width="320" height="231">
+          <frame id="31:3905" name="Frame" x="0" y="0" width="320" height="180">
+            <instance id="31:3906" name="Countdown" x="70" y="0" width="180" height="180" />
+          </frame>
+          <frame id="31:3913" name="Frame" x="0" y="188" width="126" height="17">
+            <text id="31:3914" name="180 ms" x="0" y="0" width="47" height="17" />
+            <frame id="31:3915" name="Frame" x="55" y="1" width="71" height="15">
+              <text id="31:3916" name="ease/punch" x="5" y="1" width="61" height="13" />
+            </frame>
+          </frame>
+          <text id="31:3917" name="&quot;3&quot; settles at 100%" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:3918" name="Frame" x="680" y="0" width="320" height="231">
+          <frame id="31:3919" name="Frame" x="0" y="0" width="320" height="180">
+            <instance id="31:3920" name="Countdown" x="70" y="0" width="180" height="180" />
+          </frame>
+          <frame id="31:3927" name="Frame" x="0" y="188" width="152" height="17">
+            <text id="31:3928" name="1000 ms" x="0" y="0" width="55" height="17" />
+            <frame id="31:3929" name="Frame" x="63" y="1" width="89" height="15">
+              <text id="31:3930" name="duration/tick" x="5" y="1" width="79" height="13" />
+            </frame>
+          </frame>
+          <text id="31:3931" name="&quot;2&quot; — ring at ⅔" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:3932" name="Frame" x="1020" y="0" width="320" height="231">
+          <frame id="31:3933" name="Frame" x="0" y="0" width="320" height="180">
+            <instance id="31:3934" name="Countdown" x="70" y="0" width="180" height="180" />
+          </frame>
+          <frame id="31:3941" name="Frame" x="0" y="188" width="152" height="17">
+            <text id="31:3942" name="2000 ms" x="0" y="0" width="55" height="17" />
+            <frame id="31:3943" name="Frame" x="63" y="1" width="89" height="15">
+              <text id="31:3944" name="duration/tick" x="5" y="1" width="79" height="13" />
+            </frame>
+          </frame>
+          <text id="31:3945" name="&quot;1&quot; turns amber" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:3946" name="Frame" x="1360" y="0" width="320" height="231">
+          <frame id="31:3947" name="Frame" x="0" y="0" width="320" height="180">
+            <instance id="31:3948" name="Countdown" x="70" y="0" width="180" height="180" />
+          </frame>
+          <frame id="31:3993" name="Frame" x="0" y="188" width="134" height="17">
+            <text id="31:3994" name="3000 ms" x="0" y="0" width="55" height="17" />
+            <frame id="31:3995" name="Frame" x="63" y="1" width="71" height="15">
+              <text id="31:3996" name="ease/punch" x="5" y="1" width="61" height="13" />
+            </frame>
+          </frame>
+          <text id="31:3997" name="TRADE + ray burst" x="0" y="213" width="320" height="18" />
+        </frame>
+      </frame>
+    </frame>
+    <frame id="31:3998" name="Frame" x="96" y="657" width="1680" height="309">
+      <text id="31:3999" name="Stinger · the lock" x="0" y="0" width="176" height="29" />
+      <text id="31:4000" name="The brand transition. The two halves of the Clasp mark fly in from opposite edges and lock, a lime flash covers the cut, then the flash wipes away to reveal the next scene. Total 700 ms." x="0" y="43" width="1500" height="21" />
+      <frame id="31:4001" name="Frame" x="0" y="78" width="1680" height="231">
+        <frame id="31:4002" name="Frame" x="0" y="0" width="320" height="231">
+          <frame id="31:4003" name="Frame" x="0" y="0" width="320" height="180">
+            <frame id="31:4027" name="Frame" x="-170" y="0" width="160" height="180">
+              <instance id="31:4004" name="EarnDuel/Mark/Primary · Curl Clasp · Mono ink" x="85" y="15" width="150" height="150" />
+            </frame>
+            <frame id="31:4028" name="Frame" x="330" y="0" width="160" height="180">
+              <instance id="31:4029" name="EarnDuel/Mark/Primary · Curl Clasp · Mono ink" x="-75" y="15" width="150" height="150" />
+            </frame>
+          </frame>
+          <frame id="31:4052" name="Frame" x="0" y="188" width="111" height="17">
+            <text id="31:4053" name="0 ms" x="0" y="0" width="32" height="17" />
+            <frame id="31:4054" name="Frame" x="40" y="1" width="71" height="15">
+              <text id="31:4055" name="ease/enter" x="5" y="1" width="61" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4056" name="Halves off-screen" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:4057" name="Frame" x="340" y="0" width="320" height="231">
+          <frame id="31:4058" name="Frame" x="0" y="0" width="320" height="180">
+            <frame id="31:4082" name="Frame" x="-40" y="0" width="160" height="180">
+              <instance id="31:4059" name="EarnDuel/Mark/Primary · Curl Clasp · Mono ink" x="85" y="15" width="150" height="150" />
+            </frame>
+            <frame id="31:4083" name="Frame" x="200" y="0" width="160" height="180">
+              <instance id="31:4084" name="EarnDuel/Mark/Primary · Curl Clasp · Mono ink" x="-75" y="15" width="150" height="150" />
+            </frame>
+          </frame>
+          <frame id="31:4107" name="Frame" x="0" y="188" width="126" height="17">
+            <text id="31:4108" name="200 ms" x="0" y="0" width="47" height="17" />
+            <frame id="31:4109" name="Frame" x="55" y="1" width="71" height="15">
+              <text id="31:4110" name="ease/enter" x="5" y="1" width="61" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4111" name="Halves closing" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:4112" name="Frame" x="680" y="0" width="320" height="231">
+          <frame id="31:4113" name="Frame" x="0" y="0" width="320" height="180">
+            <frame id="31:4137" name="Frame" x="0" y="0" width="160" height="180">
+              <instance id="31:4114" name="EarnDuel/Mark/Primary · Curl Clasp · Mono ink" x="85" y="15" width="150" height="150" />
+            </frame>
+            <frame id="31:4138" name="Frame" x="160" y="0" width="160" height="180">
+              <instance id="31:4139" name="EarnDuel/Mark/Primary · Curl Clasp · Mono ink" x="-75" y="15" width="150" height="150" />
+            </frame>
+            <rounded-rectangle id="31:4162" name="Rectangle" x="0" y="0" width="320" height="180" />
+          </frame>
+          <frame id="31:4163" name="Frame" x="0" y="188" width="126" height="17">
+            <text id="31:4164" name="320 ms" x="0" y="0" width="47" height="17" />
+            <frame id="31:4165" name="Frame" x="55" y="1" width="71" height="15">
+              <text id="31:4166" name="ease/punch" x="5" y="1" width="61" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4167" name="Lock + flash (the cut happens here)" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:4168" name="Frame" x="1020" y="0" width="320" height="231">
+          <frame id="31:4169" name="Frame" x="0" y="0" width="320" height="180">
+            <frame id="31:4193" name="Frame" x="0" y="0" width="160" height="180">
+              <instance id="31:4170" name="EarnDuel/Mark/Primary · Curl Clasp · Mono ink" x="85" y="15" width="150" height="150" />
+            </frame>
+            <frame id="31:4194" name="Frame" x="160" y="0" width="160" height="180">
+              <instance id="31:4195" name="EarnDuel/Mark/Primary · Curl Clasp · Mono ink" x="-75" y="15" width="150" height="150" />
+            </frame>
+            <rounded-rectangle id="31:4218" name="Rectangle" x="140" y="0" width="180" height="180" />
+          </frame>
+          <frame id="31:4219" name="Frame" x="0" y="188" width="120" height="17">
+            <text id="31:4220" name="460 ms" x="0" y="0" width="47" height="17" />
+            <frame id="31:4221" name="Frame" x="55" y="1" width="65" height="15">
+              <text id="31:4222" name="ease/exit" x="5" y="1" width="55" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4223" name="Flash wipes right" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:4224" name="Frame" x="1360" y="0" width="320" height="231">
+          <frame id="31:4225" name="Frame" x="0" y="0" width="320" height="180">
+            <instance id="31:4226" name="Scorebug" x="12" y="10" width="145.4600067138672" height="25.40000343322754" />
+            <text id="31:4303" name="NEXT SCENE" x="120" y="90" width="68" height="14" />
+          </frame>
+          <frame id="31:4304" name="Frame" x="0" y="188" width="71" height="17">
+            <text id="31:4305" name="700 ms" x="0" y="0" width="47" height="17" />
+            <frame id="31:4306" name="Frame" x="55" y="1" width="16" height="15">
+              <text id="31:4307" name="—" x="5" y="1" width="6" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4308" name="Next scene revealed" x="0" y="213" width="320" height="18" />
+        </frame>
+      </frame>
+    </frame>
+    <frame id="31:4309" name="Frame" x="96" y="1030" width="1680" height="309">
+      <text id="31:4310" name="Versus · slam" x="0" y="0" width="137" height="29" />
+      <text id="31:4311" name="The cards slide in from their own side with ease/enter and a 60 ms stagger. The VS mark punches in last, then the details band rises. Hold 5 s, exit 240 ms." x="0" y="43" width="1500" height="21" />
+      <frame id="31:4312" name="Frame" x="0" y="78" width="1680" height="231">
+        <frame id="31:4313" name="Frame" x="0" y="0" width="320" height="231">
+          <frame id="31:4314" name="Frame" x="0" y="0" width="320" height="180">
+            <rounded-rectangle id="31:4315" name="Rectangle" x="0" y="0" width="320" height="180" />
+          </frame>
+          <frame id="31:4316" name="Frame" x="0" y="188" width="111" height="17">
+            <text id="31:4317" name="0 ms" x="0" y="0" width="32" height="17" />
+            <frame id="31:4318" name="Frame" x="40" y="1" width="71" height="15">
+              <text id="31:4319" name="ease/enter" x="5" y="1" width="61" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4320" name="Scrim fades in" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:4321" name="Frame" x="340" y="0" width="320" height="231">
+          <frame id="31:4322" name="Frame" x="0" y="0" width="320" height="180">
+            <instance id="31:4323" name="Battle card" x="-20" y="40" width="76" height="116" />
+          </frame>
+          <frame id="31:4345" name="Frame" x="0" y="188" width="126" height="17">
+            <text id="31:4346" name="120 ms" x="0" y="0" width="47" height="17" />
+            <frame id="31:4347" name="Frame" x="55" y="1" width="71" height="15">
+              <text id="31:4348" name="ease/enter" x="5" y="1" width="61" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4349" name="Left card enters" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:4350" name="Frame" x="680" y="0" width="320" height="231">
+          <frame id="31:4351" name="Frame" x="0" y="0" width="320" height="180">
+            <instance id="31:4352" name="Battle card" x="50" y="40" width="76" height="116" />
+            <instance id="31:4374" name="Battle card" x="280" y="40" width="76" height="116" />
+          </frame>
+          <frame id="31:4396" name="Frame" x="0" y="188" width="126" height="17">
+            <text id="31:4397" name="180 ms" x="0" y="0" width="47" height="17" />
+            <frame id="31:4398" name="Frame" x="55" y="1" width="71" height="15">
+              <text id="31:4399" name="ease/enter" x="5" y="1" width="61" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4400" name="Right card enters (+60 stagger)" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:4401" name="Frame" x="1020" y="0" width="320" height="231">
+          <frame id="31:4402" name="Frame" x="0" y="0" width="320" height="180">
+            <instance id="31:4403" name="Versus/1v1" x="0" y="0" width="320" height="180" />
+          </frame>
+          <frame id="31:4480" name="Frame" x="0" y="188" width="126" height="17">
+            <text id="31:4481" name="480 ms" x="0" y="0" width="47" height="17" />
+            <frame id="31:4482" name="Frame" x="55" y="1" width="71" height="15">
+              <text id="31:4483" name="ease/punch" x="5" y="1" width="61" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4484" name="VS mark punches in" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:4485" name="Frame" x="1360" y="0" width="320" height="231">
+          <frame id="31:4486" name="Frame" x="0" y="0" width="320" height="180">
+            <instance id="31:4487" name="Versus/1v1" x="0" y="0" width="320" height="180" />
+          </frame>
+          <frame id="31:4564" name="Frame" x="0" y="188" width="140" height="17">
+            <text id="31:4565" name="5000 ms" x="0" y="0" width="55" height="17" />
+            <frame id="31:4566" name="Frame" x="63" y="1" width="77" height="15">
+              <text id="31:4567" name="hold/versus" x="5" y="1" width="67" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4568" name="Hold, then exit" x="0" y="213" width="320" height="18" />
+        </frame>
+      </frame>
+    </frame>
+    <frame id="31:4569" name="Frame" x="96" y="1403" width="1680" height="309">
+      <text id="31:4570" name="Lower third · in and out" x="0" y="0" width="235" height="29" />
+      <text id="31:4571" name="The accent bar draws first, the panel wipes open behind it, and the text lines stagger up by 60 ms. Hold 6 s, then a 240 ms exit." x="0" y="43" width="1500" height="21" />
+      <frame id="31:4572" name="Frame" x="0" y="78" width="1680" height="231">
+        <frame id="31:4573" name="Frame" x="0" y="0" width="320" height="231">
+          <frame id="31:4574" name="Frame" x="0" y="0" width="320" height="180">
+            <rounded-rectangle id="31:4575" name="Rectangle" x="16" y="120" width="3" height="36" />
+          </frame>
+          <frame id="31:4576" name="Frame" x="0" y="188" width="111" height="17">
+            <text id="31:4577" name="0 ms" x="0" y="0" width="32" height="17" />
+            <frame id="31:4578" name="Frame" x="40" y="1" width="71" height="15">
+              <text id="31:4579" name="ease/enter" x="5" y="1" width="61" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4580" name="Accent bar draws" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:4581" name="Frame" x="340" y="0" width="320" height="231">
+          <frame id="31:4582" name="Frame" x="0" y="0" width="320" height="180">
+            <frame id="31:4596" name="Frame" x="16" y="118" width="90" height="40">
+              <instance id="31:4583" name="Lower third" x="0" y="0" width="220.90000915527344" height="35.400001525878906" />
+            </frame>
+          </frame>
+          <frame id="31:4597" name="Frame" x="0" y="188" width="126" height="17">
+            <text id="31:4598" name="140 ms" x="0" y="0" width="47" height="17" />
+            <frame id="31:4599" name="Frame" x="55" y="1" width="71" height="15">
+              <text id="31:4600" name="ease/enter" x="5" y="1" width="61" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4601" name="Panel wipes to 40%" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:4602" name="Frame" x="680" y="0" width="320" height="231">
+          <frame id="31:4603" name="Frame" x="0" y="0" width="320" height="180">
+            <frame id="31:4617" name="Frame" x="16" y="118" width="300" height="40">
+              <instance id="31:4604" name="Lower third" x="0" y="0" width="220.90000915527344" height="35.400001525878906" />
+            </frame>
+          </frame>
+          <frame id="31:4618" name="Frame" x="0" y="188" width="163" height="17">
+            <text id="31:4619" name="420 ms" x="0" y="0" width="47" height="17" />
+            <frame id="31:4620" name="Frame" x="55" y="1" width="108" height="15">
+              <text id="31:4621" name="duration/stagger" x="5" y="1" width="98" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4622" name="Panel open, text staggers" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:4623" name="Frame" x="1020" y="0" width="320" height="231">
+          <frame id="31:4624" name="Frame" x="0" y="0" width="320" height="180">
+            <frame id="31:4638" name="Frame" x="16" y="118" width="300" height="40">
+              <instance id="31:4625" name="Lower third" x="0" y="0" width="220.90000915527344" height="35.400001525878906" />
+            </frame>
+          </frame>
+          <frame id="31:4639" name="Frame" x="0" y="188" width="171" height="17">
+            <text id="31:4640" name="6000 ms" x="0" y="0" width="55" height="17" />
+            <frame id="31:4641" name="Frame" x="63" y="1" width="108" height="15">
+              <text id="31:4642" name="hold/lower-third" x="5" y="1" width="98" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4643" name="Hold" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:4644" name="Frame" x="1360" y="0" width="320" height="231">
+          <frame id="31:4645" name="Frame" x="0" y="0" width="320" height="180">
+            <frame id="31:4659" name="Frame" x="16" y="118" width="120" height="40">
+              <instance id="31:4646" name="Lower third" x="0" y="0" width="220.90000915527344" height="35.400001525878906" />
+            </frame>
+          </frame>
+          <frame id="31:4660" name="Frame" x="0" y="188" width="128" height="17">
+            <text id="31:4661" name="+240 ms" x="0" y="0" width="55" height="17" />
+            <frame id="31:4662" name="Frame" x="63" y="1" width="65" height="15">
+              <text id="31:4663" name="ease/exit" x="5" y="1" width="55" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4664" name="Exit left" x="0" y="213" width="320" height="18" />
+        </frame>
+      </frame>
+    </frame>
+    <frame id="31:4665" name="Frame" x="96" y="1776" width="1680" height="309">
+      <text id="31:4666" name="Alert · pop" x="0" y="0" width="106" height="29" />
+      <text id="31:4667" name="Drops 40 px from above with ease/punch while the glow blooms. Queued alerts wait 600 ms after the previous exit." x="0" y="43" width="1500" height="21" />
+      <frame id="31:4668" name="Frame" x="0" y="78" width="1680" height="231">
+        <frame id="31:4669" name="Frame" x="0" y="0" width="320" height="231">
+          <frame id="31:4670" name="Frame" x="0" y="0" width="320" height="180">
+            <instance id="31:4671" name="Alert" x="37" y="-20" width="246.00001525878906" height="29.80000114440918" />
+          </frame>
+          <frame id="31:4680" name="Frame" x="0" y="188" width="111" height="17">
+            <text id="31:4681" name="0 ms" x="0" y="0" width="32" height="17" />
+            <frame id="31:4682" name="Frame" x="40" y="1" width="71" height="15">
+              <text id="31:4683" name="ease/punch" x="5" y="1" width="61" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4684" name="Enters at −40 px, 0 opacity" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:4685" name="Frame" x="340" y="0" width="320" height="231">
+          <frame id="31:4686" name="Frame" x="0" y="0" width="320" height="180">
+            <instance id="31:4687" name="Alert" x="37" y="20" width="246.00001525878906" height="29.80000114440918" />
+          </frame>
+          <frame id="31:4696" name="Frame" x="0" y="188" width="126" height="17">
+            <text id="31:4697" name="240 ms" x="0" y="0" width="47" height="17" />
+            <frame id="31:4698" name="Frame" x="55" y="1" width="71" height="15">
+              <text id="31:4699" name="ease/punch" x="5" y="1" width="61" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4700" name="Lands with glow" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:4701" name="Frame" x="680" y="0" width="320" height="231">
+          <frame id="31:4702" name="Frame" x="0" y="0" width="320" height="180">
+            <instance id="31:4703" name="Alert" x="37" y="20" width="246.00001525878906" height="29.80000114440918" />
+          </frame>
+          <frame id="31:4712" name="Frame" x="0" y="188" width="134" height="17">
+            <text id="31:4713" name="4000 ms" x="0" y="0" width="55" height="17" />
+            <frame id="31:4714" name="Frame" x="63" y="1" width="71" height="15">
+              <text id="31:4715" name="hold/alert" x="5" y="1" width="61" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4716" name="Hold" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:4717" name="Frame" x="1020" y="0" width="320" height="231">
+          <frame id="31:4718" name="Frame" x="0" y="0" width="320" height="180">
+            <instance id="31:4719" name="Alert" x="37" y="0" width="246.00001525878906" height="29.80000114440918" />
+          </frame>
+          <frame id="31:4728" name="Frame" x="0" y="188" width="128" height="17">
+            <text id="31:4729" name="+240 ms" x="0" y="0" width="55" height="17" />
+            <frame id="31:4730" name="Frame" x="63" y="1" width="65" height="15">
+              <text id="31:4731" name="ease/exit" x="5" y="1" width="55" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4732" name="Exits up" x="0" y="213" width="320" height="18" />
+        </frame>
+        <frame id="31:4733" name="Frame" x="1360" y="0" width="320" height="231">
+          <frame id="31:4734" name="Frame" x="0" y="0" width="320" height="180">
+            <instance id="31:4735" name="Alert" x="37" y="20" width="246.00001525878906" height="29.80000114440918" />
+          </frame>
+          <frame id="31:4746" name="Frame" x="0" y="188" width="134" height="17">
+            <text id="31:4747" name="+600 ms" x="0" y="0" width="55" height="17" />
+            <frame id="31:4748" name="Frame" x="63" y="1" width="71" height="15">
+              <text id="31:4749" name="ease/punch" x="5" y="1" width="61" height="13" />
+            </frame>
+          </frame>
+          <text id="31:4750" name="Next alert in queue" x="0" y="213" width="320" height="18" />
+        </frame>
+      </frame>
+    </frame>
+  </frame>
+</canvas>
+IMPORTANT: After you call this tool, you MUST call get_design_context if trying to implement the design, since this tool only returns metadata. If you do not call get_design_context, the agent will not be able to implement the design.

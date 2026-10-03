@@ -1,0 +1,51 @@
+/* ============================================================================
+   EarnDuel design kit · shared by Arena V5, Producer V5, Rulebook V2, Handover V2
+   Source: EarnDuel handbook export (tokens.json / tokens.css, 27–28 Sep 2026),
+   Figma file 0y5FgDAx9wrAQNGT4j7PGC. Tokens only: every colour, size, space,
+   radius and duration below comes from the handbook; alpha tints are written as
+   rgba() of a token and named here once.
+   ============================================================================ */
+:root{
+  /* colour */
+  --ed-brand-volt:#D7F04A; --ed-brand-signal:#4FD6C8;
+  --ed-ink-950:#0B0C0E; --ed-ink-900:#121316; --ed-ink-800:#1A1B1F; --ed-ink-700:#2A2D33; --ed-ink-500:#5C606B; --ed-ink-300:#A2A6B0;
+  --ed-paper:#F3F3EE; --ed-market-long:#3DDC84; --ed-market-short:#F0445A; --ed-event-amber:#F0AE3C; --ed-event-violet:#8E7CF8;
+  /* named tints (token + alpha, as drawn in Figma) */
+  --ed-short-a16:rgba(240,68,90,.16); --ed-short-a50:rgba(240,68,90,.5); --ed-long-a16:rgba(61,220,132,.16); --ed-long-a50:rgba(61,220,132,.5);
+  --ed-amber-a10:rgba(240,174,60,.10); --ed-amber-a12:rgba(240,174,60,.12); --ed-amber-a16:rgba(240,174,60,.16); --ed-amber-a40:rgba(240,174,60,.4); --ed-amber-a50:rgba(240,174,60,.5);
+  --ed-signal-a14:rgba(79,214,200,.14); --ed-signal-a55:rgba(79,214,200,.55); --ed-signal-a90:rgba(79,214,200,.9);
+  --ed-volt-a08:rgba(215,240,74,.08); --ed-volt-a50:rgba(215,240,74,.5);
+  --ed-violet-a16:rgba(142,124,248,.16);
+  --ed-ink950-a60:rgba(11,12,14,.6); --ed-ink950-a92:rgba(11,12,14,.92); --ed-ink700-a55:rgba(42,45,51,.55); --ed-ink500-a70:rgba(92,96,107,.7);
+  /* space · radius */
+  --ed-space-4:4px; --ed-space-8:8px; --ed-space-12:12px; --ed-space-16:16px; --ed-space-24:24px; --ed-space-32:32px; --ed-space-48:48px;
+  --ed-radius-chip:6px; --ed-radius-card:14px; --ed-radius-pill:999px;
+  /* type */
+  --ed-font-display:"Unbounded",system-ui,sans-serif; --ed-font-body:"Geist",system-ui,-apple-system,sans-serif; --ed-font-mono:"Geist Mono",ui-monospace,Menlo,monospace;
+  /* motion (standard); show style re-times through --ed-motion-scale */
+  --ed-motion-scale:1;
+  --ed-duration-xs:calc(90ms * var(--ed-motion-scale)); --ed-duration-s:calc(160ms * var(--ed-motion-scale)); --ed-duration-m:calc(240ms * var(--ed-motion-scale));
+  --ed-duration-l:calc(420ms * var(--ed-motion-scale)); --ed-duration-xl:calc(640ms * var(--ed-motion-scale)); --ed-duration-xxl:calc(900ms * var(--ed-motion-scale));
+  --ed-duration-out:calc(240ms * var(--ed-motion-scale)); --ed-duration-punch:calc(180ms * var(--ed-motion-scale)); --ed-loop-pulse:calc(1600ms * var(--ed-motion-scale));
+  --ed-ease-enter:cubic-bezier(0.16,1,0.3,1); --ed-ease-exit:cubic-bezier(0.7,0,0.84,0); --ed-ease-punch:cubic-bezier(0.34,1.56,0.64,1); --ed-ease-standard:cubic-bezier(0.2,0,0,1); --ed-ease-anticipate:cubic-bezier(0.36,0,0.66,-0.56); --ed-ease-linear:linear;
+  color-scheme:dark;
+}
+[data-show-style="snappy"]{--ed-motion-scale:.75}
+[data-show-style="cinematic"]{--ed-motion-scale:1.4}
+/* reduced motion: every preset becomes a 120 ms fade (house rule 22) */
+@media (prefers-reduced-motion: reduce){
+  :root{--ed-motion-scale:0}
+  *,*::before,*::after{animation-duration:120ms!important;animation-iteration-count:1!important;transition-duration:120ms!important;transition-property:opacity!important;scroll-behavior:auto!important}
+}
+/* type styles */
+.ed-display-xl{font-family:var(--ed-font-display);font-weight:700;font-size:72px;letter-spacing:-0.03em;line-height:100%}
+.ed-display-l{font-family:var(--ed-font-display);font-weight:600;font-size:40px;letter-spacing:-0.02em;line-height:110%}
+.ed-heading-m{font-family:var(--ed-font-body);font-weight:600;font-size:22px;letter-spacing:-0.01em;line-height:130%}
+.ed-body-m{font-family:var(--ed-font-body);font-weight:400;font-size:15px;letter-spacing:0;line-height:150%}
+.ed-label-mono{font-family:var(--ed-font-mono);font-weight:500;font-size:11px;letter-spacing:0.08em;line-height:140%;text-transform:uppercase}
+.ed-data-m{font-family:var(--ed-font-mono);font-weight:500;font-size:16px;letter-spacing:0;line-height:130%;font-variant-numeric:tabular-nums}
+.ed-data-xl{font-family:var(--ed-font-mono);font-weight:700;font-size:40px;letter-spacing:-0.02em;line-height:100%;font-variant-numeric:tabular-nums}
+/* every changing number */
+.ed-num,[data-num]{font-family:var(--ed-font-mono);font-variant-numeric:tabular-nums}
+/* focus is always visible (house rule 17) */
+:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}

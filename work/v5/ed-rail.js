@@ -1,0 +1,142 @@
+/* =====================================================================
+   EarnDuel V7 · R231 · The rail: the console's side pane folds into four icons.
+   Like Reels and Stories, a vertical stack of icons sits on the right edge, on the desktop and on the phone.
+   Each icon opens its section in a bottom sheet; tapping outside, the close button, Escape or a downward
+   drag closes it. One sheet is open at a time.
+     SHOW      · the contest header and clock, Go live, the doors and Ring the bell, the face switch
+                 (the session card #pdSess itself is the sheet body, so DOORS7 and SEAT keep their anchors)
+     WATCH     · the watch link card (#v7WatchCard)
+     SEATS     · My seat (#v7Dock) and the test seat (#v7TestSeat)
+     DIRECTOR  · the tabs (Director, Room, Social, Integrity, Sponsors, Seats, Motion, Clips, Show kit,
+                 Ledger) and their panel (#pdTabs, #pdPanel)
+   The alert queue (L5) is retired from the console: the auto-director still fires alerts on air.
+   Modules that place cards ask RAIL7.slot(name) first, so nothing fights over the DOM.
+   Motion uses the EarnDuel · Motion tokens: in 420 ms ease/enter, out 240 ms ease/exit, stagger 40 ms;
+   reduced motion swaps every move for a 120 ms fade.
+   ===================================================================== */
+var RAIL7 = (function(){
+  'use strict';
+  const S = { on: false, open: null, rail: null, scrim: null, sheets: {}, slots: {}, lastFocus: null, drag: null };
+  const ICON = {
+    show: '<circle cx="10" cy="10" r="2.1" fill="currentColor" stroke="none"/><path d="M6.6 6.6a4.8 4.8 0 0 0 0 6.8M13.4 6.6a4.8 4.8 0 0 1 0 6.8M4.1 4.1a8.3 8.3 0 0 0 0 11.8M15.9 4.1a8.3 8.3 0 0 1 0 11.8"/>',
+    watch: '<path d="M8.4 11.6l3.2-3.2"/><path d="M9.3 6.1l1.2-1.2a3.1 3.1 0 0 1 4.4 4.4l-1.2 1.2"/><path d="M10.7 13.9l-1.2 1.2a3.1 3.1 0 0 1-4.4-4.4l1.2-1.2"/>',
+    seats: '<circle cx="8" cy="7.4" r="2.7"/><path d="M3.3 16.2c.6-2.7 2.5-4.2 4.7-4.2s4.1 1.5 4.7 4.2"/><path d="M12.9 4.9a2.6 2.6 0 0 1 0 5"/><path d="M14.6 12.3c1.2.5 2 1.8 2.2 3.9"/>',
+    director: '<rect x="3" y="8.4" width="14" height="8.1" rx="1.5"/><path d="M3.2 8.3l12.4-3.6.6 2.1L3.8 10.4"/><path d="M7.2 7.1l1.1-3M11.4 5.9l1.1-3"/>'
+  };
+  const GROUPS = [
+    { k: 'show', label: 'Show', title: 'Show', sub: 'Clock · Go live · the bell' },
+    { k: 'watch', label: 'Watch', title: 'Watch link', sub: 'The public link and share kit' },
+    { k: 'seats', label: 'Seats', title: 'Seats', sub: 'My seat · test seat' },
+    { k: 'director', label: 'Director', title: 'Director', sub: 'Director · Room · Social · Integrity · more' }
+  ];
+  const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  const svg = k => '<svg viewBox="0 0 20 20" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>';
+  const active = () => !!document.getElementById('pd') && document.body.classList.contains('producer') && !(typeof WATCHMODE !== 'undefined' && WATCHMODE) && !(typeof TESTSEAT_TAB !== 'undefined' && TESTSEAT_TAB);
+
+  function build(){
+    const rail = document.createElement('nav'); rail.id = 'v7Rail'; rail.setAttribute('aria-label', 'Console sections');
+    rail.innerHTML = GROUPS.map(g => '<button type="button" class="r7-btn" data-r7="' + g.k + '" aria-haspopup="dialog" aria-expanded="false" aria-controls="r7s-' + g.k + '"><span class="r7-ic">' + svg(g.k) + '<i class="r7-badge" hidden></i></span><span class="r7-lb">' + g.label + '</span><span class="r7-st" aria-live="polite"></span></button>').join('');
+    rail.addEventListener('click', e => { const b = e.target.closest('[data-r7]'); if (!b) return; const k = b.dataset.r7; S.open === k ? close() : open(k, b); });
+    const scrim = document.createElement('div'); scrim.id = 'v7RailScrim'; scrim.setAttribute('aria-hidden', 'true');
+    scrim.addEventListener('pointerdown', e => { if (e.target === scrim) close(); });
+    /* inside the console, so the moved sections keep their #pd-scoped styles */ const host = document.getElementById('pd') || document.body;
+    host.append(scrim, rail); S.rail = rail; S.scrim = scrim;
+    for (const g of GROUPS) {
+      const sh = document.createElement('section'); sh.className = 'r7-sheet'; sh.id = 'r7s-' + g.k; sh.dataset.k = g.k;
+      sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-labelledby', 'r7t-' + g.k); sh.tabIndex = -1; sh.inert = true;
+      sh.innerHTML = '<div class="r7-grab" aria-hidden="true"><i></i></div><header class="r7-h"><div><b id="r7t-' + g.k + '">' + g.title + '</b><span>' + g.sub + '</span></div><button type="button" class="r7-x" aria-label="Close ' + g.title + '"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg></button></header><div class="r7-body"></div>';
+      sh.querySelector('.r7-x').addEventListener('click', () => close());
+      wireDrag(sh);
+      host.appendChild(sh); S.sheets[g.k] = sh; S.slots[g.k] = sh.querySelector('.r7-body');
+    }
+    if (!S.keys) { S.keys = true; document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.open) { e.stopPropagation(); close(); } }, true); }
+  }
+
+  /* ---------- open / close with motion ---------- */
+  function open(k, btn){
+    if (S.open === k) return;
+    const prev = S.open;
+    if (prev) { closeNow(prev, true); }
+    const sh = S.sheets[k]; S.open = k; S.lastFocus = btn || document.activeElement;
+    document.body.classList.add('r7-open');
+    sh.inert = false; sh.classList.remove('out'); sh.style.transform = '';
+    // stagger the body's direct children in
+    const kids = [...S.slots[k].children].filter(c => c.offsetParent !== null || c.tagName === 'SECTION');
+    kids.forEach((c, i) => { c.style.setProperty('--r7i', String(Math.min(i, 6))); });
+    void sh.offsetWidth; sh.classList.add('on'); S.scrim.classList.add('on');
+    S.rail.querySelectorAll('[data-r7]').forEach(b => { const on = b.dataset.r7 === k; b.classList.toggle('on', on); b.setAttribute('aria-expanded', on ? 'true' : 'false'); });
+    setTimeout(() => { if (S.open === k) { const f = sh.querySelector('button:not([disabled]),[href],input,select,[tabindex="0"]'); (f && !f.classList.contains('r7-x') ? f : sh).focus({ preventScroll: true }); } }, reduce() ? 0 : 120);
+  }
+  function closeNow(k, swapping){
+    const sh = S.sheets[k]; if (!sh) return;
+    sh.classList.remove('on'); sh.classList.add('out'); sh.inert = true; sh.style.transform = '';
+    setTimeout(() => sh.classList.remove('out'), 260);
+    if (!swapping) { S.scrim.classList.remove('on'); document.body.classList.remove('r7-open'); }
+  }
+  function close(){
+    const k = S.open; if (!k) return; S.open = null; closeNow(k, false);
+    S.rail.querySelectorAll('[data-r7]').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-expanded', 'false'); });
+    if (S.lastFocus && S.lastFocus.focus) try { S.lastFocus.focus({ preventScroll: true }); } catch (e) {}
+  }
+
+  /* ---------- drag the handle or header down to dismiss ---------- */
+  function wireDrag(sh){
+    const zone = el => el.closest('.r7-grab') || (el.closest('.r7-h') && !el.closest('button'));
+    sh.addEventListener('pointerdown', e => { if (!zone(e.target) || e.button > 0) return; S.drag = { sh, y0: e.clientY, t0: performance.now(), dy: 0, id: e.pointerId }; sh.setPointerCapture(e.pointerId); sh.classList.add('drag'); });
+    sh.addEventListener('pointermove', e => { const d = S.drag; if (!d || d.sh !== sh) return; d.dy = Math.max(0, e.clientY - d.y0); sh.style.transform = 'translateY(' + d.dy + 'px)'; S.scrim.style.opacity = String(Math.max(0, 1 - d.dy / (sh.offsetHeight * 0.9))); });
+    const end = () => { const d = S.drag; if (!d || d.sh !== sh) return; S.drag = null; sh.classList.remove('drag'); S.scrim.style.opacity = '';
+      const v = d.dy / Math.max(1, performance.now() - d.t0); if (d.dy > sh.offsetHeight * 0.28 || v > 0.6) close(); else sh.style.transform = ''; };
+    sh.addEventListener('pointerup', end); sh.addEventListener('pointercancel', end);
+  }
+
+  /* ---------- placing the content ---------- */
+  function slot(k){ return S.on ? S.slots[k] || null : null; }
+  function place(){
+    const sess = document.getElementById('pdSess'); if (sess && sess.parentElement !== S.slots.show) S.slots.show.appendChild(sess);
+    const dir = S.slots.director, tabs = document.getElementById('pdTabs'), panel = document.getElementById('pdPanel');
+    if (tabs && tabs.parentElement !== dir) dir.appendChild(tabs);
+    if (panel && panel.parentElement !== dir) dir.appendChild(panel);
+    const wc = document.getElementById('v7WatchCard'); if (wc && wc.parentElement !== S.slots.watch) S.slots.watch.appendChild(wc);
+    const dock = document.getElementById('v7Dock'), ts = document.getElementById('v7TestSeat');
+    if (dock && dock.parentElement !== S.slots.seats) S.slots.seats.insertBefore(dock, S.slots.seats.firstChild);
+    if (ts && (ts.parentElement !== S.slots.seats || (dock && ts.previousElementSibling !== dock))) { if (dock && dock.parentElement === S.slots.seats) dock.insertAdjacentElement('afterend', ts); else S.slots.seats.appendChild(ts); }
+  }
+
+  /* ---------- live state on the icons ---------- */
+  function status(){
+    const b = k => S.rail.querySelector('[data-r7="' + k + '"]');
+    const set = (k, txt, badge) => { const el = b(k); if (!el) return; const st = el.querySelector('.r7-st'); if (st.textContent !== txt) st.textContent = txt; const bd = el.querySelector('.r7-badge'); bd.hidden = !badge; if (badge) bd.dataset.k = badge; };
+    let live = false, counting = 0, doors = false;
+    try { live = !!window.__V7.ui().live; } catch (e) {}
+    try { counting = typeof DOORS7 !== 'undefined' ? DOORS7.counting() : 0; } catch (e) {}
+    try { const d = document.getElementById('v7Doors'); doors = !!(d && !d.hidden && !d.classList.contains('pre') && live); } catch (e) {}
+    let started = false; try { started = window.__V7.contest().startedAt !== null; } catch (e) {}
+    const clk = document.getElementById('hBig'); const ct = clk ? (clk.getAttribute('aria-label') || '').trim() : '';
+    const showB = b('show'); if (showB) showB.dataset.state = counting > 0 ? 'bell' : started ? 'live' : doors ? 'doors' : live ? 'live' : 'off';
+    set('show', counting > 0 ? 'Round ' + Math.ceil(counting / 1000) + 's' : doors && !started ? 'Ring' : ct, counting > 0 ? 'bell' : started || live ? (doors && !started ? 'doors' : 'live') : '');
+    let cam = false; try { cam = !!window.__V7.cam(); } catch (e) {}
+    let tsOn = false; try { tsOn = typeof TESTSEAT !== 'undefined' && Object.keys(TESTSEAT._S.seats || {}).some(id => TESTSEAT.connected(id)); } catch (e) {}
+    set('seats', tsOn ? 'Test on' : cam ? 'Cam on' : '', tsOn ? 'test' : cam ? 'cam' : '');
+    set('director', document.body.classList.contains('v7-manual') ? 'Manual' : 'Auto', '');
+    set('watch', live ? 'Live' : '', live ? 'live' : '');
+  }
+
+  function tick(){
+    const want = active();
+    if (want !== S.on) { S.on = want; document.body.classList.toggle('v7-rail', want); if (want && !S.rail) build(); if (S.rail) S.rail.hidden = !want; if (!want) close(); }
+    if (!S.on) return;
+    if (S.rail && !S.rail.isConnected) { S.rail = null; S.scrim = null; S.sheets = {}; S.slots = {}; S.open = null; build(); }
+    place(); status();
+    // a V6 sheet (New contest, Go live setup, More) takes over: close ours first
+    if (S.open && document.querySelector('.sheet.on')) close();
+  }
+  function init(){ if ((typeof WATCHMODE !== 'undefined' && WATCHMODE) || (typeof TESTSEAT_TAB !== 'undefined' && TESTSEAT_TAB)) return; tick(); setInterval(() => { try { tick(); } catch (e) { console.error('rail7', e); } }, 300); }
+  function evals(){ const R = [], add = (n, ok, d) => R.push({ name: 'R231 · ' + n, ok: !!ok, detail: d || '' }); if (!S.on) return R;
+    const r = S.rail.getBoundingClientRect();
+    add('the side pane folds into four icons on the right edge', S.rail.querySelectorAll('[data-r7]').length === 4 && r.right <= innerWidth + 1 && r.right > innerWidth - 120, Math.round(innerWidth - r.right) + ' px from the right');
+    add('each section lives in its sheet', !!(S.slots.show.querySelector('#pdSess') && S.slots.director.querySelector('#pdTabs') && (!document.getElementById('v7WatchCard') || S.slots.watch.querySelector('#v7WatchCard')) && (!document.getElementById('v7Dock') || S.slots.seats.querySelector('#v7Dock'))));
+    add('the alert queue is retired from the console', !document.getElementById('pdAlerts') || getComputedStyle(document.getElementById('pdAlerts')).display === 'none');
+    return R; }
+  return { init, tick, open, close, slot, evals, isOn: () => S.on, _S: S };
+})();
+if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => RAIL7.init()); else RAIL7.init(); }

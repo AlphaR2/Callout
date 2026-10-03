@@ -1,0 +1,2 @@
+still program: {"live":true,"rec":true,"src":"hot zone · compositor at 1920 x 1080 (the monitor captures at 1280 px, too soft for the take)","mode":"co","el":0,"co":137,"switches":0,"W":1920,"H":1080}
+blob 702015 errs []

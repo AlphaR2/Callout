@@ -1,0 +1,286 @@
+<title>EarnDuel Sponsorship</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0B0C0E;--surface:#121316;--raised:#1A1B1F;--line:#2A2D33;--soft:#1E2024;
+  --text:#F3F3EE;--muted:#A2A6B0;--faint:#6B707B;
+  --volt:#D7F04A;--on-volt:#0B0C0E;--signal:#4FD6C8;--long:#3DDC84;--short:#F0445A;--amber:#F0AE3C;--violet:#8E7CF8;
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --body:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){color-scheme:light;
+    --bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;
+    --text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;
+    --volt:#B9D12A;--signal:#127A70;--long:#15804A;--short:#C21F36;--amber:#9A6103;--violet:#5642C9;}
+}
+:root[data-theme="light"]{color-scheme:light;
+  --bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;
+  --text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;
+  --volt:#B9D12A;--signal:#127A70;--long:#15804A;--short:#C21F36;--amber:#9A6103;--violet:#5642C9;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:15px/1.55 var(--body);margin:0;padding-inline:20px;padding-block:0 72px}
+.wrap{max-width:1160px;margin:0 auto;display:grid;gap:48px}
+a{color:var(--signal);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+h1{font:700 clamp(28px,4.4vw,46px)/1.05 var(--display);letter-spacing:-.025em;margin:0;max-width:18ch;text-wrap:balance}
+h2{font:500 clamp(20px,2.4vw,25px)/1.2 var(--display);margin:0;text-wrap:balance;max-width:34ch}
+h3{font:600 16px/1.3 var(--body);margin:0}
+p{margin:0;max-width:70ch}
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+section{display:grid;gap:16px}
+header.top{padding-top:40px;display:grid;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;font:500 11px var(--mono);letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--volt)}
+.lede{font-size:17px;color:var(--muted);max-width:66ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 10.5px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;padding:6px 8px;border:1px solid var(--line);border-radius:6px;color:var(--muted)}
+.chip.v{background:var(--volt);color:var(--on-volt);border-color:var(--volt)}
+.chip.sim{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 50%,transparent)}
+nav.jump{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;margin-inline:-20px;padding-inline:20px}
+nav.jump a{font:500 13px var(--body);color:var(--muted);text-decoration:none;padding:12px 12px;border-bottom:2px solid transparent;white-space:nowrap}
+nav.jump a:hover{color:var(--text);border-bottom-color:var(--volt)}
+/* tiers */
+.tiers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.tier{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px 14px 12px;display:grid;gap:6px;text-align:left;color:var(--text);font:inherit;cursor:pointer;min-width:0}
+.tier:hover{border-color:var(--faint)}
+.tier[aria-pressed="true"]{border-color:var(--volt);box-shadow:inset 0 0 0 1px var(--volt)}
+.tier i{font:500 10px var(--mono);letter-spacing:.08em;color:var(--faint);font-style:normal;text-transform:uppercase}
+.tier b{font:500 26px/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.tier span{font-size:12.5px;color:var(--muted)}
+.tier em{font:500 11px var(--mono);font-style:normal;color:var(--volt)}
+.desk{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:18px 20px;display:grid;gap:14px;align-content:start;min-width:0}
+.panel .h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big{font:500 34px/1 var(--mono);font-variant-numeric:tabular-nums}
+.stack{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--raised)}
+.stack i{display:block;height:100%}
+.legend{display:grid;gap:0}
+.legend div{display:grid;grid-template-columns:12px 1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--soft);font-size:14px}
+.legend div:first-child{border-top:0}
+.legend s{width:12px;height:12px;border-radius:3px;display:block;text-decoration:none}
+.legend b{font:500 14px var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.legend em{font:500 12px var(--mono);font-style:normal;color:var(--faint);min-width:48px;text-align:right}
+.legend small{display:block;color:var(--faint);font-size:12px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{font:500 12px var(--mono);color:var(--muted);background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:7px 10px;cursor:pointer}
+.seg button[aria-pressed="true"]{color:var(--on-volt);background:var(--volt);border-color:var(--volt)}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+label.sl{display:grid;gap:6px;font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+label.sl input{width:100%;accent-color:var(--volt)}
+label.sl b{color:var(--text);font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-top:1px solid var(--soft);vertical-align:top}
+tr:first-child td{border-top:0}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.tablewrap table{min-width:720px}
+.addons{display:grid;gap:8px}
+.addon{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:14px}
+.addon input{accent-color:var(--volt);width:18px;height:18px}
+.addon b{font:500 13px var(--mono)}
+.note{font-size:13px;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:12px 14px}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.fstep{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px;display:grid;gap:6px;align-content:start}
+.fstep .k{font:500 10.5px var(--mono);letter-spacing:.08em;color:var(--volt)}
+.fstep p{font-size:13.5px;color:var(--muted)}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.flags{display:grid;gap:10px}
+.flag{border:1px solid var(--line);border-left:3px solid var(--faint);border-radius:10px;background:var(--surface);padding:14px 16px;display:grid;gap:6px}
+.flag[data-sev="high"]{border-left-color:var(--short)}
+.flag[data-sev="med"]{border-left-color:var(--amber)}
+.flag[data-sev="low"]{border-left-color:var(--signal)}
+.flag .t{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.sev{font:500 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:3px 6px;border-radius:4px;border:1px solid var(--line)}
+.flag[data-sev="high"] .sev{color:var(--short);border-color:color-mix(in srgb,var(--short) 45%,transparent)}
+.flag[data-sev="med"] .sev{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 45%,transparent)}
+.flag[data-sev="low"] .sev{color:var(--signal);border-color:color-mix(in srgb,var(--signal) 45%,transparent)}
+.flag .j{font:500 10.5px var(--mono);color:var(--faint);letter-spacing:.05em}
+.flag p{font-size:14px;color:var(--muted)}
+.flag p b{color:var(--text);font-weight:600}
+tr.ed td{background:color-mix(in srgb,var(--volt) 7%,transparent)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+ul.lines{list-style:none;margin:0;padding:0;display:grid}
+ul.lines li{padding:9px 0;border-top:1px solid var(--soft);font-size:14px}
+ul.lines li:first-child{border-top:0}
+.sources{font-size:13px;color:var(--muted);margin:0;padding-left:18px;display:grid;gap:5px}
+footer{font:12px var(--mono);color:var(--faint);border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:wrap;gap:16px}
+@media (max-width:900px){ .tiers{grid-template-columns:repeat(3,minmax(0,1fr))} .desk{grid-template-columns:1fr} .flow{grid-template-columns:1fr 1fr} }
+@media (max-width:520px){ .tiers{grid-template-columns:1fr 1fr} .flow{grid-template-columns:1fr} .big{font-size:28px} }
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div class="brand"><i></i>EarnDuel · sponsorship desk · 28 Sep 2026</div>
+  <h1>Sponsorship and the prize pot</h1>
+  <p class="lede">Every sponsored show has a prize pot. The sponsor buys a package, a fixed part of it becomes the pot, and the pot sits in an onchain escrow in USDC before the show can go live. Pick a pot size to see what the package costs, where every dollar goes and who gets paid.</p>
+  <div class="chips"><span class="chip v">Pots $5K to $50K</span><span class="chip">USDC · onchain escrow</span><span class="chip">Paid by EarnDuel Score · top 40%</span><span class="chip sim">Cost model: our assumptions, editable below</span></div>
+</header>
+
+<nav class="jump" aria-label="Sections"><a href="#desk">Price a show</a><a href="#market">How others do it</a><a href="#escrow">Onchain escrow</a><a href="#flags">Legal and compliance flags</a><a href="#sources">Sources</a></nav>
+
+<section id="desk">
+  <div class="eyebrow">Price a show</div>
+  <h2>Pick a pot; the package follows</h2>
+  <div class="tiers" id="tiers" role="group" aria-label="Prize pot"></div>
+  <div class="desk">
+    <div class="panel">
+      <div class="h"><div><div class="eyebrow">Sponsor pays</div><div class="big" id="pkg">—</div></div><div style="text-align:right"><div class="eyebrow">Pot share of package</div><div class="big" id="share" style="color:var(--volt)">—</div></div></div>
+      <div class="stack" id="stack" aria-hidden="true"></div>
+      <div class="legend" id="legend"></div>
+      <div class="addons" id="addons" aria-label="Add-ons">
+        <div class="eyebrow">Add-ons, on top of the package</div>
+        <label class="addon"><input type="checkbox" id="aSkin"><span>Native skin · the venue’s own look inside the canvas (R126)<small class="muted" style="display:block;font-size:12px">Venue sponsors only. EarnDuel’s bug, scorebug and alerts stay.</small></span><b>$2,500</b></label>
+        <label class="addon"><input type="checkbox" id="aClips"><span>Clip boost · paid distribution of the show’s top five clips<small class="muted" style="display:block;font-size:12px">Spent on the platforms, reported per clip.</small></span><b id="aClipsV">$1,500</b></label>
+        <label class="addon"><input type="checkbox" id="aSeries"><span>Series of four shows · 10% off the packages<small class="muted" style="display:block;font-size:12px">Same pot each week; a season leaderboard across them.</small></span><b>−10%</b></label>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="h"><h3>Who gets paid</h3><div class="seg" id="field" role="group" aria-label="Field size"></div></div>
+      <label class="sl" for="copy">Copier league share of the pot <b id="copyV">0%</b><input id="copy" type="range" min="0" max="30" step="5" value="0"></label>
+      <div class="tablewrap" style="border:0;background:none"><table style="min-width:0"><thead><tr><th>Place</th><th class="n">Share</th><th class="n">Prize</th></tr></thead><tbody id="payout"></tbody></table></div>
+      <p class="note" id="payNote">Contestants are paid in EarnDuel Score order. Ties split the places they cover. A seat tapped out by the 15% drawdown cap can still finish in the money if its score holds.</p>
+    </div>
+  </div>
+  <details class="panel">
+    <summary style="cursor:pointer;font:600 15px var(--body)">The cost model, and how to change it</summary>
+    <p class="muted">Package = (pot + production + compliance) ÷ (1 − distribution − margin). Production and compliance are fixed per show; distribution and margin are shares of the package, so bigger pots carry a larger share. These are working assumptions, not quotes.</p>
+    <div class="two">
+      <label class="sl" for="prod">Production per show (host, producer, clips, infra) <b id="prodV">—</b><input id="prod" type="range" min="1500" max="12000" step="250" value="3500"></label>
+      <label class="sl" for="marg">EarnDuel margin <b id="margV">—</b><input id="marg" type="range" min="10" max="40" step="1" value="25"></label>
+      <label class="sl" for="dist">Distribution (clip promotion, creator fees) <b id="distV">—</b><input id="dist" type="range" min="0" max="20" step="1" value="10"></label>
+      <label class="sl" for="comp">Compliance and payout ops, % of pot <b id="compV">—</b><input id="comp" type="range" min="2" max="10" step="0.5" value="5"></label>
+    </div>
+    <p class="note">Compliance covers winner KYC, wallet screening, counsel’s per-show review, the escrow contract’s fees and gas, and tax paperwork. Production scales from $3,500 at a $5K pot to $9,000 at $50K (a bigger pot earns a bigger show); the slider sets the $5K base.</p>
+  </details>
+</section>
+
+<section id="market">
+  <div class="eyebrow">How others do it</div>
+  <h2>What a normal pot looks like</h2>
+  <p class="muted">Exchange competitions pay for acquisition and volume: big pots, spread thin, ranked on profit or volume. Streamed, seated bouts are closer to esports: a small field, a few paid places, and the prize is part of the story on air.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Competition</th><th class="n">Pot</th><th>Field</th><th>Ranked by</th><th>Rules worth copying</th></tr></thead>
+    <tbody>
+      <tr><td><b>Bybit WSOT 2025</b></td><td class="n">$10M</td><td>520,451 traders, 1,474 squads</td><td>Profit and ROI in weight classes</td><td>Weight classes (beginner to heavyweight) keep it fair. About $15 per participant.</td></tr>
+      <tr><td><b>Phemex Astral League</b></td><td class="n">$450K</td><td>Open, 28 days</td><td>PnL% or volume</td><td>KYC required; a post-event audit before any payout.</td></tr>
+      <tr><td><b>dYdX × Crypto.com wallet</b></td><td class="n">$10K</td><td>First 200 over $10K volume</td><td>Volume</td><td>Paid onchain within 30 days; US, UK and Canada excluded.</td></tr>
+      <tr><td><b>Hyperliquid paper league</b></td><td class="n">$7.5K</td><td>Open</td><td>Leaderboard, plus one random winner</td><td>A random prize adds chance: avoid it (see the lottery flag).</td></tr>
+      <tr><td><b>Bitget contract comp</b></td><td class="n">$4K</td><td>Verified, opt-in</td><td>Varies</td><td>Opt-in on the event page; regional limits by derivatives law.</td></tr>
+      <tr class="ed"><td><b>EarnDuel bout</b></td><td class="n">$5K–$50K</td><td>4, 8 or 16 seats, invited</td><td>EarnDuel Score (risk-adjusted), 15% drawdown cap</td><td>Few seats, deep prizes per seat; the pot is escrowed before the bell and shown on air.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="two">
+    <div class="panel"><h3>The ranges, per show</h3><ul class="lines">
+      <li><b>$5K</b> · a weekly bout, 4 to 8 seats. Enough to make a seat worth an invite.</li>
+      <li><b>$10K–$15K</b> · the standard sponsored show. A first prize of $4K–$6K at 8 seats reads as serious on a thumbnail.</li>
+      <li><b>$20K</b> · a headline night or a season final. 16 seats, six paid.</li>
+      <li><b>$50K</b> · a championship. Only with a venue sponsor, a series behind it and counsel’s sign-off in each market.</li>
+    </ul></div>
+    <div class="panel"><h3>Why EarnDuel ranks differently</h3><ul class="lines">
+      <li>Exchanges rank on PnL% or volume, which rewards leverage and churn. EarnDuel ranks on a risk-adjusted score with a drawdown cap, so the prize rewards the skill we broadcast.</li>
+      <li>That also helps the legal posture: a free, skill-ranked contest with no draw is far from a lottery, and it does not pay people to trade more.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="escrow">
+  <div class="eyebrow">Onchain escrow</div>
+  <h2>The pot is money on the table before the bell</h2>
+  <div class="flow">
+    <div class="fstep"><span class="k">1 · OFFER</span><h3>Package accepted</h3><p>The sponsor accepts a priced offer in Go live’s Sponsorship step. The pot and the payout table are fixed in the offer.</p></div>
+    <div class="fstep"><span class="k">2 · ESCROW</span><h3>Pot deposited</h3><p>The sponsor sends the pot in USDC to the show’s escrow contract; production fees go to EarnDuel separately. Hold to go live stays locked until the escrow balance equals the pot.</p></div>
+    <div class="fstep"><span class="k">3 · SHOW</span><h3>Pot on air</h3><p>The scorebug’s sponsor tab shows the pot and reads the escrow balance, so viewers see it is real.</p></div>
+    <div class="fstep"><span class="k">4 · SETTLE</span><h3>Standings signed</h3><p>At the result, EarnDuel signs the final standings. Winners pass KYC and wallet screening in a 72-hour window.</p></div>
+    <div class="fstep"><span class="k">5 · PAY</span><h3>Payout</h3><p>The contract pays each cleared winner. Unclaimed or blocked prizes return to the sponsor after 30 days, never to EarnDuel.</p></div>
+  </div>
+  <p class="note">The escrow keeps EarnDuel from holding sponsor money, which reduces custody and money-transmission exposure. Use a multisig release with EarnDuel and the sponsor as signers, a published contract address, and an audit before the first $20K show.</p>
+</section>
+
+<section id="flags">
+  <div class="eyebrow">Legal and compliance flags</div>
+  <h2>What could trip it up</h2>
+  <p class="muted">Most EarnDuel venues are onchain and serve users worldwide, so the flags follow the viewer and the winner, not the venue. This is a map for counsel, not legal advice.</p>
+  <div class="filters">
+    <div class="seg" id="sevF" role="group" aria-label="Severity"><button data-v="all" aria-pressed="true">All</button><button data-v="high" aria-pressed="false">High</button><button data-v="med" aria-pressed="false">Medium</button><button data-v="low" aria-pressed="false">Low</button></div>
+    <span class="muted" id="flagCount" style="font:12px var(--mono)"></span>
+  </div>
+  <div class="flags" id="flagList"></div>
+</section>
+
+<section id="sources">
+  <div class="eyebrow">Sources</div>
+  <ol class="sources">
+    <li><a href="https://www.bybit.com/en/learn/this-week-in-bybit/bybit-wsot-2025">Bybit — WSOT 2025 recap: $10M pool, 520,451 traders, weight classes</a></li>
+    <li><a href="https://phemex.com/academy/best-crypto-exchange-trading-competitions-2026">Phemex — trading competitions in 2026: $450K Astral League, KYC, post-event audit</a></li>
+    <li><a href="https://www.dydx.xyz/blog/crypto-com-onchain-wallet-trading-competition">dYdX — Crypto.com onchain wallet competition: $10K, 200 × $50, US/UK/CA excluded</a></li>
+    <li><a href="https://x.com/HyperliquidX/status/1592679960237707264">Hyperliquid — paper trading competition: $7,500, top 10 plus one random winner</a></li>
+    <li><a href="https://www.bitget.com/news/detail/12560605459902">Bitget — contract trading competition: 4,000 USDT</a></li>
+    <li><a href="https://www.fuul.xyz/trading-competitions">Fuul — onchain competition tooling: volume, P&amp;L and custom leaderboards, sybil resistance</a></li>
+    <li><a href="https://sigma.world/us/play/blog/sweepstakes-laws-by-state/">SiGMA — US sweepstakes and contest law: prize, chance, consideration; NY and FL registration over $5,000</a></li>
+    <li><a href="https://www.fca.org.uk/publications/policy-statements/ps23-6-financial-promotion-rules-cryptoassets">FCA PS23/6 — crypto financial promotions: incentives to invest banned, 24-hour cooling off</a> · <a href="https://www.proskauer.com/alert/buyer-beware-fca-publishes-financial-promotion-rules-for-cryptoassets">Proskauer summary</a></li>
+    <li><a href="https://techcabal.com/2025/05/09/investments-and-securities-act-nigeria-2025/">TechCabal — Nigeria’s Investments and Securities Act 2025 and digital assets</a></li>
+  </ol>
+</section>
+
+<footer><span>EarnDuel · Sponsorship</span><span>Cost model is an assumption set, not a quote · not legal advice</span></footer>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const usd = v => '$' + Math.round(v).toLocaleString('en-US');
+  const POTS = [5000, 10000, 15000, 20000, 50000];
+  const LABEL = { 5000: 'Weekly bout', 10000: 'Standard show', 15000: 'Standard plus', 20000: 'Headline night', 50000: 'Championship' };
+  const PAYOUT = { 4: [0.7, 0.3], 8: [0.5, 0.3, 0.2], 16: [0.4, 0.25, 0.15, 0.1, 0.05, 0.05] };   /* the same tables the rooms use */
+  const S = { pot: 10000, field: 8, copy: 0 };
+  /* production grows with the pot: base at $5K, +$125 per extra $1K of pot, to $9K at $50K when base is $3.5K */
+  function model(pot){ const base = +$('prod').value, prod = base + (pot - 5000) / 45000 * (base * 1.571), comp = pot * (+$('comp').value / 100) + 350, dist = +$('dist').value / 100, marg = +$('marg').value / 100;
+    let pkg = (pot + prod + comp) / Math.max(.2, 1 - dist - marg); pkg = Math.round(pkg / 500) * 500; if ($('aSeries').checked) pkg *= .9;
+    const d = pkg * dist, m = pkg - pot - prod - comp - d; return { pot, prod, comp, dist: d, marg: m, pkg }; }
+  function paintTiers(){ $('tiers').innerHTML = POTS.map(p => { const m = model(p); return '<button class="tier" data-pot="' + p + '" aria-pressed="' + (p === S.pot) + '"><i>' + LABEL[p] + '</i><b>' + usd(p / 1000).replace('$', '$') + 'K</b><span>Package ' + usd(m.pkg) + '</span><em>' + Math.round(p / m.pkg * 100) + '% to the pot</em></button>'; }).join(''); }
+  function paint(){ const m = model(S.pot), extra = ($('aSkin').checked ? 2500 : 0) + ($('aClips').checked ? 1500 : 0), total = m.pkg + extra;
+    $('prodV').textContent = usd(+$('prod').value); $('margV').textContent = $('marg').value + '%'; $('distV').textContent = $('dist').value + '%'; $('compV').textContent = $('comp').value + '%';
+    $('pkg').textContent = usd(total); $('share').textContent = Math.round(m.pot / total * 100) + '%';
+    const parts = [['Prize pot', m.pot, 'var(--volt)', 'Escrowed in USDC before the bell'], ['Production', m.prod, 'var(--signal)', 'Host, producer, auto-producer ops, clips, infra'], ['Compliance and payout ops', m.comp, 'var(--amber)', 'KYC, screening, counsel, escrow, gas, tax paperwork'], ['Distribution', m.dist, 'var(--violet)', 'Clip promotion and creator fees'], ['EarnDuel margin', m.marg, 'var(--long)', 'What EarnDuel keeps']].concat(extra ? [['Add-ons', extra, 'var(--faint)', ($('aSkin').checked ? 'Native skin ' : '') + ($('aClips').checked ? (($('aSkin').checked ? '+ ' : '') + 'clip boost') : '')]] : []);
+    $('stack').innerHTML = parts.map(p => '<i style="width:' + (p[1] / total * 100).toFixed(2) + '%;background:' + p[2] + '"></i>').join('');
+    $('legend').innerHTML = parts.map(p => '<div><s style="background:' + p[2] + '"></s><span>' + p[0] + '<small>' + p[3] + '</small></span><em>' + Math.round(p[1] / total * 100) + '%</em><b>' + usd(p[1]) + '</b></div>').join('');
+    const tbl = PAYOUT[S.field], cp = S.copy / 100, pool = S.pot * (1 - cp);
+    $('payout').innerHTML = tbl.map((w, i) => '<tr><td>' + ['1st', '2nd', '3rd', '4th', '5th', '6th'][i] + (i === 0 ? ' · belt holder' : '') + '</td><td class="n">' + Math.round(w * 100) + '%</td><td class="n">' + usd(pool * w) + '</td></tr>').join('') + (cp ? '<tr><td>Copier league · top 40% of copiers</td><td class="n">' + S.copy + '%</td><td class="n">' + usd(S.pot * cp) + '</td></tr>' : '');
+    $('copyV').textContent = S.copy + '%';
+    $('payNote').textContent = 'Contestants are paid in EarnDuel Score order: ' + tbl.length + ' of ' + S.field + ' seats are paid. Ties split the places they cover.' + (cp ? ' The copier league share pays spectators by their copy score; it is geo-gated, because in some markets a prize for copying trades is an incentive to invest (see the flags).' : ' A copier league share can fund prizes for spectators, geo-gated.');
+    $('field').innerHTML = [4, 8, 16].map(n => '<button data-f="' + n + '" aria-pressed="' + (n === S.field) + '">' + n + ' seats</button>').join('');
+    paintTiers(); }
+  $('tiers').addEventListener('click', e => { const b = e.target.closest('[data-pot]'); if (!b) return; S.pot = +b.dataset.pot; if (S.pot >= 20000 && S.field < 16) S.field = 16; paint(); });
+  $('field').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; S.field = +b.dataset.f; paint(); });
+  $('copy').addEventListener('input', e => { S.copy = +e.target.value; paint(); });
+  ['prod', 'marg', 'dist', 'comp', 'aSkin', 'aClips', 'aSeries'].forEach(id => $(id).addEventListener('input', paint));
+
+  const FLAGS = [
+    ['high', 'Global', 'Lottery law: prize, chance and consideration', 'A contest becomes an illegal lottery in most places when all three are present. <b>Keep entry free</b> (the house rule), <b>fund every contest sub-account from the sponsor</b> so a seat never deposits to play, and <b>never add a random prize</b> (the Hyperliquid-style lucky draw). Rank only by skill: the EarnDuel Score.'],
+    ['high', 'US · CFTC, states', 'US persons and derivatives', 'Most onchain perp venues deny US users, and offering leveraged crypto contracts to US retail is a CFTC matter. <b>Geo-fence US seats and US prize winners</b> for perp shows; the venue manifests already deny US (R-jurisdictions).'],
+    ['high', 'UK · FCA PS23/6', 'Prizes as an incentive to invest', 'UK rules ban monetary and non-monetary incentives to invest in crypto, and need a 24-hour cooling-off for first-time investors. A trading prize, the copier league and “first $10 on us” can each count. <b>No UK prize winners, no copier prizes and no copy bonus for UK viewers</b> until an FCA-approved promotion exists. The UK also bans crypto derivatives for retail.'],
+    ['high', 'Nigeria · SEC, ISA 2025', 'Digital assets are securities', 'The Investments and Securities Act 2025 brings digital assets under the SEC. Promoting crypto trading to Nigerians, and running a venue or a copy service for them, may need SEC registration and a local presence. <b>Take Nigerian counsel before a Nigeria-facing sponsored show</b>, and check whether a prize competition needs a sales-promotion permit from the lottery regulators.'],
+    ['high', 'Global · OFAC, UN, EU', 'Sanctions and AML on payouts', 'Paying a sanctioned person or wallet is a strict-liability risk. <b>Screen every winner wallet</b> (Chainalysis, TRM or similar) and <b>KYC every winner</b> before release; block sanctioned jurisdictions (the manifests already deny KP and IR).'],
+    ['med', 'US · NY, FL', 'Registration and bonding over $5,000', 'New York and Florida require registration and a bond for prize promotions over $5,000 that involve chance. A pure skill contest usually falls outside, but only if nothing random decides a prize. If US residents can ever win, <b>check registration before a $5K+ show</b>.'],
+    ['med', 'US · several states', 'Skill contests with any payment', 'Some states restrict skill contests where a payment is required (Connecticut over $200, Nebraska, North Dakota). Required deposits or trading fees can count as payment. <b>Free entry, sponsor-funded accounts and fee-free contest trades</b> keep this clean.'],
+    ['med', 'Global', 'Custody and money transmission', 'Holding the sponsor’s pot makes EarnDuel a custodian and, in some places, a money transmitter. <b>Use the onchain escrow with a multisig release</b>, return unclaimed prizes to the sponsor, and never commingle pots with EarnDuel funds.'],
+    ['med', 'Global', 'Prizes in a sponsor’s token', 'Paying prizes in a venue’s own token can look like a token distribution or an offering, and its value moves between the show and the payout. <b>Pay in USDC</b>; accept token prizes only with counsel’s sign-off and a USD value fixed at the bell.'],
+    ['med', 'Global', 'Manipulation, wash trading and sybils', 'A prize invites gaming: wash trades on thin markets, one person in two seats, colluding seats. <b>Count only venue-verified fills</b> (R60), one KYC’d person per seat, the copy capacity cap, and a post-show audit before payout, as Phemex does.'],
+    ['med', 'Global', 'Tax on prizes', 'Winners owe tax in their country, and some countries expect the payer to withhold or report (the US issues 1099 forms at $600). <b>Collect tax residency at KYC</b> and keep a payout record per winner.'],
+    ['low', 'Global', 'Advertising and endorsements', 'Creators promoting a sponsored show must disclose the sponsor, and trading content needs risk warnings. <b>“Presented by” on air</b>, a risk line on every clip, no “guaranteed” or “can’t lose” (the auto-producer’s describe-never-prescribe guard already blocks them).'],
+    ['low', 'Global', 'Minors', 'Trading prizes must not reach under-18s. <b>18+ at KYC</b>, and no targeting on platforms with young audiences.'],
+    ['low', 'EU · MiCA', 'Marketing crypto services in the EU', 'MiCA requires marketing to be fair and clear and ties it to authorised providers. <b>EU-facing shows</b> should be run with an authorised venue partner, and marketing reviewed as that partner’s communications.']
+  ];
+  function paintFlags(sev){ const L = FLAGS.filter(f => sev === 'all' || f[0] === sev); $('flagList').innerHTML = L.map(f => '<div class="flag" data-sev="' + f[0] + '"><div class="t"><span class="sev">' + (f[0] === 'med' ? 'medium' : f[0]) + '</span><h3>' + f[2] + '</h3><span class="j">' + f[1] + '</span></div><p>' + f[3] + '</p></div>').join(''); $('flagCount').textContent = L.length + ' of ' + FLAGS.length + ' flags'; }
+  $('sevF').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; $('sevF').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); paintFlags(b.dataset.v); });
+  paint(); paintFlags('all');
+})();
+</script>

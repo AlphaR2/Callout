@@ -1,0 +1,366 @@
+<title>EarnDuel Build Valuation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a valuation memo on the handbook's ink stage: three measures up top, then the evidence, charts and method. Chart hues validated (dataviz validator) on both surfaces. */
+:root{
+  color-scheme:dark;
+  --bg:#0B0C0E;--surface:#121316;--raised:#1A1B1F;--line:#2A2D33;--soft:#1E2024;
+  --text:#F3F3EE;--muted:#A2A6B0;--faint:#6B707B;
+  --volt:#D7F04A;--on-volt:#0B0C0E;--link:#4FD6C8;
+  --c-eng:#2AA799;--c-des:#8E7CF8;--c-doc:#BD7A1A;--c-me:#D7F04A;
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --body:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){color-scheme:light;
+    --bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;
+    --text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;--volt:#5E6B00;--on-volt:#FBFBF7;--link:#127A70;
+    --c-eng:#008A7A;--c-des:#5642C9;--c-doc:#A06400;--c-me:#5E6B00;}
+}
+:root[data-theme="light"]{color-scheme:light;
+  --bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;
+  --text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;--volt:#5E6B00;--on-volt:#FBFBF7;--link:#127A70;
+  --c-eng:#008A7A;--c-des:#5642C9;--c-doc:#A06400;--c-me:#5E6B00;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:15.5px/1.6 var(--body);margin:0;padding-inline:20px;padding-block:0 80px}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:56px}
+header.top{padding-top:40px;display:grid;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.brand svg{width:26px;height:26px}
+h1{font:700 clamp(28px,4.6vw,48px)/1.05 var(--display);letter-spacing:-.02em;margin:0;max-width:20ch;text-wrap:balance}
+h2{font:700 clamp(20px,2.6vw,26px)/1.2 var(--display);margin:0;text-wrap:balance;max-width:32ch}
+h3{font:600 16px/1.3 var(--body);margin:0}
+p{margin:0;max-width:68ch}
+.lede{font-size:17.5px;color:var(--muted);max-width:66ch}
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.muted{color:var(--muted)} .small{font-size:13.5px;line-height:1.5}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+section{display:grid;gap:18px;scroll-margin-top:70px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 10.5px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;padding:6px 8px;border:1px solid var(--line);border-radius:6px;color:var(--muted)}
+.chip.v{background:var(--volt);color:var(--on-volt);border-color:var(--volt)}
+nav.jump{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;margin-inline:-20px;padding-inline:20px}
+nav.jump a{font:500 13px var(--body);color:var(--muted);text-decoration:none;padding:12px 10px;border-bottom:2px solid transparent;white-space:nowrap}
+nav.jump a:hover{color:var(--text);border-bottom-color:var(--c-eng)}
+/* market switch */
+.switch{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.switch .lbl{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-right:6px}
+.switch button{font:500 13px var(--body);color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
+.switch button[aria-pressed="true"]{color:var(--bg);background:var(--text);border-color:var(--text)}
+/* the three measures */
+.measures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.measure{background:var(--surface);padding:20px;display:grid;gap:12px;align-content:start;min-width:0}
+.measure .k{font:500 10.5px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.measure .big{font:500 clamp(28px,3.6vw,38px)/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.measure .rng{font:500 12px var(--mono);color:var(--muted)}
+.measure .rows{display:grid;gap:0;border-top:1px solid var(--soft)}
+.measure .rows div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;padding:8px 0;border-bottom:1px solid var(--soft);font-size:13.5px}
+.measure .rows b{font:500 13.5px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.measure p{font-size:13px;color:var(--muted)}
+/* inventory */
+.inv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.inv div{border-top:2px solid var(--line);padding-top:10px;display:grid;gap:4px}
+.inv b{font:500 24px/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.inv span{font-size:13px;color:var(--muted);line-height:1.45}
+/* charts */
+.chart{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:18px 18px 12px;display:grid;gap:12px;position:relative;min-width:0}
+.chart-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tv{font:500 12px var(--mono);color:var(--muted);background:none;border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+.tv:hover{color:var(--text)}
+svg.c{display:block;width:100%;height:auto;overflow:visible}
+svg.c text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+svg.c .grp{font-family:var(--body);font-size:12.5px;font-weight:600;fill:var(--text)}
+svg.c .val{fill:var(--text);font-size:11.5px}
+svg.c .grid{stroke:var(--soft);stroke-width:1}
+svg.c .hit{fill:transparent;cursor:default}
+svg.c .row:hover .seg{opacity:.85}
+.tip{position:absolute;pointer-events:none;background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.45;color:var(--text);box-shadow:0 10px 30px rgba(0,0,0,.35);min-width:200px;max-width:280px;z-index:3}
+.tip b{display:block;font-weight:600;margin-bottom:4px}
+.tip .r{display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:12px}
+.tip .r i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+/* tables */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:640px}
+th{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--raised)}
+td{padding:10px 12px;border-top:1px solid var(--soft);vertical-align:top}
+tr:first-child td{border-top:0}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.k{font-weight:600}
+tr.hl td{background:color-mix(in srgb,var(--c-eng) 9%,transparent)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.panel{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:18px 20px;display:grid;gap:12px;align-content:start;min-width:0}
+ul.lines{list-style:none;margin:0;padding:0;display:grid}
+ul.lines li{padding:9px 0;border-top:1px solid var(--soft);font-size:14px;line-height:1.5}
+ul.lines li:first-child{border-top:0}
+ul.lines li b{font-weight:600}
+.callout{border:1px solid var(--line);border-left:3px solid var(--c-eng);border-radius:4px 14px 14px 4px;background:var(--surface);padding:16px 18px;display:grid;gap:8px}
+.callout .big{font:500 clamp(24px,3vw,32px)/1.1 var(--mono)}
+.formula{font:500 13px/1.6 var(--mono);background:var(--raised);border-radius:10px;padding:12px 14px;overflow-x:auto;white-space:pre}
+.sources{font-size:13px;color:var(--muted);margin:0;padding-left:18px;display:grid;gap:6px}
+footer{font:12px/1.6 var(--mono);color:var(--faint);border-top:1px solid var(--line);padding-top:16px}
+.chg-b{font:500 10.5px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--faint);background:var(--raised)}
+td .what{display:block;font-weight:400;color:var(--muted);font-size:13px;line-height:1.5;margin-top:4px;max-width:62ch}
+@media (max-width:860px){.measures,.two{grid-template-columns:minmax(0,1fr)} .inv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:440px){.inv b{font-size:20px}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">{{MARK}}</svg>
+
+<div class="wrap">
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg>EarnDuel · build valuation · {{K:asof}}</div>
+  <h1>What it would cost to rebuild EarnDuel</h1>
+  <p class="lede">A replacement-cost valuation: what a team would have to spend, at today's market rates, to produce what exists now. It is measured from the shipped apps, priced in four hiring markets, and run three ways: a conventional team without AI, the same team with AI coding tools, and an AI-native team working the way this was built.</p>
+  <div class="chips"><span class="chip v">Cost approach · replacement cost</span><span class="chip">Measured {{K:asof}}</span><span class="chip">First run 2 Oct 2026</span><span class="chip">An estimate, not an audit</span></div>
+</header>
+
+<nav class="jump" aria-label="Sections"><a href="#measures">The three measures</a><a href="#built">What was built</a><a href="#changes">What changed</a><a href="#production">Cost of production</a><a href="#tech">Technology</a><a href="#time">Time</a><a href="#sens">Sensitivity</a><a href="#acq">An acquirer's view</a><a href="#method">Method</a><a href="#src">Sources</a></nav>
+
+<section id="measures">
+  <div class="switch" role="group" aria-label="Hiring market"><span class="lbl">Hiring market</span><span id="mkts"></span></div>
+  <div class="measures">
+    <div class="measure"><span class="k">Cost of production<br>everything: engineering, design, product</span><span class="big" id="m1">—</span><span class="rng" id="m1r"></span><div class="rows" id="m1rows"></div><p>Replacement cost of the whole product as it stands: code, design system, specifications and rules.</p></div>
+    <div class="measure"><span class="k">Cost of technology production<br>engineering only</span><span class="big" id="m2">—</span><span class="rng" id="m2r"></span><div class="rows" id="m2rows"></div><p>The code alone: five apps, the build pipeline and the tests, estimated with COCOMO II.</p></div>
+    <div class="measure"><span class="k">Cost of technology production time<br>how long, how many, per day</span><span class="big" id="m3">—</span><span class="rng" id="m3r"></span><div class="rows" id="m3rows"></div><p>Calendar time for a team of the right size, and what that team costs each working day.</p></div>
+  </div>
+  <div class="callout"><span class="eyebrow">The founder's build</span><span class="big" id="fBig">—</span><p id="fTxt" class="muted"></p></div>
+</section>
+
+<section id="built">
+  <div class="eyebrow">What was built · measured from the files</div>
+  <h2>Five apps, a design system and a rulebook in {{K:wd}} working days</h2>
+  <div class="inv" id="inv"></div>
+  <p class="small muted">Code is counted once: shared modules across apps are de-duplicated block by block, and bundled third-party libraries (306 KB: charting and video muxers), embedded images and fonts are excluded. Lines are normalised at 40 characters, because the source uses long lines; the valued figure takes a further 20% off for near-duplicate and generated code. The build window, 11 August to {{K:end_long}}, runs from the first Perch trading-terminal work to today; correct it if the start date differs.</p>
+</section>
+
+<section id="changes">
+  <div class="eyebrow">What changed · as of {{K:asof}}</div>
+  <h2 id="chgH">—</h2>
+  <p class="muted" id="chgTxt"></p>
+  <div class="tw" id="tChg"></div>
+  <p class="small muted" id="chgNote"></p>
+  <div class="tw" id="tThen"></div>
+</section>
+
+<section id="production">
+  <div class="eyebrow">1 · Cost of production</div>
+  <h2>Replacement cost by market, without and with AI</h2>
+  <div class="chart" id="chA">
+    <div class="chart-h"><div class="legend"><span><i style="background:var(--c-eng)"></i>Engineering</span><span><i style="background:var(--c-des)"></i>Design</span><span><i style="background:var(--c-doc)"></i>Product and research</span></div><button class="tv" type="button" data-t="tA">Show as table</button></div>
+    <svg class="c" id="svgA" role="img" aria-label="Replacement cost by market and AI scenario, stacked by engineering, design and product"></svg>
+    <div class="tw" id="tA" hidden></div>
+  </div>
+  <p class="small muted">Bars are the central estimate (midpoint rate, central AI multiplier). Hover a bar for its range: lowest rate with the strongest AI gain, to highest rate with the weakest.</p>
+</section>
+
+<section id="tech">
+  <div class="eyebrow">2 · Cost of technology production</div>
+  <h2>The code alone</h2>
+  <div class="tw" id="tTech"></div>
+</section>
+
+<section id="time">
+  <div class="eyebrow">3 · Cost of technology production time</div>
+  <h2>A team needs about two years. This took {{K:cal}} days.</h2>
+  <div class="chart" id="chB">
+    <div class="chart-h"><div class="legend"><span><i style="background:var(--c-eng)"></i>Team schedule (COCOMO II)</span><span><i style="background:var(--c-me)"></i>The founder's build window</span></div><button class="tv" type="button" data-t="tB">Show as table</button></div>
+    <svg class="c" id="svgB" role="img" aria-label="Calendar months to build, by scenario, against the founder's build window"></svg>
+    <div class="tw" id="tB" hidden></div>
+  </div>
+  <div class="tw" id="tDay"></div>
+  <p class="small muted">A team-day is one working day of the whole team. Daily cost is the team size times the midpoint monthly rate, over 19 working days a month.</p>
+</section>
+
+<section id="sens">
+  <div class="eyebrow">How much the inputs move it</div>
+  <h2>Sensitivity: the line count drives the answer</h2>
+  <p class="muted">COCOMO prices lines of code, so the two counting choices matter most. Each cell is the US cost of production with AI tools. The highlighted cell is the one used above.</p>
+  <div class="tw" id="tSens"></div>
+</section>
+
+<section id="acq">
+  <div class="eyebrow">An acquirer's view</div>
+  <h2>What raises the number, what lowers it</h2>
+  <div class="two">
+    <div class="panel"><h3>Lowers it</h3><ul class="lines">
+      <li><b>Prototype layer.</b> The apps run on simulated markets and players. The pooled-order engine, payments, KYC, venue adapters and the clip pipeline are designed but not built. Replacement cost prices what exists; an acquirer will price the gap separately.</li>
+      <li><b>Architecture.</b> Each app ships as one HTML file built by patching earlier versions. It works and is tested, but a buyer's engineers will count part of it as rework.</li>
+      <li><b>Tests are browser scripts.</b> {{K:tests}} scripts and {{K:checks}} in-app checks, but no unit-test suite or CI an acquirer can plug in as is.</li>
+    </ul></div>
+    <div class="panel"><h3>Raises it</h3><ul class="lines">
+      <li><b>Decisions already made.</b> {{K:rules}} written rules and {{K:words}} words of specifications record product decisions a new team would have to rediscover. COCOMO prices none of that.</li>
+      <li><b>A working design system.</b> {{K:figma}} Figma components and sets bound to variables, plus the duel kit, shared by every app.</li>
+      <li><b>Speed.</b> The same output in {{K:wd}} working days rather than about {{K:tools_mo}} months. Time to market has its own value, which this page leaves out.</li>
+    </ul></div>
+  </div>
+  <div class="callout"><span class="eyebrow">How to use the number</span><p id="useTxt"></p></div>
+</section>
+
+<section id="method">
+  <div class="eyebrow">Method and assumptions</div>
+  <h2>How each figure is made</h2>
+  <div class="formula">Lines (thousands)  = authored bytes ÷ 40 ÷ 1000 × (1 − 20%)       = <span id="fK"></span>
+Engineering PM     = 2.94 × KSLOC ^ 1.0997          (COCOMO II, nominal) = <span id="fE"></span>
+Design PM          = Engineering PM ÷ 7             (1 designer per 7 engineers)
+Product PM         = Engineering PM ÷ 7             (1 product manager per 7 engineers)
+Schedule (months)  = 3.67 × PM ^ 0.318              (COCOMO II)
+With AI tools      = PM ÷ 1.20  (range 1.10–1.35)   AI-native = PM ÷ 3 (range 2–4)
+1 person-month     = 152 hours = 19 working days</div>
+  <div class="tw" id="tRates"></div>
+  <ul class="lines">
+    <li><b>Without AI</b> is COCOMO II as calibrated, which is on projects built without AI tools.</li>
+    <li><b>With AI tools</b> divides effort by 1.20 (range 1.10–1.35). Stanford's study of about 100,000 developers found gains of 10–35% depending on task and codebase. METR's controlled trials measured slowdowns, with caveats about who opted in.</li>
+    <li><b>AI-native</b> divides effort by 3 (range 2–4). It is a scenario, not a measured result: a small team working on a spec, rules and checks pipeline, as this was built. The founder's own build implies a far larger multiple, shown on the callout above.</li>
+    <li>Design and product are priced at the same market rate as engineering. UK product designers run £300–570 a day (median £451), in line with engineering contractors.</li>
+    <li>Figures are in US dollars. UK rates are converted at an assumed £1 = $1.30.</li>
+  </ul>
+</section>
+
+<section id="src">
+  <div class="eyebrow">Sources</div>
+  <ol class="sources">
+    <li><a href="https://www.bls.gov/ooh/computer-and-information-technology/software-developers.htm">Software developers, Occupational Outlook Handbook, US Bureau of Labor Statistics</a> · median $135,980, May 2025</li>
+    <li><a href="https://www.bls.gov/news.release/ecec.nr0.htm">Employer Costs for Employee Compensation, BLS, June 2026</a> · wages are 70.0% of total compensation</li>
+    <li><a href="https://www.levels.fyi/2025">Levels.fyi end-of-year pay report</a> · US senior total compensation (used in the earlier EarnDuel cost ledger)</li>
+    <li><a href="https://www.itjobswatch.co.uk/contracts/uk/senior%20software%20developer.do">Senior Software Developer contracts, IT Jobs Watch</a> · median £475 a day, 10th–90th £275–655, six months to 1 Oct 2026</li>
+    <li><a href="https://uxgigs.co/product-designer-day-rate">Product designer day rate UK, UX Gigs</a> · £451 average, £300–570</li>
+    <li><a href="https://qubit-labs.com/average-hourly-rates-offshore-development-services-software-development-costs-guide/">Offshore software development rates by country, Qubit Labs (2026)</a> · Eastern Europe and Latin America $25–149 an hour</li>
+    <li><a href="https://lemon.io/rate-calculator/nigeria/">Software engineer rates in Nigeria, Lemon.io (2026)</a> · senior $23–45 an hour, average $32.10</li>
+    <li><a href="https://proxify.io/articles/stanford-study-of-100000-developers-on-engineering-productivity">Stanford study of 100,000 developers, Proxify summary (Dec 2025)</a> · 10–35% gains by task type</li>
+    <li><a href="https://metr.org/blog/2026-02-24-uplift-update/">We are changing our developer productivity experiment design, METR (Feb 2026)</a> · −19% (early 2025), −18% to −4% (late 2025), selection effects</li>
+    <li><a href="https://valueaddvc.com/blog/ai-coding-productivity-2026-what-metr-github-and-dora-studies-actually-show">AI coding productivity: METR, GitHub and DORA, ValueAdd VC</a> · GitHub task study 55% faster</li>
+    <li><a href="https://www.softstarsystems.com/overview.htm">COCOMO II overview, Softstar Systems</a> · effort and schedule equations</li>
+  </ol>
+</section>
+
+<footer>EarnDuel · Build valuation · {{K:asof}} (first run 2 Oct 2026) · replacement cost, cost approach · measured from the shipped apps, the build pipeline, the tests, the documents and the Figma file · not a fairness opinion, audit or legal valuation</footer>
+</div>
+
+<script>
+const D = {{DATA}};
+const $ = id => document.getElementById(id);
+const M = v => v >= 1e6 ? '$' + (v / 1e6).toFixed(v >= 1e7 ? 1 : 2) + 'M' : '$' + Math.round(v / 1e3) + 'k';
+const N = v => Math.round(v).toLocaleString('en-US');
+const SC = [['none', 'Without AI'], ['tools', 'With AI tools'], ['native', 'AI-native team']];
+const PARTS = [['eng', 'Engineering', '--c-eng'], ['des', 'Design', '--c-des'], ['doc', 'Product and research', '--c-doc']];
+const I = D.inputs;
+let mk = 'us';
+try { const s = localStorage.getItem('edval-mkt'); if (s && D.markets.some(m => m.k === s)) mk = s; } catch (e) {}
+const cur = () => D.markets.find(m => m.k === mk);
+
+$('mkts').innerHTML = D.markets.map(m => `<button type="button" data-m="${m.k}" aria-pressed="${m.k === mk}">${m.name.split(' · ')[0]}</button>`).join('');
+$('mkts').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; mk = b.dataset.m; try { localStorage.setItem('edval-mkt', mk); } catch (x) {} [...$('mkts').children].forEach(x => x.setAttribute('aria-pressed', x.dataset.m === mk)); paint(); });
+
+/* inventory */
+const kb = b => (b / 1048576).toFixed(1) + ' MB';
+$('inv').innerHTML = [
+  ['5', 'apps: the producer console, Arena, Spectator, the watch page and the Paper lab'],
+  [kb(I.app_bytes), 'of authored app code after de-duplication, plus ' + Math.round(I.pipe / 1024) + ' KB of build pipeline'],
+  [N(I.ksloc * 1000), 'lines valued (' + N(I.ksloc_meas * 1000) + ' measured, less 20%)'],
+  ['{{K:checks}}', 'automated checks inside the apps, and {{K:tests}} test scripts'],
+  ['{{K:rules}}', 'written product rules, each with a status and a check'],
+  ['{{K:words}}', 'words across {{K:docs}} specification, research and handover documents'],
+  ['{{K:figma}}', 'Figma components and sets on {{K:figma_pages}} pages, bound to variables'],
+  [I.wd + ' days', 'working days in the build window (' + I.cal + ' calendar days)']
+].map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+
+/* tooltip */
+function tipFor(chart) { let t = chart.querySelector('.tip'); if (!t) { t = document.createElement('div'); t.className = 'tip'; t.hidden = true; chart.appendChild(t); } return t; }
+function showTip(chart, html, evt) { const t = tipFor(chart); t.innerHTML = html; t.hidden = false; const r = chart.getBoundingClientRect(); let x = evt.clientX - r.left + 14, y = evt.clientY - r.top + 14; if (x + 290 > r.width) x = Math.max(8, evt.clientX - r.left - 290); t.style.left = x + 'px'; t.style.top = y + 'px'; }
+function hideTip(chart) { const t = chart.querySelector('.tip'); if (t) t.hidden = true; }
+
+/* rounded-end bar segment path: round only the outer data end */
+function segPath(x, y, w, h, roundEnd) { const r = Math.min(4, w / 2, h / 2); if (!roundEnd || w < 2) return `M${x},${y}h${w}v${h}h${-w}Z`; return `M${x},${y}h${w - r}a${r},${r} 0 0 1 ${r},${r}v${h - 2 * r}a${r},${r} 0 0 1 ${-r},${r}h${-(w - r)}Z`; }
+function ticks(max) { const step = [0.5e6, 1e6, 2e6, 2.5e6, 5e6].find(s => max / s <= 6) || 5e6; const out = []; for (let v = 0; v < max + step; v += step) out.push(v); return out; }
+
+/* chart A: grouped stacked bars, market × scenario */
+function chartA() {
+  const svg = $('svgA'), chart = $('chA'), W = Math.max(320, chart.clientWidth - 36), nar = W < 560, labelW = nar ? 64 : 120, barH = 18, gap = 6, groupGap = 22;
+  const max = Math.max(...D.markets.flatMap(m => SC.map(([k]) => m.scen[k].total)));
+  const tk = ticks(max), xMax = tk[tk.length - 1], plotW = W - labelW - 56, sx = v => labelW + v / xMax * plotW;
+  let y = 22, out = '';
+  out += tk.map((v, i) => `<line class="grid" x1="${sx(v)}" x2="${sx(v)}" y1="14" y2="__H__"/>` + (nar && i % 2 ? '' : `<text x="${sx(v)}" y="10" text-anchor="middle">${v === 0 ? '$0' : M(v)}</text>`)).join('');
+  D.markets.forEach(m => {
+    const sel = m.k === mk;
+    out += `<text class="grp" x="0" y="${y + 12}" ${sel ? '' : 'opacity=".75"'}>${m.name}</text>`; y += 22;
+    SC.forEach(([k, lab], si) => {
+      const s = m.scen[k]; let x = labelW; const segs = PARTS.map(([pk], pi) => { const w = Math.max(0, sx(s.parts[pk]) - labelW - 2); const d = segPath(x, y, w, barH, pi === 2); const p = `<path class="seg" d="${d}" fill="var(${PARTS[pi][2]})"/>`; x += w + 2; return p; }).join('');
+      out += `<g class="row" data-m="${m.k}" data-s="${k}">${segs}<text x="${labelW - 8}" y="${y + 13}" text-anchor="end">${nar ? ['No AI', 'AI tools', 'AI-native'][si] : lab}</text><text class="val" x="${x + 6}" y="${y + 13}">${M(s.total)}</text><rect class="hit" x="0" y="${y - 3}" width="${W}" height="${barH + 6}"/></g>`;
+      y += barH + gap;
+    });
+    y += groupGap - gap;
+  });
+  svg.setAttribute('viewBox', `0 0 ${W} ${y}`); svg.innerHTML = out.replace(/__H__/g, y - groupGap + 4);
+  svg.querySelectorAll('.row').forEach(g => {
+    const m = D.markets.find(x => x.k === g.dataset.m), s = m.scen[g.dataset.s], lab = SC.find(x => x[0] === g.dataset.s)[1];
+    const html = `<b>${m.name} · ${lab}</b>` + PARTS.map(([pk, pn, c]) => `<div class="r"><span><i style="background:var(${c})"></i>${pn}</span><span>${M(s.parts[pk])}</span></div>`).join('') + `<div class="r" style="margin-top:4px"><span>Total</span><span>${M(s.total)}</span></div><div class="r"><span>Range</span><span>${M(s.range[0])}–${M(s.range[1])}</span></div><div class="r"><span>Team · months</span><span>${s.team} · ${s.months}</span></div>`;
+    g.addEventListener('pointermove', e => showTip(chart, html, e)); g.addEventListener('pointerleave', () => hideTip(chart));
+  });
+  $('tA').innerHTML = '<table><thead><tr><th>Market</th><th>Scenario</th><th class="n">Engineering</th><th class="n">Design</th><th class="n">Product</th><th class="n">Total</th><th class="n">Range</th></tr></thead><tbody>' + D.markets.flatMap(m => SC.map(([k, lab]) => { const s = m.scen[k]; return `<tr${m.k === mk ? ' class="hl"' : ''}><td class="k">${m.name}</td><td>${lab}</td><td class="n">${M(s.parts.eng)}</td><td class="n">${M(s.parts.des)}</td><td class="n">${M(s.parts.doc)}</td><td class="n">${M(s.total)}</td><td class="n">${M(s.range[0])}–${M(s.range[1])}</td></tr>`; })).join('') + '</tbody></table>';
+}
+
+/* chart B: schedule in months, with the founder's window */
+function chartB() {
+  const svg = $('svgB'), chart = $('chB'), W = Math.max(320, chart.clientWidth - 36), nar = W < 560, labelW = nar ? 72 : 170, barH = 22, gap = 12;
+  const m = cur(), founderMonths = I.cal / 30.44;
+  const rows = SC.map(([k, lab]) => ({ lab, v: m.scen[k].months, sub: m.scen[k].team + ' people', c: '--c-eng', k })).concat([{ lab: 'The founder', v: founderMonths, sub: I.wd + ' working days', c: '--c-me', k: 'me' }]);
+  const xMax = 25, plotW = W - labelW - (nar ? 64 : 120), sx = v => labelW + v / xMax * plotW; let y = 22, out = '';
+  out += (nar ? [0, 10, 20] : [0, 5, 10, 15, 20, 25]).map(v => `<line class="grid" x1="${sx(v)}" x2="${sx(v)}" y1="14" y2="__H__"/><text x="${sx(v)}" y="10" text-anchor="middle">${v} mo</text>`).join('');
+  rows.forEach((r, ri) => { const w = Math.max(3, sx(r.v) - labelW); out += `<g class="row" data-k="${r.k}"><text x="${labelW - 8}" y="${y + 15}" text-anchor="end">${nar ? ['No AI', 'AI tools', 'AI-native', 'Founder'][ri] : r.lab}</text><path class="seg" d="${segPath(labelW, y, w, barH, true)}" fill="var(${r.c})"/><text class="val" x="${labelW + w + 6}" y="${y + 15}">${r.v.toFixed(1)} mo${nar ? '' : ' · ' + r.sub}</text><rect class="hit" x="0" y="${y - 4}" width="${W}" height="${barH + 8}"/></g>`; y += barH + gap; });
+  svg.setAttribute('viewBox', `0 0 ${W} ${y}`); svg.innerHTML = out.replace(/__H__/g, y - gap + 4);
+  svg.querySelectorAll('.row').forEach(g => { const k = g.dataset.k; const html = k === 'me' ? `<b>The founder's build window</b><div class="r"><span>Calendar days</span><span>${I.cal}</span></div><div class="r"><span>Working days</span><span>${I.wd}</span></div><div class="r"><span>Person-months</span><span>${I.founder_pm}</span></div>` : (() => { const s = m.scen[k]; return `<b>${m.name} · ${SC.find(x => x[0] === k)[1]}</b><div class="r"><span>Months</span><span>${s.months}</span></div><div class="r"><span>Team</span><span>${s.team} people</span></div><div class="r"><span>Person-months</span><span>${s.pm}</span></div><div class="r"><span>Per working day</span><span>$${N(s.day)}</span></div>`; })(); g.addEventListener('pointermove', e => showTip(chart, html, e)); g.addEventListener('pointerleave', () => hideTip(chart)); });
+  $('tB').innerHTML = '<table><thead><tr><th>Who</th><th class="n">Months</th><th class="n">People</th><th class="n">Person-months</th></tr></thead><tbody>' + SC.map(([k, lab]) => { const s = m.scen[k]; return `<tr><td class="k">${lab}</td><td class="n">${s.months}</td><td class="n">${s.team}</td><td class="n">${s.pm}</td></tr>`; }).join('') + `<tr class="hl"><td class="k">The founder</td><td class="n">${founderMonths.toFixed(1)}</td><td class="n">1</td><td class="n">${I.founder_pm}</td></tr></tbody></table>`;
+}
+
+function tables() {
+  $('tTech').innerHTML = '<table><thead><tr><th>Market</th>' + SC.map(([, l]) => `<th class="n">${l}</th>`).join('') + '</tr></thead><tbody>' + D.markets.map(m => `<tr${m.k === mk ? ' class="hl"' : ''}><td class="k">${m.name}</td>` + SC.map(([k]) => `<td class="n">${M(m.scen[k].tech)}<br><span class="muted small">${M(m.scen[k].tech_range[0])}–${M(m.scen[k].tech_range[1])}</span></td>`).join('') + '</tr>').join('') + '</tbody></table>';
+  $('tDay').innerHTML = '<table><thead><tr><th>Market</th>' + SC.map(([, l]) => `<th class="n">${l} · per day</th>`).join('') + '<th class="n">Team-days, without AI</th></tr></thead><tbody>' + D.markets.map(m => `<tr${m.k === mk ? ' class="hl"' : ''}><td class="k">${m.name}</td>` + SC.map(([k]) => `<td class="n">$${N(m.scen[k].day)}</td>`).join('') + `<td class="n">${N(m.scen.none.team_days)}</td></tr>`).join('') + '</tbody></table>';
+  const hdr = '<tr><th>Characters per line</th><th class="n">No haircut</th><th class="n">20% haircut</th><th class="n">40% haircut</th></tr>';
+  const rows = [30, 40, 60].map(c => `<tr><td class="k">${c}</td>` + [0, 20, 40].map(h => { const r = D.sens.find(x => x[0] === c && x[1] === h); return `<td class="n${c === 40 && h === 20 ? '" style="background:color-mix(in srgb,var(--c-eng) 14%,transparent)' : ''}">${M(r[4])}<br><span class="muted small">${N(r[2] * 1000)} lines · ${r[3]} PM</span></td>`; }).join('') + '</tr>').join('');
+  $('tSens').innerHTML = '<table><thead>' + hdr + '</thead><tbody>' + rows + '</tbody></table>';
+  $('tRates').innerHTML = '<table><thead><tr><th>Market</th><th class="n">Per person-month (low · mid · high)</th><th>Basis</th></tr></thead><tbody>' + D.markets.map(m => `<tr><td class="k">${m.name}</td><td class="n">$${N(m.pm[0])} · $${N(m.pm[1])} · $${N(m.pm[2])}</td><td class="small">${m.src}</td></tr>`).join('') + '</tbody></table>';
+  $('fK').textContent = I.ksloc + ' KSLOC'; $('fE').textContent = I.pm_eng + ' PM';
+}
+
+/* what changed: the ledger of shipped work since the first run (valuation.json → ledger, history) */
+function changes() {
+  const L = D.ledger || [], H = D.history || [];
+  if (!L.length || H.length < 2) { $('changes').hidden = true; return; }
+  const m = cur(), b = L[L.length - 1], prev = H[H.length - 2], now = H[H.length - 1];
+  const KB = v => N(v / 1024) + ' KB', sgn = v => (v >= 0 ? '+' : '−') + M(Math.abs(v));
+  const its = b.items, code = its.reduce((a, x) => a + Object.values(x.app || {}).reduce((p, q) => p + q, 0), 0), pipe = its.reduce((a, x) => a + (x.pipe || 0), 0);
+  const o = prev.totals[m.k].tools, n = m.scen.tools.total;
+  $('chgH').textContent = b.headline;
+  $('chgTxt').textContent = 'Measured again on ' + b.as_of + ', with the same method and rates. ' + its.length + ' pieces of work shipped since ' + b.since + ': ' + KB(code) + ' of new authored app code and ' + KB(pipe) + ' of build pipeline (' + N((now.ksloc - prev.ksloc) * 1000) + ' more lines valued), rules R' + (prev.counts.rules + 1) + '–R' + now.counts.rules + ', ' + N(now.counts.words - prev.counts.words) + ' words of specifications and ' + (now.counts.figma - prev.counts.figma) + ' new Figma components. At ' + m.name.split(' · ')[0] + ' rates with AI tools, the cost of production moves from ' + M(o) + ' to ' + M(n) + ' (' + sgn(n - o) + ').';
+  $('tChg').innerHTML = '<table><thead><tr><th>Shipped</th><th>Date</th><th>Rules</th><th class="n">Code added</th><th class="n">Value, with AI tools</th></tr></thead><tbody>' + L.slice().reverse().map(bt => `<tr><td colspan="5" class="chg-b">Batch of ${bt.as_of}</td></tr>` + bt.items.map(x => { const vb = x.valued_bytes || 0, v = x.value ? x.value[m.k].tools : 0; return `<tr><td class="k">${x.title}<span class="what">${x.what}</span></td><td class="small" style="white-space:nowrap">${x.date}</td><td class="small">${x.rules}<br><span class="muted">${x.refs}</span></td><td class="n">${vb ? KB(vb) : '—'}</td><td class="n">${vb ? sgn(v) : '—'}<br><span class="muted small">${vb ? N(vb / 40 * 0.8) + ' lines' : 'design and specs'}</span></td></tr>`; }).join('')).join('') + '</tbody></table>';
+  $('chgNote').textContent = 'COCOMO prices code, so only code moves the number: each item carries the batch\'s change in proportion to the bytes it added. Design and product effort follows engineering at 1 per 7 engineers, so the Figma layouts, the motion studies and the documents raise the inventory above and the acquirer\'s case below, not the estimate. Values follow the hiring market chosen at the top.';
+  const rows = [['Lines valued', N(prev.ksloc * 1000), N(now.ksloc * 1000)], ['Person-months, without AI', prev.pm_total, now.pm_total], ['Months for a team, with AI tools', prev.months.tools, now.months.tools]]
+    .concat(D.markets.map(x => [x.name.split(' · ')[0] + ', with AI tools', M(prev.totals[x.k].tools), M(now.totals[x.k].tools)]))
+    .concat([['Rules', prev.counts.rules, now.counts.rules], ['Words of specifications', N(prev.counts.words), N(now.counts.words)], ['In-app checks · test scripts', prev.counts.checks + ' · ' + prev.counts.tests, now.counts.checks + ' · ' + now.counts.tests], ['Figma components and sets', prev.counts.figma, now.counts.figma], ['Build window', prev.cal + ' days · ' + prev.wd + ' working', now.cal + ' days · ' + now.wd + ' working']]);
+  $('tThen').innerHTML = `<table><thead><tr><th>Measure</th><th class="n">${prev.as_of}</th><th class="n">${now.as_of}</th></tr></thead><tbody>` + rows.map(r => `<tr><td class="k">${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join('') + '</tbody></table>';
+}
+
+function paint() {
+  const m = cur(), n = m.scen.none, t = m.scen.tools, a = m.scen.native;
+  $('m1').textContent = M(n.total); $('m1r').textContent = 'without AI · range ' + M(n.range[0]) + '–' + M(n.range[1]);
+  $('m1rows').innerHTML = `<div><span>With AI tools</span><b>${M(t.total)}</b></div><div><span>AI-native team</span><b>${M(a.total)}</b></div>`;
+  $('m2').textContent = M(n.tech); $('m2r').textContent = 'without AI · range ' + M(n.tech_range[0]) + '–' + M(n.tech_range[1]);
+  $('m2rows').innerHTML = `<div><span>With AI tools</span><b>${M(t.tech)}</b></div><div><span>AI-native team</span><b>${M(a.tech)}</b></div>`;
+  $('m3').textContent = n.months + ' months'; $('m3r').textContent = 'without AI · ' + n.team + ' people · $' + N(n.day) + ' a working day';
+  $('m3rows').innerHTML = `<div><span>With AI tools</span><b>${t.months} mo · ${t.team} people · $${N(t.day)}/day</b></div><div><span>AI-native team</span><b>${a.months} mo · ${a.team} people · $${N(a.day)}/day</b></div>`;
+  $('fBig').textContent = I.cal + ' days · ' + Math.round(D.founder_multiple) + '× the effort per person';
+  $('fTxt').textContent = 'One founder delivered ' + I.pm_total + ' person-months of conventional effort in ' + I.wd + ' working days (' + I.founder_pm + ' person-months). At ' + m.name.split(' · ')[0] + ' rates with AI tools, that is ' + M(t.total) + ' of replacement cost, or ' + M(t.total / I.wd) + ' for each working day of the build.';
+  $('useTxt').textContent = 'Lead with the cost to rebuild with AI tools in the market the buyer would actually hire in: ' + M(D.markets[0].scen.tools.total) + ' for an in-house US team, ' + M(D.markets[1].scen.tools.total) + ' with UK contractors, ' + M(D.markets[2].scen.tools.total) + ' through an Eastern European or Latin American agency. Treat ' + M(D.markets[3].scen.native.total) + ' (an AI-native team in Nigeria) as the floor a buyer will argue from, and add the {{K:tools_mo}} months a rebuild would take as the reason to buy rather than build.';
+  chartA(); chartB(); tables(); changes();
+}
+document.querySelectorAll('.tv').forEach(b => b.addEventListener('click', () => { const t = $(b.dataset.t), show = t.hidden; t.hidden = !show; b.textContent = show ? 'Show as chart' : 'Show as table'; b.closest('.chart').querySelector('svg').style.display = show ? 'none' : ''; }));
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { chartA(); chartB(); }, 120); });
+paint();
+</script>

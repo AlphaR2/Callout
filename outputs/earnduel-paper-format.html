@@ -1,0 +1,550 @@
+<title>EarnDuel Paper Format</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0B0C0E;--surface:#121316;--raised:#1A1B1F;--line:#2A2D33;--line-soft:#1E2024;
+  --text:#F3F3EE;--muted:#A2A6B0;--faint:#6B707B;
+  --volt:#D7F04A;--on-volt:#0B0C0E;--signal:#4FD6C8;--link:#4FD6C8;
+  --long:#3DDC84;--short:#F0445A;--amber:#F0AE3C;--violet:#8E7CF8;
+  --code:#0F1012;--mark:rgba(215,240,74,.14);
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --body:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    color-scheme:light;
+    --bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--line-soft:#E4E4DB;
+    --text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;
+    --signal:#127A70;--link:#127A70;--long:#15804A;--short:#C21F36;--amber:#9A6103;--violet:#5642C9;
+    --code:#EDEDE5;--mark:rgba(170,195,20,.22);
+  }
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--line-soft:#E4E4DB;
+  --text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;
+  --signal:#127A70;--link:#127A70;--long:#15804A;--short:#C21F36;--amber:#9A6103;--violet:#5642C9;
+  --code:#EDEDE5;--mark:rgba(170,195,20,.22);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+section[role="tabpanel"]>*,.block>*,.grid2>*,.grid3>*,.flowgrid>*,.slides>*{min-width:0}
+body{background:var(--bg);color:var(--text);font:15px/1.6 var(--body);padding-inline:20px;padding-block:0 64px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);border-bottom:1px solid var(--line);margin-inline:-20px;padding-inline:20px}
+.brandrow{display:flex;align-items:center;gap:14px;padding-block:18px 12px;flex-wrap:wrap}
+.mark{width:34px;height:34px;flex:none}
+.brandrow h1{font:700 20px/1.1 var(--display);letter-spacing:.01em;margin:0}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.chip{font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:6px 8px;border:1px solid var(--line);border-radius:6px;color:var(--muted);white-space:nowrap}
+.chip.v{background:var(--volt);color:var(--on-volt);border-color:var(--volt)}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-bottom:-1px}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{font:500 14px var(--body);color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px 12px;cursor:pointer;white-space:nowrap}
+nav.tabs button:hover{color:var(--text)}
+nav.tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--volt)}
+main{padding-top:36px}
+section[role="tabpanel"]{display:grid;gap:40px}
+h2{font:500 26px/1.2 var(--display);margin:0;text-wrap:balance}
+h3{font:600 17px/1.3 var(--body);margin:0 0 10px}
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:12px}
+.lede{font-size:18px;line-height:1.55;max-width:68ch;color:var(--text);margin:0}
+.muted{color:var(--muted)}
+p{margin:0;max-width:72ch}
+.block{display:grid;gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.thesis{border-left:3px solid var(--volt);padding:4px 0 4px 18px}
+.thesis p{font:500 20px/1.45 var(--display);max-width:60ch}
+.thesis .sl{display:block;font-weight:700;font-size:1.25em;margin-bottom:6px}
+.promise p{font:700 clamp(28px,5vw,48px)/1.08 var(--display);letter-spacing:-.02em;max-width:18ch;margin:0;text-wrap:balance}
+.promise .offer{font:600 clamp(18px,2.4vw,24px)/1.3 var(--body);margin:14px 0 0;max-width:none}
+.promise .offer::after{display:none}
+.offer span{color:var(--muted)}
+.offer-sm{font:600 20px/1.3 var(--body);margin:0}
+.promise p:first-of-type::after{content:"";display:block;width:56px;height:4px;background:var(--volt);margin-top:18px;border-radius:2px}
+ol.lines,ul.lines{margin:0;padding:0;list-style:none;display:grid;gap:0}
+ol.lines{counter-reset:s}
+ol.lines li,ul.lines li{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:9px 0;border-top:1px solid var(--line-soft)}
+ol.lines li:first-child,ul.lines li:first-child{border-top:0}
+ol.lines li::before{counter-increment:s;content:counter(s,decimal-leading-zero);font:500 12px/1.9 var(--mono);color:var(--faint)}
+ul.lines li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint);margin-top:9px}
+ul.lines.dot-v li::before{background:var(--volt)}
+.lines b{font-weight:600}
+.k{font:500 12px var(--mono);color:var(--muted)}
+.tag{display:inline-block;font:500 10.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 6px;border-radius:4px;border:1px solid var(--line);color:var(--muted);vertical-align:1px}
+.tag.cur{color:var(--long);border-color:color-mix(in srgb,var(--long) 45%,transparent)}
+.tag.sup{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 45%,transparent)}
+.tag.dep{color:var(--short);border-color:color-mix(in srgb,var(--short) 45%,transparent)}
+.tag.hyp{color:var(--violet);border-color:color-mix(in srgb,var(--violet) 45%,transparent)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--surface);position:sticky;top:0}
+td{padding:10px 14px;border-top:1px solid var(--line-soft);vertical-align:top}
+tr:first-child td{border-top:0}
+td.mono,.mono{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums}
+td.term{font-weight:600;white-space:nowrap}
+.method{font:500 11px var(--mono);padding:3px 6px;border-radius:4px;background:var(--raised)}
+.m-get{color:var(--signal)}.m-post{color:var(--long)}.m-patch,.m-put{color:var(--amber)}.m-del{color:var(--short)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input[type="search"]{font:14px var(--body);color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:0;width:min(360px,100%)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{font:500 12px var(--mono);color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 10px;cursor:pointer}
+.seg button[aria-pressed="true"]{color:var(--on-volt);background:var(--volt);border-color:var(--volt)}
+.count{font:12px var(--mono);color:var(--faint)}
+pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:16px 18px;overflow-x:auto;font:12.5px/1.6 var(--mono);color:var(--text)}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.copy{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:none;border:1px solid var(--line);border-radius:6px;padding:5px 8px;cursor:pointer}
+.c-c{color:var(--faint)}.c-k{color:var(--signal)}.c-s{color:var(--amber)}
+.flowgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.states{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.state{font:500 11.5px var(--mono);padding:5px 8px;border-radius:6px;background:var(--raised);color:var(--text)}
+.arrow{color:var(--faint);font:12px var(--mono)}
+.stat{display:grid;gap:4px}
+.stat .n{font:500 30px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.stat .l{font-size:13px;color:var(--muted);max-width:32ch}
+.stat .s{font:11px var(--mono);color:var(--faint)}
+.yes{color:var(--long);font-weight:600}.no{color:var(--short)}.part{color:var(--amber)}
+td.c{text-align:center;white-space:nowrap}
+.slides{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;counter-reset:sl}
+.slide{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--surface);display:grid;gap:6px;align-content:start}
+.slide .no{font:500 11px var(--mono);color:var(--faint)}
+.slide h4{margin:0;font:600 15px var(--body)}
+.slide p{font-size:13.5px;color:var(--muted)}
+.flywheel{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.flywheel span{font:500 13px var(--body);padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+.flywheel i{font-style:normal;color:var(--faint);font-family:var(--mono)}
+.sources{font-size:13px;color:var(--muted)}
+.sources li{margin-bottom:6px}
+.note{font-size:13px;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:12px 14px}
+mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 2px}
+footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font:12px var(--mono);color:var(--faint);display:flex;gap:16px;flex-wrap:wrap}
+.markgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.spec{margin:0;border-radius:12px;border:1px solid var(--line);aspect-ratio:1;max-width:100%;display:grid;place-items:center;position:relative;padding:18px}
+.spec .m-lg{width:62%;height:auto}
+.spec figcaption{position:absolute;left:12px;bottom:10px;font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.sizes{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.sizes>div{display:grid;justify-items:center;gap:6px}
+.lockups{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.lock{border-radius:12px;border:1px solid var(--line);min-height:150px;display:flex;align-items:center;justify-content:center;gap:14px;padding:20px}
+.lock.stack{flex-direction:column;gap:10px}
+.wm{font:700 24px/1 var(--display);letter-spacing:.02em}
+.appicon{width:104px;height:104px;border-radius:24px;background:#0B0C0E;display:grid;place-items:center;border:1px solid #2A2D33}
+.ratio{display:flex;border-radius:10px;overflow:hidden;border:1px solid var(--line);font:500 11px var(--mono)}
+.ratio span{padding:10px 12px;white-space:nowrap;overflow:hidden}
+.swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.sw{display:grid;grid-template-columns:84px 1fr;gap:12px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px}
+.chipc{height:84px;border-radius:8px;display:flex;align-items:flex-end;padding:8px;font:500 11px var(--mono);border:1px solid rgba(128,128,128,.25)}
+.swt{display:grid;gap:3px;font-size:13px}.swt b{font:500 13px var(--mono)}.swt span:last-child{color:var(--muted)}
+.types{display:grid;gap:0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.ty{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:20px;padding:18px 20px;border-top:1px solid var(--line-soft);align-items:center}
+.ty:first-child{border-top:0}
+.tym{display:grid;gap:4px;font-size:13px}.tym b{font-weight:600;font-size:14px}
+.tys{overflow-wrap:anywhere;min-width:0}
+.spaces{display:grid;gap:8px}
+.sp{display:grid;grid-template-columns:80px 1fr;align-items:center;gap:10px}
+.sp i{display:block;height:12px;background:var(--signal);border-radius:3px;max-width:100%}
+.radii{display:flex;gap:18px;flex-wrap:wrap}
+.radii>div{display:grid;gap:8px;justify-items:start}
+.radii>div>span:first-child{width:96px;height:56px;border:2px solid var(--signal);background:var(--raised)}
+.curves{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.curve{display:grid;gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12.5px}
+.curve svg{width:100%;height:auto}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.ic{display:grid;justify-items:center;gap:8px;padding:14px 6px;background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--text)}
+.stage{background:#0B0C0E;color:#F3F3EE;border:1px solid #2A2D33;border-radius:14px;padding:6px 18px;display:grid}
+.spec-row{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid #1E2024;align-items:center}
+.spec-row:first-child{border-top:0}
+.spec-l{font:500 11px var(--mono);letter-spacing:.05em;color:#6B707B;text-transform:uppercase}
+.row-w{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-width:0}
+.btn{font:500 12px var(--mono);letter-spacing:.06em;padding:11px 16px;border-radius:8px;display:inline-flex;align-items:center;gap:8px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.badge{font:500 10px var(--mono);letter-spacing:.06em;padding:4px 6px;border-radius:4px}
+.pnl{font:500 14px var(--mono);padding:4px 8px;border-radius:6px;font-variant-numeric:tabular-nums}
+.stat-c{display:grid;gap:2px;padding:6px 12px;border-left:2px solid;background:#121316}
+.stat-c span{font:500 10px var(--mono);letter-spacing:.08em;color:#5C606B}.stat-c b{font:500 16px var(--mono);font-variant-numeric:tabular-nums}
+.av{width:36px;height:36px;border-radius:50%;background:#2A2D33;color:#F3F3EE;display:inline-grid;place-items:center;font:600 12px var(--body)}
+.seat{display:grid;gap:4px;padding:10px 12px;border:1px solid #2A2D33;border-radius:10px;background:#121316;min-width:150px}
+.seat .ini{font:500 22px var(--display)}.seat .nm{font-size:12px;color:#A2A6B0}.seat .pnl{justify-self:start;font-size:12px}
+.proof{display:flex;border-radius:10px;overflow:hidden;background:#121316;border:1px solid #2A2D33;flex-wrap:wrap}
+.proof>div{display:grid;gap:2px;padding:8px 12px;border-right:1px solid #2A2D33}.proof>div:last-child{border-right:0}
+.proof span{font:500 9px var(--mono);letter-spacing:.08em;color:#5C606B}.proof b{font:500 13px var(--mono)}
+.led{display:flex;align-items:center;gap:3px;filter:drop-shadow(0 0 4px rgba(79,214,200,.55))}
+.led .colon{display:grid;gap:10px;margin:0 3px}.led .colon i{width:5px;height:5px;background:#4FD6C8;border-radius:1px;display:block}
+.venue{display:inline-flex;align-items:center;gap:8px;font:500 11px var(--mono);padding:5px 10px 5px 5px;border:1px solid #2A2D33;border-radius:8px;background:#121316}
+.venue i{font-style:normal;width:20px;height:20px;border-radius:5px;display:grid;place-items:center;color:#0B0C0E;font:700 11px var(--body)}
+.tl{display:flex;gap:3px;width:100%;min-width:0}
+.tl span{height:24px;border-radius:4px;font:500 10px var(--mono);display:flex;align-items:center;padding-left:6px;overflow:hidden;white-space:nowrap;min-width:0}
+.cchip{font:500 11px var(--mono);padding:7px 12px;border:1px solid;border-radius:999px;display:inline-flex;gap:8px}
+.inv-sum{display:flex;gap:10px;flex-wrap:wrap}
+@media (max-width:560px){.ty,.spec-row{grid-template-columns:1fr;gap:8px}}
+
+.thgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.thf{margin:0;display:grid;gap:8px;min-width:0}
+.thf figcaption{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.thf figcaption b{font-weight:500;color:var(--text)}
+.thformats{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
+.thf-16x9{flex:1 1 420px}.thf-9x16{flex:0 1 170px}.thf-1x1{flex:0 1 230px}.thf-4x5{flex:0 1 210px}
+.thsmall{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+.thf-sm{width:120px}
+.th{container-type:inline-size;position:relative;width:100%;max-width:100%;background:#0B0C0E;overflow:hidden;border-radius:10px;border:1px solid #2A2D33;color:#F3F3EE;isolation:isolate}
+.th i{display:block;position:absolute}
+.th-glow{inset:auto;left:-5%;top:10%;width:90%;height:90%;border-radius:50%;background:var(--glow);opacity:.22;filter:blur(8cqw)}
+.th-hz{position:absolute;overflow:hidden}
+.th-w .th-hz{left:0;top:0;width:55%;height:100%}
+.th-s .th-hz,.th-t .th-hz{left:0;right:0;bottom:0}
+.th-s .th-hz{top:52%}.th-t .th-hz{top:47%;bottom:16.7%}
+.th-hero{position:absolute;inset:0;background:radial-gradient(60% 60% at 50% 75%,color-mix(in srgb,var(--g) 40%,transparent),transparent 70%)}
+.th-hero svg{width:100%;height:100%;display:block}
+.th-rim{width:.6cqw;top:0;bottom:0;right:0}
+.th-s .th-rim,.th-t .th-rim{height:.7cqw;width:auto;left:0;right:0;top:0;bottom:auto}
+.th-vs{display:flex}.th-vs .th-hero{position:relative;flex:1}
+.th-split{width:1cqw;top:-10%;height:120%;left:50%;background:#D7F04A;transform:rotate(12deg)}
+.th-vsb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:17cqw;height:17cqw;border-radius:50%;background:#D7F04A;color:#0B0C0E;display:grid;place-items:center;font:700 7cqw/1 var(--display)}
+.th-w .th-vs{width:100%}
+.th-line{display:flex;gap:1.5cqw;padding:0 4.5cqw;align-items:center}
+.th-w .th-line{width:100%;top:50%;height:44%}
+.th-l{flex:1;height:80%;border-radius:1.5cqw;overflow:hidden;position:relative;border:1px solid #2A2D33}
+.th-l.on{border:.5cqw solid #D7F04A}
+.th-card{position:absolute;width:15cqw;aspect-ratio:3/4.3;background:#121316;border:.3cqw solid #F0445A;border-radius:1.2cqw;transform:rotate(-8deg);display:grid;align-content:center;justify-items:center;gap:1cqw;font-family:var(--mono)}
+.th-w .th-card{left:34%;top:22%}.th-s .th-card,.th-t .th-card,.th-card{right:5%}
+.th-w .th-card{right:auto}
+.th-s .th-card{top:58%}.th-t .th-card{top:55%}
+.th-card span{font-size:2cqw;color:#F0445A}.th-card b{font-size:1.8cqw}.th-card em{font-style:normal;font-size:3cqw;color:#4FD6C8}
+.th-av{position:absolute;display:flex}
+.th-av span{width:6.5cqw;height:6.5cqw;border-radius:50%;background:#2A2D33;border:.5cqw solid #0B0C0E;margin-left:-1.8cqw;display:grid;place-items:center;font:600 1.8cqw var(--body)}
+.th-w .th-av{left:57%;bottom:12%}.th-s .th-av,.th-t .th-av{left:6.5%;bottom:6%}.th-t .th-av{bottom:18%}
+.th-seal{position:absolute;width:24cqw}
+.th-seal svg{width:100%;height:auto;display:block}
+.th-w .th-seal{left:4%;bottom:5%;width:18cqw}.th-s .th-seal{right:5%;bottom:5%}.th-t .th-seal{right:5%;bottom:19%}.th-s .th-seal,.th-t .th-seal{width:34cqw}
+.th-loss{left:0;right:0;bottom:0;height:.9cqw;background:#F0445A}
+.th-t .th-loss{bottom:16.7%}
+.th-ui{left:0;right:0;background:rgba(240,68,90,.0)}
+.th-mark{position:absolute;left:4.5cqw;top:4.5cqw;width:10cqw;height:10cqw}
+.th-t .th-mark{top:12cqw;left:5.5cqw}
+.th-chip{position:absolute;right:4.5cqw;top:5.5cqw;font:500 1.9cqw/1 var(--mono);letter-spacing:.06em;padding:1cqw 1.4cqw;border:.25cqw solid #F3F3EE;border-radius:.8cqw;background:rgba(11,12,14,.85);white-space:nowrap}
+.th-t .th-chip,.th-s .th-chip{font-size:2.6cqw;top:6cqw}.th-t .th-chip{top:14.5cqw}
+.th-claim{position:absolute;display:grid;gap:.8cqw;min-width:0}
+.th-w .th-claim{left:57.5%;right:4.5%;top:50%;transform:translateY(-55%)}
+.th-s .th-claim,.th-t .th-claim{left:5.5cqw;right:5.5cqw}
+.th-s .th-claim{top:16cqw}.th-t .th-claim{top:26cqw}
+.th-h{font:700 5.6cqw/1 var(--display);letter-spacing:-.03em;display:flex;align-items:center;gap:1.4cqw;white-space:nowrap}
+.th-s .th-h,.th-t .th-h{font-size:10cqw}
+.th-arrow{height:.9em;width:auto}
+.th-n{font:700 8.6cqw/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.th-s .th-n,.th-t .th-n{font-size:15cqw}
+.th-nm{font:600 1.9cqw/1.2 var(--body);color:#A2A6B0}
+.th-s .th-nm,.th-t .th-nm{font-size:3.6cqw}
+.th-w .th-claim-vs{left:4.5%;right:auto;top:auto;bottom:6%;transform:none}
+.th-claim-vs .th-h{font-size:6cqw}
+.th-w [class*="th-l"]{}
+.th-w .th-hz.th-line+.th-claim,.th-w .th-line~.th-claim{left:4.5%;top:19%;transform:none}
+.th-w .th-line~.th-claim .th-h{font-size:5cqw}.th-w .th-line~.th-claim .th-n{font-size:7cqw}
+
+@media (max-width:560px){
+  .brandrow h1{font-size:17px}
+  .meta{margin-left:0}
+  .meta .chip:not(.v){display:none}
+  .brandrow{padding-block:14px 8px}
+  h2{font-size:21px}
+  .thesis p{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<style>
+nav.jump{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-bottom:-1px}
+nav.jump::-webkit-scrollbar{display:none}
+nav.jump a{font:500 14px var(--body);color:var(--muted);text-decoration:none;border-bottom:2px solid transparent;padding:10px 14px 12px;white-space:nowrap}
+nav.jump a:hover{color:var(--text);border-bottom-color:var(--line)}
+.page{display:grid;gap:56px}
+.page>section{display:grid;gap:16px;scroll-margin-top:120px}
+.verdict{border:1px solid var(--volt);border-radius:14px;padding:24px;background:var(--surface);display:grid;gap:16px}
+.verdict h2{font-size:clamp(22px,3.2vw,30px)}
+.verdict .lede{font-size:17px}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.split .panel{display:grid;gap:6px;align-content:start}
+.split .panel h3{margin:0}
+.pill{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.pill.good{color:var(--long)}.pill.bad{color:var(--short)}.pill.mid{color:var(--amber)}
+td.best{background:var(--mark);font-weight:600}
+th.paper,td.paper{border-left:1px solid var(--volt);border-right:1px solid var(--volt)}
+tr.total td{font-weight:600;border-top:1px solid var(--line)}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:110px 1fr 52px;align-items:center;gap:12px;font-size:14px}
+.bar .track{height:14px;border-radius:4px;background:var(--raised);overflow:hidden}
+.bar .fill{height:100%;background:var(--faint);border-radius:4px}
+.bar.me .fill{background:var(--volt)}
+.bar.me span:first-child{font-weight:600}
+.bar b{font:500 13px var(--mono);text-align:right}
+.diagram{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px;overflow-x:auto}
+.diagram svg{display:block;width:100%;min-width:620px;height:auto}
+.diagram .bx{fill:none;stroke:var(--faint);stroke-width:1.25}
+.diagram .bx.hi{fill:var(--mark);stroke:var(--volt);stroke-width:2}
+.diagram .nm{font:600 14px var(--body);fill:var(--text)}
+.diagram .ln{font:12px var(--body);fill:var(--muted)}
+.diagram .ed{font:500 11px var(--mono);fill:var(--faint);letter-spacing:.04em}
+.diagram .cn{stroke:var(--faint);stroke-width:1.25;fill:none}
+.diagram .ah{fill:var(--faint)}
+ol.risks{margin:0;padding:0;list-style:none;counter-reset:r;display:grid;gap:0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+ol.risks li{display:grid;grid-template-columns:40px 1fr;gap:8px;padding:14px 18px;border-top:1px solid var(--line-soft)}
+ol.risks li:first-child{border-top:0}
+ol.risks li::before{counter-increment:r;content:counter(r,decimal-leading-zero);font:500 13px/1.6 var(--mono);color:var(--short)}
+ol.risks b{font-weight:600}
+.rulelist{display:grid;gap:10px}
+.rule{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.rule code{font:500 11px var(--mono);background:var(--volt);color:var(--on-volt);padding:3px 6px;border-radius:4px;white-space:nowrap}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.steps .panel{display:grid;gap:6px;align-content:start}
+.steps .when{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--signal)}
+.decide{border-left:3px solid var(--amber);padding:6px 0 6px 18px;display:grid;gap:8px}
+@media (max-width:560px){.bar{grid-template-columns:84px 1fr 44px}.verdict{padding:18px}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><clipPath id="ed-clip"><rect x="30.4" y="30.4" width="179.2" height="179.2" rx="89.6"/></clipPath></defs><symbol id="ed-mark" viewBox="0 0 240 240"><circle cx="120" cy="120" r="114" fill="#D7F04A"/><path d="M179.526 53.0314C197.976 69.4432 209.6 93.364 209.6 120C209.6 146.636 197.976 170.556 179.526 186.968C179.524 186.966 179.523 186.963 179.521 186.961C175.75 181.906 171.46 177.04 164.968 174.037C161.72 172.535 157.738 171.588 153.557 170.886C149.377 170.184 144.959 169.722 140.851 169.203C136.708 168.68 131.827 168.54 127.233 168.401C122.622 168.26 118.314 168.12 115.267 167.606C112.212 167.09 110.109 166.438 108.451 165.658C106.794 164.879 105.564 163.963 104.253 162.891C102.965 161.837 101.795 160.529 100.951 159.169C100.102 157.804 99.6001 156.418 99.6 155.2C99.6 153.983 100.102 152.596 100.951 151.232C101.795 149.872 102.965 148.564 104.253 147.51C106.834 145.399 109.492 143.982 115.281 142.792C118.169 142.199 122.481 141.86 126.929 141.539C131.36 141.22 135.921 140.919 139.262 140.396C145.888 139.358 151.314 138.39 155.379 136.358C159.485 134.304 161.777 130.856 163.534 128.222C165.342 125.508 166 122.709 166 120C166 117.292 165.342 114.492 163.534 111.778C161.777 109.144 159.485 105.696 155.379 103.643C151.314 101.61 145.888 100.642 139.262 99.6046C135.921 99.0814 131.36 98.7804 126.929 98.4611C122.481 98.1404 118.169 97.8017 115.281 97.2081C109.492 96.0186 106.834 94.6016 104.253 92.4904C102.965 91.4361 101.795 90.1282 100.951 88.7687C100.102 87.4039 99.6001 86.0177 99.6 84.7999C99.6001 83.5822 100.103 82.1959 100.951 80.8312C101.795 79.4717 102.965 78.1637 104.253 77.1095C105.564 76.0375 106.794 75.1213 108.451 74.3419C110.109 73.5617 112.212 72.9105 115.267 72.3947C118.314 71.8803 122.622 71.74 127.233 71.5997C131.827 71.4599 136.708 71.3199 140.851 70.797C144.959 70.2785 149.377 69.8161 153.557 69.1144C157.738 68.4125 161.72 67.4655 164.968 65.963C171.46 62.9603 175.75 58.0944 179.521 53.0392C179.523 53.0367 179.524 53.0338 179.526 53.0314Z" fill="#0B0C0E" fill-opacity="0.25"/><path d="M120 30.4C142.848 30.4 163.699 38.9521 179.526 53.0299C179.524 53.0327 179.522 53.0359 179.52 53.0387C175.749 58.094 171.46 62.9598 164.967 65.9625C161.719 67.465 157.737 68.4121 153.556 69.1139C149.376 69.8156 144.958 70.278 140.85 70.7965C136.708 71.3193 131.826 71.4594 127.232 71.5992C122.622 71.7396 118.313 71.8798 115.266 72.3942C112.211 72.91 110.108 73.5612 108.45 74.3414C106.794 75.1208 105.563 76.0369 104.253 77.109C102.964 78.1633 101.795 79.4711 100.95 80.8307C100.102 82.1954 99.5994 83.5817 99.5992 84.7994C99.5992 86.0172 100.102 87.4034 100.95 88.7682C101.795 90.1277 102.964 91.4356 104.253 92.4899C106.833 94.6012 109.491 96.0181 115.28 97.2076C118.169 97.8012 122.48 98.14 126.928 98.4606C131.359 98.7799 135.921 99.0809 139.261 99.6041C145.887 100.642 151.313 101.609 155.379 103.642C159.485 105.695 161.777 109.144 163.533 111.778C165.342 114.491 166 117.291 166 120C166 122.708 165.342 125.508 163.533 128.221C161.777 130.856 159.485 134.304 155.379 136.357C151.313 138.39 145.887 139.357 139.261 140.395C135.921 140.918 131.359 141.219 126.928 141.539C122.48 141.859 118.169 142.198 115.28 142.792C109.491 143.981 106.833 145.398 104.253 147.509C102.964 148.564 101.795 149.871 100.95 151.231C100.102 152.596 99.5993 153.982 99.5992 155.2C99.5993 156.418 100.102 157.804 100.95 159.169C101.795 160.528 102.964 161.836 104.253 162.89C105.563 163.962 106.794 164.878 108.45 165.658C110.108 166.438 112.211 167.089 115.266 167.605C118.313 168.119 122.622 168.26 127.232 168.4C131.826 168.54 136.708 168.68 140.85 169.203C144.958 169.721 149.376 170.184 153.556 170.885C157.737 171.587 161.719 172.534 164.967 174.037C171.46 177.039 175.749 181.905 179.52 186.961C179.522 186.963 179.524 186.966 179.526 186.968C163.699 201.047 142.848 209.6 120 209.6C70.5151 209.6 30.4 169.484 30.4 120C30.4002 70.5152 70.5152 30.4002 120 30.4Z" fill="#0B0C0E"/><g clip-path="url(#ed-clip)"><path d="M195.2 8C193.84 12.56 189.84 27.76 187.2 35.2C184.56 42.64 182.96 47.76 179.2 52.8C175.44 57.84 171.2 62.64 164.8 65.6C158.4 68.56 149.04 69.36 140.8 70.4C132.56 71.44 121.36 70.96 115.2 72C109.04 73.04 106.64 74.64 104 76.8C101.36 78.96 99.2001 82.16 99.2001 84.8C99.2001 87.44 101.36 90.64 104 92.8C106.64 94.96 109.36 96.4 115.2 97.6C121.04 98.8 132.56 98.96 139.2 100C145.84 101.04 151.2 102 155.2 104C159.2 106 161.44 109.36 163.2 112C164.96 114.64 165.6 117.36 165.6 120C165.6 122.64 164.96 125.36 163.2 128C161.44 130.64 159.2 134 155.2 136C151.2 138 145.84 138.96 139.2 140C132.56 141.04 121.04 141.2 115.2 142.4C109.36 143.6 106.64 145.04 104 147.2C101.36 149.36 99.2001 152.56 99.2001 155.2C99.2001 157.84 101.36 161.04 104 163.2C106.64 165.36 109.04 166.96 115.2 168C121.36 169.04 132.56 168.56 140.8 169.6C149.04 170.64 158.4 171.44 164.8 174.4C171.2 177.36 175.44 182.16 179.2 187.2C182.96 192.24 184.56 197.36 187.2 204.8C189.84 212.24 193.84 227.44 195.2 232" stroke="#0B0C0E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><path d="M240 120C240 186.274 186.274 240 120 240C53.7258 240 0 186.274 0 120C0 53.7258 53.7258 0 120 0C186.274 0 240 53.7258 240 120ZM8 120C8 181.856 58.1441 232 120 232C181.856 232 232 181.856 232 120C232 58.1441 181.856 8 120 8C58.1441 8 8 58.1441 8 120Z" fill="#0B0C0E"/></symbol></svg>
+<div class="wrap">
+<header class="top">
+  <div class="brandrow">
+    <svg class="mark" viewBox="0 0 240 240" role="img" aria-label="EarnDuel mark"><use href="#ed-mark"/></svg>
+    <h1>Paper format</h1>
+    <div class="meta">
+      <span class="chip v">Dated 1 Oct 2026</span>
+      <span class="chip">Analysis · proposed R208–R209</span>
+    </div>
+  </div>
+  <nav class="jump" aria-label="Sections">
+    <a href="#verdict">Verdict</a><a href="#what">What it is</a><a href="#how">How it works</a><a href="#score">Scorecard</a><a href="#against">Case against</a><a href="#wins">Where it wins</a><a href="#build">What to build</a><a href="#test">Test first</a><a href="#changes">What it changes</a><a href="#sources">Sources</a>
+  </nav>
+</header>
+
+<main class="page">
+
+<section id="verdict">
+  <div class="eyebrow">The verdict · four independent judges, one answer</div>
+  <div class="verdict">
+    <h2>Build Paper as the engine under every format and the open qualifier that feeds them, never as a headline.</h2>
+    <p class="lede">A competition director, a trading streamer, a venue buyer who is also a regulatory lawyer, and an exchange-simulator engineer scored it separately. All four reached the same answer.</p>
+    <div class="split">
+      <div class="panel"><span class="pill bad">As a show · weakest</span><p>Last on stakes, credibility with chat and value to a paying venue. “Demo account guy” is already an insult, and people trade recklessly when nothing is at risk.</p></div>
+      <div class="panel"><span class="pill good">As infrastructure · strongest</span><p>Perfect, instant data for the producer, no partner needed, and its fill engine is exactly what Reveal is missing: Reveal’s fills are already simulated.</p></div>
+      <div class="panel"><span class="pill mid">For the raise · does not count</span><p>Tranche 2 needs shows with real fills and a paid venue. Paper gives neither; counting paper shows toward that gate would misrepresent them.</p></div>
+    </div>
+    <p>The role that follows: a free weekly <b>Paper Open</b> on crypto perps, priced on a sponsoring venue’s own feed with its written permission. Top finishers graduate to funded seats in a Venues bout, which stays the headline. The same engine settles Reveal and runs rehearsals. <b>Minimum version 5–6 founder-weeks; tournament grade about 15. Data is free; hosting is $50–150 a month.</b></p>
+  </div>
+</section>
+
+<section id="what">
+  <div class="eyebrow">What Paper is</div>
+  <h2>Every seat trades a paper balance on EarnDuel’s own terminal, at real market prices.</h2>
+  <p class="lede">Prices are the real market’s, mirrored live. Orders, fills and positions exist only inside EarnDuel.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th></th><th>Reveal</th><th>Open Floor</th><th>Venues</th><th class="paper">Paper</th></tr></thead>
+    <tbody>
+      <tr><td class="term">What fills the stage</td><td>Sealed trade cards, torn on air</td><td>Each player’s own trading screen</td><td>A partner venue’s app</td><td class="paper">EarnDuel’s terminal</td></tr>
+      <tr><td class="term">Whose account</td><td>EarnDuel contest account (fills simulated today)</td><td>The player’s own</td><td>A funded sub-account on the venue</td><td class="paper">A paper balance on EarnDuel</td></tr>
+      <tr><td class="term">How EarnDuel learns a trade</td><td>It deals the card</td><td>Verified fill events, 60 s late</td><td>Venue-signed fills</td><td class="paper">It runs the book: instantly</td></tr>
+      <tr><td class="term">Money at risk</td><td>None yet</td><td>The player’s</td><td>The venue’s sub-account</td><td class="paper">None</td></tr>
+      <tr><td class="term">Needs a partner</td><td>No (until real fills)</td><td>Yes, for verified fills</td><td>Yes, a signed venue</td><td class="paper">No</td></tr>
+    </tbody>
+  </table></div>
+  <p>Your point, “it can know who is in the hand”, is Paper’s real strength: the producer can cut to a trade as it happens instead of 60 seconds later. What Paper is not: a copy product. A viewer who mirrors a paper trade moves no money and creates no volume on any venue.</p>
+</section>
+
+<section id="how">
+  <div class="eyebrow">How it would work</div>
+  <h2>EarnDuel runs the book, so the producer sees every order as it happens.</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 760 270" role="img" aria-label="Paper engine: price feed to fill engine to ledger to event bus, with tape recorder, player terminal, public replay and producer">
+      <defs><marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+      <g class="cn">
+        <path d="M174 80H208" marker-end="url(#pa)"/><path d="M358 80H396" marker-end="url(#pa)"/><path d="M546 80H586" marker-end="url(#pa)"/>
+        <path d="M99 108V182" marker-end="url(#pa)"/><path d="M283 182V108" marker-end="url(#pa)"/><path d="M471 108V182" marker-end="url(#pa)"/><path d="M661 108V182" marker-end="url(#pa)"/>
+      </g>
+      <text class="ed" x="191" y="42" text-anchor="middle">PRICES</text><text class="ed" x="377" y="42" text-anchor="middle">FILLS</text><text class="ed" x="566" y="42" text-anchor="middle">EVENTS</text>
+      <text class="ed" x="107" y="149">RECORDS</text><text class="ed" x="291" y="149">ORDERS</text><text class="ed" x="479" y="149">AUDIT LOG</text><text class="ed" x="669" y="149">NO DELAY</text>
+      <rect class="bx" x="24" y="52" width="150" height="56" rx="8"/><text class="nm" x="99" y="76" text-anchor="middle">Venue price feed</text><text class="ln" x="99" y="94" text-anchor="middle">L2 book and trades</text>
+      <rect class="bx hi" x="208" y="52" width="150" height="56" rx="8"/><text class="nm" x="283" y="76" text-anchor="middle">Fill engine</text><text class="ln" x="283" y="94" text-anchor="middle" style="fill:var(--text)">walks the real book</text>
+      <rect class="bx" x="396" y="52" width="150" height="56" rx="8"/><text class="nm" x="471" y="76" text-anchor="middle">Ledger and risk</text><text class="ln" x="471" y="94" text-anchor="middle">15% cap, bells, liq.</text>
+      <rect class="bx" x="586" y="52" width="150" height="56" rx="8"/><text class="nm" x="661" y="76" text-anchor="middle">Event bus</text><text class="ln" x="661" y="94" text-anchor="middle">order, fill, breach</text>
+      <rect class="bx" x="24" y="182" width="150" height="56" rx="8"/><text class="nm" x="99" y="206" text-anchor="middle">Tape recorder</text><text class="ln" x="99" y="224" text-anchor="middle">every tick kept</text>
+      <rect class="bx" x="208" y="182" width="150" height="56" rx="8"/><text class="nm" x="283" y="206" text-anchor="middle">Player terminal</text><text class="ln" x="283" y="224" text-anchor="middle">chart and ticket</text>
+      <rect class="bx" x="396" y="182" width="150" height="56" rx="8"/><text class="nm" x="471" y="206" text-anchor="middle">Public replay</text><text class="ln" x="471" y="224" text-anchor="middle">hash at the close</text>
+      <rect class="bx" x="586" y="182" width="150" height="56" rx="8"/><text class="nm" x="661" y="206" text-anchor="middle">Producer</text><text class="ln" x="661" y="224" text-anchor="middle">overlays and cuts</text>
+    </svg>
+  </div>
+  <p>A player places an order on EarnDuel’s terminal. The fill engine prices it against the real order book at that moment, the ledger updates the position, the risk rules check it, and the event bus tells the producer, all in well under a second. Every tick and every order is recorded, so any bout can be re-run from the tape and must reproduce the same standings.</p>
+  <ul class="lines dot-v">
+    <li><span><b>Prices.</b> The Hyperliquid public WebSocket (order book, trades, funding) as the main feed, Binance as a cross-check. Crypto perps only.</span></li>
+    <li><span><b>Fills.</b> A market order walks the real book as it stood on arrival plus about 250 ms and pays the real taker fee. A limit order fills only when a real trade prints through its price. Size is capped at a share of visible depth, because a paper order never moves the market.</span></li>
+    <li><span><b>Risk.</b> House rules run inside the engine: the 15% drawdown cap flattens and locks the seat, the bells open and close trading on the server, every seat is flat at the close.</span></li>
+    <li><span><b>Terminal.</b> TradingView’s Lightweight Charts (free under Apache 2.0, with an attribution link), an order ticket and positions, in EarnDuel’s design system.</span></li>
+    <li><span><b>Producer.</b> The existing overlay events come straight from the engine, so the auto-producer never waits and never guesses.</span></li>
+  </ul>
+</section>
+
+<section id="score">
+  <div class="eyebrow">Tournament scorecard · out of 10, higher is always better</div>
+  <h2>Paper comes third, and wins everywhere except the three criteria that pay.</h2>
+  <div class="bars" role="img" aria-label="Totals out of 100: Venues 64.5, Reveal 60.5, Paper 56.5, Open Floor 51">
+    <div class="bar"><span>Venues</span><span class="track"><span class="fill" style="display:block;width:64.5%"></span></span><b>64.5</b></div>
+    <div class="bar"><span>Reveal</span><span class="track"><span class="fill" style="display:block;width:60.5%"></span></span><b>60.5</b></div>
+    <div class="bar me"><span>Paper</span><span class="track"><span class="fill" style="display:block;width:56.5%"></span></span><b>56.5</b></div>
+    <div class="bar"><span>Open Floor</span><span class="track"><span class="fill" style="display:block;width:51%"></span></span><b>51</b></div>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Criterion</th><th>Judge</th><th class="n">Reveal</th><th class="n">Open Floor</th><th class="n">Venues</th><th class="n paper">Paper</th></tr></thead>
+    <tbody>
+      <tr><td class="term">Integrity and cheat-resistance</td><td>Competition director</td><td class="n">7</td><td class="n">3</td><td class="n best">8</td><td class="n paper">7</td></tr>
+      <tr><td class="term">Data for the auto-producer</td><td>Engineer</td><td class="n">9</td><td class="n">4</td><td class="n">7</td><td class="n paper best">10</td></tr>
+      <tr><td class="term">Drama and stakes on air</td><td>Streamer</td><td class="n best">8</td><td class="n">7</td><td class="n">7</td><td class="n paper">3</td></tr>
+      <tr><td class="term">Credibility with viewers</td><td>Streamer, director</td><td class="n">4.5</td><td class="n">7</td><td class="n best">7.5</td><td class="n paper">3.5</td></tr>
+      <tr><td class="term">Setup effort for a creator</td><td>Streamer</td><td class="n">8</td><td class="n">4</td><td class="n">6</td><td class="n paper best">9</td></tr>
+      <tr><td class="term">Value to a paying venue</td><td>Venue buyer</td><td class="n">5</td><td class="n">6</td><td class="n best">9</td><td class="n paper">3</td></tr>
+      <tr><td class="term">Regulatory safety</td><td>Lawyer</td><td class="n">3</td><td class="n">6</td><td class="n">6</td><td class="n paper best">7</td></tr>
+      <tr><td class="term">Fit with the investor gates</td><td>Venue buyer</td><td class="n">3</td><td class="n">7</td><td class="n best">9</td><td class="n paper">1</td></tr>
+      <tr><td class="term">Build effort</td><td>Engineer</td><td class="n best">7</td><td class="n">4</td><td class="n">3</td><td class="n paper">5</td></tr>
+      <tr><td class="term">Independence from partners</td><td>Engineer</td><td class="n">6</td><td class="n">3</td><td class="n">2</td><td class="n paper best">8</td></tr>
+      <tr class="total"><td class="term">Total out of 100</td><td></td><td class="n">60.5</td><td class="n">51</td><td class="n best">64.5</td><td class="n paper">56.5</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Paper is scored as a hardened engine; built naively its integrity score falls from 7 to 3. Venues is scored as if a venue had signed; today none has. Highlighted cells are the best score in each row.</p>
+  <p>Paper is strong everywhere EarnDuel is the customer, and weak everywhere the venue, the viewer or the investor is. Two findings apply beyond Paper:</p>
+  <ul class="lines">
+    <li><span><b>Reveal is already a paper format.</b> Its fills are simulated and the pooled engine is unbuilt, so chat’s first question, “is that real money?”, has an awkward answer. The lawyer also flagged that randomly dealt cards add chance to a cash-prize contest.</span></li>
+    <li><span><b>Open Floor is the easiest to cheat.</b> Players use their own accounts, so a hedge on a second account off screen, or a mid-contest deposit, is invisible to EarnDuel.</span></li>
+  </ul>
+</section>
+
+<section id="against">
+  <div class="eyebrow">The case against · in order of damage</div>
+  <h2>Nine ways Paper could hurt EarnDuel.</h2>
+  <ol class="risks">
+    <li><span><b>It fails the raise.</b> Tranche 2 needs 10 shows with real fills and a venue that has paid. If Paper becomes the easy default, the founder runs good-looking shows that prove nothing an investor asked for.</span></li>
+    <li><span><b>It sells nothing a venue buys.</b> A paper trade, or a viewer mirroring one, creates no deposit and no volume. On its own it is a $4,900-a-month product with no buyer.</span></li>
+    <li><span><b>Chat will mock it.</b> “Demo account guy” is already an insult, and influencers have been caught faking wins on demo accounts. “Up 40% on fake money” does not travel as a clip.</span></li>
+    <li><span><b>People trade differently with nothing at risk.</b> In Holt and Laury’s experiments, raising real payoffs 20–90× made people sharply more cautious; raising hypothetical payoffs barely changed anything. In a paper prize contest, max leverage and all-in is the rational play.</span></li>
+    <li><span><b>A naive engine is easy to game.</b> Fills at the mid price reward huge size on thin markets; a player on a faster feed trades against EarnDuel’s lagging mirror; two seats take opposite sides so one is sure to place.</span></li>
+    <li><span><b>The score breaks near zero drawdown.</b> Return ÷ max drawdown lets one lucky trade with 0.1% drawdown beat every serious trader. The bug exists in every format; free money makes it the dominant strategy.</span></li>
+    <li><span><b>EarnDuel becomes judge, exchange and scorer.</b> Every loss is “rigged” unless a public, reproducible replay can answer it.</span></li>
+    <li><span><b>The price data is not clearly licensed.</b> Pyth’s free terms allow only private, non-commercial use (redistribution is Pyth Pro, about $10K a month); Binance gives no clear grant; Hyperliquid’s terms are silent. Stocks, FX and futures are worse: CME alone charges about $29K a year for real-time distribution before per-screen fees.</span></li>
+    <li><span><b>Paid challenges would turn it into a prop firm.</b> Any fee to enter or reset a paper account puts EarnDuel in the business regulators have pursued. The CFTC’s case against My Forex Funds was dismissed in May 2025 over the agency’s own misconduct, so the question was never settled on the merits.</span></li>
+  </ol>
+</section>
+
+<section id="wins">
+  <div class="eyebrow">Where Paper genuinely wins</div>
+  <h2>Seven reasons it is still worth building.</h2>
+  <ul class="lines dot-v">
+    <li><span><b>It is the engine Reveal needs anyway.</b> One engine that walks the real book, charges real fees and runs the house rules serves Reveal, Paper, rehearsals and the producer’s automated checks.</span></li>
+    <li><span><b>It is the only format EarnDuel can run next week.</b> No integrations, no signed venue: shows, clips and viewer-return data can start before any partner says yes.</span></li>
+    <li><span><b>It gives the producer perfect data.</b> Every order, fill and breach arrives the instant it happens: the best test bed for the overlay brain.</span></li>
+    <li><span><b>It solves recruiting.</b> An open weekly qualifier with unlimited seats builds verified track records and fills the real brackets with proven players. “My chat vs your chat, winners go to the real bracket” is an easy weekly show.</span></li>
+    <li><span><b>It carries the least regulatory risk.</b> Free entry, sponsor prizes, no customer money: it sits inside the non-custodial design (R207).</span></li>
+    <li><span><b>It sells to venues as a funnel, not a show.</b> Paper on a venue’s own feed and logo, whose winners graduate to funded seats on that venue, is top-of-funnel a venue can pay for per funded trader.</span></li>
+    <li><span><b>There is precedent.</b> TradingView’s The Leap, Moomoo, Deriv and FTMO’s simulated capital all pay real prizes, and Hyperliquid once ran a paper competition with a $7,500 pool. All rely on heavy rules, fixed prizes and rights to disqualify.</span></li>
+  </ul>
+</section>
+
+<section id="build">
+  <div class="eyebrow">What to build if it comes out on top · founder-weeks on the current pipeline</div>
+  <h2>About 15 weeks to tournament grade, 5–6 for a first test.</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Part</th><th>What it does</th><th class="n">Weeks</th><th>Reuses</th></tr></thead>
+    <tbody>
+      <tr><td class="term">Price ingestion</td><td>Hyperliquid WebSocket (book, trades, funding); Binance cross-check; freezes trading when the feed is older than about 1 s</td><td class="n">1.5</td><td>—</td></tr>
+      <tr><td class="term">Fill engine</td><td>Walks the recorded book at arrival + 250 ms; taker fees; limits fill on a trade-through; size capped at a share of depth</td><td class="n">2</td><td>Reveal’s fill logic; the 1.5% liquidity cap (R57)</td></tr>
+      <tr><td class="term">Account and ledger</td><td>Positions, entries, realised and unrealised P&amp;L, hourly funding</td><td class="n">1.5</td><td>Hash-chained ledger (Leaderboard &amp; Identity API)</td></tr>
+      <tr><td class="term">Risk</td><td>Leverage cap, liquidation on mark, 15% lock, bells and flat at the close on the server</td><td class="n">1.5</td><td>House rules (R110)</td></tr>
+      <tr><td class="term">Terminal</td><td>Lightweight Charts, order ticket, positions and history</td><td class="n">3</td><td>Figma components and tokens</td></tr>
+      <tr><td class="term">Event bus</td><td>order.placed, fill, position, liquidation, dd.breach, standings</td><td class="n">1</td><td>Existing overlay event schema</td></tr>
+      <tr><td class="term">Anti-abuse</td><td>Server clock and fills; stale-quote rejection; one seat per identity; rate limit; opposite-side pair flags</td><td class="n">1</td><td>Privy identity, seat check</td></tr>
+      <tr><td class="term">Replay and audit</td><td>Tape plus order log re-runs any bout to the same standings; hash published at the close</td><td class="n">1.5</td><td>Ledger hashing</td></tr>
+      <tr><td class="term">Hardening</td><td>Load test: 16 seats, a full bracket, feed gaps</td><td class="n">2</td><td>Automated checks</td></tr>
+      <tr class="total"><td class="term">Total</td><td></td><td class="n">15</td><td></td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div class="panel block"><h3>The minimum version · 5–6 weeks</h3><p class="muted">Hyperliquid only, 3–5 liquid perps; market orders with server-side stop and take-profit; fixed 5× leverage (the 15% cap always hits before liquidation); fees charged, funding recorded; terminal, event bus and tape. Cut: limit orders, viewer mirroring, a second feed, mobile.</p></div>
+    <div class="panel block"><h3>Running cost · $50–150 a month</h3><p class="muted">A server, a database and tape storage. The market data is free; the licence to show it on a broadcast is the open question, solved by using the sponsoring venue’s own feed with written permission.</p></div>
+  </div>
+  <h3>Rules to write before the first Paper bout</h3>
+  <div class="rulelist">
+    <div class="rule"><code>R209</code><span><b>Score floor, every format.</b> Score = return ÷ max(drawdown, 2%), with a minimum trade count and minimum time in the market.</span></div>
+    <div class="rule"><code>R208</code><span><b>Fills are the worse of arrival and arrival + 250–500 ms,</b> walk the real book and pay the real fee.</span></div>
+    <div class="rule"><code>R208</code><span><b>Crypto perps only,</b> with a minimum depth, priced on the sponsoring venue’s feed with its written permission.</span></div>
+    <div class="rule"><code>R208</code><span><b>Free entry, always.</b> No paid challenges, resets or upgrades; fixed sponsor-funded prizes.</span></div>
+    <div class="rule"><code>R208</code><span><b>Every Paper surface says SIMULATED.</b> Viewer mirroring is display only, never scored, never tied to a prize.</span></div>
+    <div class="rule"><code>R208</code><span><b>Paper never counts toward the investor gates.</b></span></div>
+  </div>
+</section>
+
+<section id="test">
+  <div class="eyebrow">Test it before building it</div>
+  <h2>Prove demand first, then build the minimum, with stop numbers set in advance.</h2>
+  <div class="steps">
+    <div class="panel"><span class="when">Week 0 · no build</span><h3>A testnet bout</h3><p class="muted">Hyperliquid runs a public testnet with free test funds from a faucet (check who can claim). Two Open Floor bouts on it test whether creators and chat show up for a no-money contest. It does not test fills: testnet books are thin and do not mirror real prices.</p></div>
+    <div class="panel"><span class="when">Week 0 · a question</span><h3>Ask every venue</h3><p class="muted">“Would you supply your price feed and one funded seat as the prize for a weekly paper qualifier on your markets?” Two yeses make Paper sellable as a funnel.</p></div>
+    <div class="panel"><span class="when">Weeks 1–6 · if either passes</span><h3>The minimum engine</h3><p class="muted">Built as Reveal’s engine first, so the work survives even if Paper fails.</p></div>
+    <div class="panel"><span class="when">Weeks 7–10</span><h3>Four Paper Opens</h3><p class="muted">Each ends with the top finishers taking a seat in a real bout.</p></div>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Measure</th><th>Keep going if</th><th>Stop if</th></tr></thead>
+    <tbody>
+      <tr><td class="term">Entrants per Open</td><td class="mono">50 or more</td><td class="mono">Under 15</td></tr>
+      <tr><td class="term">Viewers returning week over week</td><td class="mono">30% or more</td><td class="mono">Under 15%</td></tr>
+      <tr><td class="term">Median views per show, across clips</td><td class="mono">≥ half an Open Floor show</td><td class="mono">Under a quarter</td></tr>
+      <tr><td class="term">Finishers who take a funded seat or open a real account</td><td class="mono">20% or more</td><td class="mono">Under 5%</td></tr>
+      <tr><td class="term">Venues willing to sponsor the feed and a seat</td><td class="mono">2 or more</td><td class="mono">None</td></tr>
+    </tbody>
+  </table></div>
+  <p>The fourth row is the one that matters: Paper is worth building as a format only if it turns into real traders.</p>
+</section>
+
+<section id="changes">
+  <div class="eyebrow">What it changes</div>
+  <h2>Nothing in the raise; one new tier, one shared engine, one scoring fix.</h2>
+  <ul class="lines">
+    <li><span><b>The raise:</b> the four tranche-2 gates stay as written. Paper shows are rehearsals and qualifiers, never evidence of real fills.</span></li>
+    <li><span><b>The formats:</b> Paper joins the Format wheel as a qualifier tier, not a peer of Reveal, Open Floor and Venues.</span></li>
+    <li><span><b>Reveal:</b> settles on the same engine, so a Reveal fill walks the real book instead of a fixed price.</span></li>
+    <li><span><b>Scoring, every format:</b> the drawdown floor plus a minimum trade count.</span></li>
+    <li><span><b>Rulebook, handover and pipeline:</b> R208 and R209 added, marked proposed.</span></li>
+  </ul>
+  <div class="decide">
+    <div class="eyebrow" style="margin:0">Decisions for the founder</div>
+    <p>1. Paper’s role: qualifier tier and shared engine, as recommended? 2. Run the week-0 testnet bout? 3. Adopt the score floor across all formats now?</p>
+  </div>
+</section>
+
+<section id="sources">
+  <div class="eyebrow">Sources</div>
+  <ul class="sources">
+    <li><a href="https://www.tradingview.com/the-leap/february-2026/rules/">TradingView: The Leap rules</a></li>
+    <li><a href="https://www.aeaweb.org/articles?id=10.1257%2F000282802762024700">Holt and Laury (2002), Risk aversion and incentive effects</a></li>
+    <li><a href="https://www.cambridge.org/core/journals/judgment-and-decision-making/article/to-pay-or-not-to-pay-measuring-risk-preferences-in-lab-and-field/75E54D14217AB7A886729C6C498EDA87">Hypothetical vs paid risk measures in the field (counter-evidence)</a></li>
+    <li><a href="https://ftmo.com/en/blog/how-ftmo-works/">FTMO: simulated capital, real rewards</a></li>
+    <li><a href="https://x.com/HyperliquidX/status/1592679960237707264">Hyperliquid’s paper-trading competition</a></li>
+    <li><a href="https://fairplayaudit.com/demo-account-trick-influencer-bets/">Demo-account tricks by influencers</a></li>
+    <li><a href="https://propfirmmatch.com/prop-firm-rules">Prop-firm rules on demo exploitation and delayed feeds</a></li>
+    <li><a href="https://medium.com/@nftperp/nftperp-paper-trading-competition-season-2-284bc23e79ed">nftperp paper-trading competition</a></li>
+    <li><a href="https://www.moomoo.com/us/support/topic4_558">Moomoo contest terms</a> · <a href="https://deriv.com/trading-competitions">Deriv trading competitions</a></li>
+    <li><a href="https://www.financemagnates.com/forex/my-forex-funds-parent-defeats-cftc-in-court-as-judge-imposes-sanctions/">Finance Magnates: My Forex Funds defeats the CFTC</a></li>
+    <li><a href="https://natlawreview.com/article/your-contest-really-skill-based-legal-risks-businesses-overlook">Contest law: skill, chance and consideration</a></li>
+    <li><a href="https://www.pyth.network/legal/terms-conditions">Pyth terms of use</a> · <a href="https://www.pyth.network/blog/introducing-pyth-pro-reinventing-the-market-data-supply-chain">Pyth Pro</a></li>
+    <li><a href="https://github.com/binance/binance-public-data/issues/478">Binance public data: redistribution question</a></li>
+    <li><a href="https://www.cmegroup.com/market-data/files/january-2026-market-data-fee-list.pdf">CME market data fee list, January 2026</a></li>
+    <li><a href="https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/rate-limits-and-user-limits">Hyperliquid API rate limits</a> · <a href="https://hyperliquid.gitbook.io/hyperliquid-docs/trading/liquidations">liquidations</a> · <a href="https://hyperliquid.gitbook.io/hyperliquid-docs/trading/funding">funding</a></li>
+    <li><a href="https://github.com/tradingview/lightweight-charts">TradingView Lightweight Charts (Apache 2.0)</a></li>
+    <li>Internal: EarnDuel rulebook (R57, R107–R116, R160, R207), investment memo, Paper-format council fact pack (1 Oct 2026).</li>
+  </ul>
+</section>
+
+</main>
+<footer><span>EarnDuel · Paper format analysis</span><span>Council: competition director · streamer · venue buyer and lawyer · simulator engineer</span><span>Proposed R208–R209</span></footer>
+</div>

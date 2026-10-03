@@ -1,0 +1,21 @@
+from playwright.sync_api import sync_playwright
+S='/Users/nzubechukwuezudo/Downloads/earnduel/work/'
+with sync_playwright() as p:
+    b=p.chromium.launch(); pg=b.new_page(viewport={'width':1600,'height':1000}); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
+    pg.goto('file://'+S+'v7.html#producer'); pg.wait_for_timeout(3000)
+    pg.evaluate("()=>{ const g=window.__V3.GL(); g.go(1); }"); pg.wait_for_timeout(800)
+    tiles=lambda: pg.evaluate("()=>[...document.querySelectorAll('.gl-seat[data-pid]')].map(b=>b.dataset.pid+':'+b.getAttribute('aria-pressed')+':'+(b.querySelector('.gl-ist')||{}).textContent)")
+    pas=lambda: pg.evaluate("()=>{const p=document.querySelector('.gl-passes'); return p.querySelector('.tx').innerText.replace(/\\s+/g,' ') + ' | svg-has: ' + (p.querySelector('.bp.real')? p.querySelector('.bp.real').textContent.replace(/\\s+/g,' ').slice(0,140):'drawn') }")
+    print('tiles', tiles()); print('pass', pas())
+    pg.click('.gl-seat[data-pid="s2"]'); pg.wait_for_timeout(400)
+    print('after select s2', tiles()); print('pass', pas())
+    pg.screenshot(path='inv_select.png', clip={'x':0,'y':0,'width':1600,'height':1000})
+    pg.click('.gl-seat[data-pid="s2"] .gl-rv'); pg.wait_for_timeout(300)
+    print('armed', pg.evaluate("()=>document.querySelector('.gl-seat[data-pid=\"s2\"] .gl-rv').textContent"))
+    pg.screenshot(path='inv_armed.png')
+    pg.click('.gl-seat[data-pid="s2"] .gl-rv'); pg.wait_for_timeout(500)
+    print('after revoke', tiles()); print('pass', pas())
+    print('rec', pg.evaluate("()=>JSON.stringify(INVITES.book().recs.map(r=>[r.person,r.seat,r.status,r.history.map(h=>h.status).join('>')]))"))
+    pg.click('[data-pass]'); pg.wait_for_timeout(500)
+    print('after send pass', tiles())
+    print(errs[:3]); b.close()

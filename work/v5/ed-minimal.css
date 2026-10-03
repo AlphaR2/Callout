@@ -1,0 +1,4 @@
+/* EarnDuel V7 · R225 · the console is minimal while the director is on auto or assist: the source strip,
+   the On air now column and the L1–L4 layer keys appear only in manual, where the host cuts by hand. */
+body:not(.v7-manual) #pd #pdSrc,body:not(.v7-manual) #pd #pdOnAir{display:none!important}
+body:not(.v7-manual) #pd #pdDock [data-lay="L1"],body:not(.v7-manual) #pd #pdDock [data-lay="L2"],body:not(.v7-manual) #pd #pdDock [data-lay="L3"],body:not(.v7-manual) #pd #pdDock [data-lay="L4"]{display:none!important}

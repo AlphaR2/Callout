@@ -1,0 +1,4 @@
+before {"live":true,"rec":true,"src":"hot zone · element capture (the compositor stands in when it drops)"}
+after  {"live":true,"rec":true,"src":"hot zone · compositor (the browser stopped filming the tab)","co":61,"el":90,"chunks":5}
+ended  {"live":false,"rec":false,"blob":757962}
+errs []

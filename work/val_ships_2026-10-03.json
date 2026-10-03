@@ -1,0 +1,66 @@
+{
+ "id": "2026-10-03",
+ "as_of": "3 Oct 2026",
+ "end": "2026-10-03",
+ "since": "2 Oct 2026",
+ "headline": "Since 2 Oct: the stage grid, its motion and sound, the cue sheet",
+ "measured": "Code: perch-producer-v7.html grew 2,289,133 → 2,442,338 bytes (+153,205), all of it the new modules below plus their glue; no other app changed. Pipeline: v5 build scripts 217,959 → 226,568 bytes (build_producer7.py +4,794; build_docs.py +3,815). Words: text of Overlay Sequencing §14–§17, rulebook rows R232–R269, the handover's 2–3 Oct entries, the pipeline's new paragraphs, build-doc batches 44–47, and the new Live Rooms build doc and its prompt. Checks: Producer V7 at load 300 → 314 (handover), plus the Paper adapter's 3 and the session bar's 4.",
+ "items": [
+  {
+   "id": "layouts", "date": "2 Oct",
+   "title": "Stage grid layouts: four base, four event, three incident and desk",
+   "what": "Quad, Split, Full, Solo; Duel, Bell, Spotlight, Walk-in; Tapped out, Technical hold, Caller desk. Designed on Figma B8 (1920×1080 frames with a zone-guide layer) from the existing kit plus two new components, Stage/Camera tile and Stage/Heat box; zone table, segment map and containment check in Overlay Sequencing §14.",
+   "rules": "R248–R250", "refs": "Overlay Sequencing §14 · Figma B8",
+   "app": {}, "pipe": 0, "words": 3922, "figma": 2, "rules_to": 250
+  },
+  {
+   "id": "motion", "date": "2 Oct",
+   "title": "Motion and sound system",
+   "what": "Gap analysis of every overlay (motion tier, sound cue, priority), comparable-show research and a tool rubric; six motion studies animated in Figma on B9 (lead change, tapped out, the bell, standings reveal, champion, rank swap) on the existing 35 motion tokens; sound palette S0–S14 and beds B1–B3; mix and loudness (−14 LUFS, −1 dBTP, voice-first ducking, sting budget).",
+   "rules": "R251–R258", "refs": "Overlay Sequencing §15 · Figma B9",
+   "app": {}, "pipe": 0, "words": 4913, "rules_to": 258
+  },
+  {
+   "id": "stage", "date": "2 Oct",
+   "title": "Producer V7 runs the stage grid",
+   "what": "One 1920×1080 canvas drawn from the show clock for both screen and take (ed-stagegrid.js, .css); eleven layouts picked by the layout brain with a logged reason; tile morphs; scorebug, alerts and strip; the Web Audio sound engine SOUND7 (ed-sound7.js) in the take's audio graph; the Director → Stage desk; read-only bridge in build_producer7.py.",
+   "rules": "R248–R258 built", "refs": "ed-stagegrid.js · ed-sound7.js · ed-stagegrid.css",
+   "app": {"perch-producer-v7.html": 93963}, "pipe": 4794, "checks": 9, "words": 328
+  },
+  {
+   "id": "cues", "date": "3 Oct",
+   "title": "The pre-show cue sheet",
+   "what": "Cue engine Q1–Q9 on one queue with two tracks (play-by-play reacts, colour fills); the field as tables of four, snake-seeded; the bell as Q9; the run log (copy, save .txt); the timeline guide.",
+   "rules": "R259–R262 built", "refs": "Overlay Sequencing §16 · ed-stagegrid.js",
+   "app": {"perch-producer-v7.html": 31747}, "pipe": 0, "checks": 5, "words": 4022, "rules_to": 262
+  },
+  {
+   "id": "roundone", "date": "3 Oct",
+   "title": "Round one, cue by cue (proposed)",
+   "what": "Cues L1–L13 from GO to TIME: a home shot on the Quad, play-by-play from the leaderboard, data cards beside a face, If it ended now with the round clock. Design only, waiting for the go-ahead.",
+   "rules": "R263–R266 proposed", "refs": "Overlay Sequencing §17",
+   "app": {}, "pipe": 0, "words": 2275, "rules_to": 266
+  },
+  {
+   "id": "paper", "date": "3 Oct",
+   "title": "Paper on the stage grid (style parity)",
+   "what": "An adapter reads Paper's engine (accounts as rows, the bout as the clock); zone C draws the Paper market natively; Paper's events become alerts and sounds (tapped out, stopped out, fills, Spotlight); the desk floats outside the hot zone.",
+   "rules": "no new rule", "refs": "ed-stagegrid.js · ed-paper-v7.js · ed-stagesplit.js",
+   "app": {"perch-producer-v7.html": 15284}, "pipe": 0, "checks": 3, "words": 248
+  },
+  {
+   "id": "session", "date": "3 Oct",
+   "title": "The session bar",
+   "what": "A clean end of show (End the show waits for the take); the last take kept in IndexedDB and reopenable after a reload; Start a new contest when the one on the console has run.",
+   "rules": "R267–R269 built", "refs": "ed-session7.js · ed-session7.css",
+   "app": {"perch-producer-v7.html": 12211}, "pipe": 0, "checks": 4, "tests": 5, "test_bytes": 14676, "words": 299, "rules_to": 269
+  },
+  {
+   "id": "docs", "date": "2–3 Oct",
+   "title": "Documents kept in sync, and the Live Rooms build doc",
+   "what": "The Live Rooms build doc and its agent prompt (new on 2 Oct, R232–R247: Fours, the room contract, the server keeps the book, Reveal shelved, Venues on a sandbox), then the rulebook, handover, pipeline and build doc republished with every batch (batches 44–47).",
+   "rules": "R232–R247 proposed", "refs": "Live Rooms build doc · rulebook · handover · pipeline",
+   "app": {}, "pipe": 3815, "words": 15645, "docs": 1, "rules_to": 247
+  }
+ ]
+}

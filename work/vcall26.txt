@@ -1,0 +1,11 @@
+   PGMDBG {"pgm":null,"kind":"stage","log":["host/stage"],"ob":false,"cam":true}
+t_v5.html venues rest 143 / 143 live 148 / 148 errs 0
+   started {"live":true,"st":true,"gate":"THE CONTEST IS ALREADY LIVE"}
+   NEW True Arena: EarnDuel’s bug and camera box sit over the canvas
+   PGMDBG {"pgm":"you","kind":"screen","log":["host/stage","s7/screen","s7/screen","you/screen"],"ob":false,"cam":false}
+t_p5.html venues rest 257 / 257 live 263 / 263 errs 0
+   started {"live":true,"st":true,"gate":""}
+   NEW True Producer: the canvas is inside the stage layer (z 2), under EarnDuel’s overlays (z 3), the same order the recording draws
+   PGMDBG {"pgm":"p-zara","kind":"screen","log":["p-zara/screen","p-zara/screen","p-tunde/camera","p-zara/screen"],"ob":false,"cam":false}
+t_s1.html venues rest 74 / 74 live 74 / 74 errs 0
+   started {"live":true,"st":true,"gate":"THE CONTEST IS ALREADY LIVE"}

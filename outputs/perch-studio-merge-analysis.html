@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PERCH × The Studio — merge analysis, rubric and gap plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Spectral:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--g0:#15181C;--g1:#1D2126;--g2:#262B31;--g3:#343A42;--g4:#4A525B;--tx:#ECE7DD;--tx2:#B7B1A6;--tx3:#7F7A71;--amber:#DFA43C;--buy:#3FA98F;--sell:#D9584B;--hot:#E8613C;--chartreuse:#d8ff00;--measure:40rem}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--g0:#15181C;--tx:#ECE7DD}}
+:root[data-theme="dark"]{--g0:#15181C;--tx:#ECE7DD}
+*{box-sizing:border-box}
+body{margin:0;background:var(--g0);color:var(--tx);font-family:Spectral,Georgia,serif;font-size:1.04rem;line-height:1.6}
+a{color:var(--amber)}
+h1,h2,h3,h4{font-weight:600;line-height:1.12;letter-spacing:-.015em;margin:0}
+h1{font-size:clamp(2.1rem,5.4vw,3.4rem);font-weight:700;letter-spacing:-.025em;max-width:22ch}
+h2{font-size:clamp(1.6rem,3.4vw,2.2rem)}
+h3{font-size:1.25rem;margin:2.2rem 0 .5rem}
+h4{font-size:1rem;margin:1.4rem 0 .3rem}
+p{margin:0 0 1em;max-width:var(--measure)}
+ul,ol{max-width:var(--measure);padding-left:1.15rem} li{margin:0 0 .5em} li b,p b{font-weight:600}
+code{font-family:'IBM Plex Mono',monospace;font-size:.86em;background:var(--g2);padding:.05em .3em;border-radius:2px}
+pre{font-family:'IBM Plex Mono',monospace;font-size:.78rem;line-height:1.55;background:var(--g1);border:1px solid var(--g3);padding:1rem 1.1rem;overflow-x:auto;max-width:min(60rem,100%);color:var(--tx2);white-space:pre}
+pre b{color:var(--tx);font-weight:600} pre i{color:var(--amber);font-style:normal}
+.shell{max-width:80rem;margin:0 auto;padding:0 1.4rem}
+.topnav{position:sticky;top:0;z-index:20;background:rgba(21,24,28,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--g3)}
+.topnav ol{list-style:none;margin:0 auto;padding:0 1.4rem;display:flex;gap:1.5rem;max-width:80rem;overflow-x:auto;scrollbar-width:none}
+.topnav a{display:block;padding:.75rem 0;color:var(--tx2);text-decoration:none;font-size:.88rem;border-bottom:2px solid transparent;white-space:nowrap}
+.topnav a:hover,.topnav a.on{color:var(--tx);border-bottom-color:var(--amber)}
+.mast{padding:3rem 0 1.6rem;border-bottom:1px solid var(--g3)}
+.lede{color:var(--tx2);font-size:1.12rem;max-width:46rem;margin:1rem 0 0}
+.part{padding:3.6rem 0 1rem;scroll-margin-top:3.4rem}
+.partno{font-family:'IBM Plex Mono',monospace;font-size:.74rem;color:var(--amber);letter-spacing:.05em;margin:0 0 .6rem}
+.deck{color:var(--tx2);font-size:1.1rem;font-style:italic;font-weight:300;margin:.6rem 0 1.6rem;max-width:46rem}
+.aside{border-left:3px solid var(--amber);background:var(--g1);padding:.9rem 1.1rem;max-width:var(--measure);margin:1.4rem 0;font-size:.98rem}
+.aside.warn{border-left-color:var(--sell)} .aside.perch{border-left-color:var(--chartreuse)} .aside p:last-child{margin:0}
+.two{display:grid;grid-template-columns:1fr;gap:1.2rem;max-width:64rem}
+@media(min-width:56rem){.two{grid-template-columns:1fr 1fr}}
+.card{background:var(--g1);border:1px solid var(--g3);padding:1rem 1.1rem}
+.card h4{margin:0 0 .5rem;display:flex;gap:.5rem;align-items:baseline}
+.card h4 .tag{font-family:'IBM Plex Mono',monospace;font-size:.6rem;letter-spacing:.06em;padding:.1rem .4rem;border:1px solid var(--g4);color:var(--tx3);font-weight:400}
+.card h4 .tag.p{border-color:var(--chartreuse);color:var(--chartreuse)} .card h4 .tag.s{border-color:var(--amber);color:var(--amber)}
+.card ul{padding-left:1rem;font-size:.95rem;color:var(--tx2)} .card li{margin:0 0 .35em} .card li b{color:var(--tx)}
+.tw{overflow-x:auto;margin:1.2rem 0;max-width:70rem}
+table{border-collapse:collapse;width:100%;min-width:44rem;font-size:.86rem}
+th,td{text-align:left;vertical-align:top;padding:.5rem .65rem;border-bottom:1px solid var(--g2)}
+thead th{border-bottom:2px solid var(--g4);font-size:.72rem;color:var(--tx2);font-weight:500;font-family:'IBM Plex Mono',monospace}
+tbody th{font-weight:600;color:var(--tx);width:11rem}
+td.num{font-family:'IBM Plex Mono',monospace;text-align:right;color:var(--tx2)} td.num.win,th.win{color:var(--amber);font-weight:600}
+.v{font-family:'IBM Plex Mono',monospace;font-size:.68rem;letter-spacing:.05em;padding:.12rem .4rem;border:1px solid var(--g4);white-space:nowrap}
+.v.keep{border-color:var(--buy);color:var(--buy)} .v.drop{border-color:var(--sell);color:var(--sell)} .v.merge{border-color:var(--amber);color:var(--amber)} .v.rebuild{border-color:#9A79B5;color:#9A79B5}
+.pick{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:.66rem;letter-spacing:.05em;border:1px solid var(--amber);color:var(--amber);padding:.1rem .45rem;margin-left:.4rem;vertical-align:middle}
+.rule{max-width:60rem;margin:1.2rem 0;border-top:1px solid var(--g3)}
+.rule div{padding:.8rem 0;border-bottom:1px solid var(--g2);display:grid;grid-template-columns:3rem 1fr;gap:.6rem}
+.rule .n{font-family:'IBM Plex Mono',monospace;color:var(--sell);font-size:.78rem;padding-top:.2rem}
+.rule b{display:block} .rule span{color:var(--tx2);font-size:.95rem;display:block} .rule span em{color:var(--tx);font-style:normal;font-weight:500}
+.phase{max-width:66rem;margin:1.2rem 0;display:grid;gap:.8rem}
+.ph{background:var(--g1);border:1px solid var(--g3);padding:.9rem 1.1rem;display:grid;grid-template-columns:7rem 1fr;gap:1rem}
+.ph .k{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--amber);letter-spacing:.05em}
+.ph .k small{display:block;color:var(--tx3);margin-top:.3rem;letter-spacing:0}
+.ph b{display:block;margin-bottom:.25rem} .ph ul{margin:.3rem 0 0;padding-left:1rem;font-size:.93rem;color:var(--tx2)} .ph li{margin:0 0 .3em}
+.ph .exit{font-size:.85rem;color:var(--tx3);margin-top:.5rem;font-family:'IBM Plex Mono',monospace}
+@media(max-width:40rem){.ph{grid-template-columns:1fr}}
+.foot{border-top:1px solid var(--g3);padding:1.2rem 0 3rem;color:var(--tx3);font-size:.86rem;max-width:44rem;margin-top:3rem}
+</style>
+</head>
+<body>
+<nav class="topnav" aria-label="Sections"><ol>
+  <li><a href="#what">What each one is</a></li>
+  <li><a href="#inv">Inventory: keep, drop, merge</a></li>
+  <li><a href="#rubric">Rubric and recommendation</a></li>
+  <li><a href="#unified">The unified app</a></li>
+  <li><a href="#conflicts">Conflicts to settle</a></li>
+  <li><a href="#gap">Gap analysis</a></li>
+  <li><a href="#phases">Phases to parity</a></li>
+  <li><a href="#status">Port status</a></li>
+  <li><a href="#decide">Decisions</a></li>
+</ol></nav>
+
+<div class="shell">
+<header class="mast">
+  <p class="partno">Part F · merge analysis</p>
+  <h1>PERCH × The Studio: one app, two halves of the same thing</h1>
+  <p class="lede">PERCH is the participant's experience — an account, a balance, sealed calls on a tape, a voice that argues each one, a swipe that consents, a table that scores judgement, a ladder that graduates agents. The Studio is the truth underneath — a tape, readers that turn trades into facts, an engine that turns facts into words, an arena that turns ledgers into standings, and a replay that settles arguments. Neither is the other's competitor. This document says what to keep from each, why, and in what order.</p>
+</header>
+
+<!-- ============================ WHAT ============================ -->
+<section class="part" id="what">
+  <p class="partno">Section 1</p>
+  <h2>What each one is, and what it is for</h2>
+  <p class="deck">Read both against their own goals before judging either against the other's.</p>
+  <div class="two">
+    <div class="card">
+      <h4>PERCH · Swipe to Judge <span class="tag p">SHELL · CONSENT · GAME</span></h4>
+      <ul>
+        <li><b>Goal.</b> Make judging an AI agent's trade call a thumb-sized act with real consequences — and graduate the agents that earn it.</li>
+        <li><b>Shape.</b> Mobile-first overlay on a video stage. HUD (balance, open, missed). A tape of sealed cards with expiry clocks. Reveal → the caller reads a five-clause memo aloud → swipe No / Up / Yes → the payload sheet sets size and leverage → consent.</li>
+        <li><b>Record.</b> Every verdict written down, with what the agent asked for versus what the human deployed, and the outcome stamped later. Survives reload.</li>
+        <li><b>Agents.</b> A roster with a ladder — Shadow → Propose → Bounded → Autonomous — promoted by a published exam, demoted automatically, funded by the desk with carry.</li>
+        <li><b>Table.</b> A round: blind, pot, seats answer with confidence, the market decides, the pot goes to the best-calibrated seat by Brier score. Going live is sitting down at that table; invites fill the seats.</li>
+        <li><b>Board.</b> A live leaderboard by USD P&L, with your row pinned and the gap to the seat above; a crawl of verdicts as they land; a Solana wallet with hold-to-send.</li>
+        <li><b>Voice.</b> ElevenLabs first, browser speech second, transcript third. Nothing moves in silence.</li>
+        <li><b>Market.</b> Meme tokens on Solana venues; the numbers in the memo come from a seeded random generator, not from trades.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>The Studio <span class="tag s">SPINE · TRUTH · BROADCAST</span></h4>
+      <ul>
+        <li><b>Goal.</b> Make every word about a market traceable to the trades that produced it, and make a tournament of trading auditable by replay.</li>
+        <li><b>Shape.</b> One tape, one folded state, one price axis: candles, profile and pressure ladder on the same rows; a HUD regime; a value-anchored viewport.</li>
+        <li><b>Readers.</b> Levels, structure, shape probabilities, flow (absorption, stacked imbalance, divergence, exhaustion, trapped), regime — each with evidence, confidence and an invalidator; validated against a scripted tape.</li>
+        <li><b>Engine.</b> Facts → beats, emitted only on material change, locked once accepted, stamped with tape time; describe, never prescribe; a read log of what was said.</li>
+        <li><b>Arena.</b> Seats with append-only ledgers on one market; standings, leader with hysteresis, contracts and per-contract efficiency, lock-outs — all derived at any playhead; a thirteen-rule rulebook.</li>
+        <li><b>Broadcast.</b> Lower third, regime, shape, ticker, leaderboard cards; a producer with tabs; mic recording paired to the read log.</li>
+        <li><b>Market.</b> ES-like centralised futures tape; simulated seats with personas; no accounts, no money, no voice, no consent.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="aside"><p><b>The seam.</b> PERCH's caller says "price is sitting on the point of control … the offer is being absorbed … the shelf above is thin." Those are our readers' sentences. In PERCH they come from <code>chartFacts()</code>, a seeded random generator; in the Studio they come from the fold of the tape. PERCH performs a market reading; the Studio makes one. Put PERCH's front-of-house on the Studio's spine and both products get the half they were missing.</p></div>
+</section>
+
+<!-- ============================ INVENTORY ============================ -->
+<section class="part" id="inv">
+  <p class="partno">Section 2</p>
+  <h2>Inventory: keep, drop, merge, rebuild</h2>
+  <p class="deck">Feature by feature. "Keep" means it survives as-is; "merge" means both had a version and one design absorbs the other's computation; "rebuild" means the idea survives but the implementation does not.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Capability</th><th>PERCH has</th><th>Studio has</th><th>Verdict</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><th>Market truth</th><td>Seeded random facts and outcome sim</td><td>Tape → fold → readers, validated</td><td><span class="v keep">KEEP STUDIO</span> <span class="v drop">DROP PERCH SIM</span></td><td>The whole point. Every sentence and every outcome must come from trades. PERCH's sim was a stand-in and says so in its comments.</td></tr>
+      <tr><th>Shell and stage</th><td>Overlay on a video stage, mobile-first, thumb-reach nav, 100dvh discipline</td><td>Two-column desktop studio, phone switch</td><td><span class="v keep">KEEP PERCH</span></td><td>PERCH's shell is the consumer product; it is designed against a moving backdrop and a thumb. The Studio's two columns become its producer surface, not its shell.</td></tr>
+      <tr><th>Instrument</th><td>Small card chart: candles, visible-range profile, fan</td><td>Candles, profile, ladder on one axis, value-anchored viewport, fit zoom</td><td><span class="v keep">KEEP STUDIO</span> <span class="v merge">MERGE INTO CARD</span></td><td>The Studio instrument becomes the chart inside PERCH's card and the full-frame chart behind it. PERCH's "measured over what you can see" profile rule is right and is kept as a mode.</td></tr>
+      <tr><th>The caller's memo</th><td>Five deterministic clauses: level, flow, simulator, trade, bear case; spoken</td><td>Facts → beats with evidence and invalidators; written and spoken registers</td><td><span class="v merge">MERGE</span></td><td>Keep PERCH's five-clause shape and voice pipeline; fill clauses 1, 2 and 5 from the readers, clause 4 from the agent's ticket, clause 3 from a real simulator or drop it. Attribution changes (see Conflicts).</td></tr>
+      <tr><th>Voice</th><td>ElevenLabs → browser speech → transcript, waveform, memo clock</td><td>None</td><td><span class="v keep">KEEP PERCH</span></td><td>Solved, graceful, and the Studio's beats are already written in a spoken register.</td></tr>
+      <tr><th>Consent and sizing</th><td>Swipe proposes; payload sheet sets amount and leverage; recorded as a ratio to what was asked</td><td>None</td><td><span class="v keep">KEEP PERCH</span></td><td>This is the product's core act and the Studio has no equivalent. The lever book is a genuinely good idea.</td></tr>
+      <tr><th>Record / ledger</th><td>Verdict record, open/booked/missed tabs, localStorage</td><td>Append-only fills, folded at any playhead; read log of what was said</td><td><span class="v merge">MERGE</span></td><td>PERCH's tabs and rows are the design; the Studio's rule that everything is derived from an append-only ledger is the data model. Storage moves server-side; the record stops being the source of truth and becomes a view of the ledger.</td></tr>
+      <tr><th>Leaderboard</th><td>Board: USD P&L roll, pinned YOU row with gap to the next seat, table mode with calibration, crawl feed</td><td>Standings: derived from ledgers, rules, hysteresis, contracts, per-contract, lock-outs, rulebook</td><td><span class="v merge">MERGE</span></td><td>PERCH's board is the better design; the Studio's standings are the better computation. Yank the board's design, feed it the Studio's rows.</td></tr>
+      <tr><th>The table</th><td>Blind, pot, seats answer with confidence, Brier-scored, pot to the best-calibrated</td><td>None (seats are traders, not judges)</td><td><span class="v keep">KEEP PERCH</span> <span class="v rebuild">REBUILD RESOLUTION</span></td><td>Calibration is a scoring dimension the Studio does not have and should. Keep the round; resolve outcomes from the tape rather than a coin flip.</td></tr>
+      <tr><th>Agents and ladder</th><td>Roster, rungs, exam, mandate, desk funding with carry</td><td>None</td><td><span class="v keep">KEEP PERCH</span></td><td>Distinctive and coherent. It gains rigour when its calls are scored against real outcomes instead of simulated ones.</td></tr>
+      <tr><th>Evidence codes</th><td>CVD, OBI, LIQ, HLD, RGM… with plain / mechanics / read / trap text</td><td>Flow readers producing the same phenomena from trades</td><td><span class="v merge">MERGE</span></td><td>PERCH's vocabulary is the glossary; the Studio's readers are the detectors. Map each code to a reader; keep the "trap" text — it is the honesty layer.</td></tr>
+      <tr><th>Go live, invite, seats</th><td>Slide to go live, invite roster and channels, table seating</td><td>ON AIR state, overlay cards, producer</td><td><span class="v merge">MERGE</span></td><td>PERCH's flow is the participant's; the Studio's is the broadcaster's. Same event, two roles; both survive.</td></tr>
+      <tr><th>Broadcast cards and producer</th><td>None</td><td>Lower third, regime, shape, ticker, leaderboard; tabs; take-to-air</td><td><span class="v keep">KEEP STUDIO</span></td><td>Needed the day anyone streams it. PERCH's stage was built to have video behind it; the producer is who puts the cards over that video.</td></tr>
+      <tr><th>Arena seats and rulebook</th><td>Bots at a table with skill and nerve</td><td>Seats with ledgers, standings, R1–R13</td><td><span class="v keep">KEEP STUDIO</span></td><td>Rules as functions, disputes by replay. PERCH's bots become simulated seats behind the same interface.</td></tr>
+      <tr><th>Wallet</th><td>Solana address validation, hold-to-send</td><td>None</td><td><span class="v keep">KEEP PERCH</span></td><td>Necessary for a money product; nothing in the Studio touches it.</td></tr>
+      <tr><th>Replay and audit</th><td>None</td><td>Any moment of the session recomputed; validation against scripted truth</td><td><span class="v keep">KEEP STUDIO</span></td><td>This is what makes a money game defensible.</td></tr>
+      <tr><th>Design language</th><td>Terminal navy, chartreuse for the machine, green/red for money, Inter · JetBrains Mono · Instrument Serif</td><td>Graphite, amber for readers, teal/coral for buying/selling, Spectral · IBM Plex Mono</td><td><span class="v merge">MERGE</span></td><td>One system must win for the shell. Recommendation in Conflicts.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============================ RUBRIC ============================ -->
+<section class="part" id="rubric">
+  <p class="partno">Section 3</p>
+  <h2>Rubric and recommendation</h2>
+  <p class="deck">Three ways to combine them. The criteria are weighted for a money product with a public audience.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Criterion</th><th>Weight</th><th>What a 5 means</th></tr></thead>
+    <tbody>
+      <tr><th>Truth</th><td class="num">25</td><td>Every number and sentence traceable to trades and ledgers; nothing simulated where money is scored.</td></tr>
+      <tr><th>Participant experience</th><td class="num">20</td><td>Judging a call, consenting, seeing where you stand — all thumb-sized, all on a phone, nothing behind a menu.</td></tr>
+      <tr><th>Reuse</th><td class="num">15</td><td>Most of both codebases survives; little is rewritten for its own sake.</td></tr>
+      <tr><th>Auditability</th><td class="num">15</td><td>Any dispute settled by replay; every verdict and every word logged.</td></tr>
+      <tr><th>Broadcast</th><td class="num">10</td><td>A producer can put the event on a stream with cards and commentary without a second tool.</td></tr>
+      <tr><th>Coherence</th><td class="num">10</td><td>One design language, one vocabulary, one clock.</td></tr>
+      <tr><th>Risk</th><td class="num">5</td><td>Low chance the merge stalls halfway with two half-products.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>The three strategies</h3>
+  <ul>
+    <li><b>A — PERCH as the base.</b> Keep PERCH's shell and features; port the Studio's engine in behind the card and the board.</li>
+    <li><b>B — Studio as the base.</b> Keep the Studio's screens; add accounts, consent, voice and the table to it.</li>
+    <li><b>C — PERCH front, Studio spine.</b> PERCH's shell owns every participant surface; the Studio's engine is the only source of truth beneath it and its producer view is the broadcaster's surface. Neither app is "the base"; each keeps the half it is good at.</li>
+  </ul>
+  <div class="tw"><table>
+    <thead><tr><th>Strategy</th><th>Truth ×25</th><th>Participant ×20</th><th>Reuse ×15</th><th>Audit ×15</th><th>Broadcast ×10</th><th>Coherence ×10</th><th>Risk ×5</th><th>Score /100</th></tr></thead>
+    <tbody>
+      <tr><th>A — PERCH base, engine ported in</th><td class="num">4</td><td class="num">5</td><td class="num">4</td><td class="num">3</td><td class="num">2</td><td class="num">4</td><td class="num">3</td><td class="num">76</td></tr>
+      <tr><th>B — Studio base, PERCH features added</th><td class="num">5</td><td class="num">2</td><td class="num">3</td><td class="num">5</td><td class="num">5</td><td class="num">3</td><td class="num">2</td><td class="num">75</td></tr>
+      <tr><th class="win">C — PERCH front, Studio spine</th><td class="num">5</td><td class="num">5</td><td class="num">4</td><td class="num">5</td><td class="num">4</td><td class="num">4</td><td class="num">3</td><td class="num win">91</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Recommendation: C.</b> <span class="pick">PERCH FRONT · STUDIO SPINE</span> A loses on audit and broadcast because porting an engine "in behind" a shell that keeps its own state leaves two truths in one app — the record and the tape — and they will disagree. B loses on the participant: rebuilding PERCH's consent, voice and table inside the Studio's screens is the rewrite that stalls. C is the only option where each side keeps the part it already got right.</p>
+  <p><b>Where it flips:</b> it doesn't, and it's worth saying why rather than pretending otherwise. C matches or beats B on every criterion except broadcast, where B is one point ahead; re-weighting with participant halved and broadcast doubled still gives C 89 to B 81. B would win only if broadcast outweighed everything else combined — a producer tool with no participants, which is not this product. And it never flips toward A under any weighting, because A is the option that keeps a random-number generator under a money leaderboard.</p>
+  <div class="aside warn"><p><b>The honest cost of C.</b> It is a rewiring, not a bolt-on: PERCH's <code>S</code> state stops being authoritative and becomes a projection of the ledger; <code>chartFacts()</code>, the outcome sim and the table's coin-flip settlement are replaced by readers and the tape; the board's rows come from standings rather than <code>bookRows()</code>. Roughly a third of PERCH's script changes underneath surfaces that look the same. That is the right kind of work, but it is not small.</p></div>
+</section>
+
+<!-- ============================ UNIFIED ============================ -->
+<section class="part" id="unified">
+  <p class="partno">Section 4</p>
+  <h2>The unified app</h2>
+  <p class="deck">One spine, one shell, two roles.</p>
+<pre><b>SPINE</b>  (the Studio, as a library — no screens of its own)
+  tape ─► fold ─► readers ─► facts ─► beats            <i>market truth and words</i>
+  ledgers ─► books ─► rules ─► standings ─► tour facts <i>money truth and rank</i>
+  replay(t) · validation · read log                    <i>audit</i>
+
+<b>SHELL</b>  (PERCH — every participant surface)
+  Stage ·········· video behind glass; the full-frame chart is the Studio instrument
+  Tape ··········· sealed calls; the card's chart is the Studio instrument in miniature
+  Caller ········· five clauses; 1, 2, 5 from readers · 4 from the agent's ticket · voice as today
+  Swipe / Sheet ·· consent, size, leverage — unchanged
+  HUD ············ balance, open, missed — projected from the ledger, not stored
+  Board ·········· PERCH's design (roll, pinned YOU, gap-to-next, crawl) fed by Studio standings
+  Table ·········· blind, pot, Brier — resolved by the tape, not a coin flip
+  Ledger ········· open / booked / missed / record / agents / terms — views of the ledger
+  Agents ········· roster, ladder, exam, desk — scored against real outcomes
+  Live / Invite ·· slide to sit down; seats fill; the same event the producer broadcasts
+  Wallet ········· unchanged
+
+<b>PRODUCER</b>  (the Studio's right column, as the broadcaster's role)
+  cards · tabs · take-to-air · replay · read log · recording · validation · standings</pre>
+
+  <h3>Screen map</h3>
+  <ul>
+    <li><b>Tape</b> — PERCH's home. Cards, caller, swipe. The chart on each card and the full-frame chart are the Studio instrument, so what the caller says matches what the chart shows because both are the same fold.</li>
+    <li><b>Board</b> — PERCH's leaderboard design with the Studio's rows: rank, name, session P&L, contracts, per-contract, calibration when at a table, lock-outs greyed. Pinned YOU row with the gap to the seat above; leader change announced only after hysteresis.</li>
+    <li><b>Table</b> — PERCH's round, kept whole. The market's verdict on a call is read from the tape at the hold window's end: did price reach the take before the stop? That is a reader, and it is deterministic.</li>
+    <li><b>Ledger</b> — PERCH's tabs, rendered from the spine's ledger and read log. "Record" gains the read log: what the caller said, when, from which facts.</li>
+    <li><b>Producer</b> — the Studio's column, reached from PERCH's bottom nav when you go live as the broadcaster rather than a seat.</li>
+    <li><b>Account</b> — PERCH's user, wallet and agents.</li>
+  </ul>
+</section>
+
+<!-- ============================ CONFLICTS ============================ -->
+<section class="part" id="conflicts">
+  <p class="partno">Section 5</p>
+  <h2>Conflicts to settle</h2>
+  <p class="deck">Where the two products contradict each other, and which way I'd resolve it.</p>
+  <div class="rule">
+    <div><span class="n">C1</span><div><b>Two truths.</b><span>PERCH stores state (<code>S</code>, localStorage) and simulates outcomes; the Studio derives everything from tape and ledgers. <em>Resolve:</em> the ledger is the only stored thing; PERCH's state becomes a projection. Storage moves server-side with the ledger.</span></div></div>
+    <div><span class="n">C2</span><div><b>"Points" means two things.</b><span>PERCH's <code>pts</code> are season points, never money — the table's ante. The Studio's points are price points of P&L. <em>Resolve:</em> P&L is money in the account currency (PERCH's model); "points" is reserved for season and table scoring. The Studio's leaderboard switches to money the moment the balance plan lands.</span></div></div>
+    <div><span class="n">C3</span><div><b>Describe versus propose.</b><span>The Studio's engine never prescribes. PERCH's caller says "So: long HONK, target 2 R, stop 4 percent" — a proposal. These are not in conflict if the roles are kept apart: <em>the commentary describes the market; the agent proposes a trade, attributed to the agent, and the human consents.</em> The caller's clause 4 stays, spoken in the agent's name; the commentary never uses that grammar. Clause 3 ("Kronos ran 256 paths") goes unless a real simulator exists — a made-up number in a spoken proposal is the one thing that must not survive the merge.</span></div></div>
+    <div><span class="n">C4</span><div><b>Two leaderboards.</b><span>PERCH's board and the Studio's standings. <em>Resolve:</em> one component: PERCH's rows, roll and pinned YOU; the Studio's computation, rules and hysteresis. The crawl stays — it answers "what just happened" while the board answers "where has that got everyone", which PERCH's own comments argue correctly.</span></div></div>
+    <div><span class="n">C5</span><div><b>Two "live"s.</b><span>PERCH: slide to go live = sit at a table. Studio: ON AIR = the producer is broadcasting. <em>Resolve:</em> one event, two roles. A seat goes live to play; a producer goes on air to show it. Both exist; neither implies the other.</span></div></div>
+    <div><span class="n">C6</span><div><b>Two markets.</b><span>PERCH is built for meme tokens on Solana venues with a venue mask (curve mints cannot carry model reads). The Studio's readers assume a centralised tape with an unambiguous quote. <em>Resolve:</em> the venue mask becomes a data-quality gate on the readers: no reader may emit on a venue whose tape does not qualify. The reference document already says which markets qualify; PERCH already says which venues do. They agree.</span></div></div>
+    <div><span class="n">C7</span><div><b>Two colour systems.</b><span>PERCH: green/red for money, chartreuse for the machine, navy field. Studio: teal/coral for buying/selling, amber for readers, graphite field. <em>Resolve:</em> PERCH's system wins the shell — it is what the participant already learned and it has the stage. The Studio's instrument re-tints: buying and up share one green, selling and down one red, readers keep amber so machine speech is visibly not money. Two type families, not three: JetBrains Mono for data (it replaces Plex Mono), and one text face — PERCH's Inter for the shell, with the Studio's Spectral kept only for long-form documents like this one.</span></div></div>
+    <div><span class="n">C8</span><div><b>Two seat concepts.</b><span>PERCH seats are judges at a table (house, bots, invited humans); Studio seats are traders with ledgers. <em>Resolve:</em> a seat is a participant; what it does — judge a call, trade a market, or both — is a ledger entry type. One object, two verbs.</span></div></div>
+  </div>
+</section>
+
+<!-- ============================ GAP ============================ -->
+<section class="part" id="gap">
+  <p class="partno">Section 6</p>
+  <h2>Gap analysis</h2>
+  <p class="deck">What the unified product needs that neither has today, or that only one has and the other must learn.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Gap</th><th>Today</th><th>Needed</th><th>Size</th></tr></thead>
+    <tbody>
+      <tr><th>Real market data</th><td>Both simulate; the Studio has a CSV loader and a session contract</td><td>A provider feed of trades (or at minimum OHLCV plus a delta proxy) per venue, through the Studio's <code>Session</code> contract; the venue mask as the gate</td><td>Large · external</td></tr>
+      <tr><th>Outcome resolution from the tape</th><td>PERCH flips a coin; the Studio has no calls</td><td>A reader that judges a ticket: take reached before stop within the hold window, read from the fold. Deterministic, replayable, the thing the table and the ladder both score on</td><td>Medium</td></tr>
+      <tr><th>Money and elimination</th><td>PERCH has balance and USD P&L in a stored state; the Studio has points, drawdown lock-out and flat-at-close</td><td>Starting balance, money P&L per ledger, elimination when a balance floor is breached — the plan you are writing. R4 and R6 change; the rest holds</td><td>Medium · needs your plan</td></tr>
+      <tr><th>Accounts and identity</th><td>PERCH has a user glyph and a wallet; invites are a static roster "until identity lands (R2)"</td><td>Accounts, sessions, a roster of real people, the wallet bound to the account</td><td>Large</td></tr>
+      <tr><th>Server-side ledger</th><td>PERCH: localStorage. Studio: in-memory</td><td>Append-only ledger service; the client folds from it; replay reads from it</td><td>Large</td></tr>
+      <tr><th>Caller fed by readers</th><td>Five clauses from a random generator</td><td>Clauses 1, 2, 5 from readers with refs; clause 3 removed or backed by a real simulator; clause 4 from the ticket; voice pipeline unchanged</td><td>Small–medium</td></tr>
+      <tr><th>Evidence codes as readers</th><td>PERCH glossary; Studio detectors, on different markets</td><td>A mapping table code → reader, and readers for the codes the Studio lacks (holder distribution, liquidity depth, LP lock) — those need on-chain data, not a tape</td><td>Medium–large</td></tr>
+      <tr><th>Calibration scoring</th><td>PERCH's table computes Brier per round</td><td>Carried into standings as a second dimension beside P&L, with its own rulebook entry</td><td>Small</td></tr>
+      <tr><th>Instrument in the card</th><td>PERCH draws its own small chart; the Studio's instrument is desktop-sized</td><td>The Studio instrument at card size: candles plus a visible-range profile, no ladder; and full-frame behind the stage</td><td>Medium</td></tr>
+      <tr><th>Design system</th><td>Two</td><td>One, per C7; tokens shared by shell, instrument and cards</td><td>Small–medium</td></tr>
+      <tr><th>Compliance and data licence</th><td>Neither addresses it beyond notes</td><td>Terms for consent-based trading with leverage, jurisdiction check, exchange or venue data licence for anything broadcast</td><td>External · non-technical</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============================ PHASES ============================ -->
+<section class="part" id="phases">
+  <p class="partno">Section 7</p>
+  <h2>Phases to feature parity</h2>
+  <p class="deck">Each phase leaves a working product, and each has an exit test you can run.</p>
+  <div class="phase">
+    <div class="ph"><div class="k">PHASE 0<small>spine as a library</small></div><div><b>Separate the Studio's engine from its screens.</b><ul><li>Fold, readers, facts, beats, ledgers, rules, standings, replay — one module with no DOM.</li><li>The Studio's own screens consume it, proving nothing broke.</li><li>The <code>Session</code> and <code>Seat</code> contracts frozen.</li></ul><div class="exit">exit: the Studio runs unchanged on the library; validation numbers identical</div></div></div>
+    <div class="ph"><div class="k">PHASE 1<small>PERCH on the spine</small></div><div><b>PERCH's card chart and caller read from the spine.</b><ul><li>The card's chart becomes the Studio instrument at card size; the full-frame chart the desktop one.</li><li><code>chartFacts()</code> replaced by readers; clause 3 removed; clause 4 attributed to the agent.</li><li>The ticket-outcome reader written; the outcome sim removed; the table settles from the tape.</li><li>Design tokens unified per C7.</li></ul><div class="exit">exit: reveal a card, hear the caller, and every number it speaks is in the readers' facts table</div></div></div>
+    <div class="ph"><div class="k">PHASE 2<small>one ledger, one board</small></div><div><b>PERCH's state becomes a projection of the ledger.</b><ul><li>Consent writes a fill; HUD, ledger tabs and record are folds of it.</li><li>PERCH's board design fed by Studio standings; the crawl kept; calibration added as a column.</li><li>Money and elimination per your plan (R4, R6).</li><li>Replay: scrub to any moment and the HUD, board and record agree.</li></ul><div class="exit">exit: pick any past minute — board, HUD and record recompute and match the ledger</div></div></div>
+    <div class="ph"><div class="k">PHASE 3<small>real data</small></div><div><b>A provider feed through the Session contract.</b><ul><li>Trades or OHLCV plus delta proxy per venue; the venue mask as the reader gate.</li><li>Readers for the on-chain evidence codes where data exists; the rest marked unavailable rather than faked.</li><li>Calibration of the shape and regime readers on real sessions (tier 2 from Part C).</li></ul><div class="exit">exit: a live session runs end to end with no simulator in the loop</div></div></div>
+    <div class="ph"><div class="k">PHASE 4<small>accounts and money</small></div><div><b>Identity, server-side ledger, wallet bound to account.</b><ul><li>Accounts and sessions; invites from real contacts.</li><li>Ledger service; clients fold from it; replay reads from it.</li><li>Wallet flows against the account; terms and jurisdiction gate.</li></ul><div class="exit">exit: two people on two phones see the same board from the same ledger</div></div></div>
+    <div class="ph"><div class="k">PHASE 5<small>broadcast</small></div><div><b>The producer role and the overlay.</b><ul><li>The Studio's producer column reachable from PERCH's nav when going live as the broadcaster.</li><li>Cards over the stage video via the overlay route; read log paired to recordings.</li><li>Data licence in place before the first public stream.</li></ul><div class="exit">exit: one stream, one producer, eight seats, a leaderboard on screen that a replay can defend</div></div></div>
+  </div>
+  <p>Phases 0–2 are pure software and can start now. Phase 3 depends on a data provider, Phase 4 on identity and a backend, Phase 5 on a licence. The order is chosen so that no phase puts a fake number under a real one: real money (Phase 4) does not arrive before real data (Phase 3).</p>
+</section>
+
+
+<!-- ============================ ADDENDUM · PORT STATUS ============================ -->
+<section class="part" id="status">
+  <p class="partno">Section 9 · addendum, after the build</p>
+  <h2>PERCH port status — what is in, what was adapted, what is still missing</h2>
+  <p class="deck">Measured against PERCH's own file, not against the plan. Three verdicts: <em>ported</em> means PERCH's mechanism and timings; <em>adapted</em> means PERCH's design with the spine's data underneath; <em>missing</em> means not yet in the unified app.</p>
+  <div class="aside warn"><p><b>What went wrong in the first pass, said plainly.</b> I rebuilt several PERCH surfaces from their design language instead of porting their components — the tape as a static scroller, the card from scratch, a caller island that PERCH never had, the market on the stage where the streamer belongs. Each was corrected only after you noticed. The rule from here is the one the merge document already stated and I did not follow: PERCH front, Studio spine — PERCH's mechanism first, the spine's data inside it, and no invented surface where PERCH already decided.</p></div>
+  <div class="tw"><table>
+    <thead><tr><th>PERCH capability</th><th>Status</th><th>In the unified app</th></tr></thead>
+    <tbody>
+      <tr><th>Stage · camera behind glass, animated field, host silhouette</th><td><span class="v keep">PORTED</span></td><td>Camera from the bar's CAM control, mirrored, with PERCH's vignette; the field and silhouette when it's off; a host badge. The market is no longer on the stage.</td></tr>
+      <tr><th>The tape · drifting ticker, sealed lots at ticker size, torn lot holds centre, grab and throw, gate 3–10</th><td><span class="v keep">PORTED</span></td><td>34 px/s on a loop longer than the frame; portrait 5:7; growth on a 420 ms clock; hold until judged or expired; momentum on release; hover pauses on desktop.</td></tr>
+      <tr><th>Sealed packs · foil in two pieces, jagged seam, flakes, tear sound, tier by rung</th><td><span class="v keep">PORTED</span></td><td>Mechanism, sound synthesis and tiers as PERCH's. Tier is the agent's rung — earned, not rolled.</td></tr>
+      <tr><th>The card · head with token, play and wave, lever readout, LED clock; chart; thesis; contract; memo with transcript; ruler; confidence; CTAs; rotated stamp</th><td><span class="v keep">PORTED</span> <span class="v merge">SPINE INSIDE</span></td><td>PERCH's template. The chart is the Studio instrument at card size; the evidence chips are readers with the trap on hover; the thesis and contract come from the ticket the readers produced.</td></tr>
+      <tr><th>Chart max · maximise from the card, call meta and clock in the head, drag to travel through time, double-tap to return</th><td><span class="v keep">PORTED</span></td><td>Full-frame Studio instrument with the call's entry, stop and take; five-minute travel steps; stops fifteen minutes after the open.</td></tr>
+      <tr><th>The caller · one voice for the tape, reads opened lots in order, lamp under the lot, pause on the hem</th><td><span class="v keep">PORTED</span> <span class="v merge">SPINE INSIDE</span></td><td>Reads torn lots in tape order; each read is written to the read log with its facts. Clauses 1, 2 and 5 from readers, clause 4 attributed to the agent, clause 3 dropped (D2).</td></tr>
+      <tr><th>The ruler · chip and needle in one coordinate system, CALLED anchor, cap at the balance, stops for leverage, two-way follow</th><td><span class="v keep">PORTED</span></td><td>On the card and in the consent sheet; the cap follows the balance as open P&amp;L moves; leverage on stops.</td></tr>
+      <tr><th>Consent · payload sheet, hold to confirm, quoted vs filled, lever ratio in the record</th><td><span class="v keep">PORTED</span> <span class="v merge">SPINE INSIDE</span></td><td>Consent writes a fill to the ledger; everything else is a fold of it. Cap set to a quarter of the balance (a rule, adjustable).</td></tr>
+      <tr><th>Two clocks · consent on the wall clock, the ticket on the tape</th><td><span class="v merge">ADAPTED</span></td><td>PERCH had one clock because its outcomes were simulated. Here the tape can decide a ticket before the window closes; the lot then stamps DECIDED and leaves.</td></tr>
+      <tr><th>The Lake island · compact, notify, expanded; nothing moves in silence</th><td><span class="v keep">PORTED</span></td><td>Three states with PERCH's timings and haptics; notices for backs, takes, stops, expiries, the pot, seating and elimination.</td></tr>
+      <tr><th>Board · roll, pinned YOU with gap-to-next, calibration at the table, crawl</th><td><span class="v keep">PORTED</span> <span class="v merge">SPINE INSIDE</span></td><td>PERCH's rows fed by the spine's standings in dollars, with calibration beside P&amp;L.</td></tr>
+      <tr><th>The table · blind, pot, seats answer with confidence, Brier, pot to the best-calibrated</th><td><span class="v keep">PORTED</span> <span class="v merge">SPINE INSIDE</span></td><td>Settled by the ticket-outcome reader rather than a coin flip. Seated players are the invited ones.</td></tr>
+      <tr><th>Invite composer · roster with presence and notes, seat count, link, channels; slide to go live in the bar</th><td><span class="v keep">PORTED</span></td><td>Roster is the eight seats until identity lands; channels copy, share sheet, X, Telegram.</td></tr>
+      <tr><th>The bottom bar · icons left, desk status centre, slide right</th><td><span class="v keep">PORTED</span></td><td>Restored after a first pass that used nine equal buttons.</td></tr>
+      <tr><th>The take · screen capture of the tab with the mic mixed in; the file and a recap when the stream ends</th><td><span class="v keep">PORTED</span></td><td>Going live starts it; ending hands you the take sheet with the file, the recap text, share, and the read log. Saving goes through the page's downloads capability here, a plain download elsewhere.</td></tr>
+      <tr><th>Ledger · open, booked, missed, record, terms; agents; account; wallet</th><td><span class="v merge">ADAPTED</span></td><td>PERCH's tabs as folds of the ledger, plus SAID (the read log). Wallet validates addresses; transfers are recorded, nothing leaves.</td></tr>
+      <tr><th>Agents · ladder, exam, promotion on outcomes</th><td><span class="v merge">ADAPTED</span></td><td>Scored on outcomes the tape decided; cannot promote past BOUNDED by itself.</td></tr>
+      <tr><th>Swipe to judge on the top card · drag physics, direction stamps</th><td><span class="v drop">MISSING</span></td><td>The CTAs judge; PERCH's drag-to-judge on the top card is not ported. Next.</td></tr>
+      <tr><th>Desk funding · fund an agent with carry; top-up flow beyond the +$500 button</th><td><span class="v drop">MISSING</span></td><td>The rung and exam are in; the money relationship between you and an agent is not.</td></tr>
+      <tr><th>ElevenLabs voice</th><td><span class="v drop">MISSING</span></td><td>Browser speech with the transcript fallback; the ElevenLabs seam is a fetch with a key you hold.</td></tr>
+      <tr><th>Venue cover marks, PERP rungs, on-chain evidence (holders, LP lock, liquidity)</th><td><span class="v drop">NOT APPLICABLE YET</span></td><td>D5 put the first market on centralised futures. These return with a Solana venue, gated by the readers' venue mask.</td></tr>
+      <tr><th>Memory (localStorage) · positions, tier, streaks</th><td><span class="v merge">ADAPTED</span></td><td>Identity and ledger behind adapters over local storage (Phase 4 seam); the server sits behind the same seam.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>What the merger agreed, and where it stands</h3>
+  <ul>
+    <li><b>Strategy C, PERCH front / Studio spine</b> — in force, and now followed rather than approximated.</li>
+    <li><b>C1 one truth</b> — done: HUD, board, record, table, agents are folds of the ledger and the tape; replay recomputes all of them.</li>
+    <li><b>C2 points vs money</b> — done: P&amp;L is dollars; season points are the table's currency.</li>
+    <li><b>C3 describe vs propose</b> — done: clause 4 is the agent's, attributed; clause 3 dropped; the commentary never proposes.</li>
+    <li><b>C4 one leaderboard, C5 two lives, C8 one seat concept</b> — done.</li>
+    <li><b>C6 venue gate</b> — in the spine, exercised only by the futures tape so far.</li>
+    <li><b>C7 colour and type</b> — PERCH's system for the shell, as agreed; the instrument keeps the Studio's own dress inside the card, chart-max and the producer, which is a deliberate departure from C7's re-tint and, I think, the right one: a reading should look like the instrument that made it.</li>
+  </ul>
+  <h3>Remaining gaps, in the order I'd close them</h3>
+  <ol>
+    <li><b>Swipe to judge</b> on the top card — PERCH's drag physics and direction stamps; the CTAs stay for the tape row.</li>
+    <li><b>Desk funding</b> — an agent's mandate and your capital behind it, with carry; the ledger already has the entry shape.</li>
+    <li><b>Balance and elimination rules</b> — your plan into R4 and R6; the placeholders are visible in Terms.</li>
+    <li><b>Real data</b> (Phase 3) and <b>a server-side ledger with identity</b> (Phase 4) — external, unchanged from the phase plan.</li>
+    <li><b>ElevenLabs</b> behind the voice seam; <b>Solana venues</b> behind the readers' gate.</li>
+  </ol>
+</section>
+<!-- ============================ DECISIONS ============================ -->
+<section class="part" id="decide">
+  <p class="partno">Section 8</p>
+  <h2>Decisions I need from you</h2>
+  <div class="rule">
+    <div><span class="n">D1</span><div><b>Strategy C.</b><span>PERCH front, Studio spine — or one of the others, with the weights you'd change.</span></div></div>
+    <div><span class="n">D2</span><div><b>Clause 3 of the caller.</b><span>Drop "Kronos ran 256 paths" until a real simulator exists, or keep it clearly labelled as illustrative. I recommend dropping it: a spoken invented number in a trade proposal is the worst kind of fake.</span></div></div>
+    <div><span class="n">D3</span><div><b>Colour and type.</b><span>PERCH's system for the shell with the instrument re-tinted (C7), or the Studio's. I recommend PERCH's — the participant already learned it.</span></div></div>
+    <div><span class="n">D4</span><div><b>Money model.</b><span>Your balance and elimination plan sets R4 and R6. Until it lands, the unified board scores in money using PERCH's balance model and the Studio's rules.</span></div></div>
+    <div><span class="n">D5</span><div><b>First market.</b><span>PERCH is built for Solana venues; the Studio for centralised futures. The readers work best on the latter. Which market the first live session runs on decides which data provider Phase 3 needs.</span></div></div>
+  </div>
+  <div class="foot"><p>PERCH is read from the file you shared; the Studio from the work in this series. Neither has traded real money and neither should until Phases 3 and 4 are done. This document is a plan and a set of recommendations, not a spec for either product's production release, and nothing in it is financial advice.</p></div>
+</section>
+</div>
+<script>
+(function(){ const ids=['what','inv','rubric','unified','conflicts','gap','phases','status','decide'], links=Array.from(document.querySelectorAll('.topnav a')), vis={}; if(!('IntersectionObserver' in window)) return;
+  const obs=new IntersectionObserver(es=>{ es.forEach(e=>vis[e.target.id]=e.isIntersecting); let cur=null; ids.forEach(id=>{ if(vis[id]&&!cur) cur=id; }); links.forEach(l=>l.classList.toggle('on', l.getAttribute('href')==='#'+cur)); },{rootMargin:'-20% 0px -60% 0px'});
+  ids.forEach(id=>obs.observe(document.getElementById(id))); })();
+</script>
+</body>
+</html>

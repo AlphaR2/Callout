@@ -1,0 +1,328 @@
+<section id="v7b"><p class="partno">Section 7b</p><h2>The venue family: bring your own venue</h2>
+<p class="deck">Venue Canvas is the format. Each venue is a child of it. EarnDuel already owns the broadcast (the clock, the rules, the board, the auto-producer, the clips), so a venue doesn't build a show; it brings its app and plugs into one. One factory builds every manifest from the house template, so adding a venue is one record (R120).</p>
+<div class="tw"><table><thead><tr><th>Venue</th><th>Kind</th><th>Chain</th><th>Contest markets</th><th>Users link by</th><th>Ticket words</th><th>Stage</th></tr></thead><tbody>
+<tr><td><b>Jupiter</b></td><td>Aggregator · Swap + Perps</td><td>Solana</td><td>SOL-PERP, JUP/USDC</td><td>Wallet</td><td>Long / Short · Buy / Sell</td><td>Certified · simulated</td></tr>
+<tr><td><b>Meteora</b></td><td>AMM · Liquidity · Spot (DLMM pools)</td><td>Solana</td><td>JUP/USDC</td><td>Wallet</td><td>Buy / Sell</td><td>Certified · simulated</td></tr>
+<tr><td><b>Hyperliquid</b></td><td>Perp L1 · Perps on its own chain</td><td>Hyperliquid</td><td>SOL-PERP</td><td>Wallet (HyperCore sub-accounts)</td><td>Long / Short</td><td>Certified · simulated</td></tr>
+<tr><td><b>NectarFi</b></td><td>Money app · Spot (crypto and banking)</td><td>Solana</td><td>JUP/USDC</td><td>App account (light KYC)</td><td>Buy / Sell</td><td>Certified · simulated</td></tr>
+<tr><td><b>Roots Wallet</b></td><td>Wallet · Swaps + Perps</td><td>Solana</td><td>JUP/USDC, SOL-PERP</td><td>Wallet</td><td>Buy / Sell · Long / Short</td><td>Certified · simulated</td></tr>
+<tr><td><b>Phoenix</b></td><td>Perp DEX</td><td>Solana</td><td>SOL-PERP</td><td>Wallet</td><td>Long / Short</td><td>Certified · simulated</td></tr>
+</tbody></table></div>
+<p class="note">Every venue here is a <b>simulated partner</b>: the manifests, brands and markets are illustrative until a signed agreement and a passed conformance run. The kinds, chains and linking methods follow what each venue is publicly known for; NectarFi and Roots Wallet details are to be confirmed with them.</p>
+<h3>The kinds</h3>
+<p>A kind tells the host how to frame the venue and which words its ticket uses. The vocabulary is fixed: <code>aggregator</code>, <code>amm</code>, <code>perp-l1</code>, <code>perp-dex</code>, <code>app</code>, <code>wallet</code>. A new kind is a rulebook change, not a manifest field. Spot markets say <b>Buy / Sell</b>; perps say <b>Long / Short</b>. The ledger always records LONG/SHORT, so scoring doesn't change with the venue (R123).</p>
+<h3>The onboarding pipeline</h3>
+<div class="tw"><table><thead><tr><th>Stage</th><th>What happens</th><th>Who</th><th>Gate</th></tr></thead><tbody>
+<tr><td><b>Applied</b></td><td>The venue sends a manifest (§7): identity, kind, brand, markets, widget URL, API keys, licence</td><td>Partner BD and eng</td><td>The manifest validates (R100, R120)</td></tr>
+<tr><td><b>Sandbox</b></td><td>The widget mounts against a sandbox contest; the Venue API signs events to the sandbox</td><td>Partner eng</td><td>A sandbox venue can't be picked for a real contest (R121)</td></tr>
+<tr><td><b>Conformance</b></td><td>The suite in §20 runs, host-side and server-side</td><td>EarnDuel, automated</td><td>Every blocking check passes; 11 of 12 isn't a pass</td></tr>
+<tr><td><b>Certified</b></td><td>The manifest locks to the certified widget version. The venue joins the lineup in Go live and on the stage</td><td>EarnDuel ops</td><td>Commercial terms signed (§3)</td></tr>
+<tr><td><b>On air</b></td><td>A contest picks it before the first bell; it's fixed for that contest (R124)</td><td>The host</td><td>The Go live preflight "Venue" row is green</td></tr>
+</tbody></table></div>
+<p>In code this is <code>CANVAS.apply(manifest)</code>, <code>CANVAS.certify(id, passed, total)</code> and <code>CANVAS.lineup()</code>. The VC-22 eval runs the whole path on a probe venue in every build, then retires it.</p>
+<h3>On the stage</h3>
+<ul>
+<li><b>The lineup</b> (R122). Before the first bell, at a showcase break and after the result, the stage shows <b>tonight's venue</b>, every certified venue in the family and an open <b>"+ Your venue"</b> slot. It is a live layer in the Arena and the Producer, a slate on the program output (the compositor draws it) and a strip in the Spectator. The host can pick from it until the bell. Viewers can't pick. It leaves the moment trading opens, and the widget keeps its controls clear of it while it shows (R104).</li>
+<li><b>The intro cue</b>. The auto-producer's C30 introduces the venue once at the pre-show: "TONIGHT ON THE STAGE · HYPERLIQUID · PERPS · OWN L1" (§18).</li>
+<li><b>The compact view</b>. Below the widget's declared <code>minSize</code> (a phone's stream slot), the stage shows EarnDuel's compact card: the venue mark, its kind, and the program seat's rank, P&amp;L and open trades, 60 s late. The widget stays connected underneath.</li>
+<li><b>The brand</b>. A venue brings its app and its logo; EarnDuel brings every overlay (R125). Its colour and letter appear only as its logo tile, in the lineup, the partner strips and the “on <i>venue</i>” tag. The canvas wears EarnDuel's ink unless the venue is on the <b>native skin plan</b> (R126, $2,500 a show in the simulation), which lets its app wear its own colours inside the frame; the bug, scorebug, clock, standings and alerts stay EarnDuel's either way. No brand may be pure red or green (R68, R124).</li>
+</ul>
+</section>
+
+
+<section id="v8"><p class="partno">Section 8</p><h2>The data model</h2>
+<p class="deck">These are all the records a canvas contest needs to produce itself. The types are TypeScript. Money is in US dollars as numbers, rounded to cents on the wire. Times are Unix milliseconds (<code>ts</code>, wall clock) or show time (<code>t</code>, the contest tape). Ids are opaque strings.</p>
+<h3>The contest and the canvas session</h3>
+<pre><b>type Play</b> = "reveal" | "floor" | "canvas";
+
+<b>interface Contest</b> {
+  id: string; name: string;
+  play: Play;                         <i>// fixed at the first bell (R59, R101)</i>
+  venue?: VenueId;                    <i>// required when play = "canvas"; fixed at the first bell</i>
+  size: number;                       <i>// seats</i>
+  roundMin: number; breakMin: number; bracket: number[];   <i>// e.g. [8, 4, 2]</i>
+  startBalance: number;               <i>// 10000</i>
+  instruments: string[];              <i>// ⊆ manifest.markets</i>
+  startedAt: number | null; endedAt: number | null;
+  rules: { maxOpen: 3; ddCap: 0.15; risk: { min: 100; max: 5000; step: 50 };
+           bracket: { stopTicks: 12; rr: 2 }; flatAtClose: true; verifiedOnly: true };
+}
+
+<b>interface CanvasSession</b> {                <i>// one per mounted widget</i>
+  id: string; contest: string; venue: VenueId;
+  surface: "arena" | "producer" | "spectator";
+  mode: RenderMode;                   <i>// "player" | "spectator" | "showcase"</i>
+  seat: string | null;                <i>// the subject; null in showcase</i>
+  token: string;                      <i>// EarnDuel session JWT, 15 min, scoped (§9.3)</i>
+  vcp: "1.0"; widgetVersion: string;
+  readyAt: number | null; lastPongAt: number; faults: number; fallback: boolean;
+}</pre>
+<h3>Seats and sub-accounts</h3>
+<pre><b>interface Seat</b> { id: string; handle: string; human: boolean; rank: number; out: boolean; cutRound: number | null; }
+
+<b>interface SubAccount</b> {
+  id: string;                         <i>// "{venue}:sub:{contest}:{seat}"</i>
+  venue: VenueId; contest: string; seat: string;
+  owner: { wallet: string /* hashed on EarnDuel's side */; venueUserId?: string };
+  status: "pending" | "linked" | "funded" | "closed";
+  start: number;                      <i>// the start balance</i>
+  funding: "sponsor" | "paper" | "self";
+  linkedAt: number | null; fundedAt: number | null; closedAt: number | null;
+  tradingState: TradingState;
+}
+
+<b>type TradingState</b> = "locked" | "open" | "halted" | "close_only" | "closed";
+<b>interface TradingStateMsg</b> { state: TradingState; why: string; }   <i>// why is display copy, upper case</i></pre>
+<h3>Trading facts (the venue's, signed)</h3>
+<pre><b>interface Instrument</b> { symbol: string; kind: "perp" | "spot" | "future"; tick: number; dec: number; pointValue: number; }
+
+<b>interface VenueOrder</b> {
+  id: string;                         <i>// the venue's order id</i>
+  clientId: string;                   <i>// the widget's id, echoed back (idempotent on the venue side)</i>
+  account: string; seat: string;
+  instrument: string; side: "LONG" | "SHORT";
+  risk: number;                       <i>// dollars at risk to the stop</i>
+  qty: number; type: "market";
+  bracket: { stop: number; take: number };   <i>// prices</i>
+  placedAt: number; status: "placed" | "filled" | "rejected" | "cancelled";
+}
+
+<b>interface VenueFill</b> {
+  id: string; orderId: string; account: string; seat: string;
+  instrument: string; side: "LONG" | "SHORT";
+  qty: number; px: number; fee: number; at: number;
+  venueTradeId: string;               <i>// or txSig on chain</i>
+  txSig?: string;
+}
+
+<b>interface PositionClosed</b> {
+  id: string; orderId: string; account: string; seat: string; instrument: string;
+  reason: "take" | "stop" | "manual" | "expiry" | "liquidation" | "flat_at_close" | "cut";
+  px: number; qty: number; pnl: number; fee: number; at: number;
+}
+
+<b>interface BalanceSnapshot</b> {
+  account: string; seat: string; at: number;
+  balance: number; equity: number; unrealized: number; fees: number;
+  open: { orderId: string; instrument: string; side: "LONG" | "SHORT"; qty: number; entry: number; mark: number; upnl: number }[];
+  final?: boolean;                    <i>// true for the settlement snapshot</i>
+}</pre>
+<h3>The event envelope (venue → EarnDuel)</h3>
+<pre><b>interface VenueEvent&lt;T extends VenueEventType = VenueEventType&gt;</b> {
+  id: string;                         <i>// globally unique, stable; also the Idempotency-Key</i>
+  type: T;
+  venue: VenueId; contest: string; account: string; seat: string;
+  seq: number;                        <i>// per account, starting at 1, no gaps (R108)</i>
+  ts: number;                         <i>// when the fact happened at the venue</i>
+  data: VenueEventData[T];
+}
+
+<b>type VenueEventType</b> = "account.linked" | "account.funded" | "order.placed" | "order.rejected" | "order.filled"
+                    | "position.closed" | "balance.snapshot" | "ui.intent" | "widget.fault";
+
+<b>interface VenueEventData</b> {
+  "account.linked":   { newUser: boolean; referral?: string };
+  "account.funded":   { start: number; funding: "sponsor" | "paper" | "self" };
+  "order.placed":     { order: VenueOrder };
+  "order.rejected":   { order: Partial&lt;VenueOrder&gt;; reason: RejectReason };
+  "order.filled":     { order: VenueOrder; fill: VenueFill };
+  "position.closed":  PositionClosed;
+  "balance.snapshot": BalanceSnapshot;
+  "ui.intent":        { kind: IntentKind };        <i>// never a size, a side or a price (R112)</i>
+  "widget.fault":     { code: string; message: string };
+}
+<b>type RejectReason</b> = "locked" | "halted" | "close_only" | "closed" | "gate" | "risk" | "instrument" | "funds" | "venue";
+<b>type IntentKind</b> = "ticket.opened" | "size.changed" | "side.selected" | "chart.focused" | "instrument.switched" | "order.submitting";</pre>
+<h3>Contest facts (EarnDuel's)</h3>
+<pre><b>interface StandingsRow</b> { rank: number; seat: string; name: string; score: number; pnl: number; ddPct: number;
+                        trades: number; out: boolean; cutRound: number | null; account: string; }
+
+<b>interface ClockFrame</b> {                    <i>// from the Time pipeline (R80)</i>
+  txt: string;                        <i>// "04:59" · what the LED shows</i>
+  tone: "calm" | "late" | "last" | "amber" | "red" | "zero" | "held" | "idle";
+  label: string;                      <i>// "QUARTER-FINAL · 13:45 IN · 16:15 LEFT"</i>
+  kind: "idle" | "preshow" | "round" | "break" | "done"; round: number; rounds: number; held: boolean;
+}
+
+<b>interface OverlayZone</b> { x: number; y: number; w: number; h: number;   <i>// fractions of the canvas, 0–1</i>
+                       why: string; full: boolean; }                     <i>// full = a full-frame layer covering the canvas by design</i>
+
+<b>interface LayoutRect</b> { id: string; x: number; y: number; w: number; h: number; interactive: boolean; }
+
+<b>interface Announcement</b> { kind: "bell" | "round" | "tapout" | "cut" | "hold" | "result"; head: string; val?: string;
+                        tone: "volt" | "signal" | "long" | "short"; }
+
+<b>interface ContestEvent</b> {                  <i>// EarnDuel → venue (webhook and stream, §13)</i>
+  id: string; type: ContestEventType; contest: string; venue: VenueId; ts: number; t: number; data: object;
+}
+<b>type ContestEventType</b> = "contest.scheduled" | "contest.started" | "round.started" | "round.bell" | "trading.state"
+                      | "seat.tapped_out" | "seat.cut" | "announce" | "standings.updated" | "contest.ended"
+                      | "results.final" | "widget.fault";</pre>
+<h3>Reports</h3>
+<pre><b>interface PartnerReport</b> { venue: VenueId; period: { from: string; to: string };
+  shows: number; seats: number; subaccounts: number; links: { total: number; newUsers: number; funded7d: number };
+  volume: { contest: number; attributable30d: number }; bounties: number; faults: number; uptime: number; }
+
+<b>interface VenueReport</b> { venue: VenueId; period: { from: string; to: string };
+  fees: { contest: number; attributable30d: number }; revShareBps: number; owed: number; accounts: string[]; }</pre>
+</section>
+
+<section id="v9"><p class="partno">Section 9</p><h2>VCP: the widget protocol</h2>
+<p class="deck">VCP (Venue Canvas Protocol) 1.0 is a small message protocol over a <b>MessageChannel</b> between EarnDuel's page (the host) and the venue's widget. It has no other dependencies. The host sends contest state, and the widget sends requests and reports. Every message uses the same envelope.</p>
+<pre>{ "vcp": "1.0", "type": "clock.frame", "id": "h118", "ts": 1789566402113, "payload": { … } }</pre>
+<h3>9.1 · Mounting and the handshake</h3>
+<pre><i>host</i>   creates &lt;iframe src=manifest.widget.url sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="no-referrer"&gt;
+<i>host</i>   on load: iframe.contentWindow.postMessage({ vcp: "1.0", type: "vcp.connect" }, widgetOrigin, [port2])
+<i>widget</i> keeps port2; every message after this goes over the port, never window.postMessage
+<i>host</i>   → vcp.hello        { vcp, host, app, mode, venue, session, theme, reducedMotion }
+<i>host</i>   → contest.config   { name, instruments, startBalance, maxOpen, risk, bracket, ddCap, rules }
+<i>widget</i> → vcp.ready        { vcp, venueId, widgetVersion, modes, capabilities }      <i>// within 2.5 s (R102)</i>
+<i>host</i>   → overlay.zones, clock.frame, trading.state, account.update, standings.update, focus
+         … the heartbeat: vcp.ping every 2 s → vcp.pong; 9 s of silence is a fault (R114)</pre>
+<p>If <code>vcp.ready</code> doesn't arrive in 2.5 s, the host shows its fallback (§17.4) and retries. A widget that answers with a different major version gets <code>vcp.error { code: "version" }</code> and is not mounted. When the subject changes (the director cuts to another seat), the host sends a new <code>vcp.hello</code> on the same port. The widget resets to the new session and answers <code>vcp.ready</code> again.</p>
+<h3>9.2 · Host → widget</h3>
+<div class="tw"><table><thead><tr><th>Type</th><th>When</th><th>Payload</th><th>The widget must</th></tr></thead><tbody>
+<tr><td><code>vcp.hello</code></td><td>On connect, and on every subject change</td><td><code>{ vcp, host: "earnduel", app: "arena"|"producer"|"spectator", mode, venue: { id, name, brand }, session: { token, contest, contestName, seat, seatName, delaySec, account }, theme: { volt, signal, ink, paper, long, short, font, mono }, reducedMotion }</code></td><td>Reset, apply the brand and mode, and answer <code>vcp.ready</code></td></tr>
+<tr><td><code>contest.config</code></td><td>After hello</td><td><code>{ name, instruments: Instrument[], startBalance, maxOpen, risk: { min, max, step }, bracket: { stopTicks, rr }, ddCap, rules }</code></td><td>Offer only these instruments; size and bracket tickets with these limits</td></tr>
+<tr><td><code>clock.frame</code></td><td>On change, at most every 250 ms</td><td><code>ClockFrame</code></td><td>Show <code>txt</code> in the tone's colour. Never run its own countdown (R105)</td></tr>
+<tr><td><code>trading.state</code></td><td>On change</td><td><code>{ state, why }</code></td><td>Disable order entry unless <code>open</code>; allow only closes in <code>close_only</code>; show <code>why</code></td></tr>
+<tr><td><code>account.update</code></td><td>On change, at most every 1 s</td><td>EarnDuel's view of the subject: <code>{ seat, name, t, balance, equity, pnl, unreal, ddPct, trades, rank, score, out, open[], linked, delayed }</code></td><td>In spectator and showcase modes, render only this (60 s late). In player mode, render its own live account and label EarnDuel's rank and score as EarnDuel's</td></tr>
+<tr><td><code>standings.update</code></td><td>On change</td><td><code>{ rows: StandingsRow[] (top 6), delayed: true }</code></td><td>If it shows standings, show exactly these, sorted by EarnDuel Score</td></tr>
+<tr><td><code>overlay.zones</code></td><td>On change, and after hello</td><td><code>{ zones: OverlayZone[], units: "fraction" }</code></td><td>Keep interactive controls and key numbers out of non-full zones (R104)</td></tr>
+<tr><td><code>focus</code></td><td>On change</td><td><code>{ onAir: boolean }</code></td><td>May show an ON AIR chip; must not change layout</td></tr>
+<tr><td><code>announce</code></td><td>Bells, round start, tap-out, cut</td><td><code>Announcement</code></td><td>Show it for about 3 s, centred, in EarnDuel's words (R115)</td></tr>
+<tr><td><code>order.ack</code> · <code>order.filled</code> · <code>order.rejected</code></td><td>Replies to <code>order.submit</code></td><td><code>{ clientId, orderId?, px?, qty?, fee?, venueTradeId?, stop?, take?, reason? }</code></td><td>Close the loop on the ticket. <code>order.filled</code> arrives only after EarnDuel has verified the signed fill</td></tr>
+<tr><td><code>market.snapshot</code></td><td>Reference widget only</td><td><code>{ sim: true, t, markets }</code></td><td>Production widgets read their own market data and ignore this</td></tr>
+<tr><td><code>vcp.ping</code> · <code>vcp.error</code></td><td>Every 2 s · on protocol errors</td><td><code>{}</code> · <code>{ code, message }</code></td><td>Answer <code>vcp.pong</code> · log</td></tr>
+</tbody></table></div>
+<h3>9.3 · Widget → host</h3>
+<div class="tw"><table><thead><tr><th>Type</th><th>Payload</th><th>What the host does</th></tr></thead><tbody>
+<tr><td><code>vcp.ready</code></td><td><code>{ vcp, venueId, widgetVersion, modes, capabilities }</code></td><td>Marks the session ready; hides the fallback; sends zones</td></tr>
+<tr><td><code>vcp.pong</code></td><td><code>{}</code></td><td>Resets the heartbeat</td></tr>
+<tr><td><code>layout.report</code></td><td><code>{ rects: LayoutRect[], units: "fraction" }</code></td><td>Checks the rects against the zones (certification check VC-06)</td></tr>
+<tr><td><code>ui.intent</code></td><td><code>{ kind: IntentKind }</code></td><td>Raises the seat's intent for the room ("SIZING · ON THE JUPITER CANVAS"), coarse and never numeric (R112)</td></tr>
+<tr><td><code>order.submit</code></td><td><code>{ clientId, instrument, side, risk, stopTicks, rr }</code></td><td>Checks the rights, the trading state, the instrument and the gate law, then routes the order to the venue backend. Replies <code>order.ack</code>, then <code>order.filled</code> or <code>order.rejected</code></td></tr>
+<tr><td><code>account.link</code></td><td><code>{}</code></td><td>Starts link and fund for this seat (player mode, before the first bell)</td></tr>
+<tr><td><code>widget.fault</code> · <code>vcp.error</code></td><td><code>{ code, message }</code></td><td>Shows the fallback, logs, emits <code>widget.fault</code>, fires C29 and reconnects</td></tr>
+</tbody></table></div>
+<p><b>Order routing.</b> In production the widget may place orders with its own backend directly, as long as that backend enforces the trading state (R106) and signs the fills. Routing through <code>order.submit</code> is recommended, because the host can reject a late order before it reaches the venue, and can raise the seat's intent at the right moment.</p>
+<h3>9.4 · The session token</h3>
+<p><code>session.token</code> is a JWT signed by EarnDuel (RS256 in production). Claims: <code>iss: "earnduel"</code>, <code>aud: {venueId}</code>, <code>sub: {seatId | "stage"}</code>, <code>contest</code>, <code>scope</code> (<code>"trade:subaccount read:contest"</code> in player mode, <code>"read:contest"</code> otherwise), and <code>exp</code> (15 minutes; the host re-sends <code>vcp.hello</code> with a fresh token before expiry). The widget passes it to its own backend, which verifies it against EarnDuel's JWKS at <code>/.well-known/jwks.json</code>. That is how the backend knows which sub-account a widget may trade, and that a spectator widget may not trade at all.</p>
+<h3>9.5 · Frame rules</h3>
+<ul class="steps">
+<li>The iframe is sandboxed. The widget gets <code>allow-scripts allow-same-origin allow-popups</code>, and nothing else: no top navigation, no forms to other origins, no modals.</li>
+<li>The host checks every message's origin against <code>manifest.widget.origins</code> before accepting the port.</li>
+<li>The widget must render correctly from 360 × 480 up to 1920 × 1080, on a transparent or brand background, with no scrollbars at 1440 × 810.</li>
+<li>No sound. No autoplay video. No <code>alert</code>, <code>confirm</code> or <code>prompt</code>.</li>
+<li>Honour <code>reducedMotion</code>: no motion beyond fades.</li>
+</ul>
+</section>
+
+<section id="v10"><p class="partno">Section 10</p><h2>The widget SDK</h2>
+<p class="deck">The SDK wraps VCP in about 2 KB. A venue can use it or speak VCP directly. The reference widget in this build (<code>VCW</code> in <code>ed-canvas.js</code>) is a complete implementation to copy from.</p>
+<pre><b>import</b> { connect } <b>from</b> "@earnduel/canvas-sdk";
+
+<b>const</b> ed = <b>await</b> connect({ venueId: "jupiter", widgetVersion: "2.3.1",
+                         modes: ["player", "spectator", "showcase"],
+                         capabilities: ["intent", "standings", "focus", "announce"] });
+
+ed.on("hello",     ({ mode, session, venue, theme }) =&gt; app.reset({ mode, session, theme }));
+ed.on("config",    cfg   =&gt; ticket.configure(cfg));              <i>// instruments, risk range, bracket</i>
+ed.on("clock",     frame =&gt; header.led(frame.txt, frame.tone));  <i>// never your own countdown</i>
+ed.on("state",     s     =&gt; ticket.enable(s.state === "open", s.why));
+ed.on("account",   a     =&gt; mode !== "player" &amp;&amp; positions.render(a));
+ed.on("standings", s     =&gt; board.render(s.rows));
+ed.on("zones",     z     =&gt; layout.inset(z.zones.filter(x =&gt; !x.full)));
+ed.on("announce",  a     =&gt; toast.center(a.head, a.tone));
+
+ticket.onOpen(()   =&gt; ed.intent("ticket.opened"));
+ticket.onSize(()   =&gt; ed.intent("size.changed"));
+ticket.onSubmit(o  =&gt; ed.order({ instrument: o.symbol, side: o.side, risk: o.risk, stopTicks: 12, rr: 2 })
+                        .then(fill =&gt; ticket.filled(fill), err =&gt; ticket.rejected(err.reason)));
+layout.onChange(() =&gt; ed.reportLayout(layout.rects()));         <i>// fractions of the canvas</i>
+window.addEventListener("error", e =&gt; ed.fault("uncaught", e.message));</pre>
+</section>
+
+<section id="v11"><p class="partno">Section 11</p><h2>The EarnDuel Venue API</h2>
+<p class="deck">These are the endpoints a venue calls. The base URL is <code>https://api.earnduel.com/v1</code> (the sandbox is <code>https://sandbox.api.earnduel.com/v1</code>). There are two ways to authenticate, and each is used for its own purpose.</p>
+<div class="grid2">
+<div class="box"><span class="k">Calls: OAuth 2 client credentials</span><p><code>POST /oauth/token</code> with <code>grant_type=client_credentials</code>, <code>client_id</code> and <code>client_secret</code>, and scopes <code>venue:events venue:read venue:manifest venue:reports</code>. The bearer token lasts 1 hour. Send it as <code>Authorization: Bearer …</code>.</p></div>
+<div class="box"><span class="k">Events: signed</span><p>Every event body is signed with the venue's key (§14). A valid bearer token without a valid signature is refused with 401. The signature is what makes a fill count.</p></div>
+</div>
+<div class="tw"><table><thead><tr><th>Method and path</th><th>Scope</th><th>Purpose</th><th>Returns</th></tr></thead><tbody>
+<tr class="grp"><td colspan="4">Events</td></tr>
+<tr><td><code>POST /events</code></td><td><code>venue:events</code></td><td>Send one signed <code>VenueEvent</code></td><td><code>202</code> accepted · <code>200</code> duplicate (a no-op) · <code>401</code> bad signature or stale timestamp · <code>409</code> sequence conflict (same seq, different body) · <code>422</code> schema</td></tr>
+<tr><td><code>POST /events:batch</code></td><td><code>venue:events</code></td><td>Up to 500 events, each signed. Applied in seq order per account</td><td><code>207</code> with a status per event</td></tr>
+<tr class="grp"><td colspan="4">Contests</td></tr>
+<tr><td><code>GET /contests?venue=me&amp;status=scheduled|live|ended</code></td><td><code>venue:read</code></td><td>Contests on this venue</td><td><code>Contest[]</code></td></tr>
+<tr><td><code>GET /contests/{id}</code></td><td><code>venue:read</code></td><td>One contest: schedule, rules, instruments, seats</td><td><code>Contest</code> with <code>seats: Seat[]</code></td></tr>
+<tr><td><code>GET /contests/{id}/clock</code></td><td><code>venue:read</code></td><td>The current clock frame and the schedule of segments, so the venue can check its own server-side locks</td><td><code>{ frame: ClockFrame, segs: { kind, round, from, to }[] }</code></td></tr>
+<tr><td><code>GET /contests/{id}/standings?delayed=true</code></td><td><code>venue:read</code></td><td>The same fold the board draws. Delayed by 60 s unless the venue holds the <code>venue:live</code> scope</td><td><code>StandingsRow[]</code></td></tr>
+<tr><td><code>GET /contests/{id}/ledger?account=&amp;from_seq=</code></td><td><code>venue:read</code></td><td>EarnDuel's ledger of verified events, for reconciliation</td><td><code>{ events: VenueEvent[], next }</code></td></tr>
+<tr><td><code>GET /contests/{id}/results</code></td><td><code>venue:read</code></td><td>After <code>results.final</code>: the final standings, per-seat P&amp;L, fees, the champion</td><td><code>Results</code></td></tr>
+<tr class="grp"><td colspan="4">Seats and accounts</td></tr>
+<tr><td><code>GET /contests/{id}/seats</code></td><td><code>venue:read</code></td><td>Seats and their sub-account status</td><td><code>(Seat &amp; { account: SubAccount })[]</code></td></tr>
+<tr><td><code>POST /contests/{id}/seats/{seat}/link</code></td><td><code>venue:events</code></td><td>Confirm a link the user completed in the venue's own flow</td><td><code>SubAccount</code></td></tr>
+<tr class="grp"><td colspan="4">The venue</td></tr>
+<tr><td><code>GET /venues/me</code> · <code>PUT /venues/me/manifest</code></td><td><code>venue:manifest</code></td><td>Read and write the manifest. Writes are validated (§7) and refused after certification unless the version changes</td><td><code>{ manifest, errors[] }</code></td></tr>
+<tr><td><code>POST /venues/me/keys:rotate</code></td><td><code>venue:manifest</code></td><td>Add a new signing key. The old one stays valid for 24 h</td><td><code>{ keyId, secret | publicKey }</code></td></tr>
+<tr><td><code>POST /certification/runs</code> · <code>GET /certification/runs/{id}</code></td><td><code>venue:manifest</code></td><td>Run the conformance suite against the venue's sandbox (§20)</td><td><code>{ id, status, checks: { id, ok, detail }[] }</code></td></tr>
+<tr class="grp"><td colspan="4">Reports</td></tr>
+<tr><td><code>GET /reports/partner?period=2026-09</code></td><td><code>venue:reports</code></td><td>EarnDuel's report for the venue</td><td><code>PartnerReport</code></td></tr>
+<tr><td><code>POST /reports/venue</code></td><td><code>venue:reports</code></td><td>The venue's fee report</td><td><code>202</code></td></tr>
+<tr class="grp"><td colspan="4">Real time</td></tr>
+<tr><td><code>GET /stream?contest={id}</code> (WebSocket)</td><td><code>venue:read</code></td><td><code>ContestEvent</code>s in order, with a resume cursor</td><td>Frames: <code>{ cursor, event }</code></td></tr>
+</tbody></table></div>
+<h3>Example: a verified fill</h3>
+<pre>POST /v1/events
+Authorization: Bearer eyJ…
+ED-Venue: jupiter
+ED-Key-Id: jup_k1
+ED-Timestamp: 1789566402113
+ED-Signature: v1=5b1e…c9a0
+Idempotency-Key: evt_jupiter_ada_7
+Content-Type: application/json
+
+{"id":"evt_jupiter_ada_7","type":"order.filled","venue":"jupiter","contest":"c_thu_open","account":"jupiter:sub:c_thu_open:ada",
+ "seat":"ada","seq":7,"ts":1789566402100,
+ "data":{"order":{"id":"o-41","clientId":"c1789566401_12","instrument":"SOL-PERP","side":"SHORT","risk":500,"qty":27.4,"type":"market",
+                  "bracket":{"stop":182.52,"take":182.16}},
+         "fill":{"id":"f-41","orderId":"o-41","px":182.4,"qty":27.4,"fee":2.5,"at":1789566402100,"venueTradeId":"jupiter-o-41-1789566402"}}}
+
+<b>202 Accepted</b>   { "ok": true, "seq": 7, "verified": true }</pre>
+</section>
+
+<section id="v12"><p class="partno">Section 12</p><h2>What the venue must serve</h2>
+<p class="deck">EarnDuel calls these on the venue's <code>api.base</code>. Each call is signed the same way in reverse: EarnDuel signs with its key, and the venue verifies it against the public key EarnDuel publishes. Every call is idempotent on <code>Idempotency-Key</code>.</p>
+<div class="tw"><table><thead><tr><th>Method and path</th><th>When EarnDuel calls it</th><th>The venue must</th><th>Response</th></tr></thead><tbody>
+<tr><td><code>POST /subaccounts</code></td><td>Preflight, or <code>clock.started</code></td><td>Create a sub-account for <code>{ contest, seat, wallet, funding }</code> under the user's venue identity. Emit <code>account.linked</code></td><td><code>SubAccount</code></td></tr>
+<tr><td><code>POST /subaccounts/{id}/fund</code></td><td>After create</td><td>Fund it at <code>start</code> (sponsor or paper). Emit <code>account.funded</code>. No other deposits or withdrawals until close (R109)</td><td><code>SubAccount</code></td></tr>
+<tr><td><code>POST /subaccounts/{id}/trading-state</code></td><td>Every state change (each bell, tap-out, cut, hold)</td><td>Enforce <code>{ state, why, effectiveAt }</code> <b>server-side</b>: an order that arrives with a timestamp after <code>effectiveAt</code> and doesn't match the state is rejected (R106)</td><td><code>204</code></td></tr>
+<tr><td><code>POST /subaccounts/{id}/close</code></td><td>The final bell, or a cut</td><td>Close every open position at the close print (<code>reason: flat_at_close</code> or <code>cut</code>). Emit <code>position.closed</code> for each, then a final <code>balance.snapshot</code> with <code>final: true</code></td><td><code>{ closed: n }</code></td></tr>
+<tr><td><code>GET /accounts/{id}/events?from_seq=&amp;to_seq=</code></td><td>When EarnDuel sees a sequence gap</td><td>Return the <b>original signed requests</b> (body and headers) for that range, in order</td><td><code>{ events: { body, headers }[] }</code></td></tr>
+<tr><td><code>GET /accounts/{id}/balance</code></td><td>Reconciliation, and on demand</td><td>The live balance snapshot</td><td><code>BalanceSnapshot</code></td></tr>
+<tr><td><code>POST /hooks</code> (the manifest's <code>api.webhook</code>)</td><td>Every <code>ContestEvent</code> (§13)</td><td>Verify the signature, answer 2xx within 5 s, and process asynchronously</td><td><code>2xx</code></td></tr>
+<tr><td><code>GET /health</code></td><td>Every 30 s during a show</td><td>Report the widget CDN, the matching engine and the event pipeline</td><td><code>{ ok, widget, engine, events, lagMs }</code></td></tr>
+</tbody></table></div>
+</section>
+
+<section id="v13"><p class="partno">Section 13</p><h2>Webhooks and the stream</h2>
+<p class="deck">EarnDuel tells the venue what the contest is doing, so the venue's backend can enforce it and its own product can react (a "you're live" banner in its app, a results page).</p>
+<div class="tw"><table><thead><tr><th>Event</th><th>When</th><th><code>data</code></th></tr></thead><tbody>
+<tr><td><code>contest.scheduled</code></td><td>The contest is created or changed</td><td><code>{ contest: Contest }</code></td></tr>
+<tr><td><code>contest.started</code></td><td>The pre-show begins (<code>clock.started</code>)</td><td><code>{ venue, seats: account[] }</code></td></tr>
+<tr><td><code>round.started</code></td><td>A round's first second</td><td><code>{ round, name, to }</code></td></tr>
+<tr><td><code>round.bell</code></td><td>A round's last second</td><td><code>{ round }</code></td></tr>
+<tr><td><code>trading.state</code></td><td>Any seat's state changes</td><td><code>{ seat, account, state, why, effectiveAt }</code></td></tr>
+<tr><td><code>seat.tapped_out</code> · <code>seat.cut</code></td><td>The 15% cap · a bell cut</td><td><code>{ seat, account, round?, ddPct? }</code></td></tr>
+<tr><td><code>announce</code></td><td>Anything shown in the canvas</td><td><code>Announcement</code></td></tr>
+<tr><td><code>standings.updated</code></td><td>At most every 5 s, 60 s late</td><td><code>{ rows: StandingsRow[] }</code></td></tr>
+<tr><td><code>contest.ended</code> · <code>results.final</code></td><td>The final bell · after reconciliation</td><td><code>{}</code> · <code>Results</code></td></tr>
+<tr><td><code>widget.fault</code></td><td>The host saw a fault</td><td><code>{ session, why, at }</code></td></tr>
+</tbody></table></div>
+<ul class="steps">
+<li><b>Delivery</b>: at least once, retried with exponential backoff (1 s to 10 min, for 24 h). Order is not guaranteed across retries, so use <code>t</code> and <code>id</code>.</li>
+<li><b>The stream</b> (<code>GET /stream</code>) delivers the same events in order, with a cursor. Reconnect with <code>?cursor=</code> to resume with nothing lost. Use the stream during a show and the webhooks as the backstop.</li>
+<li><b>Signatures</b>: the same header scheme as §14, signed with EarnDuel's key (<code>ED-Key-Id: ed_k1</code>).</li>
+</ul>
+</section>

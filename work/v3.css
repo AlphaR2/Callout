@@ -1,0 +1,1322 @@
+<style id="v3">
+/* ============================ V3 · the console ============================ */
+body.v3{--ch:#1E1E21;--ch2:#26262A;--ch3:#2E2E33;--slot:#060607;--silk:#A3A3AB;--silk2:#6E6E77;--led:#FF3D3D;--ok:#46D17E;--mute:#E5484D;overflow:hidden;background:#161618;font-family:Archivo,Inter,system-ui,sans-serif}
+body.v3 #app{display:contents}
+#v3{position:fixed;inset:0;display:grid;place-items:center;padding:clamp(8px,1.4vw,20px);z-index:1}
+#v3 .chassis{position:relative;width:min(100%,1500px);height:min(100%,1000px);border-radius:34px;padding:18px;display:grid;gap:14px 16px;
+  grid-template-columns:118px minmax(0,1fr) 352px;grid-template-rows:minmax(0,1.9fr) minmax(250px,1fr);grid-template-areas:"rail screen knobs" "faders faders pads";
+  background:linear-gradient(180deg,#252529 0%,#1D1D20 38%,#19191C 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 -3px 0 rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.6),0 40px 80px -40px rgba(0,0,0,.9),0 6px 0 -2px #0c0c0e}
+#v3 .chassis::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.35;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='.35'/></svg>")}
+/* the silk-screen */
+#v3 .silk{font:600 11px/1.2 Archivo,system-ui,sans-serif;letter-spacing:.02em;color:var(--silk)}
+#v3 .silk2{font:500 10px/1.2 Archivo,system-ui,sans-serif;color:var(--silk2)}
+
+/* ---------- rail ---------- */
+#v3 .rail{grid-area:rail;display:flex;flex-direction:column;align-items:center;gap:18px;padding:10px 0;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.025),transparent 40%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.035)}
+#v3 .mark{font:800 26px/1 Archivo,system-ui;letter-spacing:-.04em;color:#EDEDF0;font-stretch:112%}
+#v3 .mark i{font-style:normal;color:var(--led)}
+#v3 .pilot{width:10px;height:10px;border-radius:50%;background:#3a2a18;box-shadow:inset 0 1px 2px rgba(0,0,0,.8)}
+#v3 .pilot.on{background:#F0B043;box-shadow:0 0 10px rgba(240,176,67,.7)}
+#v3 .bigbtn{position:relative;width:78px;height:78px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;
+  background:radial-gradient(circle at 50% 38%,#2f2f34,#1a1a1d 70%);box-shadow:inset 0 2px 0 rgba(255,255,255,.07),inset 0 -3px 6px rgba(0,0,0,.7),0 0 0 5px #121214,0 0 0 6px rgba(255,255,255,.04),0 10px 18px -8px #000}
+#v3 .bigbtn span{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font:800 12px Archivo,system-ui;letter-spacing:.01em;color:#fff;
+  background:radial-gradient(circle at 45% 35%,#ff5a55,#c9221f 72%);box-shadow:inset 0 2px 1px rgba(255,255,255,.35),inset 0 -4px 6px rgba(0,0,0,.35)}
+#v3 .bigbtn.hold{width:58px;height:58px}#v3 .bigbtn.hold span{width:40px;height:40px;font-size:10px;background:radial-gradient(circle at 45% 35%,#4b4b52,#2b2b30 72%);color:#cfcfd6}
+#v3 .bigbtn.hold.on span{background:radial-gradient(circle at 45% 35%,#ffc861,#d9901a 72%);color:#1a1205}
+#v3 .bigbtn.hold[disabled]{opacity:.38;cursor:not-allowed}
+#v3 .bigbtn.stream.live span{animation:v3live 1.6s ease-in-out infinite}
+@keyframes v3live{50%{box-shadow:inset 0 2px 1px rgba(255,255,255,.35),inset 0 -4px 6px rgba(0,0,0,.35),0 0 26px 6px rgba(255,61,61,.55)}}
+#v3 .bigbtn:active{transform:translateY(2px)}
+#v3 .tcode{font:600 15px/1 'JetBrains Mono',ui-monospace,monospace;color:#6c6c74;padding:8px 10px;border-radius:8px;background:var(--slot);box-shadow:inset 0 1px 3px rgba(0,0,0,.8);min-width:74px;text-align:center}
+#v3 .tcode.on{color:var(--led);text-shadow:0 0 8px rgba(255,61,61,.5)}
+#v3 .railgap{flex:1}
+
+/* ---------- the touchscreen ---------- */
+#v3 .screen{grid-area:screen;position:relative;border-radius:22px;padding:10px;min-width:0;min-height:0;
+  background:linear-gradient(180deg,#0e0e10,#070708);box-shadow:inset 0 0 0 1px #000,inset 0 3px 10px rgba(0,0,0,.9),0 0 0 7px #2a2a2f,0 0 0 8px rgba(255,255,255,.05)}
+#v3 .glass{position:relative;height:100%;border-radius:12px;overflow:hidden;background:#0F0F11;display:flex;flex-direction:column;min-height:0}
+#v3 .glass > *{flex:none}
+#v3 .glass::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(160deg,rgba(255,255,255,.05),transparent 28%);z-index:40}
+body.v3 #v2top{grid-row:auto;height:44px;padding:0 12px}
+body.v3 #v2top .holdbtn,body.v3 #v2top .tc{display:none!important}
+body.v3 #v2band{grid-row:auto}
+body.v3 #v3 .glass > #stage{position:relative!important;inset:auto!important;top:auto!important;bottom:auto!important;height:auto;min-height:0;flex:1 1 auto}
+body.v3 #v2tl{grid-row:auto;padding:20px 10px 6px}
+#v3 .snav{display:none!important}
+body.v3 #v3 .snav #pTabs{display:flex;gap:6px;flex:1;padding:0;border:0;background:none}
+body.v3 #v3 .snav #pTabs button{flex:1 1 0;min-height:32px;border:1px solid #2b2b31;border-radius:7px;background:#1b1b1f;color:#b9b9c2;font:600 12px Archivo,system-ui;letter-spacing:.01em;display:flex;align-items:center;justify-content:center;gap:8px;text-transform:none}
+body.v3 #v3 .snav #pTabs button[aria-selected="true"]{background:#2a2a30;color:#fff;border-color:#3a3a42}
+body.v3 #v3 .snav #pTabs button[data-t="stream"]{display:none}
+body.v3 #v3 .snav .home{width:34px;min-height:32px;border-radius:7px;border:1px solid #2b2b31;background:#1b1b1f;color:#b9b9c2;display:grid;place-items:center;cursor:pointer}
+body.v3 #prodRail{position:absolute!important;left:0!important;right:0!important;top:0!important;bottom:0!important;height:auto!important;display:block!important;background:none!important;border:0!important;border-radius:0!important;backdrop-filter:none!important;pointer-events:none;z-index:30}
+body.v3 #prodRail .ph{display:none!important}
+body.v3 #prodRail .pb{pointer-events:auto;position:absolute!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;border-radius:12px 12px 0 0!important}
+body.v3.drawer #prodRail .pb{max-height:86%!important}
+
+/* ---------- knobs ---------- */
+#v3 .knobs{grid-area:knobs;display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px;min-height:0}
+#v3 .krow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#v3 .knob{display:grid;justify-items:center;gap:6px;user-select:none}
+#v3 .knob .dial{position:relative;width:62px;height:62px;border-radius:50%;cursor:ns-resize;touch-action:none;outline:none}
+#v3 .knob .dial:focus-visible{box-shadow:0 0 0 2px #fff}
+#v3 .knob svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#v3 .knob .cap{position:absolute;inset:11px;border-radius:50%;background:radial-gradient(circle at 42% 35%,#3a3a40,#141416 72%);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 8px -2px #000}
+#v3 .knob .cap::after{content:"";position:absolute;left:50%;top:5px;width:3px;height:12px;margin-left:-1.5px;border-radius:2px;background:#eee;transform-origin:50% 15px;transform:rotate(var(--a,0deg))}
+#v3 .knob .val{font:600 11px 'JetBrains Mono',ui-monospace,monospace;color:#d6d6dc}
+#v3 .jog{display:grid;place-items:center;align-content:center;gap:10px;min-height:0}
+#v3 .jog .wheel{position:relative;width:min(168px,26vh);aspect-ratio:1;border-radius:50%;cursor:grab;touch-action:none;outline:none;
+  background:radial-gradient(circle at 50% 50%,#1b1b1e 0 44%,#e9e9ec 45% 48%,#2a2a2f 49%,#131315 100%);box-shadow:0 0 0 6px #111113,0 14px 24px -12px #000,inset 0 2px 0 rgba(255,255,255,.08)}
+#v3 .jog .wheel:focus-visible{box-shadow:0 0 0 6px #111113,0 0 0 8px #fff}
+#v3 .jog .wheel:active{cursor:grabbing}
+#v3 .jog .wheel i{position:absolute;left:50%;top:9%;width:4px;height:12%;margin-left:-2px;border-radius:3px;background:#fff;transform-origin:50% 342%;transform:rotate(var(--j,0deg))}
+
+/* ---------- channel strips ---------- */
+#v3 .faders{grid-area:faders;min-width:0;min-height:0;border-radius:22px;padding:10px 6px 8px;background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.04));box-shadow:inset 0 1px 0 rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.03)}
+#v3 .strips{height:100%;display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#333 transparent}
+#v3 .strip{flex:0 0 96px;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;justify-items:center;gap:5px;padding:0 8px;border-left:1px solid rgba(255,255,255,.07)}
+#v3 .strip:first-child{border-left:0}
+#v3 .strip.out{opacity:.38;filter:saturate(.4)}
+#v3 .strip .nm{font:700 12px Archivo,system-ui;color:#e6e6ea;white-space:nowrap;max-width:88px;overflow:hidden;text-overflow:ellipsis}
+#v3 .strip .pl{font:600 10.5px 'JetBrains Mono',ui-monospace,monospace;color:var(--silk2);white-space:nowrap;margin:-2px 0 3px}
+#v3 .strip .pl.up{color:#46D17E}#v3 .strip .pl.dn{color:#F0605E}
+#v3 .ccap{width:40px;height:34px;border-radius:7px;border:0;cursor:pointer;background:var(--c);opacity:.55;filter:saturate(.85) brightness(.55);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 4px rgba(0,0,0,.35);transition:opacity .15s,filter .15s,box-shadow .15s}
+#v3 .ccap.on{opacity:1;filter:none;box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -3px 4px rgba(0,0,0,.25),0 0 18px 2px color-mix(in srgb,var(--c) 55%,transparent)}
+#v3 .ccap:focus-visible,#v3 .sbtn:focus-visible,#v3 .pad:focus-visible,#v3 .bigbtn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#v3 .fwrap{position:relative;width:64px;height:100%;min-height:90px;display:flex;justify-content:center;touch-action:none;cursor:ns-resize}
+#v3 .ticks{position:absolute;left:4px;top:16px;bottom:16px;width:10px;display:flex;flex-direction:column;justify-content:space-between}
+#v3 .ticks b{display:block;height:2px;width:8px;background:#6a6a72;border-radius:1px}#v3 .ticks b.u{width:10px;background:#c8c8cf}
+#v3 .slot{position:relative;width:6px;height:100%;border-radius:4px;background:var(--slot);box-shadow:inset 0 1px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.05)}
+#v3 .meter{position:absolute;right:6px;top:16px;bottom:16px;width:4px;border-radius:2px;background:#0b0b0d;overflow:hidden}
+#v3 .meter i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,#46D17E,#E8D65A 70%,#F0605E);transition:height .25s}
+#v3 .fcap{position:absolute;left:50%;width:40px;height:30px;margin-left:-20px;border-radius:6px;transform:translateY(-50%);pointer-events:none;
+  background:linear-gradient(180deg,#fbfbf9 0%,#e3e3df 48%,#c9c9c4 52%,#e9e9e5 100%);box-shadow:0 6px 10px -4px rgba(0,0,0,.8),inset 0 1px 0 #fff,inset 0 -2px 0 rgba(0,0,0,.18)}
+#v3 .fcap::after{content:"";position:absolute;left:4px;right:4px;top:50%;height:2px;margin-top:-1px;background:#1b1b1d;border-radius:1px}
+#v3 .sbtns{display:flex;gap:8px}
+#v3 .sbtn{width:30px;height:28px;border-radius:6px;border:0;cursor:pointer;display:grid;place-items:center;box-shadow:inset 0 2px 0 rgba(255,255,255,.3),inset 0 -2px 3px rgba(0,0,0,.35)}
+#v3 .sbtn svg{width:15px;height:15px}
+#v3 .sbtn.solo{background:#2d5a3d;color:#9fe5b8}#v3 .sbtn.solo.on{background:#46D17E;color:#07210f;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 0 12px rgba(70,209,126,.55)}
+#v3 .sbtn.mute{background:#5a2b2d;color:#f3a6a8}#v3 .sbtn.mute.on{background:#E5484D;color:#2a0708;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 0 12px rgba(229,72,77,.55)}
+
+/* ---------- pads ---------- */
+#v3 .pads{grid-area:pads;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;padding:10px;border-radius:22px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55);min-height:0}
+#v3 .padgrid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,minmax(46px,1fr));gap:8px;min-height:0}
+#v3 .pad{position:relative;border:0;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:8px 10px;text-align:left;
+  font:700 12.5px/1.15 Archivo,system-ui;color:rgba(20,20,22,.75);
+  background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--p) 80%,#fff 20%),var(--p) 70%);opacity:.62;filter:saturate(.8) brightness(.5);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -3px 5px rgba(0,0,0,.25);transition:opacity .15s,filter .15s,box-shadow .15s}
+#v3 .pad small{display:block;font:500 10.5px Archivo,system-ui;opacity:.72;margin-top:3px}
+#v3 .pad.on{opacity:1;filter:none;color:#141416;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 5px rgba(0,0,0,.18),0 0 22px 2px color-mix(in srgb,var(--p) 50%,transparent)}
+#v3 .pad:active{transform:translateY(1px)}
+#v3 .bank{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px}
+#v3 .bank button{height:30px;border-radius:6px;border:0;cursor:pointer;font:700 16px Archivo,system-ui;color:#1b1b1d;background:linear-gradient(180deg,#f2f2f0,#cfcfcb);box-shadow:inset 0 1px 0 #fff,0 3px 6px -3px #000}
+#v3 .bank span{text-align:center}
+
+/* ---------- smaller screens: the console folds into a column ---------- */
+
+/* the programme on the console's screen: the same cards, set for a smaller glass */
+body.v3 #stageCards .rg b{font-size:13px}
+body.v3 #stageCards .l3 .what{font-size:14px;line-height:1.2;max-width:62%}
+body.v3 #stageCards .l3 .sub{display:none}
+body.v3 #stageCards .l3{bottom:62px!important;top:auto!important}
+body.v3 #stageCards .sh,body.v3 #stageCards .lb{transform:scale(.76);transform-origin:top right}
+body.v3 #v2pip{width:112px!important;height:72px!important;right:10px!important;bottom:46px!important;top:auto!important}
+body.v3 #v2pip i{width:30px!important;height:30px!important;font-size:10px!important}
+body.v3 #v2pip .lbl{font-size:6.5px!important}
+body.v3 #v2cons{top:8px}
+body.v3 .mvfoot{flex-wrap:nowrap} body.v3 .mvfoot .src{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;padding-right:52px}
+
+@media (max-width:1100px){
+  html:has(body.v3),body.v3{height:auto!important;min-height:100%;overflow-y:auto!important;overflow-x:hidden!important;position:static!important}
+  body.v3 #stageCards .rg{max-width:58%}
+  body.v3 #stageCards .l3{bottom:44px!important;right:112px!important} body.v3 #stageCards .l3 .what{font-size:12.5px;max-width:100%}
+  body.v3 #v2pip{width:96px!important;height:62px!important;bottom:44px!important}
+  #v3{position:static;display:block;padding:10px}
+  #v3 .chassis{height:auto;border-radius:26px;padding:12px;gap:12px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 64vh auto 300px auto;grid-template-areas:"rail" "screen" "knobs" "faders" "pads"}
+  #v3 .rail{flex-direction:row;justify-content:space-between;padding:8px 12px;gap:12px}
+  #v3 .railgap{display:none}
+  #v3 .bigbtn{width:62px;height:62px}#v3 .bigbtn span{width:44px;height:44px;font-size:11px}
+  #v3 .bigbtn.hold{width:50px;height:50px}#v3 .bigbtn.hold span{width:34px;height:34px}
+  #v3 .knobs{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;align-items:center}
+  #v3 .jog{padding:8px}#v3 .jog .wheel{width:92px}
+  #v3 .knob .dial{width:52px;height:52px}#v3 .knob .cap{inset:9px}
+  #v3 .padgrid{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,64px)}
+}
+@media (max-width:520px){
+  #v3 .chassis{grid-template-rows:auto 58vh auto 280px auto}
+  #v3 .krow{gap:2px}#v3 .knob .dial{width:46px;height:46px}#v3 .knob .cap{inset:8px}#v3 .knob .silk{font-size:9.5px}
+  #v3 .jog .wheel{width:78px}
+  #v3 .strip{flex-basis:82px}
+  #v3 .pad{font-size:11px;padding:6px 7px}
+}
+@media (prefers-reduced-motion:reduce){#v3 .bigbtn.stream.live span{animation:none}#v3 *{transition:none!important}}
+
+
+/* ---------- the HUD: an instrument cluster for the contest ---------- */
+#v3 .chassis{grid-template-columns:minmax(0,1fr) 352px!important;grid-template-rows:auto minmax(0,1fr) minmax(272px,.52fr)!important;grid-template-areas:"hud hud" "screen screen" "faders pads"!important}
+#v3 .hud{grid-area:hud;position:relative;display:grid;grid-template-columns:minmax(180px,1.1fr) minmax(220px,1.5fr) minmax(110px,.6fr) minmax(170px,1fr) auto;align-items:center;gap:0;height:92px;padding:0 10px 0 22px;border-radius:20px;overflow:hidden;
+  background:linear-gradient(180deg,#0b0b0e 0%,#060608 100%);box-shadow:inset 0 0 0 1px #000,inset 0 1px 0 rgba(255,255,255,.06),inset 0 -24px 40px -30px rgba(53,225,208,.12)}
+#v3 .hud::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(170deg,rgba(255,255,255,.045),transparent 34%)}
+#v3 .hud > div{position:relative;display:flex;flex-direction:column;justify-content:center;min-width:0;height:100%}
+#v3 .hud > div + div{padding-left:22px}
+#v3 .hud > div + div::before{content:"";position:absolute;left:0;top:22px;bottom:22px;width:1px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.1),transparent)}
+#v3 .hud .big{font:300 44px/1 Archivo,system-ui;font-stretch:118%;letter-spacing:-.02em;color:#F4F5F7;font-variant-numeric:tabular-nums;white-space:nowrap}
+#v3 .hud .big small{font-size:.46em;font-weight:400;color:#6f6f79;letter-spacing:0;margin-left:2px}
+#v3 .hud .cap{font:500 12px/1.2 Archivo,system-ui;color:#8a8a94;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v3 .hud .bar{position:relative;height:3px;margin-top:9px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden;max-width:260px}
+#v3 .hud .bar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:2px;background:var(--hc,#35E1D0);box-shadow:0 0 10px var(--hc,#35E1D0);transition:width .4s linear}
+#v3 .hud .h-clock .big{color:var(--hc2,#F4F5F7)}
+#v3 .hud[data-state="idle"]{--hc:#5c5c68} #v3 .hud[data-state="round"]{--hc:#35E1D0}
+#v3 .hud[data-state="break"]{--hc:#FFB020;--hc2:#FFD27A} #v3 .hud[data-state="held"]{--hc:#FFB020;--hc2:#FFD27A}
+#v3 .hud[data-state="last"]{--hc:#FF3B5C;--hc2:#FF8A9C} #v3 .hud[data-state="done"]{--hc:#F4F5F7}
+#v3 .hud[data-state="last"] .h-clock .big{animation:v3tick 1s steps(2) infinite}
+@keyframes v3tick{50%{opacity:.72}}
+#v3 .h-id .tells{display:flex;gap:12px;margin-bottom:10px}
+#v3 .tell{display:inline-flex;align-items:center;gap:6px;font:600 11px Archivo,system-ui;color:#3d3d45;white-space:nowrap;transition:color .2s}
+#v3 .tell i{width:7px;height:7px;border-radius:50%;background:#26262c}
+#v3 .tell b{font:600 11px 'JetBrains Mono',ui-monospace,monospace}
+#v3 .tell.on{color:#FF6B7F} #v3 .tell.on i{background:#FF3B5C;box-shadow:0 0 8px #FF3B5C}
+#v3 .tell.amb.on{color:#FFD27A} #v3 .tell.amb.on i{background:#FFB020;box-shadow:0 0 8px #FFB020}
+#v3 .h-name{display:flex;align-items:baseline;gap:10px;min-width:0}
+#v3 .h-name .mark{font:800 18px/1 Archivo,system-ui;font-stretch:112%;letter-spacing:-.04em;color:#EDEDF0}
+#v3 .h-name .mark i{font-style:normal;color:#FF3B5C}
+#v3 .hcontest{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:4px 8px 4px 9px;margin:-4px 0 -4px -2px;border:0;border-radius:8px;background:transparent;color:#c9c9d2;cursor:pointer;font:500 14px Archivo,system-ui;transition:background .15s,color .15s}
+#v3 .hcontest:hover{background:rgba(255,255,255,.06);color:#fff}
+#v3 .hcontest[aria-expanded="true"]{background:rgba(255,255,255,.1);color:#fff}
+#v3 .hcontest[aria-expanded="true"] svg{transform:rotate(180deg)}
+#v3 .hcontest svg{flex:none;opacity:.7;transition:transform .15s}
+#v3 .hcontest:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#v3 .h-name #hName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v3 .h-lead .who{display:flex;align-items:center;gap:9px;font:500 22px/1 Archivo,system-ui;font-stretch:110%;color:#F4F5F7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v3 .h-lead .dot{flex:none;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.06)}
+#v3 .h-ctl{flex-direction:row!important;align-items:center!important;gap:10px}
+#v3 .hbtn{border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;color:#d9d9e0;background:#16161a;box-shadow:inset 0 0 0 1px #2c2c33,inset 0 1px 0 rgba(255,255,255,.06)}
+#v3 .hbtn.hold{width:52px;height:52px;border-radius:50%}
+#v3 .hbtn.hold.on{background:#FFB020;color:#1a1205;box-shadow:0 0 18px rgba(255,176,32,.45)}
+#v3 .hbtn.hold[disabled]{opacity:.3;cursor:not-allowed}
+#v3 .hbtn.stream{height:52px;padding:0 22px 0 18px;border-radius:26px;font:700 14px Archivo,system-ui;letter-spacing:.01em}
+#v3 .hbtn.stream .dot{width:10px;height:10px;border-radius:50%;background:#FF3B5C}
+#v3 .hbtn.stream.live{background:#FF3B5C;color:#fff;box-shadow:0 0 24px rgba(255,59,92,.45)}
+#v3 .hbtn.stream.live .dot{background:#fff;animation:v3live2 1.6s ease-in-out infinite}
+@keyframes v3live2{50%{box-shadow:0 0 0 6px rgba(255,255,255,.18)}}
+#v3 .hbtn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#v3 .hbtn:active{transform:translateY(1px)}
+/* the screen no longer needs its own title row: the HUD carries the contest */
+body.v3 #v3 .glass > #v2top{display:none!important}
+body.v3 #toast{top:150px!important;z-index:60}
+@media (max-width:1100px){body.v3 #toast{top:auto!important;bottom:24px!important;position:fixed!important}}
+body.v3 #prodRail{top:0!important}
+/* settings on the screen */
+#v3 .setpanel{position:absolute;right:10px;bottom:10px;width:min(360px,calc(100% - 20px));z-index:35;padding:14px 16px 10px;border-radius:12px;background:#15151a;box-shadow:0 0 0 1px #2c2c33,0 20px 40px -20px #000}
+#v3 .setpanel[hidden]{display:none}
+#v3 .sp-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font:700 14px Archivo,system-ui;color:#fff}
+#v3 .sp-x{border:0;border-radius:7px;padding:6px 12px;background:#2a2a30;color:#fff;font:600 12px Archivo,system-ui;cursor:pointer}
+#v3 .sp-row{display:grid;grid-template-columns:1fr 64px;grid-template-rows:auto auto;column-gap:10px;padding:10px 0;border-top:1px solid #24242a;font:500 13px Archivo,system-ui;color:#c9c9d1}
+#v3 .sp-row span{grid-column:1/3}
+#v3 .sp-row input{accent-color:#35E1D0;width:100%}
+#v3 .sp-row output{text-align:right;font:600 12px 'JetBrains Mono',ui-monospace,monospace;color:#fff;align-self:center}
+#v3 .strip.callerch{border-left:1px solid rgba(172,140,236,.35)}
+@media (max-width:1100px){
+  #v3 .chassis{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto 62vh 300px auto!important;grid-template-areas:"hud" "screen" "faders" "pads"!important}
+  #v3 .hud{height:auto;grid-template-columns:1fr auto;grid-template-areas:"id id" "clock field" "lead ctl";row-gap:12px;padding:14px 16px}
+  #v3 .h-id .tells{margin-bottom:8px} #v3 .tell{white-space:nowrap}
+  #v3 .hud > div + div{padding-left:0} #v3 .hud > div + div::before{display:none}
+  #v3 .h-id{grid-area:id} #v3 .h-ctl{grid-area:ctl} #v3 .h-clock{grid-area:clock} #v3 .h-field{grid-area:field;align-items:flex-end;text-align:right} #v3 .h-lead{grid-area:lead}
+  #v3 .hud .big{font-size:40px}
+  #v3 .h-lead .who{font-size:17px}
+  #v3 .hbtn.hold{width:44px;height:44px} #v3 .hbtn.stream{height:44px;padding:0 16px 0 14px}
+}
+@media (prefers-reduced-motion:reduce){#v3 .hud .h-clock .big,#v3 .hbtn.stream.live .dot{animation:none}}
+
+/* ---------- desktop: two panes. Left — the stage at 16:9 and the contestants. Right — the HUD and the cards on air. ---------- */
+@media (min-width:1101px){
+  #v3 .chassis{--rp:392px;--fh:216px;width:min(100%,1880px)!important;height:100%!important;max-height:none!important;grid-template-columns:minmax(0,1fr) var(--rp)!important;grid-template-rows:auto auto minmax(0,1fr)!important;grid-template-areas:"screen hud" "screen pads" "faders pads"!important;align-content:start}
+  /* the stage keeps its shape: its width is whatever lets band + 16:9 + timeline + the faders fit the window */
+  #v3 .screen{align-self:start;justify-self:center;width:min(100%,calc((100dvh - 274px - var(--fh)) * 16 / 9 + 20px));height:auto;padding:10px}
+  #v3 .glass{height:auto}
+  body.v3 #v3 .glass > #stage{flex:none;aspect-ratio:16 / 9;height:auto;width:100%}
+  #v3 .faders{min-height:var(--fh);align-self:stretch}
+  /* the HUD becomes a card: a reading, not a strip */
+  #v3 .hud{height:auto;align-self:start;grid-template-columns:1fr 1fr;grid-template-areas:"id id" "clock clock" "field lead" "ctl ctl";row-gap:0;padding:18px 20px 16px;border-radius:20px}
+  #v3 .hud > div{height:auto}
+  #v3 .hud > div + div{padding-left:0}
+  #v3 .hud > div + div::before{display:none}
+  #v3 .h-id{grid-area:id;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.07)}
+  #v3 .h-clock{grid-area:clock;padding:18px 0 16px;border-bottom:1px solid rgba(255,255,255,.07)}
+  #v3 .h-clock .big{font-size:64px}
+  #v3 .hud .bar{max-width:none;margin-top:12px}
+  #v3 .h-field{grid-area:field;padding:14px 12px 16px 0;border-right:1px solid rgba(255,255,255,.07)}
+  #v3 .h-field .big{font-size:36px}
+  #v3 .h-lead{grid-area:lead;padding:14px 0 16px 16px}
+  #v3 .h-lead .who{font-size:18px;margin-top:6px}
+  #v3 .h-ctl{grid-area:ctl;padding-top:14px;border-top:1px solid rgba(255,255,255,.07)}
+  #v3 .h-ctl .hbtn.stream{flex:1;height:54px;font-size:15px}
+  #v3 .h-ctl .hbtn.hold{width:54px;height:54px;flex:none}
+  #v3 .pads{align-self:stretch}
+  #v3 .padgrid{grid-template-rows:repeat(4,minmax(52px,1fr))}
+}
+
+/* the programme's cards follow the stage's own size, not the window's */
+@media (min-width:1101px){
+  body.v3 #v3 .glass > #stage{container-type:inline-size;container-name:stage}
+  @container stage (min-width:860px){
+    body.v3 #stageCards .sh,body.v3 #stageCards .lb{transform:none}
+    body.v3 #stageCards .l3 .what{font-size:18px;max-width:52%}
+    body.v3 #stageCards .l3 .sub{display:block}
+    body.v3 #stageCards .rg b{font-size:16px}
+    body.v3 #v2pip{width:172px!important;height:110px!important;right:14px!important;bottom:60px!important}
+    body.v3 #v2pip i{width:44px!important;height:44px!important;font-size:13px!important}
+  }
+}
+
+/* ---------- phones: the HUD is two thin lines, so the channels are in reach ---------- */
+@media (max-width:1100px){
+  #v3 .chassis{grid-template-rows:auto 50vh 290px auto!important}
+  #v3 .hud{grid-template-columns:auto 1fr auto!important;grid-template-areas:"id id id" "clock field ctl"!important;row-gap:6px!important;column-gap:14px;padding:10px 12px 10px 14px!important;height:auto!important}
+  #v3 .h-id{flex-direction:row!important;align-items:center!important;justify-content:space-between;gap:10px}
+  #v3 .h-id .tells{margin:0!important;gap:10px}
+  #v3 .h-name .mark{display:none}
+  #v3 .hcontest{font-size:13px;padding:3px 6px 3px 8px;margin:0}
+  #v3 .h-lead{display:none!important}
+  #v3 .h-clock{flex-direction:row!important;align-items:baseline!important;flex-wrap:wrap;column-gap:8px}
+  #v3 .hud .h-clock .big{font-size:30px!important}
+  #v3 .hud .h-clock .cap{margin-top:0;font-size:11px;max-width:120px}
+  #v3 .hud .h-clock .bar{flex-basis:100%;margin-top:6px;height:2px}
+  #v3 .h-field{align-items:flex-end!important;justify-content:center!important}
+  #v3 .hud .h-field .big{font-size:24px!important}
+  #v3 .hud .h-field .cap{margin-top:2px;font-size:10.5px}
+  #v3 .h-ctl{gap:8px!important}
+  #v3 .hbtn.hold{width:40px!important;height:40px!important}
+  #v3 .hbtn.stream{height:40px!important;padding:0 14px 0 12px!important;font-size:13px!important}
+}
+@media (max-width:380px){
+  #v3 .tell:not(.on){display:none}
+  #v3 .hud .h-clock .cap{display:none}
+  #v3 .hbtn.stream .lbl{display:none} #v3 .hbtn.stream{width:40px;padding:0!important;justify-content:center}
+}
+
+/* ---------- desktop, refined: a narrow instrument pane, slim channels, a fuller stage ---------- */
+@media (min-width:1101px){
+  #v3 .chassis{--rp:300px;--fh:168px;gap:12px 14px!important;padding:16px!important}
+  /* the HUD card, set for 300px: one column, nothing squeezed */
+  #v3 .hud{grid-template-columns:1fr 1fr!important;padding:14px 16px 14px!important}
+  #v3 .h-id{padding-bottom:10px!important}
+  #v3 .h-id .tells{gap:9px;margin-bottom:8px}
+  #v3 .tell{font-size:10.5px}
+  #v3 .h-name .mark{font-size:16px}
+  #v3 .hcontest{font-size:13px}
+  #v3 .h-clock{padding:12px 0 12px!important}
+  #v3 .h-clock .big{font-size:50px!important}
+  #v3 .hud .cap{font-size:11.5px}
+  #v3 .hud .bar{margin-top:10px}
+  #v3 .h-field{padding:12px 10px 12px 0!important}
+  #v3 .h-field .big{font-size:30px!important}
+  #v3 .h-lead{padding:12px 0 12px 12px!important}
+  #v3 .h-lead .who{font-size:15px!important;gap:7px}
+  #v3 .h-lead .dot{width:9px;height:9px}
+  #v3 .h-ctl{padding-top:12px!important;gap:8px!important}
+  #v3 .h-ctl .hbtn.stream{height:46px!important;font-size:14px!important}
+  #v3 .h-ctl .hbtn.hold{width:46px!important;height:46px!important}
+  /* the pads, set for the narrower pane */
+  #v3 .pads{padding:9px!important;gap:8px!important;border-radius:18px}
+  #v3 .padgrid{gap:7px!important;grid-template-rows:repeat(4,minmax(46px,1fr))!important}
+  #v3 .pad{padding:7px 9px!important;font-size:12px!important;border-radius:7px}
+  #v3 .pad small{font-size:10px!important}
+  #v3 .bank{grid-template-columns:36px 1fr 36px}
+  #v3 .bank button{height:26px}
+  /* slim channels: name and number, a narrow cap, a short fader, two small keys */
+  #v3 .faders{padding:8px 4px 6px!important;border-radius:18px}
+  #v3 .strip{flex:1 1 66px!important;max-width:104px;gap:3px!important;padding:0 4px!important}
+  #v3 .strip .nm{font-size:11px!important;max-width:60px}
+  #v3 .strip .pl{font-size:9.5px!important;margin:-1px 0 2px!important}
+  #v3 .ccap{width:30px!important;height:14px!important;border-radius:4px!important}
+  #v3 .fwrap{width:44px!important;min-height:56px!important}
+  #v3 .ticks{display:none}
+  #v3 .slot{width:4px}
+  #v3 .meter{right:8px;top:12px;bottom:12px;width:3px}
+  #v3 .fcap{width:30px!important;height:18px!important;margin-left:-15px!important;border-radius:4px!important}
+  #v3 .sbtns{gap:4px!important}
+  #v3 .sbtn{width:24px!important;height:20px!important;border-radius:4px!important}
+  #v3 .sbtn svg{width:12px!important;height:12px!important}
+}
+
+/* sheet headers and the phone bar exist everywhere but show only where they are needed */
+#v3 .sheet-h{display:none}
+#v3 .pnav,#v3 .pscrim{display:none}
+#v3 .fcap{left:50%}
+
+/* ---------- wide desktop (16:9 and wider): stage | contestants (two columns, strips on their side) | HUD and cards ---------- */
+@media (min-width:1101px) and (min-aspect-ratio:17/10){
+  #v3 .chassis{--rp:300px;--cw:340px;width:min(100%,2400px)!important;grid-template-columns:minmax(0,calc((100dvh - 262px) * 16 / 9 + 20px)) minmax(var(--cw),1fr) var(--rp)!important;grid-template-rows:auto minmax(0,1fr)!important;grid-template-areas:"screen faders hud" "screen faders pads"!important}
+  #v3 .screen{width:100%!important;justify-self:stretch!important;align-self:start}
+  #v3 .faders{align-self:stretch;min-height:0!important;padding:10px!important}
+  #v3 .strips{display:grid!important;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(84px,1fr);gap:8px;height:100%;overflow-y:auto;overflow-x:hidden}
+  #v3 .strip{max-width:none!important;border-left:0!important;display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto;grid-template-areas:"cap nm pl" "fad fad fad" "met met keys";align-content:space-between;align-items:center;column-gap:8px;row-gap:8px!important;justify-items:stretch!important;padding:10px 10px!important;border-radius:10px;background:rgba(255,255,255,.025);box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
+  #v3 .strip.callerch{border-left:0!important;box-shadow:inset 0 0 0 1px rgba(172,140,236,.28)}
+  #v3 .strip .ccap{grid-area:cap;width:12px!important;height:26px!important;border-radius:3px!important}
+  #v3 .strip .nm{grid-area:nm;max-width:none!important;font-size:12px!important;text-align:left}
+  #v3 .strip .pl{grid-area:pl;margin:0!important;font-size:10px!important;justify-self:end}
+  #v3 .strip .nm{overflow:hidden;text-overflow:ellipsis}
+  #v3 .strip .sbtns{grid-area:keys}
+  #v3 .strip .fwrap{grid-area:fad;width:100%!important;height:22px!important;min-height:0!important;cursor:ew-resize;align-items:center}
+  #v3 .strip .slot{width:100%!important;height:4px!important}
+  #v3 .strip .meter{grid-area:met;display:block;position:relative!important;inset:auto!important;width:100%!important;height:3px!important;border-radius:2px;align-self:center}
+  #v3 .strip .ccap{align-self:center}
+  #v3 .strip .meter i{top:0;bottom:0;left:0;right:auto!important;background:linear-gradient(90deg,#46D17E,#E8D65A 70%,#F0605E)!important}
+  #v3 .strip .fcap{width:22px!important;height:16px!important;margin-left:0!important;transform:translate(-50%,-50%)!important}
+  #v3 .strip .fcap::after{left:50%;right:auto;top:3px;bottom:3px;width:2px;height:auto;margin:0 0 0 -1px}
+  #v3 .strip.out{opacity:.34}
+}
+
+/* ---------- phones: a screen, and two sheets one tap away ---------- */
+@media (max-width:1100px){
+  html:has(body.v3),body.v3{overflow:hidden!important;height:100%!important}
+  #v3{position:fixed!important;inset:0;display:block;padding:8px!important}
+  #v3 .chassis{height:100%!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) auto!important;grid-template-areas:"hud" "screen" "nav"!important;padding:10px 10px 8px!important;gap:10px!important}
+  #v3 .screen{min-height:0}
+  #v3 .glass{height:100%}
+  body.v3 #v3 .glass > #stage{flex:1 1 auto!important}
+  #v3 .pnav{grid-area:nav;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:2px 2px calc(2px + env(safe-area-inset-bottom))}
+  #v3 .pnav button{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;height:48px;border:0;border-radius:12px;background:transparent;color:#9a9aa4;font:600 13px Archivo,system-ui;cursor:pointer}
+  #v3 .pnav button[aria-expanded="true"]{background:rgba(255,255,255,.07);color:#fff}
+  #v3 .pnav button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  #v3 .pn-count{font:700 10px 'JetBrains Mono',monospace;font-style:normal;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;background:#35E1D0;color:#06201d;padding:0 5px}
+  #v3 .pn-count[hidden]{display:none}
+  #v3 .pscrim{display:block;position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s}
+  body[data-sheet="faders"] #v3 .pscrim,body[data-sheet="pads"] #v3 .pscrim{opacity:1;pointer-events:auto}
+  /* the sheets */
+  #v3 .faders,#v3 .pads{position:fixed!important;left:8px;right:8px;bottom:8px;z-index:80;grid-area:auto!important;border-radius:22px!important;background:linear-gradient(180deg,#232327,#1b1b1e)!important;box-shadow:0 -20px 50px -20px #000,inset 0 1px 0 rgba(255,255,255,.07)!important;transform:translateY(calc(100% + 20px));transition:transform .28s cubic-bezier(.2,.8,.2,1);padding:0 10px 12px!important}
+  body[data-sheet="faders"] #v3 .faders,body[data-sheet="pads"] #v3 .pads{transform:none}
+  #v3 .faders{height:min(360px,60dvh)!important;display:flex;flex-direction:column}
+  #v3 .faders .strips{flex:1 1 auto;min-height:0}
+  #v3 .pads{height:auto!important;display:grid!important;grid-template-rows:auto auto auto!important}
+  #v3 .padgrid{grid-template-rows:repeat(2,68px)!important}
+  #v3 .sheet-h{display:flex;align-items:center;justify-content:center;position:relative;height:40px;cursor:pointer;font:700 13px Archivo,system-ui;color:#e6e6ea}
+  #v3 .sheet-h .grab{position:absolute;top:7px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:#4a4a52}
+  #v3 .sheet-h b{margin-top:8px}
+  #v3 .pads .sheet-h{height:24px} #v3 .pads .sheet-h b{display:none}
+  @media (prefers-reduced-motion:reduce){#v3 .faders,#v3 .pads,#v3 .pscrim{transition:none}}
+}
+
+/* ---------- the go-live sheet, in the console's language ---------- */
+body.v3 #shLive .pane{max-width:680px;background:linear-gradient(180deg,#242428 0%,#1c1c1f 60%,#19191c 100%)!important;border:0!important;border-radius:24px 24px 0 0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 -30px 60px -30px #000!important;font-family:Archivo,system-ui,sans-serif}
+@media (min-width:1101px){body.v3 #shLive .pane{border-radius:24px!important;margin-bottom:24px}}
+body.v3 #shLive .ph{border-bottom:0!important;padding:18px 22px 4px!important}
+body.v3 #shLive .ph b{font:700 18px Archivo,system-ui!important;letter-spacing:-.01em!important;color:#f2f2f5!important;text-transform:none}
+body.v3 #shLive .ph .close{width:34px;height:34px;padding:0!important;border-radius:50%!important;border:0!important;background:#2c2c32!important;color:transparent!important;position:relative;font-size:0!important}
+body.v3 #shLive .ph .close::before,body.v3 #shLive .ph .close::after{content:"";position:absolute;left:10px;right:10px;top:16px;height:2px;border-radius:1px;background:#c9c9d2;transform:rotate(45deg)}
+body.v3 #shLive .ph .close::after{transform:rotate(-45deg)}
+body.v3 #shLive .pb{padding:6px 22px 0!important}
+body.v3 #shLive .proom{gap:16px}
+body.v3 #shLive .ptable{max-width:440px;margin:0 auto}
+body.v3 #shLive .ptable text{font-family:Archivo,system-ui!important}
+/* name and links */
+body.v3 #shLive .plink{gap:8px}
+body.v3 #shLive .plink input{background:#131316;border:0;box-shadow:inset 0 0 0 1px #2c2c33;border-radius:10px;padding:11px 12px;font:600 14px Archivo,system-ui;color:#f2f2f5}
+body.v3 #shLive .plink input:focus{outline:none;box-shadow:inset 0 0 0 1px #35E1D0}
+body.v3 #shLive .plink .hint{font:500 12px Archivo,system-ui;letter-spacing:0;color:#7a7a84;text-transform:none}
+body.v3 #shLive .plink .btn{font:600 12px Archivo,system-ui;letter-spacing:0;text-transform:none;border-radius:8px;background:#2a2a30;border:0;color:#e6e6ea}
+/* a slider row: the label, the value, the ruler */
+body.v3 #shLive .lrow,body.v3 #shLive .lrun{padding:12px 14px 8px;border-radius:14px;background:#141417;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+body.v3 #shLive .lh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:2px}
+body.v3 #shLive .lh span{font:600 13px Archivo,system-ui;color:#a3a3ab}
+body.v3 #shLive .lh b{font:300 26px/1 Archivo,system-ui;font-stretch:115%;letter-spacing:-.01em;color:#f4f5f7;font-variant-numeric:tabular-nums}
+body.v3 #shLive .lslider{position:relative;margin:0 -4px;cursor:ew-resize;touch-action:none}
+body.v3 #shLive .lslider.locked{opacity:.4;pointer-events:none}
+body.v3 #shLive .lslider line[stroke-width="2"]{stroke:#35E1D0!important}
+body.v3 #shLive .lslider text{font-family:Archivo,system-ui!important;fill:#6e6e77}
+body.v3 #shLive .lslider text[font-weight="700"]{fill:#35E1D0!important}
+body.v3 #shLive .lslider .ruler-chip{background:#35E1D0!important;color:#06201d!important;font:700 11px Archivo,system-ui!important;letter-spacing:0!important;border-radius:6px!important;box-shadow:0 0 14px rgba(53,225,208,.35)}
+body.v3 #shLive .lslider .ruler-chip::after{border-top-color:#35E1D0!important}
+/* colour */
+body.v3 #shLive .prow .pl{font:600 13px Archivo,system-ui;letter-spacing:0;color:#a3a3ab;text-transform:none;flex-basis:auto;margin-right:6px}
+body.v3 #shLive .thumbpick .tsw{border-radius:10px;font:700 11px Archivo,system-ui}
+/* the run of show */
+body.v3 #shLive .lrun .lh b{font-size:20px}
+body.v3 #shLive .lrun .runline{height:26px!important;margin:8px 0 4px!important;gap:3px!important;border-radius:6px;overflow:hidden}
+body.v3 #shLive .runline .seg{position:relative;display:flex;align-items:center;min-width:0;overflow:hidden;border-radius:3px}
+body.v3 #shLive .runline .seg i{font:600 10.5px Archivo,system-ui;font-style:normal;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.v3 #shLive .runline .seg.round{background:#16292B;box-shadow:inset 2px 0 0 #35E1D0;color:#35E1D0}
+body.v3 #shLive .runline .seg.break{background:#1b1b20;box-shadow:inset 2px 0 0 #3A3A45}
+body.v3 #shLive .runline .seg.preshow{background:#151E28;box-shadow:inset 2px 0 0 #5B8DB8;color:#7fa8cc}
+body.v3 #shLive .runline .seg.result{background:#211C12;box-shadow:inset 2px 0 0 #FFB020;color:#FFB020}
+/* the door */
+body.v3 #shLive .livecta{background:linear-gradient(180deg,rgba(28,28,31,0),#1c1c1f 30%)!important;border-top:1px solid rgba(255,255,255,.06)!important;padding:14px 22px calc(18px + env(safe-area-inset-bottom))!important;margin:10px -22px 0!important}
+body.v3 #shLive .livecta .sum{font:500 13px/1.4 Archivo,system-ui!important;letter-spacing:0!important;color:#8a8a94!important;text-transform:none}
+body.v3 #shLive .livecta .sum b{font-weight:700;color:#f2f2f5!important}
+body.v3 #shLive #goBtn{display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 26px 0 22px!important;border-radius:26px!important;border:0!important;background:#FF3B5C!important;color:#fff!important;font:700 15px Archivo,system-ui!important;letter-spacing:.01em!important;text-transform:none;box-shadow:0 0 26px rgba(255,59,92,.4)!important}
+body.v3 #shLive #goBtn i{width:10px;height:10px;border-radius:50%;background:#fff}
+body.v3 #shLive #standBtn{height:48px;padding:0 20px!important;border-radius:24px!important;border:0!important;background:#2c2c32!important;color:#ff8a9c!important;font:700 14px Archivo,system-ui!important;text-transform:none;letter-spacing:0!important}
+
+body.v3 #shLive .lslider .ruler-chip{display:none!important}
+body.v3 #shLive .lslider::before{content:"";position:absolute;left:10px;right:10px;top:36px;height:6px;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(255,255,255,.12) 0 1px,transparent 1px 8px)}
+body.v3 #shLive .lslider{padding-top:6px}
+body.v3 #shLive .ptable text{letter-spacing:.02em!important}
+body.v3 #shLive .pseat span{font-family:Archivo,system-ui!important;letter-spacing:0!important;font-weight:600!important;font-size:10.5px!important}
+@media (min-width:1101px){
+  body.v3 #shLive .pane{max-width:1040px!important;width:min(1040px,calc(100vw - 80px))!important}
+  body.v3 #shLive .proom{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:22px;row-gap:12px;align-items:start}
+  body.v3 #shLive .proom > :nth-child(1){grid-column:1;grid-row:1/4;align-self:center}
+  body.v3 #shLive .proom > :nth-child(2){grid-column:1;grid-row:4}
+  body.v3 #shLive .proom > :nth-child(3){grid-column:2;grid-row:1}
+  body.v3 #shLive .proom > :nth-child(4){grid-column:2;grid-row:2}
+  body.v3 #shLive .proom > :nth-child(5){grid-column:2;grid-row:3}
+  body.v3 #shLive .proom > :nth-child(6){grid-column:1;grid-row:5}
+  body.v3 #shLive .proom > :nth-child(7){grid-column:2;grid-row:4/6}
+  body.v3 #shLive .ptable{max-width:none}
+}
+
+/* ---------- the HUD, sectioned: name · countdown · field and leader · controls ---------- */
+#v3 .h-id{justify-content:center}
+#v3 .h-name{align-items:center!important}
+#v3 .hbtn.stream .stk{display:flex;flex-direction:column;align-items:flex-start;line-height:1.05}
+#v3 .hbtn.stream .rec{font:600 10.5px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.02em;opacity:.85;margin-top:3px}
+#v3 .hbtn.stream .rec[hidden]{display:none}
+@media (min-width:1101px){
+  #v3 .h-id{padding:2px 0 12px!important}
+  #v3 .h-name{justify-content:space-between;gap:8px}
+  #v3 .h-name .mark{order:2;font-size:14px;opacity:.55}
+  #v3 .hcontest{order:1;font:600 16px Archivo,system-ui!important;color:#f2f2f5!important;margin-left:-8px!important;padding:5px 8px!important}
+  #v3 .h-clock{padding-top:14px!important}
+}
+@media (max-width:1100px){
+  #v3 .hud{grid-template-areas:"id id id" "clock field ctl"!important}
+  #v3 .h-id{justify-content:flex-start!important}
+  #v3 .h-name{justify-content:flex-start;gap:8px}
+  #v3 .h-name .mark{display:inline!important;font-size:13px;opacity:.5}
+  #v3 .hcontest{font:600 14px Archivo,system-ui!important;color:#f2f2f5!important;padding:2px 6px!important;margin-left:-6px!important}
+  #v3 .hbtn.stream .rec{font-size:9.5px;margin-top:2px}
+}
+@media (max-width:380px){ #v3 .hbtn.stream .stk{display:none} }
+
+/* ---------- wide desktop: one column of channels, each with a long-throw horizontal fader ---------- */
+@media (min-width:1101px) and (min-aspect-ratio:17/10){
+  #v3 .strips{grid-template-columns:1fr!important;grid-auto-rows:minmax(60px,96px)!important;align-content:start;gap:6px!important}
+  #v3 .strip{grid-template-columns:auto minmax(0,1fr) auto auto!important;grid-template-rows:auto auto auto!important;grid-template-areas:"cap nm pl keys" "fad fad fad fad" "met met met met"!important;align-content:center!important;column-gap:10px!important;row-gap:6px!important;padding:8px 12px!important}
+  #v3 .strip .ccap{width:18px!important;height:18px!important;border-radius:4px!important}
+  #v3 .strip .nm{font-size:13px!important}
+  #v3 .strip .pl{font-size:11px!important}
+  #v3 .strip .sbtns{gap:5px!important}
+  #v3 .strip .sbtn{width:26px!important;height:22px!important}
+  #v3 .strip .fwrap{height:26px!important}
+  #v3 .strip .slot{height:5px!important;border-radius:3px}
+  #v3 .strip .fcap{width:14px!important;height:24px!important;border-radius:4px!important}
+  #v3 .strip .fcap::after{top:4px;bottom:4px}
+  #v3 .strip .meter{height:2px!important;opacity:.9}
+}
+
+/* =================== contestants as tiles, like a video call =================== */
+#v3 .strips{display:grid!important;gap:8px!important;overflow:auto}
+#v3 .strip.tile{position:relative!important;display:block!important;flex:none!important;width:auto!important;max-width:none!important;padding:0!important;border:0!important;border-radius:12px!important;background:none!important;box-shadow:none!important;aspect-ratio:1;min-width:0;grid-template-areas:none!important}
+#v3 .tile .face{position:absolute!important;inset:0;width:100%!important;height:100%!important;border:0;border-radius:12px!important;cursor:pointer;overflow:hidden;display:grid;place-items:center;opacity:1!important;filter:none!important;
+  background:radial-gradient(120% 90% at 30% 15%,color-mix(in srgb,var(--c) 42%,#1b1b1f),#141417 78%)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 0 0 calc(var(--act,0) * 3px) rgba(70,209,126,calc(var(--act,0) * .85))!important;transition:box-shadow .3s}
+#v3 .tile .face .ini{font:700 clamp(15px,28%,30px) Archivo,system-ui;font-stretch:112%;letter-spacing:.02em;color:color-mix(in srgb,var(--c) 70%,#fff);text-shadow:0 2px 12px rgba(0,0,0,.4)}
+#v3 .tile .face .glyph{width:34%;height:34%;color:color-mix(in srgb,var(--c) 70%,#fff);opacity:.9}
+#v3 .tile .vid{position:absolute;inset:0;pointer-events:none}
+#v3 .tile .vid video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#v3 .tile.cam .face .ini{opacity:0}
+#v3 .tile .face:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* on air: the programme's red, drawn round the tile */
+#v3 .tile.air .face{box-shadow:inset 0 0 0 2px #FF3B5C,0 0 18px rgba(255,59,92,.35)!important}
+#v3 .tile.air::after{content:"On air";position:absolute;left:6px;top:6px;padding:2px 6px;border-radius:4px;background:#FF3B5C;color:#fff;font:700 9px Archivo,system-ui;letter-spacing:.02em;pointer-events:none}
+#v3 .tile.callerch .face.on{box-shadow:inset 0 0 0 2px #AC8CEC,0 0 18px rgba(172,140,236,.35)!important}
+/* labels on the tile */
+#v3 .tile .nm{position:absolute!important;left:6px;bottom:6px;max-width:calc(100% - 42px)!important;padding:2px 6px;border-radius:4px;background:rgba(10,10,12,.62);font:600 11px Archivo,system-ui!important;color:#f2f2f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;margin:0!important}
+#v3 .tile .pl{position:absolute!important;right:6px;top:6px;margin:0!important;padding:1px 5px;border-radius:4px;background:rgba(10,10,12,.55);font:600 10px 'JetBrains Mono',ui-monospace,monospace!important;color:#b9b9c2;pointer-events:none}
+#v3 .tile .pl.up{color:#46D17E} #v3 .tile .pl.dn{color:#F0605E}
+#v3 .tile.air .pl{top:6px;right:6px}
+#v3 .tile .mute{position:absolute;right:6px;bottom:6px;width:26px;height:26px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:rgba(10,10,12,.62);color:#e6e6ea;padding:0;box-shadow:none}
+#v3 .tile .mute svg{width:14px;height:14px}
+#v3 .tile .mute.on{background:#E5484D;color:#fff}
+#v3 .tile .mute:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#v3 .tile.out{opacity:.4;filter:grayscale(1)}
+#v3 .tile.out .face{box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)!important}
+#v3 .tile.out::before{content:"Out";position:absolute;left:6px;top:6px;padding:2px 6px;border-radius:4px;background:#2c2c32;color:#b9b9c2;font:700 9px Archivo,system-ui;z-index:2}
+
+/* 16:10 desktops: one row of squares under the stage */
+@media (min-width:1101px){
+  #v3 .chassis{--fh:108px}
+  #v3 .faders{padding:8px!important}
+  #v3 .strips{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:1fr;height:100%;overflow-x:auto;overflow-y:hidden}
+  #v3 .strip.tile{height:100%;aspect-ratio:auto}
+}
+/* 16:9 and wider: a narrow rail of squares, two across, beside the stage */
+@media (min-width:1101px) and (min-aspect-ratio:17/10){
+  #v3 .chassis{--cw:208px}
+  #v3 .strips{grid-auto-flow:row!important;grid-template-columns:1fr 1fr!important;grid-auto-rows:auto!important;grid-auto-columns:auto!important;grid-template-rows:none!important;align-content:start!important;overflow-y:auto!important;overflow-x:hidden!important}
+  #v3 .strip.tile{height:auto!important;aspect-ratio:1!important}
+}
+/* phones: the Contestants sheet is a grid of tiles */
+@media (max-width:1100px){
+  #v3 .faders{height:auto!important;max-height:70dvh}
+  #v3 .strips{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:auto;overflow-y:auto;overflow-x:hidden;padding-bottom:4px}
+  #v3 .tile .nm{font-size:10px!important}
+  #v3 .tile .mute{width:24px;height:24px}
+}
+
+#v3 .tile.stagech .nm{max-width:calc(100% - 12px)!important}
+@media (max-width:1100px){
+  #v3 .tile .mute{width:22px!important;height:22px!important;right:5px;bottom:5px}
+  #v3 .tile .mute svg{width:12px;height:12px}
+  #v3 .tile .nm{left:5px;bottom:5px;padding:2px 5px;max-width:calc(100% - 32px)!important;font-size:10px!important;letter-spacing:-.01em}
+}
+
+/* ---------- the programme's foot: strips edge to edge, the camera box above them ---------- */
+body.v3 #stageCards .tk,body.v3 #stageCards .pt{right:0!important;left:0!important}
+body.v3 #v2pip{bottom:66px!important}
+@container stage (min-width:860px){ body.v3 #v2pip{bottom:70px!important} }
+/* ---------- phones: the programme at 16:9, the contestants under it, the cards one tap away ---------- */
+@media (max-width:1100px){
+  #v3 .chassis{grid-template-rows:auto auto minmax(0,1fr) auto!important;grid-template-areas:"hud" "screen" "faders" "nav"!important}
+  #v3 .screen{height:auto!important}
+  #v3 .glass{height:auto!important}
+  body.v3 #v3 .glass > #stage{flex:none!important;aspect-ratio:16 / 9!important;height:auto!important;width:100%!important}
+  #v3 .faders{position:relative!important;left:auto;right:auto;bottom:auto;z-index:1;grid-area:faders!important;transform:none!important;height:auto!important;min-height:0;border-radius:18px!important;padding:8px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)!important;background:rgba(0,0,0,.14)!important;display:block!important;overflow:hidden}
+  #v3 .faders .sheet-h{display:none!important}
+  #v3 .faders .strips{height:100%;overflow-y:auto}
+  #v3 .pnav{grid-template-columns:1fr!important}
+  #v3 .pnav button[data-sheet="faders"]{display:none!important}
+}
+
+/* ---------- every contestant tile is the same square, whatever the field ---------- */
+@media (min-width:1101px) and (not (min-aspect-ratio:17/10)){
+  #v3 .strips{grid-auto-flow:column!important;grid-template-columns:none!important;grid-template-rows:minmax(0,1fr)!important;grid-auto-columns:max-content!important;justify-content:start;align-content:stretch!important;overflow-x:auto!important;overflow-y:hidden!important;height:100%}
+  #v3 .strip.tile{height:var(--tile,100%)!important;width:var(--tile,auto)!important;aspect-ratio:1!important;align-self:center}
+}
+
+@media (max-width:1100px){
+  #v3 .faders .strips{align-content:start!important;grid-auto-rows:max-content!important;row-gap:8px!important}
+  body.v3 #v2pip{width:72px!important;height:46px!important;right:6px!important;bottom:36px!important}
+  body.v3 #v2pip i{width:22px!important;height:22px!important;font-size:8px!important}
+  body.v3 #v2pip .lbl{display:none!important}
+}
+
+/* =================== the cards ruler =================== */
+#v3 .crail{grid-area:crail;position:relative;display:flex;flex-direction:column;min-height:0;min-width:0;border-radius:18px;padding:10px 10px 12px;background:rgba(0,0,0,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
+#v3 .cr-h{font:600 12px Archivo,system-ui;color:#a3a3ab;padding:2px 2px 10px}
+#v3 .cr-track{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;padding-left:14px;touch-action:none;cursor:ns-resize;outline:none}
+#v3 .cr-track:focus-visible{box-shadow:0 0 0 2px #fff;border-radius:8px}
+/* the rule: fine ticks down the left, like the timeline's */
+#v3 .cr-rule{position:absolute;left:0;top:0;bottom:0;width:8px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.14) 0 1px,transparent 1px 7px);border-right:1px solid rgba(255,255,255,.14)}
+/* a stop: the timeline's segment block, turned on its side */
+#v3 .cr-stop{position:relative;flex:1 1 0;min-height:30px;display:flex;align-items:center;gap:8px;padding:0 8px 0 10px;border:0;border-radius:4px;cursor:pointer;text-align:left;
+  background:#16161a;box-shadow:inset 3px 0 0 color-mix(in srgb,var(--c) 55%,#000);color:#8a8a94;transition:background .15s,color .15s,box-shadow .15s}
+#v3 .cr-stop .lab{flex:1;min-width:0;font:700 10.5px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v3 .cr-stop .lamp{flex:none;width:7px;height:7px;border-radius:50%;background:#2a2a30}
+#v3 .cr-stop::before{content:"";position:absolute;left:-14px;top:50%;width:10px;height:1px;background:rgba(255,255,255,.4)}
+#v3 .cr-stop.on{background:color-mix(in srgb,var(--c) 18%,#111);box-shadow:inset 3px 0 0 var(--c),0 0 16px -4px color-mix(in srgb,var(--c) 60%,transparent);color:var(--c)}
+#v3 .cr-stop.on .lamp{background:var(--c);box-shadow:0 0 8px var(--c)}
+#v3 .cr-stop.at{color:#fff}
+#v3 .cr-stop.on.at{color:color-mix(in srgb,var(--c) 70%,#fff)}
+/* the marker: the timeline's playhead, crossing the ruler */
+#v3 .cr-cursor{position:absolute;left:-2px;right:-4px;height:0;pointer-events:none;transition:top .12s ease}
+#v3 .cr-cursor::before{content:"";position:absolute;left:0;right:0;top:-1px;height:2px;background:#FF3B5C;box-shadow:0 0 8px #FF3B5C;border-radius:1px}
+#v3 .cr-cursor i{position:absolute;left:-4px;top:-6px;width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:8px solid #FF3B5C}
+#v3 .crail.dragging .cr-cursor{transition:none}
+/* the pads are one bank now */
+#v3 .bank button{display:none!important}
+#v3 .bank{grid-template-columns:1fr!important}
+@media (min-width:1101px){ #v3 .padgrid{grid-template-rows:repeat(5,minmax(40px,1fr))!important} }
+
+/* placement: the ruler is the console's leftmost column */
+@media (min-width:1101px){
+  #v3 .chassis{grid-template-columns:132px minmax(0,1fr) var(--rp)!important;grid-template-rows:auto auto minmax(0,1fr)!important;grid-template-areas:"crail screen hud" "crail screen pads" "faders faders pads"!important}
+}
+@media (min-width:1101px) and (min-aspect-ratio:17/10){
+  #v3 .chassis{grid-template-columns:132px minmax(0,calc((100dvh - 262px) * 16 / 9 + 20px)) minmax(var(--cw),1fr) var(--rp)!important;grid-template-rows:auto minmax(0,1fr)!important;grid-template-areas:"crail screen faders hud" "crail screen faders pads"!important}
+}
+/* phones: the ruler lies down under the programme */
+@media (max-width:1100px){
+  #v3 .chassis{grid-template-rows:auto auto auto minmax(0,1fr) auto!important;grid-template-areas:"hud" "screen" "crail" "faders" "nav"!important}
+  #v3 .crail{padding:8px 10px 10px;border-radius:14px}
+  #v3 .cr-h{display:none}
+  #v3 .cr-track{flex-direction:row;padding-left:0;padding-top:12px;gap:5px;cursor:ew-resize;overflow-x:auto;scrollbar-width:none}
+  #v3 .cr-track::-webkit-scrollbar{display:none}
+  #v3 .cr-rule{left:0;right:0;top:0;bottom:auto;width:auto;height:7px;border-right:0;border-bottom:1px solid rgba(255,255,255,.14);background:repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 1px,transparent 1px 7px)}
+  #v3 .cr-stop{flex:1 0 auto;min-height:36px;padding:0 9px;justify-content:center}
+  #v3 .cr-stop .lab{font-size:9.5px;flex:none}
+  #v3 .cr-stop .lamp{display:none}
+  #v3 .cr-stop::before{left:50%;top:-12px;width:1px;height:10px}
+  #v3 .cr-cursor{top:-2px!important;bottom:-2px;left:0;right:auto;width:0;height:auto}
+  #v3 .cr-cursor::before{left:-1px;right:auto;top:0;bottom:0;width:2px;height:auto}
+  #v3 .cr-cursor i{left:-6px;top:-4px;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #FF3B5C;border-bottom:0}
+}
+
+@media (min-width:1101px){
+  #v3 .cr-track{justify-content:space-between;gap:6px}
+  #v3 .cr-stop{flex:0 0 auto;height:clamp(36px,6.4vh,58px);min-height:0}
+  #v3 .cr-stop .lab{font-size:10px;letter-spacing:.04em}
+  #v3 .chassis{grid-template-columns:152px minmax(0,1fr) var(--rp)!important}
+}
+@media (min-width:1101px) and (min-aspect-ratio:17/10){
+  #v3 .chassis{grid-template-columns:152px minmax(0,calc((100dvh - 262px) * 16 / 9 + 20px)) minmax(var(--cw),1fr) var(--rp)!important}
+}
+#v3 .cr-track:focus:not(:focus-visible){box-shadow:none}
+
+#v3 .cr-stop .short{display:none}
+@media (max-width:1100px){
+  #v3 .cr-track{overflow:visible!important}
+  #v3 .cr-stop{flex:1 1 0!important;min-width:0!important;padding:0 3px!important}
+  #v3 .cr-stop .full{display:none} #v3 .cr-stop .short{display:inline}
+  #v3 .cr-stop .lab{font-size:9px!important;letter-spacing:.02em!important;overflow:hidden;text-overflow:clip}
+}
+
+/* ---------- tapered corners: the HUD and the stage ---------- */
+#v3 .hud{border-radius:10px!important}
+#v3 .screen{border-radius:12px!important}
+#v3 .glass{border-radius:6px!important}
+#v3 .glass::after{border-radius:6px!important}
+#v3 .crail,#v3 .faders,#v3 .pads{border-radius:12px!important}
+
+/* ---------- the ruler speaks in icons; the marker names the stop it is on ---------- */
+#v3 .cr-stop .lab{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0);white-space:nowrap}
+#v3 .cr-stop .lamp{display:none!important}
+#v3 .cr-stop{justify-content:center!important;padding:0!important}
+#v3 .cr-stop .ico{width:20px;height:20px;flex:none}
+#v3 .cr-h{display:none}
+#v3 .crail{padding:10px 8px 10px!important}
+#v3 .cr-tag{position:absolute;left:calc(100% + 10px);top:-11px;white-space:nowrap;padding:3px 8px;border-radius:5px;background:#0c0c0e;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,#FF3B5C) 60%,transparent);color:#f2f2f5;font:600 11px Archivo,system-ui;opacity:0;transform:translateX(-4px);transition:opacity .12s,transform .12s;pointer-events:none;z-index:50}
+#v3 .crail.peek .cr-tag,#v3 .crail.dragging .cr-tag{opacity:1;transform:none}
+@media (min-width:1101px){
+  #v3 .chassis{grid-template-columns:70px minmax(0,1fr) var(--rp)!important}
+  #v3 .cr-track{padding-left:12px!important}
+  #v3 .cr-stop{height:clamp(40px,6vh,54px)!important}
+}
+@media (min-width:1101px) and (min-aspect-ratio:17/10){
+  #v3 .chassis{grid-template-columns:70px minmax(0,calc((100dvh - 262px) * 16 / 9 + 20px)) minmax(var(--cw),1fr) var(--rp)!important}
+}
+@media (max-width:1100px){
+  #v3 .cr-stop{min-height:38px!important}
+  #v3 .cr-stop .ico{width:19px;height:19px}
+  #v3 .cr-tag{left:50%;top:auto;bottom:calc(100% + 16px);transform:translate(-50%,4px)}
+  #v3 .crail.peek .cr-tag,#v3 .crail.dragging .cr-tag{transform:translate(-50%,0)}
+}
+@media (prefers-reduced-motion:reduce){#v3 .cr-tag{transition:none}}
+
+/* =================== the cards pane: icons alone =================== */
+#v3 .cr-rule,#v3 .cr-cursor{display:none!important}
+#v3 .crail{padding:8px 6px!important;background:rgba(0,0,0,.14)!important}
+#v3 .cr-track{justify-content:flex-start!important;align-items:center;gap:6px!important;padding:0!important;cursor:default!important}
+#v3 .cr-stop{flex:none!important;width:40px!important;height:40px!important;min-height:0!important;padding:0!important;border-radius:9px!important;justify-content:center!important;
+  background:transparent!important;box-shadow:none!important;color:#6e6e77!important;transition:background .15s,color .15s,box-shadow .15s}
+#v3 .cr-stop::before{display:none!important}
+#v3 .cr-stop .ico{width:20px!important;height:20px!important}
+#v3 .cr-stop:hover{background:rgba(255,255,255,.06)!important;color:#d6d6dc!important}
+#v3 .cr-stop.on{background:color-mix(in srgb,var(--c) 20%,transparent)!important;color:var(--c)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent),0 0 14px -4px var(--c)!important}
+#v3 .cr-stop.on::after{content:"";position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c)}
+#v3 .cr-stop:focus-visible{outline:2px solid #fff;outline-offset:1px}
+#v3 .cr-stop.at{color:inherit}
+/* the name, beside the icon, on hover and focus */
+#v3 .cr-stop .lab{all:unset;position:absolute!important;left:calc(100% + 10px);top:50%;transform:translate(-4px,-50%);white-space:nowrap;padding:4px 9px;border-radius:5px;background:#0c0c0e;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:#f2f2f5;font:600 11.5px Archivo,system-ui;opacity:0;pointer-events:none;transition:opacity .12s,transform .12s;z-index:60}
+#v3 .cr-stop .lab .short{display:none!important} #v3 .cr-stop .lab .full{display:inline!important}
+#v3 .cr-stop:hover .lab,#v3 .cr-stop:focus-visible .lab{opacity:1;transform:translate(0,-50%)}
+@media (min-width:1101px){
+  #v3 .chassis{grid-template-columns:52px minmax(0,1fr) var(--rp)!important}
+}
+@media (min-width:1101px) and (min-aspect-ratio:17/10){
+  #v3 .chassis{grid-template-columns:52px minmax(0,calc((100dvh - 262px) * 16 / 9 + 20px)) minmax(var(--cw),1fr) var(--rp)!important}
+}
+@media (max-width:1100px){
+  #v3 .crail{padding:6px 8px!important}
+  #v3 .cr-track{flex-direction:row!important;justify-content:space-between!important;overflow:visible!important}
+  #v3 .cr-stop{flex:none!important;width:44px!important;height:40px!important}
+  #v3 .cr-stop .lab{left:50%;top:auto;bottom:calc(100% + 8px);transform:translate(-50%,4px)}
+  #v3 .cr-stop:hover .lab,#v3 .cr-stop:focus-visible .lab{transform:translate(-50%,0)}
+}
+@media (hover:none){ #v3 .cr-stop .lab{display:none!important} }
+@media (prefers-reduced-motion:reduce){#v3 .cr-stop .lab{transition:none}}
+
+#v3 .cr-stop .lab{width:auto!important;height:auto!important;overflow:visible!important;clip:auto!important}
+#v3 .crail{overflow:visible!important;z-index:5}
+
+/* =================== restack: one row of icons under the stage; the HUD over the contestants =================== */
+#v3 .pads,#v3 .pnav,#v3 .pscrim{display:none!important}
+/* the icon row: an icon, its name under it, scrolling sideways when it runs out of room */
+#v3 .crail{width:100%;padding:6px 8px!important;overflow:hidden!important}
+#v3 .cr-track{flex-direction:row!important;justify-content:flex-start!important;align-items:stretch!important;gap:4px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:thin;scrollbar-color:#33333a transparent;padding:0 0 2px!important}
+#v3 .cr-stop{flex:0 0 auto!important;width:auto!important;min-width:58px!important;height:auto!important;padding:7px 8px 6px!important;flex-direction:column!important;gap:4px!important;align-items:center!important}
+#v3 .cr-stop .ico{width:20px!important;height:20px!important}
+#v3 .cr-stop .lab{all:unset!important;display:block!important;font:600 10px/1.1 Archivo,system-ui!important;letter-spacing:0!important;color:inherit!important;white-space:nowrap!important;text-transform:none!important}
+#v3 .cr-stop .lab .full{display:inline!important} #v3 .cr-stop .lab .short{display:none!important}
+#v3 .cr-stop.on::after{right:6px!important;top:5px!important}
+#v3 .cr-stop.ctl.on{background:color-mix(in srgb,var(--c) 16%,transparent)!important}
+#v3 .cr-div{flex:none;width:1px;margin:8px 6px;background:rgba(255,255,255,.12)}
+
+@media (min-width:1101px){
+  #v3 .chassis{--sw:calc((100dvh - 330px) * 16 / 9 + 20px);grid-template-columns:minmax(0,1fr) 384px!important;grid-template-rows:minmax(0,1fr)!important;grid-template-areas:"l r"!important;gap:14px!important}
+  #v3 .lcol{grid-area:l;display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0;min-height:0}
+  #v3 .lcol > .screen,#v3 .lcol > .crail{width:min(100%,var(--sw))!important;max-width:100%}
+  #v3 .lcol > .screen{flex:none}
+  #v3 .lcol > .crail{flex:none;grid-area:auto!important}
+  #v3 .rcol{grid-area:r;display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+  #v3 .rcol > .hud{flex:none;grid-area:auto!important}
+  #v3 .rcol > .faders{flex:1 1 auto;min-height:0;grid-area:auto!important;padding:10px!important}
+  #v3 .rcol .strips{display:grid!important;grid-auto-flow:row!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:none!important;grid-auto-rows:auto!important;grid-auto-columns:auto!important;align-content:start!important;gap:8px!important;height:100%;overflow-y:auto!important;overflow-x:hidden!important}
+  #v3 .rcol .strip.tile{width:auto!important;height:auto!important;aspect-ratio:1!important;align-self:auto}
+}
+
+/* phones: the columns dissolve; the HUD is two lines, the programme, the icon row, the contestants */
+@media (max-width:1100px){
+  #v3 .lcol,#v3 .rcol{display:contents}
+  #v3 .chassis{grid-template-rows:auto auto auto minmax(0,1fr)!important;grid-template-areas:"hud" "screen" "crail" "faders"!important;padding:8px!important;gap:8px!important}
+  #v3 .crail{padding:4px 6px!important}
+  #v3 .cr-stop{min-width:56px!important;padding:6px 6px 5px!important}
+  #v3 .cr-track::-webkit-scrollbar{display:none} #v3 .cr-track{scrollbar-width:none}
+  /* the HUD, reduced to what a glance needs */
+  #v3 .hud{grid-template-columns:minmax(0,1fr) auto auto!important;grid-template-areas:"id field ctl" "clock field ctl"!important;row-gap:0!important;column-gap:12px!important;padding:8px 10px 9px 12px!important;position:relative}
+  #v3 .h-name .mark{display:none!important}
+  #v3 .hcontest{font:600 12px Archivo,system-ui!important;color:#a3a3ab!important;padding:0!important;margin:0!important}
+  #v3 .hcontest svg{width:11px;height:11px}
+  #v3 .h-clock{flex-direction:row!important;align-items:baseline!important;flex-wrap:nowrap!important;column-gap:7px}
+  #v3 .hud .h-clock .big{font-size:26px!important}
+  #v3 .hud .h-clock .cap{font-size:10.5px!important;max-width:118px}
+  #v3 .hud .h-clock .bar{position:absolute!important;left:12px;right:12px;bottom:0;margin:0!important;height:2px!important;max-width:none!important;border-radius:1px}
+  #v3 .hud .h-field .big{font-size:20px!important}
+  #v3 .hud .h-field .cap{font-size:10px!important;margin-top:0!important}
+  #v3 .hbtn.hold{width:36px!important;height:36px!important}
+  #v3 .hbtn.stream{height:36px!important;padding:0 12px 0 10px!important;font-size:12.5px!important;gap:7px!important}
+  #v3 .hbtn.stream .rec{font-size:9px!important}
+  /* the contestants take the rest */
+  #v3 .faders{padding:6px!important}
+}
+
+@media (min-width:1101px){ #v3 .rcol > .hud{width:100%!important;max-width:none!important;align-self:stretch!important;justify-self:stretch!important} }
+
+@media (max-width:1100px){ #v3 .hud > .h-clock{position:static!important} #v3 .hud{position:relative!important;overflow:hidden} }
+
+/* =================== flat: hierarchy does the separating, not boxes =================== */
+#v3 .chassis{background:#141417!important;box-shadow:none!important}
+#v3 .chassis::before{display:none!important}
+#v3 .screen{background:transparent!important;box-shadow:none!important;padding:0!important;border-radius:8px!important}
+#v3 .glass{border-radius:8px!important}
+#v3 .glass::after{display:none!important}
+#v3 .hud{background:#1a1a1e!important;box-shadow:none!important;border-radius:8px!important}
+#v3 .hud::after{display:none!important}
+#v3 .hud > div + div::before{display:none!important}
+#v3 .h-id,#v3 .h-clock,#v3 .h-field,#v3 .h-lead,#v3 .h-ctl{border-color:rgba(255,255,255,.06)!important}
+#v3 .crail,#v3 .faders{background:transparent!important;box-shadow:none!important;border-radius:0!important;padding-left:0!important;padding-right:0!important}
+#v3 .cr-stop{border-radius:6px!important}
+#v3 .cr-stop.on{box-shadow:none!important;background:color-mix(in srgb,var(--c) 16%,transparent)!important}
+#v3 .cr-stop.on::after{box-shadow:none!important}
+#v3 .cr-div{background:rgba(255,255,255,.08)!important}
+#v3 .tile .face{box-shadow:none!important;border-radius:8px!important}
+#v3 .strip.tile{border-radius:8px!important}
+#v3 .tile.air .face{box-shadow:inset 0 0 0 2px #FF3B5C!important}
+#v3 .tile.callerch .face.on{box-shadow:inset 0 0 0 2px #AC8CEC!important}
+/* the controls: tapered, flat */
+#v3 .hbtn{box-shadow:none!important;background:#26262b!important}
+#v3 .hbtn.stream{border-radius:10px!important}
+#v3 .hbtn.stream.live{background:#FF3B5C!important;box-shadow:none!important}
+#v3 .hbtn.hold{border-radius:10px!important}
+#v3 .hbtn.hold.on{background:#FFB020!important;box-shadow:none!important}
+#v3 .hud .bar i{box-shadow:none!important}
+/* the HUD's words, fewer and quieter */
+#v3 .hud .cap{color:#7c7c86!important}
+#v3 .h-field .big small,#v3 .hud .big small{color:#5c5c66!important}
+#v3 .h-lead .dot{box-shadow:none!important}
+@media (max-width:1100px){ #v3 .hbtn.stream,#v3 .hbtn.hold{border-radius:8px!important} }
+
+/* =================== go live, compact and flat =================== */
+body.v3 #shLive .pane{border-radius:14px 14px 0 0!important;background:#17171a!important;box-shadow:0 -24px 60px -30px #000!important}
+@media (min-width:1101px){ body.v3 #shLive .pane{border-radius:14px!important;max-width:880px!important;width:min(880px,calc(100vw - 80px))!important} }
+body.v3 #shLive .ph{padding:14px 18px 6px!important}
+body.v3 #shLive .ph b{font-size:15px!important}
+body.v3 #shLive .ph .close{width:28px!important;height:28px!important;border-radius:8px!important;background:#232327!important}
+body.v3 #shLive .ph .close::before,body.v3 #shLive .ph .close::after{left:8px!important;right:8px!important;top:13px!important}
+body.v3 #shLive .pb{padding:4px 18px 0!important}
+body.v3 #shLive .proom{gap:0!important;row-gap:0!important}
+@media (min-width:1101px){ body.v3 #shLive .proom{column-gap:26px!important} }
+/* the table, smaller */
+body.v3 #shLive .ptable{max-width:360px!important;margin:4px auto 6px!important}
+body.v3 #shLive .pseat i,body.v3 #shLive .pseat b{transform:scale(.88)}
+/* name, links and colour: quiet */
+body.v3 #shLive .plink{padding:10px 0 !important;border-top:1px solid rgba(255,255,255,.06);gap:8px}
+body.v3 #shLive .plink input{padding:8px 10px!important;border-radius:8px!important;font-size:13px!important;box-shadow:inset 0 0 0 1px #2a2a30!important;background:#111114!important}
+body.v3 #shLive .plink .hint{font-size:11px!important}
+body.v3 #shLive .plink .btn{padding:7px 10px!important;border-radius:7px!important;font-size:11.5px!important;background:#232327!important}
+body.v3 #shLive .prow{padding:10px 0!important;border-top:1px solid rgba(255,255,255,.06);gap:8px}
+body.v3 #shLive .thumbpick{gap:6px!important}
+body.v3 #shLive .thumbpick .tsw{width:26px!important;height:26px!important;border-radius:6px!important;font-size:9px!important}
+/* a slider row: a hairline, the label and value on one line, a slim ruler */
+body.v3 #shLive .lrow,body.v3 #shLive .lrun{background:none!important;box-shadow:none!important;border-radius:0!important;padding:10px 0 4px!important;border-top:1px solid rgba(255,255,255,.06)}
+body.v3 #shLive .proom > :nth-child(3){border-top:0!important}
+body.v3 #shLive .lh{margin:0!important;align-items:baseline}
+body.v3 #shLive .lh span{font:600 12px Archivo,system-ui!important;color:#8e8e98!important}
+body.v3 #shLive .lh b{font:400 17px/1 Archivo,system-ui!important;font-stretch:108%!important;color:#f2f2f5!important}
+body.v3 #shLive .lslider{margin:4px -2px 0!important;padding:0 0 12px!important}
+body.v3 #shLive .lslider::before{top:14px!important;height:5px!important;left:12px!important;right:12px!important;background:repeating-linear-gradient(90deg,rgba(255,255,255,.1) 0 1px,transparent 1px 6px)!important}
+body.v3 #shLive .lslider text{font-size:8.5px!important}
+/* the run of show, a thin labelled strip */
+body.v3 #shLive .lrun .lh b{font-size:15px!important}
+body.v3 #shLive .lrun .runline{height:18px!important;margin:8px 0 6px!important;gap:2px!important;border-radius:4px!important}
+body.v3 #shLive .runline .seg{border-radius:2px!important}
+body.v3 #shLive .runline .seg i{font-size:9.5px!important;padding:0 6px!important}
+/* the door */
+body.v3 #shLive .livecta{padding:10px 18px calc(12px + env(safe-area-inset-bottom))!important;margin:8px -18px 0!important;background:#17171a!important;border-top:1px solid rgba(255,255,255,.06)!important}
+body.v3 #shLive .livecta .sum{font-size:12px!important}
+body.v3 #shLive #goBtn{height:42px!important;padding:0 18px 0 16px!important;border-radius:10px!important;font-size:14px!important;box-shadow:none!important}
+body.v3 #shLive #standBtn{height:42px!important;border-radius:10px!important;font-size:13px!important}
+
+/* =================== the HUD in three sections: who and how many · the clock · the controls =================== */
+#v3 .hud{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;grid-template-rows:auto auto!important;grid-template-areas:"id clock ctl" "field clock ctl"!important;column-gap:16px!important;row-gap:4px!important;align-items:center!important;height:auto!important;padding:12px 14px!important;position:relative}
+#v3 .hud > div{height:auto!important;padding:0!important;border:0!important}
+#v3 .hud > div::before{display:none!important}
+#v3 .h-lead{display:none!important}
+/* left: the name over the seats */
+#v3 .h-id{grid-area:id!important;align-self:end!important}
+#v3 .h-name{gap:0!important} #v3 .h-name .mark{display:none!important}
+#v3 .hcontest{font:600 14px Archivo,system-ui!important;color:#f2f2f5!important;padding:2px 4px 2px 0!important;margin:0!important;max-width:100%}
+#v3 .hcontest svg{width:12px;height:12px}
+#v3 .h-field{grid-area:field!important;flex-direction:row!important;align-items:baseline!important;justify-content:flex-start!important;gap:6px;align-self:start!important;text-align:left!important}
+#v3 .hud .h-field .big{font:300 22px/1 Archivo,system-ui!important;font-stretch:112%!important;color:#e6e6ea!important}
+#v3 .hud .h-field .cap{margin:0!important;font-size:11px!important}
+/* middle: the clock */
+#v3 .h-clock{grid-area:clock!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:5px;min-width:0}
+#v3 .hud .h-clock .big{font-size:0!important;line-height:0!important;color:var(--led,#F4F5F7)!important;animation:none}
+#v3 .seg7{display:block;height:40px;width:auto;overflow:visible}
+#v3 .seg7 .on{fill:var(--led,#F4F5F7);filter:drop-shadow(0 0 3px color-mix(in srgb,var(--led,#fff) 45%,transparent))}
+#v3 .seg7 .off{fill:var(--led,#F4F5F7);opacity:.07}
+#v3 .hud .h-clock .cap{margin:0!important;font-size:11px!important;text-align:center;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+#v3 .hud .h-clock .bar{position:static!important;width:100%;max-width:none!important;margin:0!important;height:2px!important}
+#v3 .hud[data-state="idle"]{--led:#8e8e98} #v3 .hud[data-state="round"]{--led:#35E1D0} #v3 .hud[data-state="break"],#v3 .hud[data-state="held"]{--led:#FFB020}
+#v3 .hud[data-state="last"]{--led:#FF3B5C} #v3 .hud[data-state="done"]{--led:#F4F5F7}
+#v3 .hud[data-state="last"] .seg7{animation:v3tick 1s steps(2) infinite}
+/* right: the controls */
+#v3 .h-ctl{grid-area:ctl!important;flex-direction:row!important;align-items:center!important;gap:8px!important;padding:0!important;border:0!important}
+#v3 .h-ctl .hbtn.hold{width:40px!important;height:40px!important}
+#v3 .h-ctl .hbtn.stream{flex:none!important;height:40px!important;padding:0 14px 0 12px!important;font-size:13.5px!important}
+@media (max-width:1100px){
+  #v3 .hud{column-gap:10px!important;padding:8px 10px 8px 12px!important}
+  #v3 .hcontest{font-size:12.5px!important}
+  #v3 .hud .h-field .big{font-size:18px!important}
+  #v3 .hud .h-field .cap{font-size:10px!important}
+  #v3 .seg7{height:28px}
+  #v3 .hud .h-clock{gap:3px}
+  #v3 .hud .h-clock .cap{font-size:9.5px!important;max-width:120px}
+  #v3 .h-ctl .hbtn.hold{width:34px!important;height:34px!important}
+  #v3 .h-ctl .hbtn.stream{height:34px!important;padding:0 10px 0 9px!important;font-size:12px!important;gap:6px!important}
+}
+@media (max-width:360px){ #v3 .hud .h-clock .cap{display:none!important} #v3 .seg7{height:24px} }
+@media (prefers-reduced-motion:reduce){ #v3 .hud[data-state="last"] .seg7{animation:none} }
+
+#v3 .hud .h-clock .bar{position:relative!important;overflow:hidden}
+#v3 .hud .h-clock .bar i{position:absolute!important;left:0;top:0;bottom:0}
+#v3 .seg7{height:34px}
+#v3 .h-id{min-width:0}
+#v3 .hcontest{display:flex!important;align-items:flex-start!important;text-align:left}
+#v3 .h-name #hName{white-space:normal!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2}
+#v3 .hcontest svg{margin-top:2px}
+@media (min-width:1101px){ #v3 .chassis{grid-template-columns:minmax(0,1fr) 420px!important} }
+@media (max-width:1100px){ #v3 .seg7{height:28px} }
+@media (max-width:360px){ #v3 .seg7{height:24px} }
+
+/* =================== HUD, compact: left · centred clock · right, the controls on the top line =================== */
+#v3 .hud{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;column-gap:12px!important;row-gap:2px!important;padding:10px 12px!important;align-items:start!important}
+#v3 .h-id{align-self:start!important}
+#v3 .h-field{align-self:end!important}
+#v3 .h-clock{justify-self:center!important;align-self:center!important}
+#v3 .h-ctl{justify-self:end!important;align-self:start!important}
+@media (min-width:1101px){
+  #v3 .hud{padding:10px 12px 10px 14px!important}
+  #v3 .seg7{height:32px}
+  #v3 .h-ctl .hbtn.hold{width:36px!important;height:36px!important}
+  #v3 .h-ctl .hbtn.stream{height:36px!important;padding:0 12px 0 10px!important;font-size:13px!important}
+  #v3 .hud .h-field .big{font-size:20px!important}
+}
+/* tablets and side panels: the same three sections, centred on a wider line */
+@media (min-width:600px) and (max-width:1100px){
+  #v3 .hud{padding:10px 14px!important}
+  #v3 .seg7{height:34px}
+  #v3 .hud .h-clock .cap{font-size:10.5px!important;max-width:200px}
+  #v3 .hcontest{font-size:14px!important}
+  #v3 .h-name #hName{-webkit-line-clamp:1}
+  #v3 .hud .h-field .big{font-size:20px!important}
+  #v3 .h-ctl .hbtn.hold{width:38px!important;height:38px!important}
+  #v3 .h-ctl .hbtn.stream{height:38px!important;padding:0 14px 0 12px!important;font-size:13px!important}
+}
+
+#v3 .hcontest{display:inline!important;text-align:left;line-height:1.2!important}
+#v3 .h-name #hName{display:inline!important;-webkit-line-clamp:unset;white-space:normal!important}
+#v3 .hcontest svg{display:inline-block;vertical-align:-1px;margin:0 0 0 4px!important}
+@media (min-width:600px) and (max-width:1100px){ #v3 .h-name #hName{white-space:nowrap!important} }
+
+/* the unlit segments recede; the lit ones glow */
+#v3 .seg7 .off{opacity:.032!important}
+#v3 .seg7 .on{filter:drop-shadow(0 0 2px color-mix(in srgb,var(--led,#fff) 70%,transparent)) drop-shadow(0 0 7px color-mix(in srgb,var(--led,#fff) 40%,transparent))!important}
+
+body.nopip #v2pip{display:none!important}
+
+/* =================== the hot zone and its tally =================== */
+#v3 .hotzone{position:relative;flex:none!important;width:100%;aspect-ratio:16 / 9;display:flex;flex-direction:column;min-height:0;overflow:hidden;background:#0F0F11}
+#v3 .hotzone > #v2band{flex:none}
+body.v3 #v3 .hotzone > #stage{position:relative!important;inset:auto!important;top:auto!important;bottom:auto!important;flex:1 1 auto!important;min-height:0!important;height:auto!important;width:100%!important;aspect-ratio:auto!important;container-type:inline-size;container-name:stage}
+/* the tally: laid over the hot zone from outside it */
+#v3 .hottally{position:absolute;pointer-events:none;z-index:45;display:none;box-shadow:inset 0 0 0 2px #FF3B5C;border-radius:0}
+#v3 .hottally.on{display:block}
+#v3 .hottally::before,#v3 .hottally::after{content:"";position:absolute;width:18px;height:18px;border-color:#FF3B5C;border-style:solid}
+#v3 .hottally::before{right:-1px;bottom:-1px;border-width:0 4px 4px 0}
+#v3 .hottally::after{right:-1px;top:-1px;border-width:4px 4px 0 0}
+#v3 .ht-tag{position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:6px;padding:4px 9px 4px 8px;background:#FF3B5C;color:#fff;font:700 11px Archivo,system-ui;letter-spacing:.04em;border-bottom-right-radius:6px}
+#v3 .ht-tag i{width:7px;height:7px;border-radius:50%;background:#fff;animation:v3live2 1.6s ease-in-out infinite}
+#v3 .ht-tag em{font:500 10px Archivo,system-ui;font-style:normal;opacity:.85}
+#v3 .ht-tag em:empty{display:none}
+@media (prefers-reduced-motion:reduce){ #v3 .ht-tag i{animation:none} }
+/* the stage's width now follows the hot zone, which already includes the band */
+@media (min-width:1101px){ #v3 .chassis{--sw:calc((100dvh - 262px) * 16 / 9)!important} }
+@media (max-width:1100px){ #v3 .glass{height:auto!important} }
+
+/* desktop: the Live mark hangs above the frame's corner, labelling it without covering anything in it */
+@media (min-width:1101px){
+  #v3 .glass,#v3 .screen{overflow:visible!important}
+  #v3 .ht-tag{top:-24px;left:-2px;border-radius:5px 5px 0 0;padding:4px 10px 4px 9px;height:24px;box-sizing:border-box}
+}
+/* phones: small, inside the corner */
+@media (max-width:1100px){
+  #v3 .ht-tag{padding:2px 6px 2px 5px;font-size:9.5px;gap:4px}
+  #v3 .ht-tag i{width:5px;height:5px}
+  #v3 .hottally::before,#v3 .hottally::after{width:12px;height:12px}
+}
+
+@media (max-width:1100px){
+  #v3 .screen{margin-top:14px!important}
+  #v3 .glass,#v3 .screen{overflow:visible!important}
+  #v3 .ht-tag{top:-17px;left:-2px;border-radius:4px 4px 0 0;height:17px;box-sizing:border-box;padding:2px 7px 2px 6px!important}
+  /* the programme's cards, set for a picture that shares its 16:9 with the band */
+  body.v3 #stageCards .rg{top:6px!important}
+  body.v3 #stageCards .rg span{font-size:7px!important}
+  body.v3 #stageCards .rg b{font-size:10.5px!important}
+  body.v3 #stageCards .l3{bottom:24px!important}
+  body.v3 #stageCards .l3 .who{font-size:7px!important}
+  body.v3 #stageCards .l3 .what{font-size:10.5px!important;line-height:1.15}
+  body.v3 #v2pip{bottom:26px!important;width:60px!important;height:38px!important}
+}
+
+/* nothing in the frame that the output would not carry */
+
+body.v3 #v2cons:has(.tag.idle){display:none!important}
+
+/* =================== rooms: access, entry, lobby, pot =================== */
+body.v3 #shLive .proom > .pcol{grid-column:auto!important;grid-row:auto!important;display:flex;flex-direction:column;min-width:0}
+@media (max-width:1100px){ body.v3 #shLive .proom{display:flex!important;flex-direction:column} }
+body.v3 #shLive .rseg{align-items:center;justify-content:space-between}
+body.v3 #shLive .rsw{display:inline-flex;padding:2px;border-radius:8px;background:#111114;box-shadow:inset 0 0 0 1px #2a2a30}
+body.v3 #shLive .rsw button{border:0;background:none;color:#8e8e98;font:600 12px Archivo,system-ui;padding:6px 12px;border-radius:6px;cursor:pointer}
+body.v3 #shLive .rsw button[aria-pressed="true"]{background:#2a2a30;color:#f2f2f5}
+body.v3 #shLive .rsw button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+body.v3 #shLive .rlobby{align-items:center;gap:10px}
+body.v3 #shLive .lb-n{font:500 12px Archivo,system-ui;color:#8e8e98} body.v3 #shLive .lb-n b{color:#f2f2f5;font-weight:700}
+body.v3 #shLive .lb-faces{display:inline-flex;margin-left:auto}
+body.v3 #shLive .lb-faces i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 8px 'JetBrains Mono',monospace;color:#0a0a0c;font-style:normal;margin-left:-5px;box-shadow:0 0 0 2px #17171a}
+body.v3 #shLive .lpot{padding:10px 0 8px;border-top:1px solid rgba(255,255,255,.06)}
+body.v3 #shLive .lpot .lh b{color:#FFD27A!important}
+body.v3 #shLive .pot-sub{font:500 11px Archivo,system-ui;color:#7c7c86;margin-top:3px}
+body.v3 #shLive .pot-bars{display:flex;gap:3px;margin-top:8px}
+body.v3 #shLive .pot-bars span{display:flex;flex-direction:column;gap:2px;min-width:44px;padding:5px 7px;border-radius:5px;background:rgba(255,176,32,.1);box-shadow:inset 2px 0 0 #FFB020}
+body.v3 #shLive .pot-bars em{font:600 10px Archivo,system-ui;font-style:normal;color:#FFB020}
+body.v3 #shLive .pot-bars b{font:700 12px 'JetBrains Mono',monospace;color:#f2f2f5}
+body.v3 #shLive .pot-list{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+body.v3 #shLive .pot-list span{display:grid;grid-template-columns:40px 1fr auto;gap:8px;font:500 12.5px Archivo,system-ui;color:#c9c9d1}
+body.v3 #shLive .pot-list em{font-style:normal;color:#FFB020;font-weight:600}
+body.v3 #shLive .pot-list i{font-style:normal;font-family:'JetBrains Mono',monospace;color:#46D17E;font-weight:700}
+body.v3 #shLive #goBtn[disabled]{background:#2a2a30!important;color:#7c7c86!important;cursor:not-allowed}
+body.v3 #shLive #goBtn[disabled] i{background:#5c5c66}
+
+/* the camera-off slate: the player's colour, initials and name, solid — not a dashed placeholder */
+body.v3 #v2pip.absent,body.v3 #v2pip.muted{opacity:1!important;border:1px solid rgba(255,255,255,.14)!important;background:#16161a!important;flex-direction:column;gap:4px}
+body.v3 #v2pip.absent::after,body.v3 #v2pip.muted::after{display:none!important}
+body.v3 #v2pip{display:flex!important;align-items:center;justify-content:center}
+body.v3 #v2pip i{opacity:1!important}
+body.v3 #v2pip .lbl{display:none!important}
+body.v3 #v2pip .slate-nm{font:600 10px Archivo,system-ui;color:#c9c9d1}
+body.nopip #v2pip,body.v3 #v2pip[hidden]{display:none!important}
+@media (max-width:1100px){ body.v3 #v2pip .slate-nm{display:none} }
+
+/* =================== phones held sideways: the desktop arrangement, compressed =================== */
+#v3 .cr-stop[data-k="land"]{display:none!important}
+@media (max-width:1100px) and (orientation:portrait) and (pointer:coarse){ #v3 .cr-stop[data-k="land"]{display:flex!important} }
+@media (orientation:landscape) and (max-height:540px){
+  html:has(body.v3),body.v3{overflow:hidden!important;height:100%!important}
+  #v3{position:fixed!important;inset:0;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important}
+  #v3 .chassis{height:100%!important;width:100%!important;padding:6px!important;gap:8px!important;border-radius:14px!important;
+    --sw:calc((100dvh - 124px) * 16 / 9);grid-template-columns:minmax(0,1fr) minmax(250px,34%)!important;grid-template-rows:minmax(0,1fr)!important;grid-template-areas:"l r"!important}
+  #v3 .lcol,#v3 .rcol{display:flex!important;flex-direction:column;min-width:0;min-height:0;gap:6px}
+  #v3 .lcol{grid-area:l;align-items:center}
+  #v3 .rcol{grid-area:r}
+  #v3 .lcol > .screen,#v3 .lcol > .crail{width:min(100%,var(--sw))!important;max-width:100%}
+  #v3 .screen{margin-top:14px!important;flex:none}
+  /* the timeline becomes a thin strip: the segments only */
+  body.v3 #v2tl{padding:4px 6px 4px!important}
+  body.v3 #v2tl .clock,body.v3 #v2tl .rnd{display:none!important}
+  body.v3 #v2tl .ruler{height:34px!important;overflow:hidden!important}
+  /* the icon row, tight */
+  #v3 .crail{padding:2px 0!important;flex:none}
+  #v3 .cr-stop{min-width:50px!important;padding:4px 6px 3px!important;gap:2px!important}
+  #v3 .cr-stop .ico{width:17px!important;height:17px!important}
+  #v3 .cr-stop .lab{font-size:9px!important}
+  /* the HUD over the contestants, as on desktop */
+  #v3 .rcol > .hud{flex:none;width:100%!important;padding:6px 8px!important;column-gap:8px!important}
+  #v3 .seg7{height:22px!important}
+  #v3 .hud .h-clock .cap{font-size:9px!important;max-width:90px}
+  #v3 .hcontest{font-size:12px!important}
+  #v3 .h-name #hName{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;max-width:92px;display:inline-block!important;vertical-align:bottom}
+  #v3 .hud .h-field .big{font-size:16px!important}
+  #v3 .hud .h-field .cap{font-size:9px!important}
+  #v3 .h-ctl .hbtn.hold{width:30px!important;height:30px!important}
+  #v3 .h-ctl .hbtn.stream{height:30px!important;padding:0 9px 0 8px!important;font-size:11.5px!important;gap:5px!important}
+  #v3 .hbtn.stream .rec{font-size:8.5px!important}
+  #v3 .rcol > .faders{flex:1 1 auto;min-height:0;padding:0!important}
+  #v3 .rcol .strips{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:row!important;grid-auto-rows:auto!important;grid-template-rows:none!important;gap:6px!important;align-content:start!important;height:100%;overflow-y:auto!important;overflow-x:hidden!important}
+  #v3 .rcol .strip.tile{width:auto!important;height:auto!important;aspect-ratio:1!important}
+  /* the tally's tab sits in the space above the frame */
+  #v3 .ht-tag{top:-15px!important;height:15px!important;font-size:9px!important;padding:1px 6px 1px 5px!important}
+  #v3 .pnav,#v3 .pscrim{display:none!important}
+}
+
+/* =================== the band shows every cell at every size: it is on the broadcast, so the preview may not drop any =================== */
+#v3 .hotzone{container-type:inline-size;container-name:hot}
+body.v3 #v3 #v2band{grid-template-columns:minmax(0,.9fr) repeat(6,minmax(0,1fr))!important}
+body.v3 #v3 #v2band > .c{display:flex!important;min-width:0}
+body.v3 #v3 #v2band .c b{white-space:nowrap;overflow:hidden;text-overflow:clip}
+@container hot (max-width:700px){
+  body.v3 #v2band > *{padding:5px 6px!important}
+  body.v3 #v2band .c i{font-size:6.5px!important;letter-spacing:.04em!important}
+  body.v3 #v2band .c b{font-size:10px!important;letter-spacing:-.02em}
+  body.v3 #v2band .who i{width:18px!important;height:18px!important;font-size:7px!important}
+  body.v3 #v2band .who .nm{font-size:7.5px!important}
+}
+@container hot (max-width:420px){
+  body.v3 #v2band > *{padding:4px 3px!important}
+  body.v3 #v2band .c i{font-size:5.5px!important}
+  body.v3 #v2band .c b{font-size:8.5px!important}
+}
+/* sideways phone: the height budget, measured, and a Hold key that keeps its shape */
+@media (orientation:landscape) and (max-height:540px){
+  #v3 .chassis{--sw:calc((100dvh - 158px) * 16 / 9)!important}
+  #v3 .h-ctl .hbtn.hold{flex:none!important;min-width:30px!important}
+  #v3 .h-clock{min-width:0}
+  #v3 .hud{grid-template-columns:minmax(0,1fr) auto auto!important}
+}
+
+@media (orientation:landscape) and (max-height:540px){
+  #v3 .h-id{overflow:hidden!important;min-width:0!important}
+  #v3 .h-name #hName{max-width:100%!important}
+  #v3 .hcontest{display:block!important;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #v3 .hcontest svg{display:none}
+}
+
+/* =================== the air control: hold and the on-air slide, one unit =================== */
+#v3 .h-ctl{min-width:0}
+#v3 .airctl{--h:44px;--k:36px;position:relative;display:flex;align-items:stretch;height:var(--h);min-width:176px;border-radius:12px;background:#1d1d21;box-shadow:inset 0 0 0 1px #2c2c33;overflow:hidden;user-select:none;-webkit-user-select:none;transition:background .25s,box-shadow .25s}
+#v3 .airctl .ac-hold{flex:none;width:0;padding:0;border:0;background:none;color:#d9d9e0;display:grid;place-items:center;cursor:pointer;overflow:hidden;opacity:0;transition:width .22s,opacity .22s;box-shadow:inset -1px 0 0 #2c2c33}
+#v3 .airctl.canhold .ac-hold{width:var(--h);opacity:1}
+#v3 .airctl .ac-hold[disabled]{cursor:not-allowed}
+#v3 .airctl .ac-hold.on{background:#FFB020;color:#1a1205;box-shadow:none}
+#v3 .airctl .ac-hold:focus-visible,#v3 .airctl .ac-track:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+#v3 .airctl .ac-track{--p:0;position:relative;flex:1 1 auto;min-width:0;cursor:grab;touch-action:pan-y;outline:none;container-type:inline-size}
+#v3 .airctl.drag .ac-track{cursor:grabbing}
+#v3 .airctl .ac-fill{position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,59,92,.42),rgba(255,59,92,.14));transform-origin:left;transform:scaleX(var(--p));pointer-events:none}
+#v3 .airctl .ac-knob{position:absolute;top:calc((var(--h) - var(--k)) / 2);left:4px;width:var(--k);height:var(--k);border-radius:9px;background:#2d2d33;display:grid;place-items:center;transform:translateX(calc(var(--p) * (100cqw - var(--k) - 8px)));pointer-events:none;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 2px 6px rgba(0,0,0,.35)}
+#v3 .airctl:not(.drag) .ac-knob,#v3 .airctl:not(.drag) .ac-fill{transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+#v3 .airctl .ac-knob i{width:10px;height:10px;border-radius:50%;background:#FF3B5C}
+#v3 .airctl .ac-lbl{position:absolute;inset:0 10px 0 calc(var(--k) + 14px);display:flex;flex-direction:column;justify-content:center;pointer-events:none;min-width:0}
+#v3 .airctl .ac-lbl .lbl{font:700 13.5px/1.1 Archivo,system-ui;color:#f2f2f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v3 .airctl .ac-lbl .rec{font:600 10px 'JetBrains Mono',ui-monospace,monospace;font-style:normal;color:rgba(255,255,255,.8);margin-top:2px;white-space:nowrap}
+#v3 .airctl .ac-lbl .rec[hidden]{display:none}
+#v3 .airctl .ac-chev{position:absolute;right:9px;top:50%;transform:translateY(-50%);display:flex;gap:1px;pointer-events:none}
+#v3 .airctl .ac-chev i{width:6px;height:6px;border-right:2px solid #FF3B5C;border-top:2px solid #FF3B5C;transform:rotate(45deg);opacity:.25;animation:acchev 1.8s ease-in-out infinite}
+#v3 .airctl .ac-chev i:nth-child(2){animation-delay:.18s} #v3 .airctl .ac-chev i:nth-child(3){animation-delay:.36s}
+@keyframes acchev{0%,100%{opacity:.15}40%{opacity:.9}}
+@container (max-width:150px){ #v3 .airctl .ac-chev{display:none} }
+body.v3 #v3 #v2band > .c{overflow:hidden}
+/* live: the whole unit is on air — red, knob parked on the right, a stop square in it */
+#v3 .airctl[data-state="live"],#v3 .airctl[data-state="held"]{background:#FF3B5C;box-shadow:none}
+#v3 .airctl[data-state="live"] .ac-fill,#v3 .airctl[data-state="held"] .ac-fill{opacity:0}
+#v3 .airctl[data-state="live"] .ac-track,#v3 .airctl[data-state="held"] .ac-track{--p:1}
+#v3 .airctl[data-state="live"] .ac-knob,#v3 .airctl[data-state="held"] .ac-knob{background:#fff}
+#v3 .airctl[data-state="live"] .ac-knob i,#v3 .airctl[data-state="held"] .ac-knob i{border-radius:2px;width:10px;height:10px;background:#FF3B5C;animation:v3live2 1.6s ease-in-out infinite}
+#v3 .airctl[data-state="live"] .ac-lbl,#v3 .airctl[data-state="held"] .ac-lbl{inset:0 calc(var(--k) + 14px) 0 12px}
+#v3 .airctl[data-state="live"] .ac-chev,#v3 .airctl[data-state="held"] .ac-chev{display:none}
+#v3 .airctl[data-state="live"] .ac-hold,#v3 .airctl[data-state="held"] .ac-hold{color:#fff;box-shadow:inset -1px 0 0 rgba(255,255,255,.28)}
+#v3 .airctl[data-state="held"] .ac-hold.on{background:#FFB020;color:#1a1205}
+#v3 .airctl[data-state="held"]{background:#8f2a3a}
+#v3 .airctl[data-state="done"] .ac-knob i{background:#8e8e98}
+#v3 .airctl[data-state="done"] .ac-chev i{border-color:#8e8e98}
+/* dragging: the fill follows the hand; past the line it arms */
+#v3 .airctl.drag[data-state="live"] .ac-fill{opacity:1;background:rgba(0,0,0,.25)}
+#v3 .airctl.armed{box-shadow:inset 0 0 0 2px #fff}
+#v3 .airctl.nudge .ac-knob{animation:acnudge .5s ease}
+@keyframes acnudge{0%,100%{translate:0}35%{translate:14px}65%{translate:-3px}}
+#v3 .airctl[data-state="live"].nudge .ac-knob,#v3 .airctl[data-state="held"].nudge .ac-knob{animation-name:acnudgeb}
+@keyframes acnudgeb{0%,100%{translate:0}35%{translate:-14px}65%{translate:3px}}
+@media (prefers-reduced-motion:reduce){ #v3 .airctl .ac-chev i,#v3 .airctl .ac-knob i{animation:none!important} #v3 .airctl.nudge .ac-knob{animation:none} }
+@media (min-width:1101px){ #v3 .airctl{--h:46px;--k:38px;min-width:212px} }
+@media (max-width:1100px){ #v3 .airctl{--h:40px;--k:32px;min-width:150px;border-radius:10px} #v3 .airctl .ac-knob{border-radius:8px} #v3 .airctl .ac-lbl .lbl{font-size:12.5px} }
+@media (max-width:380px){ #v3 .airctl{min-width:128px} }
+@media (orientation:landscape) and (max-height:540px){ #v3 .airctl{--h:32px;--k:26px;min-width:132px;border-radius:8px} #v3 .airctl .ac-knob{border-radius:6px} #v3 .airctl .ac-lbl .lbl{font-size:11.5px} #v3 .airctl .ac-lbl .rec{font-size:8.5px;margin-top:1px} #v3 .airctl .ac-lbl{inset:0 8px 0 calc(var(--k) + 10px)} }
+
+/* =================== the contests sheet: out of the stage, up from the bottom =================== */
+body.v3 #shContests{z-index:60}
+body.v3 #shContests .pane{max-width:760px;width:min(760px,100%);background:#1c1c1f!important;border:0!important;border-radius:22px 22px 0 0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 -30px 60px -30px #000!important;max-height:min(86%,760px);animation:csup .26s cubic-bezier(.2,.8,.2,1)}
+@keyframes csup{from{transform:translate(-50%,40px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+@media (prefers-reduced-motion:reduce){ body.v3 #shContests .pane{animation:none} }
+body.v3 #shContests .grab{display:block;width:40px;height:4px;border-radius:2px;background:#3a3a42;margin:8px auto 0}
+body.v3 #shContests .ph{border-bottom:0!important;padding:10px 20px 6px!important;gap:12px}
+body.v3 #shContests .ph b{font:700 18px Archivo,system-ui!important;letter-spacing:-.01em!important;color:#f2f2f5!important}
+body.v3 #shContests .ph .close{width:34px;height:34px;padding:0!important;border-radius:50%!important;border:0!important;background:#2c2c32!important;color:transparent!important;position:relative;font-size:0!important;flex:none}
+body.v3 #shContests .ph .close::before,body.v3 #shContests .ph .close::after{content:"";position:absolute;left:10px;right:10px;top:16px;height:2px;border-radius:1px;background:#c9c9d2;transform:rotate(45deg)}
+body.v3 #shContests .ph .close::after{transform:rotate(-45deg)}
+body.v3 #shContests .pb{padding:4px 20px calc(18px + env(safe-area-inset-bottom))!important}
+body.v3 #shContests .cs-f{display:flex;gap:6px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
+body.v3 #shContests .cs-f::-webkit-scrollbar{display:none}
+body.v3 #shContests .cs-f button{flex:none;border:0;border-radius:999px;padding:7px 12px;background:#26262b;color:#a3a3ab;font:600 12.5px Archivo,system-ui;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+body.v3 #shContests .cs-f button i{font-style:normal;font-family:'JetBrains Mono',monospace;font-size:11px;color:#6e6e77}
+body.v3 #shContests .cs-f button[aria-pressed="true"]{background:#f2f2f5;color:#0a0a0c} body.v3 #shContests .cs-f button[aria-pressed="true"] i{color:#55555e}
+body.v3 #shContests .cs-f button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+body.v3 #shContests .cs-sec{font:600 11px Archivo,system-ui;letter-spacing:.06em;text-transform:uppercase;color:#6e6e77;margin:14px 2px 6px}
+body.v3 #shContests .cs-list{display:flex;flex-direction:column;gap:6px}
+body.v3 #shContests .csr{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:14px;background:#141417;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);color:#f2f2f5;cursor:pointer;font:inherit}
+body.v3 #shContests .csr:hover{background:#18181c}
+body.v3 #shContests .csr:focus-visible{outline:2px solid #fff;outline-offset:2px}
+body.v3 #shContests .csr.cur{box-shadow:inset 0 0 0 1.5px #35E1D0;background:#122120}
+body.v3 #shContests .cs-th{position:relative;width:44px;height:44px;border-radius:11px;display:grid;place-items:center;font:800 13px Archivo,system-ui;color:#0a0a0c}
+body.v3 #shContests .cs-th .lamp{position:absolute;right:-3px;top:-3px;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2.5px #141417;background:#55555e}
+body.v3 #shContests .cs-th .lamp.live{background:#FF3B5C;animation:v3live2 1.6s ease-in-out infinite} body.v3 #shContests .cs-th .lamp.open{background:#35E1D0} body.v3 #shContests .cs-th .lamp.done{background:#8e8e98}
+body.v3 #shContests .cs-m{display:flex;flex-direction:column;gap:3px;min-width:0}
+body.v3 #shContests .cs-m b{font:700 15px Archivo,system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.v3 #shContests .cs-s{font:500 12.5px Archivo,system-ui;color:#a3a3ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.v3 #shContests .cs-s .ph-live{color:#FF6B7F;font-weight:700} body.v3 #shContests .cs-s .ph-open{color:#35E1D0;font-weight:700} body.v3 #shContests .cs-s .ph-done{color:#8e8e98;font-weight:700}
+body.v3 #shContests .cs-t{display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden}
+body.v3 #shContests .cs-t i{font:600 10px 'JetBrains Mono',monospace;font-style:normal;color:#8e8e98;background:#1f1f24;border-radius:4px;padding:2px 5px;white-space:nowrap}
+body.v3 #shContests .cs-t i.money{color:#FFD27A;background:rgba(255,176,32,.1)}
+body.v3 #shContests .cs-r{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+body.v3 #shContests .cs-n{font:300 20px/1 Archivo,system-ui;font-variant-numeric:tabular-nums;color:#f2f2f5} body.v3 #shContests .cs-n small{font-size:12px;color:#6e6e77}
+body.v3 #shContests .cs-go{font:700 12px Archivo,system-ui;color:#0a0a0c;background:#f2f2f5;border-radius:8px;padding:6px 10px;white-space:nowrap}
+body.v3 #shContests .csr.cur .cs-go{background:none;color:#35E1D0;padding:6px 0}
+body.v3 #shContests .cs-paste{display:flex;gap:8px;margin-top:14px}
+body.v3 #shContests .cs-paste input{flex:1;min-width:0;background:#131316;border:0;box-shadow:inset 0 0 0 1px #2c2c33;border-radius:10px;padding:11px 12px;font:500 13px Archivo,system-ui;color:#f2f2f5}
+body.v3 #shContests .cs-paste input:focus{outline:none;box-shadow:inset 0 0 0 1px #35E1D0}
+body.v3 #shContests .cs-paste button{border:0;border-radius:10px;padding:0 16px;background:#2a2a30;color:#e6e6ea;font:600 13px Archivo,system-ui;cursor:pointer}
+body.v3 #shContests .cs-note{font:500 12px/1.45 Archivo,system-ui;color:#6e6e77;margin:10px 2px 0}
+body.v3 #shContests .cs-empty{font:500 13px Archivo,system-ui;color:#6e6e77;padding:18px 4px}
+@media (min-width:1101px){ body.v3 #shContests .pane{border-radius:22px!important;margin-bottom:24px;bottom:0} }
+@media (max-width:560px){ body.v3 #shContests .csr{grid-template-columns:40px minmax(0,1fr) auto;gap:10px;padding:9px 10px} body.v3 #shContests .cs-th{width:40px;height:40px} body.v3 #shContests .pb{padding:4px 14px calc(16px + env(safe-area-inset-bottom))!important} body.v3 #shContests .ph{padding:10px 14px 6px!important} }
+@media (orientation:landscape) and (max-height:540px){ body.v3 #shContests .pane{max-height:94%!important;width:min(640px,100%)} body.v3 #shContests .cs-t{display:none} body.v3 #shContests .csr{padding:7px 10px} }
+/* the HUD's title is the door to the sheet */
+#v3 .hcontest[aria-expanded="true"] svg{transform:rotate(180deg)}
+
+/* =================== buy-in: any amount, stepped or typed =================== */
+body.v3 #shLive .bstep{display:flex;align-items:center;gap:8px;margin:8px 0 2px}
+body.v3 #shLive .bstep button{width:40px;height:40px;flex:none;border:0;border-radius:10px;background:#26262b;color:#f2f2f5;font:500 22px/1 Archivo,system-ui;cursor:pointer;display:grid;place-items:center}
+body.v3 #shLive .bstep button:disabled{opacity:.35;cursor:not-allowed}
+body.v3 #shLive .bstep button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+body.v3 #shLive .bstep label{flex:1;min-width:0;display:flex;align-items:center;gap:4px;height:40px;padding:0 12px;border-radius:10px;background:#131316;box-shadow:inset 0 0 0 1px #2c2c33}
+body.v3 #shLive .bstep label:focus-within{box-shadow:inset 0 0 0 1px #35E1D0}
+body.v3 #shLive .bstep label span{font:600 16px Archivo,system-ui;color:#6e6e77}
+body.v3 #shLive .bstep input{flex:1;min-width:0;background:none;border:0;outline:none;color:#f2f2f5;font:600 18px Archivo,system-ui;font-variant-numeric:tabular-nums;padding:0}
+body.v3 #shLive .bstep input[aria-invalid="true"]{color:#FF6B7F}
+body.v3 #shLive .bstep em{font:600 11px Archivo,system-ui;font-style:normal;color:#6e6e77}
+body.v3 #shLive .bhint{font:500 11.5px Archivo,system-ui;color:#6e6e77;margin:2px 0 6px;min-height:14px}
+body.v3 #shLive .bhint.err{color:#FF6B7F}
+
+/* =================== the icon row on phones: it scrolls sideways under a finger =================== */
+@media (max-width:1100px){ #v3 .cr-track{touch-action:pan-x!important;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x proximity} #v3 .cr-stop{scroll-snap-align:start} }
+@media (orientation:landscape) and (max-height:540px){ #v3 .cr-track{touch-action:pan-x!important;overflow-x:auto!important} }
+
+/* =================== the ticker: the tape of calls =================== */
+#stageCards .tk .roll .ti{display:inline-flex;align-items:center;gap:.5rem;white-space:nowrap}
+#stageCards .tk .roll .ti .sd{font-style:normal;font-weight:800;letter-spacing:.06em;padding:1px 5px;border-radius:3px;font-size:.92em}
+#stageCards .tk .roll .ti .sd.L{background:rgba(22,199,132,.18);color:#35d99a} #stageCards .tk .roll .ti .sd.S{background:rgba(234,57,67,.2);color:#ff6b75}
+#stageCards .tk .roll .ti b{color:#fff}
+#stageCards .tk .roll .ti em{font-style:normal;color:#8e8e98}
+#stageCards .tk .roll .ti .bk{color:#d9d9e0} #stageCards .tk .roll .ti .ps{color:#8e8e98}
+#stageCards .tk .roll .ti .oc{font-weight:800;letter-spacing:.06em;font-size:.9em}
+#stageCards .tk .roll .ti .oc.took{color:#35d99a} #stageCards .tk .roll .ti .oc.stopped{color:#ff6b75} #stageCards .tk .roll .ti .oc.expired{color:#8e8e98} #stageCards .tk .roll .ti .oc.open{color:#FFB020}
+#stageCards .tk .roll .sep{color:#3a3a42}
+#stageCards .tk .tklbl{flex:none;position:relative;z-index:2;align-self:stretch;display:flex;align-items:center;gap:.4rem;padding:0 .7rem;background:#FF3B5C;color:#fff;font-weight:800;letter-spacing:.12em}
+#stageCards .tk .tklbl i{width:6px;height:6px;border-radius:50%;background:#fff;animation:v3live2 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){ #stageCards .tk .tklbl i{animation:none} }
+
+#stageCards .tk .roll{padding-left:0!important;gap:0!important;animation-name:tkloop!important}
+#stageCards .tk .roll .ti,#stageCards .tk .roll .sep{margin-right:.8rem}
+@keyframes tkloop{to{transform:translateX(-50%)}}
+
+/* phone portrait: the HUD gives the air control the width it needs; the name takes what is left */
+@media (max-width:1100px) and (orientation:portrait){
+  #v3 .hud{grid-template-columns:minmax(0,1fr) auto auto!important;column-gap:10px!important}
+  #v3 .airctl{min-width:118px}
+  #v3 .airctl.canhold{min-width:154px}
+  #v3 .airctl .ac-chev{display:none}
+}
+@media (max-width:1100px) and (orientation:portrait) and (max-width:370px){ #v3 .airctl{min-width:104px} #v3 .airctl.canhold{min-width:140px} #v3 .airctl .ac-lbl .lbl{font-size:11.5px} }
+/* a buy-in between the ruler's stops: the ruler stops pointing at a stop */
+body.v3 #shLive .lslider.custom line[stroke-width="2"],body.v3 #shLive .lslider.custom text[font-weight="700"],body.v3 #shLive .lslider.custom .ruler-chip{opacity:.28}
+body.v3 #v2tl .rnd{background:#141416!important;z-index:2;box-shadow:0 0 0 4px #141416}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage" aria-hidden="true"><video id="stageVid" muted playsinline></video><svg class="hostsil" viewBox="0 0 200 150" aria-hidden="true"><circle cx="100" cy="52" r="30"/><path d="M18 150c6-38 38-58 82-58s76 20 82 58z"/></svg><span class="hostcap">THE STAGE IS YOU · CAMERA OFF</span></div><div id="hostbadge"><span class="av" id="hostAv">YU</span><span id="hostNm">YOU · HOSTING</span></div>
+  <div id="logo">P.<small>PERCH · ARENA</small></div>
+  <div class="regime" id="regime"><i></i>—<small id="regimeSub"></small></div>
+  <div id="hud" data-state="compact">
+    <div class="hl hlc active" id="hlCompact"><div class="hcell"><i id="hc1l">BALANCE</i><b id="hBal">$10,000</b></div><div class="hcell"><i id="hc2l">OPEN</i><b id="hOpen">—</b></div><div class="hcell"><i id="hPnlLab">YOUR P&amp;L</i><b id="hPnl">—</b></div></div>
+    <div class="hl hln up" id="hlNotify"><span class="ng" id="nGlyph">◎</span><span class="nt"><b id="nHead"></b><span id="nSub"></span></span></div>
+    <div class="hl hle" id="hlExpanded"><button class="hudUp" id="hudUp">CLOSE</button><div class="hero"><i id="xheroLab">BALANCE</i><b id="xBal">$10,000</b></div><div class="hrow"><div class="hcell"><i id="x1l">YOUR SESSION P&amp;L</i><b id="xPnl">—</b></div><div class="hcell"><i id="x2l">OPEN</i><b id="xOpen">—</b></div><div class="hcell"><i id="x3l">MISSED</i><b id="xMiss">—</b></div></div><div class="chips" id="xChips"></div></div>
+  </div>
+  <span id="onair">STANDBY</span><button id="userbtn" title="Account">YOU</button>
+
+  <div id="board"><div class="lbh"><span id="bdRound">LEADERBOARD</span><b id="bdClock">—</b></div><div class="lbbar" id="bdBar"><i></i></div><div id="bdrows"></div><div class="lbtot" id="bdTot"></div></div>
+  <div id="program"></div><div id="stageCards"></div><div id="progbar" hidden><span class="lamp"></span><b id="progWho">HOST</b><span id="progKind">STAGE</span></div>
+  <div class="crawl"><div class="track" id="crawl"></div></div>
+
+  <div id="caller" hidden><b id="cWho"></b><span id="cClock"></span><span id="cTx"></span></div>
+  <div id="empty">The tape is quiet. Press play in the producer, or go live.</div>
+  <div id="deckwrap"><div id="deck"></div></div>
+  <div id="hem"><span class="lamp" id="hemLamp"></span></div>
+  <div id="chartmax"><div class="cm-sheet"><div class="cm-head"><button class="cmi" id="cmInfo" aria-pressed="false" aria-label="How to read this chart">i</button><select class="cmsel" id="cmTf" aria-label="Timeframe"></select><span class="cmcall" id="cmCall"><b>ESZ6</b> · CME</span><span class="hudx" id="cmReg">—</span><span class="led" id="cmClock"></span><button id="cmClose" aria-label="Close the chart">✕</button></div><svg id="cmSvg"></svg><div class="cm-act" id="cmAct" hidden></div><div class="cm-tip" id="cmTip" hidden><b>READING THIS CHART</b><div class="cm-legend"><span><b style="background:#E8613C"></b>POC · point of control</span><span><b style="background:#C9A24B"></b>value area, 70% of volume</span><span><b style="background:#4E6F84"></b>profile · segmented, heat-ranked</span><span><b style="background:#D9584B"></b>sells this bar</span><span><b style="background:#3FA98F"></b>buys this bar</span><span><b style="background:#DFA43C"></b>absorption wall</span><span><b style="background:#d8ff00"></b>your entry, with stop and take</span></div><p>Drag the chart to travel back through the session; double-tap to return to now. The timeframe buttons aggregate the same one-minute candles; the width slider changes how many are on screen.</p></div></div></div>
+
+  <nav id="bnav">
+    <div class="bl">
+      <button data-nav="tape" aria-pressed="true" title="The tape"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 6v12M16 6v12"/></svg></button>
+      <button id="cambtn" data-nav="cam" aria-pressed="false" title="Camera"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg><i class="pdot"></i></button>
+      <button data-nav="chart" title="Chart"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 5-8 4 5"/></svg></button>
+      <button data-nav="board" title="Board"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
+      <button data-nav="table" title="The table"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="6"/><circle cx="12" cy="12" r="2"/></svg></button>
+      <button data-nav="ledger" title="Ledger"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"/></svg></button>
+      <button data-nav="agents" title="Agents"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg></button>
+      <button data-nav="producer" title="Producer"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>
+    </div>
+    <div class="bm"><button id="hemBtn" aria-pressed="false" title="Arm the caller to read every lot">▶</button><span class="hemtx" id="hemTx">THE DESK IS QUIET</span></div>
+    <div class="br"><div id="mode"><button data-mode="studio" aria-pressed="true">ARENA</button><button data-mode="producer" aria-pressed="false">PRODUCER</button></div><div id="glswipe" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div class="gl-fill"></div><div class="gl-label" id="glLabel">SLIDE TO GO LIVE</div><div class="gl-knob"><i class="dot"></i></div></div></div>
+  </nav>
+
+  <!-- payload sheet: consent happens here -->
+  <div class="sheet" id="shPay"><div class="pane"><div class="ph"><b>CONSENT · <span id="pTok">—</span><span class="pclock" id="pClock">—</span></b><button class="close" data-close>CLOSE</button></div><div class="pb">
+    <div class="rface" id="pRuler"></div>
+    <div class="rface" id="pLevs" style="display:none"></div>
+    <p class="pline"><b id="pRisk">—</b> <span id="pAmtLab">if the stop is hit</span> · <i id="pTarget">—</i> <span id="pLevLab">if it takes</span><span class="pcap2" id="pCap">—</span></p>
+    <div class="pcta"><div class="hold" id="pHold"><span id="pHoldTx">HOLD · BACK $500</span></div><button class="top" id="pTop">TOP UP +$500</button></div>
+  </div></div></div>
+
+  <!-- board sheet (phones) -->
+  <div class="sheet" id="shBoard"><div class="pane"><div class="ph"><b>BOARD</b><button class="close" data-close>CLOSE</button></div><div class="pb" id="boardSheet"></div></div></div>
+  <!-- table -->
+  <div class="sheet" id="shTable"><div class="pane"><div class="ph"><b>THE TABLE</b><button class="close" data-close>CLOSE</button></div><div class="pb" id="tableBody"></div></div></div>
+  <!-- ledger -->
+  <div class="sheet" id="shLedger"><div class="pane"><div class="ph"><b>LEDGER</b><button class="close" data-close>CLOSE</button></div><div class="tabs" id="lTabs"><button data-t="open" aria-selected="true">OPEN</button><button data-t="booked">BOOKED</button><button data-t="missed">MISSED</button><button data-t="record">RECORD</button><button data-t="said">SAID</button><button data-t="seats">SEATS</button><button data-t="terms">TERMS</button></div><div class="pb" id="lBody"></div></div></div>
+  <!-- agents -->
+  <div class="sheet" id="shAgents"><div class="pane"><div class="ph"><b>AGENTS · THE LADDER</b><button class="close" data-close>CLOSE</button></div><div class="pb" id="agentsBody"></div></div></div>
+  <!-- account -->
+  <div class="sheet" id="shAccount"><div class="pane"><div class="ph"><b>ACCOUNT</b><button class="close" data-close>CLOSE</button></div><div class="pb" id="accountBody"></div></div></div>
+  <!-- invite / go live -->
+  <div class="sheet" id="shContests"><div class="pane" role="dialog" aria-modal="true" aria-labelledby="csTitle"><span class="grab" aria-hidden="true"></span><div class="ph"><b id="csTitle">Contests</b><button class="close" data-close aria-label="Close contests">CLOSE</button></div><div class="pb" id="csBody"></div></div></div>
+  <div class="sheet" id="shLive"><div class="pane"><div class="ph"><b>Go live</b><button class="close" data-close>CLOSE</button></div><div class="pb" id="liveBody"></div></div></div>
+  <!-- producer rail: the broadcast is what the contestants watch; the producer puts words and cards over it -->
+  <div id="prodRail"><div class="ph"><b>PRODUCER</b><span><button class="btn" id="recBtn" style="min-height:34px;padding:6px 10px">● REC</button> <button class="close" id="prodClose">ARENA</button></span></div><div class="tabs" id="pTabs"><button data-t="dir">CONTESTS</button><button data-t="board" aria-selected="true">SWITCH</button><button data-t="stream" id="trayStream">STREAM</button></div><div class="pb" id="prodBody"></div></div>
+  <div class="sheet" id="shTake"><div class="pane"><div class="ph"><b>THE TAKE</b><button class="close" data-close>CLOSE</button></div><div class="pb" id="takeBody"></div></div></div>
+  <div id="overlayOnly"><div class="bcast" id="ovl"></div></div>
+  <div id="toast"></div>
+</div>
+<script>

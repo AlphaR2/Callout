@@ -1,0 +1,194 @@
+<style>
+.ps-flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0}
+.ps-flow span{font:600 11px var(--mono);padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--text)}
+.ps-flow span.l4{border-color:var(--volt);color:var(--volt)} .ps-flow span.cam{border-color:var(--signal);color:var(--signal)} .ps-flow span.bell{border-color:var(--amber);color:var(--amber)}
+.ps-flow i{color:var(--faint);font-style:normal}
+.ps-tr{display:inline-block;white-space:nowrap;font:600 10px var(--mono);padding:1px 6px;border-radius:999px;border:1px solid currentColor}
+.ps-tr.pbp{color:var(--signal)} .ps-tr.col{color:var(--violet)}
+.ps-log{font:12px/1.55 var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;white-space:pre;color:var(--muted)}
+.ps-tl{min-width:720px;display:grid;gap:8px;padding:12px 0}
+.ps-tl-row{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center}
+.ps-tl-row b{font:600 11px var(--mono);color:var(--muted)}
+.ps-tl-track{display:flex;gap:2px}
+.ps-tl-track span{font:600 11px var(--mono);padding:7px 6px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid currentColor;background:var(--surface)}
+.ps-tl-track .col{color:var(--violet)} .ps-tl-track .pbp{color:var(--signal)} .ps-tl-track .bell{color:var(--amber)}
+.ps-tl-ticks{position:relative;height:16px;border-top:1px solid var(--line)}
+.ps-tl-ticks i{position:absolute;top:2px;font:11px var(--mono);font-style:normal;color:var(--faint);transform:translateX(-2px)}
+.ps-note{color:var(--muted);font-size:13px}
+</style>
+
+<h2 id="preshow">16 · The pre-show, cue by cue</h2>
+<p class="lede">Added 3 Oct 2026; <b>built in Producer V7 the same day</b> (decision A: tables of four). What changed in the build is under “Built in V7”, below. The pre-show is a programme, not one graphic. This section sets its order, how each graphic and layout is chosen, how long each one holds, and how every choice is written down with its reason, so the director can be taught when it is wrong.</p>
+
+<h3>What I understood</h3>
+<ol>
+<li><b>The pre-show has an order.</b> It opens on <i>Starting soon</i> (L4). Then the <i>Lineup</i> (the Full layout of cards). Then the <i>Bracket</i>, first to show how the contest works, then the full bracket with every name, drawn properly for 8 or 16 players. While players get set, the lineup <i>by heat</i> alternates with the bracket. As the start nears, the <i>Quad</i> of the heat: the four live 2:3 cameras. Then the <i>Split</i>: one player, their camera and their trading window. If two players have met before, the <i>Duel</i>. At the countdown, the <i>Bell</i>: countdown in the middle, S1 and S2 on the left, S3 and S4 on the right.</li>
+<li><b>Graphics are commentary.</b> The overlay engine is a commentator that speaks in pictures, on two tracks:
+  <ul><li><span class="ps-tr pbp">PLAY-BY-PLAY</span> reacts to what just happened: the leaderboard, a player arriving, cameras coming on, the bell. It waits its turn. Nothing jumps in on top of something still being said.</li>
+  <li><span class="ps-tr col">COLOUR</span> explains and fills: who is here, how the bracket works, who has met before, what is at stake. It never interrupts play-by-play.</li></ul></li>
+<li><b>A cue system (Q numbers).</b> Every graphic or layout airs as a numbered cue with a track, a trigger, a minimum and maximum hold, a priority and a reason. The cues line up in a queue, so a cue gets its time on air before the next one takes over.</li>
+<li><b>Every choice is written down.</b> For each cue the run log names the layout, the graphic in each zone, the track, the trigger and why. You read it, tell me what is wrong, and the rule changes.</li>
+</ol>
+
+<h3>The order</h3>
+<div class="ps-flow"><span class="l4">Q1 Starting soon</span><i>→</i><span class="l4">Q2 Lineup</span><i>→</i><span class="l4">Q3 Bracket · how it works</span><i>→</i><span class="l4">Q4 Full bracket</span><i>→</i><span class="l4">Q5 Heat lineup ⇄ bracket (loop)</span><i>→</i><span class="cam">Q6 Quad of the heat</span><i>→</i><span class="cam">Q7 Split · each player</span><i>→</i><span class="cam">Q8 Duel (if history)</span><i>→</i><span class="bell">Q9 Bell · 3·2·1·TRADE</span></div>
+<p>It runs in two blocks. <b>Q1–Q5 are the colour block</b>, which explains the show and fills time while players arrive; Q5 loops for as long as the doors stay open. <b>Q6–Q9 are the play-by-play block</b>, which follows readiness and the clock and brings the room to the bell. The play-by-play block takes over when the players are set or the bell is near, whichever comes first, and the Bell (Q9) can cut in at any moment, because the host rings it.</p>
+
+<h3>The cue sheet</h3>
+<div class="tw"><table>
+<thead><tr><th>Q</th><th>Track</th><th>Trigger</th><th>Layout · zones</th><th>Graphics</th><th>Hold</th><th>Sound</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td><b>Q1</b></td><td><span class="ps-tr col">COLOUR</span></td><td>Go live (doors open)</td><td>L4 moment, full frame</td><td>Starting soon: contest name, the LED clock to the first bell (or “doors open”), the field count, partners strip</td><td>min 20 s · until the field is shown or T−8:00</td><td>S0 sonic logo, then B1 bed</td><td>The show is on air before anyone is ready; this is the cover, and it says when the action starts.</td></tr>
+<tr><td><b>Q2</b></td><td><span class="ps-tr col">COLOUR</span></td><td>Q1 has held its minimum and 2 or more seats are in</td><td>Full · lineup (F)</td><td>Every seated player’s card in seed order, readiness ticks (READY or WAITING)</td><td>min 12 s · max 20 s</td><td>S11 tick per card as it lands</td><td>Who is playing tonight: the cast before the story.</td></tr>
+<tr><td><b>Q3</b></td><td><span class="ps-tr col">COLOUR</span></td><td>After Q2</td><td>Full · bracket (F), empty</td><td>The bracket’s shape without names: rounds, how many go through each, the final. One line: “Top 2 of each heat go through”</td><td>min 8 s · max 12 s</td><td>none</td><td>How it works, before who is where. Once per pre-show.</td></tr>
+<tr><td><b>Q4</b></td><td><span class="ps-tr col">COLOUR</span></td><td>After Q3</td><td>Full · bracket (F), named</td><td>The full bracket with every name, drawn for 8 or 16, the connectors drawn properly</td><td>min 12 s · max 20 s</td><td>none</td><td>Where each player starts and the path to the final.</td></tr>
+<tr><td><b>Q5</b></td><td><span class="ps-tr col">COLOUR</span></td><td>Loop while the doors stay open and the play-by-play block has not started</td><td>Full · lineup of one heat (F), then Full · bracket with that heat highlighted</td><td>Heat A’s four cards, then the bracket with heat A lit; then heat B; and so on</td><td>10–14 s each</td><td>B1 bed only</td><td>Fills the wait with something true and useful, one heat at a time, so 16 players never shrink to unreadable cards.</td></tr>
+<tr><td><b>Q6</b></td><td><span class="ps-tr pbp">PLAY-BY-PLAY</span></td><td>3 of the first heat’s 4 cameras live, or T−3:00 to a scheduled bell</td><td>Quad (T1–T4)</td><td>The four live cameras, each with its nameplate and a READY or WAITING tag; scorebug reads PRE-SHOW and the time to the bell</td><td>min 15 s · max 40 s</td><td>none (the tags pop silently)</td><td>The players are here and set; show the faces, live.</td></tr>
+<tr><td><b>Q7</b></td><td><span class="ps-tr pbp">PLAY-BY-PLAY</span></td><td>After Q6, for each player whose screen is shared</td><td>Split · screen (C + CAM)</td><td>The player’s trading window in C, their camera in CAM, a C-L3 lower third: name, seed, record</td><td>8–12 s per player</td><td>none</td><td>What each player will trade on; skipped for a player with no screen (never an empty window).</td></tr>
+<tr><td><b>Q8</b></td><td><span class="ps-tr col">COLOUR</span></td><td>Two players in the same heat have met before</td><td>Duel (CAM-A, C-MID, CAM-B)</td><td>Both cameras, the head-to-head: past meetings, wins, P&amp;L in those meetings</td><td>min 12 s · max 18 s</td><td>S10b versus hit</td><td>A rivalry is the best story in a pre-show. Skipped when nobody has met before: no invented rivalries.</td></tr>
+<tr><td><b>Q9</b></td><td><span class="ps-tr pbp">PLAY-BY-PLAY</span></td><td>The host rings the bell (the countdown starts)</td><td>Bell (S1, S2 · CD · S3, S4)</td><td>The countdown in the middle, the heat’s four players two either side, seeds in their tags</td><td>until GO</td><td>S2 ticks at 3, 2, 1; S2 GO</td><td>Everyone starts together. Preempts anything.</td></tr>
+</tbody></table></div>
+
+<h3 id="preshow-timeline">The timeline: what triggers each overlay</h3>
+<p>The director does not walk a list; it reads the show clock and the room, and the timeline decides which cues may fire. Four things can fire a cue. Everything else waits in the queue.</p>
+<div class="tw"><table>
+<thead><tr><th>Trigger</th><th>Source in V7</th><th>Track</th><th>Fires</th></tr></thead>
+<tbody>
+<tr><td><b>Clock mark</b></td><td>Time to the bell (the schedule, or <code>DOORS7.counting()</code> once the host starts it)</td><td><span class="ps-tr col">COLOUR</span> before T−3:00, <span class="ps-tr pbp">PLAY-BY-PLAY</span> after</td><td>T−10:00 Q1 · T−8:00 Q2 at the latest · T−3:00 Q6 at the latest · T−0:15 Q9</td></tr>
+<tr><td><b>Room state</b></td><td>Seats filled, cameras live, screens shared (<code>FIELD()</code>, program cams)</td><td><span class="ps-tr pbp">PLAY-BY-PLAY</span></td><td>Q2 when 2 or more are seated · Q6 when 3 of 4 cameras are live · Q7 per player with a screen</td></tr>
+<tr><td><b>Ledger fact</b></td><td>Past meetings between two players in the field</td><td><span class="ps-tr col">COLOUR</span></td><td>Q8, once per pair, in the gap after Q7</td></tr>
+<tr><td><b>Host action</b></td><td>Ring the bell, hold, technical hold</td><td>P0 (cuts in)</td><td>Q9 at once · Technical hold at once</td></tr>
+</tbody></table></div>
+
+<div class="tw"><div class="ps-tl" role="img" aria-label="A ten-minute pre-show: the colour block from T−10:00 to T−3:00, the play-by-play block from T−3:00 to the bell">
+<div class="ps-tl-row"><b>Phase</b><div class="ps-tl-track"><span class="col" style="flex:7">Doors open · colour block (explain and fill)</span><span class="pbp" style="flex:2.4">Set · play-by-play block</span><span class="bell" style="flex:.6">Bell</span></div></div>
+<div class="ps-tl-row"><b>Cues</b><div class="ps-tl-track"><span class="col" style="flex:.6">Q1</span><span class="col" style="flex:.6">Q2</span><span class="col" style="flex:.5">Q3</span><span class="col" style="flex:.6">Q4</span><span class="col" style="flex:4.7">Q5 heat lineup ⇄ bracket (loops)</span><span class="pbp" style="flex:.7">Q6</span><span class="pbp" style="flex:1">Q7 ×n</span><span class="col" style="flex:.7">Q8</span><span class="bell" style="flex:.6">Q9</span></div></div>
+<div class="ps-tl-row"><b>Marks</b><div class="ps-tl-ticks"><i style="left:0">T−10:00</i><i style="left:20%">T−8:00</i><i style="left:70%">T−3:00</i><i style="left:94%">0:15</i></div></div>
+</div></div>
+<p class="ps-note">Widths are approximate; each cue holds between its minimum and maximum. With the doors open and no bell time set, there are no clock marks: Q5 loops until room state fires Q6, and the host's bell fires Q9.</p>
+
+<p><b>The life of one cue.</b></p>
+<div class="ps-flow"><span>Trigger seen</span><i>→</i><span>Holds 2 s (settle)</span><i>→</i><span>Queued by priority: P0 bell and incidents · P1 play-by-play · P2 colour</span><i>→</i><span>Waits: current cue's min hold, then a 4 s gap</span><i>→</i><span>Airs</span><i>→</i><span>Leaves at max hold or when replaced</span><i>→</i><span>Logged with why (aired or skipped)</span></div>
+<p>A trigger that stops being true while it waits (a camera drops, a player leaves) is dropped, and the log says so. A P0 cue skips the settle, the wait and the gap.</p>
+
+<h3>How the cues are run</h3>
+<ul>
+<li><b>One queue, two tracks.</b> Play-by-play cues go to the front of the queue. Colour cues wait for a gap. A colour cue that is on air when a play-by-play cue arrives finishes its minimum hold, then gives way.</li>
+<li><b>Hold before you move.</b> Every cue keeps the frame for its minimum hold, so it can be read, the way a commentator finishes a sentence. Only a higher-priority cue cuts in. The Bell is priority 0 and cuts in at once.</li>
+<li><b>A lag on reactions.</b> Play-by-play reacts to a state that has held for 2 s (a camera that flickers on and off does not fire Q6), and it never fires within 4 s of the previous cue unless it is priority 0.</li>
+<li><b>Anchored to the bell.</b> With a scheduled bell, the block works back from it: the play-by-play block starts at T−3:00 at the latest. With the doors open and no time set, the colour block loops until the players are set or the host rings.</li>
+<li><b>No repeats without reason.</b> Q3 (how it works) airs once. Q4 airs again only if the field changed. Q5 walks the heats in order and starts over.</li>
+<li><b>Nothing empty.</b> A cue whose content is missing is skipped and logged as skipped, with why: no cameras, no screens, no history.</li>
+</ul>
+
+<h3>The run log: what you will read</h3>
+<p>Every cue writes one line, on screen under Director → Stage and in the show’s export. This is the shape, from a dry run with 8 players:</p>
+<div class="ps-log">T−9:58  Q1  COLOUR  Starting soon      F: Starting soon · LED to bell 10:00 · 0/8 in      held 20 s   why: on air, nobody ready yet
+T−9:38  Q2  COLOUR  Full · lineup      F: 6 cards (seed order) · 2 READY                    held 14 s   why: 6 of 8 seated: show the cast
+T−9:24  Q3  COLOUR  Full · bracket     F: shape only · 8 → 4 → final of 4                    held 10 s   why: once per pre-show: how it works
+T−9:14  Q4  COLOUR  Full · bracket     F: named · heat A, heat B                             held 16 s   why: where each player starts
+T−8:58  Q5  COLOUR  Lineup · heat A    F: 4 cards · 3 READY                                  held 12 s   why: loop while doors open (heat A)
+T−8:46  Q5  COLOUR  Bracket · heat A   F: bracket, heat A lit                                held 10 s   why: loop (heat A)
+  …
+T−3:00  Q6  PBP     Quad · heat A      T1–T4: 4 cameras live · READY ×4                      held 24 s   why: 4 of 4 cameras live for 2 s
+T−2:36  Q7  PBP     Split · Ada        C: Ada’s screen · CAM: Ada · C-L3: seed 1, 4–1        held 10 s   why: screen shared
+T−2:26  Q7  —       Split · Ben        skipped                                                         why: no screen shared
+T−2:26  Q8  COLOUR  Duel · Ada v Dara  CAM-A, C-MID: 3 past meetings, Ada 2–1, CAM-B         held 14 s   why: met before (3 rooms on the ledger)
+T−0:15  Q9  PBP     Bell               CD: 15 → GO · S1–S4 heat A                            preempt     why: the host rang the bell</div>
+
+<h3>What I extrapolated (tell me if any is wrong)</h3>
+<ul>
+<li><b>Starting soon is the cover, not a filler.</b> It is first and only first. The colour block never comes back to it unless the show is held.</li>
+<li><b>Lineup by heat, not a wall of cards.</b> At 16 players a single lineup has 16 small cards, so the full lineup (Q2) is shown once, and the loop (Q5) shows one heat of four at a time.</li>
+<li><b>The bracket has two faces.</b> “How it works” (shape only, once) and “who is where” (named, repeatable). The named bracket lights the heat the loop is on.</li>
+<li><b>Readiness drives the switch to cameras.</b> The Quad does not air with empty tiles. It waits for 3 of 4 live cameras, or the T−3:00 mark, whichever comes first, and a tile without a camera shows the player’s card.</li>
+<li><b>Split only with a real screen.</b> No placeholder windows on air.</li>
+<li><b>Duel only with real history.</b> From past rooms on the ledger, never invented.</li>
+<li><b>The Bell shows the heat that starts.</b> With heats in sequence, it is the first heat’s four; the other heats see the bell again before their own start.</li>
+</ul>
+
+<h3>Built in V7 (3 Oct): what it does, and where it differs from the plan</h3>
+<p>Decision A: V7 keeps its cut rounds (8 → 4 → 2 → 1). The pre-show presents the field as <b>tables of four</b>. Everything above is built as written, with these changes.</p>
+<div class="tw"><table>
+<thead><tr><th>Item</th><th>The plan said</th><th>V7 does</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td><b>Heats</b></td><td>Heats of four</td><td>Tables of four, snake-seeded: with 8, Table A is seeds 1, 4, 5, 8 and Table B is 2, 3, 6, 7. The bracket draws round one grouped by table; the scorebug reads “8 TRADERS · 2 TABLES”.</td><td>Every table gets a top and a bottom seed; V7’s rounds stay as they are.</td></tr>
+<tr><td><b>Q6 trigger</b></td><td>3 of 4 cameras live</td><td>3 of the table’s 4 seats <i>ready</i>, as the doors bar counts it: a camera (and a shared screen in Open Floor); a simulated seat counts as ready. Held 2 s.</td><td>The same test the host uses to ring the bell. Simulated seats have no camera, so a camera count would never fire.</td></tr>
+<tr><td><b>Q7 split</b></td><td>Each player with a screen</td><td>Only a window with something on it: a live shared screen, or a reconstruction that has candles. Before the bell in Reveal the tape has not started, so every Q7 is skipped and the log says why.</td><td>Never an empty window (R262).</td></tr>
+<tr><td><b>Q8 duel</b></td><td>Players with history</td><td>Two players at the same table who both appear in a room on the EarnDuel ledger that ended. C-MID shows the record by P&amp;L (for example 1–1), the rooms and each player’s result. Once per pair. Sound: S1s soft swish (the S10b versus hit is still on the sound designer’s list).</td><td>No invented rivalries: the ledger is the only source.</td></tr>
+<tr><td><b>Q9 bell</b></td><td>S1, S2 · countdown · S3, S4</td><td>As planned. With two tables, Table A stands beside the countdown for the first half of the 15 s and Table B for the second.</td><td>Everyone is seen before GO.</td></tr>
+<tr><td><b>Waiting</b></td><td>Q5 loops</td><td>After every table has had its block, the show holds on Q5 (table lineup ⇄ bracket, table by table). After a full lap the tables’ blocks are run again (the Quad only; each Split and Duel airs once per pre-show).</td><td>A long wait for the bell never airs the same thing twice in a row.</td></tr>
+<tr><td><b>Scorebug</b></td><td>“Pre-show” and the time to the bell</td><td>“DOORS OPEN · TO THE BELL” with the clock when the bell is scheduled; otherwise “DOORS OPEN · READY” and the ready count (8/8). No standings before the bell.</td><td>Nothing reads +$0.</td></tr>
+<tr><td><b>Where to read it</b></td><td>A run log</td><td>Director → Stage: “On air now” names the cue and its reason. The run log under it shows the last six cues with layout, zones, trigger and why; Copy and Save .txt give the whole log. In the console: <code>STAGEGRID.runLog()</code>.</td><td>So you can correct a choice by its number.</td></tr>
+</tbody></table></div>
+<p><b>A real run log from V7.</b> Open Floor, 8 seats, the host sharing a screen, two past rooms on the ledger. Holds are halved for the test:</p>
+<div class="ps-log">D+0:00    Q1   COLOUR   Starting soon                 held 12 s
+          layout: Starting soon (L4)
+          zones:  L4 (full frame): STARTING SOON · Thursday Open · THE BELL RINGS WHEN EVERYONE IS READY · 7 of 8 ready · BUG: DOORS OPEN · STRIP: the rundown
+          trigger: on air: the doors opened
+          why:    the show is on before anyone is ready; this is the cover, and it says when the action starts
+D+0:12    Q2   COLOUR   Lineup                        held 8 s
+          layout: Full · lineup
+          zones:  F: 8 cards in seed order (You, Ada Okafor, Ben Ruiz, Chen Wei, Dara Nwosu, Eli Berg, Fatima Sy, Gus Marino) · tags SEED n + READY/WAITING · SB: DOORS OPEN
+          trigger: 8 in the field (2 or more, held 2 s)
+          why:    the cast: who is here and who is ready
+D+0:20    Q3   COLOUR   Bracket · how it works        held 6 s
+          layout: Full · bracket
+          zones:  F: the bracket’s shape, empty slots · 8 → 4 → 2 → 1 · a caption under each round (who trades, how many go through)
+          trigger: after the lineup, once per pre-show
+          why:    how it works before who is where: the shape of the contest
+D+0:26    Q4   COLOUR   Full bracket                  held 6 s
+          layout: Full · bracket
+          zones:  F: the bracket, named · round 1 grouped by table (Table A: You, Chen Wei, Dara Nwosu, Gus Marino · Table B: Ada Okafor, Ben Ruiz, Eli Berg, Fatima Sy) · snake seeding
+          trigger: after the shape
+          why:    where each player starts: the bracket with every name, by table
+D+0:32    Q6   PBP      Quad · Table A                held 12 s
+          layout: Quad
+          zones:  T1–T4: You, Chen Wei, Dara Nwosu, Gus Marino · cameras 1/4 live (a tile without one shows the player’s card) · tags READY/WAITING · SB: DOORS OPEN
+          trigger: Table A: 4 of 4 ready, held 2 s
+          why:    the players are set: show their faces, live (Table A, 4 of 4 ready)
+D+0:44    Q7   PBP      Split · You                   held 5 s
+          layout: Split · screen
+          zones:  C: your trading window (live) · CAM: You · C-L3: seed 1, Table A
+          trigger: after the quad, each player of Table A with a screen (live)
+          why:    what you will trade on: the player and the trading window
+D+0:49    Q7   PBP      Split · Chen Wei              skipped
+          layout: Split · screen
+          why:    skipped: Chen Wei is a simulated seat; its trading window is rebuilt from the tape, which starts at the bell (never an empty window)
+D+0:49    Q7   PBP      Split · Dara Nwosu            skipped
+          layout: Split · screen
+          why:    skipped: Dara Nwosu is a simulated seat; its trading window is rebuilt from the tape, which starts at the bell (never an empty window)
+D+0:49    Q7   PBP      Split · Gus Marino            skipped
+          layout: Split · screen
+          why:    skipped: Gus Marino is a simulated seat; its trading window is rebuilt from the tape, which starts at the bell (never an empty window)
+D+0:49    Q8   COLOUR   Duel · Chen Wei v Dara Nwosu  held 7 s
+          layout: Duel
+          zones:  CAM-A: Chen Wei · C-MID: 2 past meetings, Chen 1–1, last: Wednesday Open · CAM-B: Dara Nwosu
+          trigger: a ledger fact: Chen Wei and Dara Nwosu met in 2 rooms
+          why:    a rivalry is the best story in a pre-show
+D+0:56    Q6   PBP      Quad · Table B                held 12 s
+          layout: Quad
+          zones:  T1–T4: Ada Okafor, Ben Ruiz, Eli Berg, Fatima Sy · cameras 0/4 live (a tile without one shows the player’s card) · tags READY/WAITING · SB: DOORS OPEN
+          trigger: Table B: 4 of 4 ready, held 2 s
+          why:    the players are set: show their faces, live (Table B, 4 of 4 ready)
+D+1:08    Q7   PBP      Split · Ada Okafor            skipped
+          layout: Split · screen
+          why:    skipped: Ada Okafor is a simulated seat; its trading window is rebuilt from the tape, which starts at the bell (never an empty window)
+D+1:08    Q7   PBP      Split · Ben Ruiz              skipped
+          layout: Split · screen
+          why:    skipped: Ben Ruiz is a simulated seat; its trading window is rebuilt from the tape, which starts at the bell (never an empty window)
+D+1:08    Q7   PBP      Split · Eli Berg              skipped
+          layout: Split · screen
+          why:    skipped: Eli Berg is a simulated seat; its trading window is rebuilt from the tape, which starts at the bell (never an empty window)
+D+1:08    Q7   PBP      Split · Fatima Sy             skipped
+          layout: Split · screen</div>
+
+<h3>Rules R259–R262 (built in V7, 3 Oct · evals)</h3>
+<div class="tw"><table>
+<thead><tr><th>Rule</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td><b>R259 · The show runs on a cue sheet</b></td><td>Every layout and graphic airs as a numbered cue with a track (play-by-play or colour), a trigger, a minimum and maximum hold, a priority and a reason. The run log records each cue, aired or skipped, with its reason.</td></tr>
+<tr><td><b>R260 · Hold before you move</b></td><td>A cue keeps the frame for its minimum hold; only a higher priority cuts in. Play-by-play reacts to a state that has held for 2 s, and never within 4 s of the last cue unless it is priority 0.</td></tr>
+<tr><td><b>R261 · Play-by-play first, colour fills</b></td><td>Events, readiness and the clock drive play-by-play. Colour fills the gaps in a fixed rotation and never interrupts play-by-play.</td></tr>
+<tr><td><b>R262 · The pre-show runs in order</b></td><td>Starting soon → Lineup → Bracket (how it works) → Full bracket → heat lineups alternating with the bracket → Quad of the heat when set → Split per player with a screen → Duel when two players have history → Bell. Nothing airs empty.</td></tr>
+</tbody></table></div>

@@ -1,0 +1,21 @@
+<h3 id="preshow-timeline">The timeline: what triggers each overlay</h3>
+<p>The director does not walk a list; it reads the show clock and the room, and the timeline decides which cues may fire. Four things can fire a cue. Everything else waits in the queue.</p>
+<div class="tw"><table>
+<thead><tr><th>Trigger</th><th>Source in V7</th><th>Track</th><th>Fires</th></tr></thead>
+<tbody>
+<tr><td><b>Clock mark</b></td><td>Time to the bell (the schedule, or <code>DOORS7.counting()</code> once the host starts it)</td><td><span class="ps-tr col">COLOUR</span> before T−3:00, <span class="ps-tr pbp">PLAY-BY-PLAY</span> after</td><td>T−10:00 Q1 · T−8:00 Q2 at the latest · T−3:00 Q6 at the latest · T−0:15 Q9</td></tr>
+<tr><td><b>Room state</b></td><td>Seats filled, cameras live, screens shared (<code>FIELD()</code>, program cams)</td><td><span class="ps-tr pbp">PLAY-BY-PLAY</span></td><td>Q2 when 2 or more are seated · Q6 when 3 of 4 cameras are live · Q7 per player with a screen</td></tr>
+<tr><td><b>Ledger fact</b></td><td>Past meetings between two players in the field</td><td><span class="ps-tr col">COLOUR</span></td><td>Q8, once per pair, in the gap after Q7</td></tr>
+<tr><td><b>Host action</b></td><td>Ring the bell, hold, technical hold</td><td>P0 (cuts in)</td><td>Q9 at once · Technical hold at once</td></tr>
+</tbody></table></div>
+
+<div class="tw"><div class="ps-tl" role="img" aria-label="A ten-minute pre-show: the colour block from T−10:00 to T−3:00, the play-by-play block from T−3:00 to the bell">
+<div class="ps-tl-row"><b>Phase</b><div class="ps-tl-track"><span class="col" style="flex:7">Doors open · colour block (explain and fill)</span><span class="pbp" style="flex:2.75">Set · play-by-play block</span><span class="bell" style="flex:.6">Bell</span></div></div>
+<div class="ps-tl-row"><b>Cues</b><div class="ps-tl-track"><span class="col" style="flex:.6">Q1</span><span class="col" style="flex:.6">Q2</span><span class="col" style="flex:.5">Q3</span><span class="col" style="flex:.6">Q4</span><span class="col" style="flex:4.7">Q5 heat lineup ⇄ bracket (loops)</span><span class="pbp" style="flex:.7">Q6</span><span class="pbp" style="flex:1.2">Q7 ×n</span><span class="col" style="flex:.85">Q8</span><span class="bell" style="flex:.6">Q9</span></div></div>
+<div class="ps-tl-row"><b>Marks</b><div class="ps-tl-ticks"><i style="left:0">T−10:00</i><i style="left:20%">T−8:00</i><i style="left:70%">T−3:00</i><i style="left:94%">0:15</i></div></div>
+</div></div>
+<p class="ps-note">Widths are approximate; each cue holds between its minimum and maximum. With the doors open and no bell time set, there are no clock marks: Q5 loops until room state fires Q6, and the host's bell fires Q9.</p>
+
+<p><b>The life of one cue.</b></p>
+<div class="ps-flow"><span>Trigger seen</span><i>→</i><span>Holds 2 s (settle)</span><i>→</i><span>Queued by priority: P0 bell and incidents · P1 play-by-play · P2 colour</span><i>→</i><span>Waits: current cue's min hold, then a 4 s gap</span><i>→</i><span>Airs</span><i>→</i><span>Leaves at max hold or when replaced</span><i>→</i><span>Logged with why (aired or skipped)</span></div>
+<p>A trigger that stops being true while it waits (a camera drops, a player leaves) is dropped, and the log says so. A P0 cue skips the settle, the wait and the gap.</p>

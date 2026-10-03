@@ -1,0 +1,243 @@
+{
+ "contest": {
+  "id": "c-hfm02l",
+  "name": "Thursday Open",
+  "size": 8,
+  "play": "reveal",
+  "createdAt": 1790990218347,
+  "preshowMin": 5,
+  "roundMin": 30,
+  "breakMin": 5
+ },
+ "newc": "{\"id\":\"c-hfm02l\",\"at\":1790990232883,\"ended\":false}",
+ "gl": {
+  "start": "scheduled",
+  "spons": "free",
+  "seating": "invite",
+  "style": "standard",
+  "color": 0,
+  "date": null,
+  "doors": null,
+  "bell": null,
+  "asked": true,
+  "passes": {
+   "sent": 1,
+   "claimed": 1
+  }
+ },
+ "invited": [
+  "s1",
+  "s2",
+  "s4",
+  "s6",
+  "s3"
+ ],
+ "room": {
+  "access": "invite",
+  "entry": "free",
+  "buyIn": 25,
+  "rakeBps": 1000,
+  "currency": "USDC",
+  "settled": false
+ },
+ "roomSeats": [],
+ "inv": {
+  "c-hfm02l": {
+   "contest": "c-hfm02l",
+   "recs": [
+    {
+     "id": "inv-localThursdayOpen-s1",
+     "contest": "c-hfm02l",
+     "person": "s1",
+     "name": "Ada Okafor",
+     "av": "AO",
+     "seat": "C-02",
+     "via": "invite",
+     "status": "claimed",
+     "passes": [
+      {
+       "tier": "qualifier",
+       "serial": "ED-THUR-QF-0002",
+       "at": 1790990217387
+      }
+     ],
+     "history": [
+      {
+       "status": "issued",
+       "at": 1790990217387,
+       "by": "host",
+       "sim": true
+      },
+      {
+       "status": "opened",
+       "at": 1790990217387,
+       "by": "host",
+       "sim": true
+      },
+      {
+       "status": "claimed",
+       "at": 1790990217387,
+       "by": "host",
+       "sim": true
+      }
+     ],
+     "createdAt": 1790990217387
+    },
+    {
+     "id": "inv-localThursdayOpen-s2",
+     "contest": "c-hfm02l",
+     "person": "s2",
+     "name": "Ben Ruiz",
+     "av": "BR",
+     "seat": "C-03",
+     "via": "invite",
+     "status": "claimed",
+     "passes": [
+      {
+       "tier": "qualifier",
+       "serial": "ED-THUR-QF-0003",
+       "at": 1790990217387
+      }
+     ],
+     "history": [
+      {
+       "status": "issued",
+       "at": 1790990217387,
+       "by": "host",
+       "sim": true
+      },
+      {
+       "status": "opened",
+       "at": 1790990217387,
+       "by": "host",
+       "sim": true
+      },
+      {
+       "status": "claimed",
+       "at": 1790990217387,
+       "by": "host",
+       "sim": true
+      }
+     ],
+     "createdAt": 1790990217387
+    },
+    {
+     "id": "inv-localThursdayOpen-s4",
+     "contest": "c-hfm02l",
+     "person": "s4",
+     "name": "Dara Nwosu",
+     "av": "DN",
+     "seat": "C-04",
+     "via": "invite",
+     "status": "claimed",
+     "passes": [
+      {
+       "tier": "qualifier",
+       "serial": "ED-THUR-QF-0004",
+       "at": 1790990217387
+      }
+     ],
+     "history": [
+      {
+       "status": "issued",
+       "at": 1790990217387,
+       "by": "host",
+       "sim": true
+      },
+      {
+       "status": "opened",
+       "at": 1790990217387,
+       "by": "host",
+       "sim": true
+      },
+      {
+       "status": "claimed",
+       "at": 1790990217387,
+       "by": "host",
+       "sim": true
+      }
+     ],
+     "createdAt": 1790990217387
+    },
+    {
+     "id": "inv-localThursdayOpen-s6",
+     "contest": "c-hfm02l",
+     "person": "s6",
+     "name": "Fatima Sy",
+     "av": "FS",
+     "seat": "C-05",
+     "via": "invite",
+     "status": "claimed",
+     "passes": [
+      {
+       "tier": "qualifier",
+       "serial": "ED-THUR-QF-0005",
+       "at": 1790990217387
+      }
+     ],
+     "history": [
+      {
+       "status": "issued",
+       "at": 1790990217387,
+       "by": "host",
+       "sim": true
+      },
+      {
+       "status": "opened",
+       "at": 1790990217387,
+       "by": "host",
+       "sim": true
+      },
+      {
+       "status": "claimed",
+       "at": 1790990217387,
+       "by": "host",
+       "sim": true
+      }
+     ],
+     "createdAt": 1790990217387
+    },
+    {
+     "id": "inv-c-hfm02l-s3",
+     "contest": "c-hfm02l",
+     "person": "s3",
+     "name": "Chen Wei",
+     "av": "CW",
+     "seat": "C-06",
+     "via": "invite",
+     "status": "claimed",
+     "passes": [
+      {
+       "tier": "qualifier",
+       "serial": "ED-THUR-QF-0006",
+       "at": 1790990225456
+      }
+     ],
+     "history": [
+      {
+       "status": "issued",
+       "at": 1790990225456,
+       "by": "host",
+       "sim": true
+      },
+      {
+       "status": "opened",
+       "at": 1790990225456,
+       "by": "host",
+       "sim": true
+      },
+      {
+       "status": "claimed",
+       "at": 1790990225456,
+       "by": "host",
+       "sim": true
+      }
+     ],
+     "createdAt": 1790990225456
+    }
+   ]
+  }
+ },
+ "csHas": false,
+ "setupKey": true
+}

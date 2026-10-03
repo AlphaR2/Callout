@@ -1,0 +1,305 @@
+<title>EarnDuel Campaign Playbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0B0C0E;--surface:#121316;--raised:#1A1B1F;--line:#2A2D33;--soft:#1E2024;--text:#F3F3EE;--muted:#A2A6B0;--faint:#6B707B;--volt:#D7F04A;--signal:#4FD6C8;--short:#F0445A;--amber:#F0AE3C;--long:#3DDC84;
+  --paper:#F6F4EC;--paper-ink:#16171A;--paper-faint:#7A7C80;--paper-line:#CFCCC0;
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;--body:"Geist",ui-sans-serif,system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){color-scheme:light;--bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;--text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;--volt:#6F8208;--signal:#127A70;--short:#C21F36;--amber:#9A6103;--long:#1E8449;--paper:#FFFFFF;--paper-line:#D6D3C6}}
+:root[data-theme="light"]{color-scheme:light;--bg:#F3F3EE;--surface:#FBFBF7;--raised:#EAEAE2;--line:#D6D6CC;--soft:#E4E4DB;--text:#0B0C0E;--muted:#4B4F58;--faint:#7C808A;--volt:#6F8208;--signal:#127A70;--short:#C21F36;--amber:#9A6103;--long:#1E8449;--paper:#FFFFFF;--paper-line:#D6D3C6}
+:root[data-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:15px/1.62 var(--body);margin:0;padding-inline:20px;padding-block:0 72px}
+.wrap{max-width:980px;margin:0 auto}
+a{color:var(--signal)}
+h1{font:700 clamp(30px,5vw,52px)/1.04 var(--display);letter-spacing:-.025em;margin:20px 0 14px;text-wrap:balance}
+h2{font:500 22px/1.25 var(--display);margin:56px 0 12px;text-wrap:balance}
+h3{font:600 17px var(--body);margin:28px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+ul,ol{padding-left:20px;margin:0 0 12px;max-width:74ch} li{margin-bottom:6px}
+.meta{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.lede{font-size:18px;color:var(--muted);max-width:62ch}
+.k{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--volt)}
+code{font:13px var(--mono);background:var(--raised);padding:1px 5px;border-radius:4px}
+.note{font-size:13.5px;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:12px 14px;margin:12px 0}
+nav.toc{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:12px 16px;margin:24px 0;font-size:14px}
+nav.toc ol{margin:6px 0 0;padding-left:20px;columns:2;column-gap:28px}
+@media (max-width:620px){nav.toc ol{columns:1}}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:680px}
+th{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:left;padding:9px 12px;border-bottom:1px solid var(--line)}
+td{padding:10px 12px;border-top:1px solid var(--soft);vertical-align:top}
+tr:first-child td{border-top:0}
+td b{font-weight:600}
+
+/* the loop */
+.loop{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:16px 0;counter-reset:s}
+.loop div{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px;position:relative;counter-increment:s}
+.loop div::before{content:counter(s,decimal-leading-zero);font:500 11px var(--mono);color:var(--volt);display:block;margin-bottom:4px}
+.loop b{display:block;font:600 14px var(--body)}
+.loop span{font-size:13px;color:var(--muted)}
+
+/* the hero campaign */
+.camp{border:1px solid var(--volt);border-radius:18px;background:var(--surface);padding:clamp(18px,3vw,30px);margin:18px 0;display:grid;gap:14px}
+.camp .big{font:700 clamp(40px,8vw,88px)/.95 var(--display);letter-spacing:-.035em;margin:0}
+.camp .big s{text-decoration-thickness:.09em;text-decoration-color:var(--short);color:var(--faint)}
+.camp .tag{font:500 clamp(17px,2.4vw,22px)/1.35 var(--body);color:var(--text);max-width:40ch;margin:0}
+
+/* the receipt */
+.rcpt-wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:20px;align-items:start;margin:18px 0}
+@media (max-width:820px){.rcpt-wrap{grid-template-columns:1fr}}
+.rcpt{background:var(--paper);border:1px solid var(--paper-line);color:var(--paper-ink);border-radius:4px;padding:22px 20px 26px;font:13px/1.5 var(--mono);box-shadow:0 18px 40px rgba(0,0,0,.35);position:relative;
+  -webkit-mask:radial-gradient(circle 7px at 50% 100%,transparent 6.5px,#000 7px) 0 0/16px 100% repeat-x;mask:radial-gradient(circle 7px at 50% 100%,transparent 6.5px,#000 7px) 0 0/16px 100% repeat-x}
+.rcpt h4{font:700 15px var(--display);letter-spacing:.02em;margin:0;text-align:center}
+.rcpt .sub{text-align:center;color:var(--paper-faint);font-size:11px;margin:2px 0 12px}
+.rcpt .cat{border-top:1px dashed var(--paper-line);margin-top:10px;padding-top:8px;font-size:10.5px;letter-spacing:.12em;color:var(--paper-faint)}
+.rcpt label{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:baseline;padding:4px 0;cursor:pointer}
+.rcpt label input{accent-color:#16171A;margin:0;transform:translateY(2px)}
+.rcpt label small{display:block;color:var(--paper-faint);font-size:10.5px}
+.rcpt label .v{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rcpt label.del .nm b{text-decoration:line-through;text-decoration-color:#C21F36;text-decoration-thickness:2px}
+.rcpt label.del .v{color:#1E8449}
+.rcpt .tot{border-top:1px solid var(--paper-ink);margin-top:12px;padding-top:10px;display:grid;gap:3px}
+.rcpt .tot div{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.rcpt .tot .grand{font:700 18px var(--display);margin-top:6px}
+.rcpt .tot .grand span:last-child{color:#1E8449}
+.rcpt .stamp{margin-top:14px;text-align:center;font-size:10.5px;color:var(--paper-faint)}
+.ctl{display:grid;gap:14px}
+.ctl fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0;background:var(--surface)}
+.ctl legend{font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);padding:0 4px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{font:500 12.5px var(--mono);padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.ctl input[type=range]{width:100%;accent-color:var(--volt)}
+.out{display:grid;gap:8px}
+.out div{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 14px}
+.out i{display:block;font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-style:normal}
+.out b{display:block;font:700 26px/1.15 var(--display);font-variant-numeric:tabular-nums}
+.out span{font-size:13px;color:var(--muted)}
+.btn{font:600 13px var(--mono);padding:10px 14px;border-radius:10px;border:1px solid var(--volt);background:var(--volt);color:#0B0C0E;cursor:pointer}
+
+/* copy cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:14px 0}
+.card{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px 16px}
+.card .k{display:block;margin-bottom:6px}
+.card q{display:block;font:600 18px/1.3 var(--body);quotes:none}
+.card p{font-size:13.5px;color:var(--muted);margin:8px 0 0}
+.feel{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.feel div{border-left:3px solid var(--short);background:var(--surface);border-radius:4px;padding:10px 14px}
+.feel div.to{border-left-color:var(--long)}
+.feel b{display:block;font-weight:600;margin-bottom:2px}
+.feel span{font-size:13.5px;color:var(--muted)}
+
+/* the sequence */
+.seq{display:grid;gap:0;margin:14px 0;border-left:2px solid var(--line);padding-left:18px}
+.seq > div{position:relative;padding:0 0 18px}
+.seq > div::before{content:"";position:absolute;left:-25px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--volt)}
+.seq .when{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--signal)}
+.seq b{display:block;font-weight:600;margin:2px 0}
+.seq .msg{font-size:14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:6px;max-width:70ch}
+.seq .why{font-size:12.5px;color:var(--faint);margin-top:6px}
+footer{font:12px var(--mono);color:var(--faint);border-top:1px solid var(--line);padding-top:14px;margin-top:56px}
+</style>
+<div class="wrap">
+<p class="meta" style="margin-top:40px">EarnDuel · Marketing · Campaign playbook v1 · 1 Oct 2026 · prices checked 28 Sep–1 Oct 2026</p>
+<h1>The Campaign Playbook</h1>
+<p class="lede">How EarnDuel finds trading creators, wins them and keeps them. Every campaign runs the same workflow, so each one can be planned, shipped, measured and repeated. Campaign 01 is <b>Delete</b>: the apps, the editors and the hours a trader can stop paying for.</p>
+
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol>
+<li><a href="#loop">The workflow every campaign runs</a></li><li><a href="#feel">Who we are talking to, and what they feel</a></li><li><a href="#delete">Campaign 01 · Delete</a></li><li><a href="#receipt">The Delete receipt</a></li>
+<li><a href="#creative">Lines, hooks and formats</a></li><li><a href="#journey">The message sequence</a></li><li><a href="#measure">How we know it worked</a></li><li><a href="#rules">Guardrails</a></li><li><a href="#next">The next campaigns</a></li><li><a href="#src">Sources</a></li></ol></nav>
+
+<h2 id="loop">1 · The workflow every campaign runs</h2>
+<p>A campaign is not a post. It is one emotional idea carried from the first ad to the tenth month, through nine steps. Fill all nine before anything ships; if one is empty, the campaign is not ready.</p>
+<div class="loop">
+<div><b>The feeling</b><span>One truth the trader already feels, in their words.</span></div>
+<div><b>The promise</b><span>What changes for them. One sentence.</span></div>
+<div><b>The proof</b><span>A number, a receipt or a clip they can check.</span></div>
+<div><b>The hook asset</b><span>The thing people share: a receipt, a video, a challenge.</span></div>
+<div><b>Channels</b><span>Where traders already are, in the order we use them.</span></div>
+<div><b>The yes moment</b><span>The one action that converts: sign up, create a contest.</span></div>
+<div><b>First win</b><span>Their first show produced, first clip posted, inside a day.</span></div>
+<div><b>Keep loop</b><span>A recurring message that proves the promise again.</span></div>
+<div><b>Measure</b><span>The Ledger numbers this campaign moves.</span></div>
+</div>
+<p>The stages after the click are the same for every campaign: <b>attract → convert → first win → keep → refer</b>. Each campaign writes its own messages for each stage (section 6 shows Delete's).</p>
+
+<h2 id="feel">2 · Who we are talking to, and what they feel</h2>
+<p><b>The trader-creator.</b> Trades every day, streams or posts about it, has 500 to 50,000 followers and wants more. Good at reading a chart. Not trained to edit video, and doesn't want to be. Pays for a stack of tools before the audience pays them anything.</p>
+<p>We win them at the level of identity: <b>you are a trader, not an editor.</b> The pain is not the price of one app. It is the feeling of running a production company to share what you're good at.</p>
+<div class="feel">
+<div><b>The 2 a.m. export bar</b><span>The stream ended at 11. The clip is still rendering. Tomorrow's session starts at 8.</span></div>
+<div><b>The move is old news</b><span>Called the breakout live. By the time the clip is cut, captioned and posted, it's three days late and nobody cares.</span></div>
+<div><b>Paying to be seen</b><span>Six renewal emails a month. Spending before earning, every month.</span></div>
+<div><b>Screenshots don't count</b><span>Anyone can fake a P&amp;L screenshot. Real traders get lumped in with the fakers.</span></div>
+<div class="to"><b>What they want instead</b><span>Trade. Go live. Have the show, the clips and the thumbnails done. Get paid when people copy them.</span></div>
+</div>
+<p class="note">Write every line as if the trader said it first. If it sounds like a software brochure (“streamline your workflow”), rewrite it until it sounds like a trader complaining in a group chat.</p>
+
+<h2 id="delete">3 · Campaign 01 · Delete</h2>
+<div class="camp">
+<span class="k">Campaign 01 · Delete</span>
+<p class="big">Delete <s>the stack.</s><br>Keep the money.</p>
+<p class="tag">Every app between your trade and your audience is a bill. EarnDuel produces the show, cuts the clips and makes the thumbnails. Delete the rest.</p>
+</div>
+<div class="tw"><table>
+<thead><tr><th>Step</th><th>Delete</th></tr></thead><tbody>
+<tr><td><b>The feeling</b></td><td>“I'm paying for six apps and an editor before I've made a cent from my audience, and I'm still up at 2 a.m. exporting.”</td></tr>
+<tr><td><b>The promise</b></td><td>Delete your streaming, editing, clipping and thumbnail apps. EarnDuel does that work, for less than the apps cost, and pays you when people copy your trades.</td></tr>
+<tr><td><b>The proof</b></td><td>The Delete receipt (section 4): each app, its monthly price, struck through, and what's left in your pocket. Dated, sourced list prices.</td></tr>
+<tr><td><b>The hook asset</b></td><td>A screen recording of a phone: long-press, icons jiggle, tap ×, app gone, the receipt total ticks up. Ends on the trader's own receipt. Plus the receipt as a shareable image.</td></tr>
+<tr><td><b>Channels</b></td><td>1 · Trading creators we sign first (their own “delete” video). 2 · X and TikTok / Reels / Shorts. 3 · Trading Telegram and Discord groups (the receipt link, not an ad). 4 · Paid only once organic finds the winning hook.</td></tr>
+<tr><td><b>The yes moment</b></td><td>“Build my receipt” → sign up → <b>create your first contest</b>. The receipt carries over into their account.</td></tr>
+<tr><td><b>First win</b></td><td>Within 24 hours: their first show produced and the first clip posted with no editing. Their receipt updates: “1 show · 0 hours editing”.</td></tr>
+<tr><td><b>Keep loop</b></td><td>The monthly <b>Kept</b> statement: money not spent on apps, hours not spent editing, money earned on EarnDuel. Plus a cancel reminder 5 days before each old app renews.</td></tr>
+<tr><td><b>Measure</b></td><td>Receipts built, sign-ups from receipts, rooms created, bell rate, returning traders, apps marked cancelled (section 7).</td></tr>
+</tbody></table></div>
+
+<h2 id="receipt">4 · The Delete receipt</h2>
+<p>This is the campaign's centre: a live version of the landing page tool and of the image people share. Tick what you use today; everything ticked is deleted when you move to EarnDuel. Prices are public list prices; nothing here is a promise of earnings.</p>
+<div class="rcpt-wrap">
+<div class="rcpt" id="rcpt" aria-live="polite">
+<h4>DELETE RECEIPT</h4>
+<p class="sub">EARNDUEL · <span id="rDate"></span> · PER MONTH</p>
+<div id="rLines"></div>
+<div class="tot">
+<div><span>You pay today</span><span id="rToday"></span></div>
+<div><span id="rPlanName">EarnDuel</span><span id="rPlan"></span></div>
+<div class="grand"><span>You keep</span><span id="rKeep"></span></div>
+<div><span>A year</span><span id="rYear"></span></div>
+<div><span>Hours back a month</span><span id="rHours"></span></div>
+</div>
+<p class="stamp">YOU TRADE. WE PRODUCE. · EARNDUEL.COM</p>
+</div>
+<div class="ctl">
+<fieldset><legend>Prices</legend><div class="seg" id="sPt"><button data-v="lo" aria-pressed="true">Low end (ads use this)</button><button data-v="hi" aria-pressed="false">High end</button></div></fieldset>
+<fieldset><legend>EarnDuel plan</legend><div class="seg" id="sPlan"><button data-v="29" aria-pressed="true">Starter $29</button><button data-v="99" aria-pressed="false">Pro $99</button><button data-v="299" aria-pressed="false">Studio $299</button></div></fieldset>
+<fieldset><legend>Shows a month · <b id="shV">4</b></legend><input type="range" id="sh" min="1" max="20" value="4" aria-label="Shows a month"></fieldset>
+<fieldset><legend>Hours editing per show · <b id="hrV">3</b></legend><input type="range" id="hr" min="0" max="10" value="3" aria-label="Hours editing per show"></fieldset>
+<div class="out">
+<div><i>Apps alone</i><b id="oApps"></b><span id="oAppsS"></span></div>
+<div><i>Ad headline this receipt supports</i><b id="oHead" style="font-size:20px"></b></div>
+</div>
+<button class="btn" id="copy">Copy the receipt as text</button>
+</div>
+</div>
+<p class="note"><b>The honest floor.</b> With software only, at low-end list prices, a trader pays about <b>$147 a month</b> (streaming studio, multistreaming, overlays, one editor, AI clipping, thumbnails). Starter costs $29. Add a part-time clip editor and a producer and today's bill passes $2,000 a month. We keep the charting app off the list: traders keep their charts. EarnDuel plan prices are the Cost Ledger's proposals until launch.</p>
+
+<h2 id="creative">5 · Lines, hooks and formats</h2>
+<h3>Headlines</h3>
+<div class="cards">
+<div class="card"><span class="k">Hero</span><q>Delete the stack. Keep the money.</q></div>
+<div class="card"><span class="k">Identity</span><q>You're a trader. Not an editor.</q><p>For creators who feel guilty about the unedited stream archive.</p></div>
+<div class="card"><span class="k">The number</span><q>$147 a month in apps. Or $29.</q><p>Only with the receipt beside it, dated.</p></div>
+<div class="card"><span class="k">Time</span><q>Your edge is the chart, not the timeline.</q></div>
+<div class="card"><span class="k">Late clip</span><q>Called it live. Posted it three days later. Never again.</q></div>
+<div class="card"><span class="k">Money in</span><q>Stop paying to post. Get paid when they copy.</q><p>Copy payouts depend on copiers' results: say “get paid when they copy”, never an amount.</p></div>
+</div>
+<h3>Video hooks (first two seconds)</h3>
+<ol>
+<li><b>The jiggle.</b> Thumb long-presses the home screen. Icons shake. × on the streaming app. “Delete App?” → Delete. Counter in the corner: <code>+$36</code>. Next app. Next. Ends: “$147 a month. I kept it.”</li>
+<li><b>The export bar.</b> 2:14 a.m., a render stuck at 38%. Voice: “This is the part of trading nobody shows you.” Cut to EarnDuel: the clip already posted while they slept.</li>
+<li><b>The receipt drop.</b> A paper receipt slides out of a printer, items struck through one by one, “YOU KEEP” stamped at the bottom.</li>
+<li><b>Creator duet.</b> A signed creator reacts to their own old subscription emails, deletes each one on camera, shows their receipt.</li>
+</ol>
+<h3>The challenge</h3>
+<p><b>#DeleteTheStack.</b> Post your receipt, tag a trader who's still exporting at 2 a.m. Every receipt carries the poster's referral link. The best receipt each week gets a seat in a sponsored contest (a seat, not cash: keeps it a show, not a giveaway).</p>
+
+<h2 id="journey">6 · The message sequence</h2>
+<p>The same voice from the first ad to month three. Each message has one job and one action. Email and in-app; DMs only to creators who asked to hear from us.</p>
+<div class="seq">
+<div><span class="when">Attract · ad or creator post</span><b>Show the jiggle, the number, the receipt link</b><div class="msg">“I deleted 6 apps today. $147 a month. I still go live every day. Build your receipt →”</div><div class="why">Job: get them to build a receipt. A receipt built is our first signal of intent.</div></div>
+<div><span class="when">Convert · receipt page</span><b>Their own number, then one button</b><div class="msg">“You're paying <b>$147 a month</b> before your audience pays you. Delete it. → Start with Starter, $29”</div><div class="why">Job: sign-up. The receipt is saved to their account so the number follows them.</div></div>
+<div><span class="when">Day 0 · right after sign-up</span><b>The two-minute first contest</b><div class="msg">“Your receipt is saved. Tonight, delete one thing: the editor. Set up your first show in two minutes and we'll cut the clips for you.”</div><div class="why">Job: create a contest. That's the activation event (Ledger: rooms created).</div></div>
+<div><span class="when">Day 1 · after the first show</span><b>The first win, shown back to them</b><div class="msg">“Your show ran 42 minutes. We cut 5 clips and made 3 thumbnails. Time you spent editing: 0. They're posted.”</div><div class="why">Job: feel the promise once. The receipt updates live: “1 show · 0 hours editing”.</div></div>
+<div><span class="when">Day 3 · if no show yet</span><b>A nudge in their own words</b><div class="msg">“Still exporting at 2 a.m.? Your first show is one tap away. The clips cut themselves.”</div><div class="why">Job: rescue the stalled. Only sent if no contest exists.</div></div>
+<div><span class="when">Day 7 · week one</span><b>The first Kept statement</b><div class="msg">“Week one: 3 shows, 14 clips, 0 hours editing. You kept $37 and about 9 hours.”</div><div class="why">Job: make the saving concrete before the old apps renew.</div></div>
+<div><span class="when">5 days before each old app renews</span><b>The cancel reminder</b><div class="msg">“Your editing app renews on Monday. You haven't needed it in 3 weeks. Here's how to cancel it.”</div><div class="why">Job: complete the delete. Renewal dates come from the receipt (optional field). This is the campaign's sharpest moment: the money actually stays.</div></div>
+<div><span class="when">Monthly · keep</span><b>The Kept statement</b><div class="msg">“October: you kept $118 in apps, 24 hours of editing, and earned $X in copy payouts and seats. Here's your receipt to share.”</div><div class="why">Job: prove the promise every month, and hand them the share asset again.</div></div>
+<div><span class="when">Refer · any time after the first win</span><b>Send your receipt</b><div class="msg">“Know a trader still paying for the stack? Send them your receipt. Their first month is on us.” (proposed offer)</div><div class="why">Job: turn a kept customer into the next ad.</div></div>
+<div><span class="when">Win back · 14 days without a show</span><b>Remind them what they deleted</b><div class="msg">“Your stage is still set. Same look, same audience link. Go live tonight and we'll do the rest.”</div><div class="why">Job: bring them back before they reinstall the stack.</div></div>
+</div>
+
+<h2 id="measure">7 · How we know it worked</h2>
+<p>Campaign numbers sit beside the EarnDuel Ledger (the Ledger Standard defines rooms created, bell rate, traders and returning traders). Read them weekly, by channel and by creator link.</p>
+<div class="tw"><table>
+<thead><tr><th>Stage</th><th>Metric</th><th>Where it comes from</th><th>Why it matters</th></tr></thead><tbody>
+<tr><td>Attract</td><td>Receipts built</td><td>The receipt page</td><td>Intent: they did the maths on themselves</td></tr>
+<tr><td>Attract</td><td>Receipts shared</td><td>Share button, referral link on each image</td><td>The campaign spreading on its own</td></tr>
+<tr><td>Convert</td><td>Sign-ups from a receipt</td><td>Account created with a saved receipt</td><td>The promise landed</td></tr>
+<tr><td>First win</td><td>First contest created in 24 h · first clip posted</td><td>Ledger: rooms created; clip pipeline</td><td>Activation: the product proved the ad</td></tr>
+<tr><td>First win</td><td>Bell rate</td><td>Ledger</td><td>Did they actually run the show</td></tr>
+<tr><td>Keep</td><td>Apps marked cancelled</td><td>Cancel reminders answered “done”</td><td>The delete really happened</td></tr>
+<tr><td>Keep</td><td>Returning hosts at 30 and 90 days</td><td>Ledger: returning</td><td>Retention, the number that pays for everything</td></tr>
+<tr><td>Refer</td><td>Sign-ups per shared receipt</td><td>Referral links</td><td>The cheapest growth we have</td></tr>
+</tbody></table></div>
+<p class="note">Set targets after the first two weeks of real numbers, not before. Until then, compare hooks against each other: the hook with the most receipts built per 1,000 views wins the paid budget.</p>
+
+<h2 id="rules">8 · Guardrails</h2>
+<ul>
+<li><b>Prices are dated and sourced.</b> Every number on a receipt or ad says “list prices, [date]”. Re-check monthly; tools change prices often.</li>
+<li><b>Name, don't show.</b> We may name other apps to compare prices; we never use their logos, icons or look in our creative. In the jiggle video, use plain coloured squares labelled by category (“Streaming”, “Editor”), not real app icons.</li>
+<li><b>No promises of profit.</b> We sell the show, not returns. Never state what a trader will earn from copiers or trading; financial-promotion rules (and trust) forbid it. “Get paid when they copy” is the ceiling.</li>
+<li><b>Honest list.</b> Keep the charting app off the delete list. If EarnDuel doesn't replace something, we don't tell people to delete it.</li>
+<li><b>Paid creators disclose.</b> Every creator video is marked as a paid partnership where the platform requires it.</li>
+</ul>
+
+<h2 id="next">9 · The next campaigns</h2>
+<p>Each runs the same nine steps. One line each until it becomes the next section of this playbook.</p>
+<div class="tw"><table>
+<thead><tr><th>#</th><th>Campaign</th><th>The feeling</th><th>The hook</th></tr></thead><tbody>
+<tr><td>02</td><td><b>Sleep</b></td><td>“I trade all day and edit all night.”</td><td>Time-lapse of a night: the trader sleeps, the clips post themselves.</td></tr>
+<tr><td>03</td><td><b>Receipts, not screenshots</b></td><td>“Real traders get lumped in with fakers.”</td><td>A screenshot crumpled; a verified fill on EarnDuel instead.</td></tr>
+<tr><td>04</td><td><b>Paid to post</b></td><td>“My audience makes money off my calls. I don't.”</td><td>A copier's fill and the creator's payout notification, side by side.</td></tr>
+<tr><td>05</td><td><b>One link</b></td><td>“Nobody knows when I'm live.”</td><td>The watch link with a countdown, dropped in a group chat.</td></tr>
+<tr><td>06</td><td><b>Boarding pass</b></td><td>“I want to be on the big stage.”</td><td>A printed boarding pass arriving for a seat at a live final.</td></tr>
+</tbody></table></div>
+
+<h2 id="src">Sources</h2>
+<ul>
+<li>Tool prices: <a href="https://streamyard.com/pricing">StreamYard</a> · <a href="https://restream.io/pricing">Restream</a> · <a href="https://streamlabs.com/faq">Streamlabs Ultra</a> · <a href="https://www.opus.pro/pricing">OpusClip</a> · <a href="https://klap.app/pricing">Klap</a> · <a href="https://www.descript.com/pricing">Descript</a> (checked 28 Sep 2026 for the EarnDuel Cost Ledger)</li>
+<li>CapCut Pro $19.99 a month: <a href="https://costbench.com/software/video-editing/capcut/">CostBench</a> · <a href="https://socialrails.com/blog/capcut-pricing-guide">SocialRails</a> (third-party listings, checked 1 Oct 2026; confirm in-app before ads run)</li>
+<li>Editor, producer and thumbnail costs, and EarnDuel plan prices: the EarnDuel Cost Ledger (28 Sep 2026)</li>
+</ul>
+<footer>EarnDuel Campaign Playbook v1 · Campaign 01 Delete · pairs with the Cost Ledger and the Ledger Standard</footer>
+</div>
+
+<script>
+(() => {
+  const L = [
+    ['Streaming','Streaming studio','StreamYard Core',36,45,1],
+    ['Streaming','Multistreaming','Restream Standard–Pro',19,49,1],
+    ['Streaming','Overlays and alerts','Streamlabs Ultra',16,27,1],
+    ['Editing','Video editor','CapCut Pro or Descript',20,35,1],
+    ['Editing','AI clipping','OpusClip or Klap',15,39,1],
+    ['Editing','Thumbnails','Canva Pro + ThumbnailTest',41,61,1],
+    ['People','Clip editor','Part-time retainer',800,2500,0],
+    ['People','Live producer','$350–600 a show','show',null,0]
+  ];
+  const S = { pt: 'lo', plan: 29, shows: 4, hrs: 3 };
+  const $ = id => document.getElementById(id), usd = v => '$' + Math.round(v).toLocaleString('en-US');
+  const price = r => r[3] === 'show' ? S.shows * (S.pt === 'lo' ? 350 : 600) : (S.pt === 'lo' ? r[3] : r[4]);
+  $('rDate').textContent = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+  function draw(){ let cat = '', h = '';
+    L.forEach((r, i) => { if (r[0] !== cat) { cat = r[0]; h += '<div class="cat">' + cat.toUpperCase() + '</div>'; }
+      h += '<label class="' + (r[5] ? 'del' : '') + '"><input type="checkbox" data-i="' + i + '"' + (r[5] ? ' checked' : '') + '><span class="nm"><b>' + r[1] + '</b><small>' + r[2] + '</small></span><span class="v">' + (r[5] ? '−' : '') + usd(price(r)) + '</span></label>'; });
+    $('rLines').innerHTML = h; paint(); }
+  function paint(){ const on = L.filter(r => r[5]), today = on.reduce((a, r) => a + price(r), 0), keep = today - S.plan;
+    const apps = L.filter(r => r[0] !== 'People').reduce((a, r) => a + (S.pt === 'lo' ? r[3] : r[4]), 0);
+    $('rToday').textContent = usd(today); $('rPlanName').textContent = 'EarnDuel ' + ({29: 'Starter', 99: 'Pro', 299: 'Studio'})[S.plan]; $('rPlan').textContent = '−' + usd(S.plan);
+    $('rKeep').textContent = keep >= 0 ? usd(keep) : '−' + usd(-keep); $('rYear').textContent = keep >= 0 ? usd(keep * 12) : '—';
+    $('rHours').textContent = (L[3][5] || L[4][5] || L[6][5]) ? Math.round(S.shows * S.hrs) + ' h' : '0 h';
+    $('oApps').textContent = usd(apps) + ' a month'; $('oAppsS').textContent = 'all six apps at ' + (S.pt === 'lo' ? 'low-end' : 'high-end') + ' list prices · ' + usd(apps * 12) + ' a year';
+    $('oHead').textContent = keep > 0 ? 'Delete ' + usd(today) + ' a month. Pay ' + usd(S.plan) + '.' : 'Pick what they pay for today';
+    $('rcpt').querySelectorAll('label').forEach(l => { const i = +l.querySelector('input').dataset.i; l.classList.toggle('del', !!L[i][5]); l.querySelector('.v').textContent = (L[i][5] ? '−' : '') + usd(price(L[i])); }); }
+  $('rLines').addEventListener('change', e => { const i = +e.target.dataset.i; L[i][5] = e.target.checked ? 1 : 0; paint(); });
+  const seg = (id, k, num) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[k] = num ? +b.dataset.v : b.dataset.v; $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); paint(); });
+  seg('sPt', 'pt'); seg('sPlan', 'plan', 1);
+  $('sh').addEventListener('input', e => { S.shows = +e.target.value; $('shV').textContent = S.shows; paint(); });
+  $('hr').addEventListener('input', e => { S.hrs = +e.target.value; $('hrV').textContent = S.hrs; paint(); });
+  $('copy').addEventListener('click', () => { const on = L.filter(r => r[5]); const t = 'MY DELETE RECEIPT\n' + on.map(r => '× ' + r[1] + ' (' + r[2] + ') ' + usd(price(r))).join('\n') + '\nYou pay today: ' + $('rToday').textContent + '\n' + $('rPlanName').textContent + ': ' + usd(S.plan) + '\nI keep: ' + $('rKeep').textContent + ' a month, ' + $('rHours').textContent + ' back\nList prices, ' + $('rDate').textContent + ' · #DeleteTheStack';
+    const b = $('copy'); try { navigator.clipboard.writeText(t).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy the receipt as text', 1600); }, () => { b.textContent = 'Copy blocked'; }); } catch (e) { b.textContent = 'Copy blocked'; } });
+  draw();
+})();
+</script>

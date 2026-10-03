@@ -1,0 +1,93 @@
+/* EarnDuel V7 · Paper inside the Producer: the desk, the board on the stage, the terminal over the Arena. Tokens only (ed-kit). */
+/* ---------- the host desk (shared with the Paper Lab) ---------- */
+.ppc{display:grid;gap:10px;font:14px/1.5 var(--ed-font-body);color:var(--ed-paper)}
+.ppc-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ppc-lab{font:500 10.5px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-ink-300);margin-right:2px;min-width:44px}
+.ppc-btn{font:500 12px var(--ed-font-mono);letter-spacing:.04em;padding:7px 10px;border-radius:var(--ed-radius-chip);border:1px solid var(--ed-ink-700);background:var(--ed-ink-800);color:var(--ed-paper);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.ppc-btn[aria-pressed="true"]{background:var(--ed-brand-volt);color:var(--ed-ink-950);border-color:var(--ed-brand-volt)}
+.ppc-btn.go{background:var(--ed-brand-signal);color:var(--ed-ink-950);border-color:var(--ed-brand-signal)}
+.ppc-btn.stop{border-color:var(--ed-amber-a50);color:var(--ed-event-amber)}
+.ppc-btn:disabled{opacity:.45;cursor:not-allowed}
+.ppc-btn:focus-visible,.ppc-in:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+.ppc-in{font:500 12px var(--ed-font-mono);padding:7px 9px;border-radius:var(--ed-radius-chip);border:1px solid var(--ed-ink-700);background:var(--ed-ink-950);color:var(--ed-paper);min-width:0;width:min(240px,100%)}
+.ppc-check{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px}
+.ppc-check div{display:grid;gap:2px;padding:7px 9px;border-radius:8px;background:var(--ed-ink-800);min-width:0}
+.ppc-check i{font:500 9.5px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-ink-500);font-style:normal}
+.ppc-check b{font:500 12.5px var(--ed-font-mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+/* status, not money: ready reads signal, waiting reads amber (red and green stay for money, direction and live) */
+.ppc-check b[data-ok="1"]{color:var(--ed-brand-signal)} .ppc-check b[data-ok="0"]{color:var(--ed-event-amber)}
+.ppc-note{font:500 11.5px/1.5 var(--ed-font-mono);color:var(--ed-ink-300);margin:0}
+.ppc-more summary{cursor:pointer;font:500 11px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-ink-300)}
+.ppc-insp{display:grid;gap:4px;margin-top:8px;font:500 11px/1.45 var(--ed-font-mono);color:var(--ed-ink-300)}
+.ppc-insp p{margin:0;overflow-wrap:anywhere}.ppc-insp b{color:var(--ed-paper);font-weight:500;margin-right:6px}
+.ppc-insp pre{margin:0;max-height:180px;overflow:auto;white-space:pre-wrap;word-break:break-all;background:var(--ed-ink-950);border:1px solid var(--ed-ink-700);border-radius:8px;padding:8px;font:11px/1.45 var(--ed-font-mono);color:var(--ed-paper)}
+
+/* ---------- the board on the Producer's stage (the same slot Venues uses, R125) ---------- */
+.ppv7-stage{position:absolute;inset:0;z-index:40;background:var(--ed-ink-950);overflow:hidden;border-radius:inherit;display:flex;container-type:size;container-name:ppstage}
+.ppv7-board{flex:1;min-width:0;min-height:0;overflow:hidden;padding:10px 14px 36px;display:flex;flex-direction:column}
+/* the folded desk tab lives in a 36 px strip of its own at the foot of the stage */
+/* the board is a broadcast frame: header, markets and footer keep their height, the grid takes what is left */
+.ppv7-stage .pp-top,.ppv7-stage .pp-why,.ppv7-stage .pp-syms,.ppv7-stage .pp-foot{flex-shrink:0}
+.ppv7-stage .pp-grid{flex:1;min-height:0;grid-template-rows:minmax(0,1fr) minmax(0,1fr) 76px}
+/* R216 · a broadcast frame never reflows: every band keeps a fixed height whatever its text says, so the chart never jumps */
+.ppv7-stage .pp-top{height:52px;overflow:hidden;box-sizing:border-box}
+.ppv7-stage .pp-why{height:25px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
+.ppv7-stage .pp-syms{height:50px;overflow:hidden;box-sizing:border-box}
+.ppv7-stage .pp-acct{height:76px;overflow:hidden;box-sizing:border-box}
+.ppv7-stage .pp-foot{height:36px;overflow:hidden;box-sizing:border-box}
+.ppv7-stage .pp-chead{flex:none;flex-wrap:nowrap;height:24px;overflow:hidden;white-space:nowrap}
+.ppv7-stage .pp-chead .pp-cmeta{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ppv7-stage .pp-grid>section{min-height:0;overflow:hidden}
+.ppv7-stage .pp-chart{display:flex;flex-direction:column}
+.ppv7-stage .pp-cv{flex:1;height:auto;min-height:160px}
+.ppv7-board.pp{gap:8px}
+.ppv7-stage .pp-top{padding:4px 0 8px}
+.ppv7-stage .pp-board .pp-grid{grid-template-columns:minmax(0,1.5fr) minmax(0,.7fr) minmax(0,1fr);grid-template-areas:"chart book stand" "chart book tape" "acct acct tape";gap:8px}
+.ppv7-stage .pp-acct{padding:6px 10px}
+/* a small stage (a laptop Producer): chart and standings, the leader under them; the book and the tape give way */
+@container ppstage (max-width:980px){.ppv7-stage .pp-board .pp-grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) 76px;grid-template-areas:"chart stand" "acct acct"}.ppv7-stage .pp-book,.ppv7-stage .pp-tape{display:none}.ppv7-stage .pp-why{font-size:10.5px;padding:4px 8px}}
+@container ppstage (max-height:430px){.ppv7-stage .pp-syms{display:none}.ppv7-stage .pp-foot{display:none}}
+.ppv7-stage .pp-grid>section{padding:8px 10px}
+.ppv7-stage .pp-stand,.ppv7-stage .pp-tape{font-size:12px}
+.ppv7-stage .pp-foot{margin-top:auto}
+.ppv7-desk{position:absolute;top:10px;right:10px;width:min(430px,46%);max-height:calc(100% - 20px);display:flex;flex-direction:column;background:var(--ed-ink-900);border:1px solid var(--ed-amber-a50);border-radius:var(--ed-radius-card);box-shadow:0 8px 30px rgba(0,0,0,.45);z-index:2}
+.ppv7-desk-t{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 12px;font:600 11px var(--ed-font-mono);letter-spacing:.1em;color:var(--ed-event-amber)}
+.ppv7-desk-t i{font:500 9.5px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-ink-500);font-style:normal}
+.ppv7-desk-t:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:-2px}
+.ppv7-desk-b{padding:0 12px 12px;overflow:auto}
+.ppv7-desk[data-open="false"]{width:auto;top:auto;bottom:4px;right:auto;left:14px;box-shadow:none}
+.ppv7-desk[data-open="false"] .ppv7-desk-t{padding:5px 10px}
+.ppv7-desk[data-open="false"] .ppv7-desk-b{display:none}
+/* while the board is on air, V6's own stage layers stay underneath it */
+body.ppv7-on #stageCards{visibility:hidden}
+
+/* ---------- the terminal over the Arena (player and seat faces) ---------- */
+.ppv7-term{position:fixed;inset:0;z-index:2147483000;background:var(--ed-ink-950);display:flex;flex-direction:column;overflow:auto;padding:max(8px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))}
+.ppv7-tbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0 4px}
+.ppv7-join{display:flex;gap:6px;align-items:center;flex-wrap:wrap;flex:1;min-width:0}
+.ppv7-join em{font:500 11px var(--ed-font-mono);color:var(--ed-ink-300);font-style:normal}
+.ppv7-min{margin-left:auto}
+.ppv7-tb{min-width:0}
+.ppv7-term[data-min="true"]{inset:auto 12px max(12px,env(safe-area-inset-bottom,0px)) auto;background:transparent;overflow:visible;padding:0}
+.ppv7-term[data-min="true"] .ppv7-tb,.ppv7-term[data-min="true"] .ppv7-join{display:none}
+@media (max-width:760px){.ppv7-desk{width:calc(100% - 20px)}.ppv7-stage .pp-board .pp-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"chart" "acct" "stand" "book" "tape"}}
+
+/* style parity (3 Oct): the desk floats outside the hot zone, over the console, never on air */
+.ppv7-desk.ppv7-desk-float{position:fixed;top:auto;right:auto;left:16px;bottom:92px;width:min(420px,calc(100vw - 32px));max-height:min(60vh,560px);z-index:950}
+.ppv7-desk.ppv7-desk-float[data-open="false"]{left:16px;bottom:92px;width:auto}
+
+.ppc-mk{display:grid;gap:6px;margin:4px 0 8px}.ppc-ml{display:flex;flex-wrap:wrap;gap:6px}
+
+/* R288 · folded, the desk key sits at the right of the program header (never on the run of show); open, the desk opens from there */
+#pdPgmH>.ppv7-desk.ppv7-desk-float[data-open="false"]{position:static;margin-left:auto;left:auto;bottom:auto;width:auto;z-index:auto}
+#pdPgmH>.ppv7-desk.ppv7-desk-float[data-open="false"] .ppv7-desk-t{padding:3px 10px}
+#pdPgmH>.ppv7-desk.ppv7-desk-float[data-open="true"]{left:auto;right:84px;top:112px;bottom:auto;max-height:calc(100vh - 230px)}
+
+/* R288 · on a phone the folded desk key sits under the program, in the flow */
+.lcol>.ppv7-desk.ppv7-desk-float[data-open="false"]{position:static;align-self:flex-start;margin:8px 16px 0;left:auto;bottom:auto;z-index:auto}
+#v7Doors.inflow{margin-top:8px}
+body.pd:not([data-layout="desktop"]) .lcol>#v7Doors.inflow{order:4}
+body.pd:not([data-layout="desktop"]) .lcol>.ppv7-desk{order:5}
+body.pd:not([data-layout="desktop"]) #v7Doors.inflow{grid-template-columns:minmax(0,1fr);width:auto;margin:10px 16px 0;align-self:stretch}
+body.pd:not([data-layout="desktop"]) #v7Doors.inflow .v7d-row.act{grid-column:auto;grid-row:auto;flex-wrap:wrap}
+body.pd:not([data-layout="desktop"]) #v7Doors.inflow .v7d-row.act .v7d-btn.bell{flex:1 1 100%;min-width:0}

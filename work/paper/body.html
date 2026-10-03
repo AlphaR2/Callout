@@ -1,0 +1,295 @@
+<title>EarnDuel Paper Format</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+[[CSS]]
+<style>
+nav.jump{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-bottom:-1px}
+nav.jump::-webkit-scrollbar{display:none}
+nav.jump a{font:500 14px var(--body);color:var(--muted);text-decoration:none;border-bottom:2px solid transparent;padding:10px 14px 12px;white-space:nowrap}
+nav.jump a:hover{color:var(--text);border-bottom-color:var(--line)}
+.page{display:grid;gap:56px}
+.page>section{display:grid;gap:16px;scroll-margin-top:120px}
+.verdict{border:1px solid var(--volt);border-radius:14px;padding:24px;background:var(--surface);display:grid;gap:16px}
+.verdict h2{font-size:clamp(22px,3.2vw,30px)}
+.verdict .lede{font-size:17px}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.split .panel{display:grid;gap:6px;align-content:start}
+.split .panel h3{margin:0}
+.pill{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.pill.good{color:var(--long)}.pill.bad{color:var(--short)}.pill.mid{color:var(--amber)}
+td.best{background:var(--mark);font-weight:600}
+th.paper,td.paper{border-left:1px solid var(--volt);border-right:1px solid var(--volt)}
+tr.total td{font-weight:600;border-top:1px solid var(--line)}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:110px 1fr 52px;align-items:center;gap:12px;font-size:14px}
+.bar .track{height:14px;border-radius:4px;background:var(--raised);overflow:hidden}
+.bar .fill{height:100%;background:var(--faint);border-radius:4px}
+.bar.me .fill{background:var(--volt)}
+.bar.me span:first-child{font-weight:600}
+.bar b{font:500 13px var(--mono);text-align:right}
+.diagram{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px;overflow-x:auto}
+.diagram svg{display:block;width:100%;min-width:620px;height:auto}
+.diagram .bx{fill:none;stroke:var(--faint);stroke-width:1.25}
+.diagram .bx.hi{fill:var(--mark);stroke:var(--volt);stroke-width:2}
+.diagram .nm{font:600 14px var(--body);fill:var(--text)}
+.diagram .ln{font:12px var(--body);fill:var(--muted)}
+.diagram .ed{font:500 11px var(--mono);fill:var(--faint);letter-spacing:.04em}
+.diagram .cn{stroke:var(--faint);stroke-width:1.25;fill:none}
+.diagram .ah{fill:var(--faint)}
+ol.risks{margin:0;padding:0;list-style:none;counter-reset:r;display:grid;gap:0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+ol.risks li{display:grid;grid-template-columns:40px 1fr;gap:8px;padding:14px 18px;border-top:1px solid var(--line-soft)}
+ol.risks li:first-child{border-top:0}
+ol.risks li::before{counter-increment:r;content:counter(r,decimal-leading-zero);font:500 13px/1.6 var(--mono);color:var(--short)}
+ol.risks b{font-weight:600}
+.rulelist{display:grid;gap:10px}
+.rule{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.rule code{font:500 11px var(--mono);background:var(--volt);color:var(--on-volt);padding:3px 6px;border-radius:4px;white-space:nowrap}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.steps .panel{display:grid;gap:6px;align-content:start}
+.steps .when{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--signal)}
+.decide{border-left:3px solid var(--amber);padding:6px 0 6px 18px;display:grid;gap:8px}
+@media (max-width:560px){.bar{grid-template-columns:84px 1fr 44px}.verdict{padding:18px}}
+</style>
+[[SPRITE]]
+<div class="wrap">
+<header class="top">
+  <div class="brandrow">
+    <svg class="mark" viewBox="0 0 240 240" role="img" aria-label="EarnDuel mark"><use href="#ed-mark"/></svg>
+    <h1>Paper format</h1>
+    <div class="meta">
+      <span class="chip v">Dated 1 Oct 2026</span>
+      <span class="chip">Analysis · proposed R208–R209</span>
+    </div>
+  </div>
+  <nav class="jump" aria-label="Sections">
+    <a href="#verdict">Verdict</a><a href="#what">What it is</a><a href="#how">How it works</a><a href="#score">Scorecard</a><a href="#against">Case against</a><a href="#wins">Where it wins</a><a href="#build">What to build</a><a href="#test">Test first</a><a href="#changes">What it changes</a><a href="#sources">Sources</a>
+  </nav>
+</header>
+
+<main class="page">
+
+<section id="verdict">
+  <div class="eyebrow">The verdict · four independent judges, one answer</div>
+  <div class="verdict">
+    <h2>Build Paper as the engine under every format and the open qualifier that feeds them, never as a headline.</h2>
+    <p class="lede">A competition director, a trading streamer, a venue buyer who is also a regulatory lawyer, and an exchange-simulator engineer scored it separately. All four reached the same answer.</p>
+    <div class="split">
+      <div class="panel"><span class="pill bad">As a show · weakest</span><p>Last on stakes, credibility with chat and value to a paying venue. “Demo account guy” is already an insult, and people trade recklessly when nothing is at risk.</p></div>
+      <div class="panel"><span class="pill good">As infrastructure · strongest</span><p>Perfect, instant data for the producer, no partner needed, and its fill engine is exactly what Reveal is missing: Reveal’s fills are already simulated.</p></div>
+      <div class="panel"><span class="pill mid">For the raise · does not count</span><p>Tranche 2 needs shows with real fills and a paid venue. Paper gives neither; counting paper shows toward that gate would misrepresent them.</p></div>
+    </div>
+    <p>The role that follows: a free weekly <b>Paper Open</b> on crypto perps, priced on a sponsoring venue’s own feed with its written permission. Top finishers graduate to funded seats in a Venues bout, which stays the headline. The same engine settles Reveal and runs rehearsals. <b>Minimum version 5–6 founder-weeks; tournament grade about 15. Data is free; hosting is $50–150 a month.</b></p>
+  </div>
+</section>
+
+<section id="what">
+  <div class="eyebrow">What Paper is</div>
+  <h2>Every seat trades a paper balance on EarnDuel’s own terminal, at real market prices.</h2>
+  <p class="lede">Prices are the real market’s, mirrored live. Orders, fills and positions exist only inside EarnDuel.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th></th><th>Reveal</th><th>Open Floor</th><th>Venues</th><th class="paper">Paper</th></tr></thead>
+    <tbody>
+      <tr><td class="term">What fills the stage</td><td>Sealed trade cards, torn on air</td><td>Each player’s own trading screen</td><td>A partner venue’s app</td><td class="paper">EarnDuel’s terminal</td></tr>
+      <tr><td class="term">Whose account</td><td>EarnDuel contest account (fills simulated today)</td><td>The player’s own</td><td>A funded sub-account on the venue</td><td class="paper">A paper balance on EarnDuel</td></tr>
+      <tr><td class="term">How EarnDuel learns a trade</td><td>It deals the card</td><td>Verified fill events, 60 s late</td><td>Venue-signed fills</td><td class="paper">It runs the book: instantly</td></tr>
+      <tr><td class="term">Money at risk</td><td>None yet</td><td>The player’s</td><td>The venue’s sub-account</td><td class="paper">None</td></tr>
+      <tr><td class="term">Needs a partner</td><td>No (until real fills)</td><td>Yes, for verified fills</td><td>Yes, a signed venue</td><td class="paper">No</td></tr>
+    </tbody>
+  </table></div>
+  <p>Your point, “it can know who is in the hand”, is Paper’s real strength: the producer can cut to a trade as it happens instead of 60 seconds later. What Paper is not: a copy product. A viewer who mirrors a paper trade moves no money and creates no volume on any venue.</p>
+</section>
+
+<section id="how">
+  <div class="eyebrow">How it would work</div>
+  <h2>EarnDuel runs the book, so the producer sees every order as it happens.</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 760 270" role="img" aria-label="Paper engine: price feed to fill engine to ledger to event bus, with tape recorder, player terminal, public replay and producer">
+      <defs><marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+      <g class="cn">
+        <path d="M174 80H208" marker-end="url(#pa)"/><path d="M358 80H396" marker-end="url(#pa)"/><path d="M546 80H586" marker-end="url(#pa)"/>
+        <path d="M99 108V182" marker-end="url(#pa)"/><path d="M283 182V108" marker-end="url(#pa)"/><path d="M471 108V182" marker-end="url(#pa)"/><path d="M661 108V182" marker-end="url(#pa)"/>
+      </g>
+      <text class="ed" x="191" y="42" text-anchor="middle">PRICES</text><text class="ed" x="377" y="42" text-anchor="middle">FILLS</text><text class="ed" x="566" y="42" text-anchor="middle">EVENTS</text>
+      <text class="ed" x="107" y="149">RECORDS</text><text class="ed" x="291" y="149">ORDERS</text><text class="ed" x="479" y="149">AUDIT LOG</text><text class="ed" x="669" y="149">NO DELAY</text>
+      <rect class="bx" x="24" y="52" width="150" height="56" rx="8"/><text class="nm" x="99" y="76" text-anchor="middle">Venue price feed</text><text class="ln" x="99" y="94" text-anchor="middle">L2 book and trades</text>
+      <rect class="bx hi" x="208" y="52" width="150" height="56" rx="8"/><text class="nm" x="283" y="76" text-anchor="middle">Fill engine</text><text class="ln" x="283" y="94" text-anchor="middle" style="fill:var(--text)">walks the real book</text>
+      <rect class="bx" x="396" y="52" width="150" height="56" rx="8"/><text class="nm" x="471" y="76" text-anchor="middle">Ledger and risk</text><text class="ln" x="471" y="94" text-anchor="middle">15% cap, bells, liq.</text>
+      <rect class="bx" x="586" y="52" width="150" height="56" rx="8"/><text class="nm" x="661" y="76" text-anchor="middle">Event bus</text><text class="ln" x="661" y="94" text-anchor="middle">order, fill, breach</text>
+      <rect class="bx" x="24" y="182" width="150" height="56" rx="8"/><text class="nm" x="99" y="206" text-anchor="middle">Tape recorder</text><text class="ln" x="99" y="224" text-anchor="middle">every tick kept</text>
+      <rect class="bx" x="208" y="182" width="150" height="56" rx="8"/><text class="nm" x="283" y="206" text-anchor="middle">Player terminal</text><text class="ln" x="283" y="224" text-anchor="middle">chart and ticket</text>
+      <rect class="bx" x="396" y="182" width="150" height="56" rx="8"/><text class="nm" x="471" y="206" text-anchor="middle">Public replay</text><text class="ln" x="471" y="224" text-anchor="middle">hash at the close</text>
+      <rect class="bx" x="586" y="182" width="150" height="56" rx="8"/><text class="nm" x="661" y="206" text-anchor="middle">Producer</text><text class="ln" x="661" y="224" text-anchor="middle">overlays and cuts</text>
+    </svg>
+  </div>
+  <p>A player places an order on EarnDuel’s terminal. The fill engine prices it against the real order book at that moment, the ledger updates the position, the risk rules check it, and the event bus tells the producer, all in well under a second. Every tick and every order is recorded, so any bout can be re-run from the tape and must reproduce the same standings.</p>
+  <ul class="lines dot-v">
+    <li><span><b>Prices.</b> The Hyperliquid public WebSocket (order book, trades, funding) as the main feed, Binance as a cross-check. Crypto perps only.</span></li>
+    <li><span><b>Fills.</b> A market order walks the real book as it stood on arrival plus about 250 ms and pays the real taker fee. A limit order fills only when a real trade prints through its price. Size is capped at a share of visible depth, because a paper order never moves the market.</span></li>
+    <li><span><b>Risk.</b> House rules run inside the engine: the 15% drawdown cap flattens and locks the seat, the bells open and close trading on the server, every seat is flat at the close.</span></li>
+    <li><span><b>Terminal.</b> TradingView’s Lightweight Charts (free under Apache 2.0, with an attribution link), an order ticket and positions, in EarnDuel’s design system.</span></li>
+    <li><span><b>Producer.</b> The existing overlay events come straight from the engine, so the auto-producer never waits and never guesses.</span></li>
+  </ul>
+</section>
+
+<section id="score">
+  <div class="eyebrow">Tournament scorecard · out of 10, higher is always better</div>
+  <h2>Paper comes third, and wins everywhere except the three criteria that pay.</h2>
+  <div class="bars" role="img" aria-label="Totals out of 100: Venues 64.5, Reveal 60.5, Paper 56.5, Open Floor 51">
+    <div class="bar"><span>Venues</span><span class="track"><span class="fill" style="display:block;width:64.5%"></span></span><b>64.5</b></div>
+    <div class="bar"><span>Reveal</span><span class="track"><span class="fill" style="display:block;width:60.5%"></span></span><b>60.5</b></div>
+    <div class="bar me"><span>Paper</span><span class="track"><span class="fill" style="display:block;width:56.5%"></span></span><b>56.5</b></div>
+    <div class="bar"><span>Open Floor</span><span class="track"><span class="fill" style="display:block;width:51%"></span></span><b>51</b></div>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Criterion</th><th>Judge</th><th class="n">Reveal</th><th class="n">Open Floor</th><th class="n">Venues</th><th class="n paper">Paper</th></tr></thead>
+    <tbody>
+      <tr><td class="term">Integrity and cheat-resistance</td><td>Competition director</td><td class="n">7</td><td class="n">3</td><td class="n best">8</td><td class="n paper">7</td></tr>
+      <tr><td class="term">Data for the auto-producer</td><td>Engineer</td><td class="n">9</td><td class="n">4</td><td class="n">7</td><td class="n paper best">10</td></tr>
+      <tr><td class="term">Drama and stakes on air</td><td>Streamer</td><td class="n best">8</td><td class="n">7</td><td class="n">7</td><td class="n paper">3</td></tr>
+      <tr><td class="term">Credibility with viewers</td><td>Streamer, director</td><td class="n">4.5</td><td class="n">7</td><td class="n best">7.5</td><td class="n paper">3.5</td></tr>
+      <tr><td class="term">Setup effort for a creator</td><td>Streamer</td><td class="n">8</td><td class="n">4</td><td class="n">6</td><td class="n paper best">9</td></tr>
+      <tr><td class="term">Value to a paying venue</td><td>Venue buyer</td><td class="n">5</td><td class="n">6</td><td class="n best">9</td><td class="n paper">3</td></tr>
+      <tr><td class="term">Regulatory safety</td><td>Lawyer</td><td class="n">3</td><td class="n">6</td><td class="n">6</td><td class="n paper best">7</td></tr>
+      <tr><td class="term">Fit with the investor gates</td><td>Venue buyer</td><td class="n">3</td><td class="n">7</td><td class="n best">9</td><td class="n paper">1</td></tr>
+      <tr><td class="term">Build effort</td><td>Engineer</td><td class="n best">7</td><td class="n">4</td><td class="n">3</td><td class="n paper">5</td></tr>
+      <tr><td class="term">Independence from partners</td><td>Engineer</td><td class="n">6</td><td class="n">3</td><td class="n">2</td><td class="n paper best">8</td></tr>
+      <tr class="total"><td class="term">Total out of 100</td><td></td><td class="n">60.5</td><td class="n">51</td><td class="n best">64.5</td><td class="n paper">56.5</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Paper is scored as a hardened engine; built naively its integrity score falls from 7 to 3. Venues is scored as if a venue had signed; today none has. Highlighted cells are the best score in each row.</p>
+  <p>Paper is strong everywhere EarnDuel is the customer, and weak everywhere the venue, the viewer or the investor is. Two findings apply beyond Paper:</p>
+  <ul class="lines">
+    <li><span><b>Reveal is already a paper format.</b> Its fills are simulated and the pooled engine is unbuilt, so chat’s first question, “is that real money?”, has an awkward answer. The lawyer also flagged that randomly dealt cards add chance to a cash-prize contest.</span></li>
+    <li><span><b>Open Floor is the easiest to cheat.</b> Players use their own accounts, so a hedge on a second account off screen, or a mid-contest deposit, is invisible to EarnDuel.</span></li>
+  </ul>
+</section>
+
+<section id="against">
+  <div class="eyebrow">The case against · in order of damage</div>
+  <h2>Nine ways Paper could hurt EarnDuel.</h2>
+  <ol class="risks">
+    <li><span><b>It fails the raise.</b> Tranche 2 needs 10 shows with real fills and a venue that has paid. If Paper becomes the easy default, the founder runs good-looking shows that prove nothing an investor asked for.</span></li>
+    <li><span><b>It sells nothing a venue buys.</b> A paper trade, or a viewer mirroring one, creates no deposit and no volume. On its own it is a $4,900-a-month product with no buyer.</span></li>
+    <li><span><b>Chat will mock it.</b> “Demo account guy” is already an insult, and influencers have been caught faking wins on demo accounts. “Up 40% on fake money” does not travel as a clip.</span></li>
+    <li><span><b>People trade differently with nothing at risk.</b> In Holt and Laury’s experiments, raising real payoffs 20–90× made people sharply more cautious; raising hypothetical payoffs barely changed anything. In a paper prize contest, max leverage and all-in is the rational play.</span></li>
+    <li><span><b>A naive engine is easy to game.</b> Fills at the mid price reward huge size on thin markets; a player on a faster feed trades against EarnDuel’s lagging mirror; two seats take opposite sides so one is sure to place.</span></li>
+    <li><span><b>The score breaks near zero drawdown.</b> Return ÷ max drawdown lets one lucky trade with 0.1% drawdown beat every serious trader. The bug exists in every format; free money makes it the dominant strategy.</span></li>
+    <li><span><b>EarnDuel becomes judge, exchange and scorer.</b> Every loss is “rigged” unless a public, reproducible replay can answer it.</span></li>
+    <li><span><b>The price data is not clearly licensed.</b> Pyth’s free terms allow only private, non-commercial use (redistribution is Pyth Pro, about $10K a month); Binance gives no clear grant; Hyperliquid’s terms are silent. Stocks, FX and futures are worse: CME alone charges about $29K a year for real-time distribution before per-screen fees.</span></li>
+    <li><span><b>Paid challenges would turn it into a prop firm.</b> Any fee to enter or reset a paper account puts EarnDuel in the business regulators have pursued. The CFTC’s case against My Forex Funds was dismissed in May 2025 over the agency’s own misconduct, so the question was never settled on the merits.</span></li>
+  </ol>
+</section>
+
+<section id="wins">
+  <div class="eyebrow">Where Paper genuinely wins</div>
+  <h2>Seven reasons it is still worth building.</h2>
+  <ul class="lines dot-v">
+    <li><span><b>It is the engine Reveal needs anyway.</b> One engine that walks the real book, charges real fees and runs the house rules serves Reveal, Paper, rehearsals and the producer’s automated checks.</span></li>
+    <li><span><b>It is the only format EarnDuel can run next week.</b> No integrations, no signed venue: shows, clips and viewer-return data can start before any partner says yes.</span></li>
+    <li><span><b>It gives the producer perfect data.</b> Every order, fill and breach arrives the instant it happens: the best test bed for the overlay brain.</span></li>
+    <li><span><b>It solves recruiting.</b> An open weekly qualifier with unlimited seats builds verified track records and fills the real brackets with proven players. “My chat vs your chat, winners go to the real bracket” is an easy weekly show.</span></li>
+    <li><span><b>It carries the least regulatory risk.</b> Free entry, sponsor prizes, no customer money: it sits inside the non-custodial design (R207).</span></li>
+    <li><span><b>It sells to venues as a funnel, not a show.</b> Paper on a venue’s own feed and logo, whose winners graduate to funded seats on that venue, is top-of-funnel a venue can pay for per funded trader.</span></li>
+    <li><span><b>There is precedent.</b> TradingView’s The Leap, Moomoo, Deriv and FTMO’s simulated capital all pay real prizes, and Hyperliquid once ran a paper competition with a $7,500 pool. All rely on heavy rules, fixed prizes and rights to disqualify.</span></li>
+  </ul>
+</section>
+
+<section id="build">
+  <div class="eyebrow">What to build if it comes out on top · founder-weeks on the current pipeline</div>
+  <h2>About 15 weeks to tournament grade, 5–6 for a first test.</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Part</th><th>What it does</th><th class="n">Weeks</th><th>Reuses</th></tr></thead>
+    <tbody>
+      <tr><td class="term">Price ingestion</td><td>Hyperliquid WebSocket (book, trades, funding); Binance cross-check; freezes trading when the feed is older than about 1 s</td><td class="n">1.5</td><td>—</td></tr>
+      <tr><td class="term">Fill engine</td><td>Walks the recorded book at arrival + 250 ms; taker fees; limits fill on a trade-through; size capped at a share of depth</td><td class="n">2</td><td>Reveal’s fill logic; the 1.5% liquidity cap (R57)</td></tr>
+      <tr><td class="term">Account and ledger</td><td>Positions, entries, realised and unrealised P&amp;L, hourly funding</td><td class="n">1.5</td><td>Hash-chained ledger (Leaderboard &amp; Identity API)</td></tr>
+      <tr><td class="term">Risk</td><td>Leverage cap, liquidation on mark, 15% lock, bells and flat at the close on the server</td><td class="n">1.5</td><td>House rules (R110)</td></tr>
+      <tr><td class="term">Terminal</td><td>Lightweight Charts, order ticket, positions and history</td><td class="n">3</td><td>Figma components and tokens</td></tr>
+      <tr><td class="term">Event bus</td><td>order.placed, fill, position, liquidation, dd.breach, standings</td><td class="n">1</td><td>Existing overlay event schema</td></tr>
+      <tr><td class="term">Anti-abuse</td><td>Server clock and fills; stale-quote rejection; one seat per identity; rate limit; opposite-side pair flags</td><td class="n">1</td><td>Privy identity, seat check</td></tr>
+      <tr><td class="term">Replay and audit</td><td>Tape plus order log re-runs any bout to the same standings; hash published at the close</td><td class="n">1.5</td><td>Ledger hashing</td></tr>
+      <tr><td class="term">Hardening</td><td>Load test: 16 seats, a full bracket, feed gaps</td><td class="n">2</td><td>Automated checks</td></tr>
+      <tr class="total"><td class="term">Total</td><td></td><td class="n">15</td><td></td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div class="panel block"><h3>The minimum version · 5–6 weeks</h3><p class="muted">Hyperliquid only, 3–5 liquid perps; market orders with server-side stop and take-profit; fixed 5× leverage (the 15% cap always hits before liquidation); fees charged, funding recorded; terminal, event bus and tape. Cut: limit orders, viewer mirroring, a second feed, mobile.</p></div>
+    <div class="panel block"><h3>Running cost · $50–150 a month</h3><p class="muted">A server, a database and tape storage. The market data is free; the licence to show it on a broadcast is the open question, solved by using the sponsoring venue’s own feed with written permission.</p></div>
+  </div>
+  <h3>Rules to write before the first Paper bout</h3>
+  <div class="rulelist">
+    <div class="rule"><code>R209</code><span><b>Score floor, every format.</b> Score = return ÷ max(drawdown, 2%), with a minimum trade count and minimum time in the market.</span></div>
+    <div class="rule"><code>R208</code><span><b>Fills are the worse of arrival and arrival + 250–500 ms,</b> walk the real book and pay the real fee.</span></div>
+    <div class="rule"><code>R208</code><span><b>Crypto perps only,</b> with a minimum depth, priced on the sponsoring venue’s feed with its written permission.</span></div>
+    <div class="rule"><code>R208</code><span><b>Free entry, always.</b> No paid challenges, resets or upgrades; fixed sponsor-funded prizes.</span></div>
+    <div class="rule"><code>R208</code><span><b>Every Paper surface says SIMULATED.</b> Viewer mirroring is display only, never scored, never tied to a prize.</span></div>
+    <div class="rule"><code>R208</code><span><b>Paper never counts toward the investor gates.</b></span></div>
+  </div>
+</section>
+
+<section id="test">
+  <div class="eyebrow">Test it before building it</div>
+  <h2>Prove demand first, then build the minimum, with stop numbers set in advance.</h2>
+  <div class="steps">
+    <div class="panel"><span class="when">Week 0 · no build</span><h3>A testnet bout</h3><p class="muted">Hyperliquid runs a public testnet with free test funds from a faucet (check who can claim). Two Open Floor bouts on it test whether creators and chat show up for a no-money contest. It does not test fills: testnet books are thin and do not mirror real prices.</p></div>
+    <div class="panel"><span class="when">Week 0 · a question</span><h3>Ask every venue</h3><p class="muted">“Would you supply your price feed and one funded seat as the prize for a weekly paper qualifier on your markets?” Two yeses make Paper sellable as a funnel.</p></div>
+    <div class="panel"><span class="when">Weeks 1–6 · if either passes</span><h3>The minimum engine</h3><p class="muted">Built as Reveal’s engine first, so the work survives even if Paper fails.</p></div>
+    <div class="panel"><span class="when">Weeks 7–10</span><h3>Four Paper Opens</h3><p class="muted">Each ends with the top finishers taking a seat in a real bout.</p></div>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Measure</th><th>Keep going if</th><th>Stop if</th></tr></thead>
+    <tbody>
+      <tr><td class="term">Entrants per Open</td><td class="mono">50 or more</td><td class="mono">Under 15</td></tr>
+      <tr><td class="term">Viewers returning week over week</td><td class="mono">30% or more</td><td class="mono">Under 15%</td></tr>
+      <tr><td class="term">Median views per show, across clips</td><td class="mono">≥ half an Open Floor show</td><td class="mono">Under a quarter</td></tr>
+      <tr><td class="term">Finishers who take a funded seat or open a real account</td><td class="mono">20% or more</td><td class="mono">Under 5%</td></tr>
+      <tr><td class="term">Venues willing to sponsor the feed and a seat</td><td class="mono">2 or more</td><td class="mono">None</td></tr>
+    </tbody>
+  </table></div>
+  <p>The fourth row is the one that matters: Paper is worth building as a format only if it turns into real traders.</p>
+</section>
+
+<section id="changes">
+  <div class="eyebrow">What it changes</div>
+  <h2>Nothing in the raise; one new tier, one shared engine, one scoring fix.</h2>
+  <ul class="lines">
+    <li><span><b>The raise:</b> the four tranche-2 gates stay as written. Paper shows are rehearsals and qualifiers, never evidence of real fills.</span></li>
+    <li><span><b>The formats:</b> Paper joins the Format wheel as a qualifier tier, not a peer of Reveal, Open Floor and Venues.</span></li>
+    <li><span><b>Reveal:</b> settles on the same engine, so a Reveal fill walks the real book instead of a fixed price.</span></li>
+    <li><span><b>Scoring, every format:</b> the drawdown floor plus a minimum trade count.</span></li>
+    <li><span><b>Rulebook, handover and pipeline:</b> R208 and R209 added, marked proposed.</span></li>
+  </ul>
+  <div class="decide">
+    <div class="eyebrow" style="margin:0">Decisions for the founder</div>
+    <p>1. Paper’s role: qualifier tier and shared engine, as recommended? 2. Run the week-0 testnet bout? 3. Adopt the score floor across all formats now?</p>
+  </div>
+</section>
+
+<section id="sources">
+  <div class="eyebrow">Sources</div>
+  <ul class="sources">
+    <li><a href="https://www.tradingview.com/the-leap/february-2026/rules/">TradingView: The Leap rules</a></li>
+    <li><a href="https://www.aeaweb.org/articles?id=10.1257%2F000282802762024700">Holt and Laury (2002), Risk aversion and incentive effects</a></li>
+    <li><a href="https://www.cambridge.org/core/journals/judgment-and-decision-making/article/to-pay-or-not-to-pay-measuring-risk-preferences-in-lab-and-field/75E54D14217AB7A886729C6C498EDA87">Hypothetical vs paid risk measures in the field (counter-evidence)</a></li>
+    <li><a href="https://ftmo.com/en/blog/how-ftmo-works/">FTMO: simulated capital, real rewards</a></li>
+    <li><a href="https://x.com/HyperliquidX/status/1592679960237707264">Hyperliquid’s paper-trading competition</a></li>
+    <li><a href="https://fairplayaudit.com/demo-account-trick-influencer-bets/">Demo-account tricks by influencers</a></li>
+    <li><a href="https://propfirmmatch.com/prop-firm-rules">Prop-firm rules on demo exploitation and delayed feeds</a></li>
+    <li><a href="https://medium.com/@nftperp/nftperp-paper-trading-competition-season-2-284bc23e79ed">nftperp paper-trading competition</a></li>
+    <li><a href="https://www.moomoo.com/us/support/topic4_558">Moomoo contest terms</a> · <a href="https://deriv.com/trading-competitions">Deriv trading competitions</a></li>
+    <li><a href="https://www.financemagnates.com/forex/my-forex-funds-parent-defeats-cftc-in-court-as-judge-imposes-sanctions/">Finance Magnates: My Forex Funds defeats the CFTC</a></li>
+    <li><a href="https://natlawreview.com/article/your-contest-really-skill-based-legal-risks-businesses-overlook">Contest law: skill, chance and consideration</a></li>
+    <li><a href="https://www.pyth.network/legal/terms-conditions">Pyth terms of use</a> · <a href="https://www.pyth.network/blog/introducing-pyth-pro-reinventing-the-market-data-supply-chain">Pyth Pro</a></li>
+    <li><a href="https://github.com/binance/binance-public-data/issues/478">Binance public data: redistribution question</a></li>
+    <li><a href="https://www.cmegroup.com/market-data/files/january-2026-market-data-fee-list.pdf">CME market data fee list, January 2026</a></li>
+    <li><a href="https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/rate-limits-and-user-limits">Hyperliquid API rate limits</a> · <a href="https://hyperliquid.gitbook.io/hyperliquid-docs/trading/liquidations">liquidations</a> · <a href="https://hyperliquid.gitbook.io/hyperliquid-docs/trading/funding">funding</a></li>
+    <li><a href="https://github.com/tradingview/lightweight-charts">TradingView Lightweight Charts (Apache 2.0)</a></li>
+    <li>Internal: EarnDuel rulebook (R57, R107–R116, R160, R207), investment memo, Paper-format council fact pack (1 Oct 2026).</li>
+  </ul>
+</section>
+
+</main>
+<footer><span>EarnDuel · Paper format analysis</span><span>Council: competition director · streamer · venue buyer and lawyer · simulator engineer</span><span>Proposed R208–R209</span></footer>
+</div>
