@@ -2,9 +2,10 @@
 import os, re, sys
 from playwright.sync_api import sync_playwright
 W,H=int(sys.argv[1]),int(sys.argv[2]); PROF='/Users/nzubechukwuezudo/Downloads/earnduel/.tmp/first_profile_%dx%d'%(W,H)
+TEXTS = []
 def run(pg, sc, tag):
   def btn(rx): b=sc.get_by_role('button', name=re.compile(rx, re.I)); return b.first if b.count() and b.first.is_visible() else None
-  def step(n): sc.get_by_role('navigation').get_by_role('button', name=re.compile(n)).click(); pg.wait_for_timeout(700)
+  def step(n): sc.get_by_role('navigation').get_by_role('button', name=re.compile(n)).click(); pg.wait_for_timeout(700); TEXTS.append(sc.inner_text())
   pg.wait_for_timeout(800)
   if not sc.is_visible() or not sc.get_by_role('navigation').count():
     print('   seat check: not shown (a returning host whose checks are done)'); pg.screenshot(path=tag+'s_skip.png'); return
@@ -19,7 +20,7 @@ def run(pg, sc, tag):
   for c in sc.get_by_role('checkbox').all():
     if not c.is_checked(): c.check()
   b=btn('^I AGREE'); b and (b.click(), pg.wait_for_timeout(800))
-  step('Account'); b=btn('OPEN MY CONTEST ACCOUNT'); b and (b.click(), pg.wait_for_timeout(2000)); pg.screenshot(path=tag+'s_acct.png')
+  step('Account'); b=btn('OPEN MY (CONTEST|PAPER) ACCOUNT'); b and (b.click(), pg.wait_for_timeout(2000)); pg.screenshot(path=tag+'s_acct.png')
   step('Ready'); pg.screenshot(path=tag+'s_ready.png')
   labels=[x.inner_text().strip() for x in sc.get_by_role('button').all() if x.is_visible()]
   print('   ready screen buttons:', [l[:40] for l in labels[9:]])
@@ -44,6 +45,7 @@ def bell_walk(pg, tag, check):
     if hold.count() and hold.first.is_visible():
         print('   the setup sheet asks to hold to go live:', hold.first.inner_text().replace('\n',' ')[:80])
         check(hold.first.get_attribute('aria-disabled') != 'true' and not hold.first.is_disabled(), 'Hold to go live is available with seats still open (R290)')
+        hold.first.scroll_into_view_if_needed(); pg.wait_for_timeout(400)  # on a phone it sits below the fold; a person scrolls to it
         bb = hold.first.bounding_box(); pg.mouse.move(bb['x'] + bb['width']/2, bb['y'] + bb['height']/2); pg.mouse.down(); pg.wait_for_timeout(2600); pg.mouse.up(); pg.wait_for_timeout(2500)
     pg.screenshot(path=tag+'07_doors.png')
     vis=[d.get_attribute('aria-label') or (d.inner_text()[:30]) for d in pg.get_by_role('dialog').all() if d.is_visible()]

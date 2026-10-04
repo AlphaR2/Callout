@@ -1,0 +1,11 @@
+{
+ "id": "2026-10-04d",
+ "as_of": "4 Oct 2026",
+ "end": "2026-10-04",
+ "since": "afternoon 4 Oct",
+ "headline": "4 Oct: handoff item 3: the seat check names the format in play; the boarding pass for invite rooms proposed in Figma",
+ "measured": "Code: perch-producer-v7.html 2,652,936 → 2,653,667 bytes (+731). build_producer7.py patch 7z (account step, Ready summary, footer). Tests: cold/first.py seat-check wording checks; cold/golive.py new button. Figma: Invites & IRL · invite-room boarding pass proposal (269:9101), not approved.",
+ "items": [
+  {"id": "seatwords", "date": "4 Oct", "title": "The seat check says what the format really is", "what": "The footer names only the live formats; in a Paper room the account step is a $10,000 paper balance (simulated, R210) with OPEN MY PAPER ACCOUNT and the Ready summary says Paper account; Open Floor loses the word Reveal. The first-time walk checks the wording at every step.", "rules": "R298", "refs": "build_producer7.py 7z · cold/first.py · cold/golive.py", "app": {"perch-producer-v7.html": 731}, "pipe": 0, "tests": 0, "test_bytes": 1400, "checks": 3, "words": 700, "rules_to": 298}
+ ]
+}

@@ -70,11 +70,16 @@ with sync_playwright() as p:
         pg.wait_for_timeout(2500); head = dlg.inner_text().split('\n'); print('   passes:', [h for h in head if 'Joined' in h or 'passes out' in h][:2]); pg.screenshot(path=OUT + '05b_rehearsal.png')
         dlg.get_by_role('button', name='Close').click(); pg.wait_for_timeout(1500)
         pg.screenshot(path=OUT + '06_console.png'); L = layout('console with the room'); print('   layout', json.dumps({k: [round(v['x']), round(v['y']), round(v['w']), round(v['h'])] for k, v in L['got'].items()}))
-        key = pg.locator('[data-lay=newc] span').first; check(key.inner_text() == 'Edit contest', 'the bottom bar key reads Edit contest once the room exists')
+        key = pg.locator('button:visible', has_text='Edit contest').first; check(key.count() == 1 and key.inner_text().strip() == 'Edit contest', 'the bottom bar key reads Edit contest once the room exists')
         if '--live' in sys.argv:
             import golive
             key.click(); pg.wait_for_timeout(900); dlg.get_by_role('button', name='Go live · open the doors').click(); pg.wait_for_timeout(1200)
-            golive.run(pg, pg.get_by_role('dialog', name='Take your seat'), OUT); golive.bell_walk(pg, OUT, check)
+            golive.run(pg, pg.get_by_role('dialog', name='Take your seat'), OUT)
+            if golive.TEXTS:
+                seen = '\n'.join(golive.TEXTS)
+                check('REVEAL' not in seen.upper(), 'the seat check never names Reveal (shelved, R245)')
+                check('paper balance' in seen and 'contest account funded' not in seen and 'Contest account' not in seen, 'in a Paper room the account step says it is a paper balance (R298)')
+            golive.bell_walk(pg, OUT, check)
     check(not errs, 'no page errors ' + (str(errs[:3]) if errs else ''))
     ctx.close()
 print('\n'.join(notes + fails)); print('RESULT %dx%d %s: %d ok, %d FAIL' % (W, H, RUN, len(notes), len(fails)))

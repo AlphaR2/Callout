@@ -70,7 +70,7 @@ drive the flow. Look at the screenshots yourself; a passing check is not enough.
 4. **Log every overlay choice with its reason** (the round log, the run logs in Overlay Sequencing).
 5. **R270: a player's chart is never shown to another person; the chart and the player must correspond.**
 6. **Never hallucinate a fact on screen.** Times, rounds and names on passes and graphics come from the room.
-7. Reveal is shelved; the open lobby and qualifiers are shelved. Rules are numbered: the next is **R298**; the next
+7. Reveal is shelved; the open lobby and qualifiers are shelved. Rules are numbered: the next is **R299**; the next
    Live Rooms decision is **D20**. Give the reason for any design decision you change.
 
 ## Docs and valuation
