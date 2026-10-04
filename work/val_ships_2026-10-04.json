@@ -1,0 +1,12 @@
+{
+ "id": "2026-10-04",
+ "as_of": "4 Oct 2026",
+ "end": "2026-10-04",
+ "since": "evening 3 Oct",
+ "headline": "4 Oct: moved to the founder's Mac; slow checks run in full; news wins (R263); the program is never mirrored (R295)",
+ "measured": "Code: perch-producer-v7.html 2,642,558 → 2,643,452 bytes (+894). ed-stagegrid.js, ed-stagesplit.js, split_comp.js, ed-split.css, build patch 7y. Tests: r1 ×14, lufs ×9, ps ×7 and every suite run in full on macOS.",
+ "items": [
+  {"id": "newswins", "date": "4 Oct", "title": "News wins: the round's home shot, checked in order", "what": "Play-by-play (the cut line, the last minute) may cut in on a colour visit or on other news; a colour visit always leaves from home. The R263 check now walks the round log in time order instead of comparing counts.", "rules": "R263 (amended)", "refs": "ed-stagegrid.js evals", "app": {"perch-producer-v7.html": 444}, "pipe": 0, "checks": 0, "words": 1100, "rules_to": 295},
+  {"id": "nomirror", "date": "4 Oct", "title": "The program is never mirrored", "what": "The stage grid, the split tile, the seat camera, the picture-in-picture, the full-frame camera and the program monitor show every camera as the room sees it; self-views stay mirrored.", "rules": "R295", "refs": "patch 7y · ed-stagegrid.js · ed-stagesplit.js · split_comp.js · ed-split.css", "app": {"perch-producer-v7.html": 450}, "pipe": 0, "checks": 1, "words": 823, "rules_to": 295}
+ ]
+}

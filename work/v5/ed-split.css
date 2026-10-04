@@ -37,7 +37,7 @@ body.v7ss-canvas #vcHost{inset:auto!important;left:var(--v7app-l)!important;top:
 body.v7ss-paper #v7Cam,body.v7ss-canvas #v7Cam{display:block;position:absolute;left:var(--v7cam-l);top:var(--v7cam-t);width:var(--v7cam-w);height:var(--v7cam-h);z-index:45;
   border-radius:var(--v7cam-r);border:1px solid var(--ed-ink-700);background:var(--ed-ink-900);overflow:hidden;box-sizing:border-box}
 #v7Cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#v7Cam[data-mirror="true"] video{transform:scaleX(-1)}
+/* R295: the program monitor shows the camera as the program airs it, never mirrored */
 #v7Cam[data-live="false"] video{display:none}
 #v7Cam .v7c-slate{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px}
 #v7Cam[data-live="true"] .v7c-slate{display:none}

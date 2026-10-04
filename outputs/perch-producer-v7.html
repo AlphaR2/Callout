@@ -3444,7 +3444,7 @@ body.pd[data-layout="desktop"] #pdDock .tbi::after{top:4px}
 #hotzone #program .progslate b{font-family:var(--ed-font-display);font-weight:600;font-size:clamp(14px,3.2cqw,40px);color:var(--ed-paper)}
 #hotzone #program .progslate i{font-style:normal;font-family:var(--ed-font-mono);font-weight:500;font-size:clamp(8px,1.1cqw,14px);letter-spacing:.1em;color:var(--ed-brand-signal)}
 /* R167 · a seat on air is the trader */
-#hotzone #program video.progvid.cam{object-fit:cover;background:var(--ed-ink-950)} #hotzone #program video.progvid.cam.mirror{transform:scaleX(-1)} /* R183 · outranks the screen rule (contain): a camera fills the frame, as the compositor draws it */
+#hotzone #program video.progvid.cam{object-fit:cover;background:var(--ed-ink-950)} /* R295: the program monitor is never mirrored */ /* R183 · outranks the screen rule (contain): a camera fills the frame, as the compositor draws it */
 #program .progcam{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2%;background:radial-gradient(ellipse at 50% 42%,#292B30 0,#1B1C20 50%,#0D0D0F 100%);container-type:inline-size}
 #program .progcam .pcs-av{width:15.6cqw;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:var(--ed-ink-800) center/cover no-repeat;border:.2cqw solid var(--ed-ink-700);font:700 5.7cqw/1 var(--ed-font-display);color:var(--ed-paper);margin-bottom:1.6cqw}
 #program .progcam .pcs-av.you{background-color:var(--ed-brand-volt);color:var(--ed-ink-950)}
@@ -4706,7 +4706,7 @@ body.v7ss-canvas #vcHost{inset:auto!important;left:var(--v7app-l)!important;top:
 body.v7ss-paper #v7Cam,body.v7ss-canvas #v7Cam{display:block;position:absolute;left:var(--v7cam-l);top:var(--v7cam-t);width:var(--v7cam-w);height:var(--v7cam-h);z-index:45;
   border-radius:var(--v7cam-r);border:1px solid var(--ed-ink-700);background:var(--ed-ink-900);overflow:hidden;box-sizing:border-box}
 #v7Cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#v7Cam[data-mirror="true"] video{transform:scaleX(-1)}
+/* R295: the program monitor shows the camera as the program airs it, never mirrored */
 #v7Cam[data-live="false"] video{display:none}
 #v7Cam .v7c-slate{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px}
 #v7Cam[data-live="true"] .v7c-slate{display:none}
@@ -10674,11 +10674,11 @@ function compDraw(){ const cx = COMP.cx, W = COMP.W; if (!cx) return; cx.setTran
         cx.fillStyle = PROGRAM.seat.col; cx.beginPath(); cx.arc(x + cw / 2, y + ch / 2 - 8, 22, 0, 6.283); cx.fill();
         cx.fillStyle = '#0A0A0C'; cx.font = '800 13px "JetBrains Mono", monospace'; cx.textAlign = 'center'; cx.fillText(PROGRAM.seat.human ? 'YU' : PROGRAM.seat.av, x + cw / 2, y + ch / 2 - 3);
         cx.fillStyle = '#C9C9D1'; cx.font = '600 12px Archivo, Inter, system-ui, sans-serif'; cx.fillText(PROGRAM.seat.human ? 'You' : PROGRAM.seat.name.split(' ')[0], x + cw / 2, y + ch - 14); cx.textAlign = 'left'; }
-      if (ENGINE.air.pip !== false && PROGRAM.seat.human && camStream && vid.readyState >= 2 && vid.videoWidth) { const cw = 240, ch = 135, x = W - cw - 24, y = H - ch - 60; cx.save(); cx.translate(x + cw, y); cx.scale(-1, 1); cx.drawImage(vid, 0, 0, cw, ch); cx.restore(); cx.strokeStyle = 'rgba(216,255,0,.5)'; cx.strokeRect(x, y, cw, ch); }
+      if (ENGINE.air.pip !== false && PROGRAM.seat.human && camStream && vid.readyState >= 2 && vid.videoWidth) { const cw = 240, ch = 135, x = W - cw - 24, y = H - ch - 60; cx.drawImage(vid, x, y, cw, ch); /* R295 */ cx.strokeStyle = 'rgba(216,255,0,.5)'; cx.strokeRect(x, y, cw, ch); }
       }
   }
   // the stage: camera when it is on, PERCH's field when it is off
-  else if (camStream && vid.readyState >= 2 && vid.videoWidth) { const s = Math.max(W / vid.videoWidth, H / vid.videoHeight), dw = vid.videoWidth * s, dh = vid.videoHeight * s; cx.save(); cx.translate(W, 0); cx.scale(-1, 1); cx.drawImage(vid, (W - dw) / 2, (H - dh) / 2, dw, dh); cx.restore(); cx.fillStyle = 'rgba(5,7,11,.28)'; cx.fillRect(0, 0, W, H); }
+  else if (camStream && vid.readyState >= 2 && vid.videoWidth) { const s = Math.max(W / vid.videoWidth, H / vid.videoHeight), dw = vid.videoWidth * s, dh = vid.videoHeight * s; cx.drawImage(vid, (W - dw) / 2, (H - dh) / 2, dw, dh); /* R295 */ cx.fillStyle = 'rgba(5,7,11,.28)'; cx.fillRect(0, 0, W, H); }
   else { cx.fillStyle = '#05070b'; cx.fillRect(0, 0, W, H); const ph = (performance.now() - COMP.t0) / 26000; const g1 = cx.createRadialGradient(W * (.22 + .03 * Math.sin(ph * 6.28)), H * .28, 0, W * .22, H * .28, W * .32); g1.addColorStop(0, 'rgba(216,255,0,.10)'); g1.addColorStop(1, 'rgba(216,255,0,0)'); cx.fillStyle = g1; cx.fillRect(0, 0, W, H); const g2 = cx.createRadialGradient(W * .78, H * (.68 + .03 * Math.cos(ph * 6.28)), 0, W * .78, H * .68, W * .36); g2.addColorStop(0, 'rgba(56,97,251,.14)'); g2.addColorStop(1, 'rgba(56,97,251,0)'); cx.fillStyle = g2; cx.fillRect(0, 0, W, H); cx.strokeStyle = 'rgba(140,170,215,.16)'; cx.fillStyle = 'rgba(140,170,215,.07)'; cx.beginPath(); cx.arc(W / 2, H * .43, 64, 0, 6.28); cx.fill(); cx.stroke(); cx.beginPath(); cx.moveTo(W / 2 - 170, H * .78); cx.quadraticCurveTo(W / 2, H * .46, W / 2 + 170, H * .78); cx.closePath(); cx.fill(); cx.stroke(); }
   const mono = (sz, w) => cx.font = (w || 500) + ' ' + sz + 'px "JetBrains Mono", ui-monospace, monospace', body = (sz, w) => cx.font = (w || 600) + ' ' + sz + 'px Inter, system-ui, sans-serif';
   const box = (x, y, w, h, fill, edge, edgeCol) => { cx.fillStyle = fill; cx.fillRect(x, y, w, h); if (edge) { cx.fillStyle = edgeCol; cx.fillRect(x, y, 4, h); } };
@@ -12504,9 +12504,9 @@ compDraw = function(){ const cx = COMP.cx, W = COMP.W, H = COMP.H; if (!cx) retu
   if (PROGRAM.seat) { const svg = $('program').querySelector('svg'); if (svg) { const xml = new XMLSerializer().serializeToString(svg); if (COMP.progXml !== xml) { COMP.progXml = xml; const im = new Image(); im.onload = () => COMP.progImg = im; im.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(xml))); } if (COMP.progImg) cx.drawImage(COMP.progImg, 0, 0, W, H); }
     /* the camera box: their camera when it is theirs and live, the camera-off slate (their initials) when it is not */
     if (ENGINE.air.pip !== false) { const bx = 1652, by = 862, bw = 172, bh = 110;
-      if (PROGRAM.seat.human && camStream && vid.readyState >= 2 && vid.videoWidth) { cx.save(); cx.translate((bx + bw) * k, by * k); cx.scale(-1, 1); cx.drawImage(vid, 0, 0, bw * k, bh * k); cx.restore(); }
+      if (PROGRAM.seat.human && camStream && vid.readyState >= 2 && vid.videoWidth) { cx.drawImage(vid, bx * k, by * k, bw * k, bh * k); /* R295 */ }
       else { rr(bx, by, bw, bh, 12, TK.ink900); cx.beginPath(); cx.arc((bx + bw / 2) * k, (by + 44) * k, 20 * k, 0, 6.283); cx.fillStyle = PROGRAM.seat.human ? TK.volt : TK.ink800; cx.fill(); disp(13); tx(PROGRAM.seat.human ? 'YU' : PROGRAM.seat.av, bx + bw / 2, by + 49, PROGRAM.seat.human ? TK.ink950 : TK.paper, 'center'); body(12); tx(PROGRAM.seat.human ? 'You' : PROGRAM.seat.name.split(' ')[0], bx + bw / 2, by + 92, TK.paper, 'center'); } } }
-  else if (camStream && vid.readyState >= 2 && vid.videoWidth) { const s = Math.max(W / vid.videoWidth, H / vid.videoHeight), dw = vid.videoWidth * s, dh = vid.videoHeight * s; cx.save(); cx.translate(W, 0); cx.scale(-1, 1); cx.drawImage(vid, (W - dw) / 2, (H - dh) / 2, dw, dh); cx.restore(); }
+  else if (camStream && vid.readyState >= 2 && vid.videoWidth) { const s = Math.max(W / vid.videoWidth, H / vid.videoHeight), dw = vid.videoWidth * s, dh = vid.videoHeight * s; cx.drawImage(vid, (W - dw) / 2, (H - dh) / 2, dw, dh); /* R295 */ }
   else { const g = cx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * .6); g.addColorStop(0, '#292B30'); g.addColorStop(.5, '#1B1C20'); g.addColorStop(1, '#0D0D0F'); cx.fillStyle = g; cx.fillRect(0, 0, W, H); cx.fillStyle = TK.ink700; cx.beginPath(); cx.arc(W / 2, H * .36, 90 * k, 0, 6.283); cx.fill(); cx.beginPath(); cx.ellipse(W / 2, H * 1.02, 330 * k, 260 * k, 0, 0, 6.283); cx.fill(); }
   const r = lastR, st = lastSt, cs = ovCs(), rs = (typeof HOSTPLAY !== 'undefined' && HOSTPLAY.on() ? HOSTPLAY.rows() : null) || rows || standingsLive(UI.t); if (!r || !st) return;
   /* L1 · the bug */
@@ -12745,13 +12745,13 @@ var SEATCAM = (function(){
     if (isFloor() || (typeof FLOORSCREEN !== 'undefined' && FLOORSCREEN.liveOf(seat))) { if (pg.dataset.src === 'camera' || pg.dataset.src === 'camslate') pg.innerHTML = ''; return rp1.apply(this, arguments); }
     const tr = camOf(seat), kind = $('progKind');
     if (tr) { let v = VKEEP.prog(pg, tr, 'progvid cam');
-      v.classList.add('cam'); v.classList.toggle('mirror', !!seat.human); if (v.srcObject !== tr) { v.srcObject = tr; v.play().catch(() => {}); } if (kind && kind.textContent !== 'CAMERA') kind.textContent = 'CAMERA'; pg.dataset.src = 'camera'; return; }
+      v.classList.add('cam'); v.classList.remove('mirror'); /* R295 */ if (v.srcObject !== tr) { v.srcObject = tr; v.play().catch(() => {}); } if (kind && kind.textContent !== 'CAMERA') kind.textContent = 'CAMERA'; pg.dataset.src = 'camera'; return; }
     let d = pg.querySelector('.progcam'); if (!d) { pg.innerHTML = ''; d = document.createElement('div'); d.className = 'progcam'; pg.appendChild(d); }
     const h = slateHTML(seat); if (d._h !== h) { d._h = h; d.innerHTML = h; } if (kind && kind.textContent !== 'CAMERA OFF') kind.textContent = 'CAMERA OFF'; pg.dataset.src = 'camslate'; };
   /* the take: the compositor draws the same source */
   function draw(cx, W, H, k, TK){ const pg = $('program'), src = pg && pg.dataset.src, seat = PROGRAM.seat; if (!seat || (src !== 'camera' && src !== 'camslate')) return false;
     const v = $('progVid');
-    if (src === 'camera' && v && v.readyState >= 2 && v.videoWidth) { const s = Math.max(W / v.videoWidth, H / v.videoHeight), dw = v.videoWidth * s, dh = v.videoHeight * s; cx.save(); if (seat.human) { cx.translate(W, 0); cx.scale(-1, 1); } cx.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh); cx.restore(); return true; }
+    if (src === 'camera' && v && v.readyState >= 2 && v.videoWidth) { const s = Math.max(W / v.videoWidth, H / v.videoHeight), dw = v.videoWidth * s, dh = v.videoHeight * s; cx.save(); /* R295 */ cx.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh); cx.restore(); return true; }
     const g = cx.createRadialGradient(W / 2, H * .45, 0, W / 2, H * .45, W * .6); g.addColorStop(0, '#292B30'); g.addColorStop(.5, '#1B1C20'); g.addColorStop(1, '#0D0D0F'); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
     const cxX = W / 2, cyY = 400 * k, R = 150 * k; cx.beginPath(); cx.arc(cxX, cyY, R, 0, 6.283); cx.fillStyle = seat.human ? TK.volt : TK.ink800; cx.fill(); cx.lineWidth = 4 * k; cx.strokeStyle = TK.ink700; cx.stroke();
     cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = seat.human ? TK.ink950 : TK.paper; cx.font = '700 ' + Math.round(110 * k) + 'px Unbounded, sans-serif'; cx.fillText(ovIni(seat), cxX, cyY + 6 * k);
@@ -13500,12 +13500,12 @@ const markAt = (x, y, d, back) => { const im = edMarkImg(); if (im) { cx.drawIma
     cx.restore();
     if (SPL) { const C = T.c, sd = PROGRAM.seat, pipEl = $('v2pip'), pv2 = pipEl && pipEl.querySelector('video'), cam = sd.human && camStream && vid.readyState >= 2 && vid.videoWidth ? vid : (pv2 && pv2.readyState >= 2 && pv2.videoWidth ? pv2 : null);
       cx.save(); rr(C.x, C.y, C.w, C.h, 12, TK.ink900, TK.ink700); clipR(C, 12);
-      if (cam) { /* cover: crop the camera to the 2:3 portrait, centred; your own camera is mirrored, as you see it */ const s3 = Math.max(C.w * k / cam.videoWidth, C.h * k / cam.videoHeight), dw = cam.videoWidth * s3, dh = cam.videoHeight * s3, dx = C.x * k + (C.w * k - dw) / 2, dy = C.y * k + (C.h * k - dh) / 2;
-        if (sd.human) { cx.translate((2 * C.x + C.w) * k, 0); cx.scale(-1, 1); } /* the tile is centred, so the mirrored image lands on the same rectangle */ cx.drawImage(cam, dx, dy, dw, dh); }
+      if (cam) { /* cover: crop the camera to the 2:3 portrait, centred (R295: as the room sees it, never mirrored) */ const s3 = Math.max(C.w * k / cam.videoWidth, C.h * k / cam.videoHeight), dw = cam.videoWidth * s3, dh = cam.videoHeight * s3, dx = C.x * k + (C.w * k - dw) / 2, dy = C.y * k + (C.h * k - dh) / 2;
+        /* R295: never mirrored on the program, your own camera included */ cx.drawImage(cam, dx, dy, dw, dh); }
       else { const cxm = C.x + C.w / 2, cym = C.y + C.h * .42; cx.beginPath(); cx.arc(cxm * k, cym * k, 64 * k, 0, 6.283); cx.fillStyle = sd.human ? TK.volt : TK.ink800; cx.fill(); disp(34); tx(sd.human ? 'YU' : PROGRAM.seat.av, cxm, cym + 12, sd.human ? TK.ink950 : TK.paper, 'center'); mono(12); tx('CAMERA OFF', cxm, cym + 112, TK.ink500, 'center'); }
       cx.restore();
       /* the nameplate on the trader's tile */ const nm = (sd.human ? 'You' : sd.name.split(' ')[0]).toUpperCase(); mono(13); const nw = Math.ceil(cx.measureText(nm).width / k) + 28; rr(C.x + 14, C.y + C.h - 50, nw, 34, 8, 'rgba(11,12,14,.82)'); tx(nm, C.x + 28, C.y + C.h - 28, TK.paper); } }
-  else if (camStream && vid.readyState >= 2 && vid.videoWidth) { const s = Math.max(W / vid.videoWidth, H / vid.videoHeight), dw = vid.videoWidth * s, dh = vid.videoHeight * s; cx.save(); cx.translate(W, 0); cx.scale(-1, 1); cx.drawImage(vid, (W - dw) / 2, (H - dh) / 2, dw, dh); cx.restore(); }
+  else if (camStream && vid.readyState >= 2 && vid.videoWidth) { const s = Math.max(W / vid.videoWidth, H / vid.videoHeight), dw = vid.videoWidth * s, dh = vid.videoHeight * s; cx.drawImage(vid, (W - dw) / 2, (H - dh) / 2, dw, dh); /* R295 */ }
   else { const g = cx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * .6); g.addColorStop(0, '#292B30'); g.addColorStop(.5, '#1B1C20'); g.addColorStop(1, '#0D0D0F'); cx.fillStyle = g; cx.fillRect(0, 0, W, H); cx.fillStyle = TK.ink700; cx.beginPath(); cx.arc(960 * k, 410 * k, 150 * k, 0, 6.283); cx.fill(); cx.beginPath(); cx.ellipse(960 * k, 920 * k, 380 * k, 300 * k, 0, 0, 6.283); cx.fill(); }
   const r = lastR, st = lastSt; if (!r || !st) return;
   if (mo && BX2_SCRIM[mk]) { cx.fillStyle = 'rgba(11,12,14,.72)'; cx.fillRect(0, 0, W, H); }
@@ -16229,7 +16229,7 @@ var STAGESPLIT = (function(){
   function setSource(m){ const s = source(m); if (s.key === S.srcKey) return; S.srcKey = s.key; S.cur = s;
     const st = s.stream instanceof MediaStream ? s.stream : s.stream && s.stream.getVideoTracks ? s.stream : s.stream ? new MediaStream([s.stream]) : null;
     if (st) { if (S.vid.srcObject !== st) { S.vid.srcObject = st; S.vid.play().catch(() => {}); } S.cam.dataset.live = 'true'; } else { S.vid.srcObject = null; S.cam.dataset.live = 'false'; }
-    S.cam.dataset.mirror = s.human ? 'true' : 'false'; S.slate.querySelector('i').textContent = s.av || ''; S.plate.textContent = (s.name || '').toUpperCase(); }
+    S.cam.dataset.mirror = 'false'; /* R295: the program is never mirrored, your own camera included */ S.slate.querySelector('i').textContent = s.av || ''; S.plate.textContent = (s.name || '').toUpperCase(); }
   function tick(){ const m = mode(); if (m !== S.mode) { document.body.classList.remove('v7ss-paper', 'v7ss-canvas'); if (m) document.body.classList.add('v7ss-' + m); S.mode = m; S.srcKey = ''; }
     if (!m) return; ensureCam(m); setSource(m); measure(); }
   function init(){ if (S.iv) return; S.iv = setInterval(() => { try { tick(); } catch (e) {} }, 250); try { addEventListener('resize', measure); new ResizeObserver(measure).observe(document.getElementById('hotzone') || document.body); } catch (e) {} }
@@ -18309,7 +18309,7 @@ var STAGEGRID = (function(){
     return st; }
 
   /* ---------------- cameras ---------------- */
-  function camFor(seat){ try { if (!seat) return null; if (seat.id === 'host' || seat.human || seat.me) { const cs0 = CAMS(); return cs0 && cs0.getVideoTracks().length ? { key: 'me', stream: cs0, mirror: true } : null; }
+  function camFor(seat){ try { if (!seat) return null; if (seat.id === 'host' || seat.human || seat.me) { const cs0 = CAMS(); return cs0 && cs0.getVideoTracks().length ? { key: 'me', stream: cs0, mirror: false /* R295: the program is never mirrored */ } : null; }
       const b = window.__V7, tr = b && b.seatCam ? b.seatCam(seat.id) : null; if (!tr) return null; const st = tr instanceof MediaStream ? tr : tr.getVideoTracks ? tr : new MediaStream([tr]); return { key: 'seat:' + seat.id, stream: st, mirror: false }; } catch (e) { return null; } }
   let vHost = null;
   /* R216 · one kept <video> per (camera, track): a new track gets a new element, the old one is let go; nothing ever reloads in place */
@@ -18629,6 +18629,8 @@ var STAGEGRID = (function(){
     add('R250 · the brain picked the layout and logged why', !!S.lay && !!S.why, (LAYS[S.lay] || '') + ' · ' + S.why);
     const c2 = document.createElement('canvas'); c2.width = 192; c2.height = 108; render(c2.getContext('2d'), 0.1, now); let same = true; try { const a = c.getContext('2d').getImageData(0, 0, 192, 108).data, b = c2.getContext('2d').getImageData(0, 0, 192, 108).data; for (let i = 0; i < a.length; i += 16) if (Math.abs(a[i] - b[i]) > 2) { same = false; break; } } catch (e) {}
     add('R251 · a frame is a pure function of its time (rendered twice at one t, identical)', same, 'two renders at t = ' + Math.round(now) + ' ms');
+    add('R295 · the program is never mirrored (your own camera included; self-views stay mirrored)', (() => { try { const c = camFor({ id: 'host' }), f = B().compDraw(), css = Array.from(document.styleSheets).map(s => { try { return Array.from(s.cssRules).map(r => r.cssText).join(' '); } catch (e) { return ''; } }).join(' ');
+      return (!c || c.mirror === false) && !(typeof f === 'function' && /scale\(-1, ?1\)/.test(f.toString())) && !/progvid\.cam\.mirror|#v7Cam\[data-mirror="true"\]/.test(css); } catch (e) { return false; } })(), 'the stage, the compositor and the program monitor draw the camera as the room sees it');
     add('R157 · the take draws the same function as the screen', (() => { try { const f = B().compDraw(); return typeof f === 'function' && /STAGEGRID\.draw/.test(f.toString()); } catch (e) { return false; } })(), 'the compositor calls STAGEGRID.draw before any other layer; element capture films the same canvas');
     /* the cue sheet (R259–R262): checked on this session's run log, and on a pure replay of the order rules */
     const L = P.log.slice().reverse(), aired = L.filter(l => !l.skipped);
@@ -18639,7 +18641,10 @@ var STAGEGRID = (function(){
     { const keep = g.field; const fake = Array.from({ length: 8 }, (_, i) => ({ id: 'e' + i, name: 'E' + i })); g.field = () => fake; let T; try { T = tables(); } finally { g.field = keep; }
       add('R262 · tables of four, snake-seeded (8 → A: 1 4 5 8 · B: 2 3 6 7)', T.length === 2 && T[0].seats.map(s => +s.id.slice(1) + 1).join() === '1,4,5,8' && T[1].seats.map(s => +s.id.slice(1) + 1).join() === '2,3,6,7', T.map(t => t.id + ': ' + t.seats.map(s => +s.id.slice(1) + 1).join(' ')).join(' · ')); }
     { const L = RC.log, has = l => L.some(x => x.l === l), tiles = Object.keys(S.tiles).filter(id => !S.tiles[id].leaving), ran = L.length > 1;
-      add('R263 · a round rests on the home shot (the Quad, alternating tables) and returns to it after every cue', !ran || L.filter(x => x.kind === 'COLOUR' || (x.kind === 'PBP' && (x.l === 'L6' || x.l === 'L12'))).length <= L.filter(x => x.l === 'L2').length + 2 /* a cue that starts a card is followed by home (a camera following its subject is not a new cue; a tap-out is itself a home shot) */, ran ? L.filter(x => x.l === 'L2').length + ' returns home · ' + L.filter(x => x.kind === 'COLOUR').length + ' colour cues' : 'no round has run on this stage yet');
+      /* R263 (amended 4 Oct): news wins. A colour visit leaves from the home shot; play-by-play (the cut line, the last minute) may cut in on a visit or on other news, and home follows it */
+      { const home = x => x.l === 'L1' || x.l === 'L2' || (x.l === 'L5' && /tapped out/.test(x.why || '')) /* a tap-out takes the Quad to that table: it is a home shot */, seq = L.slice().reverse().filter(x => home(x) || x.kind === 'COLOUR' || (x.kind === 'PBP' && (x.l === 'L6' || x.l === 'L12')));
+        const bad = seq.filter((x, i) => x.kind === 'COLOUR' && i > 0 && !home(seq[i - 1])), news = seq.filter((x, i) => x.kind === 'PBP' && i > 0 && !home(seq[i - 1])).length;
+        add('R263 · a round rests on the home shot (the Quad, alternating tables): every colour visit leaves from it, news may cut in', !ran || !bad.length, ran ? seq.filter(x => x.l === 'L2').length + ' returns home · ' + seq.filter(x => x.kind === 'COLOUR').length + ' colour visits · ' + news + ' news cut-ins' + (bad.length ? ' · colour without home first: ' + bad.map(x => x.l).join(', ') : '') : 'no round has run on this stage yet'); }
       add('R264 · a data card airs beside the camera of the trader it is about (R270: the window and the camera are one person)', S.lay !== 'data' || (RC.sub && tiles.length === 1 && tiles[0] === RC.sub.id), S.lay === 'data' ? 'on air: ' + RC.card + ' · camera ' + nm(RC.sub) : 'no card on air (' + (LAYS[S.lay] || '—') + ')');
       add('R263 · faces hold at least 60% of the round, by the plan sized to the real seconds (R191, R199)', !RC.plan || RC.plan.faces >= 0.6 - 1e-9, RC.plan ? 'planned: ' + Math.round(RC.plan.faces * 100) + '% faces · ' + RC.plan.seq.length + ' visits · ' + (RC.plan.pace >= 1.5 ? RC.plan.pace.toFixed(0) + '× tape' : 'real time') : 'no round planned yet');
       add('R191 · the round has a rundown sized to its wall seconds, re-planned when the pace or the clock changes (R199)', (() => { const fake = { left: 15 * 60000, roundMs: 15 * 60000 }, keep = RC.plan, kp = RC.pace, kw = RC.pW0; RC.pace = 1; RC.pW0 = performance.now(); try { plan(performance.now(), fake, 'check'); const realP = RC.plan; RC.pace = 20; plan(performance.now(), fake, 'check'); const tapeP = RC.plan; return realP.seq.length > tapeP.seq.length && realP.faces >= 0.6 && tapeP.seq.length <= 1; } finally { RC.plan = keep; RC.pace = kp; RC.pW0 = kw; RC.log = RC.log.filter(l => !/^check/.test(l.why)); } })(), 'a 15-minute round: real time plans several visits; at 20× tape (45 s) one at most');

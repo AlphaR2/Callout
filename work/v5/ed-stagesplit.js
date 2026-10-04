@@ -41,7 +41,7 @@ var STAGESPLIT = (function(){
   function setSource(m){ const s = source(m); if (s.key === S.srcKey) return; S.srcKey = s.key; S.cur = s;
     const st = s.stream instanceof MediaStream ? s.stream : s.stream && s.stream.getVideoTracks ? s.stream : s.stream ? new MediaStream([s.stream]) : null;
     if (st) { if (S.vid.srcObject !== st) { S.vid.srcObject = st; S.vid.play().catch(() => {}); } S.cam.dataset.live = 'true'; } else { S.vid.srcObject = null; S.cam.dataset.live = 'false'; }
-    S.cam.dataset.mirror = s.human ? 'true' : 'false'; S.slate.querySelector('i').textContent = s.av || ''; S.plate.textContent = (s.name || '').toUpperCase(); }
+    S.cam.dataset.mirror = 'false'; /* R295: the program is never mirrored, your own camera included */ S.slate.querySelector('i').textContent = s.av || ''; S.plate.textContent = (s.name || '').toUpperCase(); }
   function tick(){ const m = mode(); if (m !== S.mode) { document.body.classList.remove('v7ss-paper', 'v7ss-canvas'); if (m) document.body.classList.add('v7ss-' + m); S.mode = m; S.srcKey = ''; }
     if (!m) return; ensureCam(m); setSource(m); measure(); }
   function init(){ if (S.iv) return; S.iv = setInterval(() => { try { tick(); } catch (e) {} }, 250); try { addEventListener('resize', measure); new ResizeObserver(measure).observe(document.getElementById('hotzone') || document.body); } catch (e) {} }

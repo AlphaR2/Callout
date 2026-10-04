@@ -8,8 +8,8 @@ else if (PROGRAM.seat) { const pv = $('progVid'), live = !!(pv && pv.srcObject &
     cx.restore();
     if (SPL) { const C = T.c, sd = PROGRAM.seat, pipEl = $('v2pip'), pv2 = pipEl && pipEl.querySelector('video'), cam = sd.human && camStream && vid.readyState >= 2 && vid.videoWidth ? vid : (pv2 && pv2.readyState >= 2 && pv2.videoWidth ? pv2 : null);
       cx.save(); rr(C.x, C.y, C.w, C.h, 12, TK.ink900, TK.ink700); clipR(C, 12);
-      if (cam) { /* cover: crop the camera to the 2:3 portrait, centred; your own camera is mirrored, as you see it */ const s3 = Math.max(C.w * k / cam.videoWidth, C.h * k / cam.videoHeight), dw = cam.videoWidth * s3, dh = cam.videoHeight * s3, dx = C.x * k + (C.w * k - dw) / 2, dy = C.y * k + (C.h * k - dh) / 2;
-        if (sd.human) { cx.translate((2 * C.x + C.w) * k, 0); cx.scale(-1, 1); } /* the tile is centred, so the mirrored image lands on the same rectangle */ cx.drawImage(cam, dx, dy, dw, dh); }
+      if (cam) { /* cover: crop the camera to the 2:3 portrait, centred (R295: as the room sees it, never mirrored) */ const s3 = Math.max(C.w * k / cam.videoWidth, C.h * k / cam.videoHeight), dw = cam.videoWidth * s3, dh = cam.videoHeight * s3, dx = C.x * k + (C.w * k - dw) / 2, dy = C.y * k + (C.h * k - dh) / 2;
+        /* R295: never mirrored on the program, your own camera included */ cx.drawImage(cam, dx, dy, dw, dh); }
       else { const cxm = C.x + C.w / 2, cym = C.y + C.h * .42; cx.beginPath(); cx.arc(cxm * k, cym * k, 64 * k, 0, 6.283); cx.fillStyle = sd.human ? TK.volt : TK.ink800; cx.fill(); disp(34); tx(sd.human ? 'YU' : PROGRAM.seat.av, cxm, cym + 12, sd.human ? TK.ink950 : TK.paper, 'center'); mono(12); tx('CAMERA OFF', cxm, cym + 112, TK.ink500, 'center'); }
       cx.restore();
       /* the nameplate on the trader's tile */ const nm = (sd.human ? 'You' : sd.name.split(' ')[0]).toUpperCase(); mono(13); const nw = Math.ceil(cx.measureText(nm).width / k) + 28; rr(C.x + 14, C.y + C.h - 50, nw, 34, 8, 'rgba(11,12,14,.82)'); tx(nm, C.x + 28, C.y + C.h - 28, TK.paper); } }

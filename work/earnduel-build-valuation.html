@@ -115,10 +115,10 @@ td .what{display:block;font-weight:400;color:var(--muted);font-size:13px;line-he
 
 <div class="wrap">
 <header class="top">
-  <div class="brand"><svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg>EarnDuel · build valuation · 3 Oct 2026</div>
+  <div class="brand"><svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg>EarnDuel · build valuation · 4 Oct 2026</div>
   <h1>What it would cost to rebuild EarnDuel</h1>
   <p class="lede">A replacement-cost valuation: what a team would have to spend, at today's market rates, to produce what exists now. It is measured from the shipped apps, priced in four hiring markets, and run three ways: a conventional team without AI, the same team with AI coding tools, and an AI-native team working the way this was built.</p>
-  <div class="chips"><span class="chip v">Cost approach · replacement cost</span><span class="chip">Measured 3 Oct 2026</span><span class="chip">First run 2 Oct 2026</span><span class="chip">An estimate, not an audit</span></div>
+  <div class="chips"><span class="chip v">Cost approach · replacement cost</span><span class="chip">Measured 4 Oct 2026</span><span class="chip">First run 2 Oct 2026</span><span class="chip">An estimate, not an audit</span></div>
 </header>
 
 <nav class="jump" aria-label="Sections"><a href="#measures">The three measures</a><a href="#built">What was built</a><a href="#changes">What changed</a><a href="#production">Cost of production</a><a href="#tech">Technology</a><a href="#time">Time</a><a href="#sens">Sensitivity</a><a href="#acq">An acquirer's view</a><a href="#method">Method</a><a href="#src">Sources</a></nav>
@@ -137,11 +137,11 @@ td .what{display:block;font-weight:400;color:var(--muted);font-size:13px;line-he
   <div class="eyebrow">What was built · measured from the files</div>
   <h2>Five apps, a design system and a rulebook in 39 working days</h2>
   <div class="inv" id="inv"></div>
-  <p class="small muted">Code is counted once: shared modules across apps are de-duplicated block by block, and bundled third-party libraries (306 KB: charting and video muxers), embedded images and fonts are excluded. Lines are normalised at 40 characters, because the source uses long lines; the valued figure takes a further 20% off for near-duplicate and generated code. The build window, 11 August to 3 October 2026, runs from the first Perch trading-terminal work to today; correct it if the start date differs.</p>
+  <p class="small muted">Code is counted once: shared modules across apps are de-duplicated block by block, and bundled third-party libraries (306 KB: charting and video muxers), embedded images and fonts are excluded. Lines are normalised at 40 characters, because the source uses long lines; the valued figure takes a further 20% off for near-duplicate and generated code. The build window, 11 August to 4 October 2026, runs from the first Perch trading-terminal work to today; correct it if the start date differs.</p>
 </section>
 
 <section id="changes">
-  <div class="eyebrow">What changed · as of 3 Oct 2026</div>
+  <div class="eyebrow">What changed · as of 4 Oct 2026</div>
   <h2 id="chgH">—</h2>
   <p class="muted" id="chgTxt"></p>
   <div class="tw" id="tChg"></div>
@@ -168,7 +168,7 @@ td .what{display:block;font-weight:400;color:var(--muted);font-size:13px;line-he
 
 <section id="time">
   <div class="eyebrow">3 · Cost of technology production time</div>
-  <h2>A team needs about two years. This took 54 days.</h2>
+  <h2>A team needs about two years. This took 55 days.</h2>
   <div class="chart" id="chB">
     <div class="chart-h"><div class="legend"><span><i style="background:var(--c-eng)"></i>Team schedule (COCOMO II)</span><span><i style="background:var(--c-me)"></i>The founder's build window</span></div><button class="tv" type="button" data-t="tB">Show as table</button></div>
     <svg class="c" id="svgB" role="img" aria-label="Calendar months to build, by scenario, against the founder's build window"></svg>
@@ -192,10 +192,10 @@ td .what{display:block;font-weight:400;color:var(--muted);font-size:13px;line-he
     <div class="panel"><h3>Lowers it</h3><ul class="lines">
       <li><b>Prototype layer.</b> The apps run on simulated markets and players. The pooled-order engine, payments, KYC, venue adapters and the clip pipeline are designed but not built. Replacement cost prices what exists; an acquirer will price the gap separately.</li>
       <li><b>Architecture.</b> Each app ships as one HTML file built by patching earlier versions. It works and is tested, but a buyer's engineers will count part of it as rework.</li>
-      <li><b>Tests are browser scripts.</b> 190 scripts and 626 in-app checks, but no unit-test suite or CI an acquirer can plug in as is.</li>
+      <li><b>Tests are browser scripts.</b> 190 scripts and 627 in-app checks, but no unit-test suite or CI an acquirer can plug in as is.</li>
     </ul></div>
     <div class="panel"><h3>Raises it</h3><ul class="lines">
-      <li><b>Decisions already made.</b> 294 written rules and 197,392 words of specifications record product decisions a new team would have to rediscover. COCOMO prices none of that.</li>
+      <li><b>Decisions already made.</b> 295 written rules and 199,315 words of specifications record product decisions a new team would have to rediscover. COCOMO prices none of that.</li>
       <li><b>A working design system.</b> 207 Figma components and sets bound to variables, plus the duel kit, shared by every app.</li>
       <li><b>Speed.</b> The same output in 39 working days rather than about 24 months. Time to market has its own value, which this page leaves out.</li>
     </ul></div>
@@ -240,15 +240,15 @@ With AI tools      = PM ÷ 1.20  (range 1.10–1.35)   AI-native = PM ÷ 3 (rang
   </ol>
 </section>
 
-<footer>EarnDuel · Build valuation · 3 Oct 2026 (first run 2 Oct 2026) · replacement cost, cost approach · measured from the shipped apps, the build pipeline, the tests, the documents and the Figma file · not a fairness opinion, audit or legal valuation</footer>
+<footer>EarnDuel · Build valuation · 4 Oct 2026 (first run 2 Oct 2026) · replacement cost, cost approach · measured from the shipped apps, the build pipeline, the tests, the documents and the Figma file · not a fairness opinion, audit or legal valuation</footer>
 </div>
 
 <script>
 const D = {
  "inputs": {
-  "app_bytes": 3451724,
+  "app_bytes": 3452618,
   "per": {
-   "perch-producer-v7.html": 2326082,
+   "perch-producer-v7.html": 2326976,
    "perch-arena-v5.html": 313429,
    "perch-spectator-v1.html": 761439,
    "earnduel-watch.html": 28630,
@@ -259,13 +259,13 @@ const D = {
   "vendor": 306590,
   "ksloc_meas": 92.0,
   "ksloc": 73.6,
-  "pm_eng": 332.1,
-  "pm_des": 47.4,
-  "pm_doc": 47.4,
-  "pm_total": 426.9,
+  "pm_eng": 332.2,
+  "pm_des": 47.5,
+  "pm_doc": 47.5,
+  "pm_total": 427.2,
   "design_h": 1450,
   "doc_h": 768,
-  "cal": 54,
+  "cal": 55,
   "wd": 39,
   "founder_pm": 2.05,
   "tdev_none": 25.2,
@@ -284,69 +284,69 @@ const D = {
    "scen": {
     "none": {
      "parts": {
-      "eng": 8292205,
-      "des": 1183531,
-      "doc": 1183531
+      "eng": 8294702,
+      "des": 1186028,
+      "doc": 1186028
      },
-     "total": 10659266,
-     "tech": 8292205,
+     "total": 10666757,
+     "tech": 8294702,
      "range": [
-      6910657,
-      14407875
+      6915514,
+      14418000
      ],
      "tech_range": [
-      5376035,
-      11208375
+      5377654,
+      11211750
      ],
-     "pm": 426.9,
+     "pm": 427.2,
      "months": 25.2,
      "team": 17.0,
-     "day": 22285,
-     "team_days": 8111
+     "day": 22296,
+     "team_days": 8117
     },
     "tools": {
      "parts": {
-      "eng": 6910171,
-      "des": 986276,
-      "doc": 986276
+      "eng": 6912251,
+      "des": 988356,
+      "doc": 988356
      },
-     "total": 8882722,
-     "tech": 6910171,
+     "total": 8888964,
+     "tech": 6912251,
      "range": [
-      5119005,
-      13098068
+      5122603,
+      13107273
      ],
      "tech_range": [
-      3982248,
-      10189432
+      3983447,
+      10192500
      ],
-     "pm": 355.8,
+     "pm": 356.0,
      "months": 23.8,
      "team": 15.0,
-     "day": 19680,
-     "team_days": 6759
+     "day": 19689,
+     "team_days": 6764
     },
     "native": {
      "parts": {
-      "eng": 2764068,
-      "des": 394510,
-      "doc": 394510
+      "eng": 2764901,
+      "des": 395343,
+      "doc": 395343
      },
-     "total": 3553089,
-     "tech": 2764068,
+     "total": 3555586,
+     "tech": 2764901,
      "range": [
-      1727664,
-      7203938
+      1728878,
+      7209000
      ],
      "tech_range": [
-      1344009,
-      5604188
+      1344413,
+      5605875
      ],
-     "pm": 142.3,
+     "pm": 142.4,
      "months": 17.8,
      "team": 8.0,
-     "day": 10534,
-     "team_days": 2704
+     "day": 10539,
+     "team_days": 2706
     }
    }
   },
@@ -362,69 +362,69 @@ const D = {
    "scen": {
     "none": {
      "parts": {
-      "eng": 3896197,
-      "des": 556097,
-      "doc": 556097
+      "eng": 3897370,
+      "des": 557270,
+      "doc": 557270
      },
-     "total": 5008391,
-     "tech": 3896197,
+     "total": 5011910,
+     "tech": 3897370,
      "range": [
-      2899505,
-      6906388
+      2901542,
+      6911242
      ],
      "tech_range": [
-      2255623,
-      5372714
+      2256302,
+      5374332
      ],
-     "pm": 426.9,
+     "pm": 427.2,
      "months": 25.2,
      "team": 17.0,
-     "day": 10471,
-     "team_days": 8111
+     "day": 10476,
+     "team_days": 8117
     },
     "tools": {
      "parts": {
-      "eng": 3246831,
-      "des": 463414,
-      "doc": 463414
+      "eng": 3247809,
+      "des": 464392,
+      "doc": 464392
      },
-     "total": 4173659,
-     "tech": 3246831,
+     "total": 4176592,
+     "tech": 3247809,
      "range": [
-      2147781,
-      6278535
+      2149291,
+      6282947
      ],
      "tech_range": [
-      1670832,
-      4884285
+      1671335,
+      4885756
      ],
-     "pm": 355.8,
+     "pm": 356.0,
      "months": 23.8,
      "team": 15.0,
-     "day": 9247,
-     "team_days": 6759
+     "day": 9251,
+     "team_days": 6764
     },
     "native": {
      "parts": {
-      "eng": 1298732,
-      "des": 185366,
-      "doc": 185366
+      "eng": 1299123,
+      "des": 185757,
+      "doc": 185757
      },
-     "total": 1669464,
-     "tech": 1298732,
+     "total": 1670637,
+     "tech": 1299123,
      "range": [
-      724876,
-      3453194
+      725386,
+      3455621
      ],
      "tech_range": [
-      563906,
-      2686357
+      564076,
+      2687166
      ],
-     "pm": 142.3,
+     "pm": 142.4,
      "months": 17.8,
      "team": 8.0,
-     "day": 4950,
-     "team_days": 2704
+     "day": 4952,
+     "team_days": 2706
     }
    }
   },
@@ -440,69 +440,69 @@ const D = {
    "scen": {
     "none": {
      "parts": {
-      "eng": 3281148,
-      "des": 468312,
-      "doc": 468312
+      "eng": 3282136,
+      "des": 469300,
+      "doc": 469300
      },
-     "total": 4217772,
-     "tech": 3281148,
+     "total": 4220736,
+     "tech": 3282136,
      "range": [
-      2595552,
-      5839992
+      2597376,
+      5844096
      ],
      "tech_range": [
-      2019168,
-      4543128
+      2019776,
+      4544496
      ],
-     "pm": 426.9,
+     "pm": 427.2,
      "months": 25.2,
      "team": 17.0,
-     "day": 8818,
-     "team_days": 8111
+     "day": 8822,
+     "team_days": 8117
     },
     "tools": {
      "parts": {
-      "eng": 2734290,
-      "des": 390260,
-      "doc": 390260
+      "eng": 2735113,
+      "des": 391083,
+      "doc": 391083
      },
-     "total": 3514810,
-     "tech": 2734290,
+     "total": 3517280,
+     "tech": 2735113,
      "range": [
-      1922631,
-      5309084
+      1923982,
+      5312815
      ],
      "tech_range": [
-      1495680,
-      4130116
+      1496130,
+      4131360
      ],
-     "pm": 355.8,
+     "pm": 356.0,
      "months": 23.8,
      "team": 15.0,
-     "day": 7787,
-     "team_days": 6759
+     "day": 7791,
+     "team_days": 6764
     },
     "native": {
      "parts": {
-      "eng": 1093716,
-      "des": 156104,
-      "doc": 156104
+      "eng": 1094045,
+      "des": 156433,
+      "doc": 156433
      },
-     "total": 1405924,
-     "tech": 1093716,
+     "total": 1406912,
+     "tech": 1094045,
      "range": [
-      648888,
-      2919996
+      649344,
+      2922048
      ],
      "tech_range": [
-      504792,
-      2271564
+      504944,
+      2272248
      ],
-     "pm": 142.3,
+     "pm": 142.4,
      "months": 17.8,
      "team": 8.0,
-     "day": 4168,
-     "team_days": 2704
+     "day": 4170,
+     "team_days": 2706
     }
    }
   },
@@ -518,150 +518,150 @@ const D = {
    "scen": {
     "none": {
      "parts": {
-      "eng": 1620316,
-      "des": 231265,
-      "doc": 231265
+      "eng": 1620804,
+      "des": 231753,
+      "doc": 231753
      },
-     "total": 2082845,
-     "tech": 1620316,
+     "total": 2084309,
+     "tech": 1620804,
      "range": [
-      1492442,
-      2919996
+      1493491,
+      2922048
      ],
      "tech_range": [
-      1161022,
-      2271564
+      1161371,
+      2272248
      ],
-     "pm": 426.9,
+     "pm": 427.2,
      "months": 25.2,
      "team": 17.0,
-     "day": 4355,
-     "team_days": 8111
+     "day": 4357,
+     "team_days": 8117
     },
     "tools": {
      "parts": {
-      "eng": 1350263,
-      "des": 192721,
-      "doc": 192721
+      "eng": 1350670,
+      "des": 193127,
+      "doc": 193127
      },
-     "total": 1735704,
-     "tech": 1350263,
+     "total": 1736924,
+     "tech": 1350670,
      "range": [
-      1105513,
-      2654542
+      1106290,
+      2656407
      ],
      "tech_range": [
-      860016,
-      2065058
+      860275,
+      2065680
      ],
-     "pm": 355.8,
+     "pm": 356.0,
      "months": 23.8,
      "team": 15.0,
-     "day": 3845,
-     "team_days": 6759
+     "day": 3847,
+     "team_days": 6764
     },
     "native": {
      "parts": {
-      "eng": 540105,
-      "des": 77088,
-      "doc": 77088
+      "eng": 540268,
+      "des": 77251,
+      "doc": 77251
      },
-     "total": 694282,
-     "tech": 540105,
+     "total": 694770,
+     "tech": 540268,
      "range": [
-      373111,
-      1459998
+      373373,
+      1461024
      ],
      "tech_range": [
-      290255,
-      1135782
+      290343,
+      1136124
      ],
-     "pm": 142.3,
+     "pm": 142.4,
      "months": 17.8,
      "team": 8.0,
-     "day": 2058,
-     "team_days": 2704
+     "day": 2059,
+     "team_days": 2706
     }
    }
   }
  ],
- "founder_multiple": 208.2,
+ "founder_multiple": 208.4,
  "founder_multiple_eng": 162.0,
  "sens": [
   [
    30,
    0,
-   122.6,
+   122.7,
    749,
-   15580099
+   15584262
   ],
   [
    30,
    20,
    98.1,
    586,
-   12189848
+   12193105
   ],
   [
    30,
    40,
    73.6,
    427,
-   8883889
+   8886263
   ],
   [
    40,
    0,
    92.0,
    546,
-   11354685
+   11357719
   ],
   [
    40,
    20,
    73.6,
    427,
-   8883889
+   8886263
   ],
   [
    40,
    40,
    55.2,
    311,
-   6474527
+   6476257
   ],
   [
    60,
    0,
    61.3,
    349,
-   7269885
+   7271827
   ],
   [
    60,
    20,
    49.1,
    273,
-   5687948
+   5689468
   ],
   [
    60,
    40,
    36.8,
    199,
-   4145343
+   4146451
   ]
  ],
- "as_of": "3 Oct 2026",
+ "as_of": "4 Oct 2026",
  "window": {
   "start": "2026-08-11",
-  "end": "2026-10-03"
+  "end": "2026-10-04"
  },
  "counts": {
-  "checks": 626,
+  "checks": 627,
   "tests": 190,
-  "rules": 294,
-  "words": 197392,
+  "rules": 295,
+  "words": 199315,
   "docs": 29,
   "figma": 207,
   "figma_pages": 10
@@ -1830,6 +1830,90 @@ const D = {
      }
     }
    ]
+  },
+  {
+   "id": "2026-10-04",
+   "as_of": "4 Oct 2026",
+   "since": "evening 3 Oct",
+   "headline": "4 Oct: moved to the founder's Mac; slow checks run in full; news wins (R263); the program is never mirrored (R295)",
+   "items": [
+    {
+     "id": "newswins",
+     "date": "4 Oct",
+     "title": "News wins: the round's home shot, checked in order",
+     "what": "Play-by-play (the cut line, the last minute) may cut in on a colour visit or on other news; a colour visit always leaves from home. The R263 check now walks the round log in time order instead of comparing counts.",
+     "rules": "R263 (amended)",
+     "refs": "ed-stagegrid.js evals",
+     "app": {
+      "perch-producer-v7.html": 444
+     },
+     "pipe": 0,
+     "checks": 0,
+     "words": 1100,
+     "rules_to": 295,
+     "valued_bytes": 444,
+     "value": {
+      "us": {
+       "none": 3720,
+       "tools": 3100,
+       "native": 1240
+      },
+      "uk": {
+       "none": 1748,
+       "tools": 1457,
+       "native": 583
+      },
+      "ee": {
+       "none": 1472,
+       "tools": 1227,
+       "native": 491
+      },
+      "ng": {
+       "none": 727,
+       "tools": 606,
+       "native": 242
+      }
+     }
+    },
+    {
+     "id": "nomirror",
+     "date": "4 Oct",
+     "title": "The program is never mirrored",
+     "what": "The stage grid, the split tile, the seat camera, the picture-in-picture, the full-frame camera and the program monitor show every camera as the room sees it; self-views stay mirrored.",
+     "rules": "R295",
+     "refs": "patch 7y \u00b7 ed-stagegrid.js \u00b7 ed-stagesplit.js \u00b7 split_comp.js \u00b7 ed-split.css",
+     "app": {
+      "perch-producer-v7.html": 450
+     },
+     "pipe": 0,
+     "checks": 1,
+     "words": 823,
+     "rules_to": 295,
+     "valued_bytes": 450,
+     "value": {
+      "us": {
+       "none": 3771,
+       "tools": 3142,
+       "native": 1257
+      },
+      "uk": {
+       "none": 1771,
+       "tools": 1476,
+       "native": 590
+      },
+      "ee": {
+       "none": 1492,
+       "tools": 1243,
+       "native": 497
+      },
+      "ng": {
+       "none": 737,
+       "tools": 614,
+       "native": 246
+      }
+     }
+    }
+   ]
   }
  ],
  "history": [
@@ -2192,6 +2276,51 @@ const D = {
     "figma": 207,
     "figma_pages": 10
    }
+  },
+  {
+   "as_of": "4 Oct 2026",
+   "app_bytes": 3452618,
+   "pipe": 227397,
+   "ksloc": 73.6,
+   "pm_total": 427.2,
+   "cal": 55,
+   "wd": 39,
+   "totals": {
+    "us": {
+     "none": 10666757,
+     "tools": 8888964,
+     "native": 3555586
+    },
+    "uk": {
+     "none": 5011910,
+     "tools": 4176592,
+     "native": 1670637
+    },
+    "ee": {
+     "none": 4220736,
+     "tools": 3517280,
+     "native": 1406912
+    },
+    "ng": {
+     "none": 2084309,
+     "tools": 1736924,
+     "native": 694770
+    }
+   },
+   "months": {
+    "none": 25.2,
+    "tools": 23.8,
+    "native": 17.8
+   },
+   "counts": {
+    "checks": 627,
+    "tests": 190,
+    "rules": 295,
+    "words": 199315,
+    "docs": 29,
+    "figma": 207,
+    "figma_pages": 10
+   }
   }
  ]
 };
@@ -2214,9 +2343,9 @@ $('inv').innerHTML = [
   ['5', 'apps: the producer console, Arena, Spectator, the watch page and the Paper lab'],
   [kb(I.app_bytes), 'of authored app code after de-duplication, plus ' + Math.round(I.pipe / 1024) + ' KB of build pipeline'],
   [N(I.ksloc * 1000), 'lines valued (' + N(I.ksloc_meas * 1000) + ' measured, less 20%)'],
-  ['626', 'automated checks inside the apps, and 190 test scripts'],
-  ['294', 'written product rules, each with a status and a check'],
-  ['197,392', 'words across 29 specification, research and handover documents'],
+  ['627', 'automated checks inside the apps, and 190 test scripts'],
+  ['295', 'written product rules, each with a status and a check'],
+  ['199,315', 'words across 29 specification, research and handover documents'],
   ['207', 'Figma components and sets on 10 pages, bound to variables'],
   [I.wd + ' days', 'working days in the build window (' + I.cal + ' calendar days)']
 ].map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');

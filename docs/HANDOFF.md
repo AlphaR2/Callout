@@ -4,6 +4,21 @@ Moved from a cloud session to Claude Code on the founder's machine. This is the 
 what the last session learned. The full history is in the handover doc (`outputs/perch-production-handover-v2.html`)
 and every rule in the rulebook (`outputs/arena-pipeline-and-rulebook-v2.html`).
 
+## Since the move (4 Oct, Claude Code on the founder's Mac)
+
+- Set up: paths rewritten, Playwright in `.venv/`, under git, rebuild byte-identical, first-time walk 27/27 at 2000×722.
+  `work/cold/` had its own stale copy of the shipped file; the ship step now copies there too (CLAUDE.md).
+- Item 1 was run in full, alone (here `lufs` takes 44 s, `r1` 55 s, `ps` 70 s):
+  - **R263** failed 9/11 with the original test as well: news (L6, L12) cut into colour with no home shot between.
+    The founder chose **news wins**; R263 is amended and its check now reads the order of cues. Passes 3/3.
+  - "No two beats of one kind inside its gap": 11/11. Not reproduced.
+  - `ps`: 7/7, no seat busted; the strict bracket checks are unchanged (cause still unconfirmed).
+  - **R256 loudness is open** — see the handover's open items. The take here is MP4/AAC; one sample per sting can
+    decode up to 0.3 dB over −1 dBFS, and the test programme integrates ≈ −15.3 LUFS even at +12 dB. A −2 dBFS ceiling
+    was tried and reverted (it made overshoot worse).
+- **R295 the program is never mirrored** (founder's call): the host's camera aired reversed. Patch 7y + module edits;
+  self-views stay mirrored. Next rule is **R296**.
+
 ## Why the move
 
 The remaining work needs what the cloud session could not give:
@@ -42,7 +57,7 @@ Shipped `outputs/perch-producer-v7.html` (2,642,558 bytes). The last day's work,
 
 ## Open, in order
 
-1. **Settle the slow and flaky checks with full-length runs** (now possible):
+1. **Settle the slow and flaky checks with full-length runs** — done 4 Oct except loudness (see above):
    - **`lufs`**: passed on the midday build. No clean result on the final build: it timed out while another Chromium was
      stuck alongside it. Run it alone.
    - **`r1`**: it used to make two page round trips per step and timed out. It now makes one (`r1_original.py` is the
