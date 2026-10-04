@@ -1,15 +1,15 @@
 {
  "inputs": {
-  "app_bytes": 3452618,
+  "app_bytes": 3453036,
   "per": {
-   "perch-producer-v7.html": 2326976,
+   "perch-producer-v7.html": 2327394,
    "perch-arena-v5.html": 313429,
    "perch-spectator-v1.html": 761439,
    "earnduel-watch.html": 28630,
    "earnduel-paper-lab.html": 22144
   },
   "pipe": 227397,
-  "tests": 389643,
+  "tests": 390263,
   "vendor": 306590,
   "ksloc_meas": 92.0,
   "ksloc": 73.6,
@@ -347,63 +347,63 @@
    0,
    122.7,
    749,
-   15584262
+   15586209
   ],
   [
    30,
    20,
    98.1,
    586,
-   12193105
+   12194628
   ],
   [
    30,
    40,
    73.6,
    427,
-   8886263
+   8887373
   ],
   [
    40,
    0,
    92.0,
    546,
-   11357719
+   11359138
   ],
   [
    40,
    20,
    73.6,
    427,
-   8886263
+   8887373
   ],
   [
    40,
    40,
    55.2,
    311,
-   6476257
+   6477066
   ],
   [
    60,
    0,
    61.3,
-   349,
-   7271827
+   350,
+   7272736
   ],
   [
    60,
    20,
    49.1,
    273,
-   5689468
+   5690178
   ],
   [
    60,
    40,
    36.8,
    199,
-   4146451
+   4146969
   ]
  ],
  "as_of": "4 Oct 2026",
@@ -415,7 +415,7 @@
   "checks": 627,
   "tests": 190,
   "rules": 295,
-  "words": 199315,
+  "words": 199965,
   "docs": 29,
   "figma": 207,
   "figma_pages": 10
@@ -1668,6 +1668,54 @@
      }
     }
    ]
+  },
+  {
+   "id": "2026-10-04b",
+   "as_of": "4 Oct 2026",
+   "since": "morning 4 Oct",
+   "headline": "4 Oct: loudness settled: the peak before encoding, a voice in CI",
+   "items": [
+    {
+     "id": "loudcheck",
+     "date": "4 Oct",
+     "title": "Loudness is checked where the standard applies",
+     "what": "The take's peak is the programme's as it enters the encoder, with the file's own peak shown beside it; CI measures a programme with a voice over a 60 s take.",
+     "rules": "R256 (amended)",
+     "refs": "ed-session7.js \u00b7 sg/voice.wav \u00b7 lufs.py, r1.py, r1_original.py, pprounds.py",
+     "app": {
+      "perch-producer-v7.html": 418
+     },
+     "pipe": 0,
+     "tests": 0,
+     "test_bytes": 620,
+     "checks": 0,
+     "words": 650,
+     "rules_to": 295,
+     "valued_bytes": 418,
+     "value": {
+      "us": {
+       "none": 0,
+       "tools": 0,
+       "native": 0
+      },
+      "uk": {
+       "none": 0,
+       "tools": 0,
+       "native": 0
+      },
+      "ee": {
+       "none": 0,
+       "tools": 0,
+       "native": 0
+      },
+      "ng": {
+       "none": 0,
+       "tools": 0,
+       "native": 0
+      }
+     }
+    }
+   ]
   }
  ],
  "history": [
@@ -2071,6 +2119,51 @@
     "tests": 190,
     "rules": 295,
     "words": 199315,
+    "docs": 29,
+    "figma": 207,
+    "figma_pages": 10
+   }
+  },
+  {
+   "as_of": "4 Oct 2026",
+   "app_bytes": 3453036,
+   "pipe": 227397,
+   "ksloc": 73.6,
+   "pm_total": 427.2,
+   "cal": 55,
+   "wd": 39,
+   "totals": {
+    "us": {
+     "none": 10666757,
+     "tools": 8888964,
+     "native": 3555586
+    },
+    "uk": {
+     "none": 5011910,
+     "tools": 4176592,
+     "native": 1670637
+    },
+    "ee": {
+     "none": 4220736,
+     "tools": 3517280,
+     "native": 1406912
+    },
+    "ng": {
+     "none": 2084309,
+     "tools": 1736924,
+     "native": 694770
+    }
+   },
+   "months": {
+    "none": 25.2,
+    "tools": 23.8,
+    "native": 17.8
+   },
+   "counts": {
+    "checks": 627,
+    "tests": 190,
+    "rules": 295,
+    "words": 199965,
     "docs": 29,
     "figma": 207,
     "figma_pages": 10

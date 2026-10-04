@@ -6,7 +6,7 @@ def snap(pg, name):
     if d: open(S+'sg/'+name+'.png','wb').write(base64.b64decode(d.split(',')[1]))
     print('  ', name, pg.evaluate("()=>STAGEGRID._S.lay+' · '+STAGEGRID._S.why"))
 with sync_playwright() as p:
-    b=p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required'])
+    b=p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--use-file-for-fake-audio-capture=/Users/nzubechukwuezudo/Downloads/earnduel/work/sg/voice.wav','--autoplay-policy=no-user-gesture-required'])
     ctx=b.new_context(viewport={'width':1600,'height':1000},permissions=['camera','microphone']); pg=ctx.new_page(); errs=[]
     pg.add_init_script("(()=>{ const o=performance.now.bind(performance); window.__off=0; performance.now=()=>o()+window.__off; })()")
     pg.on('pageerror',lambda e: errs.append(str(e)[:200])); pg.on('console',lambda m: errs.append('console: '+m.text[:200]) if m.type=='error' and 'net::' not in m.text and 'new show' not in m.text else None)

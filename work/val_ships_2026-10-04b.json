@@ -1,0 +1,11 @@
+{
+ "id": "2026-10-04b",
+ "as_of": "4 Oct 2026",
+ "end": "2026-10-04",
+ "since": "morning 4 Oct",
+ "headline": "4 Oct: loudness settled: the peak before encoding, a voice in CI",
+ "measured": "Code: perch-producer-v7.html 2,643,452 → 2,643,870 bytes (+418). ed-session7.js. Tests: lufs (60 s, voice), r1, r1_original, pprounds take work/sg/voice.wav as the microphone.",
+ "items": [
+  {"id": "loudcheck", "date": "4 Oct", "title": "Loudness is checked where the standard applies", "what": "The take's peak is the programme's as it enters the encoder, with the file's own peak shown beside it; CI measures a programme with a voice over a 60 s take.", "rules": "R256 (amended)", "refs": "ed-session7.js · sg/voice.wav · lufs.py, r1.py, r1_original.py, pprounds.py", "app": {"perch-producer-v7.html": 418}, "pipe": 0, "tests": 0, "test_bytes": 620, "checks": 0, "words": 650, "rules_to": 295}
+ ]
+}

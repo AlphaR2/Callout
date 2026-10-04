@@ -13,9 +13,10 @@ and every rule in the rulebook (`outputs/arena-pipeline-and-rulebook-v2.html`).
     The founder chose **news wins**; R263 is amended and its check now reads the order of cues. Passes 3/3.
   - "No two beats of one kind inside its gap": 11/11. Not reproduced.
   - `ps`: 7/7, no seat busted; the strict bracket checks are unchanged (cause still unconfirmed).
-  - **R256 loudness is open** — see the handover's open items. The take here is MP4/AAC; one sample per sting can
-    decode up to 0.3 dB over −1 dBFS, and the test programme integrates ≈ −15.3 LUFS even at +12 dB. A −2 dBFS ceiling
-    was tried and reverted (it made overshoot worse).
+  - **R256 loudness, settled the same day**: the take's peak is measured before encoding (file peak shown beside it), and
+    `lufs`, `r1`, `r1_original`, `pprounds` feed `work/sg/voice.wav` (synthetic commentary) as the mic; `lufs` records
+    60 s. Result −13.4 LUFS, peak −1.56 dBFS. A −2 dBFS ceiling was tried first and reverted (worse overshoot).
+    The first ~5 s after Go live still run hot while the leveller settles.
 - **R295 the program is never mirrored** (founder's call): the host's camera aired reversed. Patch 7y + module edits;
   self-views stay mirrored. Next rule is **R296**.
 
@@ -57,7 +58,7 @@ Shipped `outputs/perch-producer-v7.html` (2,642,558 bytes). The last day's work,
 
 ## Open, in order
 
-1. **Settle the slow and flaky checks with full-length runs** — done 4 Oct except loudness (see above):
+1. **Settle the slow and flaky checks with full-length runs** — done 4 Oct (see above):
    - **`lufs`**: passed on the midday build. No clean result on the final build: it timed out while another Chromium was
      stuck alongside it. Run it alone.
    - **`r1`**: it used to make two page round trips per step and timed out. It now makes one (`r1_original.py` is the
