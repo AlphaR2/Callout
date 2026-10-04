@@ -94,7 +94,7 @@ Shipped `outputs/perch-producer-v7.html` (2,642,558 bytes). The last day's work,
   - Screens `265:11065` (console rows on a wide, short window)
   - Screens `262:49933`, `263:10644` (New contest steps 1–2)
   - Broadcast `260:12762` (B10)
-- **Published pages** (claude.ai):
+- **Published pages** (claude.ai; all six republished 4 Oct with R263 amended, R295 and R256 amended):
 
 | Page | URL |
 |---|---|

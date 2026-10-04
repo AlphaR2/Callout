@@ -24,7 +24,7 @@ Everything you need is in earnduel-live-rooms-kit.zip, unzipped into this folder
 - BUILD_PROMPT.md: this prompt. FOUNDER_NOTES.md: my corrections and context (may be empty).
 - SKILLS_AND_APIS.md: the services, keys, SDKs and Claude Code tools to install, with commands.
 - reference/apps/: the built, working apps (perch-producer-v7.html, perch-producer-v6.html, earnduel-watch.html, perch-spectator-v1.html, perch-arena-v5.html, earnduel-paper-lab.html). These are the baseline: what ships today.
-- reference/source/: the V7 modules (ed-*.js, ed-*.css), the build scripts (build_producer5/6/7.py and the rest) and reference/source/base/ (the intermediate builds the scripts read). The scripts still point at /Users/nzubechukwuezudo/Downloads/earnduel/home/...; making those paths relative is part of P0.
+- reference/source/: the V7 modules (ed-*.js, ed-*.css), the build scripts (build_producer5/6/7.py and the rest) and reference/source/base/ (the intermediate builds the scripts read). The scripts still carry absolute paths from the machine they were written on (setup_paths.py rewrites them after a move); making those paths relative is part of P0.
 - reference/paper/: the Paper lab, its tests (core.test.js, feed.test.js) and the vendored chart library.
 - reference/tests/: the existing Playwright scripts (t_*.py) and the flicker harness.
 - reference/specs/: the rulebook, handover, pipeline doc and every spec this prompt cites.
@@ -79,7 +79,7 @@ apps/ (V6 and V7 sources and build scripts; build output to apps/dist/) · serve
 
 ### P0 · Repo and release pipeline (lines 08, 12; rule R241)
 - Install the tools in SKILLS_AND_APIS.md (MCP servers, skills, CLIs) and confirm each one answers.
-- Make the build chain portable: copy reference/source into apps/, change every /Users/nzubechukwuezudo/Downloads/earnduel/home/... path to a path relative to the repo, and prove the rebuilt V7 is byte-identical to reference/apps/perch-producer-v7.html (and the --release build drops only the test seat).
+- Make the build chain portable: copy reference/source into apps/, change every absolute path to a path relative to the repo, and prove the rebuilt V7 is byte-identical to reference/apps/perch-producer-v7.html (and the --release build drops only the test seat).
 - Create the layout, a GitHub repo, CI (build release apps, run every eval headless in Chromium, secret scan, test-seat check), and a Vercel project with preview deploys per branch. Environment variables only.
 - Done when: a preview URL serves the release Producer and watch page, CI is green, and the eval count matches the reference build.
 - GATE 0: show me the service check (D4), the repo, the preview URL and the CI run. I create the accounts and give you keys as environment variables. Never ask me to paste a secret into chat.
