@@ -1,0 +1,12 @@
+{
+ "id": "2026-10-04c",
+ "as_of": "4 Oct 2026",
+ "end": "2026-10-04",
+ "since": "midday 4 Oct",
+ "headline": "4 Oct: handoff item 2: the live Phoenix feed verified, synthetic by default; an honest screen for a pass opened elsewhere",
+ "measured": "Code: perch-producer-v7.html 2,643,870 → 2,652,936 bytes (+9,066). ed-passhold.js/.css (new), ed-rec7.js head flag, ed-paper-v7.js, build wiring. Tests: cold/second.py, sg/phoenix_live.py; cold/golive.py handles a returning host. Figma: Screens · Pass not in this browser (268:11045).",
+ "items": [
+  {"id": "passhold", "date": "4 Oct", "title": "A pass opened where its room is not known", "what": "A head flag decides before anything paints; the holding screen shows only the link's contest id and pass code, with Copy pass details for the host; the page behind it is hidden and inert. Designed in Figma first.", "rules": "R296", "refs": "ed-passhold.js · ed-passhold.css · ed-rec7.js PASSHOLD · cold/second.py", "app": {"perch-producer-v7.html": 6200}, "pipe": 0, "tests": 1, "test_bytes": 7530, "checks": 3, "words": 900, "rules_to": 297},
+  {"id": "synthdefault", "date": "4 Oct", "title": "Paper's prices start synthetic", "what": "The live Phoenix feed was verified from the founder's Mac (SOL within 3 bps of Jupiter); because a public show would have aired it before Phoenix's written OK, the feed now starts synthetic and Phoenix · live is the host's explicit, remembered choice; pre-flight names the check that is really running.", "rules": "R297", "refs": "ed-paper-v7.js PAPERCTL.src · sg/phoenix_live.py", "app": {"perch-producer-v7.html": 2866}, "pipe": 0, "tests": 1, "checks": 1, "words": 600, "rules_to": 297}
+ ]
+}

@@ -2,6 +2,12 @@
 var WATCHMODE = /^#watch=/.test(location.hash);
 /* R229 · TEST ONLY: a test seat tab is a player, never a host */
 var TESTSEAT_TAB = /^#testseat=/.test(location.hash);
+/* R296 · a pass link whose room is not in this browser shows only what the link carries (until passes travel with Live Rooms) */
+var PASSHOLD = (function(){ var m = /^#contest=([^&]{1,64})&role=seat&pass=([^&]{1,64})/.exec(location.hash); if (!m) return null;
+  var c = decodeURIComponent(m[1]), k = decodeURIComponent(m[2]);
+  try { var db = JSON.parse(localStorage.getItem('ed.rooms.v1') || 'null') || {}, r = db[c]; if (r && (r.passes || []).some(function(p){ return p && p.token === k; })) return null; } catch (e) {}
+  try { document.documentElement.classList.add('v7-passhold'); } catch (e) {}
+  return { contest: c, pass: k }; })();
 /* =====================================================================
    EarnDuel V7 · R220 · The take at a steady 30 frames a second, and the same picture streamed out.
    What dropped frames in V6:

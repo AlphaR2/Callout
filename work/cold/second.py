@@ -8,8 +8,9 @@ T = '/Users/nzubechukwuezudo/Downloads/earnduel/.tmp/'
 PA, PB = T + 'second_host', T + 'second_guest'
 for p in (PA, PB): shutil.rmtree(p, ignore_errors=True)
 F = 'file://' + os.path.abspath('perch-producer-v7.html'); OUT = 'shots/second_'; os.makedirs('shots', exist_ok=True)
-fails, notes = [], []
+fails, notes, gaps = [], [], []
 def check(ok, what): (notes if ok else fails).append(('ok   ' if ok else 'FAIL ') + what)
+def gap(ok, what): (notes if ok else gaps).append(('ok   ' if ok else 'OPEN ') + what + ('' if ok else ' (needs the Live Rooms server)'))
 ARGS = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']
 with sync_playwright() as p:
     A = p.chromium.launch_persistent_context(PA, viewport={'width': W, 'height': H}, args=ARGS)
@@ -28,7 +29,7 @@ with sync_playwright() as p:
     link = (F + '#contest=' + room['id'] + '&role=seat&pass=' + ps[0]['token']) if ps else None
     print('   pass link:', link); check(bool(link), 'the host has a pass link to send')
     check(dlg.get_by_role('button', name='Copy pass link').count() >= 1, 'the host has a Copy pass link button for the pass')
-    check('file://' not in (link or '') , 'the pass link is an address another device can open (not a file on this computer)')
+    gap('file://' not in (link or ''), 'the pass link is an address another device can open (not a file on this computer)')
     # the invitee, in another browser profile
     B = p.chromium.launch_persistent_context(PB, viewport={'width': 390, 'height': 844}, args=ARGS)
     pb = B.pages[0] if B.pages else B.new_page(); eb = []; pb.on('pageerror', lambda e: eb.append(str(e)[:200]))
@@ -36,13 +37,18 @@ with sync_playwright() as p:
     pb.wait_for_timeout(5000); pb.screenshot(path=OUT + '03_guest_6s.png')
     txt = pb.evaluate("()=>document.body.innerText"); vis = [l.strip() for l in txt.split('\n') if l.strip()][:40]
     print('   guest sees:', ' | '.join(vis)[:900])
-    check('Maya' in txt, 'the invitee sees their own name (the pass is theirs)')
-    check('Saturday Session' in txt, 'the invitee sees the room they were invited to')
+    check('This pass opens on the host' in txt, 'R296 · a pass for a room this browser does not have shows the holding screen')
+    check(link.split('pass=')[1] in txt and room['id'] in txt, 'the holding screen shows only what the link carries: the contest id and the pass code')
+    check(not any(k in txt for k in ['Thursday Open', 'COPYING YOU', 'BALANCE', '$10,000']), 'no invented contest, seat or numbers are visible')
+    ev = pb.evaluate("()=>window.__evals ? window.__evals().filter(x=>/^R296/.test(x.name)).map(x=>(x.ok?'ok ':'FAIL ')+x.name+' :: '+x.detail) : []"); print('   in-page R296:', ev)
+    check(ev and all(e.startswith('ok') for e in ev), 'the in-page R296 checks pass in the guest')
+    pb.get_by_role('button', name='Copy pass details for the host').click(); pb.wait_for_timeout(500)
+    st0 = pb.locator('.ph7-st').inner_text(); check(room['id'] in st0 or 'Copied' in st0, 'Copy pass details answers on screen: ' + st0[:80])
     check(not any(k in txt for k in ['Start a contest', 'New contest']) , 'the invitee is not shown the host’s start screen')
     pa.wait_for_timeout(3000)
     st = pa.evaluate("()=>{ const db = JSON.parse(localStorage.getItem('ed.rooms.v1')||'{}'); const rs = Object.values(db.rooms || db); const r = rs.find(x => x && x.passes && x.passes.length); return r ? r.passes.map(q => q.name + ':' + q.status) : [] }")
     print('   host pass status after the guest opened it:', st); pa.screenshot(path=OUT + '04_host_after.png')
-    check(any(':opened' in s or ':accepted' in s or ':joined' in s for s in st), 'the host sees the pass move to opened')
+    gap(any(':opened' in s or ':accepted' in s or ':joined' in s for s in st), 'the host sees the pass move to opened')
     check(not eb, 'no page errors in the guest ' + str(eb[:2])); check(not ea, 'no page errors in the host ' + str(ea[:2]))
     B.close(); A.close()
-print('\n'.join(notes + fails)); print('RESULT second %dx%d: %d ok, %d FAIL' % (W, H, len(notes), len(fails)))
+print('\n'.join(notes + gaps + fails)); print('RESULT second %dx%d: %d ok, %d FAIL, %d open (Live Rooms)' % (W, H, len(notes), len(fails), len(gaps)))

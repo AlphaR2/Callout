@@ -378,7 +378,7 @@ footer{font:12px/1.6 var(--mono);color:var(--faint);border-top:1px solid var(--l
       <tr><td class="n">D2</td><td>How many go through from each heat of four?</td><td>Two.</td></tr>
       <tr><td class="n">D3</td><td>Heats in one show one after the other, or parallel rooms?</td><td>One after the other, one stream, one host.</td></tr>
       <tr><td class="n">D4</td><td>Services</td><td>Vercel, Neon Postgres, LiveKit Cloud (media, room data, Web Egress), Cloudflare Stream, Fly.io, Upstash, Privy. Ably only if LiveKit data fails a test. The builder checks current limits and prices first and stops if one doesn’t fit. <span class="muted">Changed in Q5.</span></td></tr>
-      <tr><td class="n">D5</td><td>Price feed for the four-trader session</td><td>Tape or synthetic until Phoenix confirms in writing; Phoenix live after.</td></tr>
+      <tr><td class="n">D5</td><td>Price feed for the four-trader session</td><td>Tape or synthetic until Phoenix confirms in writing; Phoenix live after. <span class="muted">Built in V7 4 Oct (R297): the feed starts synthetic; Phoenix · live is an explicit choice.</span></td></tr>
       <tr><td class="n">D6</td><td>Load-test budget cap</td><td>US$500, with alerts at 50% and 90%: 10k virtual viewers for 10 min, 25k for 5 min, real video for 200 players only. <span class="muted">Changed in Q6: the first plan would have cost about $1,500.</span></td></tr>
       <tr><td class="n">D7</td><td>Live copy trading while Reveal is shelved</td><td>Paused: follow by record, copy on the venue after the show. <span class="muted">Added 2 Oct (C13).</span></td></tr>
       <tr><td class="n">D8</td><td>Default format</td><td>Open Floor. Paper for IRL events, rehearsals and the four-trader session.</td></tr>
@@ -584,7 +584,7 @@ footer{font:12px/1.6 var(--mono);color:var(--faint);border-top:1px solid var(--l
   </ol>
 </section>
 
-<footer>EarnDuel · Live Rooms build doc · batch 44 · 2 Oct 2026 · from the founder’s notebook page “Things to build” · design for review, no code changed · proposed R232–R273 · follow-on questions answered 2 Oct · Reveal shelved 2 Oct · motion and sound (R251–R258) 2 Oct · the pre-show cue sheet (R259–R262) 3 Oct · round one, Paper parity, the session (R263–R269) 3 Oct · every market, leverage, the Paper terminal (R270–R273) 3 Oct · news wins (R263 amended), the program never mirrored (R295) and loudness checked before encoding (R256 amended) 4 Oct</footer>
+<footer>EarnDuel · Live Rooms build doc · batch 44 · 2 Oct 2026 · from the founder’s notebook page “Things to build” · design for review, no code changed · proposed R232–R273 · follow-on questions answered 2 Oct · Reveal shelved 2 Oct · motion and sound (R251–R258) 2 Oct · the pre-show cue sheet (R259–R262) 3 Oct · round one, Paper parity, the session (R263–R269) 3 Oct · every market, leverage, the Paper terminal (R270–R273) 3 Oct · news wins (R263 amended), the program never mirrored (R295) and loudness checked before encoding (R256 amended) 4 Oct · pass holding screen (R296) and synthetic prices by default (R297) 4 Oct</footer>
 </div>
 
 <script id="promptSrc" type="text/plain">{{PROMPT}}</script>

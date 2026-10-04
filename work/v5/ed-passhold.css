@@ -1,0 +1,15 @@
+/* R296 · the holding screen for a pass opened where its room is not known (Figma Screens 268:11045) */
+html.v7-passhold body > *:not(#v7PassHold){visibility:hidden!important}
+#v7PassHold{position:fixed;inset:0;z-index:2147483646;overflow:auto;background:var(--ed-ink-950);color:var(--ed-paper);font-family:var(--ed-font-body);display:flex;justify-content:center;visibility:visible}
+#v7PassHold .ph7-in{width:min(100%,420px);padding:96px var(--ed-space-24) var(--ed-space-32);display:flex;flex-direction:column;align-items:center;gap:var(--ed-space-16);text-align:center;box-sizing:border-box}
+#v7PassHold .ph7-mark{width:56px;height:56px}
+#v7PassHold .ph7-k{margin:0;font:500 11px/1.4 var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-brand-signal)}
+#v7PassHold h1{margin:0;font:700 26px/1.15 var(--ed-font-display);letter-spacing:-.02em}
+#v7PassHold .ph7-b{margin:0;font-size:15px;line-height:1.5;color:var(--ed-ink-300)}
+#v7PassHold .ph7-card{width:100%;box-sizing:border-box;text-align:left;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);border-radius:var(--ed-radius-card);padding:var(--ed-space-12) var(--ed-space-16) var(--ed-space-8)}
+#v7PassHold .ph7-row{display:flex;justify-content:space-between;gap:var(--ed-space-12);padding:10px 0;font-size:15px;color:var(--ed-ink-300)}
+#v7PassHold .ph7-row code{font:500 13px var(--ed-font-mono);color:var(--ed-paper);overflow-wrap:anywhere}
+#v7PassHold .ph7-row b{font:500 12px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-brand-volt)}
+#v7PassHold .ph7-n{margin:0;font:500 11px/1.4 var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-ink-500)}
+#v7PassHold .ph7-btn{width:100%;min-height:48px;border:1px solid var(--ed-ink-700);border-radius:var(--ed-radius-chip);background:transparent;color:var(--ed-brand-signal);font:500 15px var(--ed-font-body);cursor:pointer}
+#v7PassHold .ph7-st{margin:0;min-height:1.4em;font-size:13px;color:var(--ed-ink-300);overflow-wrap:anywhere}

@@ -16,11 +16,18 @@ var PAPERCTL = (function(){
   'use strict';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const DURS = [[2, '2m'], [5, '5m'], [10, '10m'], [15, '15m'], [30, '30m']];
-  const SRC = [['auto', 'Auto'], ['phoenix', 'Phoenix'], ['synthetic', 'Synthetic']];
-  function mount(el, H, o){ o = o || {}; const U = { src: 'auto', dur: o.dur || 5, open: false };
+  const SRC = [['synthetic', 'Synthetic'], ['phoenix', 'Phoenix · live'], ['auto', 'Auto']];
+  /* R297 · the price feed starts synthetic: live Phoenix prices on a broadcast wait for Phoenix's written OK (D5, R208).
+     Phoenix (or Auto: Phoenix, falling back to synthetic) is the host's explicit choice, remembered in this browser. */
+  const SRCKEY = 'ed.paper.src';
+  const srcPref = () => { try { const v = localStorage.getItem(SRCKEY); return SRC.some(x => x[0] === v) ? v : 'synthetic'; } catch (e) { return 'synthetic'; } };
+  const srcSave = v => { try { localStorage.setItem(SRCKEY, v); } catch (e) {} };
+  const srcStart = (H, v) => { if (v === 'auto') H.auto(); else H.use(v); };
+  function mount(el, H, o){ o = o || {}; const U = { src: srcPref(), dur: o.dur || 5, open: false };
     el.classList.add('ppc');
     el.innerHTML =
       '<div class="ppc-row"><span class="ppc-lab">FEED</span><span data-c="src"></span><label class="ppc-btn">Load tape<input type="file" data-c="tape" accept="application/json,.json" hidden></label></div>' +
+      '<p class="ppc-note" data-c="srcnote">Synthetic prices by default. Live Phoenix prices on a broadcast need Phoenix’s written OK first; choose Phoenix · live only for private tests or once that is in hand.</p>' +
       (o.follow ? '<div class="ppc-row"><span class="ppc-lab">BOUT</span><span class="ppc-note" data-c="follow" style="display:inline"></span></div>' : '<div class="ppc-row"><span class="ppc-lab">BOUT</span><span data-c="dur"></span><button class="ppc-btn go" data-c="start">Ring the bell</button><button class="ppc-btn stop" data-c="end">Final bell</button></div>') +
       '<div class="ppc-row"><span class="ppc-lab">SEATS</span><button class="ppc-btn" data-c="bots">Add 3 bots</button><a class="ppc-btn" data-c="seat" target="_blank" rel="noopener">Open a seat tab</a><button class="ppc-btn" data-c="reset">Reset</button><button class="ppc-btn" data-c="export">Export tape</button></div>' +
       '<div class="ppc-row"><span class="ppc-lab">LEVERAGE</span><span data-c="lev"></span></div>' +
@@ -42,7 +49,7 @@ var PAPERCTL = (function(){
     el.addEventListener('input', e => { if (e.target === $('mq')) mks(); });
     levs(); segs(); $('seat').href = o.seatHref || (location.href.split('#')[0] + '#seat');
     el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !el.contains(b)) return;
-      if (b.dataset.src) { U.src = b.dataset.src; segs(); if (U.src === 'auto') H.auto(); else H.use(U.src); return; }
+      if (b.dataset.src) { U.src = b.dataset.src; srcSave(U.src); segs(); srcStart(H, U.src); return; }
       if (b.dataset.dur) { U.dur = +b.dataset.dur; segs(); return; }
       if (b.dataset.lev) { H.setLeverage(+b.dataset.lev); levs(); return; }
       if (b.dataset.addm) { H.addSymbol(b.dataset.addm); $('mq').value = ''; mks(); return; }
@@ -65,7 +72,7 @@ var PAPERCTL = (function(){
         $('raw').innerHTML = '<p><b>URL</b> ' + esc(st.url || f.source) + '</p><p><b>SENT</b> ' + esc(sent.map(x => x.channel + (x.symbol ? ':' + x.symbol : x.marketSymbol ? ':' + x.marketSymbol : '')).join('  ')) + '</p><p><b>CONFIRMED</b> ' + esc(conf.join('  ') || 'none yet') + '</p>' + (st.errors && st.errors.length ? '<p><b>ERRORS</b> ' + esc(st.errors.map(x => x.e).join(' · ')) + '</p>' : '') +
           '<pre>' + esc(raw.slice(-6).reverse().map(r => new Date(r.t).toLocaleTimeString('en-GB', { hour12: false }) + '  ' + r.d).join('\n')) + '</pre>'; } }
     return { paint, el }; }
-  return { mount };
+  return { mount, src: { pref: srcPref, start: srcStart, key: SRCKEY, list: SRC } };
 })();
 
 var PAPERV7 = (function(){
@@ -81,7 +88,7 @@ var PAPERV7 = (function(){
   /* ---------------- the producer face: host, board, desk ---------------- */
   function ensureHost(){ if (S.H) return S.H;
     S.H = PAPERHOST.create({ symbols: SYMS.slice(), onSnap: s => { if (S.board) S.board.set(s); if (S.ctl) S.ctl.paint(s); } });
-    S.H.run(); S.H.auto(); return S.H; }
+    S.H.run(); PAPERCTL.src.start(S.H, PAPERCTL.src.pref()); return S.H; }
   function stopHost(){ if (S.H) { try { S.H.stop(); } catch (e) {} S.H = null; } }
   function mountBoard(){ const hz = document.getElementById('hotzone'); if (!hz) return; if (S.stageEl && S.stageEl.isConnected) return;
     const H = ensureHost(), el = document.createElement('div'); el.id = 'ppStage'; el.className = 'ppv7-stage'; el.setAttribute('data-mode', 'sim'); el.setAttribute('aria-label', 'Paper board');
@@ -157,13 +164,15 @@ var PAPERV7 = (function(){
   function turnText(){ return 'Paper: every seat trades a paper balance on EarnDuel’s own terminal, filled against Phoenix’s live order book and checked against Jupiter. Built for IRL events and marketing: free to enter, labelled SIMULATED everywhere, and it never counts toward any real total, desk board or track record. Seats join from another tab with the Open a seat link on the Paper desk.'; }
   function preflight(){ const H = S.H; if (!H) return { ok: false, tx: 'Paper · the feed starts when the board opens on the stage', step: 1, check: true };
     const s = H.snapshot(false), f = s.feed, sol = s.markets.SOL || {}, ok = f.books > 0 && !!sol.mid;
-    return { ok, tx: 'Paper · ' + f.label + ' · ' + (ok ? 'order book live, SOL ' + sol.mid.toFixed(2) : 'no order book yet') + ' · Jupiter check ' + String(f.check.state || 'idle') + (f.fellBack ? ' · ' + f.fallbackWhy.toLowerCase() : '') + ' · simulated', step: 1, check: !ok }; }
+    return { ok, tx: 'Paper · ' + f.label + ' · ' + (ok ? 'order book live, SOL ' + sol.mid.toFixed(2) : 'no order book yet') + (f.check.id === 'jupiter' ? ' · Jupiter check ' : ' · price check (' + (f.source === 'tape' ? 'recorded' : 'synthetic') + ') ') + String(f.check.state || 'idle') + (f.fellBack ? ' · ' + f.fallbackWhy.toLowerCase() : '') + ' · simulated', step: 1, check: !ok }; }
 
   /* ---------------- the V7 checks ---------------- */
   function evals(){ const R = [], add = (name, ok, detail) => R.push({ name: 'V7 · ' + name, ok: !!ok, detail: detail || '' }), C = PAPERCORE;
     try {
       const b = B(); add('the V6 bridge is present', !!b && typeof b.contest === 'function');
       add('Paper is a format the contest accepts', !!b && b.tryPlay('paper') && !b.tryPlay('nonsense'));
+      { const P = PAPERCTL.src; let stored = null; try { stored = localStorage.getItem(P.key); } catch (e) {} const H = S.H;
+        add('R297 · the price feed starts synthetic; live Phoenix is the host’s explicit choice', P.list[0][0] === 'synthetic' && (stored ? true : P.pref() === 'synthetic') && (!H || !stored ? (!H || H.source === 'synthetic' || H.source === 'tape') : true), H ? 'feed: ' + H.source + (stored ? ' · chosen: ' + stored : ' · nothing chosen yet') : 'no Paper host yet · default ' + P.pref()); }
       const E = C.create({ now: () => 1000 }); let got = null; E.on(e => { got = e; }); E.emit('probe', {}); add('every Paper event is stamped mode:sim (R210)', got && got.mode === 'sim' && C.isSim(got));
       const before = C.GUARD.refused; ['ledger.totals', 'desk.board', 'track.record'].forEach(n => { if (!C.GUARD.sinks[n]) C.GUARD.register(n, () => {}); });
       const n = C.GUARD.send(got), sinks = ['ledger.totals', 'desk.board', 'track.record'].map(k => C.GUARD.sinks[k].got);

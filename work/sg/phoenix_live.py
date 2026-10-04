@@ -7,6 +7,8 @@ with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
     pg=b.new_context(viewport={'width':1600,'height':1000},permissions=['camera','microphone']).new_page(); errs=[]
     pg.on('pageerror',lambda e: errs.append(str(e)[:200]))
+    # R297: Paper starts synthetic; live Phoenix is the host's explicit choice, remembered in the browser
+    pg.add_init_script("try { localStorage.setItem('ed.paper.src', 'phoenix') } catch (e) {}")
     def on_ws(ws):
         rec={'url':ws.url,'recv':0,'sent':0,'first':None}
         ws_log.append(rec)

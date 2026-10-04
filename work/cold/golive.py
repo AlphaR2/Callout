@@ -5,6 +5,9 @@ W,H=int(sys.argv[1]),int(sys.argv[2]); PROF='/Users/nzubechukwuezudo/Downloads/e
 def run(pg, sc, tag):
   def btn(rx): b=sc.get_by_role('button', name=re.compile(rx, re.I)); return b.first if b.count() and b.first.is_visible() else None
   def step(n): sc.get_by_role('navigation').get_by_role('button', name=re.compile(n)).click(); pg.wait_for_timeout(700)
+  pg.wait_for_timeout(800)
+  if not sc.is_visible() or not sc.get_by_role('navigation').count():
+    print('   seat check: not shown (a returning host whose checks are done)'); pg.screenshot(path=tag+'s_skip.png'); return
   b=btn('^Email');  b and (b.click(), pg.wait_for_timeout(900))
   step('Photo'); b=btn('UPLOAD A PHOTO')
   if b:
@@ -34,7 +37,8 @@ if __name__=='__main__':
 def bell_walk(pg, tag, check):
     from lay_check import LAYOUT
     sc=pg.get_by_role('dialog', name='Take your seat')
-    sc.get_by_role('button', name='TAKE MY SEAT').click(); pg.wait_for_timeout(2500)
+    if sc.is_visible(): sc.get_by_role('button', name='TAKE MY SEAT').click(); pg.wait_for_timeout(2500)
+    else: print('   no seat check to finish (a returning host): straight to the doors')
     pg.screenshot(path=tag+'07a_after_seat.png')
     hold = pg.get_by_role('button', name=re.compile('Hold to go live', re.I))
     if hold.count() and hold.first.is_visible():

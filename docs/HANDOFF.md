@@ -20,6 +20,11 @@ and every rule in the rulebook (`outputs/arena-pipeline-and-rulebook-v2.html`).
 - **R295 the program is never mirrored** (founder's call): the host's camera aired reversed. Patch 7y + module edits;
   self-views stay mirrored. Next rule is **R296**.
 
+- **Item 2 (4 Oct):** live Phoenix verified from this Mac; Paper now starts synthetic and Phoenix · live is explicit
+  (R297). A pass opened in another browser shows a holding screen with only the link's contest id and pass code (R296,
+  Figma Screens 268:11045). Still open: the founder's own Chrome (the Claude in Chrome extension was not connected), and
+  passes reaching other devices (Live Rooms). Next rule **R298**.
+
 ## Why the move
 
 The remaining work needs what the cloud session could not give:
@@ -70,7 +75,7 @@ Shipped `outputs/perch-producer-v7.html` (2,642,558 bytes). The last day's work,
    - **`ps`**: two strict bracket checks ("the bracket halves…", "the leaderboard loses a seat…") fail on runs where
      the 15% floor taps seats out (R46). A newer copy of the same check already allows for busts. Align the two strict
      ones with R46 only after confirming that is the cause.
-2. **Test on the founder's machine as he uses it**:
+2. **Test on the founder's machine as he uses it** — done 4 Oct except his own Chrome (see above):
    - his Chrome profile, his window size (his screenshot was 2000×722);
    - the live Phoenix feed for Paper;
    - a real second browser opening a pass link (passes do not travel without the Live Rooms server).

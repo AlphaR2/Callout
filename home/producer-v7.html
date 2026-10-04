@@ -5037,6 +5037,22 @@ body.r7-open #v7Nav{opacity:0;pointer-events:none;transition:opacity var(--r7-ou
 /* touch: the close key is 44 px on phones (Design · touch targets) */
 @media (pointer:coarse),(max-width:760px){.r7-x{width:44px;height:44px}}
 
+/* R296 · the holding screen for a pass opened where its room is not known (Figma Screens 268:11045) */
+html.v7-passhold body > *:not(#v7PassHold){visibility:hidden!important}
+#v7PassHold{position:fixed;inset:0;z-index:2147483646;overflow:auto;background:var(--ed-ink-950);color:var(--ed-paper);font-family:var(--ed-font-body);display:flex;justify-content:center;visibility:visible}
+#v7PassHold .ph7-in{width:min(100%,420px);padding:96px var(--ed-space-24) var(--ed-space-32);display:flex;flex-direction:column;align-items:center;gap:var(--ed-space-16);text-align:center;box-sizing:border-box}
+#v7PassHold .ph7-mark{width:56px;height:56px}
+#v7PassHold .ph7-k{margin:0;font:500 11px/1.4 var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-brand-signal)}
+#v7PassHold h1{margin:0;font:700 26px/1.15 var(--ed-font-display);letter-spacing:-.02em}
+#v7PassHold .ph7-b{margin:0;font-size:15px;line-height:1.5;color:var(--ed-ink-300)}
+#v7PassHold .ph7-card{width:100%;box-sizing:border-box;text-align:left;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);border-radius:var(--ed-radius-card);padding:var(--ed-space-12) var(--ed-space-16) var(--ed-space-8)}
+#v7PassHold .ph7-row{display:flex;justify-content:space-between;gap:var(--ed-space-12);padding:10px 0;font-size:15px;color:var(--ed-ink-300)}
+#v7PassHold .ph7-row code{font:500 13px var(--ed-font-mono);color:var(--ed-paper);overflow-wrap:anywhere}
+#v7PassHold .ph7-row b{font:500 12px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-brand-volt)}
+#v7PassHold .ph7-n{margin:0;font:500 11px/1.4 var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-ink-500)}
+#v7PassHold .ph7-btn{width:100%;min-height:48px;border:1px solid var(--ed-ink-700);border-radius:var(--ed-radius-chip);background:transparent;color:var(--ed-brand-signal);font:500 15px var(--ed-font-body);cursor:pointer}
+#v7PassHold .ph7-st{margin:0;min-height:1.4em;font-size:13px;color:var(--ed-ink-300);overflow-wrap:anywhere}
+
 </style>
 <script id="vkeep-v7">
 /* =====================================================================
@@ -8485,6 +8501,12 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
 var WATCHMODE = /^#watch=/.test(location.hash);
 /* R229 · TEST ONLY: a test seat tab is a player, never a host */
 var TESTSEAT_TAB = /^#testseat=/.test(location.hash);
+/* R296 · a pass link whose room is not in this browser shows only what the link carries (until passes travel with Live Rooms) */
+var PASSHOLD = (function(){ var m = /^#contest=([^&]{1,64})&role=seat&pass=([^&]{1,64})/.exec(location.hash); if (!m) return null;
+  var c = decodeURIComponent(m[1]), k = decodeURIComponent(m[2]);
+  try { var db = JSON.parse(localStorage.getItem('ed.rooms.v1') || 'null') || {}, r = db[c]; if (r && (r.passes || []).some(function(p){ return p && p.token === k; })) return null; } catch (e) {}
+  try { document.documentElement.classList.add('v7-passhold'); } catch (e) {}
+  return { contest: c, pass: k }; })();
 /* =====================================================================
    EarnDuel V7 · R220 · The take at a steady 30 frames a second, and the same picture streamed out.
    What dropped frames in V6:
@@ -15128,7 +15150,7 @@ try { AIRBUS.init(); } catch (e) { console.error('airbus', e); }
 try { CANVAS.start(); } catch (e) { console.error('venue canvas', e); }
 try { SEAT.init(); } catch (e) { console.error('faces', e); }
 try { SELFCAM.init(); } catch (e) { console.error('selfcam', e); }
-{ const baseEvals = runEvals; runEvals = function(){ const R = baseEvals(); try { if ($('pd')) PED.evals().forEach(x => R.push(x)); GL.evals().forEach(x => R.push(x)); TIME.evals().forEach(x => R.push(x)); WAVE.evals().forEach(x => R.push(x)); if (typeof SNAP !== 'undefined') SNAP.evals().forEach(x => R.push(x)); if (typeof FLOORSCREEN !== 'undefined') FLOORSCREEN.evals().forEach(x => R.push(x)); if (typeof SEATCAM !== 'undefined') SEATCAM.evals().forEach(x => R.push(x)); if ($('pd') && typeof AIRBUS !== 'undefined') AIRBUS.evals().forEach(x => R.push(x)); if ($('pd')) AUTO.evals().forEach(x => R.push(x)); if ($('pd')) designEvals('#pd').forEach(x => R.push(x)); if ($('ed')) { ED.evals().forEach(x => R.push(x)); designEvals('#ed').forEach(x => R.push(x)); } SEAT.evals().forEach(x => R.push(x)); SELFCAM.evals().forEach(x => R.push(x)); if (typeof PAPERV7 !== 'undefined') PAPERV7.evals().forEach(x => R.push(x)); if (typeof SPLIT !== 'undefined') SPLIT.evals().forEach(x => R.push(x)); if (typeof STAGESPLIT !== 'undefined') STAGESPLIT.evals().forEach(x => R.push(x)); if (typeof DOORS7 !== 'undefined') DOORS7.evals().forEach(x => R.push(x)); if (typeof VKEEP !== 'undefined' && VKEEP.evals) VKEEP.evals().forEach(x => R.push(x)); if (typeof FACE7 !== 'undefined') FACE7.evals().forEach(x => R.push(x)); if (typeof INVITES !== 'undefined') INVITES.evals().forEach(x => R.push(x)); if (typeof LEDGER7 !== 'undefined') LEDGER7.evals().forEach(x => R.push(x)); if (typeof REC7 !== 'undefined') REC7.evals().forEach(x => R.push(x)); if (typeof SETUP7 !== 'undefined') SETUP7.evals().forEach(x => R.push(x)); if (typeof WATCH7 !== 'undefined') WATCH7.evals().forEach(x => R.push(x)); if (typeof HOSTPLAY !== 'undefined') HOSTPLAY.evals().forEach(x => R.push(x)); if (typeof NEWC !== 'undefined') NEWC.evals().forEach(x => R.push(x)); if (typeof PHONE7 !== 'undefined') PHONE7.evals().forEach(x => R.push(x)); if (typeof RAIL7 !== 'undefined') RAIL7.evals().forEach(x => R.push(x)); if (typeof TESTSEAT !== 'undefined') TESTSEAT.evals().forEach(x => R.push(x)); if (typeof STAGEGRID !== 'undefined') STAGEGRID.evals().forEach(x => R.push(x)); if (typeof SESSION7 !== 'undefined') SESSION7.evals().forEach(x => R.push(x)); if (typeof ROOM7 !== 'undefined') ROOM7.evals().forEach(x => R.push(x)); if (typeof HOME7 !== 'undefined') HOME7.evals().forEach(x => R.push(x)); if (typeof PACE7 !== 'undefined') PACE7.evals().forEach(x => R.push(x)); CANVAS.evals().forEach(x => R.push(x)); ovStageEvals().forEach(x => R.push(x)); edNewShowEvals().forEach(x => R.push(x)); ONBOARD.evals().forEach(x => R.push(x)); if ($('pd') && typeof BX2 !== 'undefined') BX2.evals().forEach(x => R.push(x)); if ($('pd') && typeof KIT !== 'undefined') KIT.evals().forEach(x => R.push(x)); if ($('pd') && typeof CLIPS !== 'undefined') CLIPS.evals().forEach(x => R.push(x)); } catch (e) { R.push({ name: 'V5 · the frame evals ran', ok: false, detail: String(e) }); } try { SEAT.relabel(R); } catch (e) {} return R; }; }
+{ const baseEvals = runEvals; runEvals = function(){ const R = baseEvals(); try { if ($('pd')) PED.evals().forEach(x => R.push(x)); GL.evals().forEach(x => R.push(x)); TIME.evals().forEach(x => R.push(x)); WAVE.evals().forEach(x => R.push(x)); if (typeof SNAP !== 'undefined') SNAP.evals().forEach(x => R.push(x)); if (typeof FLOORSCREEN !== 'undefined') FLOORSCREEN.evals().forEach(x => R.push(x)); if (typeof SEATCAM !== 'undefined') SEATCAM.evals().forEach(x => R.push(x)); if ($('pd') && typeof AIRBUS !== 'undefined') AIRBUS.evals().forEach(x => R.push(x)); if ($('pd')) AUTO.evals().forEach(x => R.push(x)); if ($('pd')) designEvals('#pd').forEach(x => R.push(x)); if ($('ed')) { ED.evals().forEach(x => R.push(x)); designEvals('#ed').forEach(x => R.push(x)); } SEAT.evals().forEach(x => R.push(x)); SELFCAM.evals().forEach(x => R.push(x)); if (typeof PAPERV7 !== 'undefined') PAPERV7.evals().forEach(x => R.push(x)); if (typeof SPLIT !== 'undefined') SPLIT.evals().forEach(x => R.push(x)); if (typeof STAGESPLIT !== 'undefined') STAGESPLIT.evals().forEach(x => R.push(x)); if (typeof DOORS7 !== 'undefined') DOORS7.evals().forEach(x => R.push(x)); if (typeof VKEEP !== 'undefined' && VKEEP.evals) VKEEP.evals().forEach(x => R.push(x)); if (typeof FACE7 !== 'undefined') FACE7.evals().forEach(x => R.push(x)); if (typeof INVITES !== 'undefined') INVITES.evals().forEach(x => R.push(x)); if (typeof LEDGER7 !== 'undefined') LEDGER7.evals().forEach(x => R.push(x)); if (typeof REC7 !== 'undefined') REC7.evals().forEach(x => R.push(x)); if (typeof SETUP7 !== 'undefined') SETUP7.evals().forEach(x => R.push(x)); if (typeof WATCH7 !== 'undefined') WATCH7.evals().forEach(x => R.push(x)); if (typeof HOSTPLAY !== 'undefined') HOSTPLAY.evals().forEach(x => R.push(x)); if (typeof NEWC !== 'undefined') NEWC.evals().forEach(x => R.push(x)); if (typeof PHONE7 !== 'undefined') PHONE7.evals().forEach(x => R.push(x)); if (typeof RAIL7 !== 'undefined') RAIL7.evals().forEach(x => R.push(x)); if (typeof TESTSEAT !== 'undefined') TESTSEAT.evals().forEach(x => R.push(x)); if (typeof STAGEGRID !== 'undefined') STAGEGRID.evals().forEach(x => R.push(x)); if (typeof SESSION7 !== 'undefined') SESSION7.evals().forEach(x => R.push(x)); if (typeof ROOM7 !== 'undefined') ROOM7.evals().forEach(x => R.push(x)); if (typeof HOME7 !== 'undefined') HOME7.evals().forEach(x => R.push(x)); if (typeof PACE7 !== 'undefined') PACE7.evals().forEach(x => R.push(x)); if (typeof PASSHOLD7 !== 'undefined') PASSHOLD7.evals().forEach(x => R.push(x)); CANVAS.evals().forEach(x => R.push(x)); ovStageEvals().forEach(x => R.push(x)); edNewShowEvals().forEach(x => R.push(x)); ONBOARD.evals().forEach(x => R.push(x)); if ($('pd') && typeof BX2 !== 'undefined') BX2.evals().forEach(x => R.push(x)); if ($('pd') && typeof KIT !== 'undefined') KIT.evals().forEach(x => R.push(x)); if ($('pd') && typeof CLIPS !== 'undefined') CLIPS.evals().forEach(x => R.push(x)); } catch (e) { R.push({ name: 'V5 · the frame evals ran', ok: false, detail: String(e) }); } try { SEAT.relabel(R); } catch (e) {} return R; }; }
 
 })();
 
@@ -15951,11 +15973,18 @@ var PAPERCTL = (function(){
   'use strict';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const DURS = [[2, '2m'], [5, '5m'], [10, '10m'], [15, '15m'], [30, '30m']];
-  const SRC = [['auto', 'Auto'], ['phoenix', 'Phoenix'], ['synthetic', 'Synthetic']];
-  function mount(el, H, o){ o = o || {}; const U = { src: 'auto', dur: o.dur || 5, open: false };
+  const SRC = [['synthetic', 'Synthetic'], ['phoenix', 'Phoenix · live'], ['auto', 'Auto']];
+  /* R297 · the price feed starts synthetic: live Phoenix prices on a broadcast wait for Phoenix's written OK (D5, R208).
+     Phoenix (or Auto: Phoenix, falling back to synthetic) is the host's explicit choice, remembered in this browser. */
+  const SRCKEY = 'ed.paper.src';
+  const srcPref = () => { try { const v = localStorage.getItem(SRCKEY); return SRC.some(x => x[0] === v) ? v : 'synthetic'; } catch (e) { return 'synthetic'; } };
+  const srcSave = v => { try { localStorage.setItem(SRCKEY, v); } catch (e) {} };
+  const srcStart = (H, v) => { if (v === 'auto') H.auto(); else H.use(v); };
+  function mount(el, H, o){ o = o || {}; const U = { src: srcPref(), dur: o.dur || 5, open: false };
     el.classList.add('ppc');
     el.innerHTML =
       '<div class="ppc-row"><span class="ppc-lab">FEED</span><span data-c="src"></span><label class="ppc-btn">Load tape<input type="file" data-c="tape" accept="application/json,.json" hidden></label></div>' +
+      '<p class="ppc-note" data-c="srcnote">Synthetic prices by default. Live Phoenix prices on a broadcast need Phoenix’s written OK first; choose Phoenix · live only for private tests or once that is in hand.</p>' +
       (o.follow ? '<div class="ppc-row"><span class="ppc-lab">BOUT</span><span class="ppc-note" data-c="follow" style="display:inline"></span></div>' : '<div class="ppc-row"><span class="ppc-lab">BOUT</span><span data-c="dur"></span><button class="ppc-btn go" data-c="start">Ring the bell</button><button class="ppc-btn stop" data-c="end">Final bell</button></div>') +
       '<div class="ppc-row"><span class="ppc-lab">SEATS</span><button class="ppc-btn" data-c="bots">Add 3 bots</button><a class="ppc-btn" data-c="seat" target="_blank" rel="noopener">Open a seat tab</a><button class="ppc-btn" data-c="reset">Reset</button><button class="ppc-btn" data-c="export">Export tape</button></div>' +
       '<div class="ppc-row"><span class="ppc-lab">LEVERAGE</span><span data-c="lev"></span></div>' +
@@ -15977,7 +16006,7 @@ var PAPERCTL = (function(){
     el.addEventListener('input', e => { if (e.target === $('mq')) mks(); });
     levs(); segs(); $('seat').href = o.seatHref || (location.href.split('#')[0] + '#seat');
     el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !el.contains(b)) return;
-      if (b.dataset.src) { U.src = b.dataset.src; segs(); if (U.src === 'auto') H.auto(); else H.use(U.src); return; }
+      if (b.dataset.src) { U.src = b.dataset.src; srcSave(U.src); segs(); srcStart(H, U.src); return; }
       if (b.dataset.dur) { U.dur = +b.dataset.dur; segs(); return; }
       if (b.dataset.lev) { H.setLeverage(+b.dataset.lev); levs(); return; }
       if (b.dataset.addm) { H.addSymbol(b.dataset.addm); $('mq').value = ''; mks(); return; }
@@ -16000,7 +16029,7 @@ var PAPERCTL = (function(){
         $('raw').innerHTML = '<p><b>URL</b> ' + esc(st.url || f.source) + '</p><p><b>SENT</b> ' + esc(sent.map(x => x.channel + (x.symbol ? ':' + x.symbol : x.marketSymbol ? ':' + x.marketSymbol : '')).join('  ')) + '</p><p><b>CONFIRMED</b> ' + esc(conf.join('  ') || 'none yet') + '</p>' + (st.errors && st.errors.length ? '<p><b>ERRORS</b> ' + esc(st.errors.map(x => x.e).join(' · ')) + '</p>' : '') +
           '<pre>' + esc(raw.slice(-6).reverse().map(r => new Date(r.t).toLocaleTimeString('en-GB', { hour12: false }) + '  ' + r.d).join('\n')) + '</pre>'; } }
     return { paint, el }; }
-  return { mount };
+  return { mount, src: { pref: srcPref, start: srcStart, key: SRCKEY, list: SRC } };
 })();
 
 var PAPERV7 = (function(){
@@ -16016,7 +16045,7 @@ var PAPERV7 = (function(){
   /* ---------------- the producer face: host, board, desk ---------------- */
   function ensureHost(){ if (S.H) return S.H;
     S.H = PAPERHOST.create({ symbols: SYMS.slice(), onSnap: s => { if (S.board) S.board.set(s); if (S.ctl) S.ctl.paint(s); } });
-    S.H.run(); S.H.auto(); return S.H; }
+    S.H.run(); PAPERCTL.src.start(S.H, PAPERCTL.src.pref()); return S.H; }
   function stopHost(){ if (S.H) { try { S.H.stop(); } catch (e) {} S.H = null; } }
   function mountBoard(){ const hz = document.getElementById('hotzone'); if (!hz) return; if (S.stageEl && S.stageEl.isConnected) return;
     const H = ensureHost(), el = document.createElement('div'); el.id = 'ppStage'; el.className = 'ppv7-stage'; el.setAttribute('data-mode', 'sim'); el.setAttribute('aria-label', 'Paper board');
@@ -16092,13 +16121,15 @@ var PAPERV7 = (function(){
   function turnText(){ return 'Paper: every seat trades a paper balance on EarnDuel’s own terminal, filled against Phoenix’s live order book and checked against Jupiter. Built for IRL events and marketing: free to enter, labelled SIMULATED everywhere, and it never counts toward any real total, desk board or track record. Seats join from another tab with the Open a seat link on the Paper desk.'; }
   function preflight(){ const H = S.H; if (!H) return { ok: false, tx: 'Paper · the feed starts when the board opens on the stage', step: 1, check: true };
     const s = H.snapshot(false), f = s.feed, sol = s.markets.SOL || {}, ok = f.books > 0 && !!sol.mid;
-    return { ok, tx: 'Paper · ' + f.label + ' · ' + (ok ? 'order book live, SOL ' + sol.mid.toFixed(2) : 'no order book yet') + ' · Jupiter check ' + String(f.check.state || 'idle') + (f.fellBack ? ' · ' + f.fallbackWhy.toLowerCase() : '') + ' · simulated', step: 1, check: !ok }; }
+    return { ok, tx: 'Paper · ' + f.label + ' · ' + (ok ? 'order book live, SOL ' + sol.mid.toFixed(2) : 'no order book yet') + (f.check.id === 'jupiter' ? ' · Jupiter check ' : ' · price check (' + (f.source === 'tape' ? 'recorded' : 'synthetic') + ') ') + String(f.check.state || 'idle') + (f.fellBack ? ' · ' + f.fallbackWhy.toLowerCase() : '') + ' · simulated', step: 1, check: !ok }; }
 
   /* ---------------- the V7 checks ---------------- */
   function evals(){ const R = [], add = (name, ok, detail) => R.push({ name: 'V7 · ' + name, ok: !!ok, detail: detail || '' }), C = PAPERCORE;
     try {
       const b = B(); add('the V6 bridge is present', !!b && typeof b.contest === 'function');
       add('Paper is a format the contest accepts', !!b && b.tryPlay('paper') && !b.tryPlay('nonsense'));
+      { const P = PAPERCTL.src; let stored = null; try { stored = localStorage.getItem(P.key); } catch (e) {} const H = S.H;
+        add('R297 · the price feed starts synthetic; live Phoenix is the host’s explicit choice', P.list[0][0] === 'synthetic' && (stored ? true : P.pref() === 'synthetic') && (!H || !stored ? (!H || H.source === 'synthetic' || H.source === 'tape') : true), H ? 'feed: ' + H.source + (stored ? ' · chosen: ' + stored : ' · nothing chosen yet') : 'no Paper host yet · default ' + P.pref()); }
       const E = C.create({ now: () => 1000 }); let got = null; E.on(e => { got = e; }); E.emit('probe', {}); add('every Paper event is stamped mode:sim (R210)', got && got.mode === 'sim' && C.isSim(got));
       const before = C.GUARD.refused; ['ledger.totals', 'desk.board', 'track.record'].forEach(n => { if (!C.GUARD.sinks[n]) C.GUARD.register(n, () => {}); });
       const n = C.GUARD.send(got), sinks = ['ledger.totals', 'desk.board', 'track.record'].map(k => C.GUARD.sinks[k].got);
@@ -18752,6 +18783,54 @@ var SESSION7 = (function(){
   return { init, tick, paint, evals, _S: S, get, saveTake: () => act('take') };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => SESSION7.init()); else SESSION7.init(); }
+
+</script>
+<script>
+/* =====================================================================
+   EarnDuel V7 · R296 · A pass opened where its room is not known.
+   Until passes travel (Live Rooms, R237), a room and its passes live in the host's browser. A pass link opened in
+   another browser used to show V6's default contest ("Thursday Open", a draft, simulated copiers): invented facts on
+   screen. Now the head flag PASSHOLD (ed-rec7.js) decides before anything paints, and this screen shows only what the
+   link itself carries: the contest id and the pass code. One action: copy them for the host.
+   Designed in Figma: Screens · "Pass not in this browser · invitee (R296)" (268:11045).
+   ===================================================================== */
+var PASSHOLD7 = (function(){
+  const S = { el: null };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+  const on = () => typeof PASSHOLD !== 'undefined' && !!PASSHOLD;
+  function html(h){ return '<div class="ph7-in">' +
+      '<svg class="ph7-mark" viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg>' +
+      '<p class="ph7-k">Boarding pass · EarnDuel</p>' +
+      '<h1 id="ph7T">This pass opens on the host’s computer for now</h1>' +
+      '<p class="ph7-b">The room it belongs to is kept in the host’s browser. Passes reach other phones and computers when Live Rooms launches. Until then, the host can seat you from their console.</p>' +
+      '<div class="ph7-card" role="group" aria-label="What this link carries"><p class="ph7-k">What this link carries</p>' +
+        '<div class="ph7-row"><span>Contest</span><code>' + esc(h.contest) + '</code></div>' +
+        '<div class="ph7-row"><span>Pass</span><code>' + esc(h.pass) + '</code></div>' +
+        '<div class="ph7-row"><span>In this browser</span><b>Not found</b></div></div>' +
+      '<p class="ph7-n">No contest, seat or numbers are shown until the room is reachable</p>' +
+      '<button type="button" class="ph7-btn" data-ph7="copy">Copy pass details for the host</button>' +
+      '<p class="ph7-st" role="status" aria-live="polite"></p></div>'; }
+  function details(h){ return 'EarnDuel boarding pass · contest ' + h.contest + ' · pass ' + h.pass + ' · opened in a browser that does not have this room'; }
+  function show(){ const h = PASSHOLD; if (S.el) return;
+    S.el = document.createElement('main'); S.el.id = 'v7PassHold'; S.el.setAttribute('role', 'dialog'); S.el.setAttribute('aria-modal', 'true'); S.el.setAttribute('aria-labelledby', 'ph7T');
+    S.el.innerHTML = html(h); document.body.appendChild(S.el);
+    Array.from(document.body.children).forEach(n => { if (n !== S.el) { try { n.inert = true; n.setAttribute('aria-hidden', 'true'); } catch (e) {} } });
+    S.el.addEventListener('click', e => { const b = e.target.closest('[data-ph7=copy]'); if (!b) return; const st = S.el.querySelector('.ph7-st'), txt = details(h);
+      const ok = () => { st.textContent = 'Copied. Send it to the host.'; }, fail = () => { st.textContent = txt; };
+      try { navigator.clipboard.writeText(txt).then(ok, fail); } catch (x) { fail(); } });
+    try { document.title = 'EarnDuel · boarding pass'; } catch (e) {} }
+  function init(){ if (on()) show(); }
+  function evals(){ const R = [], add = (n, ok, d) => R.push({ name: n, ok: !!ok, detail: d || '' });
+    if (on()) { const r = S.el && S.el.getBoundingClientRect(), t = S.el ? S.el.textContent : '';
+      add('R296 · a pass whose room is not in this browser shows the holding screen, full window', !!r && r.width >= innerWidth - 1 && r.height >= innerHeight - 1, r ? Math.round(r.width) + '×' + Math.round(r.height) : 'not shown');
+      add('R296 · it shows only what the link carries: the contest id and the pass code', t.includes(PASSHOLD.contest) && t.includes(PASSHOLD.pass), PASSHOLD.contest + ' · ' + PASSHOLD.pass);
+      const others = Array.from(document.body.children).filter(n => n !== S.el && n.nodeType === 1 && getComputedStyle(n).visibility !== 'hidden' && n.getClientRects().length);
+      add('R296 · nothing else on the page is visible behind it (no default contest, seat or numbers)', !others.length, others.length ? others.slice(0, 3).map(n => n.id || n.tagName).join(', ') : 'everything else hidden and inert'); }
+    else add('R296 · no holding screen without a pass link to an unknown room', !document.getElementById('v7PassHold'), location.hash.slice(0, 40) || 'no hash');
+    return R; }
+  return { init, evals, details, _S: S };
+})();
+if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => PASSHOLD7.init()); else PASSHOLD7.init(); }
 
 </script>
 <script>
