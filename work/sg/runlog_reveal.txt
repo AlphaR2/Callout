@@ -62,17 +62,12 @@ D+0:32    Q8   COLOUR   Duel · Ada Okafor v Ben Ruiz  held 3.5 s
           zones:  CAM-A: Ada Okafor · C-MID: 1 past meeting, Ada 1–0, last: Friday Final · CAM-B: Ben Ruiz
           trigger: a ledger fact: Ada Okafor and Ben Ruiz met in 1 room
           why:    a rivalry is the best story in a pre-show
-D+0:36    Q5   COLOUR   Table A lineup                held 3 s
+D+0:36    Q5   COLOUR   Table A lineup                held 1.2 s
           layout: Full · lineup
           zones:  F: Table A · 4 cards (You, Chen Wei, Dara Nwosu, Gus Marino) · 4 of 4 ready
           trigger: loop while the doors are open (waiting for a table to be set)
           why:    who sits at Table A and who is ready
-D+0:39    Q5   COLOUR   Bracket · Table A lit         held 2.6 s
-          layout: Full · bracket
-          zones:  F: the bracket · Table A lit, the rest dimmed
-          trigger: loop: the bracket after Table A’s lineup
-          why:    where Table A sits in the path to the final
-D+0:41    Q9   PBP      Bell                          held 14.9 s
+D+0:37    Q9   PBP      Bell                          held 15 s
           layout: Bell
           zones:  CD: 15 → GO · S1, S2 · CD · S3, S4: Table A then Table B
           trigger: the host rang the bell (P0: cuts in at once)
