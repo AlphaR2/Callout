@@ -13,7 +13,9 @@ ROOT = pathlib.Path(__file__).resolve().parent
 NEW = {'work': (ROOT / 'work').as_posix(), 'home': (ROOT / 'home').as_posix(), 'outputs': (ROOT / 'outputs').as_posix(), 'tmp': (ROOT / '.tmp').as_posix()}
 STATE = ROOT / '.paths.json'
 # the cloud machine's folders, longest first so nothing is rewritten twice
-ORIGINAL = [('/tmp/claude-0/-home-claude/b089d550-5162-5bb6-80a2-1a1abe337cac/scratchpad', 'work'), ('/mnt/attach/outputs', 'outputs'), ('/mnt/user-data/outputs', 'outputs'), ('/home/claude', 'home'), ('/tmp/claude-0', 'tmp')]
+# the founder's Mac (5 Oct handoff), then the cloud machine's folders
+ORIGINAL = [('/Users/nzubechukwuezudo/Downloads/earnduel/work', 'work'), ('/Users/nzubechukwuezudo/Downloads/earnduel/home', 'home'), ('/Users/nzubechukwuezudo/Downloads/earnduel/outputs', 'outputs'), ('/Users/nzubechukwuezudo/Downloads/earnduel/.tmp', 'tmp'),
+            ('/tmp/claude-0/-home-claude/b089d550-5162-5bb6-80a2-1a1abe337cac/scratchpad', 'work'), ('/mnt/attach/outputs', 'outputs'), ('/mnt/user-data/outputs', 'outputs'), ('/home/claude', 'home'), ('/tmp/claude-0', 'tmp')]
 old = ORIGINAL if not STATE.exists() else [(v, k) for k, v in sorted(json.loads(STATE.read_text()).items(), key=lambda kv: -len(kv[1]))]
 TEXT = {'.py', '.md', '.sh', '.txt'}
 changed = 0

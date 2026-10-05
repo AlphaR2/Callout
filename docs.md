@@ -213,8 +213,8 @@ Each preview URL is its own browser origin, so rooms kept in one preview's brows
 4. **Check the build chain**: `cd work/v5 && python3 build_producer7.py --skip-v6` must print `wrote …/home/producer-v7.html`.
 5. **Git identity**: the founder's Mac has no global git identity; commits use
    `git -c user.name="Nzubechukwu Ezudo" -c user.email=<founder's email> commit …`.
-6. Scripts find the project from their own location (no absolute paths) — the old `setup_paths.py` is only for old
-   one-off scripts in `work/` root.
+6. Scripts find the project from their own location (no absolute paths). Old one-off scripts in `work/` root still carry
+   the founder's absolute paths: run `python3 setup_paths.py` once on a new machine to rewrite them to your folder.
 
 ---
 
