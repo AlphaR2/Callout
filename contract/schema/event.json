@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://earnduel.app/contract/event.json",
+  "title": "Event",
+  "description": "One entry in the room's append-only, hash-chained ledger (R219), the same shape the browser's LEDGER7 writes today. hash = H(prev|seq|at|type|room|JSON(data)).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["seq", "at", "type", "room", "sim", "paper", "data", "prev", "hash"],
+  "properties": {
+    "seq": { "type": "integer", "minimum": 1 },
+    "at": { "$ref": "common.json#/$defs/ms" },
+    "type": {
+      "type": "string",
+      "pattern": "^(room\\.(created|doors|bell|break|ended|closed)|desk\\.snapshot|seat\\.(joined|ready|live|hold|out|through|left)|heat\\.(doors|bell|done)|round\\.(start|hold|end)|order\\.(placed|cancelled|rejected)|fill\\.(paper|verified|unverified)|pass\\.(sent|opened|accepted|joined|ready|revoked)|pot\\.settled|sponsor\\.paid)$"
+    },
+    "room": { "type": "string", "maxLength": 64 },
+    "sim": { "type": "boolean", "description": "Simulated (R210). Every Paper event is sim." },
+    "paper": { "type": "boolean" },
+    "data": { "type": "object" },
+    "prev": { "$ref": "common.json#/$defs/hash" },
+    "hash": { "$ref": "common.json#/$defs/hash" }
+  },
+  "allOf": [
+    { "if": { "properties": { "paper": { "const": true } } }, "then": { "properties": { "sim": { "const": true } } } },
+    { "if": { "properties": { "type": { "const": "fill.paper" } } }, "then": { "properties": { "paper": { "const": true }, "sim": { "const": true } } } }
+  ]
+}

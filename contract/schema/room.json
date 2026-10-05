@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://earnduel.app/contract/room.json",
+  "title": "Room",
+  "description": "One contest room (R274–R277, D14, D19). The server is its source of truth; browsers read it and send intents.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "play", "size", "drum", "timing", "host", "state", "createdAt", "seats", "passes", "heats"],
+  "properties": {
+    "id": { "$ref": "common.json#/$defs/roomId" },
+    "name": { "$ref": "common.json#/$defs/name" },
+    "play": { "$ref": "common.json#/$defs/play" },
+    "size": { "enum": [1, 2, 4, 8, 16], "description": "The field, fixed once the room exists (R276). 4 is a single final; 8 and 16 are Fours brackets (D10)." },
+    "drum": {
+      "type": "object", "additionalProperties": false,
+      "required": ["roundMin", "breakMin", "preshowMin"],
+      "properties": {
+        "roundMin": { "type": "integer", "minimum": 1, "maximum": 120 },
+        "breakMin": { "type": "integer", "minimum": 0, "maximum": 60 },
+        "preshowMin": { "type": "integer", "minimum": 0, "maximum": 60 },
+        "venue": { "type": ["string", "null"], "maxLength": 32, "description": "The Venues partner beside FORMAT when play is canvas." },
+        "daySplit": { "type": "boolean", "description": "A 16-player show split over two days (D10)." }
+      },
+      "description": "Open until the first bell; a running heat's clock is fixed (D10)."
+    },
+    "timing": {
+      "type": "object", "additionalProperties": false, "required": ["mode"],
+      "properties": { "mode": { "enum": ["now", "at"] }, "at": { "$ref": "common.json#/$defs/ms" } }
+    },
+    "place": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "venue": { "type": "string", "maxLength": 40 }, "city": { "type": "string", "maxLength": 40 } },
+      "description": "Where the room is held. Absent or empty means Online (R299): never a default city."
+    },
+    "sponsor": { "type": ["object", "null"], "additionalProperties": true },
+    "host": { "$ref": "common.json#/$defs/edId" },
+    "state": { "enum": ["draft", "doors", "live", "break", "ended", "closed"], "description": "draft → doors (Go live) → live (bell) ⇄ break → ended; closed when a new contest replaces it (D19)." },
+    "createdAt": { "$ref": "common.json#/$defs/ms" },
+    "doorsAt": { "$ref": "common.json#/$defs/ms" },
+    "bellAt": { "$ref": "common.json#/$defs/ms" },
+    "endedAt": { "$ref": "common.json#/$defs/ms" },
+    "sim": { "type": "boolean", "description": "Any simulated seat, feed or pot in the room (R210). Paper rooms are always sim." },
+    "seats": { "type": "array", "maxItems": 17, "items": { "$ref": "seat.json" } },
+    "passes": { "type": "array", "maxItems": 64, "items": { "$ref": "pass.json" } },
+    "heats": { "type": "array", "items": { "$ref": "heat.json" } },
+    "links": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "watch": { "type": "string", "pattern": "^/w/rm_[0-9a-z]{10,32}$", "description": "A link carries an id and nothing else (R238)." } }
+    }
+  }
+}

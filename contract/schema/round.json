@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://earnduel.app/contract/round.json",
+  "title": "Round",
+  "description": "One timed round inside a heat. The server's clock is the only clock (D17).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["n", "name", "min", "state"],
+  "properties": {
+    "n": { "type": "integer", "minimum": 1 },
+    "name": { "type": "string", "maxLength": 32 },
+    "min": { "type": "integer", "minimum": 1, "maximum": 120 },
+    "state": { "enum": ["waiting", "live", "hold", "done"] },
+    "from": { "$ref": "common.json#/$defs/ms" },
+    "to": { "$ref": "common.json#/$defs/ms" },
+    "holdMs": { "type": "integer", "minimum": 0, "description": "Time added back by technical holds (R85)." },
+    "keep": { "type": "integer", "minimum": 1, "maximum": 16, "description": "How many seats go on from this round." },
+    "result": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": false, "required": ["seat", "rank"], "properties": { "seat": { "$ref": "common.json#/$defs/seatCode" }, "rank": { "type": "integer", "minimum": 1 }, "ed": { "type": "number" }, "net": { "$ref": "common.json#/$defs/usd" }, "out": { "type": "boolean" } } }
+    }
+  }
+}

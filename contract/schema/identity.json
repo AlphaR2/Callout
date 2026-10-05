@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://earnduel.app/contract/identity.json",
+  "title": "Identity",
+  "description": "One person: one EarnDuel ID (R141), created on the server from a verified Privy access token (P2). Roles come only from the server (R217, R239).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["edId", "name", "createdAt"],
+  "properties": {
+    "edId": { "$ref": "common.json#/$defs/edId" },
+    "privy": { "type": "string", "maxLength": 80, "description": "The Privy user id (did:privy:…). Server-side only; never in a viewer's snapshot." },
+    "name": { "$ref": "common.json#/$defs/name" },
+    "handle": { "type": "string", "pattern": "^@[a-z0-9_]{2,24}$" },
+    "kyc": { "enum": ["none", "pending", "passed", "failed"], "description": "The identity check before any payout (R132, R144); watching and playing need none." },
+    "createdAt": { "$ref": "common.json#/$defs/ms" }
+  }
+}

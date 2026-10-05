@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://earnduel.app/contract/common.json",
+  "title": "EarnDuel room contract · shared definitions (R237)",
+  "$defs": {
+    "roomId": { "type": "string", "pattern": "^rm_[0-9a-z]{10,32}$", "description": "A room id. A new room is always a new id (R267–R269)." },
+    "seatCode": { "type": "string", "pattern": "^C-[0-9]{2}$", "description": "C-01 is the host's seat; C-02 … C-17 the players (R218)." },
+    "edId": { "type": "string", "pattern": "^ed_[0-9a-z]{6,32}$", "description": "One EarnDuel ID per person (R141), mapped from a Privy user on the server." },
+    "token": { "type": "string", "pattern": "^[A-Za-z0-9_-]{22,64}$", "description": "An unguessable pass token (at least 128 bits, base64url). Signed by the server; never derived from a name." },
+    "ms": { "type": "integer", "minimum": 0, "description": "Milliseconds since the Unix epoch, on the server's room clock (D17)." },
+    "play": { "enum": ["floor", "paper", "canvas", "reveal"], "description": "floor = Open Floor, paper = Paper, canvas = Venues; reveal is shelved (R245) and refused on a new room." },
+    "name": { "type": "string", "minLength": 1, "maxLength": 48, "pattern": "^[^<>\\u0000-\\u001f]*$", "description": "A person's or room's display name: length-limited and with no markup, because it reaches overlays (P2)." },
+    "usd": { "type": "number", "description": "US dollars." },
+    "hash": { "type": "string", "pattern": "^([0-9a-f]{14}|[0-9a-f]{64})$", "description": "A ledger chain hash: 14 hex (the browser's offline cyrb53) or 64 hex (the server's SHA-256)." }
+  }
+}

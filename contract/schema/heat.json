@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://earnduel.app/contract/heat.json",
+  "title": "Heat",
+  "description": "A table of up to four in a Fours show (R232, D2): the top two go through. A single final is one heat.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "stage", "name", "seats", "state", "rounds"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^ht_[0-9a-z]{2,32}$" },
+    "stage": { "enum": ["heat", "semi", "final"] },
+    "name": { "type": "string", "maxLength": 32 },
+    "seats": { "type": "array", "minItems": 0, "maxItems": 4, "description": "Empty until the draw (a waiting heat)", "items": { "$ref": "common.json#/$defs/seatCode" } },
+    "state": { "enum": ["waiting", "doors", "live", "done"] },
+    "doorsAt": { "$ref": "common.json#/$defs/ms" },
+    "bellAt": { "$ref": "common.json#/$defs/ms", "description": "Each heat has its own doors and bell; rounds anchor to the bell (R234)." },
+    "through": { "type": "array", "maxItems": 2, "items": { "$ref": "common.json#/$defs/seatCode" } },
+    "rounds": { "type": "array", "items": { "$ref": "round.json" } }
+  }
+}

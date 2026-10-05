@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://earnduel.app/contract/pass.json",
+  "title": "Pass",
+  "description": "A boarding pass: one invitee's way into one room (R275). Moves forward only; revoked ends it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "status", "history", "createdAt"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^ps_[0-9a-z]{8,32}$" },
+    "token": { "$ref": "common.json#/$defs/token", "description": "Present only in the host's own view and the invitee's link; never in a viewer's snapshot." },
+    "name": { "$ref": "common.json#/$defs/name" },
+    "contact": { "type": "string", "maxLength": 120 },
+    "seat": { "$ref": "common.json#/$defs/seatCode" },
+    "person": { "$ref": "common.json#/$defs/edId", "description": "Set when the holder signs in and accepts." },
+    "status": { "enum": ["sent", "opened", "accepted", "joined", "ready", "revoked"] },
+    "history": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["status", "at"],
+        "properties": { "status": { "enum": ["sent", "opened", "accepted", "joined", "ready", "revoked"] }, "at": { "$ref": "common.json#/$defs/ms" }, "sim": { "type": "boolean" } }
+      }
+    },
+    "createdAt": { "$ref": "common.json#/$defs/ms" }
+  }
+}

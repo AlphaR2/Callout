@@ -29,6 +29,10 @@ EOF
 # secret scan 2: common key shapes in what ships
 if grep -E -o '(sk_live_[0-9a-zA-Z]{16,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[0-9a-zA-Z]{30,}|xox[baprs]-[0-9a-zA-Z-]{10,})' "$ROOT"/public/* >/dev/null 2>&1; then bad "a key-shaped string is in public/"; else ok "no key-shaped strings in public/"; fi
 
+# the room contract and the /v1 API (memory store and real Postgres via PGlite)
+r=$( { cd "$ROOT" && node --test --test-reporter=tap tests/contract/*.test.mjs 2>&1 | grep -E "^# (pass|fail)" || true; } | tr '\n' ' ')
+echo "$r" | grep -q "# fail 0" && ok "contract + API tests: $r" || bad "contract + API tests: $r"
+
 # evals headless on the release Producer
 cp "$ROOT/public/index.html" "$ROOT/work/v7-release.html"
 r=$(cd "$ROOT/work/sg" && "$PY" t2.py v7-release.html 2>&1 | tr '\n' ' ')

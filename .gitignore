@@ -18,3 +18,5 @@ work/cold/shots/
 /public/
 work/v7-release.html
 home/producer-v7-release.html
+
+node_modules/

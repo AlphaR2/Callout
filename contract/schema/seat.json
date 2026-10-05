@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://earnduel.app/contract/seat.json",
+  "title": "Seat",
+  "description": "A place at the desk. The host is C-01; a pass takes a seat when its holder joins (R218).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["code", "name", "role", "state"],
+  "properties": {
+    "code": { "$ref": "common.json#/$defs/seatCode" },
+    "name": { "$ref": "common.json#/$defs/name" },
+    "role": { "enum": ["host", "player"] },
+    "person": { "$ref": "common.json#/$defs/edId" },
+    "pass": { "type": "string", "pattern": "^ps_[0-9a-z]{8,32}$" },
+    "state": { "enum": ["empty", "joined", "ready", "live", "hold", "out", "through", "left"], "description": "hold = a dropped feed under a technical hold; out = tapped out or cut; through = advanced from a heat." },
+    "sim": { "type": "boolean", "description": "A rehearsal stand-in, marked SIMULATED, carrying the pass holder's name (R293)." },
+    "consent": { "$ref": "common.json#/$defs/ms", "description": "When the seat agreed to recording and clip release (O6); required before going live (P2)." },
+    "book": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "equity": { "$ref": "common.json#/$defs/usd" }, "net": { "$ref": "common.json#/$defs/usd" },
+        "retPct": { "type": "number" }, "ddPct": { "type": "number", "minimum": 0 }, "ed": { "type": "number" },
+        "trades": { "type": "integer", "minimum": 0 }, "elig": { "type": "boolean", "description": "Three fills to rank on the score (R209)." }
+      }
+    }
+  }
+}

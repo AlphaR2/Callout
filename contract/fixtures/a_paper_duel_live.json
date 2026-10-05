@@ -1,0 +1,473 @@
+{
+ "fixture": "a",
+ "describes": "A live four-seat Paper duel, mid-round (12 minutes into a 30-minute final).",
+ "now": 1791656520000,
+ "room": {
+  "id": "rm_fixturea0001",
+  "name": "Saturday Session",
+  "play": "paper",
+  "size": 4,
+  "drum": {
+   "roundMin": 30,
+   "breakMin": 5,
+   "preshowMin": 5
+  },
+  "timing": {
+   "mode": "now"
+  },
+  "host": "ed_hostfixture01",
+  "state": "live",
+  "createdAt": 1791655200000,
+  "doorsAt": 1791655500000,
+  "bellAt": 1791655800000,
+  "sim": true,
+  "seats": [
+   {
+    "code": "C-01",
+    "name": "Host",
+    "role": "host",
+    "person": "ed_hostfixture01",
+    "state": "live"
+   },
+   {
+    "code": "C-02",
+    "name": "Ada Okafor",
+    "role": "player",
+    "pass": "ps_fixture01",
+    "state": "live",
+    "consent": 1791655500000,
+    "book": {
+     "equity": 10412.5,
+     "net": 412.5,
+     "retPct": 4.13,
+     "ddPct": 1.2,
+     "ed": 2.063,
+     "trades": 5,
+     "elig": true
+    }
+   },
+   {
+    "code": "C-03",
+    "name": "Maya Chen",
+    "role": "player",
+    "pass": "ps_fixture02",
+    "state": "live",
+    "consent": 1791655500000,
+    "book": {
+     "equity": 9987.1,
+     "net": -12.899999999999636,
+     "retPct": -0.13,
+     "ddPct": 0.8,
+     "ed": -0.064,
+     "trades": 2,
+     "elig": false
+    }
+   },
+   {
+    "code": "C-04",
+    "name": "Ben Ruiz",
+    "role": "player",
+    "pass": "ps_fixture03",
+    "state": "live",
+    "consent": 1791655500000,
+    "book": {
+     "equity": 10120,
+     "net": 120,
+     "retPct": 1.2,
+     "ddPct": 2.6,
+     "ed": 0.462,
+     "trades": 4,
+     "elig": true
+    }
+   },
+   {
+    "code": "C-05",
+    "name": "Kofi Mensah",
+    "role": "player",
+    "pass": "ps_fixture04",
+    "state": "live",
+    "consent": 1791655500000,
+    "book": {
+     "equity": 9840.3,
+     "net": -159.70000000000073,
+     "retPct": -1.6,
+     "ddPct": 3.1,
+     "ed": -0.515,
+     "trades": 3,
+     "elig": true
+    }
+   }
+  ],
+  "passes": [
+   {
+    "id": "ps_fixture01",
+    "token": "tkFixture1xxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Ada Okafor",
+    "seat": "C-02",
+    "status": "ready",
+    "history": [
+     {
+      "status": "sent",
+      "at": 1791655260000
+     },
+     {
+      "status": "opened",
+      "at": 1791655320000
+     },
+     {
+      "status": "accepted",
+      "at": 1791655380000
+     },
+     {
+      "status": "joined",
+      "at": 1791655440000
+     },
+     {
+      "status": "ready",
+      "at": 1791655500000
+     }
+    ],
+    "createdAt": 1791655260000
+   },
+   {
+    "id": "ps_fixture02",
+    "token": "tkFixture2xxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Maya Chen",
+    "seat": "C-03",
+    "status": "ready",
+    "history": [
+     {
+      "status": "sent",
+      "at": 1791655320000
+     },
+     {
+      "status": "opened",
+      "at": 1791655380000
+     },
+     {
+      "status": "accepted",
+      "at": 1791655440000
+     },
+     {
+      "status": "joined",
+      "at": 1791655500000
+     },
+     {
+      "status": "ready",
+      "at": 1791655560000
+     }
+    ],
+    "createdAt": 1791655320000
+   },
+   {
+    "id": "ps_fixture03",
+    "token": "tkFixture3xxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Ben Ruiz",
+    "seat": "C-04",
+    "status": "ready",
+    "history": [
+     {
+      "status": "sent",
+      "at": 1791655380000
+     },
+     {
+      "status": "opened",
+      "at": 1791655440000
+     },
+     {
+      "status": "accepted",
+      "at": 1791655500000
+     },
+     {
+      "status": "joined",
+      "at": 1791655560000
+     },
+     {
+      "status": "ready",
+      "at": 1791655620000
+     }
+    ],
+    "createdAt": 1791655380000
+   },
+   {
+    "id": "ps_fixture04",
+    "token": "tkFixture4xxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Kofi Mensah",
+    "seat": "C-05",
+    "status": "ready",
+    "history": [
+     {
+      "status": "sent",
+      "at": 1791655440000
+     },
+     {
+      "status": "opened",
+      "at": 1791655500000
+     },
+     {
+      "status": "accepted",
+      "at": 1791655560000
+     },
+     {
+      "status": "joined",
+      "at": 1791655620000
+     },
+     {
+      "status": "ready",
+      "at": 1791655680000
+     }
+    ],
+    "createdAt": 1791655440000
+   }
+  ],
+  "heats": [
+   {
+    "id": "ht_final",
+    "stage": "final",
+    "name": "The final",
+    "seats": [
+     "C-02",
+     "C-03",
+     "C-04",
+     "C-05"
+    ],
+    "state": "live",
+    "doorsAt": 1791655500000,
+    "bellAt": 1791655800000,
+    "rounds": [
+     {
+      "n": 1,
+      "name": "Final",
+      "min": 30,
+      "state": "live",
+      "from": 1791655800000,
+      "to": 1791657600000,
+      "keep": 1
+     }
+    ]
+   }
+  ],
+  "links": {
+   "watch": "/w/rm_fixturea0001"
+  }
+ },
+ "events": [
+  {
+   "seq": 1,
+   "at": 1791655200000,
+   "type": "room.created",
+   "room": "rm_fixturea0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "name": "Saturday Session",
+    "play": "paper",
+    "size": 4,
+    "host": "ed_hostfixture01"
+   },
+   "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+   "hash": "0481cd19dfb7a4dd5b699bff539b96e4441116f45f06aae6767976f83c8e6224"
+  },
+  {
+   "seq": 2,
+   "at": 1791655260000,
+   "type": "pass.sent",
+   "room": "rm_fixturea0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "pass": "ps_fixture01",
+    "name": "Ada Okafor"
+   },
+   "prev": "0481cd19dfb7a4dd5b699bff539b96e4441116f45f06aae6767976f83c8e6224",
+   "hash": "a843e16ee71352d1123c6affdc981e6a16a2d16710c9c6ffe9a71fcbcf77a977"
+  },
+  {
+   "seq": 3,
+   "at": 1791655320000,
+   "type": "pass.sent",
+   "room": "rm_fixturea0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "pass": "ps_fixture02",
+    "name": "Maya Chen"
+   },
+   "prev": "a843e16ee71352d1123c6affdc981e6a16a2d16710c9c6ffe9a71fcbcf77a977",
+   "hash": "ef787d119ef47e034d54b82b62a25b67c7017f99137bad8c7d20a983193a8edd"
+  },
+  {
+   "seq": 4,
+   "at": 1791655380000,
+   "type": "pass.sent",
+   "room": "rm_fixturea0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "pass": "ps_fixture03",
+    "name": "Ben Ruiz"
+   },
+   "prev": "ef787d119ef47e034d54b82b62a25b67c7017f99137bad8c7d20a983193a8edd",
+   "hash": "0db9d8f4a405d84bd38a0b72867612f2a7aacb83eaab87f35c6565b296e94f8f"
+  },
+  {
+   "seq": 5,
+   "at": 1791655440000,
+   "type": "pass.sent",
+   "room": "rm_fixturea0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "pass": "ps_fixture04",
+    "name": "Kofi Mensah"
+   },
+   "prev": "0db9d8f4a405d84bd38a0b72867612f2a7aacb83eaab87f35c6565b296e94f8f",
+   "hash": "df213375a5425eee11804d11a0ce575ab8e2bc64c4066d2590aec9cb4d8df0a1"
+  },
+  {
+   "seq": 6,
+   "at": 1791655500000,
+   "type": "room.doors",
+   "room": "rm_fixturea0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "play": "paper"
+   },
+   "prev": "df213375a5425eee11804d11a0ce575ab8e2bc64c4066d2590aec9cb4d8df0a1",
+   "hash": "a16e82f64abd36e314286eda34f54a2e40d040d6e6b350831dede5e6fd45db0d"
+  },
+  {
+   "seq": 7,
+   "at": 1791655520000,
+   "type": "seat.ready",
+   "room": "rm_fixturea0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "seat": "C-02"
+   },
+   "prev": "a16e82f64abd36e314286eda34f54a2e40d040d6e6b350831dede5e6fd45db0d",
+   "hash": "b6f8c558290a8de53ca6324f211e48fcb44a27392abb472a887e597ff721e551"
+  },
+  {
+   "seq": 8,
+   "at": 1791655540000,
+   "type": "seat.ready",
+   "room": "rm_fixturea0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "seat": "C-03"
+   },
+   "prev": "b6f8c558290a8de53ca6324f211e48fcb44a27392abb472a887e597ff721e551",
+   "hash": "483b9674763fd53b887eeedd3e701d0e0cfe5daeba720c99c0f15f35d3334785"
+  },
+  {
+   "seq": 9,
+   "at": 1791655560000,
+   "type": "seat.ready",
+   "room": "rm_fixturea0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "seat": "C-04"
+   },
+   "prev": "483b9674763fd53b887eeedd3e701d0e0cfe5daeba720c99c0f15f35d3334785",
+   "hash": "913f3d08ef9645fec89bb951e358fcfa09240cb64e19267e82e60fc0d03437b4"
+  },
+  {
+   "seq": 10,
+   "at": 1791655580000,
+   "type": "seat.ready",
+   "room": "rm_fixturea0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "seat": "C-05"
+   },
+   "prev": "913f3d08ef9645fec89bb951e358fcfa09240cb64e19267e82e60fc0d03437b4",
+   "hash": "b98b6fffc842412d73a45a3e273232fe747eaa53f939917221d199c9460e7d2d"
+  },
+  {
+   "seq": 11,
+   "at": 1791655800000,
+   "type": "room.bell",
+   "room": "rm_fixturea0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "seated": 4,
+    "doorsAt": 1791655500000
+   },
+   "prev": "b98b6fffc842412d73a45a3e273232fe747eaa53f939917221d199c9460e7d2d",
+   "hash": "4b2d81240670c99b3e038a57a3062a2cb98fc8f98c62abf1a344514d1a85be67"
+  },
+  {
+   "seq": 12,
+   "at": 1791655920000,
+   "type": "order.placed",
+   "room": "rm_fixturea0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "seat": "C-02",
+    "market": "SOL-PERP",
+    "side": "buy",
+    "qty": 10,
+    "kind": "market"
+   },
+   "prev": "4b2d81240670c99b3e038a57a3062a2cb98fc8f98c62abf1a344514d1a85be67",
+   "hash": "82f6247915b96c7ea1c6d6be9e0bef7fa6d3551f728c7e6514918053f010dbd8"
+  },
+  {
+   "seq": 13,
+   "at": 1791655920180,
+   "type": "fill.paper",
+   "room": "rm_fixturea0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "seat": "C-02",
+    "market": "SOL-PERP",
+    "side": "buy",
+    "qty": 10,
+    "px": 151.42,
+    "feed": "synthetic"
+   },
+   "prev": "82f6247915b96c7ea1c6d6be9e0bef7fa6d3551f728c7e6514918053f010dbd8",
+   "hash": "677a134aedf1b621ec1085f98c36eaa5bf3428732057a00b2d25003ecc510e66"
+  },
+  {
+   "seq": 14,
+   "at": 1791656520000,
+   "type": "desk.snapshot",
+   "room": "rm_fixturea0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "why": "live",
+    "seats": [
+     [
+      "C-02",
+      10412.5
+     ],
+     [
+      "C-03",
+      9987.1
+     ],
+     [
+      "C-04",
+      10120
+     ],
+     [
+      "C-05",
+      9840.3
+     ]
+    ]
+   },
+   "prev": "677a134aedf1b621ec1085f98c36eaa5bf3428732057a00b2d25003ecc510e66",
+   "hash": "a046a55afe55f1d610c38667488649b2706d169ed69b81e8f8c54228fd21d1dc"
+  }
+ ]
+}
