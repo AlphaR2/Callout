@@ -4,7 +4,7 @@
 import sys, os, shutil, json
 from playwright.sync_api import sync_playwright
 W, H = int(sys.argv[1]) if len(sys.argv) > 1 else 2000, int(sys.argv[2]) if len(sys.argv) > 2 else 722
-T = '/Users/nzubechukwuezudo/Downloads/earnduel/.tmp/'
+T = ('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/.tmp/')
 PA, PB = T + 'second_host', T + 'second_guest'
 for p in (PA, PB): shutil.rmtree(p, ignore_errors=True)
 F = 'file://' + os.path.abspath('perch-producer-v7.html'); OUT = 'shots/second_'; os.makedirs('shots', exist_ok=True)

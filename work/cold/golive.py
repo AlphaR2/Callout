@@ -1,7 +1,7 @@
 # Go live as a person: from the room sheet, through the seat check (doing each check that is not done yet), into the doors, then the bell.
 import os, re, sys
 from playwright.sync_api import sync_playwright
-W,H=int(sys.argv[1]),int(sys.argv[2]); PROF='/Users/nzubechukwuezudo/Downloads/earnduel/.tmp/first_profile_%dx%d'%(W,H)
+W,H=int(sys.argv[1]),int(sys.argv[2]); PROF=('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/.tmp/first_profile_%dx%d')%(W,H)
 TEXTS = []
 def run(pg, sc, tag):
   def btn(rx): b=sc.get_by_role('button', name=re.compile(rx, re.I)); return b.first if b.count() and b.first.is_visible() else None

@@ -1,6 +1,6 @@
 import sys, os
 from playwright.sync_api import sync_playwright
-W,H=int(sys.argv[1]),int(sys.argv[2]); PROF='/Users/nzubechukwuezudo/Downloads/earnduel/.tmp/cold_profile'
+W,H=int(sys.argv[1]),int(sys.argv[2]); PROF=('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/.tmp/cold_profile')
 with sync_playwright() as p:
   ctx=p.chromium.launch_persistent_context(PROF, viewport={'width':W,'height':H}); pg=ctx.pages[0]
   pg.goto('file://'+os.path.abspath('perch-producer-v7.html')); pg.wait_for_timeout(2500)

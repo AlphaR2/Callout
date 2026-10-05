@@ -1,5 +1,5 @@
 import re,sys,subprocess
-t=subprocess.run(['python3','/Users/nzubechukwuezudo/Downloads/earnduel/work/v5/c.py',sys.argv[1]],capture_output=True,text=True).stdout
+t=subprocess.run(['python3',('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/work/v5/c.py'),sys.argv[1]],capture_output=True,text=True).stdout
 L=[l for l in t.split('\n') if 'Rectangle" />' not in l and not l.strip().startswith('<img alt=""') and l.strip()!='</div>']
 out=[]
 for i,l in enumerate(L):

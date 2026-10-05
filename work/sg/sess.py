@@ -1,5 +1,5 @@
 from playwright.sync_api import sync_playwright
-S='/Users/nzubechukwuezudo/Downloads/earnduel/work/'
+S=('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/work/')
 def bar(pg): return pg.evaluate("()=>{ const e=document.getElementById('v7Session'); return e && !e.hidden ? e.innerText.replace(/\\s+/g,' ').slice(0,300) : '(hidden)' }")
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required'])

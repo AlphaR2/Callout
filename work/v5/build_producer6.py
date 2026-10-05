@@ -58,12 +58,12 @@ sub("html = head + body\n", """body = one(body, "const CS = window.ContestStore,
     "const V6FACE = (function(){ const h = String(location.hash || ''), CS0 = window.ContestStore; if (/^#seat$/i.test(h) && CS0) { const l = CS0.list('open')[0] || CS0.list()[0]; if (l) history.replaceState(null, '', location.href.split('#')[0] + '#contest=' + l.id + '&role=seat'); return 'seat'; } if (/[#&]role=seat\\\\b/.test(h)) return 'seat'; if (/^#play$/i.test(h)) { history.replaceState(null, '', location.href.split('#')[0] + '#play'); return 'play'; } if (/^#producer$/i.test(h)) return 'producer'; if (!/contest=/.test(h)) { try { if (matchMedia('(max-width: 760px)').matches) return 'play'; } catch (e) {} } return 'producer'; })(), CS = window.ContestStore, BOOT = CS.boot(/^#(play|producer)$/i.test(location.hash) ? '' : location.hash)", 'V6 face')
 html = head + body
 """, 'face resolver')
-sub("open('/Users/nzubechukwuezudo/Downloads/earnduel/home/producer-v5.html', 'w').write(html)", "open('/Users/nzubechukwuezudo/Downloads/earnduel/home/producer-v6.html', 'w').write(html)", 'out')
-sub("print('wrote /Users/nzubechukwuezudo/Downloads/earnduel/home/producer-v5.html'", "print('wrote /Users/nzubechukwuezudo/Downloads/earnduel/home/producer-v6.html'", 'print')
+sub(("open('" + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + "/home/producer-v5.html', 'w').write(html)"), ("open('" + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + "/home/producer-v6.html', 'w').write(html)"), 'out')
+sub(("print('wrote " + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + "/home/producer-v5.html'"), ("print('wrote " + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + "/home/producer-v6.html'"), 'print')
 exec(compile(src, 'build_producer6', 'exec'), {'__file__': os.path.join(D, 'build_producer5.py'), '__name__': '__main__'})
 
 # ---- the player face is the Arena: the Producer base's body.v2 / body.producer / body.v3 rules never reach body.ed ----
-P6 = '/Users/nzubechukwuezudo/Downloads/earnduel/home/producer-v6.html'
+P6 = ('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/home/producer-v6.html')
 h = open(P6).read(); i = h.index('</head>'); head6, rest6 = h[:i], h[i:]
 n0 = head6.count('body.v2') + head6.count('body.producer') + head6.count('body.v3')
 for cls in ['v2', 'producer', 'v3']:

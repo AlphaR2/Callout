@@ -2,7 +2,7 @@
 source (Producer V3), by re-running the exact patch scripts that built Arena V3, tolerant only of the
 anchors that exist in the Arena alone (its title and its V2 console's tile/CSS lines)."""
 import re, sys
-S = '/Users/nzubechukwuezudo/Downloads/earnduel/work/'
+S = ('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/work/')
 ARENA_ONLY = ('<title>PERCH Arena V2</title>', "return '<div class=\"tile' + (me ? ' me' : '')", '#ar2 .tile.me .face{box-shadow:', '#ar2 .tile.feat::after{', 'const rs = rows || standingsLive(UI.t)', "cam: '<rect x=", "{ k: 'cam',", "['shAccount', 'shTable'", "+ ['size', 'round', 'break']", "const gb = $('goBtn')")
 def run(script, s):
     t = open(S + script).read()
@@ -26,6 +26,6 @@ def port(s):
     s, m2, b2 = run('mk_floor.py', s)
     return s, m1 + m2, b1 + b2
 if __name__ == '__main__':
-    s, m, b = port(open('/Users/nzubechukwuezudo/Downloads/earnduel/home/v3.html').read())
+    s, m, b = port(open(('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/home/v3.html')).read())
     print('missed', len(m), 'unexpected', len(b)); [print('  ', x.replace('\n', ' ')[:140]) for x in b]
     open(S + 'p_port.html', 'w').write(s)

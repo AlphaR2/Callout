@@ -1,6 +1,6 @@
 import sys, json, base64, time
 from playwright.sync_api import sync_playwright
-S='/Users/nzubechukwuezudo/Downloads/earnduel/work/'
+S=('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/work/')
 MODE=sys.argv[1]
 def snap(pg, name):
     d=pg.evaluate("()=>{ const c=document.createElement('canvas'); c.width=1920; c.height=1080; STAGEGRID.render(c.getContext('2d'), 1, performance.now()); return c.toDataURL('image/jpeg',0.7) }")

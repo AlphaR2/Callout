@@ -15,5 +15,5 @@ LED='''
 @media (prefers-reduced-motion:reduce){.led b{animation:none!important}}
 '''
 src=src.replace("a{color:var(--ed-brand-signal)}","a{color:var(--ed-brand-signal)}"+LED.replace('\\','\\\\'))
-src=src.replace('<title>Auto-Producer Pipeline</title>','<title>Time Pipeline</title>').replace("rd('ap_body.html')","rd('tp_body.html')").replace('/Users/nzubechukwuezudo/Downloads/earnduel/outputs/auto-producer-pipeline.html','/Users/nzubechukwuezudo/Downloads/earnduel/outputs/time-pipeline.html')
+src=src.replace('<title>Auto-Producer Pipeline</title>','<title>Time Pipeline</title>').replace("rd('ap_body.html')","rd('tp_body.html')").replace(('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/outputs/auto-producer-pipeline.html'),('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/outputs/time-pipeline.html'))
 exec(compile(src,'build_tp','exec'))

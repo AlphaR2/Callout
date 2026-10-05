@@ -1,0 +1,12 @@
+{
+ "id": "2026-10-05a",
+ "as_of": "5 Oct 2026",
+ "end": "2026-10-05",
+ "since": "4 Oct evening",
+ "headline": "5 Oct: the invite-room boarding pass (R299); Live Rooms P0 begins: portable build, a release that never names the test seat, the CI gate, credentials in the Keychain",
+ "measured": "Code: perch-producer-v7.html 2,653,667 → 2,655,751 bytes (+2,084): patch 7aa (ed-kit pass, wallet, email, post, story, credential; two KIT evals). Pipeline: scripts/secrets.sh, secrets.manifest, release.sh, ci.sh, vercel.json, PLAN.md (14460 bytes); 62 build and test scripts made path-relative; build_producer7 --release strips the test seat. Figma: 269:9101 approved, 45:2754 note.",
+ "items": [
+  {"id": "invitepass", "date": "5 Oct", "title": "The boarding pass tells the truth about an invite-only room", "what": "INV → the first round, the room's name and where it is (typed venue or Online); no sample city anywhere in the kit; the email, wallet, social cards and credentials follow; the founder chose this design in Figma.", "rules": "R299", "refs": "build_producer7.py 7aa · cold/first.py", "app": {"perch-producer-v7.html": 2084}, "pipe": 0, "tests": 0, "test_bytes": 400, "checks": 3, "words": 900, "rules_to": 299},
+  {"id": "p0gate", "date": "5 Oct", "title": "Live Rooms P0: the release gate and the vault", "what": "Portable paths across the build chain and suites; --release writes its own file and strips every mention of the test seat; public/ and vercel.json ship only the release apps; ci.sh scans for secrets and runs the release evals; credentials live in the macOS Keychain.", "rules": "R229 · R241 · R242", "refs": "scripts/ · vercel.json · PLAN.md", "app": {}, "pipe": 14460, "tests": 1, "test_bytes": 3000, "checks": 4, "words": 1400, "rules_to": 299}
+ ]
+}

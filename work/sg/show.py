@@ -1,6 +1,6 @@
 import base64, json, sys
 from playwright.sync_api import sync_playwright
-S='/Users/nzubechukwuezudo/Downloads/earnduel/work/'
+S=('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/work/')
 def snap(pg, name):
     d=pg.evaluate("()=>{ const c=document.getElementById('sgCanvas'); return c? c.toDataURL('image/png'):null }")
     if d: open(S+'sg/'+name+'.png','wb').write(base64.b64decode(d.split(',')[1]))

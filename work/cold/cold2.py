@@ -1,7 +1,7 @@
 # A returning host: one browser profile kept between two opens of the file. Only clicks and keys a person would use.
 import sys, shutil, os
 from playwright.sync_api import sync_playwright
-W,H = int(sys.argv[1]), int(sys.argv[2]); PROF='/Users/nzubechukwuezudo/Downloads/earnduel/.tmp/cold_profile'; shutil.rmtree(PROF, ignore_errors=True)
+W,H = int(sys.argv[1]), int(sys.argv[2]); PROF=('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/.tmp/cold_profile'); shutil.rmtree(PROF, ignore_errors=True)
 F='file://'+os.path.abspath('perch-producer-v7.html')
 ST="""()=>({ home: !!document.querySelector('#v7Home:not([hidden])'), cls: document.body.className.includes('v7-fresh'),
   name: window.__V7.contest().name, play: window.__V7.contest().play, size: window.__V7.contest().size, id: window.__V7.contest().id,

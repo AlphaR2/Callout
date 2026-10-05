@@ -28,7 +28,7 @@ import json, os, re, sys, copy, datetime, glob
 
 SP = os.path.dirname(os.path.abspath(__file__))
 P = lambda f: os.path.join(SP, f)
-OUT = '/Users/nzubechukwuezudo/Downloads/earnduel/outputs/earnduel-build-valuation.html'
+OUT = ('' + __import__('pathlib').Path(__file__).resolve().parents[1].as_posix() + '/outputs/earnduel-build-valuation.html')
 
 # --- the method, exactly as on the page (fitted to reproduce the 2 Oct figures to the dollar) ---
 CHARS, HAIRCUT = 40, 0.20
@@ -221,9 +221,9 @@ def measure(D):
     tests = glob.glob(P('t*.py'))
     print('build pipeline (v5/*.py less docs_patch*, t_*):', pipe, ' recorded:', D['inputs']['pipe'])
     print('test scripts (t*.py):', len(tests), sum(map(os.path.getsize, tests)))
-    for f in ['/Users/nzubechukwuezudo/Downloads/earnduel/outputs/perch-producer-v7.html', '/Users/nzubechukwuezudo/Downloads/earnduel/outputs/perch-arena-v5.html',
-              '/Users/nzubechukwuezudo/Downloads/earnduel/outputs/perch-spectator-v1.html', '/Users/nzubechukwuezudo/Downloads/earnduel/outputs/earnduel-watch.html',
-              '/Users/nzubechukwuezudo/Downloads/earnduel/outputs/earnduel-paper-lab.html']:
+    for f in [('' + __import__('pathlib').Path(__file__).resolve().parents[1].as_posix() + '/outputs/perch-producer-v7.html'), ('' + __import__('pathlib').Path(__file__).resolve().parents[1].as_posix() + '/outputs/perch-arena-v5.html'),
+              ('' + __import__('pathlib').Path(__file__).resolve().parents[1].as_posix() + '/outputs/perch-spectator-v1.html'), ('' + __import__('pathlib').Path(__file__).resolve().parents[1].as_posix() + '/outputs/earnduel-watch.html'),
+              ('' + __import__('pathlib').Path(__file__).resolve().parents[1].as_posix() + '/outputs/earnduel-paper-lab.html')]:
         print(os.path.basename(f), os.path.getsize(f), '(file; the valued figure is de-duplicated)')
     print('Add each new module once (an app file grows by its modules plus glue);'
           ' shared modules count once across apps.')

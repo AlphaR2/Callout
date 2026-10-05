@@ -1,11 +1,11 @@
 import base64
 from playwright.sync_api import sync_playwright
-S='/Users/nzubechukwuezudo/Downloads/earnduel/work/'
+S=('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/work/')
 def snap(pg, name):
     d=pg.evaluate("()=>{ const c=document.createElement('canvas'); c.width=1920; c.height=1080; STAGEGRID.render(c.getContext('2d'), 1, performance.now()); return c.toDataURL('image/png') }")
     open(S+'sg/'+name+'.png','wb').write(base64.b64decode(d.split(',')[1]))
 with sync_playwright() as p:
-    b=p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--use-file-for-fake-audio-capture=/Users/nzubechukwuezudo/Downloads/earnduel/work/sg/voice.wav'])
+    b=p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',('--use-file-for-fake-audio-capture=' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/work/sg/voice.wav')])
     pg=b.new_context(viewport={'width':1600,'height':1000},permissions=['camera','microphone']).new_page(); errs=[]
     pg.on('pageerror',lambda e: errs.append(str(e)[:300])); pg.on('console',lambda m: errs.append('console: '+m.text[:200]) if m.type=='error' and 'net::' not in m.text and 'WebSocket' not in m.text else None)
     pg.goto('file://'+S+'v7.html#producer'); pg.wait_for_timeout(4000)

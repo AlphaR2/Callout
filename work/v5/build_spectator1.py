@@ -29,6 +29,6 @@ body = one(body, "function rights(){ const r = SESSION.role; return {", "functio
 body = one(body, "(function(){ if (!LINK.contest) return; if (LINK.role === ROLE.PRODUCER) {", "(function(){ if (!LINK.contest) return; if (LINK.role === ROLE.VIEWER || !LINK.role) { SESSION.role = ROLE.VIEWER; SESSION.contest = LINK.contest; } else if (LINK.role === ROLE.PRODUCER) {", 'sp link')
 html = head + body
 ''', 'viewer')
-sub("open('/Users/nzubechukwuezudo/Downloads/earnduel/home/producer-v5.html', 'w').write(html)", "open('/Users/nzubechukwuezudo/Downloads/earnduel/home/spectator-v1.html', 'w').write(html)", 'out')
-sub("print('wrote /Users/nzubechukwuezudo/Downloads/earnduel/home/producer-v5.html'", "print('wrote /Users/nzubechukwuezudo/Downloads/earnduel/home/spectator-v1.html'", 'print')
+sub(("open('" + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + "/home/producer-v5.html', 'w').write(html)"), ("open('" + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + "/home/spectator-v1.html', 'w').write(html)"), 'out')
+sub(("print('wrote " + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + "/home/producer-v5.html'"), ("print('wrote " + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + "/home/spectator-v1.html'"), 'print')
 exec(compile(src, 'build_spectator1', 'exec'), {'__file__': os.path.join(D, 'build_producer5.py'), '__name__': '__main__'})

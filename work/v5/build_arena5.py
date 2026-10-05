@@ -6,7 +6,7 @@ import re, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from retone import retone, retone_js
 D = os.path.dirname(os.path.abspath(__file__))
-SRC = '/Users/nzubechukwuezudo/Downloads/earnduel/home/arena-v3.html'; OUT = '/Users/nzubechukwuezudo/Downloads/earnduel/home/arena-v5.html'
+SRC = ('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/home/arena-v3.html'); OUT = ('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/home/arena-v5.html')
 L = open(SRC).read().split('\n')
 rd = lambda f: open(os.path.join(D, f)).read()
 def one(s, a, b, label):

@@ -1,12 +1,12 @@
 import base64, json, sys
 from playwright.sync_api import sync_playwright
-S='/Users/nzubechukwuezudo/Downloads/earnduel/work/'
+S=('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/work/')
 def snap(pg, name):
     d=pg.evaluate("()=>{ const c=document.getElementById('sgCanvas'); return c? c.toDataURL('image/png'):null }")
     if d: open(S+'sg/'+name+'.png','wb').write(base64.b64decode(d.split(',')[1]))
     print('  ', name, pg.evaluate("()=>STAGEGRID._S.lay+' · '+STAGEGRID._S.why"))
 with sync_playwright() as p:
-    b=p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--use-file-for-fake-audio-capture=/Users/nzubechukwuezudo/Downloads/earnduel/work/sg/voice.wav','--autoplay-policy=no-user-gesture-required'])
+    b=p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',('--use-file-for-fake-audio-capture=' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/work/sg/voice.wav'),'--autoplay-policy=no-user-gesture-required'])
     ctx=b.new_context(viewport={'width':1600,'height':1000},permissions=['camera','microphone']); pg=ctx.new_page(); errs=[]
     pg.add_init_script("(()=>{ const o=performance.now.bind(performance); window.__off=0; performance.now=()=>o()+window.__off; })()")
     pg.on('pageerror',lambda e: errs.append(str(e)[:200])); pg.on('console',lambda m: errs.append('console: '+m.text[:200]) if m.type=='error' and 'net::' not in m.text and 'new show' not in m.text else None)

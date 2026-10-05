@@ -6,7 +6,7 @@ from lay_check import LAYOUT
 W,H=2000,722
 Q="""()=>{ const lc=document.querySelector('.lcol'); return { lc: [lc.clientHeight, lc.scrollHeight], kids: [...lc.children].filter(e=>e.getClientRects().length).map(e=>(e.id||e.className)+':'+Math.round(e.getBoundingClientRect().top)+'+'+Math.round(e.getBoundingClientRect().height)), mon: document.getElementById('pdMon').style.width, layout: document.body.dataset.layout } }"""
 with sync_playwright() as p:
-  ctx=p.chromium.launch_persistent_context('/Users/nzubechukwuezudo/Downloads/earnduel/.tmp/first_profile_2000x722', viewport={'width':W,'height':H}, args=['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']); pg=ctx.pages[0]
+  ctx=p.chromium.launch_persistent_context(('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/.tmp/first_profile_2000x722'), viewport={'width':W,'height':H}, args=['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']); pg=ctx.pages[0]
   pg.goto('file://'+os.path.abspath('perch-producer-v7.html')); pg.wait_for_timeout(1500)
   print('open', pg.evaluate(Q))
   pg.get_by_role('button', name='Resume').click(); pg.wait_for_timeout(800); pg.get_by_role('dialog', name='New contest').get_by_role('button', name='Close').click(); pg.wait_for_timeout(1200)

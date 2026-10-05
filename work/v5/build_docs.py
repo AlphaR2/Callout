@@ -44,6 +44,8 @@ LOG = '''<ul class="mergelog">
 <li><b>Batch 6 · checks.</b> Design evals (R68) in both apps; parity and frame evals; flows at five sizes; published as new artifacts.</li>
 <li><b>Batch 7 · the show produces itself.</b> Go live reaches the end with one-tap fixes; the player accordion in the room; the Producer's bottom bar at every size; the broadcast kit (ed-bx); the <b>time pipeline</b> (TIME, R80–R89: one clock, bands at 60/10/5 s, the timeline in unison, holds, pacing) in both apps; the <b>auto-producer</b> (AUTO, R70–R79: events → detectors → C1–C27 → guards → traffic → director → companions, AUTO · ASSIST · MANUAL) in the Producer; both pipelines as their own documents, with this rulebook and the handover pointing to them.</li>
 <li><b>Batch 8 · the viewer, the kit, the scenes.</b> <b>PERCH Spectator V1</b> on the Producer spine (viewer role, the program as the stream, the copy ledger R90–R96, Watch · Copy · League · Rooms · Hall of champions, phone portrait and landscape, the social feed and share); the broadcast kit’s second pass (B1 placements and copy, B5 scenes as one-tap presets R97, B0 layer rules R98, B6 strips, B7 motion, the overlay morph, the compositor redrawn); the <b>show kit</b> (passes, wallet, email, post, story, credentials, placard, print spec, thumbnails, lockups, app icon, stickers; live QR; zip with merge CSV) R99; Go live · quick game (195:5439); the fight words in the Arena (Combo, Belt holder, Tapped out).</li>
+<li><b>Batch 53 · Live Rooms P0 begins (5 Oct).</b> Portable paths, a release build that never names the test seat, public/ and vercel.json, the CI gate, and credentials in the Keychain.</li>
+<li><b>Batch 52 · the invite-room boarding pass (5 Oct).</b> The founder chose option A: INV → the first round, the room’s name and where it is; no sample city anywhere in the kit (R299).</li>
 <li><b>Batch 51 · handoff item 3 (4 Oct).</b> The seat check names only the live formats and, in Paper, a paper account (R298). The boarding pass artwork waits for the founder’s call; a proposal for invite-only rooms is in Figma.</li>
 <li><b>Batch 50 · handoff item 2 (4 Oct).</b> The live Phoenix feed verified from the founder’s Mac; Paper now starts on synthetic prices and live Phoenix is the host’s explicit choice (R297). A pass opened in a browser that does not have its room shows a holding screen with only what the link carries (R296), designed in Figma first.</li>
 <li><b>Batch 49 · settled on the founder’s machine (4 Oct).</b> The project moved to Claude Code and the slow checks ran in full. R263 amended: news wins (a colour visit leaves from the home shot; play-by-play may cut in), and its check reads the order of cues. R295 built: the program is never mirrored; self-views stay mirrored. R256 amended: the take’s peak is measured before encoding, and CI measures a programme with a voice over 60 s.</li>
@@ -105,7 +107,7 @@ def mark_rules(body):
     return body
 
 # ---------------- Rulebook V2 ----------------
-rb = re.sub(r'<aside id="v2pointer".*?</aside>', '', open('/Users/nzubechukwuezudo/Downloads/earnduel/home/rb.html').read(), flags=re.S)
+rb = re.sub(r'<aside id="v2pointer".*?</aside>', '', open(('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/home/rb.html')).read(), flags=re.S)
 head, body = dress(rb, 'Arena Pipeline and Rulebook V2')
 body = body.replace('<nav class="topnav" aria-label="Sections"><ol>', '<nav class="topnav" aria-label="Sections"><ol>\n  <li><a href="#v2">V2 · EarnDuel</a></li>', 1)
 body = body.replace('<header class="mast">\n  <p class="partno">Part E · the tournament application</p>\n  <h1>The Arena: pipeline, workflow and rulebook</h1>',
@@ -169,15 +171,15 @@ body = body[:j] + rows + body[j:]
 body = body.replace('  <li><a href="#v2">V2 · EarnDuel</a></li>', '  <li><a href="#v2">V2 · EarnDuel</a></li>\n  <li><a href="#v2-25">§25 · Venue Canvas</a></li>\n  <li><a href="#v2-26">§26 · Batch 9</a></li>\n  <li><a href="#v2-27">§27 · Venue family</a></li>\n  <li><a href="#v2-21">§21 · Auto-producer</a></li>\n  <li><a href="#v2-22">§22 · Time</a></li>\n  <li><a href="#v2-23">§23 · Spectator</a></li>\n  <li><a href="#v2-24">§24 · Scenes &amp; kit</a></li>', 1)
 k = body.rindex('</section>') + len('</section>')
 body = body[:k] + '\n<section class="part" id="mergelog"><p class="partno">V2 · merge log</p><h2>What was merged into V2, and when</h2>' + LOG + '</section>' + body[k:]
-open('/Users/nzubechukwuezudo/Downloads/earnduel/home/rb2.html', 'w').write(head + '\n' + SPRITE + '\n' + body)
+open(('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/home/rb2.html'), 'w').write(head + '\n' + SPRITE + '\n' + body)
 # ---------------- Handover V2 ----------------
-ho = re.sub(r'<aside id="v2pointer".*?</aside>', '', open('/Users/nzubechukwuezudo/Downloads/earnduel/home/ho.html').read(), flags=re.S)
+ho = re.sub(r'<aside id="v2pointer".*?</aside>', '', open(('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/home/ho.html')).read(), flags=re.S)
 head, body = dress(ho, 'PERCH Production Handover V2')
 body = body.replace('<h1>Production handover</h1>', '<div class="edtop"><svg class="mark" viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg><span>EarnDuel · PERCH · V2</span></div><h1>Production handover, V2</h1>', 1)
 i = body.index('<h2 id="mvp">'); body = body[:i] + rd('ho_v2.html') + '\n' + body[i:]
 body = re.sub(r'(<nav[^>]*>)', r'\1<a href="#v5">V5 · EarnDuel</a>', body, count=1)
 k = body.rindex('</main>') if '</main>' in body else len(body)
 body = body[:k] + '\n<h2 id="mergelog">Merge log</h2>' + LOG + '\n' + body[k:]
-open('/Users/nzubechukwuezudo/Downloads/earnduel/home/ho2.html', 'w').write(head + '\n' + SPRITE + '\n' + body)
+open(('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/home/ho2.html'), 'w').write(head + '\n' + SPRITE + '\n' + body)
 print('rb2', len(head + body), 'ho2', len(head + body))
 

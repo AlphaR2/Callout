@@ -1,7 +1,7 @@
 # R256 · CI: record a short programme take, measure it, fail if out of range
 import sys
 from playwright.sync_api import sync_playwright
-S='/Users/nzubechukwuezudo/Downloads/earnduel/work/'
+S=('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/work/')
 with sync_playwright() as p:
     # R256 (4 Oct): the microphone is a voice (voice.wav: synthetic commentary, looped), so −14 LUFS is measured on what a show sounds like
     b=p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required','--use-file-for-fake-audio-capture='+S+'sg/voice.wav'])

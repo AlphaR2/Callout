@@ -1,7 +1,7 @@
 # Item 2 · is Paper on the real Phoenix feed from this Mac? Reads state only.
 import json, time, urllib.request
 from playwright.sync_api import sync_playwright
-S='/Users/nzubechukwuezudo/Downloads/earnduel/work/'
+S=('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/work/')
 ws_log=[]
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])

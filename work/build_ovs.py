@@ -8,11 +8,11 @@ sq=open('motion/sq_section.html').read(); fl='motion/sq_floor.html'; sec+='\n'+s
 o=base.replace('<footer>EarnDuel · Overlay Sequencing',sec+'\n<footer>EarnDuel · Overlay Sequencing',1)
 o=o.replace('<li><a href="#build">Build order and how we’ll know it works</a></li>','<li><a href="#build">Build order and how we’ll know it works</a></li>\n<li><a href="#stage">The stage grid: every overlay has a place</a></li>\n<li><a href="#motion">Motion and sound: how the show moves and sounds</a></li>\n<li><a href="#preshow">The pre-show, cue by cue</a></li>\n<li><a href="#round1">Round one, cue by cue (built)</a></li>\n<li><a href="#s18">One show, two formats: the audit of 3 Oct</a></li>',1)
 o=o.replace('design V1 for review · 30 Sep 2026</footer>','design V1 for review · 30 Sep 2026 · §14 stage grid added 2 Oct 2026, event, incident and desk layouts, §15 motion and sound 2 Oct 2026, §16 the pre-show cue sheet 3 Oct 2026, §17 round one (built) 3 Oct 2026, §18 the audit and the reasoning 3 Oct 2026</footer>',1)
-open('/Users/nzubechukwuezudo/Downloads/earnduel/outputs/earnduel-overlay-sequencing.html','w').write(o)
+open(('' + __import__('pathlib').Path(__file__).resolve().parents[1].as_posix() + '/outputs/earnduel-overlay-sequencing.html'),'w').write(o)
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
   b=pw.chromium.launch(); pg=b.new_page(viewport={'width':1100,'height':900}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-  pg.goto('file:///Users/nzubechukwuezudo/Downloads/earnduel/outputs/earnduel-overlay-sequencing.html'); pg.wait_for_timeout(900)
+  pg.goto(('file://' + __import__('pathlib').Path(__file__).resolve().parents[1].as_posix() + '/outputs/earnduel-overlay-sequencing.html')); pg.wait_for_timeout(900)
   pg.click('#sgOpen'); pg.wait_for_timeout(400)
   for i,el in enumerate(pg.query_selector_all('.sgv')): el.screenshot(path=f'sg_{i}.png')
   bad=pg.evaluate("""(()=>{let out=[];document.querySelectorAll('.sgf .z').forEach(z=>{const r=z.getBoundingClientRect();z.querySelectorAll('*').forEach(e=>{const q=e.getBoundingClientRect();if(q.width&&q.height&&(q.left<r.left-1||q.top<r.top-1||q.right>r.right+1||q.bottom>r.bottom+1))out.push(String(e.className&&e.className.baseVal!==undefined?e.className.baseVal:e.className)+'|'+(e.textContent||'').slice(0,30))})});return out.slice(0,20)})()""")

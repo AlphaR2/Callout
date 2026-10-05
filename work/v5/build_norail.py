@@ -14,7 +14,7 @@ rd = lambda p: open(p).read()
 
 if '--skip-v6' not in sys.argv:
     subprocess.run([sys.executable, os.path.join(D, 'build_producer6.py')], check=True)
-h = rd('/Users/nzubechukwuezudo/Downloads/earnduel/home/producer-v6.html')
+h = rd(('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/home/producer-v6.html'))
 
 def sub(a, b, label):
     global h
@@ -184,6 +184,6 @@ if '--release' in sys.argv:
     assert h.count('var TESTSEAT_TAB = /^#testseat=/.test(location.hash);') == 1
     h = h.replace('var TESTSEAT_TAB = /^#testseat=/.test(location.hash);', 'var TESTSEAT_TAB = false; /* R229 · release build: no test seat */')
 
-out = '/Users/nzubechukwuezudo/Downloads/earnduel/home/producer-v7.html'
+out = ('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/home/producer-v7.html')
 open(out, 'w').write(h)
 print('wrote %s · %d bytes' % (out, len(h)))

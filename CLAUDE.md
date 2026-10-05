@@ -70,8 +70,16 @@ drive the flow. Look at the screenshots yourself; a passing check is not enough.
 4. **Log every overlay choice with its reason** (the round log, the run logs in Overlay Sequencing).
 5. **R270: a player's chart is never shown to another person; the chart and the player must correspond.**
 6. **Never hallucinate a fact on screen.** Times, rounds and names on passes and graphics come from the room.
-7. Reveal is shelved; the open lobby and qualifiers are shelved. Rules are numbered: the next is **R299**; the next
+7. Reveal is shelved; the open lobby and qualifiers are shelved. Rules are numbered: the next is **R300**; the next
    Live Rooms decision is **D20**. Give the reason for any design decision you change.
+
+## Secrets and release (Live Rooms P0, 5 Oct)
+
+- Credentials live in the macOS Keychain only: `scripts/secrets.sh list | set NAME | gen NAME | check P3 | run -- CMD`.
+  Names and where to get each: `scripts/secrets.manifest`. Never write a value into a file, a command line or chat.
+- `scripts/release.sh` builds what ships into `public/` (release Producer as `index.html`, `watch.html`);
+  `scripts/ci.sh` is the release gate (test-seat check, secret scan, release evals; `--full` adds suites and the walk).
+- The build plan is `PLAN.md`; the founder has asked for agentic work: take the recommendation at each gate and go on.
 
 ## Docs and valuation
 

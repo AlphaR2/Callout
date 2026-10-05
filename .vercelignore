@@ -1,0 +1,6 @@
+# Only what ships deploys (R241): the release build in public/ and the API.
+/*
+!/public
+!/api
+!/vercel.json
+!/package.json

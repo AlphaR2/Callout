@@ -48,4 +48,4 @@ a{color:var(--ed-brand-signal)}
 MARK=rd('mark-symbol.svg').strip()
 SPRITE='<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="ed-clip"><rect x="30.4" y="30.4" width="179.2" height="179.2" rx="89.6"/></clipPath>'+MARK+'</defs></svg>'
 html='<title>Auto-Producer Pipeline</title>\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'+FONTS+'\n<style>\n'+rd('ed-kit.css')+CSS+'</style>\n'+SPRITE+'\n<div class="shell">'+rd('ap_body.html')+'</div>\n'
-open('/Users/nzubechukwuezudo/Downloads/earnduel/outputs/auto-producer-pipeline.html','w').write(html); print(len(html))
+open(('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/outputs/auto-producer-pipeline.html'),'w').write(html); print(len(html))

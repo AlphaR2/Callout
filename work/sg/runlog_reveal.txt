@@ -62,7 +62,7 @@ D+0:32    Q8   COLOUR   Duel · Ada Okafor v Ben Ruiz  held 3.5 s
           zones:  CAM-A: Ada Okafor · C-MID: 1 past meeting, Ada 1–0, last: Friday Final · CAM-B: Ben Ruiz
           trigger: a ledger fact: Ada Okafor and Ben Ruiz met in 1 room
           why:    a rivalry is the best story in a pre-show
-D+0:36    Q5   COLOUR   Table A lineup                held 1.4 s
+D+0:36    Q5   COLOUR   Table A lineup                held 1.3 s
           layout: Full · lineup
           zones:  F: Table A · 4 cards (You, Chen Wei, Dara Nwosu, Gus Marino) · 4 of 4 ready
           trigger: loop while the doors are open (waiting for a table to be set)

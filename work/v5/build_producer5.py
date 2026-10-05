@@ -15,7 +15,7 @@ def one(s, a, b, label):
     if n != 1: raise SystemExit('PATCH %s matched %d times' % (label, n))
     return s.replace(a, b)
 
-s, miss, bad = port(open('/Users/nzubechukwuezudo/Downloads/earnduel/home/v3.html').read())
+s, miss, bad = port(open(('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/home/v3.html')).read())
 if bad: raise SystemExit('turn port: unexpected misses %r' % bad)
 s = apply_rules(s, one)
 import canvas_patch
@@ -70,5 +70,5 @@ body = one(body, "add('The ticker is the tape of calls', okT && /callTape/.test(
 # R167 · when the trader fills the frame, the camera box is the program itself: the old check reads that as shown
 body = one(body, "add('The camera box shows whenever it is switched on', !PROGRAM.seat || ENGINE.air.pip === false || (getComputedStyle($('v2pip')).display !== 'none' && !$('v2pip').hidden),", "add('The camera box shows whenever it is switched on', !PROGRAM.seat || ENGINE.air.pip === false || /^(camera|camslate)$/.test($('program').dataset.src || '') || (getComputedStyle($('v2pip')).display !== 'none' && !$('v2pip').hidden),", 'R167 pip eval')
 html = head + body
-open('/Users/nzubechukwuezudo/Downloads/earnduel/home/producer-v5.html', 'w').write(html)
-print('wrote /Users/nzubechukwuezudo/Downloads/earnduel/home/producer-v5.html', len(html), 'bytes · turn port tolerated', len(miss), 'arena-only anchors')
+open(('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/home/producer-v5.html'), 'w').write(html)
+print(('wrote ' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/home/producer-v5.html'), len(html), 'bytes · turn port tolerated', len(miss), 'arena-only anchors')

@@ -7,14 +7,14 @@ replacements (each must match once, or the build stops), and appends the Paper m
   ed-paper-v7.js    · the desk, the feed inspector and the glue into V6 (through window.__V7 only)
   Lightweight Charts 4.2.3 (Apache-2.0, attribution shown on every chart)
 If V7 misbehaves, V6 is still built and shipped as it was: perch-producer-v6.html is the fallback."""
-import os, subprocess, sys
+import re, os, subprocess, sys
 D = os.path.dirname(os.path.abspath(__file__))
 P = os.path.join(D, '..', 'paper')
 rd = lambda p: open(p).read()
 
 if '--skip-v6' not in sys.argv:
     subprocess.run([sys.executable, os.path.join(D, 'build_producer6.py')], check=True)
-h = rd('/Users/nzubechukwuezudo/Downloads/earnduel/home/producer-v6.html')
+h = rd(('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/home/producer-v6.html'))
 
 def sub(a, b, label):
     global h
@@ -281,6 +281,40 @@ sub("ps.every(p => /^ED-[A-Z]{1,3}\\d{2}-(QF|FN|CH)-\\d{4}$/.test(p.serial)), ps
 # ---- 7z · R298 · the seat check's account step says what the format really is: Paper is a paper balance; Reveal is shelved (R245) ----
 sub('      : \'<h2>Your contest account</h2><p class="ob-lede">EarnDuel runs Reveal and Open Floor. Your seat trades a contest account funded for this show; prizes and leader payouts go to your EarnDuel wallet in USDC.</p>\' + row(s.id, \'EarnDuel ID\', s.id ? esc(me.id.edId) : \'sign in first\') + row(s.acct, \'Contest account\', s.acct ? \'$10,000 contest balance\' : \'not opened\') + \'<div class="ob-col"><button class="gl-btn next" data-ob="acct">\' + (s.acct ? \'READY · CONTINUE\' : \'OPEN MY CONTEST ACCOUNT\') + \'</button></div><p class="ob-note">\' + sim + \' The balance is simulated until the pooled-order engine ships.</p>\';', '      : fmt() === \'paper\' ? \'<h2>Your paper account</h2><p class="ob-lede">Paper is played with a paper balance. Your seat trades $10,000 of simulated money in this room, so nothing you do moves real funds. Prices come from the feed the host chose for the room.</p>\' + row(s.id, \'EarnDuel ID\', s.id ? esc(me.id.edId) : \'sign in first\') + row(s.acct, \'Paper account\', s.acct ? \'$10,000 paper balance\' : \'not opened\') + \'<div class="ob-col"><button class="gl-btn next" data-ob="acct">\' + (s.acct ? \'READY · CONTINUE\' : \'OPEN MY PAPER ACCOUNT\') + \'</button></div><p class="ob-note">\' + sim + \' Paper balances are simulated by design (R210): they never count as real money, on the ledger or in a track record.</p>\'\n      : \'<h2>Your contest account</h2><p class="ob-lede">EarnDuel runs Open Floor. Your seat trades a contest account funded for this show; prizes and leader payouts go to your EarnDuel wallet in USDC.</p>\' + row(s.id, \'EarnDuel ID\', s.id ? esc(me.id.edId) : \'sign in first\') + row(s.acct, \'Contest account\', s.acct ? \'$10,000 contest balance\' : \'not opened\') + \'<div class="ob-col"><button class="gl-btn next" data-ob="acct">\' + (s.acct ? \'READY · CONTINUE\' : \'OPEN MY CONTEST ACCOUNT\') + \'</button></div><p class="ob-note">\' + sim + \' The balance is simulated until the pooled-order engine ships.</p>\';', 'R298 account step')
 sub("row(s.acct, vn ? esc(vn.name) + ' account' : 'Contest account', '')", "row(s.acct, vn ? esc(vn.name) + ' account' : fmt() === 'paper' ? 'Paper account' : 'Contest account', '')", 'R298 ready summary')
+# ---- 7aa · R299 · the boarding pass tells the truth about an invite-only room: INV → the first round, the room's name and where it is (founder approved 5 Oct, Figma 269:9101) ----
+sub("const OPT = { venue: 'The Arena', city: 'Lagos', date: null };", "const OPT = { venue: '', city: '', date: null }; /* R299: no sample venue; empty is an online room */", 'R299 no sample city')
+sub("  function show(){ const d = OPT.date", """  /* R299 · where the room is: the venue and city the host typed, or Online. Never a sample city */
+  function kWhere(){ const v = String(OPT.venue || '').trim(), c = String(OPT.city || '').trim(); return c ? (v ? v + ' · ' + c : c) : v || 'Online'; }
+  const kClip = (s, n) => (s = String(s)).length > n ? s.slice(0, n - 1) + '…' : s;
+  function show(){ const d = OPT.date""", 'R299 where')
+sub("city: OPT.city, rounds,", "city: OPT.city, where: kWhere(), online: !String(OPT.venue || '').trim() && !String(OPT.city || '').trim(), rounds,", 'R299 show where')
+sub("pill: 'QUALIFIER INVITE', admit: 'QUALIFIER',", "pill: 'SEAT RESERVED', admit: 'INVITED',", 'R299 invited tier copy')
+sub("tx(114, 188, 'QLF', 'DISPLAY', 150, T.paper) + tx(122, 358, 'Qualifiers · online', 'LABEL', 16, T.i300)", "tx(114, 188, 'INV', 'DISPLAY', 150, T.paper) + tx(122, 358, kClip('Invited · ' + sh.where, 34), 'LABEL', 16, T.i300)", 'R299 pass from')
+sub("tx(674, 188, 'ARN', 'DISPLAY', 150, c) + tx(682, 358, sh.venue + ' · ' + sh.city, 'LABEL', 16, T.i300)", "tx(674, 188, t.code, 'DISPLAY', 150, c) + tx(682, 358, kClip(sh.name + ' · ' + sh.where, 44), 'LABEL', 16, T.i300)", 'R299 pass to')
+sub("tx(20, 112, 'QLF', 'DISPLAY', 56, T.paper)", "tx(20, 112, 'INV', 'DISPLAY', 56, T.paper)", 'R299 wallet from')
+sub("tx(244, 112, 'ARN', 'DISPLAY', 56, c)", "tx(244, 112, TIER[p.tier].code, 'DISPLAY', 56, c)", 'R299 wallet to')
+sub("['Floor', 208, 332, 'PLAYER FLOOR', T.paper]", "['Floor', 208, 332, sh.online ? 'ONLINE' : 'PLAYER FLOOR', T.paper]", 'R299 wallet floor')
+sub("const body = 'You cleared the qualifiers as the #' + p.seed + ' seed. Your seat at the ' + sh.name + ' in ' + sh.city + ' is reserved — confirm it within 72 hours or it goes to the next trader in line.';",
+    "const body = p.tier === 'qualifier' ? 'You’re invited to the ' + sh.name + (sh.online ? ', online' : ' at ' + sh.where) + '. Seat ' + p.seat + ' is reserved for you; your link is yours alone, so keep it to yourself.' : 'Your seat at the ' + sh.name + (sh.online ? '' : ' at ' + sh.where) + ' is confirmed: ' + TIER[p.tier].round.toLowerCase() + '.'; /* R299: no qualifier story, no invented deadline */", 'R299 email body')
+sub("['WHERE', sh.venue + ', ' + sh.city + ' — full address in your wallet pass']", "['WHERE', sh.online ? 'Online · your seat opens from the link in this email' : sh.where + ' — full address in your wallet pass']", 'R299 email where')
+sub("['BRING', 'Photo ID · this pass (phone or print) · your own headphones']", "['BRING', sh.online ? 'A computer with a camera and mic · your own headphones' : 'Photo ID · this pass (phone or print) · your own headphones']", 'R299 email bring')
+sub("'You’re getting this because you entered the EarnDuel qualifiers.'", "'You’re getting this because the host of ' + kClip(sh.name, 40) + ' invited you.'", 'R299 email footer')
+sub("'Claim your seat — takes 30 seconds.', 'Get your wallet pass and check-in QR.', 'Show up, scan in, take your corner. The bell rings at ' + sh.bell + '.'",
+    "...(sh.online ? ['Open your link and take the seat check: camera, mic, rules.', 'Keep the tab open; the doors open when the host goes live.', 'Trade from your seat. The bell rings ' + (/^\\+/.test(sh.bell) ? sh.bell.slice(1).toLowerCase() + ' after the doors open' : 'at ' + sh.bell) + '.'] : ['Claim your seat — takes 30 seconds.', 'Get your wallet pass and check-in QR.', 'Show up, scan in, take your corner. The bell rings ' + (/^\\+/.test(sh.bell) ? sh.bell.slice(1).toLowerCase() + ' after the doors open' : 'at ' + sh.bell) + '.'])", 'R299 email steps')
+sub("wrap('Qualified as the #' + p.seed + ' seed. Seat ' + p.seat + ' at the ' + sh.name + ', ' + sh.city + '.', 46)", "wrap('Invited to the ' + sh.name + '. Seat ' + p.seat + ' · ' + sh.where + '.', 46)", 'R299 post')
+sub("p.handle + ' · ' + sh0().city", "p.handle + ' · ' + sh0().where", 'R299 battle card')
+sub("'Seat ' + p.seat + ' · ' + sh.name + ' · ' + sh.city", "'Seat ' + p.seat + ' · ' + sh.name + ' · ' + sh.where", 'R299 story')
+sub("sh.dateLong + ' · ' + sh.venue + ', ' + sh.city", "sh.dateLong + ' · ' + sh.where", 'R299 credential')
+sub("p.serial + ' · show at the door'", "p.serial + (sh.online ? '' : ' · show at the door')", 'R299 wallet footer')
+sub("OPT.venue = e.target.value || 'The Arena'; else if (k === 'city') OPT.city = e.target.value || 'Lagos';", "OPT.venue = e.target.value; else if (k === 'city') OPT.city = e.target.value; /* R299: empty stays empty (online) */", 'R299 kit inputs')
+sub('<input data-k="venue" value="', '<input data-k="venue" placeholder="Online" value="', 'R299 venue placeholder')
+sub('<input data-k="city" value="', '<input data-k="city" placeholder="Online" value="', 'R299 city placeholder')
+sub("Spot UV on the mark and the QLF -> ARN codes.", "Spot UV on the mark and the route codes.", 'R299 print notes')
+sub("<span><u>FROM</u><b>QLF</b></span><s></s><span><u>TO</u><b class=\"to\">ARN</b></span>", "<span><u>FROM</u><b>INV</b></span><s></s><span><u>TO</u><b class=\"to\">SEAT</b></span>", 'R299 fallback pass art')
+sub("add('The mark in the kit is the approved master',", """{ const o0 = { venue: OPT.venue, city: OPT.city }; OPT.venue = ''; OPT.city = ''; const iv = renderInvite('pass', { name: 'Eval Guest' }) + renderInvite('email', { name: 'Eval Guest' }) + renderInvite('wallet', { name: 'Eval Guest' }), fr = firstRound().c;
+        add('R299 · an invite-only room’s pass reads INV → its first round and Online: no qualifiers, no sample city', />INV</.test(iv) && iv.indexOf('>' + fr + '<') >= 0 && /Online/i.test(iv) && !/QLF|ARN<|Qualif|Lagos|The Arena/i.test(iv), 'INV → ' + fr + ' · ' + show().where);
+        OPT.venue = 'The Hub'; OPT.city = 'Abuja'; const iv2 = renderInvite('pass', { name: 'Eval Guest' }); add('R299 · a venue the host typed is the one printed', /The Hub · Abuja/i.test(iv2), show().where); OPT.venue = o0.venue; OPT.city = o0.city; }
+      add('The mark in the kit is the approved master',""", 'R299 kit evals')
 # ---- 7y · R295 · the program is never mirrored: the take and the watch page show the room as it is (4 Oct, founder) ----
 sub("cx.save(); cx.translate(x + cw, y); cx.scale(-1, 1); cx.drawImage(vid, 0, 0, cw, ch); cx.restore();", "cx.drawImage(vid, x, y, cw, ch); /* R295 */", 'R295 pip')
 subn("cx.save(); cx.translate((bx + bw) * k, by * k); cx.scale(-1, 1); cx.drawImage(vid, 0, 0, bw * k, bh * k); cx.restore();", "cx.drawImage(vid, bx * k, by * k, bw * k, bh * k); /* R295 */", 'R295 box', 1)  # V6 has two; 7c (split_comp.js) already swapped out the BX2 one
@@ -295,8 +329,16 @@ mods = js(os.path.join(P, 'package/dist/lightweight-charts.standalone.production
 j = h.rindex('</body>'); h = h[:j] + mods + h[j:]
 if '--release' in sys.argv:
     assert h.count('var TESTSEAT_TAB = /^#testseat=/.test(location.hash);') == 1
-    h = h.replace('var TESTSEAT_TAB = /^#testseat=/.test(location.hash);', 'var TESTSEAT_TAB = false; /* R229 · release build: no test seat */')
+    h = h.replace('var TESTSEAT_TAB = /^#testseat=/.test(location.hash);', '/* R229 · release build: no test seat */')
+    # R241 · the shipped file never names the test seat (CI greps for it): its inert guards become false, its CSS goes
+    h = h.replace("(typeof TESTSEAT_TAB !== 'undefined' && TESTSEAT_TAB)", 'false').replace("typeof TESTSEAT !== 'undefined'", 'false')
+    h = re.sub(r'#v7TestSeat[^{}]*\{[^{}]*\}', '', h)
+    for x, y in [("if (false) TESTSEAT.evals().forEach(x => R.push(x));", ''), ("if (false) { const tf = TESTSEAT.feeds(sd.id); if (tf) return tf; }", ''),
+                 ("false && Object.keys(TESTSEAT._S.seats || {}).some(id => TESTSEAT.connected(id))", 'false'), ('My seat (#v7Dock) and the test seat (#v7TestSeat)', 'My seat (#v7Dock)'), ("ts = document.getElementById('v7TestSeat');", 'ts = null;')]:
+        h = h.replace(x, y)
+    left = re.findall(r'.{0,60}(?:TESTSEAT|v7TestSeat|ed-testseat|#testseat).{0,40}', h)
+    assert not left, 'release build still names the test seat: %r' % left[:3]
 
-out = '/Users/nzubechukwuezudo/Downloads/earnduel/home/producer-v7.html'
+out = ('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/home/producer-v7' + ('-release' if '--release' in sys.argv else '') + '.html')  # a release build never overwrites the test build
 open(out, 'w').write(h)
 print('wrote %s · %d bytes' % (out, len(h)))

@@ -7,3 +7,14 @@ work/cold/shots/
 *.done
 .venv/
 .DS_Store
+
+# secrets never live in files (scripts/secrets.sh uses the Keychain)
+.env
+.env.*
+!.env.example
+.vercel/
+
+# build output (scripts/release.sh)
+/public/
+work/v7-release.html
+home/producer-v7-release.html

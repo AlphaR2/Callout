@@ -25,8 +25,11 @@ and every rule in the rulebook (`outputs/arena-pipeline-and-rulebook-v2.html`).
   Figma Screens 268:11045). Still open: the founder's own Chrome (the Claude in Chrome extension was not connected), and
   passes reaching other devices (Live Rooms). Next rule **R298**.
 
-- **Item 3 (4 Oct):** the seat check's wording fixed (R298). The boarding pass artwork is untouched and waits for the
-  founder; a proposal for invite-only rooms is in Figma (Invites & IRL, 269:9101). Next rule **R299**.
+- **Item 3 (4–5 Oct):** the seat check's wording fixed (R298); the founder chose the invite-room boarding pass (option A,
+  R299, Figma 269:9101) and no sample city anywhere. Next rule **R300**.
+- **5 Oct, founder direction:** work agentically from here: after each stage, take my own recommendation and keep going
+  until the founder can create a contest, follow and finish it, download the recording, and stream it. Credentials go in
+  the macOS Keychain via `scripts/secrets.sh`, never in chat, files or git.
 
 ## Why the move
 
@@ -82,7 +85,7 @@ Shipped `outputs/perch-producer-v7.html` (2,642,558 bytes). The last day's work,
    - his Chrome profile, his window size (his screenshot was 2000×722);
    - the live Phoenix feed for Paper;
    - a real second browser opening a pass link (passes do not travel without the Live Rooms server).
-3. **Copy a first-timer will trip on** — seat check fixed 4 Oct (R298); the pass artwork waits for the founder:
+3. **Copy a first-timer will trip on** — done: seat check 4 Oct (R298), boarding pass 5 Oct (R299):
    - The seat check footer says "THE SAME FOR REVEAL, OPEN FLOOR, VENUES AND PAPER", and the account step says "EarnDuel
      runs Reveal and Open Floor", even in a Paper room. Reveal is shelved, and Paper uses paper balances.
    - The boarding pass artwork still says "QUALIFIER INVITE · QLF Qualifiers → ARN" while qualifiers are shelved. It is

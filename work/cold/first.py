@@ -4,7 +4,7 @@
 import sys, os, shutil, json
 from playwright.sync_api import sync_playwright, expect
 W, H = int(sys.argv[1]), int(sys.argv[2]); RUN = sys.argv[3] if len(sys.argv) > 3 else 'new'
-PROF = '/Users/nzubechukwuezudo/Downloads/earnduel/.tmp/first_profile_%dx%d' % (W, H); F = 'file://' + os.path.abspath('perch-producer-v7.html')
+PROF = ('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/.tmp/first_profile_%dx%d') % (W, H); F = 'file://' + os.path.abspath('perch-producer-v7.html')
 if RUN == 'new': shutil.rmtree(PROF, ignore_errors=True)
 OUT = 'shots/%dx%d_%s_' % (W, H, RUN); os.makedirs('shots', exist_ok=True)
 fails = []; notes = []
@@ -57,6 +57,7 @@ with sync_playwright() as p:
         im = dlg.get_by_role('img').first; alt = (im.get_attribute('aria-label') or im.get_attribute('alt') or im.text_content() or '')
         check('Maya Chen' in alt, 'the pass is drawn with the name typed'); check('SEMI-FINAL' in alt and 'QUARTER' not in alt, 'a field of 4 gets a semi-final seat on the pass')
         check('DOORS NOW' in alt.upper() or 'NOW' in alt, 'a room set to Now says the doors open now (not a made-up 09:30)')
+        check(not any(w in alt.upper() for w in ['QLF', 'QUALIF', 'LAGOS', 'THE ARENA']) and 'INV' in alt.upper(), 'the pass reads INV, not the shelved qualifier route or a sample city (R299)')
         print('   pass reads:', alt[:260])
         pg.screenshot(path=OUT + '04_pass.png')
         dlg.get_by_role('button', name='Send pass').click(); pg.wait_for_timeout(1500); pg.screenshot(path=OUT + '05_sent.png')

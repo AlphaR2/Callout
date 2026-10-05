@@ -1,5 +1,5 @@
 from playwright.sync_api import sync_playwright
-S='/Users/nzubechukwuezudo/Downloads/earnduel/work/'
+S=('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/work/')
 Q="""()=>{ const v=__V7, H=v.hp, rival=v.field().find(s=>!s.human); HOSTPLAY._S.mode='play'; let r={}; try{ r={t:H.t(), t0:H.t0(), d:H.delay(), me:H.me()&&H.me().id, rival:rival&&rival.id, rt:HOSTPLAY.tFor(rival,H.t()), on:HOSTPLAY._S.mode, host:v.host(), started:v.contest().startedAt, ended:v.contest().endedAt} }catch(e){ r.err=String(e) } return JSON.stringify(r) }"""
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
