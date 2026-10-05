@@ -16,13 +16,15 @@ const port = Number(process.argv.find(a => /^\d+$/.test(a)) || 4173);
 process.env.ROOM_SIGNING_SECRET = process.env.ROOM_SIGNING_SECRET || 'dev-only-signing-secret-not-for-deploys-0001';
 let store = memoryStore();
 if (process.argv.includes('--pg')) { const { PGlite } = await import('@electric-sql/pglite'); const { pgStore, migrate } = await import('../server/store/pg.js'); const db = new PGlite(); await migrate(db); store = pgStore(db); }
-const api = createApi(store, { env: { ED_ALLOW_DEV_HOST: '1' } });
+const passPort = Number((process.argv.find(a => a.startsWith('--pass-port=')) || '').split('=')[1] || 0);
+const api = createApi(store, { env: { ED_ALLOW_DEV_HOST: '1', ...(passPort ? { ED_INVITE_ORIGIN: 'http://127.0.0.1:' + passPort } : {}) } });
+const passApi = createApi(store, { env: {}, publicOnly: true });
 const page = p => {
   if (p === '/' || p === '/index.html') return process.argv.includes('--test-build') ? join(ROOT, 'home/producer-v7.html') : join(ROOT, 'public/index.html');
   if (p === '/watch' || p === '/watch.html') return join(ROOT, 'public/watch.html');
   return null;
 };
-http.createServer(async (req, res) => {
+function serve(api, page) { return async (req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname.startsWith('/v1/') || u.pathname === '/v1') {
     let body = ''; for await (const c of req) { body += c; if (body.length > 20000) break; }
@@ -32,4 +34,8 @@ http.createServer(async (req, res) => {
   const f = page(u.pathname);
   if (!f || !existsSync(f)) { res.writeHead(404); return res.end('not found'); }
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); res.end(readFileSync(f));
-}).listen(port, () => console.log(`EarnDuel dev · http://localhost:${port} · store ${store.kind}`));
+}; }
+http.createServer(serve(api, page)).listen(port, () => console.log(`EarnDuel dev · http://localhost:${port} · store ${store.kind}`));
+// --pass-port=N: the public pass site (R301) on its own port, same store, invitee routes only
+const passPage = p => (p === '/' || p === '/index.html') ? join(ROOT, 'public-pass/index.html') : null;
+if (passPort) http.createServer(serve(passApi, passPage)).listen(passPort, () => console.log(`EarnDuel pass site · http://127.0.0.1:${passPort}`));

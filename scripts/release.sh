@@ -10,4 +10,11 @@ cp "$ROOT/home/producer-v7-release.html" "$ROOT/public/index.html"
 cp "$ROOT/outputs/earnduel-watch.html" "$ROOT/public/watch.html"
 # the shipped files never name the test seat (Live Rooms ground rule 5)
 if grep -l -E 'TESTSEAT|v7TestSeat|ed-testseat|#testseat' "$ROOT"/public/*.html; then echo "FAIL: the test seat is in a shipped file" >&2; exit 1; fi
-ls -la "$ROOT/public" | tail -n +2
+# R301 · the public pass site: the same release, told it is the pass site (it opens boarding passes only)
+rm -rf "$ROOT/public-pass"; mkdir -p "$ROOT/public-pass"
+python3 - "$ROOT" <<'PY'
+import sys, re; root = sys.argv[1]; h = open(root + '/public/index.html', encoding='utf-8').read()
+m = re.search(r'<head[^>]*>', h); assert m, 'no <head>'
+open(root + '/public-pass/index.html', 'w', encoding='utf-8').write(h[:m.end()] + '<script>var ED_PASS_SITE = true; /* R301 */</script>' + h[m.end():])
+PY
+ls -la "$ROOT/public" "$ROOT/public-pass" | grep -v total

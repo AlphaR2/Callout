@@ -26,7 +26,7 @@ export function createApi(store, opts = {}) {
   }
 
   const routes = [
-    ['GET', /^\/v1\/health$/, async () => ok({ ok: true, store: store.kind, stream: stream.ready, realtime: lk.ready, at: Date.now() })],
+    ['GET', /^\/v1\/health$/, async () => ok({ ok: true, store: store.kind, stream: stream.ready, realtime: lk.ready, public: !!opts.publicOnly, invite: env.ED_INVITE_ORIGIN && /^(https:\/\/[a-z0-9.-]+|http:\/\/(localhost|127\.0\.0\.1):\d{2,5})$/.test(env.ED_INVITE_ORIGIN) ? env.ED_INVITE_ORIGIN : null, at: Date.now() })],
     ['POST', /^\/v1\/rooms$/, async (m, req) => {
       const who = identity(req.headers), room = await rooms.create(who, req.body || {});
       return ok({ room, hostToken: sign({ r: room.id, role: 'host', sub: who.edId }) }, 201);
@@ -85,12 +85,15 @@ export function createApi(store, opts = {}) {
     }]
   ];
 
+  // R301 · the public pass site (earnduel-pass) answers only what an invitee needs; everything else is the host's, behind sign-in
+  const PUBLIC = [/^\/v1\/health$/, /^\/v1\/invites\//, /^\/v1\/rooms\/rm_[0-9a-z]{10,32}\/realtime$/];
   return async function handle(req) {
     const path = String(req.path || '/').replace(/\/+$/, '') || '/';
     req.headers = Object.fromEntries(Object.entries(req.headers || {}).map(([k, v]) => [k.toLowerCase(), v]));
     req.query = req.query || {};
     if (req.body && typeof req.body === 'string') { try { req.body = JSON.parse(req.body); } catch { return err(400, 'bad_json', 'the body is not JSON'); } }
     if (req.body && JSON.stringify(req.body).length > 16384) return err(413, 'too_big', 'the body is too large');
+    if (opts.publicOnly && !PUBLIC.some(re => re.test(path))) return err(404, 'not_found', 'no such endpoint');
     let allowed = false;
     for (const [method, re, fn] of routes) {
       const m = re.exec(path); if (!m) continue; allowed = true;

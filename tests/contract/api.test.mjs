@@ -108,3 +108,16 @@ for (const [kind, make] of Object.entries(STORES)) describe(`/v1 on the ${kind} 
     const r = await call('POST', '/v1/rooms', { name: 'X' }); assert.equal(r.status, 501); assert.equal(r.body.error.code, 'signin_pending');
   });
 });
+
+test('the public pass site answers only the invitee (R301)', async () => {
+  const store = memoryStore(), host = createApi(store, { env: { ED_ALLOW_DEV_HOST: '1' } }), pub = createApi(store, { env: { ED_ALLOW_DEV_HOST: '1' }, publicOnly: true });
+  const { room, hostToken } = (await host({ method: 'POST', path: '/v1/rooms', body: { name: 'Public check' }, headers: {} })).body;
+  const tok = (await host({ method: 'POST', path: `/v1/rooms/${room.id}/invites`, body: { name: 'Maya Chen' }, headers: { authorization: 'Bearer ' + hostToken } })).body.pass.token;
+  const P = (method, path, t) => pub({ method, path, body: {}, headers: t ? { authorization: 'Bearer ' + t } : {} });
+  assert.equal((await P('GET', '/v1/invites/' + tok)).status, 200, 'an invitee opens the pass');
+  assert.equal((await P('POST', `/v1/invites/${tok}/accept`)).status, 200);
+  assert.equal((await P('POST', `/v1/invites/${tok}/join`)).body.pass.seat, 'C-02', 'and takes the seat');
+  assert.equal((await P('GET', '/v1/health')).body.public, true);
+  for (const [m, p] of [['POST', '/v1/rooms'], ['GET', '/v1/rooms/' + room.id], ['GET', `/v1/rooms/${room.id}/events`], ['POST', `/v1/rooms/${room.id}/invites`], ['POST', `/v1/rooms/${room.id}/ring`], ['POST', `/v1/rooms/${room.id}/close`], ['POST', `/v1/rooms/${room.id}/stream`]])
+    assert.equal((await P(m, p, hostToken)).status, 404, `${m} ${p} does not exist on the public site, even with the host's token`);
+});

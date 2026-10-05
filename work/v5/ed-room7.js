@@ -39,7 +39,7 @@ var ROOM7 = (function(){
   function stamp(p, status, sim){ if (p.status === status) return false; if (status !== 'revoked' && ORDER.indexOf(status) <= ORDER.indexOf(p.status)) return false; if (p.status === 'revoked') return false; p.status = status; p.history.push({ status, at: Date.now(), sim: !!sim }); return true; }
   /* R300: online, a pass's link carries the room service's room id and token, and exists only once the service has it */
   function roomLink(r){ return r.net ? base() + '#contest=' + r.net.id + '&role=seat' : r.links.seat; } /* R300: online, the room service's id */
-  function passLink(r, p){ if (typeof ROOMNET7 !== 'undefined' && ROOMNET7.on()) return p.net && r.net ? base() + '#contest=' + r.net.id + '&role=seat&pass=' + p.token : ''; return base() + '#contest=' + r.id + '&role=seat&pass=' + p.token; }
+  function passLink(r, p){ if (typeof ROOMNET7 !== 'undefined' && ROOMNET7.on()) return p.net && r.net ? (ROOMNET7.inviteBase() || base()) + '#contest=' + r.net.id + '&role=seat&pass=' + p.token : ''; return base() + '#contest=' + r.id + '&role=seat&pass=' + p.token; }
   function draft(){ if (!S.draft) { const v = V(), c = v ? v.contest() : {}; S.draft = { name: '', mode: 'now', at: '', sponsor: '' }; } return S.draft; }
   const GLx = () => { try { return window.__V3.GL(); } catch (e) { return null; } };
   const kit = () => { try { return V().kit(); } catch (e) { return null; } };

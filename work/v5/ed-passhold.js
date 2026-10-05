@@ -44,6 +44,16 @@ var PASSHOLD7 = (function(){
       '<p class="ph7-n">' + (seated ? 'The host sees this the moment you take your seat' : 'Everything here comes from the room itself (R289)') + '</p>' +
       (seated ? '<button type="button" class="ph7-btn" data-ph7="copyseat">Copy my seat details</button>' : over ? '' : '<button type="button" class="ph7-btn pri" data-ph7="take">Take my seat</button>') +
       '<p class="ph7-st" role="status" aria-live="polite"></p></div>'; }
+  function siteHtml(){ return '<div class="ph7-in">' +
+      '<svg class="ph7-mark" viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg>' +
+      '<p class="ph7-k">Boarding pass · EarnDuel</p>' +
+      '<h1 id="ph7T">This address opens boarding passes</h1>' +
+      '<p class="ph7-b">Open the link in your invitation to see your pass and take your seat. Nothing else lives here.</p>' +
+      '<div class="ph7-card" role="group" aria-label="This address"><p class="ph7-k">This address</p>' +
+        '<div class="ph7-row"><span>Opens</span><code>Boarding passes</code></div>' +
+        '<div class="ph7-row"><span>Needs</span><code>Your invitation link</code></div>' +
+        '<div class="ph7-row"><span>Pass in this link</span><b>None</b></div></div>' +
+      '<p class="ph7-n">No contest, seat or numbers are shown without a pass</p></div>'; }
   function holdWhy(why){ const b = S.el && S.el.querySelector('.ph7-b'), w = S.el && S.el.querySelector('.ph7-row b');
     if (why === 'revoked') { if (b) b.textContent = 'The host revoked this pass, so it no longer opens a seat. Ask the host for a new one.'; if (w) w.textContent = 'Revoked'; }
     if (why === 'unknown') { if (b) b.textContent = 'The room service does not know this pass. Check the link with the host, or ask for a new pass.'; if (w) w.textContent = 'Not known'; } }
@@ -61,7 +71,7 @@ var PASSHOLD7 = (function(){
   function details(h){ return 'EarnDuel boarding pass · contest ' + h.contest + ' · pass ' + h.pass + ' · opened in a browser that does not have this room'; }
   function show(){ const h = PASSHOLD; if (S.el) return;
     S.el = document.createElement('main'); S.el.id = 'v7PassHold'; S.el.setAttribute('role', 'dialog'); S.el.setAttribute('aria-modal', 'true'); S.el.setAttribute('aria-labelledby', 'ph7T');
-    S.el.innerHTML = html(h); document.body.appendChild(S.el); online(h);
+    S.el.innerHTML = h.site ? siteHtml() : html(h); document.body.appendChild(S.el); if (!h.site) online(h);
     Array.from(document.body.children).forEach(n => { if (n !== S.el) { try { n.inert = true; n.setAttribute('aria-hidden', 'true'); } catch (e) {} } });
     S.el.addEventListener('click', e => { const tk = e.target.closest('[data-ph7=take]'); if (tk) { take(tk); return; }
       const cs = e.target.closest('[data-ph7=copyseat]'); if (cs) { const st = S.el.querySelector('.ph7-st'), txt = 'EarnDuel · ' + S.room.name + ' · seat ' + (S.pass.seat || '') + ' · ' + S.pass.status; try { navigator.clipboard.writeText(txt).then(() => { st.textContent = 'Copied.'; }, () => { st.textContent = txt; }); } catch (x) { st.textContent = txt; } return; }
@@ -69,11 +79,13 @@ var PASSHOLD7 = (function(){
       const ok = () => { st.textContent = 'Copied. Send it to the host.'; }, fail = () => { st.textContent = txt; };
       try { navigator.clipboard.writeText(txt).then(ok, fail); } catch (x) { fail(); } });
     try { document.title = 'EarnDuel · boarding pass'; } catch (e) {} }
-  function init(){ if (on()) show(); }
+  /* R301: a new link pasted into the same tab only changes the #, which does not reload: re-read it so the right pass shows */
+  function init(){ if (on()) { show(); addEventListener('hashchange', () => { try { location.reload(); } catch (e) {} }); } }
   function evals(){ const R = [], add = (n, ok, d) => R.push({ name: n, ok: !!ok, detail: d || '' });
     if (on()) { const r = S.el && S.el.getBoundingClientRect(), t = S.el ? S.el.textContent : '';
       add('R296 · a pass whose room is not in this browser shows the holding screen, full window', !!r && r.width >= innerWidth - 1 && r.height >= innerHeight - 1, r ? Math.round(r.width) + '×' + Math.round(r.height) : 'not shown');
-      if (S.net === 'found') add('R300 · a pass the room service knows shows that room’s name and nothing invented', t.includes(S.room.name) && !/Thursday Open/.test(t), S.room.name + ' · ' + S.pass.status);
+      if (PASSHOLD.site) add('R301 · the pass site without a pass shows only that it opens passes (no console, no contest)', /This address opens boarding passes/.test(t) && !/Thursday Open/.test(t), 'pass site');
+      else if (S.net === 'found') add('R300 · a pass the room service knows shows that room’s name and nothing invented', t.includes(S.room.name) && !/Thursday Open/.test(t), S.room.name + ' · ' + S.pass.status);
       else add('R296 · it shows only what the link carries: the contest id and the pass code', t.includes(PASSHOLD.contest) && t.includes(PASSHOLD.pass), PASSHOLD.contest + ' · ' + PASSHOLD.pass);
       const others = Array.from(document.body.children).filter(n => n !== S.el && n.nodeType === 1 && getComputedStyle(n).visibility !== 'hidden' && n.getClientRects().length);
       add('R296 · nothing else on the page is visible behind it (no default contest, seat or numbers)', !others.length, others.length ? others.slice(0, 3).map(n => n.id || n.tagName).join(', ') : 'everything else hidden and inert'); }

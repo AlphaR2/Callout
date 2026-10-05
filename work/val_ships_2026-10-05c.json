@@ -1,0 +1,8 @@
+{
+ "id": "2026-10-05c", "as_of": "5 Oct 2026", "end": "2026-10-05", "since": "midday 5 Oct",
+ "headline": "5 Oct: invitees need no account — the public pass site (R301)",
+ "measured": "Code: perch-producer-v7.html 2670925 → 2672862 bytes (+1937): pass-site flag and screen, invite-origin links, reload on a new link. Server: public mode (invitee routes only). Pipeline: scripts/deploy_pass.sh, release.sh pass build, dev.mjs --pass-port. Tests: api public-mode test, travel.py 11 checks, a never-signed-in browser on the live site. Figma: Screens 274:11045.",
+ "items": [
+  {"id": "passsite", "date": "5 Oct", "title": "Invitees need no account", "what": "Passes open on a public pass site that serves only the invitee API; the console stays behind sign-in; opened without a pass it says what it is and nothing more. Checked live with a browser never signed in to Vercel.", "rules": "R301", "refs": "server/http.js public mode · scripts/deploy_pass.sh · ed-passhold.js · ed-roomnet.js", "app": {"perch-producer-v7.html": 1937}, "pipe": 5345, "tests": 1, "test_bytes": 2500, "checks": 5, "words": 900, "rules_to": 301}
+ ]
+}

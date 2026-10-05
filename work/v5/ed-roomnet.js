@@ -42,7 +42,7 @@ var ROOMNET7 = (function(){
   async function tick(){ if (S.busy || !on() || S.state === 'nosignin') return; const v = V(); if (!v || !v.host || !v.host()) return; const r = room(); if (!r) return;
     S.busy = true;
     try {
-      if (S.state === 'off') { const h = await req('GET', '/health'); S.state = h.status === 200 && h.body.ok ? 'up' : 'down'; S.stream = !!(h.body && h.body.stream); note('room service ' + S.state + (h.body.store ? ' · ' + h.body.store : '') + (S.stream ? ' · streaming on' : '')); if (S.state !== 'up') return; }
+      if (S.state === 'off') { const h = await req('GET', '/health'); S.state = h.status === 200 && h.body.ok ? 'up' : 'down'; S.stream = !!(h.body && h.body.stream); S.invite = h.body && /^(https:\/\/[a-z0-9.-]+|http:\/\/(localhost|127\.0\.0\.1):\d{2,5})$/.test(h.body.invite || '') ? h.body.invite : null; note('room service ' + S.state + (h.body.store ? ' · ' + h.body.store : '') + (S.stream ? ' · streaming on' : '')); if (S.state !== 'up') return; }
       if (!r.net) { await create(r); return; }
       // P6a: the room's own stream. The take starts the WHIP stream-out when it starts (WHIP7.ready), so this is set early
       if (S.stream && !r.net.stream) { const x = await req('POST', '/rooms/' + r.net.id + '/stream', {}, r.net.host);
@@ -67,6 +67,7 @@ var ROOMNET7 = (function(){
   // D12: the room's replays from the stream service, and the MP4 for one of them (the host's own console asks)
   async function replays(){ const r = room(); if (!r || !r.net) return []; const x = await req('GET', '/rooms/' + r.net.id + '/recordings'); return x.status === 200 ? x.body.recordings : []; }
   async function mp4(uid){ const r = room(); if (!r || !r.net) return null; const x = await req('POST', '/rooms/' + r.net.id + '/recordings/' + uid + '/download', {}, r.net.host); return x.status === 200 ? x.body.download : null; }
-  return { init, evals, on, tick, replays, mp4, get state(){ return S.state; }, get last(){ return S.last; }, _S: S };
+  const inviteBase = () => S.invite ? S.invite + '/' : null; // R301: pass links open on the public pass site
+  return { init, evals, on, tick, replays, mp4, inviteBase, get state(){ return S.state; }, get last(){ return S.last; }, _S: S };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ROOMNET7.init()); else ROOMNET7.init(); }

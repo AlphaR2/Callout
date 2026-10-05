@@ -9,9 +9,11 @@ import subprocess, socket, time, atexit
 ROOT = __import__('pathlib').Path(__file__).resolve().parents[2].as_posix()
 if os.environ.get('ED_BASE'): BASE = os.environ['ED_BASE']
 else:  # the test runs its own private server (the release-shaped dev server, test build) and stops it at the end
-    s = socket.socket(); s.bind(('127.0.0.1', 0)); PORT = s.getsockname()[1]; s.close()
-    SRV = subprocess.Popen(['node', ROOT + '/scripts/dev.mjs', str(PORT), '--test-build'], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    atexit.register(SRV.terminate); BASE = 'http://127.0.0.1:%d' % PORT
+    def free():
+        s = socket.socket(); s.bind(('127.0.0.1', 0)); n = s.getsockname()[1]; s.close(); return n
+    PORT, PPORT = free(), free()
+    SRV = subprocess.Popen(['node', ROOT + '/scripts/dev.mjs', str(PORT), '--test-build', '--pass-port=%d' % PPORT], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    atexit.register(SRV.terminate); BASE = 'http://127.0.0.1:%d' % PORT; PASS = 'http://127.0.0.1:%d' % PPORT
     for _ in range(50):
         try: socket.create_connection(('127.0.0.1', PORT), 0.2).close(); break
         except OSError: time.sleep(0.2)
@@ -40,7 +42,11 @@ with sync_playwright() as p:
     cp = dlg.get_by_role('button', name='Copy pass link').first; link = cp.get_attribute('data-u') or ''
     print('   pass link:', re.sub(r'pass=[^&]+', 'pass=…', link))
     check(re.search(r'#contest=rm_[0-9a-z]+&role=seat&pass=[A-Za-z0-9_-]{32}$', link) is not None, 'the pass link carries the service’s room id and token')
+    if 'PASS' in globals(): check(link.startswith(PASS + '/#'), 'the pass link opens on the public pass site, not the host’s console (R301)')
     hp.screenshot(path=OUT + '01_host_sent.png')
+    if 'PASS' in globals():
+        gp.goto(PASS + '/'); gp.wait_for_timeout(2500); gp.screenshot(path=OUT + '01b_pass_site_home.png'); th = gp.locator('#v7PassHold').inner_text() if gp.locator('#v7PassHold').count() else ''
+        check('This address opens boarding passes' in th and not gp.get_by_role('button', name='New contest').is_visible(), 'the pass site without a pass shows only that it opens passes, no console (R301)')
     gp.goto(link); gp.wait_for_timeout(3500); gp.screenshot(path=OUT + '02_guest_pass.png')
     t = gp.locator('#v7PassHold').inner_text() if gp.locator('#v7PassHold').count() else ''
     check('You’re invited to Saturday Session' in t, 'the guest’s own browser shows the real room: “You’re invited to Saturday Session”')

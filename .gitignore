@@ -22,3 +22,4 @@ home/producer-v7-release.html
 node_modules/
 .vercel
 .env*
+/public-pass/
