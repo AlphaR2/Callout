@@ -9,7 +9,7 @@ with sync_playwright() as p:
         pg.evaluate("()=>__V7.setPlay('paper')"); pg.reload(); pg.wait_for_timeout(4000)   # the founder's case: last session was Paper
         pg.screenshot(path=S+'sg/home_%s.png'%tag)
         print(tag,'fresh',pg.evaluate("()=>HOME7.fresh()"),'play',pg.evaluate("()=>__V7.contest().play"),'desk visible',pg.evaluate("()=>{const d=document.querySelector('.ppv7-desk'); return !!(d&&d.offsetParent)}"))
-        pg.fill('#h7Link','hello'); pg.click('#v7Home .h7-join button'); print(tag,'bad link →', pg.inner_text('#h7Err'))
+        pg.click('#v7Home .h7-link summary'); pg.fill('#h7Link','hello'); pg.click('#v7Home .h7-join button'); print(tag,'bad link →', pg.inner_text('#h7Err'))
         pg.click('[data-h7="new"]'); pg.wait_for_timeout(300); print(tag,'room sheet', pg.evaluate("()=>ROOM7.isOpen()"))
         pg.fill('#r7Name','Saturday Session'); pg.focus('[data-drum="size"]'); pg.keyboard.press('ArrowUp'); pg.wait_for_timeout(150); pg.click('[data-r7="create"]'); pg.wait_for_timeout(300)
         pg.click('[data-r7="close"]'); pg.wait_for_timeout(600)

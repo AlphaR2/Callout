@@ -4362,6 +4362,43 @@ body.pd[data-layout="desktop"] #pdRow{justify-content:center;padding-right:16px}
    switch, which lives at the page level, has nothing to switch before a contest exists, so it is put away here */
 body.v7-fresh #v6Face{display:none!important}
 
+/* ---------- R401 · the landing: one decision, nothing else asking for attention ----------
+   Before a room exists the bottom bar (camera, mic, screen, record, settings) has nothing to act on, so it waits; it comes
+   back the moment a room is created or resumed. The rail stays (the founder's teammate's call, 5 Oct): its modals say
+   what each section holds and offer New contest (R400). */
+body.v7-fresh #pdDock,body.v7-fresh #v7Nav{display:none!important}
+#v7Home{grid-template-rows:auto 1fr;place-items:initial;padding:0;
+  background:radial-gradient(900px 520px at 50% 38%,color-mix(in srgb,var(--ed-brand-volt) 7%,transparent),transparent 65%),
+             radial-gradient(1400px 900px at 50% 120%,color-mix(in srgb,var(--ed-brand-signal) 5%,transparent),transparent 60%),var(--ed-ink-950)}
+#v7Home .h7-top{display:flex;align-items:center;gap:10px;padding:22px 28px;font:500 14px var(--ed-font-body);color:var(--ed-ink-300);letter-spacing:.01em}
+#v7Home .h7-top b{color:var(--ed-paper);font-weight:700}
+#v7Home .h7-logo{width:28px;height:28px}
+#v7Home .h7-card{align-self:center;justify-self:center;width:min(560px,calc(100% - 32px));gap:0;padding:0 0 9vh;animation:h7in 520ms cubic-bezier(.16,1,.3,1) both}
+#v7Home .h7-k{font:600 11px var(--ed-font-mono);letter-spacing:.16em;color:var(--ed-brand-signal);margin-bottom:14px}
+#v7Home h1{font-size:clamp(40px,5.4vw,64px);line-height:1;letter-spacing:-.025em;margin:0 0 16px}
+#v7Home .h7-sub{font-size:16px;line-height:1.55;max-width:42ch;margin:0 0 30px}
+#v7Home .h7-acts{margin:0;width:auto}
+#v7Home .h7-go{min-height:56px;padding:0 30px;border-radius:14px;font-size:17px;gap:10px;
+  box-shadow:0 14px 38px -14px color-mix(in srgb,var(--ed-brand-volt) 60%,transparent),inset 0 -2px 0 color-mix(in srgb,var(--ed-ink-950) 18%,transparent);
+  transition:transform 180ms cubic-bezier(.34,1.56,.64,1),box-shadow 180ms ease,filter 160ms ease}
+#v7Home .h7-go:hover{filter:brightness(1.05);box-shadow:0 18px 44px -14px color-mix(in srgb,var(--ed-brand-volt) 72%,transparent),inset 0 -2px 0 color-mix(in srgb,var(--ed-ink-950) 18%,transparent)}
+#v7Home .h7-go:active{transform:scale(.97)}
+#v7Home .h7-go:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:4px}
+/* a room kept from before: a quiet card under the main action */
+#v7Home .h7-res{margin-top:28px;text-align:left;background:color-mix(in srgb,var(--ed-ink-900) 88%,transparent);border-color:var(--ed-ink-800)}
+/* the link box folds behind one line */
+#v7Home .h7-link{margin-top:26px;width:100%;display:flex;flex-direction:column;align-items:center}
+#v7Home .h7-link summary{list-style:none;cursor:pointer;font:500 14px var(--ed-font-body);color:var(--ed-ink-300);padding:6px 10px;border-radius:8px;transition:color 160ms ease}
+#v7Home .h7-link summary::-webkit-details-marker{display:none}
+#v7Home .h7-link summary:hover,#v7Home .h7-link[open] summary{color:var(--ed-paper)}
+#v7Home .h7-link summary:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+#v7Home .h7-link .h7-join{margin-top:10px;width:min(420px,100%);max-width:none;flex:none}
+#v7Home .h7-link[open] .h7-join{animation:h7in 280ms cubic-bezier(.16,1,.3,1) both}
+#v7Home .h7-link .h7-err{margin-top:10px;max-width:420px}
+#v7Home .h7-take{margin-top:30px}
+@keyframes h7in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){#v7Home .h7-card,#v7Home .h7-link[open] .h7-join{animation:none}#v7Home .h7-go{transition:none}}
+
 /* EarnDuel V7 · Paper terminal and board (R208). Tokens only (ed-kit). Phone-first: one column under 760px. */
 .pp{--pp-gap:var(--ed-space-12);display:flex;flex-direction:column;gap:var(--pp-gap);min-width:0;color:var(--ed-paper);font-family:var(--ed-font-body);background:var(--ed-ink-950)}
 .pp *{box-sizing:border-box}
@@ -5075,6 +5112,42 @@ body.v7-fresh .r7-sheet:has(.r7-empty) .r7-body{display:none}
   body:not(.v7-phone) .r7-sheet,body:not(.v7-phone) .r7-sheet.on{transform:translate(-50%,-50%)}
   .r7-empty-go{transition:none}
 }
+
+/* ---------- R401 · Quick start ---------- */
+/* on the start screen the rail keeps the one key that starts a show fast */
+body.v7-fresh #v7Rail .r7-btn:not([data-r7="show"]){display:none}
+body.v7-fresh .r7-sheet .r7-qs{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:10px;padding:16px 20px 22px;overflow-y:auto;min-height:0}
+.r7-qs-lede{margin:0 0 4px;font:400 14px/1.5 var(--ed-font-body);color:var(--ed-ink-300)}
+.r7-qs-k{margin-top:6px;font:600 10.5px var(--ed-font-mono);letter-spacing:.14em;color:var(--ed-ink-500)}
+.r7-qs-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.r7-qs-card{position:relative}
+.r7-qs-use{appearance:none;cursor:pointer;width:100%;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:14px 16px;text-align:left;
+  border-radius:14px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-800);color:var(--ed-paper);
+  transition:border-color 160ms ease,background-color 160ms ease,transform 180ms cubic-bezier(.34,1.56,.64,1)}
+.r7-qs-use:hover{border-color:var(--ed-brand-signal);background:color-mix(in srgb,var(--ed-ink-800) 80%,var(--ed-brand-signal))}
+.r7-qs-use:active{transform:scale(.985)}
+.r7-qs-use:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+.r7-qs-badge{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:700 17px var(--ed-font-display,var(--ed-font-body));background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);color:var(--ed-brand-volt)}
+.r7-qs-card[data-play="floor"] .r7-qs-badge{color:var(--ed-brand-signal)}
+.r7-qs-card[data-play="canvas"] .r7-qs-badge{color:var(--ed-event-violet,var(--ed-brand-signal))}
+.r7-qs-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.r7-qs-txt b{font:700 15.5px/1.2 var(--ed-font-body)}
+.r7-qs-txt span{font:500 11.5px/1.35 var(--ed-font-mono);color:var(--ed-ink-300);letter-spacing:.01em}
+.r7-qs-txt em{font:400 13px/1.4 var(--ed-font-body);font-style:normal;color:var(--ed-ink-500)}
+.r7-qs-go{font:600 13px var(--ed-font-body);color:var(--ed-brand-signal);white-space:nowrap;opacity:.75;transition:opacity 160ms ease}
+.r7-qs-use:hover .r7-qs-go{opacity:1}
+.r7-qs-card:has(.r7-qs-del) .r7-qs-use{padding-right:46px}
+.r7-qs-del{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:1px solid var(--ed-ink-700);background:var(--ed-ink-900);color:var(--ed-ink-300);cursor:pointer;font:500 15px/1 var(--ed-font-body)}
+.r7-qs-del:hover{color:var(--ed-paper);border-color:var(--ed-ink-500)}
+.r7-qs-blank{appearance:none;cursor:pointer;margin-top:6px;align-self:center;padding:10px 14px;border:0;border-radius:10px;background:transparent;color:var(--ed-ink-300);font:500 14px var(--ed-font-body)}
+.r7-qs-blank:hover{color:var(--ed-paper);background:var(--ed-ink-800)}
+.r7-qs-blank:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+/* in a room, before the bell: keep this room's set-up as a quick start */
+.r7-qsave{flex:none;padding:12px 20px 18px;border-top:1px solid var(--ed-ink-800)}
+.r7-qsave[hidden],body.v7-fresh .r7-qsave{display:none}
+.r7-qsave button{appearance:none;cursor:pointer;width:100%;min-height:42px;border-radius:12px;border:1px dashed var(--ed-ink-700);background:transparent;color:var(--ed-ink-300);font:600 14px var(--ed-font-body)}
+.r7-qsave button:hover:not(:disabled){border-color:var(--ed-brand-signal);color:var(--ed-paper)}
+.r7-qsave button:disabled{cursor:default;color:var(--ed-brand-signal);border-style:solid}
 
 /* R296 · the holding screen for a pass opened where its room is not known (Figma Screens 268:11045) */
 html.v7-passhold body > *:not(#v7PassHold){visibility:hidden!important}
@@ -13148,7 +13221,7 @@ var PED = (function(){
     { const was = { l3: ENGINE.air.l3, rg: ENGINE.air.rg }; takeAir('l3', true); takeAir('rg', true); const one = !(ENGINE.air.l3 && ENGINE.air.rg); ENGINE.air.l3 = was.l3; ENGINE.air.rg = was.rg; add('V5 · a lower third replaces the one before it', one, 'taking Market while a lower third is up takes the lower zone: only one of them is on air'); }
     { const strips = [...document.querySelectorAll('#v3strips .strip')].filter(s => !(s._seat && s._seat.caller)), before = PROGRAM.seat, target = strips.find(s => (s._seat || null) !== before); if (target) { target.querySelector('.ccap').click(); const previewed = S.pvw === target && PROGRAM.seat === before; take(); const cut = target._seat ? PROGRAM.seat === target._seat : !PROGRAM.seat; setProgram(before, before ? 'screen' : 'stage');
         add('V5 · a click previews a source; TAKE cuts it to air', previewed && cut, 'clicked ' + (target._seat ? ovFirst(target._seat) : 'the stage') + ': PVW only · TAKE: on program · restored'); } }
-    { const dk = document.body.dataset.layout === 'desktop' ? $('pdDock') : (document.body.classList.contains('v7-phone') && !document.body.classList.contains('v7-manual') && $('v7Nav')) || $('pdTabbar'), r = dk ? dk.getBoundingClientRect() : null; /* R230: on a phone outside Manual, the V7 bottom bar replaces the old tab bar */ add('V5 · the bottom bar is on screen at every size — ' + ({ desktop: 'the dock', portrait: 'the tab bar', landscape: 'the side rail' })[document.body.dataset.layout], r && r.height > 40 && r.top >= 0 && r.bottom <= innerHeight + 1, r ? 'top ' + Math.round(r.top) + ' · bottom ' + Math.round(r.bottom) + ' of a ' + innerHeight + ' px window' : 'missing'); }
+    { const dk = document.body.dataset.layout === 'desktop' ? $('pdDock') : (document.body.classList.contains('v7-phone') && !document.body.classList.contains('v7-manual') && $('v7Nav')) || $('pdTabbar'), r = dk ? dk.getBoundingClientRect() : null; /* R230: on a phone outside Manual, the V7 bottom bar replaces the old tab bar */ add('V5 · the bottom bar is on screen at every size — ' + ({ desktop: 'the dock', portrait: 'the tab bar', landscape: 'the side rail' })[document.body.dataset.layout] + (document.body.classList.contains('v7-fresh') ? ' (R401: on the start screen it waits for a room)' : ''), document.body.classList.contains('v7-fresh') ? !(r && r.height > 0) : r && r.height > 40 && r.top >= 0 && r.bottom <= innerHeight + 1, document.body.classList.contains('v7-fresh') ? 'start screen: the bar is put away until a room exists' : r ? 'top ' + Math.round(r.top) + ' · bottom ' + Math.round(r.bottom) + ' of a ' + innerHeight + ' px window' : 'missing'); }
     const scale = parseFloat(getComputedStyle(hz).getPropertyValue('--ov-s')); add('V5 · the graphics are drawn at 1920×1080 and scaled to the frame', Math.abs(scale - hz.clientWidth / 1920) < .002, 'scale ' + (scale || 0).toFixed(4) + ' for a frame ' + hz.clientWidth + ' px wide');
     add('V5 · every layer and production switch has a key on the dock', ['L1', 'L2', 'L3', 'L4', 'cam', 'mic', 'screen', 'rec', 'set'].every(k => el.dock.querySelector('[data-lay="' + k + '"]')) && !['L5', 'auto'].some(k => el.dock.querySelector('[data-lay="' + k + '"]')) && !root.querySelector('#pdLock, [data-layout]') && TOOLS.every(t => $('pdSet').querySelector('[data-tool="' + t[0] + '"]')), 'L1–L4 and five production keys; L5 holds and AUTO live once, in the alert queue and the Director tab (no duplicate keys, no AUTO · LOCK or layout picker: the director and PIN PROGRAM do those jobs); the tools drawer (contests, beats, replay, standings, readers, multiview, evals, build) is reachable from Settings');
     add('V5 · panels with no service behind them say SIMULATED', ['social', 'integrity', 'sponsors', 'clips'].every(k => { S.tab = k; return /SIMULATED/.test(panelHTML()); }), 'Social, Integrity, Sponsors and Clips each carry the mark'); S.tab = 'social'; paintPanel(true);
@@ -17414,16 +17487,17 @@ var HOME7 = (function(){
   function newContest(){ if (stale()) discard(); try { NEWC.open(1); } catch (e) {} }
   function resume(){ enter(); try { ROOM7.open(); } catch (e) {} }
   function take(){ try { return typeof SESSION7 !== 'undefined' && SESSION7._S.take || null; } catch (e) { return null; } }
+  /* R401 · the landing is one decision: New contest. The brand sits top-left; a room kept from before is offered as a card;
+     a pass or watch link folds away behind one line (most hosts never need it); the bottom bar and the rail wait for a room */
   function html(){ const t = take(), hr = new Date().getHours(), hi = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
-    return '<div class="h7-card" role="region" aria-labelledby="h7T">' +
-      '<svg class="h7-mark" viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg>' +
-      '<span class="h7-k">' + hi.toUpperCase() + ' · EARNDUEL PRODUCER</span>' +
+    return '<header class="h7-top"><svg class="h7-logo" viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg><span>EarnDuel <b>Producer</b></span></header>' +
+      '<div class="h7-card" role="region" aria-labelledby="h7T">' +
+      '<span class="h7-k">' + hi.toUpperCase() + '</span>' +
       '<h1 id="h7T">Start a contest</h1>' +
-      '<p class="h7-sub">Make a room, send boarding passes, and go live when everyone is in. Nothing is on air until you say so.</p>' +
-      '<div class="h7-acts"><button class="h7-go" data-h7="new" type="button"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4.5V15.5M4.5 10H15.5"/></svg>New contest</button>' +
-      '<form class="h7-join" data-h7="join"><input id="h7Link" placeholder="Paste a pass or watch link" aria-label="A pass or watch link" autocomplete="off"><button type="submit">Open</button></form></div>' +
-      '<p class="h7-err" id="h7Err" role="alert" hidden></p>' +
+      '<p class="h7-sub">Create a room, invite your traders, and go live when everyone is in. Nothing goes on air until you say so.</p>' +
+      '<div class="h7-acts"><button class="h7-go" data-h7="new" type="button"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4.5V15.5M4.5 10H15.5"/></svg>New contest</button></div>' +
       resumeHTML() +
+      '<details class="h7-link"><summary>Have a pass or watch link?</summary><form class="h7-join" data-h7="join"><input id="h7Link" placeholder="Paste the link" aria-label="A pass or watch link" autocomplete="off"><button type="submit">Open</button></form><p class="h7-err" id="h7Err" role="alert" hidden></p></details>' +
       (t ? '<div class="h7-take"><span class="h7-k">YOUR LAST TAKE</span><b>' + esc(t.name) + '</b><span>' + new Date(t.at).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + (t.loud && isFinite(t.loud.I) ? ' · ' + t.loud.I.toFixed(1) + ' LUFS' : '') + '</span><button data-h7="take" type="button">Save the take</button></div>' : '') +
       '</div>'; }
   function resumeHTML(){ const r = stale(); if (!r) return ''; const out = (r.passes || []).filter(p => p.status !== 'revoked').length;
@@ -17443,11 +17517,12 @@ var HOME7 = (function(){
     if (!S.el) { S.el = document.createElement('div'); S.el.id = 'v7Home'; (document.getElementById('pd') || document.body).appendChild(S.el);
       S.el.addEventListener('click', e => { const b = e.target.closest('[data-h7]'); if (!b || b.tagName === 'FORM') return; if (b.dataset.h7 === 'new') newContest(); else if (b.dataset.h7 === 'resume') resume(); else if (b.dataset.h7 === 'take') { try { SESSION7.saveTake(); } catch (x) {} } });
       S.el.addEventListener('submit', e => { e.preventDefault(); join(S.el.querySelector('#h7Link').value); }); }
-    const h = html(); if (h !== S.last) { const keep = document.activeElement && document.activeElement.id === 'h7Link' ? S.el.querySelector('#h7Link').value : null; S.el.innerHTML = h; S.last = h; if (keep !== null) { const i = S.el.querySelector('#h7Link'); i.value = keep; i.focus(); } }
+    const h = html(); if (h !== S.last) { const keep = document.activeElement && document.activeElement.id === 'h7Link' ? S.el.querySelector('#h7Link').value : null, dt = S.el.querySelector('details.h7-link'), wasOpen = !!(dt && dt.open);
+      S.el.innerHTML = h; S.last = h; if (wasOpen || keep !== null) { const d2 = S.el.querySelector('details.h7-link'); if (d2) d2.open = true; } if (keep !== null) { const i = S.el.querySelector('#h7Link'); i.value = keep; i.focus(); } }
     S.el.hidden = false; place(); }
   /* a pass link (#contest=…&role=seat&pass=…) or a watch link (#watch=…) opens in this tab */
   function join(txt){ const err = S.el && S.el.querySelector('#h7Err'), s = String(txt || '').trim(), i = s.indexOf('#'), hash = i >= 0 ? s.slice(i) : '';
-    if (!/^#(contest=|watch=)/.test(hash)) { if (err) { err.textContent = 'That is not a pass or watch link. A pass link has “#contest=”; a watch link has “#watch=”.'; err.hidden = false; } return false; }
+    if (!/^#(contest=|watch=)/.test(hash)) { const d = S.el && S.el.querySelector('details.h7-link'); if (d) d.open = true; if (err) { err.textContent = 'That is not a pass or watch link. A pass link has “#contest=”; a watch link has “#watch=”.'; err.hidden = false; } return false; }
     location.hash = hash; location.reload(); return true; }
   function init(){ if (switched()) S.entered = true; if (S.iv || (typeof WATCHMODE !== 'undefined' && WATCHMODE) || (typeof TESTSEAT_TAB !== 'undefined' && TESTSEAT_TAB)) return; S.iv = setInterval(() => { try { tick(); } catch (e) {} }, 300); addEventListener('resize', place); try { tick(); } catch (e) {} }
   function evals(){ const R = [], add = (n, ok, d) => R.push({ name: n, ok: !!ok, detail: d || '' }), v = V(); if (!v || !document.getElementById('pd') || (v.host && !v.host())) return R;
@@ -17574,12 +17649,44 @@ var RAIL7 = (function(){
   ];
   /* R400 · on the start screen (no contest yet) Show, Watch and Seats have nothing true to show: they say so and offer New
      contest, never a default contest's clock or watch link (standing rule 6: no fact on screen that the room did not give) */
+  /* R401 · Quick start: on the start screen the rail keeps one key, Show, and it opens ready-made shows. A pick fills New
+     contest (format, field, pre-show, round, break) and puts the cursor in Name: type a name, Create the room. The host can
+     save a room's set-up as their own quick start (kept in this browser until rooms and templates live on the server). */
+  const QS_KEY = 'ed.qs.v1';
+  const QS_HOUSE = [
+    { id: 'h-paper-duel', name: 'Paper duel', play: 'paper', size: 2, pre: 2, round: 15, brk: 0, why: 'Two traders, one round. The quickest show to run.' },
+    { id: 'h-paper-four', name: 'Paper four', play: 'paper', size: 4, pre: 3, round: 20, brk: 3, why: 'Semi-final then final. The standard Paper night.' },
+    { id: 'h-floor-four', name: 'Open Floor four', play: 'floor', size: 4, pre: 5, round: 30, brk: 5, why: 'Each trader on their own account; verified fills only.' },
+    { id: 'h-venue-duel', name: 'Venues duel', play: 'canvas', size: 2, pre: 2, round: 15, brk: 0, why: 'Two traders inside a partner venue’s app.' }
+  ];
+  const FMT = { paper: 'Paper', floor: 'Open Floor', canvas: 'Venues' };
+  const qsMine = () => { try { const a = JSON.parse(localStorage.getItem(QS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const qsKeep = a => { try { localStorage.setItem(QS_KEY, JSON.stringify(a.slice(0, 8))); } catch (e) {} };
+  const rounds = n => n <= 1 ? 1 : Math.round(Math.log2(n));
+  const qsMeta = t => FMT[t.play] + ' · ' + (t.size === 1 ? 'solo' : t.size + ' traders') + ' · ' + rounds(t.size) + (rounds(t.size) === 1 ? ' round' : ' rounds') + ' of ' + t.round + ' min' + (t.brk && rounds(t.size) > 1 ? ' · ' + t.brk + '-min breaks' : '');
+  const qsEsc = x => String(x == null ? '' : x).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+  const qsCard = (t, mine) => '<li class="r7-qs-card" data-play="' + qsEsc(t.play) + '"><button type="button" class="r7-qs-use" data-r7qs="' + qsEsc(t.id) + '"><span class="r7-qs-badge" aria-hidden="true">' + qsEsc((FMT[t.play] || '?').charAt(0)) + '</span><span class="r7-qs-txt"><b>' + qsEsc(t.name) + '</b><span>' + qsEsc(qsMeta(t)) + '</span>' + (t.why ? '<em>' + qsEsc(t.why) + '</em>' : '') + '</span><span class="r7-qs-go" aria-hidden="true">Use →</span></button>' + (mine ? '<button type="button" class="r7-qs-del" data-r7qsdel="' + qsEsc(t.id) + '" aria-label="Remove ' + qsEsc(t.name) + ' from your quick starts">×</button>' : '') + '</li>';
+  function qsHTML(){ const mine = qsMine();
+    return '<p class="r7-qs-lede">Pick a show, type its name, and create the room. You can change any setting before you create it.</p>' +
+      (mine.length ? '<span class="r7-qs-k">YOURS</span><ul class="r7-qs-list">' + mine.map(t => qsCard(t, true)).join('') + '</ul>' : '') +
+      '<span class="r7-qs-k">READY-MADE</span><ul class="r7-qs-list">' + QS_HOUSE.map(t => qsCard(t, false)).join('') + '</ul>' +
+      '<button type="button" class="r7-qs-blank" data-r7new>Start from a blank contest</button>'; }
+  function qsUse(id){ const t = QS_HOUSE.concat(qsMine()).find(x => x.id === id), v = window.__V7; if (!t || !v) return;
+    close();
+    try { if (typeof HOME7 !== 'undefined' && HOME7.stale()) HOME7.discard(); } catch (e) {}
+    try { v.setPlay(t.play); } catch (e) {}
+    try { v.setCfg({ size: t.size, preshowMin: t.pre || 0, roundMin: t.round, breakMin: t.brk || 0 }); if (t.venue) v.setCfg({ venue: t.venue }); } catch (e) {}
+    try { if (typeof NEWC !== 'undefined') NEWC.open(1); } catch (e) {}
+    setTimeout(() => { const n = document.getElementById('r7Name'); if (n) n.focus(); }, 260); }
+  function qsSave(){ const v = window.__V7; if (!v) return; const c = v.contest(); let venue = null; try { if (c.play === 'canvas' && typeof CANVAS !== 'undefined') venue = CANVAS.venue().id; } catch (e) {}
+    const t = { id: 'm-' + Date.now().toString(36), name: (c.name || 'My show') + ' set-up', play: c.play === 'reveal' ? 'floor' : c.play, size: c.size, pre: c.preshowMin || 0, round: c.roundMin, brk: c.breakMin || 0, venue, at: Date.now() };
+    qsKeep([t].concat(qsMine().filter(x => !(x.play === t.play && x.size === t.size && x.pre === t.pre && x.round === t.round && x.brk === t.brk && x.venue === t.venue))));
+    try { v.toast('SAVED AS A QUICK START · IT IS ON THE START SCREEN’S QUICK START'); } catch (e) {} }
   const EMPTY = {
-    show: ['No show yet', 'The clock, Go live and the bell appear here once you create a contest.'],
     watch: ['No watch link yet', 'Every contest gets its own watch link to share. Create a contest to get one.'],
     seats: ['No seats yet', 'Your seat and your players’ seats appear here once you create a contest.']
   };
-  const empty = k => EMPTY[k] ? '<div class="r7-empty" role="status"><span class="r7-empty-ic" aria-hidden="true">' + svg(k) + '</span><b>' + EMPTY[k][0] + '</b><p>' + EMPTY[k][1] + '</p><button type="button" class="r7-empty-go" data-r7new><span aria-hidden="true">+</span> New contest</button></div>' : '';
+  const empty = k => k === 'show' ? '<div class="r7-empty r7-qs" role="region" aria-label="Quick start"></div>' : EMPTY[k] ? '<div class="r7-empty" role="status"><span class="r7-empty-ic" aria-hidden="true">' + svg(k) + '</span><b>' + EMPTY[k][0] + '</b><p>' + EMPTY[k][1] + '</p><button type="button" class="r7-empty-go" data-r7new><span aria-hidden="true">+</span> New contest</button></div>' : '';
   const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   const svg = k => '<svg viewBox="0 0 20 20" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>';
   const active = () => !!document.getElementById('pd') && document.body.classList.contains('producer') && !(typeof WATCHMODE !== 'undefined' && WATCHMODE) && !(typeof TESTSEAT_TAB !== 'undefined' && TESTSEAT_TAB);
@@ -17596,7 +17703,12 @@ var RAIL7 = (function(){
       const sh = document.createElement('section'); sh.className = 'r7-sheet'; sh.id = 'r7s-' + g.k; sh.dataset.k = g.k;
       sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-labelledby', 'r7t-' + g.k); sh.tabIndex = -1; sh.inert = true;
       sh.innerHTML = '<div class="r7-grab" aria-hidden="true"><i></i></div><header class="r7-h"><div><b id="r7t-' + g.k + '">' + g.title + '</b><span>' + g.sub + '</span></div><button type="button" class="r7-x" aria-label="Close ' + g.title + '"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg></button></header>' + empty(g.k) + '<div class="r7-body"></div>';
-      const ne = sh.querySelector('[data-r7new]'); if (ne) ne.addEventListener('click', () => { close(); try { if (typeof HOME7 !== 'undefined') HOME7.newContest(); else if (typeof NEWC !== 'undefined') NEWC.open(); } catch (e) {} });
+      sh.addEventListener('click', e => { const t = e.target;
+        if (t.closest('[data-r7new]')) { close(); try { if (typeof HOME7 !== 'undefined') HOME7.newContest(); else if (typeof NEWC !== 'undefined') NEWC.open(); } catch (x) {} return; }
+        const u = t.closest('[data-r7qs]'); if (u) { qsUse(u.dataset.r7qs); return; }
+        const d = t.closest('[data-r7qsdel]'); if (d) { qsKeep(qsMine().filter(x => x.id !== d.dataset.r7qsdel)); paintQS(); return; }
+        if (t.closest('[data-r7qsave]')) { qsSave(); const b = t.closest('[data-r7qsave]'); b.textContent = 'Saved as a quick start ✓'; b.disabled = true; } });
+      if (g.k === 'show') { const sv = document.createElement('div'); sv.className = 'r7-qsave'; sv.innerHTML = '<button type="button" data-r7qsave>Save this set-up as a quick start</button>'; sh.appendChild(sv); }
       sh.querySelector('.r7-x').addEventListener('click', () => close());
       wireDrag(sh);
       host.appendChild(sh); S.sheets[g.k] = sh; S.slots[g.k] = sh.querySelector('.r7-body');
@@ -17610,6 +17722,7 @@ var RAIL7 = (function(){
     const prev = S.open;
     if (prev) { closeNow(prev, true); }
     const sh = S.sheets[k]; S.open = k; S.lastFocus = btn || document.activeElement;
+    if (k === 'show') { paintQS(); const sv = sh.querySelector('[data-r7qsave]'); if (sv) { sv.disabled = false; sv.textContent = 'Save this set-up as a quick start'; } }
     document.body.classList.add('r7-open');
     sh.inert = false; sh.classList.remove('out'); sh.style.transform = '';
     // stagger the body's direct children in
@@ -17630,6 +17743,11 @@ var RAIL7 = (function(){
     S.rail.querySelectorAll('[data-r7]').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-expanded', 'false'); });
     if (S.lastFocus && S.lastFocus.focus) try { S.lastFocus.focus({ preventScroll: true }); } catch (e) {}
   }
+
+  function paintQS(){ const sh = S.sheets.show; if (!sh) return; const box = sh.querySelector('.r7-qs'), fresh = document.body.classList.contains('v7-fresh');
+    const b = sh.querySelector('#r7t-show'), sub = b && b.nextElementSibling; if (b) b.textContent = fresh ? 'Quick start' : 'Show'; if (sub) sub.textContent = fresh ? 'Start from a ready-made show' : 'Clock · Go live · the bell';
+    sh.setAttribute('aria-label', fresh ? 'Quick start' : 'Show');
+    if (box && fresh) box.innerHTML = qsHTML(); }
 
   /* ---------- drag the handle or header down to dismiss ---------- */
   function wireDrag(sh){
@@ -17667,6 +17785,9 @@ var RAIL7 = (function(){
     const clk = document.getElementById('hBig'); const ct = clk ? (clk.getAttribute('aria-label') || '').trim() : '';
     const showB = b('show'); if (showB) showB.dataset.state = counting > 0 ? 'bell' : started ? 'live' : doors ? 'doors' : live ? 'live' : 'off';
     const fresh = document.body.classList.contains('v7-fresh'); /* R400 · no contest yet: no clock to show */
+    { const sb = b('show'), lb = sb && sb.querySelector('.r7-lb'), want = fresh ? 'Quick start' : 'Show'; if (lb && lb.textContent !== want) { lb.textContent = want; sb.setAttribute('aria-label', want); }
+      const sv = S.sheets.show && S.sheets.show.querySelector('.r7-qsave'); if (sv) { let pre = true; try { pre = window.__V7.contest().startedAt === null && !window.__V7.ui().live; } catch (e) {} sv.hidden = fresh || !pre; }
+      if (S.open === 'show') { const t = S.sheets.show.querySelector('#r7t-show'); if (t && t.textContent !== (fresh ? 'Quick start' : 'Show')) paintQS(); } }
     set('show', fresh ? '' : counting > 0 ? 'Round ' + Math.ceil(counting / 1000) + 's' : doors && !started ? 'Ring' : ct, counting > 0 ? 'bell' : started || live ? (doors && !started ? 'doors' : 'live') : '');
     let cam = false; try { cam = !!window.__V7.cam(); } catch (e) {}
     let tsOn = false; try { tsOn = typeof TESTSEAT !== 'undefined' && Object.keys(TESTSEAT._S.seats || {}).some(id => TESTSEAT.connected(id)); } catch (e) {}

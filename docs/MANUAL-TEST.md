@@ -33,12 +33,14 @@ Allow the camera and microphone when Chrome asks. Headphones stop echo.
 
 | Do | Expect |
 |---|---|
-| Open the console | "Start a contest", **New contest**, a box to paste a pass or watch link, and **Open**. Nothing on air. |
+| Open the console | The brand at top-left, "Start a contest", one line, and one button: **New contest**. There is no bottom bar. The rail shows one key: **Quick start**. |
 | Wait 6 s | It stays on the start screen and doesn't jump into an old room. |
-| Type `hello` in the link box → Open | A clear error that the link isn't a pass or watch link. |
-| Click each rail button on the right (Show, Watch, Seats, Director) | A **centred modal** with a blurred backdrop. Show, Watch and Seats say there is no contest yet and offer **New contest**. Director shows its settings. ×, Escape or a click outside closes it (R400). |
-| **New contest** inside one of those modals | The modal closes and New contest opens. |
-| **Known** | There is no loading skeleton (B6). The landing remake is still to come (A6). |
+| **Have a pass or watch link?** → type `hello` → Open | A link box opens, then a clear error that it isn't a pass or watch link. |
+| Rail **Quick start** | A centred modal: Paper duel, Paper four, Open Floor four and Venues duel (and YOURS if you saved any). |
+| Pick **Paper four** | New contest opens with Paper · 4 · 3m pre-show · 20m rounds · 3m break, and the cursor in Name. Type a name → **Create the room**. |
+| In the room: rail **Show** → **Save this set-up as a quick start** | "Saved as a quick start ✓". Reload: the start screen's Quick start lists it under YOURS (× removes it). |
+| Reload with a room in progress | A **Resume** card under New contest. |
+| **Known** | There is no loading skeleton yet (B6). |
 
 ## 2 · New contest (step 1 of 3, the room)
 

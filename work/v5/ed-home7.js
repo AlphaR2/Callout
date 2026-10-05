@@ -36,16 +36,17 @@ var HOME7 = (function(){
   function newContest(){ if (stale()) discard(); try { NEWC.open(1); } catch (e) {} }
   function resume(){ enter(); try { ROOM7.open(); } catch (e) {} }
   function take(){ try { return typeof SESSION7 !== 'undefined' && SESSION7._S.take || null; } catch (e) { return null; } }
+  /* R401 · the landing is one decision: New contest. The brand sits top-left; a room kept from before is offered as a card;
+     a pass or watch link folds away behind one line (most hosts never need it); the bottom bar and the rail wait for a room */
   function html(){ const t = take(), hr = new Date().getHours(), hi = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
-    return '<div class="h7-card" role="region" aria-labelledby="h7T">' +
-      '<svg class="h7-mark" viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg>' +
-      '<span class="h7-k">' + hi.toUpperCase() + ' · EARNDUEL PRODUCER</span>' +
+    return '<header class="h7-top"><svg class="h7-logo" viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg><span>EarnDuel <b>Producer</b></span></header>' +
+      '<div class="h7-card" role="region" aria-labelledby="h7T">' +
+      '<span class="h7-k">' + hi.toUpperCase() + '</span>' +
       '<h1 id="h7T">Start a contest</h1>' +
-      '<p class="h7-sub">Make a room, send boarding passes, and go live when everyone is in. Nothing is on air until you say so.</p>' +
-      '<div class="h7-acts"><button class="h7-go" data-h7="new" type="button"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4.5V15.5M4.5 10H15.5"/></svg>New contest</button>' +
-      '<form class="h7-join" data-h7="join"><input id="h7Link" placeholder="Paste a pass or watch link" aria-label="A pass or watch link" autocomplete="off"><button type="submit">Open</button></form></div>' +
-      '<p class="h7-err" id="h7Err" role="alert" hidden></p>' +
+      '<p class="h7-sub">Create a room, invite your traders, and go live when everyone is in. Nothing goes on air until you say so.</p>' +
+      '<div class="h7-acts"><button class="h7-go" data-h7="new" type="button"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4.5V15.5M4.5 10H15.5"/></svg>New contest</button></div>' +
       resumeHTML() +
+      '<details class="h7-link"><summary>Have a pass or watch link?</summary><form class="h7-join" data-h7="join"><input id="h7Link" placeholder="Paste the link" aria-label="A pass or watch link" autocomplete="off"><button type="submit">Open</button></form><p class="h7-err" id="h7Err" role="alert" hidden></p></details>' +
       (t ? '<div class="h7-take"><span class="h7-k">YOUR LAST TAKE</span><b>' + esc(t.name) + '</b><span>' + new Date(t.at).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + (t.loud && isFinite(t.loud.I) ? ' · ' + t.loud.I.toFixed(1) + ' LUFS' : '') + '</span><button data-h7="take" type="button">Save the take</button></div>' : '') +
       '</div>'; }
   function resumeHTML(){ const r = stale(); if (!r) return ''; const out = (r.passes || []).filter(p => p.status !== 'revoked').length;
@@ -65,11 +66,12 @@ var HOME7 = (function(){
     if (!S.el) { S.el = document.createElement('div'); S.el.id = 'v7Home'; (document.getElementById('pd') || document.body).appendChild(S.el);
       S.el.addEventListener('click', e => { const b = e.target.closest('[data-h7]'); if (!b || b.tagName === 'FORM') return; if (b.dataset.h7 === 'new') newContest(); else if (b.dataset.h7 === 'resume') resume(); else if (b.dataset.h7 === 'take') { try { SESSION7.saveTake(); } catch (x) {} } });
       S.el.addEventListener('submit', e => { e.preventDefault(); join(S.el.querySelector('#h7Link').value); }); }
-    const h = html(); if (h !== S.last) { const keep = document.activeElement && document.activeElement.id === 'h7Link' ? S.el.querySelector('#h7Link').value : null; S.el.innerHTML = h; S.last = h; if (keep !== null) { const i = S.el.querySelector('#h7Link'); i.value = keep; i.focus(); } }
+    const h = html(); if (h !== S.last) { const keep = document.activeElement && document.activeElement.id === 'h7Link' ? S.el.querySelector('#h7Link').value : null, dt = S.el.querySelector('details.h7-link'), wasOpen = !!(dt && dt.open);
+      S.el.innerHTML = h; S.last = h; if (wasOpen || keep !== null) { const d2 = S.el.querySelector('details.h7-link'); if (d2) d2.open = true; } if (keep !== null) { const i = S.el.querySelector('#h7Link'); i.value = keep; i.focus(); } }
     S.el.hidden = false; place(); }
   /* a pass link (#contest=…&role=seat&pass=…) or a watch link (#watch=…) opens in this tab */
   function join(txt){ const err = S.el && S.el.querySelector('#h7Err'), s = String(txt || '').trim(), i = s.indexOf('#'), hash = i >= 0 ? s.slice(i) : '';
-    if (!/^#(contest=|watch=)/.test(hash)) { if (err) { err.textContent = 'That is not a pass or watch link. A pass link has “#contest=”; a watch link has “#watch=”.'; err.hidden = false; } return false; }
+    if (!/^#(contest=|watch=)/.test(hash)) { const d = S.el && S.el.querySelector('details.h7-link'); if (d) d.open = true; if (err) { err.textContent = 'That is not a pass or watch link. A pass link has “#contest=”; a watch link has “#watch=”.'; err.hidden = false; } return false; }
     location.hash = hash; location.reload(); return true; }
   function init(){ if (switched()) S.entered = true; if (S.iv || (typeof WATCHMODE !== 'undefined' && WATCHMODE) || (typeof TESTSEAT_TAB !== 'undefined' && TESTSEAT_TAB)) return; S.iv = setInterval(() => { try { tick(); } catch (e) {} }, 300); addEventListener('resize', place); try { tick(); } catch (e) {} }
   function evals(){ const R = [], add = (n, ok, d) => R.push({ name: n, ok: !!ok, detail: d || '' }), v = V(); if (!v || !document.getElementById('pd') || (v.host && !v.host())) return R;

@@ -152,3 +152,25 @@ a Fly token (P4).
   through); screenshots reviewed.
 - Docs updated: rulebook (R400), `docs/MANUAL-TEST.md`, `docs/ui/AUDIT.md` (A6), `CLAUDE.md` (next rule R401)
 - Open: the full layering scale (B1: the Paper terminal still covers everything) and the landing remake (A6) come next.
+
+### 2026-10-05 — Daniel (with Claude) — R401: a focused landing and Quick start
+- Commit(s): this commit
+- Rule(s): R401 (new)
+- What changed:
+  - The start screen shows the brand top-left, the headline, one line and a single **New contest**. The pass/watch
+    link box folds behind "Have a pass or watch link?".
+  - The bottom bar is hidden until a room exists.
+  - The rail keeps one key on the start screen, **Quick start**: four ready-made shows plus the host's saved
+    set-ups. A pick fills New contest and focuses Name.
+  - In a room, before the bell, Show offers "Save this set-up as a quick start" (kept in this browser for now).
+  - The V5 check "the bottom bar is on screen at every size" now allows the start screen. It is a counted patch in
+    `build_producer7.py`; the test `work/sg/home.py` opens the link fold before typing.
+- Why: the user asked for a landing with less friction and distraction, a rail that keeps only what helps a quick
+  start, and Show as an instant template.
+- Files: `work/v5/ed-home7.js`, `ed-home7.css`, `ed-rail.js`, `ed-rail.css`, `build_producer7.py`, `rb_v2.html`;
+  `work/sg/home.py`; shipped (outputs, work/v7.html, work/cold).
+- Tested: `t2` 348/348; `home` 348 ×3; `room` 349; `room2` 356; `ps` 360; `at`, `flrounds` 360, `pprounds` 368,
+  `show` 359 (before the eval patch, unaffected); a quick-start walk at 1440×900 (rail shows only Quick start → modal
+  → Paper four fills 4/3/20/3, focus in Name → create → save → listed under YOURS on return); screenshots reviewed.
+- Docs updated: rulebook (R401), `docs/MANUAL-TEST.md` section 1, `CLAUDE.md` (next R402)
+- Open: a loading skeleton for the whole app (queued by the user for later; B6).

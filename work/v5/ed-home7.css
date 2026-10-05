@@ -37,3 +37,40 @@ body.pd[data-layout="desktop"] #pdRow{justify-content:center;padding-right:16px}
 /* R400 · the start screen sits in the console's layer now (so the rail's modals open above it); the Console / Desk
    switch, which lives at the page level, has nothing to switch before a contest exists, so it is put away here */
 body.v7-fresh #v6Face{display:none!important}
+
+/* ---------- R401 · the landing: one decision, nothing else asking for attention ----------
+   Before a room exists the bottom bar (camera, mic, screen, record, settings) has nothing to act on, so it waits; it comes
+   back the moment a room is created or resumed. The rail stays (the founder's teammate's call, 5 Oct): its modals say
+   what each section holds and offer New contest (R400). */
+body.v7-fresh #pdDock,body.v7-fresh #v7Nav{display:none!important}
+#v7Home{grid-template-rows:auto 1fr;place-items:initial;padding:0;
+  background:radial-gradient(900px 520px at 50% 38%,color-mix(in srgb,var(--ed-brand-volt) 7%,transparent),transparent 65%),
+             radial-gradient(1400px 900px at 50% 120%,color-mix(in srgb,var(--ed-brand-signal) 5%,transparent),transparent 60%),var(--ed-ink-950)}
+#v7Home .h7-top{display:flex;align-items:center;gap:10px;padding:22px 28px;font:500 14px var(--ed-font-body);color:var(--ed-ink-300);letter-spacing:.01em}
+#v7Home .h7-top b{color:var(--ed-paper);font-weight:700}
+#v7Home .h7-logo{width:28px;height:28px}
+#v7Home .h7-card{align-self:center;justify-self:center;width:min(560px,calc(100% - 32px));gap:0;padding:0 0 9vh;animation:h7in 520ms cubic-bezier(.16,1,.3,1) both}
+#v7Home .h7-k{font:600 11px var(--ed-font-mono);letter-spacing:.16em;color:var(--ed-brand-signal);margin-bottom:14px}
+#v7Home h1{font-size:clamp(40px,5.4vw,64px);line-height:1;letter-spacing:-.025em;margin:0 0 16px}
+#v7Home .h7-sub{font-size:16px;line-height:1.55;max-width:42ch;margin:0 0 30px}
+#v7Home .h7-acts{margin:0;width:auto}
+#v7Home .h7-go{min-height:56px;padding:0 30px;border-radius:14px;font-size:17px;gap:10px;
+  box-shadow:0 14px 38px -14px color-mix(in srgb,var(--ed-brand-volt) 60%,transparent),inset 0 -2px 0 color-mix(in srgb,var(--ed-ink-950) 18%,transparent);
+  transition:transform 180ms cubic-bezier(.34,1.56,.64,1),box-shadow 180ms ease,filter 160ms ease}
+#v7Home .h7-go:hover{filter:brightness(1.05);box-shadow:0 18px 44px -14px color-mix(in srgb,var(--ed-brand-volt) 72%,transparent),inset 0 -2px 0 color-mix(in srgb,var(--ed-ink-950) 18%,transparent)}
+#v7Home .h7-go:active{transform:scale(.97)}
+#v7Home .h7-go:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:4px}
+/* a room kept from before: a quiet card under the main action */
+#v7Home .h7-res{margin-top:28px;text-align:left;background:color-mix(in srgb,var(--ed-ink-900) 88%,transparent);border-color:var(--ed-ink-800)}
+/* the link box folds behind one line */
+#v7Home .h7-link{margin-top:26px;width:100%;display:flex;flex-direction:column;align-items:center}
+#v7Home .h7-link summary{list-style:none;cursor:pointer;font:500 14px var(--ed-font-body);color:var(--ed-ink-300);padding:6px 10px;border-radius:8px;transition:color 160ms ease}
+#v7Home .h7-link summary::-webkit-details-marker{display:none}
+#v7Home .h7-link summary:hover,#v7Home .h7-link[open] summary{color:var(--ed-paper)}
+#v7Home .h7-link summary:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+#v7Home .h7-link .h7-join{margin-top:10px;width:min(420px,100%);max-width:none;flex:none}
+#v7Home .h7-link[open] .h7-join{animation:h7in 280ms cubic-bezier(.16,1,.3,1) both}
+#v7Home .h7-link .h7-err{margin-top:10px;max-width:420px}
+#v7Home .h7-take{margin-top:30px}
+@keyframes h7in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){#v7Home .h7-card,#v7Home .h7-link[open] .h7-join{animation:none}#v7Home .h7-go{transition:none}}

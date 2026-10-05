@@ -118,3 +118,39 @@ body.v7-fresh .r7-sheet:has(.r7-empty) .r7-body{display:none}
   body:not(.v7-phone) .r7-sheet,body:not(.v7-phone) .r7-sheet.on{transform:translate(-50%,-50%)}
   .r7-empty-go{transition:none}
 }
+
+/* ---------- R401 · Quick start ---------- */
+/* on the start screen the rail keeps the one key that starts a show fast */
+body.v7-fresh #v7Rail .r7-btn:not([data-r7="show"]){display:none}
+body.v7-fresh .r7-sheet .r7-qs{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:10px;padding:16px 20px 22px;overflow-y:auto;min-height:0}
+.r7-qs-lede{margin:0 0 4px;font:400 14px/1.5 var(--ed-font-body);color:var(--ed-ink-300)}
+.r7-qs-k{margin-top:6px;font:600 10.5px var(--ed-font-mono);letter-spacing:.14em;color:var(--ed-ink-500)}
+.r7-qs-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.r7-qs-card{position:relative}
+.r7-qs-use{appearance:none;cursor:pointer;width:100%;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:14px 16px;text-align:left;
+  border-radius:14px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-800);color:var(--ed-paper);
+  transition:border-color 160ms ease,background-color 160ms ease,transform 180ms cubic-bezier(.34,1.56,.64,1)}
+.r7-qs-use:hover{border-color:var(--ed-brand-signal);background:color-mix(in srgb,var(--ed-ink-800) 80%,var(--ed-brand-signal))}
+.r7-qs-use:active{transform:scale(.985)}
+.r7-qs-use:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+.r7-qs-badge{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:700 17px var(--ed-font-display,var(--ed-font-body));background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);color:var(--ed-brand-volt)}
+.r7-qs-card[data-play="floor"] .r7-qs-badge{color:var(--ed-brand-signal)}
+.r7-qs-card[data-play="canvas"] .r7-qs-badge{color:var(--ed-event-violet,var(--ed-brand-signal))}
+.r7-qs-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.r7-qs-txt b{font:700 15.5px/1.2 var(--ed-font-body)}
+.r7-qs-txt span{font:500 11.5px/1.35 var(--ed-font-mono);color:var(--ed-ink-300);letter-spacing:.01em}
+.r7-qs-txt em{font:400 13px/1.4 var(--ed-font-body);font-style:normal;color:var(--ed-ink-500)}
+.r7-qs-go{font:600 13px var(--ed-font-body);color:var(--ed-brand-signal);white-space:nowrap;opacity:.75;transition:opacity 160ms ease}
+.r7-qs-use:hover .r7-qs-go{opacity:1}
+.r7-qs-card:has(.r7-qs-del) .r7-qs-use{padding-right:46px}
+.r7-qs-del{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:1px solid var(--ed-ink-700);background:var(--ed-ink-900);color:var(--ed-ink-300);cursor:pointer;font:500 15px/1 var(--ed-font-body)}
+.r7-qs-del:hover{color:var(--ed-paper);border-color:var(--ed-ink-500)}
+.r7-qs-blank{appearance:none;cursor:pointer;margin-top:6px;align-self:center;padding:10px 14px;border:0;border-radius:10px;background:transparent;color:var(--ed-ink-300);font:500 14px var(--ed-font-body)}
+.r7-qs-blank:hover{color:var(--ed-paper);background:var(--ed-ink-800)}
+.r7-qs-blank:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+/* in a room, before the bell: keep this room's set-up as a quick start */
+.r7-qsave{flex:none;padding:12px 20px 18px;border-top:1px solid var(--ed-ink-800)}
+.r7-qsave[hidden],body.v7-fresh .r7-qsave{display:none}
+.r7-qsave button{appearance:none;cursor:pointer;width:100%;min-height:42px;border-radius:12px;border:1px dashed var(--ed-ink-700);background:transparent;color:var(--ed-ink-300);font:600 14px var(--ed-font-body)}
+.r7-qsave button:hover:not(:disabled){border-color:var(--ed-brand-signal);color:var(--ed-paper)}
+.r7-qsave button:disabled{cursor:default;color:var(--ed-brand-signal);border-style:solid}
