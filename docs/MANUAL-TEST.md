@@ -36,7 +36,9 @@ Allow the camera and microphone when Chrome asks. Headphones stop echo.
 | Open the console | "Start a contest", **New contest**, a box to paste a pass or watch link, and **Open**. Nothing on air. |
 | Wait 6 s | It stays on the start screen and doesn't jump into an old room. |
 | Type `hello` in the link box → Open | A clear error that the link isn't a pass or watch link. |
-| **Known** | The rail (Show, Watch, Seats, Director) and the dock (Camera, Mic…) already show here (A6). There is no loading skeleton (B6). |
+| Click each rail button on the right (Show, Watch, Seats, Director) | A **centred modal** with a blurred backdrop. Show, Watch and Seats say there is no contest yet and offer **New contest**. Director shows its settings. ×, Escape or a click outside closes it (R400). |
+| **New contest** inside one of those modals | The modal closes and New contest opens. |
+| **Known** | There is no loading skeleton (B6). The landing remake is still to come (A6). |
 
 ## 2 · New contest (step 1 of 3, the room)
 
@@ -120,13 +122,13 @@ Allow the camera and microphone when Chrome asks. Headphones stop echo.
 
 | Do | Expect |
 |---|---|
-| Rail **Show** | The clock, Go live, the bell, the Console / Desk (phone) switch. **Known**: it repeats other controls (B3). |
+| Rail **Show** | The clock, Go live, the bell, and the Console / Desk (phone) switch: Console is the full producer view, Desk is the player's trading desk (built for a phone) where the host trades their own seat. **Known**: it repeats other controls (B3). |
 | Rail **Watch** | The watch link with **Copy**, **Open** and **Share kit** (the share images to download). |
 | Rail **Seats** | My seat (Playing or Producing only), the Paper terminal, the camera, and the test seat (TEST ONLY). |
 | Rail **Director** | Auto / Assist / Manual, the tabs (Director, Room, Social, Integrity, Sponsors, Seats, Motion, Clips, Show kit, Ledger), and Pace. **Known**: the profile says REVEAL in a Paper room (B4). |
 | Dock **Camera / Mic / Screen / Record** | Each toggles. Record shows REC and "Recording the program". |
 | Dock **Settings** | Caller volume, beats per minute, lower-third spacing, tools. **Known**: the bell bar covers it (B1). |
-| Escape, ×, or a click outside | Each sheet closes. |
+| Escape, ×, or a click outside | Each modal closes. Every rail section opens as a centred modal over the console (R400). |
 
 ## 10 · The test seat (see the show as a player)
 

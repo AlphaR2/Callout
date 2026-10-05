@@ -29,6 +29,14 @@ var RAIL7 = (function(){
     { k: 'seats', label: 'Seats', title: 'Seats', sub: 'My seat · test seat' },
     { k: 'director', label: 'Director', title: 'Director', sub: 'Director · Room · Social · Integrity · more' }
   ];
+  /* R400 · on the start screen (no contest yet) Show, Watch and Seats have nothing true to show: they say so and offer New
+     contest, never a default contest's clock or watch link (standing rule 6: no fact on screen that the room did not give) */
+  const EMPTY = {
+    show: ['No show yet', 'The clock, Go live and the bell appear here once you create a contest.'],
+    watch: ['No watch link yet', 'Every contest gets its own watch link to share. Create a contest to get one.'],
+    seats: ['No seats yet', 'Your seat and your players’ seats appear here once you create a contest.']
+  };
+  const empty = k => EMPTY[k] ? '<div class="r7-empty" role="status"><span class="r7-empty-ic" aria-hidden="true">' + svg(k) + '</span><b>' + EMPTY[k][0] + '</b><p>' + EMPTY[k][1] + '</p><button type="button" class="r7-empty-go" data-r7new><span aria-hidden="true">+</span> New contest</button></div>' : '';
   const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   const svg = k => '<svg viewBox="0 0 20 20" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>';
   const active = () => !!document.getElementById('pd') && document.body.classList.contains('producer') && !(typeof WATCHMODE !== 'undefined' && WATCHMODE) && !(typeof TESTSEAT_TAB !== 'undefined' && TESTSEAT_TAB);
@@ -44,7 +52,8 @@ var RAIL7 = (function(){
     for (const g of GROUPS) {
       const sh = document.createElement('section'); sh.className = 'r7-sheet'; sh.id = 'r7s-' + g.k; sh.dataset.k = g.k;
       sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-labelledby', 'r7t-' + g.k); sh.tabIndex = -1; sh.inert = true;
-      sh.innerHTML = '<div class="r7-grab" aria-hidden="true"><i></i></div><header class="r7-h"><div><b id="r7t-' + g.k + '">' + g.title + '</b><span>' + g.sub + '</span></div><button type="button" class="r7-x" aria-label="Close ' + g.title + '"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg></button></header><div class="r7-body"></div>';
+      sh.innerHTML = '<div class="r7-grab" aria-hidden="true"><i></i></div><header class="r7-h"><div><b id="r7t-' + g.k + '">' + g.title + '</b><span>' + g.sub + '</span></div><button type="button" class="r7-x" aria-label="Close ' + g.title + '"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg></button></header>' + empty(g.k) + '<div class="r7-body"></div>';
+      const ne = sh.querySelector('[data-r7new]'); if (ne) ne.addEventListener('click', () => { close(); try { if (typeof HOME7 !== 'undefined') HOME7.newContest(); else if (typeof NEWC !== 'undefined') NEWC.open(); } catch (e) {} });
       sh.querySelector('.r7-x').addEventListener('click', () => close());
       wireDrag(sh);
       host.appendChild(sh); S.sheets[g.k] = sh; S.slots[g.k] = sh.querySelector('.r7-body');
@@ -82,7 +91,8 @@ var RAIL7 = (function(){
   /* ---------- drag the handle or header down to dismiss ---------- */
   function wireDrag(sh){
     const zone = el => el.closest('.r7-grab') || (el.closest('.r7-h') && !el.closest('button'));
-    sh.addEventListener('pointerdown', e => { if (!zone(e.target) || e.button > 0) return; S.drag = { sh, y0: e.clientY, t0: performance.now(), dy: 0, id: e.pointerId }; sh.setPointerCapture(e.pointerId); sh.classList.add('drag'); });
+    /* R400 · drag-to-dismiss belongs to the phone's bottom sheet; on a computer the sheet is a centred modal */
+    sh.addEventListener('pointerdown', e => { if (!document.body.classList.contains('v7-phone') || !zone(e.target) || e.button > 0) return; S.drag = { sh, y0: e.clientY, t0: performance.now(), dy: 0, id: e.pointerId }; sh.setPointerCapture(e.pointerId); sh.classList.add('drag'); });
     sh.addEventListener('pointermove', e => { const d = S.drag; if (!d || d.sh !== sh) return; d.dy = Math.max(0, e.clientY - d.y0); sh.style.transform = 'translateY(' + d.dy + 'px)'; S.scrim.style.opacity = String(Math.max(0, 1 - d.dy / (sh.offsetHeight * 0.9))); });
     const end = () => { const d = S.drag; if (!d || d.sh !== sh) return; S.drag = null; sh.classList.remove('drag'); S.scrim.style.opacity = '';
       const v = d.dy / Math.max(1, performance.now() - d.t0); if (d.dy > sh.offsetHeight * 0.28 || v > 0.6) close(); else sh.style.transform = ''; };
@@ -113,7 +123,8 @@ var RAIL7 = (function(){
     let started = false; try { started = window.__V7.contest().startedAt !== null; } catch (e) {}
     const clk = document.getElementById('hBig'); const ct = clk ? (clk.getAttribute('aria-label') || '').trim() : '';
     const showB = b('show'); if (showB) showB.dataset.state = counting > 0 ? 'bell' : started ? 'live' : doors ? 'doors' : live ? 'live' : 'off';
-    set('show', counting > 0 ? 'Round ' + Math.ceil(counting / 1000) + 's' : doors && !started ? 'Ring' : ct, counting > 0 ? 'bell' : started || live ? (doors && !started ? 'doors' : 'live') : '');
+    const fresh = document.body.classList.contains('v7-fresh'); /* R400 · no contest yet: no clock to show */
+    set('show', fresh ? '' : counting > 0 ? 'Round ' + Math.ceil(counting / 1000) + 's' : doors && !started ? 'Ring' : ct, counting > 0 ? 'bell' : started || live ? (doors && !started ? 'doors' : 'live') : '');
     let cam = false; try { cam = !!window.__V7.cam(); } catch (e) {}
     let tsOn = false; try { tsOn = typeof TESTSEAT !== 'undefined' && Object.keys(TESTSEAT._S.seats || {}).some(id => TESTSEAT.connected(id)); } catch (e) {}
     set('seats', tsOn ? 'Test on' : cam ? 'Cam on' : '', tsOn ? 'test' : cam ? 'cam' : '');

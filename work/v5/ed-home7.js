@@ -59,7 +59,10 @@ var HOME7 = (function(){
   function tick(){ const f = fresh(); if (f !== S.on) { S.on = f; document.body.classList.toggle('v7-fresh', f);
       if (f) { try { const v = V(); if (v.contest().play === 'reveal') v.setPlay('floor'); } catch (e) {} /* Reveal is shelved (R245): a fresh console never starts on it */ } }
     if (!f) { if (S.el) S.el.hidden = true; return; }
-    if (!S.el) { S.el = document.createElement('div'); S.el.id = 'v7Home'; document.body.appendChild(S.el);
+    /* R400 · the start screen lives in the console's layer (#pd), under the rail and its modals, so a rail modal opened
+       here shows above it instead of behind it (#pd is position:fixed, its own stacking context) */
+    if (S.el && !S.el.isConnected) { S.el = null; S.last = ''; }
+    if (!S.el) { S.el = document.createElement('div'); S.el.id = 'v7Home'; (document.getElementById('pd') || document.body).appendChild(S.el);
       S.el.addEventListener('click', e => { const b = e.target.closest('[data-h7]'); if (!b || b.tagName === 'FORM') return; if (b.dataset.h7 === 'new') newContest(); else if (b.dataset.h7 === 'resume') resume(); else if (b.dataset.h7 === 'take') { try { SESSION7.saveTake(); } catch (x) {} } });
       S.el.addEventListener('submit', e => { e.preventDefault(); join(S.el.querySelector('#h7Link').value); }); }
     const h = html(); if (h !== S.last) { const keep = document.activeElement && document.activeElement.id === 'h7Link' ? S.el.querySelector('#h7Link').value : null; S.el.innerHTML = h; S.last = h; if (keep !== null) { const i = S.el.querySelector('#h7Link'); i.value = keep; i.focus(); } }

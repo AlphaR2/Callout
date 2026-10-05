@@ -82,3 +82,39 @@ body.v7-sheet #v7Rail{opacity:0;pointer-events:none}
 body.r7-open #v7Nav{opacity:0;pointer-events:none;transition:opacity var(--r7-out) var(--r7-exit)}
 /* touch: the close key is 44 px on phones (Design · touch targets) */
 @media (pointer:coarse),(max-width:760px){.r7-x{width:44px;height:44px}}
+
+/* ---------- R400 · on a computer the rail opens a centred modal (the phone keeps its bottom sheet) ----------
+   The founder's console asked for bottom sheets anchored beside the rail; on a desktop they read as panels stuck to the
+   edge, and on the start screen they opened behind it. Now: centred over the console, a soft blur behind, a deep shadow,
+   a short rise-and-scale in (EarnDuel · Motion: in 420 ms enter, out 240 ms exit), Escape / × / a click outside closes. */
+body:not(.v7-phone) #v7RailScrim{background:color-mix(in srgb,var(--ed-ink-950) 64%,transparent);-webkit-backdrop-filter:blur(6px) saturate(.9);backdrop-filter:blur(6px) saturate(.9)}
+body:not(.v7-phone) .r7-sheet{top:50%;left:50%;right:auto;bottom:auto;margin:0;
+  width:min(620px,calc(100vw - 2 * var(--r7-w) - 32px));max-height:min(86vh,860px);
+  border:1px solid var(--ed-ink-700);border-radius:20px;padding-bottom:0;
+  box-shadow:0 48px 120px -24px color-mix(in srgb,var(--ed-ink-950) 92%,transparent),0 18px 44px color-mix(in srgb,var(--ed-ink-950) 70%,transparent),inset 0 1px 0 color-mix(in srgb,var(--ed-paper) 6%,transparent);
+  opacity:0;transform:translate(-50%,-50%) translateY(16px) scale(.97);
+  transition:transform var(--r7-out) var(--r7-exit),opacity var(--r7-out) var(--r7-exit),visibility 0s linear var(--r7-out)}
+body:not(.v7-phone) .r7-sheet.on{opacity:1;transform:translate(-50%,-50%);transition:transform var(--r7-in) var(--r7-enter),opacity 220ms ease,visibility 0s}
+body:not(.v7-phone) .r7-sheet[data-k="director"]{width:min(800px,calc(100vw - 2 * var(--r7-w) - 32px))}
+body:not(.v7-phone) .r7-grab{display:none}
+body:not(.v7-phone) .r7-h{cursor:default;padding:18px 20px 14px}
+body:not(.v7-phone) .r7-h b{font-size:19px}
+body:not(.v7-phone) .r7-body{padding:16px 20px 22px}
+body:not(.v7-phone) .r7-body #pdTabs{flex-wrap:wrap;overflow:visible;row-gap:6px}
+
+/* ---------- R400 · empty states on the start screen (no contest yet) ---------- */
+.r7-empty{display:none}
+body.v7-fresh .r7-sheet .r7-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:34px 24px 30px}
+body.v7-fresh .r7-sheet:has(.r7-empty) .r7-body{display:none}
+.r7-empty-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--ed-ink-800);border:1px solid var(--ed-ink-700);color:var(--ed-brand-signal);margin-bottom:4px}
+.r7-empty b{font:700 18px/1.2 var(--ed-font-display,var(--ed-font-body));color:var(--ed-paper)}
+.r7-empty p{margin:0;max-width:40ch;font:400 14px/1.5 var(--ed-font-body);color:var(--ed-ink-300)}
+.r7-empty-go{appearance:none;cursor:pointer;margin-top:8px;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:12px;border:1px solid var(--ed-brand-volt);background:var(--ed-brand-volt);color:var(--ed-ink-950);font:700 15px var(--ed-font-body);transition:transform 180ms var(--r7-punch),filter 160ms ease}
+.r7-empty-go:hover{filter:brightness(1.06)}
+.r7-empty-go:active{transform:scale(.96)}
+.r7-empty-go:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:3px}
+
+@media (prefers-reduced-motion: reduce){
+  body:not(.v7-phone) .r7-sheet,body:not(.v7-phone) .r7-sheet.on{transform:translate(-50%,-50%)}
+  .r7-empty-go{transition:none}
+}

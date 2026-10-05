@@ -34,3 +34,6 @@ body.pd[data-layout="desktop"] #pdRow{justify-content:center;padding-right:16px}
 /* R291 · a closed sheet is hidden, not only transparent: no keyboard focus or screen reader lands in a sheet nobody can see (the fade still plays) */
 .sheet:not(.on){visibility:hidden;transition:opacity var(--ed-duration-m,.2s),visibility 0s linear var(--ed-duration-m,.2s)}
 .sheet.on{visibility:visible;transition:opacity var(--ed-duration-m,.2s),visibility 0s}
+/* R400 · the start screen sits in the console's layer now (so the rail's modals open above it); the Console / Desk
+   switch, which lives at the page level, has nothing to switch before a contest exists, so it is put away here */
+body.v7-fresh #v6Face{display:none!important}

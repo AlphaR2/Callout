@@ -129,3 +129,26 @@ a Fly token (P4).
   console and pass site 200.
 - Docs updated: this guide
 - Open: none. Testing is on this one computer; several players are simulated with Incognito, Safari and extra Chrome profiles (section 15).
+
+### 2026-10-05 — Daniel (with Claude) — R400: the rail opens centred modals, above the start screen
+- Commit(s): this commit
+- Rule(s): R400 (new)
+- What changed:
+  - On a computer, the rail's Show, Watch, Seats and Director open as a centred modal: blurred backdrop, deep shadow,
+    a rise-and-scale in, closed by ×, Escape or a click outside. The phone keeps its bottom sheet.
+  - The start screen moved into the console's layer (`#pd`), so the modals open above it.
+  - Before a contest exists, Show, Watch and Seats show an empty state with **New contest**. The rail's Show button
+    shows no clock, and the Console / Desk switch is hidden.
+  - Director's tabs wrap instead of being cut off.
+- Why: the user's first test found the rail's sheets opening behind the start screen, with only a strip showing at the
+  bottom. The cause: `#pd` is `position:fixed` (its own stacking context), and the start screen on the page
+  (z 2147481500) covered everything inside it. The sheets also showed a default contest's clock and watch link that no
+  room had given (standing rule 6).
+- Files: `work/v5/ed-rail.js`, `ed-rail.css`, `ed-home7.js`, `ed-home7.css`, `work/v5/rb_v2.html`; shipped to
+  `outputs/perch-producer-v7.html`, `work/v7.html`, `work/cold/perch-producer-v7.html`.
+- Tested: `t2` 348/348; `home` 348 ×3 sizes; `room` 349; `room2` 356; a modal check at 2000×1300 (each modal
+  centred at 0,0 offset, the top element is the modal, Escape and a click outside close it, New contest from the
+  empty state opens New contest, no page errors); a page-level layer scan on the start screen (nothing shows
+  through); screenshots reviewed.
+- Docs updated: rulebook (R400), `docs/MANUAL-TEST.md`, `docs/ui/AUDIT.md` (A6), `CLAUDE.md` (next rule R401)
+- Open: the full layering scale (B1: the Paper terminal still covers everything) and the landing remake (A6) come next.
