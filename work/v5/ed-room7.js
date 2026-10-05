@@ -98,7 +98,8 @@ var ROOM7 = (function(){
   function mount(){ const G = GLx(), v = V(), r = cur(), box = S.el && S.el.querySelector('#rmDrum');
     if (box && G && G.mountDrums && !box.firstChild) G.mountDrums(box, { lock: r ? ['size'] : [], lockWhy: { size: 'THE FIELD IS FIXED ONCE THE ROOM EXISTS · START A NEW CONTEST FOR ANOTHER SIZE' }, changed: k => { const r2 = cur(); if (r2 && k === 'turn') { r2.play = v.contest().play; save(); } prev(); const h = S.el.querySelector('.rm-h .rm-k'); if (h && r2) h.textContent = hdr(r2); } });
     prev(); passPrev(); }
-  function prev(){ const G = GLx(), el = S.el && S.el.querySelector('#rmPrev'); if (!el || !G || !G.previewHTML) return; el.innerHTML = '<span class="rm-k">PREVIEW · THE OPENING TITLE ON AIR</span>' + G.previewHTML(); }
+  function prev(){ const G = GLx(), el = S.el && S.el.querySelector('#rmPrev'); if (!el || !G || !G.previewHTML) return; let ph = G.previewHTML(); try { const c = V().contest(); if (S.view !== 'room' && !draft().name.trim() && c.name) ph = ph.split('EARNDUEL · ' + esc(String(c.name).toUpperCase())).join('EARNDUEL · YOUR CONTEST'); } catch (e) {} /* R402: no name typed, no made-up name on the preview */
+    el.innerHTML = '<span class="rm-k">PREVIEW · THE OPENING TITLE ON AIR</span>' + ph; }
   /* R280: the pass as it will be sent, redrawn as the name is typed */
   function passPrev(){ const el = S.el && S.el.querySelector('#rmPass'), K = kit(), r = cur(); if (!el || !K || !r) return; const n = S.el.querySelector('#r7PName'), name = n ? n.value : '';
     const seed = 2 + live(r).length; let svg = ''; try { svg = K.renderInvite(S.pv, { name, seed, seat: 'C-' + pad(seed) }); } catch (e) { svg = ''; }
@@ -108,12 +109,12 @@ var ROOM7 = (function(){
   function htmlCreate(){ const d = draft();
     return '<header class="rm-h"><span class="rm-k">NEW CONTEST · 1 OF 3 · THE ROOM</span><button class="rm-x" data-r7="close" aria-label="Close">×</button></header>' +
       '<div class="rm-body"><div class="rm-form">' +
-      '<label class="rm-f"><span>Name</span><input id="r7Name" maxlength="48" placeholder="Thursday Open" value="' + esc(d.name) + '" required></label>' +
+      '<label class="rm-f"><span>Name</span><input id="r7Name" maxlength="48" placeholder="Name your contest, e.g. Thursday Open" value="' + esc(d.name) + '" required></label>' +
       '<div class="rm-f"><span>The show <i>spin a drum, tap a value or use the arrow keys</i></span><div id="rmDrum" class="rm-drum"></div><em>The field is fixed once the room exists; the format and the times stay open until the bell.</em></div>' +
       '<div class="rm-f"><span>When</span><div class="rm-line">' + seg('mode', [['now', 'Now'], ['at', 'At a time']], d.mode) + (d.mode === 'at' ? '<input id="r7At" type="time" value="' + esc(d.at) + '" aria-label="Start time">' : '') + '</div></div>' +
       '<label class="rm-f"><span>Sponsorship <i>optional</i></span><input id="r7Sp" maxlength="40" placeholder="Presented by …" value="' + esc(d.sponsor) + '"></label>' +
       (S.err ? '<p class="rm-err" role="alert">' + esc(S.err) + '</p>' : '') +
-      '<button class="rm-go" data-r7="create"' + (d.name.trim() ? '' : ' aria-disabled="true"') + '>Create the room</button>' +
+      '<div class="rm-actbar"><button class="rm-go" data-r7="create"' + (d.name.trim() ? '' : ' aria-disabled="true"') + '>Create the room</button><span class="rm-hint">Type a name to create the room</span></div>' + /* R402: the action stays in reach on a short window and says why it waits */
       '<p class="rm-note">Invite-only. The open lobby and qualifiers are shelved; markets and house rules use the house defaults.</p>' +
       '</div><div class="rm-side"><div id="rmPrev" class="rm-mon"></div>' + (d.sponsor ? '<span class="rm-psp">PRESENTED BY ' + esc(d.sponsor).toUpperCase() + '</span>' : '') + '</div></div>'; }
   function htmlRoom(r){ const v = V(), started = v.contest().startedAt !== null, n = joined(r), L = live(r), isFull = full(r);

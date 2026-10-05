@@ -222,15 +222,53 @@ sub("const live = ((typeof HOSTPLAY !== 'undefined' && HOSTPLAY.on() ? HOSTPLAY.
 sub("{ k: 'turn', lab: 'FORMAT', vals: ['reveal', 'floor', 'canvas', 'paper'],", "{ k: 'turn', lab: 'FORMAT', vals: ['floor', 'paper', 'canvas'] /* R245: Reveal is shelved, off the drum; its code stays behind the format flag */,", 'R245: Reveal off the FORMAT drum')
 sub("return { render, go, gate, evals, reset, state: S, get step(){ return S.step; }, get asked(){ return S.asked; } };",
     """/* R279 · the drum, the run of show and the preview monitor, mounted anywhere (New contest uses them): the same markup and the same tap, wheel, drag and arrow keys as the Go live sheet */
-  function mountDrums(box, o){ o = o || {}; const lock = new Set(o.lock || []); let drag = null;
-    const paint = () => { const sc = env.schedule(); box.innerHTML = '<div class="gl-drum' + (env.get('turn') === 'canvas' ? ' kid' : '') + '"><span class="band" aria-hidden="true"></span>' + drums().map(d => { const h0 = drum(d); return lock.has(d.k) ? h0.replace('class="gl-drum-col', 'class="gl-drum-col locked') : h0; }).join('') + '</div>' + (o.timeline === false ? '' : '<div class="gl-runrow"><span>RUN OF SHOW · BUILT FROM THE DRUMS</span><b>' + Math.round(sc.runtime / 60000) + ' MIN</b></div>' + timeline()); bind(); o.after && o.after(); };
-    const bind = () => box.querySelectorAll('.gl-drum-col').forEach(col => { const d = drums().find(x => x.k === col.dataset.drum), idx = () => d.vals.indexOf(env.get(d.k)), set = j => { if (lock.has(d.k)) { env.toast(o.lockWhy && o.lockWhy[d.k] || 'FIXED ONCE THE ROOM EXISTS'); return; } if (env.locked()) { env.toast('THE FORMAT IS FIXED ONCE THE CONTEST STARTS'); return; } j = Math.max(0, Math.min(d.vals.length - 1, j)); const v = d.vals[j]; if (v === env.get(d.k)) return; if (env.set(d.k, v) === false) return; paint(); const c2 = box.querySelector('[data-drum="' + d.k + '"]'); if (c2) c2.focus(); env.after && env.after(); o.changed && o.changed(d.k, v); };
-      col.addEventListener('click', e => { const r = e.target.closest('[data-i]'); if (r) set(+r.dataset.i); });
-      col.addEventListener('wheel', e => { e.preventDefault(); if (col._w && performance.now() - col._w < 180) return; col._w = performance.now(); set(idx() + (e.deltaY > 0 ? 1 : -1)); }, { passive: false });
-      col.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); set(idx() + 1); } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); set(idx() - 1); } else if (e.key === 'Home') { e.preventDefault(); set(0); } else if (e.key === 'End') { e.preventDefault(); set(d.vals.length - 1); } });
-      col.addEventListener('pointerdown', e => { drag = { y: e.clientY, i: idx() }; try { col.setPointerCapture(e.pointerId); } catch (_) {} });
-      col.addEventListener('pointerup', e => { const s0 = drag; drag = null; if (!s0) return; const dy = e.clientY - s0.y; if (Math.abs(dy) > 14) set(s0.i - Math.round(dy / 34)); else { const hit = document.elementFromPoint(e.clientX, e.clientY), r = hit && hit.closest('[data-i]'); if (r && col.contains(r)) set(+r.dataset.i); } }); });
-    paint(); return { paint }; }
+  /* R402 (teammate line) · the drum moves like a drum: every value sits on one track that slides (no re-render per step); a drag
+     follows the pointer and keeps its momentum, the wheel or trackpad steps one value at a time and saves when it settles, a tap
+     or an arrow key glides there. Rows scale (never change font size), so a long value never spills into the next column. */
+  function mountDrums(box, o){ o = o || {}; const lock = new Set(o.lock || []), RH = 36, MID = 70, reduce = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+    const sig = () => drums().map(d => d.k + ':' + d.vals.length).join('|');
+    let built = '';
+    const runHTML = () => { const sc = env.schedule(); return '<div class="gl-runrow"><span>RUN OF SHOW · BUILT FROM THE DRUMS</span><b>' + Math.round(sc.runtime / 60000) + ' MIN</b></div>' + timeline(); };
+    const colHTML = d => { const i = Math.max(0, d.vals.indexOf(env.get(d.k))), locked = env.locked() || lock.has(d.k);
+      return '<div class="gl-drum-col' + (locked ? ' locked' : '') + (d.child ? ' child' : '') + '" data-drum="' + d.k + '" role="listbox" tabindex="0" aria-label="' + d.lab + '" aria-activedescendant="gld-' + d.k + '-' + i + '"><i class="lab">' + d.lab + '</i><div class="gl-wheel"><div class="gl-track">' +
+        d.vals.map((v, j) => '<span class="r" id="gld-' + d.k + '-' + j + '" role="option" aria-selected="' + (j === i) + '" data-i="' + j + '" data-d="' + Math.min(3, Math.abs(j - i)) + '">' + esc(d.txt(v)) + '</span>').join('') + '</div></div></div>'; };
+    const place = (col, pos, anim) => { const tr = col.querySelector('.gl-track'); if (!tr) return; tr.style.transition = anim && !reduce ? 'transform 300ms cubic-bezier(.22,1,.36,1)' : 'none'; tr.style.transform = 'translateY(' + (MID - pos * RH) + 'px)';
+      const near = Math.round(pos); tr.querySelectorAll('.r').forEach((r, j) => { const dd = String(Math.min(3, Math.abs(j - near))); if (r.dataset.d !== dd) r.dataset.d = dd; }); };
+    const paint = () => { built = sig();
+      box.innerHTML = '<div class="gl-drum smooth' + (env.get('turn') === 'canvas' ? ' kid' : '') + '"><span class="band" aria-hidden="true"></span>' + drums().map(colHTML).join('') + '</div>' + (o.timeline === false ? '' : '<div class="gl-runwrap">' + runHTML() + '</div>');
+      box.querySelectorAll('.gl-drum-col').forEach(col => { const d = drums().find(x => x.k === col.dataset.drum); col._pos = Math.max(0, d.vals.indexOf(env.get(d.k))); place(col, col._pos, false); bind(col); });
+      o.after && o.after(); };
+    const sync = () => box.querySelectorAll('.gl-drum-col').forEach(col => { const d = drums().find(x => x.k === col.dataset.drum); if (!d) return; const i = Math.max(0, d.vals.indexOf(env.get(d.k)));
+      col.setAttribute('aria-activedescendant', 'gld-' + d.k + '-' + i); col.querySelectorAll('.r').forEach((r, j) => r.setAttribute('aria-selected', String(j === i)));
+      if (col._pos !== i && !col._drag) { col._pos = i; place(col, i, true); } });
+    const commit = (col, j) => { const d = drums().find(x => x.k === col.dataset.drum); if (!d) return; const cur = Math.max(0, d.vals.indexOf(env.get(d.k)));
+      j = Math.max(0, Math.min(d.vals.length - 1, j));
+      const back = why => { if (why) env.toast(why); col._pos = cur; place(col, cur, true); };
+      if (lock.has(d.k)) return back(o.lockWhy && o.lockWhy[d.k] || 'FIXED ONCE THE ROOM EXISTS');
+      if (env.locked()) return back('THE FORMAT IS FIXED ONCE THE CONTEST STARTS');
+      if (j === cur) return back('');
+      const v = d.vals[j]; if (env.set(d.k, v) === false) return back('');
+      if (sig() !== built || (d.k === 'turn' && box.querySelector('.gl-drum').classList.contains('kid') !== (v === 'canvas'))) { const f = box.querySelector('.gl-drum-col[data-drum="' + d.k + '"]') === document.activeElement; paint(); if (f) { const c2 = box.querySelector('[data-drum="' + d.k + '"]'); if (c2) c2.focus(); } }
+      else { sync(); const rw = box.querySelector('.gl-runwrap'); if (rw) rw.innerHTML = runHTML(); }
+      env.after && env.after(); o.changed && o.changed(d.k, v); };
+    const go = (col, j) => { const d = drums().find(x => x.k === col.dataset.drum); if (!d) return; j = Math.max(0, Math.min(d.vals.length - 1, j)); col._pos = j; place(col, j, true); commit(col, j); };
+    function bind(col){ const d = () => drums().find(x => x.k === col.dataset.drum), n = () => (d() || { vals: [] }).vals.length;
+      let wAcc = 0, wT = 0;
+      col.addEventListener('wheel', e => { e.preventDefault(); if (col._drag) return; const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+        /* a mouse notch (a big delta) is one value; a trackpad's small deltas add up, one value per 38 px */
+        let steps; if (Math.abs(dy) >= 50) { steps = Math.sign(dy); wAcc = 0; } else { wAcc += dy; steps = Math.trunc(wAcc / 38); wAcc -= steps * 38; } if (steps) { const to = Math.max(0, Math.min(n() - 1, Math.round(col._pos) + steps)); if (to !== col._pos) { col._pos = to; place(col, to, true); } }
+        clearTimeout(wT); wT = setTimeout(() => { wAcc = 0; commit(col, Math.round(col._pos)); }, 180); }, { passive: false });
+      col.addEventListener('keydown', e => { const k = e.key, i = Math.round(col._pos); let to = null; if (k === 'ArrowDown' || k === 'ArrowRight') to = i + 1; else if (k === 'ArrowUp' || k === 'ArrowLeft') to = i - 1; else if (k === 'Home') to = 0; else if (k === 'End') to = n() - 1; else if (k === 'PageDown') to = i + 3; else if (k === 'PageUp') to = i - 3; if (to === null) return; e.preventDefault(); go(col, to); });
+      col.addEventListener('pointerdown', e => { if (e.button > 0) return; const p0 = col._pos; col._drag = { y0: e.clientY, p0, moved: false, pts: [[performance.now(), e.clientY]], id: e.pointerId }; try { col.setPointerCapture(e.pointerId); } catch (_) {} col.classList.add('dragging'); });
+      col.addEventListener('pointermove', e => { const g = col._drag; if (!g) return; const dy = e.clientY - g.y0; if (Math.abs(dy) > 4) g.moved = true; if (!g.moved) return;
+        let pos = g.p0 - dy / RH; const max = n() - 1; if (pos < 0) pos = pos * .35; else if (pos > max) pos = max + (pos - max) * .35; col._pos = pos; place(col, pos, false);
+        g.pts.push([performance.now(), e.clientY]); if (g.pts.length > 6) g.pts.shift(); });
+      const end = e => { const g = col._drag; if (!g) return; col._drag = null; col.classList.remove('dragging');
+        if (!g.moved) { const hit = document.elementFromPoint(e.clientX, e.clientY), r = hit && hit.closest('[data-i]'); if (r && col.contains(r)) go(col, +r.dataset.i); else place(col, Math.round(col._pos), true); return; }
+        const a = g.pts[0], b = g.pts[g.pts.length - 1], v = (b[1] - a[1]) / Math.max(16, b[0] - a[0]); /* px per ms */
+        go(col, Math.round(col._pos - (v * 140) / RH)); };
+      col.addEventListener('pointerup', end); col.addEventListener('pointercancel', end); }
+    paint(); return { paint, sync }; }
   return { render, go, gate, evals, reset, state: S, get step(){ return S.step; }, get asked(){ return S.asked; }, mountDrums, previewHTML: () => preview().split('<div class="gl-ctl">')[0], timelineHTML: () => timeline() };""", 'GL: mountDrums, previewHTML, timelineHTML')
 sub("  return { qr, open, close, paint, render, seats, show, thumb, bundle, zip, evals, ART, OPT };",
     """  /* R280 · a pass for someone not seated yet: the invitee's own boarding pass (and wallet pass, email) as it will be sent, from the same artwork */

@@ -104,3 +104,47 @@
 .pc7-seg button{appearance:none;cursor:pointer;font:600 13px var(--ed-font-body);padding:8px 12px;border-radius:8px;border:0;background:transparent;color:var(--ed-ink-300);min-height:36px}
 .pc7-seg button[aria-checked=true]{background:var(--ed-ink-700);color:var(--ed-paper)}
 .pc7-n{flex:1 1 100%;font:500 12px var(--ed-font-body);color:var(--ed-ink-500)}
+
+/* ---------- R402 · the drum moves like a drum (New contest) ----------
+   One sliding track per column. Rows keep one size and scale by their distance from the band (0 = chosen), so nothing
+   reflows while it moves and a long value is cut with an ellipsis inside its own column instead of overlapping the next. */
+.gl-drum.smooth{height:226px;user-select:none;-webkit-user-select:none}
+.gl-drum.smooth .band{top:105px;height:40px;transition:border-color 160ms ease}
+.gl-drum.smooth:focus-within .band{border-color:var(--ed-brand-signal)}
+.gl-drum.smooth .gl-drum-col{display:flex;flex-direction:column;align-items:stretch;min-width:0;overflow:hidden;padding:13px 0 0;cursor:grab}
+.gl-drum.smooth .gl-drum-col.dragging{cursor:grabbing}
+.gl-drum.smooth .gl-drum-col.locked{cursor:not-allowed}
+.gl-drum.smooth .gl-drum-col .lab{padding:0 12px}
+.gl-drum.smooth .gl-wheel{position:relative;height:176px;overflow:hidden;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 30%,#000 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 30%,#000 70%,transparent 100%)}
+.gl-drum.smooth .gl-track{position:absolute;left:0;right:0;top:0;will-change:transform}
+.gl-drum.smooth .gl-drum-col .r{display:block;height:36px;line-height:36px;margin:0;padding:0 12px;box-sizing:border-box;max-width:100%;
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;
+  font:600 17px/36px var(--ed-font-display,var(--ed-font-body));letter-spacing:-.01em;color:var(--ed-paper);
+  transform-origin:12px 50%;transition:transform 240ms cubic-bezier(.22,1,.36,1),opacity 240ms ease,color 200ms ease}
+.gl-drum.smooth .gl-drum-col .r[data-d="0"]{transform:scale(1);opacity:1}
+.gl-drum.smooth .gl-drum-col .r[data-d="1"]{transform:scale(.76);opacity:.5;color:var(--ed-ink-300)}
+.gl-drum.smooth .gl-drum-col .r[data-d="2"]{transform:scale(.66);opacity:.22;color:var(--ed-ink-300)}
+.gl-drum.smooth .gl-drum-col .r[data-d="3"]{transform:scale(.6);opacity:0}
+.gl-drum.smooth .gl-drum-col.dragging .r{transition:opacity 120ms ease,color 120ms ease,transform 120ms ease}
+.gl-drum.smooth .gl-drum-col.locked .r[data-d="0"]{color:var(--ed-ink-300)}
+.gl-drum.smooth.kid .gl-drum-col .r{font-size:15px;padding:0 10px}
+.gl-drum.smooth.kid .gl-drum-col .lab{padding:0 10px}
+.gl-drum.smooth .gl-drum-col:focus-visible{box-shadow:inset 0 0 0 2px var(--ed-brand-signal);border-radius:12px}
+@media (prefers-reduced-motion: reduce){.gl-drum.smooth .gl-drum-col .r{transition:none}}
+/* R402 · values sit clear of the band's edge */
+.gl-drum.smooth .band{left:8px;right:8px}
+.gl-drum.smooth .gl-drum-col .r,.gl-drum.smooth .gl-drum-col .lab{padding-left:16px;padding-right:12px}
+.gl-drum.smooth .gl-drum-col .r{transform-origin:16px 50%}
+.gl-drum.smooth.kid .gl-drum-col .r,.gl-drum.smooth.kid .gl-drum-col .lab{padding-left:14px;padding-right:8px}
+.gl-drum.smooth.kid .gl-drum-col .r{transform-origin:14px 50%}
+/* the name box's example reads as an example, not as a value */
+#r7Sheet #r7Name::placeholder{color:var(--ed-ink-500);font-style:italic}
+/* R402 · Create the room stays in reach (sticky at the foot of the sheet) and says why it waits */
+#r7Sheet .rm-actbar{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;gap:14px;margin:0 -20px -20px;padding:14px 20px 18px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--ed-ink-950) 0%,transparent),var(--ed-ink-950) 34%);}
+#r7Sheet .rm-actbar .rm-go{transition:opacity 160ms ease,transform 180ms cubic-bezier(.34,1.56,.64,1)}
+#r7Sheet .rm-actbar .rm-go:not([aria-disabled=true]):active{transform:scale(.97)}
+#r7Sheet .rm-hint{font:500 13px var(--ed-font-body);color:var(--ed-ink-500)}
+#r7Sheet .rm-go:not([aria-disabled=true])+.rm-hint{display:none}
+#r7Sheet .rm-actbar{background:var(--ed-ink-950);border-top:1px solid var(--ed-ink-800);box-shadow:0 -14px 24px -12px color-mix(in srgb,var(--ed-ink-950) 90%,transparent)}

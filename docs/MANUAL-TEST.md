@@ -47,14 +47,14 @@ Allow the camera and microphone when Chrome asks. Headphones stop echo.
 | Do | Expect |
 |---|---|
 | Bottom bar or centre → **New contest** | The room sheet: Name, the drum (FORMAT, FIELD, PRE-SHOW, ROUND, BREAK), the run of show, When, Sponsorship, and a preview on the right. |
-| Spin each drum (click a value, scroll, or use the arrow keys) | The run of show and the total minutes update. The preview title changes (Final, Semi-final, Quarter-final by field). |
+| Spin each drum: drag a column up or down, scroll the mouse wheel or trackpad over it, click a value, or focus it and use the arrow keys | The column glides smoothly and snaps to a value (one wheel notch = one value). Nothing overlaps the next column. The run of show and the total minutes update; the preview title changes (Final, Semi-final, Quarter-final by field). (R402) |
 | FORMAT → **Venues** | A **VENUE** column appears (Jupiter, Meteora, Hyperliquid, NectarFi…). |
 | FIELD → Solo, 2, 4, 8, 16 | The run of show gains or loses rounds and breaks. |
 | When → **At a time** → pick a time | A time box appears. |
 | Sponsorship → type "Presented by X" | The preview shows PRESENTED BY X. |
 | Leave Name empty | **Create the room** is disabled. |
 | Name it → **Create the room** | Step 2 of 3, the passes. The start screen is gone. |
-| **Known** | The drum is hard to use; the name placeholder looks like a real value (A2). |
+| After **Create the room**, try to change FIELD | It springs back and says the field is fixed once the room exists. |
 
 ## 3 · Passes (step 2 of 3)
 

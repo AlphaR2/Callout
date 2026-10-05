@@ -174,3 +174,33 @@ a Fly token (P4).
   → Paper four fills 4/3/20/3, focus in Name → create → save → listed under YOURS on return); screenshots reviewed.
 - Docs updated: rulebook (R401), `docs/MANUAL-TEST.md` section 1, `CLAUDE.md` (next R402)
 - Open: a loading skeleton for the whole app (queued by the user for later; B6).
+
+### 2026-10-05 — Daniel (with Claude) — R402: the New contest drum moves smoothly; fixes an R400 layout regression
+- Commit(s): this commit
+- Rule(s): R402 (new)
+- What changed:
+  - `mountDrums` (the V7 patch in `build_producer7.py`) is rewritten as a smooth wheel. Each column is one sliding
+    track. A drag follows the pointer, keeps its momentum and snaps. One mouse-wheel notch = one value (a trackpad
+    adds up, and the value is saved when the scroll settles). Tap, arrows, Home, End and Page Up/Down glide there.
+    Values scale (fixed font), so nothing overlaps the next column. A locked column springs back with its reason. The
+    run of show updates in place. Same API (`lock`, `lockWhy`, `changed`, `timeline`) and the same ARIA (listbox and
+    options).
+  - CSS in `ed-room7.css` (`.gl-drum.smooth`).
+  - The Name placeholder reads as an example ("Name your contest, e.g. Thursday Open").
+  - The preview says "YOUR CONTEST" until a name is typed (it showed the default "THURSDAY OPEN", a name nobody
+    gave).
+  - **Create the room** sits in a solid sticky bar at the foot of the sheet, so it is never below the fold (it was at
+    2000×722). While no name is typed, it says "Type a name to create the room".
+  - **Regression fix (from R400):** a closed rail modal sits centred at opacity 0, and the bell bar and take chip
+    took that as "the Show card is open" and moved inside it. The console's bell bar then overlapped the stage
+    (`first.py`: bell×stage). `ed-doors.js` and `ed-session7.js` now treat a closed rail modal as off screen.
+- Why: the user found the drum clunky and overlapping. R400 shipped without the first-time walk (the mic problem on
+  this Mac); the walk's layout check, run without `--live`, caught the overlap.
+- Files: `work/v5/build_producer7.py`, `ed-room7.css`, `ed-room7.js`, `ed-doors.js`, `ed-session7.js`, `rb_v2.html`;
+  shipped.
+- Tested: drum walk (wheel, drag, tap, keys, the Venues column, a locked field, no overflow, evals 356/356, no
+  errors); a New contest check at 2000×722 (Create in view, the hint, the preview name); `first.py 1440 900 new`
+  18/18, `first.py 2000 722 new` 18/18, `resume` 10/10; all suites green (t2 348, home 348 ×3, room 349, room2 356,
+  at, ps 360, flrounds 360, pprounds 368, show 359); `scripts/ci.sh` green; screenshots reviewed.
+- Docs updated: rulebook (R402), `docs/MANUAL-TEST.md` section 2, `CLAUDE.md` (next R403)
+- Open: from now on, every UI change also runs `first.py W H new` (no `--live`) before its commit.
