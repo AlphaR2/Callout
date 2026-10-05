@@ -20,3 +20,5 @@ work/v7-release.html
 home/producer-v7-release.html
 
 node_modules/
+.vercel
+.env*

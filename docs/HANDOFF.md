@@ -112,6 +112,7 @@ Shipped `outputs/perch-producer-v7.html` (2,642,558 bytes). The last day's work,
 | Rulebook | https://claude.ai/code/artifact/EdXejgRue4Z7o8WUUKtAFv |
 | Handover | https://claude.ai/code/artifact/M7Mr2vzvAAukGXneQe9d6B |
 | Pipeline | https://claude.ai/code/artifact/AUGPnidrbRNWpL3pyyGkPi |
+| Preview deploy (Vercel, team only) | https://earnduel-ro9z4lj85-nzubes-projects-672f23de.vercel.app |
 | Live Rooms build doc | https://claude.ai/code/artifact/YLeZ8tUzx7WDY3ADbQs3zL |
 | Overlay Sequencing | https://claude.ai/code/artifact/2U1Ui4aVnSrrPSWmp6xwyi |
 | Build valuation | https://claude.ai/code/artifact/QLieU6Kx66NoF3rGxrpcMj |
