@@ -1,0 +1,72 @@
+/* =====================================================================
+   EarnDuel V7 · R300 · Live Rooms P1: the host's room lives on the room service, so passes travel.
+   Served over https (the Vercel deploy), the console mirrors its room to /v1 (R237): the room when it is created,
+   each pass when it is sent (the pass link then carries the service's room id and token: ROOM7.passLink), the
+   doors at Go live, the bell, the close, and a revoke. Every 2.5 s it reads the room back and moves each pass forward
+   (sent → opened → accepted → joined → ready, never backwards, R275) from what really happened on other devices.
+   Offline (file://) it does nothing: the browser-only room (R274–R277) is unchanged.
+   The host's capability for its room (hostToken) is kept with the room in this browser, like the room itself.
+   ===================================================================== */
+var ROOMNET7 = (function(){
+  'use strict';
+  const ORDER = ['sent', 'opened', 'accepted', 'joined', 'ready'];
+  const S = { state: 'off', last: '', busy: false, seen: {}, log: [], stream: false };
+  const V = () => window.__V7 || null;
+  const on = () => /^https?:$/.test(location.protocol) && S.state !== 'down';
+  const note = (m) => { S.last = m; S.log.push([Date.now(), m]); if (S.log.length > 50) S.log.shift(); };
+  function req(method, path, body, tok){ const c = new AbortController(), t = setTimeout(() => c.abort(), 10000);
+    return fetch('/v1' + path, { method, credentials: 'omit', signal: c.signal, headers: Object.assign({ accept: 'application/json' }, body ? { 'content-type': 'application/json' } : {}, tok ? { authorization: 'Bearer ' + tok } : {}), body: body ? JSON.stringify(body) : undefined })
+      .then(r => r.json().then(b => ({ status: r.status, body: b }), () => ({ status: r.status, body: {} }))).finally(() => clearTimeout(t)); }
+  const room = () => { try { return ROOM7.cur(); } catch (e) { return null; } };
+  const save = () => { try { ROOM7.save(); } catch (e) {} };
+  const repaint = () => { try { ROOM7.paint(true); } catch (e) {} };
+
+  async function create(r){ const v = V(), c = v.contest();
+    const body = { name: r.name, play: ['floor', 'paper', 'canvas'].indexOf(r.play) >= 0 ? r.play : 'floor', size: [1, 2, 4, 8, 16].indexOf(c.size) >= 0 ? c.size : 4,
+      drum: { roundMin: c.roundMin || 30, breakMin: c.breakMin == null ? 5 : c.breakMin, preshowMin: c.preshowMin == null ? 5 : c.preshowMin },
+      timing: r.timing && r.timing.mode === 'at' && r.timing.at > Date.now() ? { mode: 'at', at: r.timing.at } : { mode: 'now' } };
+    const x = await req('POST', '/rooms', body);
+    if (x.status === 201) { r.net = { id: x.body.room.id, host: x.body.hostToken, at: Date.now() }; save(); note('room on the service · ' + r.net.id); repaint(); return true; }
+    note('the service did not take the room (' + x.status + (x.body.error ? ' · ' + x.body.error.code : '') + ')'); if (x.status === 501) S.state = 'nosignin'; return false; }
+  async function send(r, p){ const x = await req('POST', '/rooms/' + r.net.id + '/invites', { name: p.name, ...(p.contact ? { contact: p.contact } : {}) }, r.net.host);
+    if (x.status === 201) { p.net = x.body.pass.id; p.token = x.body.pass.token; save(); note('pass on the service · ' + p.name); repaint(); return true; }
+    note('the service refused the pass for ' + p.name + ' (' + x.status + ')'); return false; }
+  // a pass moves forward only, from what the service saw (R275); marked real (sim false), because it happened on a device
+  function merge(r, srv){ let ch = false;
+    (srv.passes || []).forEach(sp => { const p = r.passes.find(x => x.net === sp.id); if (!p || p.status === 'revoked') return;
+      if (sp.status === 'revoked') { p.status = 'revoked'; p.history.push({ status: 'revoked', at: Date.now(), sim: false }); ch = true; return; }
+      const i = ORDER.indexOf(p.status), j = ORDER.indexOf(sp.status);
+      for (let k = i + 1; k <= j; k++) { p.history.push({ status: ORDER[k], at: Date.now(), sim: false }); p.status = ORDER[k]; ch = true; }
+      if (sp.seat && p.seat !== sp.seat && !p.person) { p.seat = sp.seat; ch = true; } });
+    if (ch) { save(); repaint(); } return ch; }
+  async function tick(){ if (S.busy || !on() || S.state === 'nosignin') return; const v = V(); if (!v || !v.host || !v.host()) return; const r = room(); if (!r) return;
+    S.busy = true;
+    try {
+      if (S.state === 'off') { const h = await req('GET', '/health'); S.state = h.status === 200 && h.body.ok ? 'up' : 'down'; S.stream = !!(h.body && h.body.stream); note('room service ' + S.state + (h.body.store ? ' · ' + h.body.store : '') + (S.stream ? ' · streaming on' : '')); if (S.state !== 'up') return; }
+      if (!r.net) { await create(r); return; }
+      // P6a: the room's own stream. The take starts the WHIP stream-out when it starts (WHIP7.ready), so this is set early
+      if (S.stream && !r.net.stream) { const x = await req('POST', '/rooms/' + r.net.id + '/stream', {}, r.net.host);
+        if (x.status === 200 && x.body.stream && x.body.stream.whip) { try { WHIP7.save(Object.assign({}, WHIP7.cfg(), { whip: x.body.stream.whip, token: '', playback: x.body.stream.hls || x.body.stream.whep || '' })); } catch (e) {} r.net.stream = { uid: x.body.stream.uid, hls: x.body.stream.hls }; save(); note('stream ready · the take streams out at the bell'); }
+        else note('the stream was not made (' + x.status + (x.body.error ? ' · ' + x.body.error.code : '') + ')'); }
+      for (const p of r.passes) { if (!p.net && p.status !== 'revoked') await send(r, p); else if (p.net && p.status === 'revoked' && !p.netRevoked) { const x = await req('POST', '/rooms/' + r.net.id + '/passes/' + p.net + '/revoke', {}, r.net.host); if (x.status === 200) { p.netRevoked = true; save(); } } }
+      const c = v.contest(), u = v.ui(), k = S.seen[r.net.id] || (S.seen[r.net.id] = {});
+      if (u.live && !k.doors) { const x = await req('POST', '/rooms/' + r.net.id + '/doors', {}, r.net.host); if (x.status === 200) { k.doors = 1; note('doors open on the service'); } }
+      if (c.startedAt !== null && !k.bell) { const x = await req('POST', '/rooms/' + r.net.id + '/ring', {}, r.net.host); k.bell = 1; note(x.status === 200 ? 'bell on the service' : 'the service kept its doors open: no device has joined yet (' + (x.body.error ? x.body.error.code : x.status) + ')'); }
+      if (c.endedAt !== null && !k.closed) { const x = await req('POST', '/rooms/' + r.net.id + '/close', { why: 'host' }, r.net.host); if (x.status === 200) { k.closed = 1; note('closed on the service'); } }
+      const g = await req('GET', '/rooms/' + r.net.id, null, r.net.host);
+      if (g.status === 200) merge(r, g.body.room); else if (g.status === 404) { note('the service no longer has this room; it will be sent again'); delete r.net; r.passes.forEach(p => { delete p.net; }); save(); }
+    } catch (e) { note('room service unreachable · ' + (e && e.name || e)); }
+    finally { S.busy = false; } }
+  function init(){ if ((typeof WATCHMODE !== 'undefined' && WATCHMODE) || (typeof PASSHOLD !== 'undefined' && PASSHOLD)) return;
+    if (!/^https?:$/.test(location.protocol)) { S.state = 'offline'; return; }
+    setInterval(() => { tick(); }, 2500); setTimeout(tick, 800); }
+  function evals(){ const R = [], add = (n, ok, d) => R.push({ name: n, ok: !!ok, detail: d || '' });
+    if (!/^https?:$/.test(location.protocol)) add('R300 · offline (file://) the console never calls the room service', S.state === 'offline' || S.state === 'off', S.state);
+    else { const r = room(); add('R300 · online, a pass link exists only once the room service has the pass', !r || r.passes.every(p => p.status === 'revoked' || (p.net ? /#contest=rm_[0-9a-z]+&role=seat&pass=[A-Za-z0-9_-]{22,}$/.test(ROOM7.passLink(r, p)) : ROOM7.passLink(r, p) === '')), S.last || S.state); }
+    return R; }
+  // D12: the room's replays from the stream service, and the MP4 for one of them (the host's own console asks)
+  async function replays(){ const r = room(); if (!r || !r.net) return []; const x = await req('GET', '/rooms/' + r.net.id + '/recordings'); return x.status === 200 ? x.body.recordings : []; }
+  async function mp4(uid){ const r = room(); if (!r || !r.net) return null; const x = await req('POST', '/rooms/' + r.net.id + '/recordings/' + uid + '/download', {}, r.net.host); return x.status === 200 ? x.body.download : null; }
+  return { init, evals, on, tick, replays, mp4, get state(){ return S.state; }, get last(){ return S.last; }, _S: S };
+})();
+if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ROOMNET7.init()); else ROOMNET7.init(); }

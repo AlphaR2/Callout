@@ -55,6 +55,7 @@ export function createRoomService(store, clock = () => Date.now()) {
       const r = structuredClone(room);
       r.passes = r.passes.map(({ token, contact, person, ...p }) => p);
       r.seats = r.seats.map(({ person, ...s }) => s);
+      if (r.stream) { const { whip, ...pub } = r.stream; r.stream = pub; } // viewers get playback, never the publish URL
       return r;
     },
     // POST /v1/rooms/:id/invites · one pass per invitee; invites close when the room is full (R276)
@@ -125,6 +126,7 @@ export function createRoomService(store, clock = () => Date.now()) {
       room.state = wasLive ? 'ended' : 'closed'; if (wasLive) room.endedAt = clock();
       await store.putRoom(room); await append(room, wasLive ? 'room.ended' : 'room.closed', { why: String(why).slice(0, 40) }); return room;
     },
+    async setStream(roomId, s) { const room = await load(roomId); if (room.stream) return room; room.stream = { uid: s.uid, whip: s.whip, whep: s.whep, hls: s.hls }; await store.putRoom(room); return room; },
     events: (roomId, after = 0, limit = 500) => store.events(roomId, after, limit),
     // load a fixture (tests and the offline demo) as it was written, chain and all
     async importFixture(fx) {

@@ -43,6 +43,16 @@
     "seats": { "type": "array", "maxItems": 17, "items": { "$ref": "seat.json" } },
     "passes": { "type": "array", "maxItems": 64, "items": { "$ref": "pass.json" } },
     "heats": { "type": "array", "items": { "$ref": "heat.json" } },
+    "stream": {
+      "type": "object", "additionalProperties": false, "required": ["uid"],
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+        "hls": { "type": ["string", "null"], "pattern": "^https://" },
+        "whep": { "type": ["string", "null"], "pattern": "^https://" },
+        "whip": { "type": "string", "pattern": "^https://", "description": "The publish URL: in the host's view only, never a viewer's." }
+      },
+      "description": "The room's Cloudflare Stream live input (P6a). Recorded automatically; each show becomes a replay."
+    },
     "links": {
       "type": "object", "additionalProperties": false,
       "properties": { "watch": { "type": "string", "pattern": "^/w/rm_[0-9a-z]{10,32}$", "description": "A link carries an id and nothing else (R238)." } }

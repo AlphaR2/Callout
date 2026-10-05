@@ -1,28 +1,28 @@
 {
  "inputs": {
-  "app_bytes": 3464917,
+  "app_bytes": 3480091,
   "per": {
-   "perch-producer-v7.html": 2339275,
+   "perch-producer-v7.html": 2354449,
    "perch-arena-v5.html": 313429,
    "perch-spectator-v1.html": 761439,
    "earnduel-watch.html": 28630,
    "earnduel-paper-lab.html": 22144
   },
-  "pipe": 241857,
-  "tests": 402593,
+  "pipe": 313884,
+  "tests": 429093,
   "vendor": 306590,
-  "ksloc_meas": 92.7,
-  "ksloc": 74.1,
-  "pm_eng": 334.8,
-  "pm_des": 47.8,
-  "pm_doc": 47.8,
-  "pm_total": 430.4,
+  "ksloc_meas": 94.8,
+  "ksloc": 75.9,
+  "pm_eng": 343.5,
+  "pm_des": 49.1,
+  "pm_doc": 49.1,
+  "pm_total": 441.7,
   "design_h": 1450,
   "doc_h": 768,
   "cal": 56,
   "wd": 40,
   "founder_pm": 2.11,
-  "tdev_none": 25.2,
+  "tdev_none": 25.4,
   "ratio": "1 designer + 1 product manager per 7 engineers"
  },
  "markets": [
@@ -38,69 +38,69 @@
    "scen": {
     "none": {
      "parts": {
-      "eng": 8359621,
-      "des": 1193518,
-      "doc": 1193518
+      "eng": 8576852,
+      "des": 1225978,
+      "doc": 1225978
      },
-     "total": 10746658,
-     "tech": 8359621,
+     "total": 11028807,
+     "tech": 8576852,
      "range": [
-      6967315,
-      14526000
+      7150240,
+      14907375
      ],
      "tech_range": [
-      5419742,
-      11299500
+      5560578,
+      11593125
      ],
-     "pm": 430.4,
-     "months": 25.2,
-     "team": 17.1,
-     "day": 22410,
-     "team_days": 8178
+     "pm": 441.7,
+     "months": 25.4,
+     "team": 17.4,
+     "day": 22810,
+     "team_days": 8392
     },
     "tools": {
      "parts": {
-      "eng": 6966351,
-      "des": 994599,
-      "doc": 994599
+      "eng": 7147376,
+      "des": 1021648,
+      "doc": 1021648
      },
-     "total": 8955548,
-     "tech": 6966351,
+     "total": 9190673,
+     "tech": 7147376,
      "range": [
-      5160974,
-      13205455
+      5296474,
+      13552159
      ],
      "tech_range": [
-      4014624,
-      10272273
+      4118947,
+      10539205
      ],
-     "pm": 358.7,
-     "months": 23.8,
-     "team": 15.1,
-     "day": 19789,
-     "team_days": 6815
+     "pm": 368.1,
+     "months": 24.0,
+     "team": 15.3,
+     "day": 20142,
+     "team_days": 6994
     },
     "native": {
      "parts": {
-      "eng": 2786540,
-      "des": 397839,
-      "doc": 397839
+      "eng": 2858951,
+      "des": 408659,
+      "doc": 408659
      },
-     "total": 3582219,
-     "tech": 2786540,
+     "total": 3676269,
+     "tech": 2858951,
      "range": [
-      1741829,
-      7263000
+      1787560,
+      7453688
      ],
      "tech_range": [
-      1354936,
-      5649750
+      1390145,
+      5796563
      ],
-     "pm": 143.5,
-     "months": 17.8,
-     "team": 8.1,
-     "day": 10593,
-     "team_days": 2726
+     "pm": 147.2,
+     "months": 17.9,
+     "team": 8.2,
+     "day": 10782,
+     "team_days": 2797
     }
    }
   },
@@ -116,69 +116,69 @@
    "scen": {
     "none": {
      "parts": {
-      "eng": 3927874,
-      "des": 560790,
-      "doc": 560790
+      "eng": 4029942,
+      "des": 576041,
+      "doc": 576041
      },
-     "total": 5049453,
-     "tech": 3927874,
+     "total": 5182024,
+     "tech": 4029942,
      "range": [
-      2923277,
-      6963011
+      3000026,
+      7145823
      ],
      "tech_range": [
-      2273962,
-      5416394
+      2333052,
+      5557143
      ],
-     "pm": 430.4,
-     "months": 25.2,
-     "team": 17.1,
-     "day": 10530,
-     "team_days": 8178
+     "pm": 441.7,
+     "months": 25.4,
+     "team": 17.4,
+     "day": 10717,
+     "team_days": 8392
     },
     "tools": {
      "parts": {
-      "eng": 3273228,
-      "des": 467325,
-      "doc": 467325
+      "eng": 3358285,
+      "des": 480034,
+      "doc": 480034
      },
-     "total": 4207877,
-     "tech": 3273228,
+     "total": 4318354,
+     "tech": 3358285,
      "range": [
-      2165390,
-      6330010
+      2222242,
+      6496202
      ],
      "tech_range": [
-      1684416,
-      4923995
+      1728187,
+      5051948
      ],
-     "pm": 358.7,
-     "months": 23.8,
-     "team": 15.1,
-     "day": 9298,
-     "team_days": 6815
+     "pm": 368.1,
+     "months": 24.0,
+     "team": 15.3,
+     "day": 9464,
+     "team_days": 6994
     },
     "native": {
      "parts": {
-      "eng": 1309291,
-      "des": 186930,
-      "doc": 186930
+      "eng": 1343314,
+      "des": 192014,
+      "doc": 192014
      },
-     "total": 1683151,
-     "tech": 1309291,
+     "total": 1727341,
+     "tech": 1343314,
      "range": [
-      730819,
-      3481506
+      750007,
+      3572911
      ],
      "tech_range": [
-      568490,
-      2708197
+      583263,
+      2778572
      ],
-     "pm": 143.5,
-     "months": 17.8,
-     "team": 8.1,
-     "day": 4977,
-     "team_days": 2726
+     "pm": 147.2,
+     "months": 17.9,
+     "team": 8.2,
+     "day": 5066,
+     "team_days": 2797
     }
    }
   },
@@ -194,69 +194,69 @@
    "scen": {
     "none": {
      "parts": {
-      "eng": 3307824,
-      "des": 472264,
-      "doc": 472264
+      "eng": 3393780,
+      "des": 485108,
+      "doc": 485108
      },
-     "total": 4252352,
-     "tech": 3307824,
+     "total": 4363996,
+     "tech": 3393780,
      "range": [
-      2616832,
-      5887872
+      2685536,
+      6042456
      ],
      "tech_range": [
-      2035584,
-      4580064
+      2088480,
+      4699080
      ],
-     "pm": 430.4,
-     "months": 25.2,
-     "team": 17.1,
-     "day": 8867,
-     "team_days": 8178
+     "pm": 441.7,
+     "months": 25.4,
+     "team": 17.4,
+     "day": 9026,
+     "team_days": 8392
     },
     "tools": {
      "parts": {
-      "eng": 2756520,
-      "des": 393553,
-      "doc": 393553
+      "eng": 2828150,
+      "des": 404257,
+      "doc": 404257
      },
-     "total": 3543627,
-     "tech": 2756520,
+     "total": 3636663,
+     "tech": 2828150,
      "range": [
-      1938394,
-      5352611
+      1989286,
+      5493142
      ],
      "tech_range": [
-      1507840,
-      4163695
+      1547022,
+      4271891
      ],
-     "pm": 358.7,
-     "months": 23.8,
-     "team": 15.1,
-     "day": 7831,
-     "team_days": 6815
+     "pm": 368.1,
+     "months": 24.0,
+     "team": 15.3,
+     "day": 7970,
+     "team_days": 6994
     },
     "native": {
      "parts": {
-      "eng": 1102608,
-      "des": 157421,
-      "doc": 157421
+      "eng": 1131260,
+      "des": 161703,
+      "doc": 161703
      },
-     "total": 1417451,
-     "tech": 1102608,
+     "total": 1454665,
+     "tech": 1131260,
      "range": [
-      654208,
-      2943936
+      671384,
+      3021228
      ],
      "tech_range": [
-      508896,
-      2290032
+      522120,
+      2349540
      ],
-     "pm": 143.5,
-     "months": 17.8,
-     "team": 8.1,
-     "day": 4192,
-     "team_days": 2726
+     "pm": 147.2,
+     "months": 17.9,
+     "team": 8.2,
+     "day": 4266,
+     "team_days": 2797
     }
    }
   },
@@ -272,138 +272,138 @@
    "scen": {
     "none": {
      "parts": {
-      "eng": 1633489,
-      "des": 233216,
-      "doc": 233216
+      "eng": 1675937,
+      "des": 239559,
+      "doc": 239559
      },
-     "total": 2099922,
-     "tech": 1633489,
+     "total": 2155054,
+     "tech": 1675937,
      "range": [
-      1504678,
-      2943936
+      1544183,
+      3021228
      ],
      "tech_range": [
-      1170461,
-      2290032
+      1200876,
+      2349540
      ],
-     "pm": 430.4,
-     "months": 25.2,
-     "team": 17.1,
-     "day": 4379,
-     "team_days": 8178
+     "pm": 441.7,
+     "months": 25.4,
+     "team": 17.4,
+     "day": 4457,
+     "team_days": 8392
     },
     "tools": {
      "parts": {
-      "eng": 1361241,
-      "des": 194347,
-      "doc": 194347
+      "eng": 1396614,
+      "des": 199632,
+      "doc": 199632
      },
-     "total": 1749935,
-     "tech": 1361241,
+     "total": 1795879,
+     "tech": 1396614,
      "range": [
-      1114577,
-      2676305
+      1143839,
+      2746571
      ],
      "tech_range": [
-      867008,
-      2081847
+      889538,
+      2135945
      ],
-     "pm": 358.7,
-     "months": 23.8,
-     "team": 15.1,
-     "day": 3867,
-     "team_days": 6815
+     "pm": 368.1,
+     "months": 24.0,
+     "team": 15.3,
+     "day": 3936,
+     "team_days": 6994
     },
     "native": {
      "parts": {
-      "eng": 544496,
-      "des": 77739,
-      "doc": 77739
+      "eng": 558646,
+      "des": 79853,
+      "doc": 79853
      },
-     "total": 699974,
-     "tech": 544496,
+     "total": 718351,
+     "tech": 558646,
      "range": [
-      376170,
-      1471968
+      386046,
+      1510614
      ],
      "tech_range": [
-      292615,
-      1145016
+      300219,
+      1174770
      ],
-     "pm": 143.5,
-     "months": 17.8,
-     "team": 8.1,
-     "day": 2070,
-     "team_days": 2726
+     "pm": 147.2,
+     "months": 17.9,
+     "team": 8.2,
+     "day": 2107,
+     "team_days": 2797
     }
    }
   }
  ],
- "founder_multiple": 204.0,
- "founder_multiple_eng": 158.7,
+ "founder_multiple": 209.3,
+ "founder_multiple_eng": 162.8,
  "sens": [
   [
    30,
    0,
-   123.6,
-   755,
-   15708925
+   126.5,
+   775,
+   16115792
   ],
   [
    30,
    20,
-   98.8,
-   591,
-   12290641
+   101.2,
+   606,
+   12608973
   ],
   [
    30,
    40,
-   74.1,
-   430,
-   8957347
+   75.9,
+   442,
+   9189345
   ],
   [
    40,
    0,
-   92.7,
-   550,
-   11448573
+   94.8,
+   564,
+   11745094
   ],
   [
    40,
    20,
-   74.1,
-   430,
-   8957347
+   75.9,
+   442,
+   9189345
   ],
   [
    40,
    40,
-   55.6,
-   314,
-   6528062
+   56.9,
+   322,
+   6697141
   ],
   [
    60,
    0,
-   61.8,
-   352,
-   7329997
+   63.2,
+   361,
+   7519846
   ],
   [
    60,
    20,
-   49.4,
-   276,
-   5734979
+   50.6,
+   283,
+   5883517
   ],
   [
    60,
    40,
-   37.1,
-   201,
-   4179619
+   37.9,
+   206,
+   4287873
   ]
  ],
  "as_of": "5 Oct 2026",
@@ -412,10 +412,10 @@
   "end": "2026-10-05"
  },
  "counts": {
-  "checks": 641,
-  "tests": 193,
-  "rules": 299,
-  "words": 204465,
+  "checks": 700,
+  "tests": 198,
+  "rules": 300,
+  "words": 209365,
   "docs": 29,
   "figma": 207,
   "figma_pages": 10
@@ -1937,6 +1937,130 @@
      }
     }
    ]
+  },
+  {
+   "id": "2026-10-05b",
+   "as_of": "5 Oct 2026",
+   "since": "morning 5 Oct",
+   "headline": "5 Oct: Live Rooms P1 \u2014 the room service on Neon, the first preview deploy, and passes that travel between devices (R300); streaming and realtime ready for their keys",
+   "items": [
+    {
+     "id": "roomservice",
+     "date": "5 Oct",
+     "title": "The room service: contract, API, Neon, first deploy",
+     "what": "JSON Schema for every room record; deterministic fixtures with SHA-256 ledger chains; one room service behind /v1 on Neon Postgres (optimistic versions, hashed pass tokens, an exact-text ledger); a team-only preview on Vercel with secrets synced from the Keychain.",
+     "rules": "R237 \u00b7 R241 \u00b7 R242",
+     "refs": "contract/ \u00b7 server/ \u00b7 api/v1.js \u00b7 scripts/deploy.sh",
+     "app": {},
+     "pipe": 52000,
+     "tests": 3,
+     "test_bytes": 16000,
+     "checks": 45,
+     "words": 2500,
+     "rules_to": 300,
+     "valued_bytes": 52000,
+     "value": {
+      "us": {
+       "none": 168252,
+       "tools": 140210,
+       "native": 56084
+      },
+      "uk": {
+       "none": 79055,
+       "tools": 65880,
+       "native": 26351
+      },
+      "ee": {
+       "none": 66576,
+       "tools": 55480,
+       "native": 22191
+      },
+      "ng": {
+       "none": 32876,
+       "tools": 27397,
+       "native": 10958
+      }
+     }
+    },
+    {
+     "id": "travel",
+     "date": "5 Oct",
+     "title": "Passes travel between devices",
+     "what": "Online, the console keeps its room on the service; a pass opened on any device shows the real room and Take my seat; the host sees it Joined within seconds, marked real. Designed in Figma first; tested with two fresh browsers.",
+     "rules": "R300",
+     "refs": "ed-roomnet.js \u00b7 ed-passhold.js \u00b7 cold/travel.py",
+     "app": {
+      "perch-producer-v7.html": 15174
+     },
+     "pipe": 0,
+     "tests": 1,
+     "test_bytes": 4500,
+     "checks": 11,
+     "words": 1500,
+     "rules_to": 300,
+     "valued_bytes": 15174,
+     "value": {
+      "us": {
+       "none": 49097,
+       "tools": 40915,
+       "native": 16366
+      },
+      "uk": {
+       "none": 23069,
+       "tools": 19224,
+       "native": 7690
+      },
+      "ee": {
+       "none": 19427,
+       "tools": 16189,
+       "native": 6476
+      },
+      "ng": {
+       "none": 9594,
+       "tools": 7995,
+       "native": 3198
+      }
+     }
+    },
+    {
+     "id": "streamrt",
+     "date": "5 Oct",
+     "title": "Streaming and realtime, ready for their keys",
+     "what": "One recorded Cloudflare live input per room; the take streams out at the bell with no setup; replays and MP4 downloads; LiveKit tokens for the host and seated passes only.",
+     "rules": "D4 \u00b7 D12 \u00b7 R240",
+     "refs": "server/lib/stream.js \u00b7 server/lib/livekit.js",
+     "app": {},
+     "pipe": 20027,
+     "tests": 1,
+     "test_bytes": 6000,
+     "checks": 3,
+     "words": 900,
+     "rules_to": 300,
+     "valued_bytes": 20027,
+     "value": {
+      "us": {
+       "none": 64800,
+       "tools": 54000,
+       "native": 21600
+      },
+      "uk": {
+       "none": 30447,
+       "tools": 25373,
+       "native": 10149
+      },
+      "ee": {
+       "none": 25641,
+       "tools": 21367,
+       "native": 8547
+      },
+      "ng": {
+       "none": 12662,
+       "tools": 10552,
+       "native": 4221
+      }
+     }
+    }
+   ]
   }
  ],
  "history": [
@@ -2520,6 +2644,51 @@
     "tests": 193,
     "rules": 299,
     "words": 204465,
+    "docs": 29,
+    "figma": 207,
+    "figma_pages": 10
+   }
+  },
+  {
+   "as_of": "5 Oct 2026",
+   "app_bytes": 3480091,
+   "pipe": 313884,
+   "ksloc": 75.9,
+   "pm_total": 441.7,
+   "cal": 56,
+   "wd": 40,
+   "totals": {
+    "us": {
+     "none": 11028807,
+     "tools": 9190673,
+     "native": 3676269
+    },
+    "uk": {
+     "none": 5182024,
+     "tools": 4318354,
+     "native": 1727341
+    },
+    "ee": {
+     "none": 4363996,
+     "tools": 3636663,
+     "native": 1454665
+    },
+    "ng": {
+     "none": 2155054,
+     "tools": 1795879,
+     "native": 718351
+    }
+   },
+   "months": {
+    "none": 25.4,
+    "tools": 24.0,
+    "native": 17.9
+   },
+   "counts": {
+    "checks": 700,
+    "tests": 198,
+    "rules": 300,
+    "words": 209365,
     "docs": 29,
     "figma": 207,
     "figma_pages": 10

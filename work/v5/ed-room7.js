@@ -37,7 +37,9 @@ var ROOM7 = (function(){
   function full(r){ return 1 + live(r).length >= r.size; }
   function joined(r){ return 1 + live(r).filter(p => ORDER.indexOf(p.status) >= 3).length; }
   function stamp(p, status, sim){ if (p.status === status) return false; if (status !== 'revoked' && ORDER.indexOf(status) <= ORDER.indexOf(p.status)) return false; if (p.status === 'revoked') return false; p.status = status; p.history.push({ status, at: Date.now(), sim: !!sim }); return true; }
-  function passLink(r, p){ return base() + '#contest=' + r.id + '&role=seat&pass=' + p.token; }
+  /* R300: online, a pass's link carries the room service's room id and token, and exists only once the service has it */
+  function roomLink(r){ return r.net ? base() + '#contest=' + r.net.id + '&role=seat' : r.links.seat; } /* R300: online, the room service's id */
+  function passLink(r, p){ if (typeof ROOMNET7 !== 'undefined' && ROOMNET7.on()) return p.net && r.net ? base() + '#contest=' + r.net.id + '&role=seat&pass=' + p.token : ''; return base() + '#contest=' + r.id + '&role=seat&pass=' + p.token; }
   function draft(){ if (!S.draft) { const v = V(), c = v ? v.contest() : {}; S.draft = { name: '', mode: 'now', at: '', sponsor: '' }; } return S.draft; }
   const GLx = () => { try { return window.__V3.GL(); } catch (e) { return null; } };
   const kit = () => { try { return V().kit(); } catch (e) { return null; } };
@@ -127,7 +129,7 @@ var ROOM7 = (function(){
       '<div class="rm-body"><div class="rm-form">' +
       '<section class="rm-sec"><span class="rm-k">2 OF 3 · THE PASSES</span><div class="rm-count"><b>Joined ' + n + ' of ' + r.size + '</b><span>' + L.length + ' pass' + (L.length === 1 ? '' : 'es') + ' out · ' + (isFull ? 'the room is full: invites are closed' : (r.size - 1 - L.length) + ' seat' + (r.size - 1 - L.length === 1 ? '' : 's') + ' to fill') + '</span></div>' +
       '<ul class="rm-slots">' + slots.join('') + '</ul>' +
-      '<div class="rm-link"><span>Room link</span><code>' + esc(r.links.seat) + '</code><button data-r7="copy" data-u="' + esc(r.links.seat) + '">Copy</button></div>' +
+      '<div class="rm-link"><span>Room link</span><code>' + esc(roomLink(r)) + '</code><button data-r7="copy" data-u="' + esc(roomLink(r)) + '">Copy</button></div>' +
       (isFull || started ? '<p class="rm-note">' + (started ? 'The contest has started: passes are locked.' : 'The room is full. Revoke a pass to open a seat.') + '</p>' :
         '<div class="rm-inv"><input id="r7PName" maxlength="40" placeholder="Name" aria-label="Invitee name (required)" autocomplete="off"><input id="r7PContact" maxlength="80" placeholder="Email or phone (optional)" aria-label="Contact (optional)" autocomplete="off"><button class="rm-go sm" data-r7="add">Send pass</button></div><div id="rmPass" class="rm-passprev' + (Date.now() - S.sentAt < 900 ? ' sent' : '') + '"></div>' +
         (dir.length ? '<div class="rm-dir"><span>Rehearsal traders</span>' + dir.map(d => '<button data-r7="pick" data-id="' + esc(d.id) + '" data-n="' + esc(d.name || d.id) + '">' + esc(d.name || d.id) + '</button>').join('') + '</div>' : '')) +
@@ -144,7 +146,7 @@ var ROOM7 = (function(){
     const a = document.activeElement, id = a && a.id, ss = a && a.selectionStart; const keepName = S.el.querySelector('#r7PName') ? S.el.querySelector('#r7PName').value : ''; S.el.innerHTML = '<div class="rm-card">' + h + '</div>'; S.last = h; const pn = S.el.querySelector('#r7PName'); if (pn && keepName && id === 'r7PName') pn.value = keepName; mount();
     if (id) { const f = document.getElementById(id); if (f) { f.focus(); try { if (ss != null) f.setSelectionRange(ss, ss); } catch (e) {} } } }
   function addFromForm(){ const n = S.el.querySelector('#r7PName'), c = S.el.querySelector('#r7PContact'); const p = invite(n && n.value, c && c.value); if (p) { const v = V(); v.toast('PASS SENT · ' + p.name.toUpperCase()); S.sentAt = Date.now(); if (n) n.value = ''; if (c) c.value = ''; } paint(true); const n2 = S.el.querySelector('#r7PName'); if (n2) n2.focus(); }
-  function copy(u){ const v = V(); try { navigator.clipboard.writeText(u).then(() => v.toast('LINK COPIED'), () => v.toast(u)); } catch (e) { v.toast(u); } }
+  function copy(u){ const v = V(); if (!u) { v.toast('SENDING THE PASS TO THE ROOM SERVICE · ONE MOMENT'); return; } try { navigator.clipboard.writeText(u).then(() => v.toast('LINK COPIED'), () => v.toast(u)); } catch (e) { v.toast(u); } }
   function onClick(e){ const b = e.target.closest('[data-r7], [data-r7set], [data-r7pv]'); if (!b) { if (e.target === S.el) close(); return; }
     if (b.dataset.r7pv) { S.pv = b.dataset.r7pv; passPrev(); return; }
     if (b.dataset.r7set) { const d = draft(), k = b.dataset.r7set, val = b.dataset.v; d[k] = k === 'size' ? +val : val; if (k === 'mode' && val === 'at' && !d.at) { const t = new Date(Date.now() + 30 * 60000); d.at = pad(t.getHours()) + ':' + pad(Math.floor(t.getMinutes() / 5) * 5); } paint(true); return; }
@@ -176,6 +178,6 @@ var ROOM7 = (function(){
     add('R276 · joined n of N counts the people actually seated', !r || joined(r) === 1 + live(r).filter(p => p.person && v.livest().invited.has(p.person)).length, r ? 'joined ' + joined(r) + ' · seated ' + (1 + v.livest().invited.size) : 'no room');
     add('R277 · Go live is one line for the timing and one for sponsorship, with the preview', !r || (/Timing/.test(htmlRoom(r)) && /Sponsorship/.test(htmlRoom(r)) && /id="rmPrev"/.test(htmlRoom(r))), r ? timingLine(r) + ' · ' + (r.sponsor ? 'presented by ' + r.sponsor : 'no sponsor') : 'no room');
     return R; }
-  return { restore, open, close, isOpen, createRoom, invite, revoke, simJoin, sync, setTiming, setSponsor, cur, joined, full, evals, init, _S: S, KEY };
+  return { restore, open, close, isOpen, createRoom, invite, revoke, simJoin, sync, setTiming, setSponsor, cur, joined, full, evals, init, save, paint, passLink, _S: S, KEY };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ROOM7.init()); else ROOM7.init(); }

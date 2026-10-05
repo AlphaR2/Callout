@@ -13,3 +13,5 @@ html.v7-passhold body > *:not(#v7PassHold){visibility:hidden!important}
 #v7PassHold .ph7-n{margin:0;font:500 11px/1.4 var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-ink-500)}
 #v7PassHold .ph7-btn{width:100%;min-height:48px;border:1px solid var(--ed-ink-700);border-radius:var(--ed-radius-chip);background:transparent;color:var(--ed-brand-signal);font:500 15px var(--ed-font-body);cursor:pointer}
 #v7PassHold .ph7-st{margin:0;min-height:1.4em;font-size:13px;color:var(--ed-ink-300);overflow-wrap:anywhere}
+#v7PassHold .ph7-btn.pri{background:var(--ed-brand-volt);border-color:var(--ed-brand-volt);color:var(--ed-ink-950)}
+#v7PassHold .ph7-btn:disabled{opacity:.6;cursor:progress}

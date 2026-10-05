@@ -2,6 +2,8 @@
 // The Vercel adapter (api/v1.js) and the tests call the same thing.
 import { createRoomService, ApiError } from './lib/rooms.js';
 import { sign, verify, newId } from './lib/crypto.js';
+import { streamService } from './lib/stream.js';
+import { livekitService } from './lib/livekit.js';
 
 const JSON_H = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 const ok = (body, status = 200, extra = {}) => ({ status, headers: { ...JSON_H, ...extra }, body });
@@ -12,6 +14,8 @@ const passLink = (roomId, token) => '/#contest=' + encodeURIComponent(roomId) + 
 export function createApi(store, opts = {}) {
   const rooms = createRoomService(store, opts.clock);
   const env = opts.env || process.env;
+  const stream = opts.stream || streamService(env);
+  const lk = opts.livekit || livekitService(env);
   const bearer = h => { const a = h.authorization || h.Authorization || ''; return a.startsWith('Bearer ') ? verify(a.slice(7)) : null; };
   const host = (h, roomId) => { const c = bearer(h); if (!c || c.role !== 'host' || c.r !== roomId) throw new ApiError(403, 'not_host', 'only this room’s host can do that'); return c; };
 
@@ -22,7 +26,7 @@ export function createApi(store, opts = {}) {
   }
 
   const routes = [
-    ['GET', /^\/v1\/health$/, async () => ok({ ok: true, store: store.kind, at: Date.now() })],
+    ['GET', /^\/v1\/health$/, async () => ok({ ok: true, store: store.kind, stream: stream.ready, realtime: lk.ready, at: Date.now() })],
     ['POST', /^\/v1\/rooms$/, async (m, req) => {
       const who = identity(req.headers), room = await rooms.create(who, req.body || {});
       return ok({ room, hostToken: sign({ r: room.id, role: 'host', sub: who.edId }) }, 201);
@@ -44,6 +48,30 @@ export function createApi(store, opts = {}) {
     ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/doors$/, async (m, req) => { host(req.headers, m[1]); return ok({ room: await rooms.doors(m[1]) }); }],
     ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/ring$/, async (m, req) => { host(req.headers, m[1]); return ok({ room: await rooms.ring(m[1]) }); }],
     ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/close$/, async (m, req) => { host(req.headers, m[1]); return ok({ room: await rooms.close(m[1], (req.body || {}).why || 'host') }); }],
+    // P3 · a realtime token for the room: the host (host token) or a seated pass (seat token), scoped to this room only
+    ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/realtime$/, async (m, req) => {
+      const c = bearer(req.headers); if (!c || c.r !== m[1] || !['host', 'seat'].includes(c.role)) throw new ApiError(403, 'not_in_room', 'only the host or a seated pass joins the room');
+      const room = await rooms.get(m[1]); if (['ended', 'closed'].includes(room.state)) throw new ApiError(409, 'room_over', 'this room has ended');
+      let identity, name;
+      if (c.role === 'host') { identity = 'host:' + c.sub; name = (room.seats.find(s => s.role === 'host') || {}).name || 'Host'; }
+      else { const p = room.passes.find(x => x.id === c.sub); if (!p || p.status === 'revoked' || !p.seat) throw new ApiError(403, 'not_seated', 'take your seat first'); identity = 'seat:' + p.seat; name = p.name; }
+      return ok({ url: lk.url, token: lk.token({ roomId: room.id, identity, name, role: c.role }), identity });
+    }],
+    // P6a · the room's stream: one Cloudflare live input, recorded; the WHIP publish URL goes to the host only
+    ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/stream$/, async (m, req) => {
+      host(req.headers, m[1]); let room = await rooms.get(m[1]);
+      if (!room.stream) room = await rooms.setStream(m[1], await stream.createLiveInput(room));
+      return ok({ stream: room.stream });
+    }],
+    ['GET', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/recordings$/, async (m) => {
+      const room = await rooms.get(m[1]); if (!room.stream) return ok({ recordings: [] });
+      return ok({ recordings: await stream.recordings(room.stream.uid) }, 200, { 'cache-control': 'public, max-age=0, s-maxage=10' });
+    }],
+    ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/recordings\/([0-9a-f]{32})\/download$/, async (m, req) => {
+      host(req.headers, m[1]); const room = await rooms.get(m[1]);
+      if (!room.stream || !(await stream.recordings(room.stream.uid)).some(v => v.uid === m[2])) throw new ApiError(404, 'no_recording', 'no such recording in this room');
+      return ok({ download: await stream.download(m[2]) });
+    }],
     // the invitee's side: opening the link, accepting, joining, ready (R275). The token is the capability until Privy.
     ['GET', /^\/v1\/invites\/([A-Za-z0-9_-]{22,64})$/, async (m) => {
       const { room, pass } = await rooms.advance(m[1], 'opened');

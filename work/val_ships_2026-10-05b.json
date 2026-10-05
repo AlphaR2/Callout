@@ -1,0 +1,13 @@
+{
+ "id": "2026-10-05b",
+ "as_of": "5 Oct 2026",
+ "end": "2026-10-05",
+ "since": "morning 5 Oct",
+ "headline": "5 Oct: Live Rooms P1 — the room service on Neon, the first preview deploy, and passes that travel between devices (R300); streaming and realtime ready for their keys",
+ "measured": "Code: perch-producer-v7.html 2,655,751 → 2670925 bytes (+15174): ed-roomnet.js (new), ed-passhold.js (room-service path), ed-room7.js links. Server: contract/ (8 schemas, 3 fixtures), server/ (room service, memory and Postgres stores, /v1 handler, stream, livekit), api/v1.js, scripts/deploy.sh, scripts/dev.mjs. Tests: 48 contract/API/stream tests (memory and Postgres), cold/travel.py (two browsers). Figma: Screens 273:11064, 273:11083.",
+ "items": [
+  {"id": "roomservice", "date": "5 Oct", "title": "The room service: contract, API, Neon, first deploy", "what": "JSON Schema for every room record; deterministic fixtures with SHA-256 ledger chains; one room service behind /v1 on Neon Postgres (optimistic versions, hashed pass tokens, an exact-text ledger); a team-only preview on Vercel with secrets synced from the Keychain.", "rules": "R237 · R241 · R242", "refs": "contract/ · server/ · api/v1.js · scripts/deploy.sh", "app": {}, "pipe": 52000, "tests": 3, "test_bytes": 16000, "checks": 45, "words": 2500, "rules_to": 300},
+  {"id": "travel", "date": "5 Oct", "title": "Passes travel between devices", "what": "Online, the console keeps its room on the service; a pass opened on any device shows the real room and Take my seat; the host sees it Joined within seconds, marked real. Designed in Figma first; tested with two fresh browsers.", "rules": "R300", "refs": "ed-roomnet.js · ed-passhold.js · cold/travel.py", "app": {"perch-producer-v7.html": 15174}, "pipe": 0, "tests": 1, "test_bytes": 4500, "checks": 11, "words": 1500, "rules_to": 300},
+  {"id": "streamrt", "date": "5 Oct", "title": "Streaming and realtime, ready for their keys", "what": "One recorded Cloudflare live input per room; the take streams out at the bell with no setup; replays and MP4 downloads; LiveKit tokens for the host and seated passes only.", "rules": "D4 · D12 · R240", "refs": "server/lib/stream.js · server/lib/livekit.js", "app": {}, "pipe": 20027, "tests": 1, "test_bytes": 6000, "checks": 3, "words": 900, "rules_to": 300}
+ ]
+}

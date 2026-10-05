@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "earnduel-dev", "runtimeExecutable": "node", "runtimeArgs": ["scripts/dev.mjs", "4173", "--test-build"], "port": 4173 },
+    { "name": "earnduel-dev-release", "runtimeExecutable": "node", "runtimeArgs": ["scripts/dev.mjs", "4174"], "port": 4174 }
+  ]
+}
