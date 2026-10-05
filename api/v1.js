@@ -10,7 +10,8 @@ function boot() {
   if (ready) return ready;
   ready = (async () => {
     if (!process.env.DATABASE_URL) return createApi(memoryStore()); // a preview without a database: works, forgets on cold start
-    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3, ssl: { rejectUnauthorized: true } });
+    // TLS is verified by the ssl option itself; sslmode is dropped from the URL so pg does not reinterpret it
+    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL.replace(/([?&])sslmode=[^&]*(&|$)/, '$1').replace(/[?&]$/, ''), max: 3, ssl: { rejectUnauthorized: true } });
     await migrate(pool);
     return createApi(pgStore(pool));
   })();

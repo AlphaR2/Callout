@@ -10,6 +10,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 [ -n "${VERCEL_TOKEN:-}" ] || { echo "VERCEL_TOKEN is not set: scripts/secrets.sh set VERCEL_TOKEN" >&2; exit 1; }
 export VERCEL_TELEMETRY_DISABLED=1
 SCOPE="${ED_VERCEL_SCOPE:-nzubes-projects-672f23de}"
+MANAGED="DATABASE_URL UPSTASH_REDIS_REST_URL UPSTASH_REDIS_REST_TOKEN"
 
 "$ROOT/scripts/ci.sh"
 [ -f .vercel/project.json ] || vercel link --yes --project earnduel --scope "$SCOPE" >/dev/null
@@ -18,6 +19,8 @@ if [ "${1:-}" = "--env" ]; then
   # server-side values only (WHERE = server in the manifest); public and ci values never go to the runtime
   while IFS=$'\t' read -r n _ _ w _; do
     [ "$w" = server ] || continue; v="${!n:-}"; [ -n "$v" ] || continue
+    # the Neon and Upstash integrations own these on Vercel; never overwrite what an integration manages
+    case " $MANAGED " in *" $n "*) continue ;; esac
     vercel env rm "$n" preview --yes --scope "$SCOPE" >/dev/null 2>&1 || true
     printf '%s' "$v" | vercel env add "$n" preview --scope "$SCOPE" >/dev/null && echo "env: $n → preview"
   done < <(grep -v '^#' scripts/secrets.manifest | grep -v '^[[:space:]]*$')
