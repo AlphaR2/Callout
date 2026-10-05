@@ -1,0 +1,205 @@
+# Manual test guide: every feature, by hand
+
+This guide covers what the build does **today** (V7 at `handoff-v1` plus M0 and M1). Each step says what to do and what
+you should see. Lines marked **Known** are problems already logged in [docs/ui/AUDIT.md](ui/AUDIT.md) (the ID is in
+brackets), so you don't have to report them again. Anything else that looks wrong is a new bug (how to report one is
+at the end).
+
+Use a **fresh Chrome profile** (or an Incognito window) for a first-time test. Everything is tested on this computer, at your
+normal window size. Then repeat in the same profile as a returning user: stored state is where the worst bugs have been.
+
+---
+
+## 0 · Two ways to run it
+
+**A · Offline (quickest, one browser).** Open `outputs/perch-producer-v7.html` from Finder in Chrome. Everything runs
+in that tab. Passes cannot reach another device in this mode.
+
+**B · Online, like the real deploy (passes travel between browsers).** In Terminal, from the project folder:
+```bash
+cd work/v5 && ../../.venv/bin/python build_producer7.py --skip-v6 && cd ../..
+scripts/release.sh
+node scripts/dev.mjs 4173 --test-build --pass-port=4174
+```
+- Console: http://localhost:4173
+- Pass site (what invitees open): http://localhost:4174
+- Behind a sign-in wall like Vercel: add `--protect`, then open http://localhost:4173/__login first.
+
+Allow the camera and microphone when Chrome asks. Headphones stop echo.
+
+---
+
+## 1 · Start screen
+
+| Do | Expect |
+|---|---|
+| Open the console | "Start a contest", **New contest**, a box to paste a pass or watch link, and **Open**. Nothing on air. |
+| Wait 6 s | It stays on the start screen and doesn't jump into an old room. |
+| Type `hello` in the link box → Open | A clear error that the link isn't a pass or watch link. |
+| **Known** | The rail (Show, Watch, Seats, Director) and the dock (Camera, Mic…) already show here (A6). There is no loading skeleton (B6). |
+
+## 2 · New contest (step 1 of 3, the room)
+
+| Do | Expect |
+|---|---|
+| Bottom bar or centre → **New contest** | The room sheet: Name, the drum (FORMAT, FIELD, PRE-SHOW, ROUND, BREAK), the run of show, When, Sponsorship, and a preview on the right. |
+| Spin each drum (click a value, scroll, or use the arrow keys) | The run of show and the total minutes update. The preview title changes (Final, Semi-final, Quarter-final by field). |
+| FORMAT → **Venues** | A **VENUE** column appears (Jupiter, Meteora, Hyperliquid, NectarFi…). |
+| FIELD → Solo, 2, 4, 8, 16 | The run of show gains or loses rounds and breaks. |
+| When → **At a time** → pick a time | A time box appears. |
+| Sponsorship → type "Presented by X" | The preview shows PRESENTED BY X. |
+| Leave Name empty | **Create the room** is disabled. |
+| Name it → **Create the room** | Step 2 of 3, the passes. The start screen is gone. |
+| **Known** | The drum is hard to use; the name placeholder looks like a real value (A2). |
+
+## 3 · Passes (step 2 of 3)
+
+| Do | Expect |
+|---|---|
+| Type an invitee name | The boarding pass is drawn with that name live. Try the **Boarding pass**, **Wallet pass** and **Email** tabs. |
+| Add an email in the contact box → **Send pass** | The pass is listed: status Sent, a token, **Copy pass link**, revoke (×). "Joined 1 of N" and the seats row update. |
+| **Copy pass link** | The link is on the clipboard. |
+| × on a pass | The pass is revoked and its seat opens again. |
+| Fill every seat | "the room is full: invites are closed". |
+| **Rehearse join** on a pass, or tap a rehearsal trader | The pass jumps to Joined and is marked SIMULATED. |
+| **Known** | No email is actually sent (A3). Rehearsal traders appear in a real room (A5). An empty name in the email preview reads "You're in, Your." (A4). |
+
+## 4 · Edit contest
+
+| Do | Expect |
+|---|---|
+| Close the sheet → bottom bar **Edit contest** | Today it reopens the passes sheet. Scroll down to "3 OF 3 · GO LIVE" to change the format and times, **Make it now**, and the sponsor. |
+| **Known** | The name, the field and a scheduled time cannot be edited (A1). |
+
+## 5 · Go live → the seat check
+
+| Do | Expect |
+|---|---|
+| **Edit contest** → **Go live · open the doors** | The "Take your seat" seat check: Sign in → Photo → Camera → Microphone → Rules → Account → Ready. |
+| Sign in | Pick any option. It is simulated today, and marked so (A5). |
+| Photo → **UPLOAD A PHOTO** | Your photo shows; the step is ticked. |
+| Camera → **TEST MY CAMERA** | Your camera and its size (for example 1280×720). |
+| Microphone → **TEST MY MIC** → say "I'm ready to trade" | "We hear you · level n%". If it stays quiet for 15 s: "We didn't hear you". |
+| Rules → tick every box → **I AGREE** | Ticked. |
+| Account → **OPEN MY PAPER ACCOUNT** (Paper) or the format's account | "paper balance" in a Paper room. Never the word Reveal. |
+| Ready | Every row ticked → **TAKE MY SEAT**. If something is missing, Ready links straight to it. |
+| **TAKE MY SEAT** | The sheet closes and the doors open: on air, recording, and the bell bar shows **Ring the bell**. |
+
+## 6 · Doors, the bell, rounds, the result
+
+| Do | Expect |
+|---|---|
+| Look at the bell bar | Ready seats are listed. Passes that are not in yet are named; then the bar offers **Ring anyway**. |
+| **Ring the bell** (or **Ring anyway**) | A 15 s countdown on air, then round 1. The timeline and the LED clock move together. |
+| To go faster: rail **Director** → Pace **Rehearsal 20×** | A 30-minute round lasts about 90 s. Set it back to **Real time** afterwards. |
+| Let round 1 end | The break; the result holds until the next bell. |
+| Last round | "RESULT IN", then the result; the session bar offers **End the show**. |
+| **Known** | Scheduled shows open their doors by themselves, and the rounds after a break run on by themselves (C4). |
+
+## 7 · Paper terminal (format Paper)
+
+| Do | Expect |
+|---|---|
+| Rail **Seats** → **Open my Paper terminal** | The terminal: market (SOL-PERP), price, the chart (5s/1m/5m/15m), Long/Short, margin, leverage, stop/take, Positions, Fills, Standings, Order book. |
+| Before the bell | Trading is locked ("TAKE A SEAT TO TRADE" / opens at the bell). |
+| After the bell → Long $5,000 at 5× | A position appears, the P&L moves, and the fill is listed. Close it and check the fill and fee. |
+| Feed | It starts **SYNTHETIC**. **Phoenix · live** is an explicit choice, for private tests only (R297). |
+| Lose 15% | The seat taps out (R46). |
+| **Arena** (top right) | Back to the console. |
+| **Known** | The terminal covers the whole console, so the rail and dock cannot be reached until you leave it (B1). |
+
+## 8 · Open Floor and Venues
+
+| Do | Expect |
+|---|---|
+| A room with FORMAT **Open Floor** → dock **Screen** | Share a window; it shows in the split on stage. Rivals see it 60 s late. |
+| A room with FORMAT **Venues** + a venue | The venue's widget fills the stage under EarnDuel's overlays. Every venue is marked SIMULATED. |
+| **Known** | NectarFi and every other venue are simulated widgets, not the partners' real apps (D1, D2). |
+
+## 9 · The console: rail, dock, director
+
+| Do | Expect |
+|---|---|
+| Rail **Show** | The clock, Go live, the bell, the Console / Desk (phone) switch. **Known**: it repeats other controls (B3). |
+| Rail **Watch** | The watch link with **Copy**, **Open** and **Share kit** (the share images to download). |
+| Rail **Seats** | My seat (Playing or Producing only), the Paper terminal, the camera, and the test seat (TEST ONLY). |
+| Rail **Director** | Auto / Assist / Manual, the tabs (Director, Room, Social, Integrity, Sponsors, Seats, Motion, Clips, Show kit, Ledger), and Pace. **Known**: the profile says REVEAL in a Paper room (B4). |
+| Dock **Camera / Mic / Screen / Record** | Each toggles. Record shows REC and "Recording the program". |
+| Dock **Settings** | Caller volume, beats per minute, lower-third spacing, tools. **Known**: the bell bar covers it (B1). |
+| Escape, ×, or a click outside | Each sheet closes. |
+
+## 10 · The test seat (see the show as a player)
+
+| Do | Expect |
+|---|---|
+| Rail **Seats** → Test seat → pick a player → **Open as this player** | A second tab opens as that player: their seat check, desk and trades. Their camera, readiness and trades count on the host's console. |
+
+## 11 · Watch page (viewer)
+
+| Do | Expect |
+|---|---|
+| Rail **Watch** → **Open** | The viewer page: the countdown to the first bell, **Add to calendar**, **Remind me here**, **Copy link**, standings on the broadcast delay. While the host is live in the same browser, the picture plays. |
+| **Known** | It shows "REVEAL" and "EarnDuel contest" instead of the room's format and name (C1). |
+
+## 12 · End the show, the recording, a new contest
+
+| Do | Expect |
+|---|---|
+| At the result → **End the show** | The ledger closes, the take finishes, and the stage resets. |
+| **Save the take** | The take sheet: play it and download the video. It works after a reload too (it is kept in this browser until the next take). |
+| **Start a new contest** | A fresh contest: new id, new name, empty seats. |
+
+## 13 · Returning user (same profile)
+
+| Do | Expect |
+|---|---|
+| Reload with a room in progress | The start screen offers **Resume** with that room's card. It never jumps in by itself. |
+| **Resume** | Opens that room at its passes. |
+| **New contest** instead | A new room; the old one is closed. |
+
+## 14 · Online: passes travel to other devices (mode B only)
+
+| Do | Expect |
+|---|---|
+| Console at http://localhost:4173 → New contest → create → Send pass → **Copy pass link** | The link points at the pass site (port 4174) and carries the room id and a token. |
+| Open the link in **another browser on the same Mac** (for example Safari, or a second Chrome profile) | "You're invited to <room name>", with the room's format and size and nothing invented. |
+| **Take my seat** | "You're in · seat C-0n". |
+| Reload the guest page | Still seated. |
+| Back on the host console | That pass reads **Joined**, not SIMULATED. "Joined 2 of N". |
+| Open http://localhost:4174 with no pass | It only says that it opens passes; no console. |
+| Repeat with `--protect` | It works the same behind the sign-in wall. |
+| **Known** | The invitee flow ends at Take my seat: there is no onboarding, I'm ready or host accept yet (C3). |
+
+## 15 · Several players on this one computer
+
+Every invitee needs their own browser that shares nothing with the host's. On this Mac:
+- **Host:** Chrome, your normal window, at http://localhost:4173.
+- **Player 1:** a Chrome **Incognito** window (⇧⌘N), with the pass link pasted in.
+- **Player 2:** **Safari** (or a second Chrome profile: Chrome → profile icon → Add).
+- **More players:** more Chrome profiles. Each profile counts as a separate person.
+
+Send one pass per player (section 3). Open each link in its own browser and **Take my seat** (section 14). Watch the
+host console move each pass to Joined. Offline (mode A), use the **test seat** instead (section 10).
+
+## 16 · Not testable yet (needs your accounts, later milestones)
+
+| Feature | Needs | Milestone |
+|---|---|---|
+| Pass emails really sent | Email provider key | M3 |
+| Real sign-in | Privy | M3 |
+| Players' camera, mic and screen from their own devices; real ready state; host accept | LiveKit | M4 |
+| Paper trades computed on the server | Fly | M5 |
+| Real venue fills, the NectarFi embed | Partner, Hyperliquid testnet | M5 |
+| Stream out, replays, MP4 from the cloud, the public watch link | Cloudflare Stream | M7 |
+
+## How to report a bug
+
+For each one, note:
+- the section and step above;
+- offline or online, first visit or returning;
+- what you expected and what you saw;
+- a screenshot.
+
+If the page shows an error, also open DevTools → Console and copy the red lines. Add it to a list, or tell me
+directly. Each one becomes a commit with a CHANGELOG entry and, where it fits, an automated check so it cannot come
+back.

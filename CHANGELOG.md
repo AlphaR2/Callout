@@ -116,3 +116,16 @@ a Fly token (P4).
   env override → as expected; `handback.sh` → bundle verifies, patches written.
 - Docs updated: `docs.md`, `CLAUDE.md` (the full doc rebuild comes at the end of the milestone)
 - Open: the first GitHub Actions run happens on the first push. A deploy to your own Vercel needs your accounts (B19).
+
+### 2026-10-05 — Daniel (with Claude) — Manual test guide
+- Commit(s): this commit
+- Rule(s): none
+- What changed: Added `docs/MANUAL-TEST.md`. It walks through every feature by hand, in both offline and online mode,
+  with what you should see. Each known problem is marked with its ID in `docs/ui/AUDIT.md`, and there is a list of
+  what needs accounts first.
+- Why: the user tests everything by hand and needs one place that lists every step.
+- Files: `docs/MANUAL-TEST.md`
+- Tested: `scripts/release.sh` then `node scripts/dev.mjs 4173 --test-build --pass-port=4174` → both `/v1/health` ok,
+  console and pass site 200.
+- Docs updated: this guide
+- Open: none. Testing is on this one computer; several players are simulated with Incognito, Safari and extra Chrome profiles (section 15).
