@@ -71,3 +71,21 @@ a Fly token (P4).
 - Docs updated: rulebook / handover / pipeline / Live Rooms / Overlay Sequencing / valuation / Figma frame id
 - Open: …
 ```
+
+### 2026-10-05 — Daniel (with Claude) — M0: set up on a new Mac, baseline, UI audit
+- Commit(s): this commit
+- Rule(s): none
+- What changed: Added `work/cold/audit.py`, a first-time UI audit walk that screenshots every screen a host, an
+  invitee and a viewer meet, without the microphone step. Added `docs/ui/AUDIT.md`: the baseline results and 20
+  findings (each with what was seen, the cause in the code and the planned fix), with screenshots in `docs/ui/m0/`.
+- Why: the start of the teammate line (production MVP). Every reported UI problem is reproduced and traced to its
+  cause before anything is changed.
+- Files: `work/cold/audit.py`, `docs/ui/AUDIT.md`, `docs/ui/m0/*.jpg`
+- Tested: rebuild byte-identical; `npm run test:contract` → 49/49; `t2` → 348/348; `scripts/ci.sh` → CI green;
+  suites home, room, room2, at, ps, flrounds, pprounds and show → all green; `travel.py` → 11 ok, 0 FAIL;
+  `first.py 2000 722 new --live` → stops at the mic step (getUserMedia audio hangs in Chromium started from the Claude
+  app on this Mac; environment, not app); `audit.py` at 1440×900 and 390×844 → done, screenshots reviewed.
+- Docs updated: none (audit only)
+- Open: `lufs`, `r1` and the walks at the other sizes need the microphone; run them from a Terminal that has mic
+  access. `setup_paths.py` was deliberately not run, because it would write this Mac's paths into tracked legacy
+  scripts (the build and suites are already script-relative).
