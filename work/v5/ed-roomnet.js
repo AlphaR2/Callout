@@ -12,10 +12,10 @@ var ROOMNET7 = (function(){
   const ORDER = ['sent', 'opened', 'accepted', 'joined', 'ready'];
   const S = { state: 'off', last: '', busy: false, seen: {}, log: [], stream: false };
   const V = () => window.__V7 || null;
-  const on = () => /^https?:$/.test(location.protocol) && S.state !== 'down';
+  const on = () => /^https?:$/.test(location.protocol); // R302: online means the service's links or none, never a local link that cannot travel
   const note = (m) => { S.last = m; S.log.push([Date.now(), m]); if (S.log.length > 50) S.log.shift(); };
   function req(method, path, body, tok){ const c = new AbortController(), t = setTimeout(() => c.abort(), 10000);
-    return fetch('/v1' + path, { method, credentials: 'omit', signal: c.signal, headers: Object.assign({ accept: 'application/json' }, body ? { 'content-type': 'application/json' } : {}, tok ? { authorization: 'Bearer ' + tok } : {}), body: body ? JSON.stringify(body) : undefined })
+    return fetch('/v1' + path, { method, credentials: 'same-origin' /* R302: the console's sign-in cookie must reach the API */, signal: c.signal, headers: Object.assign({ accept: 'application/json' }, body ? { 'content-type': 'application/json' } : {}, tok ? { authorization: 'Bearer ' + tok } : {}), body: body ? JSON.stringify(body) : undefined })
       .then(r => r.json().then(b => ({ status: r.status, body: b }), () => ({ status: r.status, body: {} }))).finally(() => clearTimeout(t)); }
   const room = () => { try { return ROOM7.cur(); } catch (e) { return null; } };
   const save = () => { try { ROOM7.save(); } catch (e) {} };
@@ -39,10 +39,11 @@ var ROOMNET7 = (function(){
       for (let k = i + 1; k <= j; k++) { p.history.push({ status: ORDER[k], at: Date.now(), sim: false }); p.status = ORDER[k]; ch = true; }
       if (sp.seat && p.seat !== sp.seat && !p.person) { p.seat = sp.seat; ch = true; } });
     if (ch) { save(); repaint(); } return ch; }
-  async function tick(){ if (S.busy || !on() || S.state === 'nosignin') return; const v = V(); if (!v || !v.host || !v.host()) return; const r = room(); if (!r) return;
+  async function tick(){ if (S.busy || !on() || S.state === 'nosignin' || S.state === 'offline') return; const v = V(); if (!v || !v.host || !v.host()) return; const r = room(); if (!r) return;
     S.busy = true;
     try {
-      if (S.state === 'off') { const h = await req('GET', '/health'); S.state = h.status === 200 && h.body.ok ? 'up' : 'down'; S.stream = !!(h.body && h.body.stream); S.invite = h.body && /^(https:\/\/[a-z0-9.-]+|http:\/\/(localhost|127\.0\.0\.1):\d{2,5})$/.test(h.body.invite || '') ? h.body.invite : null; note('room service ' + S.state + (h.body.store ? ' · ' + h.body.store : '') + (S.stream ? ' · streaming on' : '')); if (S.state !== 'up') return; }
+      if (S.state === 'down' && Date.now() - (S.downAt || 0) < 15000) return;
+      if (S.state === 'off' || S.state === 'down') { let h; try { h = await req('GET', '/health'); } catch (e) { h = { status: 0, body: {} }; } if (!(h.status === 200 && h.body.ok)) S.downAt = Date.now(); S.state = h.status === 200 && h.body.ok ? 'up' : 'down'; S.stream = !!(h.body && h.body.stream); S.invite = h.body && /^(https:\/\/[a-z0-9.-]+|http:\/\/(localhost|127\.0\.0\.1):\d{2,5})$/.test(h.body.invite || '') ? h.body.invite : null; note('room service ' + S.state + (h.body.store ? ' · ' + h.body.store : '') + (S.stream ? ' · streaming on' : '')); if (S.state !== 'up') return; }
       if (!r.net) { await create(r); return; }
       // P6a: the room's own stream. The take starts the WHIP stream-out when it starts (WHIP7.ready), so this is set early
       if (S.stream && !r.net.stream) { const x = await req('POST', '/rooms/' + r.net.id + '/stream', {}, r.net.host);

@@ -24,8 +24,12 @@ const page = p => {
   if (p === '/watch' || p === '/watch.html') return join(ROOT, 'public/watch.html');
   return null;
 };
-function serve(api, page) { return async (req, res) => {
+// --protect: the console behaves like a protected Vercel preview — every request needs the sign-in cookie (set by /__login)
+const PROTECT = process.argv.includes('--protect');
+function serve(api, page, guard) { return async (req, res) => {
   const u = new URL(req.url, 'http://x');
+  if (guard && u.pathname === '/__login') { res.writeHead(302, { 'set-cookie': 'ed_dev_auth=1; Path=/; HttpOnly; SameSite=Lax', location: '/' }); return res.end(); }
+  if (guard && !/(^|;\s*)ed_dev_auth=1(;|$)/.test(req.headers.cookie || '')) { res.writeHead(401, { 'content-type': 'text/plain' }); return res.end('sign in first (like Vercel Authentication)'); }
   if (u.pathname.startsWith('/v1/') || u.pathname === '/v1') {
     let body = ''; for await (const c of req) { body += c; if (body.length > 20000) break; }
     const out = await api({ method: req.method, path: u.pathname, query: Object.fromEntries(u.searchParams), headers: req.headers, body: body || null });
@@ -35,7 +39,7 @@ function serve(api, page) { return async (req, res) => {
   if (!f || !existsSync(f)) { res.writeHead(404); return res.end('not found'); }
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); res.end(readFileSync(f));
 }; }
-http.createServer(serve(api, page)).listen(port, () => console.log(`EarnDuel dev · http://localhost:${port} · store ${store.kind}`));
+http.createServer(serve(api, page, PROTECT)).listen(port, () => console.log(`EarnDuel dev · http://localhost:${port} · store ${store.kind}`));
 // --pass-port=N: the public pass site (R301) on its own port, same store, invitee routes only
 const passPage = p => (p === '/' || p === '/index.html') ? join(ROOT, 'public-pass/index.html') : null;
 if (passPort) http.createServer(serve(passApi, passPage)).listen(passPort, () => console.log(`EarnDuel pass site · http://127.0.0.1:${passPort}`));

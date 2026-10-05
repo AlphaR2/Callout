@@ -15,8 +15,8 @@ var PASSHOLD7 = (function(){
   const API = () => /^https?:$/.test(location.protocol) ? '/v1' : null;
   const PLAY = { paper: 'Paper', floor: 'Open Floor', canvas: 'Venues' };
   const DOORS = { draft: 'When the host goes live', doors: 'Open now', live: 'The show is live', break: 'The show is live', ended: 'This show has ended', closed: 'This room is closed' };
-  function req(method, path){ const c = new AbortController(), t = setTimeout(() => c.abort(), 8000);
-    return fetch(API() + path, { method, headers: { accept: 'application/json' }, signal: c.signal, credentials: 'omit' }).then(r => r.json().then(b => ({ status: r.status, body: b }), () => ({ status: r.status, body: {} }))).finally(() => clearTimeout(t)); }
+  function req(method, path){ const c = new AbortController(), t = setTimeout(() => c.abort(), 20000); /* R302: a cold database can take ~6 s to wake */
+    return fetch(API() + path, { method, headers: { accept: 'application/json' }, signal: c.signal, credentials: 'same-origin' }).then(r => r.json().then(b => ({ status: r.status, body: b }), () => ({ status: r.status, body: {} }))).finally(() => clearTimeout(t)); }
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const on = () => typeof PASSHOLD !== 'undefined' && !!PASSHOLD;
   function html(h){ return '<div class="ph7-in">' +
@@ -56,13 +56,19 @@ var PASSHOLD7 = (function(){
       '<p class="ph7-n">No contest, seat or numbers are shown without a pass</p></div>'; }
   function holdWhy(why){ const b = S.el && S.el.querySelector('.ph7-b'), w = S.el && S.el.querySelector('.ph7-row b');
     if (why === 'revoked') { if (b) b.textContent = 'The host revoked this pass, so it no longer opens a seat. Ask the host for a new one.'; if (w) w.textContent = 'Revoked'; }
+    const t1 = S.el && S.el.querySelector('#ph7T');
+    if (why === 'unreachable') { if (t1) t1.textContent = 'The room did not answer'; if (b) b.textContent = 'Check your connection and reload this page. If it keeps happening, copy the details below for the host.'; if (w) w.textContent = 'No answer'; return; }
+    if (t1) t1.textContent = why === 'revoked' ? 'This pass was revoked' : 'This pass is not known to the room';
     if (why === 'unknown') { if (b) b.textContent = 'The room service does not know this pass. Check the link with the host, or ask for a new pass.'; if (w) w.textContent = 'Not known'; } }
   function paintFound(){ S.el.innerHTML = foundHtml(S.room, S.pass); S.net = 'found'; try { document.title = 'EarnDuel · ' + S.room.name; } catch (e) {} }
-  function online(h){ if (!API()) return; S.net = 'asking';
+  function asking(){ const t1 = S.el.querySelector('#ph7T'), b = S.el.querySelector('.ph7-b'), w = S.el.querySelector('.ph7-row b'), n = S.el.querySelector('.ph7-n');
+    if (t1) t1.textContent = 'Finding your pass…'; if (b) b.textContent = 'Asking the room this pass belongs to. This takes a few seconds the first time.'; if (w) w.textContent = 'Looking up'; if (n) n.textContent = 'No contest, seat or numbers are shown until the room answers'; }
+  function online(h){ if (!API()) return; S.net = 'asking'; asking(); let tries = 0;
     req('GET', '/invites/' + encodeURIComponent(h.pass)).then(r => {
       if (r.status === 200 && r.body.room && r.body.room.id === h.contest) { S.room = r.body.room; S.pass = r.body.pass; paintFound(); return; }
       S.net = 'held'; S.why = r.status === 410 ? 'revoked' : 'unknown'; holdWhy(S.why);
-    }, () => { S.net = 'offline'; }); }
+    }, () => { if (++tries < 3) { setTimeout(() => online2(), 1500); return; } S.net = 'offline'; holdWhy('unreachable'); });
+    function online2(){ req('GET', '/invites/' + encodeURIComponent(h.pass)).then(r => { if (r.status === 200 && r.body.room && r.body.room.id === h.contest) { S.room = r.body.room; S.pass = r.body.pass; paintFound(); return; } S.net = 'held'; S.why = r.status === 410 ? 'revoked' : 'unknown'; holdWhy(S.why); }, () => { if (++tries < 3) { setTimeout(online2, 2500); return; } S.net = 'offline'; holdWhy('unreachable'); }); } }
   function take(btn){ const h = PASSHOLD, st = S.el.querySelector('.ph7-st'); btn.disabled = true; btn.textContent = 'Taking your seat…';
     req('POST', '/invites/' + encodeURIComponent(h.pass) + '/accept').then(a => a.status === 200 ? req('POST', '/invites/' + encodeURIComponent(h.pass) + '/join') : a).then(j => {
       if (j.status !== 200) throw new Error((j.body.error && j.body.error.message) || 'the room refused');

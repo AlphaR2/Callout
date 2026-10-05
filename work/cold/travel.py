@@ -7,12 +7,14 @@ import sys, os, shutil, re
 from playwright.sync_api import sync_playwright
 import subprocess, socket, time, atexit
 ROOT = __import__('pathlib').Path(__file__).resolve().parents[2].as_posix()
-if os.environ.get('ED_BASE'): BASE = os.environ['ED_BASE']
+if os.environ.get('ED_BASE'):
+    BASE = os.environ['ED_BASE']
+    if os.environ.get('ED_PASS'): PASS = os.environ['ED_PASS']
 else:  # the test runs its own private server (the release-shaped dev server, test build) and stops it at the end
     def free():
         s = socket.socket(); s.bind(('127.0.0.1', 0)); n = s.getsockname()[1]; s.close(); return n
     PORT, PPORT = free(), free()
-    SRV = subprocess.Popen(['node', ROOT + '/scripts/dev.mjs', str(PORT), '--test-build', '--pass-port=%d' % PPORT], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    SRV = subprocess.Popen(['node', ROOT + '/scripts/dev.mjs', str(PORT), '--test-build', '--pass-port=%d' % PPORT, '--protect'], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     atexit.register(SRV.terminate); BASE = 'http://127.0.0.1:%d' % PORT; PASS = 'http://127.0.0.1:%d' % PPORT
     for _ in range(50):
         try: socket.create_connection(('127.0.0.1', PORT), 0.2).close(); break
@@ -29,6 +31,9 @@ with sync_playwright() as p:
     gctx = p.chromium.launch_persistent_context(TMP + 'travel_guest', viewport={'width': 390, 'height': 844}, args=args)
     hp = hctx.pages[0]; gp = gctx.pages[0]; errs = []
     for pg, who in ((hp, 'host'), (gp, 'guest')): pg.on('pageerror', lambda e, who=who: errs.append(who + ': ' + str(e)[:160]))
+    if os.environ.get('ED_BYPASS'):  # a real protected preview: sign in once by cookie, as the founder is; the app's own requests then rely on that cookie alone
+        hp.goto(BASE + '/?x-vercel-protection-bypass=' + os.environ['ED_BYPASS'] + '&x-vercel-set-bypass-cookie=true'); hp.wait_for_timeout(1500)
+    elif 'PASS' in globals(): hp.goto(BASE + '/__login')  # the console sits behind sign-in, like the Vercel preview (R302)
     hp.goto(BASE + '/'); hp.wait_for_timeout(2500)
     hp.get_by_role('button', name='New contest').first.click(); hp.wait_for_timeout(800)
     dlg = hp.get_by_role('dialog', name='New contest')

@@ -27,7 +27,7 @@ and every rule in the rulebook (`outputs/arena-pipeline-and-rulebook-v2.html`).
 
 - **Item 3 (4–5 Oct):** the seat check's wording fixed (R298); the founder chose the invite-room boarding pass (option A,
   R299, Figma 269:9101) and no sample city anywhere.
-- **5 Oct, Live Rooms:** P0 preview deploy live (Vercel, team-only); P1 room API on Neon; passes travel between devices (R300); invitees open passes on the public pass site with no account (R301). Next rule **R302**.
+- **5 Oct, Live Rooms:** P0 preview deploy live (Vercel, team-only); P1 room API on Neon; passes travel between devices (R300); invitees open passes on the public pass site with no account (R301); stuck passes fixed (R302). Next rule **R303**.
 - **5 Oct, founder direction:** work agentically from here: after each stage, take my own recommendation and keep going
   until the founder can create a contest, follow and finish it, download the recording, and stream it. Credentials go in
   the macOS Keychain via `scripts/secrets.sh`, never in chat, files or git.
