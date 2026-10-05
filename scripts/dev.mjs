@@ -1,3 +1,4 @@
+// @ts-check
 // Local server shaped like the Vercel deploy: the apps at / and /watch, the room API at /v1.
 //   node scripts/dev.mjs [port] [--test-build] [--pg]
 //     --test-build  serve home/producer-v7.html (with the test seat) instead of public/index.html (the release)

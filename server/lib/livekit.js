@@ -1,3 +1,4 @@
+// @ts-check
 // LiveKit access tokens (P3, R233, R240): short-lived, scoped to one room and one role, minted only on the server.
 // A LiveKit token is a JWT (HS256) signed with the project's API secret: iss = API key, sub = identity, video grant.
 import { createHmac } from 'node:crypto';

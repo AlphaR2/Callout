@@ -1,3 +1,4 @@
+// @ts-check
 // The /v1 API as one pure function: handle({ method, path, query, headers, body }) → { status, headers, body }.
 // The Vercel adapter (api/v1.js) and the tests call the same thing.
 import { createRoomService, ApiError } from './lib/rooms.js';
@@ -25,6 +26,7 @@ export function createApi(store, opts = {}) {
     throw new ApiError(501, 'signin_pending', 'sign-in arrives with Privy (P2); rooms cannot be created on this deployment yet');
   }
 
+  /** @type {Array<[string, RegExp, (m: RegExpExecArray, req: any) => Promise<any>]>} */
   const routes = [
     ['GET', /^\/v1\/health$/, async () => ok({ ok: true, store: store.kind, stream: stream.ready, realtime: lk.ready, public: !!opts.publicOnly, invite: env.ED_INVITE_ORIGIN && /^(https:\/\/[a-z0-9.-]+|http:\/\/(localhost|127\.0\.0\.1):\d{2,5})$/.test(env.ED_INVITE_ORIGIN) ? env.ED_INVITE_ORIGIN : null, at: Date.now() })],
     ['POST', /^\/v1\/rooms$/, async (m, req) => {

@@ -1,3 +1,4 @@
+// @ts-check
 // Vercel Function: every /v1/* request (rewritten here by vercel.json) goes to the one handler in server/http.js.
 // Secrets arrive as Vercel environment variables; none of them is ever sent to a browser.
 import pg from 'pg';

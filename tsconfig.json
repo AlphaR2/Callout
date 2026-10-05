@@ -1,0 +1,17 @@
+{
+  // Type checking only (no build, no emit): the code stays plain JavaScript. A file opts in with `// @ts-check` on its
+  // first line; `npm run typecheck` checks every opted-in file. New server and worker files start opted in.
+  "compilerOptions": {
+    "target": "es2023",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": false,
+    "noImplicitAny": false,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["server/**/*.js", "api/**/*.js", "scripts/*.mjs", "contract/**/*.mjs", "tests/**/*.mjs"]
+}

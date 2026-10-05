@@ -1,3 +1,4 @@
+// @ts-check
 // Ids, tokens and signatures for the room API. Secrets come from the environment only (scripts/secrets.sh run --).
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 

@@ -1,0 +1,32 @@
+# The release gate on every push and pull request: the same scripts/ci.sh a person runs locally. With no Keychain on
+# the runner, scripts/secrets.sh reads the environment; the gate needs no secret (the build, the contract and API tests
+# on memory + PGlite, the test-seat check, the secret-shape scan and the release evals in headless Chromium).
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Playwright + Chromium
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q playwright pillow
+          .venv/bin/python -m playwright install --with-deps chromium
+      - name: Build check (the V7 chain rebuilds the shipped file byte for byte)
+        run: |
+          cd work/v5 && python3 build_producer7.py --skip-v6
+          cmp ../../home/producer-v7.html ../../outputs/perch-producer-v7.html
+      - run: scripts/ci.sh

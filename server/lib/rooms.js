@@ -1,3 +1,4 @@
+// @ts-check
 // The room service: every rule about a room lives here, once (R237). Handlers call it; stores only persist.
 import { newId, newToken, tokenHash, chainHash } from './crypto.js';
 

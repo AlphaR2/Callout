@@ -11,7 +11,7 @@ fail=0; ok(){ echo "ok    $*"; }; bad(){ echo "FAIL  $*"; fail=1; }
 # secret scan 1: no Keychain value appears in any shipped or tracked file (values are compared in memory, never printed)
 leak=$("$ROOT/scripts/secrets.sh" run -- python3 - "$ROOT" <<'EOF'
 import os, sys, subprocess
-root = sys.argv[1]; names = [l.split('\t')[0] for l in open(os.path.join(root, 'scripts/secrets.manifest')) if l.strip() and not l.startswith('#')]
+root = sys.argv[1]; names = [l.split('\t')[0] for l in open(os.path.join(root, 'scripts/secrets.manifest')) if l.strip() and not l.startswith('#') and l.split('\t')[2] != 'config']
 vals = {n: os.environ[n] for n in names if os.environ.get(n) and len(os.environ[n]) >= 8}
 files = subprocess.run(['git', '-C', root, 'ls-files'], capture_output=True, text=True).stdout.split('\n') + ['public/' + f for f in os.listdir(os.path.join(root, 'public'))]
 hits = set()

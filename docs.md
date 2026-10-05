@@ -57,6 +57,28 @@ the standing rules (it is loaded automatically if you use Claude Code) and `CHAN
   `CHANGELOG.md`. Add yours under "Teammate — after the handoff".
 - If you work with Claude Code: it reads `CLAUDE.md` automatically. Keep `CLAUDE.md`'s "next rule" line current.
 
+## A4b. The teammate line (from 5 Oct 2026)
+
+The teammate's goal is a production MVP: every format (Paper, Open Floor, Venues), online and in person, the console
+from New contest to the replay, players on their own devices, and streaming. It is built **inside the current
+structure**, so that the founder's workspace can take it with a plain `git merge`. The plan's milestones run M0–M8.
+
+- **Fixing and remaking existing code is fine.** "Never rewrite history" is about git: no force-push, no rebasing
+  commits the founder already has. Every change is a new commit on top.
+- **Merge-friendly:** new behaviour goes in new modules where it can. Existing files are edited in place, without
+  moving or reformatting them.
+- **Agnostic config:** every account-specific value comes from the environment or the vault (`secrets.manifest`),
+  with the founder's value as the default. One example is `ED_VERCEL_SCOPE`/`ED_VERCEL_PROJECT`/`ED_VERCEL_PASS_PROJECT`.
+- **Numbering:** this line's rules start at **R400** and its decisions at **D40**, so both lines can add rules at once.
+- **Docs:** a CHANGELOG entry and the rulebook row with every change. The full doc rebuild and the valuation happen
+  once per milestone.
+- **Designs:** the teammate has no Figma access. Remade screens are designed in code with the kit tokens, and their
+  before and after screenshots go in `docs/ui/` for the founder to carry into Figma.
+- **Simulation** (rehearsal traders, mock venues, the test seat) stays for testing, but moves behind one Practice mode
+  that real rooms never use.
+- **Hand-back:** at each milestone, run `scripts/handback.sh`. It writes a git bundle, a patch series and a summary
+  into `.tmp/handback/<tag>/`, alongside the plain `git merge` route in A7.
+
 ## A5. Logging your changes (`CHANGELOG.md`)
 
 For every commit, add an entry at the bottom of the **Teammate** section using the template there:
@@ -482,3 +504,81 @@ on Screens; New contest `262:49933`, `263:10644`; start screen `265:11045`.
 - **Evals** — the app's built-in self-checks, read by every test (`window.__evals()`).
 - **R-numbers** — product rules in the rulebook. **D-numbers** — Live Rooms decisions. **P0–P7** — Live Rooms phases.
 - **GATE** — a point where the founder reviews before the next phase (now agentic, except credentials and going public).
+
+---
+
+## B19. How to run everything (teammate guide)
+
+Every command, in the order a new machine needs them. Run commands from the project folder unless a line says
+`cd`. Python means `.venv/bin/python` (the system Python on the Mac is 3.9).
+
+**Set up once**
+```bash
+python3 -m venv .venv && .venv/bin/pip install playwright pillow && .venv/bin/python -m playwright install chromium
+npm install
+cd work/v5 && ../../.venv/bin/python build_producer7.py --skip-v6 && cd ../..   # "wrote …/home/producer-v7.html"
+cmp home/producer-v7.html outputs/perch-producer-v7.html && echo identical
+```
+
+**The quick gate (about 30 s): run it before every commit**
+```bash
+npm run typecheck                 # server, API and dev-server files with // @ts-check
+npm run test:contract             # 49 server tests (memory store + real Postgres via PGlite)
+scripts/ci.sh                     # release build, test-seat check, secret scan, release evals → "CI green"
+```
+GitHub Actions runs the same gate on every push (`.github/workflows/ci.yml`).
+
+**The app in a browser**
+- Offline: open `outputs/perch-producer-v7.html` straight from disk. Everything runs in that one browser and passes do not travel.
+- Online, like the deploy: `node scripts/dev.mjs 4173 --test-build --pass-port=4174` → console http://localhost:4173,
+  pass site http://localhost:4174.
+- Behind a sign-in wall, like Vercel: add `--protect` (visit `/__login` first). In-process Postgres: add `--pg`.
+
+**Regression suites (one at a time; two Chromiums slow each other down)**
+```bash
+cd work/sg
+for t in t2 home room room2 at ps flrounds pprounds show; do ../../.venv/bin/python $t.py 2>&1 | grep -E "evals|FAIL|errors"; done
+../../.venv/bin/python lufs.py; ../../.venv/bin/python r1.py      # 10–20 min each; they need a working microphone
+```
+
+**Walks as a first-time person** (fresh profile, on-screen labels only, look at `work/cold/shots/` afterwards)
+```bash
+cd work/cold
+../../.venv/bin/python first.py 2000 722 new --live      # also 1920 1080, 1440 900, 1280 720; then `resume`, `again`
+../../.venv/bin/python first.py 390 844 new              # phone
+../../.venv/bin/python travel.py                         # two browsers: a pass travels and the guest takes a seat (11 checks)
+../../.venv/bin/python audit.py 1440 900                 # screenshots of every screen (no mic step), for UI review
+```
+On a Mac, Chromium started from some apps (for example the Claude desktop app) cannot open the microphone, and the
+walk then stops at the seat check's mic step. Run the walks from Terminal, and allow the microphone when macOS asks.
+
+**Your own accounts and keys** (once; values go into the Keychain at a hidden prompt, never into a file or chat)
+```bash
+scripts/secrets.sh list                   # every name, what it is for, set or missing
+scripts/secrets.sh set VERCEL_TOKEN       # run in Terminal; repeat for each name you have
+scripts/secrets.sh gen ROOM_SIGNING_SECRET
+scripts/secrets.sh set ED_VERCEL_SCOPE    # your team slug; also ED_VERCEL_PROJECT and ED_VERCEL_PASS_PROJECT
+scripts/secrets.sh check P1               # what is still missing up to a phase
+```
+The accounts, in the order the milestones need them:
+1. **Vercel**: two projects, console and pass site. Add the **Neon** integration to the console project; it provides
+   `DATABASE_URL`.
+2. **Upstash**: rate limits.
+3. **The email provider**: pass emails.
+4. **Privy**: sign-in.
+5. **LiveKit Cloud**: players' camera, mic and screen, and realtime.
+6. **Fly.io**: the Paper engine and clock worker.
+7. **Cloudflare**: Stream enabled, with a token that has Account · Stream · Edit.
+8. **A Hyperliquid testnet wallet**: the Venues sandbox.
+
+**Deploy to your accounts**
+```bash
+scripts/deploy.sh --env        # CI gate → your console preview (team-only); prints the URL, keeps it in .tmp/preview_url
+scripts/deploy_pass.sh --env   # your public pass site, and points the console at it
+ED_BASE=<preview> ED_PASS=<pass site> ED_BYPASS=<automation bypass> .venv/bin/python work/cold/travel.py   # the live check
+```
+
+**Hand back to the founder**
+```bash
+git tag teammate-m1 && scripts/handback.sh     # .tmp/handback/teammate-m1/: SUMMARY.md, teammate.bundle, patches/
+```

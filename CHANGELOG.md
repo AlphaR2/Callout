@@ -89,3 +89,30 @@ a Fly token (P4).
 - Open: `lufs`, `r1` and the walks at the other sizes need the microphone; run them from a Terminal that has mic
   access. `setup_paths.py` was deliberately not run, because it would write this Mac's paths into tracked legacy
   scripts (the build and suites are already script-relative).
+
+### 2026-10-05 — Daniel (with Claude) — M1: foundations (any account, CI in the cloud, type checks, hand-back)
+- Commit(s): this commit
+- Rule(s): none. Convention: the teammate line numbers its rules from R400 and its decisions from D40 (`CLAUDE.md`
+  rule 7, `docs.md` A4b), so both lines can add rules without a collision when they merge.
+- What changed:
+  - `scripts/secrets.sh`: with no Keychain (Linux, CI) the vault is the environment. On a Mac an environment value
+    wins over the Keychain.
+  - `secrets.manifest`: a `config` kind for names that are not secret (excluded from the secret scan and from
+    `check`), plus `ED_VERCEL_SCOPE`, `ED_VERCEL_PROJECT`, `ED_VERCEL_PASS_PROJECT` and `ED_PASS_ORIGIN`.
+  - `deploy.sh` and `deploy_pass.sh` read those names; the founder's team and projects stay the defaults.
+  - `.github/workflows/ci.yml`: the same gate on every push (typecheck, a byte-identical rebuild, `scripts/ci.sh`).
+  - `tsconfig.json` plus `npm run typecheck`: type checking only, no build. Server, API and dev-server files opt in
+    with `// @ts-check`; one JSDoc type was added in `server/http.js`.
+  - `scripts/handback.sh`: a git bundle, a patch series and SUMMARY.md for the founder.
+  - `docs.md`: A4b (the teammate line) and B19 (how to run everything, the accounts to create, deploying to your own
+    accounts).
+- Why: the code must deploy to the teammate's own accounts and still merge cleanly into the founder's, and every
+  check must run without a person at a Mac.
+- Files: `scripts/{secrets.sh,secrets.manifest,ci.sh,deploy.sh,deploy_pass.sh,handback.sh,dev.mjs}`,
+  `.env.example`, `.github/workflows/ci.yml`, `tsconfig.json`, `package.json`, `package-lock.json`, `server/**`,
+  `api/v1.js`, `CLAUDE.md`, `docs.md`
+- Tested: `npm run typecheck` → clean; `npm run test:contract` → 49/49; `scripts/ci.sh` → CI green (also with
+  `ED_VERCEL_PROJECT=earnduel` set, the scan skips config names); `secrets.sh list` / `check P0` with and without an
+  env override → as expected; `handback.sh` → bundle verifies, patches written.
+- Docs updated: `docs.md`, `CLAUDE.md` (the full doc rebuild comes at the end of the milestone)
+- Open: the first GitHub Actions run happens on the first push. A deploy to your own Vercel needs your accounts (B19).

@@ -1,3 +1,4 @@
+// @ts-check
 // An in-memory store for tests and the offline demo. Same calls as store/pg.js.
 export function memoryStore() {
   const rooms = new Map(), events = new Map(), passes = new Map();

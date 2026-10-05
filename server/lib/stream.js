@@ -1,3 +1,4 @@
+// @ts-check
 // Cloudflare Stream for the room (D4, D12, P6a): one live input per room, recorded automatically; the host publishes
 // over WHIP, viewers play HLS (or WHEP), every show becomes a replay with an MP4 download.
 // The account id and token come from the environment only; the WHIP publish URL goes to the host only.

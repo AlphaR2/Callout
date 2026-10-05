@@ -1,3 +1,4 @@
+// @ts-check
 // The Postgres store (Neon on Vercel; PGlite in tests). Any client with query(sql, params) → { rows } works.
 // A room is one JSONB document with a version for optimistic writes; passes are found by token hash only;
 // the ledger is append-only with (room_id, seq) unique, so two writers can never fork the chain.

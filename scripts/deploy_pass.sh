@@ -3,11 +3,13 @@
 # seat without a Vercel account. It serves the pass build and only the invitee API (ED_PUBLIC=1); room creation and every
 # host action stay on the protected console. Same Neon database, same signing secret, all from the Keychain over stdin.
 # Then it tells the console where passes live (ED_INVITE_ORIGIN on the console's previews) and redeploys the console.
+# Which Vercel account: ED_VERCEL_SCOPE, ED_VERCEL_PASS_PROJECT (default earnduel-pass) and, when the project's address
+# is not https://<project>.vercel.app (a custom domain), ED_PASS_ORIGIN.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 [ "${_ED_IN_VAULT:-}" = 1 ] || exec env _ED_IN_VAULT=1 "$ROOT/scripts/secrets.sh" run -- "$0" "$@"
 export VERCEL_TELEMETRY_DISABLED=1
-SCOPE="${ED_VERCEL_SCOPE:-nzubes-projects-672f23de}"; PROJ=earnduel-pass; STAGE="$ROOT/.tmp/passsite"
+SCOPE="${ED_VERCEL_SCOPE:-nzubes-projects-672f23de}"; PROJ="${ED_VERCEL_PASS_PROJECT:-earnduel-pass}"; STAGE="$ROOT/.tmp/passsite"
 for n in DATABASE_URL ROOM_SIGNING_SECRET; do [ -n "${!n:-}" ] || { echo "$n is not set" >&2; exit 1; }; done
 
 "$ROOT/scripts/ci.sh" >/dev/null && echo "CI green"
@@ -29,7 +31,7 @@ out=$(vercel deploy --prod --yes --scope "$SCOPE" 2>&1)
 printf '%s' "$out" | grep -q '"readyState": "READY"' || { printf '%s\n' "$out" | tail -20; echo "pass site deploy failed" >&2; exit 1; }
 # a public site: no Vercel sign-in in front of it (the API behind it answers only the invitee)
 vercel project protection disable "$PROJ" --sso --scope "$SCOPE" >/dev/null 2>&1 || true
-ORIGIN="https://$PROJ.vercel.app"
+ORIGIN="${ED_PASS_ORIGIN:-https://$PROJ.vercel.app}"
 code=$(curl -s -o /dev/null -w '%{http_code}' "$ORIGIN/v1/health"); echo "pass site: $ORIGIN (health $code without sign-in)"
 
 cd "$ROOT"

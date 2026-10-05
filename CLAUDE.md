@@ -10,7 +10,9 @@ what is open and why) and `CHANGELOG.md` (every change; log yours there).
 ## First run on a new machine
 
 1. `python3 setup_paths.py` — the scripts were written on a cloud machine with absolute paths; this rewrites them to
-   `work/`, `home/`, `outputs/` and `.tmp/` inside this folder. Re-run it if the folder moves.
+   `work/`, `home/`, `outputs/` and `.tmp/` inside this folder. Re-run it if the folder moves. Only old one-off scripts
+   in `work/` need it (the build, the suites and the walks are script-relative); on a clone you will commit from, skip
+   it so no machine's paths reach git.
 2. `pip install playwright pillow` then `python3 -m playwright install chromium` (all tests drive Chromium). On the
    founder's Mac these live in `.venv/` (system Python is 3.9): run scripts with `.venv/bin/python`.
 3. Check the chain: `cd work/v5 && python3 build_producer7.py --skip-v6` must print `wrote …/home/producer-v7.html`.
@@ -73,6 +75,9 @@ drive the flow. Look at the screenshots yourself; a passing check is not enough.
 6. **Never hallucinate a fact on screen.** Times, rounds and names on passes and graphics come from the room.
 7. Reveal is shelved; the open lobby and qualifiers are shelved. Rules are numbered: the next is **R303**; the next
    Live Rooms decision is **D20**. Give the reason for any design decision you change.
+   **Teammate line** (from `handoff-v1`, see `docs.md` A4b): its rules are numbered from **R400** (next **R400**) and its
+   decisions from **D40** (next **D40**), so the founder's line and the teammate's line can both add rules without a
+   collision when they merge.
 
 ## Secrets and release (Live Rooms P0, 5 Oct)
 
