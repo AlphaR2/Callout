@@ -4,7 +4,8 @@ A live trading-contest show. The deliverable is one self-contained HTML file, `o
 the host's console (start screen → New contest → passes → Go live → doors → bell → rounds), the 1920×1080 stage it
 puts on air, the Paper terminal, Open Floor, and the take (recording). It is built from modules in `work/v5/`.
 
-Read `docs/ONBOARDING.md` (everything a new teammate needs) and `docs/HANDOFF.md` (where the work stands, what is open and why).
+Read `docs.md` (everything a new teammate needs, and the handoff workflow), `docs/HANDOFF.md` (where the work stands,
+what is open and why) and `CHANGELOG.md` (every change; log yours there).
 
 ## First run on a new machine
 

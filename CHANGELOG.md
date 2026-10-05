@@ -1,0 +1,73 @@
+# EarnDuel — Changelog
+
+Every change to this project, newest at the bottom of each section. **The handoff baseline is the git tag
+`handoff-v1`** (commit `23814ec`, 5 Oct 2026, plus the commit that adds this file and `docs.md`). Everything above the
+"Teammate" section was done before the handoff; everything after it is logged by the person who made it, so the founder
+can compare the two lines of work later (`docs.md` → *How the founder compares*).
+
+**How to log a change** (one entry per change you commit or ship; copy the template at the end):
+date and your name · commit hash(es) · rule(s) added or amended · what changed (plain words) · why · files touched ·
+how it was tested (commands and results) · docs updated · anything left open. Never put a secret, key, token or
+password in this file.
+
+---
+
+## Before the handoff (founder + Claude)
+
+### Up to 3 Oct 2026 — cloud sessions (V1 → V7)
+- Built Perch Producer V1 → V7 as single self-contained HTML files; rules R1–R294; the rulebook, production handover,
+  auto-producer pipeline, Live Rooms build doc, Overlay Sequencing and build valuation documents.
+- State at the move: `outputs/perch-producer-v7.html` (2,642,558 bytes). The last day added R278–R294 (fresh console on
+  open, the drum in New contest, pass preview, real Paper terminal on air, run of show with breaks, one clock,
+  Resume never auto-enters, nothing covers the run of show, passes show real rounds and times, open seats do not block
+  Go live, the bell bar names missing passes, stand-ins carry the pass holder's name). Detail: `docs/HANDOFF.md`.
+
+### 4 Oct 2026 — moved to Claude Code on the founder's Mac
+| Commit | What | Why |
+|---|---|---|
+| `b18c5c2` | Initial import from the cloud session; paths rewritten; Playwright in `.venv/`; rebuild proved byte-identical | Full-length runs, the founder's real browser and the live price feed were not possible in the cloud |
+| `f5c3e4b` | Ignore `.venv`; refresh `work/cold`'s own copy of V7; the ship step now copies there too | The first-time walk was testing a stale copy |
+| `035d66e` | **R295** the program is never mirrored (self-views still are). **R263 amended**: news wins — play-by-play may cut into a colour visit | The host's camera aired reversed; R263 failed 9/11 with the original test too, founder chose "news wins" |
+| `ff172cd` | **R256 amended**: the take's peak is measured before encoding (file peak shown beside it); loudness tests feed a synthetic voice as the mic; `lufs` records 60 s | −13.4 LUFS, −1.56 dBFS peak after the fix; a −2 dBFS ceiling was tried and reverted (worse) |
+| `cfe4daa` | Republished all six document pages; stale lines fixed | Docs are "the listeners for production" |
+| `a161002` | Tests: live Phoenix feed (`sg/phoenix_live.py`), a second browser opening a pass (`cold/second.py`) | Handoff item 2 |
+| `e592fca` | **R296** a pass opened where its room is unknown shows a holding screen with only the link's facts. **R297** Paper prices start synthetic; Phoenix live is an explicit host choice | A pass in another browser showed an invented default contest; Phoenix has not yet cleared broadcast use |
+| `86e74b6` | **R298** the seat check names only live formats; in Paper the account step is a $10,000 paper balance | A first-timer read "EarnDuel runs Reveal" in a Paper room |
+
+### 5 Oct 2026 — Live Rooms begins (agentic mode, credentials in the Keychain)
+| Commit | What | Why |
+|---|---|---|
+| `c575f49` | **R299** invite-room boarding pass: INV → first round, room name · place or Online; no sample city anywhere in the kit (founder chose option A; Figma `269:9101`). **P0**: script-relative paths, `--release` strips every test-seat mention, `release.sh`, `ci.sh`, `vercel.json`, `PLAN.md`, the Keychain vault (`scripts/secrets.sh`) | Qualifiers are shelved and "The Arena · Lagos" was a placeholder; P0 is the release pipeline |
+| `2ad0dd3` | **P1**: JSON Schema room contract, three deterministic fixtures with SHA-256 ledger chains, the room service (`server/`), memory + Postgres stores, `/v1` API, Vercel adapter; 45 tests | The server becomes the source of truth for rooms |
+| `f85d324` | First preview deploy on Vercel (team-only); `deploy.sh` syncs Keychain secrets to Vercel over stdin | P0 done-when: a preview serves the release apps |
+| `7e20d41` | The preview API runs on Neon Postgres; integration-managed env vars are never overwritten; ledger stored as `json` (not `jsonb`) | `jsonb` reorders keys and broke the hash chain |
+| `da540a5` | **R300** passes travel: ROOMNET7 mirrors the console's room to `/v1`; a pass opened on any device shows the real room and Take my seat; the host sees Joined (Figma `273:11064`, `273:11083`; `cold/travel.py`). P6a streaming (Cloudflare live input per room, replays, MP4) and P3 LiveKit tokens built, waiting for keys | The founder's goal: people join from their own devices |
+| `35ea6e3` | **R301** invitees need no account: passes open on the public pass site `earnduel-pass.vercel.app`, which serves only the invitee API (`deploy_pass.sh`, Figma `274:11045`) | Invitees could not open passes on a protected preview without a Vercel account |
+| `17da7aa` | **R302** a pass link travels or does not exist: console requests carry the sign-in cookie; no browser-only links online; the pass page asks patiently ("Finding your pass…", 20 s, three tries); `dev.mjs --protect` reproduces the sign-in wall | Invitees were stuck on "This pass opens on the host's computer": the console's API calls had no cookie, Vercel refused them, and it fell back to local links |
+| `23814ec` | `docs/ONBOARDING.md` — everything a new teammate needs | Handoff to a second engineer |
+| _(handoff commit)_ | `CHANGELOG.md`, `docs.md`; tag `handoff-v1` | The baseline the founder compares against |
+
+**State at the handoff:** all regression suites and first-time walks green; 49 server tests; `travel.py` 11/11 locally
+behind sign-in and on the live sites; valuation 76.1k lines, US with AI tools $9.22M; next rule **R303**, next Live
+Rooms decision **D20**. Waiting on: LiveKit keys (P3), a Cloudflare token with Stream · Edit (P6a), Privy keys (P2),
+a Fly token (P4).
+
+---
+
+## Teammate — after the handoff
+
+<!-- Add one entry per change, newest at the bottom. Keep the founder's sections above untouched. -->
+
+### Template (copy this block)
+
+```
+### YYYY-MM-DD — Your name — short title
+- Commit(s): abc1234
+- Rule(s): R303 (new) / R2xx (amended) / none
+- What changed: …
+- Why: …
+- Files: …
+- Tested: command → result (e.g. `scripts/ci.sh` → CI green; `travel.py` → 11 ok, 0 FAIL)
+- Docs updated: rulebook / handover / pipeline / Live Rooms / Overlay Sequencing / valuation / Figma frame id
+- Open: …
+```
