@@ -50,10 +50,12 @@ var HOSTLK7 = (function(){
   function leave(){ if (S.room) { try { S.room.disconnect(); } catch (e) {} } S.room = null; S.state = 'off'; Object.keys(S.audio).forEach(k => { S.audio[k].remove(); delete S.audio[k]; }); }
 
   /* the show's clock, as the console really runs it, sent to every seat once a second while a show is on */
-  function clock(){ const v = V(); if (!S.room || !v) return; const c = v.contest(), u = v.ui(); let msg = { t: 'clock', seg: null };
+  /* the show's clock as the console really runs it. R419: also posted to the room service (ROOMNET7), so a seat has the clock even where the live video link is down or not set up */
+  function clockMsg(){ const v = V(); if (!v) return null; const c = v.contest(), u = v.ui(); let msg = { t: 'clock', seg: null };
     if (c.startedAt !== null && c.endedAt === null) { try { const sc = v.schedule(), seg = sc.segs.find(s => u.t >= s.from && u.t < s.to), pg = v.prog(), r = cur(), ap = pg && r ? (r.passes || []).find(p => real(p) && p.person === pg.id) : null;
       if (seg) msg = { t: 'clock', seg: String(seg.name || seg.kind), leftMs: Math.max(0, Math.round((seg.to - u.t) / (20 * (u.speed || 1)))), playing: !!u.playing, onBreak: seg.kind === 'break', air: ap ? ap.seat : null }; } catch (e) {} }
-    LK7.send(S.room, msg); }
+    return msg; }
+  function clock(){ if (!S.room) return; const msg = clockMsg(); if (msg) LK7.send(S.room, msg); }
   function nudge(){ if (S.room) LK7.send(S.room, { t: 'nudge' }); }
   /* R413 · each seat gets only its own numbers (its book on the engine and its rank), never another seat's; a guest's quick message to the host is a toast */
   function stats(){ const v = V(), r = cur(); if (!S.room || !v || !r) return;
@@ -84,6 +86,6 @@ var HOSTLK7 = (function(){
       add('R408 · with a guest seated on the room service, the console is in the room’s LiveKit room (or says why not)', !any || S.state === 'connected' || S.state === 'connecting' || Date.now() < S.retryAt + 1000, S.state + (S.err ? ' · ' + S.err : '')); }
     else add('R408 · offline or without LiveKit the console never opens a realtime connection', !S.room, S.state);
     return R; }
-  return { init, evals, tick, attach, mute, info, nudge, ending, get state(){ return S.state; }, get err(){ return S.err; }, _S: S };
+  return { init, evals, tick, attach, mute, info, nudge, ending, clockMsg, get state(){ return S.state; }, get err(){ return S.err; }, _S: S };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => HOSTLK7.init()); else HOSTLK7.init(); }

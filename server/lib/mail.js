@@ -13,7 +13,10 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 
 /** @param {Record<string, string|undefined>} env @param {typeof fetch} fetchImpl @param {any[]|null} outbox */
 export function mailService(env = process.env, fetchImpl = globalThis.fetch, outbox = null) {
-  const key = env.RESEND_API_KEY, from = env.ED_MAIL_FROM || 'EarnDuel <onboarding@resend.dev>';
+  /* R419 · the sender. ED_MAIL_FROM may be a plain address (passes@earnduel.superteam.ng): the display name is added. With none set but a public
+     address known (ED_INVITE_ORIGIN, an https host), mail goes from passes@ that host, because Resend's test sender delivers only to the account owner. */
+  const org = /^https:\/\/([a-z0-9.-]+)$/i.exec(env.ED_INVITE_ORIGIN || ''), raw = (env.ED_MAIL_FROM || '').trim(), key = env.RESEND_API_KEY;
+  const from = raw ? (raw.includes('<') ? raw : 'EarnDuel <' + raw + '>') : org ? 'EarnDuel <passes@' + org[1] + '>' : 'EarnDuel <onboarding@resend.dev>';
   const mode = key ? 'resend' : outbox ? 'outbox' : 'off';
   /** @param {{ to: string, subject: string, html: string, text: string, attachments?: Array<{ filename: string, content: string, content_id?: string }> }} m */
   async function send(m) {
@@ -24,6 +27,8 @@ export function mailService(env = process.env, fetchImpl = globalThis.fetch, out
     try {
       const r = await fetchImpl(API, { method: 'POST', signal: ctl.signal, headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ from, to: [m.to], subject: m.subject, html: m.html, text: m.text, ...(m.attachments && m.attachments.length ? { attachments: m.attachments } : {}) }) }); /* R408: the pass image rides inline (content_id) */
       let j = {}; try { j = await r.json(); } catch {}
+      /* R419 · Resend's test sender delivers only to the account owner: say which setting fixes it, not Resend's raw text */
+      if (!r.ok && /resend\.dev>$/.test(from) && /own email address|verify a domain/i.test(String(j && j.message))) return { status: 'failed', why: 'the sender is Resend\u2019s test address: set ED_MAIL_FROM to an address on your verified domain (e.g. passes@yourdomain)' };
       if (!r.ok) return { status: 'failed', why: String((j && (j.message || j.name)) || ('the email service answered ' + r.status)).slice(0, 160) };
       return { status: 'sent', id: j.id || null };
     } catch (e) { return { status: 'failed', why: e && e.name === 'AbortError' ? 'the email service did not answer in time' : 'the email service could not be reached' }; }
@@ -33,11 +38,12 @@ export function mailService(env = process.env, fetchImpl = globalThis.fetch, out
 }
 
 const FMT = { paper: 'Paper', floor: 'Open Floor', canvas: 'Venues' };
+const formatOf = room => room.play === 'canvas' && room.drum && room.drum.venue === 'reference' ? 'Paper' : (FMT[room.play] || 'Live trading contest'); /* R419: Paper on a player's own device is EarnDuel Paper */
 const F_BODY = "-apple-system,'Segoe UI',Helvetica,Arial,sans-serif", F_MONO = 'ui-monospace,Menlo,Consolas,monospace';
 /** R408 · the pass email: the details first, then the boarding pass itself (the console's artwork, as an inline image).
  *  Only facts the room gives (standing rule 6). Times are the room's, in the host's time zone and labelled with it. */
 export function passEmail({ room, pass, link, png = null }) {
-  const f = passFacts(room, pass), fmt = (FMT[room.play] || 'Live trading contest') + ' · ' + (room.size === 1 ? 'solo' : room.size + ' traders');
+  const f = passFacts(room, pass), fmt = formatOf(room) + ' · ' + (room.size === 1 ? 'solo' : room.size + ' traders');
   const doors = f.scheduled ? f.doors + ' ' + f.zone + ' · ' + f.dateWords : 'When the host goes live';
   const bell = f.scheduled ? f.bell + ' ' + f.zone : (f.preMin ? f.preMin + ' min after the doors open' : 'When the doors open');
   const where = f.online ? 'Online · from the link in this email' : f.where.replace(' · ', ', ');

@@ -166,7 +166,7 @@ export function createVenue(opts = {}) {
       if (p === '/api/admin/fail' && req.method === 'POST') { const b = await read(req); for (const k of ['paused', 'dupe', 'reorder', 'down']) if (k in b) fail[k] = !!b[k]; if (b.dropNext != null) fail.dropNext = Math.max(0, Math.min(20, Number(b.dropNext) || 0)); note('break it: ' + JSON.stringify(fail)); return js(res, 200, { fail }); }
       const ses = sessions.get(s);
       if (p.startsWith('/api/') && !ses) return js(res, 401, { error: 'no_session', message: 'This contest account link is not valid. Open it again from your EarnDuel page.' });
-      if (p === '/api/me') { const a = accounts.get(ses.account), c = contests.get(a.contest); return js(res, 200, { mode: ses.mode, delaySec: ses.delaySec || 0, account: a.id, handle: a.handle, seat: a.seat, ack: a.ack, start: a.start, contest: { id: c.id, name: c.name, rules: c.rules }, markets: MARKETS, fees: FEES, brand: 'Reference Venue' }); }
+      if (p === '/api/me') { const a = accounts.get(ses.account), c = contests.get(a.contest); return js(res, 200, { mode: ses.mode, delaySec: ses.delaySec || 0, account: a.id, handle: a.handle, seat: a.seat, ack: a.ack, start: a.start, contest: { id: c.id, name: c.name, rules: c.rules }, markets: MARKETS, fees: FEES, brand: 'EarnDuel Paper' }); }
       if (p === '/api/ack' && req.method === 'POST') { const a = accounts.get(ses.account); a.ack = true; return js(res, 200, { ok: true }); }
       if (p === '/api/candles') { const id = u.searchParams.get('market') || 'SOL-PERP'; if (!markets.M[id]) return js(res, 404, { error: 'unknown_market' }); const tf = [5, 15, 60, 300].includes(+u.searchParams.get('tf')) ? +u.searchParams.get('tf') : 15; return js(res, 200, { market: id, tf, candles: markets.candles(id, tf, ses.mode === 'spectator' ? now() - ses.delaySec * 1000 : Infinity, 300) }); }
       if (p === '/api/orders' && req.method === 'POST') { const out = order(s, await read(req)); return js(res, out.status, out.body); }
@@ -188,7 +188,7 @@ export function createVenue(opts = {}) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const v = createVenue(), port = Number(process.argv.find(a => /^\d{4,5}$/.test(a)) || process.env.VENUE_PORT || 4175);
+  const v = createVenue({ file: process.env.VENUE_STATE_FILE || undefined }), port = Number(process.argv.find(a => /^\d{4,5}$/.test(a)) || process.env.VENUE_PORT || 4175);
   v.listen(port).then(p => console.log(`Reference Venue · http://localhost:${p} (widget /widget, back office /admin) · events to ${process.env.EARNDUEL_URL || 'http://localhost:4173'}`));
   process.on('SIGINT', () => { v.save(); process.exit(0); });
 }

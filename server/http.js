@@ -89,6 +89,8 @@ export function createApi(store, opts = {}) {
     ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/admit-all$/, async (m, req) => { host(req.headers, m[1]); const room = await rooms.get(m[1]);
       if (venues.of(room)) { const out = []; for (const p of room.passes) { if (p.status === 'ready' && !p.left && (!p.admit || p.admit.state === 'waiting') && await venues.linked(room, p)) { await rooms.admit(m[1], p.id); out.push(p.id); } } return ok({ admitted: out }); } // R415: a venue room lets in only guests whose account is made
       return ok({ admitted: await rooms.admitAll(m[1]) }); }],
+    // R419 · the show's clock, relayed by the host's console, so a guest has it without the live video link
+    ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/clock$/, async (m, req) => { host(req.headers, m[1]); const b = req.body || {}; if (typeof b.leftMs !== 'number' || !b.seg) throw new ApiError(400, 'bad_clock', 'a clock needs a segment and the time left'); await store.putDoc(m[1], 'clock', { seg: String(b.seg).slice(0, 40), leftMs: Math.max(0, Math.min(86400e3, Math.round(b.leftMs))), playing: !!b.playing, onBreak: !!b.onBreak, air: b.air ? String(b.air).slice(0, 8) : null, at: (opts.clock || (() => Date.now()))() }); return ok({ ok: true }); }],
     // R415 · the venue: what the host's console reads, and the calls it makes (trading state at each bell, flatten, announce)
     ['GET', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/venue$/, async (m, req) => { host(req.headers, m[1]); const b = await venues.board(await rooms.get(m[1])); return ok({ board: b }); }],
     ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/venue\/trading$/, async (m, req) => { host(req.headers, m[1]); const room = await rooms.get(m[1]); if (!venues.of(room)) throw new ApiError(400, 'no_venue', 'this room has no venue'); return ok({ trading: await venues.setTrading(room, String((req.body || {}).state || ''), (req.body || {}).reason) }); }],
@@ -126,7 +128,10 @@ export function createApi(store, opts = {}) {
     // R408 · the invitee's page polls this while it waits: the room's state, their door (admit) and whether realtime is set up
     ['GET', /^\/v1\/invites\/([A-Za-z0-9_-]{22,64})$/, async (m, req) => {
       const { room, pass } = await rooms.advance(m[1], 'opened'); const vn = venues.of(room) ? { venue: await venues.forPass(room, pass, originOf(req)) } : {};
-      return ok({ room: inviteRoom(room), pass: invitePass(pass), ...vn, ...(['joined', 'ready'].includes(pass.status) ? { seatToken: sign({ r: room.id, role: 'seat', sub: pass.id, seat: pass.seat || null }) } : {}) });
+      const ck = ['live', 'break'].includes(room.state) ? await store.getDoc(room.id, 'clock') : null, age = ck ? (opts.clock || (() => Date.now()))() - ck.at : 0, clockOut = ck && age < 30000 ? { clock: { seg: ck.seg, leftMs: ck.leftMs, playing: ck.playing, onBreak: ck.onBreak, onAir: !!(ck.air && ck.air === pass.seat), age } } : {};
+      /* R419 · a venue seat's own verified numbers ride the same poll (only this pass's row, never another's) */
+      let meOut = {}; if (vn.venue && ['funded'].includes(vn.venue.status)) { const bd = await venues.board(room), row = bd && bd.rows.find(x => x.pass === pass.id); if (row) meOut = { me: { net: row.net, trades: row.fills, rank: row.rank, of: bd.rows.length, ret: row.ret, venue: true } }; }
+      return ok({ room: inviteRoom(room), pass: invitePass(pass), ...vn, ...clockOut, ...meOut, ...(['joined', 'ready'].includes(pass.status) ? { seatToken: sign({ r: room.id, role: 'seat', sub: pass.id, seat: pass.seat || null }) } : {}) });
     }],
     // R408 · the invitee's own boarding pass, drawn by the server from the room's facts (the console's artwork)
     ['GET', /^\/v1\/invites\/([A-Za-z0-9_-]{22,64})\/card$/, async (m, req) => {

@@ -18,11 +18,13 @@ const MARKETS = ['SOL-PERP', 'BTC-PERP', 'JUP/USDC'];
 export function venueRegistry(env = process.env) {
   const ref = env.VENUE_REFERENCE_URL || 'http://localhost:4175', refPublic = env.VENUE_REFERENCE_PUBLIC_URL || 'http://127.0.0.1:4175';
   return {
-    reference: { id: 'reference', name: 'Reference Venue', kind: 'perp-dex', blurb: 'A paper-money trading venue with real orders, fills and positions. The venue we test every show against.', funds: 'paper', fundsLine: '10,000 paper credit per player, made by the venue', markets: MARKETS, startBalance: 10000, apiBase: ref, publicBase: refPublic, widgetPath: '/widget', signing: env.VENUE_REFERENCE_SECRET ? 'hmac' : 'none', launch: 'session', secretEnv: 'VENUE_REFERENCE_SECRET', status: 'ready', brand: { color: '#F5B83D', letter: 'R' }, eligibility: 'Anyone: paper money only' },
+    /* R419 · EarnDuel's own paper venue is what "Paper" means for players on their own devices: real orders, fills and positions with paper credit.
+       On a deployment it is ready only once its address is set (a stand-in address on localhost is for local runs). */
+    reference: { id: 'reference', name: 'EarnDuel Paper', paper: true, kind: 'perp-dex', blurb: 'EarnDuel’s own paper-money venue: real orders, fills and positions, with paper credit and nothing at stake.', funds: 'paper', fundsLine: '10,000 paper credit per player, made by the venue', markets: MARKETS, startBalance: 10000, apiBase: ref, publicBase: refPublic, widgetPath: '/widget', signing: env.VENUE_REFERENCE_SECRET ? 'hmac' : 'none', launch: 'session', secretEnv: 'VENUE_REFERENCE_SECRET', status: (env.VENUE_REFERENCE_URL || !env.VERCEL) ? 'ready' : 'awaiting', note: (env.VENUE_REFERENCE_URL || !env.VERCEL) ? undefined : 'Set VENUE_REFERENCE_URL and VENUE_REFERENCE_PUBLIC_URL to the paper venue’s address (docs/DEPLOY.md).', brand: { color: '#F5B83D', letter: 'R' }, eligibility: 'Anyone: paper money only' },
     nectarfi: { id: 'nectarfi', name: 'NectarFi', kind: 'app', blurb: 'A crypto and banking app. Players trade inside NectarFi’s own screen with their own account.', funds: 'set by NectarFi', fundsLine: 'Paper or real funds: NectarFi decides and says so', markets: [], startBalance: 10000, apiBase: env.VENUE_NECTARFI_URL || '', publicBase: env.VENUE_NECTARFI_PUBLIC_URL || '', widgetPath: env.VENUE_NECTARFI_WIDGET_PATH || '/earnduel', signing: 'hmac', launch: 'token', secretEnv: 'VENUE_NECTARFI_SECRET', status: env.VENUE_NECTARFI_URL && env.VENUE_NECTARFI_PUBLIC_URL ? 'ready' : 'awaiting', brand: { color: '#F4C542', letter: 'N' }, eligibility: 'Set by NectarFi (light verification)', note: 'Waiting for NectarFi’s widget address, keys and sandbox. See docs/venues/nectarfi-integration.html.' }
   };
 }
-const pub = v => ({ id: v.id, name: v.name, kind: v.kind, blurb: v.blurb, funds: v.funds, fundsLine: v.fundsLine, markets: v.markets, startBalance: v.startBalance, status: v.status, brand: v.brand, eligibility: v.eligibility, note: v.note || null });
+const pub = v => ({ id: v.id, name: v.name, paper: !!v.paper, kind: v.kind, blurb: v.blurb, funds: v.funds, fundsLine: v.fundsLine, markets: v.markets, startBalance: v.startBalance, status: v.status, brand: v.brand, eligibility: v.eligibility, note: v.note || null });
 
 const err = (status, code, message) => Object.assign(new Error(message), { status, code });
 const emptyState = (venueId) => ({ venue: venueId, registered: false, trading: { state: 'locked', at: 0 }, windows: [], accounts: {}, pending: {}, audit: [], counts: { applied: 0, duplicates: 0, gaps: 0, outside: 0, pulled: 0 } });
@@ -70,7 +72,7 @@ export function venueService(env = process.env, fetchImpl = globalThis.fetch, st
   }
   /** what a guest's page may know about their own venue account */
   function view(room, st, a) {
-    const v = of(room); return { venue: v.id, launch: v.launch === 'token', name: v.name, funds: v.funds, fundsLine: v.fundsLine, blurb: v.blurb, brand: v.brand, eligibility: v.eligibility, status: a ? a.status : 'not_linked', start: a ? a.start : v.startBalance, account: a ? a.account : null, url: a ? v.publicBase.replace(/\/$/, '') + a.widget + (a.widget.indexOf('?') >= 0 ? '&p=' : '?p=') : null };
+    const v = of(room); return { venue: v.id, paper: !!v.paper, launch: v.launch === 'token', name: v.name, funds: v.funds, fundsLine: v.fundsLine, blurb: v.blurb, brand: v.brand, eligibility: v.eligibility, status: a ? a.status : 'not_linked', start: a ? a.start : v.startBalance, account: a ? a.account : null, url: a ? v.publicBase.replace(/\/$/, '') + a.widget + (a.widget.indexOf('?') >= 0 ? '&p=' : '?p=') : null };
   }
   /** the launch token for a linked guest: signed by EarnDuel, for this seat and this contest, a couple of minutes long */
   async function launchFor(room, pass, launch) {

@@ -72,3 +72,11 @@ test('a scheduled room states its time in UTC, and a place when it has one', () 
   const z = passEmail({ room: { name: 'Lagos Live', play: 'paper', size: 4, tz: 'Africa/Lagos', drum: { preshowMin: 5 }, timing: { mode: 'at', at: Date.UTC(2026, 9, 10, 17, 30) } }, pass: { name: 'Tunde', seat: 'C-03' }, link: 'https://pass.example/#x' });
   assert.match(z.text, /Doors: 18:30 GMT\+1 · Saturday, 10 October 2026/, 'R408: in the host’s time zone, labelled'); assert.match(z.text, /First bell: 18:35 GMT\+1/); assert.match(z.text, /Your seat: C-03/);
 });
+
+test('R419 · the sender: a plain address gets a display name; with none set, a public https address supplies passes@host; Resend’s test sender is the last resort', () => {
+  assert.equal(mailService({ RESEND_API_KEY: 'k', ED_MAIL_FROM: 'passes@earnduel.superteam.ng' }).from, 'EarnDuel <passes@earnduel.superteam.ng>');
+  assert.equal(mailService({ RESEND_API_KEY: 'k', ED_MAIL_FROM: 'Duel Desk <desk@example.com>' }).from, 'Duel Desk <desk@example.com>');
+  assert.equal(mailService({ RESEND_API_KEY: 'k', ED_INVITE_ORIGIN: 'https://earnduel.superteam.ng' }).from, 'EarnDuel <passes@earnduel.superteam.ng>');
+  assert.equal(mailService({ RESEND_API_KEY: 'k' }).from, 'EarnDuel <onboarding@resend.dev>');
+  assert.equal(passEmail({ room: { name: 'P', play: 'canvas', size: 2, drum: { venue: 'reference' }, timing: { mode: 'now' } }, pass: { name: 'Ada' }, link: 'https://x.test/#a' }).text.includes('Format: Paper · 2 traders'), true, 'Paper on a device reads as Paper');
+});

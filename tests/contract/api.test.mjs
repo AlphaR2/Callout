@@ -135,3 +135,17 @@ test('open rooms: anyone hosts without sign-in; hosts are separate; per-address 
   assert.equal((await call('POST', '/v1/rooms', { name: 'C', play: 'paper', size: 2 })).status, 201); assert.equal((await call('POST', '/v1/rooms', { name: 'D', play: 'paper', size: 2 })).status, 429, 'rooms are limited per address');
   assert.equal((await createApi(memoryStore(), { env: {} })({ method: 'POST', path: '/v1/rooms', body: { name: 'x' }, headers: {} })).status, 501, 'without the switch nothing changes');
 });
+
+// R419 · the show's clock reaches a guest through the room service (no live video link needed)
+test('the host relays the show clock; a guest reads it with its age; a stale or absent clock is not shown', async () => {
+  let t = 1_800_000_000_000; const api = createApi(memoryStore(), { env: { ED_ALLOW_DEV_HOST: '1' }, clock: () => t });
+  const call = (m, p, b, tok) => api({ method: m, path: p, body: b, headers: tok ? { authorization: 'Bearer ' + tok } : {} });
+  const { room, hostToken: H } = (await call('POST', '/v1/rooms', { name: 'Clock', play: 'paper', size: 2 })).body; const g = (await call('POST', `/v1/rooms/${room.id}/invites`, { name: 'Ada' }, H)).body.pass;
+  await call('POST', `/v1/invites/${g.token}/accept`); await call('POST', `/v1/invites/${g.token}/join`); await call('POST', `/v1/invites/${g.token}/ready`, {}); await call('POST', `/v1/rooms/${room.id}/passes/${g.id}/admit`, {}, H);
+  assert.equal((await call('GET', `/v1/invites/${g.token}`)).body.clock, undefined, 'no clock before the bell');
+  await call('POST', `/v1/rooms/${room.id}/doors`, {}, H); await call('POST', `/v1/rooms/${room.id}/ring`, {}, H);
+  assert.equal((await call('POST', `/v1/rooms/${room.id}/clock`, { seg: 'FINAL', leftMs: 1_800_000, playing: true, air: 'C-02' }, g.token)).status, 403, 'only the host sets the clock');
+  assert.equal((await call('POST', `/v1/rooms/${room.id}/clock`, { seg: 'FINAL', leftMs: 1_800_000, playing: true, air: 'C-02' }, H)).status, 200);
+  t += 2500; const c = (await call('GET', `/v1/invites/${g.token}`)).body.clock; assert.deepEqual([c.seg, c.leftMs, c.playing, c.onAir, c.age], ['FINAL', 1_800_000, true, true, 2500]);
+  t += 40_000; assert.equal((await call('GET', `/v1/invites/${g.token}`)).body.clock, undefined, 'a clock the host stopped sending is not shown');
+});

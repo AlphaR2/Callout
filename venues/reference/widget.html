@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Reference Venue</title>
+<title>EarnDuel Paper</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Reference Venue: a paper-money trading venue, in its own brand (graphite and amber), so it reads as a partner and not as EarnDuel. */
+/* EarnDuel Paper (the Reference Venue): a paper-money trading venue, in its own brand (graphite and amber), so it reads as a partner and not as EarnDuel. */
 :root{--bg:#0D1015;--p1:#141920;--p2:#1A2029;--ln:#242C37;--ln2:#2F3947;--tx:#E7EBF1;--mu:#8A94A3;--dim:#5E6877;--am:#F5B83D;--am2:#3A2E10;--buy:#2ED08A;--buy2:#10321F;--sell:#FF5D6C;--sell2:#3A1A20;--blue:#6EA8FF;--r:10px;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark}
 *{box-sizing:border-box}html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--tx);font:400 13px/1.45 var(--sans);overflow:hidden}
@@ -100,7 +100,7 @@ td button{background:var(--p2);border:1px solid var(--ln2);border-radius:6px;pad
 </head>
 <body>
 <div id="app" aria-live="off">
-  <header class="top"><div class="brand"><i aria-hidden="true"></i>Reference Venue<small id="acctTag">PAPER</small></div><div class="stats" id="stats"><span class="sk" style="width:260px;height:30px"></span></div></header>
+  <header class="top"><div class="brand"><i aria-hidden="true"></i>EarnDuel Paper<small id="acctTag">PAPER</small></div><div class="stats" id="stats"><span class="sk" style="width:260px;height:30px"></span></div></header>
   <div class="strip" id="strip"><span class="sk" style="width:200px;height:12px"></span></div>
   <main class="grid" id="grid">
     <aside class="mk" aria-label="Markets"><div class="mkh">Markets</div><div id="mkts"></div></aside>
@@ -161,7 +161,7 @@ function stats(v){ var a = v.account, ret = (a.equity - a.start) / a.start * 100
   $('stats').innerHTML = [['Equity', usd(a.equity), ''], ['Return', sgn(ret) + '%', cls(ret)], ['Unrealised', (a.unrealized >= 0 ? '+' : '−') + usd(Math.abs(a.unrealized)).replace('$', '$'), cls(a.unrealized)], ['Balance', usd(a.balance), ''], ['Margin used', usd(a.margin), ''], ['Free', usd(a.free), '']].map(function(x){ return '<div class="st"><span>' + x[0] + '</span><b class="' + x[2] + '">' + x[1] + '</b></div>'; }).join(''); }
 function strip(){ if (!S.view) return; var v = S.view, st = v.trading.state, c = S.clock, left = '';
   if (c && c.leftMs != null && Date.now() - c.got < 20000) { var ms = Math.max(0, c.leftMs - (c.playing ? Date.now() - c.got : 0)); left = Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0'); }
-  $('strip').innerHTML = '<span>' + esc(v.contest.name) + '</span>' + (c && c.name ? '<b>' + esc(c.name) + '</b>' : '') + '<span class="pill ' + (MODE === 'spectator' ? 'spec' : st) + '">' + (MODE === 'spectator' ? 'SPECTATOR · ' + v.delaySec + ' S DELAY' : st === 'close_only' ? 'CLOSE ONLY' : st.toUpperCase()) + '</span>' + (left ? '<span class="clock num">' + left + '</span>' : '<span class="clock mu">' + (v.announce[0] ? esc(v.announce[0].text) : 'Clock from EarnDuel') + '</span>'); }
+  $('strip').innerHTML = '<span>' + esc(v.contest.name) + '</span>' + (c && c.name ? '<b>' + esc(c.name) + '</b>' : '') + '<span class="pill ' + (MODE === 'spectator' ? 'spec' : st) + '">' + (MODE === 'spectator' ? 'SPECTATOR · ' + v.delaySec + ' S DELAY' : st === 'close_only' ? 'CLOSE ONLY' : st.toUpperCase()) + '</span>' + (left ? '<span class="clock num">' + left + '</span>' : '<span class="clock mu">' + (v.announce[0] ? esc(v.announce[0].text) : st === 'open' ? 'Trading is open' : st === 'closed' ? 'The contest is over' : 'Waiting for the bell') + '</span>'); }
 function markets(){ var v = S.view; $('mkts').innerHTML = S.me.markets.map(function(m){ var t = v && v.ticks[m.id], px = t ? t.mid : m.price, chg = t ? (t.mid - t.open) / t.open * 100 : 0, d = dec(m.tick); return '<button type="button" class="mrow" data-m="' + m.id + '" aria-pressed="' + (m.id === S.market) + '"><span><b>' + esc(m.name) + '</b><br><span class="kind">' + (m.kind === 'spot' ? 'SPOT' : 'PERP · ' + m.maxLev + '×') + '</span></span><span><span class="px">' + f2(px, d) + '</span><br><span class="chg ' + cls(chg) + '">' + sgn(chg) + '%</span></span></button>'; }).join(''); }
 $('mkts').addEventListener('click', function(e){ var b = e.target.closest('[data-m]'); if (!b || b.dataset.m === S.market) return; S.market = b.dataset.m; S.qty = ''; S.price = ''; S.err = ''; loadCandles(true); stream(); markets(); ticket(true); toHost({ type: 'intent', intent: 'market' }); });
 

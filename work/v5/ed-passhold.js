@@ -79,7 +79,7 @@ var PASSHOLD7 = (function(){
   function times(){ const r = S.room, pre = ((r.drum && r.drum.preshowMin) || 0); if (r.timing && r.timing.mode === 'at' && r.timing.at) return { doors: hm(r.timing.at) + ' your time', bell: hm(r.timing.at + pre * 60000) + ' your time', day: new Date(r.timing.at).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) };
     return { doors: 'When the host goes live', bell: pre ? pre + ' min after the doors open' : 'When the doors open', day: '' }; }
   const where = r => r.place && (r.place.venue || r.place.city) ? [r.place.venue, r.place.city].filter(Boolean).join(', ') : 'Online';
-  const fmtLine = r => (PLAY[r.play] || 'Live trading contest') + ' · ' + (r.size === 1 ? 'solo' : r.size + ' traders');
+  const fmtLine = r => (r.play === 'canvas' && S.venue && S.venue.paper ? 'Paper' : (PLAY[r.play] || 'Live trading contest')) + ' · ' + (r.size === 1 ? 'solo' : r.size + ' traders');
   const facts = rows => '<dl class="ph7-facts">' + rows.map(x => '<div><dt>' + x[0] + '</dt><dd' + (x[2] ? ' class="hi"' : '') + '>' + esc(x[1]) + '</dd></div>').join('') + '</dl>';
   function top(){ return '<header class="ph7-top">' + MARK + '<b>EARNDUEL</b><span>' + esc(S.room ? S.room.name : '') + '</span>' + (S.pass && S.pass.seat ? '<em>Seat ' + esc(S.pass.seat) + '</em>' : '') + (seated(S.pass) && !S.pass.left && !over(S.room) ? '<button type="button" class="ph7-leave" data-ph7="leave">Leave room</button>' : '') + '</header>'; }
   function selfView(big){ return '<div class="ph7-self' + (big ? ' big' : '') + '"><video id="ph7Vid" autoplay muted playsinline></video><span class="ph7-camoff"' + (S.med.stream && S.med.cam ? ' hidden' : '') + '>' + (S.med.denied ? 'No camera' : S.med.stream ? 'Camera off' : 'Camera not started') + '</span><span class="ph7-meter" aria-hidden="true"><i></i></span></div>'; }
@@ -231,7 +231,10 @@ var PASSHOLD7 = (function(){
     if (msg.t === 'nudge') refresh(); }
 
   /* ---------------- the room's word, every few seconds ---------------- */
-  function apply(b){ const was = phase(); S.room = b.room; S.pass = b.pass; if (b.venue) S.venue = b.venue; if (b.seatToken) { S.tok = b.seatToken; try { sessionStorage.setItem('ed.seat.' + PASSHOLD.contest, b.seatToken); } catch (e) {} }
+  function apply(b){ const was = phase(); S.room = b.room; S.pass = b.pass; if (b.venue) S.venue = b.venue;
+    if (b.me && (!S.me || Date.now() - S.me.got > 1500)) S.me = { net: +b.me.net || 0, trades: +b.me.trades || 0, rank: b.me.rank || null, of: b.me.of || null, sim: false, venue: true, out: false, got: Date.now() }; /* R419: the venue seat's own numbers, from the room service */
+    /* R419 · the clock from the room service: used when it is newer than the live link's (or the live link is down) */
+    if (b.clock && b.clock.seg) { const got = Date.now() - (b.clock.age || 0); if (!S.clock || got > S.clock.got + 500) { S.clock = { seg: b.clock.seg, leftMs: b.clock.leftMs, playing: !!b.clock.playing, onBreak: !!b.clock.onBreak, got }; if (b.clock.onAir !== S.onAir) { S.onAir = !!b.clock.onAir; } if (venueRoom()) venueClock({ seg: b.clock.seg, leftMs: b.clock.leftMs - (b.clock.playing ? (b.clock.age || 0) : 0), playing: !!b.clock.playing, onBreak: !!b.clock.onBreak }); } } if (b.seatToken) { S.tok = b.seatToken; try { sessionStorage.setItem('ed.seat.' + PASSHOLD.contest, b.seatToken); } catch (e) {} }
     { const ad = (S.pass.admit && S.pass.admit.state) || '', st = S.room.state; /* R413: the activity feed says what the host did */
       if (ad !== S.lastAdmit) { if (ad === 'admitted') note('The host let you in', 'ok'); else if (ad === 'sentback') note('Sent back: ' + (S.pass.admit.why || ''), 'bad'); else if (ad === 'waiting') note('You said you’re ready', ''); S.lastAdmit = ad; }
       if (st !== S.lastState) { if (S.lastState) note({ doors: 'The doors opened', live: 'The show started', break: 'Break', ended: 'The show ended', closed: 'The room closed' }[st] || ('The room is ' + st), st === 'live' ? 'ok' : ''); S.lastState = st; } }

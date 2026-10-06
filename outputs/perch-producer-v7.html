@@ -17173,7 +17173,7 @@ var CANVAS = (function(){
   /* the family's spot venues price JUP/USDC: a surface whose spine did not load it registers the same tape the Arena uses (SIMULATED) */
   try { if (!SP.INSTRUMENTS['JUP/USDC'] && SP.scaleSession) SP.registerInstrument({ symbol: 'JUP/USDC', venue: 'JUPITER·SPOT', chain: 'solana', kind: 'spot', tick: 0.001, pointValue: 1000, name: 'Jupiter spot', feeBps: { maker: 0, taker: 8 } }, SP.scaleSession(SP.scriptedSession(23), 0.874, 0.001)); } catch (e) { console.error('venue family market', e); }
   const VENUES = {};
-  [ { id: 'reference', name: 'Reference Venue', kind: 'perp-dex', order: 0, host: 'reference.example', key: 'ref_k1', code: 'EDREF', version: '0.1.0', markets: ['SOL-PERP', 'JUP/USDC'], linking: 'app-account', note: 'a paper-money venue run as its own service',
+  [ { id: 'reference', name: 'EarnDuel Paper', kind: 'perp-dex', order: 0, host: 'reference.example', key: 'ref_k1', code: 'EDREF', version: '0.1.0', markets: ['SOL-PERP', 'JUP/USDC'], linking: 'app-account', note: 'a paper-money venue run as its own service',
       brand: { color: '#F5B83D', ink: '#241A04', panel: '#141920', line: '#242C37', text: '#E7EBF1', mute: '#8A94A3', letter: 'R' } },
     { id: 'jupiter', name: 'Jupiter', kind: 'aggregator', order: 1, host: 'jup.example', key: 'jup_k1', code: 'EDJUP', tier: 'headline', bps: 1500, native: true, skinFee: 2500, version: '2.3.1', markets: ['SOL-PERP', 'JUP/USDC'],
       brand: { color: '#C7F284', ink: '#0E1A14', panel: '#13201A', line: '#23392D', text: '#E8F5EC', mute: '#8FA89A', letter: 'J' } },
@@ -18180,7 +18180,7 @@ try { AIRBUS.init(); } catch (e) { console.error('airbus', e); }
 try { CANVAS.start(); } catch (e) { console.error('venue canvas', e); }
 try { SEAT.init(); } catch (e) { console.error('faces', e); }
 try { SELFCAM.init(); } catch (e) { console.error('selfcam', e); }
-{ const baseEvals = runEvals; runEvals = function(){ const R = baseEvals(); try { if ($('pd')) PED.evals().forEach(x => R.push(x)); GL.evals().forEach(x => R.push(x)); TIME.evals().forEach(x => R.push(x)); WAVE.evals().forEach(x => R.push(x)); if (typeof SNAP !== 'undefined') SNAP.evals().forEach(x => R.push(x)); if (typeof FLOORSCREEN !== 'undefined') FLOORSCREEN.evals().forEach(x => R.push(x)); if (typeof SEATCAM !== 'undefined') SEATCAM.evals().forEach(x => R.push(x)); if ($('pd') && typeof AIRBUS !== 'undefined') AIRBUS.evals().forEach(x => R.push(x)); if ($('pd')) AUTO.evals().forEach(x => R.push(x)); if ($('pd')) designEvals('#pd').forEach(x => R.push(x)); if ($('ed')) { ED.evals().forEach(x => R.push(x)); designEvals('#ed').forEach(x => R.push(x)); } SEAT.evals().forEach(x => R.push(x)); SELFCAM.evals().forEach(x => R.push(x)); if (typeof PAPERV7 !== 'undefined') PAPERV7.evals().forEach(x => R.push(x)); if (typeof SPLIT !== 'undefined') SPLIT.evals().forEach(x => R.push(x)); if (typeof STAGESPLIT !== 'undefined') STAGESPLIT.evals().forEach(x => R.push(x)); if (typeof DOORS7 !== 'undefined') DOORS7.evals().forEach(x => R.push(x)); if (typeof VKEEP !== 'undefined' && VKEEP.evals) VKEEP.evals().forEach(x => R.push(x)); if (typeof FACE7 !== 'undefined') FACE7.evals().forEach(x => R.push(x)); if (typeof INVITES !== 'undefined') INVITES.evals().forEach(x => R.push(x)); if (typeof LEDGER7 !== 'undefined') LEDGER7.evals().forEach(x => R.push(x)); if (typeof REC7 !== 'undefined') REC7.evals().forEach(x => R.push(x)); if (typeof SETUP7 !== 'undefined') SETUP7.evals().forEach(x => R.push(x)); if (typeof WATCH7 !== 'undefined') WATCH7.evals().forEach(x => R.push(x)); if (typeof HOSTPLAY !== 'undefined') HOSTPLAY.evals().forEach(x => R.push(x)); if (typeof NEWC !== 'undefined') NEWC.evals().forEach(x => R.push(x)); if (typeof PHONE7 !== 'undefined') PHONE7.evals().forEach(x => R.push(x)); if (typeof RAIL7 !== 'undefined') RAIL7.evals().forEach(x => R.push(x)); if (typeof TESTSEAT !== 'undefined') TESTSEAT.evals().forEach(x => R.push(x)); if (typeof STAGEGRID !== 'undefined') STAGEGRID.evals().forEach(x => R.push(x)); if (typeof SESSION7 !== 'undefined') SESSION7.evals().forEach(x => R.push(x)); if (typeof ROOM7 !== 'undefined') ROOM7.evals().forEach(x => R.push(x)); if (typeof HOME7 !== 'undefined') HOME7.evals().forEach(x => R.push(x)); if (typeof PACE7 !== 'undefined') PACE7.evals().forEach(x => R.push(x)); if (typeof PASSHOLD7 !== 'undefined') PASSHOLD7.evals().forEach(x => R.push(x)); if (typeof ROOMNET7 !== 'undefined') ROOMNET7.evals().forEach(x => R.push(x)); if (typeof ROUTE7 !== 'undefined') ROUTE7.evals().forEach(x => R.push(x)); if (typeof LK7 !== 'undefined') LK7.evals().forEach(x => R.push(x)); if (typeof TOAST7 !== 'undefined') TOAST7.evals().forEach(x => R.push(x)); if (typeof MODAL7 !== 'undefined') MODAL7.evals().forEach(x => R.push(x)); if (typeof HOSTLK7 !== 'undefined') HOSTLK7.evals().forEach(x => R.push(x)); CANVAS.evals().forEach(x => R.push(x)); ovStageEvals().forEach(x => R.push(x)); edNewShowEvals().forEach(x => R.push(x)); ONBOARD.evals().forEach(x => R.push(x)); if ($('pd') && typeof BX2 !== 'undefined') BX2.evals().forEach(x => R.push(x)); if ($('pd') && typeof KIT !== 'undefined') KIT.evals().forEach(x => R.push(x)); if ($('pd') && typeof CLIPS !== 'undefined') CLIPS.evals().forEach(x => R.push(x)); } catch (e) { R.push({ name: 'V5 · the frame evals ran', ok: false, detail: String(e) }); } try { SEAT.relabel(R); } catch (e) {} return R; }; }
+{ const baseEvals = runEvals; runEvals = function(){ const R = baseEvals(); try { if ($('pd')) PED.evals().forEach(x => R.push(x)); GL.evals().forEach(x => R.push(x)); TIME.evals().forEach(x => R.push(x)); WAVE.evals().forEach(x => R.push(x)); if (typeof SNAP !== 'undefined') SNAP.evals().forEach(x => R.push(x)); if (typeof FLOORSCREEN !== 'undefined') FLOORSCREEN.evals().forEach(x => R.push(x)); if (typeof SEATCAM !== 'undefined') SEATCAM.evals().forEach(x => R.push(x)); if ($('pd') && typeof AIRBUS !== 'undefined') AIRBUS.evals().forEach(x => R.push(x)); if ($('pd')) AUTO.evals().forEach(x => R.push(x)); if ($('pd')) designEvals('#pd').forEach(x => R.push(x)); if ($('ed')) { ED.evals().forEach(x => R.push(x)); designEvals('#ed').forEach(x => R.push(x)); } SEAT.evals().forEach(x => R.push(x)); SELFCAM.evals().forEach(x => R.push(x)); if (typeof PAPERV7 !== 'undefined') PAPERV7.evals().forEach(x => R.push(x)); if (typeof SPLIT !== 'undefined') SPLIT.evals().forEach(x => R.push(x)); if (typeof STAGESPLIT !== 'undefined') STAGESPLIT.evals().forEach(x => R.push(x)); if (typeof DOORS7 !== 'undefined') DOORS7.evals().forEach(x => R.push(x)); if (typeof VKEEP !== 'undefined' && VKEEP.evals) VKEEP.evals().forEach(x => R.push(x)); if (typeof FACE7 !== 'undefined') FACE7.evals().forEach(x => R.push(x)); if (typeof INVITES !== 'undefined') INVITES.evals().forEach(x => R.push(x)); if (typeof LEDGER7 !== 'undefined') LEDGER7.evals().forEach(x => R.push(x)); if (typeof REC7 !== 'undefined') REC7.evals().forEach(x => R.push(x)); if (typeof SETUP7 !== 'undefined') SETUP7.evals().forEach(x => R.push(x)); if (typeof WATCH7 !== 'undefined') WATCH7.evals().forEach(x => R.push(x)); if (typeof HOSTPLAY !== 'undefined') HOSTPLAY.evals().forEach(x => R.push(x)); if (typeof NEWC !== 'undefined') NEWC.evals().forEach(x => R.push(x)); if (typeof PHONE7 !== 'undefined') PHONE7.evals().forEach(x => R.push(x)); if (typeof RAIL7 !== 'undefined') RAIL7.evals().forEach(x => R.push(x)); if (typeof TESTSEAT !== 'undefined') TESTSEAT.evals().forEach(x => R.push(x)); if (typeof STAGEGRID !== 'undefined') STAGEGRID.evals().forEach(x => R.push(x)); if (typeof SESSION7 !== 'undefined') SESSION7.evals().forEach(x => R.push(x)); if (typeof ROOM7 !== 'undefined') ROOM7.evals().forEach(x => R.push(x)); if (typeof HOME7 !== 'undefined') HOME7.evals().forEach(x => R.push(x)); if (typeof PACE7 !== 'undefined') PACE7.evals().forEach(x => R.push(x)); if (typeof PASSHOLD7 !== 'undefined') PASSHOLD7.evals().forEach(x => R.push(x)); if (typeof ROOMNET7 !== 'undefined') ROOMNET7.evals().forEach(x => R.push(x)); if (typeof ROUTE7 !== 'undefined') ROUTE7.evals().forEach(x => R.push(x)); if (typeof LK7 !== 'undefined') LK7.evals().forEach(x => R.push(x)); if (typeof TOAST7 !== 'undefined') TOAST7.evals().forEach(x => R.push(x)); if (typeof MODAL7 !== 'undefined') MODAL7.evals().forEach(x => R.push(x)); if (typeof HOSTLK7 !== 'undefined') HOSTLK7.evals().forEach(x => R.push(x)); if (typeof RESUME7 !== 'undefined') RESUME7.evals().forEach(x => R.push(x)); CANVAS.evals().forEach(x => R.push(x)); ovStageEvals().forEach(x => R.push(x)); edNewShowEvals().forEach(x => R.push(x)); ONBOARD.evals().forEach(x => R.push(x)); if ($('pd') && typeof BX2 !== 'undefined') BX2.evals().forEach(x => R.push(x)); if ($('pd') && typeof KIT !== 'undefined') KIT.evals().forEach(x => R.push(x)); if ($('pd') && typeof CLIPS !== 'undefined') CLIPS.evals().forEach(x => R.push(x)); } catch (e) { R.push({ name: 'V5 · the frame evals ran', ok: false, detail: String(e) }); } try { SEAT.relabel(R); } catch (e) {} return R; }; }
 
 })();
 
@@ -20162,7 +20162,10 @@ var ROOM7 = (function(){
     if (!name) { S.err = 'The room needs a name.'; paint(true); return false; }
     if (d.mode === 'at' && !/^\d\d:\d\d$/.test(d.at)) { S.err = 'Pick a time, or choose Now.'; paint(true); return false; }
     const c0 = v.contest(); v.setCfg({ name }); if (c0.play === 'reveal') { try { v.setPlay('floor'); } catch (e) {} }
-    /* R415 · a Venues contest names a venue that is ready; the host runs it and does not trade on it (the players hold the venue accounts) */
+    /* R419 · Paper with the room service reachable: the players' own devices trade in EarnDuel Paper */
+    { const pv = typeof ROOMNET7 !== 'undefined' ? ROOMNET7.paperVenue() : null; if (pv && whereOf() === 'paper' && v.contest().play !== 'canvas') { try { v.setPlay('canvas'); v.setCfg({ venue: pv.id }); } catch (e) {} } }
+    /* R415 · a Venues contest names a venue that is ready; the host runs it and does not trade on it (the players hold the venue accounts). R419: Paper on players' own devices is the paper venue. */
+    if (v.contest().play === 'canvas') { const where = whereOf(); let vid = where === 'paper' ? (ROOMNET7.paperVenue() || {}).id : (d.vsel || (partners()[0] || {}).id); const vn = (typeof ROOMNET7 !== 'undefined' ? ROOMNET7.venueList() : []).find(x => x.id === vid); if (!vn || vn.status !== 'ready') { S.err = vn && vn.note ? vn.name + ' is not ready yet: ' + vn.note : 'Choose a venue that is ready.'; paint(true); return false; } try { v.setCfg({ venue: vid }); } catch (e) {} d.role = 'host'; }
     if (v.contest().play === 'canvas') { let vid = null; try { vid = (v.venueNow() || {}).id; } catch (e) {} const vn = (typeof ROOMNET7 !== 'undefined' ? ROOMNET7.venueList() : []).find(x => x.id === vid); if (!vn || vn.status !== 'ready') { S.err = vn && vn.note ? vn.name + ' is not ready yet: ' + vn.note : 'Choose a venue that is ready.'; paint(true); return false; } d.role = 'host'; }
     try { NEWC.create(); } catch (e) { v.ensureId(); }
     /* the Go live sheet's first question (what are you streaming?) is answered by the room; its start follows the timing */
@@ -20224,7 +20227,8 @@ var ROOM7 = (function(){
   function ensure(){ if (S.el) return; S.el = document.createElement('div'); S.el.id = 'r7Sheet'; S.el.hidden = true; S.el.setAttribute('role', 'dialog'); S.el.setAttribute('aria-modal', 'true'); S.el.setAttribute('aria-label', 'New contest'); document.body.appendChild(S.el);
     S.el.addEventListener('click', onClick); S.el.addEventListener('input', onInput); S.el.addEventListener('keydown', e => { if (e.key === 'Escape') close(); if (e.key === 'Enter' && e.target.matches('#r7PName, #r7PContact')) { e.preventDefault(); addFromForm(); } if (e.key === 'Enter' && e.target.matches('#r7Name')) { e.preventDefault(); if (S.view === 'edit') saveEdit(); else { const made = createRoom(); if (made) { try { ROUTE7.keep('newc.draft', null); ROUTE7.set({ page: 'passes', id: made.id }, 'replace'); } catch (x) {} } } } }); }
   function seg(k, opts, val){ return '<div class="rm-seg" role="radiogroup">' + opts.map(o => '<button type="button" role="radio" aria-checked="' + (String(o[0]) === String(val)) + '" data-r7set="' + k + '" data-v="' + o[0] + '">' + esc(o[1]) + '</button>').join('') + '</div>'; }
-  function playName(p){ return p === 'paper' ? 'PAPER' : p === 'canvas' ? 'VENUES' : 'OPEN FLOOR'; }
+  const paperVenueId = () => { try { const x = (typeof ROOMNET7 !== 'undefined' ? ROOMNET7.venueList() : []).find(q => q.id === (vcur() || (cur() && cur().venue))); return !!(x && x.paper); } catch (e) { return false; } };
+  function playName(p){ return p === 'paper' ? 'PAPER' : p === 'canvas' ? (paperVenueId() ? 'PAPER' : 'VENUES') : 'OPEN FLOOR'; }
   function mount(){ const G = GLx(), v = V(), r = cur(), box = S.el && S.el.querySelector('#rmDrum');
     if (box && G && G.mountDrums && !box.firstChild) G.mountDrums(box, { lock: r ? ['size'] : [], lockWhy: { size: 'THE FIELD IS FIXED ONCE THE ROOM EXISTS · START A NEW CONTEST FOR ANOTHER SIZE' }, changed: k => { const r2 = cur(); if (r2 && k === 'turn') { r2.play = v.contest().play; save(); } prev(); const h = S.el.querySelector('.rm-h .rm-k'); if (h && r2) h.textContent = hdr(r2); } });
     prev(); passPrev(); }
@@ -20246,13 +20250,18 @@ var ROOM7 = (function(){
   function head(r, kicker){ return '<header class="rm-h"><div class="rm-hl"><span class="rm-k">' + kicker + '</span>' + stepsNav(r) + '</div><button class="rm-x rm-back" data-r7="close" aria-label="Close">' + (r ? '← Console' : '← Start screen') + '</button></header>'; } /* R405: a page, so the way out says where it goes */
   function side(r, d){ const sp = r && S.view !== 'edit' ? r.sponsor : d && d.sponsor; return '<div class="rm-side"><div id="rmPrev" class="rm-mon"></div>' + (r ? '<span class="rm-pmeta">' + esc(timingLine(r)).toUpperCase() + '</span>' : '') + '<span class="rm-psp">' + (sp ? 'PRESENTED BY ' + esc(sp).toUpperCase() : '') + '</span></div>'; }
   /* R415 · "Where it trades": the first real choice. Paper, Open Floor, or a venue; a venue shows what it is, who funds it and whether it is ready. */
-  const WHERE = [['paper', 'Paper', 'EarnDuel’s paper terminal. Nothing to link; the engine fills the orders.'], ['floor', 'Open Floor', 'Players trade on their own exchange accounts. Only verified fills count.'], ['canvas', 'A venue', 'A partner’s trading app inside the show. The venue holds the account and the funds.']];
-  function whereHtml(r){ const v = V(), c = v.contest(), play = c.play === 'reveal' ? 'floor' : c.play; let vid = null; try { vid = (v.venueNow() || {}).id; } catch (e) {}
-    const list = typeof ROOMNET7 !== 'undefined' ? ROOMNET7.venueList() : [], cur = list.find(x => x.id === vid);
-    if (r) return '<div class="rm-f"><span>Where it trades</span><div class="rm-locked"><b>' + esc(play === 'canvas' ? (cur ? cur.name : 'A venue') : play === 'paper' ? 'Paper' : 'Open Floor') + '</b> · ' + (play === 'canvas' ? 'the venue is fixed once the room exists: players’ accounts are made there' : 'the format can change until the bell') + '</div></div>';
-    const off = typeof ROOMNET7 !== 'undefined' && !ROOMNET7.on();
-    return '<div class="rm-f"><span>Where it trades <i>the first choice: it decides what players set up</i></span><div class="rm-where" role="radiogroup" aria-label="Where it trades">' + WHERE.map(w => '<button type="button" class="rm-wc" role="radio" aria-checked="' + (play === w[0]) + '" data-r7where="' + w[0] + '"><b>' + w[1] + '</b><span>' + w[2] + '</span></button>').join('') + '</div>' +
-      (play === 'canvas' ? '<div class="rm-venues" role="radiogroup" aria-label="Venue">' + list.map(x => { const ok = x.status === 'ready'; return '<button type="button" class="rm-vc' + (ok ? '' : ' wait') + '" role="radio" aria-checked="' + (x.id === vid) + '"' + (ok ? '' : ' aria-disabled="true"') + ' data-r7venue="' + esc(x.id) + '"><span class="rm-vm" style="--vc:' + esc((x.brand && x.brand.color) || '#A2A6B0') + '">' + esc((x.brand && x.brand.letter) || x.name.charAt(0)) + '</span><span class="rm-vt"><b>' + esc(x.name) + '</b><span>' + esc(x.blurb || '') + '</span><em>' + esc(x.fundsLine || '') + '</em></span><span class="rm-vs" data-s="' + (ok ? 'ready' : 'wait') + '">' + (ok ? 'Ready' : 'Awaiting partner') + '</span>' + (ok ? '' : '<span class="rm-vn">' + esc(x.note || 'Not connected yet') + '</span>') + '</button>'; }).join('') + (off ? '<p class="rm-note">This page is open from a file, so it cannot reach a venue. Open the app from its address to run a venue contest.</p>' : '<p class="rm-note">You host a venue contest and do not trade yourself: the players hold the venue accounts. Each player makes theirs in their own setup.</p>') + '</div>' : '') + '</div>'; }
+  const WHERE = [['paper', 'Paper', 'Everyone trades paper money. Nothing to link.'], ['floor', 'Open Floor', 'Players trade on their own exchange accounts. Only verified fills count.'], ['venue', 'A venue', 'A partner’s trading app inside the show. The venue holds the account and the funds.']];
+  const vcur = () => { try { return (V().venueNow() || {}).id || null; } catch (e) { return null; } };
+  /* the card that is on: the draft's own choice, else what the console's format says (a Venues format on EarnDuel Paper reads as Paper) */
+  function whereOf(){ const c = V().contest(), d = draft(); if (d.where) return d.where; const play = c.play === 'reveal' ? 'floor' : c.play; if (play !== 'canvas') return play; const x = (typeof ROOMNET7 !== 'undefined' ? ROOMNET7.venueList() : []).find(q => q.id === vcur()); return x && x.paper ? 'paper' : 'venue'; }
+  const partners = () => (typeof ROOMNET7 !== 'undefined' ? ROOMNET7.venueList() : []).filter(x => !x.paper);
+  function whereHtml(r){ const v = V(), c = v.contest(), play = c.play === 'reveal' ? 'floor' : c.play, list = typeof ROOMNET7 !== 'undefined' ? ROOMNET7.venueList() : [], cur = list.find(x => x.id === vcur()), pv = typeof ROOMNET7 !== 'undefined' ? ROOMNET7.paperVenue() : null;
+    if (r) return '<div class="rm-f"><span>Where it trades</span><div class="rm-locked"><b>' + esc(play === 'canvas' ? (cur ? (cur.paper ? 'Paper · ' + cur.name : cur.name) : 'A venue') : play === 'paper' ? 'Paper' : 'Open Floor') + '</b> · ' + (play === 'canvas' ? 'fixed once the room exists: players’ accounts are made there' : 'the format can change until the bell') + '</div></div>';
+    const on = whereOf(), d = draft(), vsel = d.vsel || (partners()[0] || {}).id;
+    return '<div class="rm-f"><span>Where it trades <i>the first choice: it decides what players set up</i></span><div class="rm-where" role="radiogroup" aria-label="Where it trades">' + WHERE.map(w => '<button type="button" class="rm-wc" role="radio" aria-checked="' + (on === w[0]) + '" data-r7where="' + w[0] + '"><b>' + w[1] + '</b><span>' + (w[0] === 'paper' ? (pv ? 'Everyone trades paper money in ' + esc(pv.name) + ', a real trading screen. Nothing to link, nothing at stake.' : 'EarnDuel’s paper terminal on this computer. Players’ seats are traded by the engine.') : w[2]) + '</span></button>').join('') + '</div>' +
+      (on === 'venue' ? '<div class="rm-venues" role="radiogroup" aria-label="Venue">' + partners().map(x => { const ok = x.status === 'ready'; return '<button type="button" class="rm-vc' + (ok ? '' : ' wait') + '" role="radio" aria-checked="' + (x.id === vsel) + '"' + (ok ? '' : ' aria-disabled="true"') + ' data-r7venue="' + esc(x.id) + '"><span class="rm-vm" style="--vc:' + esc((x.brand && x.brand.color) || '#A2A6B0') + '">' + esc((x.brand && x.brand.letter) || x.name.charAt(0)) + '</span><span class="rm-vt"><b>' + esc(x.name) + '</b><span>' + esc(x.blurb || '') + '</span><em>' + esc(x.fundsLine || '') + '</em></span><span class="rm-vs" data-s="' + (ok ? 'ready' : 'wait') + '">' + (ok ? 'Ready' : 'Awaiting partner') + '</span>' + (ok ? '' : '<span class="rm-vn">' + esc(x.note || 'Not connected yet') + '</span>') + '</button>'; }).join('') + '<p class="rm-note">You host a venue contest and do not trade yourself: the players hold the venue accounts. Each player makes theirs in their own setup.</p></div>' : '') +
+      (on === 'paper' && pv ? '<p class="rm-note">You host and do not trade: each player trades from their own device. They are seated, let in by you, and their paper accounts are made for them.</p>' : '') +
+      (typeof ROOMNET7 !== 'undefined' && !ROOMNET7.on() && on !== 'floor' ? '<p class="rm-note">This page is open from a file, so it cannot reach a venue: Paper runs on this computer with the engine’s traders. Open the app from its address for players on their own devices.</p>' : '') + '</div>'; }
   /* step 1: one form for a new room and for editing it (the field is fixed once the room exists, R276) */
   function htmlCreate(mode){ const d = draft(), r = (mode || S.view) === 'edit' ? cur() : null;
     return head(r, r ? 'CONTEST SETTINGS · ' + esc(r.name).toUpperCase() : 'NEW CONTEST') +
@@ -20260,7 +20269,7 @@ var ROOM7 = (function(){
       '<label class="rm-f"><span>Name</span><input id="r7Name" maxlength="48" placeholder="Name your contest, e.g. Thursday Open" value="' + esc(d.name) + '" required></label>' +
       whereHtml(r) +
       '<div class="rm-f"><span>The show <i>' + (r ? 'drag, scroll or tap a value; changes apply as you make them' : 'spin a drum, tap a value or use the arrow keys') + '</i></span><div id="rmDrum" class="rm-drum"></div><em>' + (r ? 'The field is fixed now that the room exists. Format, venue and times stay open until the bell.' : 'The field is fixed once the room exists; the format and the times stay open until the bell.') + '</em></div>' +
-      (V().contest().play === 'canvas' && !r ? '<div class="rm-f"><span>You in this contest</span><div class="rm-locked"><b>Host only</b> · players hold the venue accounts, so you run the show</div></div>' : '<div class="rm-f"><span>You in this contest</span>' + (r ? '<div class="rm-locked"><b>' + (r.role === 'host' ? 'Host only' : 'Play') + '</b> · fixed once the room exists, like the field</div>' : seg('role', [['play', 'Play · I take a seat'], ['host', 'Host only · I run the show']], d.role || 'play') + '<em>' + ((d.role || 'play') === 'host' ? 'You have no seat and do not trade: every seat in the field is an invitee.' : 'You are seat C-01 and count as one of the field; the others are invitees.') + '</em>') + '</div>') +
+      ((V().contest().play === 'canvas' || (whereOf() === 'paper' && typeof ROOMNET7 !== 'undefined' && ROOMNET7.paperVenue())) && !r ? '<div class="rm-f"><span>You in this contest</span><div class="rm-locked"><b>Host only</b> · players hold the venue accounts, so you run the show</div></div>' : '<div class="rm-f"><span>You in this contest</span>' + (r ? '<div class="rm-locked"><b>' + (r.role === 'host' ? 'Host only' : 'Play') + '</b> · fixed once the room exists, like the field</div>' : seg('role', [['play', 'Play · I take a seat'], ['host', 'Host only · I run the show']], d.role || 'play') + '<em>' + ((d.role || 'play') === 'host' ? 'You have no seat and do not trade: every seat in the field is an invitee.' : 'You are seat C-01 and count as one of the field; the others are invitees.') + '</em>') + '</div>') +
       '<div class="rm-f"><span>When</span><div class="rm-line">' + seg('mode', [['now', 'Now'], ['at', 'At a time']], d.mode) + (d.mode === 'at' ? '<input id="r7At" type="time" value="' + esc(d.at) + '" aria-label="Start time">' : '') + '</div></div>' +
       '<label class="rm-f"><span>Sponsorship <i>optional</i></span><input id="r7Sp" maxlength="40" placeholder="Presented by …" value="' + esc(d.sponsor) + '"></label>' +
       (S.err ? '<p class="rm-err" role="alert">' + esc(S.err) + '</p>' : '') +
@@ -20354,7 +20363,7 @@ var ROOM7 = (function(){
       '<div class="rm-body"><div class="rm-form">' +
       '<section class="rm-sec"><span class="rm-k">3 OF 3 · GO LIVE</span>' +
       '<div class="rm-sum"><div class="rm-sum-h"><b>The show</b><button class="rm-ghost sm" data-r7go="edit">Edit settings</button></div>' +
-      row('Format', ({ floor: 'Open Floor', paper: 'Paper', canvas: 'Venues' })[c.play] + (venueName ? ' · ' + esc(venueName) : '')) +
+      row('Format', c.play === 'canvas' && paperVenueId() ? 'Paper · players trade in ' + esc(venueName || 'EarnDuel Paper') : ({ floor: 'Open Floor', paper: 'Paper', canvas: 'Venues' })[c.play] + (venueName ? ' · ' + esc(venueName) : '')) +
       row('Field', esc(fieldLine(c.size)) + (r.role === 'host' ? ' · all invitees' : ' · you and ' + (c.size - 1) + ' invitee' + (c.size === 2 ? '' : 's'))) +
       row('You', r.role === 'host' ? 'Host only · no seat, you run the show' : 'Playing · seat C-01') +
       row('Pre-show', c.preshowMin ? c.preshowMin + ' min' : 'None') +
@@ -20421,9 +20430,11 @@ var ROOM7 = (function(){
     const ft = e.target.closest('[data-r7f]'); if (ft) { S.f = ft.dataset.r7f; paint(true); return; }
     const b = e.target.closest('[data-r7], [data-r7set], [data-r7pv], [data-r7where], [data-r7venue]'); if (!b) { if (e.target === S.el) close(); return; }
     if (b.dataset.r7pv) { S.pv = b.dataset.r7pv; passPrev(); return; }
-    if (b.dataset.r7where) { const v = V(); try { if (v.contest().startedAt === null) { v.setPlay(b.dataset.r7where); if (b.dataset.r7where === 'canvas') { const list = typeof ROOMNET7 !== 'undefined' ? ROOMNET7.venueList() : [], first = list.find(x => x.status === 'ready'); if (first) v.setCfg({ venue: first.id }); draft().role = 'host'; } } } catch (e) {} keepDraft(); paint(true); return; }
-    if (b.dataset.r7venue) { const v = V(), x = (typeof ROOMNET7 !== 'undefined' ? ROOMNET7.venueList() : []).find(q => q.id === b.dataset.r7venue); if (x && x.status !== 'ready') { v.toast(x.name.toUpperCase() + ' IS NOT READY · ' + String(x.note || 'WAITING FOR THE PARTNER').toUpperCase(), 'info'); return; } try { v.setCfg({ venue: b.dataset.r7venue }); } catch (e) {} paint(true); return; }
-    if (b.dataset.r7set) { const d = draft(), k = b.dataset.r7set, val = b.dataset.v; d[k] = k === 'size' ? +val : val; if (k === 'mode' && val === 'at' && !d.at) { const t = new Date(Date.now() + 30 * 60000); d.at = pad(t.getHours()) + ':' + pad(Math.floor(t.getMinutes() / 5) * 5); } keepDraft(); paint(true); return; }
+    if (b.dataset.r7where) { const v = V(), w = b.dataset.r7where, d = draft(); try { if (v.contest().startedAt === null) { d.where = w;
+        if (w === 'paper') { const pv = typeof ROOMNET7 !== 'undefined' ? ROOMNET7.paperVenue() : null; if (pv) { v.setPlay('canvas'); v.setCfg({ venue: pv.id }); d.role = 'host'; } else v.setPlay('paper'); }
+        else if (w === 'floor') v.setPlay('floor');
+        else { v.setPlay('canvas'); const ps = partners(), ok = ps.find(x => x.status === 'ready'); d.vsel = (ok || ps[0] || {}).id; if (ok) v.setCfg({ venue: ok.id }); d.role = 'host'; } } } catch (e) {} keepDraft(); paint(true); return; }
+    if (b.dataset.r7venue) { const v = V(), x = partners().find(q => q.id === b.dataset.r7venue); if (x && x.status !== 'ready') { v.toast(x.name.toUpperCase() + ' IS NOT READY · ' + String(x.note || 'WAITING FOR THE PARTNER').toUpperCase(), 'info'); return; } draft().vsel = b.dataset.r7venue; try { v.setCfg({ venue: b.dataset.r7venue }); } catch (e) {} keepDraft(); paint(true); return; }
     const a = b.dataset.r7;
     if (a === 'close') close(); else if (a === 'create') { const made = createRoom(); if (made) { try { ROUTE7.keep('newc.draft', null); ROUTE7.set({ page: 'passes', id: made.id }, 'replace'); } catch (x) {} } } else if (a === 'save') saveEdit(); else if (a === 'fresh') { if (!S.armNew) { S.armNew = true; paint(true); setTimeout(() => { if (S.armNew) { S.armNew = false; if (isOpen()) paint(true); } }, 4000); } else { S.armNew = false; try { HOME7.discard(); } catch (x) {} S.draft = null; nav('create', 'replace'); try { V().toast('THE ROOM IS CLOSED · A NEW CONTEST'); } catch (x) {} } } else if (a === 'add') addFromForm();
     else if (a === 'pick') { const p = invite(b.dataset.n, '', b.dataset.id); S.tab = 'invite'; if (p) V().toast('PASS SENT · ' + p.name.toUpperCase()); paint(true); }
@@ -20491,9 +20502,11 @@ var ROOMNET7 = (function(){
     return fetch('/v1' + path, { method, credentials: 'same-origin' /* R302: the console's sign-in cookie must reach the API */, signal: c.signal, headers: Object.assign({ accept: 'application/json' }, body ? { 'content-type': 'application/json' } : {}, tok ? { authorization: 'Bearer ' + tok } : {}, hostId() ? { 'x-ed-host': hostId() } : {}), body: body ? JSON.stringify(body) : undefined })
       .then(r => r.json().then(b => ({ status: r.status, body: b }), () => ({ status: r.status, body: {} }))).finally(() => clearTimeout(t)); }
   /* R415 · the venues this server knows (the registry), for the New contest cards. Offline there is no server: the same two, flagged as needing it. */
-  const FALLBACK_VENUES = [{ id: 'reference', name: 'Reference Venue', kind: 'perp-dex', status: 'ready', funds: 'paper', fundsLine: '10,000 paper credit per player, made by the venue', blurb: 'A paper-money trading venue with real orders, fills and positions. The venue we test every show against.', eligibility: 'Anyone: paper money only', offline: true },
+  const FALLBACK_VENUES = [{ id: 'reference', name: 'EarnDuel Paper', paper: true, kind: 'perp-dex', status: 'ready', funds: 'paper', fundsLine: '10,000 paper credit per player, made by the venue', blurb: 'EarnDuel’s own paper-money venue: real orders, fills and positions, with paper credit and nothing at stake.', eligibility: 'Anyone: paper money only', offline: true },
     { id: 'nectarfi', name: 'NectarFi', kind: 'app', status: 'awaiting', funds: 'set by NectarFi', fundsLine: 'Paper or real funds: NectarFi decides and says so', blurb: 'A crypto and banking app. Players trade inside NectarFi’s own screen with their own account.', eligibility: 'Set by NectarFi', note: 'Waiting for NectarFi’s widget address, keys and sandbox.', offline: true }];
   function venueList(){ return S.venues || FALLBACK_VENUES; }
+  /* R419 · "Paper" on a device of the player's own is EarnDuel's paper venue; it is on when the room service is reachable and the venue is ready. Otherwise Paper is the host's own engine (rehearsal, solo, offline). */
+  const paperVenue = () => { if (!on() || S.state === 'down' || S.state === 'nosignin') return null; const v = venueList().find(x => x.paper && x.status === 'ready' && !x.offline); return v || null; };
   async function loadVenues(){ if (!on()) return; try { const x = await req('GET', '/venues'); if (x.status === 200 && Array.isArray(x.body.venues)) { S.venues = x.body.venues; repaint(); } } catch (e) {} }
   const room = () => { try { return ROOM7.cur(); } catch (e) { return null; } };
   const save = () => { try { ROOM7.save(); } catch (e) {} };
@@ -20538,6 +20551,8 @@ var ROOMNET7 = (function(){
       if (u.live && !k.doors) { const x = await req('POST', '/rooms/' + r.net.id + '/doors', {}, r.net.host); if (x.status === 200) { k.doors = 1; note('doors open on the service'); } }
       if (c.startedAt !== null && !k.bell) { const x = await req('POST', '/rooms/' + r.net.id + '/ring', {}, r.net.host); k.bell = x.status === 200 || !(x.body.error && x.body.error.code === 'empty') || ++k.bellTries > 24 ? 1 : 0; /* R408: retried while nobody has been let in yet */ note(x.status === 200 ? 'bell on the service' : 'the service kept its doors open: no device has joined yet (' + (x.body.error ? x.body.error.code : x.status) + ')'); }
       if (c.endedAt !== null && !k.closed) { const x = await req('POST', '/rooms/' + r.net.id + '/close', { why: 'host' }, r.net.host); if (x.status === 200) { k.closed = 1; note('closed on the service'); } }
+      /* R419 · the show's clock goes to the room service every tick: guests read it from there (no live video link needed) */
+      if (c.startedAt !== null && c.endedAt === null && typeof HOSTLK7 !== 'undefined') { try { const m = HOSTLK7.clockMsg(); if (m && m.seg) await req('POST', '/rooms/' + r.net.id + '/clock', { seg: m.seg, leftMs: m.leftMs, playing: m.playing, onBreak: m.onBreak, air: m.air }, r.net.host); } catch (e) {} }
       if (r.play === 'canvas') { try { await driveVenue(r, v, k); const vb = await req('GET', '/rooms/' + r.net.id + '/venue', null, r.net.host); if (vb.status === 200 && vb.body.board) mergeVenue(r, vb.body.board); } catch (e) { note('the venue board did not load'); } }
       const g = await req('GET', '/rooms/' + r.net.id, null, r.net.host);
       if (g.status === 200) merge(r, g.body.room); else if (g.status === 404) { note('the service no longer has this room; it will be sent again'); delete r.net; r.passes.forEach(p => { delete p.net; }); save(); }
@@ -20547,7 +20562,7 @@ var ROOMNET7 = (function(){
      and the console drives the venue's trading window from the show's clock: open in a round, locked in the pre-show and breaks, flattened at the end of each round. */
   function mergeVenue(r, b){ let ch = false; S.board = b; (b.rows || []).forEach(row => { const p = r.passes.find(x => x.net === row.pass); if (!p) return; const nv = { status: row.status, equity: row.equity, ret: row.ret, net: row.net, rank: row.rank, fills: row.fills, closed: row.closed, held: row.held, positions: row.positions, start: row.start, updatedAt: row.updatedAt }; if (JSON.stringify(nv) !== JSON.stringify(p.venue || null)) { p.venue = nv; ch = true; } }); if (ch) { save(); repaint(); } return ch; }
   function desiredTrading(v){ try { const c = v.contest(), u = v.ui(); if (c.startedAt === null || c.endedAt !== null || !u.live) return 'locked'; const seg = v.schedule().segs.find(s => u.t >= s.from && u.t < s.to); return seg && seg.kind === 'round' ? 'open' : 'locked'; } catch (e) { return 'locked'; } }
-  async function driveVenue(r, v, k){ const want = desiredTrading(v); if (k.trade === want) return; const x = await req('POST', '/rooms/' + r.net.id + '/venue/trading', { state: want, reason: want === 'open' ? '' : (v.contest().startedAt === null ? 'before the bell' : 'between rounds') }, r.net.host);
+  async function driveVenue(r, v, k){ if (typeof RESUME7 !== 'undefined' && RESUME7.pending()) return; /* R420: a reloading console never closes trading before it has put the show back */ const want = desiredTrading(v); if (k.trade === want) return; const x = await req('POST', '/rooms/' + r.net.id + '/venue/trading', { state: want, reason: want === 'open' ? '' : (v.contest().startedAt === null ? 'before the bell' : 'between rounds') }, r.net.host);
     if (x.status === 200) { const was = k.trade; k.trade = want; note('venue trading ' + want); if (was === 'open' && want === 'locked') { const f = await req('POST', '/rooms/' + r.net.id + '/venue/flatten', {}, r.net.host); note('flattened at the end of the round' + (f.status === 200 ? '' : ' (the venue did not answer)')); } } else note('the venue did not take the trading state (' + (x.body.error ? x.body.error.code : x.status) + ')'); }
   const board = () => S.board || null;
   const realVenue = () => { const r = room(); return !!(r && r.play === 'canvas' && r.venue); }; /* R415: this room runs on a real venue (the Reference Venue or a partner), never V6's stand-in */
@@ -20572,9 +20587,64 @@ var ROOMNET7 = (function(){
   async function admitAll(){ const r = room(); if (!r || !r.net) return { ok: false, n: 0 }; const x = await req('POST', '/rooms/' + r.net.id + '/admit-all', {}, r.net.host);
     if (x.status !== 200) return { ok: false, n: 0, why: (x.body.error && x.body.error.message) || 'the room service answered ' + x.status };
     (x.body.admitted || []).forEach(id => { const p = r.passes.find(q => q.net === id); if (p) p.admit = { state: 'admitted', at: Date.now() }; }); save(); repaint(); return { ok: true, n: (x.body.admitted || []).length }; }
-  return { init, evals, on, tick, replays, mp4, inviteBase, door, admitAll, closeRoom, venueList, loadVenues, board, realVenue, get realtime(){ return !!S.realtime; }, get state(){ return S.state; }, get last(){ return S.last; }, _S: S };
+  return { init, evals, on, tick, replays, mp4, inviteBase, door, admitAll, closeRoom, venueList, loadVenues, board, realVenue, paperVenue, get realtime(){ return !!S.realtime; }, get state(){ return S.state; }, get last(){ return S.last; }, _S: S };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ROOMNET7.init()); else ROOMNET7.init(); }
+
+</script>
+<script>
+/* =====================================================================
+   EarnDuel V7 · R420 (teammate line) · A reload never ends the show.
+   V6 kept the contest across a reload (its startedAt) but not the show's clock or the on-air switch: a host who refreshed
+   the console mid-round came back to "NOT STARTED · 00:00" with "this contest has run" (R269, written for one machine),
+   the guests lost the clock, and the room sync locked the venue's trading as if the round had ended. With guests on their
+   own devices and a venue holding real positions, that is wrong: the show keeps running in the room and on the venue.
+   While the host's show is on air this keeps its clock (the show time, when it was read, playing, speed) and its field in this browser;
+   on a reload into the same contest it puts the clock back where the show really is now and goes back on air (AIR.on,
+   then the bell's state). Until it has decided, ROOMNET7 does not drive the venue.
+   An ended show, another contest, or a show older than three hours is never resumed.
+   ===================================================================== */
+var RESUME7 = (function(){
+  'use strict';
+  const KEY = 'ed.v7.show', MAXAGE = 3 * 3600000, WAIT = 20000;
+  const S = { snap: null, pending: false, until: 0, did: null, savedAt: 0 };
+  const V = () => window.__V7 || null;
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+  const write = o => { try { if (o) localStorage.setItem(KEY, JSON.stringify(o)); else localStorage.removeItem(KEY); } catch (e) {} };
+  const inRoom = () => !document.body.classList.contains('v7-fresh');
+  const showEnd = v => { try { const sc = v.schedule(); return sc.segs.length ? sc.segs[sc.segs.length - 1].to : null; } catch (e) { return null; } };
+
+  function keep(){ const v = V(); if (!v || !v.host || !v.host()) return; const c = v.contest(), u = v.ui();
+    if (c.startedAt !== null && c.endedAt === null && u.live) { if (Date.now() - S.savedAt >= 1000) { S.savedAt = Date.now(); write({ id: c.id, startedAt: c.startedAt, bellAt: c.v7bellAt || null, ct: u.t, at: Date.now(), playing: !!u.playing, speed: u.speed || 1, invited: [...v.livest().invited] }); } }
+    else if (c.endedAt !== null && S.snap === null) { const o = read(); if (o && o.id === c.id) write(null); } }
+
+  /* V6 keeps neither the start nor the clock across a reload, so the show is put back the way it was made: on air with the
+     doors open (setLive, as Go live did; its gates already passed for this show), then the bell's state (the start, the
+     countdown's end) and the clock where the show really is now */
+  function tryResume(){ const v = V(), o = S.snap; if (!v || !o) return false; const c = v.contest(), u = v.ui();
+    if (!inRoom() || c.id !== o.id || c.endedAt !== null) return false;
+    if (u.live && c.startedAt !== null) return true;
+    if (!u.live) { (o.invited || []).forEach(id => { try { if (!v.livest().invited.has(id)) v.seat(id); } catch (e) {} }); /* the field as it was: every guest let in keeps their place */ v.setLive(true); } if (!u.live) return false;
+    c.startedAt = o.startedAt; c.endedAt = null; c.v7bellAt = o.bellAt || null; u.speed = o.speed || 1;
+    let t = o.playing ? o.ct + (Date.now() - o.at) * 20 * u.speed : o.ct; const end = showEnd(v); if (end !== null) t = Math.min(t, end);
+    u.t = t; u.playing = o.playing; S.did = { at: Date.now(), t };
+    try { v.redraw(); } catch (e) {} v.toast('BACK ON AIR · THE SHOW KEPT ITS CLOCK', 'info');
+    return true; }
+
+  function tick(){ try {
+    if (S.pending) { if (tryResume() || Date.now() > S.until) { S.pending = false; S.snap = null; } }
+    else keep(); } catch (e) { console.warn('resume7', e); } }
+
+  function init(){ if ((typeof WATCHMODE !== 'undefined' && WATCHMODE) || (typeof PASSHOLD !== 'undefined' && PASSHOLD)) return;
+    const o = read(); if (o && o.id && Date.now() - o.at < MAXAGE) { S.snap = o; S.pending = true; S.until = Date.now() + WAIT; } else if (o) write(null);
+    setInterval(tick, 300); }
+
+  function evals(){ const R = [], add = (n, ok, d) => R.push({ name: n, ok: !!ok, detail: d || '' }), v = V(); if (!v) return R; const c = v.contest(), u = v.ui();
+    add('R420 · a show on air keeps its clock in this browser, so a reload goes back on air where the show really is', !(c.startedAt !== null && c.endedAt === null && u.live && v.host && v.host()) || (read() || {}).id === c.id, S.did ? 'resumed at ' + new Date(S.did.at).toLocaleTimeString() : 'kept');
+    return R; }
+  return { init, evals, tick, pending: () => S.pending, get did(){ return S.did; }, _S: S };
+})();
+if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => RESUME7.init()); else RESUME7.init(); }
 
 </script>
 <script>
@@ -22460,10 +22530,12 @@ var HOSTLK7 = (function(){
   function leave(){ if (S.room) { try { S.room.disconnect(); } catch (e) {} } S.room = null; S.state = 'off'; Object.keys(S.audio).forEach(k => { S.audio[k].remove(); delete S.audio[k]; }); }
 
   /* the show's clock, as the console really runs it, sent to every seat once a second while a show is on */
-  function clock(){ const v = V(); if (!S.room || !v) return; const c = v.contest(), u = v.ui(); let msg = { t: 'clock', seg: null };
+  /* the show's clock as the console really runs it. R419: also posted to the room service (ROOMNET7), so a seat has the clock even where the live video link is down or not set up */
+  function clockMsg(){ const v = V(); if (!v) return null; const c = v.contest(), u = v.ui(); let msg = { t: 'clock', seg: null };
     if (c.startedAt !== null && c.endedAt === null) { try { const sc = v.schedule(), seg = sc.segs.find(s => u.t >= s.from && u.t < s.to), pg = v.prog(), r = cur(), ap = pg && r ? (r.passes || []).find(p => real(p) && p.person === pg.id) : null;
       if (seg) msg = { t: 'clock', seg: String(seg.name || seg.kind), leftMs: Math.max(0, Math.round((seg.to - u.t) / (20 * (u.speed || 1)))), playing: !!u.playing, onBreak: seg.kind === 'break', air: ap ? ap.seat : null }; } catch (e) {} }
-    LK7.send(S.room, msg); }
+    return msg; }
+  function clock(){ if (!S.room) return; const msg = clockMsg(); if (msg) LK7.send(S.room, msg); }
   function nudge(){ if (S.room) LK7.send(S.room, { t: 'nudge' }); }
   /* R413 · each seat gets only its own numbers (its book on the engine and its rank), never another seat's; a guest's quick message to the host is a toast */
   function stats(){ const v = V(), r = cur(); if (!S.room || !v || !r) return;
@@ -22494,7 +22566,7 @@ var HOSTLK7 = (function(){
       add('R408 · with a guest seated on the room service, the console is in the room’s LiveKit room (or says why not)', !any || S.state === 'connected' || S.state === 'connecting' || Date.now() < S.retryAt + 1000, S.state + (S.err ? ' · ' + S.err : '')); }
     else add('R408 · offline or without LiveKit the console never opens a realtime connection', !S.room, S.state);
     return R; }
-  return { init, evals, tick, attach, mute, info, nudge, ending, get state(){ return S.state; }, get err(){ return S.err; }, _S: S };
+  return { init, evals, tick, attach, mute, info, nudge, ending, clockMsg, get state(){ return S.state; }, get err(){ return S.err; }, _S: S };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => HOSTLK7.init()); else HOSTLK7.init(); }
 
@@ -22581,7 +22653,7 @@ var PASSHOLD7 = (function(){
   function times(){ const r = S.room, pre = ((r.drum && r.drum.preshowMin) || 0); if (r.timing && r.timing.mode === 'at' && r.timing.at) return { doors: hm(r.timing.at) + ' your time', bell: hm(r.timing.at + pre * 60000) + ' your time', day: new Date(r.timing.at).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) };
     return { doors: 'When the host goes live', bell: pre ? pre + ' min after the doors open' : 'When the doors open', day: '' }; }
   const where = r => r.place && (r.place.venue || r.place.city) ? [r.place.venue, r.place.city].filter(Boolean).join(', ') : 'Online';
-  const fmtLine = r => (PLAY[r.play] || 'Live trading contest') + ' · ' + (r.size === 1 ? 'solo' : r.size + ' traders');
+  const fmtLine = r => (r.play === 'canvas' && S.venue && S.venue.paper ? 'Paper' : (PLAY[r.play] || 'Live trading contest')) + ' · ' + (r.size === 1 ? 'solo' : r.size + ' traders');
   const facts = rows => '<dl class="ph7-facts">' + rows.map(x => '<div><dt>' + x[0] + '</dt><dd' + (x[2] ? ' class="hi"' : '') + '>' + esc(x[1]) + '</dd></div>').join('') + '</dl>';
   function top(){ return '<header class="ph7-top">' + MARK + '<b>EARNDUEL</b><span>' + esc(S.room ? S.room.name : '') + '</span>' + (S.pass && S.pass.seat ? '<em>Seat ' + esc(S.pass.seat) + '</em>' : '') + (seated(S.pass) && !S.pass.left && !over(S.room) ? '<button type="button" class="ph7-leave" data-ph7="leave">Leave room</button>' : '') + '</header>'; }
   function selfView(big){ return '<div class="ph7-self' + (big ? ' big' : '') + '"><video id="ph7Vid" autoplay muted playsinline></video><span class="ph7-camoff"' + (S.med.stream && S.med.cam ? ' hidden' : '') + '>' + (S.med.denied ? 'No camera' : S.med.stream ? 'Camera off' : 'Camera not started') + '</span><span class="ph7-meter" aria-hidden="true"><i></i></span></div>'; }
@@ -22733,7 +22805,10 @@ var PASSHOLD7 = (function(){
     if (msg.t === 'nudge') refresh(); }
 
   /* ---------------- the room's word, every few seconds ---------------- */
-  function apply(b){ const was = phase(); S.room = b.room; S.pass = b.pass; if (b.venue) S.venue = b.venue; if (b.seatToken) { S.tok = b.seatToken; try { sessionStorage.setItem('ed.seat.' + PASSHOLD.contest, b.seatToken); } catch (e) {} }
+  function apply(b){ const was = phase(); S.room = b.room; S.pass = b.pass; if (b.venue) S.venue = b.venue;
+    if (b.me && (!S.me || Date.now() - S.me.got > 1500)) S.me = { net: +b.me.net || 0, trades: +b.me.trades || 0, rank: b.me.rank || null, of: b.me.of || null, sim: false, venue: true, out: false, got: Date.now() }; /* R419: the venue seat's own numbers, from the room service */
+    /* R419 · the clock from the room service: used when it is newer than the live link's (or the live link is down) */
+    if (b.clock && b.clock.seg) { const got = Date.now() - (b.clock.age || 0); if (!S.clock || got > S.clock.got + 500) { S.clock = { seg: b.clock.seg, leftMs: b.clock.leftMs, playing: !!b.clock.playing, onBreak: !!b.clock.onBreak, got }; if (b.clock.onAir !== S.onAir) { S.onAir = !!b.clock.onAir; } if (venueRoom()) venueClock({ seg: b.clock.seg, leftMs: b.clock.leftMs - (b.clock.playing ? (b.clock.age || 0) : 0), playing: !!b.clock.playing, onBreak: !!b.clock.onBreak }); } } if (b.seatToken) { S.tok = b.seatToken; try { sessionStorage.setItem('ed.seat.' + PASSHOLD.contest, b.seatToken); } catch (e) {} }
     { const ad = (S.pass.admit && S.pass.admit.state) || '', st = S.room.state; /* R413: the activity feed says what the host did */
       if (ad !== S.lastAdmit) { if (ad === 'admitted') note('The host let you in', 'ok'); else if (ad === 'sentback') note('Sent back: ' + (S.pass.admit.why || ''), 'bad'); else if (ad === 'waiting') note('You said you’re ready', ''); S.lastAdmit = ad; }
       if (st !== S.lastState) { if (S.lastState) note({ doors: 'The doors opened', live: 'The show started', break: 'Break', ended: 'The show ended', closed: 'The room closed' }[st] || ('The room is ' + st), st === 'live' ? 'ok' : ''); S.lastState = st; } }
