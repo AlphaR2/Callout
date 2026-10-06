@@ -27,7 +27,7 @@ const passPort = Number((process.argv.find(a => a.startsWith('--pass-port=')) ||
 /* R408 · the server's own settings (LiveKit, email) come from the environment, as on Vercel; --lk-dev fills in the local LiveKit */
 if (process.argv.includes('--lk-dev') && !process.env.LIVEKIT_URL) Object.assign(process.env, { LIVEKIT_URL: 'ws://localhost:7880', LIVEKIT_API_KEY: 'devkey', LIVEKIT_API_SECRET: 'secret' });
 const SRV = Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(LIVEKIT_|RESEND_|ED_MAIL_|CLOUDFLARE_|ROOM_SIGNING_|VENUE_)/.test(k)));
-const api = createApi(store, { mail, env: { ...SRV, ED_ALLOW_DEV_HOST: '1', ...(passPort ? { ED_INVITE_ORIGIN: 'http://127.0.0.1:' + passPort } : {}) } });
+const api = createApi(store, { mail, env: { ...SRV, ED_ALLOW_DEV_HOST: '1', ED_NO_LIMITS: '1', ...(passPort ? { ED_INVITE_ORIGIN: 'http://127.0.0.1:' + passPort } : {}) } });
 const passApi = createApi(store, { env: SRV, publicOnly: true });
 /* the LiveKit browser client, served from this origin (the release copies it to public/vendor, R408) */
 const VENDOR = { '/vendor/livekit-client.umd.js': join(ROOT, 'node_modules/livekit-client/dist/livekit-client.umd.js') };

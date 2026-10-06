@@ -5,16 +5,20 @@ Venue on Fly.io (it is a long-running service with live prices and open streams,
 
 ## What runs where
 
+Paper and the paper venue need **no sign-in at all** (R418). One open site serves everything.
+
 | Piece | Where | Reachable by | Notes |
 |---|---|---|---|
-| **Console** (the host's app, `public/` + `/v1`) | Vercel project `earnduel` | The team only (Vercel Authentication) | Hosts create rooms here (`ED_ALLOW_DEV_HOST=1` on the preview, until sign-in exists) |
-| **Pass site** (guests' page + `/v1` public routes) | Vercel project `earnduel-pass`, **domain earnduel.superteam.ng** | Anyone | Pass links, the guest console, venue link, a venue's signed events, the launch-token key |
-| **Reference Venue** | Fly.io app (`venues/reference/fly.toml`) | Anyone (its widget is framed by the pass site) | Needs a volume for its accounts |
-| **Database** | Neon (Vercel integration provides `DATABASE_URL`) | The two Vercel projects | One database for both: they share rooms |
-| **Video** | LiveKit Cloud | Browsers and both Vercel projects | `LIVEKIT_*` |
-| **Email** | Resend | The console's API sends | `RESEND_API_KEY`, `ED_MAIL_FROM` |
+| **The site** (the host's console, the guests' pages, `/v1`) | One Vercel project `earnduel`, **domain earnduel.superteam.ng** | Anyone | Each browser is an anonymous host; a room's host token protects it (`ED_OPEN_ROOMS=1`). Limits per address on rooms and passes |
+| **Reference Venue** | Fly.io app (`venues/reference/fly.toml`) | Anyone (its widget is framed by the site) | A long-running service with live prices; needs a volume. Signs its events; the site refuses unsigned ones |
+| **Database** | Neon (Vercel integration provides `DATABASE_URL`) | The project | |
+| **Video** | LiveKit Cloud | Browsers and the project | `LIVEKIT_*` |
+| **Email** | Resend (domain verified) | The project sends | `RESEND_API_KEY`, `ED_MAIL_FROM` |
 
-Guests only ever see the pass site and the venue. The host's console is not public.
+Abuse: anyone can host, so the open site limits rooms (20 an hour) and passes (150 an hour) per address, caps passes at one per seat, requires signed
+venue events, and sends email only to addresses a host types for their own room's passes. `ED_ROOMS_PER_HOUR` and `ED_PASSES_PER_HOUR` change the limits.
+For a hard limit add a Vercel Firewall rate-limit rule on `/v1/rooms*`. (The older two-project layout, a team-only console beside a public pass
+site, is still there: `scripts/deploy.sh` and `scripts/deploy_pass.sh`.)
 
 ## 1 · Push the code
 
@@ -24,7 +28,7 @@ git push origin main            # GitHub: AlphaR2/earn_duel (the CI workflow run
 
 ## 2 · Domain and email (once)
 
-1. **Vercel → project `earnduel-pass` → Settings → Domains →** add `earnduel.superteam.ng`. Vercel shows the DNS record (a CNAME to `cname.vercel-dns.com`, or an A record). Add it where `superteam.ng` DNS is managed.
+1. **Vercel → project `earnduel` → Settings → Domains →** add `earnduel.superteam.ng`. Vercel shows the DNS record (a CNAME to `cname.vercel-dns.com`, or an A record). Add it where `superteam.ng` DNS is managed.
 2. **Resend → Domains →** add `earnduel.superteam.ng` (or `superteam.ng`). Resend shows records (SPF, DKIM, and a return-path MX/CNAME). Add each at the DNS host. Wait until Resend says **Verified**.
 3. Keychain, once: `scripts/secrets.sh set RESEND_API_KEY`, and set the sender: `ED_MAIL_FROM="EarnDuel <passes@earnduel.superteam.ng>"` (a config value; `scripts/secrets.sh set ED_MAIL_FROM`).
 4. The pass site's public address: `ED_PASS_ORIGIN=https://earnduel.superteam.ng` (so emailed links point at it).
@@ -59,23 +63,20 @@ Then tell EarnDuel where the venue is: `VENUE_REFERENCE_URL=https://<app>.fly.de
 ## 5 · Deploy
 
 ```bash
-scripts/ci.sh                         # the release gate: build, secret scan, contract tests, release evals
-scripts/deploy_pass.sh --env          # the public pass site, with its secrets and the custom domain's origin
-scripts/deploy.sh --env               # the console preview (team-only), with its secrets
+export ED_VERCEL_SCOPE=<your team slug> ED_PASS_ORIGIN=https://earnduel.superteam.ng   # or set them once with scripts/secrets.sh set
+scripts/deploy_open.sh --env       # CI gate, then the server values, ED_OPEN_ROOMS=1, ED_INVITE_ORIGIN, deploy to production, protection off
 ```
-
-`deploy_pass.sh` then sets `ED_INVITE_ORIGIN` on the console so emailed pass links open on the public pass site.
 
 ## 6 · Check it (after the deploy)
 
 1. `https://earnduel.superteam.ng/v1/health` → `ok`, `mail: resend`, `realtime: true`, `store: pg`.
 2. `https://earnduel.superteam.ng/v1/venues` → the Reference Venue `ready`, NectarFi `awaiting`.
-3. `node scripts/venue-check.mjs reference --api <console preview URL>` (host rooms need the console; sign in to Vercel first, or run it against a protected-preview bypass).
+3. `node scripts/venue-check.mjs reference --api https://earnduel.superteam.ng`.
 4. A real run: host (console) → New contest → A venue → pass to your own email → open it from the email on another device → create account → ready → accept → go live → trade in the venue.
 
 ## Known limits on a deployment
 
-- **Sign-in:** none yet (Privy later). Rooms can be made only where `ED_ALLOW_DEV_HOST=1` (the team-only console preview). The public pass site never makes rooms.
+- **Sign-in:** none for Paper and the paper venue (open rooms, per-address limits). Privy sign-in, for real-money venues and accounts, comes later.
 - **The host's stage view of a venue** is EarnDuel's own graphics from the venue's verified numbers; the venue's own spectator screen on air is a later step (docs/VENUES.md D43).
 - **NectarFi** is listed as awaiting the partner until their address and secret are set (`VENUE_NECTARFI_*`).
 - **Guest trading in Paper** is still the engine's (marked simulated); venues are real accounts at the venue.

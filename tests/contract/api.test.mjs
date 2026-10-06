@@ -122,3 +122,16 @@ test('the public pass site answers only the invitee (R301)', async () => {
   for (const [m, p] of [['POST', '/v1/rooms'], ['GET', '/v1/rooms/' + room.id], ['GET', `/v1/rooms/${room.id}/events`], ['POST', `/v1/rooms/${room.id}/invites`], ['POST', `/v1/rooms/${room.id}/ring`], ['POST', `/v1/rooms/${room.id}/close`], ['POST', `/v1/rooms/${room.id}/stream`]])
     assert.equal((await P(m, p, hostToken)).status, 404, `${m} ${p} does not exist on the public site, even with the host's token`);
 });
+
+// R418 · Paper needs no sign-in: with ED_OPEN_ROOMS anyone hosts (each browser its own host), a room's own host token protects it, and limits stop abuse
+test('open rooms: anyone hosts without sign-in; hosts are separate; per-address limits answer 429', async () => {
+  const api = createApi(memoryStore(), { env: { ED_OPEN_ROOMS: '1', ED_ROOMS_PER_HOUR: '3', ED_PASSES_PER_HOUR: '2' } });
+  const call = (m, p, b, tok, h) => api({ method: m, path: p, body: b, headers: { ...(tok ? { authorization: 'Bearer ' + tok } : {}), 'x-forwarded-for': '203.0.113.9', ...(h || {}) } });
+  const a = await call('POST', '/v1/rooms', { name: 'A room', play: 'paper', size: 4 }, null, { 'x-ed-host': 'browser-one' }), b = await call('POST', '/v1/rooms', { name: 'B room', play: 'paper', size: 4 }, null, { 'x-ed-host': 'browser-two' });
+  assert.equal(a.status, 201); assert.equal(b.status, 201); assert.notEqual(a.body.room.host, b.body.room.host, 'two browsers are two hosts');
+  assert.equal((await call('POST', `/v1/rooms/${a.body.room.id}/invites`, { name: 'Ada' }, b.body.hostToken)).status, 403, 'another host’s token does nothing here');
+  assert.equal((await call('POST', `/v1/rooms/${a.body.room.id}/invites`, { name: 'Ada' }, a.body.hostToken)).status, 201); assert.equal((await call('POST', `/v1/rooms/${a.body.room.id}/invites`, { name: 'Ben' }, a.body.hostToken)).status, 201);
+  assert.equal((await call('POST', `/v1/rooms/${a.body.room.id}/invites`, { name: 'Cy' }, a.body.hostToken)).body.error.code, 'slow_down', 'passes are limited per address');
+  assert.equal((await call('POST', '/v1/rooms', { name: 'C', play: 'paper', size: 2 })).status, 201); assert.equal((await call('POST', '/v1/rooms', { name: 'D', play: 'paper', size: 2 })).status, 429, 'rooms are limited per address');
+  assert.equal((await createApi(memoryStore(), { env: {} })({ method: 'POST', path: '/v1/rooms', body: { name: 'x' }, headers: {} })).status, 501, 'without the switch nothing changes');
+});

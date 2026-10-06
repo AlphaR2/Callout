@@ -39,10 +39,17 @@ export function createApi(store, opts = {}) {
   const host = (h, roomId) => { const c = bearer(h); if (!c || c.role !== 'host' || c.r !== roomId) throw new ApiError(403, 'not_host', 'only this room’s host can do that'); return c; };
 
   // Until Privy (P2) there is no sign-in: a room can be created only where ED_ALLOW_DEV_HOST=1 (tests, local, protected previews).
+  /* R418 · Paper and the paper venue need no sign-in at all. ED_OPEN_ROOMS=1 lets anyone host: each browser is an anonymous host (a random id it keeps),
+     and a room's own host token, not an account, is what protects it. What keeps this from being abused is a limit on rooms and on passes per
+     address (below), a cap of one pass per seat, and signed venue events. ED_ALLOW_DEV_HOST=1 is the same door for local runs and tests. */
   function identity(h) {
-    if (env.ED_ALLOW_DEV_HOST === '1') return { edId: 'ed_' + (String(h['x-ed-dev-host'] || 'devhost').toLowerCase().replace(/[^0-9a-z]/g, '').slice(0, 24).padEnd(6, '0')), name: 'Host' };
+    if (env.ED_OPEN_ROOMS === '1' || env.ED_ALLOW_DEV_HOST === '1') return { edId: 'ed_' + (String(h['x-ed-host'] || h['x-ed-dev-host'] || 'anon').toLowerCase().replace(/[^0-9a-z]/g, '').slice(0, 24).padEnd(6, '0')), name: 'Host' };
     throw new ApiError(501, 'signin_pending', 'sign-in arrives with Privy (P2); rooms cannot be created on this deployment yet');
   }
+  /* a best-effort limit per address and window (each server instance counts its own; a firewall rule is the hard limit) */
+  const hits = new Map(); const clockNow = opts.clock || (() => Date.now());
+  const limited = (req, kind, max, windowMs) => { if (env.ED_NO_LIMITS === '1') return; const h = req.headers || {}, ip = String(h['x-forwarded-for'] || h['x-real-ip'] || 'local').split(',')[0].trim(), k = kind + '|' + ip, t = clockNow(), a = (hits.get(k) || []).filter(x => t - x < windowMs);
+    if (a.length >= max) throw new ApiError(429, 'slow_down', 'too many ' + kind + ' from this address; try again in a little while'); a.push(t); hits.set(k, a); if (hits.size > 5000) for (const [kk, v] of hits) if (!v.length || t - v[v.length - 1] > windowMs) hits.delete(kk); };
 
   /** @type {Array<[string, RegExp, (m: RegExpExecArray, req: any) => Promise<any>]>} */
   const routes = [
@@ -54,7 +61,7 @@ export function createApi(store, opts = {}) {
     ['POST', /^\/v1\/venues\/([a-z0-9_-]{2,32})\/events$/, async (m, req) => ok(await venues.ingest(rooms, m[1], req.headers, req.raw || JSON.stringify(req.body || {}), req.body || {}), 202)],
     ['POST', /^\/v1\/rooms$/, async (m, req) => {
       { const b = req.body || {}; if (b.play === 'canvas') { const vid = b.drum && b.drum.venue, v = venues.get(vid); if (!v) throw new ApiError(400, 'unknown_venue', 'choose a venue for a Venues contest'); if (v.status !== 'ready') throw new ApiError(409, 'venue_not_ready', v.name + ' is not ready yet: ' + (v.note || 'waiting for the partner')); } }
-      const who = identity(req.headers), room = await rooms.create(who, req.body || {});
+      const who = identity(req.headers); limited(req, 'rooms', Number(env.ED_ROOMS_PER_HOUR) || 20, 3600e3); const room = await rooms.create(who, req.body || {});
       return ok({ room, hostToken: sign({ r: room.id, role: 'host', sub: who.edId }) }, 201);
     }],
     // the room as a viewer sees it, cached at the edge for 2 s (D4: viewers never hold a socket)
@@ -67,7 +74,7 @@ export function createApi(store, opts = {}) {
       return ok({ events: await rooms.events(m[1], after, 500) }, 200, { 'cache-control': 'public, max-age=0, s-maxage=2' });
     }],
     ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/invites$/, async (m, req) => {
-      host(req.headers, m[1]); let pass = await rooms.invite(m[1], req.body || {}); const link = passLink(m[1], pass.token);
+      host(req.headers, m[1]); limited(req, 'passes', Number(env.ED_PASSES_PER_HOUR) || 150, 3600e3); let pass = await rooms.invite(m[1], req.body || {}); const link = passLink(m[1], pass.token);
       // R406 · a contact that is an email address gets the pass by email; the pass records what happened
       if (pass.contact && EMAIL_RE.test(pass.contact)) { const room = await rooms.get(m[1]), base = publicBase(req), full = base ? base + link : null; let res;
         if (!full) res = { status: 'failed', why: 'this server does not know its public address, so it cannot put a working link in an email' };
