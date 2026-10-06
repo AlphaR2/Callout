@@ -154,3 +154,14 @@ body.v7-fresh .r7-sheet .r7-qs{display:flex;flex-direction:column;align-items:st
 .r7-qsave button{appearance:none;cursor:pointer;width:100%;min-height:42px;border-radius:12px;border:1px dashed var(--ed-ink-700);background:transparent;color:var(--ed-ink-300);font:600 14px var(--ed-font-body)}
 .r7-qsave button:hover:not(:disabled){border-color:var(--ed-brand-signal);color:var(--ed-paper)}
 .r7-qsave button:disabled{cursor:default;color:var(--ed-brand-signal);border-style:solid}
+
+/* sweep (6 Oct) */
+[data-lay="newc"][hidden],[data-v7nav="newc"][hidden]{display:none!important} /* the key's hidden flag wins over its display */
+#pd .pdpop{z-index:2147482100} /* the console's popovers (Settings) open above the bell bar */
+.r7-body #pdReg{display:none} /* the market's auction regime is a trader's read, not the host's */
+/* sweep (6 Oct) · toasts appear at the top centre, under the console's stats row, where they never sit on the bell bar, the bottom bar or a modal's controls */
+html body #toast{top:84px!important;bottom:auto!important;transform:translate(-50%,-8px)!important;z-index:2147482500;box-shadow:0 12px 30px -10px color-mix(in srgb,var(--ed-ink-950) 85%,transparent)}
+html body #toast.on{transform:translate(-50%,0)!important}
+/* sweep (6 Oct) · the take sheet keeps its actions in reach (they sat under a full-width video, below the fold) */
+#shTake #takeBody>.btnrow{position:sticky;bottom:-20px;z-index:1;margin:14px -20px -20px;padding:12px 20px 16px;background:var(--ed-ink-950);border-top:1px solid var(--ed-ink-800)}
+#shTake #takeBody video{max-height:34vh;object-fit:contain}

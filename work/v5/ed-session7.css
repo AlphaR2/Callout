@@ -24,3 +24,6 @@
 #pdPgmH>#v7Session.mini.inhead{position:static;transform:none;left:auto;right:auto;bottom:auto;width:auto;margin-left:auto;padding:2px 4px 2px 10px;box-shadow:none;z-index:auto;display:flex;align-items:center}
 #pdPgmH>#v7Session.mini.inhead .s7-row{flex-wrap:nowrap}
 #pdPgmH>#v7Session.mini.inhead+#ppDesk{margin-left:10px}
+
+/* sweep (6 Oct) · on a desktop console the end of the show takes its own row above the bottom bar, like the bell bar, so it never covers the run of show */
+#v7Session.inflow{position:relative;left:auto;bottom:auto;transform:none;width:min(760px,100%);margin:8px auto;z-index:auto;align-self:center}

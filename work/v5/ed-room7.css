@@ -178,3 +178,7 @@
 #r7Sheet .rm-sum-tl{padding-top:12px}
 #r7Sheet .rm-psp:empty{display:none}
 #r7Sheet .rm-go:not([aria-disabled=true])~.rm-hint{display:none}
+
+#r7Sheet .rm-link{appearance:none;cursor:pointer;margin-left:auto;border:0;background:transparent;color:var(--ed-ink-300);font:500 13px var(--ed-font-body);padding:8px 10px;border-radius:8px}
+#r7Sheet .rm-link:hover{color:var(--ed-paper);background:var(--ed-ink-900)}
+#r7Sheet .rm-link.armed{color:var(--ed-event-amber);background:color-mix(in srgb,var(--ed-event-amber) 10%,transparent)}

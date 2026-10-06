@@ -187,7 +187,10 @@ var RAIL7 = (function(){
     // a V6 sheet (New contest, Go live setup, More) takes over: close ours first
     if (S.open && document.querySelector('.sheet.on')) close();
   }
-  function init(){ if ((typeof WATCHMODE !== 'undefined' && WATCHMODE) || (typeof TESTSEAT_TAB !== 'undefined' && TESTSEAT_TAB)) return; tick(); setInterval(() => { try { tick(); } catch (e) { console.error('rail7', e); } }, 300); }
+  /* sweep (6 Oct) · the console's older sheets (the take, the ledger, the share kit…) speak as dialogs and close with Escape, like every modal */
+  function sheets(){ document.querySelectorAll('.sheet').forEach(sh => { if (sh.getAttribute('role') === 'dialog') return; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); const t = sh.querySelector('.ph b, .ph h2, h2'); if (t && t.textContent.trim()) sh.setAttribute('aria-label', t.textContent.trim().replace(/\s+/g, ' ').slice(0, 60)); }); }
+  function init(){ if ((typeof WATCHMODE !== 'undefined' && WATCHMODE) || (typeof TESTSEAT_TAB !== 'undefined' && TESTSEAT_TAB)) return; tick(); setInterval(() => { try { tick(); sheets(); } catch (e) { console.error('rail7', e); } }, 300);
+    document.addEventListener('keydown', e => { if (e.key !== 'Escape' || S.open) return; const on = [...document.querySelectorAll('.sheet.on')].pop(); const x = on && on.querySelector('[data-close]'); if (x) { e.preventDefault(); x.click(); } }); }
   function evals(){ const R = [], add = (n, ok, d) => R.push({ name: 'R231 · ' + n, ok: !!ok, detail: d || '' }); if (!S.on) return R;
     const r = S.rail.getBoundingClientRect();
     add('the side pane folds into four icons on the right edge', S.rail.querySelectorAll('[data-r7]').length === 4 && r.right <= innerWidth + 1 && r.right > innerWidth - 120, Math.round(innerWidth - r.right) + ' px from the right');

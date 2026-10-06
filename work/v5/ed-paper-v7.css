@@ -91,3 +91,6 @@ body.pd:not([data-layout="desktop"]) .lcol>.ppv7-desk{order:5}
 body.pd:not([data-layout="desktop"]) #v7Doors.inflow{grid-template-columns:minmax(0,1fr);width:auto;margin:10px 16px 0;align-self:stretch}
 body.pd:not([data-layout="desktop"]) #v7Doors.inflow .v7d-row.act{grid-column:auto;grid-row:auto;flex-wrap:wrap}
 body.pd:not([data-layout="desktop"]) #v7Doors.inflow .v7d-row.act .v7d-btn.bell{flex:1 1 100%;min-width:0}
+
+/* sweep (6 Oct) · the host's own terminal: no handle row, a plain way back */
+.ppv7-term[data-host="true"] .ppv7-you{font:600 12px var(--ed-font-body);color:var(--ed-brand-signal);font-style:normal}

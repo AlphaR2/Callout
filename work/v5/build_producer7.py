@@ -365,6 +365,18 @@ sub("v.classList.toggle('mirror', !!seat.human);", "v.classList.remove('mirror')
 sub("""'" aria-pressed="' + (v.id === cur.id) + '"' + (lock ? ' disabled' : '') + ' style="--vc:'""", """'" aria-pressed="' + (v.id === cur.id) + '" disabled style="--vc:'""", 'R403 stage venue keys shown, not pressed')
 sub("""'<button role="listitem" class="open" data-vcv="+" title="Bring your own venue">""", """'<button role="listitem" class="open" data-vcv="+" disabled title="Bring your own venue">""", 'R403 stage your-venue key')
 sub("""(viewer ? ' · PICKED BY THE HOST' : lock ? ' · LOCKED FOR THIS CONTEST' : ' · PICK BEFORE THE BELL')""", """(viewer ? ' · PICKED BY THE HOST' : lock ? ' · LOCKED FOR THIS CONTEST' : ' · CHANGE IT IN THE CONTEST SETTINGS')""", 'R403 stage venue footer')
+# R404 (teammate line) · Go live means go live: when the host pressed Go live (step 3) and the seat check was what stood in the way,
+# finishing it goes on air through the same on-air switch (its gate still stops a blocked show and says why), instead of
+# opening the old setup sheet's pre-flight with a second "Hold to go live"
+sub("""if (typeof GL !== 'undefined' && GL && document.getElementById('liveBody') && (typeof UI === 'undefined' || !UI.live)) { GL.go(4); } } catch (e) {} return; }""",
+    """if (typeof GL !== 'undefined' && GL && document.getElementById('liveBody') && (typeof UI === 'undefined' || !UI.live)) { if (typeof ROOM7 !== 'undefined' && ROOM7.wantsLive && ROOM7.wantsLive()) { ROOM7.wantsLive(false); window.__V3.AIR.on(); } else GL.go(4); } } catch (e) {} return; }""", 'R404 seat check → on air')
+# Sweep batch 1 (teammate line, 6 Oct) · the Director's profile names the format that is running (Paper printed as REVEAL)
+sub("""p.play === 'floor' ? 'OPEN FLOOR' : 'REVEAL'""", """p.play === 'floor' ? 'OPEN FLOOR' : p.play === 'paper' ? 'PAPER' : 'REVEAL'""", 'sweep: director profile names Paper')
+# Sweep (6 Oct, teammate line) · S19: no runtime CDN for code. The QR library came from cdnjs with an async tag; when cdnjs
+# was unreachable the page's load event waited on it (every test that waits for load timed out). It is vendored
+# (work/paper/vendor, MIT, the same 1.4.4) and inlined, as the file is meant to be self-contained.
+sub('<script async src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>',
+    '<script id="qrcode-1.4.4">\n' + rd(os.path.join(P, 'vendor', 'qrcode-generator-1.4.4.js')).replace('</script>', '<\\/script>') + '\n</script>', 'S19 QR library inlined')
 # R401 (teammate line) · the start screen puts the bottom bar away until a room exists; the V5 check allows exactly that
 sub("""[document.body.dataset.layout], r && r.height > 40 && r.top >= 0 && r.bottom <= innerHeight + 1, r ? 'top '""",
     """[document.body.dataset.layout] + (document.body.classList.contains('v7-fresh') ? ' (R401: on the start screen it waits for a room)' : ''), document.body.classList.contains('v7-fresh') ? !(r && r.height > 0) : r && r.height > 40 && r.top >= 0 && r.bottom <= innerHeight + 1, document.body.classList.contains('v7-fresh') ? 'start screen: the bar is put away until a room exists' : r ? 'top '""", 'R401 bottom bar eval')

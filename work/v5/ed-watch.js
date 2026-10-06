@@ -25,7 +25,7 @@ var WATCH7 = (function(){
   function sched(){ try { if (typeof DOORS7 !== 'undefined') { const w = DOORS7.when(); if (w) return { doors: w.doors, bell: w.bell }; } } catch (e) {} return null; }
   function info(){ const v = V(); if (!v) return null; const c = v.contest(); let id = c.id; try { id = v.ensureId(); } catch (e) {}
     const sc = sched(), cfg = typeof WHIP7 !== 'undefined' ? WHIP7.cfg() : {}; let runtime = null; try { runtime = Math.round(v.schedule().runtime / 60000); } catch (e) {}
-    return { id, name: c.name || 'EarnDuel contest', play: c.play || 'reveal', seats: c.size, host: 'Hosted on EarnDuel', bell: sc ? sc.bell : null, doors: sc ? sc.doors : null, runtime, playback: cfg.playback || '' }; }
+    return { id, name: c.name || '', play: c.play && c.play !== 'reveal' ? c.play : '', seats: c.size, host: 'Hosted on EarnDuel', bell: sc ? sc.bell : null, doors: sc ? sc.doors : null, runtime, playback: cfg.playback || '' }; }
   function link(i){ i = i || info(); if (!i) return ''; const q = new URLSearchParams(); q.set('watch', i.id); q.set('n', i.name); q.set('f', i.play); q.set('s', String(i.seats || '')); if (i.bell) q.set('t', String(i.bell)); if (i.doors) q.set('d', String(i.doors)); if (i.runtime) q.set('r', String(i.runtime)); if (i.playback) q.set('v', i.playback);
     return base() + '#' + q.toString(); }
   function when(ms){ try { return new Date(ms).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
@@ -72,10 +72,10 @@ var WATCH7 = (function(){
 
   /* ---------- the viewer: the watch page ---------- */
   function isWatch(){ return /^#watch=/.test(location.hash); }
-  function params(){ const q = new URLSearchParams(location.hash.slice(1)); return { id: q.get('watch'), name: q.get('n') || 'EarnDuel contest', play: q.get('f') || 'reveal', seats: q.get('s'), bell: +q.get('t') || null, doors: +q.get('d') || null, runtime: +q.get('r') || null, playback: q.get('v') || '' }; }
+  function params(){ const q = new URLSearchParams(location.hash.slice(1)); return { id: q.get('watch'), name: q.get('n') || '', play: q.get('f') || '', seats: q.get('s'), bell: +q.get('t') || null, doors: +q.get('d') || null, runtime: +q.get('r') || null, playback: q.get('v') || '' }; }
   function dhms(ms){ const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (d ? d + 'd ' : '') + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); }
   function pageHTML(p){ return '<div class="w7p"><header><span class="w7p-mark" aria-hidden="true"></span><b>EarnDuel</b><span class="w7p-live" data-k="state">SCHEDULED</span></header>'
-      + '<section class="w7p-hero"><i>' + esc((FMT[p.play] || 'Reveal').toUpperCase()) + (p.seats ? ' · ' + esc(p.seats) + ' TRADERS' : '') + ' · LIVE TRADING CONTEST</i><h1>' + esc(p.name) + '</h1>'
+      + '<section class="w7p-hero"><i>' + (FMT[p.play] ? esc(FMT[p.play].toUpperCase()) + ' · ' : '') + (p.seats ? esc(p.seats) + ' TRADERS · ' : '') + 'LIVE TRADING CONTEST</i><h1>' + esc(p.name || 'Live trading contest') + '</h1>'
       + '<div class="w7p-player"><video id="w7Vid" playsinline controls muted hidden></video><div class="w7p-slate" data-k="slate"><span>First bell in</span><b data-k="cd">' + (p.bell ? dhms(p.bell - Date.now()) : 'soon') + '</b><em data-k="when">' + (p.bell ? esc(when(p.bell)) : 'The host rings the bell when every seat is ready') + '</em></div></div>'
       + '<div class="w7p-act"><button data-w7v="sound" data-k="sound" hidden>Sound on</button><button data-w7v="full" data-k="full" hidden>Full screen</button><button data-w7v="cal" class="pri">Add to calendar</button><button data-w7v="remind">Remind me here</button><button data-w7v="copy">Copy link</button></div>'
       + '<p class="w7p-n" data-k="note">' + (p.playback ? 'The stream plays here when the host goes live.' : 'The stream plays here when the host goes live. This link was shared before streaming was connected; it still counts you down to the bell.') + '</p></section>'

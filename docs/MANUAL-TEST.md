@@ -92,7 +92,7 @@ Allow the camera and microphone when Chrome asks. Headphones stop echo.
 | Rules → tick every box → **I AGREE** | Ticked. |
 | Account → **OPEN MY PAPER ACCOUNT** (Paper) or the format's account | "paper balance" in a Paper room. Never the word Reveal. |
 | Ready | Every row ticked → **TAKE MY SEAT**. If something is missing, Ready links straight to it. |
-| **TAKE MY SEAT** | The sheet closes and the doors open: on air, recording, and the bell bar shows **Ring the bell**. |
+| **TAKE MY SEAT** | The sheet closes and you are on air straight away (no second setup sheet, no Hold to go live): doors open, recording, and the bell bar shows **Ring the bell** (R404). |
 
 ## 6 · Doors, the bell, rounds, the result
 
@@ -109,13 +109,12 @@ Allow the camera and microphone when Chrome asks. Headphones stop echo.
 
 | Do | Expect |
 |---|---|
-| Rail **Seats** → **Open my Paper terminal** | The terminal: market (SOL-PERP), price, the chart (5s/1m/5m/15m), Long/Short, margin, leverage, stop/take, Positions, Fills, Standings, Order book. |
+| Rail **Seats** → **Open my Paper terminal** | The modal closes and the terminal opens on **your own seat** ("Your seat · C-01 · trades count for you"): market (SOL-PERP), price, the chart (5s/1m/5m/15m), Long/Short, margin, leverage, stop/take, Positions, Fills, Standings, Order book. |
 | Before the bell | Trading is locked ("TAKE A SEAT TO TRADE" / opens at the bell). |
 | After the bell → Long $5,000 at 5× | A position appears, the P&L moves, and the fill is listed. Close it and check the fill and fee. |
 | Feed | It starts **SYNTHETIC**. **Phoenix · live** is an explicit choice, for private tests only (R297). |
 | Lose 15% | The seat taps out (R46). |
-| **Arena** (top right) | Back to the console. |
-| **Known** | The terminal covers the whole console, so the rail and dock cannot be reached until you leave it (B1). |
+| **← Console** (top right) | Back to the console; a **Paper terminal** chip at the bottom right reopens it. The chip leaves with the room. |
 
 ## 8 · Open Floor and Venues
 
@@ -132,9 +131,9 @@ Allow the camera and microphone when Chrome asks. Headphones stop echo.
 | Rail **Show** | The clock, Go live, the bell, and the Console / Desk (phone) switch: Console is the full producer view, Desk is the player's trading desk (built for a phone) where the host trades their own seat. **Known**: it repeats other controls (B3). |
 | Rail **Watch** | The watch link with **Copy**, **Open** and **Share kit** (the share images to download). |
 | Rail **Seats** | My seat (Playing or Producing only), the Paper terminal, the camera, and the test seat (TEST ONLY). |
-| Rail **Director** | Auto / Assist / Manual, the tabs (Director, Room, Social, Integrity, Sponsors, Seats, Motion, Clips, Show kit, Ledger), and Pace. **Known**: the profile says REVEAL in a Paper room (B4). |
+| Rail **Director** | Auto / Assist / Manual, the tabs (Director, Room, Social, Integrity, Sponsors, Seats, Motion, Clips, Show kit, Ledger), and Pace. The profile names the running format (Paper, Open Floor, Venues). |
 | Dock **Camera / Mic / Screen / Record** | Each toggles. Record shows REC and "Recording the program". |
-| Dock **Settings** | Caller volume, beats per minute, lower-third spacing, tools. **Known**: the bell bar covers it (B1). |
+| Dock **Settings** | Caller volume, beats per minute, lower-third spacing, tools, above the bell bar. |
 | Escape, ×, or a click outside | Each modal closes. Every rail section opens as a centred modal over the console (R400). |
 
 ## 10 · The test seat (see the show as a player)
@@ -148,14 +147,14 @@ Allow the camera and microphone when Chrome asks. Headphones stop echo.
 | Do | Expect |
 |---|---|
 | Rail **Watch** → **Open** | The viewer page: the countdown to the first bell, **Add to calendar**, **Remind me here**, **Copy link**, standings on the broadcast delay. While the host is live in the same browser, the picture plays. |
-| **Known** | It shows "REVEAL" and "EarnDuel contest" instead of the room's format and name (C1). |
+| A watch link without its details | It says "Live trading contest", with no invented format or name. |
 
 ## 12 · End the show, the recording, a new contest
 
 | Do | Expect |
 |---|---|
 | At the result → **End the show** | The ledger closes, the take finishes, and the stage resets. |
-| **Save the take** | The take sheet: play it and download the video. It works after a reload too (it is kept in this browser until the next take). |
+| After **End the show** | The take sheet opens: play it; **SAVE THE FILE · MP4** is pinned at its foot. Escape or CLOSE closes it. **Save the take** on the start screen reopens it, after a reload too (it is kept in this browser until the next take). |
 | **Start a new contest** | A fresh contest: new id, new name, empty seats. |
 
 ## 13 · Returning user (same profile)

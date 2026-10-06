@@ -234,3 +234,47 @@ a Fly token (P4).
 - Docs updated: rulebook (R403), `docs/MANUAL-TEST.md` section 4, `docs/ui/AUDIT.md` (A1 fixed, B3 template done),
   `CLAUDE.md` (next R404)
 - Open: renaming a room is not yet mirrored to the room service (M2 makes the server the owner of rooms).
+
+### 2026-10-06 — Daniel (with Claude) — The full UI sweep, batch 1 (R404 and 15 fixes)
+- Commit(s): this commit
+- Rule(s): R404 (new: Go live means go live)
+- What changed:
+  - **The sweep:** `work/cold/sweep.py`, a first-time host walk through the whole show. It goes from the start screen
+    through New contest, passes, step 3, the seat check, doors, every rail modal and Director tab, Settings, the Paper
+    terminal, the bell, the rounds (20× pace) and the result, to End the show, the take, an Open Floor and a Venues
+    room, and the watch page. Every screen is screenshotted and was reviewed by eye. The findings are in
+    `docs/ui/SWEEP.md` (S1–S19).
+  - **Fixes, all reviewed on screen:**
+    - S1 / R404: the seat check goes straight on air (no old setup sheet, no second Hold).
+    - S3: Edit contest hides while on air.
+    - S4: the host's terminal opens on the host's own seat, closes the modal, and has ← Console.
+    - S5: the Director names Paper.
+    - S6: toasts at the top centre.
+    - S7: Settings above the bell bar.
+    - S8: the end-of-show card in its own row.
+    - S9: the older sheets are dialogs, Escape closes them, and the take's actions are pinned.
+    - S10: the host's terminal leaves with its room.
+    - S11: the watch page invents no format or name.
+    - S12: a new contest's field snaps to the drum.
+    - S13: Start a different contest (with confirm).
+    - S14: no market-regime jargon in Show.
+    - S19: the QR library is vendored and inlined; no runtime CDN for code.
+  - **Flagged for a decision:** S2 (the field shrinks at Go live) and S15 (the last take's chip in a new room).
+- Why: the user asked for every screen to be run, inspected and fixed, then reviewed. S19 surfaced when cdnjs went
+  down and every test hung on the page's load event.
+- Files: `work/v5/ed-paper-v7.js`, `ed-paper-v7.css`, `ed-hostplay.js`, `ed-session7.js`, `ed-session7.css`,
+  `ed-room7.js`, `ed-room7.css`, `ed-rail.js`, `ed-rail.css`, `ed-watch.js`, `build_producer7.py` (three counted
+  patches: the R404 seat-check handoff, the Director profile, the inlined QR library); `work/paper/vendor/
+  qrcode-generator-1.4.4.js` (MIT); `work/cold/sweep.py`; `docs/ui/SWEEP.md`, `docs/ui/sweep/*.jpg`,
+  `docs/MANUAL-TEST.md`, `rb_v2.html`, `CLAUDE.md`; shipped.
+- Tested: `sweep.py` at 2000×722 and 1440×900 → 0 failed phases, no page errors, every screen reviewed;
+  `scripts/ci.sh` → CI green (49 server tests, 347 release evals); t2 348; home 348 ×3; room 349; room2 356; at;
+  flrounds 360; show 359; `first.py` 2000×722 new --live 29/29, 1440×900 new 18/18, resume 10, again 19; `travel.py`
+  11/11.
+  - **ps and pprounds:** one check fails, "R216 · no video has blanked and reloaded since the page settled · 1 reloads:
+    stage" (ps 359/360, pprounds 367/368). It fails the same way on the previous commit's build (R403, before this
+    batch) run tonight, and also with the QR library removed, so the environment caused it, not this change. Earlier
+    tonight, before the cdnjs outage, both suites passed it (ps 358–360, pprounds 368). To rerun when the network is
+    normal: `cd work/sg && ../../.venv/bin/python pprounds.py` and `ps.py`.
+- Docs updated: rulebook (R404), `docs/ui/SWEEP.md` (new), `docs/MANUAL-TEST.md`, `CLAUDE.md` (next R405)
+- Open: S2 and S15 (your call). Self-hosted fonts (later). The full layering scale (B1, M2).

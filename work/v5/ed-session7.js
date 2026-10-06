@@ -60,7 +60,9 @@ var SESSION7 = (function(){
     else { const hd = document.getElementById('pdPgmH'), head = !over() && document.body.dataset.layout === 'desktop' && hd && hd.getClientRects().length > 0; S.el.classList.remove('inrail');
       /* R288: on a desktop console the take chip sits in the program header beside the desk key, never on the run of show or the bell bar */
       if (head) { const dk = document.getElementById('ppDesk'), before = dk && dk.parentElement === hd ? dk : null; if (S.el.parentElement !== hd || (before && S.el.nextElementSibling !== before)) hd.insertBefore(S.el, before); }
-      else if (S.el.parentElement !== document.body) document.body.appendChild(S.el); S.el.classList.toggle('inhead', !!head); }
+      else { const pdk = document.getElementById('pdDock'), flow = over() && document.body.dataset.layout === 'desktop' && pdk && pdk.parentElement && pdk.getClientRects().length > 0;
+        if (flow) { if (S.el.nextElementSibling !== pdk) pdk.insertAdjacentElement('beforebegin', S.el); } else if (S.el.parentElement !== document.body) document.body.appendChild(S.el);
+        S.el.classList.toggle('inflow', !!flow); } S.el.classList.toggle('inhead', !!head); }
     S.el.classList.toggle('mini', !inRail && !over()); /* away from the card, the take and a fresh contest sit in a small chip; the end of the show is full size */ }
   function paint(force){ const v = V(); if (!v) return; if (!S.el) { S.el = document.createElement('div'); S.el.id = 'v7Session'; S.el.setAttribute('role', 'region'); S.el.setAttribute('aria-label', 'The session: end, take, new contest'); S.el.setAttribute('aria-live', 'polite');
       S.el.addEventListener('click', e => { const b = e.target.closest('[data-s7]'); if (b) act(b.dataset.s7); }); }

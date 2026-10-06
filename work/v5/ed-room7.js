@@ -84,7 +84,9 @@ var ROOM7 = (function(){
   /* ---- 3 · go live ---- */
   function setTiming(mode, at){ const r = cur(); if (!r) return; r.timing = { mode, at: mode === 'at' && at ? atMs(at) : null }; save(); }
   function setSponsor(s){ const r = cur(); if (!r) return; r.sponsor = String(s || '').trim() || null; save(); }
-  function goLive(){ const v = V(); if (!v) return; close(); try { v.goLive(); } catch (e) { console.error('go live', e); } }
+  /* R404 · the host's Go live is an intent that survives the seat check: finishing the check goes on air (see the patch in build_producer7.py) */
+  function goLive(){ const v = V(); if (!v) return; close(); S.wantLive = Date.now(); try { if (v.goLive() !== false && v.ui().live) S.wantLive = 0; } catch (e) { console.error('go live', e); } }
+  function wantsLive(set){ if (set === false) { S.wantLive = 0; return false; } return !!S.wantLive && Date.now() - S.wantLive < 30 * 60000; }
   function timingLine(r){ if (!r.timing || r.timing.mode === 'now') return 'Now · the doors open when you go live'; const d = new Date(r.timing.at), m = Math.round((r.timing.at - Date.now()) / 60000); return 'At ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + (m > 0 ? ' · in ' + (m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min') : ' · now'); }
 
   /* ---- the sheet ---- */
@@ -124,7 +126,7 @@ var ROOM7 = (function(){
       '<div class="rm-f"><span>When</span><div class="rm-line">' + seg('mode', [['now', 'Now'], ['at', 'At a time']], d.mode) + (d.mode === 'at' ? '<input id="r7At" type="time" value="' + esc(d.at) + '" aria-label="Start time">' : '') + '</div></div>' +
       '<label class="rm-f"><span>Sponsorship <i>optional</i></span><input id="r7Sp" maxlength="40" placeholder="Presented by …" value="' + esc(d.sponsor) + '"></label>' +
       (S.err ? '<p class="rm-err" role="alert">' + esc(S.err) + '</p>' : '') +
-      (r ? '<div class="rm-actbar"><button class="rm-go" data-r7="save"' + (d.name.trim() ? '' : ' aria-disabled="true"') + '>Save and continue</button><button class="rm-ghost" data-r7go="passes">Cancel</button><span class="rm-hint">Type a name to save</span></div>'
+      (r ? '<div class="rm-actbar"><button class="rm-go" data-r7="save"' + (d.name.trim() ? '' : ' aria-disabled="true"') + '>Save and continue</button><button class="rm-ghost" data-r7go="passes">Cancel</button><span class="rm-hint">Type a name to save</span><button class="rm-link' + (S.armNew ? ' armed' : '') + '" data-r7="fresh">' + (S.armNew ? 'Close ' + esc(r.name) + ' and its passes?' : 'Start a different contest') + '</button></div>'
          : '<div class="rm-actbar"><button class="rm-go" data-r7="create"' + (d.name.trim() ? '' : ' aria-disabled="true"') + '>Create the room</button><span class="rm-hint">Type a name to create the room</span></div>') + /* R402: the action stays in reach on a short window and says why it waits */
       '<p class="rm-note">Invite-only. The open lobby and qualifiers are shelved; markets and house rules use the house defaults.</p>' +
       '</div>' + side(r, d) + '</div>'; }
@@ -176,6 +178,7 @@ var ROOM7 = (function(){
   const htmlRoom = r => S.view === 'golive' ? htmlGoLive(r) : htmlPasses(r);
   /* the steps join the browser's history: Back goes to the step before, then closes the sheet */
   function nav(view, push){ const r = cur(); if (!r && view !== 'create') view = 'create';
+    if (view === 'create') { try { const v = V(), n = v.contest().size, F = [1, 2, 4, 8, 16]; if (F.indexOf(n) < 0) { const near = F.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a, 4); v.setCfg({ size: near }); } } catch (e) {} } /* sweep: a field left by the last show (a room that went live short, e.g. 3) snaps to a field the drum has */
     if (view === 'edit' && S.view !== 'edit') { const t = r.timing || {}; const at = t.at ? new Date(t.at) : null; S.draft = { name: r.name, mode: t.mode || 'now', at: at ? pad(at.getHours()) + ':' + pad(at.getMinutes()) : '', sponsor: r.sponsor || '' }; }
     S.view = view; S.err = ''; paint(true);
     if (push === 'replace') { try { history.replaceState({ r7: view, d: S.depth || 1 }, ''); } catch (e) {} }
@@ -199,7 +202,7 @@ var ROOM7 = (function(){
     if (b.dataset.r7pv) { S.pv = b.dataset.r7pv; passPrev(); return; }
     if (b.dataset.r7set) { const d = draft(), k = b.dataset.r7set, val = b.dataset.v; d[k] = k === 'size' ? +val : val; if (k === 'mode' && val === 'at' && !d.at) { const t = new Date(Date.now() + 30 * 60000); d.at = pad(t.getHours()) + ':' + pad(Math.floor(t.getMinutes() / 5) * 5); } paint(true); return; }
     const a = b.dataset.r7;
-    if (a === 'close') close(); else if (a === 'create') { if (createRoom()) { try { history.replaceState({ r7: 'passes', d: S.depth || 1 }, ''); } catch (x) {} } } else if (a === 'save') saveEdit(); else if (a === 'add') addFromForm();
+    if (a === 'close') close(); else if (a === 'create') { if (createRoom()) { try { history.replaceState({ r7: 'passes', d: S.depth || 1 }, ''); } catch (x) {} } } else if (a === 'save') saveEdit(); else if (a === 'fresh') { if (!S.armNew) { S.armNew = true; paint(true); setTimeout(() => { if (S.armNew) { S.armNew = false; if (isOpen()) paint(true); } }, 4000); } else { S.armNew = false; try { HOME7.discard(); } catch (x) {} S.draft = null; nav('create', 'replace'); try { V().toast('THE ROOM IS CLOSED · A NEW CONTEST'); } catch (x) {} } } else if (a === 'add') addFromForm();
     else if (a === 'pick') { const p = invite(b.dataset.n, '', b.dataset.id); if (p) V().toast('PASS SENT · ' + p.name.toUpperCase()); paint(true); }
     else if (a === 'copy') copy(b.dataset.u); else if (a === 'sim') simJoin(b.dataset.id); else if (a === 'revoke') revoke(b.dataset.id);
     else if (a === 'tnow') { setTiming('now'); paint(true); } else if (a === 'live') goLive(); }
@@ -226,6 +229,6 @@ var ROOM7 = (function(){
     add('R276 · joined n of N counts the people actually seated', !r || joined(r) === 1 + live(r).filter(p => p.person && v.livest().invited.has(p.person)).length, r ? 'joined ' + joined(r) + ' · seated ' + (1 + v.livest().invited.size) : 'no room');
     add('R277 · Go live is one line for the timing and one for sponsorship, with the preview (R403: step 3 shows the show read-only)', !r || (/Timing/.test(htmlGoLive(r)) && /Sponsorship/.test(htmlGoLive(r)) && /id="rmPrev"/.test(htmlGoLive(r)) && !/id="rmDrum"/.test(htmlGoLive(r))), r ? timingLine(r) + ' · ' + (r.sponsor ? 'presented by ' + r.sponsor : 'no sponsor') : 'no room');
     return R; }
-  return { restore, open, close, isOpen, nav, view: () => S.view, createRoom, invite, revoke, simJoin, sync, setTiming, setSponsor, cur, joined, full, evals, init, save, paint, passLink, _S: S, KEY };
+  return { restore, open, close, isOpen, nav, view: () => S.view, wantsLive, createRoom, invite, revoke, simJoin, sync, setTiming, setSponsor, cur, joined, full, evals, init, save, paint, passLink, _S: S, KEY };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ROOM7.init()); else ROOM7.init(); }

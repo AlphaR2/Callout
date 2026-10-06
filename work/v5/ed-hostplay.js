@@ -46,7 +46,7 @@ var HOSTPLAY = (function(){
       else if (a.indexOf('rv:') === 0) hp().reveal(a.slice(3));
       else if (a.indexOf('bk:') === 0) hp().back(a.slice(3));
       else if (a.indexOf('ps:') === 0) hp().pass(a.slice(3));
-      else if (a === 'paper') { try { PAPERV7.openTerm(); } catch (x) { v && v.toast('THE PAPER TERMINAL OPENS WHEN THE BOARD IS ON THE STAGE'); } }
+      else if (a === 'paper') { try { PAPERV7.openTerm({ host: true }); try { if (typeof RAIL7 !== 'undefined') RAIL7.close(); } catch (y) {} } catch (x) { v && v.toast('THE PAPER TERMINAL OPENS WHEN THE BOARD IS ON THE STAGE'); } }
       paint(true); });
     return el; }
   function place(){ /* R231 · on the rail My seat leads the Seats sheet */ const rs = typeof RAIL7 !== 'undefined' && RAIL7.slot ? RAIL7.slot('seats') : null; if (rs) { if (!S.el) S.el = skeleton(); if (rs.firstChild !== S.el) rs.insertBefore(S.el, rs.firstChild); return true; }
