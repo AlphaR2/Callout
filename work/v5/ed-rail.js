@@ -45,11 +45,15 @@ var RAIL7 = (function(){
   const qsMine = () => { try { const a = JSON.parse(localStorage.getItem(QS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
   const qsKeep = a => { try { localStorage.setItem(QS_KEY, JSON.stringify(a.slice(0, 8))); } catch (e) {} };
   const rounds = n => n <= 1 ? 1 : Math.round(Math.log2(n));
-  const qsMeta = t => FMT[t.play] + ' · ' + (t.size === 1 ? 'solo' : t.size + ' traders') + ' · ' + rounds(t.size) + (rounds(t.size) === 1 ? ' round' : ' rounds') + ' of ' + t.round + ' min' + (t.brk && rounds(t.size) > 1 ? ' · ' + t.brk + '-min breaks' : '');
+  const qsMeta = t => (t.role === 'host' ? 'Host only · ' : '') + FMT[t.play] + ' · ' + (t.size === 1 ? 'solo' : t.size + ' traders') + ' · ' + rounds(t.size) + (rounds(t.size) === 1 ? ' round' : ' rounds') + ' of ' + t.round + ' min' + (t.brk && rounds(t.size) > 1 ? ' · ' + t.brk + '-min breaks' : '');
+  /* R408 · a quick start carries who you are in it: play (a seat, seat C-01) or host only (R407); remembered, and saved with a set-up */
+  const ROLE_KEY = 'ed.qs.role.v1', qsRole = () => { try { return localStorage.getItem(ROLE_KEY) === 'host' ? 'host' : 'play'; } catch (e) { return 'play'; } };
+  const qsSetRole = r => { try { localStorage.setItem(ROLE_KEY, r === 'host' ? 'host' : 'play'); } catch (e) {} };
   const qsEsc = x => String(x == null ? '' : x).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const qsCard = (t, mine) => '<li class="r7-qs-card" data-play="' + qsEsc(t.play) + '"><button type="button" class="r7-qs-use" data-r7qs="' + qsEsc(t.id) + '"><span class="r7-qs-badge" aria-hidden="true">' + qsEsc((FMT[t.play] || '?').charAt(0)) + '</span><span class="r7-qs-txt"><b>' + qsEsc(t.name) + '</b><span>' + qsEsc(qsMeta(t)) + '</span>' + (t.why ? '<em>' + qsEsc(t.why) + '</em>' : '') + '</span><span class="r7-qs-go" aria-hidden="true">Use →</span></button>' + (mine ? '<button type="button" class="r7-qs-del" data-r7qsdel="' + qsEsc(t.id) + '" aria-label="Remove ' + qsEsc(t.name) + ' from your quick starts">×</button>' : '') + '</li>';
-  function qsHTML(){ const mine = qsMine();
+  function qsHTML(){ const mine = qsMine(), role = qsRole();
     return '<p class="r7-qs-lede">Pick a show, type its name, and create the room. You can change any setting before you create it.</p>' +
+      '<div class="r7-qs-role" role="radiogroup" aria-label="You in this contest"><span class="r7-qs-k">YOU IN IT</span><div>' + [['play', 'Play · I take a seat'], ['host', 'Host only · I run the show']].map(o => '<button type="button" role="radio" aria-checked="' + (role === o[0]) + '" data-r7qsrole="' + o[0] + '">' + o[1] + '</button>').join('') + '</div></div>' +
       (mine.length ? '<span class="r7-qs-k">YOURS</span><ul class="r7-qs-list">' + mine.map(t => qsCard(t, true)).join('') + '</ul>' : '') +
       '<span class="r7-qs-k">READY-MADE</span><ul class="r7-qs-list">' + QS_HOUSE.map(t => qsCard(t, false)).join('') + '</ul>' +
       '<button type="button" class="r7-qs-blank" data-r7new>Start from a blank contest</button>'; }
@@ -59,9 +63,10 @@ var RAIL7 = (function(){
     try { v.setPlay(t.play); } catch (e) {}
     try { v.setCfg({ size: t.size, preshowMin: t.pre || 0, roundMin: t.round, breakMin: t.brk || 0 }); if (t.venue) v.setCfg({ venue: t.venue }); } catch (e) {}
     try { if (typeof NEWC !== 'undefined') NEWC.open(1); } catch (e) {}
+    try { if (typeof ROOM7 !== 'undefined' && ROOM7.setDraft) ROOM7.setDraft({ role: t.role === 'host' || t.role === 'play' ? t.role : qsRole() }); } catch (e) {} /* R408 */
     setTimeout(() => { const n = document.getElementById('r7Name'); if (n) n.focus(); }, 260); }
   function qsSave(){ const v = window.__V7; if (!v) return; const c = v.contest(); let venue = null; try { if (c.play === 'canvas' && v.venueNow) venue = (v.venueNow() || {}).id || null; } catch (e) {}
-    const t = { id: 'm-' + Date.now().toString(36), name: (c.name || 'My show') + ' set-up', play: c.play === 'reveal' ? 'floor' : c.play, size: c.size, pre: c.preshowMin || 0, round: c.roundMin, brk: c.breakMin || 0, venue, at: Date.now() };
+    const t = { id: 'm-' + Date.now().toString(36), name: (c.name || 'My show') + ' set-up', play: c.play === 'reveal' ? 'floor' : c.play, size: c.size, pre: c.preshowMin || 0, round: c.roundMin, brk: c.breakMin || 0, venue, role: qsRole(), at: Date.now() };
     qsKeep([t].concat(qsMine().filter(x => !(x.play === t.play && x.size === t.size && x.pre === t.pre && x.round === t.round && x.brk === t.brk && x.venue === t.venue))));
     try { v.toast('SAVED AS A QUICK START · IT IS ON THE START SCREEN’S QUICK START'); } catch (e) {} }
   const EMPTY = {
@@ -87,6 +92,7 @@ var RAIL7 = (function(){
       sh.innerHTML = '<div class="r7-grab" aria-hidden="true"><i></i></div><header class="r7-h"><div><b id="r7t-' + g.k + '">' + g.title + '</b><span>' + g.sub + '</span></div><button type="button" class="r7-x" aria-label="Close ' + g.title + '"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg></button></header>' + empty(g.k) + '<div class="r7-body"></div>';
       sh.addEventListener('click', e => { const t = e.target;
         if (t.closest('[data-r7new]')) { close(); try { if (typeof HOME7 !== 'undefined') HOME7.newContest(); else if (typeof NEWC !== 'undefined') NEWC.open(); } catch (x) {} return; }
+        const ro = t.closest('[data-r7qsrole]'); if (ro) { qsSetRole(ro.dataset.r7qsrole); paintQS(); const f = sh.querySelector('[data-r7qsrole][aria-checked="true"]'); if (f) f.focus(); return; }
         const u = t.closest('[data-r7qs]'); if (u) { qsUse(u.dataset.r7qs); return; }
         const d = t.closest('[data-r7qsdel]'); if (d) { qsKeep(qsMine().filter(x => x.id !== d.dataset.r7qsdel)); paintQS(); return; }
         if (t.closest('[data-r7qsave]')) { qsSave(); const b = t.closest('[data-r7qsave]'); b.textContent = 'Saved as a quick start ✓'; b.disabled = true; } });

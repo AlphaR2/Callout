@@ -165,3 +165,10 @@ html body #toast.on{transform:translate(-50%,0)!important}
 /* sweep (6 Oct) · the take sheet keeps its actions in reach (they sat under a full-width video, below the fold) */
 #shTake #takeBody>.btnrow{position:sticky;bottom:-20px;z-index:1;margin:14px -20px -20px;padding:12px 20px 16px;background:var(--ed-ink-950);border-top:1px solid var(--ed-ink-800)}
 #shTake #takeBody video{max-height:34vh;object-fit:contain}
+
+/* R408 · the quick start's role: Play or Host only */
+.r7-qs-role{display:flex;flex-direction:column;gap:6px}
+.r7-qs-role>div{display:flex;gap:4px;padding:3px;border-radius:12px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700)}
+.r7-qs-role button{flex:1;appearance:none;cursor:pointer;border:0;border-radius:9px;padding:9px 10px;background:transparent;color:var(--ed-ink-300);font:600 13px var(--ed-font-body)}
+.r7-qs-role button[aria-checked="true"]{background:var(--ed-brand-volt);color:var(--ed-ink-950)}
+.r7-qs-role button:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}

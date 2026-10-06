@@ -227,3 +227,20 @@ For each one, note:
 If the page shows an error, also open DevTools → Console and copy the red lines. Add it to a list, or tell me
 directly. Each one becomes a commit with a CHANGELOG entry and, where it fits, an automated check so it cannot come
 back.
+
+## The invitee's way in (R408–R411) · needs the local LiveKit
+
+Start: `livekit-server --dev`, then `scripts/secrets.sh run -- node scripts/dev.mjs 4173 --test-build --pass-port=4174 --db --lk-dev` (docs/LIVEKIT.md).
+
+| Do | Expect |
+|---|---|
+| Host: New contest → Create → Passes → **Invite → Many at once**, paste `Name, email` lines → Send | The count against the seats left; the Guests tab lists each with its reserved seat and "Emailed to …". |
+| Open the email | Details first, then your boarding pass image, then three steps. |
+| Guest: open the pass → **Take my seat** → allow camera and mic → **I'm ready** | Setup with your preview; then "You're at the door" and "The host can see and hear you". |
+| Host: **Door** tab | A badge; each waiting guest's live camera; Accept / Send back / Accept all. |
+| Host: Send back with "Turn your camera on" | The guest sees the reason and is back at setup; ready again returns them to the door. |
+| Host: Accept all → Next: Go live → Go live | The bell bar "N of N ready"; the guest page says the doors are open. |
+| Host: Ring the bell | The guests' cameras on the stage; the guest page shows the show's picture, the clock and ON AIR when cut to. |
+| Host: drag the run-of-show ruler on air | A toast; nothing moves. |
+| Ring the bell with a guest still at the door | The guest is told the show started without them; Accept is gone from the Door tab. |
+

@@ -50,15 +50,16 @@ for (const [kind, make] of Object.entries(STORES)) describe(`/v1 on the ${kind} 
     assert.equal((await call('POST', `/v1/invites/${tok}/accept`)).body.pass.status, 'ready', 'never backwards (R275)');
     assert.equal((await call('POST', `/v1/rooms/${room.id}/ring`, {}, H)).status, 409, 'the bell waits for the doors');
     assert.equal((await call('POST', `/v1/rooms/${room.id}/doors`, {}, H)).body.room.state, 'doors');
+    assert.deepEqual((await call('POST', `/v1/rooms/${room.id}/admit-all`, {}, H)).body.admitted, [inv[0].pass.id], 'R408: Accept all lets in every invitee who said ready');
     const b = await call('POST', `/v1/rooms/${room.id}/ring`, {}, H); assert.equal(b.body.room.state, 'live', JSON.stringify(b.body));
     assert.deepEqual(b.body.room.heats[0].seats, ['C-02'], 'the bell starts with whoever is in (R290)');
     const end = await call('POST', `/v1/rooms/${room.id}/close`, {}, H); assert.equal(end.body.room.state, 'ended');
     const full = await call('GET', `/v1/rooms/${room.id}`, null, H); assert.ok(roomOk(full.body.room), JSON.stringify(roomOk.errors));
     const evs = (await call('GET', `/v1/rooms/${room.id}/events`)).body.events;
-    assert.deepEqual(evs.map(e => e.type), ['room.created', 'pass.sent', 'pass.sent', 'pass.opened', 'pass.accepted', 'pass.joined', 'seat.joined', 'pass.ready', 'seat.ready', 'room.doors', 'room.bell', 'room.ended']);
+    assert.deepEqual(evs.map(e => e.type), ['room.created', 'pass.sent', 'pass.sent', 'pass.opened', 'pass.accepted', 'pass.joined', 'seat.joined', 'pass.ready', 'seat.ready', 'room.doors', 'pass.admitted', 'room.bell', 'room.ended']);
     for (const e of evs) { assert.ok(eventOk(e), JSON.stringify(eventOk.errors)); assert.equal(e.sim, true, 'Paper is simulated (R210)'); }
     assert.ok(chainOk(evs), 'the ledger chains');
-    assert.equal((await call('GET', `/v1/rooms/${room.id}/events`, null, null, { after: '10' })).body.events.length, 2, 'events after a sequence number');
+    assert.equal((await call('GET', `/v1/rooms/${room.id}/events`, null, null, { after: '10' })).body.events.length, 3, 'events after a sequence number');
   });
 
   test('only the host acts for a room', async () => {

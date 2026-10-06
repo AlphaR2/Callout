@@ -14,7 +14,7 @@ for n in DATABASE_URL ROOM_SIGNING_SECRET; do [ -n "${!n:-}" ] || { echo "$n is 
 
 "$ROOT/scripts/ci.sh" >/dev/null && echo "CI green"
 rm -rf "$STAGE"; mkdir -p "$STAGE/public"
-cp "$ROOT/public-pass/index.html" "$STAGE/public/index.html"
+cp "$ROOT/public-pass/index.html" "$STAGE/public/index.html"; cp -R "$ROOT/public-pass/vendor" "$STAGE/public/vendor" # R408: the LiveKit client
 cp -R "$ROOT/api" "$ROOT/server" "$STAGE/"; cp "$ROOT/package.json" "$ROOT/package-lock.json" "$ROOT/vercel.json" "$STAGE/"
 cd "$STAGE"
 [ -f .vercel/project.json ] || { [ -f "$ROOT/.tmp/passsite.project.json" ] && mkdir -p .vercel && cp "$ROOT/.tmp/passsite.project.json" .vercel/project.json || vercel link --yes --project "$PROJ" --scope "$SCOPE" >/dev/null; }

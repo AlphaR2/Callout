@@ -43,8 +43,11 @@ var DOORS7 = (function(){
     return field.map(sd => { const r = readiness(sd, c.play, feedsOf(sd)); return Object.assign({ id: sd.id, name: sd.me || sd.id === 'you' ? 'You' : (sd.name || sd.id), av: sd.av || '', you: !!(sd.me || sd.id === 'you') }, r); }); }
 
   /* R292 · passes sent but not joined: the bell bar says so, and ringing over them is the host's explicit choice (they stay out) */
-  function outPasses(){ try { const r = typeof ROOM7 !== 'undefined' ? ROOM7.cur() : null; if (!r) return []; const ORD = ['sent', 'opened', 'accepted', 'joined', 'ready']; return (r.passes || []).filter(p => p.status !== 'revoked' && ORD.indexOf(p.status) < 3); } catch (e) { return []; } }
+  function outPasses(){ try { const r = typeof ROOM7 !== 'undefined' ? ROOM7.cur() : null; if (!r) return []; const ORD = ['sent', 'opened', 'accepted', 'joined', 'ready']; return (r.passes || []).filter(p => p.status !== 'revoked' && (ORD.indexOf(p.status) < 3 || (p.net && !(p.admit && p.admit.state === 'admitted')))); /* R408: a guest at the door is not in until the host lets them in */ } catch (e) { return []; } }
+  const waitingAtDoor = () => { try { const r = ROOM7.cur(); return (r && r.passes || []).filter(p => p.net && p.status === 'ready' && (!p.admit || p.admit.state === 'waiting')).length; } catch (e) { return 0; } };
   function ring(force){ const v = V(); if (!v || !isOpen()) return { ok: false, why: 'THE DOORS ARE NOT OPEN' };
+    /* R409 · a show needs someone at the table: a host-only room with nobody let in has an empty field, and the bell would start a show with no trader */
+    try { if (!v.field().length) { const w = outPasses().length; v.toast(w ? 'LET SOMEONE IN FIRST · ' + w + ' AT THE DOOR' : 'NOBODY IS SEATED YET'); return { ok: false, why: 'NOBODY IS IN THE FIELD' }; } } catch (e) {}
     { const out = outPasses(); if (out.length && !force) { v.toast(out.length + ' PASS' + (out.length > 1 ? 'ES' : '') + ' NOT IN YET · RING ANYWAY TO START WITHOUT ' + (out.length > 1 ? 'THEM' : out[0].name.toUpperCase())); return { ok: false, out }; } }
     const all = seats(), miss = all.filter(s => !s.ok);
     if (miss.length && !force) { v.toast('NOT EVERYONE IS READY · ' + miss.map(s => s.name.toUpperCase() + ': ' + s.miss.join(' + ').toUpperCase()).join(' · ')); return { ok: false, miss }; }
@@ -75,6 +78,7 @@ var DOORS7 = (function(){
     return '<div class="v7d-row"><span class="v7d-k">DOORS OPEN</span><b class="v7d-big">' + ready + ' of ' + all.length + ' ready</b>' + (out.length ? '<span class="v7d-sub v7d-out">' + out.length + ' pass' + (out.length > 1 ? 'es' : '') + ' not in yet (' + esc(out.slice(0, 3).map(p => p.name.split(/\s+/)[0]).join(', ') + (out.length > 3 ? '…' : '')) + '): ring now and they stay out</span>' : '') + '<span class="v7d-sub">On air · ' + esc(FMT[c.play] || 'Reveal') + ' · the clock waits for your bell</span>' + sched + '</div>'
       + '<div class="v7d-seats">' + chips + '</div>'
       + '<div class="v7d-row act">' + share + camB + '<span class="v7d-sp"></span>'
+      + (waitingAtDoor() ? '<button class="v7d-btn" data-v7d="admitall">Let in ' + waitingAtDoor() + ' at the door</button>' : '') /* R408 */
       + (allOk ? '' : '<button class="v7d-btn ghost" data-v7d="force">Ring anyway</button>')
       + '<button class="v7d-btn bell" data-v7d="ring"' + (allOk ? '' : ' aria-disabled="true"') + '>Ring the bell</button>'
       + '<button class="v7d-btn ghost" data-v7d="close" title="Off air; nothing has started">Close the doors</button></div>'; }
@@ -91,7 +95,7 @@ var DOORS7 = (function(){
       const dock = [document.getElementById('pdDock'), document.getElementById('v7Nav')].find(d => d && d.getClientRects().length && getComputedStyle(d).visibility !== 'hidden'); S.el.style.bottom = dock ? Math.max(14, innerHeight - dock.getBoundingClientRect().top + 10) + 'px' : ''; } }
   function paint(force){ const v = V(); if (!v) return; if (!S.el) { S.el = document.createElement('div'); S.el.id = 'v7Doors'; S.el.setAttribute('role', 'region'); S.el.setAttribute('aria-label', 'Doors and the bell'); S.el.setAttribute('aria-live', 'polite'); place();
       S.el.addEventListener('click', e => { const b = e.target.closest('[data-v7d]'); if (!b) return; const a = b.dataset.v7d;
-        if (a === 'ring') ring(false); else if (a === 'force') ring(true); else if (a === 'close') close();
+        if (a === 'admitall') { try { ROOMNET7.admitAll().then(x => { v.toast(x.ok ? x.n + ' LET IN' : String(x.why || 'COULD NOT LET THEM IN').toUpperCase()); try { HOSTLK7.nudge(); ROOM7.sync(); } catch (e) {} paint(true); }); } catch (e) {} } else if (a === 'ring') ring(false); else if (a === 'force') ring(true); else if (a === 'close') close();
         else if (a === 'share') { const s = v.screen(); if (s && !s.stream) s.toggle().then(() => paint(true)); }
         else if (a === 'cam') { try { v.camOn().then(() => paint(true)); } catch (e) {} } }); }
     const show = isOpen() || counting() > 0, prod = v.host();

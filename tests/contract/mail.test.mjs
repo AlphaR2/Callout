@@ -33,7 +33,10 @@ test('a pass with an email address is emailed; the pass says so; a viewer sees n
   const full = 'https://pass.example' + x.body.link;
   assert.ok(b.html.includes(full.replace(/&/g, '&amp;')) && b.text.includes(full), 'the email carries the whole pass link on the public pass site (escaped in the HTML)');
   assert.ok(b.html.includes('Maya &quot;MC&quot; O&#39;Chen') && b.html.includes('Friday Paper &amp; Co'), 'names are escaped in the email (the service already refuses markup in names)');
-  assert.ok(b.html.includes('Online') && b.html.includes('When the host opens the doors'), 'only the room’s facts: online, starts at the doors');
+  assert.ok(b.html.includes('Online') && b.html.includes('When the host goes live'), 'only the room’s facts: online, starts when the host goes live');
+  assert.ok(b.html.includes('cid:edpass') && b.attachments && b.attachments[0].content_id === 'edpass' && b.attachments[0].filename === 'boarding-pass.png', 'R408: the boarding pass rides inline, under the details');
+  assert.equal(Buffer.from(b.attachments[0].content, 'base64').subarray(1, 4).toString(), 'PNG', 'the pass is a PNG (email clients do not show SVG)');
+  assert.ok(b.html.includes('C-02') && b.text.includes('Your seat: C-02'), 'R408: the seat is reserved when the pass is made, so the email says which');
   const host = (await call('GET', `/v1/rooms/${room.id}`, null, hostToken)).body.room.passes[0];
   assert.equal(host.mail.status, 'sent'); assert.equal(host.contact, 'maya@example.com');
   const view = (await call('GET', `/v1/rooms/${room.id}`)).body.room.passes[0];
@@ -65,5 +68,7 @@ test('the dev outbox keeps the email instead of sending it', async () => {
 
 test('a scheduled room states its time in UTC, and a place when it has one', () => {
   const e = passEmail({ room: { name: 'Lagos Live', play: 'floor', size: 8, timing: { mode: 'at', at: Date.UTC(2026, 9, 10, 18, 30) }, place: { venue: 'The Hall', city: 'Lagos' } }, pass: { name: 'Tunde' }, link: 'https://pass.example/#x' });
-  assert.match(e.text, /When: Sat, 10 Oct 2026 18:30 UTC/); assert.match(e.text, /Where: The Hall, Lagos/); assert.match(e.text, /Format: Open Floor · 8 traders/);
+  assert.match(e.text, /Doors: 18:30 UTC · Saturday, 10 October 2026/); assert.match(e.text, /Where: The Hall, Lagos/); assert.match(e.text, /Format: Open Floor · 8 traders/);
+  const z = passEmail({ room: { name: 'Lagos Live', play: 'paper', size: 4, tz: 'Africa/Lagos', drum: { preshowMin: 5 }, timing: { mode: 'at', at: Date.UTC(2026, 9, 10, 17, 30) } }, pass: { name: 'Tunde', seat: 'C-03' }, link: 'https://pass.example/#x' });
+  assert.match(z.text, /Doors: 18:30 GMT\+1 · Saturday, 10 October 2026/, 'R408: in the host’s time zone, labelled'); assert.match(z.text, /First bell: 18:35 GMT\+1/); assert.match(z.text, /Your seat: C-03/);
 });

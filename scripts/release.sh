@@ -17,4 +17,8 @@ import sys, re; root = sys.argv[1]; h = open(root + '/public/index.html', encodi
 m = re.search(r'<head[^>]*>', h); assert m, 'no <head>'
 open(root + '/public-pass/index.html', 'w', encoding='utf-8').write(h[:m.end()] + '<script>var ED_PASS_SITE = true; /* R301 */</script>' + h[m.end():])
 PY
+# R408 · the LiveKit browser client, served from the same origin as the apps (seats and the host join rooms with it)
+LK="$ROOT/node_modules/livekit-client/dist/livekit-client.umd.js"
+[ -f "$LK" ] || { echo "FAIL: run npm install (livekit-client is missing)" >&2; exit 1; }
+for d in public public-pass; do mkdir -p "$ROOT/$d/vendor"; cp "$LK" "$ROOT/$d/vendor/livekit-client.umd.js"; done
 ls -la "$ROOT/public" "$ROOT/public-pass" | grep -v total

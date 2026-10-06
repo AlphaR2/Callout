@@ -12,9 +12,12 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
-    "pg": "^8.23.1"
+    "livekit-client": "^2.22.3",
+    "pg": "^8.23.1",
+    "qrcode-generator": "^1.4.4"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.8",

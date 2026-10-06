@@ -23,7 +23,7 @@ var ROOM7 = (function(){
   'use strict';
   const KEY = 'ed.rooms.v1', ORDER = ['sent', 'opened', 'accepted', 'joined', 'ready'];
   const LBL = { sent: 'Sent', opened: 'Opened', accepted: 'Accepted', joined: 'Joined', ready: 'Ready', revoked: 'Revoked' };
-  const S = { el: null, view: 'create', draft: null, db: null, arm: null, armAt: 0, err: '', last: '', pv: 'pass', thumbs: {}, sentAt: 0 };
+  const S = { el: null, view: 'create', draft: null, db: null, arm: null, armAt: 0, err: '', last: '', pv: 'pass', thumbs: {}, sentAt: 0, tab: '', many: false, bulk: '', q: '', f: 'all', sb: null, sbWhy: '' };
   const V = () => window.__V7 || null;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const pad = n => String(n).padStart(2, '0');
@@ -78,9 +78,17 @@ var ROOM7 = (function(){
     if (pid) p.person = pid; if (!p.person || !v.livest().invited.has(p.person)) { p.person = pid || null; v.toast('NO REHEARSAL SEAT IS FREE'); paint(true); return false; }
     if (stood) p.stand = true; if (p.stand) { try { v.renameSeat(p.person, p.name); } catch (e) {} }
     stamp(p, 'opened', true); stamp(p, 'accepted', true); stamp(p, 'joined', true); sync(); save(); paint(true); return true; }
+  /* R408 · a guest the host let in takes a seat in the show's field. The field's seats are V6's (the rehearsal traders'
+     slots), so a real guest stands in one: it carries their name, and their camera and mic come over LiveKit
+     (HOSTLK7). Marked real (p.net): never simulated, never "ready" by the doors opening. */
+  function seatReal(p){ const v = V(); if (!v || p.person || v.contest().startedAt !== null) return false; const r = cur(); if (!r) return false;
+    const taken = new Set(r.passes.filter(x => x.person && x.status !== 'revoked').map(x => x.person));
+    for (const d of traders(v)) { if (!d.id || taken.has(d.id) || v.livest().invited.has(d.id)) continue; if (v.seat(d.id)) { p.person = d.id; p.stand = true; try { v.renameSeat(d.id, p.name); } catch (e) {} return true; } }
+    if (!p.noSeatToldAt || Date.now() - p.noSeatToldAt > 30000) { p.noSeatToldAt = Date.now(); v.toast('NO SEAT IS FREE IN THE FIELD FOR ' + p.name.toUpperCase()); } return false; }
   /* the passes follow the room: a seated person is joined, a seat checked in at the doors is ready, a freed seat goes back */
   function sync(){ const r = cur(), v = V(); if (!r || !v) return; /* R293: a stand-in keeps the pass holder's name (after a reload too) */ r.passes.forEach(p => { if (p.stand && p.person && p.status !== 'revoked') { try { v.renameSeat(p.person, p.name); } catch (e) {} } }); const inv = v.livest().invited, doors = (() => { try { return DOORS7.isOpen() || v.contest().startedAt !== null; } catch (e) { return false; } })(); let ch = false;
-    live(r).forEach(p => { if (p.person && inv.has(p.person)) { ch = stamp(p, 'opened', true) || ch; ch = stamp(p, 'accepted', true) || ch; ch = stamp(p, 'joined', true) || ch; if (doors) ch = stamp(p, 'ready', false) || ch; try { const s = INVITES.seatOf(p.person); if (s && s !== p.seat) { p.seat = s; ch = true; } } catch (e) {} } });
+    live(r).forEach(p => { if (p.net && p.admit && p.admit.state === 'admitted' && !p.person) ch = seatReal(p) || ch; /* R408 */
+      if (p.person && inv.has(p.person)) { ch = stamp(p, 'opened', true) || ch; ch = stamp(p, 'accepted', true) || ch; ch = stamp(p, 'joined', true) || ch; if (doors && !p.net) ch = stamp(p, 'ready', false) || ch; /* R408: a real guest is ready when their device says so, never because the doors opened */ if (!p.net) { try { const s = INVITES.seatOf(p.person); if (s && s !== p.seat) { p.seat = s; ch = true; } } catch (e) {} } } });
     if (ch) save(); }
 
   /* ---- 3 · go live ---- */
@@ -137,30 +145,82 @@ var ROOM7 = (function(){
       (r ? '<div class="rm-actbar"><button class="rm-go" data-r7="save"' + (d.name.trim() ? '' : ' aria-disabled="true"') + '>Save and continue</button><button class="rm-ghost" data-r7go="passes">Cancel</button><span class="rm-hint">Type a name to save</span><button class="rm-link' + (S.armNew ? ' armed' : '') + '" data-r7="fresh">' + (S.armNew ? 'Close ' + esc(r.name) + ' and its passes?' : 'Start a different contest') + '</button></div>'
          : '<div class="rm-actbar"><button class="rm-go" data-r7="create"' + (d.name.trim() ? '' : ' aria-disabled="true"') + '>Create the room</button><span class="rm-hint">Type a name to create the room</span></div>') + /* R402: the action stays in reach on a short window and says why it waits */
       '</div>' + side(r, d) + '</div>'; }
-  /* step 2: the passes */
-  function htmlPasses(r){ const v = V(), started = v.contest().startedAt !== null, n = joined(r), L = live(r), isFull = full(r), solo = r.size === 1 && r.role !== 'host';
-    const slots = []; if (r.role !== 'host') slots.push('<li class="rm-slot host"><b>C-01</b><span>You · host</span><i data-s="ready">Ready</i></li>');
-    L.forEach(p => slots.push('<li class="rm-slot" data-s="' + p.status + '"><b>' + esc(p.seat || '—') + '</b><span>' + esc(p.name) + '</span><i data-s="' + p.status + '">' + LBL[p.status] + '</i></li>'));
-    for (let i = hostSeat(r) + L.length; i < r.size; i++) slots.push('<li class="rm-slot empty"><b>—</b><span>Open seat</span><i>No pass yet</i></li>');
-    const dir = traders(v).filter(d => d.id && !r.passes.some(p => p.person === d.id && p.status !== 'revoked') && !v.livest().invited.has(d.id)).slice(0, 6);
-    const passes = r.passes.slice().reverse().map(p => { const armed = S.arm === p.id && Date.now() - S.armAt <= 4000, sim = p.history.some(h => h.sim), rv = p.status === 'revoked';
-      return '<li class="rm-pass' + (rv ? ' rv' : '') + '"><div class="rm-thumb" aria-hidden="true">' + thumb(r, p, r.passes.indexOf(p)) + '</div><div class="rm-stub"><span class="rm-k">BOARDING PASS · ' + esc(r.name).toUpperCase() + '</span><b>' + esc(p.name) + '</b><span class="rm-tk">' + (p.seat ? 'SEAT ' + esc(p.seat) + ' · ' : '') + 'TOKEN ' + esc(p.token.slice(0, 4) + '·' + p.token.slice(4)) + (p.contact ? ' · ' + esc(p.contact) : '') + '</span>' + mailLine(p) + '</div>' +
-        '<ol class="rm-steps" aria-label="Status: ' + LBL[p.status] + '">' + ORDER.map(s => '<li class="' + (rv ? '' : ORDER.indexOf(s) <= ORDER.indexOf(p.status) ? 'on' : '') + '">' + LBL[s] + '</li>').join('') + '</ol>' +
-        '<div class="rm-pa">' + (rv ? '<span class="rm-sim">REVOKED</span>' : (sim ? '<span class="rm-sim">SIMULATED</span>' : '') + '<button data-r7="copy" data-u="' + esc(passLink(r, p)) + '">Copy pass link</button>' + (ORDER.indexOf(p.status) < 3 && !started ? '<button data-r7="sim" data-id="' + esc(p.id) + '" title="Rehearsal: seat this pass on a free rehearsal trader">Rehearse join</button>' : '') + (started ? '' : '<button class="rm-rv' + (armed ? ' armed' : '') + '" data-r7="revoke" data-id="' + esc(p.id) + '">' + (armed ? 'Revoke?' : '×') + '</button>')) + '</div></li>'; }).join('');
+  /* step 2: the passes, in tabs (R408). Invite (one, or many pasted at once) · Guests (the list: search, filter, copy every link)
+     · Door (who has said they are ready: their camera, Accept, Send back with a reason, Accept all). A room of 16 stays usable:
+     the list is compact rows, and the pass artwork is drawn only in the Invite tab, not once per row. */
+  const initials = n => String(n).trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '?';
+  const online = () => typeof ROOMNET7 !== 'undefined' && ROOMNET7.on && ROOMNET7.on();
+  const doorOf = p => p.status === 'ready' && p.net ? ((p.admit && p.admit.state) || 'waiting') : null;
+  const waiting = r => live(r).filter(p => doorOf(p) === 'waiting');
+  function chipOf(p){ if (p.status === 'revoked') return ['rv', 'Revoked']; const d = doorOf(p); if (d === 'admitted') return ['in', 'In']; if (d === 'waiting') return ['door', 'At the door']; if (d === 'sentback') return ['back', 'Sent back']; return [p.status, LBL[p.status]]; }
+  const isMailAddr = c => /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(String(c || ''));
+  /* many at once: one per line or separated by commas/semicolons: "Ada Obi, ada@x.com", "Ada Obi <ada@x.com>", "ada@x.com" or just "Ada Obi" */
+  function parseMany(txt){ const out = [];
+    String(txt || '').split(/\n|;/).forEach(line => { line = line.trim(); if (!line) return;
+      const em = line.match(/^(.*?)[\s,<\t]*([^\s,<>;]+@[^\s,<>;]+\.[^\s,<>;]{2,})>?\s*$/);
+      let name = '', contact = '';
+      if (em) { contact = em[2]; name = em[1].replace(/[,<>"]/g, ' ').replace(/\s+/g, ' ').trim(); if (!name) name = contact.split('@')[0].replace(/[._+\-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim(); }
+      else { const parts = line.split(/\s*,\s*/); name = parts[0].replace(/[<>"]/g, ' ').replace(/\s+/g, ' ').trim(); contact = (parts[1] || '').trim(); }
+      name = name.slice(0, 40); if (name) out.push({ name, contact: contact.slice(0, 80) }); });
+    return out; }
+  const seatsLeft = r => Math.max(0, r.size - hostSeat(r) - live(r).length);
+  function slotsHtml(r){ const L = live(r), items = [];
+    if (r.role !== 'host') items.push('<li class="rm-sl host" title="You · host"><b>C-01</b><i data-s="in"></i></li>');
+    L.forEach(p => { const c = chipOf(p); items.push('<li class="rm-sl" title="' + esc(p.name + ' · ' + c[1]) + '"><b>' + esc(p.seat || '—') + '</b><i data-s="' + c[0] + '"></i></li>'); });
+    for (let i = hostSeat(r) + L.length; i < r.size; i++) items.push('<li class="rm-sl empty" title="Open seat"><b>—</b><i></i></li>');
+    return '<ul class="rm-slots2" aria-label="Seats">' + items.join('') + '</ul>'; }
+  function tabInvite(r, started){ const isFull = full(r), left = seatsLeft(r);
+    if (started || isFull) return '<p class="rm-note">' + (started ? 'The contest has started: passes are locked.' : 'The room is full. Revoke a pass to open a seat.') + '</p>';
+    const dir = traders(V()).filter(d => d.id && !r.passes.some(p => p.person === d.id && p.status !== 'revoked') && !V().livest().invited.has(d.id)).slice(0, 6);
+    const many = S.many ? (() => { const list = parseMany(S.bulk), over = Math.max(0, list.length - left), send = list.slice(0, left);
+      return '<label class="rm-f"><span>Paste names and emails <i>one per line · “Name, email” or just an email</i></span><textarea id="r7Bulk" rows="6" placeholder="Ada Obi, ada@example.com\nBen Ruiz <ben@example.com>\nchen@example.com" aria-label="Guests, one per line">' + esc(S.bulk) + '</textarea></label>' +
+        '<div class="rm-bulkprev" role="status" aria-live="polite">' + (list.length ? '<b>' + send.length + ' pass' + (send.length === 1 ? '' : 'es') + ' ready to send</b>' + (over ? '<span class="warn">' + over + ' more than the ' + left + ' seat' + (left === 1 ? '' : 's') + ' left: the extra ' + (over === 1 ? 'line is' : 'lines are') + ' left out</span>' : '') + '<ul>' + send.slice(0, 5).map(x => '<li>' + esc(x.name) + (x.contact ? ' <i>' + esc(x.contact) + '</i>' : '') + '</li>').join('') + (send.length > 5 ? '<li class="more">and ' + (send.length - 5) + ' more</li>' : '') + '</ul>' : '<span>' + left + ' seat' + (left === 1 ? '' : 's') + ' left. Paste a list and every guest gets their own pass' + (online() ? ' and, with an email, their own email' : '') + '.</span>') + '</div>' +
+        '<div class="rm-row"><button class="rm-go sm" data-r7="bulk"' + (send.length ? '' : ' aria-disabled="true"') + '>' + (send.length ? 'Send ' + send.length + ' pass' + (send.length === 1 ? '' : 'es') : 'Send passes') + '</button></div>'; })()
+      : '<div class="rm-inv"><input id="r7PName" maxlength="40" placeholder="Name" aria-label="Invitee name (required)" autocomplete="off"><input id="r7PContact" maxlength="80" placeholder="Email or phone (optional)" aria-label="Contact (optional)" autocomplete="off"><button class="rm-go sm" data-r7="add">Send pass</button></div>';
+    return '<div class="rm-modes" role="radiogroup" aria-label="How many"><button role="radio" aria-checked="' + !S.many + '" data-r7="one">One guest</button><button role="radio" aria-checked="' + !!S.many + '" data-r7="many">Many at once</button></div>' + many +
+      (S.many ? '' : '<div id="rmPass" class="rm-passprev' + (Date.now() - S.sentAt < 900 ? ' sent' : '') + '"></div>') +
+      (dir.length && !online() ? '<div class="rm-dir"><span>Rehearsal traders</span>' + dir.map(d => '<button data-r7="pick" data-id="' + esc(d.id) + '" data-n="' + esc(d.name || d.id) + '">' + esc(d.name || d.id) + '</button>').join('') + '</div>' : ''); }
+  const FILTERS = [['all', 'All'], ['out', 'Not joined'], ['in', 'Joined'], ['door', 'At the door'], ['rv', 'Revoked']];
+  function matchF(p, f){ const c = chipOf(p)[0]; return f === 'all' ? p.status !== 'revoked' || true : f === 'rv' ? p.status === 'revoked' : p.status === 'revoked' ? false : f === 'out' ? ORDER.indexOf(p.status) < 3 : f === 'in' ? ORDER.indexOf(p.status) >= 3 : f === 'door' ? c === 'door' : true; }
+  function tabGuests(r, started){ const all = r.passes.slice().reverse(), q = S.q.trim().toLowerCase();
+    const cnt = f => all.filter(p => matchF(p, f)).length;
+    const rows = all.filter(p => matchF(p, S.f) && (!q || (p.name + ' ' + (p.contact || '') + ' ' + (p.seat || '')).toLowerCase().indexOf(q) >= 0)).map(p => { const armed = S.arm === p.id && Date.now() - S.armAt <= 4000, rv = p.status === 'revoked', sim = p.history.some(h => h.sim), c = chipOf(p);
+      return '<li class="rm-g' + (rv ? ' rv' : '') + '"><span class="rm-av" aria-hidden="true">' + esc(initials(p.name)) + '</span><div class="rm-gt"><b>' + esc(p.name) + '</b><span>' + (p.seat ? '<code>' + esc(p.seat) + '</code>' : '') + (p.contact ? esc(p.contact) : '<em>no contact</em>') + '</span>' + mailLine(p) + '</div>' +
+        '<span class="rm-chip" data-s="' + c[0] + '">' + esc(c[1]) + '</span>' +
+        '<div class="rm-ga">' + (rv ? '' : (sim ? '<span class="rm-sim">SIMULATED</span>' : '') + '<button data-r7="copy" data-u="' + esc(passLink(r, p)) + '" title="Copy ' + esc(p.name) + '’s pass link">Copy link</button>' + (ORDER.indexOf(p.status) < 3 && !started && !online() ? '<button data-r7="sim" data-id="' + esc(p.id) + '" title="Rehearsal: seat this pass on a free rehearsal trader">Rehearse join</button>' : '') + (started ? '' : '<button class="rm-rv' + (armed ? ' armed' : '') + '" data-r7="revoke" data-id="' + esc(p.id) + '" aria-label="Revoke ' + esc(p.name) + '’s pass">' + (armed ? 'Revoke?' : '×') + '</button>')) + '</div></li>'; }).join('');
+    if (!all.length) return '<div class="rm-empty"><b>No passes yet</b><span>Invite guests in the Invite tab. Each gets their own pass and link.</span></div>';
+    return '<div class="rm-tools"><input id="r7Q" type="search" placeholder="Search name, email or seat" aria-label="Search guests" value="' + esc(S.q) + '" autocomplete="off"><button class="rm-ghost sm" data-r7="copyall" title="Copy every pass link, one per line">Copy all links</button></div>' +
+      '<div class="rm-filters" role="group" aria-label="Filter guests">' + FILTERS.map(f => '<button type="button" data-r7f="' + f[0] + '" aria-pressed="' + (S.f === f[0]) + '">' + f[1] + ' <i>' + cnt(f[0]) + '</i></button>').join('') + '</div>' +
+      (rows ? '<ul class="rm-gl2">' + rows + '</ul>' : '<div class="rm-empty"><b>No one matches</b><span>Clear the search or pick another filter.</span></div>'); }
+  const QUICK = ['Turn your camera on', 'Unmute your mic', 'Check your connection'];
+  function tabDoor(r, started){ if (!online()) return '<div class="rm-empty"><b>The door opens on the room service</b><span>When this console runs on the room service, guests who open their pass appear here the moment they say they are ready: their camera, Accept, Send back. Offline, passes are rehearsed from the Guests tab.</span></div>';
+    const W = waiting(r), IN = live(r).filter(p => doorOf(p) === 'admitted'), BK = live(r).filter(p => doorOf(p) === 'sentback'), SEATED = live(r).filter(p => p.net && ORDER.indexOf(p.status) >= 3 && p.status !== 'ready');
+    const lkInfo = p => (typeof HOSTLK7 !== 'undefined' && p.seat ? HOSTLK7.info(p.seat) : { here: false, cam: false, mic: false });
+    const dev = p => { const i = lkInfo(p), d = p.devices || {}; return '<span class="rm-dv" data-ok="' + (i.here ? i.cam : !!d.camera) + '">Camera ' + ((i.here ? i.cam : d.camera) ? 'on' : 'off') + '</span><span class="rm-dv" data-ok="' + (i.here ? i.mic : !!d.mic) + '">Mic ' + ((i.here ? i.mic : d.mic) ? 'on' : 'off') + '</span>'; };
+    const card = p => { const open = S.sb === p.id && !started; return '<li class="rm-dc"><div class="rm-vid"><video data-lkv="' + esc(p.seat) + '" autoplay muted playsinline></video><span>' + (ROOMNET7.realtime ? 'Waiting for their camera…' : 'Live video is off on this server') + '</span></div><div class="rm-dt"><b>' + esc(p.name) + '</b><code>' + esc(p.seat || '') + '</code>' + dev(p) + '</div>' +
+      '<div class="rm-da">' + (open ? '<div class="rm-sbw"><div class="rm-q">' + QUICK.map(q => '<button type="button" data-r7="sbq" data-id="' + esc(p.id) + '" data-w="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div><div class="rm-row"><input id="r7Why" maxlength="140" placeholder="Or say why in a few words" aria-label="Why you send ' + esc(p.name) + ' back" value="' + esc(S.sbWhy) + '"><button class="rm-go sm" data-r7="sbsend" data-id="' + esc(p.id) + '">Send back</button><button class="rm-ghost sm" data-r7="sbclose">Cancel</button></div></div>'
+        : started ? '<span class="rm-why">The show has started: nobody new can be let in.</span>' : '<button class="rm-go sm" data-r7="admit" data-id="' + esc(p.id) + '">Accept</button><button class="rm-ghost sm" data-r7="sbopen" data-id="' + esc(p.id) + '">Send back</button>') + '</div></li>'; };
+    const mini = (p, extra) => '<li class="rm-dm"><span class="rm-av" aria-hidden="true">' + esc(initials(p.name)) + '</span><b>' + esc(p.name) + '</b><code>' + esc(p.seat || '') + '</code>' + extra + '</li>';
+    return '<div class="rm-doorh"><div><b>' + W.length + ' at the door</b><span>' + IN.length + ' in · ' + (live(r).length - W.length - IN.length) + ' not ready yet</span></div>' + (W.length > 1 && !started ? '<button class="rm-go sm" data-r7="admitall">Accept all ' + W.length + '</button>' : '') + '</div>' +
+      (W.length ? '<ul class="rm-dcs">' + W.map(card).join('') + '</ul>' : '<div class="rm-empty"><b>Nobody is waiting</b><span>Guests appear here when they say “I’m ready”. Accept lets them in; the bell starts with who you let in.</span></div>') +
+      (BK.length ? '<span class="rm-k">SENT BACK</span><ul class="rm-dms">' + BK.map(p => mini(p, '<span class="rm-why">“' + esc(p.admit.why || '') + '”</span>')).join('') + '</ul>' : '') +
+      (IN.length ? '<span class="rm-k">IN</span><ul class="rm-dms">' + IN.map(p => mini(p, '<span class="rm-dv" data-ok="' + lkInfo(p).cam + '">Camera ' + (lkInfo(p).cam ? 'on' : 'off') + '</span><button class="rm-ghost sm" data-r7="mute" data-s="' + esc(p.seat) + '">' + (lkInfo(p).muted ? 'Unmute' : 'Mute') + '</button>' + (started ? '' : '<button class="rm-ghost sm" data-r7="sbopen" data-id="' + esc(p.id) + '">Send back</button>'))).join('') + '</ul>' : '') +
+      (SEATED.length ? '<span class="rm-k">SEATED · NOT READY</span><ul class="rm-dms">' + SEATED.map(p => mini(p, '<span class="rm-why">taking their seat</span>')).join('') + '</ul>' : ''); }
+  function htmlPasses(r){ const v = V(), started = v.contest().startedAt !== null, n = joined(r), L = live(r), isFull = full(r), solo = r.size === 1 && r.role !== 'host', wn = waiting(r).length;
+    const tab = solo ? 'guests' : S.tab || (L.length ? 'guests' : 'invite');
+    const body = tab === 'invite' ? tabInvite(r, started) : tab === 'door' ? tabDoor(r, started) : tabGuests(r, started);
+    const tabs = [['invite', 'Invite', ''], ['guests', 'Guests', L.length], ['door', 'Door', wn]];
     return head(r, hdr(r)) +
-      '<div class="rm-body"><div class="rm-form">' +
+      '<div class="rm-body' + (tab === 'invite' || solo ? '' : ' one') + '"><div class="rm-form">' +
       '<section class="rm-sec"><span class="rm-k">2 OF 3 · THE PASSES</span>' +
       (solo ? '<div class="rm-count"><b>Solo · just you</b><span>A solo session needs no passes. Go live when you are ready.</span></div>'
-            : '<div class="rm-count"><b>Joined ' + n + ' of ' + r.size + '</b><span>' + L.length + ' pass' + (L.length === 1 ? '' : 'es') + ' out · ' + (isFull ? 'the room is full: invites are closed' : (r.size - hostSeat(r) - L.length) + ' seat' + (r.size - hostSeat(r) - L.length === 1 ? '' : 's') + ' to fill') + '</span></div>') +
-      '<ul class="rm-slots">' + slots.join('') + '</ul>' +
-      (solo ? '' : '<div class="rm-link"><span>Room link</span><code>' + esc(roomLink(r)) + '</code><button data-r7="copy" data-u="' + esc(roomLink(r)) + '">Copy</button></div>') +
-      (solo ? '' : isFull || started ? '<p class="rm-note">' + (started ? 'The contest has started: passes are locked.' : 'The room is full. Revoke a pass to open a seat.') + '</p>' :
-        '<div class="rm-inv"><input id="r7PName" maxlength="40" placeholder="Name" aria-label="Invitee name (required)" autocomplete="off"><input id="r7PContact" maxlength="80" placeholder="Email or phone (optional)" aria-label="Contact (optional)" autocomplete="off"><button class="rm-go sm" data-r7="add">Send pass</button></div><div id="rmPass" class="rm-passprev' + (Date.now() - S.sentAt < 900 ? ' sent' : '') + '"></div>' +
-        (dir.length ? '<div class="rm-dir"><span>Rehearsal traders</span>' + dir.map(d => '<button data-r7="pick" data-id="' + esc(d.id) + '" data-n="' + esc(d.name || d.id) + '">' + esc(d.name || d.id) + '</button>').join('') + '</div>' : '')) +
-      (S.err ? '<p class="rm-err" role="alert">' + esc(S.err) + '</p>' : '') +
-      '<ul class="rm-passes">' + passes + '</ul></section>' +
+            : '<div class="rm-count"><b>Joined ' + n + ' of ' + r.size + '</b><span>' + L.length + ' pass' + (L.length === 1 ? '' : 'es') + ' out · ' + (isFull ? 'the room is full: invites are closed' : seatsLeft(r) + ' seat' + (seatsLeft(r) === 1 ? '' : 's') + ' to fill') + '</span></div>' + slotsHtml(r) +
+              '<div class="rm-link"><span>Room link</span><code>' + esc(roomLink(r)) + '</code><button data-r7="copy" data-u="' + esc(roomLink(r)) + '">Copy</button></div>' +
+              '<div class="rm-tabs" role="tablist" aria-label="Passes">' + tabs.map(t => '<button role="tab" id="rm-t-' + t[0] + '" aria-selected="' + (tab === t[0]) + '" aria-controls="rm-p-' + t[0] + '" data-r7tab="' + t[0] + '">' + t[1] + (t[2] !== '' && t[2] !== 0 ? ' <i' + (t[0] === 'door' ? ' class="hot"' : '') + '>' + t[2] + '</i>' : '') + '</button>').join('') + '</div>' +
+              '<div class="rm-panel" role="tabpanel" id="rm-p-' + tab + '" aria-labelledby="rm-t-' + tab + '">' + body + '</div>') +
+      (S.err ? '<p class="rm-err" role="alert">' + esc(S.err) + '</p>' : '') + '</section>' +
       '<div class="rm-actbar"><button class="rm-ghost" data-r7go="edit">← Settings</button><button class="rm-go" data-r7go="golive">Next: Go live →</button></div>' +
-      '</div>' + side(r) + '</div>'; }
+      '</div>' + (tab === 'invite' || solo ? side(r) : '') + '</div>'; }
   /* step 3: the show as it is set (read-only; Edit settings goes back to step 1), what still blocks, and Go live */
   function htmlGoLive(r){ const v = V(), c = v.contest(), G = GLx(); let venueName = ''; try { if (c.play === 'canvas' && v.venueNow) venueName = (v.venueNow() || {}).name || ''; } catch (e) {}
     const nR = (() => { try { return window.__V3 && G ? (G.timelineHTML().match(/class="tseg (?:round|final)/g) || []).length : 0; } catch (e) { return 0; } })();
@@ -211,21 +271,42 @@ var ROOM7 = (function(){
     r.name = name; v.setCfg({ name }); setTiming(d.mode, d.at); setSponsor(d.sponsor); save(); S.thumbs = {}; v.toast('CONTEST SAVED · ' + name.toUpperCase()); nav('passes', 'replace'); /* Back does not reopen the form just saved */ }
   function paint(force){ if (!S.el || S.el.hidden) return; const v = V(); if (!v) return; const r = cur(); if (S.view !== 'create' && !r) S.view = 'create'; if (S.view === 'create' && r) S.view = 'passes'; if (r) sync();
     const h = S.view === 'passes' || S.view === 'golive' ? htmlRoom(r) : htmlCreate(); if (!force && h === S.last) return;
-    const a = document.activeElement, id = a && a.id, ss = a && a.selectionStart; const keepName = S.el.querySelector('#r7PName') ? S.el.querySelector('#r7PName').value : ''; S.el.innerHTML = '<div class="rm-card">' + h + '</div>'; S.last = h; const pn = S.el.querySelector('#r7PName'); if (pn && keepName && id === 'r7PName') pn.value = keepName; mount();
+    const a = document.activeElement, id = a && a.id, ss = a && a.selectionStart; const keepName = S.el.querySelector('#r7PName') ? S.el.querySelector('#r7PName').value : '', keepContact = S.el.querySelector('#r7PContact') ? S.el.querySelector('#r7PContact').value : ''; S.el.innerHTML = '<div class="rm-card">' + h + '</div>'; S.last = h; const pn = S.el.querySelector('#r7PName'); if (pn && keepName && id === 'r7PName') pn.value = keepName; const pc = S.el.querySelector('#r7PContact'); if (pc && keepContact && id === 'r7PContact') pc.value = keepContact; mount(); try { if (typeof HOSTLK7 !== 'undefined') HOSTLK7.attach(S.el); } catch (e) {}
     if (id) { const f = document.getElementById(id); if (f) { f.focus(); try { if (ss != null) f.setSelectionRange(ss, ss); } catch (e) {} } } }
-  function addFromForm(){ const n = S.el.querySelector('#r7PName'), c = S.el.querySelector('#r7PContact'); const p = invite(n && n.value, c && c.value); if (p) { const v = V(); v.toast('PASS SENT · ' + p.name.toUpperCase()); S.sentAt = Date.now(); if (n) n.value = ''; if (c) c.value = ''; } paint(true); const n2 = S.el.querySelector('#r7PName'); if (n2) n2.focus(); }
+  function addFromForm(){ const n = S.el.querySelector('#r7PName'), c = S.el.querySelector('#r7PContact'); const p = invite(n && n.value, c && c.value); if (p) { const v = V(); S.tab = 'invite'; /* R410: stay where the next guest is typed */ v.toast('PASS SENT · ' + p.name.toUpperCase()); S.sentAt = Date.now(); if (n) n.value = ''; if (c) c.value = ''; } paint(true); const n2 = S.el.querySelector('#r7PName'); if (n2) n2.focus(); }
+  /* R408 · many at once, every link at once, and the host's door (Accept, Send back, Accept all) */
+  function bulkSend(){ const r = cur(), v = V(); if (!r || !v) return; const list = parseMany(S.bulk).slice(0, seatsLeft(r)); if (!list.length) return; let ok = 0; S.err = '';
+    for (const x of list) { if (invite(x.name, x.contact)) ok++; else break; }
+    if (ok) { v.toast(ok + ' PASS' + (ok === 1 ? '' : 'ES') + ' SENT'); S.sentAt = Date.now(); S.bulk = ''; S.tab = 'guests'; } paint(true); }
+  function copyAll(){ const r = cur(), v = V(); if (!r) return; const rows = live(r).map(p => ({ p, u: passLink(r, p) })).filter(x => x.u); if (!rows.length) { copy(''); return; }
+    const txt = rows.map(x => x.p.name + ': ' + x.u).join('\n'); try { navigator.clipboard.writeText(txt).then(() => v.toast(rows.length + ' LINKS COPIED'), () => v.toast('COULD NOT COPY')); } catch (e) { v.toast('COULD NOT COPY'); } }
+  async function door(id, act, why){ const r = cur(), v = V(); if (!r || !v) return; const p = r.passes.find(x => x.id === id); if (!p) return; if (typeof ROOMNET7 === 'undefined' || !ROOMNET7.door) return;
+    const x = await ROOMNET7.door(p, act, why); S.err = x.ok ? '' : x.why || 'The room service did not take that.'; if (x.ok) { S.sb = null; S.sbWhy = ''; v.toast(act === 'admit' ? p.name.toUpperCase() + ' IS IN' : p.name.toUpperCase() + ' · SENT BACK'); try { HOSTLK7.nudge(); } catch (e) {} sync(); }
+    paint(true); }
+  async function doorAll(){ const v = V(); if (typeof ROOMNET7 === 'undefined') return; const x = await ROOMNET7.admitAll(); S.err = x.ok ? '' : x.why || ''; if (x.ok) { v.toast(x.n + ' LET IN'); try { HOSTLK7.nudge(); } catch (e) {} sync(); } paint(true); }
   function copy(u){ const v = V(); if (!u) { const st = typeof ROOMNET7 !== 'undefined' ? ROOMNET7.state : ''; v.toast(st === 'down' ? 'THE ROOM SERVICE IS NOT REACHABLE · NO PASS LINK UNTIL IT IS (RETRYING)' : st === 'nosignin' ? 'THIS CONSOLE CANNOT CREATE ROOMS ON THE SERVICE YET · NO PASS LINK' : 'SENDING THE PASS TO THE ROOM SERVICE · ONE MOMENT'); return; } try { navigator.clipboard.writeText(u).then(() => v.toast('LINK COPIED'), () => v.toast(u)); } catch (e) { v.toast(u); } }
   function onClick(e){ const g = e.target.closest('[data-r7go]'); if (g) { if (!g.disabled) nav(g.dataset.r7go); return; }
+    const tb = e.target.closest('[data-r7tab]'); if (tb) { S.tab = tb.dataset.r7tab; S.sb = null; paint(true); const t2 = S.el.querySelector('#rm-t-' + S.tab); if (t2) t2.focus(); if (S.tab === 'invite') setTimeout(() => { const f = S.el && S.el.querySelector('#r7PName, #r7Bulk'); if (f) f.focus(); }, 30); return; }
+    const ft = e.target.closest('[data-r7f]'); if (ft) { S.f = ft.dataset.r7f; paint(true); return; }
     const b = e.target.closest('[data-r7], [data-r7set], [data-r7pv]'); if (!b) { if (e.target === S.el) close(); return; }
     if (b.dataset.r7pv) { S.pv = b.dataset.r7pv; passPrev(); return; }
     if (b.dataset.r7set) { const d = draft(), k = b.dataset.r7set, val = b.dataset.v; d[k] = k === 'size' ? +val : val; if (k === 'mode' && val === 'at' && !d.at) { const t = new Date(Date.now() + 30 * 60000); d.at = pad(t.getHours()) + ':' + pad(Math.floor(t.getMinutes() / 5) * 5); } keepDraft(); paint(true); return; }
     const a = b.dataset.r7;
     if (a === 'close') close(); else if (a === 'create') { const made = createRoom(); if (made) { try { ROUTE7.keep('newc.draft', null); ROUTE7.set({ page: 'passes', id: made.id }, 'replace'); } catch (x) {} } } else if (a === 'save') saveEdit(); else if (a === 'fresh') { if (!S.armNew) { S.armNew = true; paint(true); setTimeout(() => { if (S.armNew) { S.armNew = false; if (isOpen()) paint(true); } }, 4000); } else { S.armNew = false; try { HOME7.discard(); } catch (x) {} S.draft = null; nav('create', 'replace'); try { V().toast('THE ROOM IS CLOSED · A NEW CONTEST'); } catch (x) {} } } else if (a === 'add') addFromForm();
-    else if (a === 'pick') { const p = invite(b.dataset.n, '', b.dataset.id); if (p) V().toast('PASS SENT · ' + p.name.toUpperCase()); paint(true); }
+    else if (a === 'pick') { const p = invite(b.dataset.n, '', b.dataset.id); S.tab = 'invite'; if (p) V().toast('PASS SENT · ' + p.name.toUpperCase()); paint(true); }
+    else if (a === 'one' || a === 'many') { S.many = a === 'many'; paint(true); setTimeout(() => { const f = S.el && S.el.querySelector('#r7PName, #r7Bulk'); if (f) f.focus(); }, 30); }
+    else if (a === 'bulk') bulkSend(); else if (a === 'copyall') copyAll();
+    else if (a === 'admit') door(b.dataset.id, 'admit'); else if (a === 'admitall') doorAll();
+    else if (a === 'sbopen') { S.sb = b.dataset.id; S.sbWhy = ''; paint(true); setTimeout(() => { const f = S.el && S.el.querySelector('#r7Why'); if (f) f.focus(); }, 30); } else if (a === 'sbclose') { S.sb = null; paint(true); }
+    else if (a === 'sbq') door(b.dataset.id, 'sendback', b.dataset.w); else if (a === 'sbsend') { const w = (S.el.querySelector('#r7Why') || {}).value || ''; if (!w.trim()) { S.err = 'Say why, so they know what to fix.'; paint(true); return; } door(b.dataset.id, 'sendback', w); }
+    else if (a === 'mute') { try { const m = HOSTLK7.mute(b.dataset.s); V().toast((m ? 'MUTED · ' : 'UNMUTED · ') + b.dataset.s); } catch (x) {} paint(true); }
     else if (a === 'copy') copy(b.dataset.u); else if (a === 'sim') simJoin(b.dataset.id); else if (a === 'revoke') revoke(b.dataset.id);
     else if (a === 'tnow') { setTiming('now'); paint(true); } else if (a === 'live') goLive(); }
   function onInput(e){ const t = e.target, d = draft(); setTimeout(keepDraft, 0);
     if (t.id === 'r7PName') { passPrev(); return; }
+    if (t.id === 'r7Bulk') { S.bulk = t.value; const a = S.el.querySelector('#r7Bulk'), ss = a.selectionStart; paint(true); const a2 = S.el.querySelector('#r7Bulk'); if (a2) { a2.focus(); try { a2.setSelectionRange(ss, ss); } catch (x) {} } return; }
+    if (t.id === 'r7Q') { S.q = t.value; const ss = t.selectionStart; paint(true); const q2 = S.el.querySelector('#r7Q'); if (q2) { q2.focus(); try { q2.setSelectionRange(ss, ss); } catch (x) {} } return; }
+    if (t.id === 'r7Why') { S.sbWhy = t.value; return; }
     if (t.id === 'r7Name') { d.name = t.value; S.err = ''; if (t.value.trim() && S.view === 'create') { try { V().setCfg({ name: t.value.trim() }); } catch (e) {} } prev(); const g = S.el.querySelector('[data-r7="create"], [data-r7="save"]'); if (g) g.setAttribute('aria-disabled', String(!t.value.trim())); }
     else if (t.id === 'r7Sp') { d.sponsor = t.value; const sp = S.el.querySelector('.rm-side .rm-psp'); if (sp) sp.textContent = t.value.trim() ? 'PRESENTED BY ' + t.value.trim().toUpperCase() : ''; } else if (t.id === 'r7At') d.at = t.value;
     else if (t.id === 'r7Sp2') setSponsor(t.value); }
@@ -233,7 +314,7 @@ var ROOM7 = (function(){
   function restore(){ const v = V(), r = cur(); if (!v || !r) return; const c = v.contest(); if (c.startedAt !== null || v.ui().live) return;
     if (c.name !== r.name || c.size !== r.size) v.setCfg({ name: r.name, size: r.size }); if ((c.play || 'reveal') !== r.play) { try { v.setPlay(r.play); } catch (e) {} }
     try { const GS = window.__V3.GL().state; if (!GS.asked) { GS.asked = true; GS.start = r.timing && r.timing.mode === 'at' ? 'scheduled' : 'instant'; } } catch (e) {} }
-  function init(){ if ((typeof WATCHMODE !== 'undefined' && WATCHMODE) || (typeof TESTSEAT_TAB !== 'undefined' && TESTSEAT_TAB)) return; setTimeout(() => { try { restore(); } catch (e) {} }, 600); setInterval(() => { try { sync(); if (isOpen() && !document.activeElement.matches('#r7Sheet input')) paint(false); } catch (e) {} }, 1000); }
+  function init(){ if ((typeof WATCHMODE !== 'undefined' && WATCHMODE) || (typeof TESTSEAT_TAB !== 'undefined' && TESTSEAT_TAB)) return; setTimeout(() => { try { restore(); } catch (e) {} }, 600); setInterval(() => { try { sync(); if (isOpen() && !document.activeElement.matches('#r7Sheet input, #r7Sheet textarea')) paint(false); } catch (e) {} }, 1000); }
 
   function evals(){ const R = [], add = (n, ok, d) => R.push({ name: n, ok: !!ok, detail: d || '' }), v = V(); if (!v || !v.host()) return R; const r = cur();
     add('R279 · New contest carries the drum: format, field, pre-show, round and break, with the run of show it builds (breaks drawn)', (() => { const G = GLx(); if (!G || !G.mountDrums) return false; const d0 = document.createElement('div'); G.mountDrums(d0, { lock: ['size'] }); const ks = [...d0.querySelectorAll('.gl-drum-col')].map(c => c.dataset.drum); return ['turn', 'size', 'pre', 'round', 'break'].every(k => ks.includes(k)) && !!d0.querySelector('.gl-tl .tseg') && /id="rmDrum"/.test(htmlCreate('create')); })(), 'the Go live drum, mounted in step 1 and in Go live (field locked once the room exists)');
@@ -247,6 +328,6 @@ var ROOM7 = (function(){
     add('R276 · joined n of N counts the people actually seated', !r || joined(r) === hostSeat(r) + live(r).filter(p => p.person && v.livest().invited.has(p.person)).length, r ? 'joined ' + joined(r) + ' · seated ' + (hostSeat(r) + v.livest().invited.size) : 'no room');
     add('R277 · Go live is one line for the timing and one for sponsorship, with the preview (R403: step 3 shows the show read-only)', !r || (/Timing/.test(htmlGoLive(r)) && /Sponsorship/.test(htmlGoLive(r)) && /id="rmPrev"/.test(htmlGoLive(r)) && !/id="rmDrum"/.test(htmlGoLive(r))), r ? timingLine(r) + ' · ' + (r.sponsor ? 'presented by ' + r.sponsor : 'no sponsor') : 'no room');
     return R; }
-  return { restore, open, close, show, hide, has, list: () => Object.values(load()).filter(r => r && r.id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)), isOpen, nav, view: () => S.view, wantsLive, createRoom, invite, revoke, simJoin, sync, setTiming, setSponsor, cur, joined, full, evals, init, save, paint, passLink, _S: S, KEY };
+  return { setDraft: k => { Object.assign(draft(), k || {}); keepDraft(); if (S.view === 'create') paint(true); }, restore, open, close, show, hide, has, list: () => Object.values(load()).filter(r => r && r.id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)), isOpen, nav, view: () => S.view, wantsLive, createRoom, invite, revoke, simJoin, sync, setTiming, setSponsor, cur, joined, full, evals, init, save, paint, passLink, _S: S, KEY };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ROOM7.init()); else ROOM7.init(); }

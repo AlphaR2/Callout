@@ -38,7 +38,8 @@
   ],
   "functions": {
     "api/v1.js": {
-      "maxDuration": 10
+      "maxDuration": 10,
+      "includeFiles": "server/assets/**"
     }
   }
 }

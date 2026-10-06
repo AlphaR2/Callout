@@ -16,7 +16,9 @@ with sync_playwright() as p:
         print(tag,'contest', pg.evaluate("()=>[__V7.contest().id, __V7.contest().name, __V7.contest().size, NEWC.created()]"))
         pg.fill('#r7PName','Maya Chen'); pg.fill('#r7PContact','maya@example.com'); pg.click('[data-r7="add"]'); pg.wait_for_timeout(200)
         pg.click('[data-r7="pick"] >> nth=0'); pg.wait_for_timeout(200)
+        pg.click('[data-r7tab="guests"]'); pg.wait_for_timeout(150)  # R410: Rehearse join lives in the Guests tab
         pg.click('[data-r7="sim"] >> nth=0'); pg.wait_for_timeout(300)
+        pg.click('[data-r7tab="invite"]'); pg.wait_for_timeout(150)
         pg.fill('#r7PName','Sam Ortiz'); pg.press('#r7PName','Enter'); pg.wait_for_timeout(300)
         print(tag,'full', pg.evaluate("()=>ROOM7.full(ROOM7.cur())"), 'joined', pg.evaluate("()=>ROOM7.joined(ROOM7.cur())"), 'inv form', pg.locator('#r7PName').count())
         print(tag,'invite when full →', pg.evaluate("()=>ROOM7.invite('Extra')"), ROOM7err:=pg.evaluate("()=>ROOM7._S.err"))

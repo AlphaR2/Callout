@@ -3,6 +3,7 @@
 // The Vercel adapter (api/v1.js) and the tests call the same thing.
 import { createRoomService, ApiError } from './lib/rooms.js';
 import { mailService, passEmail, EMAIL_RE } from './lib/mail.js';
+import { passPNG, passSVG } from './lib/passcard.js';
 import { sign, verify, newId } from './lib/crypto.js';
 import { streamService } from './lib/stream.js';
 import { livekitService } from './lib/livekit.js';
@@ -23,6 +24,11 @@ export function createApi(store, opts = {}) {
   const publicBase = req => { const o = env.ED_INVITE_ORIGIN; if (o && /^(https:\/\/[a-z0-9.-]+|http:\/\/(localhost|127\.0\.0\.1):\d{2,5})$/.test(o)) return o;
     const h = req.headers || {}, host = String(h['x-forwarded-host'] || h.host || '').split(',')[0].trim(), proto = String(h['x-forwarded-proto'] || (/^(localhost|127\.0\.0\.1)(:|$)/.test(host) ? 'http' : 'https')).split(',')[0].trim();
     return /^[a-z0-9.-]+(:\d{2,5})?$/i.test(host) && /^https?$/.test(proto) ? proto + '://' + host : null; };
+  /* R408 · what an invitee's page may know: the room's facts and clock, and their own pass (never other passes or contacts) */
+  const inviteRoom = room => { const h = room.heats && room.heats[0], r1 = h && h.rounds && h.rounds[0];
+    return { id: room.id, name: room.name, play: room.play, size: room.size, hostPlays: !!room.hostPlays, state: room.state, timing: room.timing, place: room.place || null, drum: room.drum, tz: room.tz || null,
+      doorsAt: room.doorsAt || null, bellAt: room.bellAt || null, endedAt: room.endedAt || null, round: r1 && r1.from ? { name: r1.name, from: r1.from, to: r1.to } : null, realtime: lk.ready }; };
+  const invitePass = p => ({ id: p.id, name: p.name, seat: p.seat || null, status: p.status, admit: p.admit || null, devices: p.devices || null });
   const bearer = h => { const a = h.authorization || h.Authorization || ''; return a.startsWith('Bearer ') ? verify(a.slice(7)) : null; };
   const host = (h, roomId) => { const c = bearer(h); if (!c || c.role !== 'host' || c.r !== roomId) throw new ApiError(403, 'not_host', 'only this room’s host can do that'); return c; };
 
@@ -53,10 +59,15 @@ export function createApi(store, opts = {}) {
       // R406 · a contact that is an email address gets the pass by email; the pass records what happened
       if (pass.contact && EMAIL_RE.test(pass.contact)) { const room = await rooms.get(m[1]), base = publicBase(req), full = base ? base + link : null; let res;
         if (!full) res = { status: 'failed', why: 'this server does not know its public address, so it cannot put a working link in an email' };
-        else { try { res = await mailer.send({ to: pass.contact, ...passEmail({ room, pass, link: full }) }); } catch (e) { res = { status: 'failed', why: 'the email could not be sent' }; } }
+        else { try { let png = null; try { png = passPNG(room, pass, full); } catch (e) { console.error('pass image', e); } /* R408: the pass itself, under the details */
+          res = await mailer.send({ to: pass.contact, ...passEmail({ room, pass, link: full, png }) }); } catch (e) { res = { status: 'failed', why: 'the email could not be sent' }; } }
         pass = await rooms.setPassMail(m[1], pass.id, res); }
       return ok({ pass, link }, 201);
     }],
+    // R408 · the host's door: let a ready invitee in, all of them at once, or send one back with a reason
+    ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/passes\/(ps_[0-9a-z]{8,32})\/admit$/, async (m, req) => { host(req.headers, m[1]); return ok({ pass: await rooms.admit(m[1], m[2]) }); }],
+    ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/passes\/(ps_[0-9a-z]{8,32})\/sendback$/, async (m, req) => { host(req.headers, m[1]); return ok({ pass: await rooms.sendBack(m[1], m[2], (req.body || {}).why) }); }],
+    ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/admit-all$/, async (m, req) => { host(req.headers, m[1]); return ok({ admitted: await rooms.admitAll(m[1]) }); }],
     ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/passes\/(ps_[0-9a-z]{8,32})\/revoke$/, async (m, req) => { host(req.headers, m[1]); return ok({ pass: await rooms.revoke(m[1], m[2]) }); }],
     ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/doors$/, async (m, req) => { host(req.headers, m[1]); return ok({ room: await rooms.doors(m[1]) }); }],
     ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/ring$/, async (m, req) => { host(req.headers, m[1]); return ok({ room: await rooms.ring(m[1]) }); }],
@@ -67,7 +78,7 @@ export function createApi(store, opts = {}) {
       const room = await rooms.get(m[1]); if (['ended', 'closed'].includes(room.state)) throw new ApiError(409, 'room_over', 'this room has ended');
       let identity, name;
       if (c.role === 'host') { identity = 'host:' + c.sub; name = (room.seats.find(s => s.role === 'host') || {}).name || 'Host'; }
-      else { const p = room.passes.find(x => x.id === c.sub); if (!p || p.status === 'revoked' || !p.seat) throw new ApiError(403, 'not_seated', 'take your seat first'); identity = 'seat:' + p.seat; name = p.name; }
+      else { const p = room.passes.find(x => x.id === c.sub); if (!p || p.status === 'revoked' || !p.seat || !['joined', 'ready'].includes(p.status)) throw new ApiError(403, 'not_seated', 'take your seat first'); identity = 'seat:' + p.seat; name = p.name; }
       return ok({ url: lk.url, token: lk.token({ roomId: room.id, identity, name, role: c.role }), identity });
     }],
     // P6a · the room's stream: one Cloudflare live input, recorded; the WHIP publish URL goes to the host only
@@ -86,15 +97,20 @@ export function createApi(store, opts = {}) {
       return ok({ download: await stream.download(m[2]) });
     }],
     // the invitee's side: opening the link, accepting, joining, ready (R275). The token is the capability until Privy.
+    // R408 · the invitee's page polls this while it waits: the room's state, their door (admit) and whether realtime is set up
     ['GET', /^\/v1\/invites\/([A-Za-z0-9_-]{22,64})$/, async (m) => {
       const { room, pass } = await rooms.advance(m[1], 'opened');
-      return ok({ room: { id: room.id, name: room.name, play: room.play, size: room.size, state: room.state, timing: room.timing, place: room.place || null, drum: room.drum },
-        pass: { id: pass.id, name: pass.name, seat: pass.seat || null, status: pass.status } });
+      return ok({ room: inviteRoom(room), pass: invitePass(pass), ...(['joined', 'ready'].includes(pass.status) ? { seatToken: sign({ r: room.id, role: 'seat', sub: pass.id, seat: pass.seat || null }) } : {}) });
     }],
-    ['POST', /^\/v1\/invites\/([A-Za-z0-9_-]{22,64})\/(accept|join|ready)$/, async (m) => {
+    // R408 · the invitee's own boarding pass, drawn by the server from the room's facts (the console's artwork)
+    ['GET', /^\/v1\/invites\/([A-Za-z0-9_-]{22,64})\/card$/, async (m, req) => {
+      const { room, pass } = await rooms.byToken(m[1]); if (pass.status === 'revoked') throw new ApiError(410, 'revoked', 'this pass was revoked');
+      const base = publicBase(req); return ok({ svg: passSVG(room, pass, (base || '') + passLink(room.id, m[1])) }, 200, { 'cache-control': 'private, max-age=60' });
+    }],
+    ['POST', /^\/v1\/invites\/([A-Za-z0-9_-]{22,64})\/(accept|join|ready)$/, async (m, req) => {
       const to = { accept: 'accepted', join: 'joined', ready: 'ready' }[m[2]];
-      const { room, pass } = await rooms.advance(m[1], to);
-      return ok({ pass: { id: pass.id, name: pass.name, seat: pass.seat || null, status: pass.status }, seatToken: sign({ r: room.id, role: 'seat', sub: pass.id, seat: pass.seat || null }) });
+      const { room, pass } = to === 'ready' ? await rooms.ready(m[1], req.body || {}) : await rooms.advance(m[1], to);
+      return ok({ room: inviteRoom(room), pass: invitePass(pass), seatToken: sign({ r: room.id, role: 'seat', sub: pass.id, seat: pass.seat || null }) });
     }]
   ];
 

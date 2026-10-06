@@ -419,3 +419,28 @@ a Fly token (P4).
     (`lufs`, with a voice file) is the real measure; it is not affected by the host's role.
 - Docs updated: rulebook (R407), `docs/MANUAL-TEST.md` (section 2), `CLAUDE.md` (next R408)
 - Open: Quick start templates do not carry the host's role yet (they default to Play).
+
+### R408–R411 · the invitee's way in over LiveKit, the door, the guest's show, tabs, the email (6 Oct, teammate line)
+- What:
+  - **Room service:** a pass reserves its seat when made; `ready` takes what the device brings; the host's door
+    (`/admit`, `/admit-all`, `/sendback` with a reason); after the bell nobody new is let in; the bell may ring with
+    nobody let in; the room keeps the host's `tz`; `GET /invites/:token` returns the room's clock and the guest's own
+    door state (never another pass); `GET /invites/:token/card` the pass as SVG; the realtime token only for seated passes.
+  - **LiveKit:** `ed-lk7.js` (client helper; the library is served from `/vendor/`, not inlined), `ed-hostlk.js` (the
+    console in the room: guests' cameras and mics through V6's FeedTransport seam, the clock to the seats, the show's
+    picture and sound published to them), `scripts/dev.mjs --lk-dev`, `scripts/dev-restart.sh`, `docs/LIVEKIT.md`.
+  - **Guest page** (`ed-passhold.js`): pass → setup → door → show, with the show's picture, the round's clock, ON AIR,
+    sent-back reasons, "the show started without you". Phone layout checked.
+  - **Passes step** in tabs (Invite one or many · Guests · Door); the **email** is details then the boarding pass
+    (PNG via resvg, the kit's fonts in `server/assets/fonts`, OFL); **Quick start** carries Play / Host only.
+  - **Console patches (counted):** the run-of-show ruler, the replay slider and restart do nothing on air; the bell
+    cannot ring with an empty field.
+- Why: the guest stopped at their pass after the host went live; nothing moved them in. The user asked for LiveKit and a
+  guest flow that works the way the host runs it (ready → host accepts → live).
+- Tested: `npm run test:contract` 61/61 (door.test.mjs 5 new); `work/cold/invite.py` 22 ok / 0 FAIL (host + two guests
+  in separate profiles, fake cameras, local LiveKit: emails, passes, setup, door, send back, Accept all, Go live, bell,
+  the guest watches the program). Screenshots reviewed (email, passes tabs, door, guest on desktop and phone).
+- Open (said plainly): a guest's Paper trades are still the engine's simulated trader under their name, marked
+  SIMULATED; a guest trading from their own device is next. The stage holds 8 seats (V6's stand-in slots). In a
+  host-only Paper show the scorebug early on listed "You" in place of the second guest (not found yet).
+- Also: `scripts/start.sh` (one command: reads `.env.local`, then the Keychain; local LiveKit and database when unset; `--check` lists what is set), `.env.example` now lists the email and pass-site names; the room and room2 suites follow the tabbed passes step (Rehearse join is in Guests; Invite stays open after a send).
