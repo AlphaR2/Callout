@@ -1,7 +1,24 @@
-# Only what ships deploys (R241): the release build in public/ and the API.
+# What a Vercel build or deploy may see (R241). Everything is ignored except what shipping needs:
+#   public/ api/ server/        the site, the API and its assets
+#   vercel.json package*.json   config and dependencies
+#   scripts/ work/v5 work/paper work/npm home/producer-v6.html outputs/earnduel-watch.html
+#                               the inputs of scripts/release.sh, so a Git-connected project can build public/ itself
 /*
 !/public
 !/api
 !/server
 !/vercel.json
 !/package.json
+!/package-lock.json
+!/scripts
+!/work
+!/home
+!/outputs
+/work/*
+!/work/v5
+!/work/paper
+!/work/npm
+/home/*
+!/home/producer-v6.html
+/outputs/*
+!/outputs/earnduel-watch.html
