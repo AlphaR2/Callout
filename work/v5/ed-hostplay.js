@@ -21,8 +21,10 @@ var HOSTPLAY = (function(){
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const isConsole = () => !!document.getElementById('pd');
   function host(){ const v = V(); try { return !!(v && v.host()); } catch (e) { return false; } }
-  function on(){ return S.mode === 'play' && isConsole() && host(); }
-  function producing(){ return S.mode === 'produce' && host(); }
+  /* R407 · a room made with "Host only": the host runs the show and has no seat (the field is all invitees) */
+  function spectating(){ try { const r = typeof ROOM7 !== 'undefined' ? ROOM7.cur() : null; return !!(r && r.role === 'host'); } catch (e) { return false; } }
+  function on(){ return S.mode === 'play' && isConsole() && host() && !spectating(); }
+  function producing(){ return (S.mode === 'produce' || spectating()) && host(); }
   function started(){ const v = V(); return !!(v && v.contest().startedAt !== null && v.contest().endedAt === null); }
   function setMode(m){ const v = V(); if (m === S.mode) return true; if (started()) { v && v.toast('YOUR SEAT IS LOCKED AT THE BELL · CHOOSE PLAYING OR PRODUCING BEFORE THE NEXT SHOW'); return false; }
     S.mode = m; try { localStorage.setItem(KEY, m); } catch (e) {} S.autoSet = false; S.last = {};
@@ -54,6 +56,8 @@ var HOSTPLAY = (function(){
     if (!S.el) S.el = skeleton(); if (S.el.previousElementSibling !== anchor) anchor.insertAdjacentElement('afterend', S.el); return true; }
   function set(k, html){ if (S.last[k] === html) return; S.last[k] = html; const n = S.el.querySelector('[data-k="' + k + '"]'); if (n) n.innerHTML = html; }
   function paint(force){ if (!isConsole() || !host()) { if (S.el) S.el.hidden = true; veil(false); return; } if (!place()) return; S.el.hidden = false; if (force) S.last = {};
+    /* R407 · a host-only host has no seat: the card says so instead of offering Playing, a ticket or a terminal */
+    if (spectating()) { if (S.el.dataset.sp !== '1') { S.el.dataset.sp = '1'; S.el.innerHTML = '<div class="hp-h"><b>You host this contest</b></div><p class="hp-note">You chose Host only: you have no seat and do not trade. Every seat is an invitee; you see every seat live, as a producer does. To play in a contest, choose Play when you create it.</p>'; S.last = {}; } veil(false); return; } else if (S.el.dataset.sp === '1') { const n = skeleton(); S.el.replaceWith(n); S.el = n; S.last = {}; }
     const v = V(), f = fmt(), lock = started(), d = (() => { try { const H = hp(); return Math.round(H.delay() / 20 / H.speed() / 1000); } catch (e) { return 0; } })();
     S.el.dataset.mode = S.mode; S.el.querySelectorAll('[data-hp="play"],[data-hp="produce"]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.hp === S.mode); b.disabled = lock && b.dataset.hp !== S.mode; });
     if (S.mode === 'produce') { set('band', ''); set('act', ''); set('deck', '');
@@ -83,7 +87,9 @@ var HOSTPLAY = (function(){
   function manual(){ let m = 'auto'; try { const A = window.__V3 && window.__V3.AUTO && window.__V3.AUTO(); if (A) m = A.mode; } catch (e) {} const on = m === 'manual'; if (document.body.classList.contains('v7-manual') !== on) { document.body.classList.toggle('v7-manual', on); try { dispatchEvent(new Event('resize')); } catch (e) {} } }
   function init(){ if ((typeof WATCHMODE !== 'undefined' && WATCHMODE) || (typeof TESTSEAT_TAB !== 'undefined' && TESTSEAT_TAB)) return; manual(); setInterval(() => { try { manual(); } catch (e) {} }, 400); setInterval(() => { try { paint(false); } catch (e) { console.error('hostplay', e); } }, 500); }
   function evals(){ const R = [], add = (n, ok, d) => R.push({ name: 'R223 · ' + n, ok: !!ok, detail: d || '' }), keep = S.mode;
-    try { const v = V(); if (!v || !isConsole() || !host()) return R; const rival = v.field().find(s => !s.human), H = v.hp;
+    try { const v = V(); if (!v || !isConsole() || !host()) return R;
+      if (spectating()) { R.push({ name: 'R407 · a host-only host has no seat: not in the field, cannot trade, no Playing switch', ok: !v.field().some(s => s.human) && !v.rightsNow().trade && !on(), detail: v.field().length + ' seats, all invitees' }); return R; }
+      const rival = v.field().find(s => !s.human), H = v.hp;
       S.mode = 'play'; const t = H.t(), d = H.delay(), rt = rival ? tFor(rival, t) : t, mine = tFor(H.me(), t);
       add('while the host plays, their own seat is live and every other seat is on the broadcast delay', mine === t && (!rival || (d ? rt <= Math.max(H.t0(), t - d) : rt === t)), (rival ? '' : 'no rival seated (nothing to delay) · ') + 'delay ' + Math.round(d / 1000) + ' s of tape · rival seen at ' + (rt === t ? 'now' : '−' + Math.round((t - rt) / 1000) + ' s'));
       add('while the host plays, the Integrity panel stays with producers', /stays with producers/.test(integrityHTML()));
@@ -92,6 +98,6 @@ var HOSTPLAY = (function(){
       add('the console carries the host’s seat (the My seat card)', !!document.getElementById('v7Dock') || !isConsole());
     } finally { S.mode = keep; }
     return R; }
-  return { on, producing, setMode, tFor, rows, integrityHTML, paint, init, evals, mode: () => S.mode, _S: S };
+  return { on, producing, spectating, setMode, tFor, rows, integrityHTML, paint, init, evals, mode: () => S.mode, _S: S };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => HOSTPLAY.init()); else HOSTPLAY.init(); }

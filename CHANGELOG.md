@@ -381,3 +381,41 @@ a Fly token (P4).
   screenshots reviewed.
 - Docs updated: this entry (the landing's rule R401 is unchanged in substance)
 - Open: none
+
+### 2026-10-06 — Daniel (with Claude) — R407: the host chooses Play or Host only; seats follow
+- Commit(s): this commit
+- Rule(s): R407 (new)
+- What changed:
+  - **New contest, step 1:** asks "You in this contest": **Play** (seat C-01, one of the field) or **Host only** (no
+    seat; every seat is an invitee). The choice is fixed once the room exists. Step 3's summary says which.
+  - **A host-only room:**
+    - passes and capacity count invitees only;
+    - no host slot;
+    - Go live needs no seat check from the host;
+    - the field, the bell bar, the bracket and the result are invitees only;
+    - My seat says "You host this contest".
+  - **V6 patches** (`build_producer7.py`, counted): `FIELD()` leaves out a host-only host (as a producer-link console
+    always has), the setup's seat list and the invite caps follow it, and the go-live field count excludes the host
+    (two places).
+  - **Checks amended with reasons:** R223 (only when the host plays), R276 (counts the host's seat only when they play),
+    and the local-world check. A new R407 check: a host-only host is not in the field and cannot trade.
+  - **Room service:** `hostPlays` on the room (schema). Capacity is the field minus one when the host plays; a room
+    without it keeps the old rule.
+  - **Also:** the "Invite-only" note sits above the pinned Create bar, and the start screen's scrollbar is hidden
+    (it still scrolls).
+- Why: the user asked whether the producer is a player (they always were) and asked for the choice, so seats follow
+  it. "Producing only" had left an idle host seat in the field.
+- Files: `work/v5/ed-room7.js`, `ed-room7.css`, `ed-hostplay.js`, `ed-hostplay.css`, `ed-roomnet.js`, `ed-home7.css`,
+  `build_producer7.py`, `server/lib/rooms.js`, `contract/schema/room.json`, `tests/contract/hostrole.test.mjs` (new),
+  `rb_v2.html`, `docs/MANUAL-TEST.md`, `CLAUDE.md`; shipped.
+- Tested:
+  - A host-only show end to end: Paper, 2 invitees; "2 seats to fill"; invites close at 2; no seat check; the bell
+    bar "2 of 2 ready"; Final 2→1; **Belt holder Ben Ruiz**; the field is only invitees. Screenshots reviewed.
+  - `npm run test:contract` 56/56 (3 new).
+  - Suites: t2 351, home 351 ×3, room 352, room2 359, at, ps 363, show 362, flrounds 363, pprounds 371.
+  - `first.py` new --live 29, 1440×900 new 18, resume 10, again 19; `travel.py` 11; `sweep.py` 0 failed phases;
+    `scripts/ci.sh` green.
+  - Note: a two-minute headless host-only show reads R256 loudness at −15.7 LUFS (no microphone). The loudness suite
+    (`lufs`, with a voice file) is the real measure; it is not affected by the host's role.
+- Docs updated: rulebook (R407), `docs/MANUAL-TEST.md` (section 2), `CLAUDE.md` (next R408)
+- Open: Quick start templates do not carry the host's role yet (they default to Play).

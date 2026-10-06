@@ -54,6 +54,8 @@ Allow the camera and microphone when Chrome asks. Headphones stop echo.
 | FIELD → Solo, 2, 4, 8, 16 | The run of show gains or loses rounds and breaks. |
 | When → **At a time** → pick a time | A time box appears. |
 | Sponsorship → type "Presented by X" | The preview shows PRESENTED BY X. |
+| **You in this contest** → **Play** or **Host only** | Play: you are seat C-01 and count as one of the field. Host only: you have no seat; every seat is an invitee (R407). |
+| A **Host only** room of 2 | The passes step shows two open seats and "2 seats to fill"; Go live needs no seat check from you; the bell bar lists only the invitees; the result goes to an invitee; Seats → My seat says you host this contest. |
 | Leave Name empty | **Create the room** is disabled. |
 | Name it → **Create the room** | Step 2 of 3, the passes. The start screen is gone. |
 | After **Create the room**, try to change FIELD | It springs back and says the field is fixed once the room exists. |

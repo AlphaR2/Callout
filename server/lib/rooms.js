@@ -43,7 +43,8 @@ export function createRoomService(store, clock = () => Date.now()) {
       const t = body.timing || { mode: 'now' }, timing = t.mode === 'at' ? { mode: 'at', at: int(t.at, clock(), clock() + 400 * 86400e3) } : { mode: 'now' };
       const place = {}; if (body.place) { for (const k of ['venue', 'city']) if (body.place[k] && String(body.place[k]).trim()) place[k] = cleanName(body.place[k], k).slice(0, 40); }
       const id = newId('rm', 14), now = clock();
-      const room = { id, name, play, size, drum, timing, ...(Object.keys(place).length ? { place } : {}), host: host.edId, state: 'draft', createdAt: now, sim: play === 'paper',
+      const hostPlays = body.hostPlays === true; /* R407: absent means the host does not take a seat (the service's rule before R407) */
+      const room = { id, name, play, size, hostPlays, drum, timing, ...(Object.keys(place).length ? { place } : {}), host: host.edId, state: 'draft', createdAt: now, sim: play === 'paper',
         seats: [{ code: 'C-01', name: cleanName(host.name || 'Host', 'The host name'), role: 'host', person: host.edId, state: 'joined' }], passes: [], heats: fours(size, drum.roundMin), links: { watch: '/w/' + id } };
       await store.putRoom(room);
       await append(room, 'room.created', { name, play, size, host: host.edId });
@@ -64,7 +65,8 @@ export function createRoomService(store, clock = () => Date.now()) {
       const room = await load(roomId);
       if (['ended', 'closed'].includes(room.state)) fail(409, 'room_over', 'this room has ended');
       const live = room.passes.filter(p => p.status !== 'revoked');
-      if (live.length >= room.size) fail(409, 'room_full', `the room is full (${room.size} passes)`);
+      const places = room.size - (room.hostPlays ? 1 : 0); /* R407: the host's own seat is not a pass */
+      if (live.length >= places) fail(409, 'room_full', `the room is full (${places} pass${places === 1 ? '' : 'es'})`);
       const token = newToken(), now = clock();
       const pass = { id: newId('ps', 12), token, name: cleanName(body.name, 'The invitee name'), ...(body.contact ? { contact: String(body.contact).slice(0, 120) } : {}), status: 'sent', history: [{ status: 'sent', at: now }], createdAt: now };
       room.passes.push(pass); await store.putRoom(room, { tokenHash: tokenHash(token), passId: pass.id });

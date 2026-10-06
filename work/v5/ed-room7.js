@@ -34,13 +34,14 @@ var ROOM7 = (function(){
   function base(){ return location.href.split('#')[0]; }
   function cur(){ const v = V(); if (!v) return null; const c = v.contest(); return c.id ? load()[c.id] || null : null; }
   function live(r){ return r.passes.filter(p => p.status !== 'revoked'); }
-  function full(r){ return 1 + live(r).length >= r.size; }
-  function joined(r){ return 1 + live(r).filter(p => ORDER.indexOf(p.status) >= 3).length; }
+  const hostSeat = r => r && r.role === 'host' ? 0 : 1; /* R407: the host takes seat C-01 only when they play */
+  function full(r){ return hostSeat(r) + live(r).length >= r.size; }
+  function joined(r){ return hostSeat(r) + live(r).filter(p => ORDER.indexOf(p.status) >= 3).length; }
   function stamp(p, status, sim){ if (p.status === status) return false; if (status !== 'revoked' && ORDER.indexOf(status) <= ORDER.indexOf(p.status)) return false; if (p.status === 'revoked') return false; p.status = status; p.history.push({ status, at: Date.now(), sim: !!sim }); return true; }
   /* R300: online, a pass's link carries the room service's room id and token, and exists only once the service has it */
   function roomLink(r){ return r.net ? base() + '#contest=' + r.net.id + '&role=seat' : r.links.seat; } /* R300: online, the room service's id */
   function passLink(r, p){ if (typeof ROOMNET7 !== 'undefined' && ROOMNET7.on()) return p.net && r.net ? (ROOMNET7.inviteBase() || base()) + '#contest=' + r.net.id + '&role=seat&pass=' + p.token : ''; return base() + '#contest=' + r.id + '&role=seat&pass=' + p.token; }
-  function draft(){ if (!S.draft) { let k = null; try { k = typeof ROUTE7 !== 'undefined' ? ROUTE7.get('newc.draft') : null; } catch (e) {} S.draft = Object.assign({ name: '', mode: 'now', at: '', sponsor: '' }, k || {}); } return S.draft; } /* R405: a half-typed New contest survives a refresh */
+  function draft(){ if (!S.draft) { let k = null; try { k = typeof ROUTE7 !== 'undefined' ? ROUTE7.get('newc.draft') : null; } catch (e) {} S.draft = Object.assign({ name: '', mode: 'now', at: '', sponsor: '', role: 'play' }, k || {}); } return S.draft; } /* R405: a half-typed New contest survives a refresh */
   const keepDraft = () => { try { if (S.view === 'create' && typeof ROUTE7 !== 'undefined') ROUTE7.keep('newc.draft', S.draft); } catch (e) {} };
   const GLx = () => { try { return window.__V3.GL(); } catch (e) { return null; } };
   const kit = () => { try { return V().kit(); } catch (e) { return null; } };
@@ -53,7 +54,7 @@ var ROOM7 = (function(){
     try { NEWC.create(); } catch (e) { v.ensureId(); }
     /* the Go live sheet's first question (what are you streaming?) is answered by the room; its start follows the timing */
     try { const GS = window.__V3.GL().state; GS.asked = true; GS.start = d.mode === 'at' ? 'scheduled' : 'instant'; } catch (e) {}
-    const c = v.contest(), r = { id: c.id, name, play: c.play || 'floor', size: c.size, timing: { mode: d.mode, at: d.mode === 'at' ? atMs(d.at) : null }, sponsor: d.sponsor.trim() || null, createdAt: c.createdAt || Date.now(), host: c.host || 'you', links: { seat: base() + '#contest=' + c.id + '&role=seat', watch: '' }, passes: [] };
+    const c = v.contest(), r = { id: c.id, name, play: c.play || 'floor', size: c.size, timing: { mode: d.mode, at: d.mode === 'at' ? atMs(d.at) : null }, sponsor: d.sponsor.trim() || null, role: d.role === 'host' ? 'host' : 'play', createdAt: c.createdAt || Date.now(), host: c.host || 'you', links: { seat: base() + '#contest=' + c.id + '&role=seat', watch: '' }, passes: [] };
     try { r.links.watch = WATCH7.link(); } catch (e) {}
     load()[r.id] = r; save(); S.err = ''; S.view = 'passes'; S.draft = null; paint(true); return r; }
   function atMs(hhmm){ const [h, m] = hhmm.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0); if (d.getTime() < Date.now() - 60000) d.setDate(d.getDate() + 1); return d.getTime(); }
@@ -128,18 +129,19 @@ var ROOM7 = (function(){
       '<div class="rm-body"><div class="rm-form">' +
       '<label class="rm-f"><span>Name</span><input id="r7Name" maxlength="48" placeholder="Name your contest, e.g. Thursday Open" value="' + esc(d.name) + '" required></label>' +
       '<div class="rm-f"><span>The show <i>' + (r ? 'drag, scroll or tap a value; changes apply as you make them' : 'spin a drum, tap a value or use the arrow keys') + '</i></span><div id="rmDrum" class="rm-drum"></div><em>' + (r ? 'The field is fixed now that the room exists. Format, venue and times stay open until the bell.' : 'The field is fixed once the room exists; the format and the times stay open until the bell.') + '</em></div>' +
+      '<div class="rm-f"><span>You in this contest</span>' + (r ? '<div class="rm-locked"><b>' + (r.role === 'host' ? 'Host only' : 'Play') + '</b> · fixed once the room exists, like the field</div>' : seg('role', [['play', 'Play · I take a seat'], ['host', 'Host only · I run the show']], d.role || 'play') + '<em>' + ((d.role || 'play') === 'host' ? 'You have no seat and do not trade: every seat in the field is an invitee.' : 'You are seat C-01 and count as one of the field; the others are invitees.') + '</em>') + '</div>' +
       '<div class="rm-f"><span>When</span><div class="rm-line">' + seg('mode', [['now', 'Now'], ['at', 'At a time']], d.mode) + (d.mode === 'at' ? '<input id="r7At" type="time" value="' + esc(d.at) + '" aria-label="Start time">' : '') + '</div></div>' +
       '<label class="rm-f"><span>Sponsorship <i>optional</i></span><input id="r7Sp" maxlength="40" placeholder="Presented by …" value="' + esc(d.sponsor) + '"></label>' +
       (S.err ? '<p class="rm-err" role="alert">' + esc(S.err) + '</p>' : '') +
+      '<p class="rm-note">Invite-only. The open lobby and qualifiers are shelved; markets and house rules use the house defaults.</p>' +
       (r ? '<div class="rm-actbar"><button class="rm-go" data-r7="save"' + (d.name.trim() ? '' : ' aria-disabled="true"') + '>Save and continue</button><button class="rm-ghost" data-r7go="passes">Cancel</button><span class="rm-hint">Type a name to save</span><button class="rm-link' + (S.armNew ? ' armed' : '') + '" data-r7="fresh">' + (S.armNew ? 'Close ' + esc(r.name) + ' and its passes?' : 'Start a different contest') + '</button></div>'
          : '<div class="rm-actbar"><button class="rm-go" data-r7="create"' + (d.name.trim() ? '' : ' aria-disabled="true"') + '>Create the room</button><span class="rm-hint">Type a name to create the room</span></div>') + /* R402: the action stays in reach on a short window and says why it waits */
-      '<p class="rm-note">Invite-only. The open lobby and qualifiers are shelved; markets and house rules use the house defaults.</p>' +
       '</div>' + side(r, d) + '</div>'; }
   /* step 2: the passes */
-  function htmlPasses(r){ const v = V(), started = v.contest().startedAt !== null, n = joined(r), L = live(r), isFull = full(r), solo = r.size === 1;
-    const slots = []; slots.push('<li class="rm-slot host"><b>C-01</b><span>You · host</span><i data-s="ready">Ready</i></li>');
+  function htmlPasses(r){ const v = V(), started = v.contest().startedAt !== null, n = joined(r), L = live(r), isFull = full(r), solo = r.size === 1 && r.role !== 'host';
+    const slots = []; if (r.role !== 'host') slots.push('<li class="rm-slot host"><b>C-01</b><span>You · host</span><i data-s="ready">Ready</i></li>');
     L.forEach(p => slots.push('<li class="rm-slot" data-s="' + p.status + '"><b>' + esc(p.seat || '—') + '</b><span>' + esc(p.name) + '</span><i data-s="' + p.status + '">' + LBL[p.status] + '</i></li>'));
-    for (let i = 1 + L.length; i < r.size; i++) slots.push('<li class="rm-slot empty"><b>—</b><span>Open seat</span><i>No pass yet</i></li>');
+    for (let i = hostSeat(r) + L.length; i < r.size; i++) slots.push('<li class="rm-slot empty"><b>—</b><span>Open seat</span><i>No pass yet</i></li>');
     const dir = traders(v).filter(d => d.id && !r.passes.some(p => p.person === d.id && p.status !== 'revoked') && !v.livest().invited.has(d.id)).slice(0, 6);
     const passes = r.passes.slice().reverse().map(p => { const armed = S.arm === p.id && Date.now() - S.armAt <= 4000, sim = p.history.some(h => h.sim), rv = p.status === 'revoked';
       return '<li class="rm-pass' + (rv ? ' rv' : '') + '"><div class="rm-thumb" aria-hidden="true">' + thumb(r, p, r.passes.indexOf(p)) + '</div><div class="rm-stub"><span class="rm-k">BOARDING PASS · ' + esc(r.name).toUpperCase() + '</span><b>' + esc(p.name) + '</b><span class="rm-tk">' + (p.seat ? 'SEAT ' + esc(p.seat) + ' · ' : '') + 'TOKEN ' + esc(p.token.slice(0, 4) + '·' + p.token.slice(4)) + (p.contact ? ' · ' + esc(p.contact) : '') + '</span>' + mailLine(p) + '</div>' +
@@ -149,7 +151,7 @@ var ROOM7 = (function(){
       '<div class="rm-body"><div class="rm-form">' +
       '<section class="rm-sec"><span class="rm-k">2 OF 3 · THE PASSES</span>' +
       (solo ? '<div class="rm-count"><b>Solo · just you</b><span>A solo session needs no passes. Go live when you are ready.</span></div>'
-            : '<div class="rm-count"><b>Joined ' + n + ' of ' + r.size + '</b><span>' + L.length + ' pass' + (L.length === 1 ? '' : 'es') + ' out · ' + (isFull ? 'the room is full: invites are closed' : (r.size - 1 - L.length) + ' seat' + (r.size - 1 - L.length === 1 ? '' : 's') + ' to fill') + '</span></div>') +
+            : '<div class="rm-count"><b>Joined ' + n + ' of ' + r.size + '</b><span>' + L.length + ' pass' + (L.length === 1 ? '' : 'es') + ' out · ' + (isFull ? 'the room is full: invites are closed' : (r.size - hostSeat(r) - L.length) + ' seat' + (r.size - hostSeat(r) - L.length === 1 ? '' : 's') + ' to fill') + '</span></div>') +
       '<ul class="rm-slots">' + slots.join('') + '</ul>' +
       (solo ? '' : '<div class="rm-link"><span>Room link</span><code>' + esc(roomLink(r)) + '</code><button data-r7="copy" data-u="' + esc(roomLink(r)) + '">Copy</button></div>') +
       (solo ? '' : isFull || started ? '<p class="rm-note">' + (started ? 'The contest has started: passes are locked.' : 'The room is full. Revoke a pass to open a seat.') + '</p>' :
@@ -170,7 +172,8 @@ var ROOM7 = (function(){
       '<section class="rm-sec"><span class="rm-k">3 OF 3 · GO LIVE</span>' +
       '<div class="rm-sum"><div class="rm-sum-h"><b>The show</b><button class="rm-ghost sm" data-r7go="edit">Edit settings</button></div>' +
       row('Format', ({ floor: 'Open Floor', paper: 'Paper', canvas: 'Venues' })[c.play] + (venueName ? ' · ' + esc(venueName) : '')) +
-      row('Field', esc(fieldLine(c.size))) +
+      row('Field', esc(fieldLine(c.size)) + (r.role === 'host' ? ' · all invitees' : ' · you and ' + (c.size - 1) + ' invitee' + (c.size === 2 ? '' : 's'))) +
+      row('You', r.role === 'host' ? 'Host only · no seat, you run the show' : 'Playing · seat C-01') +
       row('Pre-show', c.preshowMin ? c.preshowMin + ' min' : 'None') +
       row('Rounds', (nR || 1) + ' × ' + c.roundMin + ' min' + (nR > 1 ? (c.breakMin ? ' · ' + c.breakMin + '-min breaks' : ' · no breaks') : '')) +
       row('Timing', esc(timingLine(r))) +
@@ -240,8 +243,8 @@ var ROOM7 = (function(){
     { const t = { size: 2, passes: [] }; const p0 = { status: 'sent', history: [{ status: 'sent' }] }; stamp(p0, 'joined', true); const back = stamp(p0, 'opened', true);
       add('R275 · a boarding pass moves forward only: sent → opened → accepted → joined → ready (or revoked)', !back && p0.status === 'joined' && (!r || r.passes.every(p => p.history.every((h, i) => !i || h.status === 'revoked' || ORDER.indexOf(h.status) > ORDER.indexOf(p.history[i - 1].status)))), r ? r.passes.length + ' passes in this room' : 'checked on a test pass');
       add('R275 · every pass has its own token and its own link', !r || (new Set(r.passes.map(p => p.token)).size === r.passes.length && r.passes.every(p => p.token.length >= 9)), r ? 'tokens unique' : 'no room'); }
-    add('R276 · the room size is fixed once the room exists, and invites close when it is full', !r || (r.size === v.contest().size && 1 + live(r).length <= r.size), r ? 'joined ' + joined(r) + ' of ' + r.size + ' · ' + (full(r) ? 'full: invites closed' : 'open seats') : 'no room');
-    add('R276 · joined n of N counts the people actually seated', !r || joined(r) === 1 + live(r).filter(p => p.person && v.livest().invited.has(p.person)).length, r ? 'joined ' + joined(r) + ' · seated ' + (1 + v.livest().invited.size) : 'no room');
+    add('R276 · the room size is fixed once the room exists, and invites close when it is full', !r || (r.size === v.contest().size && hostSeat(r) + live(r).length <= r.size), r ? 'joined ' + joined(r) + ' of ' + r.size + ' · ' + (full(r) ? 'full: invites closed' : 'open seats') : 'no room');
+    add('R276 · joined n of N counts the people actually seated', !r || joined(r) === hostSeat(r) + live(r).filter(p => p.person && v.livest().invited.has(p.person)).length, r ? 'joined ' + joined(r) + ' · seated ' + (hostSeat(r) + v.livest().invited.size) : 'no room');
     add('R277 · Go live is one line for the timing and one for sponsorship, with the preview (R403: step 3 shows the show read-only)', !r || (/Timing/.test(htmlGoLive(r)) && /Sponsorship/.test(htmlGoLive(r)) && /id="rmPrev"/.test(htmlGoLive(r)) && !/id="rmDrum"/.test(htmlGoLive(r))), r ? timingLine(r) + ' · ' + (r.sponsor ? 'presented by ' + r.sponsor : 'no sponsor') : 'no room');
     return R; }
   return { restore, open, close, show, hide, has, list: () => Object.values(load()).filter(r => r && r.id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)), isOpen, nav, view: () => S.view, wantsLive, createRoom, invite, revoke, simJoin, sync, setTiming, setSponsor, cur, joined, full, evals, init, save, paint, passLink, _S: S, KEY };

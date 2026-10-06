@@ -30,3 +30,6 @@
 #v7Dock .hp-kv i{font:500 9px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-ink-500);font-style:normal}
 #v7Dock .hp-kv b{font:600 13px var(--ed-font-mono);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #v7Dock .hp-kv b[data-s="up"]{color:var(--ed-market-long)} #v7Dock .hp-kv b[data-s="dn"]{color:var(--ed-market-short)}
+
+/* R407 · a host-only host has no seat */
+.hp-note{margin:8px 0 0;font:400 13px/1.5 var(--ed-font-body);color:var(--ed-ink-300)}

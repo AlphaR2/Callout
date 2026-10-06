@@ -22,7 +22,7 @@ var ROOMNET7 = (function(){
   const repaint = () => { try { ROOM7.paint(true); } catch (e) {} };
 
   async function create(r){ const v = V(), c = v.contest();
-    const body = { name: r.name, play: ['floor', 'paper', 'canvas'].indexOf(r.play) >= 0 ? r.play : 'floor', size: [1, 2, 4, 8, 16].indexOf(c.size) >= 0 ? c.size : 4,
+    const body = { hostPlays: r.role !== 'host', name: r.name, play: ['floor', 'paper', 'canvas'].indexOf(r.play) >= 0 ? r.play : 'floor', size: [1, 2, 4, 8, 16].indexOf(c.size) >= 0 ? c.size : 4,
       drum: { roundMin: c.roundMin || 30, breakMin: c.breakMin == null ? 5 : c.breakMin, preshowMin: c.preshowMin == null ? 5 : c.preshowMin },
       timing: r.timing && r.timing.mode === 'at' && r.timing.at > Date.now() ? { mode: 'at', at: r.timing.at } : { mode: 'now' } };
     const x = await req('POST', '/rooms', body);

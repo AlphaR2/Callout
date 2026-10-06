@@ -10,6 +10,7 @@
     "id": { "$ref": "common.json#/$defs/roomId" },
     "name": { "$ref": "common.json#/$defs/name" },
     "play": { "$ref": "common.json#/$defs/play" },
+    "hostPlays": { "type": "boolean", "description": "R407 · true when the host takes seat C-01 and counts as one of the field; false (or absent) when the host only runs the show and every seat is an invitee." },
     "size": { "enum": [1, 2, 4, 8, 16], "description": "The field, fixed once the room exists (R276). 4 is a single final; 8 and 16 are Fours brackets (D10)." },
     "drum": {
       "type": "object", "additionalProperties": false,

@@ -377,6 +377,15 @@ sub("""p.play === 'floor' ? 'OPEN FLOOR' : 'REVEAL'""", """p.play === 'floor' ? 
 # (work/paper/vendor, MIT, the same 1.4.4) and inlined, as the file is meant to be self-contained.
 sub('<script async src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>',
     '<script id="qrcode-1.4.4">\n' + rd(os.path.join(P, 'vendor', 'qrcode-generator-1.4.4.js')).replace('</script>', '<\\/script>') + '\n</script>', 'S19 QR library inlined')
+# R407 (teammate line) · the host chooses at New contest: play (seat C-01, one of the field) or host only (no seat; every
+# seat is an invitee). A host-only console builds its field without the host, as a producer-link console always has (W).
+sub("(W ? [] : [YOU])", "(W || (typeof HOSTPLAY !== 'undefined' && HOSTPLAY.spectating()) ? [] : [YOU])", 'R407 field without a host-only host')
+sub("""seats: () => { const ids = [...LIVEST.invited], out = [{ k: 0, id: ME.id, name: 'You', av: 'YU', taken: true, host: true }]; for (let k = 1; k < CONTEST.size; k++) { const s = ids[k - 1] ? ALL.find(x => x.id === ids[k - 1]) : null;""",
+    """seats: () => { const ids = [...LIVEST.invited], sp = (typeof HOSTPLAY !== 'undefined' && HOSTPLAY.spectating()), out = sp ? [] : [{ k: 0, id: ME.id, name: 'You', av: 'YU', taken: true, host: true }]; for (let k = sp ? 0 : 1; k < CONTEST.size; k++) { const s = ids[k - (sp ? 0 : 1)] ? ALL.find(x => x.id === ids[k - (sp ? 0 : 1)]) : null;""", 'R407 setup seats without a host-only host')
+subn("while (LIVEST.invited.size > v - 1)", "while (LIVEST.invited.size > v - ((typeof HOSTPLAY !== 'undefined' && HOSTPLAY.spectating()) ? 0 : 1))", 'R407 invite cap', 2)
+sub("if (LIVEST.invited.size >= CONTEST.size - 1) { toast('The table is full'); return false; }", "if (LIVEST.invited.size >= CONTEST.size - ((typeof HOSTPLAY !== 'undefined' && HOSTPLAY.spectating()) ? 0 : 1)) { toast('The table is full'); return false; }", 'R407 pass next cap')
+subn("const seated = 1 + LIVEST.invited.size;", "const seated = ((typeof HOSTPLAY !== 'undefined' && HOSTPLAY.spectating()) ? 0 : 1) + LIVEST.invited.size; /* R407: a host-only host is not one of the field */", 'R407 go-live field size', 2)
+sub("!CS.get('c-local') && FIELD()[0] === YOU &&", "!CS.get('c-local') && (FIELD()[0] === YOU || (typeof HOSTPLAY !== 'undefined' && HOSTPLAY.spectating())) &&", 'R407 local world check allows a host-only host')
 # R401 (teammate line) · the start screen puts the bottom bar away until a room exists; the V5 check allows exactly that
 sub("""[document.body.dataset.layout], r && r.height > 40 && r.top >= 0 && r.bottom <= innerHeight + 1, r ? 'top '""",
     """[document.body.dataset.layout] + (document.body.classList.contains('v7-fresh') ? ' (R401: on the start screen it waits for a room)' : ''), document.body.classList.contains('v7-fresh') ? !(r && r.height > 0) : r && r.height > 40 && r.top >= 0 && r.bottom <= innerHeight + 1, document.body.classList.contains('v7-fresh') ? 'start screen: the bar is put away until a room exists' : r ? 'top '""", 'R401 bottom bar eval')

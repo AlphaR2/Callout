@@ -103,3 +103,6 @@ body.v7-fresh #pdDock,body.v7-fresh #v7Nav{display:none!important}
 #v7Home .h7-ri em{font:500 12px var(--ed-font-mono);font-style:normal;color:var(--ed-ink-500)}
 #v7Home .h7-ri button{appearance:none;cursor:pointer;flex:none;min-height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--ed-ink-700);background:transparent;color:var(--ed-brand-signal);font:600 13px var(--ed-font-body)}
 #v7Home .h7-ri button:hover{border-color:var(--ed-brand-signal)}
+/* the start screen scrolls (Recent open on a short window) without showing a scrollbar */
+#v7Home{scrollbar-width:none;-ms-overflow-style:none}
+#v7Home::-webkit-scrollbar{display:none;width:0;height:0}

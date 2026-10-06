@@ -192,3 +192,7 @@
 #r7Sheet .rm-mail[data-m="ok"]{color:var(--ed-brand-signal)}
 #r7Sheet .rm-mail[data-m="dev"]{color:var(--ed-event-violet,var(--ed-brand-signal))}
 #r7Sheet .rm-mail[data-m="bad"]{color:var(--ed-event-amber)}
+
+/* R407 · the host's role, chosen at New contest, fixed with the field */
+#r7Sheet .rm-locked{padding:10px 12px;border-radius:10px;border:1px dashed var(--ed-ink-700);color:var(--ed-ink-300);font:400 14px var(--ed-font-body)}
+#r7Sheet .rm-locked b{color:var(--ed-paper)}
