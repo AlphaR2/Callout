@@ -483,3 +483,13 @@ a Fly token (P4).
 - Why: the user asked that Paper need no auth whatsoever, and the domain and email are ready.
 - Tested: contract tests 81/81 (open rooms, separate hosts, limits, switch off = unchanged), typecheck, CI, walks.
 
+### R419 · the clock and own score without the video link; email from the verified domain (6 Oct, teammate line)
+- What: the console posts the show clock to the room service (`POST /v1/rooms/:id/clock`); `GET /v1/invites/:token` returns it (and, in a venue room, the guest's own verified row as `me`); the guest page and the venue frame use it. `server/lib/mail.js`: `ED_MAIL_FROM` may be a plain address; default sender is `passes@` the invite domain; a clear error when Resend's test sender is refused. `.env.local` (not committed): `ED_MAIL_FROM=passes@earnduel.superteam.ng`.
+- Why: the user reported the timer not working for guests and passes not reaching guests although the domain is verified.
+- Tested: contract 83/83, typecheck; `venue.py` with LiveKit off and on; a real send from passes@earnduel.superteam.ng to Resend's test inbox (status sent).
+
+### R420 · a reload never ends the show; invite form and where-it-trades cards (6 Oct, teammate line)
+- What: `work/v5/ed-resume7.js` keeps the live show's clock and field in the browser and, on a reload into the same contest, puts the show back on air where it really is; `ed-roomnet.js` never drives the venue until that is decided. `ed-room7.js`: typed invite name and contact survive a repaint (opening the pass preview wiped them); the Where it trades cards follow the format drum. `venues/reference/server.mjs`: `VENUE_STATE_FILE`. `work/cold/venue.py`: `ED_BASE`/`ED_VENUE`, clock-tick checks in the round and after host and guest reloads; `first.py` opens the preview dropdown.
+- Why: a host reload mid-round showed NOT STARTED · 00:00, guests lost the clock, the venue locked trading, a player fell out of the field.
+- Tested: `venue.py` 1440×900 42/42 (all three clocks count down through reloads; screenshot reviewed: FINAL 2→1, both players, verified numbers); `first.py` 2000×722 new --live 18/0, resume 10/0, again 19/0; contract 83/83; typecheck clean.
+- Open: Paper over LiveKit with the founder's engine (next); the watch link over LiveKit; venue refresh rules in the NectarFi guide; email in production (ED_MAIL_FROM on Vercel).

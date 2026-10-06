@@ -30,7 +30,7 @@ git push origin main            # GitHub: AlphaR2/earn_duel (the CI workflow run
 
 1. **Vercel → project `earnduel` → Settings → Domains →** add `earnduel.superteam.ng`. Vercel shows the DNS record (a CNAME to `cname.vercel-dns.com`, or an A record). Add it where `superteam.ng` DNS is managed.
 2. **Resend → Domains →** add `earnduel.superteam.ng` (or `superteam.ng`). Resend shows records (SPF, DKIM, and a return-path MX/CNAME). Add each at the DNS host. Wait until Resend says **Verified**.
-3. Keychain, once: `scripts/secrets.sh set RESEND_API_KEY`, and set the sender: `ED_MAIL_FROM="EarnDuel <passes@earnduel.superteam.ng>"` (a config value; `scripts/secrets.sh set ED_MAIL_FROM`).
+3. Keychain, once: `scripts/secrets.sh set RESEND_API_KEY`, and set the sender as a plain address: `ED_MAIL_FROM=passes@earnduel.superteam.ng` (R419; the Keychain refuses spaces, and the display name "EarnDuel" is added for you). Put it in `.env.local` or `scripts/secrets.sh set ED_MAIL_FROM`, and on Vercel. Without it, mail goes from Resend's test sender, which only reaches the Resend account owner.
 4. The pass site's public address: `ED_PASS_ORIGIN=https://earnduel.superteam.ng` (so emailed links point at it).
 
 ## 3 · Secrets (each once, in the Keychain; never in a file or chat)

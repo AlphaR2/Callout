@@ -54,6 +54,8 @@ with sync_playwright() as p:
         dlg.get_by_role('button', name='Create the room').click(); pg.wait_for_timeout(1200)
         check('2 OF 3' in dlg.inner_text(), 'Create the room moves to the passes'); check(not start.is_visible(), 'the start screen is gone once the room exists')
         dlg.get_by_role('textbox', name='Invitee name (required)').fill('Maya Chen'); pg.wait_for_timeout(700)
+        pv = dlg.get_by_role('button', name='Preview what they receive')  # R416: the preview is a dropdown, closed until asked
+        if pv.count() and pv.first.get_attribute('aria-expanded') == 'false': pv.first.click(); pg.wait_for_timeout(400)
         im = dlg.get_by_role('img').first; alt = (im.get_attribute('aria-label') or im.get_attribute('alt') or im.text_content() or '')
         check('Maya Chen' in alt, 'the pass is drawn with the name typed'); check('SEMI-FINAL' in alt and 'QUARTER' not in alt, 'a field of 4 gets a semi-final seat on the pass')
         check('DOORS NOW' in alt.upper() or 'NOW' in alt, 'a room set to Now says the doors open now (not a made-up 09:30)')
