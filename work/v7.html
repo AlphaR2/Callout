@@ -6702,6 +6702,10 @@ body.sg-on #pdPgmTag{display:none}
 #r7Sheet .rm-link:hover{color:var(--ed-paper);background:var(--ed-ink-900)}
 #r7Sheet .rm-link.armed{color:var(--ed-event-amber);background:color-mix(in srgb,var(--ed-event-amber) 10%,transparent)}
 
+/* sweep S2 · the field the show will really run with, said before Go live */
+#r7Sheet .rm-warn{padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ed-event-amber) 45%,transparent);background:color-mix(in srgb,var(--ed-event-amber) 9%,transparent);color:var(--ed-paper);font:400 14px/1.5 var(--ed-font-body)}
+#r7Sheet .rm-warn b{color:var(--ed-event-amber)}
+
 /* EarnDuel V7 · R278 · the start screen. Tokens only (ed-kit). */
 #v7Home{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147481500;display:grid;place-items:center;padding:24px 16px;overflow:auto;
   background:radial-gradient(1200px 600px at 50% 30%,rgba(215,240,74,.06),transparent 60%),var(--ed-ink-950);color:var(--ed-paper);font:15px/1.5 var(--ed-font-body)}
@@ -19794,6 +19798,9 @@ var ROOM7 = (function(){
       row('Timing', esc(timingLine(r))) +
       row('Sponsorship', r.sponsor ? esc(r.sponsor) : 'None') +
       (tl ? '<div class="rm-sum-tl">' + tl + '</div>' : '') + '</div>' +
+      (() => { const n = joined(r); if (r.size < 2 || n >= r.size) return ''; const rounds = n < 2 ? 0 : Math.floor(Math.log2(n));
+        /* sweep S2 (6 Oct, the user's call): open seats do not block Go live (R290), so the show runs for who is in; the host is told before, not after */
+        return '<div class="rm-warn" role="status"><b>' + n + ' of ' + r.size + ' seated.</b> If you go live now, the show runs for the ' + n + ' who ' + (n === 1 ? 'is' : 'are') + ' in' + (n < 2 ? ': a solo session.' : ': ' + rounds + ' round' + (rounds === 1 ? '' : 's') + ' instead of the ' + Math.floor(Math.log2(r.size)) + ' planned.') + ' Wait on the Passes step for everyone to join, or go live with who is here.</div>'; })() +
       (w ? '<p class="rm-err" role="status">Before going live: ' + esc(w.charAt(0) + w.slice(1).toLowerCase()) + (/SEAT CHECK/.test(w) ? '. Go live opens it.' : '') + '</p>' : '') +
       '<p class="rm-note">Going live opens the doors; you ring the bell when the room is ready. Anyone not joined by the bell stays out.</p></section>' +
       '<div class="rm-actbar"><button class="rm-ghost" data-r7go="passes">← Passes</button><button class="rm-go" data-r7="live">Go live · open the doors</button></div>' +
@@ -21498,7 +21505,7 @@ var SESSION7 = (function(){
     if (over()) parts.push('<div class="s7-row over"><span class="s7-k">THE RESULT</span><b>The show is over</b><span class="s7-sub">End it to close the room on the ledger and finish the take. Nothing resets until the take is ready.</span><button class="s7-btn end" data-s7="end">End the show</button></div>');
     const R = v.rec ? v.rec() : null;
     if (R && R.on) parts.push('<div class="s7-row"><span class="s7-k rec">REC</span><b>Recording the program</b><span class="s7-sub">The take appears here when the show ends.</span></div>');
-    else if (S.take) { const t = S.take; parts.push('<div class="s7-row"><span class="s7-k">THE TAKE</span><b>' + esc(t.name) + '</b><span class="s7-sub">' + mmss(t.dur) + ' · ' + (t.size / 1048576).toFixed(1) + ' MB · ' + esc(String(t.ext).toUpperCase()) + ' · ' + new Date(t.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + (t.unsaved ? ' · kept until this page closes' : ' · kept in this browser until the next take') + loudTxt(t.loud) + '</span><button class="s7-btn" data-s7="take">Save the take</button></div>'); }
+    else if (S.take && !(c.startedAt === null && !(v.ui && v.ui().live))) { const t = S.take; /* sweep S15 (6 Oct, the user's call): a new room before its show does not carry the last show's take; the start screen offers it */ parts.push('<div class="s7-row"><span class="s7-k">THE TAKE</span><b>' + esc(t.name) + '</b><span class="s7-sub">' + mmss(t.dur) + ' · ' + (t.size / 1048576).toFixed(1) + ' MB · ' + esc(String(t.ext).toUpperCase()) + ' · ' + new Date(t.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + (t.unsaved ? ' · kept until this page closes' : ' · kept in this browser until the next take') + loudTxt(t.loud) + '</span><button class="s7-btn" data-s7="take">Save the take</button></div>'); }
     const ran = ranBefore();
     if (ran) parts.push('<div class="s7-row"><span class="s7-k">THIS CONTEST HAS RUN</span><b>' + esc(c.name || 'The contest') + '</b><span class="s7-sub">' + (ran.why === 'started' ? 'Its clock has started.' : 'Its bell rang at ' + new Date(ran.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + (ran.why === 'ended' ? ' and it ended.' : '.')) + ' Going live again would reuse its id and its watch link.</span><button class="s7-btn" data-s7="fresh">Start a new contest</button></div>');
     return parts.join(''); }

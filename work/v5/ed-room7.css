@@ -182,3 +182,7 @@
 #r7Sheet .rm-link{appearance:none;cursor:pointer;margin-left:auto;border:0;background:transparent;color:var(--ed-ink-300);font:500 13px var(--ed-font-body);padding:8px 10px;border-radius:8px}
 #r7Sheet .rm-link:hover{color:var(--ed-paper);background:var(--ed-ink-900)}
 #r7Sheet .rm-link.armed{color:var(--ed-event-amber);background:color-mix(in srgb,var(--ed-event-amber) 10%,transparent)}
+
+/* sweep S2 · the field the show will really run with, said before Go live */
+#r7Sheet .rm-warn{padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ed-event-amber) 45%,transparent);background:color-mix(in srgb,var(--ed-event-amber) 9%,transparent);color:var(--ed-paper);font:400 14px/1.5 var(--ed-font-body)}
+#r7Sheet .rm-warn b{color:var(--ed-event-amber)}

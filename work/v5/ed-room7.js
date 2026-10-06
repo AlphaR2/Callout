@@ -171,6 +171,9 @@ var ROOM7 = (function(){
       row('Timing', esc(timingLine(r))) +
       row('Sponsorship', r.sponsor ? esc(r.sponsor) : 'None') +
       (tl ? '<div class="rm-sum-tl">' + tl + '</div>' : '') + '</div>' +
+      (() => { const n = joined(r); if (r.size < 2 || n >= r.size) return ''; const rounds = n < 2 ? 0 : Math.floor(Math.log2(n));
+        /* sweep S2 (6 Oct, the user's call): open seats do not block Go live (R290), so the show runs for who is in; the host is told before, not after */
+        return '<div class="rm-warn" role="status"><b>' + n + ' of ' + r.size + ' seated.</b> If you go live now, the show runs for the ' + n + ' who ' + (n === 1 ? 'is' : 'are') + ' in' + (n < 2 ? ': a solo session.' : ': ' + rounds + ' round' + (rounds === 1 ? '' : 's') + ' instead of the ' + Math.floor(Math.log2(r.size)) + ' planned.') + ' Wait on the Passes step for everyone to join, or go live with who is here.</div>'; })() +
       (w ? '<p class="rm-err" role="status">Before going live: ' + esc(w.charAt(0) + w.slice(1).toLowerCase()) + (/SEAT CHECK/.test(w) ? '. Go live opens it.' : '') + '</p>' : '') +
       '<p class="rm-note">Going live opens the doors; you ring the bell when the room is ready. Anyone not joined by the bell stays out.</p></section>' +
       '<div class="rm-actbar"><button class="rm-ghost" data-r7go="passes">← Passes</button><button class="rm-go" data-r7="live">Go live · open the doors</button></div>' +

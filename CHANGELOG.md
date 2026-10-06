@@ -278,3 +278,17 @@ a Fly token (P4).
     normal: `cd work/sg && ../../.venv/bin/python pprounds.py` and `ps.py`.
 - Docs updated: rulebook (R404), `docs/ui/SWEEP.md` (new), `docs/MANUAL-TEST.md`, `CLAUDE.md` (next R405)
 - Open: S2 and S15 (your call). Self-hosted fonts (later). The full layering scale (B1, M2).
+
+### 2026-10-06 — Daniel (with Claude) — Sweep S2 and S15, the user's calls
+- Commit(s): this commit
+- Rule(s): none
+- What changed:
+  - S2: step 3 warns when the room is not full and says how the show will really run (for example "3 of 4 seated…
+    1 round instead of the 2 planned"). Go live is still allowed (R290).
+  - S15: the last take's chip no longer shows in a new room before its show; the start screen offers it.
+- Why: the user chose "warn in step 3" and "start screen only".
+- Files: `work/v5/ed-room7.js`, `ed-room7.css`, `ed-session7.js`, `docs/ui/SWEEP.md`; shipped.
+- Tested: sweep 2000×722 (0 failed phases; the warning on step 3 and the clean header checked by eye); t2 348;
+  home 348 ×3; room 349; room2 356; show 359; `first.py` new --live 29, resume 10, again 19; `scripts/ci.sh` green.
+- Docs updated: `docs/ui/SWEEP.md`
+- Open: none
