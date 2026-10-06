@@ -68,18 +68,23 @@ Allow the camera and microphone when Chrome asks. Headphones stop echo.
 | **Rehearse join** on a pass, or tap a rehearsal trader | The pass jumps to Joined and is marked SIMULATED. |
 | **Known** | No email is actually sent (A3). Rehearsal traders appear in a real room (A5). An empty name in the email preview reads "You're in, Your." (A4). |
 
-## 4 · Edit contest
+## 4 · The contest sheet: steps, Edit contest, Back
 
 | Do | Expect |
 |---|---|
-| Close the sheet → bottom bar **Edit contest** | Today it reopens the passes sheet. Scroll down to "3 OF 3 · GO LIVE" to change the format and times, **Make it now**, and the sponsor. |
-| **Known** | The name, the field and a scheduled time cannot be edited (A1). |
+| After **Create the room** | A stepper at the top: **1 The room · 2 Passes · 3 Go live**, with step 2 current. The action is pinned at the foot: **← Settings** and **Next: Go live →**. |
+| **Next: Go live →** | Step 3 shows **The show** read-only (format and venue, field, pre-show, rounds and breaks, timing, sponsorship, run of show), with **Edit settings**. No drum here. **Go live · open the doors** is pinned at the foot. |
+| **Edit settings** (or the bottom bar's **Edit contest**) | Step 1 filled in: change the name, the drum (not the field: it is fixed), the time and the sponsor → **Save and continue** (or **Cancel**). The header shows the new name. |
+| The browser's **Back** button | Walks back through the steps you visited, then closes the sheet. After a save, Back does not reopen the form you saved. |
+| Click a step in the stepper | Jumps to that step. |
+| A room with FIELD **Solo** | "Solo · just you · A solo session needs no passes", with no room link and no pass box; the header says SOLO. |
+| Close the sheet in a **Venues** room | The stage shows tonight's venue, with keys that cannot be pressed: "Change it in the contest settings". |
 
 ## 5 · Go live → the seat check
 
 | Do | Expect |
 |---|---|
-| **Edit contest** → **Go live · open the doors** | The "Take your seat" seat check: Sign in → Photo → Camera → Microphone → Rules → Account → Ready. |
+| **Edit contest** → step **3 Go live** → **Go live · open the doors** | The "Take your seat" seat check: Sign in → Photo → Camera → Microphone → Rules → Account → Ready. |
 | Sign in | Pick any option. It is simulated today, and marked so (A5). |
 | Photo → **UPLOAD A PHOTO** | Your photo shows; the step is ticked. |
 | Camera → **TEST MY CAMERA** | Your camera and its size (for example 1280×720). |

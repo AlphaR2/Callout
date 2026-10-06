@@ -1,7 +1,7 @@
 # FIRST-TIME WALKTHROUGH (R287–R289). A person who has never seen the console: a brand-new browser profile, the downloaded
 # file, and only what is on screen (headings, labels, button names). No bridges, no stored state, no shortcuts.
 # Reads state only to CHECK what the screen shows; never to drive it.
-import sys, os, shutil, json
+import sys, os, shutil, json, re
 from playwright.sync_api import sync_playwright, expect
 W, H = int(sys.argv[1]), int(sys.argv[2]); RUN = sys.argv[3] if len(sys.argv) > 3 else 'new'
 PROF = ('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/.tmp/first_profile_%dx%d') % (W, H); F = 'file://' + os.path.abspath('perch-producer-v7.html')
@@ -74,7 +74,8 @@ with sync_playwright() as p:
         key = pg.locator('button:visible', has_text='Edit contest').first; check(key.count() == 1 and key.inner_text().strip() == 'Edit contest', 'the bottom bar key reads Edit contest once the room exists')
         if '--live' in sys.argv:
             import golive
-            key.click(); pg.wait_for_timeout(900); dlg.get_by_role('button', name='Go live · open the doors').click(); pg.wait_for_timeout(1200)
+            key.click(); pg.wait_for_timeout(900); dlg.get_by_role('navigation', name='Contest steps').get_by_role('button', name=re.compile('Go live')).click(); pg.wait_for_timeout(700)  # R403: Edit contest opens the settings; Go live is step 3
+            dlg.get_by_role('button', name='Go live · open the doors').click(); pg.wait_for_timeout(1200)
             golive.run(pg, pg.get_by_role('dialog', name='Take your seat'), OUT)
             if golive.TEXTS:
                 seen = '\n'.join(golive.TEXTS)

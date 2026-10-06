@@ -204,3 +204,33 @@ a Fly token (P4).
   at, ps 360, flrounds 360, pprounds 368, show 359); `scripts/ci.sh` green; screenshots reviewed.
 - Docs updated: rulebook (R402), `docs/MANUAL-TEST.md` section 2, `CLAUDE.md` (next R403)
 - Open: from now on, every UI change also runs `first.py W H new` (no `--live`) before its commit.
+
+### 2026-10-06 — Daniel (with Claude) — R403: the show is set in one place; the steps behave like pages
+- Commit(s): this commit
+- Rule(s): R403 (new); R277's check now reads step 3 (amended: step 3 shows the show read-only)
+- What changed:
+  - **The contest sheet** (`ed-room7.js`) is four views behind one stepper (1 The room · 2 Passes · 3 Go live),
+    each with its action pinned at the foot.
+  - **Step 1** is the one place the show is set. Edit contest (`ed-newc.js`) and Edit settings reopen it filled in;
+    name, timing and sponsor are now editable, and the field stays fixed.
+  - **Step 3** is a read-only summary (with the venue, via a new bridge call `__V7.venueNow()` in
+    `build_producer7.py`) and Go live.
+  - **The stage venue showcase:** its keys are shown but not pressable. Three counted patches change the footer to
+    "change it in the contest settings".
+  - **Browser history:** Back walks the steps, then closes. Save replaces its history entry. Close removes the sheet's
+    entries.
+  - **Solo wording:** "Solo · just you", and SOLO in the header (no more "1 TRADERS").
+  - **Tests updated for the new step:** `work/cold/first.py`, `golive.py` and `audit.py`, and `work/sg/room.py`, click
+    the stepper's Go live step before Go live. `work/sg/room2.py` opens step 1 to read the locked field.
+- Why: the user asked why values set in step 1 were editable again in step 3 and on the stage, why browser Back led
+  nowhere, and why Edit contest did not edit (audit A1).
+- Files: `work/v5/ed-room7.js`, `ed-room7.css`, `ed-newc.js`, `ed-rail.js`, `build_producer7.py`, `rb_v2.html`; the
+  tests above; shipped.
+- Tested: a step walk (create → passes → summary with "Venues · Jupiter" → edit and save the name → Back ×3 → Edit
+  contest opens settings → close cleans up history; evals 336/336, no errors); a solo walk; `first.py` new 18/18
+  (1440×900, 2000×722), resume 10, again 19, `new --live` 30/30 at 1440×900 and 2000×722; suites t2 348, home 348 ×3,
+  room 349, room2 356 (after the test update), at, ps 360, flrounds 360, pprounds 368, show 359; `scripts/ci.sh`
+  green; screenshots reviewed.
+- Docs updated: rulebook (R403), `docs/MANUAL-TEST.md` section 4, `docs/ui/AUDIT.md` (A1 fixed, B3 template done),
+  `CLAUDE.md` (next R404)
+- Open: renaming a room is not yet mirrored to the room service (M2 makes the server the owner of rooms).

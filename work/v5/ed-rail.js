@@ -60,7 +60,7 @@ var RAIL7 = (function(){
     try { v.setCfg({ size: t.size, preshowMin: t.pre || 0, roundMin: t.round, breakMin: t.brk || 0 }); if (t.venue) v.setCfg({ venue: t.venue }); } catch (e) {}
     try { if (typeof NEWC !== 'undefined') NEWC.open(1); } catch (e) {}
     setTimeout(() => { const n = document.getElementById('r7Name'); if (n) n.focus(); }, 260); }
-  function qsSave(){ const v = window.__V7; if (!v) return; const c = v.contest(); let venue = null; try { if (c.play === 'canvas' && typeof CANVAS !== 'undefined') venue = CANVAS.venue().id; } catch (e) {}
+  function qsSave(){ const v = window.__V7; if (!v) return; const c = v.contest(); let venue = null; try { if (c.play === 'canvas' && v.venueNow) venue = (v.venueNow() || {}).id || null; } catch (e) {}
     const t = { id: 'm-' + Date.now().toString(36), name: (c.name || 'My show') + ' set-up', play: c.play === 'reveal' ? 'floor' : c.play, size: c.size, pre: c.preshowMin || 0, round: c.roundMin, brk: c.breakMin || 0, venue, at: Date.now() };
     qsKeep([t].concat(qsMine().filter(x => !(x.play === t.play && x.size === t.size && x.pre === t.pre && x.round === t.round && x.brk === t.brk && x.venue === t.venue))));
     try { v.toast('SAVED AS A QUICK START · IT IS ON THE START SCREEN’S QUICK START'); } catch (e) {} }

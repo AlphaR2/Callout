@@ -46,6 +46,7 @@ with sync_playwright() as p:
     key.click(); pg.wait_for_timeout(900); shot(pg, 'edit_contest'); print('   Edit contest → dialogs', vis_dialogs(pg))
     t = pg.get_by_role('dialog', name='New contest')
     print('   Edit contest shows a Name box?', t.get_by_role('textbox', name='Name').count(), '· drum?', t.get_by_role('listbox').count())
+    t.get_by_role('navigation', name='Contest steps').get_by_role('button', name=re.compile('Go live')).click(); pg.wait_for_timeout(600); shot(pg, 'golive_step')  # R403
     gl = t.get_by_role('button', name='Go live · open the doors')
     if gl.count():
         gl.click(); pg.wait_for_timeout(1500); shot(pg, 'seat_check'); print('   Go live → dialogs', vis_dialogs(pg))

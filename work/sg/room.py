@@ -25,6 +25,7 @@ with sync_playwright() as p:
         r=pg.evaluate('()=>window.__evals()'); bad=[x['name']+' :: '+str(x.get('detail',''))[:120] for x in r if not x['ok']]; print(tag,'evals', len(r)-len(bad),'/',len(r)); [print('  FAIL',x) for x in bad]
         print(tag,[x['name'][:50]+' :: '+x['detail'][:60] for x in r if x['name'].startswith('R27')])
         print(tag,'gate before', pg.evaluate("()=>JSON.stringify(window.__V3.GL().gate())"))
+        pg.click('[data-r7go="golive"]'); pg.wait_for_timeout(500)  # R403: Go live is step 3
         pg.click('[data-r7="live"]'); pg.wait_for_timeout(1500)
         print(tag,'after: room open', pg.evaluate("()=>ROOM7.isOpen()"), 'GL open', pg.evaluate("()=>{const s=document.getElementById('shLive'); return !!(s&&s.classList.contains('on'))}"), 'step', pg.evaluate("()=>window.__V3.GL().step"), 'sheets on', pg.evaluate("()=>[...document.querySelectorAll('.sheet.on,[role=dialog]:not([hidden])')].map(e=>e.id||e.className).slice(0,5)"))
         print(tag,'live', pg.evaluate("()=>__V7.ui().live"), 'doors', pg.evaluate("()=>DOORS7.isOpen()"), 'statuses', pg.evaluate("()=>{ROOM7.sync(); return ROOM7.cur().passes.map(p=>p.name+':'+p.status+':'+p.seat)}"))

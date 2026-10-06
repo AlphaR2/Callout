@@ -148,3 +148,33 @@
 #r7Sheet .rm-hint{font:500 13px var(--ed-font-body);color:var(--ed-ink-500)}
 #r7Sheet .rm-go:not([aria-disabled=true])+.rm-hint{display:none}
 #r7Sheet .rm-actbar{background:var(--ed-ink-950);border-top:1px solid var(--ed-ink-800);box-shadow:0 -14px 24px -12px color-mix(in srgb,var(--ed-ink-950) 90%,transparent)}
+
+/* ---------- R403 · one stepper, one action per step, the show read-only at Go live ---------- */
+#r7Sheet .rm-h{align-items:flex-start}
+#r7Sheet .rm-hl{display:flex;flex-direction:column;gap:10px;min-width:0}
+#r7Sheet .rm-stepper{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#r7Sheet .rm-stepper>b{width:22px;height:1px;background:var(--ed-ink-700)}
+#r7Sheet .rm-step{appearance:none;display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;border:1px solid var(--ed-ink-800);background:transparent;color:var(--ed-ink-300);font:600 13px var(--ed-font-body);cursor:pointer;transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease}
+#r7Sheet .rm-step i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 11px var(--ed-font-mono);font-style:normal;background:var(--ed-ink-800);color:var(--ed-ink-300)}
+#r7Sheet .rm-step:hover:not(:disabled){border-color:var(--ed-ink-700);color:var(--ed-paper)}
+#r7Sheet .rm-step.cur{border-color:var(--ed-brand-signal);color:var(--ed-paper);background:color-mix(in srgb,var(--ed-brand-signal) 10%,transparent)}
+#r7Sheet .rm-step.cur i{background:var(--ed-brand-signal);color:var(--ed-ink-950)}
+#r7Sheet .rm-step.done i{background:color-mix(in srgb,var(--ed-brand-signal) 25%,var(--ed-ink-800));color:var(--ed-brand-signal)}
+#r7Sheet .rm-step:disabled{opacity:.4;cursor:default}
+#r7Sheet .rm-step:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+#r7Sheet .rm-ghost{appearance:none;cursor:pointer;font:600 14px var(--ed-font-body);padding:11px 16px;border-radius:12px;border:1px solid var(--ed-ink-700);background:transparent;color:var(--ed-paper);transition:border-color 160ms ease,background-color 160ms ease}
+#r7Sheet .rm-ghost:hover{border-color:var(--ed-ink-500);background:var(--ed-ink-900)}
+#r7Sheet .rm-ghost.sm{padding:7px 12px;font-size:13px;border-radius:10px}
+#r7Sheet .rm-ghost:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+#r7Sheet .rm-actbar .rm-go{order:0}
+#r7Sheet .rm-actbar .rm-ghost{order:-1}
+/* step 3: the show, read-only */
+#r7Sheet .rm-sum{border:1px solid var(--ed-ink-800);border-radius:14px;background:var(--ed-ink-900);padding:6px 16px 14px}
+#r7Sheet .rm-sum-h{display:flex;align-items:center;justify-content:space-between;padding:8px 0 10px;border-bottom:1px solid var(--ed-ink-800)}
+#r7Sheet .rm-sum-h b{font:700 15px var(--ed-font-body)}
+#r7Sheet .rm-sum-r{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--ed-ink-800) 60%,transparent)}
+#r7Sheet .rm-sum-r span{font:600 11px var(--ed-font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ed-ink-500);padding-top:2px}
+#r7Sheet .rm-sum-r b{font:600 14.5px var(--ed-font-body);color:var(--ed-paper)}
+#r7Sheet .rm-sum-tl{padding-top:12px}
+#r7Sheet .rm-psp:empty{display:none}
+#r7Sheet .rm-go:not([aria-disabled=true])~.rm-hint{display:none}

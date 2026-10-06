@@ -21,7 +21,9 @@ with sync_playwright() as p:
         pg.click('[data-r7pv="wallet"]'); pg.wait_for_timeout(200); pg.screenshot(path=S+'sg/room2_%s3.png'%tag)
         pg.click('[data-r7pv="pass"]'); pg.click('[data-r7="add"]'); pg.wait_for_timeout(300)
         pg.fill('#r7PName','Tunde Bello'); pg.press('#r7PName','Enter'); pg.wait_for_timeout(400)
+        pg.click('[data-r7go="edit"]'); pg.wait_for_timeout(400)  # R403: the drum lives in step 1 (the room's settings)
         print(tag,'passes', pg.evaluate("()=>ROOM7.cur().passes.map(p=>p.name)"), 'size locked', pg.evaluate("()=>document.querySelector('#rmDrum [data-drum=size]').classList.contains('locked')"))
+        pg.click('[data-r7go="passes"]'); pg.wait_for_timeout(400)
         pg.evaluate("()=>document.querySelector('#r7Sheet .rm-card').scrollTop=0"); pg.screenshot(path=S+'sg/room2_%s4.png'%tag)
         pg.evaluate("()=>document.querySelector('#r7Sheet .rm-card').scrollTop=99999"); pg.wait_for_timeout(200); pg.screenshot(path=S+'sg/room2_%s5.png'%tag)
         r=pg.evaluate('()=>window.__evals()'); bad=[x['name']+' :: '+str(x.get('detail',''))[:140] for x in r if not x['ok']]; print(tag,'evals', len(r)-len(bad),'/',len(r)); [print('  FAIL',x) for x in bad]

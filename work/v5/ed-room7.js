@@ -54,7 +54,7 @@ var ROOM7 = (function(){
     try { const GS = window.__V3.GL().state; GS.asked = true; GS.start = d.mode === 'at' ? 'scheduled' : 'instant'; } catch (e) {}
     const c = v.contest(), r = { id: c.id, name, play: c.play || 'floor', size: c.size, timing: { mode: d.mode, at: d.mode === 'at' ? atMs(d.at) : null }, sponsor: d.sponsor.trim() || null, createdAt: c.createdAt || Date.now(), host: c.host || 'you', links: { seat: base() + '#contest=' + c.id + '&role=seat', watch: '' }, passes: [] };
     try { r.links.watch = WATCH7.link(); } catch (e) {}
-    load()[r.id] = r; save(); S.err = ''; S.view = 'room'; S.draft = null; paint(true); return r; }
+    load()[r.id] = r; save(); S.err = ''; S.view = 'passes'; S.draft = null; paint(true); return r; }
   function atMs(hhmm){ const [h, m] = hhmm.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0); if (d.getTime() < Date.now() - 60000) d.setDate(d.getDate() + 1); return d.getTime(); }
 
   /* ---- 2 · the passes ---- */
@@ -88,36 +88,48 @@ var ROOM7 = (function(){
   function timingLine(r){ if (!r.timing || r.timing.mode === 'now') return 'Now · the doors open when you go live'; const d = new Date(r.timing.at), m = Math.round((r.timing.at - Date.now()) / 60000); return 'At ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + (m > 0 ? ' · in ' + (m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min') : ' · now'); }
 
   /* ---- the sheet ---- */
-  function open(){ const v = V(); if (!v) return; if (v.ui().live) return; S.view = cur() ? 'room' : 'create'; S.err = ''; ensure(); S.el.hidden = false; paint(true); setTimeout(() => { const f = S.el.querySelector(S.view === 'create' ? '#r7Name' : '#r7PName'); if (f) f.focus(); }, 30); }
-  function close(){ if (S.el) S.el.hidden = true; }
+  function open(view){ const v = V(); if (!v) return; if (v.ui().live) return; ensure(); const was = isOpen(); S.el.hidden = false; S.view = null; if (!was) S.depth = 0; nav(cur() ? (view === 'edit' || view === 'golive' ? view : 'passes') : 'create', true); }
+  function close(){ if (!S.el || S.el.hidden) return; S.el.hidden = true; const n = S.depth || 0; S.depth = 0; if (n > 0) { try { if (history.state && history.state.r7) { S.closing = true; history.go(-n); setTimeout(() => { S.closing = false; }, 600); } } catch (e) {} } }
   function isOpen(){ return !!(S.el && !S.el.hidden); }
   function ensure(){ if (S.el) return; S.el = document.createElement('div'); S.el.id = 'r7Sheet'; S.el.hidden = true; S.el.setAttribute('role', 'dialog'); S.el.setAttribute('aria-modal', 'true'); S.el.setAttribute('aria-label', 'New contest'); document.body.appendChild(S.el);
-    S.el.addEventListener('click', onClick); S.el.addEventListener('input', onInput); S.el.addEventListener('keydown', e => { if (e.key === 'Escape') close(); if (e.key === 'Enter' && e.target.matches('#r7PName, #r7PContact')) { e.preventDefault(); addFromForm(); } if (e.key === 'Enter' && e.target.matches('#r7Name')) { e.preventDefault(); createRoom(); } }); }
+    S.el.addEventListener('click', onClick); S.el.addEventListener('input', onInput); addEventListener('popstate', onPop); S.el.addEventListener('keydown', e => { if (e.key === 'Escape') close(); if (e.key === 'Enter' && e.target.matches('#r7PName, #r7PContact')) { e.preventDefault(); addFromForm(); } if (e.key === 'Enter' && e.target.matches('#r7Name')) { e.preventDefault(); if (S.view === 'edit') saveEdit(); else createRoom(); } }); }
   function seg(k, opts, val){ return '<div class="rm-seg" role="radiogroup">' + opts.map(o => '<button type="button" role="radio" aria-checked="' + (String(o[0]) === String(val)) + '" data-r7set="' + k + '" data-v="' + o[0] + '">' + esc(o[1]) + '</button>').join('') + '</div>'; }
   function playName(p){ return p === 'paper' ? 'PAPER' : p === 'canvas' ? 'VENUES' : 'OPEN FLOOR'; }
   function mount(){ const G = GLx(), v = V(), r = cur(), box = S.el && S.el.querySelector('#rmDrum');
     if (box && G && G.mountDrums && !box.firstChild) G.mountDrums(box, { lock: r ? ['size'] : [], lockWhy: { size: 'THE FIELD IS FIXED ONCE THE ROOM EXISTS · START A NEW CONTEST FOR ANOTHER SIZE' }, changed: k => { const r2 = cur(); if (r2 && k === 'turn') { r2.play = v.contest().play; save(); } prev(); const h = S.el.querySelector('.rm-h .rm-k'); if (h && r2) h.textContent = hdr(r2); } });
     prev(); passPrev(); }
-  function prev(){ const G = GLx(), el = S.el && S.el.querySelector('#rmPrev'); if (!el || !G || !G.previewHTML) return; let ph = G.previewHTML(); try { const c = V().contest(); if (S.view !== 'room' && !draft().name.trim() && c.name) ph = ph.split('EARNDUEL · ' + esc(String(c.name).toUpperCase())).join('EARNDUEL · YOUR CONTEST'); } catch (e) {} /* R402: no name typed, no made-up name on the preview */
+  function prev(){ const G = GLx(), el = S.el && S.el.querySelector('#rmPrev'); if (!el || !G || !G.previewHTML) return; let ph = G.previewHTML(); try { const c = V().contest(); if (S.view === 'create' && !draft().name.trim() && c.name) ph = ph.split('EARNDUEL · ' + esc(String(c.name).toUpperCase())).join('EARNDUEL · YOUR CONTEST'); } catch (e) {} /* R402: no name typed, no made-up name on the preview */
     el.innerHTML = '<span class="rm-k">PREVIEW · THE OPENING TITLE ON AIR</span>' + ph; }
   /* R280: the pass as it will be sent, redrawn as the name is typed */
   function passPrev(){ const el = S.el && S.el.querySelector('#rmPass'), K = kit(), r = cur(); if (!el || !K || !r) return; const n = S.el.querySelector('#r7PName'), name = n ? n.value : '';
     const seed = 2 + live(r).length; let svg = ''; try { svg = K.renderInvite(S.pv, { name, seed, seat: 'C-' + pad(seed) }); } catch (e) { svg = ''; }
     el.innerHTML = '<div class="rm-pvtabs" role="tablist" aria-label="What they receive">' + [['pass', 'Boarding pass'], ['wallet', 'Wallet pass'], ['email', 'Email']].map(t => '<button role="tab" aria-selected="' + (S.pv === t[0]) + '" data-r7pv="' + t[0] + '">' + t[1] + '</button>').join('') + '</div><div class="rm-pvart ' + S.pv + (name.trim() ? '' : ' ghost') + '">' + svg + '</div><p class="rm-note">' + (name.trim() ? 'This is what ' + esc(name.trim().split(/\s+/)[0]) + ' receives: seat ' + 'C-' + pad(seed) + ' on joining, a link that is theirs alone.' : 'Type a name: the pass is drawn as it will be sent.') + '</p>'; }
   function thumb(r, p, i){ if (S.thumbs[p.id]) return S.thumbs[p.id]; const K = kit(); let svg = ''; try { svg = K ? K.renderInvite('pass', { name: p.name, seed: 2 + i, seat: p.seat || 'C-' + pad(2 + i), token: p.token, link: passLink(r, p) }) : ''; } catch (e) {} return S.thumbs[p.id] = svg; }
-  function hdr(r){ const c = V().contest(); return esc(r.name).toUpperCase() + ' · ' + playName(c.play) + ' · ' + c.size + ' TRADERS'; }
-  function htmlCreate(){ const d = draft();
-    return '<header class="rm-h"><span class="rm-k">NEW CONTEST · 1 OF 3 · THE ROOM</span><button class="rm-x" data-r7="close" aria-label="Close">×</button></header>' +
+  /* R403 (teammate line) · the sheet is four views behind one stepper (1 the room · 2 passes · 3 go live), each with its
+     action pinned at its foot. The show is set in one place (step 1; Edit settings reopens it filled in), step 3 shows it
+     read-only, and the browser's Back walks back through the steps, then closes the sheet. */
+  const fieldLine = n => n === 1 ? 'Solo · just you' : n + ' traders';
+  function hdr(r){ const c = V().contest(); return esc(r.name).toUpperCase() + ' · ' + playName(c.play) + ' · ' + (c.size === 1 ? 'SOLO' : c.size + ' TRADERS'); }
+  function stepsNav(r){ const at = S.view === 'create' || S.view === 'edit' ? 1 : S.view === 'passes' ? 2 : 3, on = !!r;
+    const st = (n, k, lab) => '<button type="button" class="rm-step' + (at === n ? ' cur' : at > n ? ' done' : '') + '" data-r7go="' + k + '"' + (at === n ? ' aria-current="step"' : '') + (on || n === 1 ? '' : ' disabled') + '><i>' + n + '</i><span>' + lab + '</span></button>';
+    return '<nav class="rm-stepper" aria-label="Contest steps">' + st(1, r ? 'edit' : 'create', 'The room') + '<b aria-hidden="true"></b>' + st(2, 'passes', 'Passes') + '<b aria-hidden="true"></b>' + st(3, 'golive', 'Go live') + '</nav>'; }
+  function head(r, kicker){ return '<header class="rm-h"><div class="rm-hl"><span class="rm-k">' + kicker + '</span>' + stepsNav(r) + '</div><button class="rm-x" data-r7="close" aria-label="Close">×</button></header>'; }
+  function side(r, d){ const sp = r && S.view !== 'edit' ? r.sponsor : d && d.sponsor; return '<div class="rm-side"><div id="rmPrev" class="rm-mon"></div>' + (r ? '<span class="rm-pmeta">' + esc(timingLine(r)).toUpperCase() + '</span>' : '') + '<span class="rm-psp">' + (sp ? 'PRESENTED BY ' + esc(sp).toUpperCase() : '') + '</span></div>'; }
+  /* step 1: one form for a new room and for editing it (the field is fixed once the room exists, R276) */
+  function htmlCreate(mode){ const d = draft(), r = (mode || S.view) === 'edit' ? cur() : null;
+    return head(r, r ? 'CONTEST SETTINGS · ' + esc(r.name).toUpperCase() : 'NEW CONTEST') +
       '<div class="rm-body"><div class="rm-form">' +
       '<label class="rm-f"><span>Name</span><input id="r7Name" maxlength="48" placeholder="Name your contest, e.g. Thursday Open" value="' + esc(d.name) + '" required></label>' +
-      '<div class="rm-f"><span>The show <i>spin a drum, tap a value or use the arrow keys</i></span><div id="rmDrum" class="rm-drum"></div><em>The field is fixed once the room exists; the format and the times stay open until the bell.</em></div>' +
+      '<div class="rm-f"><span>The show <i>' + (r ? 'drag, scroll or tap a value; changes apply as you make them' : 'spin a drum, tap a value or use the arrow keys') + '</i></span><div id="rmDrum" class="rm-drum"></div><em>' + (r ? 'The field is fixed now that the room exists. Format, venue and times stay open until the bell.' : 'The field is fixed once the room exists; the format and the times stay open until the bell.') + '</em></div>' +
       '<div class="rm-f"><span>When</span><div class="rm-line">' + seg('mode', [['now', 'Now'], ['at', 'At a time']], d.mode) + (d.mode === 'at' ? '<input id="r7At" type="time" value="' + esc(d.at) + '" aria-label="Start time">' : '') + '</div></div>' +
       '<label class="rm-f"><span>Sponsorship <i>optional</i></span><input id="r7Sp" maxlength="40" placeholder="Presented by …" value="' + esc(d.sponsor) + '"></label>' +
       (S.err ? '<p class="rm-err" role="alert">' + esc(S.err) + '</p>' : '') +
-      '<div class="rm-actbar"><button class="rm-go" data-r7="create"' + (d.name.trim() ? '' : ' aria-disabled="true"') + '>Create the room</button><span class="rm-hint">Type a name to create the room</span></div>' + /* R402: the action stays in reach on a short window and says why it waits */
+      (r ? '<div class="rm-actbar"><button class="rm-go" data-r7="save"' + (d.name.trim() ? '' : ' aria-disabled="true"') + '>Save and continue</button><button class="rm-ghost" data-r7go="passes">Cancel</button><span class="rm-hint">Type a name to save</span></div>'
+         : '<div class="rm-actbar"><button class="rm-go" data-r7="create"' + (d.name.trim() ? '' : ' aria-disabled="true"') + '>Create the room</button><span class="rm-hint">Type a name to create the room</span></div>') + /* R402: the action stays in reach on a short window and says why it waits */
       '<p class="rm-note">Invite-only. The open lobby and qualifiers are shelved; markets and house rules use the house defaults.</p>' +
-      '</div><div class="rm-side"><div id="rmPrev" class="rm-mon"></div>' + (d.sponsor ? '<span class="rm-psp">PRESENTED BY ' + esc(d.sponsor).toUpperCase() + '</span>' : '') + '</div></div>'; }
-  function htmlRoom(r){ const v = V(), started = v.contest().startedAt !== null, n = joined(r), L = live(r), isFull = full(r);
+      '</div>' + side(r, d) + '</div>'; }
+  /* step 2: the passes */
+  function htmlPasses(r){ const v = V(), started = v.contest().startedAt !== null, n = joined(r), L = live(r), isFull = full(r), solo = r.size === 1;
     const slots = []; slots.push('<li class="rm-slot host"><b>C-01</b><span>You · host</span><i data-s="ready">Ready</i></li>');
     L.forEach(p => slots.push('<li class="rm-slot" data-s="' + p.status + '"><b>' + esc(p.seat || '—') + '</b><span>' + esc(p.name) + '</span><i data-s="' + p.status + '">' + LBL[p.status] + '</i></li>'));
     for (let i = 1 + L.length; i < r.size; i++) slots.push('<li class="rm-slot empty"><b>—</b><span>Open seat</span><i>No pass yet</i></li>');
@@ -126,39 +138,74 @@ var ROOM7 = (function(){
       return '<li class="rm-pass' + (rv ? ' rv' : '') + '"><div class="rm-thumb" aria-hidden="true">' + thumb(r, p, r.passes.indexOf(p)) + '</div><div class="rm-stub"><span class="rm-k">BOARDING PASS · ' + esc(r.name).toUpperCase() + '</span><b>' + esc(p.name) + '</b><span class="rm-tk">' + (p.seat ? 'SEAT ' + esc(p.seat) + ' · ' : '') + 'TOKEN ' + esc(p.token.slice(0, 4) + '·' + p.token.slice(4)) + (p.contact ? ' · ' + esc(p.contact) : '') + '</span></div>' +
         '<ol class="rm-steps" aria-label="Status: ' + LBL[p.status] + '">' + ORDER.map(s => '<li class="' + (rv ? '' : ORDER.indexOf(s) <= ORDER.indexOf(p.status) ? 'on' : '') + '">' + LBL[s] + '</li>').join('') + '</ol>' +
         '<div class="rm-pa">' + (rv ? '<span class="rm-sim">REVOKED</span>' : (sim ? '<span class="rm-sim">SIMULATED</span>' : '') + '<button data-r7="copy" data-u="' + esc(passLink(r, p)) + '">Copy pass link</button>' + (ORDER.indexOf(p.status) < 3 && !started ? '<button data-r7="sim" data-id="' + esc(p.id) + '" title="Rehearsal: seat this pass on a free rehearsal trader">Rehearse join</button>' : '') + (started ? '' : '<button class="rm-rv' + (armed ? ' armed' : '') + '" data-r7="revoke" data-id="' + esc(p.id) + '">' + (armed ? 'Revoke?' : '×') + '</button>')) + '</div></li>'; }).join('');
-    return '<header class="rm-h"><span class="rm-k">' + hdr(r) + '</span><button class="rm-x" data-r7="close" aria-label="Close">×</button></header>' +
+    return head(r, hdr(r)) +
       '<div class="rm-body"><div class="rm-form">' +
-      '<section class="rm-sec"><span class="rm-k">2 OF 3 · THE PASSES</span><div class="rm-count"><b>Joined ' + n + ' of ' + r.size + '</b><span>' + L.length + ' pass' + (L.length === 1 ? '' : 'es') + ' out · ' + (isFull ? 'the room is full: invites are closed' : (r.size - 1 - L.length) + ' seat' + (r.size - 1 - L.length === 1 ? '' : 's') + ' to fill') + '</span></div>' +
+      '<section class="rm-sec"><span class="rm-k">2 OF 3 · THE PASSES</span>' +
+      (solo ? '<div class="rm-count"><b>Solo · just you</b><span>A solo session needs no passes. Go live when you are ready.</span></div>'
+            : '<div class="rm-count"><b>Joined ' + n + ' of ' + r.size + '</b><span>' + L.length + ' pass' + (L.length === 1 ? '' : 'es') + ' out · ' + (isFull ? 'the room is full: invites are closed' : (r.size - 1 - L.length) + ' seat' + (r.size - 1 - L.length === 1 ? '' : 's') + ' to fill') + '</span></div>') +
       '<ul class="rm-slots">' + slots.join('') + '</ul>' +
-      '<div class="rm-link"><span>Room link</span><code>' + esc(roomLink(r)) + '</code><button data-r7="copy" data-u="' + esc(roomLink(r)) + '">Copy</button></div>' +
-      (isFull || started ? '<p class="rm-note">' + (started ? 'The contest has started: passes are locked.' : 'The room is full. Revoke a pass to open a seat.') + '</p>' :
+      (solo ? '' : '<div class="rm-link"><span>Room link</span><code>' + esc(roomLink(r)) + '</code><button data-r7="copy" data-u="' + esc(roomLink(r)) + '">Copy</button></div>') +
+      (solo ? '' : isFull || started ? '<p class="rm-note">' + (started ? 'The contest has started: passes are locked.' : 'The room is full. Revoke a pass to open a seat.') + '</p>' :
         '<div class="rm-inv"><input id="r7PName" maxlength="40" placeholder="Name" aria-label="Invitee name (required)" autocomplete="off"><input id="r7PContact" maxlength="80" placeholder="Email or phone (optional)" aria-label="Contact (optional)" autocomplete="off"><button class="rm-go sm" data-r7="add">Send pass</button></div><div id="rmPass" class="rm-passprev' + (Date.now() - S.sentAt < 900 ? ' sent' : '') + '"></div>' +
         (dir.length ? '<div class="rm-dir"><span>Rehearsal traders</span>' + dir.map(d => '<button data-r7="pick" data-id="' + esc(d.id) + '" data-n="' + esc(d.name || d.id) + '">' + esc(d.name || d.id) + '</button>').join('') + '</div>' : '')) +
       (S.err ? '<p class="rm-err" role="alert">' + esc(S.err) + '</p>' : '') +
       '<ul class="rm-passes">' + passes + '</ul></section>' +
+      '<div class="rm-actbar"><button class="rm-ghost" data-r7go="edit">← Settings</button><button class="rm-go" data-r7go="golive">Next: Go live →</button></div>' +
+      '</div>' + side(r) + '</div>'; }
+  /* step 3: the show as it is set (read-only; Edit settings goes back to step 1), what still blocks, and Go live */
+  function htmlGoLive(r){ const v = V(), c = v.contest(), G = GLx(); let venueName = ''; try { if (c.play === 'canvas' && v.venueNow) venueName = (v.venueNow() || {}).name || ''; } catch (e) {}
+    const nR = (() => { try { return window.__V3 && G ? (G.timelineHTML().match(/class="tseg (?:round|final)/g) || []).length : 0; } catch (e) { return 0; } })();
+    let tl = ''; try { tl = G ? G.timelineHTML() : ''; } catch (e) {}
+    const row = (k, val) => '<div class="rm-sum-r"><span>' + k + '</span><b>' + val + '</b></div>';
+    let w = ''; try { const g = window.__V3.GL().gate(); if (!g.ok) w = String(g.why || ''); } catch (e) {}
+    return head(r, hdr(r)) +
+      '<div class="rm-body"><div class="rm-form">' +
       '<section class="rm-sec"><span class="rm-k">3 OF 3 · GO LIVE</span>' +
-      '<div class="rm-f"><span>The show <i>the field is fixed; the format and times stay open until the bell</i></span><div id="rmDrum" class="rm-drum"></div></div>' +
-      '<div class="rm-gl"><span>Timing</span><b>' + esc(timingLine(r)) + '</b><button data-r7="tnow"' + (r.timing.mode === 'now' ? ' hidden' : '') + '>Make it now</button></div>' +
-      '<div class="rm-gl"><span>Sponsorship</span><input id="r7Sp2" maxlength="40" placeholder="No sponsor · Presented by …" value="' + esc(r.sponsor || '') + '"></div>' +
-      (() => { let w = ''; try { const g = window.__V3.GL().gate(); if (!g.ok) w = String(g.why || ''); } catch (e) {} return w ? '<p class="rm-err" role="status">Before going live: ' + esc(w.charAt(0) + w.slice(1).toLowerCase()) + (/SEAT CHECK/.test(w) ? '. Go live opens it.' : '') + '</p>' : ''; })() + '<button class="rm-go" data-r7="live">Go live · open the doors</button><p class="rm-note">Going live opens the doors; you ring the bell when the room is ready. Anyone not joined by the bell stays out.</p></section>' +
-      '</div><div class="rm-side"><div id="rmPrev" class="rm-mon"></div><span class="rm-pmeta">' + esc(timingLine(r)).toUpperCase() + '</span>' + (r.sponsor ? '<span class="rm-psp">PRESENTED BY ' + esc(r.sponsor).toUpperCase() + '</span>' : '') + '</div></div>'; }
-  function paint(force){ if (!S.el || S.el.hidden) return; const v = V(); if (!v) return; const r = cur(); if (S.view === 'room' && !r) S.view = 'create'; if (r) sync();
-    const h = S.view === 'room' ? htmlRoom(r) : htmlCreate(); if (!force && h === S.last) return;
+      '<div class="rm-sum"><div class="rm-sum-h"><b>The show</b><button class="rm-ghost sm" data-r7go="edit">Edit settings</button></div>' +
+      row('Format', ({ floor: 'Open Floor', paper: 'Paper', canvas: 'Venues' })[c.play] + (venueName ? ' · ' + esc(venueName) : '')) +
+      row('Field', esc(fieldLine(c.size))) +
+      row('Pre-show', c.preshowMin ? c.preshowMin + ' min' : 'None') +
+      row('Rounds', (nR || 1) + ' × ' + c.roundMin + ' min' + (nR > 1 ? (c.breakMin ? ' · ' + c.breakMin + '-min breaks' : ' · no breaks') : '')) +
+      row('Timing', esc(timingLine(r))) +
+      row('Sponsorship', r.sponsor ? esc(r.sponsor) : 'None') +
+      (tl ? '<div class="rm-sum-tl">' + tl + '</div>' : '') + '</div>' +
+      (w ? '<p class="rm-err" role="status">Before going live: ' + esc(w.charAt(0) + w.slice(1).toLowerCase()) + (/SEAT CHECK/.test(w) ? '. Go live opens it.' : '') + '</p>' : '') +
+      '<p class="rm-note">Going live opens the doors; you ring the bell when the room is ready. Anyone not joined by the bell stays out.</p></section>' +
+      '<div class="rm-actbar"><button class="rm-ghost" data-r7go="passes">← Passes</button><button class="rm-go" data-r7="live">Go live · open the doors</button></div>' +
+      '</div>' + side(r) + '</div>'; }
+  const htmlRoom = r => S.view === 'golive' ? htmlGoLive(r) : htmlPasses(r);
+  /* the steps join the browser's history: Back goes to the step before, then closes the sheet */
+  function nav(view, push){ const r = cur(); if (!r && view !== 'create') view = 'create';
+    if (view === 'edit' && S.view !== 'edit') { const t = r.timing || {}; const at = t.at ? new Date(t.at) : null; S.draft = { name: r.name, mode: t.mode || 'now', at: at ? pad(at.getHours()) + ':' + pad(at.getMinutes()) : '', sponsor: r.sponsor || '' }; }
+    S.view = view; S.err = ''; paint(true);
+    if (push === 'replace') { try { history.replaceState({ r7: view, d: S.depth || 1 }, ''); } catch (e) {} }
+    else if (push !== false) { try { S.depth = (S.depth || 0) + 1; history.pushState({ r7: view, d: S.depth }, ''); } catch (e) {} }
+    setTimeout(() => { const f = S.el && S.el.querySelector(view === 'create' || view === 'edit' ? '#r7Name' : view === 'passes' ? '#r7PName' : '[data-r7="live"]'); if (f) f.focus(); }, 30); }
+  function onPop(e){ if (S.closing) { S.closing = false; return; } const st = e.state;
+    if (st && st.r7) { S.depth = st.d || 1; if (!isOpen()) { ensure(); S.el.hidden = false; } nav(st.r7, false); }
+    else if (isOpen()) { S.depth = 0; if (S.el) S.el.hidden = true; } }
+  function saveEdit(){ const r = cur(), v = V(), d = draft(); if (!r || !v) return; const name = d.name.trim();
+    if (!name) { S.err = 'The room needs a name.'; paint(true); return; }
+    if (d.mode === 'at' && !/^\d\d:\d\d$/.test(d.at)) { S.err = 'Pick a time, or choose Now.'; paint(true); return; }
+    r.name = name; v.setCfg({ name }); setTiming(d.mode, d.at); setSponsor(d.sponsor); save(); S.thumbs = {}; v.toast('CONTEST SAVED · ' + name.toUpperCase()); nav('passes', 'replace'); /* Back does not reopen the form just saved */ }
+  function paint(force){ if (!S.el || S.el.hidden) return; const v = V(); if (!v) return; const r = cur(); if (S.view !== 'create' && !r) S.view = 'create'; if (S.view === 'create' && r) S.view = 'passes'; if (r) sync();
+    const h = S.view === 'passes' || S.view === 'golive' ? htmlRoom(r) : htmlCreate(); if (!force && h === S.last) return;
     const a = document.activeElement, id = a && a.id, ss = a && a.selectionStart; const keepName = S.el.querySelector('#r7PName') ? S.el.querySelector('#r7PName').value : ''; S.el.innerHTML = '<div class="rm-card">' + h + '</div>'; S.last = h; const pn = S.el.querySelector('#r7PName'); if (pn && keepName && id === 'r7PName') pn.value = keepName; mount();
     if (id) { const f = document.getElementById(id); if (f) { f.focus(); try { if (ss != null) f.setSelectionRange(ss, ss); } catch (e) {} } } }
   function addFromForm(){ const n = S.el.querySelector('#r7PName'), c = S.el.querySelector('#r7PContact'); const p = invite(n && n.value, c && c.value); if (p) { const v = V(); v.toast('PASS SENT · ' + p.name.toUpperCase()); S.sentAt = Date.now(); if (n) n.value = ''; if (c) c.value = ''; } paint(true); const n2 = S.el.querySelector('#r7PName'); if (n2) n2.focus(); }
   function copy(u){ const v = V(); if (!u) { const st = typeof ROOMNET7 !== 'undefined' ? ROOMNET7.state : ''; v.toast(st === 'down' ? 'THE ROOM SERVICE IS NOT REACHABLE · NO PASS LINK UNTIL IT IS (RETRYING)' : st === 'nosignin' ? 'THIS CONSOLE CANNOT CREATE ROOMS ON THE SERVICE YET · NO PASS LINK' : 'SENDING THE PASS TO THE ROOM SERVICE · ONE MOMENT'); return; } try { navigator.clipboard.writeText(u).then(() => v.toast('LINK COPIED'), () => v.toast(u)); } catch (e) { v.toast(u); } }
-  function onClick(e){ const b = e.target.closest('[data-r7], [data-r7set], [data-r7pv]'); if (!b) { if (e.target === S.el) close(); return; }
+  function onClick(e){ const g = e.target.closest('[data-r7go]'); if (g) { if (!g.disabled) nav(g.dataset.r7go); return; }
+    const b = e.target.closest('[data-r7], [data-r7set], [data-r7pv]'); if (!b) { if (e.target === S.el) close(); return; }
     if (b.dataset.r7pv) { S.pv = b.dataset.r7pv; passPrev(); return; }
     if (b.dataset.r7set) { const d = draft(), k = b.dataset.r7set, val = b.dataset.v; d[k] = k === 'size' ? +val : val; if (k === 'mode' && val === 'at' && !d.at) { const t = new Date(Date.now() + 30 * 60000); d.at = pad(t.getHours()) + ':' + pad(Math.floor(t.getMinutes() / 5) * 5); } paint(true); return; }
     const a = b.dataset.r7;
-    if (a === 'close') close(); else if (a === 'create') createRoom(); else if (a === 'add') addFromForm();
+    if (a === 'close') close(); else if (a === 'create') { if (createRoom()) { try { history.replaceState({ r7: 'passes', d: S.depth || 1 }, ''); } catch (x) {} } } else if (a === 'save') saveEdit(); else if (a === 'add') addFromForm();
     else if (a === 'pick') { const p = invite(b.dataset.n, '', b.dataset.id); if (p) V().toast('PASS SENT · ' + p.name.toUpperCase()); paint(true); }
     else if (a === 'copy') copy(b.dataset.u); else if (a === 'sim') simJoin(b.dataset.id); else if (a === 'revoke') revoke(b.dataset.id);
     else if (a === 'tnow') { setTiming('now'); paint(true); } else if (a === 'live') goLive(); }
   function onInput(e){ const t = e.target, d = draft();
     if (t.id === 'r7PName') { passPrev(); return; }
-    if (t.id === 'r7Name') { d.name = t.value; S.err = ''; if (t.value.trim()) { try { V().setCfg({ name: t.value.trim() }); } catch (e) {} } prev(); const g = S.el.querySelector('[data-r7="create"]'); if (g) g.setAttribute('aria-disabled', String(!t.value.trim())); }
+    if (t.id === 'r7Name') { d.name = t.value; S.err = ''; if (t.value.trim() && S.view === 'create') { try { V().setCfg({ name: t.value.trim() }); } catch (e) {} } prev(); const g = S.el.querySelector('[data-r7="create"], [data-r7="save"]'); if (g) g.setAttribute('aria-disabled', String(!t.value.trim())); }
     else if (t.id === 'r7Sp') { d.sponsor = t.value; const sp = S.el.querySelector('.rm-side .rm-psp'); if (sp) sp.textContent = t.value.trim() ? 'PRESENTED BY ' + t.value.trim().toUpperCase() : ''; } else if (t.id === 'r7At') d.at = t.value;
     else if (t.id === 'r7Sp2') setSponsor(t.value); }
   /* after a reload the console's contest keeps its id but not the room's name, size or play: put them back */
@@ -168,17 +215,17 @@ var ROOM7 = (function(){
   function init(){ if ((typeof WATCHMODE !== 'undefined' && WATCHMODE) || (typeof TESTSEAT_TAB !== 'undefined' && TESTSEAT_TAB)) return; setTimeout(() => { try { restore(); } catch (e) {} }, 600); setInterval(() => { try { sync(); if (isOpen() && !document.activeElement.matches('#r7Sheet input')) paint(false); } catch (e) {} }, 1000); }
 
   function evals(){ const R = [], add = (n, ok, d) => R.push({ name: n, ok: !!ok, detail: d || '' }), v = V(); if (!v || !v.host()) return R; const r = cur();
-    add('R279 · New contest carries the drum: format, field, pre-show, round and break, with the run of show it builds (breaks drawn)', (() => { const G = GLx(); if (!G || !G.mountDrums) return false; const d0 = document.createElement('div'); G.mountDrums(d0, { lock: ['size'] }); const ks = [...d0.querySelectorAll('.gl-drum-col')].map(c => c.dataset.drum); return ['turn', 'size', 'pre', 'round', 'break'].every(k => ks.includes(k)) && !!d0.querySelector('.gl-tl .tseg') && /id="rmDrum"/.test(htmlCreate()); })(), 'the Go live drum, mounted in step 1 and in Go live (field locked once the room exists)');
+    add('R279 · New contest carries the drum: format, field, pre-show, round and break, with the run of show it builds (breaks drawn)', (() => { const G = GLx(); if (!G || !G.mountDrums) return false; const d0 = document.createElement('div'); G.mountDrums(d0, { lock: ['size'] }); const ks = [...d0.querySelectorAll('.gl-drum-col')].map(c => c.dataset.drum); return ['turn', 'size', 'pre', 'round', 'break'].every(k => ks.includes(k)) && !!d0.querySelector('.gl-tl .tseg') && /id="rmDrum"/.test(htmlCreate('create')); })(), 'the Go live drum, mounted in step 1 and in Go live (field locked once the room exists)');
     add('R245 · Reveal is off the format drum', (() => { const G = GLx(); if (!G || !G.mountDrums) return false; const d0 = document.createElement('div'); G.mountDrums(d0, {}); return !/Reveal/.test((d0.querySelector('[data-drum="turn"]') || {}).textContent || ''); })(), 'formats on the drum: Open Floor, Paper, Venues');
     add('R280 · while a name is typed, the pass is drawn as it will be sent (boarding pass, wallet pass, email)', (() => { const K = kit(); if (!K || !K.renderInvite) return false; return ['pass', 'wallet', 'email'].every(k => /Ada Test/.test(K.renderInvite(k, { name: 'Ada Test', seed: 3 }))); })(), 'the show kit draws an invitee’s pass from the same artwork');
-    add('R274 · New contest is room first: name and the drum, then passes, then Go live (the open lobby and qualifiers shelved)', /Create the room/.test((S.draft = S.draft || null, htmlCreate())) && !/lobby|qualif|market|house rule/i.test(htmlCreate().replace(/The open lobby and qualifiers are shelved; markets and house rules use the house defaults\./, '')), r ? 'room ' + r.name + ' · ' + r.size + ' traders' : 'no room yet: New contest opens step 1');
+    add('R274 · New contest is room first: name and the drum, then passes, then Go live (the open lobby and qualifiers shelved)', /Create the room/.test((S.draft = S.draft || null, htmlCreate('create'))) && !/lobby|qualif|market|house rule/i.test(htmlCreate('create').replace(/The open lobby and qualifiers are shelved; markets and house rules use the house defaults\./, '')), r ? 'room ' + r.name + ' · ' + r.size + ' traders' : 'no room yet: New contest opens step 1');
     { const t = { size: 2, passes: [] }; const p0 = { status: 'sent', history: [{ status: 'sent' }] }; stamp(p0, 'joined', true); const back = stamp(p0, 'opened', true);
       add('R275 · a boarding pass moves forward only: sent → opened → accepted → joined → ready (or revoked)', !back && p0.status === 'joined' && (!r || r.passes.every(p => p.history.every((h, i) => !i || h.status === 'revoked' || ORDER.indexOf(h.status) > ORDER.indexOf(p.history[i - 1].status)))), r ? r.passes.length + ' passes in this room' : 'checked on a test pass');
       add('R275 · every pass has its own token and its own link', !r || (new Set(r.passes.map(p => p.token)).size === r.passes.length && r.passes.every(p => p.token.length >= 9)), r ? 'tokens unique' : 'no room'); }
     add('R276 · the room size is fixed once the room exists, and invites close when it is full', !r || (r.size === v.contest().size && 1 + live(r).length <= r.size), r ? 'joined ' + joined(r) + ' of ' + r.size + ' · ' + (full(r) ? 'full: invites closed' : 'open seats') : 'no room');
     add('R276 · joined n of N counts the people actually seated', !r || joined(r) === 1 + live(r).filter(p => p.person && v.livest().invited.has(p.person)).length, r ? 'joined ' + joined(r) + ' · seated ' + (1 + v.livest().invited.size) : 'no room');
-    add('R277 · Go live is one line for the timing and one for sponsorship, with the preview', !r || (/Timing/.test(htmlRoom(r)) && /Sponsorship/.test(htmlRoom(r)) && /id="rmPrev"/.test(htmlRoom(r))), r ? timingLine(r) + ' · ' + (r.sponsor ? 'presented by ' + r.sponsor : 'no sponsor') : 'no room');
+    add('R277 · Go live is one line for the timing and one for sponsorship, with the preview (R403: step 3 shows the show read-only)', !r || (/Timing/.test(htmlGoLive(r)) && /Sponsorship/.test(htmlGoLive(r)) && /id="rmPrev"/.test(htmlGoLive(r)) && !/id="rmDrum"/.test(htmlGoLive(r))), r ? timingLine(r) + ' · ' + (r.sponsor ? 'presented by ' + r.sponsor : 'no sponsor') : 'no room');
     return R; }
-  return { restore, open, close, isOpen, createRoom, invite, revoke, simJoin, sync, setTiming, setSponsor, cur, joined, full, evals, init, save, paint, passLink, _S: S, KEY };
+  return { restore, open, close, isOpen, nav, view: () => S.view, createRoom, invite, revoke, simJoin, sync, setTiming, setSponsor, cur, joined, full, evals, init, save, paint, passLink, _S: S, KEY };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ROOM7.init()); else ROOM7.init(); }

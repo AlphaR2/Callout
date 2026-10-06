@@ -31,6 +31,7 @@ if __name__=='__main__':
     errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
     pg.goto('file://'+os.path.abspath('perch-producer-v7.html')); pg.wait_for_timeout(1500)
     pg.get_by_role('button', name='Resume').click(); pg.wait_for_timeout(1000)
+    pg.get_by_role('dialog', name='New contest').get_by_role('navigation', name='Contest steps').get_by_role('button', name=re.compile('Go live')).click(); pg.wait_for_timeout(700)  # R403
     pg.get_by_role('dialog', name='New contest').get_by_role('button', name='Go live · open the doors').click(); pg.wait_for_timeout(1200)
     sc=pg.get_by_role('dialog', name='Take your seat'); run(pg, sc, 'shots/gl_')
     print('   ready text:', sc.inner_text().split('Ready',1)[-1][:500].replace('\n',' | '))
