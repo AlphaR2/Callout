@@ -103,7 +103,7 @@ var RAIL7 = (function(){
     if (S.open === k) return;
     const prev = S.open;
     if (prev) { closeNow(prev, true); }
-    const sh = S.sheets[k]; S.open = k; S.lastFocus = btn || document.activeElement;
+    const sh = S.sheets[k]; S.open = k; S.lastFocus = btn || document.activeElement; try { if (typeof ROUTE7 !== 'undefined' && !document.body.classList.contains('v7-fresh')) ROUTE7.keep('rail.open', k); } catch (e) {} /* R405 */
     if (k === 'show') { paintQS(); const sv = sh.querySelector('[data-r7qsave]'); if (sv) { sv.disabled = false; sv.textContent = 'Save this set-up as a quick start'; } }
     document.body.classList.add('r7-open');
     sh.inert = false; sh.classList.remove('out'); sh.style.transform = '';
@@ -121,7 +121,7 @@ var RAIL7 = (function(){
     if (!swapping) { S.scrim.classList.remove('on'); document.body.classList.remove('r7-open'); }
   }
   function close(){
-    const k = S.open; if (!k) return; S.open = null; closeNow(k, false);
+    const k = S.open; if (!k) return; S.open = null; closeNow(k, false); try { if (typeof ROUTE7 !== 'undefined') ROUTE7.keep('rail.open', null); } catch (e) {}
     S.rail.querySelectorAll('[data-r7]').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-expanded', 'false'); });
     if (S.lastFocus && S.lastFocus.focus) try { S.lastFocus.focus({ preventScroll: true }); } catch (e) {}
   }

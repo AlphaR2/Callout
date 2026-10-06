@@ -148,10 +148,12 @@ var PAPERV7 = (function(){
     if (seat.model) S.term.set(seat.model);
     let h = ''; try { h = localStorage.getItem('ed.paper.handle') || ''; } catch (e) {} const inp = el.querySelector('input'); inp.value = h;
     el.querySelector('.ppv7-join .go').onclick = () => { const v = inp.value.trim().slice(0, 20); if (!v) { inp.focus(); return; } const id = 'seat-' + v.toLowerCase().replace(/[^a-z0-9]+/g, '-'); try { localStorage.setItem('ed.paper.handle', v); } catch (e) {} seat.join(id, v); S.me = id; S.term.setMe(id); el.querySelector('.ppv7-join em').textContent = 'Seated as ' + v; };
-    el.querySelector('.ppv7-min').onclick = () => { S.min = !S.min; el.dataset.min = S.min; el.querySelector('.ppv7-min').setAttribute('aria-pressed', S.min); el.querySelector('.ppv7-min').textContent = S.min ? 'Paper terminal' : (S.asHost ? '← Console' : 'Arena'); };
+    el.querySelector('.ppv7-min').onclick = () => { S.min = !S.min; el.dataset.min = S.min; el.querySelector('.ppv7-min').setAttribute('aria-pressed', S.min); el.querySelector('.ppv7-min').textContent = S.min ? 'Paper terminal' : (S.asHost ? '← Console' : 'Arena'); route(); };
     /* sweep (6 Oct) · opened by the host from My seat, the terminal is the host's own seat (the engine's "you", C-01): no handle to type, no second account */
     if (S.asHost) { try { seat.join('you', 'You'); } catch (e) {} S.me = 'you'; try { S.term.setMe('you'); } catch (e) {} el.querySelector('.ppv7-join').innerHTML = '<em class="ppv7-you">Your seat · C-01 · trades count for you</em>'; el.querySelector('.ppv7-min').textContent = '← Console'; el.dataset.host = 'true'; }
     document.body.classList.add('ppv7-term-on'); }
+  /* R405: the host's terminal is a page (#/room/<id>/terminal); minimised, the address is the console's */
+  function route(){ if (!S.asHost || typeof ROUTE7 === 'undefined') return; try { const r = typeof ROOM7 !== 'undefined' ? ROOM7.cur() : null; if (r) ROUTE7.set({ page: S.termEl && !S.min ? 'terminal' : 'console', id: r.id }); } catch (e) {} }
   function unmountTerm(){ if (S.term) { try { S.term.destroy(); } catch (e) {} S.term = null; } if (S.termEl) { S.termEl.remove(); S.termEl = null; } document.body.classList.remove('ppv7-term-on'); }
 
   function tick(){ const f = face(); if (!f) return;
@@ -199,6 +201,7 @@ var PAPERV7 = (function(){
     return R; }
 
   /* R223 · the host who plays opens their own terminal from the console */
-  return { init, tick, turnText, preflight, evals, _S: S, RS, isPaper, openTerm: o => { if (!isPaper()) throw new Error('not paper'); if (o && o.host) S.asHost = true; if (S.termEl && S.min) { S.termEl.querySelector('.ppv7-min').click(); return; } mountTerm(); }, closeTerm: () => unmountTerm() };
+  return { init, tick, turnText, preflight, evals, _S: S, RS, isPaper, openTerm: o => { if (!isPaper()) throw new Error('not paper'); if (o && o.host) S.asHost = true; if (S.termEl && S.min) { S.termEl.querySelector('.ppv7-min').click(); return; } if (S.termEl && !S.min) return; mountTerm(); route(); },
+    termOpen: () => !!(S.termEl && !S.min), minTerm: () => { if (S.termEl && !S.min) S.termEl.querySelector('.ppv7-min').click(); }, closeTerm: () => unmountTerm() };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => PAPERV7.init()); else PAPERV7.init(); }

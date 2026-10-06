@@ -40,7 +40,8 @@ var ROOM7 = (function(){
   /* R300: online, a pass's link carries the room service's room id and token, and exists only once the service has it */
   function roomLink(r){ return r.net ? base() + '#contest=' + r.net.id + '&role=seat' : r.links.seat; } /* R300: online, the room service's id */
   function passLink(r, p){ if (typeof ROOMNET7 !== 'undefined' && ROOMNET7.on()) return p.net && r.net ? (ROOMNET7.inviteBase() || base()) + '#contest=' + r.net.id + '&role=seat&pass=' + p.token : ''; return base() + '#contest=' + r.id + '&role=seat&pass=' + p.token; }
-  function draft(){ if (!S.draft) { const v = V(), c = v ? v.contest() : {}; S.draft = { name: '', mode: 'now', at: '', sponsor: '' }; } return S.draft; }
+  function draft(){ if (!S.draft) { let k = null; try { k = typeof ROUTE7 !== 'undefined' ? ROUTE7.get('newc.draft') : null; } catch (e) {} S.draft = Object.assign({ name: '', mode: 'now', at: '', sponsor: '' }, k || {}); } return S.draft; } /* R405: a half-typed New contest survives a refresh */
+  const keepDraft = () => { try { if (S.view === 'create' && typeof ROUTE7 !== 'undefined') ROUTE7.keep('newc.draft', S.draft); } catch (e) {} };
   const GLx = () => { try { return window.__V3.GL(); } catch (e) { return null; } };
   const kit = () => { try { return V().kit(); } catch (e) { return null; } };
 
@@ -90,11 +91,15 @@ var ROOM7 = (function(){
   function timingLine(r){ if (!r.timing || r.timing.mode === 'now') return 'Now · the doors open when you go live'; const d = new Date(r.timing.at), m = Math.round((r.timing.at - Date.now()) / 60000); return 'At ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + (m > 0 ? ' · in ' + (m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min') : ' · now'); }
 
   /* ---- the sheet ---- */
-  function open(view){ const v = V(); if (!v) return; if (v.ui().live) return; ensure(); const was = isOpen(); S.el.hidden = false; S.view = null; if (!was) S.depth = 0; nav(cur() ? (view === 'edit' || view === 'golive' ? view : 'passes') : 'create', true); }
-  function close(){ if (!S.el || S.el.hidden) return; S.el.hidden = true; const n = S.depth || 0; S.depth = 0; if (n > 0) { try { if (history.state && history.state.r7) { S.closing = true; history.go(-n); setTimeout(() => { S.closing = false; }, 600); } } catch (e) {} } }
+  function open(view){ const v = V(); if (!v) return; if (v.ui().live) return; ensure(); S.el.hidden = false; S.view = null; nav(cur() ? (view === 'edit' || view === 'golive' ? view : 'passes') : 'create', true); }
+  /* R405: the router shows a step for an address (no new address), and hides the page when the address leaves it */
+  function show(view){ const v = V(); if (!v || v.ui().live) return; ensure(); S.el.hidden = false; if (S.view !== view) { S.view = null; nav(cur() ? view : 'create', false); } }
+  function hide(){ if (S.el) S.el.hidden = true; }
+  function has(id){ return !!(id && load()[id]); }
+  function close(){ if (!S.el || S.el.hidden) return; S.el.hidden = true; try { if (typeof ROUTE7 !== 'undefined') { const r = cur(); ROUTE7.set(r ? { page: 'console', id: r.id } : { page: 'start' }); } } catch (e) {} }
   function isOpen(){ return !!(S.el && !S.el.hidden); }
   function ensure(){ if (S.el) return; S.el = document.createElement('div'); S.el.id = 'r7Sheet'; S.el.hidden = true; S.el.setAttribute('role', 'dialog'); S.el.setAttribute('aria-modal', 'true'); S.el.setAttribute('aria-label', 'New contest'); document.body.appendChild(S.el);
-    S.el.addEventListener('click', onClick); S.el.addEventListener('input', onInput); addEventListener('popstate', onPop); S.el.addEventListener('keydown', e => { if (e.key === 'Escape') close(); if (e.key === 'Enter' && e.target.matches('#r7PName, #r7PContact')) { e.preventDefault(); addFromForm(); } if (e.key === 'Enter' && e.target.matches('#r7Name')) { e.preventDefault(); if (S.view === 'edit') saveEdit(); else createRoom(); } }); }
+    S.el.addEventListener('click', onClick); S.el.addEventListener('input', onInput); S.el.addEventListener('keydown', e => { if (e.key === 'Escape') close(); if (e.key === 'Enter' && e.target.matches('#r7PName, #r7PContact')) { e.preventDefault(); addFromForm(); } if (e.key === 'Enter' && e.target.matches('#r7Name')) { e.preventDefault(); if (S.view === 'edit') saveEdit(); else { const made = createRoom(); if (made) { try { ROUTE7.keep('newc.draft', null); ROUTE7.set({ page: 'passes', id: made.id }, 'replace'); } catch (x) {} } } } }); }
   function seg(k, opts, val){ return '<div class="rm-seg" role="radiogroup">' + opts.map(o => '<button type="button" role="radio" aria-checked="' + (String(o[0]) === String(val)) + '" data-r7set="' + k + '" data-v="' + o[0] + '">' + esc(o[1]) + '</button>').join('') + '</div>'; }
   function playName(p){ return p === 'paper' ? 'PAPER' : p === 'canvas' ? 'VENUES' : 'OPEN FLOOR'; }
   function mount(){ const G = GLx(), v = V(), r = cur(), box = S.el && S.el.querySelector('#rmDrum');
@@ -115,7 +120,7 @@ var ROOM7 = (function(){
   function stepsNav(r){ const at = S.view === 'create' || S.view === 'edit' ? 1 : S.view === 'passes' ? 2 : 3, on = !!r;
     const st = (n, k, lab) => '<button type="button" class="rm-step' + (at === n ? ' cur' : at > n ? ' done' : '') + '" data-r7go="' + k + '"' + (at === n ? ' aria-current="step"' : '') + (on || n === 1 ? '' : ' disabled') + '><i>' + n + '</i><span>' + lab + '</span></button>';
     return '<nav class="rm-stepper" aria-label="Contest steps">' + st(1, r ? 'edit' : 'create', 'The room') + '<b aria-hidden="true"></b>' + st(2, 'passes', 'Passes') + '<b aria-hidden="true"></b>' + st(3, 'golive', 'Go live') + '</nav>'; }
-  function head(r, kicker){ return '<header class="rm-h"><div class="rm-hl"><span class="rm-k">' + kicker + '</span>' + stepsNav(r) + '</div><button class="rm-x" data-r7="close" aria-label="Close">×</button></header>'; }
+  function head(r, kicker){ return '<header class="rm-h"><div class="rm-hl"><span class="rm-k">' + kicker + '</span>' + stepsNav(r) + '</div><button class="rm-x rm-back" data-r7="close" aria-label="Close">' + (r ? '← Console' : '← Start screen') + '</button></header>'; } /* R405: a page, so the way out says where it goes */
   function side(r, d){ const sp = r && S.view !== 'edit' ? r.sponsor : d && d.sponsor; return '<div class="rm-side"><div id="rmPrev" class="rm-mon"></div>' + (r ? '<span class="rm-pmeta">' + esc(timingLine(r)).toUpperCase() + '</span>' : '') + '<span class="rm-psp">' + (sp ? 'PRESENTED BY ' + esc(sp).toUpperCase() : '') + '</span></div>'; }
   /* step 1: one form for a new room and for editing it (the field is fixed once the room exists, R276) */
   function htmlCreate(mode){ const d = draft(), r = (mode || S.view) === 'edit' ? cur() : null;
@@ -184,12 +189,9 @@ var ROOM7 = (function(){
     if (view === 'create') { try { const v = V(), n = v.contest().size, F = [1, 2, 4, 8, 16]; if (F.indexOf(n) < 0) { const near = F.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a, 4); v.setCfg({ size: near }); } } catch (e) {} } /* sweep: a field left by the last show (a room that went live short, e.g. 3) snaps to a field the drum has */
     if (view === 'edit' && S.view !== 'edit') { const t = r.timing || {}; const at = t.at ? new Date(t.at) : null; S.draft = { name: r.name, mode: t.mode || 'now', at: at ? pad(at.getHours()) + ':' + pad(at.getMinutes()) : '', sponsor: r.sponsor || '' }; }
     S.view = view; S.err = ''; paint(true);
-    if (push === 'replace') { try { history.replaceState({ r7: view, d: S.depth || 1 }, ''); } catch (e) {} }
-    else if (push !== false) { try { S.depth = (S.depth || 0) + 1; history.pushState({ r7: view, d: S.depth }, ''); } catch (e) {} }
+    if (push !== false) { try { if (typeof ROUTE7 !== 'undefined') ROUTE7.set(routeOf(view), push === 'replace' ? 'replace' : 'push'); } catch (e) {} } /* R405: the step has an address */
     setTimeout(() => { const f = S.el && S.el.querySelector(view === 'create' || view === 'edit' ? '#r7Name' : view === 'passes' ? '#r7PName' : '[data-r7="live"]'); if (f) f.focus(); }, 30); }
-  function onPop(e){ if (S.closing) { S.closing = false; return; } const st = e.state;
-    if (st && st.r7) { S.depth = st.d || 1; if (!isOpen()) { ensure(); S.el.hidden = false; } nav(st.r7, false); }
-    else if (isOpen()) { S.depth = 0; if (S.el) S.el.hidden = true; } }
+  function routeOf(view){ const r = cur(); return view === 'create' || !r ? { page: 'new' } : { page: view === 'edit' ? 'settings' : view, id: r.id }; }
   function saveEdit(){ const r = cur(), v = V(), d = draft(); if (!r || !v) return; const name = d.name.trim();
     if (!name) { S.err = 'The room needs a name.'; paint(true); return; }
     if (d.mode === 'at' && !/^\d\d:\d\d$/.test(d.at)) { S.err = 'Pick a time, or choose Now.'; paint(true); return; }
@@ -203,13 +205,13 @@ var ROOM7 = (function(){
   function onClick(e){ const g = e.target.closest('[data-r7go]'); if (g) { if (!g.disabled) nav(g.dataset.r7go); return; }
     const b = e.target.closest('[data-r7], [data-r7set], [data-r7pv]'); if (!b) { if (e.target === S.el) close(); return; }
     if (b.dataset.r7pv) { S.pv = b.dataset.r7pv; passPrev(); return; }
-    if (b.dataset.r7set) { const d = draft(), k = b.dataset.r7set, val = b.dataset.v; d[k] = k === 'size' ? +val : val; if (k === 'mode' && val === 'at' && !d.at) { const t = new Date(Date.now() + 30 * 60000); d.at = pad(t.getHours()) + ':' + pad(Math.floor(t.getMinutes() / 5) * 5); } paint(true); return; }
+    if (b.dataset.r7set) { const d = draft(), k = b.dataset.r7set, val = b.dataset.v; d[k] = k === 'size' ? +val : val; if (k === 'mode' && val === 'at' && !d.at) { const t = new Date(Date.now() + 30 * 60000); d.at = pad(t.getHours()) + ':' + pad(Math.floor(t.getMinutes() / 5) * 5); } keepDraft(); paint(true); return; }
     const a = b.dataset.r7;
-    if (a === 'close') close(); else if (a === 'create') { if (createRoom()) { try { history.replaceState({ r7: 'passes', d: S.depth || 1 }, ''); } catch (x) {} } } else if (a === 'save') saveEdit(); else if (a === 'fresh') { if (!S.armNew) { S.armNew = true; paint(true); setTimeout(() => { if (S.armNew) { S.armNew = false; if (isOpen()) paint(true); } }, 4000); } else { S.armNew = false; try { HOME7.discard(); } catch (x) {} S.draft = null; nav('create', 'replace'); try { V().toast('THE ROOM IS CLOSED · A NEW CONTEST'); } catch (x) {} } } else if (a === 'add') addFromForm();
+    if (a === 'close') close(); else if (a === 'create') { const made = createRoom(); if (made) { try { ROUTE7.keep('newc.draft', null); ROUTE7.set({ page: 'passes', id: made.id }, 'replace'); } catch (x) {} } } else if (a === 'save') saveEdit(); else if (a === 'fresh') { if (!S.armNew) { S.armNew = true; paint(true); setTimeout(() => { if (S.armNew) { S.armNew = false; if (isOpen()) paint(true); } }, 4000); } else { S.armNew = false; try { HOME7.discard(); } catch (x) {} S.draft = null; nav('create', 'replace'); try { V().toast('THE ROOM IS CLOSED · A NEW CONTEST'); } catch (x) {} } } else if (a === 'add') addFromForm();
     else if (a === 'pick') { const p = invite(b.dataset.n, '', b.dataset.id); if (p) V().toast('PASS SENT · ' + p.name.toUpperCase()); paint(true); }
     else if (a === 'copy') copy(b.dataset.u); else if (a === 'sim') simJoin(b.dataset.id); else if (a === 'revoke') revoke(b.dataset.id);
     else if (a === 'tnow') { setTiming('now'); paint(true); } else if (a === 'live') goLive(); }
-  function onInput(e){ const t = e.target, d = draft();
+  function onInput(e){ const t = e.target, d = draft(); setTimeout(keepDraft, 0);
     if (t.id === 'r7PName') { passPrev(); return; }
     if (t.id === 'r7Name') { d.name = t.value; S.err = ''; if (t.value.trim() && S.view === 'create') { try { V().setCfg({ name: t.value.trim() }); } catch (e) {} } prev(); const g = S.el.querySelector('[data-r7="create"], [data-r7="save"]'); if (g) g.setAttribute('aria-disabled', String(!t.value.trim())); }
     else if (t.id === 'r7Sp') { d.sponsor = t.value; const sp = S.el.querySelector('.rm-side .rm-psp'); if (sp) sp.textContent = t.value.trim() ? 'PRESENTED BY ' + t.value.trim().toUpperCase() : ''; } else if (t.id === 'r7At') d.at = t.value;
@@ -232,6 +234,6 @@ var ROOM7 = (function(){
     add('R276 · joined n of N counts the people actually seated', !r || joined(r) === 1 + live(r).filter(p => p.person && v.livest().invited.has(p.person)).length, r ? 'joined ' + joined(r) + ' · seated ' + (1 + v.livest().invited.size) : 'no room');
     add('R277 · Go live is one line for the timing and one for sponsorship, with the preview (R403: step 3 shows the show read-only)', !r || (/Timing/.test(htmlGoLive(r)) && /Sponsorship/.test(htmlGoLive(r)) && /id="rmPrev"/.test(htmlGoLive(r)) && !/id="rmDrum"/.test(htmlGoLive(r))), r ? timingLine(r) + ' · ' + (r.sponsor ? 'presented by ' + r.sponsor : 'no sponsor') : 'no room');
     return R; }
-  return { restore, open, close, isOpen, nav, view: () => S.view, wantsLive, createRoom, invite, revoke, simJoin, sync, setTiming, setSponsor, cur, joined, full, evals, init, save, paint, passLink, _S: S, KEY };
+  return { restore, open, close, show, hide, has, isOpen, nav, view: () => S.view, wantsLive, createRoom, invite, revoke, simJoin, sync, setTiming, setSponsor, cur, joined, full, evals, init, save, paint, passLink, _S: S, KEY };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ROOM7.init()); else ROOM7.init(); }

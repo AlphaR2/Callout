@@ -165,6 +165,16 @@ Allow the camera and microphone when Chrome asks. Headphones stop echo.
 | **Resume** | Opens that room at its passes. |
 | **New contest** instead | A new room; the old one is closed. |
 
+## 13b · Refresh, Back and addresses (R405)
+
+| Do | Expect |
+|---|---|
+| Watch the address bar as you go | Start `#/` → New contest `#/new` → after Create `#/room/<id>/passes` → `/golive` → the console `#/room/<id>` → the Paper terminal `#/room/<id>/terminal`. |
+| Refresh (⌘R) on each of those | You come back to the same page. New contest keeps the name and sponsor you typed; the console reopens the panel (Show, Watch, Seats or Director) you had open. |
+| Browser **Back** and **Forward** | Walk the pages you visited. |
+| Open the file with no address (or a new tab) | The start screen, with **Resume** for the room you made (it never jumps in on its own). |
+| Change the address to `#/room/nothere` | "This room is not on this device" and **Go to the start screen**. |
+
 ## 14 · Online: passes travel to other devices (mode B only)
 
 | Do | Expect |

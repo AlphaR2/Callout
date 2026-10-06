@@ -29,6 +29,7 @@ var HOME7 = (function(){
   /* a room this browser kept from an earlier visit, not yet entered on this page */
   function stale(){ try { return fresh() && typeof NEWC !== 'undefined' && NEWC.created() && typeof ROOM7 !== 'undefined' && ROOM7.cur() || null; } catch (e) { return null; } }
   function enter(){ S.entered = true; try { tick(); } catch (e) {} }
+  function leave(){ S.entered = false; try { tick(); } catch (e) {} } /* R405: the address #/ is the start screen; a room not yet live is offered under Resume */
   /* New contest while a kept room is on offer: close it (the record stays in the ledger and the rooms list) and start clean */
   function discard(){ const v = V(); if (!v) return; const c = v.contest(); if (c.startedAt !== null || v.ui().live) return;
     try { NEWC.ended(); } catch (e) {} try { [...v.livest().invited].forEach(id => v.revokeSeat(id)); } catch (e) {}
@@ -83,6 +84,6 @@ var HOME7 = (function(){
     add('R287 · opening the file is the start screen: a room kept from an earlier visit is offered (Resume), never entered on its own', S.entered || f, S.entered ? 'entered on this page (created, resumed, started or a face switch)' : 'start screen up' + (stale() ? ' · offering ' + stale().name : ''));
     add('R278 · a fresh console never starts on a shelved format', !f || v.contest().play !== 'reveal', 'format: ' + v.contest().play);
     return R; }
-  return { fresh, stale, enter, resume, discard, newContest, tick, init, join, evals, _S: S };
+  return { fresh, stale, enter, leave, resume, discard, newContest, tick, init, join, evals, _S: S };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => HOME7.init()); else HOME7.init(); }

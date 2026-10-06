@@ -292,3 +292,40 @@ a Fly token (P4).
   home 348 ×3; room 349; room2 356; show 359; `first.py` new --live 29, resume 10, again 19; `scripts/ci.sh` green.
 - Docs updated: `docs/ui/SWEEP.md`
 - Open: none
+
+### 2026-10-06 — Daniel (with Claude) — R405: pages with addresses; a refresh returns you where you were
+- Commit(s): this commit
+- Rule(s): R405 (new). R287 amended: the bare file is still the start screen and never enters a room on its own;
+  an address that names a room is the host's choice.
+- What changed:
+  - **Router:** a new module `work/v5/ed-route7.js` (ROUTE7) gives each main screen a hash address: `#/`, `#/new`,
+    `#/room/<id>`, `/settings`, `/passes`, `/golive`, `/terminal`. It opens the page for the address on load and on
+    Back/Forward, waits for the console to restore its room after a refresh, and keeps per-tab page state
+    (sessionStorage). An unknown room gets a "not on this device" page.
+  - **Wiring:**
+    - `ed-room7.js`: the steps set the address, replacing R403's pushState history; the New contest draft survives a
+      refresh; `has`, `show` and `hide` hooks for the router.
+    - `ed-home7.js`: `leave()`.
+    - `ed-paper-v7.js`: the terminal has an address.
+    - `ed-rail.js`: the open panel is remembered.
+  - **The contest steps are full pages** (`ed-route7.css`), with ← Console / ← Start screen.
+  - The older hashes (`#contest=`, `#watch=`, `#testseat=`, `#producer`, `#play`, `#seat`, `#overlay`) are untouched.
+- Why: the user does not want a refresh to drop them on the start screen, and asked for routing and pages with
+  state instead of modals throughout.
+- Files: `work/v5/ed-route7.js` (new), `ed-route7.css` (new), `ed-room7.js`, `ed-home7.js`, `ed-paper-v7.js`,
+  `ed-rail.js`, `build_producer7.py` (module, CSS, evals), `rb_v2.html`, `docs/MANUAL-TEST.md` (13b), `CLAUDE.md`;
+  shipped.
+- Tested: a refresh walk in one persistent profile:
+  1. New contest draft kept.
+  2. Passes, Go live, the console (with Director open) and the terminal each come back after a refresh.
+  3. Back and Forward walk the pages.
+  4. `#/room/nothere` shows the not-on-this-device page.
+  5. The bare file is the start screen with Resume.
+
+  Evals 359/359, no page errors. Suites: t2 351, home 351 ×3, room 352, room2 359, at, show 362, flrounds 363. Walks:
+  `first.py` new --live 29 (2000×722), new 18 (1440×900), resume 10, again 19. `travel.py` 11/11. `sweep.py`
+  2000×722 0 failed phases. `scripts/ci.sh` green; it first caught a comment naming the test seat's hash in the
+  shipped router, now reworded (Live Rooms ground rule 5).
+- Docs updated: rulebook (R405, R287 marked amended), `docs/MANUAL-TEST.md`, `CLAUDE.md` (next R406)
+- Open: rooms are per browser until M2, so a room address opened on another device shows "not on this device". The
+  seat check and the take are still modals (steps inside a page); say if you want them as pages too.
