@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EarnDuel × NectarFi Integration</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: a reference document. Sticky contents on the left from 960px, one reading column (about 70ch) on the right.
+   Palette: EarnDuel's own kit (ink, paper, volt, signal). Type: Unbounded for headings only, Geist for text, Geist Mono for protocol detail. */
+:root{
+  --bg:#0B0C0E; --panel:#121316; --panel2:#1A1B1F; --line:#2A2D33; --muted:#A2A6B0; --dim:#7A7E89; --fg:#F3F3EE;
+  --volt:#D7F04A; --volt-ink:#0B0C0E; --signal:#4FD6C8; --warn:#F0AE3C; --bad:#F0445A;
+  --f-display:"Unbounded","Arial Black",system-ui,sans-serif; --f-body:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"Geist Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#F3F3EE;--panel:#FFFFFF;--panel2:#E9E9E2;--line:#D2D3CB;--muted:#4A4E57;--dim:#6B6F78;--fg:#0B0C0E;--volt:#5E7300;--volt-ink:#FFFFFF;--signal:#0B7D73;--warn:#9A6200;--bad:#B3182D;color-scheme:light}}
+:root[data-theme="light"]{--bg:#F3F3EE;--panel:#FFFFFF;--panel2:#E9E9E2;--line:#D2D3CB;--muted:#4A4E57;--dim:#6B6F78;--fg:#0B0C0E;--volt:#5E7300;--volt-ink:#FFFFFF;--signal:#0B7D73;--warn:#9A6200;--bad:#B3182D;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.6 var(--f-body);padding-inline:16px;padding-block:32px 96px}
+.wrap{max-width:1120px;margin-inline:auto;display:grid;gap:40px}
+@media (min-width:960px){.wrap{grid-template-columns:210px minmax(0,1fr);gap:56px}}
+nav.toc{font:500 13px/1.4 var(--f-body)}
+@media (min-width:960px){nav.toc{position:sticky;top:24px;align-self:start}}
+nav.toc b{display:block;font:500 11px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:10px}
+nav.toc ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px}
+@media (min-width:960px){nav.toc ol{flex-direction:column;flex-wrap:nowrap;gap:2px}}
+nav.toc a{color:var(--muted);text-decoration:none;display:block;padding:4px 0}
+nav.toc a:hover,nav.toc a:focus-visible{color:var(--fg)}
+nav.toc a:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--signal);outline-offset:3px;border-radius:4px}
+main{min-width:0;max-width:760px}
+.kicker{font:500 11px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--signal)}
+h1{font:600 clamp(28px,5vw,42px)/1.12 var(--f-display);letter-spacing:-.02em;margin:10px 0 14px;text-wrap:balance}
+h2{font:600 22px/1.2 var(--f-display);letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance;scroll-margin-top:24px}
+h3{font:600 16px/1.3 var(--f-body);margin:22px 0 6px}
+p{margin:0 0 12px}
+.lede{font-size:18px;color:var(--muted);max-width:62ch}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin:18px 0 0;font:400 13px var(--f-mono);color:var(--dim)}
+section{padding-block:40px 8px;border-top:1px solid var(--line);margin-top:40px}
+header.top{padding-bottom:8px}
+.split{display:grid;gap:12px;margin:18px 0}
+@media (min-width:640px){.split{grid-template-columns:1fr 1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.box h3{margin-top:0}
+.box ul{margin:0;padding-left:18px}
+.tag{display:inline-block;font:500 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);vertical-align:2px}
+.tag.you{border-color:var(--signal);color:var(--signal)}
+.tag.us{border-color:var(--volt);color:var(--volt)}
+ul,ol{padding-left:22px;margin:0 0 12px}
+li{margin:4px 0}
+li::marker{color:var(--dim)}
+code,kbd{font:400 .88em var(--f-mono);background:var(--panel2);border-radius:5px;padding:1px 6px}
+pre{font:400 13px/1.55 var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow-x:auto;margin:12px 0}
+pre code{background:none;padding:0;font-size:inherit}
+.tw{overflow-x:auto;margin:14px 0;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14.5px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-top:1px solid var(--line)}
+tr:first-child th,tr:first-child td{border-top:0}
+th{font:500 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);background:var(--panel)}
+td:first-child{white-space:nowrap;font-weight:500}
+.note{border-left:3px solid var(--warn);padding:10px 14px;background:var(--panel);border-radius:0 10px 10px 0;margin:14px 0;font-size:15px}
+.note.ok{border-color:var(--signal)}
+.q{counter-reset:q;list-style:none;padding:0}
+.q li{counter-increment:q;display:grid;grid-template-columns:34px 1fr;gap:10px;padding:12px 0;border-top:1px solid var(--line);margin:0}
+.q li::before{content:counter(q);font:500 13px var(--f-mono);color:var(--volt);padding-top:2px}
+.q li b{display:block}
+pre.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto;text-align:center}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol>
+<li><a href="#idea">The idea</a></li>
+<li><a href="#flow">The flow</a></li>
+<li><a href="#widget">The website</a></li>
+<li><a href="#accounts">Accounts and funds</a></li>
+<li><a href="#signin">Signing in</a></li>
+<li><a href="#events">Signed events</a></li>
+<li><a href="#show">What we do with it</a></li>
+<li><a href="#control">Contest control</a></li>
+<li><a href="#data">Markets and data</a></li>
+<li><a href="#legal">Broadcast and legal</a></li>
+<li><a href="#certify">Test and go live</a></li>
+<li><a href="#ours">What we provide</a></li>
+<li><a href="#questions">Questions for you</a></li>
+</ol></nav>
+
+<main>
+<header class="top">
+<div class="kicker">Partner integration requirements · draft v0.1 · 6 Oct 2026</div>
+<h1>EarnDuel × NectarFi</h1>
+<p class="lede">What we need NectarFi to build, what EarnDuel builds and provides, and the questions we need answered so both teams can start. Written for the people building NectarFi's website for this.</p>
+<div class="meta"><span>From: EarnDuel</span><span>For: NectarFi product and engineering</span><span>Status: proposal, open to your changes</span></div>
+</header>
+
+<section id="idea">
+<h2>The idea</h2>
+<p>EarnDuel runs live trading contests as a show. Players trade against each other for a set time, and viewers watch a produced broadcast with a clock, a scoreboard and commentary. In a venue contest the players trade <b>inside NectarFi's own web app</b>. EarnDuel shows that app inside the show.</p>
+<div class="split">
+<div class="box"><h3><span class="tag you">NectarFi owns</span></h3><ul>
+<li>The player's account and sign-in</li>
+<li>The funds: paper or real, your choice</li>
+<li>The trading screen and order execution</li>
+<li>Fills, prices and balances</li>
+</ul></div>
+<div class="box"><h3><span class="tag us">EarnDuel owns</span></h3><ul>
+<li>The contest, the clock and the bells</li>
+<li>The house rules and the scoreboard</li>
+<li>The broadcast, overlays and recording</li>
+<li>Who plays, who watches</li>
+</ul></div>
+</div>
+<p>EarnDuel never holds player funds and never places orders. The score comes only from fills that NectarFi's servers sign and send us. What a player sees in the embedded screen is never counted as the score.</p>
+<p>Four connections make it work: <b>account linking</b>, the <b>embedded website</b> (called the widget), <b>signed events</b> from you to us, and <b>contest control</b> from us to you.</p>
+</section>
+
+<section id="flow">
+<h2>The flow, start to finish</h2>
+<pre class="mermaid">
+sequenceDiagram
+  participant P as Player
+  participant E as EarnDuel
+  participant N as NectarFi
+  P->>E: Opens invite, chooses Link NectarFi account
+  E->>N: Redirect to NectarFi sign-in (authorization code, PKCE)
+  P->>N: Signs in on NectarFi
+  N->>E: Authorization code
+  E->>N: Exchange code (server to server)
+  N-->>E: account id, public handle, eligibility
+  E->>N: contest.created, seat assigned to account
+  N-->>E: signed account.funded (contest sub-account, start balance)
+  E->>N: trading.open (bell time)
+  E->>P: Loads the widget, hands over a launch token
+  P->>N: Widget exchanges token, player trades
+  N-->>E: signed order.filled, balance.snapshot (in sequence)
+  E->>N: trading.close, flatten
+  N-->>E: signed position.closed, final balance.snapshot
+</pre>
+<p>The rest of this document goes through each part and says exactly what we need.</p>
+</section>
+
+<section id="widget">
+<h2>The website (the widget)</h2>
+<p>This is the page we load in an iframe on the player's screen and on the broadcast. It is your trading app, trimmed for a contest.</p>
+<div class="tw"><table>
+<tr><th>Requirement</th><th>Detail</th></tr>
+<tr><td>Hosted page</td><td>One HTTPS URL, for example <code>https://&lt;your-domain&gt;/earnduel</code>, plus a staging copy. You tell us the exact origins; we only load those.</td></tr>
+<tr><td>Allows framing</td><td>No <code>X-Frame-Options: DENY</code>. Send <code>Content-Security-Policy: frame-ancestors</code> with the EarnDuel origins we give you.</td></tr>
+<tr><td>No cookie sign-in</td><td>Browsers block third-party cookies inside iframes. The widget must sign the player in from the launch token we pass it (see <a href="#signin">Signing in</a>), not from a NectarFi cookie.</td></tr>
+<tr><td>Modes</td><td><b>player</b> (the seat's own contest account, live) and <b>spectator</b> (the same screen, read-only, data delayed 60 seconds) are required. <b>showcase</b> (demo data, no account) is optional, for the pre-show.</td></tr>
+<tr><td>Size</td><td>Designed for 1440 × 810. Works down to 360 × 480 and scales in between.</td></tr>
+<tr><td>Protocol</td><td>VCP 1.0, a small message protocol over a browser MessageChannel. The widget answers our <code>hello</code> with <code>ready</code> within 2.5 seconds, answers pings, and takes the clock, trading state, account, standings and announcements we send. We send the full message list with the reference widget.</td></tr>
+<tr><td>One clock</td><td>The widget shows our clock and never runs a countdown of its own.</td></tr>
+<tr><td>Quiet during a round</td><td>No ads, referral prompts or deposit buttons while trading is open. Your brand appears as the top bar and your logo only.</td></tr>
+<tr><td>Clear zones</td><td>We send the screen areas our graphics cover. Keep controls and key numbers out of them.</td></tr>
+<tr><td>What it reports</td><td>Coarse intents only (for example "opening a ticket"), never a size, side or price. The score comes from signed events, not from the widget.</td></tr>
+<tr><td>Faults</td><td>If the widget fails, it reports a fault and reconnects. We show our own fallback on air meanwhile.</td></tr>
+<tr><td>Versions</td><td>The certified widget version is frozen 24 hours before a show. A breaking change is a new major version and a new certification.</td></tr>
+</table></div>
+</section>
+
+<section id="accounts">
+<h2>Accounts and funds</h2>
+<h3>Linking a NectarFi account</h3>
+<p>A player links their account once. We recommend OAuth 2.0 authorization code with PKCE. The player signs in on NectarFi's own site, so we never see a password.</p>
+<ul>
+<li><b>We need:</b> an authorize URL, a token URL, and a scope that exposes only a <b>stable account id</b>, a <b>public handle</b>, <b>eligibility</b> (KYC state, region) and nothing about balances or funds.</li>
+<li>Your app already has accounts, so this is the only sign-in step EarnDuel needs.</li>
+</ul>
+<h3>One contest account per seat</h3>
+<ul>
+<li>When we tell you a seat belongs to an account, you create a <b>contest sub-account</b> for it and fund it to the contest's <b>start balance</b>. You decide whether that balance is paper or real, and you carry that risk. Tell us which.</li>
+<li>The player's main account is never touched. No deposits or withdrawals while the contest runs. You close the sub-account when it ends.</li>
+<li>You send us a signed <code>account.funded</code> event with the start balance and currency, so we can score by return.</li>
+</ul>
+<h3>Eligibility</h3>
+<p>You decide who may trade and tell us at link time. We deny by default the US, North Korea and Iran; you may add more. KYC stays with you.</p>
+</section>
+
+<section id="signin">
+<h2>Signing in inside the iframe</h2>
+<div class="note ok"><b>Why link accounts at all?</b> The data above does not need a login: it comes from your servers. Linking answers one question the data cannot: <i>which person owns this account?</i> Without it anyone could claim someone else's account on the scoreboard, two seats could share one account, and a prize could go to the wrong person. For a venue that embeds a trading screen, linking is also how the player gets into their own contest account inside that screen.</div>
+<p>The player does not type a password in the embedded page. Two steps keep it simple and safe:</p>
+<ol>
+<li><b>Link, once, on NectarFi's own site.</b> The player signs in there, in a popup or full redirect, and approves the link.</li>
+<li><b>Launch, every contest.</b> EarnDuel's server signs a short-lived <b>launch token</b> and hands it to the widget in the VCP <code>config</code> message. It is never put in the URL. The widget sends it to your backend. Your backend checks our signature and starts a short session limited to that one contest sub-account.</li>
+</ol>
+<pre><code>launch token (JWT, signed by EarnDuel, EdDSA)
+{ "iss": "earnduel", "aud": "nectarfi", "sub": "&lt;nectarfi account id&gt;",
+  "contest": "rm_…", "seat": "C-02", "mode": "player",
+  "iat": 1791300000, "exp": 1791300600, "jti": "…" }</code></pre>
+<p>We publish our public keys at a JWKS URL so you can verify tokens and rotate keys. Tokens last about ten minutes and work once.</p>
+<div class="note ok">If NectarFi prefers a different handoff (for example an exchange endpoint we call before the show), say so. What we need is the same either way: no password in the iframe, and a session that can only reach that one contest account.</div>
+</section>
+
+<section id="events">
+<h2>Signed events (how the score is made)</h2>
+<p>NectarFi's servers send events to EarnDuel. <b>Only a verified signed fill counts.</b></p>
+<div class="tw"><table>
+<tr><th>Event</th><th>When</th></tr>
+<tr><td>account.linked</td><td>A player links their account</td></tr>
+<tr><td>account.funded</td><td>The contest sub-account is funded (start balance, currency)</td></tr>
+<tr><td>order.placed / order.rejected</td><td>An order is accepted or refused (with the reason)</td></tr>
+<tr><td>order.filled</td><td>A fill: market, side, quantity, price, fee, time, balance after</td></tr>
+<tr><td>position.closed</td><td>A position is closed, by the player or by a flatten</td></tr>
+<tr><td>balance.snapshot</td><td>Equity and cash, at least every 2 seconds while trading is open, and at every bell</td></tr>
+<tr><td>position.snapshot</td><td>The full list of open positions, at least every 2 seconds while trading is open: market, side, quantity, entry price, current mark price, unrealized profit and loss</td></tr>
+<tr><td>ui.intent</td><td>What the player is doing, in coarse terms</td></tr>
+<tr><td>widget.fault</td><td>The widget hit a problem</td></tr>
+</table></div>
+<h3>Delivery and signing (proposed)</h3>
+<pre><code>POST https://&lt;earnduel&gt;/v1/venues/nectarfi/events
+X-ED-Key-Id: nfi_k1
+X-ED-Timestamp: 1791300123
+X-ED-Signature: v1=&lt;hex HMAC-SHA256 of "&lt;timestamp&gt;.&lt;raw body&gt;"&gt;
+
+{ "id": "evt_9f2c…", "type": "order.filled", "account": "acc_123",
+  "contest": "rm_…", "seq": 41, "ts": 1791300123412,
+  "order": "ord_88", "market": "JUP/USDC", "side": "buy",
+  "qty": "250.0", "price": "0.874", "fee": "0.17", "balance": "9,812.40" }</code></pre>
+<ul>
+<li><b>Signature:</b> HMAC-SHA256 with a shared secret per key id, or Ed25519 if you prefer. We reject timestamps more than 5 minutes off.</li>
+<li><b>In order, once:</b> <code>seq</code> goes up by one per account. <code>id</code> makes retries safe. If we see a gap we pull the missing events from you before applying anything after it, so we need a read endpoint such as <code>GET …/events?account=&amp;after=&lt;seq&gt;</code>.</li>
+<li><b>Retries:</b> on any non-2xx answer, retry with backoff for at least an hour. We answer quickly and never block your trading on it.</li>
+<li><b>Time:</b> <code>ts</code> is your server's time. We compare it with the bells, and a fill outside the trading window never reaches the scoreboard.</li>
+</ul>
+<div class="note">The payload above is an illustration to agree on, not a final schema. We will send the schema and a test vector (a body, a secret and the expected signature) so both sides can check their code.</div>
+</section>
+
+<section id="show">
+<h2>What we do with your data</h2>
+<p>Everything on screen is computed by EarnDuel from the same small set of facts, so the show reads the same whichever venue a contest uses.</p>
+<div class="tw"><table>
+<tr><th>On screen</th><th>Built from</th></tr>
+<tr><td>Leaderboard and rank</td><td>Equity from <code>balance.snapshot</code> against each seat's start balance (return), with the house rules applied</td></tr>
+<tr><td>Open positions</td><td><code>position.snapshot</code>, shown to viewers 60 seconds late</td></tr>
+<tr><td>Profit and loss moves</td><td>Changes between snapshots and each <code>order.filled</code> and <code>position.closed</code></td></tr>
+<tr><td>Reactions</td><td>Our commentary and graphics react to what changed: a new leader, a big swing, a seat tapping out, a position closed. They come from your events, not from your screen</td></tr>
+<tr><td>The timer</td><td>Ours. The venue never keeps a clock. We send the bells and the time remaining (see Contest control), and the widget shows what we send</td></tr>
+</table></div>
+<p>So the data you send decides how good the show looks: the more often and the more complete the snapshots, the faster the graphics can react. Two seconds is the slowest we can make feel live.</p>
+</section>
+
+<section id="control">
+<h2>Contest control (EarnDuel to NectarFi)</h2>
+<p>We call your API to tell you what the contest is doing. You enforce it on your server.</p>
+<div class="tw"><table>
+<tr><th>Call</th><th>What you do</th></tr>
+<tr><td>contest.created</td><td>Record the contest, its start balance and its markets</td></tr>
+<tr><td>account.assign</td><td>Create and fund the sub-account for this seat's linked account</td></tr>
+<tr><td>trading.open</td><td>Allow orders from the bell time we send</td></tr>
+<tr><td>trading.close</td><td>Refuse orders from the close time we send, by timestamp on your server</td></tr>
+<tr><td>seat.out</td><td>The seat has hit the drawdown cap or been cut. Stop it trading and flatten it</td></tr>
+<tr><td>contest.flatten</td><td>Close every open position at the final bell</td></tr>
+<tr><td>contest.ended</td><td>Close the sub-accounts and send final snapshots</td></tr>
+</table></div>
+<p>The house rules (the bracket, three open positions at most, the risk range, a 15% drawdown cap, flat at the close, the instrument list) are computed by EarnDuel from your signed data. When a rule says a seat must stop or close, we tell you and you carry it out. Please say if you cannot flatten on request, because that changes how we handle the close.</p>
+</section>
+
+<section id="data">
+<h2>Markets and data</h2>
+<ul>
+<li>Tell us the markets a contest can use (symbol, tick size, fees) and where your prices come from.</li>
+<li>Players see live data. Spectator mode shows the same screen with data delayed by 60 seconds, so a viewer cannot trade ahead of a player. Your widget serves the delayed data in that mode.</li>
+<li>We show standings from your signed events. If you also show a leaderboard, it must come from the standings we send you.</li>
+</ul>
+</section>
+
+<section id="legal">
+<h2>Broadcast and legal</h2>
+<ul>
+<li><b>Licence to you:</b> we license you our standings, results and clips for your own use.</li>
+<li><b>Licence to us:</b> you license us your widget, your logo and your events for the broadcast, replays and clips. This needs to be in writing before any real show.</li>
+<li><b>Attribution:</b> links, funded accounts and contest volume are counted from the signed event log. Both sides reconcile to it. The commercial terms (revenue share, sponsorship) are agreed separately.</li>
+<li><b>Brand:</b> your logo and colour on the top bar of the widget and your name on our tags. Brand colour cannot be pure red or pure green, because those carry meaning on screen.</li>
+<li><b>Contacts:</b> a technical contact and an operations contact who can be reached during a show.</li>
+</ul>
+</section>
+
+<section id="certify">
+<h2>Test and go live</h2>
+<p>Every venue goes through the same five stages. Only a certified venue can be chosen for a contest.</p>
+<div class="tw"><table>
+<tr><th>Stage</th><th>What happens</th></tr>
+<tr><td>Applied</td><td>You send the manifest (below)</td></tr>
+<tr><td>Sandbox</td><td>We load your staging widget and call your staging API with test accounts</td></tr>
+<tr><td>Conformance</td><td>We run our test suite against it: the handshake, the clock, the trading state, signature checks, ordering, replays and faults</td></tr>
+<tr><td>Certified</td><td>The widget version is locked; a contest can pick NectarFi</td></tr>
+<tr><td>On air</td><td>A real show</td></tr>
+</table></div>
+<h3>The manifest we need from you</h3>
+<pre><code>id, name, kind                    nectarfi · NectarFi · app
+brand: color, logo, name          for the widget's top bar
+widget: url, origins[], vcp, modes[], version
+markets[]                         symbol, tick, fees
+accounts: linking, kyc            app-account · light
+api: base, signing alg, key id    for contest control and event pulls
+broadcast: licence, delaySec      granted · 60
+contacts: tech, ops</code></pre>
+</section>
+
+<section id="ours">
+<h2>What EarnDuel provides</h2>
+<ul>
+<li>The VCP 1.0 specification, the event schema and signature test vectors.</li>
+<li>A <b>reference venue</b>: a small working site that implements everything above (linking, a widget, signed events, contest control). You can run it and copy from it.</li>
+<li>A sandbox contest you can join with test accounts, and the conformance suite.</li>
+<li>Our launch-token public keys (JWKS) and the list of EarnDuel origins for <code>frame-ancestors</code>.</li>
+<li>The overlay zone map, so your layout stays clear of our graphics.</li>
+<li>Attribution reports from the signed log.</li>
+</ul>
+</section>
+
+<section id="questions">
+<h2>Questions for NectarFi</h2>
+<p>Answers to these let us finish the spec.</p>
+<ol class="q">
+<li><div><b>Paper or real funds?</b>For contest sub-accounts, and who funds them.</div></li>
+<li><div><b>Which markets?</b>Symbols, tick sizes, fees and where prices come from.</div></li>
+<li><div><b>How do players sign in today?</b>Can you offer OAuth authorization code with PKCE for linking? If not, what do you offer?</div></li>
+<li><div><b>Can the widget start a session from our launch token?</b>Or would you prefer a token-exchange endpoint?</div></li>
+<li><div><b>Can you create contest sub-accounts through an API?</b>And close them at the end.</div></li>
+<li><div><b>Open positions and equity:</b>Can you send a full snapshot of open positions and equity at least every 2 seconds while trading is open?</div></li>
+<li><div><b>Can you flatten positions on request?</b>At the final bell and when a seat hits the drawdown cap.</div></li>
+<li><div><b>Signing:</b>HMAC-SHA256 with a shared secret, or Ed25519?</div></li>
+<li><div><b>Eligibility:</b>Which regions can trade? What does KYC look like for a new player?</div></li>
+<li><div><b>Environments:</b>Staging widget URL, staging API and a few test accounts, and when they can be ready.</div></li>
+<li><div><b>Hosting and framing:</b>The origins you will serve from, and confirmation you can allow framing from EarnDuel.</div></li>
+<li><div><b>Reliability:</b>What uptime can you commit to during a show, and who do we call?</div></li>
+<li><div><b>Timeline:</b>Which dates matter to you, for a first test and for a first real show?</div></li>
+</ol>
+</section>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+if (window.mermaid) { var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches; mermaid.initialize({ startOnLoad: true, theme: 'base', securityLevel: 'strict', themeVariables: dark ? { primaryColor: '#1A1B1F', primaryTextColor: '#F3F3EE', lineColor: '#A2A6B0', primaryBorderColor: '#4FD6C8', background: '#121316' } : { primaryColor: '#FFFFFF', primaryTextColor: '#0B0C0E', lineColor: '#4A4E57', primaryBorderColor: '#0B7D73', background: '#FFFFFF' } }); }
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+/* R414 · the skeleton shown while a reload finds its page (kit tokens, with the kit's own values as fallbacks: this runs before the page's styles) */
+html.ed-boot{background:var(--ed-ink-950,#0B0C0E)}
+html.ed-boot body{visibility:hidden!important}
+#edBoot{position:fixed;inset:0;z-index:2147483647;background:var(--ed-ink-950,#0B0C0E);color:var(--ed-paper,#F3F3EE);overflow:hidden;display:flex;flex-direction:column;opacity:1;transition:opacity 160ms ease;pointer-events:none}
+html.ed-boot-out #edBoot{opacity:0}
+#edBoot .sk{display:block;border-radius:8px;background:linear-gradient(90deg,var(--ed-ink-900,#121316) 0%,var(--ed-ink-800,#1A1B1F) 45%,var(--ed-ink-900,#121316) 90%);background-size:220% 100%;animation:edbSh 1.4s linear infinite;min-height:12px}
+#edBoot .sk.c{border-radius:50%;width:56px;height:56px}
+#edBoot .sk.p{width:96px;height:34px;border-radius:999px}
+@keyframes edbSh{from{background-position:120% 0}to{background-position:-100% 0}}
+#edBoot .edb-in{width:min(100%,1180px);margin:0 auto;padding:var(--ed-space-24,24px) 16px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box}
+#edBoot .edb-narrow{max-width:560px;margin-top:6vh}
+#edBoot .edb-narrow2{max-width:760px}
+#edBoot .edb-two{flex-direction:row;gap:24px;align-items:flex-start}
+#edBoot .edb-two>.edb-col{flex:1.6;min-width:0}
+#edBoot .edb-two>.edb-side{flex:1}
+#edBoot .edb-col{display:flex;flex-direction:column;gap:14px;width:100%}
+#edBoot .edb-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#edBoot .edb-gap{height:12px}
+#edBoot .edb-brand{display:flex;align-items:center;gap:12px}
+#edBoot .edb-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px;border-bottom:1px solid var(--ed-ink-800,#1A1B1F)}
+#edBoot .edb-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#edBoot .edb-stats{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;padding:14px 16px;border-bottom:1px solid var(--ed-ink-800,#1A1B1F)}
+#edBoot .edb-stats .sk{height:40px;margin:0 8px}
+#edBoot .edb-stage{flex:1;width:min(100%,1180px)}
+#edBoot .edb-dock{display:flex;justify-content:center;padding:14px 16px 22px}
+#edBoot .edb-rail{position:fixed;right:18px;top:26%;display:flex;flex-direction:column;gap:22px}
+#edBoot .edb-rail .sk.c{width:52px;height:52px}
+@media (max-width:900px){#edBoot .edb-two{flex-direction:column}#edBoot .edb-side{display:none}#edBoot .edb-rail{display:none}#edBoot .edb-stats{grid-template-columns:repeat(3,1fr);row-gap:8px}#edBoot .edb-stats .sk:nth-child(n+4){display:none}}
+@media (prefers-reduced-motion:reduce){#edBoot .sk{animation:none}#edBoot{transition:none}}

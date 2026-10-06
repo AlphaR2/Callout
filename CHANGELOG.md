@@ -461,3 +461,8 @@ a Fly token (P4).
 - Tested: `npm run test:contract` 63/63; `work/cold/invite.py` 29 ok / 0 FAIL at 1440×900 and with a 390×844 host; screenshots reviewed.
 - Open: a guest's Paper trades are the engine's, marked SIMULATED; next is the venue work.
 
+### R414 · loading skeleton on reload; venue build plan (6 Oct, teammate line)
+- What: `ed-boot7.js`/`.css` (a head script that draws a skeleton of the page the address names and leaves when that page is on screen); `docs/venues/BUILD-PLAN.md` (the reference venue and the checklist for V1/V2).
+- Why: reloading flashed three pages before the right one (V6's default console, the start screen, then the page).
+- Tested: a reload capture on the passes, start and console pages (old: default console at 190 ms, start screen at 260 ms, real page at ~1.2 s; new: skeleton throughout, real page at ~1.2 s); t2 355, home 355, room 356, room2 363; `work/cold/invite.py` 29/29.
+
