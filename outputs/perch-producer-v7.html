@@ -20485,8 +20485,10 @@ var ROOMNET7 = (function(){
   const V = () => window.__V7 || null;
   const on = () => /^https?:$/.test(location.protocol); // R302: online means the service's links or none, never a local link that cannot travel
   const note = (m) => { S.last = m; S.log.push([Date.now(), m]); if (S.log.length > 50) S.log.shift(); };
+  /* R418 · an anonymous host: a random id this browser keeps, so rooms made here are labelled as one host (no sign-in) */
+  const hostId = () => { try { let h = localStorage.getItem('ed.hostid.v1'); if (!h) { const a = new Uint8Array(12); crypto.getRandomValues(a); h = Array.from(a, b => b.toString(36).padStart(2, '0')).join('').slice(0, 20); localStorage.setItem('ed.hostid.v1', h); } return h; } catch (e) { return ''; } };
   function req(method, path, body, tok){ const c = new AbortController(), t = setTimeout(() => c.abort(), 10000);
-    return fetch('/v1' + path, { method, credentials: 'same-origin' /* R302: the console's sign-in cookie must reach the API */, signal: c.signal, headers: Object.assign({ accept: 'application/json' }, body ? { 'content-type': 'application/json' } : {}, tok ? { authorization: 'Bearer ' + tok } : {}), body: body ? JSON.stringify(body) : undefined })
+    return fetch('/v1' + path, { method, credentials: 'same-origin' /* R302: the console's sign-in cookie must reach the API */, signal: c.signal, headers: Object.assign({ accept: 'application/json' }, body ? { 'content-type': 'application/json' } : {}, tok ? { authorization: 'Bearer ' + tok } : {}, hostId() ? { 'x-ed-host': hostId() } : {}), body: body ? JSON.stringify(body) : undefined })
       .then(r => r.json().then(b => ({ status: r.status, body: b }), () => ({ status: r.status, body: {} }))).finally(() => clearTimeout(t)); }
   /* R415 · the venues this server knows (the registry), for the New contest cards. Offline there is no server: the same two, flagged as needing it. */
   const FALLBACK_VENUES = [{ id: 'reference', name: 'Reference Venue', kind: 'perp-dex', status: 'ready', funds: 'paper', fundsLine: '10,000 paper credit per player, made by the venue', blurb: 'A paper-money trading venue with real orders, fills and positions. The venue we test every show against.', eligibility: 'Anyone: paper money only', offline: true },

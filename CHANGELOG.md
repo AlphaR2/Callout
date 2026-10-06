@@ -478,3 +478,8 @@ a Fly token (P4).
 - Tested: contract tests 80/80, typecheck clean, `work/cold/venue.py` 29/29 (desktop and a phone-size host), `invite.py` 29/29, `first.py` new --live 29/29, resume 10, again 19, 1440×900 new 18, t2 355, home 355, room 356, room2 363, `scripts/venue-check.mjs` 13/13; screenshots reviewed.
 - Open: the host's own delayed read-only view of the venue; automated "break it" runs; Open Floor and Paper terminals for guests; NectarFi's real address, secret and widget.
 
+### R418 · no sign-in for Paper; one open site (6 Oct, teammate line)
+- What: `ED_OPEN_ROOMS=1` lets anyone host (an anonymous host id per browser; the room's host token protects it); per-address limits on rooms and passes (`ED_ROOMS_PER_HOUR`, `ED_PASSES_PER_HOUR`); `scripts/deploy_open.sh` deploys the console, guests' pages and API as one public Vercel project; `docs/DEPLOY.md` rewritten for one site on earnduel.superteam.ng (Resend verified).
+- Why: the user asked that Paper need no auth whatsoever, and the domain and email are ready.
+- Tested: contract tests 81/81 (open rooms, separate hosts, limits, switch off = unchanged), typecheck, CI, walks.
+
