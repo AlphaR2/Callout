@@ -6510,7 +6510,7 @@ html.ed-boot-out #edBoot{opacity:0}
   'use strict';
   if (typeof document === 'undefined') return;
   var h = location.hash || '', root = document.documentElement, t0 = Date.now();
-  if (/^#testseat=/.test(h) || /[?&]noboot\b/.test(location.search)) return; /* test tabs and the suites' bare loads keep the old behaviour */
+  if (/[?&]noboot\b/.test(location.search)) return; /* a bare load for a test keeps the old behaviour */
   var kind = /^#watch=/.test(h) ? 'watch' : /^#contest=[^&]+&role=seat&pass=/.test(h) ? 'guest' : /^#\/new/.test(h) ? 'new' : /^#\/room\/[^/]+\/(passes|settings|golive)/.test(h) ? 'steps' : /^#\/room\/[^/]+\/terminal/.test(h) ? 'terminal' : /^#\/room\//.test(h) ? 'console' : (typeof ED_PASS_SITE !== 'undefined' && ED_PASS_SITE) ? 'guest' : 'start';
   if (h && h !== '#' && !/^#\/(new|room\/|$)/.test(h) && kind !== 'watch' && kind !== 'guest') return; /* an address this app does not route (a producer link, an old hash) keeps the old behaviour: no skeleton to wait for */
   var el = document.createElement('div'); el.id = 'edBoot'; el.className = 'edb-' + kind; el.setAttribute('role', 'status'); el.setAttribute('aria-label', 'Loading EarnDuel'); el.setAttribute('aria-live', 'polite');
