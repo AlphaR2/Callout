@@ -52,7 +52,7 @@ html,body{margin:0;background:var(--ed-ink-950)}
 .w7-f{display:grid;gap:6px}.w7-f input{font:500 12px var(--ed-font-mono);padding:8px 10px;border-radius:8px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-950);color:var(--ed-paper);min-width:0}
 /* the watch page: the whole screen is the page */
 body.v7-watch{overflow:auto!important;background:var(--ed-ink-950)!important}
-body.v7-watch > *:not(#v7Watch):not(script):not(style){display:none!important}
+body.v7-watch > *:not(#v7Watch):not(script):not(style):not(.edm-bk):not(#edToasts){display:none!important} /* R425: the rules dialog (and notifications) show over the watch page */
 #v7Watch{min-height:100vh;color:var(--ed-paper);background:var(--ed-ink-950);font:15px/1.55 var(--ed-font-body);padding:max(16px,env(safe-area-inset-top,0px)) 16px max(24px,env(safe-area-inset-bottom,0px))}
 .w7p{max-width:980px;margin:0 auto;display:grid;gap:22px}
 .w7p header{display:flex;align-items:center;gap:10px}.w7p header b{font:600 16px var(--ed-font-display,var(--ed-font-body))}
@@ -90,9 +90,160 @@ body.v7-watch > *:not(#v7Watch):not(script):not(style){display:none!important}
 .w7p-player:fullscreen{border-radius:0;border:0;background:#000}
 .w7p-player:fullscreen video{object-fit:contain}
 
+/* R413 · the confirm dialog (kit tokens only) */
+.edm-bk{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:16px;background:var(--ed-ink950-a60);backdrop-filter:blur(4px)}
+.edm{width:min(420px,100%);box-sizing:border-box;padding:22px 22px 18px;border-radius:18px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);box-shadow:0 24px 70px var(--ed-ink950-a92);color:var(--ed-paper);font-family:var(--ed-font-body);animation:edmIn var(--ed-duration-m) var(--ed-ease-enter)}
+.edm h2{margin:0 0 8px;font:700 20px/1.2 var(--ed-font-display);letter-spacing:-.01em}
+.edm p{margin:0 0 18px;font:400 15px/1.5 var(--ed-font-body);color:var(--ed-ink-300)}
+.edm-a{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.edm-a button{appearance:none;cursor:pointer;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--ed-ink-700);background:transparent;color:var(--ed-paper);font:600 14px var(--ed-font-body)}
+.edm-a button:hover{border-color:var(--ed-ink-500);background:var(--ed-ink-800)}
+.edm-a .edm-o{background:var(--ed-brand-volt);border-color:var(--ed-brand-volt);color:var(--ed-ink-950)}
+.edm-a .edm-o.danger{background:var(--ed-market-short);border-color:var(--ed-market-short);color:var(--ed-paper)}
+.edm-a button:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+@keyframes edmIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.edm{animation:none}}
+
+/* R425 · the rules dialog (kit tokens only): the confirm dialog's card, wider, with a scrolling body of numbered sections */
+.ru7-bk .edm.ru7{width:min(680px,100%);max-height:min(86vh,900px);display:flex;flex-direction:column;padding:0}
+.ru7-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:22px 22px 14px;border-bottom:1px solid var(--ed-ink-800)}
+.ru7-k{display:block;font:600 11px/1.4 var(--ed-font-mono);letter-spacing:.12em;color:var(--ed-brand-signal)}
+.ru7 h2{margin:6px 0 0}
+.ru7-n{margin:4px 0 0!important;color:var(--ed-ink-300)}
+.ru7-x{appearance:none;cursor:pointer;width:40px;height:40px;flex:none;border-radius:12px;border:1px solid var(--ed-ink-700);background:transparent;color:var(--ed-paper);font:400 22px/1 var(--ed-font-body)}
+.ru7-x:hover{background:var(--ed-ink-800)}
+.ru7-x:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+.ru7-b{overflow:auto;padding:6px 22px 8px}
+.ru7-b section{padding:14px 0;border-bottom:1px solid var(--ed-ink-800)}
+.ru7-b section:last-child{border-bottom:0}
+.ru7-b h3{display:flex;align-items:center;gap:10px;margin:0 0 8px;font:600 15px/1.3 var(--ed-font-body);color:var(--ed-paper)}
+.ru7-b h3 i{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;background:var(--ed-ink-800);font:600 12px var(--ed-font-mono);font-style:normal;color:var(--ed-brand-signal)}
+.ru7-b ul{margin:0;padding:0 0 0 34px;display:flex;flex-direction:column;gap:6px}
+.ru7-b li{font:400 14px/1.5 var(--ed-font-body);color:var(--ed-ink-300)}
+.ru7 .edm-a{padding:14px 22px 18px;border-top:1px solid var(--ed-ink-800)}
+
 </style>
 <body data-standalone="1">
 <script>
+/* =====================================================================
+   EarnDuel V7 · R408 · LiveKit, shared by the host's console and the invitee's seat page (Live Rooms P3).
+   The browser client (livekit-client, Apache-2.0) is not inlined in this file: it is served from the same origin as
+   the app (/vendor/livekit-client.umd.js, copied there by scripts/release.sh; the dev server serves it from
+   node_modules) and loaded only when a room is joined. A token is minted by the room service for one room and one
+   role (POST /v1/rooms/:id/realtime with the host's or the seat's capability); the API secret never reaches a browser.
+   Offline (file://) none of this runs.
+   ===================================================================== */
+var LK7 = (function(){
+  'use strict';
+  let loading = null;
+  const SRC = '/vendor/livekit-client.umd.js';
+  const online = () => /^https?:$/.test(location.protocol);
+  /* the client library, once */
+  function lib(){ if (window.LivekitClient) return Promise.resolve(window.LivekitClient); if (loading) return loading;
+    loading = new Promise((res, rej) => { const s = document.createElement('script'); s.src = SRC; s.async = true; s.crossOrigin = 'anonymous';
+      s.onload = () => window.LivekitClient ? res(window.LivekitClient) : (loading = null, rej(new Error('the live video library did not start')));
+      s.onerror = () => { loading = null; rej(new Error('the live video library could not be loaded')); }; document.head.appendChild(s); });
+    return loading; }
+  /* a token for this room from the room service (bearer: the host's or the seat's capability) */
+  async function token(roomId, bearer, o){ o = o || {}; const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+    try { const r = await fetch(o.path || ('/v1/rooms/' + encodeURIComponent(roomId) + '/realtime'), { method: 'POST', credentials: 'same-origin', signal: c.signal, headers: Object.assign({ accept: 'application/json', 'content-type': 'application/json' }, bearer ? { authorization: 'Bearer ' + bearer } : {}), body: JSON.stringify(o.body || {}) }); /* R422: the watch room (o.body.watch for the host's program; o.path for a viewer, no bearer) */
+      let b = {}; try { b = await r.json(); } catch (e) {}
+      if (r.status !== 200) { const er = new Error((b.error && b.error.message) || ('the room service answered ' + r.status)); er.code = b.error && b.error.code; er.status = r.status; throw er; }
+      return b; } finally { clearTimeout(t); } }
+  /* join a room. o: { roomId, bearer, onState(state), onData(msg, from), onTrack(), adaptive } → { room, L, identity } */
+  async function join(o){ const L = await lib(), tk = await token(o.roomId, o.bearer, o);
+    const room = new L.Room({ adaptiveStream: o.adaptive !== false, dynacast: true, disconnectOnPageLeave: true, reconnectPolicy: undefined });
+    const E = L.RoomEvent, st = s => { try { o.onState && o.onState(s, room); } catch (e) {} }, tr = () => { try { o.onTrack && o.onTrack(room); } catch (e) {} };
+    room.on(E.ConnectionStateChanged, s => st(String(s)))
+      .on(E.Reconnecting, () => st('reconnecting')).on(E.Reconnected, () => { st('connected'); tr(); })
+      .on(E.Disconnected, () => st('disconnected'))
+      .on(E.ParticipantConnected, tr).on(E.ParticipantDisconnected, tr)
+      .on(E.TrackSubscribed, tr).on(E.TrackUnsubscribed, tr).on(E.TrackMuted, tr).on(E.TrackUnmuted, tr).on(E.LocalTrackPublished, tr).on(E.LocalTrackUnpublished, tr)
+      .on(E.DataReceived, (payload, p) => { if (!o.onData) return; try { o.onData(JSON.parse(new TextDecoder().decode(payload)), p); } catch (e) {} });
+    await room.connect(tk.url, tk.token, { autoSubscribe: true });
+    st('connected'); tr();
+    return { room, L, identity: tk.identity }; }
+  /* one message to everyone in the room (reliable: phase changes are never dropped) */
+  function send(room, msg, to){ if (!room || !room.localParticipant) return Promise.resolve(false);
+    try { return room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(msg)), Object.assign({ reliable: true }, to ? { destinationIdentities: to } : {})).then(() => true, () => false); } catch (e) { return Promise.resolve(false); } }
+  /* the MediaStream of a participant's track (camera, microphone or screen), or null */
+  function stream(p, source, L){ if (!p || !L) return null; let pub = null; try { pub = p.getTrackPublication(source); } catch (e) { pub = null; }
+    const t = pub && !pub.isMuted && pub.track; if (!t || !t.mediaStreamTrack) return null;
+    if (!t._edStream || t._edStream.getTracks()[0] !== t.mediaStreamTrack) t._edStream = new MediaStream([t.mediaStreamTrack]);
+    return t._edStream; }
+  function evals(){ const R = [], add = (n, ok, d) => R.push({ name: n, ok: !!ok, detail: d || '' });
+    add('R408 · the live video library is not inlined: it loads from this origin only when a room is joined', SRC.charAt(0) === '/' && !/livekit\.cloud|cdn/i.test(SRC) && (!online() || !document.querySelector('script[src="' + SRC + '"]') || !!window.LivekitClient), online() ? (window.LivekitClient ? 'loaded' : 'not loaded yet') : 'offline: never loaded');
+    return R; }
+  return { lib, token, join, send, stream, online, evals };
+})();
+
+/* =====================================================================
+   EarnDuel V7 · R425 (teammate line, 7 Oct) · The rules, in one place.
+   "How this contest works": a dialog any player, the host or a spectator opens (Rules), built only from the room it is
+   about (never a made-up fact on screen): the format, the field and its rounds (who goes through), the times, the start
+   balance, how you are ranked, the limits, when trading is open, privacy and recording, and what happens if you reload,
+   lose your connection or leave. The same text for everyone, so a player and the host read the same rules.
+   RULES7.open(facts) · RULES7.fromConsole() (the host's console) · RULES7.fromRoom(room, venue) (a pass or watch page).
+   ===================================================================== */
+var RULES7 = (function(){
+  'use strict';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const ROUND = { 1: 'Solo session', 2: 'Final', 4: 'Semi-final', 8: 'Quarter-final', 16: 'Round of 16', 32: 'Round of 32' };
+  const money = n => '$' + Math.round(n).toLocaleString('en-US');
+  /* the field halves each round to one winner (the console's own bracket rule) */
+  function bracket(n){ if (n <= 1) return [1, 1]; if (n === 2) return [2, 1]; const b = []; let k = n; while (k >= 1) { b.push(k); if (k === 1) break; k = Math.max(1, Math.floor(k / 2)); } return b; }
+  function roundsOf(size){ const b = bracket(size); return b.slice(0, -1).map((seats, i) => ({ name: ROUND[seats] || 'Round ' + (i + 1), seats, keep: b[i + 1] })); }
+  const paperCfg = () => { try { return PAPERCORE.DEFAULTS; } catch (e) { return { startBalance: 10000, leverage: 5, ddLock: 0.15, latencyMs: 250, depthShare: 0.25 }; } };
+
+  /* the facts from the host's console */
+  function fromConsole(){ const v = window.__V7; if (!v) return null; const c = v.contest(); let r = null; try { r = ROOM7.cur(); } catch (e) {}
+    let rounds = null; try { rounds = v.schedule().segs.filter(s => s.kind === 'round').map(s => ({ name: String(s.name).replace(/\w\S*/g, w => w[0] + w.slice(1).toLowerCase()), seats: s.seats, keep: s.keep })); } catch (e) {}
+    let venue = null; if (c.play === 'canvas') { try { const vn = v.venueNow() || {}, list = typeof ROOMNET7 !== 'undefined' ? ROOMNET7.venueList() : []; venue = list.find(x => x.id === vn.id) || { name: vn.name }; } catch (e) {} }
+    return { name: c.name || (r && r.name) || '', play: c.play === 'reveal' ? 'floor' : c.play, size: c.size, roundMin: c.roundMin, breakMin: c.breakMin || 0, preshowMin: c.preshowMin || 0,
+      rounds: rounds && rounds.length ? rounds : roundsOf(c.size), timing: r && r.timing ? r.timing : null, hostPlays: r ? r.role !== 'host' : true, venue, online: !!(r && r.net) }; }
+  /* the facts from a room as the room service gives it to a pass or the watch page */
+  function fromRoom(room, venue){ if (!room) return null; const d = room.drum || {};
+    return { name: room.name, play: room.play, size: room.size, roundMin: d.roundMin, breakMin: d.breakMin || 0, preshowMin: d.preshowMin || 0, rounds: roundsOf(room.size), timing: room.timing || null, hostPlays: !!room.hostPlays, venue: venue || null, online: true }; }
+
+  function sections(f){ const P = paperCfg(), paper = f.play === 'paper', venue = f.play === 'canvas', floor = !paper && !venue, solo = f.size === 1;
+    const vName = venue ? ((f.venue && f.venue.name) || 'the venue') : '', start = venue ? ((f.venue && f.venue.startBalance) || null) : P.startBalance;
+    const when = !f.timing ? 'The host opens the doors when they go live.' : f.timing.mode === 'at' && f.timing.at ? 'The doors open at ' + new Date(f.timing.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '; the host rings the bell when the room is ready.' : 'The doors open when the host goes live; the host rings the bell when the room is ready.';
+    const rounds = f.rounds || [], S = [];
+    S.push(['How the contest runs', [when,
+      (f.preshowMin ? 'A ' + f.preshowMin + '-minute pre-show comes first: the host introduces the field and nobody trades.' : 'There is no pre-show: the first round starts at the bell.'),
+      solo ? 'One ' + f.roundMin + '-minute session.' : rounds.length === 1 ? 'One round: the ' + rounds[0].name.toLowerCase() + ', ' + f.roundMin + ' minutes, ' + rounds[0].seats + ' players, one winner.' : rounds.length + ' rounds of ' + f.roundMin + ' minutes' + (f.breakMin ? ', with a ' + f.breakMin + '-minute break between rounds' : '') + ':',
+      ...(!solo && rounds.length > 1 ? rounds.map(r => r.name + ': ' + r.seats + ' players, the top ' + r.keep + ' go through' + (r.keep === 1 ? ' and win' : '')) : []),
+      'Seats close at the bell: a player not let in by then does not play.']]);
+    if (paper) S.push(['Your account', ['Every player trades their own paper account: ' + money(start) + ' to start, paper money, nothing real at stake.', 'Your orders are real orders: you choose the market, Long or Short, the size and the leverage, and each fills against the live order book (Phoenix perpetuals) with the market’s taker fee, at most ' + Math.round(P.depthShare * 100) + '% of the visible book per order.', rounds.length > 1 ? 'Every player who goes through starts the next round fresh at ' + money(start) + '.' : 'Nothing carries over after the contest.']]);
+    if (venue) S.push(['Your account', ['You trade inside ' + esc(vName) + '’s own screen, on a contest account ' + esc(vName) + ' makes for you' + (start ? ' with ' + money(start) + ' to start' : '') + '. Your main ' + esc(vName) + ' account is never touched.', esc(vName) + ' fills your orders and reports every fill and balance to EarnDuel; that is what the scoreboard reads.']]);
+    if (floor) S.push(['Your account', ['You trade on your own exchange account and share your screen. Only verified fills inside the contest window count.']]);
+    S.push(['How you are ranked', floor ? ['By EarnDuel Score.', 'Only verified fills inside the contest window count.'] : ['By realised profit in dollars: the profit on trades you have closed, after fees.', 'A trade still open shows as open P&L on the scoreboard but does not count until you close it.', 'At the end of every round all trades are closed at the market, so the final result is complete. A tie goes to the higher account value.']]);
+    if (!floor) S.push(['Limits', [(paper ? 'Leverage up to ' + P.leverage + '×, never above the market’s own maximum. ' : 'Leverage up to the contest’s cap, never above the market’s maximum. ') + 'An order larger than your free margin is refused, and the screen says why.',
+      'The ' + Math.round(P.ddLock * 100) + '% loss limit: if your account falls ' + Math.round(P.ddLock * 100) + '% below its highest point, open trades included, your seat is locked: your trades are closed and you cannot trade again in this contest. Example: ' + money(start || 10000) + ' grows to ' + money((start || 10000) * 1.2) + ', then falls to ' + money((start || 10000) * 1.2 * (1 - P.ddLock)) + ': locked.']]);
+    S.push(['When you can trade', floor ? ['During each round. Between rounds and before the bell, fills do not count.'] : ['Trading opens at each round’s bell and locks at its end' + (f.breakMin ? ' and through the break' : '') + '.', 'Before the bell and between rounds you can look, but orders are refused.']]);
+    S.push(['Fair play and privacy', ['Nobody sees another player’s account, positions or chart: only you see yours. The scoreboard shows each player’s profit, rank and fills.', 'The show is recorded and may be clipped with your name. Your camera is on during rounds; the host can mute you.', 'Only the host decides who is let in, and when the bell rings.']]);
+    S.push(['If something goes wrong', ['You reload or close the page: open your pass link again. You come back to your seat with your account and positions as they were; the show does not stop.', 'Your connection drops: the host is told, and your positions stay open at ' + (venue ? esc(vName) : 'the market') + ' until you are back or the round ends.', 'You leave the room: your trades are closed at the market and your seat is out; your realised profit stands. You cannot come back in after the bell.', 'The host reloads: the show goes on where it was, with every account kept.']]);
+    return S; }
+
+  let openEl = null;
+  function open(f){ if (!f) return; if (openEl) openEl.close(); const prev = document.activeElement, bk = document.createElement('div'); bk.className = 'edm-bk ru7-bk';
+    const fmt = f.play === 'paper' ? 'Paper' : f.play === 'canvas' ? ((f.venue && f.venue.name) || 'Venues') : 'Open Floor';
+    bk.innerHTML = '<div class="edm ru7" role="dialog" aria-modal="true" aria-labelledby="ru7T"><div class="ru7-h"><div><span class="ru7-k">THE RULES · ' + esc(fmt.toUpperCase()) + ' · ' + (f.size === 1 ? 'SOLO' : esc(f.size) + ' PLAYERS') + '</span><h2 id="ru7T">How this contest works</h2>' + (f.name ? '<p class="ru7-n">' + esc(f.name) + '</p>' : '') + '</div><button type="button" class="ru7-x" data-ru7="close" aria-label="Close">×</button></div>'
+      + '<div class="ru7-b">' + sections(f).map((s, i) => '<section><h3><i>' + (i + 1) + '</i>' + esc(s[0]) + '</h3><ul>' + s[1].map(l => '<li>' + l + '</li>').join('') + '</ul></section>').join('') + '</div>'
+      + '<div class="edm-a"><button type="button" class="edm-o" data-ru7="close">Got it</button></div></div>';
+    const close = () => { if (!openEl) return; openEl = null; document.removeEventListener('keydown', key, true); bk.remove(); try { prev && prev.focus && prev.focus(); } catch (e) {} };
+    const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === 'Tab') { const b = [...bk.querySelectorAll('button')], i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus(); } };
+    bk.addEventListener('click', e => { if (e.target === bk || e.target.closest('[data-ru7="close"]')) close(); });
+    document.addEventListener('keydown', key, true); document.body.appendChild(bk); openEl = { close }; bk.querySelector('.edm-o').focus(); }
+
+  function evals(){ const R = [], add = (n, ok, d) => R.push({ name: n, ok: !!ok, detail: d || '' });
+    const t = sections({ play: 'paper', size: 4, roundMin: 30, breakMin: 5, preshowMin: 5, rounds: roundsOf(4) }).map(s => s[1].join(' ')).join(' ');
+    add('R425 · the rules come from the room: a field of 4 is a semi-final (top 2 through) then a final, with its own minutes', /Semi-final: 4 players, the top 2 go through/.test(t) && /Final: 2 players, the top 1 go through and win/.test(t) && /30 minutes/.test(t));
+    add('R425 · the rules say how players are ranked: realised profit, open trades shown but not counted', /realised profit/.test(t) && /does not count until you close it/.test(t));
+    return R; }
+  return { open, fromConsole, fromRoom, sections, roundsOf, evals, close: () => openEl && openEl.close() };
+})();
+
 /* =====================================================================
    EarnDuel V7 · R222 · The watch link: Spectator is a link.
    Every contest gets its watch link the moment it is created (the contest id is made then, not at Go live).
@@ -120,8 +271,9 @@ var WATCH7 = (function(){
   function sched(){ try { if (typeof DOORS7 !== 'undefined') { const w = DOORS7.when(); if (w) return { doors: w.doors, bell: w.bell }; } } catch (e) {} return null; }
   function info(){ const v = V(); if (!v) return null; const c = v.contest(); let id = c.id; try { id = v.ensureId(); } catch (e) {}
     const sc = sched(), cfg = typeof WHIP7 !== 'undefined' ? WHIP7.cfg() : {}; let runtime = null; try { runtime = Math.round(v.schedule().runtime / 60000); } catch (e) {}
-    return { id, name: c.name || 'EarnDuel contest', play: c.play || 'reveal', seats: c.size, host: 'Hosted on EarnDuel', bell: sc ? sc.bell : null, doors: sc ? sc.doors : null, runtime, playback: cfg.playback || '' }; }
-  function link(i){ i = i || info(); if (!i) return ''; const q = new URLSearchParams(); q.set('watch', i.id); q.set('n', i.name); q.set('f', i.play); q.set('s', String(i.seats || '')); if (i.bell) q.set('t', String(i.bell)); if (i.doors) q.set('d', String(i.doors)); if (i.runtime) q.set('r', String(i.runtime)); if (i.playback) q.set('v', i.playback);
+    let rm = ''; try { const r = typeof ROOM7 !== 'undefined' ? ROOM7.cur() : null; rm = r && r.net && r.net.id || ''; } catch (e) {}
+    return { id, name: c.name || '', play: c.play && c.play !== 'reveal' ? c.play : '', seats: c.size, host: 'Hosted on EarnDuel', bell: sc ? sc.bell : null, doors: sc ? sc.doors : null, runtime, playback: cfg.playback || '', rm }; }
+  function link(i){ i = i || info(); if (!i) return ''; const q = new URLSearchParams(); q.set('watch', i.id); q.set('n', i.name); q.set('f', i.play); q.set('s', String(i.seats || '')); if (i.bell) q.set('t', String(i.bell)); if (i.doors) q.set('d', String(i.doors)); if (i.runtime) q.set('r', String(i.runtime)); if (i.playback) q.set('v', i.playback); if (i.rm) q.set('rm', i.rm); /* R422: the room on the service, for the live state and the picture */
     return base() + '#' + q.toString(); }
   function when(ms){ try { return new Date(ms).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
   function messages(i){ const L = link(i), at = i.bell ? when(i.bell) : 'soon', fmt = FMT[i.play] || 'Reveal';
@@ -142,7 +294,7 @@ var WATCH7 = (function(){
     return '<div class="w7-h"><b>Watch link</b><span class="w7-pill">' + (i.bell ? 'BELL ' + esc(when(i.bell).toUpperCase()) : 'INSTANT · STARTS AT YOUR BELL') + '</span></div>'
       + '<input class="w7-url" readonly value="' + esc(L) + '" aria-label="Watch link" onclick="this.select()">'
       + '<div class="w7-row"><button data-w7="copy">Copy</button><button data-w7="open">Open</button><button data-w7="kit" class="pri">Share kit</button></div>'
-      + (isPublic() ? '' : '<p class="w7-warn">Preview link: it points at this file. Set the public watch page address in the share kit before you send it.</p>') + '<p class="w7-n">Public · read-only · no keys inside. Stream out: <b data-s="' + esc(st) + '">' + esc(st === 'live' ? 'streaming' : st === 'off' ? (WHIP7.ready() ? 'ready, starts at Go live' : 'not set') : st) + '</b></p>'; }
+      + (isPublic() ? '' : '<p class="w7-warn">Preview link: it points at this file. Set the public watch page address in the share kit before you send it.</p>') + (i.rm && typeof ROOMNET7 !== 'undefined' && ROOMNET7.realtime ? '<p class="w7-n">Public · read-only · no keys inside. Picture: <b>' + (NW.v ? 'live on the watch page' : 'starts when you go live') + '</b> · over EarnDuel’s video link, the program only</p>' : '<p class="w7-n">Public · read-only · no keys inside. Stream out: <b data-s="' + esc(st) + '">' + esc(st === 'live' ? 'streaming' : st === 'off' ? (WHIP7.ready() ? 'ready, starts at Go live' : 'not set') : st) + '</b></p>'); }
   function kitHTML(i){ const c = typeof WHIP7 !== 'undefined' ? WHIP7.cfg() : {}, S2 = typeof WHIP7 !== 'undefined' ? WHIP7._S : {};
     return '<div class="w7-k"><div class="w7-kh"><div><i>SHARE KIT</i><b>' + esc(i.name) + '</b></div><button data-w7="close" class="w7-x">Close</button></div>'
       + '<label class="w7-l">The watch link</label><div class="w7-row"><input class="w7-url" readonly value="' + esc(link(i)) + '" onclick="this.select()"><button data-w7="copy" class="pri">Copy</button></div>'
@@ -155,7 +307,7 @@ var WATCH7 = (function(){
       + '<p class="w7-n">Status: <b>' + esc(S2.state || 'off') + '</b>' + (S2.err ? ' · ' + esc(S2.err) : '') + '. When set, Go live streams the program out at 1080p30, 6 Mb/s, holding the frame rate; the playback URL goes into the watch link.</p></div>'; }
   function placeCard(){ const v = V(); if (!v || !v.host() || isWatch()) return; const f = document.getElementById('v6Face'); if (!f || !f.parentElement) return;
     if (!S.card) { S.card = document.createElement('div'); S.card.id = 'v7WatchCard'; }
-    if (S.card.previousElementSibling !== f) f.insertAdjacentElement('afterend', S.card);
+    /* R231 · on the rail the card lives in the Watch sheet */ const rs = typeof RAIL7 !== 'undefined' && RAIL7.slot ? RAIL7.slot('watch') : null; if (rs) { if (S.card.parentElement !== rs) rs.appendChild(S.card); } else if (S.card.previousElementSibling !== f) f.insertAdjacentElement('afterend', S.card);
     const i = info(), h = cardHTML(i); if (h !== S.last && !S.card.contains(document.activeElement)) { S.last = h; S.card.innerHTML = h; } }
   function openKit(){ if (!S.kit) { S.kit = document.createElement('div'); S.kit.id = 'v7Share'; S.kit.setAttribute('role', 'dialog'); S.kit.setAttribute('aria-label', 'Share kit'); document.body.appendChild(S.kit); } S.kit.innerHTML = kitHTML(info()); S.kit.hidden = false; }
   function onClick(e){ const b = e.target.closest('[data-w7]'); if (!b) return; const a = b.dataset.w7, i = info(); if (!i) return;
@@ -167,13 +319,13 @@ var WATCH7 = (function(){
 
   /* ---------- the viewer: the watch page ---------- */
   function isWatch(){ return /^#watch=/.test(location.hash); }
-  function params(){ const q = new URLSearchParams(location.hash.slice(1)); return { id: q.get('watch'), name: q.get('n') || 'EarnDuel contest', play: q.get('f') || 'reveal', seats: q.get('s'), bell: +q.get('t') || null, doors: +q.get('d') || null, runtime: +q.get('r') || null, playback: q.get('v') || '' }; }
+  function params(){ const q = new URLSearchParams(location.hash.slice(1)); return { id: q.get('watch'), name: q.get('n') || '', play: q.get('f') || '', seats: q.get('s'), bell: +q.get('t') || null, doors: +q.get('d') || null, runtime: +q.get('r') || null, playback: q.get('v') || '', rm: /^rm_[0-9a-z]{10,32}$/.test(q.get('rm') || '') ? q.get('rm') : '' }; }
   function dhms(ms){ const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (d ? d + 'd ' : '') + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); }
   function pageHTML(p){ return '<div class="w7p"><header><span class="w7p-mark" aria-hidden="true"></span><b>EarnDuel</b><span class="w7p-live" data-k="state">SCHEDULED</span></header>'
-      + '<section class="w7p-hero"><i>' + esc((FMT[p.play] || 'Reveal').toUpperCase()) + (p.seats ? ' · ' + esc(p.seats) + ' TRADERS' : '') + ' · LIVE TRADING CONTEST</i><h1>' + esc(p.name) + '</h1>'
+      + '<section class="w7p-hero"><i>' + (FMT[p.play] ? esc(FMT[p.play].toUpperCase()) + ' · ' : '') + (p.seats ? esc(p.seats) + ' TRADERS · ' : '') + 'LIVE TRADING CONTEST</i><h1>' + esc(p.name || 'Live trading contest') + '</h1>'
       + '<div class="w7p-player"><video id="w7Vid" playsinline controls muted hidden></video><div class="w7p-slate" data-k="slate"><span>First bell in</span><b data-k="cd">' + (p.bell ? dhms(p.bell - Date.now()) : 'soon') + '</b><em data-k="when">' + (p.bell ? esc(when(p.bell)) : 'The host rings the bell when every seat is ready') + '</em></div></div>'
-      + '<div class="w7p-act"><button data-w7v="sound" data-k="sound" hidden>Sound on</button><button data-w7v="full" data-k="full" hidden>Full screen</button><button data-w7v="cal" class="pri">Add to calendar</button><button data-w7v="remind">Remind me here</button><button data-w7v="copy">Copy link</button></div>'
-      + '<p class="w7p-n" data-k="note">' + (p.playback ? 'The stream plays here when the host goes live.' : 'The stream plays here when the host goes live. This link was shared before streaming was connected; it still counts you down to the bell.') + '</p></section>'
+      + '<div class="w7p-act"><button data-w7v="sound" data-k="sound" hidden>Sound on</button><button data-w7v="full" data-k="full" hidden>Full screen</button><button data-w7v="cal" class="pri">Add to calendar</button><button data-w7v="remind">Remind me here</button><button data-w7v="rules">Rules</button><button data-w7v="copy">Copy link</button></div>'
+      + '<p class="w7p-n" data-k="note">' + (p.playback || p.rm ? 'The stream plays here when the host goes live.' : 'The stream plays here when the host goes live. This link was shared before streaming was connected; it still counts you down to the bell.') + '</p></section>'
       + '<section class="w7p-sch"><h2>The schedule</h2>' + (p.doors ? '<div><b>Doors</b><span>' + esc(when(p.doors)) + '</span></div>' : '') + '<div><b>First bell</b><span>' + (p.bell ? esc(when(p.bell)) : 'When the host rings it') + '</span></div>' + (p.runtime ? '<div><b>Runtime</b><span>about ' + p.runtime + ' minutes · rounds, breaks, the final</span></div>' : '') + '<div><b>Rules</b><span>Ranked by EarnDuel Score · only verified fills inside the contest window count</span></div></section>'
       + '<footer>Watch-only link · no account needed · reminders: the calendar invite alerts 2 days, 1 hour and 30 minutes before</footer></div>'; }
   function play(p){ const v = document.getElementById('w7Vid'); if (!v || !p.playback) return; const u = p.playback;
@@ -205,10 +357,26 @@ var WATCH7 = (function(){
   /* host side */
   const H = { peers: new Map(), cv: null, cs: null, last: '' };
   function hostState(){ const v = V(); if (!v || !v.host()) return null; const c = v.contest(), u = v.ui(), i = info(); if (!i) return null;
-    let top = []; try { const rs = (v.hp && v.hp.rows()) || []; top = rs.slice(0, 6).map(r => ({ n: r.seat.human ? 'Host' : r.seat.name, net: Math.round(r.book.net || 0), out: !!r.out })); } catch (e) {}
+    let top = []; try { const rs = (typeof STAGEGRID !== 'undefined' && STAGEGRID.rows && STAGEGRID.rows().length ? STAGEGRID.rows() : null) || (v.hp && v.hp.rows()) || []; /* R422: the stage's own standings (Paper's and a venue's included) */ top = rs.slice(0, 6).map(r => ({ n: r.seat.human ? 'Host' : r.seat.name, net: Math.round(r.book.net || 0), out: !!r.out })); } catch (e) {}
     let cd = 0; try { cd = typeof DOORS7 !== 'undefined' ? DOORS7.counting() : 0; } catch (e) {}
     return { t: 'state', id: i.id, at: Date.now(), name: i.name, play: i.play, live: !!u.live, started: c.startedAt !== null, ended: c.endedAt !== null, bellAt: cd > 0 ? Date.now() + cd : null, top, picture: !!(v.comp && v.comp() && v.comp().cv) }; }
-  function hostTick(){ const s = hostState(); if (!s) return; post(s); try { localStorage.setItem('ed.watch.live.' + s.id, JSON.stringify(s)); } catch (e) {} }
+  function hostTick(){ const s = hostState(); if (!s) return; post(s); try { localStorage.setItem('ed.watch.live.' + s.id, JSON.stringify(s)); } catch (e) {} try { netHost(s); } catch (e) {} }
+  /* R422 · the watch link on other devices without a streaming service: the show's state goes to the room service, and while the
+     show is live the program (the same canvas and sound the take records) is published into the room's watch room on LiveKit,
+     where a viewer can only receive it. Players never receive it (they are in the players' room), viewers never see a player's camera. */
+  const NW = { at: 0, room: null, L: null, joining: false, v: null, a: null, retryAt: 0, err: '' };
+  const netRoom = () => { try { const r = typeof ROOM7 !== 'undefined' ? ROOM7.cur() : null; return r && r.net && /^https?:$/.test(location.protocol) ? r : null; } catch (e) { return null; } };
+  async function netHost(s){ const r = netRoom(); if (!r) return;
+    if (Date.now() - NW.at >= 2000) { NW.at = Date.now(); fetch('/v1/rooms/' + r.net.id + '/watch', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + r.net.host }, body: JSON.stringify({ live: s.live, started: s.started, ended: s.ended, bellAt: s.bellAt, top: s.top, picture: !!(NW.room && NW.v) }) }).catch(() => {}); }
+    const want = s.live && !s.ended && typeof ROOMNET7 !== 'undefined' && ROOMNET7.realtime && typeof LK7 !== 'undefined';
+    if (!want) { if (NW.room) { try { NW.room.disconnect(); } catch (e) {} NW.room = null; NW.v = NW.a = null; } return; }
+    if (!NW.room) { if (NW.joining || Date.now() < NW.retryAt) return; NW.joining = true;
+      try { const j = await LK7.join({ roomId: r.net.id, bearer: r.net.host, body: { watch: true }, adaptive: false, onState: st => { if (st === 'disconnected') { NW.room = null; NW.v = NW.a = null; } } }); NW.room = j.room; NW.L = j.L; NW.err = ''; }
+      catch (e) { NW.err = (e && e.message) || 'could not join'; NW.retryAt = Date.now() + 15000; } finally { NW.joining = false; } return; }
+    const st = pic(), vt = st && st.getVideoTracks()[0], lp = NW.room.localParticipant, L = NW.L;
+    if (vt && NW.v !== vt) { const old = NW.v; NW.v = vt; try { if (old) await lp.unpublishTrack(old, false); await lp.publishTrack(vt, { source: L.Track.Source.Camera, name: 'program', simulcast: false, videoEncoding: { maxBitrate: 5000000, maxFramerate: 30 } }); } catch (e) { NW.v = null; NW.err = 'the program did not publish'; } }
+    let at = null; try { at = V().recAudio && V().recAudio(); } catch (e) {}
+    if (at && at.readyState === 'live' && NW.a !== at) { const old = NW.a; NW.a = at; try { if (old) await lp.unpublishTrack(old, false); await lp.publishTrack(at, { source: L.Track.Source.Microphone, name: 'program-sound' }); } catch (e) { NW.a = null; } } }
   function pic(){ const v = V(); const cv = v && v.comp && v.comp() && v.comp().cv; if (!cv) return null; if (H.cv !== cv) { H.cv = cv; H.cs = cv.captureStream(30); } return H.cs; }
   async function hostHello(m){ const s = hostState(); if (!s || m.id !== s.id || !s.live) return; const st = pic(); if (!st) { post({ t: 'nopic', vid: m.vid }); return; }
     const old = H.peers.get(m.vid); if (old) { try { old.close(); } catch (e) {} }
@@ -226,17 +394,33 @@ var WATCH7 = (function(){
     else if (s.started && !s.ended) { if (lab) lab.textContent = 'Live now'; if (cd) cd.textContent = 'LIVE'; if (wn) wn.textContent = W.got ? '' : (s.picture ? 'The picture is on its way' : 'The host is live; the picture starts with the take'); }
     else if (s.live) { if (lab) lab.textContent = 'Doors open'; if (cd) cd.textContent = 'Soon'; if (wn) wn.textContent = 'The host is on air and rings the bell when every seat is ready'; }
     else if (s.ended) { if (lab) lab.textContent = 'Finished'; if (cd) cd.textContent = 'Done'; if (wn) wn.textContent = 'The replay comes with the contest service'; }
-    if (note && !p.playback) note.textContent = W.got ? 'Playing from the host’s computer (same-computer preview). People on other devices see it once the host sets stream-out.' : 'Live updates from the host. The picture plays here when the host is live' + (location.protocol === 'file:' ? ' on this computer; people on other devices see it once stream-out is set.' : '.');
+    if (note && !p.playback) note.textContent = W.lk ? 'Live from the host.' : W.got ? 'Playing from the host’s computer (same-computer preview). People on other devices see it once the host sets stream-out.' : 'Live updates from the host. The picture plays here when the host is live' + (location.protocol === 'file:' ? ' on this computer; people on other devices see it once stream-out is set.' : '.');
     let box = S.page.querySelector('[data-k="board"]'); if (!box) { const sec = document.createElement('section'); sec.className = 'w7p-sch'; sec.innerHTML = '<h2>Standings · on the broadcast delay</h2><div data-k="board"></div>'; const sch = S.page.querySelector('.w7p-sch'); sch.parentElement.insertBefore(sec, sch); box = sec.querySelector('[data-k="board"]'); }
     const rows = (s.top || []).map((r, i) => '<div><b>' + (i + 1) + ' · ' + esc(r.n) + '</b><span>' + (r.out ? 'out' : (r.net > 0 ? '+$' : r.net < 0 ? '−$' : '$') + Math.abs(r.net).toLocaleString('en-US')) + '</span></div>').join('');
     box.innerHTML = rows || '<div><b>Waiting for the bell</b><span>The standings appear at round one</span></div>'; box.parentElement.hidden = !s.started;
-    if (!p.playback && s.live && !W.got && Date.now() - W.helloAt > 3000) { W.helloAt = Date.now(); post({ t: 'hello', vid: W.vid, id: p.id }); } }
+    if (!p.playback && !p.rm && s.live && !W.got && Date.now() - W.helloAt > 3000) { W.helloAt = Date.now(); post({ t: 'hello', vid: W.vid, id: p.id }); } }
   async function viewerOffer(p, m){ if (m.vid !== W.vid) return; try { if (W.pc) W.pc.close(); } catch (e) {} const pc = W.pc = new RTCPeerConnection({ bundlePolicy: 'max-bundle' }), v = document.getElementById('w7Vid');
     pc.ontrack = e => { const ms = v.srcObject instanceof MediaStream ? v.srcObject : new MediaStream(); if (!ms.getTracks().includes(e.track)) ms.addTrack(e.track); if (v.srcObject !== ms) v.srcObject = ms; v.muted = true; v.play().catch(() => {}); };
     v.addEventListener('playing', () => { W.got = true; v.hidden = false; S.page.querySelectorAll('[data-k="sound"],[data-k="full"]').forEach(x => { x.hidden = false; }); const sl = S.page.querySelector('[data-k="slate"]'); if (sl) sl.hidden = true; if (W.state) viewerApply(p, W.state); }, { once: true });
     pc.addEventListener('connectionstatechange', () => { if (/failed|disconnected|closed/.test(pc.connectionState)) { W.got = false; v.hidden = true; S.page.querySelectorAll('[data-k="sound"],[data-k="full"]').forEach(x => { x.hidden = true; }); const sl = S.page.querySelector('[data-k="slate"]'); if (sl) sl.hidden = false; } });
     await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp }); await pc.setLocalDescription(await pc.createAnswer()); await gather(pc); post({ t: 'answer', vid: W.vid, sdp: pc.localDescription.sdp }); }
-  function viewerInit(p){ listen(m => { if (m.t === 'state') viewerApply(p, m); else if (m.t === 'offer') viewerOffer(p, m); });
+  /* R422 · a viewer on any device: the show's state from the room service, the picture from the watch room */
+  const WL = { room: null, L: null, joining: false, retryAt: 0 };
+  function lkShow(){ const v = document.getElementById('w7Vid'); if (!WL.room || !v) return; const pt = WL.room.remoteParticipants.get('program'), L = WL.L; if (!pt) return;
+    const vs = LK7.stream(pt, L.Track.Source.Camera, L), as = LK7.stream(pt, L.Track.Source.Microphone, L); if (!vs) return;
+    const want = [vs.getVideoTracks()[0], as && as.getAudioTracks()[0]].filter(Boolean), cur = v.srcObject instanceof MediaStream ? v.srcObject.getTracks() : [];
+    if (want.length === cur.length && want.every(t => cur.includes(t))) return; v.srcObject = new MediaStream(want); if (!v._edLK) { v._edLK = true; v.muted = true; }
+    v.addEventListener('playing', () => { W.got = true; W.lk = true; v.hidden = false; S.page.querySelectorAll('[data-k="sound"],[data-k="full"]').forEach(x => { x.hidden = false; }); const sl = S.page.querySelector('[data-k="slate"]'); if (sl) sl.hidden = true; }, { once: true }); v.play().catch(() => {}); }
+  async function lkJoin(p){ if (WL.room || WL.joining || Date.now() < WL.retryAt) return; WL.joining = true;
+    try { const j = await LK7.join({ roomId: p.rm, path: '/v1/watch/' + encodeURIComponent(p.rm) + '/realtime', adaptive: true, onTrack: () => { try { lkShow(); } catch (e) {} }, onState: st => { if (st === 'disconnected') { WL.room = null; W.got = false; } } }); WL.room = j.room; WL.L = j.L; lkShow(); }
+    catch (e) { WL.retryAt = Date.now() + 10000; } finally { WL.joining = false; } }
+  function netViewer(p){ if (!p.rm || !/^https?:$/.test(location.protocol)) return; const poll = () => fetch('/v1/watch/' + encodeURIComponent(p.rm), { headers: { accept: 'application/json' } }).then(r => r.ok ? r.json() : null).then(b => { if (!b) return;
+      WL.info = b.room; const sh = b.show, ended = b.room.state === 'ended' || b.room.state === 'closed' || !!(sh && sh.ended);
+      const s = sh ? Object.assign({}, sh, { t: 'state', id: p.id, at: Date.now(), ended }) : { t: 'state', id: p.id, at: Date.now(), live: b.room.state !== 'draft' && !ended, started: !!b.room.bellAt && !ended, ended, top: [] };
+      if (!(W.state && W.state.at > s.at - 1000 && !W.lk && W.got)) viewerApply(p, s);
+      if (sh && sh.picture && s.live && !ended && b.realtime) lkJoin(p); else if (ended && WL.room) { try { WL.room.disconnect(); } catch (e) {} WL.room = null; } }).catch(() => {});
+    poll(); setInterval(poll, 2000); }
+  function viewerInit(p){ netViewer(p); listen(m => { if (m.t === 'state') viewerApply(p, m); else if (m.t === 'offer') viewerOffer(p, m); });
     try { const s = JSON.parse(localStorage.getItem('ed.watch.live.' + p.id) || 'null'); if (s && Date.now() - s.at < 15000) viewerApply(p, s); } catch (e) {}
     setInterval(() => { if (W.state && Date.now() - W.state.at > 15000 && !W.got) { const st = S.page.querySelector('[data-k="state"]'); if (st && /LIVE|DOORS/.test(st.textContent)) st.textContent = 'RECONNECTING'; } }, 3000);
     addEventListener('pagehide', () => post({ t: 'bye', vid: W.vid })); }
@@ -244,7 +428,7 @@ var WATCH7 = (function(){
     document.body.classList.add('v7-watch'); S.page = document.createElement('div'); S.page.id = 'v7Watch'; S.page.innerHTML = pageHTML(p); document.body.appendChild(S.page); document.title = p.name + ' · EarnDuel';
     S.page.addEventListener('click', e => { const b = e.target.closest('[data-w7v]'); if (!b) return; const a = b.dataset.w7v;
       if (a === 'cal') download((p.name || 'earnduel').replace(/[^A-Za-z0-9]+/g, '-') + '.ics', ics({ id: p.id, name: p.name, bell: p.bell || Date.now() + 3600e3, runtime: p.runtime, play: p.play, seats: p.seats, playback: p.playback }), 'text/calendar');
-      else if (a === 'remind') remind(p); else if (a === 'copy') copy(location.href);
+      else if (a === 'remind') remind(p); else if (a === 'rules') { try { RULES7.open(RULES7.fromRoom(WL.info || { name: p.name, play: p.play, size: +p.seats || 2 })); } catch (x) {} } /* R425 */ else if (a === 'copy') copy(location.href);
       else if (a === 'sound') { const v = document.getElementById('w7Vid'); v.muted = !v.muted; if (!v.muted) { v.volume = 1; v.play().catch(() => {}); } b.textContent = v.muted ? 'Sound on' : 'Sound off'; }
       else if (a === 'full') { const box = S.page.querySelector('.w7p-player'), v = document.getElementById('w7Vid'); try { if (document.fullscreenElement) document.exitFullscreen(); else if (box.requestFullscreen) box.requestFullscreen().catch(() => { v.webkitEnterFullscreen && v.webkitEnterFullscreen(); }); else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); } catch (e) {} } });
     setInterval(() => { const cd = S.page.querySelector('[data-k="cd"]'); if (cd && p.bell && !S.liveState) cd.textContent = p.bell > Date.now() ? dhms(p.bell - Date.now()) : 'Now'; const st = S.page.querySelector('[data-k="state"]'); if (st && !st.classList.contains('on') && p.doors && Date.now() >= p.doors) st.textContent = 'DOORS OPEN'; }, 1000);

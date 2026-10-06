@@ -61,7 +61,7 @@ var STAGEGRID = (function(){
   function venueOn(){ const C = g.C(); return !!(C && C.play === 'canvas' && VB() && (VB().rows || []).length); }
   function venuePass(row){ try { const r = ROOM7.cur(); return r ? r.passes.find(p => p.net === row.pass) : null; } catch (e) { return null; } }
   function venueRows(){ const b = VB(), f = g.field(); const rows = [];
-    (b.rows || []).forEach(row => { const p = venuePass(row), seat = p && f.find(s => s.id === p.person); if (!seat) return; rows.push({ seat, rank: row.rank, book: { net: row.net, trades: row.fills, equity: row.equity, ret: row.ret, dd: 0 }, score: row.ret, out: false, cutRound: null, venue: true, held: !!row.held }); });
+    (b.rows || []).forEach(row => { const p = venuePass(row), seat = p && f.find(s => s.id === p.person); if (!seat) return; rows.push({ seat, rank: row.rank, book: { net: row.net, open: row.open || 0, trades: row.fills, equity: row.equity, ret: row.ret, dd: 0 }, score: row.ret, out: false, cutRound: null, venue: true, held: !!row.held }); });
     rows.sort((a, c) => c.score - a.score); rows.forEach((r, i) => { r.rank = i + 1; }); return rows; }
   function venueBook(seat){ const row = (VB().rows || []).find(x => { const p = venuePass(x); return p && p.person === seat.id; }); return row ? { net: row.net, trades: row.fills } : { net: 0, trades: 0 }; }
   const PH = () => { try { return typeof PAPERV7 !== 'undefined' && PAPERV7._S && PAPERV7._S.H || null; } catch (e) { return null; } };
@@ -602,7 +602,7 @@ var STAGEGRID = (function(){
     const pre = !r.host && P.on && (preshow() || g.counting() > 0), tb0 = pre ? tableOf(seat) : null, rd0 = pre ? readyMap()[seat.id] : null;
     const b = r.host ? null : (r.book || g.book(seat)); font(9.5, 500); ls('0.08em'); txt(r.host ? 'HOST · EARNDUEL' : pre ? ('SEED #' + (seedOf(seat) || '–') + (tb0 ? ' · TABLE ' + tb0.id : '')) : ('RANK #' + r.rank + (r.out ? ' · OUT' : '')), 64, 24, r.host ? TK.volt : TK.volt, 'left', 240); ls();
     font(r.host ? 22 : 21, 600, 'd'); txt(r.host ? hostName() : (seat.human ? 'You' : seat.name), 64, 52, TK.paper, 'left', r.host ? 330 : 236);
-    font(9.5, 500); txt(r.host ? (opt.desk || 'The break') : pre ? (rd0 ? rd0.label : 'Arriving') : ('Score ' + Math.round(r.score || 0) + ' · ' + ((b && b.trades) || 0) + ' fills'), 64, 70, TK.ink300, 'left', 236);
+    font(9.5, 500); txt(r.host ? (opt.desk || 'The break') : pre ? (rd0 ? rd0.label : 'Arriving') : ((b && b.open && Math.abs(b.open) >= 0.5 ? 'Open ' + (b.open > 0 ? '+' : '−') + '$' + Math.round(Math.abs(b.open)).toLocaleString('en-US') + ' · ' : 'Flat · ') + ((b && b.trades) || 0) + ' fills') /* R424: the big number is banked (realised); the open P&L is the line under it */, 64, 70, TK.ink300, 'left', 236);
     if (pre) { cx.fillStyle = TK.ink900; cx.fillRect(312, 0, 118, npH); font(9, 500); txt('TABLE', 418, 24, TK.ink500, 'right'); font(30, 700, 'd'); txt(tb0 ? tb0.id : '–', 418, 62, TK.volt, 'right'); }
     else if (!r.host) { cx.fillStyle = TK.ink900; cx.fillRect(312, 0, 118, npH); font(9, 500); txt('P&L', 418, 24, TK.ink500, 'right'); font(21, 700); txt(money(b && b.net), 418, 58, tone(b && b.net), 'right', 110); }
     else if (opt.back) { cx.fillStyle = TK.ink900; cx.fillRect(312, 0, 118, npH); font(9, 500); txt('BACK IN', 418, 24, TK.ink500, 'right'); font(21, 700); txt(opt.back, 418, 58, TK.volt, 'right'); }

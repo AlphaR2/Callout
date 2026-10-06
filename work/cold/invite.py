@@ -10,7 +10,7 @@ import sys, os, re, shutil, time, traceback, urllib.request
 from playwright.sync_api import sync_playwright
 LATE = 'late' in sys.argv; ARGV = [a for a in sys.argv[1:] if a != 'late']
 W, H = (int(ARGV[0]), int(ARGV[1])) if len(ARGV) > 1 else (1440, 900)
-ROOT = __import__('pathlib').Path(__file__).resolve().parents[2].as_posix(); BASE = 'http://localhost:4173'
+ROOT = __import__('pathlib').Path(__file__).resolve().parents[2].as_posix(); BASE = os.environ.get('ED_BASE', 'http://localhost:4173')
 os.makedirs('shots', exist_ok=True)
 for f in os.listdir('shots'):
     if f.startswith('invite_'): os.remove(os.path.join('shots', f))
@@ -68,7 +68,7 @@ with sync_playwright() as p:
             who = 'ada' if 'invited, Ada' in e else 'ben'; S['link_' + who] = m.group(1) if m else None
             check('email to ' + who + ' carries the pass image and the details first', 'data:image/png;base64' in e and e.index('Format') < e.index('Your boarding pass'))
         pg = host_ctx.new_page(); pg.set_viewport_size({'width': 700, 'height': 1100}); pg.goto(BASE + '/__outbox/' + ids[-1]); pg.wait_for_timeout(600); shot(pg, 'email'); pg.close()
-        check('links open on the pass site', all((S.get('link_' + k) or '').startswith('http://127.0.0.1:4174/#contest=') for k in G), S.get('link_ada'))
+        check('links open on the pass site', all((S.get('link_' + k) or '').startswith('http://127.0.0.1:' + str(int(BASE.rsplit(':', 1)[1]) + 1) + '/#contest=') for k in G), S.get('link_ada'))
     phase('the emails', emails, host)
 
     def guest_open():
@@ -139,7 +139,7 @@ with sync_playwright() as p:
         G['ada'].wait_for_timeout(2500); shot(G['ada'], 'ada console live')
         try: G['ada'].locator('.ph7-pl').wait_for(timeout=8000)
         except Exception: pass
-        check('the guest console shows their own book and seat', G['ada'].locator('.ph7-pl').count() == 1 and G['ada'].locator('#v7PassHold').get_by_text('YOUR SEAT').is_visible())
+        check('the guest desk shows their own standing, and their seat under Seat and connection (R426)', G['ada'].locator('#ph7Stand').count() == 1 and G['ada'].get_by_text('Seat and connection').is_visible())
         G['ada'].get_by_role('button', name='Message the host').click(); G['ada'].get_by_role('button', name='Give me a minute').click(); host.wait_for_timeout(1200)
         check('the host sees the guest’s message as a notification', host.locator('#edToasts .edt').filter(has_text='Give me a minute').count() >= 1); shot(host, 'guest message toast')
         log('   at the timeline:', host.evaluate("document.elementsFromPoint(700, 790).slice(0, 6).map(e => e.tagName + '#' + e.id + '.' + String(e.className).slice(0, 40)).join(' | ')"))
@@ -148,7 +148,7 @@ with sync_playwright() as p:
         check('dragging the run-of-show timeline cannot rewind a show on air', t1 >= t0 and t1 - t0 < 60000, (t0, t1)); shot(host, 'after touching the slider')
         try: G['ada'].locator('.ph7-clk .ph7-big').wait_for(timeout=8000)
         except Exception: pass
-        check('the guest is in the live show with the room’s clock', G['ada'].locator('#v7PassHold .ph7-banner').inner_text().split('\n')[0] in ('The show is live', 'You’re on air') and G['ada'].locator('.ph7-clk .ph7-big').count() == 1, G['ada'].locator('.ph7-clk').inner_text() if G['ada'].locator('.ph7-clk').count() else 'no clock')
+        check('the guest is in the live show with the room’s clock', G['ada'].locator('#v7PassHold .ph7-banner').inner_text().split('\n')[0] in ('The show is live', 'You’re on air') and (G['ada'].locator('.ph7-clk .ph7-big').count() == 1 or G['ada'].locator('#ph7PSlot .pk-clock').count() == 1), G['ada'].locator('.ph7-clk').inner_text() if G['ada'].locator('.ph7-clk').count() else 'no clock')
     phase('the bell', bell, host)
     def leave_end():
         if LATE: return

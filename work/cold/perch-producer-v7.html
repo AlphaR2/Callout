@@ -6926,6 +6926,8 @@ body.sg-on #pdPgmTag{display:none}
 #r7Sheet .rm-pvt:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
 /* R421 · New contest chooses the venue on its cards (Where it trades); the drum's VENUE column (V6's venue lineup, the test venue among them) is not a second place to pick it */
 #rmDrum .gl-drum-col[data-drum="venue"]{display:none}
+/* R425 · Rules beside Edit settings in the Go live summary */
+.rm-sumb{display:flex;gap:8px}
 
 /* EarnDuel V7 · R278 · the start screen. Tokens only (ed-kit). */
 #v7Home{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147481500;display:grid;place-items:center;padding:24px 16px;overflow:auto;
@@ -7095,6 +7097,24 @@ html body #toast{display:none!important}
 .edm-a button:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
 @keyframes edmIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.edm{animation:none}}
+
+/* R425 · the rules dialog (kit tokens only): the confirm dialog's card, wider, with a scrolling body of numbered sections */
+.ru7-bk .edm.ru7{width:min(680px,100%);max-height:min(86vh,900px);display:flex;flex-direction:column;padding:0}
+.ru7-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:22px 22px 14px;border-bottom:1px solid var(--ed-ink-800)}
+.ru7-k{display:block;font:600 11px/1.4 var(--ed-font-mono);letter-spacing:.12em;color:var(--ed-brand-signal)}
+.ru7 h2{margin:6px 0 0}
+.ru7-n{margin:4px 0 0!important;color:var(--ed-ink-300)}
+.ru7-x{appearance:none;cursor:pointer;width:40px;height:40px;flex:none;border-radius:12px;border:1px solid var(--ed-ink-700);background:transparent;color:var(--ed-paper);font:400 22px/1 var(--ed-font-body)}
+.ru7-x:hover{background:var(--ed-ink-800)}
+.ru7-x:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+.ru7-b{overflow:auto;padding:6px 22px 8px}
+.ru7-b section{padding:14px 0;border-bottom:1px solid var(--ed-ink-800)}
+.ru7-b section:last-child{border-bottom:0}
+.ru7-b h3{display:flex;align-items:center;gap:10px;margin:0 0 8px;font:600 15px/1.3 var(--ed-font-body);color:var(--ed-paper)}
+.ru7-b h3 i{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;background:var(--ed-ink-800);font:600 12px var(--ed-font-mono);font-style:normal;color:var(--ed-brand-signal)}
+.ru7-b ul{margin:0;padding:0 0 0 34px;display:flex;flex-direction:column;gap:6px}
+.ru7-b li{font:400 14px/1.5 var(--ed-font-body);color:var(--ed-ink-300)}
+.ru7 .edm-a{padding:14px 22px 18px;border-top:1px solid var(--ed-ink-800)}
 
 /* EarnDuel V7 · Paper terminal and board (R208). Tokens only (ed-kit). Phone-first: one column under 760px. */
 .pp{--pp-gap:var(--ed-space-12);display:flex;flex-direction:column;gap:var(--pp-gap);min-width:0;color:var(--ed-paper);font-family:var(--ed-font-body);background:var(--ed-ink-950)}
@@ -7309,6 +7329,9 @@ html body #toast{display:none!important}
 
 .pk button{line-height:1.2}
 .pk .pk-tabs .pk-chip{padding:4px 9px}
+/* R424 · under the realised headline: REALISED · OPEN ±$x */
+.pk-ct .pk-open{display:block;margin-top:2px;font:500 10.5px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-ink-500);font-style:normal}
+.pk-ct .pk-open .up{color:var(--ed-market-long)}.pk-ct .pk-open .dn{color:var(--ed-market-short)}
 
 /* EarnDuel V7 · Paper inside the Producer: the desk, the board on the stage, the terminal over the Arena. Tokens only (ed-kit). */
 /* ---------- the host desk (shared with the Paper Lab) ---------- */
@@ -7580,7 +7603,7 @@ body.v7ss-paper #v7Cam,body.v7ss-canvas #v7Cam{display:block;position:absolute;l
 .w7-f{display:grid;gap:6px}.w7-f input{font:500 12px var(--ed-font-mono);padding:8px 10px;border-radius:8px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-950);color:var(--ed-paper);min-width:0}
 /* the watch page: the whole screen is the page */
 body.v7-watch{overflow:auto!important;background:var(--ed-ink-950)!important}
-body.v7-watch > *:not(#v7Watch):not(script):not(style){display:none!important}
+body.v7-watch > *:not(#v7Watch):not(script):not(style):not(.edm-bk):not(#edToasts){display:none!important} /* R425: the rules dialog (and notifications) show over the watch page */
 #v7Watch{min-height:100vh;color:var(--ed-paper);background:var(--ed-ink-950);font:15px/1.55 var(--ed-font-body);padding:max(16px,env(safe-area-inset-top,0px)) 16px max(24px,env(safe-area-inset-bottom,0px))}
 .w7p{max-width:980px;margin:0 auto;display:grid;gap:22px}
 .w7p header{display:flex;align-items:center;gap:10px}.w7p header b{font:600 16px var(--ed-font-display,var(--ed-font-body))}
@@ -8043,6 +8066,42 @@ html.v7-passhold body > *:not(#v7PassHold):not(.edm-bk):not(#edToasts):not(#ph7V
 #v7PassHold .ph7-pwait[hidden]{display:none}
 #v7PassHold .ph7-pwait b{font:600 18px var(--ed-font-body)}
 #v7PassHold .ph7-pwait span{color:var(--ed-ink-300);max-width:46ch}
+/* R425 · Rules, next to Leave room */
+#v7PassHold .ph7-rules{appearance:none;cursor:pointer;min-height:36px;padding:0 14px;margin-left:auto;border-radius:var(--ed-radius-chip);border:1px solid var(--ed-ink-700);background:transparent;color:var(--ed-paper);font:600 13px var(--ed-font-body)}
+#v7PassHold .ph7-rules:hover{background:var(--ed-ink-800)}
+#v7PassHold .ph7-rules:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+#v7PassHold .ph7-rules + .ph7-leave{margin-left:8px}
+/* R426 · the trading desk: the terminal fills the screen, a slim rail beside it (kit tokens only) */
+#v7PassHold .ph7-in.wide.console:has(.ph7-tdesk){width:100%;max-width:none;padding:12px 16px 16px;box-sizing:border-box}
+#v7PassHold .ph7-tdesk{display:grid;grid-template-columns:minmax(0,1fr) 296px;gap:12px;align-items:start}
+#v7PassHold .ph7-tdesk .ph7-pmain{min-width:0}
+#v7PassHold .ph7-tdesk .ph7-pslot{min-height:calc(100vh - 100px);border-radius:12px}
+#v7PassHold .ph7-tdesk .ph7-pslot .ph7-pterm{padding:8px}
+#v7PassHold .ph7-tdesk .ph7-vwait{min-height:calc(100vh - 100px)}
+#v7PassHold .ph7-rail{display:flex;flex-direction:column;gap:10px;min-width:0;position:sticky;top:12px;max-height:calc(100vh - 88px);overflow:auto}
+#v7PassHold .ph7-rail .ph7-banner{padding:8px 12px;border-radius:12px}
+#v7PassHold .ph7-rail .ph7-banner b{font:600 14px var(--ed-font-body);letter-spacing:0}
+#v7PassHold .ph7-rail .ph7-banner span:not(.ph7-dot){font-size:12px}
+#v7PassHold .ph7-rail .ph7-card{padding:12px 14px}
+#v7PassHold .ph7-rail .ph7-camp{gap:8px}
+#v7PassHold .ph7-rail .ph7-camp .ph7-self{border-radius:12px}
+#v7PassHold .ph7-rail .ph7-bar{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#v7PassHold .ph7-rail .ph7-bar .ph7-tg{min-height:36px;padding:0 8px;font-size:12.5px}
+#v7PassHold .ph7-rail .ph7-bar [data-ph7="full"]{display:none}
+#v7PassHold .ph7-rail .ph7-clk .ph7-big{font-size:32px}
+#v7PassHold .ph7-rail .ph7-log{max-height:132px;overflow:auto}
+#v7PassHold .ph7-stand .ph7-strow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:6px 0 4px}
+#v7PassHold .ph7-stand .ph7-rank{font:700 30px var(--ed-font-mono);font-variant-numeric:tabular-nums;color:var(--ed-paper)}
+#v7PassHold .ph7-stand .ph7-rank small{font:500 13px var(--ed-font-mono);color:var(--ed-ink-500)}
+#v7PassHold .ph7-stand .ph7-strow > div{text-align:right}
+#v7PassHold .ph7-stand .ph7-pl{font:700 24px var(--ed-font-mono);font-variant-numeric:tabular-nums}
+#v7PassHold .ph7-stand .ph7-strow em{display:block;font:500 11px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-ink-500);font-style:normal;text-transform:uppercase}
+#v7PassHold .ph7-more{border:1px solid var(--ed-ink-800);border-radius:12px;background:var(--ed-ink-900)}
+#v7PassHold .ph7-more summary{cursor:pointer;padding:10px 14px;font:600 13px var(--ed-font-body);color:var(--ed-ink-300)}
+#v7PassHold .ph7-more summary:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+#v7PassHold .ph7-more .ph7-card{border:0;background:transparent}
+@media (max-width:1100px){#v7PassHold .ph7-tdesk{grid-template-columns:1fr}#v7PassHold .ph7-rail{position:static;max-height:none}}
+#v7PassHold .ph7-rail .ph7-chip{align-self:stretch;justify-content:center;border-radius:10px}
 
 </style>
 <script id="vkeep-v7">
@@ -18190,7 +18249,7 @@ try { AIRBUS.init(); } catch (e) { console.error('airbus', e); }
 try { CANVAS.start(); } catch (e) { console.error('venue canvas', e); }
 try { SEAT.init(); } catch (e) { console.error('faces', e); }
 try { SELFCAM.init(); } catch (e) { console.error('selfcam', e); }
-{ const baseEvals = runEvals; runEvals = function(){ const R = baseEvals(); try { if ($('pd')) PED.evals().forEach(x => R.push(x)); GL.evals().forEach(x => R.push(x)); TIME.evals().forEach(x => R.push(x)); WAVE.evals().forEach(x => R.push(x)); if (typeof SNAP !== 'undefined') SNAP.evals().forEach(x => R.push(x)); if (typeof FLOORSCREEN !== 'undefined') FLOORSCREEN.evals().forEach(x => R.push(x)); if (typeof SEATCAM !== 'undefined') SEATCAM.evals().forEach(x => R.push(x)); if ($('pd') && typeof AIRBUS !== 'undefined') AIRBUS.evals().forEach(x => R.push(x)); if ($('pd')) AUTO.evals().forEach(x => R.push(x)); if ($('pd')) designEvals('#pd').forEach(x => R.push(x)); if ($('ed')) { ED.evals().forEach(x => R.push(x)); designEvals('#ed').forEach(x => R.push(x)); } SEAT.evals().forEach(x => R.push(x)); SELFCAM.evals().forEach(x => R.push(x)); if (typeof PAPERV7 !== 'undefined') PAPERV7.evals().forEach(x => R.push(x)); if (typeof SPLIT !== 'undefined') SPLIT.evals().forEach(x => R.push(x)); if (typeof STAGESPLIT !== 'undefined') STAGESPLIT.evals().forEach(x => R.push(x)); if (typeof DOORS7 !== 'undefined') DOORS7.evals().forEach(x => R.push(x)); if (typeof VKEEP !== 'undefined' && VKEEP.evals) VKEEP.evals().forEach(x => R.push(x)); if (typeof FACE7 !== 'undefined') FACE7.evals().forEach(x => R.push(x)); if (typeof INVITES !== 'undefined') INVITES.evals().forEach(x => R.push(x)); if (typeof LEDGER7 !== 'undefined') LEDGER7.evals().forEach(x => R.push(x)); if (typeof REC7 !== 'undefined') REC7.evals().forEach(x => R.push(x)); if (typeof SETUP7 !== 'undefined') SETUP7.evals().forEach(x => R.push(x)); if (typeof WATCH7 !== 'undefined') WATCH7.evals().forEach(x => R.push(x)); if (typeof HOSTPLAY !== 'undefined') HOSTPLAY.evals().forEach(x => R.push(x)); if (typeof NEWC !== 'undefined') NEWC.evals().forEach(x => R.push(x)); if (typeof PHONE7 !== 'undefined') PHONE7.evals().forEach(x => R.push(x)); if (typeof RAIL7 !== 'undefined') RAIL7.evals().forEach(x => R.push(x)); if (typeof TESTSEAT !== 'undefined') TESTSEAT.evals().forEach(x => R.push(x)); if (typeof STAGEGRID !== 'undefined') STAGEGRID.evals().forEach(x => R.push(x)); if (typeof SESSION7 !== 'undefined') SESSION7.evals().forEach(x => R.push(x)); if (typeof ROOM7 !== 'undefined') ROOM7.evals().forEach(x => R.push(x)); if (typeof HOME7 !== 'undefined') HOME7.evals().forEach(x => R.push(x)); if (typeof PACE7 !== 'undefined') PACE7.evals().forEach(x => R.push(x)); if (typeof PASSHOLD7 !== 'undefined') PASSHOLD7.evals().forEach(x => R.push(x)); if (typeof ROOMNET7 !== 'undefined') ROOMNET7.evals().forEach(x => R.push(x)); if (typeof ROUTE7 !== 'undefined') ROUTE7.evals().forEach(x => R.push(x)); if (typeof LK7 !== 'undefined') LK7.evals().forEach(x => R.push(x)); if (typeof TOAST7 !== 'undefined') TOAST7.evals().forEach(x => R.push(x)); if (typeof MODAL7 !== 'undefined') MODAL7.evals().forEach(x => R.push(x)); if (typeof HOSTLK7 !== 'undefined') HOSTLK7.evals().forEach(x => R.push(x)); if (typeof RESUME7 !== 'undefined') RESUME7.evals().forEach(x => R.push(x)); if (typeof PAPERLK7 !== 'undefined') PAPERLK7.evals().forEach(x => R.push(x)); CANVAS.evals().forEach(x => R.push(x)); ovStageEvals().forEach(x => R.push(x)); edNewShowEvals().forEach(x => R.push(x)); ONBOARD.evals().forEach(x => R.push(x)); if ($('pd') && typeof BX2 !== 'undefined') BX2.evals().forEach(x => R.push(x)); if ($('pd') && typeof KIT !== 'undefined') KIT.evals().forEach(x => R.push(x)); if ($('pd') && typeof CLIPS !== 'undefined') CLIPS.evals().forEach(x => R.push(x)); } catch (e) { R.push({ name: 'V5 · the frame evals ran', ok: false, detail: String(e) }); } try { SEAT.relabel(R); } catch (e) {} return R; }; }
+{ const baseEvals = runEvals; runEvals = function(){ const R = baseEvals(); try { if ($('pd')) PED.evals().forEach(x => R.push(x)); GL.evals().forEach(x => R.push(x)); TIME.evals().forEach(x => R.push(x)); WAVE.evals().forEach(x => R.push(x)); if (typeof SNAP !== 'undefined') SNAP.evals().forEach(x => R.push(x)); if (typeof FLOORSCREEN !== 'undefined') FLOORSCREEN.evals().forEach(x => R.push(x)); if (typeof SEATCAM !== 'undefined') SEATCAM.evals().forEach(x => R.push(x)); if ($('pd') && typeof AIRBUS !== 'undefined') AIRBUS.evals().forEach(x => R.push(x)); if ($('pd')) AUTO.evals().forEach(x => R.push(x)); if ($('pd')) designEvals('#pd').forEach(x => R.push(x)); if ($('ed')) { ED.evals().forEach(x => R.push(x)); designEvals('#ed').forEach(x => R.push(x)); } SEAT.evals().forEach(x => R.push(x)); SELFCAM.evals().forEach(x => R.push(x)); if (typeof PAPERV7 !== 'undefined') PAPERV7.evals().forEach(x => R.push(x)); if (typeof SPLIT !== 'undefined') SPLIT.evals().forEach(x => R.push(x)); if (typeof STAGESPLIT !== 'undefined') STAGESPLIT.evals().forEach(x => R.push(x)); if (typeof DOORS7 !== 'undefined') DOORS7.evals().forEach(x => R.push(x)); if (typeof VKEEP !== 'undefined' && VKEEP.evals) VKEEP.evals().forEach(x => R.push(x)); if (typeof FACE7 !== 'undefined') FACE7.evals().forEach(x => R.push(x)); if (typeof INVITES !== 'undefined') INVITES.evals().forEach(x => R.push(x)); if (typeof LEDGER7 !== 'undefined') LEDGER7.evals().forEach(x => R.push(x)); if (typeof REC7 !== 'undefined') REC7.evals().forEach(x => R.push(x)); if (typeof SETUP7 !== 'undefined') SETUP7.evals().forEach(x => R.push(x)); if (typeof WATCH7 !== 'undefined') WATCH7.evals().forEach(x => R.push(x)); if (typeof HOSTPLAY !== 'undefined') HOSTPLAY.evals().forEach(x => R.push(x)); if (typeof NEWC !== 'undefined') NEWC.evals().forEach(x => R.push(x)); if (typeof PHONE7 !== 'undefined') PHONE7.evals().forEach(x => R.push(x)); if (typeof RAIL7 !== 'undefined') RAIL7.evals().forEach(x => R.push(x)); if (typeof TESTSEAT !== 'undefined') TESTSEAT.evals().forEach(x => R.push(x)); if (typeof STAGEGRID !== 'undefined') STAGEGRID.evals().forEach(x => R.push(x)); if (typeof SESSION7 !== 'undefined') SESSION7.evals().forEach(x => R.push(x)); if (typeof ROOM7 !== 'undefined') ROOM7.evals().forEach(x => R.push(x)); if (typeof HOME7 !== 'undefined') HOME7.evals().forEach(x => R.push(x)); if (typeof PACE7 !== 'undefined') PACE7.evals().forEach(x => R.push(x)); if (typeof PASSHOLD7 !== 'undefined') PASSHOLD7.evals().forEach(x => R.push(x)); if (typeof ROOMNET7 !== 'undefined') ROOMNET7.evals().forEach(x => R.push(x)); if (typeof ROUTE7 !== 'undefined') ROUTE7.evals().forEach(x => R.push(x)); if (typeof LK7 !== 'undefined') LK7.evals().forEach(x => R.push(x)); if (typeof TOAST7 !== 'undefined') TOAST7.evals().forEach(x => R.push(x)); if (typeof MODAL7 !== 'undefined') MODAL7.evals().forEach(x => R.push(x)); if (typeof HOSTLK7 !== 'undefined') HOSTLK7.evals().forEach(x => R.push(x)); if (typeof RESUME7 !== 'undefined') RESUME7.evals().forEach(x => R.push(x)); if (typeof PAPERLK7 !== 'undefined') PAPERLK7.evals().forEach(x => R.push(x)); if (typeof RULES7 !== 'undefined') RULES7.evals().forEach(x => R.push(x)); CANVAS.evals().forEach(x => R.push(x)); ovStageEvals().forEach(x => R.push(x)); edNewShowEvals().forEach(x => R.push(x)); ONBOARD.evals().forEach(x => R.push(x)); if ($('pd') && typeof BX2 !== 'undefined') BX2.evals().forEach(x => R.push(x)); if ($('pd') && typeof KIT !== 'undefined') KIT.evals().forEach(x => R.push(x)); if ($('pd') && typeof CLIPS !== 'undefined') CLIPS.evals().forEach(x => R.push(x)); } catch (e) { R.push({ name: 'V5 · the frame evals ran', ok: false, detail: String(e) }); } try { SEAT.relabel(R); } catch (e) {} return R; }; }
 
 })();
 
@@ -18670,6 +18729,7 @@ var PAPERHOST = (function(){
 
     /* the source: 'phoenix' (live), 'synthetic' (rehearsal), 'tape' (recorded); auto = Phoenix, falling back if no book arrives */
     function use(src, tape){ if (H.feed) { try { H.feed.disconnect(); } catch (e) {} } if (H.check) { try { H.check.stop(); } catch (e) {} }
+      if (H.source && H.source !== src && (src === 'phoenix' || H.source === 'phoenix')) { for (const k in E.markets) { const M = E.markets[k]; M.candles = []; M.book = { bids: [], asks: [] }; M.last = null; } H.epoch = (H.epoch || 0) + 1; } /* R424 · another price source: its history starts clean (live prices never drawn on rehearsal candles) */
       H.source = src; const sink = m => E.ingest(m), onPx = (s, px, t) => E.setOracle(s, px, t, H.check.id === 'jupiter' ? 'jupiter' : 'check');
       if (src === 'phoenix') { H.feed = F.PhoenixFeed({}); H.feed.connect(symbols, sink); H.check = F.JupiterCheck({ key: opt.jupKey || readKey() }); H.check.start(symbols, onPx); }
       else if (src === 'tape' && tape) { H.feed = F.TapeReplay(tape); H.feed.connect(symbols, sink, (s, px, t) => E.setOracle(s, px, t, 'recorded')); H.check = { id: 'tape', label: 'RECORDED CHECK', stop(){}, status(){ return { id: 'tape', state: 'ok' }; }, setKey(){} }; }
@@ -18695,7 +18755,7 @@ var PAPERHOST = (function(){
       return { seat: id, name: a.name, kind: a.kind, start: a.start, equity: sc.eq, ret: sc.ret, pnl: sc.pnl, open: sc.open /* R424 */, maxDD: a.maxDD, curDD: a.peak > 0 ? Math.max(0, (a.peak - sc.eq) / a.peak) : 0, score: sc.score, eligible: sc.eligible, fills: a.fills, fees: a.fees, realized: a.realized, locked: a.locked, lockWhy: a.lockWhy, positions, gross, room: Math.max(0, sc.eq * E.cfg.leverage - gross) }; }
     function snapshot(deep){ const accounts = {}; Object.keys(E.accounts).forEach(id => accounts[id] = acctView(id));
       const markets = {}; symbols.forEach(s => markets[s] = mktView(s, deep));
-      return { k: deep ? 'full' : 'snap', host: H.hostId, seq: ++H.seq, t: Date.now(), mode: 'sim', bout: Object.assign({}, E.bout), cfg: { leverage: E.cfg.leverage, ddLock: E.cfg.ddLock, ddFloor: E.cfg.ddFloor, minTrades: E.cfg.minTrades, latencyMs: E.cfg.latencyMs, depthShare: E.cfg.depthShare, startBalance: E.cfg.startBalance },
+      return { k: deep ? 'full' : 'snap', host: H.hostId, epoch: H.epoch || 0, seq: ++H.seq, t: Date.now(), mode: 'sim', bout: Object.assign({}, E.bout), cfg: { leverage: E.cfg.leverage, ddLock: E.cfg.ddLock, ddFloor: E.cfg.ddFloor, minTrades: E.cfg.minTrades, latencyMs: E.cfg.latencyMs, depthShare: E.cfg.depthShare, startBalance: E.cfg.startBalance },
         feed: feedView(), markets, accounts, standings: E.standings(), catalog: deep && H.cat ? { src: H.cat.src, list: H.cat.list.slice(0, 400).map(r => ({ sym: r.sym, label: r.label, name: r.name, maxLeverage: isFinite(r.maxLeverage) ? r.maxLeverage : null, checked: r.checked })) } : undefined, fills: H.fills.slice(-30), events: H.events.slice(-12), ledger: { fillHead: E.fillHead, fills: E.fillN, events: E.ledger.n } }; }
 
     /* ---------------- the link: seats send joins and orders; the host answers and publishes ---------------- */
@@ -18812,7 +18872,7 @@ var PAPERUI = (function(){
     function bucket(cs){ const s = U.tf * 1000; if (U.tf === 5) return cs; const out = []; cs.forEach(c => { const t = Math.floor(c.t / s) * s, L = out[out.length - 1]; if (L && L.t === t) { L.h = Math.max(L.h, c.h); L.l = Math.min(L.l, c.l); L.c = c.c; L.v += c.v || 0; } else out.push({ t, o: c.o, h: c.h, l: c.l, c: c.c, v: c.v || 0 }); }); return out; }
     function paintChart(mk, me){ ensureChart(); if (!U.series) return; const full = (o.full && o.full()[U.sym]) || mk.candles || [], cs = bucket(full);
       const toBar = c => ({ time: Math.floor(c.t / 1000), open: c.o, high: c.h, low: c.l, close: c.c }), toVol = c => ({ time: Math.floor(c.t / 1000), value: c.v || Math.abs(c.c - c.o) * 1000, color: c.c >= c.o ? 'rgba(61,220,132,.35)' : 'rgba(240,68,90,.35)' });
-      if (U.chartSym !== U.sym || U.chartTf !== U.tf) { U.series.setData(cs.map(toBar)); if (U.vol) U.vol.setData(cs.map(toVol)); U.chartSym = U.sym; U.chartTf = U.tf; U.series.applyOptions({ priceFormat: { type: 'price', precision: mk.dec, minMove: Math.pow(10, -mk.dec) } }); U.lineKey = ''; }
+      const ep = (U.model && U.model.epoch) || 0; if (U.chartSym !== U.sym || U.chartTf !== U.tf || U.chartEp !== ep) { U.chartEp = ep; U.series.setData(cs.map(toBar)); if (U.vol) U.vol.setData(cs.map(toVol)); U.chartSym = U.sym; U.chartTf = U.tf; U.series.applyOptions({ priceFormat: { type: 'price', precision: mk.dec, minMove: Math.pow(10, -mk.dec) } }); U.lineKey = ''; }
       else { cs.slice(-2).forEach(c => { try { U.series.update(toBar(c)); if (U.vol) U.vol.update(toVol(c)); } catch (e) {} }); }
       const last = cs[cs.length - 1]; $('ohlc').textContent = last ? 'O ' + px(last.o, mk.dec) + '  H ' + px(last.h, mk.dec) + '  L ' + px(last.l, mk.dec) + '  C ' + px(last.c, mk.dec) : '';
       const p = me && me.positions.find(x => x.sym === U.sym), key = p ? [p.avg, p.stop, p.tp, p.qty > 0].join('|') : '';
@@ -18829,10 +18889,10 @@ var PAPERUI = (function(){
       const why = $('why'), msg = f.fellBack ? f.fallbackWhy + ' · RUNNING ON A SYNTHETIC FEED. OPEN THIS FILE IN CHROME ON YOUR COMPUTER FOR THE LIVE PHOENIX FEED.' : (mk.state && !/^(ok|warn|unchecked)$/.test(mk.state) ? mk.why : ''); why.hidden = !msg; why.textContent = msg || '';
       if (full.length || mk.candles) paintChart(mk, me);
       /* the contest card: my place, my P&L, the round clock, who leads and who I chase */
-      const st = m.standings || [], mine = st.find(r => r.seat === U.me), b = m.bout, left = b.state === 'live' ? b.endAt - now : b.state === 'done' ? 0 : null, pnl = me ? me.equity - me.start : null;
-      const above = mine && mine.rank > 1 ? st[mine.rank - 2] : null, below = mine ? st[mine.rank] : null, start0 = (m.cfg && m.cfg.startBalance) || 10000, ret = r => usd((r.equity || 0) - start0, true);
+      const st = m.standings || [], mine = st.find(r => r.seat === U.me), b = m.bout, left = b.state === 'live' ? b.endAt - now : b.state === 'done' ? 0 : null, pnl = me ? (me.pnl != null ? me.pnl : me.equity - me.start) : null, opn = me && me.open != null ? me.open : null; /* R424: the headline is realised (what ranks); open P&L under it */
+      const above = mine && mine.rank > 1 ? st[mine.rank - 2] : null, below = mine ? st[mine.rank] : null, start0 = (m.cfg && m.cfg.startBalance) || 10000, ret = r => usd(r.pnl != null ? r.pnl : (r.equity || 0) - start0, true);
       const clockTxt = left == null ? '--:--' : clock(left), ledCls = b.state !== 'live' ? 'idle' : left < 10000 ? 'red' : left < 60000 ? 'amber' : '';
-      $('contest').innerHTML = '<div class="pk-ct"><div><i>' + (mine ? '#' + mine.rank + ' OF ' + st.length : 'NOT SEATED') + ' · ' + (b.state === 'live' ? 'THE BOUT' : b.state === 'done' ? 'FINAL' : 'BEFORE THE BELL') + '</i><b class="ed-num ' + (pnl == null ? '' : pnl >= 0 ? 'up' : 'dn') + '">' + (pnl == null ? '—' : usd(pnl, true)) + '</b></div><div class="pk-clock"><i>' + (b.state === 'live' ? 'ENDS IN' : b.state === 'done' ? 'THE BOUT IS OVER' : 'OPENS AT THE BELL') + '</i>' + sevenSeg(clockTxt, ledCls) + '</div></div>' +
+      $('contest').innerHTML = '<div class="pk-ct"><div><i>' + (mine ? '#' + mine.rank + ' OF ' + st.length : 'NOT SEATED') + ' · ' + (b.state === 'live' ? 'THE BOUT' : b.state === 'done' ? 'FINAL' : 'BEFORE THE BELL') + '</i><b class="ed-num ' + (pnl == null ? '' : pnl >= 0 ? 'up' : 'dn') + '">' + (pnl == null ? '—' : usd(pnl, true)) + '</b><em class="pk-open">REALISED' + (opn != null ? ' · OPEN <span class="' + (opn >= 0 ? 'up' : 'dn') + '">' + usd(opn, true) + '</span>' : '') + '</em></div><div class="pk-clock"><i>' + (b.state === 'live' ? 'ENDS IN' : b.state === 'done' ? 'THE BOUT IS OVER' : 'OPENS AT THE BELL') + '</i>' + sevenSeg(clockTxt, ledCls) + '</div></div>' +
         '<div class="pk-chase"><span class="lead">LEADER ' + (st[0] ? esc(String(st[0].name).split(' ')[0].toUpperCase()) + ' ' + ret(st[0]) : '—') + '</span><span>' + (above ? 'CHASING ' + esc(String(above.name).split(' ')[0].toUpperCase()) + ' ' + ret(above) : below ? 'CHASED BY ' + esc(String(below.name).split(' ')[0].toUpperCase()) + ' ' + ret(below) : '') + '</span></div>';
       /* the ticket: margin and leverage on rulers; the order value is margin × leverage */
       host.querySelectorAll('[data-side]').forEach(x => x.setAttribute('aria-pressed', x.dataset.side === U.side));
@@ -18984,7 +19044,8 @@ var PAPERSEAT = (function(){
   'use strict';
   function connect(opt){ const S = { model: null, full: {}, acks: {}, n: 0, host: null, lastAt: 0, net: null };
     S.net = (opt.link || PAPERNET.link)(m => { if (!m || !m.k) return; /* R421: opt.link carries the same messages over LiveKit for a guest on their own computer */ if (m.k === 'snap' || m.k === 'full') { S.host = m.host; S.lastAt = Date.now();
-        Object.keys(m.markets).forEach(s => { const cs = m.markets[s].candles || []; if (m.k === 'full' || !S.full[s]) { S.full[s] = cs.slice(); return; } const F = S.full[s]; cs.forEach(c => { const L = F[F.length - 1]; if (L && L.t === c.t) F[F.length - 1] = c; else if (!L || c.t > L.t) F.push(c); }); if (F.length > 1440) F.splice(0, F.length - 1440); });
+        const reset = (m.epoch || 0) !== (S.epoch || 0); S.epoch = m.epoch || 0; /* R424: the price source changed: the chart starts over */
+        Object.keys(m.markets).forEach(s => { const cs = m.markets[s].candles || []; if (m.k === 'full' || reset || !S.full[s]) { S.full[s] = cs.slice(); return; } const F = S.full[s]; cs.forEach(c => { const L = F[F.length - 1]; if (L && L.t === c.t) F[F.length - 1] = c; else if (!L || c.t > L.t) F.push(c); }); if (F.length > 1440) F.splice(0, F.length - 1440); });
         if (m.catalog) S.catalog = m.catalog; S.model = m; if (opt.onSnap) opt.onSnap(m); }
       else if (m.k === 'ack' && S.acks[m.id]) { S.acks[m.id](m); delete S.acks[m.id]; } else if (m.k === 'host!') S.host = m.host; });
     S.send = m => new Promise(res => { const id = 's' + (++S.n) + Math.random().toString(36).slice(2, 6); S.acks[id] = res; S.net.send(Object.assign({ id }, m)); setTimeout(() => { if (S.acks[id]) { delete S.acks[id]; res({ ok: false, why: 'THE HOST DID NOT ANSWER' }); } }, 4000); });
@@ -19885,7 +19946,7 @@ var WATCH7 = (function(){
   function pageHTML(p){ return '<div class="w7p"><header><span class="w7p-mark" aria-hidden="true"></span><b>EarnDuel</b><span class="w7p-live" data-k="state">SCHEDULED</span></header>'
       + '<section class="w7p-hero"><i>' + (FMT[p.play] ? esc(FMT[p.play].toUpperCase()) + ' · ' : '') + (p.seats ? esc(p.seats) + ' TRADERS · ' : '') + 'LIVE TRADING CONTEST</i><h1>' + esc(p.name || 'Live trading contest') + '</h1>'
       + '<div class="w7p-player"><video id="w7Vid" playsinline controls muted hidden></video><div class="w7p-slate" data-k="slate"><span>First bell in</span><b data-k="cd">' + (p.bell ? dhms(p.bell - Date.now()) : 'soon') + '</b><em data-k="when">' + (p.bell ? esc(when(p.bell)) : 'The host rings the bell when every seat is ready') + '</em></div></div>'
-      + '<div class="w7p-act"><button data-w7v="sound" data-k="sound" hidden>Sound on</button><button data-w7v="full" data-k="full" hidden>Full screen</button><button data-w7v="cal" class="pri">Add to calendar</button><button data-w7v="remind">Remind me here</button><button data-w7v="copy">Copy link</button></div>'
+      + '<div class="w7p-act"><button data-w7v="sound" data-k="sound" hidden>Sound on</button><button data-w7v="full" data-k="full" hidden>Full screen</button><button data-w7v="cal" class="pri">Add to calendar</button><button data-w7v="remind">Remind me here</button><button data-w7v="rules">Rules</button><button data-w7v="copy">Copy link</button></div>'
       + '<p class="w7p-n" data-k="note">' + (p.playback || p.rm ? 'The stream plays here when the host goes live.' : 'The stream plays here when the host goes live. This link was shared before streaming was connected; it still counts you down to the bell.') + '</p></section>'
       + '<section class="w7p-sch"><h2>The schedule</h2>' + (p.doors ? '<div><b>Doors</b><span>' + esc(when(p.doors)) + '</span></div>' : '') + '<div><b>First bell</b><span>' + (p.bell ? esc(when(p.bell)) : 'When the host rings it') + '</span></div>' + (p.runtime ? '<div><b>Runtime</b><span>about ' + p.runtime + ' minutes · rounds, breaks, the final</span></div>' : '') + '<div><b>Rules</b><span>Ranked by EarnDuel Score · only verified fills inside the contest window count</span></div></section>'
       + '<footer>Watch-only link · no account needed · reminders: the calendar invite alerts 2 days, 1 hour and 30 minutes before</footer></div>'; }
@@ -19976,7 +20037,7 @@ var WATCH7 = (function(){
     try { const j = await LK7.join({ roomId: p.rm, path: '/v1/watch/' + encodeURIComponent(p.rm) + '/realtime', adaptive: true, onTrack: () => { try { lkShow(); } catch (e) {} }, onState: st => { if (st === 'disconnected') { WL.room = null; W.got = false; } } }); WL.room = j.room; WL.L = j.L; lkShow(); }
     catch (e) { WL.retryAt = Date.now() + 10000; } finally { WL.joining = false; } }
   function netViewer(p){ if (!p.rm || !/^https?:$/.test(location.protocol)) return; const poll = () => fetch('/v1/watch/' + encodeURIComponent(p.rm), { headers: { accept: 'application/json' } }).then(r => r.ok ? r.json() : null).then(b => { if (!b) return;
-      const sh = b.show, ended = b.room.state === 'ended' || b.room.state === 'closed' || !!(sh && sh.ended);
+      WL.info = b.room; const sh = b.show, ended = b.room.state === 'ended' || b.room.state === 'closed' || !!(sh && sh.ended);
       const s = sh ? Object.assign({}, sh, { t: 'state', id: p.id, at: Date.now(), ended }) : { t: 'state', id: p.id, at: Date.now(), live: b.room.state !== 'draft' && !ended, started: !!b.room.bellAt && !ended, ended, top: [] };
       if (!(W.state && W.state.at > s.at - 1000 && !W.lk && W.got)) viewerApply(p, s);
       if (sh && sh.picture && s.live && !ended && b.realtime) lkJoin(p); else if (ended && WL.room) { try { WL.room.disconnect(); } catch (e) {} WL.room = null; } }).catch(() => {});
@@ -19989,7 +20050,7 @@ var WATCH7 = (function(){
     document.body.classList.add('v7-watch'); S.page = document.createElement('div'); S.page.id = 'v7Watch'; S.page.innerHTML = pageHTML(p); document.body.appendChild(S.page); document.title = p.name + ' · EarnDuel';
     S.page.addEventListener('click', e => { const b = e.target.closest('[data-w7v]'); if (!b) return; const a = b.dataset.w7v;
       if (a === 'cal') download((p.name || 'earnduel').replace(/[^A-Za-z0-9]+/g, '-') + '.ics', ics({ id: p.id, name: p.name, bell: p.bell || Date.now() + 3600e3, runtime: p.runtime, play: p.play, seats: p.seats, playback: p.playback }), 'text/calendar');
-      else if (a === 'remind') remind(p); else if (a === 'copy') copy(location.href);
+      else if (a === 'remind') remind(p); else if (a === 'rules') { try { RULES7.open(RULES7.fromRoom(WL.info || { name: p.name, play: p.play, size: +p.seats || 2 })); } catch (x) {} } /* R425 */ else if (a === 'copy') copy(location.href);
       else if (a === 'sound') { const v = document.getElementById('w7Vid'); v.muted = !v.muted; if (!v.muted) { v.volume = 1; v.play().catch(() => {}); } b.textContent = v.muted ? 'Sound on' : 'Sound off'; }
       else if (a === 'full') { const box = S.page.querySelector('.w7p-player'), v = document.getElementById('w7Vid'); try { if (document.fullscreenElement) document.exitFullscreen(); else if (box.requestFullscreen) box.requestFullscreen().catch(() => { v.webkitEnterFullscreen && v.webkitEnterFullscreen(); }); else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); } catch (e) {} } });
     setInterval(() => { const cd = S.page.querySelector('[data-k="cd"]'); if (cd && p.bell && !S.liveState) cd.textContent = p.bell > Date.now() ? dhms(p.bell - Date.now()) : 'Now'; const st = S.page.querySelector('[data-k="state"]'); if (st && !st.classList.contains('on') && p.doors && Date.now() >= p.doors) st.textContent = 'DOORS OPEN'; }, 1000);
@@ -20411,7 +20472,7 @@ var ROOM7 = (function(){
     return head(r, hdr(r)) +
       '<div class="rm-body"><div class="rm-form">' +
       '<section class="rm-sec"><span class="rm-k">3 OF 3 · GO LIVE</span>' +
-      '<div class="rm-sum"><div class="rm-sum-h"><b>The show</b><button class="rm-ghost sm" data-r7go="edit">Edit settings</button></div>' +
+      '<div class="rm-sum"><div class="rm-sum-h"><b>The show</b><span class="rm-sumb"><button class="rm-ghost sm" data-r7="rules">Rules</button><button class="rm-ghost sm" data-r7go="edit">Edit settings</button></span></div>' +
       row('Format', c.play === 'paper' ? 'Paper · ' + (ROOMNET7.on() ? 'every player trades on their own Paper terminal' : 'the Paper terminal on this computer') : ({ floor: 'Open Floor', paper: 'Paper', canvas: 'Venues' })[c.play] + (venueName ? ' · ' + esc(venueName) : '')) +
       row('Field', esc(fieldLine(c.size)) + (r.role === 'host' ? ' · all invitees' : ' · you and ' + (c.size - 1) + ' invitee' + (c.size === 2 ? '' : 's'))) +
       row('You', r.role === 'host' ? 'Host only · no seat, you run the show' : 'Playing · seat C-01') +
@@ -20486,6 +20547,7 @@ var ROOM7 = (function(){
     if (b.dataset.r7venue) { const v = V(), x = partners().find(q => q.id === b.dataset.r7venue); if (x && x.status !== 'ready') { v.toast(x.name.toUpperCase() + ' IS NOT READY · ' + String(x.note || 'WAITING FOR THE PARTNER').toUpperCase(), 'info'); return; } draft().vsel = b.dataset.r7venue; try { v.setCfg({ venue: b.dataset.r7venue }); } catch (e) {} keepDraft(); paint(true); return; }
     if (b.dataset.r7set) { const d = draft(), k = b.dataset.r7set, val = b.dataset.v; d[k] = k === 'size' ? +val : val; if (k === 'mode' && val === 'at' && !d.at) { const t = new Date(Date.now() + 30 * 60000); d.at = pad(t.getHours()) + ':' + pad(Math.floor(t.getMinutes() / 5) * 5); } keepDraft(); paint(true); return; } /* restored (R421): the Play / Host only, Now / At a time toggles had lost their handler */
     const a = b.dataset.r7;
+    if (a === 'rules') { try { RULES7.open(RULES7.fromConsole()); } catch (x) {} return; } /* R425 */
     if (a === 'close') close(); else if (a === 'create') { const made = createRoom(); if (made) { try { ROUTE7.keep('newc.draft', null); ROUTE7.set({ page: 'passes', id: made.id }, 'replace'); } catch (x) {} } } else if (a === 'save') saveEdit(); else if (a === 'fresh') { if (!S.armNew) { S.armNew = true; paint(true); setTimeout(() => { if (S.armNew) { S.armNew = false; if (isOpen()) paint(true); } }, 4000); } else { S.armNew = false; try { HOME7.discard(); } catch (x) {} S.draft = null; nav('create', 'replace'); try { V().toast('THE ROOM IS CLOSED · A NEW CONTEST'); } catch (x) {} } } else if (a === 'add') addFromForm();
     else if (a === 'pick') { const p = invite(b.dataset.n, '', b.dataset.id); S.tab = 'invite'; if (p) V().toast('PASS SENT · ' + p.name.toUpperCase()); paint(true); }
     else if (a === 'one' || a === 'many') { S.many = a === 'many'; paint(true); setTimeout(() => { const f = S.el && S.el.querySelector('#r7PName, #r7Bulk'); if (f) f.focus(); }, 30); }
@@ -20753,7 +20815,7 @@ var PAPERLK7 = (function(){
     lk.remoteParticipants.forEach(pt => { const id = acctOf(pt.identity); if (!id || !h.E.accounts[id]) return; n++;
       if (HS.full[pt.identity]) { HS.full[pt.identity] = false; deep = deep || h.snapshot(true); post(lk, own(deep, id), [pt.identity]); return; }
       base = base || h.snapshot(false); post(lk, own(base, id), [pt.identity]); HS.sent++; });
-    HS.seats = n; }
+    HS.seats = n; if ((h.epoch || 0) !== (HS.epoch || 0)) { HS.epoch = h.epoch || 0; lk.remoteParticipants.forEach(pt => { HS.full[pt.identity] = true; }); } /* a new price source: everyone gets the clean history */ }
   /* the engine kept across a reload: saved while the show runs, put back once R420 has resumed the show */
   function keep(h){ const v = V(); if (!v || Date.now() - HS.saveAt < SAVE_MS) return; const c = v.contest(); if (c.startedAt === null || c.endedAt !== null || !v.ui().live) return; HS.saveAt = Date.now();
     try { const RS = PAPERV7.RS, mids = {}, candles = {}; h.symbols.forEach(s => { const M = h.E.markets[s]; if (!M) return; const md = PAPERCORE.midOf ? PAPERCORE.midOf(M.book) : null; if (md) mids[s] = md; candles[s] = (M.candles || []).slice(-240); });
@@ -21503,7 +21565,7 @@ var STAGEGRID = (function(){
   function venueOn(){ const C = g.C(); return !!(C && C.play === 'canvas' && VB() && (VB().rows || []).length); }
   function venuePass(row){ try { const r = ROOM7.cur(); return r ? r.passes.find(p => p.net === row.pass) : null; } catch (e) { return null; } }
   function venueRows(){ const b = VB(), f = g.field(); const rows = [];
-    (b.rows || []).forEach(row => { const p = venuePass(row), seat = p && f.find(s => s.id === p.person); if (!seat) return; rows.push({ seat, rank: row.rank, book: { net: row.net, trades: row.fills, equity: row.equity, ret: row.ret, dd: 0 }, score: row.ret, out: false, cutRound: null, venue: true, held: !!row.held }); });
+    (b.rows || []).forEach(row => { const p = venuePass(row), seat = p && f.find(s => s.id === p.person); if (!seat) return; rows.push({ seat, rank: row.rank, book: { net: row.net, open: row.open || 0, trades: row.fills, equity: row.equity, ret: row.ret, dd: 0 }, score: row.ret, out: false, cutRound: null, venue: true, held: !!row.held }); });
     rows.sort((a, c) => c.score - a.score); rows.forEach((r, i) => { r.rank = i + 1; }); return rows; }
   function venueBook(seat){ const row = (VB().rows || []).find(x => { const p = venuePass(x); return p && p.person === seat.id; }); return row ? { net: row.net, trades: row.fills } : { net: 0, trades: 0 }; }
   const PH = () => { try { return typeof PAPERV7 !== 'undefined' && PAPERV7._S && PAPERV7._S.H || null; } catch (e) { return null; } };
@@ -22044,7 +22106,7 @@ var STAGEGRID = (function(){
     const pre = !r.host && P.on && (preshow() || g.counting() > 0), tb0 = pre ? tableOf(seat) : null, rd0 = pre ? readyMap()[seat.id] : null;
     const b = r.host ? null : (r.book || g.book(seat)); font(9.5, 500); ls('0.08em'); txt(r.host ? 'HOST · EARNDUEL' : pre ? ('SEED #' + (seedOf(seat) || '–') + (tb0 ? ' · TABLE ' + tb0.id : '')) : ('RANK #' + r.rank + (r.out ? ' · OUT' : '')), 64, 24, r.host ? TK.volt : TK.volt, 'left', 240); ls();
     font(r.host ? 22 : 21, 600, 'd'); txt(r.host ? hostName() : (seat.human ? 'You' : seat.name), 64, 52, TK.paper, 'left', r.host ? 330 : 236);
-    font(9.5, 500); txt(r.host ? (opt.desk || 'The break') : pre ? (rd0 ? rd0.label : 'Arriving') : ('Score ' + Math.round(r.score || 0) + ' · ' + ((b && b.trades) || 0) + ' fills'), 64, 70, TK.ink300, 'left', 236);
+    font(9.5, 500); txt(r.host ? (opt.desk || 'The break') : pre ? (rd0 ? rd0.label : 'Arriving') : ((b && b.open && Math.abs(b.open) >= 0.5 ? 'Open ' + (b.open > 0 ? '+' : '−') + '$' + Math.round(Math.abs(b.open)).toLocaleString('en-US') + ' · ' : 'Flat · ') + ((b && b.trades) || 0) + ' fills') /* R424: the big number is banked (realised); the open P&L is the line under it */, 64, 70, TK.ink300, 'left', 236);
     if (pre) { cx.fillStyle = TK.ink900; cx.fillRect(312, 0, 118, npH); font(9, 500); txt('TABLE', 418, 24, TK.ink500, 'right'); font(30, 700, 'd'); txt(tb0 ? tb0.id : '–', 418, 62, TK.volt, 'right'); }
     else if (!r.host) { cx.fillStyle = TK.ink900; cx.fillRect(312, 0, 118, npH); font(9, 500); txt('P&L', 418, 24, TK.ink500, 'right'); font(21, 700); txt(money(b && b.net), 418, 58, tone(b && b.net), 'right', 110); }
     else if (opt.back) { cx.fillStyle = TK.ink900; cx.fillRect(312, 0, 118, npH); font(9, 500); txt('BACK IN', 418, 24, TK.ink500, 'right'); font(21, 700); txt(opt.back, 418, 58, TK.volt, 'right'); }
@@ -22585,6 +22647,75 @@ var MODAL7 = (function(){
 </script>
 <script>
 /* =====================================================================
+   EarnDuel V7 · R425 (teammate line, 7 Oct) · The rules, in one place.
+   "How this contest works": a dialog any player, the host or a spectator opens (Rules), built only from the room it is
+   about (never a made-up fact on screen): the format, the field and its rounds (who goes through), the times, the start
+   balance, how you are ranked, the limits, when trading is open, privacy and recording, and what happens if you reload,
+   lose your connection or leave. The same text for everyone, so a player and the host read the same rules.
+   RULES7.open(facts) · RULES7.fromConsole() (the host's console) · RULES7.fromRoom(room, venue) (a pass or watch page).
+   ===================================================================== */
+var RULES7 = (function(){
+  'use strict';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const ROUND = { 1: 'Solo session', 2: 'Final', 4: 'Semi-final', 8: 'Quarter-final', 16: 'Round of 16', 32: 'Round of 32' };
+  const money = n => '$' + Math.round(n).toLocaleString('en-US');
+  /* the field halves each round to one winner (the console's own bracket rule) */
+  function bracket(n){ if (n <= 1) return [1, 1]; if (n === 2) return [2, 1]; const b = []; let k = n; while (k >= 1) { b.push(k); if (k === 1) break; k = Math.max(1, Math.floor(k / 2)); } return b; }
+  function roundsOf(size){ const b = bracket(size); return b.slice(0, -1).map((seats, i) => ({ name: ROUND[seats] || 'Round ' + (i + 1), seats, keep: b[i + 1] })); }
+  const paperCfg = () => { try { return PAPERCORE.DEFAULTS; } catch (e) { return { startBalance: 10000, leverage: 5, ddLock: 0.15, latencyMs: 250, depthShare: 0.25 }; } };
+
+  /* the facts from the host's console */
+  function fromConsole(){ const v = window.__V7; if (!v) return null; const c = v.contest(); let r = null; try { r = ROOM7.cur(); } catch (e) {}
+    let rounds = null; try { rounds = v.schedule().segs.filter(s => s.kind === 'round').map(s => ({ name: String(s.name).replace(/\w\S*/g, w => w[0] + w.slice(1).toLowerCase()), seats: s.seats, keep: s.keep })); } catch (e) {}
+    let venue = null; if (c.play === 'canvas') { try { const vn = v.venueNow() || {}, list = typeof ROOMNET7 !== 'undefined' ? ROOMNET7.venueList() : []; venue = list.find(x => x.id === vn.id) || { name: vn.name }; } catch (e) {} }
+    return { name: c.name || (r && r.name) || '', play: c.play === 'reveal' ? 'floor' : c.play, size: c.size, roundMin: c.roundMin, breakMin: c.breakMin || 0, preshowMin: c.preshowMin || 0,
+      rounds: rounds && rounds.length ? rounds : roundsOf(c.size), timing: r && r.timing ? r.timing : null, hostPlays: r ? r.role !== 'host' : true, venue, online: !!(r && r.net) }; }
+  /* the facts from a room as the room service gives it to a pass or the watch page */
+  function fromRoom(room, venue){ if (!room) return null; const d = room.drum || {};
+    return { name: room.name, play: room.play, size: room.size, roundMin: d.roundMin, breakMin: d.breakMin || 0, preshowMin: d.preshowMin || 0, rounds: roundsOf(room.size), timing: room.timing || null, hostPlays: !!room.hostPlays, venue: venue || null, online: true }; }
+
+  function sections(f){ const P = paperCfg(), paper = f.play === 'paper', venue = f.play === 'canvas', floor = !paper && !venue, solo = f.size === 1;
+    const vName = venue ? ((f.venue && f.venue.name) || 'the venue') : '', start = venue ? ((f.venue && f.venue.startBalance) || null) : P.startBalance;
+    const when = !f.timing ? 'The host opens the doors when they go live.' : f.timing.mode === 'at' && f.timing.at ? 'The doors open at ' + new Date(f.timing.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '; the host rings the bell when the room is ready.' : 'The doors open when the host goes live; the host rings the bell when the room is ready.';
+    const rounds = f.rounds || [], S = [];
+    S.push(['How the contest runs', [when,
+      (f.preshowMin ? 'A ' + f.preshowMin + '-minute pre-show comes first: the host introduces the field and nobody trades.' : 'There is no pre-show: the first round starts at the bell.'),
+      solo ? 'One ' + f.roundMin + '-minute session.' : rounds.length === 1 ? 'One round: the ' + rounds[0].name.toLowerCase() + ', ' + f.roundMin + ' minutes, ' + rounds[0].seats + ' players, one winner.' : rounds.length + ' rounds of ' + f.roundMin + ' minutes' + (f.breakMin ? ', with a ' + f.breakMin + '-minute break between rounds' : '') + ':',
+      ...(!solo && rounds.length > 1 ? rounds.map(r => r.name + ': ' + r.seats + ' players, the top ' + r.keep + ' go through' + (r.keep === 1 ? ' and win' : '')) : []),
+      'Seats close at the bell: a player not let in by then does not play.']]);
+    if (paper) S.push(['Your account', ['Every player trades their own paper account: ' + money(start) + ' to start, paper money, nothing real at stake.', 'Your orders are real orders: you choose the market, Long or Short, the size and the leverage, and each fills against the live order book (Phoenix perpetuals) with the market’s taker fee, at most ' + Math.round(P.depthShare * 100) + '% of the visible book per order.', rounds.length > 1 ? 'Every player who goes through starts the next round fresh at ' + money(start) + '.' : 'Nothing carries over after the contest.']]);
+    if (venue) S.push(['Your account', ['You trade inside ' + esc(vName) + '’s own screen, on a contest account ' + esc(vName) + ' makes for you' + (start ? ' with ' + money(start) + ' to start' : '') + '. Your main ' + esc(vName) + ' account is never touched.', esc(vName) + ' fills your orders and reports every fill and balance to EarnDuel; that is what the scoreboard reads.']]);
+    if (floor) S.push(['Your account', ['You trade on your own exchange account and share your screen. Only verified fills inside the contest window count.']]);
+    S.push(['How you are ranked', floor ? ['By EarnDuel Score.', 'Only verified fills inside the contest window count.'] : ['By realised profit in dollars: the profit on trades you have closed, after fees.', 'A trade still open shows as open P&L on the scoreboard but does not count until you close it.', 'At the end of every round all trades are closed at the market, so the final result is complete. A tie goes to the higher account value.']]);
+    if (!floor) S.push(['Limits', [(paper ? 'Leverage up to ' + P.leverage + '×, never above the market’s own maximum. ' : 'Leverage up to the contest’s cap, never above the market’s maximum. ') + 'An order larger than your free margin is refused, and the screen says why.',
+      'The ' + Math.round(P.ddLock * 100) + '% loss limit: if your account falls ' + Math.round(P.ddLock * 100) + '% below its highest point, open trades included, your seat is locked: your trades are closed and you cannot trade again in this contest. Example: ' + money(start || 10000) + ' grows to ' + money((start || 10000) * 1.2) + ', then falls to ' + money((start || 10000) * 1.2 * (1 - P.ddLock)) + ': locked.']]);
+    S.push(['When you can trade', floor ? ['During each round. Between rounds and before the bell, fills do not count.'] : ['Trading opens at each round’s bell and locks at its end' + (f.breakMin ? ' and through the break' : '') + '.', 'Before the bell and between rounds you can look, but orders are refused.']]);
+    S.push(['Fair play and privacy', ['Nobody sees another player’s account, positions or chart: only you see yours. The scoreboard shows each player’s profit, rank and fills.', 'The show is recorded and may be clipped with your name. Your camera is on during rounds; the host can mute you.', 'Only the host decides who is let in, and when the bell rings.']]);
+    S.push(['If something goes wrong', ['You reload or close the page: open your pass link again. You come back to your seat with your account and positions as they were; the show does not stop.', 'Your connection drops: the host is told, and your positions stay open at ' + (venue ? esc(vName) : 'the market') + ' until you are back or the round ends.', 'You leave the room: your trades are closed at the market and your seat is out; your realised profit stands. You cannot come back in after the bell.', 'The host reloads: the show goes on where it was, with every account kept.']]);
+    return S; }
+
+  let openEl = null;
+  function open(f){ if (!f) return; if (openEl) openEl.close(); const prev = document.activeElement, bk = document.createElement('div'); bk.className = 'edm-bk ru7-bk';
+    const fmt = f.play === 'paper' ? 'Paper' : f.play === 'canvas' ? ((f.venue && f.venue.name) || 'Venues') : 'Open Floor';
+    bk.innerHTML = '<div class="edm ru7" role="dialog" aria-modal="true" aria-labelledby="ru7T"><div class="ru7-h"><div><span class="ru7-k">THE RULES · ' + esc(fmt.toUpperCase()) + ' · ' + (f.size === 1 ? 'SOLO' : esc(f.size) + ' PLAYERS') + '</span><h2 id="ru7T">How this contest works</h2>' + (f.name ? '<p class="ru7-n">' + esc(f.name) + '</p>' : '') + '</div><button type="button" class="ru7-x" data-ru7="close" aria-label="Close">×</button></div>'
+      + '<div class="ru7-b">' + sections(f).map((s, i) => '<section><h3><i>' + (i + 1) + '</i>' + esc(s[0]) + '</h3><ul>' + s[1].map(l => '<li>' + l + '</li>').join('') + '</ul></section>').join('') + '</div>'
+      + '<div class="edm-a"><button type="button" class="edm-o" data-ru7="close">Got it</button></div></div>';
+    const close = () => { if (!openEl) return; openEl = null; document.removeEventListener('keydown', key, true); bk.remove(); try { prev && prev.focus && prev.focus(); } catch (e) {} };
+    const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === 'Tab') { const b = [...bk.querySelectorAll('button')], i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus(); } };
+    bk.addEventListener('click', e => { if (e.target === bk || e.target.closest('[data-ru7="close"]')) close(); });
+    document.addEventListener('keydown', key, true); document.body.appendChild(bk); openEl = { close }; bk.querySelector('.edm-o').focus(); }
+
+  function evals(){ const R = [], add = (n, ok, d) => R.push({ name: n, ok: !!ok, detail: d || '' });
+    const t = sections({ play: 'paper', size: 4, roundMin: 30, breakMin: 5, preshowMin: 5, rounds: roundsOf(4) }).map(s => s[1].join(' ')).join(' ');
+    add('R425 · the rules come from the room: a field of 4 is a semi-final (top 2 through) then a final, with its own minutes', /Semi-final: 4 players, the top 2 go through/.test(t) && /Final: 2 players, the top 1 go through and win/.test(t) && /30 minutes/.test(t));
+    add('R425 · the rules say how players are ranked: realised profit, open trades shown but not counted', /realised profit/.test(t) && /does not count until you close it/.test(t));
+    return R; }
+  return { open, fromConsole, fromRoom, sections, roundsOf, evals, close: () => openEl && openEl.close() };
+})();
+
+</script>
+<script>
+/* =====================================================================
    EarnDuel V7 · R408 · LiveKit, shared by the host's console and the invitee's seat page (Live Rooms P3).
    The browser client (livekit-client, Apache-2.0) is not inlined in this file: it is served from the same origin as
    the app (/vendor/livekit-client.umd.js, copied there by scripts/release.sh; the dev server serves it from
@@ -22700,7 +22831,7 @@ var HOSTLK7 = (function(){
   /* R413 · each seat gets only its own numbers (its book on the engine and its rank), never another seat's; a guest's quick message to the host is a toast */
   function stats(){ const v = V(), r = cur(); if (!S.room || !v || !r) return;
     if (r.play === 'canvas' && typeof ROOMNET7 !== 'undefined' && ROOMNET7.board()) { /* R415 · a venue seat's numbers are the venue's, verified: its own book and rank, nobody else's */ const b = ROOMNET7.board();
-      (r.passes || []).forEach(p => { if (!seatedP(p) || !part(p.seat)) return; const row = (b.rows || []).find(x => x.pass === p.net); if (row) LK7.send(S.room, { t: 'me', net: row.net, trades: row.fills, rank: row.rank, of: b.rows.length, sim: false, venue: true, out: false }, ['seat:' + p.seat]); }); return; }
+      (r.passes || []).forEach(p => { if (!seatedP(p) || !part(p.seat)) return; const row = (b.rows || []).find(x => x.pass === p.net); if (row) LK7.send(S.room, { t: 'me', net: row.net, open: row.open, trades: row.fills, rank: row.rank, of: b.rows.length, sim: false, venue: true, out: false }, ['seat:' + p.seat]); }); return; }
     if (!window.__SG) return; let rows = []; try { rows = window.__SG.rows() || []; } catch (e) { return; }
     const paper = v.contest().play === 'paper';
     (r.passes || []).forEach(p => { if (!seatedP(p) || !p.person || !part(p.seat)) return; const row = rows.find(x => x.seat && x.seat.id === p.person); if (!row) return;
@@ -22822,7 +22953,7 @@ var PASSHOLD7 = (function(){
   const where = r => r.place && (r.place.venue || r.place.city) ? [r.place.venue, r.place.city].filter(Boolean).join(', ') : 'Online';
   const fmtLine = r => (PLAY[r.play] || 'Live trading contest') + ' · ' + (r.size === 1 ? 'solo' : r.size + ' traders');
   const facts = rows => '<dl class="ph7-facts">' + rows.map(x => '<div><dt>' + x[0] + '</dt><dd' + (x[2] ? ' class="hi"' : '') + '>' + esc(x[1]) + '</dd></div>').join('') + '</dl>';
-  function top(){ return '<header class="ph7-top">' + MARK + '<b>EARNDUEL</b><span>' + esc(S.room ? S.room.name : '') + '</span>' + (S.pass && S.pass.seat ? '<em>Seat ' + esc(S.pass.seat) + '</em>' : '') + (seated(S.pass) && !S.pass.left && !over(S.room) ? '<button type="button" class="ph7-leave" data-ph7="leave">Leave room</button>' : '') + '</header>'; }
+  function top(){ return '<header class="ph7-top">' + MARK + '<b>EARNDUEL</b><span>' + esc(S.room ? S.room.name : '') + '</span>' + (S.pass && S.pass.seat ? '<em>Seat ' + esc(S.pass.seat) + '</em>' : '') + (S.room ? '<button type="button" class="ph7-rules" data-ph7="rules">Rules</button>' : '') /* R425 */ + (seated(S.pass) && !S.pass.left && !over(S.room) ? '<button type="button" class="ph7-leave" data-ph7="leave">Leave room</button>' : '') + '</header>'; }
   function selfView(big){ return '<div class="ph7-self' + (big ? ' big' : '') + '"><video id="ph7Vid" autoplay muted playsinline></video><span class="ph7-camoff"' + (S.med.stream && S.med.cam ? ' hidden' : '') + '>' + (S.med.denied ? 'No camera' : S.med.stream ? 'Camera off' : 'Camera not started') + '</span><span class="ph7-meter" aria-hidden="true"><i></i></span></div>'; }
   function controls(){ const m = S.med; return '<div class="ph7-ctl" role="group" aria-label="Camera and mic">' +
     '<button type="button" class="ph7-tg" data-ph7="cam" aria-pressed="' + !!(m.stream && m.cam) + '"' + (m.stream ? '' : ' disabled') + '>' + (m.cam ? 'Camera on' : 'Camera off') + '</button>' +
@@ -22918,9 +23049,24 @@ var PASSHOLD7 = (function(){
   /* R421 · Paper: the founder's terminal is the console's main area once the guest is in; it trades on the host's engine over LiveKit */
   function paperMain(){ const ph = phase(), up = PAPERLK7.guestAlive();
     return '<section class="ph7-vmain ph7-pmain" aria-label="Your Paper terminal">' + (ph === 'in' ? '<div class="ph7-vslot ph7-pslot" id="ph7PSlot"></div>' + (up ? '' : '<div class="ph7-pwait" role="status"><b>' + (S.lk.state === 'connected' ? 'Opening your Paper terminal…' : 'Your Paper terminal opens when the live link connects') + '</b><span>Your paper account is made by the host’s Paper engine: ' + '$10,000 to start, filled against the live order book.</span></div>') : '<div class="ph7-vwait"><b>Your Paper terminal opens when the host lets you in</b><span>You trade your own paper account from here. Trading opens at the bell.</span></div>') + '</section>'; }
-  function placePT(){ if (!paperRoom()) return; const slot = S.el && S.el.querySelector('#ph7PSlot'); if (!slot || phase() !== 'in') { PAPERLK7.guestDrop(); return; } PAPERLK7.guestPlace(slot, m => S.lk.room ? LK7.send(S.lk.room, m) : Promise.resolve(false)); const w = S.el.querySelector('.ph7-pwait'); if (w) w.hidden = PAPERLK7.guestAlive(); }
-  setInterval(() => { try { placePT(); } catch (e) {} }, 1000);
-  function viewConsole(){ const m = S.med; if (paperRoom()) return banner() + '<div class="ph7-grid ph7-vgrid">' + paperMain() + '<aside class="ph7-side">' + camPanel() + clockBlock() + seatBlock() + bookBlock() + logBlock() + '</aside></div>' + (m.denied ? '<div class="ph7-warn" role="alert">' + esc(m.denied) + ' <button type="button" class="ph7-tg" data-ph7="retry">Try again</button></div>' : '') + linkChip();
+  function placePT(){ if (!paperRoom()) return; const slot = S.el && S.el.querySelector('#ph7PSlot'); if (!slot || phase() !== 'in') { PAPERLK7.guestDrop(); return; } PAPERLK7.guestPlace(slot, m => S.lk.room ? LK7.send(S.lk.room, m) : Promise.resolve(false)); const w = S.el.querySelector('.ph7-pwait'); if (w) w.hidden = PAPERLK7.guestAlive(); const sd = S.el.querySelector('#ph7Stand'); if (sd) { const h = standInner(); if (sd._h !== h) { sd._h = h; sd.innerHTML = h; } } }
+  setInterval(() => { try { placePT(); } catch (e) {} }, 500);
+  /* R426 · the trading desk (the user, 7 Oct: "they are traders, make sure their trading ui is optimised for trading"): the terminal fills the
+     screen; a slim rail holds what a trader glances at (their standing, from the same numbers as their terminal), their camera and the host
+     tools, and the activity; seat details fold away. The banner is the rail's one-line status. */
+  function standInner(){ const g = typeof PAPERLK7 !== 'undefined' && PAPERLK7._GS.seat ? PAPERLK7._GS.seat.model : null, me = g && g.accounts ? g.accounts[g.me] : null;
+    if (!me) return '<span class="ph7-k2">YOUR STANDING</span><em class="ph7-mute">Your numbers appear when your terminal connects.</em>';
+    const st = g.standings || [], mine = st.find(r => r.seat === g.me), sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), tn = n => n > 0 ? 'ok' : n < 0 ? 'bad' : '';
+    const pnl = me.pnl != null ? me.pnl : me.equity - me.start, opn = me.open || 0, lead = st[0], gap = mine && lead && mine.rank > 1 ? (lead.pnl - pnl) : null;
+    return '<span class="ph7-k2">YOUR STANDING <em class="ph7-sim">PAPER MONEY</em></span><div class="ph7-strow"><b class="ph7-rank">' + (mine ? '#' + mine.rank + '<small> of ' + st.length + '</small>' : '—') + '</b><div><b class="ph7-pl" data-t="' + tn(pnl) + '">' + sg(pnl) + '</b><em>realised</em></div></div>' +
+      '<dl class="ph7-kv sm"><div><dt>Open P&amp;L</dt><dd data-t="' + tn(opn) + '">' + sg(opn) + '</dd></div><div><dt>Fills</dt><dd>' + (me.fills || 0) + '</dd></div>' + (gap != null ? '<div><dt>Behind the leader</dt><dd>' + sg(-gap).replace('−', '') + '</dd></div>' : mine && st.length > 1 ? '<div><dt>Ahead by</dt><dd>' + sg(pnl - (st[1] ? st[1].pnl : 0)).replace(/^[+−]/, '') + '</dd></div>' : '') + (me.locked ? '<div><dt>Seat</dt><dd data-t="bad">Out · ' + esc(String(me.lockWhy || '').toLowerCase()) + '</dd></div>' : '') + '</dl>'; }
+  function paperDesk(){ const m = S.med, alive = PAPERLK7.guestAlive(), g = PAPERLK7._GS.seat && PAPERLK7._GS.seat.model, boutLive = !!(g && g.bout && g.bout.state === 'live');
+    return '<div class="ph7-tdesk">' + paperMain() + '<aside class="ph7-rail" aria-label="Your desk">' + banner() +
+      (phase() === 'in' ? '<section class="ph7-card ph7-stand" id="ph7Stand" aria-label="Your standing">' + standInner() + '</section>' : '') +
+      camPanel() + linkChip() + (alive && boutLive ? '' : clockBlock()) + logBlock() +
+      '<details class="ph7-more"><summary>Seat and connection</summary>' + seatBlock() + '</details></aside></div>' +
+      (m.denied ? '<div class="ph7-warn" role="alert">' + esc(m.denied) + ' <button type="button" class="ph7-tg" data-ph7="retry">Try again</button></div>' : ''); }
+  function viewConsole(){ const m = S.med; if (paperRoom()) return paperDesk();
     if (venueRoom()) return banner() + '<div class="ph7-grid ph7-vgrid"><section class="ph7-vmain" aria-label="' + esc(S.venue.name) + '">' + (phase() === 'in' ? '<div class="ph7-vslot" id="ph7VSlot"></div>' + (S.vcp === 'silent' || S.vcp === 'fault' ? '<div class="ph7-warn" role="alert">' + esc(S.venue.name) + (S.vcp === 'fault' ? ' reported a problem.' : ' is not answering.') + ' Your account and positions are safe at the venue. <button type="button" class="ph7-tg" data-ph7="vreload">Reload the venue</button></div>' : '') : '<div class="ph7-vwait"><b>' + esc(S.venue.name) + ' opens when the host lets you in</b><span>Your contest account is funded and waiting.</span></div>') + '</section><aside class="ph7-side">' + camPanel() + clockBlock() + seatBlock() + bookBlock() + logBlock() + '</aside></div>' + (m.denied ? '<div class="ph7-warn" role="alert">' + esc(m.denied) + ' <button type="button" class="ph7-tg" data-ph7="retry">Try again</button></div>' : '') + linkChip();
     return banner() + '<div class="ph7-grid">' + camPanel() + '<aside class="ph7-side">' + clockBlock() + seatBlock() + bookBlock() + logBlock() + '</aside></div>' +
       (m.denied ? '<div class="ph7-warn" role="alert">' + esc(m.denied) + ' <button type="button" class="ph7-tg" data-ph7="retry">Try again</button></div>' : '') + linkChip(); }
@@ -23027,7 +23173,7 @@ var PASSHOLD7 = (function(){
     S.el.addEventListener('submit', e => { const f = e.target.closest('[data-ph7=sayform]'); if (!f) return; e.preventDefault(); const i = f.querySelector('input'); if (i && i.value.trim()) sayHost(i.value); });
     S.el.addEventListener('change', e => { const t = e.target; if (t.id === 'ph7Cam') { S.med.camId = t.value; media(); } else if (t.id === 'ph7Mic') { S.med.micId = t.value; media(); } });
     S.el.addEventListener('click', e => { try { if (S.med.ac && S.med.ac.state === 'suspended') S.med.ac.resume(); } catch (x) {}
-      const b0 = e.target.closest('[data-ph7]'); const k = b0 && b0.dataset.ph7;
+      const b0 = e.target.closest('[data-ph7]'); const k = b0 && b0.dataset.ph7; if (k === 'rules') { try { RULES7.open(RULES7.fromRoom(S.room, venueRoom() ? S.venue : null)); } catch (x) {} return; }
       if (k === 'take') { take(b0); return; } if (k === 'ready') { ready(); return; } if (k === 'cam' || k === 'mic') { toggle(k); return; } if (k === 'vlink') { linkVenue(); return; } if (k === 'vgo') { S.venueDone = true; { const ph = phase(); if ((ph === 'check') && !S.med.stream && !S.med.denied && !S.med.asked) { S.med.asked = true; media(); } } paint(true); return; } if (k === 'vreload') { S.vcp = ''; S.vf = null; S.vfUrl = ''; const w = document.getElementById('ph7VWrap'); if (w) w.innerHTML = ''; placeVF(); return; }
       if (k === 'devs') { S.devOpen = !S.devOpen; S.sayOpen = false; paint(true); return; } if (k === 'say') { S.sayOpen = !S.sayOpen; S.devOpen = false; paint(true); const i = S.el.querySelector('#ph7Say'); if (i) i.focus(); return; }
       if (k === 'sayq') { sayHost(b0.dataset.w); return; } if (k === 'leave') { leaveAsk(); return; } if (k === 'rejoin') { rejoin(); return; }

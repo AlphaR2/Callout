@@ -1,28 +1,28 @@
 {
  "inputs": {
-  "app_bytes": 3510684,
+  "app_bytes": 3531803,
   "per": {
-   "perch-producer-v7.html": 2385042,
+   "perch-producer-v7.html": 2406161,
    "perch-arena-v5.html": 313429,
    "perch-spectator-v1.html": 761439,
    "earnduel-watch.html": 28630,
    "earnduel-paper-lab.html": 22144
   },
-  "pipe": 324329,
-  "tests": 447193,
+  "pipe": 326129,
+  "tests": 451393,
   "vendor": 306590,
-  "ksloc_meas": 95.9,
-  "ksloc": 76.7,
-  "pm_eng": 347.6,
-  "pm_des": 49.7,
-  "pm_doc": 49.7,
-  "pm_total": 447.0,
+  "ksloc_meas": 96.4,
+  "ksloc": 77.2,
+  "pm_eng": 349.9,
+  "pm_des": 50.0,
+  "pm_doc": 50.0,
+  "pm_total": 449.9,
   "design_h": 1450,
   "doc_h": 768,
   "cal": 58,
   "wd": 42,
   "founder_pm": 2.21,
-  "tdev_none": 25.5,
+  "tdev_none": 25.6,
   "ratio": "1 designer + 1 product manager per 7 engineers"
  },
  "markets": [
@@ -38,69 +38,69 @@
    "scen": {
     "none": {
      "parts": {
-      "eng": 8679224,
-      "des": 1240959,
-      "doc": 1240959
+      "eng": 8736653,
+      "des": 1248450,
+      "doc": 1248450
      },
-     "total": 11161143,
-     "tech": 8679224,
+     "total": 11233553,
+     "tech": 8736653,
      "range": [
-      7236036,
-      15086250
+      7282981,
+      15184125
      ],
      "tech_range": [
-      5626949,
-      11731500
+      5664181,
+      11809125
      ],
-     "pm": 447.0,
-     "months": 25.5,
-     "team": 17.5,
-     "day": 22996,
-     "team_days": 8493
+     "pm": 449.9,
+     "months": 25.6,
+     "team": 17.6,
+     "day": 23098,
+     "team_days": 8548
     },
     "tools": {
      "parts": {
-      "eng": 7232687,
-      "des": 1034133,
-      "doc": 1034133
+      "eng": 7280544,
+      "des": 1040375,
+      "doc": 1040375
      },
-     "total": 9300953,
-     "tech": 7232687,
+     "total": 9361294,
+     "tech": 7280544,
      "range": [
-      5360027,
-      13714773
+      5394801,
+      13803750
      ],
      "tech_range": [
-      4168110,
-      10665000
+      4195690,
+      10735568
      ],
-     "pm": 372.5,
-     "months": 24.1,
+     "pm": 374.9,
+     "months": 24.2,
      "team": 15.5,
-     "day": 20307,
-     "team_days": 7078
+     "day": 20397,
+     "team_days": 7123
     },
     "native": {
      "parts": {
-      "eng": 2893075,
-      "des": 413653,
-      "doc": 413653
+      "eng": 2912218,
+      "des": 416150,
+      "doc": 416150
      },
-     "total": 3720381,
-     "tech": 2893075,
+     "total": 3744518,
+     "tech": 2912218,
      "range": [
-      1809009,
-      7543125
+      1820745,
+      7592063
      ],
      "tech_range": [
-      1406737,
-      5865750
+      1416045,
+      5904563
      ],
-     "pm": 149.0,
-     "months": 18.0,
+     "pm": 150.0,
+     "months": 18.1,
      "team": 8.3,
-     "day": 10870,
-     "team_days": 2831
+     "day": 10918,
+     "team_days": 2849
     }
    }
   },
@@ -116,69 +116,69 @@
    "scen": {
     "none": {
      "parts": {
-      "eng": 4078043,
-      "des": 583080,
-      "doc": 583080
+      "eng": 4105027,
+      "des": 586600,
+      "doc": 586600
      },
-     "total": 5244204,
-     "tech": 4078043,
+     "total": 5278227,
+     "tech": 4105027,
      "range": [
-      3036024,
-      7231566
+      3055721,
+      7278482
      ],
      "tech_range": [
-      2360899,
-      5623473
+      2376521,
+      5660682
      ],
-     "pm": 447.0,
-     "months": 25.5,
-     "team": 17.5,
-     "day": 10805,
-     "team_days": 8493
+     "pm": 449.9,
+     "months": 25.6,
+     "team": 17.6,
+     "day": 10853,
+     "team_days": 8548
     },
     "tools": {
      "parts": {
-      "eng": 3398369,
-      "des": 485900,
-      "doc": 485900
+      "eng": 3420856,
+      "des": 488833,
+      "doc": 488833
      },
-     "total": 4370170,
-     "tech": 3398369,
+     "total": 4398522,
+     "tech": 3420856,
      "range": [
-      2248907,
-      6574151
+      2263497,
+      6616802
      ],
      "tech_range": [
-      1748814,
-      5112248
+      1760386,
+      5146075
      ],
-     "pm": 372.5,
-     "months": 24.1,
+     "pm": 374.9,
+     "months": 24.2,
      "team": 15.5,
-     "day": 9541,
-     "team_days": 7078
+     "day": 9584,
+     "team_days": 7123
     },
     "native": {
      "parts": {
-      "eng": 1359348,
-      "des": 194360,
-      "doc": 194360
+      "eng": 1368342,
+      "des": 195533,
+      "doc": 195533
      },
-     "total": 1748068,
-     "tech": 1359348,
+     "total": 1759409,
+     "tech": 1368342,
      "range": [
-      759006,
-      3615783
+      763930,
+      3639241
      ],
      "tech_range": [
-      590225,
-      2811736
+      594130,
+      2830341
      ],
-     "pm": 149.0,
-     "months": 18.0,
+     "pm": 150.0,
+     "months": 18.1,
      "team": 8.3,
-     "day": 5107,
-     "team_days": 2831
+     "day": 5130,
+     "team_days": 2849
     }
    }
   },
@@ -194,69 +194,69 @@
    "scen": {
     "none": {
      "parts": {
-      "eng": 3434288,
-      "des": 491036,
-      "doc": 491036
+      "eng": 3457012,
+      "des": 494000,
+      "doc": 494000
      },
-     "total": 4416360,
-     "tech": 3434288,
+     "total": 4445012,
+     "tech": 3457012,
      "range": [
-      2717760,
-      6114960
+      2735392,
+      6154632
      ],
      "tech_range": [
-      2113408,
-      4755168
+      2127392,
+      4786632
      ],
-     "pm": 447.0,
-     "months": 25.5,
-     "team": 17.5,
-     "day": 9099,
-     "team_days": 8493
+     "pm": 449.9,
+     "months": 25.6,
+     "team": 17.6,
+     "day": 9139,
+     "team_days": 8548
     },
     "tools": {
      "parts": {
-      "eng": 2861907,
-      "des": 409197,
-      "doc": 409197
+      "eng": 2880843,
+      "des": 411667,
+      "doc": 411667
      },
-     "total": 3680300,
-     "tech": 2861907,
+     "total": 3704177,
+     "tech": 2880843,
      "range": [
-      2013156,
-      5559055
+      2026216,
+      5595120
      ],
      "tech_range": [
-      1565487,
-      4322880
+      1575846,
+      4351484
      ],
-     "pm": 372.5,
-     "months": 24.1,
+     "pm": 374.9,
+     "months": 24.2,
      "team": 15.5,
-     "day": 8035,
-     "team_days": 7078
+     "day": 8071,
+     "team_days": 7123
     },
     "native": {
      "parts": {
-      "eng": 1144763,
-      "des": 163679,
-      "doc": 163679
+      "eng": 1152337,
+      "des": 164667,
+      "doc": 164667
      },
-     "total": 1472120,
-     "tech": 1144763,
+     "total": 1481671,
+     "tech": 1152337,
      "range": [
-      679440,
-      3057480
+      683848,
+      3077316
      ],
      "tech_range": [
-      528352,
-      2377584
+      531848,
+      2393316
      ],
-     "pm": 149.0,
-     "months": 18.0,
+     "pm": 150.0,
+     "months": 18.1,
      "team": 8.3,
-     "day": 4301,
-     "team_days": 2831
+     "day": 4320,
+     "team_days": 2849
     }
    }
   },
@@ -272,138 +272,138 @@
    "scen": {
     "none": {
      "parts": {
-      "eng": 1695940,
-      "des": 242486,
-      "doc": 242486
+      "eng": 1707162,
+      "des": 243950,
+      "doc": 243950
      },
-     "total": 2180913,
-     "tech": 1695940,
+     "total": 2195062,
+     "tech": 1707162,
      "range": [
-      1562712,
-      3057480
+      1572850,
+      3077316
      ],
      "tech_range": [
-      1215210,
-      2377584
+      1223250,
+      2393316
      ],
-     "pm": 447.0,
-     "months": 25.5,
-     "team": 17.5,
-     "day": 4493,
-     "team_days": 8493
+     "pm": 449.9,
+     "months": 25.6,
+     "team": 17.6,
+     "day": 4513,
+     "team_days": 8548
     },
     "tools": {
      "parts": {
-      "eng": 1413284,
-      "des": 202072,
-      "doc": 202072
+      "eng": 1422635,
+      "des": 203292,
+      "doc": 203292
      },
-     "total": 1817428,
-     "tech": 1413284,
+     "total": 1829218,
+     "tech": 1422635,
      "range": [
-      1157564,
-      2779527
+      1165074,
+      2797560
      ],
      "tech_range": [
-      900155,
-      2161440
+      906111,
+      2175742
      ],
-     "pm": 372.5,
-     "months": 24.1,
+     "pm": 374.9,
+     "months": 24.2,
      "team": 15.5,
-     "day": 3968,
-     "team_days": 7078
+     "day": 3986,
+     "team_days": 7123
     },
     "native": {
      "parts": {
-      "eng": 565313,
-      "des": 80829,
-      "doc": 80829
+      "eng": 569054,
+      "des": 81317,
+      "doc": 81317
      },
-     "total": 726971,
-     "tech": 565313,
+     "total": 731687,
+     "tech": 569054,
      "range": [
-      390678,
-      1528740
+      393213,
+      1538658
      ],
      "tech_range": [
-      303802,
-      1188792
+      305813,
+      1196658
      ],
-     "pm": 149.0,
-     "months": 18.0,
+     "pm": 150.0,
+     "months": 18.1,
      "team": 8.3,
-     "day": 2124,
-     "team_days": 2831
+     "day": 2133,
+     "team_days": 2849
     }
    }
   }
  ],
- "founder_multiple": 202.3,
- "founder_multiple_eng": 157.3,
+ "founder_multiple": 203.6,
+ "founder_multiple_eng": 158.3,
  "sens": [
   [
    30,
    0,
-   127.8,
-   784,
-   16307593
+   128.6,
+   789,
+   16414799
   ],
   [
    30,
    20,
-   102.3,
-   613,
-   12759037
+   102.9,
+   617,
+   12842916
   ],
   [
    30,
    40,
-   76.7,
-   447,
-   9298712
+   77.2,
+   450,
+   9359842
   ],
   [
    40,
    0,
-   95.9,
-   571,
-   11884878
+   96.4,
+   575,
+   11963010
   ],
   [
    40,
    20,
-   76.7,
-   447,
-   9298712
+   77.2,
+   450,
+   9359842
   ],
   [
    40,
    40,
-   57.5,
-   326,
-   6776847
+   57.9,
+   328,
+   6821398
   ],
   [
    60,
    0,
-   63.9,
-   366,
-   7609343
+   64.3,
+   368,
+   7659367
   ],
   [
    60,
    20,
-   51.1,
-   286,
-   5953539
+   51.4,
+   288,
+   5992678
   ],
   [
    60,
    40,
-   38.4,
-   209,
-   4338905
+   38.6,
+   210,
+   4367429
   ]
  ],
  "as_of": "7 Oct 2026",
@@ -412,10 +412,10 @@
   "end": "2026-10-07"
  },
  "counts": {
-  "checks": 750,
-  "tests": 200,
-  "rules": 424,
-  "words": 213665,
+  "checks": 764,
+  "tests": 201,
+  "rules": 426,
+  "words": 215265,
   "docs": 29,
   "figma": 207,
   "figma_pages": 10
@@ -2325,6 +2325,134 @@
      }
     }
    ]
+  },
+  {
+   "id": "2026-10-07b",
+   "as_of": "7 Oct 2026",
+   "since": "R421\u2013R424 commit",
+   "headline": "7 Oct: realised ranking on the venue board, the rules dialog, a trader's desk for Paper guests (R424\u2013R426)",
+   "items": [
+    {
+     "id": "venuerank",
+     "date": "7 Oct",
+     "title": "Realised ranking on the venue board",
+     "what": "The venue board ranks by realised profit after fees; open P&L reported separately and shown under each card.",
+     "rules": "R424",
+     "refs": "server/lib/venues.js \u00b7 ed-stagegrid.js \u00b7 venue.test.mjs",
+     "app": {
+      "perch-producer-v7.html": 1200
+     },
+     "pipe": 500,
+     "tests": 1,
+     "test_bytes": 1900,
+     "checks": 4,
+     "words": 300,
+     "rules_to": 424,
+     "valued_bytes": 1700,
+     "value": {
+      "us": {
+       "none": 5371,
+       "tools": 4476,
+       "native": 1790
+      },
+      "uk": {
+       "none": 2524,
+       "tools": 2103,
+       "native": 841
+      },
+      "ee": {
+       "none": 2125,
+       "tools": 1771,
+       "native": 708
+      },
+      "ng": {
+       "none": 1049,
+       "tools": 875,
+       "native": 350
+      }
+     }
+    },
+    {
+     "id": "rules",
+     "date": "7 Oct",
+     "title": "The rules dialog",
+     "what": "How this contest works, built from the room, for players, the host and spectators.",
+     "rules": "R425",
+     "refs": "ed-rules7.js \u00b7 ed-rules7.css \u00b7 ed-watch.js \u00b7 build_watch.py",
+     "app": {
+      "perch-producer-v7.html": 9503
+     },
+     "pipe": 700,
+     "tests": 0,
+     "test_bytes": 1500,
+     "checks": 6,
+     "words": 900,
+     "rules_to": 425,
+     "valued_bytes": 10203,
+     "value": {
+      "us": {
+       "none": 32235,
+       "tools": 26862,
+       "native": 10745
+      },
+      "uk": {
+       "none": 15146,
+       "tools": 12622,
+       "native": 5049
+      },
+      "ee": {
+       "none": 12755,
+       "tools": 10629,
+       "native": 4252
+      },
+      "ng": {
+       "none": 6299,
+       "tools": 5249,
+       "native": 2099
+      }
+     }
+    },
+    {
+     "id": "desk",
+     "date": "7 Oct",
+     "title": "A trader's desk",
+     "what": "The terminal fills the screen; a slim rail with the standing, camera, host tools and activity; realised headline; clean chart history on a source change.",
+     "rules": "R426",
+     "refs": "ed-passhold.js \u00b7 ed-passhold.css \u00b7 ed-paper.js \u00b7 ed-paperlk.js",
+     "app": {
+      "perch-producer-v7.html": 10416
+     },
+     "pipe": 600,
+     "tests": 0,
+     "test_bytes": 800,
+     "checks": 4,
+     "words": 400,
+     "rules_to": 426,
+     "valued_bytes": 11016,
+     "value": {
+      "us": {
+       "none": 34804,
+       "tools": 29003,
+       "native": 11602
+      },
+      "uk": {
+       "none": 16353,
+       "tools": 13627,
+       "native": 5451
+      },
+      "ee": {
+       "none": 13772,
+       "tools": 11477,
+       "native": 4591
+      },
+      "ng": {
+       "none": 6801,
+       "tools": 5666,
+       "native": 2267
+      }
+     }
+    }
+   ]
   }
  ],
  "history": [
@@ -3088,6 +3216,51 @@
     "tests": 200,
     "rules": 424,
     "words": 213665,
+    "docs": 29,
+    "figma": 207,
+    "figma_pages": 10
+   }
+  },
+  {
+   "as_of": "7 Oct 2026",
+   "app_bytes": 3531803,
+   "pipe": 326129,
+   "ksloc": 77.2,
+   "pm_total": 449.9,
+   "cal": 58,
+   "wd": 42,
+   "totals": {
+    "us": {
+     "none": 11233553,
+     "tools": 9361294,
+     "native": 3744518
+    },
+    "uk": {
+     "none": 5278227,
+     "tools": 4398522,
+     "native": 1759409
+    },
+    "ee": {
+     "none": 4445012,
+     "tools": 3704177,
+     "native": 1481671
+    },
+    "ng": {
+     "none": 2195062,
+     "tools": 1829218,
+     "native": 731687
+    }
+   },
+   "months": {
+    "none": 25.6,
+    "tools": 24.2,
+    "native": 18.1
+   },
+   "counts": {
+    "checks": 764,
+    "tests": 201,
+    "rules": 426,
+    "words": 215265,
     "docs": 29,
     "figma": 207,
     "figma_pages": 10

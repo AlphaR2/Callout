@@ -252,7 +252,7 @@ var ROOM7 = (function(){
     return head(r, hdr(r)) +
       '<div class="rm-body"><div class="rm-form">' +
       '<section class="rm-sec"><span class="rm-k">3 OF 3 · GO LIVE</span>' +
-      '<div class="rm-sum"><div class="rm-sum-h"><b>The show</b><button class="rm-ghost sm" data-r7go="edit">Edit settings</button></div>' +
+      '<div class="rm-sum"><div class="rm-sum-h"><b>The show</b><span class="rm-sumb"><button class="rm-ghost sm" data-r7="rules">Rules</button><button class="rm-ghost sm" data-r7go="edit">Edit settings</button></span></div>' +
       row('Format', c.play === 'paper' ? 'Paper · ' + (ROOMNET7.on() ? 'every player trades on their own Paper terminal' : 'the Paper terminal on this computer') : ({ floor: 'Open Floor', paper: 'Paper', canvas: 'Venues' })[c.play] + (venueName ? ' · ' + esc(venueName) : '')) +
       row('Field', esc(fieldLine(c.size)) + (r.role === 'host' ? ' · all invitees' : ' · you and ' + (c.size - 1) + ' invitee' + (c.size === 2 ? '' : 's'))) +
       row('You', r.role === 'host' ? 'Host only · no seat, you run the show' : 'Playing · seat C-01') +
@@ -327,6 +327,7 @@ var ROOM7 = (function(){
     if (b.dataset.r7venue) { const v = V(), x = partners().find(q => q.id === b.dataset.r7venue); if (x && x.status !== 'ready') { v.toast(x.name.toUpperCase() + ' IS NOT READY · ' + String(x.note || 'WAITING FOR THE PARTNER').toUpperCase(), 'info'); return; } draft().vsel = b.dataset.r7venue; try { v.setCfg({ venue: b.dataset.r7venue }); } catch (e) {} keepDraft(); paint(true); return; }
     if (b.dataset.r7set) { const d = draft(), k = b.dataset.r7set, val = b.dataset.v; d[k] = k === 'size' ? +val : val; if (k === 'mode' && val === 'at' && !d.at) { const t = new Date(Date.now() + 30 * 60000); d.at = pad(t.getHours()) + ':' + pad(Math.floor(t.getMinutes() / 5) * 5); } keepDraft(); paint(true); return; } /* restored (R421): the Play / Host only, Now / At a time toggles had lost their handler */
     const a = b.dataset.r7;
+    if (a === 'rules') { try { RULES7.open(RULES7.fromConsole()); } catch (x) {} return; } /* R425 */
     if (a === 'close') close(); else if (a === 'create') { const made = createRoom(); if (made) { try { ROUTE7.keep('newc.draft', null); ROUTE7.set({ page: 'passes', id: made.id }, 'replace'); } catch (x) {} } } else if (a === 'save') saveEdit(); else if (a === 'fresh') { if (!S.armNew) { S.armNew = true; paint(true); setTimeout(() => { if (S.armNew) { S.armNew = false; if (isOpen()) paint(true); } }, 4000); } else { S.armNew = false; try { HOME7.discard(); } catch (x) {} S.draft = null; nav('create', 'replace'); try { V().toast('THE ROOM IS CLOSED · A NEW CONTEST'); } catch (x) {} } } else if (a === 'add') addFromForm();
     else if (a === 'pick') { const p = invite(b.dataset.n, '', b.dataset.id); S.tab = 'invite'; if (p) V().toast('PASS SENT · ' + p.name.toUpperCase()); paint(true); }
     else if (a === 'one' || a === 'many') { S.many = a === 'many'; paint(true); setTimeout(() => { const f = S.el && S.el.querySelector('#r7PName, #r7Bulk'); if (f) f.focus(); }, 30); }

@@ -134,7 +134,7 @@ export function venueService(env = process.env, fetchImpl = globalThis.fetch, st
         a.fills++; a.foldRealized += Number(d.realized) || 0; ctx.fills.push({ seat: a.seat, market: d.market, side: d.side, qty: d.qty, price: d.price }); break;
       case 'position.closed': a.closed++; break;
       case 'balance.snapshot': {
-        a.equity = Number(d.equity); a.balance = Number(d.balance); a.unrealized = Number(d.unrealized); a.margin = Number(d.margin) || 0; if (d.start) a.start = Number(d.start); a.fees = Number(d.fees) || 0; a.updatedAt = e.ts;
+        a.equity = Number(d.equity); a.balance = Number(d.balance); a.unrealized = Number(d.unrealized); a.margin = Number(d.margin) || 0; if (d.start) a.start = Number(d.start); a.fees = Number(d.fees) || 0; a.realized = Number(d.realized) || 0; a.updatedAt = e.ts;
         /* D42: our fold of fills against the venue's own books; a disagreement holds this seat's score, not the show */
         const diff = Math.abs((Number(d.realized) || 0) - a.foldRealized); a.mismatch = a.fills > 0 && !a.gapOpen && diff > 0.5 ? { snapshot: Number(d.realized) || 0, fold: Math.round(a.foldRealized * 100) / 100 } : null; break; }
       case 'position.snapshot': a.positions = Array.isArray(d.positions) ? d.positions.slice(0, 8) : []; break;
@@ -182,8 +182,8 @@ export function venueService(env = process.env, fetchImpl = globalThis.fetch, st
   /* ---------------- the fold: what the console and the stage read ---------------- */
   async function board(room) {
     const v = of(room); if (!v) return null; const st = await load(room);
-    /** @type {any[]} */ const rows = Object.values(st.accounts).filter(a => a.status === 'funded' || a.status === 'linked').map(a => ({ account: a.account, pass: a.pass || null, seat: a.seat, handle: a.handle, status: a.status, start: a.start, equity: a.equity, balance: a.balance, unrealized: a.unrealized, margin: a.margin, net: Math.round((a.equity - a.start) * 100) / 100, ret: a.start ? Math.round((a.equity - a.start) / a.start * 10000) / 100 : 0, positions: a.positions || [], fills: a.fills, closed: a.closed, held: !!a.mismatch, mismatch: a.mismatch || null, updatedAt: a.updatedAt || null }));
-    rows.sort((x, y) => y.ret - x.ret); rows.forEach((r, i) => { r.rank = i + 1; });
+    /** @type {any[]} */ const rows = Object.values(st.accounts).filter(a => a.status === 'funded' || a.status === 'linked').map(a => ({ account: a.account, pass: a.pass || null, seat: a.seat, handle: a.handle, status: a.status, start: a.start, equity: a.equity, balance: a.balance, unrealized: a.unrealized, margin: a.margin, net: Math.round(((a.realized || 0) - (a.fees || 0)) * 100) / 100 /* R424 · the rank: realised profit after fees (VCP 1.0) */, open: Math.round((a.unrealized || 0) * 100) / 100, ret: a.start ? Math.round(((a.realized || 0) - (a.fees || 0)) / a.start * 10000) / 100 : 0, positions: a.positions || [], fills: a.fills, closed: a.closed, held: !!a.mismatch, mismatch: a.mismatch || null, updatedAt: a.updatedAt || null }));
+    rows.sort((x, y) => (y.net - x.net) || (y.equity - x.equity)); /* R424: realised profit; equity only breaks a tie */ rows.forEach((r, i) => { r.rank = i + 1; });
     return { venue: pub(v), trading: st.trading, windows: st.windows, registered: st.registered, counts: st.counts, audit: st.audit.slice(0, 10), rows };
   }
 

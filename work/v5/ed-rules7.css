@@ -1,0 +1,17 @@
+/* R425 · the rules dialog (kit tokens only): the confirm dialog's card, wider, with a scrolling body of numbered sections */
+.ru7-bk .edm.ru7{width:min(680px,100%);max-height:min(86vh,900px);display:flex;flex-direction:column;padding:0}
+.ru7-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:22px 22px 14px;border-bottom:1px solid var(--ed-ink-800)}
+.ru7-k{display:block;font:600 11px/1.4 var(--ed-font-mono);letter-spacing:.12em;color:var(--ed-brand-signal)}
+.ru7 h2{margin:6px 0 0}
+.ru7-n{margin:4px 0 0!important;color:var(--ed-ink-300)}
+.ru7-x{appearance:none;cursor:pointer;width:40px;height:40px;flex:none;border-radius:12px;border:1px solid var(--ed-ink-700);background:transparent;color:var(--ed-paper);font:400 22px/1 var(--ed-font-body)}
+.ru7-x:hover{background:var(--ed-ink-800)}
+.ru7-x:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+.ru7-b{overflow:auto;padding:6px 22px 8px}
+.ru7-b section{padding:14px 0;border-bottom:1px solid var(--ed-ink-800)}
+.ru7-b section:last-child{border-bottom:0}
+.ru7-b h3{display:flex;align-items:center;gap:10px;margin:0 0 8px;font:600 15px/1.3 var(--ed-font-body);color:var(--ed-paper)}
+.ru7-b h3 i{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;background:var(--ed-ink-800);font:600 12px var(--ed-font-mono);font-style:normal;color:var(--ed-brand-signal)}
+.ru7-b ul{margin:0;padding:0 0 0 34px;display:flex;flex-direction:column;gap:6px}
+.ru7-b li{font:400 14px/1.5 var(--ed-font-body);color:var(--ed-ink-300)}
+.ru7 .edm-a{padding:14px 22px 18px;border-top:1px solid var(--ed-ink-800)}

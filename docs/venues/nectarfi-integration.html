@@ -152,7 +152,7 @@ sequenceDiagram
 <tr><td>No cookie sign-in</td><td>Browsers block third-party cookies inside iframes. The widget must sign the player in from the launch token we pass it (see <a href="#signin">Signing in</a>), not from a NectarFi cookie.</td></tr>
 <tr><td>Modes</td><td><b>player</b> (the seat's own contest account, live) and <b>spectator</b> (the same screen, read-only, data delayed 60 seconds) are required. <b>showcase</b> (demo data, no account) is optional, for the pre-show.</td></tr>
 <tr><td>Size</td><td>Designed for 1440 × 810. Works down to 360 × 480 and scales in between.</td></tr>
-<tr><td>Protocol</td><td>VCP 1.0, a small message protocol over <code>window.postMessage</code>, every message tagged <code>vcp: "1.0"</code> and checked by origin on both sides. The widget answers our <code>hello</code> with <code>ready</code> within 2.5 seconds, then receives a <code>config</code> message with a fresh launch token, the clock every second and optional announcements. The full message list is in <a href="vcp-1.0.md">VCP 1.0</a> §5.</td></tr>
+<tr><td>Protocol</td><td>VCP 1.0 (the founder's Venue Canvas Protocol): after one <code>vcp.connect</code> handshake sent to the widget's origin, every message travels over a private <code>MessageChannel</code> port, in the envelope <code>{ vcp, type, id, ts, payload }</code>, with a <code>vcp.ping</code> heartbeat every 2 s. The widget answers our <code>hello</code> with <code>ready</code> within 2.5 seconds, then receives a <code>config</code> message with a fresh launch token, the clock every second and optional announcements. The full message list is in <a href="vcp-1.0.md">VCP 1.0</a> §5.</td></tr>
 <tr><td>One clock</td><td>The widget shows our clock and never runs a countdown of its own.</td></tr>
 <tr><td>Quiet during a round</td><td>No ads, referral prompts or deposit buttons while trading is open. Your brand appears as the top bar and your logo only.</td></tr>
 <tr><td>Clear zones</td><td>We send the screen areas our graphics cover. Keep controls and key numbers out of them.</td></tr>
@@ -187,7 +187,7 @@ sequenceDiagram
 <p>The player does not type a password in the embedded page. Two steps keep it simple and safe:</p>
 <ol>
 <li><b>Link, once, on NectarFi's own site.</b> The player signs in there, in a popup or full redirect, and approves the link.</li>
-<li><b>Launch, every contest.</b> EarnDuel's server signs a short-lived <b>launch token</b> and hands it to the widget in the VCP <code>config</code> message. It is never put in the URL. The widget sends it to your backend. Your backend checks our signature and starts a short session limited to that one contest sub-account.</li>
+<li><b>Launch, every contest.</b> EarnDuel's server signs a short-lived <b>launch token</b> and hands it to the widget in the VCP <code>vcp.hello</code> message (<code>session.token</code>). It is never put in the URL. The widget sends it to your backend. Your backend checks our signature and starts a short session limited to that one contest sub-account.</li>
 </ol>
 <pre><code>launch token (JWT, signed by EarnDuel, EdDSA, header kid from our JWKS)
 { "iss": "earnduel", "aud": "nectarfi",

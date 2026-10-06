@@ -60,7 +60,7 @@ var HOSTLK7 = (function(){
   /* R413 · each seat gets only its own numbers (its book on the engine and its rank), never another seat's; a guest's quick message to the host is a toast */
   function stats(){ const v = V(), r = cur(); if (!S.room || !v || !r) return;
     if (r.play === 'canvas' && typeof ROOMNET7 !== 'undefined' && ROOMNET7.board()) { /* R415 · a venue seat's numbers are the venue's, verified: its own book and rank, nobody else's */ const b = ROOMNET7.board();
-      (r.passes || []).forEach(p => { if (!seatedP(p) || !part(p.seat)) return; const row = (b.rows || []).find(x => x.pass === p.net); if (row) LK7.send(S.room, { t: 'me', net: row.net, trades: row.fills, rank: row.rank, of: b.rows.length, sim: false, venue: true, out: false }, ['seat:' + p.seat]); }); return; }
+      (r.passes || []).forEach(p => { if (!seatedP(p) || !part(p.seat)) return; const row = (b.rows || []).find(x => x.pass === p.net); if (row) LK7.send(S.room, { t: 'me', net: row.net, open: row.open, trades: row.fills, rank: row.rank, of: b.rows.length, sim: false, venue: true, out: false }, ['seat:' + p.seat]); }); return; }
     if (!window.__SG) return; let rows = []; try { rows = window.__SG.rows() || []; } catch (e) { return; }
     const paper = v.contest().play === 'paper';
     (r.passes || []).forEach(p => { if (!seatedP(p) || !p.person || !part(p.seat)) return; const row = rows.find(x => x.seat && x.seat.id === p.person); if (!row) return;

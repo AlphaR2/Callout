@@ -211,3 +211,6 @@
 
 .pk button{line-height:1.2}
 .pk .pk-tabs .pk-chip{padding:4px 9px}
+/* R424 · under the realised headline: REALISED · OPEN ±$x */
+.pk-ct .pk-open{display:block;margin-top:2px;font:500 10.5px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-ink-500);font-style:normal}
+.pk-ct .pk-open .up{color:var(--ed-market-long)}.pk-ct .pk-open .dn{color:var(--ed-market-short)}

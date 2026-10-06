@@ -134,42 +134,60 @@ All calls go to `<api base>/api/earnduel/v1` and are signed (see *Signing*). Eac
 
 ## 5 · Widget messages (the EarnDuel page ↔ the venue iframe)
 
-**Transport:** `window.postMessage`. Every message carries `"vcp": "1.0"`, and each side accepts messages only from the other's origin: EarnDuel from the venue's widget origin, the widget from the EarnDuel origin given in its frame URL. The iframe is sandboxed with `allow-scripts allow-same-origin allow-forms allow-popups`.
+These are the founder's VCP 1.0 (Venue Canvas design doc, §9), with two changes agreed since: the session token is our Ed25519 launch token, and standings are ranked by realised profit. Widget messages never count toward a score; only the signed events of §3 do.
 
-**EarnDuel → widget:**
+**Transport: a private `MessageChannel` port.**
+1. EarnDuel creates the iframe: `sandbox="allow-scripts allow-same-origin allow-popups"`, `referrerpolicy="no-referrer"`.
+2. On load, EarnDuel sends one `window.postMessage({ vcp: "1.0", type: "vcp.connect" }, widgetOrigin, [port2])`, to the widget's origin only.
+3. The widget keeps `port2`. **Every message after this goes over the port, never `window.postMessage`.** EarnDuel accepts the port only from an origin in the manifest's `widget.origins`.
 
-| Message | When |
-|---|---|
-| `{ type: "hello" }` | When the frame loads. The widget answers `ready` within **2.5 seconds**, or EarnDuel shows its own fallback. |
-| `{ type: "config", token, contest, seat, mode }` | Right after `ready`, with a fresh launch token. The token is never put in the URL. |
-| `{ type: "launch", token }` | Whenever a fresh token is needed later, for example after `launch.refresh` |
-| `{ type: "clock", name, leftMs, playing, kind }` | Every second during the show. `kind` is `"round"` or `"break"`. The widget shows this clock and never runs one of its own. |
-| `{ type: "announce", text }` | Optional, at most 100 characters |
+**Every message has the same envelope:** `{ "vcp": "1.0", "type": "clock.frame", "id": "h118", "ts": 1789566402113, "payload": { … } }`
 
-**Widget → EarnDuel:**
+**The handshake**
+- EarnDuel → `vcp.hello`, then `contest.config`.
+- The widget answers `vcp.ready` within **2.5 seconds**. Otherwise EarnDuel shows its own fallback and retries.
+- A widget with a different major version gets `vcp.error { code: "version" }` and is not mounted.
+- **Heartbeat:** EarnDuel sends `vcp.ping` every 2 seconds and the widget answers `vcp.pong`. 9 seconds of silence is a fault.
 
-| Message | When |
-|---|---|
-| `{ type: "ready", version, modes: ["player", "spectator"] }` | The answer to `hello` |
-| `{ type: "launch.refresh" }` | The session is about to expire and the widget cannot renew it silently |
-| `{ type: "intent", intent: "market" \| "ticket" \| "tab" }` | Coarse activity only: never a size, side or price |
-| `{ type: "fault", note }` | The widget lost its data stream or hit an error. It keeps trying to reconnect. |
-| `{ type: "session.replaced" }` | Another launch for this seat ended this session. EarnDuel then shows "opened in another window". |
+**EarnDuel → widget**
 
-**Rules for the widget:**
-- One clock (ours).
-- No ads, referral prompts or deposit buttons while trading is open.
-- Keep controls out of the overlay zones EarnDuel sends.
-- Designed for 1440 × 810, and works down to 360 × 480.
+| Type | When | Payload | The widget must |
+|---|---|---|---|
+| `vcp.hello` | On connect; again with a fresh token on every reload and before the token expires | `{ vcp, host: "earnduel", app, mode: "player"\|"spectator", venue: { id, name }, session: { token, contest, contestName, seat, seatName, delaySec, account }, theme, reducedMotion }` | Start a session from `session.token` (see §2), reset, answer `vcp.ready` |
+| `contest.config` | After `vcp.hello` | `{ name, instruments, startBalance, maxOpen, risk, ddCap, rules }` | Offer only these instruments, within these limits |
+| `clock.frame` | On change, at most every 250 ms | `{ name, leftMs, kind: "round"\|"break"\|"pre", txt, tone }` | Show it; never run its own countdown |
+| `trading.state` | On change | `{ state: "open"\|"close_only"\|"locked"\|"closed", why }` | Disable order entry unless `open`; only closes in `close_only`; show `why` |
+| `account.update` | On change, at most every 1 s | EarnDuel's view of the seat: `{ seat, name, pnl (realised), unreal, equity, ddPct, trades, rank, out }` | In player mode show its own live account, and label EarnDuel's rank as EarnDuel's |
+| `standings.update` | On change | `{ rows (top 6), delayed: true }`, **ranked by realised profit** | If it shows standings, show exactly these |
+| `overlay.zones` | After hello, and on change | `{ zones, units: "fraction" }` | Keep controls and key numbers out of the non-full zones |
+| `focus` | On change | `{ onAir }` | May show an ON AIR chip; never change layout |
+| `announce` | Bells, round start, seat out | `{ text, kind }` | Show it about 3 s, centred, in EarnDuel's words |
+| `vcp.ping` · `vcp.error` | Every 2 s · on protocol errors | `{}` · `{ code, message }` | Answer `vcp.pong` · log |
+
+**Widget → EarnDuel**
+
+| Type | Payload | What EarnDuel does |
+|---|---|---|
+| `vcp.ready` | `{ vcp, venueId, widgetVersion, modes, capabilities }` | Marks the session ready, hides the fallback, sends the zones |
+| `vcp.pong` | `{}` | Resets the heartbeat |
+| `layout.report` | `{ rects, units: "fraction" }` | Checks the rects against the zones (certification) |
+| `ui.intent` | `{ kind: "market"\|"ticket"\|"tab" }` | Shows the seat's activity, coarse and never numeric |
+| `session.refresh` | `{}` | Sends a new `vcp.hello` with a fresh token (the widget could not renew silently) |
+| `session.replaced` | `{}` | Another launch for this seat ended this session; EarnDuel shows "opened in another window" |
+| `widget.fault` · `vcp.error` | `{ code, message }` | Shows the fallback, logs, reconnects |
+
+**Orders:** NectarFi's widget places orders with its own backend directly. VCP 1.0 allows this as long as the backend enforces the trading state and signs the fills (§3, §7). The founder's optional `order.submit` route through EarnDuel is not used in v1.
+
+**Rules for the widget:** one clock (ours); no ads, referral prompts or deposit buttons while trading is open; no sound, no autoplay video, no `alert`/`confirm`/`prompt`; honour `reducedMotion`; works from 360 × 480 to 1920 × 1080, with no scrollbars at 1440 × 810.
 
 ## 6 · Reloads and refreshes
 
 | Who reloads | What happens |
 |---|---|
-| The player's page | A new `hello`, then a new `config` with a fresh token. The old session ends. Positions are untouched at the venue. |
+| The player's page | A new `vcp.connect` and `vcp.hello` with a fresh token. The old session ends. Positions are untouched at the venue. |
 | The iframe alone | The same: a fresh token every time the frame loads. |
 | The host's console | EarnDuel restores the show and its clock (R420). Until it has, it sends **no** trading-state change, flatten or `seat.out`. The venue keeps trading open as last told. |
-| The venue's widget | It reconnects its data stream and reports `fault` while it can't. Account state lives at the venue, so nothing is lost. |
+| The venue's widget | It reconnects its data stream and reports `widget.fault` while it can't. Account state lives at the venue, so nothing is lost. |
 | The venue's server | Unacknowledged events are retried for 24 hours; EarnDuel pulls any gap. |
 
 ## 7 · Signing (connections 3 and 4)
@@ -201,7 +219,7 @@ Signature: ed=:<base64 signature>:
 |---|---|
 | Events, envelope, `seq`, pull, windows, folding, the realised cross-check | Built. Tested against this schema. |
 | Launch token claims (as above, 120 s, `jti`) | Built |
-| `config` message, a fresh token on every frame load and `hello`, `session.replaced` | **To build.** Today the first token is in the frame URL (`#launch=`). |
+| VCP 1.0 over a `MessageChannel` (`vcp.connect`, the envelope, `vcp.hello` with a fresh token on every load, `vcp.ping`, `session.replaced`) on the guest page and the test venue | **To build.** Today the guest page and the test venue use a smaller postMessage version and put the first token in the frame URL (`#launch=`). The founder's host side is in `work/v5/ed-canvas.js`. |
 | Realised-profit ranking on the venue leaderboard | **To build.** Today it ranks by equity. |
 | `account.assign` with `player`; the `seat.out` call | **To build.** Today `flatten` takes `{ seat }`. |
 | RFC 9421 Ed25519 signing both ways; multi-key JWKS with rotation | **To build.** Today: HMAC-SHA256 with `X-ED-Timestamp` and `X-ED-Signature`, one key. |

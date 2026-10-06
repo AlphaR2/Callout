@@ -52,7 +52,7 @@ var PAPERLK7 = (function(){
     lk.remoteParticipants.forEach(pt => { const id = acctOf(pt.identity); if (!id || !h.E.accounts[id]) return; n++;
       if (HS.full[pt.identity]) { HS.full[pt.identity] = false; deep = deep || h.snapshot(true); post(lk, own(deep, id), [pt.identity]); return; }
       base = base || h.snapshot(false); post(lk, own(base, id), [pt.identity]); HS.sent++; });
-    HS.seats = n; }
+    HS.seats = n; if ((h.epoch || 0) !== (HS.epoch || 0)) { HS.epoch = h.epoch || 0; lk.remoteParticipants.forEach(pt => { HS.full[pt.identity] = true; }); } /* a new price source: everyone gets the clean history */ }
   /* the engine kept across a reload: saved while the show runs, put back once R420 has resumed the show */
   function keep(h){ const v = V(); if (!v || Date.now() - HS.saveAt < SAVE_MS) return; const c = v.contest(); if (c.startedAt === null || c.endedAt !== null || !v.ui().live) return; HS.saveAt = Date.now();
     try { const RS = PAPERV7.RS, mids = {}, candles = {}; h.symbols.forEach(s => { const M = h.E.markets[s]; if (!M) return; const md = PAPERCORE.midOf ? PAPERCORE.midOf(M.book) : null; if (md) mids[s] = md; candles[s] = (M.candles || []).slice(-240); });

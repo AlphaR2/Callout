@@ -20,7 +20,7 @@
 .w7-f{display:grid;gap:6px}.w7-f input{font:500 12px var(--ed-font-mono);padding:8px 10px;border-radius:8px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-950);color:var(--ed-paper);min-width:0}
 /* the watch page: the whole screen is the page */
 body.v7-watch{overflow:auto!important;background:var(--ed-ink-950)!important}
-body.v7-watch > *:not(#v7Watch):not(script):not(style){display:none!important}
+body.v7-watch > *:not(#v7Watch):not(script):not(style):not(.edm-bk):not(#edToasts){display:none!important} /* R425: the rules dialog (and notifications) show over the watch page */
 #v7Watch{min-height:100vh;color:var(--ed-paper);background:var(--ed-ink-950);font:15px/1.55 var(--ed-font-body);padding:max(16px,env(safe-area-inset-top,0px)) 16px max(24px,env(safe-area-inset-bottom,0px))}
 .w7p{max-width:980px;margin:0 auto;display:grid;gap:22px}
 .w7p header{display:flex;align-items:center;gap:10px}.w7p header b{font:600 16px var(--ed-font-display,var(--ed-font-body))}

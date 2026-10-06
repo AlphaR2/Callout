@@ -171,3 +171,39 @@ html.v7-passhold body > *:not(#v7PassHold):not(.edm-bk):not(#edToasts):not(#ph7V
 #v7PassHold .ph7-pwait[hidden]{display:none}
 #v7PassHold .ph7-pwait b{font:600 18px var(--ed-font-body)}
 #v7PassHold .ph7-pwait span{color:var(--ed-ink-300);max-width:46ch}
+/* R425 · Rules, next to Leave room */
+#v7PassHold .ph7-rules{appearance:none;cursor:pointer;min-height:36px;padding:0 14px;margin-left:auto;border-radius:var(--ed-radius-chip);border:1px solid var(--ed-ink-700);background:transparent;color:var(--ed-paper);font:600 13px var(--ed-font-body)}
+#v7PassHold .ph7-rules:hover{background:var(--ed-ink-800)}
+#v7PassHold .ph7-rules:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+#v7PassHold .ph7-rules + .ph7-leave{margin-left:8px}
+/* R426 · the trading desk: the terminal fills the screen, a slim rail beside it (kit tokens only) */
+#v7PassHold .ph7-in.wide.console:has(.ph7-tdesk){width:100%;max-width:none;padding:12px 16px 16px;box-sizing:border-box}
+#v7PassHold .ph7-tdesk{display:grid;grid-template-columns:minmax(0,1fr) 296px;gap:12px;align-items:start}
+#v7PassHold .ph7-tdesk .ph7-pmain{min-width:0}
+#v7PassHold .ph7-tdesk .ph7-pslot{min-height:calc(100vh - 100px);border-radius:12px}
+#v7PassHold .ph7-tdesk .ph7-pslot .ph7-pterm{padding:8px}
+#v7PassHold .ph7-tdesk .ph7-vwait{min-height:calc(100vh - 100px)}
+#v7PassHold .ph7-rail{display:flex;flex-direction:column;gap:10px;min-width:0;position:sticky;top:12px;max-height:calc(100vh - 88px);overflow:auto}
+#v7PassHold .ph7-rail .ph7-banner{padding:8px 12px;border-radius:12px}
+#v7PassHold .ph7-rail .ph7-banner b{font:600 14px var(--ed-font-body);letter-spacing:0}
+#v7PassHold .ph7-rail .ph7-banner span:not(.ph7-dot){font-size:12px}
+#v7PassHold .ph7-rail .ph7-card{padding:12px 14px}
+#v7PassHold .ph7-rail .ph7-camp{gap:8px}
+#v7PassHold .ph7-rail .ph7-camp .ph7-self{border-radius:12px}
+#v7PassHold .ph7-rail .ph7-bar{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#v7PassHold .ph7-rail .ph7-bar .ph7-tg{min-height:36px;padding:0 8px;font-size:12.5px}
+#v7PassHold .ph7-rail .ph7-bar [data-ph7="full"]{display:none}
+#v7PassHold .ph7-rail .ph7-clk .ph7-big{font-size:32px}
+#v7PassHold .ph7-rail .ph7-log{max-height:132px;overflow:auto}
+#v7PassHold .ph7-stand .ph7-strow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:6px 0 4px}
+#v7PassHold .ph7-stand .ph7-rank{font:700 30px var(--ed-font-mono);font-variant-numeric:tabular-nums;color:var(--ed-paper)}
+#v7PassHold .ph7-stand .ph7-rank small{font:500 13px var(--ed-font-mono);color:var(--ed-ink-500)}
+#v7PassHold .ph7-stand .ph7-strow > div{text-align:right}
+#v7PassHold .ph7-stand .ph7-pl{font:700 24px var(--ed-font-mono);font-variant-numeric:tabular-nums}
+#v7PassHold .ph7-stand .ph7-strow em{display:block;font:500 11px var(--ed-font-mono);letter-spacing:.08em;color:var(--ed-ink-500);font-style:normal;text-transform:uppercase}
+#v7PassHold .ph7-more{border:1px solid var(--ed-ink-800);border-radius:12px;background:var(--ed-ink-900)}
+#v7PassHold .ph7-more summary{cursor:pointer;padding:10px 14px;font:600 13px var(--ed-font-body);color:var(--ed-ink-300)}
+#v7PassHold .ph7-more summary:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+#v7PassHold .ph7-more .ph7-card{border:0;background:transparent}
+@media (max-width:1100px){#v7PassHold .ph7-tdesk{grid-template-columns:1fr}#v7PassHold .ph7-rail{position:static;max-height:none}}
+#v7PassHold .ph7-rail .ph7-chip{align-self:stretch;justify-content:center;border-radius:10px}

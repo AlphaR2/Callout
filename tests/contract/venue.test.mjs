@@ -113,3 +113,20 @@ test('R416 · on a deployment an unsigned venue is refused, and the public pass 
   assert.equal((await pubSite({ method: 'GET', path: '/v1/venues', headers: {} })).status, 200); assert.equal((await pubSite({ method: 'GET', path: '/v1/launch/jwks.json', headers: {} })).status, 200);
   assert.equal((await pubSite({ method: 'POST', path: '/v1/rooms', body: '{}', headers: {} })).status, 404, 'and still nothing of the host’s');
 });
+
+// R424 · the rank is realised profit after fees (VCP 1.0): an open position's gain or loss is shown, never ranked
+test('the venue board ranks by realised profit; open P&L is reported separately and never ranks', async () => {
+  const r = await rig(); const a = await guest(r, 'Ada'), b = await guest(r, 'Ben'); const acc = {};
+  for (const g of [a, b]) { const l = await r.call('POST', `/v1/invites/${g.token}/venue/link`, {}); acc[g.name] = l.body.venue; }
+  const sess = u => new URL(u).searchParams.get('s');
+  await r.call('POST', `/v1/rooms/${r.room.id}/venue/trading`, { state: 'open' }, r.H); r.tick(2);
+  assert.equal(r.venue.order(sess(acc.Ada.url), { market: 'SOL-PERP', side: 'buy', type: 'market', qty: 20, lev: 5 }).status, 200, 'Ada opens and holds');
+  assert.equal(r.venue.order(sess(acc.Ben.url), { market: 'SOL-PERP', side: 'buy', type: 'market', qty: 5, lev: 3 }).status, 200);
+  r.tick(4); assert.equal(r.venue.order(sess(acc.Ben.url), { market: 'SOL-PERP', side: 'sell', type: 'market', qty: 5, lev: 3 }).status, 200, 'Ben closes');
+  r.tick(8); await r.venue.deliver(); await r.venue.deliver();
+  const rows = (await r.call('GET', `/v1/rooms/${r.room.id}/venue`, null, r.H)).body.board.rows, ada = rows.find(x => x.handle === 'Ada'), ben = rows.find(x => x.handle === 'Ben');
+  for (const x of rows) assert.ok(Math.abs(x.net - (x.equity - x.start - x.open)) < 0.05, 'net is realised after fees: equity minus start minus open P&L · ' + JSON.stringify({ net: x.net, equity: x.equity, open: x.open }));
+  assert.ok(ada.positions.length === 1 && ben.positions.length === 0, 'Ada holds, Ben is flat');
+  assert.deepEqual(rows.map(x => x.net), [...rows.map(x => x.net)].sort((p, q) => q - p), 'ordered by realised profit');
+  assert.ok(Math.abs(ada.ret - Math.round(ada.net / ada.start * 10000) / 100) < 0.011, 'return is realised profit over the start balance');
+});
