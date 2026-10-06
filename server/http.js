@@ -2,6 +2,7 @@
 // The /v1 API as one pure function: handle({ method, path, query, headers, body }) → { status, headers, body }.
 // The Vercel adapter (api/v1.js) and the tests call the same thing.
 import { createRoomService, ApiError } from './lib/rooms.js';
+import { mailService, passEmail, EMAIL_RE } from './lib/mail.js';
 import { sign, verify, newId } from './lib/crypto.js';
 import { streamService } from './lib/stream.js';
 import { livekitService } from './lib/livekit.js';
@@ -17,6 +18,11 @@ export function createApi(store, opts = {}) {
   const env = opts.env || process.env;
   const stream = opts.stream || streamService(env);
   const lk = opts.livekit || livekitService(env);
+  const mailer = opts.mail || mailService(env);
+  /* R406 · an email needs a whole link: the public pass site (R301) when there is one, else the address this request came to */
+  const publicBase = req => { const o = env.ED_INVITE_ORIGIN; if (o && /^(https:\/\/[a-z0-9.-]+|http:\/\/(localhost|127\.0\.0\.1):\d{2,5})$/.test(o)) return o;
+    const h = req.headers || {}, host = String(h['x-forwarded-host'] || h.host || '').split(',')[0].trim(), proto = String(h['x-forwarded-proto'] || (/^(localhost|127\.0\.0\.1)(:|$)/.test(host) ? 'http' : 'https')).split(',')[0].trim();
+    return /^[a-z0-9.-]+(:\d{2,5})?$/i.test(host) && /^https?$/.test(proto) ? proto + '://' + host : null; };
   const bearer = h => { const a = h.authorization || h.Authorization || ''; return a.startsWith('Bearer ') ? verify(a.slice(7)) : null; };
   const host = (h, roomId) => { const c = bearer(h); if (!c || c.role !== 'host' || c.r !== roomId) throw new ApiError(403, 'not_host', 'only this room’s host can do that'); return c; };
 
@@ -28,7 +34,7 @@ export function createApi(store, opts = {}) {
 
   /** @type {Array<[string, RegExp, (m: RegExpExecArray, req: any) => Promise<any>]>} */
   const routes = [
-    ['GET', /^\/v1\/health$/, async () => ok({ ok: true, store: store.kind, stream: stream.ready, realtime: lk.ready, public: !!opts.publicOnly, invite: env.ED_INVITE_ORIGIN && /^(https:\/\/[a-z0-9.-]+|http:\/\/(localhost|127\.0\.0\.1):\d{2,5})$/.test(env.ED_INVITE_ORIGIN) ? env.ED_INVITE_ORIGIN : null, at: Date.now() })],
+    ['GET', /^\/v1\/health$/, async () => ok({ ok: true, store: store.kind, stream: stream.ready, realtime: lk.ready, mail: mailer.mode, public: !!opts.publicOnly, invite: env.ED_INVITE_ORIGIN && /^(https:\/\/[a-z0-9.-]+|http:\/\/(localhost|127\.0\.0\.1):\d{2,5})$/.test(env.ED_INVITE_ORIGIN) ? env.ED_INVITE_ORIGIN : null, at: Date.now() })],
     ['POST', /^\/v1\/rooms$/, async (m, req) => {
       const who = identity(req.headers), room = await rooms.create(who, req.body || {});
       return ok({ room, hostToken: sign({ r: room.id, role: 'host', sub: who.edId }) }, 201);
@@ -43,8 +49,13 @@ export function createApi(store, opts = {}) {
       return ok({ events: await rooms.events(m[1], after, 500) }, 200, { 'cache-control': 'public, max-age=0, s-maxage=2' });
     }],
     ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/invites$/, async (m, req) => {
-      host(req.headers, m[1]); const pass = await rooms.invite(m[1], req.body || {});
-      return ok({ pass, link: passLink(m[1], pass.token) }, 201);
+      host(req.headers, m[1]); let pass = await rooms.invite(m[1], req.body || {}); const link = passLink(m[1], pass.token);
+      // R406 · a contact that is an email address gets the pass by email; the pass records what happened
+      if (pass.contact && EMAIL_RE.test(pass.contact)) { const room = await rooms.get(m[1]), base = publicBase(req), full = base ? base + link : null; let res;
+        if (!full) res = { status: 'failed', why: 'this server does not know its public address, so it cannot put a working link in an email' };
+        else { try { res = await mailer.send({ to: pass.contact, ...passEmail({ room, pass, link: full }) }); } catch (e) { res = { status: 'failed', why: 'the email could not be sent' }; } }
+        pass = await rooms.setPassMail(m[1], pass.id, res); }
+      return ok({ pass, link }, 201);
     }],
     ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/passes\/(ps_[0-9a-z]{8,32})\/revoke$/, async (m, req) => { host(req.headers, m[1]); return ok({ pass: await rooms.revoke(m[1], m[2]) }); }],
     ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/doors$/, async (m, req) => { host(req.headers, m[1]); return ok({ room: await rooms.doors(m[1]) }); }],

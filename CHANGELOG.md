@@ -329,3 +329,36 @@ a Fly token (P4).
 - Docs updated: rulebook (R405, R287 marked amended), `docs/MANUAL-TEST.md`, `CLAUDE.md` (next R406)
 - Open: rooms are per browser until M2, so a room address opened on another device shows "not on this device". The
   seat check and the take are still modals (steps inside a page); say if you want them as pages too.
+
+### 2026-10-06 — Daniel (with Claude) — R406: the pass goes by email; the local server keeps its rooms
+- Commit(s): this commit
+- Rule(s): R406 (new)
+- What changed:
+  - **Email service:** `server/lib/mail.js` sends the pass email through Resend's HTTP API, with an HTML and a text
+    version holding only the room's facts and the whole pass link. It has three modes: resend, the dev outbox, and off.
+  - **Server:** `server/http.js` sends it when a pass's contact is an email address and records the outcome on the pass
+    (`rooms.setPassMail`, ledger event `pass.mailed`). It builds the whole link from the pass site
+    (`ED_INVITE_ORIGIN`) or the request's own address, and never sends a broken one. `/v1/health` reports `mail`. A
+    viewer's snapshot drops `mail`, as it does contacts.
+  - **Console:** `ed-roomnet.js` carries the status back; `ed-room7.js` shows it under each pass.
+  - **Dev server:** `scripts/dev.mjs --db` keeps rooms in a Postgres on disk (`.tmp/pgdata`, or `ED_DEV_DB`), and
+    `/__outbox` lists and shows the emails.
+  - **New settings:** `RESEND_API_KEY` and `ED_MAIL_FROM` in `secrets.manifest` and `.env.example`.
+- Why: the user asked for invites by email and a database for this work. "Send pass" only made a link, and the local
+  server forgot every room on restart.
+- Files: `server/lib/mail.js` (new), `server/http.js`, `server/lib/rooms.js`, `scripts/dev.mjs`,
+  `tests/contract/mail.test.mjs` (new), `work/v5/ed-roomnet.js`, `ed-room7.js`, `ed-room7.css`,
+  `scripts/secrets.manifest`, `.env.example`, `rb_v2.html`, `docs/MANUAL-TEST.md`, `docs.md`, `CLAUDE.md`; shipped.
+- Tested:
+  - `npm run test:contract` 53/53 (4 new) and `npm run typecheck` clean.
+  - End to end on `dev.mjs --test-build --pass-port --db`:
+    1. The console creates a room and sends a pass to an email address; the pass reads "In the dev outbox".
+    2. `/__outbox` holds the email (screenshot reviewed).
+    3. Its **Open your pass** link opens the pass on the pass site, which shows "You're invited to Email Night".
+    4. A phone contact is not emailed.
+    5. After a server restart the room is still there.
+  - `scripts/ci.sh` green (release evals 350/350); t2 351; room 352; room2 359; `travel.py` 11/11; `first.py`
+    2000×722 new 18/18.
+- Docs updated: rulebook (R406), `docs/MANUAL-TEST.md`, `docs.md` (B19), `CLAUDE.md` (next R407)
+- Open: real delivery needs your Resend key and, to reach anyone but yourself, a verified domain (`ED_MAIL_FROM`).
+  Resending a pass email and SMS are later.

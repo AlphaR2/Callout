@@ -29,7 +29,7 @@ var ROOMNET7 = (function(){
     if (x.status === 201) { r.net = { id: x.body.room.id, host: x.body.hostToken, at: Date.now() }; save(); note('room on the service · ' + r.net.id); repaint(); return true; }
     note('the service did not take the room (' + x.status + (x.body.error ? ' · ' + x.body.error.code : '') + ')'); if (x.status === 501) S.state = 'nosignin'; return false; }
   async function send(r, p){ const x = await req('POST', '/rooms/' + r.net.id + '/invites', { name: p.name, ...(p.contact ? { contact: p.contact } : {}) }, r.net.host);
-    if (x.status === 201) { p.net = x.body.pass.id; p.token = x.body.pass.token; save(); note('pass on the service · ' + p.name); repaint(); return true; }
+    if (x.status === 201) { p.net = x.body.pass.id; p.token = x.body.pass.token; if (x.body.pass.mail) p.mail = x.body.pass.mail; save(); note('pass on the service · ' + p.name + (p.mail ? ' · email ' + p.mail.status : '')); repaint(); return true; }
     note('the service refused the pass for ' + p.name + ' (' + x.status + ')'); return false; }
   // a pass moves forward only, from what the service saw (R275); marked real (sim false), because it happened on a device
   function merge(r, srv){ let ch = false;
@@ -37,7 +37,8 @@ var ROOMNET7 = (function(){
       if (sp.status === 'revoked') { p.status = 'revoked'; p.history.push({ status: 'revoked', at: Date.now(), sim: false }); ch = true; return; }
       const i = ORDER.indexOf(p.status), j = ORDER.indexOf(sp.status);
       for (let k = i + 1; k <= j; k++) { p.history.push({ status: ORDER[k], at: Date.now(), sim: false }); p.status = ORDER[k]; ch = true; }
-      if (sp.seat && p.seat !== sp.seat && !p.person) { p.seat = sp.seat; ch = true; } });
+      if (sp.seat && p.seat !== sp.seat && !p.person) { p.seat = sp.seat; ch = true; }
+      if (sp.mail && (!p.mail || p.mail.status !== sp.mail.status)) { p.mail = sp.mail; ch = true; } /* R406 */ });
     if (ch) { save(); repaint(); } return ch; }
   async function tick(){ if (S.busy || !on() || S.state === 'nosignin' || S.state === 'offline') return; const v = V(); if (!v || !v.host || !v.host()) return; const r = room(); if (!r) return;
     S.busy = true;

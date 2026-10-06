@@ -142,7 +142,7 @@ var ROOM7 = (function(){
     for (let i = 1 + L.length; i < r.size; i++) slots.push('<li class="rm-slot empty"><b>—</b><span>Open seat</span><i>No pass yet</i></li>');
     const dir = traders(v).filter(d => d.id && !r.passes.some(p => p.person === d.id && p.status !== 'revoked') && !v.livest().invited.has(d.id)).slice(0, 6);
     const passes = r.passes.slice().reverse().map(p => { const armed = S.arm === p.id && Date.now() - S.armAt <= 4000, sim = p.history.some(h => h.sim), rv = p.status === 'revoked';
-      return '<li class="rm-pass' + (rv ? ' rv' : '') + '"><div class="rm-thumb" aria-hidden="true">' + thumb(r, p, r.passes.indexOf(p)) + '</div><div class="rm-stub"><span class="rm-k">BOARDING PASS · ' + esc(r.name).toUpperCase() + '</span><b>' + esc(p.name) + '</b><span class="rm-tk">' + (p.seat ? 'SEAT ' + esc(p.seat) + ' · ' : '') + 'TOKEN ' + esc(p.token.slice(0, 4) + '·' + p.token.slice(4)) + (p.contact ? ' · ' + esc(p.contact) : '') + '</span></div>' +
+      return '<li class="rm-pass' + (rv ? ' rv' : '') + '"><div class="rm-thumb" aria-hidden="true">' + thumb(r, p, r.passes.indexOf(p)) + '</div><div class="rm-stub"><span class="rm-k">BOARDING PASS · ' + esc(r.name).toUpperCase() + '</span><b>' + esc(p.name) + '</b><span class="rm-tk">' + (p.seat ? 'SEAT ' + esc(p.seat) + ' · ' : '') + 'TOKEN ' + esc(p.token.slice(0, 4) + '·' + p.token.slice(4)) + (p.contact ? ' · ' + esc(p.contact) : '') + '</span>' + mailLine(p) + '</div>' +
         '<ol class="rm-steps" aria-label="Status: ' + LBL[p.status] + '">' + ORDER.map(s => '<li class="' + (rv ? '' : ORDER.indexOf(s) <= ORDER.indexOf(p.status) ? 'on' : '') + '">' + LBL[s] + '</li>').join('') + '</ol>' +
         '<div class="rm-pa">' + (rv ? '<span class="rm-sim">REVOKED</span>' : (sim ? '<span class="rm-sim">SIMULATED</span>' : '') + '<button data-r7="copy" data-u="' + esc(passLink(r, p)) + '">Copy pass link</button>' + (ORDER.indexOf(p.status) < 3 && !started ? '<button data-r7="sim" data-id="' + esc(p.id) + '" title="Rehearsal: seat this pass on a free rehearsal trader">Rehearse join</button>' : '') + (started ? '' : '<button class="rm-rv' + (armed ? ' armed' : '') + '" data-r7="revoke" data-id="' + esc(p.id) + '">' + (armed ? 'Revoke?' : '×') + '</button>')) + '</div></li>'; }).join('');
     return head(r, hdr(r)) +
@@ -183,6 +183,16 @@ var ROOM7 = (function(){
       '<p class="rm-note">Going live opens the doors; you ring the bell when the room is ready. Anyone not joined by the bell stays out.</p></section>' +
       '<div class="rm-actbar"><button class="rm-ghost" data-r7go="passes">← Passes</button><button class="rm-go" data-r7="live">Go live · open the doors</button></div>' +
       '</div>' + side(r) + '</div>'; }
+  /* R406 · what happened to the pass email, said on the pass */
+  const isMail = c => /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(String(c || ''));
+  function mailLine(p){ if (!p.contact || !isMail(p.contact) || p.status === 'revoked') return '';
+    const m = p.mail, online = typeof ROOMNET7 !== 'undefined' && ROOMNET7.on && ROOMNET7.on();
+    const t = !m ? (online ? ['wait', 'Emailing ' + p.contact + '…'] : ['off', 'Not emailed · the email goes out when the console runs on the room service; copy the pass link meanwhile'])
+      : m.status === 'sent' ? ['ok', 'Emailed to ' + p.contact]
+      : m.status === 'outbox' ? ['dev', 'In the dev outbox (/__outbox) · nothing was sent']
+      : m.status === 'not_configured' ? ['off', 'Email is not set up on this server · copy the pass link']
+      : ['bad', 'Email failed · ' + (m.why || 'unknown reason') + ' · copy the pass link'];
+    return '<span class="rm-mail" data-m="' + t[0] + '">' + esc(t[1]) + '</span>'; }
   const htmlRoom = r => S.view === 'golive' ? htmlGoLive(r) : htmlPasses(r);
   /* the steps join the browser's history: Back goes to the step before, then closes the sheet */
   function nav(view, push){ const r = cur(); if (!r && view !== 'create') view = 'create';

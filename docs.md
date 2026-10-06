@@ -530,8 +530,9 @@ GitHub Actions runs the same gate on every push (`.github/workflows/ci.yml`).
 
 **The app in a browser**
 - Offline: open `outputs/perch-producer-v7.html` straight from disk. Everything runs in that one browser and passes do not travel.
-- Online, like the deploy: `node scripts/dev.mjs 4173 --test-build --pass-port=4174` → console http://localhost:4173,
-  pass site http://localhost:4174.
+- Online, like the deploy: `node scripts/dev.mjs 4173 --test-build --pass-port=4174 --db` → console http://localhost:4173,
+  pass site http://localhost:4174, rooms kept on disk (`.tmp/pgdata`), pass emails in the dev outbox at `/__outbox`
+  (or really sent under `scripts/secrets.sh run --` with `RESEND_API_KEY`).
 - Behind a sign-in wall, like Vercel: add `--protect` (visit `/__login` first). In-process Postgres: add `--pg`.
 
 **Regression suites (one at a time; two Chromiums slow each other down)**

@@ -54,7 +54,7 @@ export function createRoomService(store, clock = () => Date.now()) {
     view(room, role) {
       if (role === 'host') return room;
       const r = structuredClone(room);
-      r.passes = r.passes.map(({ token, contact, person, ...p }) => p);
+      r.passes = r.passes.map(({ token, contact, person, mail, ...p }) => p); // R406: the email's delivery is the host's business too
       r.seats = r.seats.map(({ person, ...s }) => s);
       if (r.stream) { const { whip, ...pub } = r.stream; r.stream = pub; } // viewers get playback, never the publish URL
       return r;
@@ -70,6 +70,12 @@ export function createRoomService(store, clock = () => Date.now()) {
       room.passes.push(pass); await store.putRoom(room, { tokenHash: tokenHash(token), passId: pass.id });
       await append(room, 'pass.sent', { pass: pass.id, name: pass.name });
       return pass;
+    },
+    // R406 · the pass email's delivery, recorded on the pass for the host (sent · outbox · not_configured · failed)
+    async setPassMail(roomId, passId, mail) {
+      const room = await load(roomId), pass = room.passes.find(p => p.id === passId); if (!pass) fail(404, 'no_pass', 'no such pass');
+      pass.mail = { status: String(mail.status), at: clock(), ...(mail.id ? { id: String(mail.id).slice(0, 80) } : {}), ...(mail.why ? { why: String(mail.why).slice(0, 160) } : {}) };
+      await store.putRoom(room); await append(room, 'pass.mailed', { pass: pass.id, status: pass.mail.status }); return pass;
     },
     async byToken(token) {
       if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{22,64}$/.test(token)) fail(404, 'no_pass', 'no such pass');

@@ -19,8 +19,10 @@ in that tab. Passes cannot reach another device in this mode.
 ```bash
 cd work/v5 && ../../.venv/bin/python build_producer7.py --skip-v6 && cd ../..
 scripts/release.sh
-node scripts/dev.mjs 4173 --test-build --pass-port=4174
+node scripts/dev.mjs 4173 --test-build --pass-port=4174 --db
 ```
+- `--db` keeps rooms and passes in a Postgres on disk (`.tmp/pgdata`), so they survive a restart of the server.
+- Pass emails: without a key they land in the **dev outbox** at http://localhost:4173/__outbox (nothing leaves your machine). With a Resend key they are really sent: `scripts/secrets.sh run -- node scripts/dev.mjs 4173 --test-build --pass-port=4174 --db`.
 - Console: http://localhost:4173
 - Pass site (what invitees open): http://localhost:4174
 - Behind a sign-in wall like Vercel: add `--protect`, then open http://localhost:4173/__login first.
@@ -66,7 +68,9 @@ Allow the camera and microphone when Chrome asks. Headphones stop echo.
 | × on a pass | The pass is revoked and its seat opens again. |
 | Fill every seat | "the room is full: invites are closed". |
 | **Rehearse join** on a pass, or tap a rehearsal trader | The pass jumps to Joined and is marked SIMULATED. |
-| **Known** | No email is actually sent (A3). Rehearsal traders appear in a real room (A5). An empty name in the email preview reads "You're in, Your." (A4). |
+| Mode B, a pass with an **email** contact | Under the pass: "In the dev outbox" (no key) or "Emailed to …" (Resend key). Open http://localhost:4173/__outbox → the email → **Open your pass** opens the invitee's pass on the pass site (R406). |
+| A pass with a **phone** contact, or mode A (file) | No email; with an email contact in mode A the pass says it goes out when the console runs on the room service. |
+| **Known** | Rehearsal traders appear in a real room (A5). An empty name in the email preview reads "You're in, Your." (A4). |
 
 ## 4 · The contest sheet: steps, Edit contest, Back
 

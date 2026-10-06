@@ -186,3 +186,9 @@
 /* sweep S2 · the field the show will really run with, said before Go live */
 #r7Sheet .rm-warn{padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ed-event-amber) 45%,transparent);background:color-mix(in srgb,var(--ed-event-amber) 9%,transparent);color:var(--ed-paper);font:400 14px/1.5 var(--ed-font-body)}
 #r7Sheet .rm-warn b{color:var(--ed-event-amber)}
+
+/* R406 · the pass email's fate, on the pass */
+#r7Sheet .rm-mail{display:block;margin-top:4px;font:500 11.5px/1.35 var(--ed-font-mono);letter-spacing:.02em;color:var(--ed-ink-300)}
+#r7Sheet .rm-mail[data-m="ok"]{color:var(--ed-brand-signal)}
+#r7Sheet .rm-mail[data-m="dev"]{color:var(--ed-event-violet,var(--ed-brand-signal))}
+#r7Sheet .rm-mail[data-m="bad"]{color:var(--ed-event-amber)}

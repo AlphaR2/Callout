@@ -6706,6 +6706,12 @@ body.sg-on #pdPgmTag{display:none}
 #r7Sheet .rm-warn{padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ed-event-amber) 45%,transparent);background:color-mix(in srgb,var(--ed-event-amber) 9%,transparent);color:var(--ed-paper);font:400 14px/1.5 var(--ed-font-body)}
 #r7Sheet .rm-warn b{color:var(--ed-event-amber)}
 
+/* R406 · the pass email's fate, on the pass */
+#r7Sheet .rm-mail{display:block;margin-top:4px;font:500 11.5px/1.35 var(--ed-font-mono);letter-spacing:.02em;color:var(--ed-ink-300)}
+#r7Sheet .rm-mail[data-m="ok"]{color:var(--ed-brand-signal)}
+#r7Sheet .rm-mail[data-m="dev"]{color:var(--ed-event-violet,var(--ed-brand-signal))}
+#r7Sheet .rm-mail[data-m="bad"]{color:var(--ed-event-amber)}
+
 /* EarnDuel V7 · R278 · the start screen. Tokens only (ed-kit). */
 #v7Home{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147481500;display:grid;place-items:center;padding:24px 16px;overflow:auto;
   background:radial-gradient(1200px 600px at 50% 30%,rgba(215,240,74,.06),transparent 60%),var(--ed-ink-950);color:var(--ed-paper);font:15px/1.5 var(--ed-font-body)}
@@ -19792,7 +19798,7 @@ var ROOM7 = (function(){
     for (let i = 1 + L.length; i < r.size; i++) slots.push('<li class="rm-slot empty"><b>—</b><span>Open seat</span><i>No pass yet</i></li>');
     const dir = traders(v).filter(d => d.id && !r.passes.some(p => p.person === d.id && p.status !== 'revoked') && !v.livest().invited.has(d.id)).slice(0, 6);
     const passes = r.passes.slice().reverse().map(p => { const armed = S.arm === p.id && Date.now() - S.armAt <= 4000, sim = p.history.some(h => h.sim), rv = p.status === 'revoked';
-      return '<li class="rm-pass' + (rv ? ' rv' : '') + '"><div class="rm-thumb" aria-hidden="true">' + thumb(r, p, r.passes.indexOf(p)) + '</div><div class="rm-stub"><span class="rm-k">BOARDING PASS · ' + esc(r.name).toUpperCase() + '</span><b>' + esc(p.name) + '</b><span class="rm-tk">' + (p.seat ? 'SEAT ' + esc(p.seat) + ' · ' : '') + 'TOKEN ' + esc(p.token.slice(0, 4) + '·' + p.token.slice(4)) + (p.contact ? ' · ' + esc(p.contact) : '') + '</span></div>' +
+      return '<li class="rm-pass' + (rv ? ' rv' : '') + '"><div class="rm-thumb" aria-hidden="true">' + thumb(r, p, r.passes.indexOf(p)) + '</div><div class="rm-stub"><span class="rm-k">BOARDING PASS · ' + esc(r.name).toUpperCase() + '</span><b>' + esc(p.name) + '</b><span class="rm-tk">' + (p.seat ? 'SEAT ' + esc(p.seat) + ' · ' : '') + 'TOKEN ' + esc(p.token.slice(0, 4) + '·' + p.token.slice(4)) + (p.contact ? ' · ' + esc(p.contact) : '') + '</span>' + mailLine(p) + '</div>' +
         '<ol class="rm-steps" aria-label="Status: ' + LBL[p.status] + '">' + ORDER.map(s => '<li class="' + (rv ? '' : ORDER.indexOf(s) <= ORDER.indexOf(p.status) ? 'on' : '') + '">' + LBL[s] + '</li>').join('') + '</ol>' +
         '<div class="rm-pa">' + (rv ? '<span class="rm-sim">REVOKED</span>' : (sim ? '<span class="rm-sim">SIMULATED</span>' : '') + '<button data-r7="copy" data-u="' + esc(passLink(r, p)) + '">Copy pass link</button>' + (ORDER.indexOf(p.status) < 3 && !started ? '<button data-r7="sim" data-id="' + esc(p.id) + '" title="Rehearsal: seat this pass on a free rehearsal trader">Rehearse join</button>' : '') + (started ? '' : '<button class="rm-rv' + (armed ? ' armed' : '') + '" data-r7="revoke" data-id="' + esc(p.id) + '">' + (armed ? 'Revoke?' : '×') + '</button>')) + '</div></li>'; }).join('');
     return head(r, hdr(r)) +
@@ -19833,6 +19839,16 @@ var ROOM7 = (function(){
       '<p class="rm-note">Going live opens the doors; you ring the bell when the room is ready. Anyone not joined by the bell stays out.</p></section>' +
       '<div class="rm-actbar"><button class="rm-ghost" data-r7go="passes">← Passes</button><button class="rm-go" data-r7="live">Go live · open the doors</button></div>' +
       '</div>' + side(r) + '</div>'; }
+  /* R406 · what happened to the pass email, said on the pass */
+  const isMail = c => /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(String(c || ''));
+  function mailLine(p){ if (!p.contact || !isMail(p.contact) || p.status === 'revoked') return '';
+    const m = p.mail, online = typeof ROOMNET7 !== 'undefined' && ROOMNET7.on && ROOMNET7.on();
+    const t = !m ? (online ? ['wait', 'Emailing ' + p.contact + '…'] : ['off', 'Not emailed · the email goes out when the console runs on the room service; copy the pass link meanwhile'])
+      : m.status === 'sent' ? ['ok', 'Emailed to ' + p.contact]
+      : m.status === 'outbox' ? ['dev', 'In the dev outbox (/__outbox) · nothing was sent']
+      : m.status === 'not_configured' ? ['off', 'Email is not set up on this server · copy the pass link']
+      : ['bad', 'Email failed · ' + (m.why || 'unknown reason') + ' · copy the pass link'];
+    return '<span class="rm-mail" data-m="' + t[0] + '">' + esc(t[1]) + '</span>'; }
   const htmlRoom = r => S.view === 'golive' ? htmlGoLive(r) : htmlPasses(r);
   /* the steps join the browser's history: Back goes to the step before, then closes the sheet */
   function nav(view, push){ const r = cur(); if (!r && view !== 'create') view = 'create';
@@ -19921,7 +19937,7 @@ var ROOMNET7 = (function(){
     if (x.status === 201) { r.net = { id: x.body.room.id, host: x.body.hostToken, at: Date.now() }; save(); note('room on the service · ' + r.net.id); repaint(); return true; }
     note('the service did not take the room (' + x.status + (x.body.error ? ' · ' + x.body.error.code : '') + ')'); if (x.status === 501) S.state = 'nosignin'; return false; }
   async function send(r, p){ const x = await req('POST', '/rooms/' + r.net.id + '/invites', { name: p.name, ...(p.contact ? { contact: p.contact } : {}) }, r.net.host);
-    if (x.status === 201) { p.net = x.body.pass.id; p.token = x.body.pass.token; save(); note('pass on the service · ' + p.name); repaint(); return true; }
+    if (x.status === 201) { p.net = x.body.pass.id; p.token = x.body.pass.token; if (x.body.pass.mail) p.mail = x.body.pass.mail; save(); note('pass on the service · ' + p.name + (p.mail ? ' · email ' + p.mail.status : '')); repaint(); return true; }
     note('the service refused the pass for ' + p.name + ' (' + x.status + ')'); return false; }
   // a pass moves forward only, from what the service saw (R275); marked real (sim false), because it happened on a device
   function merge(r, srv){ let ch = false;
@@ -19929,7 +19945,8 @@ var ROOMNET7 = (function(){
       if (sp.status === 'revoked') { p.status = 'revoked'; p.history.push({ status: 'revoked', at: Date.now(), sim: false }); ch = true; return; }
       const i = ORDER.indexOf(p.status), j = ORDER.indexOf(sp.status);
       for (let k = i + 1; k <= j; k++) { p.history.push({ status: ORDER[k], at: Date.now(), sim: false }); p.status = ORDER[k]; ch = true; }
-      if (sp.seat && p.seat !== sp.seat && !p.person) { p.seat = sp.seat; ch = true; } });
+      if (sp.seat && p.seat !== sp.seat && !p.person) { p.seat = sp.seat; ch = true; }
+      if (sp.mail && (!p.mail || p.mail.status !== sp.mail.status)) { p.mail = sp.mail; ch = true; } /* R406 */ });
     if (ch) { save(); repaint(); } return ch; }
   async function tick(){ if (S.busy || !on() || S.state === 'nosignin' || S.state === 'offline') return; const v = V(); if (!v || !v.host || !v.host()) return; const r = room(); if (!r) return;
     S.busy = true;
