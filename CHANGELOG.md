@@ -466,3 +466,15 @@ a Fly token (P4).
 - Why: reloading flashed three pages before the right one (V6's default console, the start screen, then the page).
 - Tested: a reload capture on the passes, start and console pages (old: default console at 190 ms, start screen at 260 ms, real page at ~1.2 s; new: skeleton throughout, real page at ~1.2 s); t2 355, home 355, room 356, room2 363; `work/cold/invite.py` 29/29.
 
+### R415–R417 · venues: the Reference Venue, venue first in New contest and the guest's setup, the server side, NectarFi readiness, deployment (6 Oct, teammate line)
+- What:
+  - **Reference Venue** (`venues/reference/`): a paper-money partner as its own service: markets, order book, orders, margin and positions; control API; event delivery with retries and a gap-pull endpoint; the trading widget (own brand, VCP); a back office with a "break it" panel; Dockerfile and Fly config.
+  - **Server:** `server/lib/venues.js` (registry, control calls, signed-or-trusted events folded into a board, window, reconciliation), `server/lib/launch.js` (Ed25519 launch token, JWKS), routes for venues, link, launch, board, trading, flatten and announce; side-document storage in both stores.
+  - **Host:** New contest's **Where it trades** cards; the Door and Guests tabs show each guest's venue account; the trading window follows the show's clock and flattens at each round's end; the stage reads the venue's verified numbers; V6's simulated venue widget is off for a real venue.
+  - **Guest:** the **Your venue** step and the venue frame in the console (VCP, the clock passed in, launch tokens for partners).
+  - **Invite tab:** the boarding-pass preview is a dropdown, closed until asked.
+  - **Deployment:** `docs/DEPLOY.md` (earnduel.superteam.ng, Resend, LiveKit Cloud, Fly for the venue); unsigned venue events refused on a deployment; raw request body for signatures; public routes for a venue's events and our launch key.
+- Why: the venue work needed something real to test against while NectarFi builds, and the host and the guest both choose and set up the venue first.
+- Tested: contract tests 80/80, typecheck clean, `work/cold/venue.py` 29/29 (desktop and a phone-size host), `invite.py` 29/29, `first.py` new --live 29/29, resume 10, again 19, 1440×900 new 18, t2 355, home 355, room 356, room2 363, `scripts/venue-check.mjs` 13/13; screenshots reviewed.
+- Open: the host's own delayed read-only view of the venue; automated "break it" runs; Open Floor and Paper terminals for guests; NectarFi's real address, secret and widget.
+

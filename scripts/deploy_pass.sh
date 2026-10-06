@@ -23,7 +23,7 @@ cp .vercel/project.json "$ROOT/.tmp/passsite.project.json"
 if [ "${1:-}" = "--env" ] || [ ! -f "$ROOT/.tmp/passsite.env.done" ]; then
   setenv(){ vercel env rm "$1" production --yes --scope "$SCOPE" >/dev/null 2>&1 || true; printf '%s' "$2" | vercel env add "$1" production --scope "$SCOPE" >/dev/null && echo "env: $1 → $PROJ"; }
   setenv DATABASE_URL "$DATABASE_URL"; setenv ROOM_SIGNING_SECRET "$ROOM_SIGNING_SECRET"; setenv ED_PUBLIC 1
-  for n in LIVEKIT_URL LIVEKIT_API_KEY LIVEKIT_API_SECRET; do [ -n "${!n:-}" ] && setenv "$n" "${!n}"; done
+  for n in LIVEKIT_URL LIVEKIT_API_KEY LIVEKIT_API_SECRET RESEND_API_KEY ED_MAIL_FROM VENUE_REFERENCE_URL VENUE_REFERENCE_PUBLIC_URL VENUE_REFERENCE_SECRET VENUE_NECTARFI_URL VENUE_NECTARFI_PUBLIC_URL VENUE_NECTARFI_WIDGET_PATH VENUE_NECTARFI_SECRET EARNDUEL_LAUNCH_PRIVATE_KEY; do # R416: the pass site links guests to a venue, takes a venue's signed events and signs launch tokens [ -n "${!n:-}" ] && setenv "$n" "${!n}"; done
   touch "$ROOT/.tmp/passsite.env.done"
 fi
 

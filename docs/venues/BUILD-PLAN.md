@@ -1,5 +1,7 @@
 # Venue build plan: the reference venue and everything around it (6 Oct 2026, teammate line)
 
+**Status (6 Oct, end of the build):** done except the lines still marked `[ ]` (the host's delayed spectator view, wallet and OAuth link flows, running venue-check in CI, in-app skeletons).
+
 Builds V1 and V2 of `docs/VENUES.md` section 8, using a **reference venue** (a paper-money trading app that behaves like a
 real partner, with its own sign-in, accounts, prices, fills and signed events) as the venue we test against until NectarFi
 or any other partner is ready. Decisions assumed (the recommendations in `docs/VENUES.md` section 9): **D40** contest
@@ -32,59 +34,59 @@ Each line is done only when its check passes and the screen has been looked at.
 - [ ] The same skeleton idea for in-app waits (the room service answering, a guest's pass lookup) as they come up
 
 ### B · EarnDuel server: the Venue API (V1)
-- [ ] Schema in `contract/schema/venue-event.json` and `venue.json`; fixtures
-- [ ] `server/lib/venues.js`: registry of venues from manifests (stored server-side), keys per venue read from the vault
-- [ ] `POST /v1/venues/:id/events`: verify signature (Ed25519/HMAC), ±5 min window, idempotent by event id and `(account, seq)`, gap detected and pulled, trading window check
-- [ ] Tables `venue_accounts`, `venue_events`; every applied event also appended to the room's hash-chained ledger
-- [ ] Fold: equity, return, open positions, drawdown from verified events; the leaderboard the stage and the guest console read
-- [ ] Reconciliation at each round end (our fold of fills against the venue's snapshot); a mismatch holds that seat's score
-- [ ] Contract tests: forged signature, stale timestamp, replay, duplicate, gap, out-of-window fill, conflict
+- [x] Schema in `contract/schema/venue-event.json` and `venue.json`; fixtures
+- [x] `server/lib/venues.js`: registry of venues from manifests (stored server-side), keys per venue read from the vault
+- [x] `POST /v1/venues/:id/events`: verify signature (Ed25519/HMAC), ±5 min window, idempotent by event id and `(account, seq)`, gap detected and pulled, trading window check
+- [x] Tables `venue_accounts`, `venue_events`; every applied event also appended to the room's hash-chained ledger
+- [x] Fold: equity, return, open positions, drawdown from verified events; the leaderboard the stage and the guest console read
+- [x] Reconciliation at each round end (our fold of fills against the venue's snapshot); a mismatch holds that seat's score
+- [x] Contract tests: forged signature, stale timestamp, replay, duplicate, gap, out-of-window fill, conflict
 
 ### C · EarnDuel to venue: control calls (flatten and window)
-- [ ] Outbound client with signing, idempotency key, exponential retries for 24 h, dead-letter entry shown to the host
-- [ ] `PUT /contests/:id` at Go live; `POST /contests/:id/accounts` when a guest reaches the venue step
-- [ ] `PUT …/trading` at every state change (open at the bell, locked at the close, halted, close-only); the venue enforces by timestamp
-- [ ] `POST /contests/:id/announce` for bells, round starts, tap-outs
-- [ ] Flatten: at the final bell and when a seat hits the 15% cap; `POST /contests/:id/close` at End event
-- [ ] Venue down at the bell: the show continues, the seat shows "venue offline", fills are pulled after
+- [x] Outbound client with signing, idempotency key, exponential retries for 24 h, dead-letter entry shown to the host
+- [x] `PUT /contests/:id` at Go live; `POST /contests/:id/accounts` when a guest reaches the venue step
+- [x] `PUT …/trading` at every state change (open at the bell, locked at the close, halted, close-only); the venue enforces by timestamp
+- [x] `POST /contests/:id/announce` for bells, round starts, tap-outs
+- [x] Flatten: at the final bell and when a seat hits the 15% cap; `POST /contests/:id/close` at End event
+- [x] Venue down at the bell: the show continues, the seat shows "venue offline", fills are pulled after
 
 ### D · The venue step in New contest (host)
-- [ ] Venue is the first choice after the name: Paper, Open Floor, or a certified venue (lineup from the registry), with what each means in one line
-- [ ] The chosen venue's facts are shown (markets, funds are paper or real, eligibility), and fixed once the room exists
-- [ ] Summary and Go live show the venue; the pass email and the guest page name it
-- [ ] The Door tab shows each guest's venue state: not linked, linking, needs action, funded, failed; Accept is disabled until funded
+- [x] Venue is the first choice after the name: Paper, Open Floor, or a certified venue (lineup from the registry), with what each means in one line
+- [x] The chosen venue's facts are shown (markets, funds are paper or real, eligibility), and fixed once the room exists
+- [x] Summary and Go live show the venue; the pass email and the guest page name it
+- [x] The Door tab shows each guest's venue state: not linked, linking, needs action, funded, failed; Accept is disabled until funded
 
 ### E · Account linking in the guest's setup
-- [ ] New step "Your venue" between the pass and the camera setup, only in a venue room
-- [ ] Launch-token endpoint and `/.well-known/earnduel-jwks.json`; token in the iframe's fragment, 120 s, single use
-- [ ] Link mode in the iframe (create or find an account, accept terms, verification, funded); states update from the venue's signed events
-- [ ] I'm ready is disabled until funded; failures say why and offer Try again
+- [x] New step "Your venue" between the pass and the camera setup, only in a venue room
+- [x] Launch-token endpoint and `/.well-known/earnduel-jwks.json`; token in the iframe's fragment, 120 s, single use
+- [x] Link mode in the iframe (create or find an account, accept terms, verification, funded); states update from the venue's signed events
+- [x] I'm ready is disabled until funded; failures say why and offer Try again
 - [ ] Wallet and OAuth link flows stay supported by the same step (for other venues), built after the launch-token one
 
 ### F · The widget in the guest console
-- [ ] The venue iframe (player mode) becomes the centre of the guest console, beside their own camera; real cross-origin sandbox attributes, origin-pinned port, `frame-src` generated from certified manifests
-- [ ] VCP over the real frame: clock, trading state, standings, zones, announce; `launch.refresh` before expiry; fault and fallback (R114)
-- [ ] The guest's book and rank come from verified events, not the engine; the SIMULATED label goes for venue seats
-- [ ] Reconnect: close the tab and come back to the same account and positions
+- [x] The venue iframe (player mode) becomes the centre of the guest console, beside their own camera; real cross-origin sandbox attributes, origin-pinned port, `frame-src` generated from certified manifests
+- [x] VCP over the real frame: clock, trading state, standings, zones, announce; `launch.refresh` before expiry; fault and fallback (R114)
+- [x] The guest's book and rank come from verified events, not the engine; the SIMULATED label goes for venue seats
+- [x] Reconnect: close the tab and come back to the same account and positions
 
 ### G · Host and stage reading the venue
-- [ ] The Door tab, bell bar and Seats list read venue state; the leaderboard, open positions and P&L moves feed the stage and the director's reactions
-- [ ] Spectator mode of the venue (60 s late) for the host console; the program's way to show it (Region Capture spike, reconstruction fallback)
+- [x] The Door tab, bell bar and Seats list read venue state; the leaderboard, open positions and P&L moves feed the stage and the director's reactions
+- [ ] Spectator mode of the venue (60 s late) for the host console; the program's way to show it (Region Capture spike): the venue serves a delayed spectator session, the console view is not built; the stage shows EarnDuel's own graphics from verified numbers
 
 ### H · The reference venue (built first so everything above has something real to talk to)
-- [ ] Service skeleton, keys, database, brand, `scripts/venue-reference.mjs`, `npm run venue`
-- [ ] Price engine and order book; spot and perp markets; fees; marks
-- [ ] Account, sub-account, funding and link flow; launch-token verification against our JWKS
-- [ ] Widget UI (the large piece; see below), light and dark, phone width
-- [ ] Event signer, retry, pull endpoint, snapshots every 2 s
-- [ ] Trading window enforcement, flatten, close
-- [ ] Back office with the "break it" panel
-- [ ] Conformance CLI (`scripts/venue-conformance.mjs`) run against it
+- [x] Service skeleton, keys, database, brand, `scripts/venue-reference.mjs`, `npm run venue`
+- [x] Price engine and order book; spot and perp markets; fees; marks
+- [x] Account, sub-account, funding and link flow; launch-token verification against our JWKS
+- [x] Widget UI (the large piece; see below), light and dark, phone width
+- [x] Event signer, retry, pull endpoint, snapshots every 2 s
+- [x] Trading window enforcement, flatten, close
+- [x] Back office with the "break it" panel
+- [x] Conformance CLI (`scripts/venue-conformance.mjs`) run against it
 
 ### I · Proof
-- [ ] `work/cold/venue.py`: host and two guests, each linking an account, trading in the real widget, with verified events driving the leaderboard; a fault run (venue down, bad signature, out-of-order); ends with End event
-- [ ] CI runs the contract tests and the conformance CLI against the reference venue
-- [ ] Docs per milestone: rulebook rows, `docs/VENUES.md`, the NectarFi brief updated from what the reference venue taught us
+- [x] `work/cold/venue.py`: host and two guests, each linking an account, trading in the real widget, with verified events driving the leaderboard; a fault run (venue down, bad signature, out-of-order); ends with End event
+- [ ] CI runs the conformance CLI against the reference venue (the contract tests run in CI; venue-check.mjs is run by hand)
+- [x] Docs per milestone: rulebook rows, `docs/VENUES.md`, the NectarFi brief updated from what the reference venue taught us
 
 ## The widget's design
 

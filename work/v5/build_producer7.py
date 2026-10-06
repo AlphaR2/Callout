@@ -387,6 +387,15 @@ sub("const seekTo = x => { const W = ruler.clientWidth || 300,", "const seekTo =
 # R412 (teammate line) · one notification component: V6's toast() goes to TOAST7 (above every page and sheet), with an optional tone
 sub("function toast(m){ const el = $('toast'); el.textContent = m; el.classList.add('on');", "function toast(m, tone){ if (typeof TOAST7 !== 'undefined') { TOAST7.show(m, tone); return; } const el = $('toast'); el.textContent = m; el.classList.add('on');", 'R412 toast to TOAST7')
 sub("const LOOPS = /edCrawl|edPulse|pulse|crawl|spin|blink/i,", "const LOOPS = /edCrawl|edPulse|pulse|crawl|spin|blink|^edt/i /* R412: a notification is not a stage animation */,", 'R412 toasts are not hero animations')
+# R415 (teammate line) · Venue Canvas has one real venue and one partner on the way. The Reference Venue (a paper-money service run beside the
+# app) joins the lineup as the certified venue; the other simulated partners (Jupiter, Meteora, Hyperliquid, NectarFi, Roots, Phoenix) are not
+# certified, so they leave the venue drum; NectarFi is offered on the New contest cards as "awaiting the partner" (server registry).
+sub("  [ { id: 'jupiter', name: 'Jupiter', kind: 'aggregator', order: 1,", "  [ { id: 'reference', name: 'Reference Venue', kind: 'perp-dex', order: 0, host: 'reference.example', key: 'ref_k1', code: 'EDREF', version: '0.1.0', markets: ['SOL-PERP', 'JUP/USDC'], linking: 'app-account', note: 'a paper-money venue run as its own service',\n      brand: { color: '#F5B83D', ink: '#241A04', panel: '#141920', line: '#242C37', text: '#E7EBF1', mute: '#8A94A3', letter: 'R' } },\n    { id: 'jupiter', name: 'Jupiter', kind: 'aggregator', order: 1,", 'R415 reference venue in the registry')
+sub("stage: d.stage || 'certified', order: d.order,", "stage: d.stage || (d.id === 'reference' ? 'certified' : 'sandbox'), order: d.order,", 'R415 only the reference venue is certified')
+sub("const S = { venue: 'jupiter', host: null,", "const S = { venue: 'reference', host: null,", 'R415 default venue')
+# R415 · a room on a real venue never draws V6's simulated venue widget (it was a stand-in for a partner that is not there): the stage shows EarnDuel's own
+# view from the venue's verified numbers instead (ed-stagegrid.js venueRows)
+sub("  const on = () => CONTEST.play === 'canvas';", "  const on = () => CONTEST.play === 'canvas' && !(typeof ROOMNET7 !== 'undefined' && ROOMNET7.realVenue && ROOMNET7.realVenue()); /* R415: a real venue is not simulated */", 'R415 no simulated widget for a real venue')
 # R407 (teammate line) · the host chooses at New contest: play (seat C-01, one of the field) or host only (no seat; every
 # seat is an invitee). A host-only console builds its field without the host, as a producer-link console always has (W).
 sub("(W ? [] : [YOU])", "(W || (typeof HOSTPLAY !== 'undefined' && HOSTPLAY.spectating()) ? [] : [YOU])", 'R407 field without a host-only host')

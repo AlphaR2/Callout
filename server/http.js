@@ -7,6 +7,8 @@ import { passPNG, passSVG } from './lib/passcard.js';
 import { sign, verify, newId } from './lib/crypto.js';
 import { streamService } from './lib/stream.js';
 import { livekitService } from './lib/livekit.js';
+import { venueService } from './lib/venues.js';
+import { launchService } from './lib/launch.js';
 
 const JSON_H = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 const ok = (body, status = 200, extra = {}) => ({ status, headers: { ...JSON_H, ...extra }, body });
@@ -20,6 +22,10 @@ export function createApi(store, opts = {}) {
   const stream = opts.stream || streamService(env);
   const lk = opts.livekit || livekitService(env);
   const mailer = opts.mail || mailService(env);
+  const launch = opts.launch || launchService(env, opts.clock);
+  const venues = opts.venues || venueService(env, opts.fetch || globalThis.fetch, store, opts.clock);
+  /* R415 · the page a guest's venue frame is told to talk to: only an origin, never a path */
+  const originOf = req => { const o = String((req.query && req.query.o) || (req.headers && req.headers.origin) || ''); return /^https?:\/\/[a-z0-9.-]+(:\d{2,5})?$/i.test(o) ? o : ''; };
   /* R406 · an email needs a whole link: the public pass site (R301) when there is one, else the address this request came to */
   const publicBase = req => { const o = env.ED_INVITE_ORIGIN; if (o && /^(https:\/\/[a-z0-9.-]+|http:\/\/(localhost|127\.0\.0\.1):\d{2,5})$/.test(o)) return o;
     const h = req.headers || {}, host = String(h['x-forwarded-host'] || h.host || '').split(',')[0].trim(), proto = String(h['x-forwarded-proto'] || (/^(localhost|127\.0\.0\.1)(:|$)/.test(host) ? 'http' : 'https')).split(',')[0].trim();
@@ -41,7 +47,13 @@ export function createApi(store, opts = {}) {
   /** @type {Array<[string, RegExp, (m: RegExpExecArray, req: any) => Promise<any>]>} */
   const routes = [
     ['GET', /^\/v1\/health$/, async () => ok({ ok: true, store: store.kind, stream: stream.ready, realtime: lk.ready, mail: mailer.mode, public: !!opts.publicOnly, invite: env.ED_INVITE_ORIGIN && /^(https:\/\/[a-z0-9.-]+|http:\/\/(localhost|127\.0\.0\.1):\d{2,5})$/.test(env.ED_INVITE_ORIGIN) ? env.ED_INVITE_ORIGIN : null, at: Date.now() })],
+    ['GET', /^\/v1\/venues$/, async () => ok({ venues: venues.list() })],
+    // R415 · our launch-token public key, for a venue that verifies who a guest is (Ed25519, JWKS)
+    ['GET', /^\/v1\/launch\/jwks\.json$/, async () => ok(launch.jwks, 200, { 'cache-control': 'public, max-age=300' })],
+    // R415 · a venue's server reports what happened: signed (or, for a paper demo venue, plain) events, in order, once
+    ['POST', /^\/v1\/venues\/([a-z0-9_-]{2,32})\/events$/, async (m, req) => ok(await venues.ingest(rooms, m[1], req.headers, req.raw || JSON.stringify(req.body || {}), req.body || {}), 202)],
     ['POST', /^\/v1\/rooms$/, async (m, req) => {
+      { const b = req.body || {}; if (b.play === 'canvas') { const vid = b.drum && b.drum.venue, v = venues.get(vid); if (!v) throw new ApiError(400, 'unknown_venue', 'choose a venue for a Venues contest'); if (v.status !== 'ready') throw new ApiError(409, 'venue_not_ready', v.name + ' is not ready yet: ' + (v.note || 'waiting for the partner')); } }
       const who = identity(req.headers), room = await rooms.create(who, req.body || {});
       return ok({ room, hostToken: sign({ r: room.id, role: 'host', sub: who.edId }) }, 201);
     }],
@@ -65,13 +77,20 @@ export function createApi(store, opts = {}) {
       return ok({ pass, link }, 201);
     }],
     // R408 · the host's door: let a ready invitee in, all of them at once, or send one back with a reason
-    ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/passes\/(ps_[0-9a-z]{8,32})\/admit$/, async (m, req) => { host(req.headers, m[1]); return ok({ pass: await rooms.admit(m[1], m[2]) }); }],
+    ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/passes\/(ps_[0-9a-z]{8,32})\/admit$/, async (m, req) => { host(req.headers, m[1]); { const room = await rooms.get(m[1]), pass = room.passes.find(p => p.id === m[2]); if (pass && venues.of(room) && !(await venues.linked(room, pass))) throw new ApiError(409, 'venue_not_linked', pass.name + ' has not made their ' + venues.of(room).name + ' account yet'); } return ok({ pass: await rooms.admit(m[1], m[2]) }); }],
     ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/passes\/(ps_[0-9a-z]{8,32})\/sendback$/, async (m, req) => { host(req.headers, m[1]); return ok({ pass: await rooms.sendBack(m[1], m[2], (req.body || {}).why) }); }],
-    ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/admit-all$/, async (m, req) => { host(req.headers, m[1]); return ok({ admitted: await rooms.admitAll(m[1]) }); }],
+    ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/admit-all$/, async (m, req) => { host(req.headers, m[1]); const room = await rooms.get(m[1]);
+      if (venues.of(room)) { const out = []; for (const p of room.passes) { if (p.status === 'ready' && !p.left && (!p.admit || p.admit.state === 'waiting') && await venues.linked(room, p)) { await rooms.admit(m[1], p.id); out.push(p.id); } } return ok({ admitted: out }); } // R415: a venue room lets in only guests whose account is made
+      return ok({ admitted: await rooms.admitAll(m[1]) }); }],
+    // R415 · the venue: what the host's console reads, and the calls it makes (trading state at each bell, flatten, announce)
+    ['GET', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/venue$/, async (m, req) => { host(req.headers, m[1]); const b = await venues.board(await rooms.get(m[1])); return ok({ board: b }); }],
+    ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/venue\/trading$/, async (m, req) => { host(req.headers, m[1]); const room = await rooms.get(m[1]); if (!venues.of(room)) throw new ApiError(400, 'no_venue', 'this room has no venue'); return ok({ trading: await venues.setTrading(room, String((req.body || {}).state || ''), (req.body || {}).reason) }); }],
+    ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/venue\/flatten$/, async (m, req) => { host(req.headers, m[1]); const room = await rooms.get(m[1]); if (!venues.of(room)) throw new ApiError(400, 'no_venue', 'this room has no venue'); return ok({ result: await venues.flatten(room, (req.body || {}).seat) }); }],
+    ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/venue\/announce$/, async (m, req) => { host(req.headers, m[1]); const room = await rooms.get(m[1]); await venues.announce(room, String((req.body || {}).text || '').slice(0, 120), String((req.body || {}).kind || 'info')); return ok({ ok: true }); }],
     ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/passes\/(ps_[0-9a-z]{8,32})\/revoke$/, async (m, req) => { host(req.headers, m[1]); return ok({ pass: await rooms.revoke(m[1], m[2]) }); }],
     ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/doors$/, async (m, req) => { host(req.headers, m[1]); return ok({ room: await rooms.doors(m[1]) }); }],
     ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/ring$/, async (m, req) => { host(req.headers, m[1]); return ok({ room: await rooms.ring(m[1]) }); }],
-    ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/close$/, async (m, req) => { host(req.headers, m[1]); return ok({ room: await rooms.close(m[1], (req.body || {}).why || 'host') }); }],
+    ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/close$/, async (m, req) => { host(req.headers, m[1]); const closed = await rooms.close(m[1], (req.body || {}).why || 'host'); try { if (venues.of(closed)) await venues.close(closed); } catch { /* the venue is down: the room is closed regardless */ } return ok({ room: closed }); }],
     // P3 · a realtime token for the room: the host (host token) or a seated pass (seat token), scoped to this room only
     ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/realtime$/, async (m, req) => {
       const c = bearer(req.headers); if (!c || c.r !== m[1] || !['host', 'seat'].includes(c.role)) throw new ApiError(403, 'not_in_room', 'only the host or a seated pass joins the room');
@@ -98,30 +117,42 @@ export function createApi(store, opts = {}) {
     }],
     // the invitee's side: opening the link, accepting, joining, ready (R275). The token is the capability until Privy.
     // R408 · the invitee's page polls this while it waits: the room's state, their door (admit) and whether realtime is set up
-    ['GET', /^\/v1\/invites\/([A-Za-z0-9_-]{22,64})$/, async (m) => {
-      const { room, pass } = await rooms.advance(m[1], 'opened');
-      return ok({ room: inviteRoom(room), pass: invitePass(pass), ...(['joined', 'ready'].includes(pass.status) ? { seatToken: sign({ r: room.id, role: 'seat', sub: pass.id, seat: pass.seat || null }) } : {}) });
+    ['GET', /^\/v1\/invites\/([A-Za-z0-9_-]{22,64})$/, async (m, req) => {
+      const { room, pass } = await rooms.advance(m[1], 'opened'); const vn = venues.of(room) ? { venue: await venues.forPass(room, pass, originOf(req)) } : {};
+      return ok({ room: inviteRoom(room), pass: invitePass(pass), ...vn, ...(['joined', 'ready'].includes(pass.status) ? { seatToken: sign({ r: room.id, role: 'seat', sub: pass.id, seat: pass.seat || null }) } : {}) });
     }],
     // R408 · the invitee's own boarding pass, drawn by the server from the room's facts (the console's artwork)
     ['GET', /^\/v1\/invites\/([A-Za-z0-9_-]{22,64})\/card$/, async (m, req) => {
       const { room, pass } = await rooms.byToken(m[1]); if (pass.status === 'revoked') throw new ApiError(410, 'revoked', 'this pass was revoked');
       const base = publicBase(req); return ok({ svg: passSVG(room, pass, (base || '') + passLink(room.id, m[1])) }, 200, { 'cache-control': 'private, max-age=60' });
     }],
+    // R415 · the guest makes their contest account at the venue (paper credit or the venue's own funds), then the page shows the venue inside it
+    ['POST', /^\/v1\/invites\/([A-Za-z0-9_-]{22,64})\/venue\/link$/, async (m, req) => {
+      const { room, pass } = await rooms.byToken(m[1]); if (pass.status === 'revoked') throw new ApiError(410, 'revoked', 'this pass was revoked'); if (pass.left) throw new ApiError(409, 'left', 'you left this room');
+      if (!venues.of(room)) throw new ApiError(400, 'no_venue', 'this room has no venue'); if (['ended', 'closed'].includes(room.state) || ['live', 'break'].includes(room.state)) throw new ApiError(409, 'started', 'seats close at the bell');
+      if (!['joined', 'ready'].includes(pass.status)) throw new ApiError(409, 'take_your_seat', 'take your seat first');
+      await venues.link(room, pass); return ok({ venue: await venues.forPass(room, pass, originOf(req)) });
+    }],
+    ['POST', /^\/v1\/invites\/([A-Za-z0-9_-]{22,64})\/venue\/launch$/, async (m) => {
+      const { room, pass } = await rooms.byToken(m[1]); if (pass.status === 'revoked') throw new ApiError(410, 'revoked', 'this pass was revoked'); if (pass.left || ['ended', 'closed'].includes(room.state)) throw new ApiError(409, 'closed', 'this room is closed to you');
+      const t = await venues.launchFor(room, pass, launch); return ok({ token: t.token, exp: t.exp });
+    }],
     ['POST', /^\/v1\/invites\/([A-Za-z0-9_-]{22,64})\/leave$/, async (m) => { const { room, pass } = await rooms.leave(m[1]); return ok({ room: inviteRoom(room), pass: invitePass(pass) }); }],
     ['POST', /^\/v1\/invites\/([A-Za-z0-9_-]{22,64})\/(accept|join|ready)$/, async (m, req) => {
       const to = { accept: 'accepted', join: 'joined', ready: 'ready' }[m[2]];
+      if (to === 'ready') { const bt = await rooms.byToken(m[1]); if (venues.of(bt.room) && !(await venues.linked(bt.room, bt.pass))) throw new ApiError(409, 'venue_not_linked', 'make your ' + venues.of(bt.room).name + ' account first'); }
       const { room, pass } = to === 'ready' ? await rooms.ready(m[1], req.body || {}) : await rooms.advance(m[1], to);
       return ok({ room: inviteRoom(room), pass: invitePass(pass), seatToken: sign({ r: room.id, role: 'seat', sub: pass.id, seat: pass.seat || null }) });
     }]
   ];
 
   // R301 · the public pass site (earnduel-pass) answers only what an invitee needs; everything else is the host's, behind sign-in
-  const PUBLIC = [/^\/v1\/health$/, /^\/v1\/invites\//, /^\/v1\/rooms\/rm_[0-9a-z]{10,32}\/realtime$/];
+  const PUBLIC = [/^\/v1\/health$/, /^\/v1\/invites\//, /^\/v1\/rooms\/rm_[0-9a-z]{10,32}\/realtime$/, /^\/v1\/venues$/, /^\/v1\/venues\/[a-z0-9_-]{2,32}\/events$/, /^\/v1\/launch\/jwks\.json$/]; // R416: a venue's server and a guest's page reach these without a team sign-in; the events are signed on a deployment
   return async function handle(req) {
     const path = String(req.path || '/').replace(/\/+$/, '') || '/';
     req.headers = Object.fromEntries(Object.entries(req.headers || {}).map(([k, v]) => [k.toLowerCase(), v]));
     req.query = req.query || {};
-    if (req.body && typeof req.body === 'string') { try { req.body = JSON.parse(req.body); } catch { return err(400, 'bad_json', 'the body is not JSON'); } }
+    if (req.body && typeof req.body === 'string') { req.raw = req.body; try { req.body = JSON.parse(req.body); } catch { return err(400, 'bad_json', 'the body is not JSON'); } }
     if (req.body && JSON.stringify(req.body).length > 16384) return err(413, 'too_big', 'the body is too large');
     if (opts.publicOnly && !PUBLIC.some(re => re.test(path))) return err(404, 'not_found', 'no such endpoint');
     let allowed = false;

@@ -39,13 +39,13 @@ var STAGEGRID = (function(){
   const g = {
     UI: () => { try { return B().ui(); } catch (e) { return null; } }, C: () => { try { return B().contest(); } catch (e) { return null; } },
     /* the rows the stage reads: the bell's cuts applied (the host's delayed rows do not carry them), re-ranked with the cut last */
-    rows(){ if (paperOn()) return paperRows(); try { const raw = B().rows() || [], cs = B().cs(), cut = {}; (cs.cuts || []).forEach(c => c.out.forEach(o => { cut[o.seat.id] = c.round; }));
+    rows(){ if (paperOn()) return paperRows(); if (venueOn()) return venueRows(); try { const raw = B().rows() || [], cs = B().cs(), cut = {}; (cs.cuts || []).forEach(c => c.out.forEach(o => { cut[o.seat.id] = c.round; }));
       const rs = raw.map(r => Object.assign({}, r, { cutRound: r.cutRound || cut[r.seat.id] || null })); rs.sort((a, b) => (!!a.cutRound - !!b.cutRound) || (a.rank - b.rank)); rs.forEach((r, i) => r.rank = i + 1); return rs; } catch (e) { return []; } },
     cs(){ if (paperOn()) return paperCs(); try { return B().cs(); } catch (e) { return { phase: 'idle', round: 0, rounds: 0, left: 0, cuts: [] }; } },
     label(cs){ try { return B().label(cs); } catch (e) { return ''; } },
     sched(){ try { return B().sched(); } catch (e) { return { segs: [] }; } },
     field(){ try { return B().field(); } catch (e) { return []; } },
-    book(seat){ if (paperOn()) return paperBook(seat); try { return B().book(seat); } catch (e) { return { net: 0 }; } },
+    book(seat){ if (paperOn()) return paperBook(seat); if (venueOn()) return venueBook(seat); try { return B().book(seat); } catch (e) { return { net: 0 }; } },
     counting(){ try { return typeof DOORS7 !== 'undefined' ? DOORS7.counting() : 0; } catch (e) { return 0; } },
     doorsOpen(){ try { return typeof DOORS7 !== 'undefined' && DOORS7.isOpen(); } catch (e) { return false; } }
   };
@@ -53,6 +53,17 @@ var STAGEGRID = (function(){
      Paper used to keep its own split (R214) because V6's graphics read V6's seats. The stage grid now reads
      Paper's own engine instead: the rows are Paper accounts (the field trades Paper under its own seat ids),
      the clock is the Paper bout, the alerts are Paper's events, and the 16:9 "screen" is the Paper market. */
+  /* ---------------- R415 · a venue contest on the stage grid ----------------
+     The rows are the venue's own, verified and folded on the room service (equity against the start balance, open positions,
+     fills), in the seats the field already has (a guest who was let in stands in a seat, R408). Nothing here is simulated,
+     and a seat whose fills and snapshots disagree is held at its last agreed numbers (D42). */
+  const VB = () => { try { return typeof ROOMNET7 !== 'undefined' ? ROOMNET7.board() : null; } catch (e) { return null; } };
+  function venueOn(){ const C = g.C(); return !!(C && C.play === 'canvas' && VB() && (VB().rows || []).length); }
+  function venuePass(row){ try { const r = ROOM7.cur(); return r ? r.passes.find(p => p.net === row.pass) : null; } catch (e) { return null; } }
+  function venueRows(){ const b = VB(), f = g.field(); const rows = [];
+    (b.rows || []).forEach(row => { const p = venuePass(row), seat = p && f.find(s => s.id === p.person); if (!seat) return; rows.push({ seat, rank: row.rank, book: { net: row.net, trades: row.fills, equity: row.equity, ret: row.ret, dd: 0 }, score: row.ret, out: false, cutRound: null, venue: true, held: !!row.held }); });
+    rows.sort((a, c) => c.score - a.score); rows.forEach((r, i) => { r.rank = i + 1; }); return rows; }
+  function venueBook(seat){ const row = (VB().rows || []).find(x => { const p = venuePass(x); return p && p.person === seat.id; }); return row ? { net: row.net, trades: row.fills } : { net: 0, trades: 0 }; }
   const PH = () => { try { return typeof PAPERV7 !== 'undefined' && PAPERV7._S && PAPERV7._S.H || null; } catch (e) { return null; } };
   function paperOn(){ const C = g.C(); return !!(C && C.play === 'paper' && PH()); }
   const PCOL = ['#DFA43C', '#16c784', '#3861fb', '#a78bfa', '#ea3943', '#f7931a', '#d8ff00', '#4FD6C8'];
@@ -883,6 +894,6 @@ var STAGEGRID = (function(){
       add('Paper · the host desk is outside the hot zone (no recording path films it) and the old split is off', !document.querySelector('#hotzone .ppv7-desk') && !(typeof STAGESPLIT !== 'undefined' && STAGESPLIT.on()), 'desk floats over the console; the split is the fallback when the grid is off'); }
     if (typeof SOUND7 !== 'undefined') SOUND7.evals().forEach(x => R.push(x));
     return R; }
-  return { init, on, draw, render, update, evals, panelHTML, geo, LAYS, decide, runLog, cues: () => P.log.slice(), tables, CUES, _P: P, _S: S, _RC: RC, roundLog: () => RC.log.slice(), cfg, pin: v => { S.pin = v; } };
+  return { rows: () => g.rows(), init, on, draw, render, update, evals, panelHTML, geo, LAYS, decide, runLog, cues: () => P.log.slice(), tables, CUES, _P: P, _S: S, _RC: RC, roundLog: () => RC.log.slice(), cfg, pin: v => { S.pin = v; } };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => STAGEGRID.init()); else STAGEGRID.init(); }

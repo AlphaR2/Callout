@@ -26,6 +26,8 @@ printf '%-22s %-16s %s\n' WHAT STATE 'WITHOUT IT'
 printf '%-22s %-16s %s\n' "Email (Resend)" "$(state RESEND_API_KEY)" "emails go to http://localhost:4173/__outbox, nothing is sent"
 printf '%-22s %-16s %s\n' "Video (LiveKit)" "$(state LIVEKIT_URL)" "a local livekit-server --dev is started (brew install livekit)"
 printf '%-22s %-16s %s\n' "Stream (Cloudflare)" "$(state CLOUDFLARE_STREAM_TOKEN)" "no live stream to the watch page; the take still records"
+printf '%-22s %-16s %s\n' "Venue (reference)" "$([ -n "${VENUE_REFERENCE_URL:-}" ] && echo 'set (env)' || echo 'local')" "a paper-money venue is started on port 4175"
+printf '%-22s %-16s %s\n' "Venue (NectarFi)" "$(state VENUE_NECTARFI_URL)" "shown as awaiting the partner; not selectable"
 printf '%-22s %-16s %s\n' "Database" "local" "always a persistent local database in .tmp/pgdata here; DATABASE_URL (Neon) is for Vercel deploys"
 printf '%-22s %-16s %s\n' "Sign-in (Privy)" "$(state PRIVY_APP_ID)" "no sign-in yet: rooms are made by the dev host"
 [ "${1:-}" = "--check" ] && exit 0
@@ -37,6 +39,8 @@ if ! has LIVEKIT_URL && [ -z "${LIVEKIT_URL:-}" ]; then
     (nohup livekit-server --dev > .tmp/lk.log 2>&1 &); sleep 2; echo "started a local livekit-server (log .tmp/lk.log)"
   fi
 fi
+# R415 · the reference venue (a paper-money partner) beside the app, unless a venue is configured elsewhere
+if [ -z "${VENUE_REFERENCE_URL:-}" ]; then lsof -ti :4175 2>/dev/null | xargs kill 2>/dev/null || true; (EARNDUEL_URL=http://localhost:4173 nohup node venues/reference/server.mjs 4175 > .tmp/venue.log 2>&1 &); sleep 1; echo "started the Reference Venue (http://localhost:4175, back office /admin)"; fi
 lsof -ti :4173 -ti :4174 2>/dev/null | xargs kill 2>/dev/null || true
 echo; echo "console http://localhost:4173 · pass site http://127.0.0.1:4174 · Ctrl-C stops it"; echo
 exec scripts/secrets.sh run -- node scripts/dev.mjs 4173 --test-build --pass-port=4174 --db $LKFLAG

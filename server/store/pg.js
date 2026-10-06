@@ -23,7 +23,13 @@ export const MIGRATIONS = [
      hash text not null,
      primary key (room_id, seq))`,
   `create index if not exists events_type on events (room_id, type)`,
-  `create table if not exists schema_version (v integer primary key)`
+  `create table if not exists schema_version (v integer primary key)`,
+  `create table if not exists room_docs (
+     room_id text not null references rooms(id) on delete cascade,
+     kind text not null,
+     doc jsonb not null,
+     updated_at bigint not null,
+     primary key (room_id, kind))`
 ];
 
 export async function migrate(db) {
@@ -64,6 +70,13 @@ export function pgStore(db) {
     },
     async appendEvent(e) {
       await db.query('insert into events (room_id, seq, at, type, doc, hash) values ($1, $2, $3, $4, $5, $6)', [e.room, e.seq, e.at, e.type, JSON.stringify(e), e.hash]);
+    },
+    async getDoc(roomId, kind) {
+      const { rows } = await db.query('select doc from room_docs where room_id = $1 and kind = $2', [roomId, kind]);
+      return rows.length ? (typeof rows[0].doc === 'string' ? JSON.parse(rows[0].doc) : rows[0].doc) : null;
+    },
+    async putDoc(roomId, kind, doc) {
+      await db.query('insert into room_docs (room_id, kind, doc, updated_at) values ($1, $2, $3, $4) on conflict (room_id, kind) do update set doc = excluded.doc, updated_at = excluded.updated_at', [roomId, kind, JSON.stringify(doc), Date.now()]);
     },
     async events(id, after = 0, limit = 500) {
       const { rows } = await db.query('select doc from events where room_id = $1 and seq > $2 order by seq limit $3', [id, after, Math.min(limit, 1000)]);

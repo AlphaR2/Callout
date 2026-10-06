@@ -300,3 +300,28 @@
 /* R413 · the room link wraps instead of running off a phone */
 #r7Sheet .rm-link{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px}
 #r7Sheet .rm-link code{flex:1 1 220px;min-width:0;overflow-wrap:anywhere;word-break:break-all}
+/* R415 · Where it trades: Paper, Open Floor, or a venue; and which venue */
+#r7Sheet .rm-where{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+#r7Sheet .rm-wc,#r7Sheet .rm-vc{appearance:none;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:12px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-900);color:var(--ed-paper);font:400 13px/1.4 var(--ed-font-body)}
+#r7Sheet .rm-wc b{font:600 15px var(--ed-font-body)}
+#r7Sheet .rm-wc span{color:var(--ed-ink-300)}
+#r7Sheet .rm-wc[aria-checked="true"],#r7Sheet .rm-vc[aria-checked="true"]{border-color:var(--ed-brand-volt);background:var(--ed-volt-a08)}
+#r7Sheet .rm-wc:hover,#r7Sheet .rm-vc:hover{border-color:var(--ed-ink-500)}
+#r7Sheet .rm-venues{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:12px;border-radius:14px;background:var(--ed-ink-950);border:1px solid var(--ed-ink-800)}
+#r7Sheet .rm-vc{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:2px 12px;align-items:start}
+#r7Sheet .rm-vc.wait{opacity:.7;cursor:not-allowed}
+#r7Sheet .rm-vm{grid-row:1/3;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--vc) 22%,var(--ed-ink-900));border:1px solid var(--vc);color:var(--vc);font:700 17px var(--ed-font-display)}
+#r7Sheet .rm-vt{display:flex;flex-direction:column;gap:2px;min-width:0}
+#r7Sheet .rm-vt b{font:600 15px var(--ed-font-body)}
+#r7Sheet .rm-vt span{color:var(--ed-ink-300)}
+#r7Sheet .rm-vt em{font:500 11px var(--ed-font-mono);font-style:normal;letter-spacing:.04em;color:var(--ed-ink-500)}
+#r7Sheet .rm-vs{font:600 10px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:var(--ed-radius-pill);border:1px solid var(--ed-ink-700);color:var(--ed-ink-300);white-space:nowrap}
+#r7Sheet .rm-vs[data-s="ready"]{color:var(--ed-brand-signal);border-color:var(--ed-signal-a55)}
+#r7Sheet .rm-vs[data-s="wait"]{color:var(--ed-event-amber);border-color:var(--ed-amber-a40)}
+#r7Sheet .rm-vn{grid-column:2/-1;font:400 12px var(--ed-font-body);color:var(--ed-event-amber)}
+@media (max-width:520px){#r7Sheet .rm-vc{grid-template-columns:40px minmax(0,1fr)}#r7Sheet .rm-vs{grid-column:2}}
+/* R416 · the invite preview is a dropdown */
+#r7Sheet .rm-pvt{appearance:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-900);color:var(--ed-paper);font:600 14px var(--ed-font-body)}
+#r7Sheet .rm-pvt svg{transition:transform var(--ed-duration-s) var(--ed-ease-standard);color:var(--ed-ink-300)}
+#r7Sheet .rm-pvt[aria-expanded="true"] svg{transform:rotate(180deg)}
+#r7Sheet .rm-pvt:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}

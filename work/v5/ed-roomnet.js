@@ -17,6 +17,11 @@ var ROOMNET7 = (function(){
   function req(method, path, body, tok){ const c = new AbortController(), t = setTimeout(() => c.abort(), 10000);
     return fetch('/v1' + path, { method, credentials: 'same-origin' /* R302: the console's sign-in cookie must reach the API */, signal: c.signal, headers: Object.assign({ accept: 'application/json' }, body ? { 'content-type': 'application/json' } : {}, tok ? { authorization: 'Bearer ' + tok } : {}), body: body ? JSON.stringify(body) : undefined })
       .then(r => r.json().then(b => ({ status: r.status, body: b }), () => ({ status: r.status, body: {} }))).finally(() => clearTimeout(t)); }
+  /* R415 · the venues this server knows (the registry), for the New contest cards. Offline there is no server: the same two, flagged as needing it. */
+  const FALLBACK_VENUES = [{ id: 'reference', name: 'Reference Venue', kind: 'perp-dex', status: 'ready', funds: 'paper', fundsLine: '10,000 paper credit per player, made by the venue', blurb: 'A paper-money trading venue with real orders, fills and positions. The venue we test every show against.', eligibility: 'Anyone: paper money only', offline: true },
+    { id: 'nectarfi', name: 'NectarFi', kind: 'app', status: 'awaiting', funds: 'set by NectarFi', fundsLine: 'Paper or real funds: NectarFi decides and says so', blurb: 'A crypto and banking app. Players trade inside NectarFi’s own screen with their own account.', eligibility: 'Set by NectarFi', note: 'Waiting for NectarFi’s widget address, keys and sandbox.', offline: true }];
+  function venueList(){ return S.venues || FALLBACK_VENUES; }
+  async function loadVenues(){ if (!on()) return; try { const x = await req('GET', '/venues'); if (x.status === 200 && Array.isArray(x.body.venues)) { S.venues = x.body.venues; repaint(); } } catch (e) {} }
   const room = () => { try { return ROOM7.cur(); } catch (e) { return null; } };
   const save = () => { try { ROOM7.save(); } catch (e) {} };
   const repaint = () => { try { ROOM7.paint(true); } catch (e) {} };
@@ -24,7 +29,7 @@ var ROOMNET7 = (function(){
   async function create(r){ const v = V(), c = v.contest();
     let tz = null; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (e) {} /* R408: the pass prints the room's times in the host's zone */
     const body = { hostPlays: r.role !== 'host', ...(tz ? { tz } : {}), name: r.name, play: ['floor', 'paper', 'canvas'].indexOf(r.play) >= 0 ? r.play : 'floor', size: [1, 2, 4, 8, 16].indexOf(c.size) >= 0 ? c.size : 4,
-      drum: { roundMin: c.roundMin || 30, breakMin: c.breakMin == null ? 5 : c.breakMin, preshowMin: c.preshowMin == null ? 5 : c.preshowMin },
+      drum: Object.assign({ roundMin: c.roundMin || 30, breakMin: c.breakMin == null ? 5 : c.breakMin, preshowMin: c.preshowMin == null ? 5 : c.preshowMin }, r.play === 'canvas' && r.venue ? { venue: r.venue } : {}),
       timing: r.timing && r.timing.mode === 'at' && r.timing.at > Date.now() ? { mode: 'at', at: r.timing.at } : { mode: 'now' } };
     const x = await req('POST', '/rooms', body);
     if (x.status === 201) { r.net = { id: x.body.room.id, host: x.body.hostToken, at: Date.now() }; save(); note('room on the service · ' + r.net.id); repaint(); return true; }
@@ -60,13 +65,22 @@ var ROOMNET7 = (function(){
       if (u.live && !k.doors) { const x = await req('POST', '/rooms/' + r.net.id + '/doors', {}, r.net.host); if (x.status === 200) { k.doors = 1; note('doors open on the service'); } }
       if (c.startedAt !== null && !k.bell) { const x = await req('POST', '/rooms/' + r.net.id + '/ring', {}, r.net.host); k.bell = x.status === 200 || !(x.body.error && x.body.error.code === 'empty') || ++k.bellTries > 24 ? 1 : 0; /* R408: retried while nobody has been let in yet */ note(x.status === 200 ? 'bell on the service' : 'the service kept its doors open: no device has joined yet (' + (x.body.error ? x.body.error.code : x.status) + ')'); }
       if (c.endedAt !== null && !k.closed) { const x = await req('POST', '/rooms/' + r.net.id + '/close', { why: 'host' }, r.net.host); if (x.status === 200) { k.closed = 1; note('closed on the service'); } }
+      if (r.play === 'canvas') { try { await driveVenue(r, v, k); const vb = await req('GET', '/rooms/' + r.net.id + '/venue', null, r.net.host); if (vb.status === 200 && vb.body.board) mergeVenue(r, vb.body.board); } catch (e) { note('the venue board did not load'); } }
       const g = await req('GET', '/rooms/' + r.net.id, null, r.net.host);
       if (g.status === 200) merge(r, g.body.room); else if (g.status === 404) { note('the service no longer has this room; it will be sent again'); delete r.net; r.passes.forEach(p => { delete p.net; }); save(); }
     } catch (e) { note('room service unreachable · ' + (e && e.name || e)); }
     finally { S.busy = false; } }
+  /* R415 · a venue room: the venue's board (equity, positions, fills, from the venue's own signed-or-trusted events, folded on the server) merges into the passes;
+     and the console drives the venue's trading window from the show's clock: open in a round, locked in the pre-show and breaks, flattened at the end of each round. */
+  function mergeVenue(r, b){ let ch = false; S.board = b; (b.rows || []).forEach(row => { const p = r.passes.find(x => x.net === row.pass); if (!p) return; const nv = { status: row.status, equity: row.equity, ret: row.ret, net: row.net, rank: row.rank, fills: row.fills, closed: row.closed, held: row.held, positions: row.positions, start: row.start, updatedAt: row.updatedAt }; if (JSON.stringify(nv) !== JSON.stringify(p.venue || null)) { p.venue = nv; ch = true; } }); if (ch) { save(); repaint(); } return ch; }
+  function desiredTrading(v){ try { const c = v.contest(), u = v.ui(); if (c.startedAt === null || c.endedAt !== null || !u.live) return 'locked'; const seg = v.schedule().segs.find(s => u.t >= s.from && u.t < s.to); return seg && seg.kind === 'round' ? 'open' : 'locked'; } catch (e) { return 'locked'; } }
+  async function driveVenue(r, v, k){ const want = desiredTrading(v); if (k.trade === want) return; const x = await req('POST', '/rooms/' + r.net.id + '/venue/trading', { state: want, reason: want === 'open' ? '' : (v.contest().startedAt === null ? 'before the bell' : 'between rounds') }, r.net.host);
+    if (x.status === 200) { const was = k.trade; k.trade = want; note('venue trading ' + want); if (was === 'open' && want === 'locked') { const f = await req('POST', '/rooms/' + r.net.id + '/venue/flatten', {}, r.net.host); note('flattened at the end of the round' + (f.status === 200 ? '' : ' (the venue did not answer)')); } } else note('the venue did not take the trading state (' + (x.body.error ? x.body.error.code : x.status) + ')'); }
+  const board = () => S.board || null;
+  const realVenue = () => { const r = room(); return !!(r && r.play === 'canvas' && r.venue); }; /* R415: this room runs on a real venue (the Reference Venue or a partner), never V6's stand-in */
   function init(){ if ((typeof WATCHMODE !== 'undefined' && WATCHMODE) || (typeof PASSHOLD !== 'undefined' && PASSHOLD)) return;
     if (!/^https?:$/.test(location.protocol)) { S.state = 'offline'; return; }
-    setInterval(() => { tick(); }, 2500); setTimeout(tick, 800); }
+    setInterval(() => { tick(); }, 2500); setTimeout(tick, 800); loadVenues(); }
   function evals(){ const R = [], add = (n, ok, d) => R.push({ name: n, ok: !!ok, detail: d || '' });
     if (!/^https?:$/.test(location.protocol)) add('R300 · offline (file://) the console never calls the room service', S.state === 'offline' || S.state === 'off', S.state);
     else { const r = room(); add('R300 · online, a pass link exists only once the room service has the pass', !r || r.passes.every(p => p.status === 'revoked' || (p.net ? /#contest=rm_[0-9a-z]+&role=seat&pass=[A-Za-z0-9_-]{22,}$/.test(ROOM7.passLink(r, p)) : ROOM7.passLink(r, p) === '')), S.last || S.state); }
@@ -85,6 +99,6 @@ var ROOMNET7 = (function(){
   async function admitAll(){ const r = room(); if (!r || !r.net) return { ok: false, n: 0 }; const x = await req('POST', '/rooms/' + r.net.id + '/admit-all', {}, r.net.host);
     if (x.status !== 200) return { ok: false, n: 0, why: (x.body.error && x.body.error.message) || 'the room service answered ' + x.status };
     (x.body.admitted || []).forEach(id => { const p = r.passes.find(q => q.net === id); if (p) p.admit = { state: 'admitted', at: Date.now() }; }); save(); repaint(); return { ok: true, n: (x.body.admitted || []).length }; }
-  return { init, evals, on, tick, replays, mp4, inviteBase, door, admitAll, closeRoom, get realtime(){ return !!S.realtime; }, get state(){ return S.state; }, get last(){ return S.last; }, _S: S };
+  return { init, evals, on, tick, replays, mp4, inviteBase, door, admitAll, closeRoom, venueList, loadVenues, board, realVenue, get realtime(){ return !!S.realtime; }, get state(){ return S.state; }, get last(){ return S.last; }, _S: S };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ROOMNET7.init()); else ROOMNET7.init(); }

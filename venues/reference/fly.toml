@@ -1,0 +1,22 @@
+# Fly.io config for the Reference Venue. `fly launch --copy-config --no-deploy -c venues/reference/fly.toml` from the repo root, then the
+# secrets below, then `fly deploy -c venues/reference/fly.toml`. Change `app` to a name that is free on your account.
+app = "earnduel-reference-venue"
+primary_region = "jnb"            # Johannesburg, closest to Lagos; change if you prefer another region
+
+[build]
+  dockerfile = "venues/reference/Dockerfile"
+
+[env]
+  VENUE_PORT = "8080"
+  ED_FRAME_ANCESTORS = "https://earnduel.superteam.ng https://*.vercel.app"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"       # it keeps live prices and open streams: it must stay running
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[mounts]]
+  source = "venue_data"            # fly volumes create venue_data --size 1 (the venue keeps its accounts here)
+  destination = "/app/.tmp"

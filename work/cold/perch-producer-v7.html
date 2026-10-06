@@ -6899,6 +6899,31 @@ body.sg-on #pdPgmTag{display:none}
 /* R413 · the room link wraps instead of running off a phone */
 #r7Sheet .rm-link{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px}
 #r7Sheet .rm-link code{flex:1 1 220px;min-width:0;overflow-wrap:anywhere;word-break:break-all}
+/* R415 · Where it trades: Paper, Open Floor, or a venue; and which venue */
+#r7Sheet .rm-where{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+#r7Sheet .rm-wc,#r7Sheet .rm-vc{appearance:none;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:12px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-900);color:var(--ed-paper);font:400 13px/1.4 var(--ed-font-body)}
+#r7Sheet .rm-wc b{font:600 15px var(--ed-font-body)}
+#r7Sheet .rm-wc span{color:var(--ed-ink-300)}
+#r7Sheet .rm-wc[aria-checked="true"],#r7Sheet .rm-vc[aria-checked="true"]{border-color:var(--ed-brand-volt);background:var(--ed-volt-a08)}
+#r7Sheet .rm-wc:hover,#r7Sheet .rm-vc:hover{border-color:var(--ed-ink-500)}
+#r7Sheet .rm-venues{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:12px;border-radius:14px;background:var(--ed-ink-950);border:1px solid var(--ed-ink-800)}
+#r7Sheet .rm-vc{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:2px 12px;align-items:start}
+#r7Sheet .rm-vc.wait{opacity:.7;cursor:not-allowed}
+#r7Sheet .rm-vm{grid-row:1/3;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--vc) 22%,var(--ed-ink-900));border:1px solid var(--vc);color:var(--vc);font:700 17px var(--ed-font-display)}
+#r7Sheet .rm-vt{display:flex;flex-direction:column;gap:2px;min-width:0}
+#r7Sheet .rm-vt b{font:600 15px var(--ed-font-body)}
+#r7Sheet .rm-vt span{color:var(--ed-ink-300)}
+#r7Sheet .rm-vt em{font:500 11px var(--ed-font-mono);font-style:normal;letter-spacing:.04em;color:var(--ed-ink-500)}
+#r7Sheet .rm-vs{font:600 10px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:var(--ed-radius-pill);border:1px solid var(--ed-ink-700);color:var(--ed-ink-300);white-space:nowrap}
+#r7Sheet .rm-vs[data-s="ready"]{color:var(--ed-brand-signal);border-color:var(--ed-signal-a55)}
+#r7Sheet .rm-vs[data-s="wait"]{color:var(--ed-event-amber);border-color:var(--ed-amber-a40)}
+#r7Sheet .rm-vn{grid-column:2/-1;font:400 12px var(--ed-font-body);color:var(--ed-event-amber)}
+@media (max-width:520px){#r7Sheet .rm-vc{grid-template-columns:40px minmax(0,1fr)}#r7Sheet .rm-vs{grid-column:2}}
+/* R416 · the invite preview is a dropdown */
+#r7Sheet .rm-pvt{appearance:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-900);color:var(--ed-paper);font:600 14px var(--ed-font-body)}
+#r7Sheet .rm-pvt svg{transition:transform var(--ed-duration-s) var(--ed-ease-standard);color:var(--ed-ink-300)}
+#r7Sheet .rm-pvt[aria-expanded="true"] svg{transform:rotate(180deg)}
+#r7Sheet .rm-pvt:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
 
 /* EarnDuel V7 · R278 · the start screen. Tokens only (ed-kit). */
 #v7Home{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147481500;display:grid;place-items:center;padding:24px 16px;overflow:auto;
@@ -7844,7 +7869,7 @@ html body #toast.on{transform:translate(-50%,0)!important}
 .r7-qs-role button:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
 
 /* R296 · the holding screen for a pass opened where its room is not known (Figma Screens 268:11045) */
-html.v7-passhold body > *:not(#v7PassHold):not(.edm-bk):not(#edToasts){visibility:hidden!important}
+
 #v7PassHold{position:fixed;inset:0;z-index:2147483646;overflow:auto;background:var(--ed-ink-950);color:var(--ed-paper);font-family:var(--ed-font-body);display:flex;justify-content:center;visibility:visible}
 #v7PassHold .ph7-in{width:min(100%,420px);padding:96px var(--ed-space-24) var(--ed-space-32);display:flex;flex-direction:column;align-items:center;gap:var(--ed-space-16);text-align:center;box-sizing:border-box}
 #v7PassHold .ph7-mark{width:56px;height:56px}
@@ -7987,6 +8012,27 @@ html.v7-passhold body > *:not(#v7PassHold):not(.edm-bk):not(#edToasts){visibilit
 #v7PassHold .ph7-log time{flex:none;font:500 11px/1.8 var(--ed-font-mono);color:var(--ed-ink-500)}
 #v7PassHold .ph7-log li[data-t="ok"] span{color:var(--ed-paper)}
 #v7PassHold .ph7-log li[data-t="bad"] span{color:var(--ed-market-short)}
+/* R415 · your venue, and the venue in your console */
+html.v7-passhold body > *:not(#v7PassHold):not(.edm-bk):not(#edToasts):not(#ph7VWrap){visibility:hidden!important}
+#ph7VWrap{position:fixed;z-index:2147483646;border-radius:14px;overflow:hidden;border:1px solid var(--ed-ink-700);background:var(--ed-ink-950)}
+#ph7VWrap iframe{display:block;width:100%;height:100%;border:0;background:var(--ed-ink-950)}
+#v7PassHold .ph7-vcard{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 16px;border-radius:14px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700)}
+#v7PassHold .ph7-vm{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--vc) 22%,var(--ed-ink-900));border:1px solid var(--vc);color:var(--vc);font:700 20px var(--ed-font-display)}
+#v7PassHold .ph7-vcard b{display:block;font:600 16px var(--ed-font-body)}
+#v7PassHold .ph7-vcard span:not(.ph7-vm){display:block;font:400 13px var(--ed-font-body);color:var(--ed-ink-300)}
+#v7PassHold .ph7-vst{font:600 11px var(--ed-font-mono);font-style:normal;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:var(--ed-radius-pill);border:1px solid var(--ed-ink-700);color:var(--ed-ink-300)}
+#v7PassHold .ph7-vst[data-s="ok"]{color:var(--ed-brand-signal);border-color:var(--ed-signal-a55)}
+#v7PassHold .ph7-vst[data-s="wait"]{color:var(--ed-event-amber);border-color:var(--ed-amber-a40)}
+#v7PassHold .ph7-rules{margin:0;padding-left:18px;color:var(--ed-ink-300);font:400 14px/1.6 var(--ed-font-body)}
+#v7PassHold .ph7-in.wide.console:has(.ph7-vgrid){width:min(100%,1480px)}
+#v7PassHold .ph7-vgrid{grid-template-columns:minmax(0,1fr) 340px}
+@media (max-width:1000px){#v7PassHold .ph7-vgrid{grid-template-columns:1fr}}
+#v7PassHold .ph7-vmain{min-width:0;display:flex;flex-direction:column;gap:var(--ed-space-12)}
+#v7PassHold .ph7-vslot{height:min(78vh,760px);min-height:560px;border-radius:14px;background:var(--ed-ink-900);border:1px dashed var(--ed-ink-700)}
+@media (max-width:700px){#v7PassHold .ph7-vslot{min-height:640px}}
+#v7PassHold .ph7-vwait{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;text-align:center;min-height:380px;border-radius:14px;background:var(--ed-ink-900);border:1px dashed var(--ed-ink-700);padding:24px}
+#v7PassHold .ph7-vwait b{font:600 18px var(--ed-font-body)}
+#v7PassHold .ph7-vwait span{color:var(--ed-ink-300)}
 
 </style>
 <script id="vkeep-v7">
@@ -17117,7 +17163,7 @@ var CANVAS = (function(){
   const STAGES = ['applied', 'sandbox', 'conformance', 'certified', 'on-air'];
   const EVENTS = ['account.linked', 'account.funded', 'order.placed', 'order.rejected', 'order.filled', 'position.closed', 'balance.snapshot', 'ui.intent', 'widget.fault'];
   function family(d){ const host = d.host || d.id + '.example';
-    return { id: d.id, name: d.name, legalName: d.name + ' (simulated partner)', kind: d.kind, kindLabel: KINDS[d.kind] || d.kind, chains: d.chains || ['solana'], stage: d.stage || 'certified', order: d.order,
+    return { id: d.id, name: d.name, legalName: d.name + ' (simulated partner)', kind: d.kind, kindLabel: KINDS[d.kind] || d.kind, chains: d.chains || ['solana'], stage: d.stage || (d.id === 'reference' ? 'certified' : 'sandbox'), order: d.order,
       brand: d.brand,
       widget: { url: 'https://canvas.' + host + '/earnduel', origins: ['https://canvas.' + host], vcp: VCP, version: d.version || '1.0.0', modes: ['player', 'spectator', 'showcase'], designSize: { w: 1440, h: 810 }, minSize: { w: 360, h: 480 }, responsive: true, capabilities: ['intent', 'standings', 'focus', 'announce'] },
       markets: d.markets, accounts: { linking: d.linking || 'wallet', subaccounts: true, funding: 'sponsor', kyc: d.kyc || 'none' },
@@ -17127,7 +17173,9 @@ var CANVAS = (function(){
   /* the family's spot venues price JUP/USDC: a surface whose spine did not load it registers the same tape the Arena uses (SIMULATED) */
   try { if (!SP.INSTRUMENTS['JUP/USDC'] && SP.scaleSession) SP.registerInstrument({ symbol: 'JUP/USDC', venue: 'JUPITER·SPOT', chain: 'solana', kind: 'spot', tick: 0.001, pointValue: 1000, name: 'Jupiter spot', feeBps: { maker: 0, taker: 8 } }, SP.scaleSession(SP.scriptedSession(23), 0.874, 0.001)); } catch (e) { console.error('venue family market', e); }
   const VENUES = {};
-  [ { id: 'jupiter', name: 'Jupiter', kind: 'aggregator', order: 1, host: 'jup.example', key: 'jup_k1', code: 'EDJUP', tier: 'headline', bps: 1500, native: true, skinFee: 2500, version: '2.3.1', markets: ['SOL-PERP', 'JUP/USDC'],
+  [ { id: 'reference', name: 'Reference Venue', kind: 'perp-dex', order: 0, host: 'reference.example', key: 'ref_k1', code: 'EDREF', version: '0.1.0', markets: ['SOL-PERP', 'JUP/USDC'], linking: 'app-account', note: 'a paper-money venue run as its own service',
+      brand: { color: '#F5B83D', ink: '#241A04', panel: '#141920', line: '#242C37', text: '#E7EBF1', mute: '#8A94A3', letter: 'R' } },
+    { id: 'jupiter', name: 'Jupiter', kind: 'aggregator', order: 1, host: 'jup.example', key: 'jup_k1', code: 'EDJUP', tier: 'headline', bps: 1500, native: true, skinFee: 2500, version: '2.3.1', markets: ['SOL-PERP', 'JUP/USDC'],
       brand: { color: '#C7F284', ink: '#0E1A14', panel: '#13201A', line: '#23392D', text: '#E8F5EC', mute: '#8FA89A', letter: 'J' } },
     { id: 'meteora', name: 'Meteora', kind: 'amm', order: 2, key: 'met_k1', code: 'EDMET', version: '1.4.0', markets: ['JUP/USDC'],
       brand: { color: '#F7894A', ink: '#1A100B', panel: '#221610', line: '#3D271B', text: '#F8ECE4', mute: '#B89A88', letter: 'M' }, note: 'DLMM pools: a swap or a range; the contest trades the swap ticket' },
@@ -17162,8 +17210,8 @@ var CANVAS = (function(){
     if (m.stage && !STAGES.includes(m.stage)) bad.push('stage ' + m.stage + ' is not an onboarding stage (R121)');
     return bad; }
 
-  const S = { venue: 'jupiter', host: null, hostEl: null, frame: null, port: null, ready: null, hello: 0, mode: null, subject: null, inline: false, lastFrame: '', lastAcct: '', lastStand: '', lastState: '', zones: [], layout: [], log: [], faults: 0, fallback: false, intents: 0, orders: 0, rejected: 0, iv: 0, lastPing: 0, lastPong: 0, subjectKey: '' };
-  const on = () => CONTEST.play === 'canvas';
+  const S = { venue: 'reference', host: null, hostEl: null, frame: null, port: null, ready: null, hello: 0, mode: null, subject: null, inline: false, lastFrame: '', lastAcct: '', lastStand: '', lastState: '', zones: [], layout: [], log: [], faults: 0, fallback: false, intents: 0, orders: 0, rejected: 0, iv: 0, lastPing: 0, lastPong: 0, subjectKey: '' };
+  const on = () => CONTEST.play === 'canvas' && !(typeof ROOMNET7 !== 'undefined' && ROOMNET7.realVenue && ROOMNET7.realVenue()); /* R415: a real venue is not simulated */
   const venue = () => VENUES[CONTEST.venue || S.venue] || VENUES.jupiter;
   const log = (dir, type, note) => { S.log.push({ w: performance.now(), t: UI.t, dir, type, note: note || '' }); if (S.log.length > 300) S.log.splice(0, S.log.length - 300); };
 
@@ -20086,7 +20134,7 @@ var ROOM7 = (function(){
   'use strict';
   const KEY = 'ed.rooms.v1', ORDER = ['sent', 'opened', 'accepted', 'joined', 'ready'];
   const LBL = { sent: 'Sent', opened: 'Opened', accepted: 'Accepted', joined: 'Joined', ready: 'Ready', revoked: 'Revoked' };
-  const S = { el: null, view: 'create', draft: null, db: null, arm: null, armAt: 0, err: '', last: '', pv: 'pass', thumbs: {}, sentAt: 0, tab: '', many: false, bulk: '', q: '', f: 'all', sb: null, sbWhy: '', cards: {} };
+  const S = { el: null, view: 'create', draft: null, db: null, arm: null, armAt: 0, err: '', last: '', pv: 'pass', thumbs: {}, sentAt: 0, tab: '', many: false, bulk: '', q: '', f: 'all', sb: null, sbWhy: '', cards: {}, pvOpen: false };
   const V = () => window.__V7 || null;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const pad = n => String(n).padStart(2, '0');
@@ -20114,10 +20162,12 @@ var ROOM7 = (function(){
     if (!name) { S.err = 'The room needs a name.'; paint(true); return false; }
     if (d.mode === 'at' && !/^\d\d:\d\d$/.test(d.at)) { S.err = 'Pick a time, or choose Now.'; paint(true); return false; }
     const c0 = v.contest(); v.setCfg({ name }); if (c0.play === 'reveal') { try { v.setPlay('floor'); } catch (e) {} }
+    /* R415 · a Venues contest names a venue that is ready; the host runs it and does not trade on it (the players hold the venue accounts) */
+    if (v.contest().play === 'canvas') { let vid = null; try { vid = (v.venueNow() || {}).id; } catch (e) {} const vn = (typeof ROOMNET7 !== 'undefined' ? ROOMNET7.venueList() : []).find(x => x.id === vid); if (!vn || vn.status !== 'ready') { S.err = vn && vn.note ? vn.name + ' is not ready yet: ' + vn.note : 'Choose a venue that is ready.'; paint(true); return false; } d.role = 'host'; }
     try { NEWC.create(); } catch (e) { v.ensureId(); }
     /* the Go live sheet's first question (what are you streaming?) is answered by the room; its start follows the timing */
     try { const GS = window.__V3.GL().state; GS.asked = true; GS.start = d.mode === 'at' ? 'scheduled' : 'instant'; } catch (e) {}
-    const c = v.contest(), r = { id: c.id, name, play: c.play || 'floor', size: c.size, timing: { mode: d.mode, at: d.mode === 'at' ? atMs(d.at) : null }, sponsor: d.sponsor.trim() || null, role: d.role === 'host' ? 'host' : 'play', createdAt: c.createdAt || Date.now(), host: c.host || 'you', links: { seat: base() + '#contest=' + c.id + '&role=seat', watch: '' }, passes: [] };
+    const c = v.contest(), r = { id: c.id, name, play: c.play || 'floor', size: c.size, timing: { mode: d.mode, at: d.mode === 'at' ? atMs(d.at) : null }, sponsor: d.sponsor.trim() || null, role: d.role === 'host' ? 'host' : 'play', venue: c.play === 'canvas' ? (() => { try { return (v.venueNow() || {}).id || null; } catch (e) { return null; } })() : null, createdAt: c.createdAt || Date.now(), host: c.host || 'you', links: { seat: base() + '#contest=' + c.id + '&role=seat', watch: '' }, passes: [] };
     try { r.links.watch = WATCH7.link(); } catch (e) {}
     load()[r.id] = r; save(); S.err = ''; S.view = 'passes'; S.draft = null; paint(true); return r; }
   function atMs(hhmm){ const [h, m] = hhmm.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0); if (d.getTime() < Date.now() - 60000) d.setDate(d.getDate() + 1); return d.getTime(); }
@@ -20195,13 +20245,22 @@ var ROOM7 = (function(){
     return '<nav class="rm-stepper" aria-label="Contest steps">' + st(1, r ? 'edit' : 'create', 'The room') + '<b aria-hidden="true"></b>' + st(2, 'passes', 'Passes') + '<b aria-hidden="true"></b>' + st(3, 'golive', 'Go live') + '</nav>'; }
   function head(r, kicker){ return '<header class="rm-h"><div class="rm-hl"><span class="rm-k">' + kicker + '</span>' + stepsNav(r) + '</div><button class="rm-x rm-back" data-r7="close" aria-label="Close">' + (r ? '← Console' : '← Start screen') + '</button></header>'; } /* R405: a page, so the way out says where it goes */
   function side(r, d){ const sp = r && S.view !== 'edit' ? r.sponsor : d && d.sponsor; return '<div class="rm-side"><div id="rmPrev" class="rm-mon"></div>' + (r ? '<span class="rm-pmeta">' + esc(timingLine(r)).toUpperCase() + '</span>' : '') + '<span class="rm-psp">' + (sp ? 'PRESENTED BY ' + esc(sp).toUpperCase() : '') + '</span></div>'; }
+  /* R415 · "Where it trades": the first real choice. Paper, Open Floor, or a venue; a venue shows what it is, who funds it and whether it is ready. */
+  const WHERE = [['paper', 'Paper', 'EarnDuel’s paper terminal. Nothing to link; the engine fills the orders.'], ['floor', 'Open Floor', 'Players trade on their own exchange accounts. Only verified fills count.'], ['canvas', 'A venue', 'A partner’s trading app inside the show. The venue holds the account and the funds.']];
+  function whereHtml(r){ const v = V(), c = v.contest(), play = c.play === 'reveal' ? 'floor' : c.play; let vid = null; try { vid = (v.venueNow() || {}).id; } catch (e) {}
+    const list = typeof ROOMNET7 !== 'undefined' ? ROOMNET7.venueList() : [], cur = list.find(x => x.id === vid);
+    if (r) return '<div class="rm-f"><span>Where it trades</span><div class="rm-locked"><b>' + esc(play === 'canvas' ? (cur ? cur.name : 'A venue') : play === 'paper' ? 'Paper' : 'Open Floor') + '</b> · ' + (play === 'canvas' ? 'the venue is fixed once the room exists: players’ accounts are made there' : 'the format can change until the bell') + '</div></div>';
+    const off = typeof ROOMNET7 !== 'undefined' && !ROOMNET7.on();
+    return '<div class="rm-f"><span>Where it trades <i>the first choice: it decides what players set up</i></span><div class="rm-where" role="radiogroup" aria-label="Where it trades">' + WHERE.map(w => '<button type="button" class="rm-wc" role="radio" aria-checked="' + (play === w[0]) + '" data-r7where="' + w[0] + '"><b>' + w[1] + '</b><span>' + w[2] + '</span></button>').join('') + '</div>' +
+      (play === 'canvas' ? '<div class="rm-venues" role="radiogroup" aria-label="Venue">' + list.map(x => { const ok = x.status === 'ready'; return '<button type="button" class="rm-vc' + (ok ? '' : ' wait') + '" role="radio" aria-checked="' + (x.id === vid) + '"' + (ok ? '' : ' aria-disabled="true"') + ' data-r7venue="' + esc(x.id) + '"><span class="rm-vm" style="--vc:' + esc((x.brand && x.brand.color) || '#A2A6B0') + '">' + esc((x.brand && x.brand.letter) || x.name.charAt(0)) + '</span><span class="rm-vt"><b>' + esc(x.name) + '</b><span>' + esc(x.blurb || '') + '</span><em>' + esc(x.fundsLine || '') + '</em></span><span class="rm-vs" data-s="' + (ok ? 'ready' : 'wait') + '">' + (ok ? 'Ready' : 'Awaiting partner') + '</span>' + (ok ? '' : '<span class="rm-vn">' + esc(x.note || 'Not connected yet') + '</span>') + '</button>'; }).join('') + (off ? '<p class="rm-note">This page is open from a file, so it cannot reach a venue. Open the app from its address to run a venue contest.</p>' : '<p class="rm-note">You host a venue contest and do not trade yourself: the players hold the venue accounts. Each player makes theirs in their own setup.</p>') + '</div>' : '') + '</div>'; }
   /* step 1: one form for a new room and for editing it (the field is fixed once the room exists, R276) */
   function htmlCreate(mode){ const d = draft(), r = (mode || S.view) === 'edit' ? cur() : null;
     return head(r, r ? 'CONTEST SETTINGS · ' + esc(r.name).toUpperCase() : 'NEW CONTEST') +
       '<div class="rm-body"><div class="rm-form">' +
       '<label class="rm-f"><span>Name</span><input id="r7Name" maxlength="48" placeholder="Name your contest, e.g. Thursday Open" value="' + esc(d.name) + '" required></label>' +
+      whereHtml(r) +
       '<div class="rm-f"><span>The show <i>' + (r ? 'drag, scroll or tap a value; changes apply as you make them' : 'spin a drum, tap a value or use the arrow keys') + '</i></span><div id="rmDrum" class="rm-drum"></div><em>' + (r ? 'The field is fixed now that the room exists. Format, venue and times stay open until the bell.' : 'The field is fixed once the room exists; the format and the times stay open until the bell.') + '</em></div>' +
-      '<div class="rm-f"><span>You in this contest</span>' + (r ? '<div class="rm-locked"><b>' + (r.role === 'host' ? 'Host only' : 'Play') + '</b> · fixed once the room exists, like the field</div>' : seg('role', [['play', 'Play · I take a seat'], ['host', 'Host only · I run the show']], d.role || 'play') + '<em>' + ((d.role || 'play') === 'host' ? 'You have no seat and do not trade: every seat in the field is an invitee.' : 'You are seat C-01 and count as one of the field; the others are invitees.') + '</em>') + '</div>' +
+      (V().contest().play === 'canvas' && !r ? '<div class="rm-f"><span>You in this contest</span><div class="rm-locked"><b>Host only</b> · players hold the venue accounts, so you run the show</div></div>' : '<div class="rm-f"><span>You in this contest</span>' + (r ? '<div class="rm-locked"><b>' + (r.role === 'host' ? 'Host only' : 'Play') + '</b> · fixed once the room exists, like the field</div>' : seg('role', [['play', 'Play · I take a seat'], ['host', 'Host only · I run the show']], d.role || 'play') + '<em>' + ((d.role || 'play') === 'host' ? 'You have no seat and do not trade: every seat in the field is an invitee.' : 'You are seat C-01 and count as one of the field; the others are invitees.') + '</em>') + '</div>') +
       '<div class="rm-f"><span>When</span><div class="rm-line">' + seg('mode', [['now', 'Now'], ['at', 'At a time']], d.mode) + (d.mode === 'at' ? '<input id="r7At" type="time" value="' + esc(d.at) + '" aria-label="Start time">' : '') + '</div></div>' +
       '<label class="rm-f"><span>Sponsorship <i>optional</i></span><input id="r7Sp" maxlength="40" placeholder="Presented by …" value="' + esc(d.sponsor) + '"></label>' +
       (S.err ? '<p class="rm-err" role="alert">' + esc(S.err) + '</p>' : '') +
@@ -20242,14 +20301,14 @@ var ROOM7 = (function(){
         '<div class="rm-row"><button class="rm-go sm" data-r7="bulk"' + (send.length ? '' : ' aria-disabled="true"') + '>' + (send.length ? 'Send ' + send.length + ' pass' + (send.length === 1 ? '' : 'es') : 'Send passes') + '</button></div>'; })()
       : '<div class="rm-inv"><input id="r7PName" maxlength="40" placeholder="Name" aria-label="Invitee name (required)" autocomplete="off"><input id="r7PContact" maxlength="80" placeholder="Email or phone (optional)" aria-label="Contact (optional)" autocomplete="off"><button class="rm-go sm" data-r7="add">Send pass</button></div>';
     return '<div class="rm-modes" role="radiogroup" aria-label="How many"><button role="radio" aria-checked="' + !S.many + '" data-r7="one">One guest</button><button role="radio" aria-checked="' + !!S.many + '" data-r7="many">Many at once</button></div>' + many +
-      (S.many ? '' : '<div id="rmPass" class="rm-passprev' + (Date.now() - S.sentAt < 900 ? ' sent' : '') + '"></div>') +
+      (S.many ? '' : '<button type="button" class="rm-pvt" data-r7="pvtoggle" aria-expanded="' + !!S.pvOpen + '" aria-controls="rmPass"><span>Preview what they receive</span><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>' + (S.pvOpen ? '<div id="rmPass" class="rm-passprev' + (Date.now() - S.sentAt < 900 ? ' sent' : '') + '"></div>' : '')) + /* R416: the pass preview is a dropdown, closed until you ask */
       (dir.length && !online() ? '<div class="rm-dir"><span>Rehearsal traders</span>' + dir.map(d => '<button data-r7="pick" data-id="' + esc(d.id) + '" data-n="' + esc(d.name || d.id) + '">' + esc(d.name || d.id) + '</button>').join('') + '</div>' : ''); }
   const FILTERS = [['all', 'All'], ['out', 'Not joined'], ['in', 'Joined'], ['door', 'At the door'], ['rv', 'Revoked']];
   function matchF(p, f){ const c = chipOf(p)[0]; return f === 'all' ? p.status !== 'revoked' || true : f === 'rv' ? p.status === 'revoked' : p.status === 'revoked' ? false : f === 'out' ? ORDER.indexOf(p.status) < 3 : f === 'in' ? ORDER.indexOf(p.status) >= 3 : f === 'door' ? c === 'door' : true; }
   function tabGuests(r, started){ const all = r.passes.slice().reverse(), q = S.q.trim().toLowerCase();
     const cnt = f => all.filter(p => matchF(p, f)).length;
     const rows = all.filter(p => matchF(p, S.f) && (!q || (p.name + ' ' + (p.contact || '') + ' ' + (p.seat || '')).toLowerCase().indexOf(q) >= 0)).map(p => { const armed = S.arm === p.id && Date.now() - S.armAt <= 4000, rv = p.status === 'revoked', sim = p.history.some(h => h.sim), c = chipOf(p);
-      return '<li class="rm-g' + (rv ? ' rv' : '') + '"><span class="rm-av" aria-hidden="true">' + esc(initials(p.name)) + '</span><div class="rm-gt"><b>' + esc(p.name) + '</b><span>' + (p.seat ? '<code>' + esc(p.seat) + '</code>' : '') + (p.contact ? esc(p.contact) : '<em>no contact</em>') + '</span>' + mailLine(p) + '</div>' +
+      return '<li class="rm-g' + (rv ? ' rv' : '') + '"><span class="rm-av" aria-hidden="true">' + esc(initials(p.name)) + '</span><div class="rm-gt"><b>' + esc(p.name) + '</b><span>' + (p.seat ? '<code>' + esc(p.seat) + '</code>' : '') + (p.contact ? esc(p.contact) : '<em>no contact</em>') + '</span>' + mailLine(p) + venueLine(r, p) + '</div>' +
         '<span class="rm-chip" data-s="' + c[0] + '">' + esc(c[1]) + '</span>' +
         '<div class="rm-ga">' + (rv ? '' : (sim ? '<span class="rm-sim">SIMULATED</span>' : '') + '<button data-r7="copy" data-u="' + esc(passLink(r, p)) + '" title="Copy ' + esc(p.name) + '’s pass link">Copy link</button>' + (ORDER.indexOf(p.status) < 3 && !started && !online() ? '<button data-r7="sim" data-id="' + esc(p.id) + '" title="Rehearsal: seat this pass on a free rehearsal trader">Rehearse join</button>' : '') + (started ? '' : '<button class="rm-rv' + (armed ? ' armed' : '') + '" data-r7="revoke" data-id="' + esc(p.id) + '" aria-label="Revoke ' + esc(p.name) + '’s pass">' + (armed ? 'Revoke?' : '×') + '</button>')) + (rv ? '' : '<button class="rm-chev" data-r7="card" data-id="' + esc(p.id) + '" aria-expanded="' + !!S.cards[p.id] + '" aria-controls="rm-card-' + esc(p.id) + '" aria-label="' + (S.cards[p.id] ? 'Hide' : 'Show') + ' ' + esc(p.name) + '’s boarding pass"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>') + '</div>' + (S.cards[p.id] && !rv ? '<div class="rm-gcard" id="rm-card-' + esc(p.id) + '" role="img" aria-label="' + esc(p.name) + '’s boarding pass">' + (thumb(r, p, r.passes.indexOf(p)) || '<span>The pass is drawn once the room has it</span>') + '</div>' : '') + '</li>'; }).join('');
     if (!all.length) return '<div class="rm-empty"><b>No passes yet</b><span>Invite guests in the Invite tab. Each gets their own pass and link.</span></div>';
@@ -20269,7 +20328,7 @@ var ROOM7 = (function(){
       (W.length ? '<ul class="rm-dcs">' + W.map(card).join('') + '</ul>' : '<div class="rm-empty"><b>Nobody is waiting</b><span>Guests appear here when they say “I’m ready”. Accept lets them in; the bell starts with who you let in.</span></div>') +
       (BK.length ? '<span class="rm-k">SENT BACK</span><ul class="rm-dms">' + BK.map(p => mini(p, '<span class="rm-why">“' + esc(p.admit.why || '') + '”</span>')).join('') + '</ul>' : '') +
       (IN.length ? '<span class="rm-k">IN</span><ul class="rm-dms">' + IN.map(p => mini(p, '<span class="rm-dv" data-ok="' + lkInfo(p).cam + '">Camera ' + (lkInfo(p).cam ? 'on' : 'off') + '</span><button class="rm-ghost sm" data-r7="mute" data-s="' + esc(p.seat) + '">' + (lkInfo(p).muted ? 'Unmute' : 'Mute') + '</button>' + (started ? '' : '<button class="rm-ghost sm" data-r7="sbopen" data-id="' + esc(p.id) + '">Send back</button>'))).join('') + '</ul>' : '') +
-      (SEATED.length ? '<span class="rm-k">SEATED · NOT READY</span><ul class="rm-dms">' + SEATED.map(p => mini(p, '<span class="rm-why">taking their seat</span>')).join('') + '</ul>' : ''); }
+      (SEATED.length ? '<span class="rm-k">SEATED · NOT READY</span><ul class="rm-dms">' + SEATED.map(p => mini(p, '<span class="rm-why">' + (r.play === 'canvas' ? (p.venue ? 'venue account ready, setting up camera' : 'making their venue account') : 'taking their seat') + '</span>')).join('') + '</ul>' : ''); }
   function htmlPasses(r){ const v = V(), started = v.contest().startedAt !== null, n = joined(r), L = live(r), isFull = full(r), solo = r.size === 1 && r.role !== 'host', wn = waiting(r).length;
     const tab = solo ? 'guests' : S.tab || (L.length ? 'guests' : 'invite');
     const body = tab === 'invite' ? tabInvite(r, started) : tab === 'door' ? tabDoor(r, started) : tabGuests(r, started);
@@ -20312,6 +20371,10 @@ var ROOM7 = (function(){
       '</div>' + side(r) + '</div>'; }
   /* R406 · what happened to the pass email, said on the pass */
   const isMail = c => /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(String(c || ''));
+  /* R415 · where a guest is with the venue, said on their row */
+  function venueLine(r, p){ if (r.play !== 'canvas' || p.status === 'revoked') return ''; const vn = p.venue, name = (typeof ROOMNET7 !== 'undefined' ? ROOMNET7.venueList() : []).find(x => x.id === r.venue); const nm = name ? name.name : 'the venue';
+    const t = !vn ? ['off', 'No ' + nm + ' account yet'] : vn.held ? ['bad', nm + ' · score on hold: fills and snapshots disagree'] : r.venue && typeof ROOMNET7 !== 'undefined' && ROOMNET7.board() && ROOMNET7.board().trading && ROOMNET7.board().trading.state === 'open' || vn.fills ? ['ok', nm + ' · equity $' + Math.round(vn.equity).toLocaleString('en-US') + ' · ' + (vn.ret >= 0 ? '+' : '−') + Math.abs(vn.ret).toFixed(2) + '% · ' + vn.fills + ' fill' + (vn.fills === 1 ? '' : 's')] : ['ok', nm + ' · funded $' + Math.round(vn.start).toLocaleString('en-US')];
+    return '<span class="rm-mail" data-m="' + t[0] + '">' + esc(t[1]) + '</span>'; }
   function mailLine(p){ if (!p.contact || !isMail(p.contact) || p.status === 'revoked') return '';
     const m = p.mail, online = typeof ROOMNET7 !== 'undefined' && ROOMNET7.on && ROOMNET7.on();
     const t = !m ? (online ? ['wait', 'Emailing ' + p.contact + '…'] : ['off', 'Not emailed · the email goes out when the console runs on the room service; copy the pass link meanwhile'])
@@ -20356,8 +20419,10 @@ var ROOM7 = (function(){
   function onClick(e){ const g = e.target.closest('[data-r7go]'); if (g) { if (!g.disabled) nav(g.dataset.r7go); return; }
     const tb = e.target.closest('[data-r7tab]'); if (tb) { S.tab = tb.dataset.r7tab; S.sb = null; paint(true); const t2 = S.el.querySelector('#rm-t-' + S.tab); if (t2) t2.focus(); if (S.tab === 'invite') setTimeout(() => { const f = S.el && S.el.querySelector('#r7PName, #r7Bulk'); if (f) f.focus(); }, 30); return; }
     const ft = e.target.closest('[data-r7f]'); if (ft) { S.f = ft.dataset.r7f; paint(true); return; }
-    const b = e.target.closest('[data-r7], [data-r7set], [data-r7pv]'); if (!b) { if (e.target === S.el) close(); return; }
+    const b = e.target.closest('[data-r7], [data-r7set], [data-r7pv], [data-r7where], [data-r7venue]'); if (!b) { if (e.target === S.el) close(); return; }
     if (b.dataset.r7pv) { S.pv = b.dataset.r7pv; passPrev(); return; }
+    if (b.dataset.r7where) { const v = V(); try { if (v.contest().startedAt === null) { v.setPlay(b.dataset.r7where); if (b.dataset.r7where === 'canvas') { const list = typeof ROOMNET7 !== 'undefined' ? ROOMNET7.venueList() : [], first = list.find(x => x.status === 'ready'); if (first) v.setCfg({ venue: first.id }); draft().role = 'host'; } } } catch (e) {} keepDraft(); paint(true); return; }
+    if (b.dataset.r7venue) { const v = V(), x = (typeof ROOMNET7 !== 'undefined' ? ROOMNET7.venueList() : []).find(q => q.id === b.dataset.r7venue); if (x && x.status !== 'ready') { v.toast(x.name.toUpperCase() + ' IS NOT READY · ' + String(x.note || 'WAITING FOR THE PARTNER').toUpperCase(), 'info'); return; } try { v.setCfg({ venue: b.dataset.r7venue }); } catch (e) {} paint(true); return; }
     if (b.dataset.r7set) { const d = draft(), k = b.dataset.r7set, val = b.dataset.v; d[k] = k === 'size' ? +val : val; if (k === 'mode' && val === 'at' && !d.at) { const t = new Date(Date.now() + 30 * 60000); d.at = pad(t.getHours()) + ':' + pad(Math.floor(t.getMinutes() / 5) * 5); } keepDraft(); paint(true); return; }
     const a = b.dataset.r7;
     if (a === 'close') close(); else if (a === 'create') { const made = createRoom(); if (made) { try { ROUTE7.keep('newc.draft', null); ROUTE7.set({ page: 'passes', id: made.id }, 'replace'); } catch (x) {} } } else if (a === 'save') saveEdit(); else if (a === 'fresh') { if (!S.armNew) { S.armNew = true; paint(true); setTimeout(() => { if (S.armNew) { S.armNew = false; if (isOpen()) paint(true); } }, 4000); } else { S.armNew = false; try { HOME7.discard(); } catch (x) {} S.draft = null; nav('create', 'replace'); try { V().toast('THE ROOM IS CLOSED · A NEW CONTEST'); } catch (x) {} } } else if (a === 'add') addFromForm();
@@ -20368,6 +20433,7 @@ var ROOM7 = (function(){
     else if (a === 'sbopen') { S.sb = b.dataset.id; S.sbWhy = ''; paint(true); setTimeout(() => { const f = S.el && S.el.querySelector('#r7Why'); if (f) f.focus(); }, 30); } else if (a === 'sbclose') { S.sb = null; paint(true); }
     else if (a === 'sbq') door(b.dataset.id, 'sendback', b.dataset.w); else if (a === 'sbsend') { const w = (S.el.querySelector('#r7Why') || {}).value || ''; if (!w.trim()) { S.err = 'Say why, so they know what to fix.'; paint(true); return; } door(b.dataset.id, 'sendback', w); }
     else if (a === 'mute') { try { const m = HOSTLK7.mute(b.dataset.s); V().toast((m ? 'MUTED · ' : 'UNMUTED · ') + b.dataset.s); } catch (x) {} paint(true); }
+    else if (a === 'pvtoggle') { S.pvOpen = !S.pvOpen; paint(true); const t2 = S.el.querySelector('[data-r7="pvtoggle"]'); if (t2) t2.focus(); }
     else if (a === 'card') { S.cards[b.dataset.id] = !S.cards[b.dataset.id]; paint(true); const c2 = S.el.querySelector('[data-r7="card"][data-id="' + b.dataset.id + '"]'); if (c2) c2.focus(); }
     else if (a === 'copy') copy(b.dataset.u, b); else if (a === 'sim') simJoin(b.dataset.id); else if (a === 'revoke') revoke(b.dataset.id);
     else if (a === 'tnow') { setTiming('now'); paint(true); } else if (a === 'live') goLive(); }
@@ -20422,6 +20488,11 @@ var ROOMNET7 = (function(){
   function req(method, path, body, tok){ const c = new AbortController(), t = setTimeout(() => c.abort(), 10000);
     return fetch('/v1' + path, { method, credentials: 'same-origin' /* R302: the console's sign-in cookie must reach the API */, signal: c.signal, headers: Object.assign({ accept: 'application/json' }, body ? { 'content-type': 'application/json' } : {}, tok ? { authorization: 'Bearer ' + tok } : {}), body: body ? JSON.stringify(body) : undefined })
       .then(r => r.json().then(b => ({ status: r.status, body: b }), () => ({ status: r.status, body: {} }))).finally(() => clearTimeout(t)); }
+  /* R415 · the venues this server knows (the registry), for the New contest cards. Offline there is no server: the same two, flagged as needing it. */
+  const FALLBACK_VENUES = [{ id: 'reference', name: 'Reference Venue', kind: 'perp-dex', status: 'ready', funds: 'paper', fundsLine: '10,000 paper credit per player, made by the venue', blurb: 'A paper-money trading venue with real orders, fills and positions. The venue we test every show against.', eligibility: 'Anyone: paper money only', offline: true },
+    { id: 'nectarfi', name: 'NectarFi', kind: 'app', status: 'awaiting', funds: 'set by NectarFi', fundsLine: 'Paper or real funds: NectarFi decides and says so', blurb: 'A crypto and banking app. Players trade inside NectarFi’s own screen with their own account.', eligibility: 'Set by NectarFi', note: 'Waiting for NectarFi’s widget address, keys and sandbox.', offline: true }];
+  function venueList(){ return S.venues || FALLBACK_VENUES; }
+  async function loadVenues(){ if (!on()) return; try { const x = await req('GET', '/venues'); if (x.status === 200 && Array.isArray(x.body.venues)) { S.venues = x.body.venues; repaint(); } } catch (e) {} }
   const room = () => { try { return ROOM7.cur(); } catch (e) { return null; } };
   const save = () => { try { ROOM7.save(); } catch (e) {} };
   const repaint = () => { try { ROOM7.paint(true); } catch (e) {} };
@@ -20429,7 +20500,7 @@ var ROOMNET7 = (function(){
   async function create(r){ const v = V(), c = v.contest();
     let tz = null; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (e) {} /* R408: the pass prints the room's times in the host's zone */
     const body = { hostPlays: r.role !== 'host', ...(tz ? { tz } : {}), name: r.name, play: ['floor', 'paper', 'canvas'].indexOf(r.play) >= 0 ? r.play : 'floor', size: [1, 2, 4, 8, 16].indexOf(c.size) >= 0 ? c.size : 4,
-      drum: { roundMin: c.roundMin || 30, breakMin: c.breakMin == null ? 5 : c.breakMin, preshowMin: c.preshowMin == null ? 5 : c.preshowMin },
+      drum: Object.assign({ roundMin: c.roundMin || 30, breakMin: c.breakMin == null ? 5 : c.breakMin, preshowMin: c.preshowMin == null ? 5 : c.preshowMin }, r.play === 'canvas' && r.venue ? { venue: r.venue } : {}),
       timing: r.timing && r.timing.mode === 'at' && r.timing.at > Date.now() ? { mode: 'at', at: r.timing.at } : { mode: 'now' } };
     const x = await req('POST', '/rooms', body);
     if (x.status === 201) { r.net = { id: x.body.room.id, host: x.body.hostToken, at: Date.now() }; save(); note('room on the service · ' + r.net.id); repaint(); return true; }
@@ -20465,13 +20536,22 @@ var ROOMNET7 = (function(){
       if (u.live && !k.doors) { const x = await req('POST', '/rooms/' + r.net.id + '/doors', {}, r.net.host); if (x.status === 200) { k.doors = 1; note('doors open on the service'); } }
       if (c.startedAt !== null && !k.bell) { const x = await req('POST', '/rooms/' + r.net.id + '/ring', {}, r.net.host); k.bell = x.status === 200 || !(x.body.error && x.body.error.code === 'empty') || ++k.bellTries > 24 ? 1 : 0; /* R408: retried while nobody has been let in yet */ note(x.status === 200 ? 'bell on the service' : 'the service kept its doors open: no device has joined yet (' + (x.body.error ? x.body.error.code : x.status) + ')'); }
       if (c.endedAt !== null && !k.closed) { const x = await req('POST', '/rooms/' + r.net.id + '/close', { why: 'host' }, r.net.host); if (x.status === 200) { k.closed = 1; note('closed on the service'); } }
+      if (r.play === 'canvas') { try { await driveVenue(r, v, k); const vb = await req('GET', '/rooms/' + r.net.id + '/venue', null, r.net.host); if (vb.status === 200 && vb.body.board) mergeVenue(r, vb.body.board); } catch (e) { note('the venue board did not load'); } }
       const g = await req('GET', '/rooms/' + r.net.id, null, r.net.host);
       if (g.status === 200) merge(r, g.body.room); else if (g.status === 404) { note('the service no longer has this room; it will be sent again'); delete r.net; r.passes.forEach(p => { delete p.net; }); save(); }
     } catch (e) { note('room service unreachable · ' + (e && e.name || e)); }
     finally { S.busy = false; } }
+  /* R415 · a venue room: the venue's board (equity, positions, fills, from the venue's own signed-or-trusted events, folded on the server) merges into the passes;
+     and the console drives the venue's trading window from the show's clock: open in a round, locked in the pre-show and breaks, flattened at the end of each round. */
+  function mergeVenue(r, b){ let ch = false; S.board = b; (b.rows || []).forEach(row => { const p = r.passes.find(x => x.net === row.pass); if (!p) return; const nv = { status: row.status, equity: row.equity, ret: row.ret, net: row.net, rank: row.rank, fills: row.fills, closed: row.closed, held: row.held, positions: row.positions, start: row.start, updatedAt: row.updatedAt }; if (JSON.stringify(nv) !== JSON.stringify(p.venue || null)) { p.venue = nv; ch = true; } }); if (ch) { save(); repaint(); } return ch; }
+  function desiredTrading(v){ try { const c = v.contest(), u = v.ui(); if (c.startedAt === null || c.endedAt !== null || !u.live) return 'locked'; const seg = v.schedule().segs.find(s => u.t >= s.from && u.t < s.to); return seg && seg.kind === 'round' ? 'open' : 'locked'; } catch (e) { return 'locked'; } }
+  async function driveVenue(r, v, k){ const want = desiredTrading(v); if (k.trade === want) return; const x = await req('POST', '/rooms/' + r.net.id + '/venue/trading', { state: want, reason: want === 'open' ? '' : (v.contest().startedAt === null ? 'before the bell' : 'between rounds') }, r.net.host);
+    if (x.status === 200) { const was = k.trade; k.trade = want; note('venue trading ' + want); if (was === 'open' && want === 'locked') { const f = await req('POST', '/rooms/' + r.net.id + '/venue/flatten', {}, r.net.host); note('flattened at the end of the round' + (f.status === 200 ? '' : ' (the venue did not answer)')); } } else note('the venue did not take the trading state (' + (x.body.error ? x.body.error.code : x.status) + ')'); }
+  const board = () => S.board || null;
+  const realVenue = () => { const r = room(); return !!(r && r.play === 'canvas' && r.venue); }; /* R415: this room runs on a real venue (the Reference Venue or a partner), never V6's stand-in */
   function init(){ if ((typeof WATCHMODE !== 'undefined' && WATCHMODE) || (typeof PASSHOLD !== 'undefined' && PASSHOLD)) return;
     if (!/^https?:$/.test(location.protocol)) { S.state = 'offline'; return; }
-    setInterval(() => { tick(); }, 2500); setTimeout(tick, 800); }
+    setInterval(() => { tick(); }, 2500); setTimeout(tick, 800); loadVenues(); }
   function evals(){ const R = [], add = (n, ok, d) => R.push({ name: n, ok: !!ok, detail: d || '' });
     if (!/^https?:$/.test(location.protocol)) add('R300 · offline (file://) the console never calls the room service', S.state === 'offline' || S.state === 'off', S.state);
     else { const r = room(); add('R300 · online, a pass link exists only once the room service has the pass', !r || r.passes.every(p => p.status === 'revoked' || (p.net ? /#contest=rm_[0-9a-z]+&role=seat&pass=[A-Za-z0-9_-]{22,}$/.test(ROOM7.passLink(r, p)) : ROOM7.passLink(r, p) === '')), S.last || S.state); }
@@ -20490,7 +20570,7 @@ var ROOMNET7 = (function(){
   async function admitAll(){ const r = room(); if (!r || !r.net) return { ok: false, n: 0 }; const x = await req('POST', '/rooms/' + r.net.id + '/admit-all', {}, r.net.host);
     if (x.status !== 200) return { ok: false, n: 0, why: (x.body.error && x.body.error.message) || 'the room service answered ' + x.status };
     (x.body.admitted || []).forEach(id => { const p = r.passes.find(q => q.net === id); if (p) p.admit = { state: 'admitted', at: Date.now() }; }); save(); repaint(); return { ok: true, n: (x.body.admitted || []).length }; }
-  return { init, evals, on, tick, replays, mp4, inviteBase, door, admitAll, closeRoom, get realtime(){ return !!S.realtime; }, get state(){ return S.state; }, get last(){ return S.last; }, _S: S };
+  return { init, evals, on, tick, replays, mp4, inviteBase, door, admitAll, closeRoom, venueList, loadVenues, board, realVenue, get realtime(){ return !!S.realtime; }, get state(){ return S.state; }, get last(){ return S.last; }, _S: S };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ROOMNET7.init()); else ROOMNET7.init(); }
 
@@ -21177,13 +21257,13 @@ var STAGEGRID = (function(){
   const g = {
     UI: () => { try { return B().ui(); } catch (e) { return null; } }, C: () => { try { return B().contest(); } catch (e) { return null; } },
     /* the rows the stage reads: the bell's cuts applied (the host's delayed rows do not carry them), re-ranked with the cut last */
-    rows(){ if (paperOn()) return paperRows(); try { const raw = B().rows() || [], cs = B().cs(), cut = {}; (cs.cuts || []).forEach(c => c.out.forEach(o => { cut[o.seat.id] = c.round; }));
+    rows(){ if (paperOn()) return paperRows(); if (venueOn()) return venueRows(); try { const raw = B().rows() || [], cs = B().cs(), cut = {}; (cs.cuts || []).forEach(c => c.out.forEach(o => { cut[o.seat.id] = c.round; }));
       const rs = raw.map(r => Object.assign({}, r, { cutRound: r.cutRound || cut[r.seat.id] || null })); rs.sort((a, b) => (!!a.cutRound - !!b.cutRound) || (a.rank - b.rank)); rs.forEach((r, i) => r.rank = i + 1); return rs; } catch (e) { return []; } },
     cs(){ if (paperOn()) return paperCs(); try { return B().cs(); } catch (e) { return { phase: 'idle', round: 0, rounds: 0, left: 0, cuts: [] }; } },
     label(cs){ try { return B().label(cs); } catch (e) { return ''; } },
     sched(){ try { return B().sched(); } catch (e) { return { segs: [] }; } },
     field(){ try { return B().field(); } catch (e) { return []; } },
-    book(seat){ if (paperOn()) return paperBook(seat); try { return B().book(seat); } catch (e) { return { net: 0 }; } },
+    book(seat){ if (paperOn()) return paperBook(seat); if (venueOn()) return venueBook(seat); try { return B().book(seat); } catch (e) { return { net: 0 }; } },
     counting(){ try { return typeof DOORS7 !== 'undefined' ? DOORS7.counting() : 0; } catch (e) { return 0; } },
     doorsOpen(){ try { return typeof DOORS7 !== 'undefined' && DOORS7.isOpen(); } catch (e) { return false; } }
   };
@@ -21191,6 +21271,17 @@ var STAGEGRID = (function(){
      Paper used to keep its own split (R214) because V6's graphics read V6's seats. The stage grid now reads
      Paper's own engine instead: the rows are Paper accounts (the field trades Paper under its own seat ids),
      the clock is the Paper bout, the alerts are Paper's events, and the 16:9 "screen" is the Paper market. */
+  /* ---------------- R415 · a venue contest on the stage grid ----------------
+     The rows are the venue's own, verified and folded on the room service (equity against the start balance, open positions,
+     fills), in the seats the field already has (a guest who was let in stands in a seat, R408). Nothing here is simulated,
+     and a seat whose fills and snapshots disagree is held at its last agreed numbers (D42). */
+  const VB = () => { try { return typeof ROOMNET7 !== 'undefined' ? ROOMNET7.board() : null; } catch (e) { return null; } };
+  function venueOn(){ const C = g.C(); return !!(C && C.play === 'canvas' && VB() && (VB().rows || []).length); }
+  function venuePass(row){ try { const r = ROOM7.cur(); return r ? r.passes.find(p => p.net === row.pass) : null; } catch (e) { return null; } }
+  function venueRows(){ const b = VB(), f = g.field(); const rows = [];
+    (b.rows || []).forEach(row => { const p = venuePass(row), seat = p && f.find(s => s.id === p.person); if (!seat) return; rows.push({ seat, rank: row.rank, book: { net: row.net, trades: row.fills, equity: row.equity, ret: row.ret, dd: 0 }, score: row.ret, out: false, cutRound: null, venue: true, held: !!row.held }); });
+    rows.sort((a, c) => c.score - a.score); rows.forEach((r, i) => { r.rank = i + 1; }); return rows; }
+  function venueBook(seat){ const row = (VB().rows || []).find(x => { const p = venuePass(x); return p && p.person === seat.id; }); return row ? { net: row.net, trades: row.fills } : { net: 0, trades: 0 }; }
   const PH = () => { try { return typeof PAPERV7 !== 'undefined' && PAPERV7._S && PAPERV7._S.H || null; } catch (e) { return null; } };
   function paperOn(){ const C = g.C(); return !!(C && C.play === 'paper' && PH()); }
   const PCOL = ['#DFA43C', '#16c784', '#3861fb', '#a78bfa', '#ea3943', '#f7931a', '#d8ff00', '#4FD6C8'];
@@ -22021,7 +22112,7 @@ var STAGEGRID = (function(){
       add('Paper · the host desk is outside the hot zone (no recording path films it) and the old split is off', !document.querySelector('#hotzone .ppv7-desk') && !(typeof STAGESPLIT !== 'undefined' && STAGESPLIT.on()), 'desk floats over the console; the split is the fallback when the grid is off'); }
     if (typeof SOUND7 !== 'undefined') SOUND7.evals().forEach(x => R.push(x));
     return R; }
-  return { init, on, draw, render, update, evals, panelHTML, geo, LAYS, decide, runLog, cues: () => P.log.slice(), tables, CUES, _P: P, _S: S, _RC: RC, roundLog: () => RC.log.slice(), cfg, pin: v => { S.pin = v; } };
+  return { rows: () => g.rows(), init, on, draw, render, update, evals, panelHTML, geo, LAYS, decide, runLog, cues: () => P.log.slice(), tables, CUES, _P: P, _S: S, _RC: RC, roundLog: () => RC.log.slice(), cfg, pin: v => { S.pin = v; } };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => STAGEGRID.init()); else STAGEGRID.init(); }
 
@@ -22373,7 +22464,10 @@ var HOSTLK7 = (function(){
     LK7.send(S.room, msg); }
   function nudge(){ if (S.room) LK7.send(S.room, { t: 'nudge' }); }
   /* R413 · each seat gets only its own numbers (its book on the engine and its rank), never another seat's; a guest's quick message to the host is a toast */
-  function stats(){ const v = V(), r = cur(); if (!S.room || !v || !r || !window.__SG) return; let rows = []; try { rows = window.__SG.rows() || []; } catch (e) { return; }
+  function stats(){ const v = V(), r = cur(); if (!S.room || !v || !r) return;
+    if (r.play === 'canvas' && typeof ROOMNET7 !== 'undefined' && ROOMNET7.board()) { /* R415 · a venue seat's numbers are the venue's, verified: its own book and rank, nobody else's */ const b = ROOMNET7.board();
+      (r.passes || []).forEach(p => { if (!seatedP(p) || !part(p.seat)) return; const row = (b.rows || []).find(x => x.pass === p.net); if (row) LK7.send(S.room, { t: 'me', net: row.net, trades: row.fills, rank: row.rank, of: b.rows.length, sim: false, venue: true, out: false }, ['seat:' + p.seat]); }); return; }
+    if (!window.__SG) return; let rows = []; try { rows = window.__SG.rows() || []; } catch (e) { return; }
     const paper = v.contest().play === 'paper';
     (r.passes || []).forEach(p => { if (!seatedP(p) || !p.person || !part(p.seat)) return; const row = rows.find(x => x.seat && x.seat.id === p.person); if (!row) return;
       LK7.send(S.room, { t: 'me', net: Math.round((row.book.net || 0) * 100) / 100, trades: row.book.trades || 0, rank: row.rank || null, of: rows.length, sim: paper, out: !!row.out }, ['seat:' + p.seat]); }); }
@@ -22429,7 +22523,7 @@ if (typeof document !== 'undefined') { if (document.readyState === 'loading') do
 var PASSHOLD7 = (function(){
   const S = { el: null, net: null, room: null, pass: null, why: '', tok: '', card: '', poll: 0, busy: false, err: '',
     med: { stream: null, cam: true, mic: true, camId: '', micId: '', list: [], denied: '', level: 0, ac: null, an: null },
-    lk: { room: null, L: null, state: 'off', err: '', joining: false }, clock: null, onAir: false, painted: '', me: null, log: [], devOpen: false, sayOpen: false, lastAdmit: '', lastState: '' };
+    lk: { room: null, L: null, state: 'off', err: '', joining: false }, clock: null, onAir: false, painted: '', me: null, log: [], devOpen: false, sayOpen: false, lastAdmit: '', lastState: '', venue: null, venueDone: false, vbusy: false, vf: null, vfUrl: '', vcp: '' };
   const API = () => /^https?:$/.test(location.protocol) ? '/v1' : null;
   const PLAY = { paper: 'Paper', floor: 'Open Floor', canvas: 'Venues' };
   const DOORS = { draft: 'When the host goes live', doors: 'Open now', live: 'The show is live', break: 'The show is live', ended: 'This show has ended', closed: 'This room is closed' };
@@ -22475,9 +22569,11 @@ var PASSHOLD7 = (function(){
     if (p.left) return 'left';
     if ((r.state === 'live' || r.state === 'break') && !(p.admit && p.admit.state === 'admitted')) return 'missed'; /* R409: seats close at the bell */
     if (!seated(p)) return 'pass';
+    if (venueRoom() && !(S.venue && S.venue.status === 'funded' && (S.venueDone || p.status === 'ready' || p.admit))) return 'venue'; /* R415: the venue comes before the camera */
     const a = p.admit; if (p.status !== 'ready' || !a || a.state === 'sentback') return 'check'; return a.state === 'admitted' ? 'in' : 'door'; }
-  const STEPS = [['pass', 'Your pass'], ['check', 'Your setup'], ['door', 'The door'], ['in', 'In the show']];
-  function stepper(ph){ const i = STEPS.findIndex(s => s[0] === ph), at = ph === 'over' ? 4 : i;
+  const venueRoom = () => !!(S.room && S.room.play === 'canvas' && S.venue);
+  const stepsOf = () => venueRoom() ? [['pass', 'Your pass'], ['venue', 'Your venue'], ['check', 'Your setup'], ['door', 'The door'], ['in', 'In the show']] : [['pass', 'Your pass'], ['check', 'Your setup'], ['door', 'The door'], ['in', 'In the show']];
+  function stepper(ph){ const STEPS = stepsOf(), i = STEPS.findIndex(s => s[0] === ph), at = ph === 'over' ? STEPS.length : i;
     return '<ol class="ph7-steps" aria-label="Your way in">' + STEPS.map((s, k) => '<li class="' + (k < at ? 'done' : k === at ? 'cur' : '') + '"' + (k === at ? ' aria-current="step"' : '') + '><i>' + (k + 1) + '</i><span>' + s[1] + '</span></li>').join('') + '</ol>'; }
   const hm = t => { try { return new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
   function times(){ const r = S.room, pre = ((r.drum && r.drum.preshowMin) || 0); if (r.timing && r.timing.mode === 'at' && r.timing.at) return { doors: hm(r.timing.at) + ' your time', bell: hm(r.timing.at + pre * 60000) + ' your time', day: new Date(r.timing.at).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) };
@@ -22529,8 +22625,8 @@ var PASSHOLD7 = (function(){
     return '<section class="ph7-card" aria-label="Your seat"><span class="ph7-k2">YOUR SEAT</span><dl class="ph7-kv">' + row('Player', p.name) + row('Seat', p.seat || '—', 'hi') + row('Format', fmtLine(r)) + row('Door', st, a === 'admitted' ? 'ok' : a === 'sentback' ? 'bad' : '') +
       row('Video link', !r.realtime ? 'Not set up' : lk === 'connected' ? 'Connected' : lk === 'reconnecting' ? 'Reconnecting…' : S.lk.err ? 'Problem' : 'Connecting…', lk === 'connected' ? 'ok' : S.lk.err ? 'bad' : '') + row('Camera · mic', (m.stream && m.cam ? 'On' : 'Off') + ' · ' + (m.stream && m.mic ? 'On' : 'Muted'), m.stream && m.cam && m.mic ? 'ok' : 'bad') + '</dl></section>'; }
   function bookBlock(){ const r = S.room; if (r.state !== 'live' && r.state !== 'break') return ''; const m = S.me && Date.now() - S.me.got < 15000 ? S.me : null, sign = n => (n >= 0 ? '+' : '−') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return '<section class="ph7-card ph7-book" aria-label="Your book"><span class="ph7-k2">YOUR BOOK' + (m && m.sim ? ' <em class="ph7-sim">SIMULATED</em>' : '') + '</span>' + (m ? '<b class="ph7-pl" data-t="' + (m.net > 0 ? 'ok' : m.net < 0 ? 'bad' : '') + '">' + sign(m.net) + '</b><dl class="ph7-kv sm">' + '<div><dt>Fills</dt><dd>' + m.trades + '</dd></div>' + (m.rank ? '<div><dt>Rank</dt><dd>#' + m.rank + ' of ' + m.of + '</dd></div>' : '') + (m.out ? '<div><dt>Status</dt><dd data-t="bad">Out</dd></div>' : '') + '</dl>' : '<em class="ph7-mute">Waiting for your first numbers…</em>') +
-      '<p class="ph7-fine">Only you see your own book. Trading from this page arrives with the venue terminal; until then the engine trades this seat.</p></section>'; }
+    return '<section class="ph7-card ph7-book" aria-label="Your book"><span class="ph7-k2">' + (m && m.venue ? 'YOUR SCORE · VERIFIED' : 'YOUR BOOK') + (m && m.sim ? ' <em class="ph7-sim">SIMULATED</em>' : '') + '</span>' + (m ? '<b class="ph7-pl" data-t="' + (m.net > 0 ? 'ok' : m.net < 0 ? 'bad' : '') + '">' + sign(m.net) + '</b><dl class="ph7-kv sm">' + '<div><dt>Fills</dt><dd>' + m.trades + '</dd></div>' + (m.rank ? '<div><dt>Rank</dt><dd>#' + m.rank + ' of ' + m.of + '</dd></div>' : '') + (m.out ? '<div><dt>Status</dt><dd data-t="bad">Out</dd></div>' : '') + '</dl>' : '<em class="ph7-mute">Waiting for your first numbers…</em>') +
+      '<p class="ph7-fine">' + (venueRoom() ? 'EarnDuel scores what ' + esc(S.venue.name) + ' reports for your account. Only you see your own numbers.' : 'Only you see your own book. Trading from this page arrives with the venue terminal; until then the engine trades this seat.') + '</p></section>'; }
   function logBlock(){ return '<section class="ph7-card" aria-label="Activity"><span class="ph7-k2">ACTIVITY</span>' + (S.log.length ? '<ol class="ph7-log">' + S.log.map(x => '<li' + (x.tone ? ' data-t="' + x.tone + '"' : '') + '><time>' + hmm(x.at) + '</time><span>' + esc(x.text) + '</span></li>').join('') + '</ol>' : '<em class="ph7-mute">Nothing yet.</em>') + '</section>'; }
   const SAYS = ['My connection is bad', 'Give me a minute', 'I can’t hear anything', 'I’m ready when you are'];
   function tools(){ const m = S.med; return '<div class="ph7-bar" role="toolbar" aria-label="Your camera and mic">' +
@@ -22549,7 +22645,37 @@ var PASSHOLD7 = (function(){
       : st === 'draft' ? ['ok', 'You’re in', 'The host goes live next. Keep this page open.'] : st === 'doors' ? ['ok', 'The doors are open', 'The show starts at the bell. Your camera is with the host.']
       : st === 'break' ? ['ok', 'Break', 'The next round starts soon.'] : S.onAir ? ['air', 'You’re on air', 'The director has cut to you.'] : ['live', 'The show is live', 'Your camera and mic are live to the host.'];
     return '<div class="ph7-banner" data-s="' + t[0] + '" role="status"><span class="ph7-dot"></span><div><b>' + t[1] + '</b><span>' + t[2] + '</span></div></div>'; }
-  function viewConsole(){ const m = S.med; return banner() + '<div class="ph7-grid">' + camPanel() + '<aside class="ph7-side">' + clockBlock() + seatBlock() + bookBlock() + logBlock() + '</aside></div>' +
+  /* ---------------- R415 · your venue: make the contest account at the venue, then the venue is the heart of your console ---------------- */
+  function viewVenue(){ const v = S.venue || {}, ok = v.status === 'funded', bc = (v.brand && v.brand.color) || '#A2A6B0', money = '$' + Number(v.start || 0).toLocaleString('en-US');
+    return '<h1 id="ph7T">' + (ok ? 'Your ' + esc(v.name) + ' account is ready' : 'Set up your ' + esc(v.name) + ' account') + '</h1>' +
+      '<p class="ph7-b">' + (ok ? 'It is funded and waiting. In the show you trade inside ' + esc(v.name) + ' and EarnDuel scores what ' + esc(v.name) + ' reports.' : esc(v.blurb || '') + ' Making your account takes a moment; your own accounts are never touched.') + '</p>' +
+      '<div class="ph7-vcard"><span class="ph7-vm" style="--vc:' + esc(bc) + '">' + esc((v.brand && v.brand.letter) || (v.name || '?').charAt(0)) + '</span><div><b>' + esc(v.name) + '</b><span>' + esc(v.fundsLine || '') + '</span></div><em class="ph7-vst" data-s="' + (ok ? 'ok' : S.vbusy ? 'wait' : 'off') + '">' + (ok ? 'Funded' : S.vbusy ? 'Making it…' : 'Not made yet') + '</em></div>' +
+      facts([['Your account', ok ? 'Contest account · ' + money : 'Made for this contest'], ['Funds', v.funds === 'paper' ? 'Paper credit' : esc(v.funds || '')], ['Your main account', 'Never touched'], ['Who may play', v.eligibility || '—']]) +
+      '<ul class="ph7-rules"><li>Trading opens at the bell and locks between rounds.</li><li>Up to three open positions at a time.</li><li>Your score is your return on what the venue reports.</li></ul>' +
+      (ok ? '<button type="button" class="ph7-btn pri" data-ph7="vgo">Continue to camera setup</button>' : '<button type="button" class="ph7-btn pri" data-ph7="vlink"' + (S.vbusy ? ' disabled' : '') + '>' + (S.vbusy ? 'Making your account…' : 'Create my contest account') + '</button>') +
+      '<p class="ph7-n">' + (ok ? 'You can change your camera and mic next' : 'Nothing is charged') + '</p>'; }
+  function linkVenue(){ if (S.vbusy) return; S.vbusy = true; S.err = ''; paint(true);
+    req('POST', '/invites/' + encodeURIComponent(PASSHOLD.pass) + '/venue/link', {}).then(r => { S.vbusy = false; if (r.status !== 200) throw new Error((r.body.error && r.body.error.message) || 'the venue refused'); S.venue = r.body.venue; note('Your ' + S.venue.name + ' account was made', 'ok'); paint(true); }).catch(e => { S.vbusy = false; S.err = 'Could not make your account: ' + (e && e.message || 'no connection') + '. Try again.'; paint(true); }); }
+  /* a launch token for a venue that starts its frame from one: asked for from the room service, never kept in a URL path */
+  function mintLaunch(){ return req('POST', '/invites/' + encodeURIComponent(PASSHOLD.pass) + '/venue/launch', {}).then(r => r.status === 200 ? r.body.token : null); }
+  function venueClock(msg){ postVCP({ type: 'clock', name: String(msg.seg || ''), leftMs: typeof msg.leftMs === 'number' ? msg.leftMs : null, playing: !!msg.playing, kind: msg.onBreak ? 'break' : 'round' }); }
+  const venueOrigin = () => { try { return new URL(S.venue.url).origin; } catch (e) { return ''; } };
+  function postVCP(m){ try { if (S.vf && S.vf.contentWindow && venueOrigin()) S.vf.contentWindow.postMessage(Object.assign({ vcp: '1.0' }, m), venueOrigin()); } catch (e) {} }
+  addEventListener('message', e => { if (!S.venue || !S.vf || e.origin !== venueOrigin() || e.source !== S.vf.contentWindow) return; const d = e.data; if (!d || d.vcp !== '1.0') return;
+    if (d.type === 'ready') { S.vcp = 'ready'; paint(true); } else if (d.type === 'fault') { S.vcp = 'fault'; paint(true); } else if (d.type === 'launch.refresh' && S.venue.launch) { mintLaunch().then(t => { if (t) { S.launchTok = t; postVCP({ type: 'launch', token: t }); } }); } });
+  /* the venue frame lives outside the page's repaint (an iframe that is moved reloads), and is laid over its slot */
+  function placeVF(){ const slot = S.el && S.el.querySelector('#ph7VSlot'), ph = phase(); let w = document.getElementById('ph7VWrap');
+    if (ph === 'over' || ph === 'missed' || ph === 'left') { if (w) { w.remove(); } S.vf = null; S.vfUrl = ''; return; }
+    const want = slot && S.venue && S.venue.url && S.venue.status === 'funded' && ph === 'in';
+    if (!want) { if (w) w.hidden = true; return; }
+    if (!w) { w = document.createElement('div'); w.id = 'ph7VWrap'; document.body.appendChild(w); }
+    if (S.venue.launch && !S.launchTok) { if (!S.launching) { S.launching = true; mintLaunch().then(t => { S.launching = false; if (t) { S.launchTok = t; placeVF(); } }, () => { S.launching = false; }); } if (S.vf) { w.hidden = true; } return; } /* R415: a venue that starts from a launch token waits for one */
+    if (S.vfUrl !== S.venue.url || !S.vf || !w.contains(S.vf)) { w.innerHTML = ''; const f = document.createElement('iframe'); f.id = 'ph7VF'; f.title = S.venue.name + ' · your contest account'; f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups'); f.setAttribute('allow', 'clipboard-write'); f.referrerPolicy = 'no-referrer'; f.src = S.venue.url + (S.venue.launch && S.launchTok ? '#launch=' + S.launchTok : '');
+      f.addEventListener('load', () => { S.vcp = 'hello'; postVCP({ type: 'hello' }); setTimeout(() => { if (S.vcp === 'hello') { S.vcp = 'silent'; paint(true); } }, 2500); }); w.appendChild(f); S.vf = f; S.vfUrl = S.venue.url; }
+    const r = slot.getBoundingClientRect(); Object.assign(w.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); w.hidden = false; }
+  addEventListener('resize', () => placeVF()); setInterval(() => { if (S.vf) placeVF(); }, 700);
+  function viewConsole(){ const m = S.med; if (venueRoom()) return banner() + '<div class="ph7-grid ph7-vgrid"><section class="ph7-vmain" aria-label="' + esc(S.venue.name) + '">' + (phase() === 'in' ? '<div class="ph7-vslot" id="ph7VSlot"></div>' + (S.vcp === 'silent' || S.vcp === 'fault' ? '<div class="ph7-warn" role="alert">' + esc(S.venue.name) + (S.vcp === 'fault' ? ' reported a problem.' : ' is not answering.') + ' Your account and positions are safe at the venue. <button type="button" class="ph7-tg" data-ph7="vreload">Reload the venue</button></div>' : '') : '<div class="ph7-vwait"><b>' + esc(S.venue.name) + ' opens when the host lets you in</b><span>Your contest account is funded and waiting.</span></div>') + '</section><aside class="ph7-side">' + camPanel() + clockBlock() + seatBlock() + bookBlock() + logBlock() + '</aside></div>' + (m.denied ? '<div class="ph7-warn" role="alert">' + esc(m.denied) + ' <button type="button" class="ph7-tg" data-ph7="retry">Try again</button></div>' : '') + linkChip();
+    return banner() + '<div class="ph7-grid">' + camPanel() + '<aside class="ph7-side">' + clockBlock() + seatBlock() + bookBlock() + logBlock() + '</aside></div>' +
       (m.denied ? '<div class="ph7-warn" role="alert">' + esc(m.denied) + ' <button type="button" class="ph7-tg" data-ph7="retry">Try again</button></div>' : '') + linkChip(); }
   function viewMissed(){ const p = S.pass; return '<h1 id="ph7T">The show started without you</h1>' +
       '<p class="ph7-b">' + (seated(p) ? 'The host rang the bell before you were let in, and seats close at the bell. Message the host if you want to be in the next one.' : 'The host rang the bell before you took your seat, and seats close at the bell.') + '</p>' + facts([['Contest', S.room.name], ['Your seat', p.seat || '—']]); }
@@ -22558,7 +22684,7 @@ var PASSHOLD7 = (function(){
   function viewOver(){ const p = S.pass; return '<h1 id="ph7T">' + (seated(p) ? 'The show is over' : 'This show has ended') + '</h1>' +
       '<p class="ph7-b">' + (seated(p) ? 'Thanks for playing in ' + esc(S.room.name) + '. Your camera and mic are off now.' : 'Its seats are closed.') + '</p>' + facts([['Contest', S.room.name], ['Your seat', p.seat || '—']]); }
   function screen(){ const ph = phase(); return top() + '<div class="ph7-in wide' + (ph === 'door' || ph === 'in' ? ' console' : '') + '" data-ph="' + ph + '">' + (ph === 'over' || ph === 'missed' || ph === 'left' || ph === 'door' || ph === 'in' ? '' : stepper(ph)) +
-      (ph === 'pass' ? viewPass() : ph === 'check' ? viewCheck() : ph === 'door' || ph === 'in' ? viewConsole() : ph === 'missed' ? viewMissed() : ph === 'left' ? viewLeft() : viewOver()) +
+      (ph === 'pass' ? viewPass() : ph === 'venue' ? viewVenue() : ph === 'check' ? viewCheck() : ph === 'door' || ph === 'in' ? viewConsole() : ph === 'missed' ? viewMissed() : ph === 'left' ? viewLeft() : viewOver()) +
       (S.err ? '<p class="ph7-warn" role="alert">' + esc(S.err) + '</p>' : '') + '<p class="ph7-st" role="status" aria-live="polite"></p></div>'; }
   /* repaint only what changed; the video element survives (it is moved, not rebuilt) */
   function paint(force){ if (!S.el || !S.room) return; const ae0 = document.activeElement; if (!force && ae0 && S.el.contains(ae0) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae0.tagName)) return; /* R413: never redraw under a field being used */ const h = screen(); if (!force && h === S.painted) return; S.painted = h;
@@ -22567,7 +22693,7 @@ var PASSHOLD7 = (function(){
     keep.forEach(v => { const n = S.el.querySelector('#' + v.id); if (n) n.replaceWith(v); });
     const v2 = S.el.querySelector('#ph7Vid'); if (v2 && !v2.srcObject && S.med.stream) { v2.srcObject = S.med.stream; v2.play().catch(() => {}); }
     if (aid) { const f = S.el.querySelector('[data-ph7="' + aid + '"]') || document.getElementById(aid); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
-    try { document.title = 'EarnDuel · ' + S.room.name; } catch (e) {} }
+    try { document.title = 'EarnDuel · ' + S.room.name; } catch (e) {} placeVF(); }
   const paintFound = () => paint(true);
   function meterTick(){ const m = S.med; if (!m.an) return; const a = new Uint8Array(m.an.fftSize); m.an.getByteTimeDomainData(a); let s = 0; for (let i = 0; i < a.length; i++) { const x = (a[i] - 128) / 128; s += x * x; } m.level = Math.sqrt(s / a.length);
     const bar = S.el && S.el.querySelector('.ph7-meter i'); if (bar) bar.style.transform = 'scaleX(' + (m.mic ? Math.min(1, m.level * 3).toFixed(2) : 0) + ')'; }
@@ -22599,24 +22725,25 @@ var PASSHOLD7 = (function(){
   function leaveRoom(){ const lk = S.lk; if (lk.room) { try { lk.room.disconnect(); } catch (e) {} } lk.room = null; lk.state = 'off'; }
   /* what the host's console tells the seats: the clock it is really running, who is on air, and "look again" */
   function onHost(msg){ if (!msg || typeof msg !== 'object') return;
-    if (msg.t === 'clock') { S.clock = { seg: String(msg.seg || '').slice(0, 40), leftMs: typeof msg.leftMs === 'number' ? msg.leftMs : null, playing: !!msg.playing, onBreak: !!msg.onBreak, got: Date.now() }; const was = S.onAir; S.onAir = !!(S.pass && msg.air && msg.air === S.pass.seat); if (S.onAir !== was) note(S.onAir ? 'You’re on air' : 'Off air', S.onAir ? 'ok' : ''); paint(); }
-    if (msg.t === 'me') { S.me = { net: +msg.net || 0, trades: +msg.trades || 0, rank: msg.rank || null, of: msg.of || null, sim: !!msg.sim, out: !!msg.out, got: Date.now() }; paint(); }
+    if (msg.t === 'clock') { S.clock = { seg: String(msg.seg || '').slice(0, 40), leftMs: typeof msg.leftMs === 'number' ? msg.leftMs : null, playing: !!msg.playing, onBreak: !!msg.onBreak, got: Date.now() }; const was = S.onAir; if (venueRoom()) venueClock(msg); S.onAir = !!(S.pass && msg.air && msg.air === S.pass.seat); if (S.onAir !== was) note(S.onAir ? 'You’re on air' : 'Off air', S.onAir ? 'ok' : ''); paint(); }
+    if (msg.t === 'me') { S.me = { net: +msg.net || 0, trades: +msg.trades || 0, rank: msg.rank || null, of: msg.of || null, sim: !!msg.sim, venue: !!msg.venue, out: !!msg.out, got: Date.now() }; paint(); }
     if (msg.t === 'end') { note('The host ended the event', 'bad'); refresh(); }
     if (msg.t === 'nudge') refresh(); }
 
   /* ---------------- the room's word, every few seconds ---------------- */
-  function apply(b){ const was = phase(); S.room = b.room; S.pass = b.pass; if (b.seatToken) { S.tok = b.seatToken; try { sessionStorage.setItem('ed.seat.' + PASSHOLD.contest, b.seatToken); } catch (e) {} }
+  function apply(b){ const was = phase(); S.room = b.room; S.pass = b.pass; if (b.venue) S.venue = b.venue; if (b.seatToken) { S.tok = b.seatToken; try { sessionStorage.setItem('ed.seat.' + PASSHOLD.contest, b.seatToken); } catch (e) {} }
     { const ad = (S.pass.admit && S.pass.admit.state) || '', st = S.room.state; /* R413: the activity feed says what the host did */
       if (ad !== S.lastAdmit) { if (ad === 'admitted') note('The host let you in', 'ok'); else if (ad === 'sentback') note('Sent back: ' + (S.pass.admit.why || ''), 'bad'); else if (ad === 'waiting') note('You said you’re ready', ''); S.lastAdmit = ad; }
       if (st !== S.lastState) { if (S.lastState) note({ doors: 'The doors opened', live: 'The show started', break: 'Break', ended: 'The show ended', closed: 'The room closed' }[st] || ('The room is ' + st), st === 'live' ? 'ok' : ''); S.lastState = st; } }
     const ph = phase(); if ((ph === 'check' || ph === 'door' || ph === 'in') && !S.med.stream && !S.med.denied && !S.med.asked) { S.med.asked = true; media(); }
+    if (venueRoom() && S.pass.status === 'ready') S.venueDone = true;
     if ((ph === 'door' || ph === 'in') && S.room.realtime) joinRoom();
     if (ph === 'over' || ph === 'missed' || ph === 'left') { leaveRoom(); stopMedia(); S.med.asked = false; if (ph === 'over') clearInterval(S.poll); }
     if (ph !== was || !S.painted) paint(true); else paint(); }
   function refresh(){ if (!S.room || S.refreshing) return; S.refreshing = true;
-    req('GET', '/invites/' + encodeURIComponent(PASSHOLD.pass)).then(r => { if (r.status === 200 && r.body.room) apply(r.body); else if (r.status === 410) { S.pass = Object.assign({}, S.pass, { status: 'revoked' }); leaveRoom(); stopMedia(); S.el.innerHTML = html(PASSHOLD); holdWhy('revoked'); clearInterval(S.poll); } }, () => {}).finally(() => { S.refreshing = false; }); }
+    req('GET', '/invites/' + encodeURIComponent(PASSHOLD.pass) + '?o=' + encodeURIComponent(location.origin)).then(r => { if (r.status === 200 && r.body.room) apply(r.body); else if (r.status === 410) { S.pass = Object.assign({}, S.pass, { status: 'revoked' }); leaveRoom(); stopMedia(); S.el.innerHTML = html(PASSHOLD); holdWhy('revoked'); clearInterval(S.poll); } }, () => {}).finally(() => { S.refreshing = false; }); }
   function online(h){ if (!API()) return; S.net = 'asking'; asking(); let tries = 0;
-    const go = () => req('GET', '/invites/' + encodeURIComponent(h.pass)).then(r => {
+    const go = () => req('GET', '/invites/' + encodeURIComponent(h.pass) + '?o=' + encodeURIComponent(location.origin)).then(r => {
       if (r.status === 200 && r.body.room && r.body.room.id === h.contest) { try { S.tok = sessionStorage.getItem('ed.seat.' + h.contest) || ''; } catch (e) {} apply(r.body); card(); S.poll = setInterval(() => { if (!document.hidden || Date.now() % 10000 < 3000) refresh(); }, 3000); setInterval(meterTick, 120); setInterval(() => { if (phase() === 'in' && S.room.state === 'live') paint(); }, 1000); return; }
       S.net = 'held'; S.why = r.status === 410 ? 'revoked' : 'unknown'; holdWhy(S.why);
     }, () => { if (++tries < 3) { setTimeout(go, 1500 * tries); return; } S.net = 'offline'; holdWhy('unreachable'); });
@@ -22651,7 +22778,8 @@ var PASSHOLD7 = (function(){
     S.el.addEventListener('change', e => { const t = e.target; if (t.id === 'ph7Cam') { S.med.camId = t.value; media(); } else if (t.id === 'ph7Mic') { S.med.micId = t.value; media(); } });
     S.el.addEventListener('click', e => { try { if (S.med.ac && S.med.ac.state === 'suspended') S.med.ac.resume(); } catch (x) {}
       const b0 = e.target.closest('[data-ph7]'); const k = b0 && b0.dataset.ph7;
-      if (k === 'take') { take(b0); return; } if (k === 'ready') { ready(); return; } if (k === 'cam' || k === 'mic') { toggle(k); return; } if (k === 'devs') { S.devOpen = !S.devOpen; S.sayOpen = false; paint(true); return; } if (k === 'say') { S.sayOpen = !S.sayOpen; S.devOpen = false; paint(true); const i = S.el.querySelector('#ph7Say'); if (i) i.focus(); return; }
+      if (k === 'take') { take(b0); return; } if (k === 'ready') { ready(); return; } if (k === 'cam' || k === 'mic') { toggle(k); return; } if (k === 'vlink') { linkVenue(); return; } if (k === 'vgo') { S.venueDone = true; { const ph = phase(); if ((ph === 'check') && !S.med.stream && !S.med.denied && !S.med.asked) { S.med.asked = true; media(); } } paint(true); return; } if (k === 'vreload') { S.vcp = ''; S.vf = null; S.vfUrl = ''; const w = document.getElementById('ph7VWrap'); if (w) w.innerHTML = ''; placeVF(); return; }
+      if (k === 'devs') { S.devOpen = !S.devOpen; S.sayOpen = false; paint(true); return; } if (k === 'say') { S.sayOpen = !S.sayOpen; S.devOpen = false; paint(true); const i = S.el.querySelector('#ph7Say'); if (i) i.focus(); return; }
       if (k === 'sayq') { sayHost(b0.dataset.w); return; } if (k === 'leave') { leaveAsk(); return; } if (k === 'rejoin') { rejoin(); return; }
       if (k === 'full') { const el = S.el.querySelector('.ph7-camp'); try { if (document.fullscreenElement) document.exitFullscreen(); else if (el && el.requestFullscreen) el.requestFullscreen(); } catch (x) {} return; } if (k === 'retry') { media(); return; }
       const b = e.target.closest('[data-ph7=copy]'); if (!b) return; const st = S.el.querySelector('.ph7-st'), txt = details(h);

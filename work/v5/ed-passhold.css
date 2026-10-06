@@ -1,5 +1,5 @@
 /* R296 · the holding screen for a pass opened where its room is not known (Figma Screens 268:11045) */
-html.v7-passhold body > *:not(#v7PassHold):not(.edm-bk):not(#edToasts){visibility:hidden!important}
+
 #v7PassHold{position:fixed;inset:0;z-index:2147483646;overflow:auto;background:var(--ed-ink-950);color:var(--ed-paper);font-family:var(--ed-font-body);display:flex;justify-content:center;visibility:visible}
 #v7PassHold .ph7-in{width:min(100%,420px);padding:96px var(--ed-space-24) var(--ed-space-32);display:flex;flex-direction:column;align-items:center;gap:var(--ed-space-16);text-align:center;box-sizing:border-box}
 #v7PassHold .ph7-mark{width:56px;height:56px}
@@ -142,3 +142,24 @@ html.v7-passhold body > *:not(#v7PassHold):not(.edm-bk):not(#edToasts){visibilit
 #v7PassHold .ph7-log time{flex:none;font:500 11px/1.8 var(--ed-font-mono);color:var(--ed-ink-500)}
 #v7PassHold .ph7-log li[data-t="ok"] span{color:var(--ed-paper)}
 #v7PassHold .ph7-log li[data-t="bad"] span{color:var(--ed-market-short)}
+/* R415 · your venue, and the venue in your console */
+html.v7-passhold body > *:not(#v7PassHold):not(.edm-bk):not(#edToasts):not(#ph7VWrap){visibility:hidden!important}
+#ph7VWrap{position:fixed;z-index:2147483646;border-radius:14px;overflow:hidden;border:1px solid var(--ed-ink-700);background:var(--ed-ink-950)}
+#ph7VWrap iframe{display:block;width:100%;height:100%;border:0;background:var(--ed-ink-950)}
+#v7PassHold .ph7-vcard{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 16px;border-radius:14px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700)}
+#v7PassHold .ph7-vm{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--vc) 22%,var(--ed-ink-900));border:1px solid var(--vc);color:var(--vc);font:700 20px var(--ed-font-display)}
+#v7PassHold .ph7-vcard b{display:block;font:600 16px var(--ed-font-body)}
+#v7PassHold .ph7-vcard span:not(.ph7-vm){display:block;font:400 13px var(--ed-font-body);color:var(--ed-ink-300)}
+#v7PassHold .ph7-vst{font:600 11px var(--ed-font-mono);font-style:normal;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:var(--ed-radius-pill);border:1px solid var(--ed-ink-700);color:var(--ed-ink-300)}
+#v7PassHold .ph7-vst[data-s="ok"]{color:var(--ed-brand-signal);border-color:var(--ed-signal-a55)}
+#v7PassHold .ph7-vst[data-s="wait"]{color:var(--ed-event-amber);border-color:var(--ed-amber-a40)}
+#v7PassHold .ph7-rules{margin:0;padding-left:18px;color:var(--ed-ink-300);font:400 14px/1.6 var(--ed-font-body)}
+#v7PassHold .ph7-in.wide.console:has(.ph7-vgrid){width:min(100%,1480px)}
+#v7PassHold .ph7-vgrid{grid-template-columns:minmax(0,1fr) 340px}
+@media (max-width:1000px){#v7PassHold .ph7-vgrid{grid-template-columns:1fr}}
+#v7PassHold .ph7-vmain{min-width:0;display:flex;flex-direction:column;gap:var(--ed-space-12)}
+#v7PassHold .ph7-vslot{height:min(78vh,760px);min-height:560px;border-radius:14px;background:var(--ed-ink-900);border:1px dashed var(--ed-ink-700)}
+@media (max-width:700px){#v7PassHold .ph7-vslot{min-height:640px}}
+#v7PassHold .ph7-vwait{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;text-align:center;min-height:380px;border-radius:14px;background:var(--ed-ink-900);border:1px dashed var(--ed-ink-700);padding:24px}
+#v7PassHold .ph7-vwait b{font:600 18px var(--ed-font-body)}
+#v7PassHold .ph7-vwait span{color:var(--ed-ink-300)}

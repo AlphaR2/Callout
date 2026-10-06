@@ -16,6 +16,7 @@ with sync_playwright() as p:
         pg.screenshot(path=S+'sg/room2_%s1.png'%tag, full_page=False)
         pg.click('[data-r7="create"]'); pg.wait_for_timeout(500)
         pg.fill('#r7PName','Maya Ch'); pg.wait_for_timeout(200); pg.type('#r7PName','en'); pg.wait_for_timeout(300)
+        pg.click('[data-r7="pvtoggle"]'); pg.wait_for_timeout(300)  # R416: the preview is a dropdown, closed until asked
         print(tag,'pass preview has name', pg.evaluate("()=>/Maya Chen/.test(document.querySelector('#rmPass').innerHTML)"))
         pg.screenshot(path=S+'sg/room2_%s2.png'%tag)
         pg.click('[data-r7pv="wallet"]'); pg.wait_for_timeout(200); pg.screenshot(path=S+'sg/room2_%s3.png'%tag)

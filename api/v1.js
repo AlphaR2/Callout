@@ -20,6 +20,9 @@ function boot() {
   return ready;
 }
 
+/* R416 · the raw bytes reach the handler: a venue's signature is over the exact body it sent (a parsed-and-reprinted body would not match) */
+export const config = { api: { bodyParser: false } };
+
 export default async function handler(req, res) {
   const url = new URL(req.url, 'http://x');
   const path = '/v1/' + String(url.searchParams.get('p') || '').replace(/^\/+/, '');

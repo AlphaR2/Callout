@@ -249,3 +249,18 @@ Start: `livekit-server --dev`, then `scripts/secrets.sh run -- node scripts/dev.
 | Host: Show sheet → **End event** → End event | A confirm; every guest's page says the show is over. |
 | Guest page, any time | Only your own camera; no one else's video. |
 
+## A venue contest (R415–R417) · needs `scripts/start.sh` (it starts the Reference Venue on 4175)
+
+| Do | Expect |
+|---|---|
+| Host: New contest → **Where it trades → A venue** | The Reference Venue is Ready and selected; NectarFi says Awaiting partner and cannot be picked; you are Host only. |
+| Create → Invite → two guests → open a pass | After Take my seat: **Your venue**, with Create my contest account; I'm ready does not exist yet. |
+| Guest: Create my contest account → Continue | Funded $10,000; then camera setup, then I'm ready. |
+| Host: Door / Guests | Each guest shows "Reference Venue · funded $10,000"; Accept all lets them in. |
+| Host: Go live → bell | Trading opens at the round; the guest's console shows the venue's screen with the clock. |
+| Guest: Long SOL-PERP, an order too big | The fill appears in Positions; the too-big order says why. |
+| Host: Guests tab / the stage | Equity and return per player, from the venue; the stage leaderboard and seat cards follow. |
+| Back office http://localhost:4175/admin → Pretend to be down, then back | Nothing is lost: events catch up in order. |
+| Host: End event | The venue closes, positions are flat, guests are told it is over. |
+| Invite tab: send one pass, start another | The form is empty and the preview is closed; open it to see the new guest's pass. |
+

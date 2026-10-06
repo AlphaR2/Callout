@@ -11,7 +11,7 @@
     "at": { "$ref": "common.json#/$defs/ms" },
     "type": {
       "type": "string",
-      "pattern": "^(room\\.(created|doors|bell|break|ended|closed)|desk\\.snapshot|seat\\.(joined|ready|live|hold|out|through|left)|heat\\.(doors|bell|done)|round\\.(start|hold|end)|order\\.(placed|cancelled|rejected)|fill\\.(paper|verified|unverified)|pass\\.(sent|opened|accepted|joined|ready|revoked|mailed|admitted|sentback)|pot\\.settled|sponsor\\.paid)$"
+      "pattern": "^(room\\.(created|doors|bell|break|ended|closed)|desk\\.snapshot|seat\\.(joined|ready|live|hold|out|through|left)|heat\\.(doors|bell|done)|round\\.(start|hold|end)|order\\.(placed|cancelled|rejected)|fill\\.(paper|verified|unverified)|pass\\.(sent|opened|accepted|joined|ready|revoked|mailed|admitted|sentback)|venue\\.(fill|trading)|pot\\.settled|sponsor\\.paid)$"
     },
     "room": { "type": "string", "maxLength": 64 },
     "sim": { "type": "boolean", "description": "Simulated (R210). Every Paper event is sim." },

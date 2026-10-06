@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reference Venue · Back office</title>
+<style>
+:root{--bg:#0D1015;--p1:#141920;--p2:#1A2029;--ln:#242C37;--tx:#E7EBF1;--mu:#8A94A3;--am:#F5B83D;--buy:#2ED08A;--sell:#FF5D6C;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:20px 16px 60px}
+.w{max-width:1100px;margin:0 auto;display:grid;gap:18px}h1{margin:0;font-size:20px}h2{margin:0 0 10px;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
+.box{background:var(--p1);border:1px solid var(--ln);border-radius:12px;padding:14px 16px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font:12px ui-monospace,Menlo,monospace;min-width:560px}th,td{text-align:left;padding:6px 10px;border-top:1px solid var(--ln);white-space:nowrap}th{color:var(--mu);font-weight:500}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button{background:var(--p2);border:1px solid var(--ln);border-radius:8px;color:var(--tx);padding:7px 12px;cursor:pointer;font:inherit}button[aria-pressed="true"]{background:#3A2E10;border-color:var(--am);color:var(--am)}
+.up{color:var(--buy)}.dn{color:var(--sell)}.mu{color:var(--mu)}code{background:var(--p2);padding:1px 6px;border-radius:5px}
+</style></head><body><div class="w">
+<div class="row"><h1>Reference Venue · Back office</h1><span class="mu" id="hd"></span></div>
+<div class="box"><h2>Break it (for the conformance tests)</h2><div class="row" id="fails"></div><p class="mu" id="fnote" style="margin:10px 0 0"></p></div>
+<div id="cts"></div>
+<div class="box"><h2>Recent events sent to EarnDuel</h2><table><thead><tr><th>Time</th><th>Type</th><th>Seat</th><th>Seq</th><th>Detail</th></tr></thead><tbody id="ev"></tbody></table></div>
+<div class="box"><h2>Venue log</h2><div id="log" class="mu"></div></div>
+</div>
+<script>
+var $=function(i){return document.getElementById(i)},esc=function(s){return String(s==null?'':s).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})},f=function(n){return Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})};
+function post(b){return fetch('/api/admin/fail',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(load)}
+function load(){fetch('/api/admin').then(function(r){return r.json()}).then(function(d){
+$('hd').textContent='events go to '+d.eventsUrl+' · queue '+d.outbox;
+var F=[['paused','Hold events back'],['down','Pretend to be down'],['dupe','Send every batch twice'],['reorder','Send batches out of order']];
+$('fails').innerHTML=F.map(function(x){return '<button data-k="'+x[0]+'" aria-pressed="'+d.fail[x[0]]+'">'+x[1]+'</button>'}).join('')+'<button data-drop="1">Drop the next 2 fills</button>';
+$('fnote').textContent='Delivered '+d.stat.sent+' · failed '+d.stat.failed+(d.stat.lastError?' · last error: '+d.stat.lastError:'')+'. Dropped events are recovered by EarnDuel pulling the gap from this venue.';
+$('cts').innerHTML=d.contests.map(function(c){return '<div class="box"><h2>'+esc(c.name)+' · '+esc(c.id)+' · trading <b style="color:var(--am)">'+esc(c.trading.state)+'</b></h2><table><thead><tr><th>Seat</th><th>Handle</th><th>Equity</th><th>Unrealised</th><th>Margin</th><th>Open pos.</th><th>Orders</th><th>Fills</th><th>Seq</th></tr></thead><tbody>'+c.accounts.map(function(a){return '<tr><td>'+esc(a.seat)+'</td><td>'+esc(a.handle)+'</td><td>$'+f(a.equity)+'</td><td class="'+(a.unrealized>=0?'up':'dn')+'">'+f(a.unrealized)+'</td><td>$'+f(a.margin)+'</td><td>'+a.positions.length+'</td><td>'+a.orders+'</td><td>'+a.fills+'</td><td>'+a.seq+'</td></tr>'}).join('')+'</tbody></table></div>'}).join('')||'<div class="box mu">No contests yet. EarnDuel registers one when a host picks this venue and a guest links an account.</div>';
+$('ev').innerHTML=d.recent.map(function(e){return '<tr><td>'+new Date(e.ts).toLocaleTimeString([],{hour12:false})+'</td><td>'+esc(e.type)+'</td><td>'+esc(e.seat)+'</td><td>'+e.seq+'</td><td class="mu">'+esc(JSON.stringify(e.data).slice(0,90))+'</td></tr>'}).join('');
+$('log').innerHTML=d.log.slice(0,20).map(function(l){return '<div>'+new Date(l.at).toLocaleTimeString([],{hour12:false})+' · '+esc(l.m)+'</div>'}).join('')})}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-k]');if(b){var o={};o[b.dataset.k]=b.getAttribute('aria-pressed')!=='true';post(o)}if(e.target.closest('[data-drop]'))post({dropNext:2})});
+load();setInterval(load,2000);
+</script></body></html>

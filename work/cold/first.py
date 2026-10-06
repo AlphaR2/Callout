@@ -1,7 +1,7 @@
 # FIRST-TIME WALKTHROUGH (R287–R289). A person who has never seen the console: a brand-new browser profile, the downloaded
 # file, and only what is on screen (headings, labels, button names). No bridges, no stored state, no shortcuts.
 # Reads state only to CHECK what the screen shows; never to drive it.
-import sys, os, shutil, json, re
+import re, sys, os, shutil, json, re
 from playwright.sync_api import sync_playwright, expect
 W, H = int(sys.argv[1]), int(sys.argv[2]); RUN = sys.argv[3] if len(sys.argv) > 3 else 'new'
 PROF = ('' + __import__('pathlib').Path(__file__).resolve().parents[2].as_posix() + '/.tmp/first_profile_%dx%d') % (W, H); F = 'file://' + os.path.abspath('perch-producer-v7.html')
@@ -65,6 +65,7 @@ with sync_playwright() as p:
         for nm in ['Ada Okafor', 'Ben Ruiz']:
             b = dlg.get_by_role('button', name=nm, exact=True)
             if b.count(): b.first.click(); pg.wait_for_timeout(900)
+        dlg.get_by_role('tab', name=re.compile('^Guests')).click(); pg.wait_for_timeout(400)  # R410: Rehearse join lives in the Guests tab
         rj = dlg.get_by_role('button', name='Rehearse join')
         n0 = rj.count(); print('   rehearse-join buttons:', n0)
         for i in range(min(2, n0)): dlg.get_by_role('button', name='Rehearse join').last.click(); pg.wait_for_timeout(1500)
