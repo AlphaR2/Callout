@@ -163,3 +163,11 @@ html.v7-passhold body > *:not(#v7PassHold):not(.edm-bk):not(#edToasts):not(#ph7V
 #v7PassHold .ph7-vwait{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;text-align:center;min-height:380px;border-radius:14px;background:var(--ed-ink-900);border:1px dashed var(--ed-ink-700);padding:24px}
 #v7PassHold .ph7-vwait b{font:600 18px var(--ed-font-body)}
 #v7PassHold .ph7-vwait span{color:var(--ed-ink-300)}
+/* R421 · Paper: the founder's terminal fills the console's main area; the slot is solid (it is the terminal, not a frame waiting) */
+#v7PassHold .ph7-pmain{position:relative}
+#v7PassHold .ph7-pslot{height:auto;min-height:min(80vh,780px);border:1px solid var(--ed-ink-800);background:var(--ed-ink-950);overflow:hidden;display:flex;flex-direction:column}
+#v7PassHold .ph7-pslot .ph7-pterm{flex:1;min-height:0;padding:10px}
+#v7PassHold .ph7-pwait{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;text-align:center;padding:24px;border-radius:14px;background:var(--ed-ink-900)}
+#v7PassHold .ph7-pwait[hidden]{display:none}
+#v7PassHold .ph7-pwait b{font:600 18px var(--ed-font-body)}
+#v7PassHold .ph7-pwait span{color:var(--ed-ink-300);max-width:46ch}

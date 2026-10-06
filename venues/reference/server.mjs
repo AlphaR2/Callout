@@ -64,7 +64,7 @@ export function createVenue(opts = {}) {
       const c = contests.get(m[1]); if (!c) return { status: 404, body: { error: 'no_contest' } };
       const seat = String(body.seat || ''), handle = String(body.handle || 'player').slice(0, 24); if (!seat) return { status: 400, body: { error: 'seat_required' } };
       let a = [...accounts.values()].find(x => x.contest === c.id && x.seat === seat);
-      if (!a) { a = createAccount({ id: uid('acc'), contest: c.id, seat, handle, start: c.startBalance }); accounts.set(a.id, a); emit(a, 'account.linked', { handle }); emit(a, 'account.funded', { start: a.start, currency: 'USD', kind: 'paper credit' }); note('account ' + a.id + ' for ' + seat); }
+      if (!a) { a = createAccount({ id: uid('acc'), contest: c.id, seat, handle, start: c.startBalance }); accounts.set(a.id, a); emit(a, 'account.funded', { start: a.start, currency: 'USD', kind: 'paper credit' }); /* VCP 1.0: no account.linked event (linking is per player, not per contest); the contest stream starts here */ note('account ' + a.id + ' for ' + seat); }
       else a.handle = handle;
       let s = [...sessions.entries()].find(([, v]) => v.account === a.id && v.mode === 'player'); if (!s) { const key = randomBytes(18).toString('base64url'); sessions.set(key, { account: a.id, mode: 'player' }); s = [key]; }
       return { status: 200, body: { account: a.id, status: 'funded', startBalance: a.start, session: s[0], widget: '/widget?s=' + s[0] + '&mode=player' } };
@@ -166,7 +166,7 @@ export function createVenue(opts = {}) {
       if (p === '/api/admin/fail' && req.method === 'POST') { const b = await read(req); for (const k of ['paused', 'dupe', 'reorder', 'down']) if (k in b) fail[k] = !!b[k]; if (b.dropNext != null) fail.dropNext = Math.max(0, Math.min(20, Number(b.dropNext) || 0)); note('break it: ' + JSON.stringify(fail)); return js(res, 200, { fail }); }
       const ses = sessions.get(s);
       if (p.startsWith('/api/') && !ses) return js(res, 401, { error: 'no_session', message: 'This contest account link is not valid. Open it again from your EarnDuel page.' });
-      if (p === '/api/me') { const a = accounts.get(ses.account), c = contests.get(a.contest); return js(res, 200, { mode: ses.mode, delaySec: ses.delaySec || 0, account: a.id, handle: a.handle, seat: a.seat, ack: a.ack, start: a.start, contest: { id: c.id, name: c.name, rules: c.rules }, markets: MARKETS, fees: FEES, brand: 'EarnDuel Paper' }); }
+      if (p === '/api/me') { const a = accounts.get(ses.account), c = contests.get(a.contest); return js(res, 200, { mode: ses.mode, delaySec: ses.delaySec || 0, account: a.id, handle: a.handle, seat: a.seat, ack: a.ack, start: a.start, contest: { id: c.id, name: c.name, rules: c.rules }, markets: MARKETS, fees: FEES, brand: 'Test venue' }); }
       if (p === '/api/ack' && req.method === 'POST') { const a = accounts.get(ses.account); a.ack = true; return js(res, 200, { ok: true }); }
       if (p === '/api/candles') { const id = u.searchParams.get('market') || 'SOL-PERP'; if (!markets.M[id]) return js(res, 404, { error: 'unknown_market' }); const tf = [5, 15, 60, 300].includes(+u.searchParams.get('tf')) ? +u.searchParams.get('tf') : 15; return js(res, 200, { market: id, tf, candles: markets.candles(id, tf, ses.mode === 'spectator' ? now() - ses.delaySec * 1000 : Infinity, 300) }); }
       if (p === '/api/orders' && req.method === 'POST') { const out = order(s, await read(req)); return js(res, out.status, out.body); }

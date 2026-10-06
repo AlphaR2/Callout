@@ -23,6 +23,7 @@ var TOAST7 = (function(){
   function drop(id){ const i = S.items.findIndex(x => x.id === id); if (i < 0) return; const it = S.items[i]; clearTimeout(it.t); S.items.splice(i, 1); it.node.classList.add('out'); setTimeout(() => it.node.remove(), 200); }
   function arm(it){ clearTimeout(it.t); it.t = setTimeout(() => drop(it.id), it.ms); }
   function show(msg, t, ms){ if (typeof document === 'undefined' || !document.body) return; const text = nice(msg); if (!text) return; const el = ensure(), tn = tone(String(msg), t);
+    (S.log || (S.log = [])).push({ at: Date.now(), text, tone: tn }); if (S.log.length > 40) S.log.shift(); /* the last notifications, for the checks (read only) */
     const same = S.items.find(x => x.text === text); if (same) { arm(same); same.node.classList.remove('bump'); void same.node.offsetWidth; same.node.classList.add('bump'); return; }
     const it = { id: ++S.seq, text, ms: ms || Math.min(9000, Math.max(2600, 1400 + text.length * 55)) };
     const n = document.createElement('div'); n.className = 'edt'; n.dataset.tone = tn; n.setAttribute('role', tn === 'bad' ? 'alert' : 'status');

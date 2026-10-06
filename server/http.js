@@ -90,6 +90,14 @@ export function createApi(store, opts = {}) {
       if (venues.of(room)) { const out = []; for (const p of room.passes) { if (p.status === 'ready' && !p.left && (!p.admit || p.admit.state === 'waiting') && await venues.linked(room, p)) { await rooms.admit(m[1], p.id); out.push(p.id); } } return ok({ admitted: out }); } // R415: a venue room lets in only guests whose account is made
       return ok({ admitted: await rooms.admitAll(m[1]) }); }],
     // R419 · the show's clock, relayed by the host's console, so a guest has it without the live video link
+    /* R422 · the watch link without a streaming service: the host posts what the show is doing (live, the bell, the top of the standings, whether a picture is published);
+       anyone with the watch link reads it and gets a receive-only token for the room's watch room (the program only, never a player's camera) */
+    ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/watch$/, async (m, req) => { host(req.headers, m[1]); const b = req.body || {}, top = Array.isArray(b.top) ? b.top.slice(0, 8).map(r => ({ n: String(r.n || '').slice(0, 40), net: Math.round(+r.net || 0), out: !!r.out })) : [];
+      await store.putDoc(m[1], 'watch', { live: !!b.live, started: !!b.started, ended: !!b.ended, bellAt: +b.bellAt || null, picture: !!b.picture, top, at: (opts.clock || (() => Date.now()))() }); return ok({ ok: true }); }],
+    ['GET', /^\/v1\/watch\/(rm_[0-9a-z]{10,32})$/, async m => { const room = await rooms.get(m[1]), w = await store.getDoc(room.id, 'watch'), now = (opts.clock || (() => Date.now()))(), fresh = w && now - w.at < 15000;
+      return ok({ room: { name: room.name, play: room.play, size: room.size, state: room.state, doorsAt: room.doorsAt || null, bellAt: room.bellAt || null, endedAt: room.endedAt || null }, show: fresh ? w : null, realtime: lk.ready }, 200, { 'cache-control': 'no-store' }); }],
+    ['POST', /^\/v1\/watch\/(rm_[0-9a-z]{10,32})\/realtime$/, async (m, req) => { limited(req, 'watch', Number(env.ED_WATCH_PER_HOUR) || 600, 3600e3); const room = await rooms.get(m[1]); if (['ended', 'closed'].includes(room.state)) throw new ApiError(409, 'room_over', 'this show has ended');
+      const id = 'viewer:' + Math.random().toString(36).slice(2, 12); return ok({ url: lk.url, token: lk.token({ roomId: room.id + '.watch', identity: id, name: 'Viewer', role: 'viewer', ttlSec: 4 * 3600 }), identity: id }); }],
     ['POST', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/clock$/, async (m, req) => { host(req.headers, m[1]); const b = req.body || {}; if (typeof b.leftMs !== 'number' || !b.seg) throw new ApiError(400, 'bad_clock', 'a clock needs a segment and the time left'); await store.putDoc(m[1], 'clock', { seg: String(b.seg).slice(0, 40), leftMs: Math.max(0, Math.min(86400e3, Math.round(b.leftMs))), playing: !!b.playing, onBreak: !!b.onBreak, air: b.air ? String(b.air).slice(0, 8) : null, at: (opts.clock || (() => Date.now()))() }); return ok({ ok: true }); }],
     // R415 · the venue: what the host's console reads, and the calls it makes (trading state at each bell, flatten, announce)
     ['GET', /^\/v1\/rooms\/(rm_[0-9a-z]{10,32})\/venue$/, async (m, req) => { host(req.headers, m[1]); const b = await venues.board(await rooms.get(m[1])); return ok({ board: b }); }],
@@ -105,6 +113,7 @@ export function createApi(store, opts = {}) {
       const c = bearer(req.headers); if (!c || c.r !== m[1] || !['host', 'seat'].includes(c.role)) throw new ApiError(403, 'not_in_room', 'only the host or a seated pass joins the room');
       const room = await rooms.get(m[1]); if (['ended', 'closed'].includes(room.state)) throw new ApiError(409, 'room_over', 'this room has ended');
       let identity, name;
+      if (c.role === 'host' && (req.body || {}).watch) return ok({ url: lk.url, token: lk.token({ roomId: room.id + '.watch', identity: 'program', name: 'Program', role: 'program' }), identity: 'program' }); /* R422: the program, into the watch room */
       if (c.role === 'host') { identity = 'host:' + c.sub; name = (room.seats.find(s => s.role === 'host') || {}).name || 'Host'; }
       else { const p = room.passes.find(x => x.id === c.sub); if (!p || p.status === 'revoked' || !p.seat || !['joined', 'ready'].includes(p.status)) throw new ApiError(403, 'not_seated', 'take your seat first'); identity = 'seat:' + p.seat; name = p.name; }
       return ok({ url: lk.url, token: lk.token({ roomId: room.id, identity, name, role: c.role }), identity });
@@ -159,7 +168,7 @@ export function createApi(store, opts = {}) {
   ];
 
   // R301 · the public pass site (earnduel-pass) answers only what an invitee needs; everything else is the host's, behind sign-in
-  const PUBLIC = [/^\/v1\/health$/, /^\/v1\/invites\//, /^\/v1\/rooms\/rm_[0-9a-z]{10,32}\/realtime$/, /^\/v1\/venues$/, /^\/v1\/venues\/[a-z0-9_-]{2,32}\/events$/, /^\/v1\/launch\/jwks\.json$/]; // R416: a venue's server and a guest's page reach these without a team sign-in; the events are signed on a deployment
+  const PUBLIC = [/^\/v1\/health$/, /^\/v1\/invites\//, /^\/v1\/watch\/rm_[0-9a-z]{10,32}(\/realtime)?$/ /* R422 */, /^\/v1\/rooms\/rm_[0-9a-z]{10,32}\/realtime$/, /^\/v1\/venues$/, /^\/v1\/venues\/[a-z0-9_-]{2,32}\/events$/, /^\/v1\/launch\/jwks\.json$/]; // R416: a venue's server and a guest's page reach these without a team sign-in; the events are signed on a deployment
   return async function handle(req) {
     const path = String(req.path || '/').replace(/\/+$/, '') || '/';
     req.headers = Object.fromEntries(Object.entries(req.headers || {}).map(([k, v]) => [k.toLowerCase(), v]));

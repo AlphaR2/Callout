@@ -18,13 +18,13 @@ var LK7 = (function(){
       s.onerror = () => { loading = null; rej(new Error('the live video library could not be loaded')); }; document.head.appendChild(s); });
     return loading; }
   /* a token for this room from the room service (bearer: the host's or the seat's capability) */
-  async function token(roomId, bearer){ const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
-    try { const r = await fetch('/v1/rooms/' + encodeURIComponent(roomId) + '/realtime', { method: 'POST', credentials: 'same-origin', signal: c.signal, headers: { accept: 'application/json', 'content-type': 'application/json', authorization: 'Bearer ' + bearer }, body: '{}' });
+  async function token(roomId, bearer, o){ o = o || {}; const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+    try { const r = await fetch(o.path || ('/v1/rooms/' + encodeURIComponent(roomId) + '/realtime'), { method: 'POST', credentials: 'same-origin', signal: c.signal, headers: Object.assign({ accept: 'application/json', 'content-type': 'application/json' }, bearer ? { authorization: 'Bearer ' + bearer } : {}), body: JSON.stringify(o.body || {}) }); /* R422: the watch room (o.body.watch for the host's program; o.path for a viewer, no bearer) */
       let b = {}; try { b = await r.json(); } catch (e) {}
       if (r.status !== 200) { const er = new Error((b.error && b.error.message) || ('the room service answered ' + r.status)); er.code = b.error && b.error.code; er.status = r.status; throw er; }
       return b; } finally { clearTimeout(t); } }
   /* join a room. o: { roomId, bearer, onState(state), onData(msg, from), onTrack(), adaptive } → { room, L, identity } */
-  async function join(o){ const L = await lib(), tk = await token(o.roomId, o.bearer);
+  async function join(o){ const L = await lib(), tk = await token(o.roomId, o.bearer, o);
     const room = new L.Room({ adaptiveStream: o.adaptive !== false, dynacast: true, disconnectOnPageLeave: true, reconnectPolicy: undefined });
     const E = L.RoomEvent, st = s => { try { o.onState && o.onState(s, room); } catch (e) {} }, tr = () => { try { o.onTrack && o.onTrack(room); } catch (e) {} };
     room.on(E.ConnectionStateChanged, s => st(String(s)))

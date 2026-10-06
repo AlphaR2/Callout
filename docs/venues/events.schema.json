@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://earnduel.superteam.ng/schema/venue-events-1.0.json",
+  "title": "EarnDuel venue events 1.0",
+  "description": "What a venue's server sends to EarnDuel at POST /v1/venues/<venue id>/events, as one event or a batch { events: [...] }, signed per RFC 9421 with Ed25519 (see vcp-1.0.md, Signing). Amounts are in the contest currency (USD, paper). Times are milliseconds since the Unix epoch, from the venue's server clock. EarnDuel ranks by realised profit: balance.snapshot must carry realized and fees.",
+  "oneOf": [
+    { "$ref": "#/$defs/event" },
+    { "type": "object", "required": ["events"], "additionalProperties": false,
+      "properties": { "events": { "type": "array", "minItems": 1, "maxItems": 500, "items": { "$ref": "#/$defs/event" } } } }
+  ],
+  "$defs": {
+    "money": { "type": "number", "description": "USD, at most 2 decimals are significant" },
+    "market": { "type": "string", "minLength": 1, "maxLength": 32, "description": "the market symbol from the venue's manifest, e.g. SOL-PERP" },
+    "side": { "enum": ["buy", "sell"] },
+    "posSide": { "enum": ["long", "short"] },
+    "position": {
+      "type": "object", "required": ["market", "side", "qty", "entry", "mark", "upnl"],
+      "properties": {
+        "market": { "$ref": "#/$defs/market" }, "side": { "$ref": "#/$defs/posSide" },
+        "qty": { "type": "number", "exclusiveMinimum": 0 }, "entry": { "type": "number" }, "mark": { "type": "number" },
+        "upnl": { "$ref": "#/$defs/money" }, "lev": { "type": "number", "minimum": 1 }, "margin": { "$ref": "#/$defs/money" },
+        "tp": { "type": ["number", "null"] }, "sl": { "type": ["number", "null"] }
+      }
+    },
+    "envelope": {
+      "type": "object",
+      "required": ["id", "type", "account", "contest", "seat", "seq", "ts", "data"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "description": "unique per event; makes a retry safe" },
+        "type": { "type": "string" },
+        "account": { "type": "string", "minLength": 1, "maxLength": 64, "description": "the contest account (one per seat per contest), the same value as the launch token's sub" },
+        "contest": { "type": "string", "pattern": "^rm_[0-9a-z]{10,32}$", "description": "EarnDuel's contest id" },
+        "seat": { "type": "string", "pattern": "^C-[0-9]{2}$" },
+        "handle": { "type": "string", "maxLength": 48, "description": "the player's public handle" },
+        "seq": { "type": "integer", "minimum": 1, "description": "per account: 1, 2, 3 … with no gaps, across every event type" },
+        "ts": { "type": "integer", "minimum": 0 },
+        "data": { "type": "object" }
+      }
+    },
+    "event": {
+      "allOf": [{ "$ref": "#/$defs/envelope" }],
+      "oneOf": [
+        { "properties": { "type": { "const": "account.funded" }, "data": { "type": "object", "required": ["start", "currency"],
+            "properties": { "start": { "$ref": "#/$defs/money" }, "currency": { "const": "USD" }, "kind": { "type": "string" },
+              "player": { "type": "string", "maxLength": 64, "description": "the player's anonymous venue id from linking, so EarnDuel can tie the contest account to the linked player" } } } } },
+        { "properties": { "type": { "const": "order.placed" }, "data": { "type": "object", "required": ["order", "market", "side", "type", "qty"],
+            "properties": { "order": { "type": "string" }, "market": { "$ref": "#/$defs/market" }, "side": { "$ref": "#/$defs/side" }, "type": { "enum": ["market", "limit"] },
+              "qty": { "type": "number", "exclusiveMinimum": 0 }, "price": { "type": ["number", "null"] }, "lev": { "type": "number", "minimum": 1 } } } } },
+        { "properties": { "type": { "const": "order.rejected" }, "data": { "type": "object", "required": ["reason"],
+            "properties": { "reason": { "type": "string", "maxLength": 64 }, "market": { "$ref": "#/$defs/market" }, "side": { "$ref": "#/$defs/side" }, "qty": { "type": "number" } } } } },
+        { "properties": { "type": { "const": "order.filled" }, "data": { "type": "object", "required": ["fill", "order", "market", "side", "qty", "price", "fee", "realized"],
+            "properties": { "fill": { "type": "string" }, "order": { "type": "string" }, "market": { "$ref": "#/$defs/market" }, "side": { "$ref": "#/$defs/side" },
+              "qty": { "type": "number", "exclusiveMinimum": 0 }, "price": { "type": "number", "exclusiveMinimum": 0 }, "fee": { "$ref": "#/$defs/money" },
+              "effect": { "enum": ["open", "add", "reduce", "close", "flip"] }, "realized": { "$ref": "#/$defs/money", "description": "profit realised by this fill, before its fee; 0 when it only opens" },
+              "balance": { "$ref": "#/$defs/money", "description": "cash balance after the fill" } } } } },
+        { "properties": { "type": { "const": "position.closed" }, "data": { "type": "object", "required": ["market", "side", "qty", "entry", "exit", "realized"],
+            "properties": { "market": { "$ref": "#/$defs/market" }, "side": { "$ref": "#/$defs/posSide" }, "qty": { "type": "number", "exclusiveMinimum": 0 },
+              "entry": { "type": "number" }, "exit": { "type": "number" }, "realized": { "$ref": "#/$defs/money" }, "at": { "type": "integer" },
+              "trigger": { "enum": ["player", "take_profit", "stop", "flatten", "seat_out", "liquidation"] } } } } },
+        { "properties": { "type": { "const": "balance.snapshot" }, "data": { "type": "object", "required": ["start", "equity", "balance", "unrealized", "realized", "fees"],
+            "properties": { "start": { "$ref": "#/$defs/money" }, "equity": { "$ref": "#/$defs/money" }, "balance": { "$ref": "#/$defs/money" }, "unrealized": { "$ref": "#/$defs/money" },
+              "margin": { "$ref": "#/$defs/money" }, "realized": { "$ref": "#/$defs/money", "description": "total realised in this contest, before fees" }, "fees": { "$ref": "#/$defs/money", "description": "total fees paid in this contest" } } } } },
+        { "properties": { "type": { "const": "position.snapshot" }, "data": { "type": "object", "required": ["positions"],
+            "properties": { "positions": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/position" } } } } } }
+      ]
+    }
+  }
+}

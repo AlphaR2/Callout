@@ -149,3 +149,23 @@ test('the host relays the show clock; a guest reads it with its age; a stale or 
   t += 2500; const c = (await call('GET', `/v1/invites/${g.token}`)).body.clock; assert.deepEqual([c.seg, c.leftMs, c.playing, c.onAir, c.age], ['FINAL', 1_800_000, true, true, 2500]);
   t += 40_000; assert.equal((await call('GET', `/v1/invites/${g.token}`)).body.clock, undefined, 'a clock the host stopped sending is not shown');
 });
+
+// R422 · the watch link without a streaming service: the host posts the show's state; anyone with the link reads it and gets a
+// receive-only token for the room's watch room (never the players' room)
+test('the watch state is the host\'s to post and anyone\'s to read; a viewer token is receive-only and for the watch room', async () => {
+  let t = 1_800_000_000_000; const env = { ED_ALLOW_DEV_HOST: '1', LIVEKIT_URL: 'wss://lk.example', LIVEKIT_API_KEY: 'test-key', LIVEKIT_API_SECRET: 'test-only-livekit-secret-0123456789' };
+  const api = createApi(memoryStore(), { env, clock: () => t });
+  const call = (m, p, b, tok) => api({ method: m, path: p, body: b, headers: tok ? { authorization: 'Bearer ' + tok } : {} });
+  const claims = tk => JSON.parse(Buffer.from(tk.split('.')[1], 'base64url').toString());
+  const { room, hostToken: H } = (await call('POST', '/v1/rooms', { name: 'Watch', play: 'paper', size: 2 })).body; const g = (await call('POST', `/v1/rooms/${room.id}/invites`, { name: 'Ada' }, H)).body.pass;
+  let w = (await call('GET', `/v1/watch/${room.id}`)).body; assert.equal(w.room.name, 'Watch'); assert.equal(w.show, null, 'nothing posted yet');
+  assert.equal((await call('POST', `/v1/rooms/${room.id}/watch`, { live: true }, g.token)).status, 403, 'only the host posts the show');
+  assert.equal((await call('POST', `/v1/rooms/${room.id}/watch`, { live: true, started: true, picture: true, top: [{ n: 'Ada', net: 12.4 }, { n: 'Ben', net: -3 }] }, H)).status, 200);
+  w = (await call('GET', `/v1/watch/${room.id}`)).body; assert.deepEqual([w.show.live, w.show.picture, w.show.top[0]], [true, true, { n: 'Ada', net: 12, out: false }]);
+  t += 20_000; assert.equal((await call('GET', `/v1/watch/${room.id}`)).body.show, null, 'a show the host stopped posting is not shown');
+  const v = (await call('POST', `/v1/watch/${room.id}/realtime`)).body, vc = claims(v.token);
+  assert.equal(vc.video.room, room.id + '.watch', 'a viewer joins the watch room, never the players\' room'); assert.deepEqual([vc.video.canPublish, vc.video.canPublishData, vc.video.canSubscribe, vc.video.hidden], [false, false, true, true]);
+  const pr = (await call('POST', `/v1/rooms/${room.id}/realtime`, { watch: true }, H)).body, pc = claims(pr.token);
+  assert.deepEqual([pc.video.room, pc.sub, pc.video.canSubscribe, pc.video.canPublishSources], [room.id + '.watch', 'program', false, ['camera', 'microphone']], 'the host publishes only the program there');
+  const hc = claims((await call('POST', `/v1/rooms/${room.id}/realtime`, {}, H)).body.token); assert.equal(hc.video.room, room.id, 'the host\'s own token stays in the players\' room');
+});

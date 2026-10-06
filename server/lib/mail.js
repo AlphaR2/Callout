@@ -38,7 +38,7 @@ export function mailService(env = process.env, fetchImpl = globalThis.fetch, out
 }
 
 const FMT = { paper: 'Paper', floor: 'Open Floor', canvas: 'Venues' };
-const formatOf = room => room.play === 'canvas' && room.drum && room.drum.venue === 'reference' ? 'Paper' : (FMT[room.play] || 'Live trading contest'); /* R419: Paper on a player's own device is EarnDuel Paper */
+const formatOf = room => (FMT[room.play] || 'Live trading contest'); /* R424: Paper is one format, never a venue */
 const F_BODY = "-apple-system,'Segoe UI',Helvetica,Arial,sans-serif", F_MONO = 'ui-monospace,Menlo,Consolas,monospace';
 /** R408 · the pass email: the details first, then the boarding pass itself (the console's artwork, as an inline image).
  *  Only facts the room gives (standing rule 6). Times are the room's, in the host's time zone and labelled with it. */

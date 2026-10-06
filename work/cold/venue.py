@@ -1,8 +1,8 @@
 # THE VENUE WALK (teammate line, R415). A host and two guests, each in a brand-new browser profile, on the dev server
-# (scripts/dev-restart.sh: app 4173, pass site 4174, LiveKit, and the EarnDuel Paper on 4175). Only what is on screen drives
+# (scripts/dev-restart.sh: app 4173, pass site 4174, LiveKit, and the Test venue on 4175). Only what is on screen drives
 # the flow. The guests trade for real inside the venue's own widget (an iframe on another origin); EarnDuel's console scores
 # what the venue reports.
-#   host: New contest → Where it trades: a venue → NectarFi waits, the EarnDuel Paper is ready → Create → passes (two guests)
+#   host: New contest → Where it trades: a venue → NectarFi waits, the Test venue is ready → Create → passes (two guests)
 #   guests: pass → Take my seat → Your venue: create my contest account → camera setup → I'm ready
 #   host: Door → Accept all → Go live → bell → the round opens trading
 #   guests: trade in the widget (Long, Short, a refused order) → the host's Guests tab and leaderboard follow
@@ -40,6 +40,7 @@ def ticking(what, host, ad):
     for i, n in enumerate(('host', 'guest', 'venue')): check('%s: the %s clock counts down' % (what, n), a[i] and b[i] and a[i] != b[i] and re.search(r'\d+\s*:\s*\d\d', b[i] or ''), '%s → %s' % (a[i], b[i]))
 with sync_playwright() as p:
     host_ctx = p.chromium.launch_persistent_context(profile('host'), viewport={'width': W, 'height': H}, args=ARGS, permissions=['camera', 'microphone'])
+    host_ctx.add_init_script("try { localStorage.setItem('ed.dev.venues', '1') } catch (e) {}")  # R421: the test venue is a developer's option
     host = host_ctx.pages[0]; host.on('pageerror', lambda e: ERR.append('host pageerror: ' + str(e)[:200]))
     G = {}
     for n in ('ada', 'ben'):
@@ -52,14 +53,15 @@ with sync_playwright() as p:
         host.get_by_role('button', name='New contest').first.click(); host.wait_for_timeout(800)
         d = host.get_by_role('dialog', name='New contest'); S['d'] = d
         shot(host, 'new contest where it trades')
-        pc = d.get_by_role('radio', name=re.compile('^Paper')); check('Paper says players trade in EarnDuel Paper', pc.get_by_text(re.compile('EarnDuel Paper')).is_visible()); d.get_by_role('radio', name=re.compile('^A venue')).click(); host.wait_for_timeout(500); shot(host, 'new contest venue cards')
+        check('the Paper card is EarnDuel\'s own Paper (no venue named)', 'Test venue' not in d.get_by_role('radio', name=re.compile('^Paper')).inner_text())
+        d.get_by_role('radio', name=re.compile('^A venue')).click(); host.wait_for_timeout(500); shot(host, 'new contest venue cards')
         nf = d.get_by_role('radio', name=re.compile('NectarFi'))
         check('NectarFi is listed and says it is awaiting the partner', nf.count() == 1 and nf.get_by_text('Awaiting partner').is_visible())
         nf.click(force=True); host.wait_for_timeout(400)
         check('clicking NectarFi does not make it the venue', host.evaluate("__V7.venueNow().id") != 'nectarfi')
-        check('a partner venue is the only card under A venue (EarnDuel Paper is the Paper card)', d.get_by_role('radio', name=re.compile('EarnDuel Paper')).count() == 0 or d.locator('.rm-venues').get_by_text('EarnDuel Paper').count() == 0)
-        d.get_by_role('radio', name=re.compile('^Paper')).click(); host.wait_for_timeout(400); shot(host, 'new contest paper selected')
-        check('Paper is selected and the venue behind it is EarnDuel Paper', d.get_by_role('radio', name=re.compile('^Paper')).get_attribute('aria-checked') == 'true' and host.evaluate("__V7.venueNow().name") == 'EarnDuel Paper', host.evaluate("JSON.stringify(__V7.venueNow())"))
+        tv = d.get_by_role('radio', name=re.compile('Test venue')); check('on a developer browser the test venue is listed under A venue', tv.count() == 1)
+        tv.click(); host.wait_for_timeout(400); shot(host, 'new contest test venue selected')
+        check('the test venue is the venue', host.evaluate("__V7.venueNow().id") == 'reference', host.evaluate("JSON.stringify(__V7.venueNow())"))
         check('a venue contest is host only', d.get_by_text(re.compile('players hold the venue accounts')).first.is_visible())
         f = d.get_by_role('listbox', name='FIELD'); f.focus(); host.keyboard.press('Home'); host.keyboard.press('ArrowDown'); host.wait_for_timeout(300)
         d.get_by_role('textbox', name='Name').fill('Venue Night'); d.get_by_role('button', name='Create the room').click(); host.wait_for_timeout(1500)
@@ -79,7 +81,7 @@ with sync_playwright() as p:
         for n, pg in G.items():
             pg.goto(S['link_' + n]); pg.wait_for_timeout(2500); pg.get_by_role('button', name='Take my seat').click(); pg.wait_for_timeout(2500)
         shot(G['ada'], 'ada your venue'); shot(G['ben'], 'ben your venue phone')
-        check('after taking the seat the guest is asked for their venue account first', G['ada'].get_by_role('heading', name=re.compile('Set up your EarnDuel Paper account')).is_visible())
+        check('after taking the seat the guest is asked for their venue account first', G['ada'].get_by_role('heading', name=re.compile('Set up your Test venue account')).is_visible())
         check('the steps name the venue', G['ada'].get_by_text('Your venue').first.is_visible())
         check('I\'m ready is not reachable before the account exists', G['ada'].get_by_role('button', name='I’m ready').count() == 0)
         for n, pg in G.items():
@@ -94,11 +96,11 @@ with sync_playwright() as p:
 
     def door():
         d = S['d']; host.wait_for_timeout(3000); d.get_by_role('tab', name=re.compile('^Guests')).click(); host.wait_for_timeout(500); shot(host, 'host guests tab with venue')
-        check('the host sees each guest\'s venue account', d.get_by_text(re.compile('EarnDuel Paper · funded \\$10,000')).count() >= 1, d.locator('.rm-gl2').inner_text()[:200].replace('\n', ' | '))
+        check('the host sees each guest\'s venue account', d.get_by_text(re.compile('Test venue · funded \\$10,000')).count() >= 1, d.locator('.rm-gl2').inner_text()[:200].replace('\n', ' | '))
         d.get_by_role('tab', name=re.compile('^Door')).click(); host.wait_for_timeout(1500); d.get_by_role('button', name=re.compile('^Accept all')).click(); host.wait_for_timeout(3500)
         check('both guests are in', all(pg.get_by_text(re.compile('^You’re in$')).first.is_visible() for pg in G.values()))
         d.get_by_role('button', name=re.compile('^Next: Go live')).click(); host.wait_for_timeout(600); shot(host, 'go live summary')
-        check('the summary names the venue', d.get_by_text('EarnDuel Paper').first.is_visible())
+        check('the summary names the venue', d.get_by_text('Test venue').first.is_visible())
         d.get_by_role('button', name=re.compile('^Go live')).click(); host.wait_for_timeout(5000); shot(host, 'doors open')
     phase('host: accept and go live', door, host)
 

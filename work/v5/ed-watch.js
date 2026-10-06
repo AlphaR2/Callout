@@ -25,8 +25,9 @@ var WATCH7 = (function(){
   function sched(){ try { if (typeof DOORS7 !== 'undefined') { const w = DOORS7.when(); if (w) return { doors: w.doors, bell: w.bell }; } } catch (e) {} return null; }
   function info(){ const v = V(); if (!v) return null; const c = v.contest(); let id = c.id; try { id = v.ensureId(); } catch (e) {}
     const sc = sched(), cfg = typeof WHIP7 !== 'undefined' ? WHIP7.cfg() : {}; let runtime = null; try { runtime = Math.round(v.schedule().runtime / 60000); } catch (e) {}
-    return { id, name: c.name || '', play: c.play && c.play !== 'reveal' ? c.play : '', seats: c.size, host: 'Hosted on EarnDuel', bell: sc ? sc.bell : null, doors: sc ? sc.doors : null, runtime, playback: cfg.playback || '' }; }
-  function link(i){ i = i || info(); if (!i) return ''; const q = new URLSearchParams(); q.set('watch', i.id); q.set('n', i.name); q.set('f', i.play); q.set('s', String(i.seats || '')); if (i.bell) q.set('t', String(i.bell)); if (i.doors) q.set('d', String(i.doors)); if (i.runtime) q.set('r', String(i.runtime)); if (i.playback) q.set('v', i.playback);
+    let rm = ''; try { const r = typeof ROOM7 !== 'undefined' ? ROOM7.cur() : null; rm = r && r.net && r.net.id || ''; } catch (e) {}
+    return { id, name: c.name || '', play: c.play && c.play !== 'reveal' ? c.play : '', seats: c.size, host: 'Hosted on EarnDuel', bell: sc ? sc.bell : null, doors: sc ? sc.doors : null, runtime, playback: cfg.playback || '', rm }; }
+  function link(i){ i = i || info(); if (!i) return ''; const q = new URLSearchParams(); q.set('watch', i.id); q.set('n', i.name); q.set('f', i.play); q.set('s', String(i.seats || '')); if (i.bell) q.set('t', String(i.bell)); if (i.doors) q.set('d', String(i.doors)); if (i.runtime) q.set('r', String(i.runtime)); if (i.playback) q.set('v', i.playback); if (i.rm) q.set('rm', i.rm); /* R422: the room on the service, for the live state and the picture */
     return base() + '#' + q.toString(); }
   function when(ms){ try { return new Date(ms).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
   function messages(i){ const L = link(i), at = i.bell ? when(i.bell) : 'soon', fmt = FMT[i.play] || 'Reveal';
@@ -47,7 +48,7 @@ var WATCH7 = (function(){
     return '<div class="w7-h"><b>Watch link</b><span class="w7-pill">' + (i.bell ? 'BELL ' + esc(when(i.bell).toUpperCase()) : 'INSTANT · STARTS AT YOUR BELL') + '</span></div>'
       + '<input class="w7-url" readonly value="' + esc(L) + '" aria-label="Watch link" onclick="this.select()">'
       + '<div class="w7-row"><button data-w7="copy">Copy</button><button data-w7="open">Open</button><button data-w7="kit" class="pri">Share kit</button></div>'
-      + (isPublic() ? '' : '<p class="w7-warn">Preview link: it points at this file. Set the public watch page address in the share kit before you send it.</p>') + '<p class="w7-n">Public · read-only · no keys inside. Stream out: <b data-s="' + esc(st) + '">' + esc(st === 'live' ? 'streaming' : st === 'off' ? (WHIP7.ready() ? 'ready, starts at Go live' : 'not set') : st) + '</b></p>'; }
+      + (isPublic() ? '' : '<p class="w7-warn">Preview link: it points at this file. Set the public watch page address in the share kit before you send it.</p>') + (i.rm && typeof ROOMNET7 !== 'undefined' && ROOMNET7.realtime ? '<p class="w7-n">Public · read-only · no keys inside. Picture: <b>' + (NW.v ? 'live on the watch page' : 'starts when you go live') + '</b> · over EarnDuel’s video link, the program only</p>' : '<p class="w7-n">Public · read-only · no keys inside. Stream out: <b data-s="' + esc(st) + '">' + esc(st === 'live' ? 'streaming' : st === 'off' ? (WHIP7.ready() ? 'ready, starts at Go live' : 'not set') : st) + '</b></p>'); }
   function kitHTML(i){ const c = typeof WHIP7 !== 'undefined' ? WHIP7.cfg() : {}, S2 = typeof WHIP7 !== 'undefined' ? WHIP7._S : {};
     return '<div class="w7-k"><div class="w7-kh"><div><i>SHARE KIT</i><b>' + esc(i.name) + '</b></div><button data-w7="close" class="w7-x">Close</button></div>'
       + '<label class="w7-l">The watch link</label><div class="w7-row"><input class="w7-url" readonly value="' + esc(link(i)) + '" onclick="this.select()"><button data-w7="copy" class="pri">Copy</button></div>'
@@ -72,13 +73,13 @@ var WATCH7 = (function(){
 
   /* ---------- the viewer: the watch page ---------- */
   function isWatch(){ return /^#watch=/.test(location.hash); }
-  function params(){ const q = new URLSearchParams(location.hash.slice(1)); return { id: q.get('watch'), name: q.get('n') || '', play: q.get('f') || '', seats: q.get('s'), bell: +q.get('t') || null, doors: +q.get('d') || null, runtime: +q.get('r') || null, playback: q.get('v') || '' }; }
+  function params(){ const q = new URLSearchParams(location.hash.slice(1)); return { id: q.get('watch'), name: q.get('n') || '', play: q.get('f') || '', seats: q.get('s'), bell: +q.get('t') || null, doors: +q.get('d') || null, runtime: +q.get('r') || null, playback: q.get('v') || '', rm: /^rm_[0-9a-z]{10,32}$/.test(q.get('rm') || '') ? q.get('rm') : '' }; }
   function dhms(ms){ const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (d ? d + 'd ' : '') + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); }
   function pageHTML(p){ return '<div class="w7p"><header><span class="w7p-mark" aria-hidden="true"></span><b>EarnDuel</b><span class="w7p-live" data-k="state">SCHEDULED</span></header>'
       + '<section class="w7p-hero"><i>' + (FMT[p.play] ? esc(FMT[p.play].toUpperCase()) + ' · ' : '') + (p.seats ? esc(p.seats) + ' TRADERS · ' : '') + 'LIVE TRADING CONTEST</i><h1>' + esc(p.name || 'Live trading contest') + '</h1>'
       + '<div class="w7p-player"><video id="w7Vid" playsinline controls muted hidden></video><div class="w7p-slate" data-k="slate"><span>First bell in</span><b data-k="cd">' + (p.bell ? dhms(p.bell - Date.now()) : 'soon') + '</b><em data-k="when">' + (p.bell ? esc(when(p.bell)) : 'The host rings the bell when every seat is ready') + '</em></div></div>'
       + '<div class="w7p-act"><button data-w7v="sound" data-k="sound" hidden>Sound on</button><button data-w7v="full" data-k="full" hidden>Full screen</button><button data-w7v="cal" class="pri">Add to calendar</button><button data-w7v="remind">Remind me here</button><button data-w7v="copy">Copy link</button></div>'
-      + '<p class="w7p-n" data-k="note">' + (p.playback ? 'The stream plays here when the host goes live.' : 'The stream plays here when the host goes live. This link was shared before streaming was connected; it still counts you down to the bell.') + '</p></section>'
+      + '<p class="w7p-n" data-k="note">' + (p.playback || p.rm ? 'The stream plays here when the host goes live.' : 'The stream plays here when the host goes live. This link was shared before streaming was connected; it still counts you down to the bell.') + '</p></section>'
       + '<section class="w7p-sch"><h2>The schedule</h2>' + (p.doors ? '<div><b>Doors</b><span>' + esc(when(p.doors)) + '</span></div>' : '') + '<div><b>First bell</b><span>' + (p.bell ? esc(when(p.bell)) : 'When the host rings it') + '</span></div>' + (p.runtime ? '<div><b>Runtime</b><span>about ' + p.runtime + ' minutes · rounds, breaks, the final</span></div>' : '') + '<div><b>Rules</b><span>Ranked by EarnDuel Score · only verified fills inside the contest window count</span></div></section>'
       + '<footer>Watch-only link · no account needed · reminders: the calendar invite alerts 2 days, 1 hour and 30 minutes before</footer></div>'; }
   function play(p){ const v = document.getElementById('w7Vid'); if (!v || !p.playback) return; const u = p.playback;
@@ -110,10 +111,26 @@ var WATCH7 = (function(){
   /* host side */
   const H = { peers: new Map(), cv: null, cs: null, last: '' };
   function hostState(){ const v = V(); if (!v || !v.host()) return null; const c = v.contest(), u = v.ui(), i = info(); if (!i) return null;
-    let top = []; try { const rs = (v.hp && v.hp.rows()) || []; top = rs.slice(0, 6).map(r => ({ n: r.seat.human ? 'Host' : r.seat.name, net: Math.round(r.book.net || 0), out: !!r.out })); } catch (e) {}
+    let top = []; try { const rs = (typeof STAGEGRID !== 'undefined' && STAGEGRID.rows && STAGEGRID.rows().length ? STAGEGRID.rows() : null) || (v.hp && v.hp.rows()) || []; /* R422: the stage's own standings (Paper's and a venue's included) */ top = rs.slice(0, 6).map(r => ({ n: r.seat.human ? 'Host' : r.seat.name, net: Math.round(r.book.net || 0), out: !!r.out })); } catch (e) {}
     let cd = 0; try { cd = typeof DOORS7 !== 'undefined' ? DOORS7.counting() : 0; } catch (e) {}
     return { t: 'state', id: i.id, at: Date.now(), name: i.name, play: i.play, live: !!u.live, started: c.startedAt !== null, ended: c.endedAt !== null, bellAt: cd > 0 ? Date.now() + cd : null, top, picture: !!(v.comp && v.comp() && v.comp().cv) }; }
-  function hostTick(){ const s = hostState(); if (!s) return; post(s); try { localStorage.setItem('ed.watch.live.' + s.id, JSON.stringify(s)); } catch (e) {} }
+  function hostTick(){ const s = hostState(); if (!s) return; post(s); try { localStorage.setItem('ed.watch.live.' + s.id, JSON.stringify(s)); } catch (e) {} try { netHost(s); } catch (e) {} }
+  /* R422 · the watch link on other devices without a streaming service: the show's state goes to the room service, and while the
+     show is live the program (the same canvas and sound the take records) is published into the room's watch room on LiveKit,
+     where a viewer can only receive it. Players never receive it (they are in the players' room), viewers never see a player's camera. */
+  const NW = { at: 0, room: null, L: null, joining: false, v: null, a: null, retryAt: 0, err: '' };
+  const netRoom = () => { try { const r = typeof ROOM7 !== 'undefined' ? ROOM7.cur() : null; return r && r.net && /^https?:$/.test(location.protocol) ? r : null; } catch (e) { return null; } };
+  async function netHost(s){ const r = netRoom(); if (!r) return;
+    if (Date.now() - NW.at >= 2000) { NW.at = Date.now(); fetch('/v1/rooms/' + r.net.id + '/watch', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + r.net.host }, body: JSON.stringify({ live: s.live, started: s.started, ended: s.ended, bellAt: s.bellAt, top: s.top, picture: !!(NW.room && NW.v) }) }).catch(() => {}); }
+    const want = s.live && !s.ended && typeof ROOMNET7 !== 'undefined' && ROOMNET7.realtime && typeof LK7 !== 'undefined';
+    if (!want) { if (NW.room) { try { NW.room.disconnect(); } catch (e) {} NW.room = null; NW.v = NW.a = null; } return; }
+    if (!NW.room) { if (NW.joining || Date.now() < NW.retryAt) return; NW.joining = true;
+      try { const j = await LK7.join({ roomId: r.net.id, bearer: r.net.host, body: { watch: true }, adaptive: false, onState: st => { if (st === 'disconnected') { NW.room = null; NW.v = NW.a = null; } } }); NW.room = j.room; NW.L = j.L; NW.err = ''; }
+      catch (e) { NW.err = (e && e.message) || 'could not join'; NW.retryAt = Date.now() + 15000; } finally { NW.joining = false; } return; }
+    const st = pic(), vt = st && st.getVideoTracks()[0], lp = NW.room.localParticipant, L = NW.L;
+    if (vt && NW.v !== vt) { const old = NW.v; NW.v = vt; try { if (old) await lp.unpublishTrack(old, false); await lp.publishTrack(vt, { source: L.Track.Source.Camera, name: 'program', simulcast: false, videoEncoding: { maxBitrate: 5000000, maxFramerate: 30 } }); } catch (e) { NW.v = null; NW.err = 'the program did not publish'; } }
+    let at = null; try { at = V().recAudio && V().recAudio(); } catch (e) {}
+    if (at && at.readyState === 'live' && NW.a !== at) { const old = NW.a; NW.a = at; try { if (old) await lp.unpublishTrack(old, false); await lp.publishTrack(at, { source: L.Track.Source.Microphone, name: 'program-sound' }); } catch (e) { NW.a = null; } } }
   function pic(){ const v = V(); const cv = v && v.comp && v.comp() && v.comp().cv; if (!cv) return null; if (H.cv !== cv) { H.cv = cv; H.cs = cv.captureStream(30); } return H.cs; }
   async function hostHello(m){ const s = hostState(); if (!s || m.id !== s.id || !s.live) return; const st = pic(); if (!st) { post({ t: 'nopic', vid: m.vid }); return; }
     const old = H.peers.get(m.vid); if (old) { try { old.close(); } catch (e) {} }
@@ -131,17 +148,33 @@ var WATCH7 = (function(){
     else if (s.started && !s.ended) { if (lab) lab.textContent = 'Live now'; if (cd) cd.textContent = 'LIVE'; if (wn) wn.textContent = W.got ? '' : (s.picture ? 'The picture is on its way' : 'The host is live; the picture starts with the take'); }
     else if (s.live) { if (lab) lab.textContent = 'Doors open'; if (cd) cd.textContent = 'Soon'; if (wn) wn.textContent = 'The host is on air and rings the bell when every seat is ready'; }
     else if (s.ended) { if (lab) lab.textContent = 'Finished'; if (cd) cd.textContent = 'Done'; if (wn) wn.textContent = 'The replay comes with the contest service'; }
-    if (note && !p.playback) note.textContent = W.got ? 'Playing from the host’s computer (same-computer preview). People on other devices see it once the host sets stream-out.' : 'Live updates from the host. The picture plays here when the host is live' + (location.protocol === 'file:' ? ' on this computer; people on other devices see it once stream-out is set.' : '.');
+    if (note && !p.playback) note.textContent = W.lk ? 'Live from the host.' : W.got ? 'Playing from the host’s computer (same-computer preview). People on other devices see it once the host sets stream-out.' : 'Live updates from the host. The picture plays here when the host is live' + (location.protocol === 'file:' ? ' on this computer; people on other devices see it once stream-out is set.' : '.');
     let box = S.page.querySelector('[data-k="board"]'); if (!box) { const sec = document.createElement('section'); sec.className = 'w7p-sch'; sec.innerHTML = '<h2>Standings · on the broadcast delay</h2><div data-k="board"></div>'; const sch = S.page.querySelector('.w7p-sch'); sch.parentElement.insertBefore(sec, sch); box = sec.querySelector('[data-k="board"]'); }
     const rows = (s.top || []).map((r, i) => '<div><b>' + (i + 1) + ' · ' + esc(r.n) + '</b><span>' + (r.out ? 'out' : (r.net > 0 ? '+$' : r.net < 0 ? '−$' : '$') + Math.abs(r.net).toLocaleString('en-US')) + '</span></div>').join('');
     box.innerHTML = rows || '<div><b>Waiting for the bell</b><span>The standings appear at round one</span></div>'; box.parentElement.hidden = !s.started;
-    if (!p.playback && s.live && !W.got && Date.now() - W.helloAt > 3000) { W.helloAt = Date.now(); post({ t: 'hello', vid: W.vid, id: p.id }); } }
+    if (!p.playback && !p.rm && s.live && !W.got && Date.now() - W.helloAt > 3000) { W.helloAt = Date.now(); post({ t: 'hello', vid: W.vid, id: p.id }); } }
   async function viewerOffer(p, m){ if (m.vid !== W.vid) return; try { if (W.pc) W.pc.close(); } catch (e) {} const pc = W.pc = new RTCPeerConnection({ bundlePolicy: 'max-bundle' }), v = document.getElementById('w7Vid');
     pc.ontrack = e => { const ms = v.srcObject instanceof MediaStream ? v.srcObject : new MediaStream(); if (!ms.getTracks().includes(e.track)) ms.addTrack(e.track); if (v.srcObject !== ms) v.srcObject = ms; v.muted = true; v.play().catch(() => {}); };
     v.addEventListener('playing', () => { W.got = true; v.hidden = false; S.page.querySelectorAll('[data-k="sound"],[data-k="full"]').forEach(x => { x.hidden = false; }); const sl = S.page.querySelector('[data-k="slate"]'); if (sl) sl.hidden = true; if (W.state) viewerApply(p, W.state); }, { once: true });
     pc.addEventListener('connectionstatechange', () => { if (/failed|disconnected|closed/.test(pc.connectionState)) { W.got = false; v.hidden = true; S.page.querySelectorAll('[data-k="sound"],[data-k="full"]').forEach(x => { x.hidden = true; }); const sl = S.page.querySelector('[data-k="slate"]'); if (sl) sl.hidden = false; } });
     await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp }); await pc.setLocalDescription(await pc.createAnswer()); await gather(pc); post({ t: 'answer', vid: W.vid, sdp: pc.localDescription.sdp }); }
-  function viewerInit(p){ listen(m => { if (m.t === 'state') viewerApply(p, m); else if (m.t === 'offer') viewerOffer(p, m); });
+  /* R422 · a viewer on any device: the show's state from the room service, the picture from the watch room */
+  const WL = { room: null, L: null, joining: false, retryAt: 0 };
+  function lkShow(){ const v = document.getElementById('w7Vid'); if (!WL.room || !v) return; const pt = WL.room.remoteParticipants.get('program'), L = WL.L; if (!pt) return;
+    const vs = LK7.stream(pt, L.Track.Source.Camera, L), as = LK7.stream(pt, L.Track.Source.Microphone, L); if (!vs) return;
+    const want = [vs.getVideoTracks()[0], as && as.getAudioTracks()[0]].filter(Boolean), cur = v.srcObject instanceof MediaStream ? v.srcObject.getTracks() : [];
+    if (want.length === cur.length && want.every(t => cur.includes(t))) return; v.srcObject = new MediaStream(want); if (!v._edLK) { v._edLK = true; v.muted = true; }
+    v.addEventListener('playing', () => { W.got = true; W.lk = true; v.hidden = false; S.page.querySelectorAll('[data-k="sound"],[data-k="full"]').forEach(x => { x.hidden = false; }); const sl = S.page.querySelector('[data-k="slate"]'); if (sl) sl.hidden = true; }, { once: true }); v.play().catch(() => {}); }
+  async function lkJoin(p){ if (WL.room || WL.joining || Date.now() < WL.retryAt) return; WL.joining = true;
+    try { const j = await LK7.join({ roomId: p.rm, path: '/v1/watch/' + encodeURIComponent(p.rm) + '/realtime', adaptive: true, onTrack: () => { try { lkShow(); } catch (e) {} }, onState: st => { if (st === 'disconnected') { WL.room = null; W.got = false; } } }); WL.room = j.room; WL.L = j.L; lkShow(); }
+    catch (e) { WL.retryAt = Date.now() + 10000; } finally { WL.joining = false; } }
+  function netViewer(p){ if (!p.rm || !/^https?:$/.test(location.protocol)) return; const poll = () => fetch('/v1/watch/' + encodeURIComponent(p.rm), { headers: { accept: 'application/json' } }).then(r => r.ok ? r.json() : null).then(b => { if (!b) return;
+      const sh = b.show, ended = b.room.state === 'ended' || b.room.state === 'closed' || !!(sh && sh.ended);
+      const s = sh ? Object.assign({}, sh, { t: 'state', id: p.id, at: Date.now(), ended }) : { t: 'state', id: p.id, at: Date.now(), live: b.room.state !== 'draft' && !ended, started: !!b.room.bellAt && !ended, ended, top: [] };
+      if (!(W.state && W.state.at > s.at - 1000 && !W.lk && W.got)) viewerApply(p, s);
+      if (sh && sh.picture && s.live && !ended && b.realtime) lkJoin(p); else if (ended && WL.room) { try { WL.room.disconnect(); } catch (e) {} WL.room = null; } }).catch(() => {});
+    poll(); setInterval(poll, 2000); }
+  function viewerInit(p){ netViewer(p); listen(m => { if (m.t === 'state') viewerApply(p, m); else if (m.t === 'offer') viewerOffer(p, m); });
     try { const s = JSON.parse(localStorage.getItem('ed.watch.live.' + p.id) || 'null'); if (s && Date.now() - s.at < 15000) viewerApply(p, s); } catch (e) {}
     setInterval(() => { if (W.state && Date.now() - W.state.at > 15000 && !W.got) { const st = S.page.querySelector('[data-k="state"]'); if (st && /LIVE|DOORS/.test(st.textContent)) st.textContent = 'RECONNECTING'; } }, 3000);
     addEventListener('pagehide', () => post({ t: 'bye', vid: W.vid })); }

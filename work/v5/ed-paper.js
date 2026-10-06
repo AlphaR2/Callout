@@ -4,7 +4,7 @@
    · PAPERNET  — the link between the host and seats. Today a BroadcastChannel (tabs of one browser); the same
                  messages go over a WebSocket to a small server when phones join from the venue Wi-Fi.
    · PAPERUI   — the terminal (player face) and the board (producer face), rendered from one model whether this
-                 tab is the host or a seat. Every surface carries the SIMULATED badge.
+                 tab is the host or a seat. Every surface carries the PAPER MONEY badge (R424: was SIMULATED; the orders are the players' own, only the money is paper).
    ===================================================================== */
 var PAPERNET = (function(){
   'use strict';
@@ -31,14 +31,14 @@ var PAPERHOST = (function(){
       else if (src === 'tape' && tape) { H.feed = F.TapeReplay(tape); H.feed.connect(symbols, sink, (s, px, t) => E.setOracle(s, px, t, 'recorded')); H.check = { id: 'tape', label: 'RECORDED CHECK', stop(){}, status(){ return { id: 'tape', state: 'ok' }; }, setKey(){} }; }
       else { H.source = 'synthetic'; H.feed = F.PhoenixFeed({ WS: F.SyntheticSocket(11), url: 'synthetic' }); H.feed.label = 'SYNTHETIC'; H.feed.mode = 'synthetic'; H.feed.connect(symbols, sink); H.check = F.SyntheticCheck(s => E.markPx(s)); H.check.start(symbols, onPx); }
       return H.source; }
-    function auto(){ use('phoenix'); H.autoFellBack = false; setTimeout(() => { const any = symbols.some(s => E.markets[s] && E.markets[s].book.bids.length); if (!any && H.source === 'phoenix' && opt.fallback !== false) { H.autoFellBack = true; H.fallbackWhy = whyNoPhoenix(); use('synthetic'); } }, opt.fallbackMs || 7000); }
+    function auto(){ use('phoenix'); H.autoFellBack = false; setTimeout(() => { const any = symbols.some(s => E.markets[s] && E.markets[s].book.bids.length); if (!any && H.source === 'phoenix' && opt.fallback !== false) { H.autoFellBack = true; H.fallbackWhy = whyNoPhoenix(); use('synthetic'); } }, opt.fallbackMs || 12000); } /* R424: Phoenix gets 12 s to send a book before rehearsal prices take over */
     function whyNoPhoenix(){ const st = H.feed && H.feed.status ? H.feed.status() : {}; if (/^(connecting|reconnecting|error)$/.test(st.state) && !st.msgs) return 'PHOENIX COULD NOT BE REACHED FROM THIS PAGE'; if (st.msgs && !st.books) return 'PHOENIX ANSWERED BUT SENT NO ORDER BOOK'; return 'NO PHOENIX BOOK YET'; }
     function readKey(){ try { return localStorage.getItem('ed.paper.jupkey') || ''; } catch (e) { return ''; } }
     function setKey(k){ try { localStorage.setItem('ed.paper.jupkey', k || ''); } catch (e) {} if (H.check && H.check.setKey) H.check.setKey(k); }
 
     /* ---------------- the snapshot: everything a screen needs, one shape for host and seats ---------------- */
     function feedView(){ const fs = H.feed && H.feed.status ? H.feed.status() : { state: 'idle' }, cs = H.check && H.check.status ? H.check.status() : { state: 'idle' };
-      return { source: H.source, label: H.source === 'phoenix' ? 'PHOENIX · LIVE' : H.source === 'tape' ? 'RECORDED TAPE' : 'SYNTHETIC', state: fs.state, msgs: fs.msgs || 0, books: fs.books || 0, trades: fs.trades || 0, lastAt: fs.lastAt || 0, retries: fs.retries || 0, errors: (fs.errors || []).map(x => x.e), fellBack: H.autoFellBack, fallbackWhy: H.fallbackWhy || '',
+      return { source: H.source, label: H.source === 'phoenix' ? 'PHOENIX · LIVE' : H.source === 'tape' ? 'RECORDED TAPE' : 'REHEARSAL PRICES', state: fs.state, msgs: fs.msgs || 0, books: fs.books || 0, trades: fs.trades || 0, lastAt: fs.lastAt || 0, retries: fs.retries || 0, errors: (fs.errors || []).map(x => x.e), fellBack: H.autoFellBack, fallbackWhy: H.fallbackWhy || '',
         check: { id: cs.id, state: cs.state, why: cs.why || '', okAt: cs.okAt || 0, keyed: !!cs.keyed } }; }
     function mktView(s, deep){ const M = E.markets[s], st = E.status(s), meta = F.MARKETS[s] || { label: s, dec: 2 };
       if (!M) return { sym: s, label: meta.label, dec: meta.dec, state: st.state, why: st.why, bids: [], asks: [], candles: [] };
@@ -48,7 +48,7 @@ var PAPERHOST = (function(){
     function acctView(id){ const a = E.accounts[id]; if (!a) return null; const sc = E.score(a);
       const positions = Object.keys(a.positions).map(s => { const p = a.positions[s], mp = E.markPx(s); return { sym: s, qty: p.qty, avg: p.avg, mark: mp, upnl: p.qty && mp != null ? p.qty * (mp - p.avg) : 0, stop: p.stop, tp: p.tp }; }).filter(p => p.qty);
       let gross = 0; positions.forEach(p => { gross += Math.abs(p.qty) * (p.mark || p.avg); });
-      return { seat: id, name: a.name, kind: a.kind, start: a.start, equity: sc.eq, ret: sc.ret, maxDD: a.maxDD, curDD: a.peak > 0 ? Math.max(0, (a.peak - sc.eq) / a.peak) : 0, score: sc.score, eligible: sc.eligible, fills: a.fills, fees: a.fees, realized: a.realized, locked: a.locked, lockWhy: a.lockWhy, positions, gross, room: Math.max(0, sc.eq * E.cfg.leverage - gross) }; }
+      return { seat: id, name: a.name, kind: a.kind, start: a.start, equity: sc.eq, ret: sc.ret, pnl: sc.pnl, open: sc.open /* R424 */, maxDD: a.maxDD, curDD: a.peak > 0 ? Math.max(0, (a.peak - sc.eq) / a.peak) : 0, score: sc.score, eligible: sc.eligible, fills: a.fills, fees: a.fees, realized: a.realized, locked: a.locked, lockWhy: a.lockWhy, positions, gross, room: Math.max(0, sc.eq * E.cfg.leverage - gross) }; }
     function snapshot(deep){ const accounts = {}; Object.keys(E.accounts).forEach(id => accounts[id] = acctView(id));
       const markets = {}; symbols.forEach(s => markets[s] = mktView(s, deep));
       return { k: deep ? 'full' : 'snap', host: H.hostId, seq: ++H.seq, t: Date.now(), mode: 'sim', bout: Object.assign({}, E.bout), cfg: { leverage: E.cfg.leverage, ddLock: E.cfg.ddLock, ddFloor: E.cfg.ddFloor, minTrades: E.cfg.minTrades, latencyMs: E.cfg.latencyMs, depthShare: E.cfg.depthShare, startBalance: E.cfg.startBalance },
@@ -112,7 +112,7 @@ var PAPERUI = (function(){
     host.innerHTML =
       '<div class="pk-left">' +
         '<header class="pk-card pk-bar"><button class="pk-pickb" data-pick="open" aria-haspopup="listbox"><b data-k="label">SOL-PERP</b><em data-k="maxlev"></em><i aria-hidden="true">▾</i></button>' +
-          '<b class="pk-px ed-num" data-k="px">—</b><span class="pk-sim" title="Paper money on real prices. Nothing here is real money.">SIMULATED</span><span class="pk-chg ed-num" data-k="chg"></span><span class="pk-sp"></span><span class="pk-pill" data-k="feed"></span><span class="pk-pill" data-k="check"></span></header>' +
+          '<b class="pk-px ed-num" data-k="px">—</b><span class="pk-sim" title="Paper money on live prices: your orders are real, the money is not.">PAPER MONEY</span><span class="pk-chg ed-num" data-k="chg"></span><span class="pk-sp"></span><span class="pk-pill" data-k="feed"></span><span class="pk-pill" data-k="check"></span></header>' +
         '<div class="pk-pick" data-k="pick" hidden><div class="pk-pick-h"><input class="pk-pick-in" type="search" placeholder="Search every market" aria-label="Search markets" autocomplete="off"><button class="pk-x" data-pick="close" aria-label="Close">×</button></div><div class="pk-pick-l" role="listbox" aria-label="Markets"></div><p class="pk-note" data-k="picksrc"></p></div>' +
         '<div class="pk-why" data-k="why" hidden></div>' +
         '<section class="pk-card pk-chart" aria-label="Price chart"><div class="pk-tb"><span class="pk-tfs" data-k="tfs"></span><span class="pk-sp"></span><span class="pk-ohlc ed-num" data-k="ohlc"></span></div><div class="pk-cv" data-k="cv"></div></section>' +
@@ -204,9 +204,9 @@ var PAPERUI = (function(){
       $('sum').innerHTML = '<div class="pk-kv"><i>LOCKS AT</i><b class="ed-num amber">' + (lockAt ? usd(lockAt) + ' · ' + Math.round((m.cfg.ddLock || .15) * 100) + '% DRAWDOWN' : '—') + '</b></div><div class="pk-kv"><i>MARGIN · FEE</i><b class="ed-num">' + usd(U.margin) + ' · $' + fee.toFixed(2) + '</b></div>';
       /* the account */
       if (me) { const ddw = Math.min(1, (me.curDD || 0) / (m.cfg.ddLock || .15)), upnl = me.positions.reduce((a, q) => a + (q.upnl || 0), 0);
-        $('acct').innerHTML = '<div class="pk-ah"><b>PAPER ACCOUNT</b><span class="pk-sim">SIMULATED</span></div><div class="pk-ag"><div><i>EQUITY</i><b class="ed-num">' + usd(me.equity) + '</b></div><div><i>RETURN</i><b class="ed-num ' + (me.ret >= 0 ? 'up' : 'dn') + '">' + pct(me.ret, 2, true) + '</b></div><div><i>UNREALIZED</i><b class="ed-num ' + (upnl >= 0 ? 'up' : 'dn') + '">' + usd(upnl, true) + '</b></div><div><i>ROOM</i><b class="ed-num">' + usd(me.room) + '</b></div></div>' +
+        $('acct').innerHTML = '<div class="pk-ah"><b>PAPER ACCOUNT</b><span class="pk-sim">PAPER MONEY</span></div><div class="pk-ag"><div><i>EQUITY</i><b class="ed-num">' + usd(me.equity) + '</b></div><div><i>RETURN</i><b class="ed-num ' + (me.ret >= 0 ? 'up' : 'dn') + '">' + pct(me.ret, 2, true) + '</b></div><div><i>UNREALIZED</i><b class="ed-num ' + (upnl >= 0 ? 'up' : 'dn') + '">' + usd(upnl, true) + '</b></div><div><i>ROOM</i><b class="ed-num">' + usd(me.room) + '</b></div></div>' +
           '<div class="pk-dd"><i>DRAWDOWN ' + pct(me.curDD || 0, 1) + ' · LOCK AT ' + Math.round((m.cfg.ddLock || .15) * 100) + '%</i><span><b style="width:' + Math.round(ddw * 100) + '%" data-tone="' + (ddw > .8 ? 'red' : ddw > .5 ? 'amber' : 'ok') + '"></b></span></div>'; }
-      else $('acct').innerHTML = '<div class="pk-ah"><b>PAPER ACCOUNT</b><span class="pk-sim">SIMULATED</span></div><p class="pk-note">Take a seat to get a paper balance of ' + usd(start0) + '.</p>';
+      else $('acct').innerHTML = '<div class="pk-ah"><b>PAPER ACCOUNT</b><span class="pk-sim">PAPER MONEY</span></div><p class="pk-note">Take a seat to get a paper balance of ' + usd(start0) + '.</p>';
       /* the lower panel: positions, fills, standings, the book */
       const tabs = [['pos', 'Positions' + (me && me.positions.length ? ' · ' + me.positions.length : '')], ['fills', 'Fills'], ['stand', 'Standings'], ['book', 'Order book']];
       $('tabs').innerHTML = tabs.map(t => '<button data-tab="' + t[0] + '" aria-pressed="' + (U.tab === t[0]) + '">' + t[1] + '</button>').join('') + '<span class="pk-sp"></span>' + (me && me.positions.length ? '<button class="pk-chip" data-act="close">Close all</button>' : '');
@@ -228,7 +228,7 @@ var PAPERUI = (function(){
     const U = { host, face, sym: o.sym || 'SOL', model: null, usd: 1000, stopPct: 1, tpPct: 2, chart: null, series: null, lines: [], chartSym: null, chartKey: '', toast: '', toastAt: 0, me: o.me || null, pending: false };
     host.classList.add('pp', 'pp-' + face); host.setAttribute('data-mode', 'sim');
     host.innerHTML =
-      '<header class="pp-top"><div class="pp-id"><svg class="pp-mark" viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg><b class="pp-name">Paper</b><span class="pp-sim" title="Paper money on real prices. Nothing here is real money or counts toward any real total.">SIMULATED</span></div>' +
+      '<header class="pp-top"><div class="pp-id"><svg class="pp-mark" viewBox="0 0 240 240" aria-hidden="true"><use href="#ed-mark"/></svg><b class="pp-name">Paper</b><span class="pp-sim" title="Paper money on live prices: the orders are the players own; nothing here is real money or counts toward any real total.">PAPER MONEY</span></div>' +
       '<div class="pp-pills"><span class="pp-pill" data-k="feed"></span><span class="pp-pill" data-k="check"></span></div><div class="pp-clock" aria-live="off"><i class="ed-lab">BOUT</i><b class="ed-num" data-k="clock">--:--</b></div></header>' +
       '<div class="pp-why" data-k="why" hidden></div>' +
       '<nav class="pp-syms" data-k="syms" aria-label="Markets"></nav>' +
@@ -339,7 +339,7 @@ var PAPERUI = (function(){
 var PAPERSEAT = (function(){
   'use strict';
   function connect(opt){ const S = { model: null, full: {}, acks: {}, n: 0, host: null, lastAt: 0, net: null };
-    S.net = PAPERNET.link(m => { if (!m || !m.k) return; if (m.k === 'snap' || m.k === 'full') { S.host = m.host; S.lastAt = Date.now();
+    S.net = (opt.link || PAPERNET.link)(m => { if (!m || !m.k) return; /* R421: opt.link carries the same messages over LiveKit for a guest on their own computer */ if (m.k === 'snap' || m.k === 'full') { S.host = m.host; S.lastAt = Date.now();
         Object.keys(m.markets).forEach(s => { const cs = m.markets[s].candles || []; if (m.k === 'full' || !S.full[s]) { S.full[s] = cs.slice(); return; } const F = S.full[s]; cs.forEach(c => { const L = F[F.length - 1]; if (L && L.t === c.t) F[F.length - 1] = c; else if (!L || c.t > L.t) F.push(c); }); if (F.length > 1440) F.splice(0, F.length - 1440); });
         if (m.catalog) S.catalog = m.catalog; S.model = m; if (opt.onSnap) opt.onSnap(m); }
       else if (m.k === 'ack' && S.acks[m.id]) { S.acks[m.id](m); delete S.acks[m.id]; } else if (m.k === 'host!') S.host = m.host; });

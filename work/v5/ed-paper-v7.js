@@ -16,18 +16,19 @@ var PAPERCTL = (function(){
   'use strict';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const DURS = [[2, '2m'], [5, '5m'], [10, '10m'], [15, '15m'], [30, '30m']];
-  const SRC = [['synthetic', 'Synthetic'], ['phoenix', 'Phoenix · live'], ['auto', 'Auto']];
-  /* R297 · the price feed starts synthetic: live Phoenix prices on a broadcast wait for Phoenix's written OK (D5, R208).
+  const SRC = [['auto', 'Live · Phoenix'], ['phoenix', 'Phoenix only'], ['synthetic', 'Rehearsal prices']];
+  /* R297 (amended by R424: live by default) · the price feed starts synthetic: live Phoenix prices on a broadcast wait for Phoenix's written OK (D5, R208).
      Phoenix (or Auto: Phoenix, falling back to synthetic) is the host's explicit choice, remembered in this browser. */
   const SRCKEY = 'ed.paper.src';
-  const srcPref = () => { try { const v = localStorage.getItem(SRCKEY); return SRC.some(x => x[0] === v) ? v : 'synthetic'; } catch (e) { return 'synthetic'; } };
+  /* R424 (teammate line, 7 Oct, the user's call) · Paper trades on live Phoenix prices by default, as NectarFi's paper contests do; the rehearsal feed is the fallback when Phoenix cannot be reached (said on screen), or the host's explicit choice. Amends R297. */
+  const srcPref = () => { try { const v = localStorage.getItem(SRCKEY); return SRC.some(x => x[0] === v) ? v : 'auto'; } catch (e) { return 'auto'; } };
   const srcSave = v => { try { localStorage.setItem(SRCKEY, v); } catch (e) {} };
   const srcStart = (H, v) => { if (v === 'auto') H.auto(); else H.use(v); };
   function mount(el, H, o){ o = o || {}; const U = { src: srcPref(), dur: o.dur || 5, open: false };
     el.classList.add('ppc');
     el.innerHTML =
       '<div class="ppc-row"><span class="ppc-lab">FEED</span><span data-c="src"></span><label class="ppc-btn">Load tape<input type="file" data-c="tape" accept="application/json,.json" hidden></label></div>' +
-      '<p class="ppc-note" data-c="srcnote">Synthetic prices by default. Live Phoenix prices on a broadcast need Phoenix’s written OK first; choose Phoenix · live only for private tests or once that is in hand.</p>' +
+      '<p class="ppc-note" data-c="srcnote">Live Phoenix prices by default: every order fills against Phoenix’s live order book. If Phoenix cannot be reached the terminal says so and runs on rehearsal prices.</p>' +
       (o.follow ? '<div class="ppc-row"><span class="ppc-lab">BOUT</span><span class="ppc-note" data-c="follow" style="display:inline"></span></div>' : '<div class="ppc-row"><span class="ppc-lab">BOUT</span><span data-c="dur"></span><button class="ppc-btn go" data-c="start">Ring the bell</button><button class="ppc-btn stop" data-c="end">Final bell</button></div>') +
       '<div class="ppc-row"><span class="ppc-lab">SEATS</span><button class="ppc-btn" data-c="bots">Add 3 bots</button><a class="ppc-btn" data-c="seat" target="_blank" rel="noopener">Open a seat tab</a><button class="ppc-btn" data-c="reset">Reset</button><button class="ppc-btn" data-c="export">Export tape</button></div>' +
       '<div class="ppc-row"><span class="ppc-lab">LEVERAGE</span><span data-c="lev"></span></div>' +
@@ -55,7 +56,7 @@ var PAPERCTL = (function(){
       if (b.dataset.addm) { H.addSymbol(b.dataset.addm); $('mq').value = ''; mks(); return; }
       const c = b.dataset.c;
       if (c === 'start') { H.start(U.dur * 60000); if (o.onStart) o.onStart(U.dur); }
-      else if (c === 'end') H.end(); else if (c === 'bots') H.addBots(3); else if (c === 'reset') { H.reset(); if (o.onReset) o.onReset(); }
+      else if (c === 'end') H.end(); else if (c === 'bots') { const r = typeof ROOM7 !== 'undefined' ? ROOM7.cur() : null; if (r && r.net) { try { window.__V7.toast('A LIVE ROOM IS PEOPLE ONLY · BOTS ARE FOR OFFLINE REHEARSAL'); } catch (e) {} } else H.addBots(3); } else if (c === 'reset') { H.reset(); if (o.onReset) o.onReset(); }
       else if (c === 'export') { try { const blob = new Blob([JSON.stringify(H.exportTape())], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'earnduel-paper-tape-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.json'; document.body.appendChild(a); a.click(); a.remove(); } catch (x) {} }
       else if (c === 'keysave') H.setKey($('key').value.trim()); });
     $('tape').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { const tape = JSON.parse(t); U.src = 'tape'; segs(); H.use('tape', tape); }).catch(err => { $('note').textContent = 'Not a Paper tape: ' + err; }); };
@@ -121,6 +122,8 @@ var PAPERV7 = (function(){
     out.forEach(r => RS.cut.add(r.seat)); RS.done[n] = true; RS.resAt = Date.now();
     if (keep > 1) { const humans = thr.filter(r => /^seat-/.test(r.seat)).map(r => [r.seat, r.name]); H.reset(); humans.forEach(([id, nm]) => H.E.join(id, { name: nm, kind: 'human' })); } }
   function bells(){ const c = contest(), H = S.H, v = B(); if (!c || !H || !v) return; const u = v.ui(), st = H.E.bout.state;
+    /* R424 · fell back to rehearsal prices: try Phoenix again every 30 s until the bell (never after: open positions must not jump to another price source) */
+    if (H.autoFellBack && c.startedAt == null && PAPERCTL.src.pref() === 'auto' && Date.now() - (S.retryAt || 0) > 30000) { S.retryAt = Date.now(); try { H.auto(); } catch (e) {} }
     if (c.startedAt == null) { if (!RS.speedSet || u.speed !== 0.05) { u.speed = 0.05; RS.speedSet = true; } /* real time in Paper */
       if (S.lastStarted != null || RS.round) { H.reset(); Object.assign(RS, { round: 0, cuts: [], cut: new Set(), done: {}, resAt: 0 }); } S.lastStarted = null; S.lastEnded = c.endedAt; return; }
     S.lastStarted = c.startedAt;
@@ -177,7 +180,7 @@ var PAPERV7 = (function(){
       const b = B(); add('the V6 bridge is present', !!b && typeof b.contest === 'function');
       add('Paper is a format the contest accepts', !!b && b.tryPlay('paper') && !b.tryPlay('nonsense'));
       { const P = PAPERCTL.src; let stored = null; try { stored = localStorage.getItem(P.key); } catch (e) {} const H = S.H;
-        add('R297 · the price feed starts synthetic; live Phoenix is the host’s explicit choice', P.list[0][0] === 'synthetic' && (stored ? true : P.pref() === 'synthetic') && (!H || !stored ? (!H || H.source === 'synthetic' || H.source === 'tape') : true), H ? 'feed: ' + H.source + (stored ? ' · chosen: ' + stored : ' · nothing chosen yet') : 'no Paper host yet · default ' + P.pref()); }
+        add('R424 (amends R297) · the price feed starts on live Phoenix prices, falling back to rehearsal prices only when Phoenix cannot be reached', P.list[0][0] === 'auto' && (stored ? true : P.pref() === 'auto') && (!H || stored || ['phoenix', 'synthetic'].includes(H.source)), H ? 'feed: ' + H.source + (stored ? ' · chosen: ' + stored : ' · nothing chosen yet') : 'no Paper host yet · default ' + P.pref()); }
       const E = C.create({ now: () => 1000 }); let got = null; E.on(e => { got = e; }); E.emit('probe', {}); add('every Paper event is stamped mode:sim (R210)', got && got.mode === 'sim' && C.isSim(got));
       const before = C.GUARD.refused; ['ledger.totals', 'desk.board', 'track.record'].forEach(n => { if (!C.GUARD.sinks[n]) C.GUARD.register(n, () => {}); });
       const n = C.GUARD.send(got), sinks = ['ledger.totals', 'desk.board', 'track.record'].map(k => C.GUARD.sinks[k].got);
@@ -189,19 +192,19 @@ var PAPERV7 = (function(){
       if (f === 'producer') {
         if (on) { const st = document.getElementById('ppStage'), hz = document.getElementById('hotzone'), r = st && st.getBoundingClientRect();
           add('the Paper board fills the stage when Paper is the format', !!st && hz && hz.contains(st) && r.width > 200 && r.height > 150, st ? Math.round(r.width) + '×' + Math.round(r.height) : 'no board');
-          const badge = st && st.querySelector('.pp-sim'); add('the board says SIMULATED', !!badge && badge.getBoundingClientRect().width > 0 && /SIMULATED/.test(badge.textContent));
+          const badge = st && st.querySelector('.pp-sim'); add('the board says PAPER MONEY (R424)', !!badge && badge.getBoundingClientRect().width > 0 && /PAPER MONEY/.test(badge.textContent));
           add('the host runs one engine with a feed', !!S.H && !!S.H.feed && S.H.E.ctx.mode === 'sim', S.H ? S.H.source : 'no host'); }
         else add('V6 is untouched when Paper is not the format', !document.getElementById('ppStage') && !document.body.classList.contains('ppv7-on') && !S.H);
       } else {
         const t = document.getElementById('ppTerm');
         add('the Paper terminal only opens while a Paper host answers', !t || (S.seat && Date.now() - S.hostSeen < GONE_MS), t ? 'host heard ' + Math.round((Date.now() - S.hostSeen) / 100) / 10 + ' s ago' : 'no terminal');
-        if (t) { const badge = t.querySelector('.pp-sim'); add('the terminal says SIMULATED', !!badge && /SIMULATED/.test(badge.textContent)); }
+        if (t) { const badge = t.querySelector('.pp-sim'); add('the terminal says PAPER MONEY (R424)', !!badge && /PAPER MONEY/.test(badge.textContent)); }
       }
     } catch (e) { add('the V7 checks ran', false, String(e)); }
     return R; }
 
   /* R223 · the host who plays opens their own terminal from the console */
-  return { init, tick, turnText, preflight, evals, _S: S, RS, isPaper, openTerm: o => { if (!isPaper()) throw new Error('not paper'); if (o && o.host) S.asHost = true; if (S.termEl && S.min) { S.termEl.querySelector('.ppv7-min').click(); return; } if (S.termEl && !S.min) return; mountTerm(); route(); },
+  return { init, tick, turnText, preflight, evals, _S: S, RS, isPaper, host: () => S.H /* R421: the engine, for the LiveKit link */, openTerm: o => { if (!isPaper()) throw new Error('not paper'); if (o && o.host) S.asHost = true; if (S.termEl && S.min) { S.termEl.querySelector('.ppv7-min').click(); return; } if (S.termEl && !S.min) return; mountTerm(); route(); },
     termOpen: () => !!(S.termEl && !S.min), minTerm: () => { if (S.termEl && !S.min) S.termEl.querySelector('.ppv7-min').click(); }, closeTerm: () => unmountTerm() };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => PAPERV7.init()); else PAPERV7.init(); }

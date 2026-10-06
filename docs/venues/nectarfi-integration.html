@@ -85,15 +85,15 @@ pre.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:1
 <li><a href="#legal">Broadcast and legal</a></li>
 <li><a href="#certify">Test and go live</a></li>
 <li><a href="#ours">What we provide</a></li>
-<li><a href="#questions">Questions for you</a></li>
+<li><a href="#questions">What we agreed</a></li>
 </ol></nav>
 
 <main>
 <header class="top">
-<div class="kicker">Partner integration requirements · draft v0.1 · 6 Oct 2026</div>
+<div class="kicker">Partner integration requirements · v0.2 · 7 Oct 2026 · updated with what we agreed</div>
 <h1>EarnDuel × NectarFi</h1>
 <p class="lede">What we need NectarFi to build, what EarnDuel builds and provides, and the questions we need answered so both teams can start. Written for the people building NectarFi's website for this.</p>
-<div class="meta"><span>From: EarnDuel</span><span>For: NectarFi product and engineering</span><span>Status: proposal, open to your changes</span></div>
+<div class="meta"><span>From: EarnDuel</span><span>For: NectarFi product and engineering</span><span>Status: v0.2, agreed in principle; the exact contract is <a href="vcp-1.0.md">VCP 1.0</a> and <a href="events.schema.json">the event schema</a></span></div>
 </header>
 
 <section id="idea">
@@ -152,7 +152,7 @@ sequenceDiagram
 <tr><td>No cookie sign-in</td><td>Browsers block third-party cookies inside iframes. The widget must sign the player in from the launch token we pass it (see <a href="#signin">Signing in</a>), not from a NectarFi cookie.</td></tr>
 <tr><td>Modes</td><td><b>player</b> (the seat's own contest account, live) and <b>spectator</b> (the same screen, read-only, data delayed 60 seconds) are required. <b>showcase</b> (demo data, no account) is optional, for the pre-show.</td></tr>
 <tr><td>Size</td><td>Designed for 1440 × 810. Works down to 360 × 480 and scales in between.</td></tr>
-<tr><td>Protocol</td><td>VCP 1.0, a small message protocol over a browser MessageChannel. The widget answers our <code>hello</code> with <code>ready</code> within 2.5 seconds, answers pings, and takes the clock, trading state, account, standings and announcements we send. We send the full message list with the reference widget.</td></tr>
+<tr><td>Protocol</td><td>VCP 1.0, a small message protocol over <code>window.postMessage</code>, every message tagged <code>vcp: "1.0"</code> and checked by origin on both sides. The widget answers our <code>hello</code> with <code>ready</code> within 2.5 seconds, then receives a <code>config</code> message with a fresh launch token, the clock every second and optional announcements. The full message list is in <a href="vcp-1.0.md">VCP 1.0</a> §5.</td></tr>
 <tr><td>One clock</td><td>The widget shows our clock and never runs a countdown of its own.</td></tr>
 <tr><td>Quiet during a round</td><td>No ads, referral prompts or deposit buttons while trading is open. Your brand appears as the top bar and your logo only.</td></tr>
 <tr><td>Clear zones</td><td>We send the screen areas our graphics cover. Keep controls and key numbers out of them.</td></tr>
@@ -165,14 +165,15 @@ sequenceDiagram
 <section id="accounts">
 <h2>Accounts and funds</h2>
 <h3>Linking a NectarFi account</h3>
-<p>A player links their account once. We recommend OAuth 2.0 authorization code with PKCE. The player signs in on NectarFi's own site, so we never see a password.</p>
+<p>A player links their account once, in a top-level popup on NectarFi's own site: OAuth 2.0 authorization code with PKCE. EarnDuel authenticates to your token endpoint with <code>private_key_jwt</code> (Ed25519, a key from our JWKS). We never see a password, and linking is required for every NectarFi contest.</p>
 <ul>
-<li><b>We need:</b> an authorize URL, a token URL, and a scope that exposes only a <b>stable account id</b>, a <b>public handle</b>, <b>eligibility</b> (KYC state, region) and nothing about balances or funds.</li>
+<li><b>We need:</b> an authorize URL, a token URL, and a scope that exposes only a <b>stable anonymous player id</b>, a <b>public handle</b>, <b>eligibility</b> (KYC state, region) and nothing about balances or funds.</li>
+<li>A link belongs to the player, not to a contest, so it is not an event. The player id comes back in the token exchange, and again as <code>data.player</code> on the contest's <code>account.funded</code>.</li>
 <li>Your app already has accounts, so this is the only sign-in step EarnDuel needs.</li>
 </ul>
 <h3>One contest account per seat</h3>
 <ul>
-<li>When we tell you a seat belongs to an account, you create a <b>contest sub-account</b> for it and fund it to the contest's <b>start balance</b>. You decide whether that balance is paper or real, and you carry that risk. Tell us which.</li>
+<li>When we tell you a seat belongs to an account, you create a <b>contest sub-account</b> for it and fund it to the contest's <b>start balance</b>. The balance is <b>paper</b> (virtual USD), for every EarnDuel contest.</li>
 <li>The player's main account is never touched. No deposits or withdrawals while the contest runs. You close the sub-account when it ends.</li>
 <li>You send us a signed <code>account.funded</code> event with the start balance and currency, so we can score by return.</li>
 </ul>
@@ -188,46 +189,46 @@ sequenceDiagram
 <li><b>Link, once, on NectarFi's own site.</b> The player signs in there, in a popup or full redirect, and approves the link.</li>
 <li><b>Launch, every contest.</b> EarnDuel's server signs a short-lived <b>launch token</b> and hands it to the widget in the VCP <code>config</code> message. It is never put in the URL. The widget sends it to your backend. Your backend checks our signature and starts a short session limited to that one contest sub-account.</li>
 </ol>
-<pre><code>launch token (JWT, signed by EarnDuel, EdDSA)
-{ "iss": "earnduel", "aud": "nectarfi", "sub": "&lt;nectarfi account id&gt;",
+<pre><code>launch token (JWT, signed by EarnDuel, EdDSA, header kid from our JWKS)
+{ "iss": "earnduel", "aud": "nectarfi",
+  "sub": "&lt;the contest account id for this seat&gt;",
   "contest": "rm_…", "seat": "C-02", "mode": "player",
-  "iat": 1791300000, "exp": 1791300600, "jti": "…" }</code></pre>
-<p>We publish our public keys at a JWKS URL so you can verify tokens and rotate keys. Tokens last about ten minutes and work once.</p>
+  "iat": 1791300000, "exp": 1791300120, "jti": "…" }</code></pre>
+<p><code>iss</code> is the plain string <code>"earnduel"</code>. <code>sub</code> is the contest account you created for the seat, not the player's NectarFi user id. <code>mode</code> is <code>player</code> or <code>spectator</code>; there is no <code>role</code> claim.</p>
+<p>Our public keys are at <code>https://earnduel.superteam.ng/v1/launch/jwks.json</code>. Tokens last <b>120 seconds</b> and work once (<code>jti</code>). We send a fresh one on every iframe load, every parent reload, every <code>hello</code> and every <code>launch.refresh</code>; a new launch ends the seat's previous session. Your session lasts 30 minutes idle and 8 hours at most.</p>
 <div class="note ok">If NectarFi prefers a different handoff (for example an exchange endpoint we call before the show), say so. What we need is the same either way: no password in the iframe, and a session that can only reach that one contest account.</div>
 </section>
 
 <section id="events">
 <h2>Signed events (how the score is made)</h2>
-<p>NectarFi's servers send events to EarnDuel. <b>Only a verified signed fill counts.</b></p>
+<p>NectarFi's servers send events to EarnDuel. <b>Only a verified signed fill counts.</b> The exact fields of every event are in <a href="events.schema.json">events.schema.json</a>; our own test venue is checked against it. What the widget does (intents, faults) travels as browser messages, not as events.</p>
 <div class="tw"><table>
 <tr><th>Event</th><th>When</th></tr>
-<tr><td>account.linked</td><td>A player links their account</td></tr>
-<tr><td>account.funded</td><td>The contest sub-account is funded (start balance, currency)</td></tr>
+<tr><td>account.funded</td><td>The contest sub-account is funded (start balance, currency, the linked <code>player</code> id). The first event of every contest account.</td></tr>
 <tr><td>order.placed / order.rejected</td><td>An order is accepted or refused (with the reason)</td></tr>
 <tr><td>order.filled</td><td>A fill: market, side, quantity, price, fee, time, balance after</td></tr>
 <tr><td>position.closed</td><td>A position is closed, by the player or by a flatten</td></tr>
-<tr><td>balance.snapshot</td><td>Equity and cash, at least every 2 seconds while trading is open, and at every bell</td></tr>
+<tr><td>balance.snapshot</td><td>Equity, cash, unrealised, and the contest totals of <b>realised</b> profit and <b>fees</b>, at least every 2 seconds while trading is open, and at every bell</td></tr>
 <tr><td>position.snapshot</td><td>The full list of open positions, at least every 2 seconds while trading is open: market, side, quantity, entry price, current mark price, unrealized profit and loss</td></tr>
-<tr><td>ui.intent</td><td>What the player is doing, in coarse terms</td></tr>
-<tr><td>widget.fault</td><td>The widget hit a problem</td></tr>
 </table></div>
-<h3>Delivery and signing (proposed)</h3>
-<pre><code>POST https://&lt;earnduel&gt;/v1/venues/nectarfi/events
-X-ED-Key-Id: nfi_k1
-X-ED-Timestamp: 1791300123
-X-ED-Signature: v1=&lt;hex HMAC-SHA256 of "&lt;timestamp&gt;.&lt;raw body&gt;"&gt;
+<h3>Delivery and signing</h3>
+<pre><code>POST https://earnduel.superteam.ng/v1/venues/nectarfi/events
+Content-Type: application/json
+Content-Digest: sha-256=:&lt;base64 of SHA-256 of the raw body&gt;:
+Signature-Input: ed=("@method" "@target-uri" "content-digest");created=1791300123;nonce="&lt;random&gt;";keyid="&lt;your kid&gt;";alg="ed25519"
+Signature: ed=:&lt;base64 Ed25519 signature&gt;:
 
-{ "id": "evt_9f2c…", "type": "order.filled", "account": "acc_123",
-  "contest": "rm_…", "seq": 41, "ts": 1791300123412,
-  "order": "ord_88", "market": "JUP/USDC", "side": "buy",
-  "qty": "250.0", "price": "0.874", "fee": "0.17", "balance": "9,812.40" }</code></pre>
+{ "events": [ { "id": "evt_9f2c…", "type": "order.filled", "account": "acc_123",
+    "contest": "rm_…", "seat": "C-02", "handle": "Ada Obi", "seq": 41, "ts": 1791300123412,
+    "data": { "fill": "fil_7", "order": "ord_88", "market": "SOL-PERP", "side": "buy",
+              "qty": 250, "price": 121.04, "fee": 10.59, "effect": "open", "realized": 0, "balance": 9812.40 } } ] }</code></pre>
 <ul>
-<li><b>Signature:</b> HMAC-SHA256 with a shared secret per key id, or Ed25519 if you prefer. We reject timestamps more than 5 minutes off.</li>
-<li><b>In order, once:</b> <code>seq</code> goes up by one per account. <code>id</code> makes retries safe. If we see a gap we pull the missing events from you before applying anything after it, so we need a read endpoint such as <code>GET …/events?account=&amp;after=&lt;seq&gt;</code>.</li>
-<li><b>Retries:</b> on any non-2xx answer, retry with backoff for at least an hour. We answer quickly and never block your trading on it.</li>
-<li><b>Time:</b> <code>ts</code> is your server's time. We compare it with the bells, and a fill outside the trading window never reaches the scoreboard.</li>
+<li><b>Signature:</b> HTTP Message Signatures (RFC 9421) with Ed25519, keys from your JWKS. We check <code>created</code> within ±5 minutes, a single-use <code>nonce</code> and the <code>Content-Digest</code>. Our control calls to you are signed the same way with our key, and carry an <code>Idempotency-Key</code>.</li>
+<li><b>Fields:</b> the type-specific fields sit under <code>data</code>; amounts are numbers, not strings. A batch is <code>{ "events": [ … ] }</code>, up to 500.</li>
+<li><b>In order, once:</b> <code>seq</code> goes up by one per account, across every type. <code>id</code> makes retries safe. If we see a gap we pull the missing events from <code>GET …/accounts/{account}/events?after=&lt;seq&gt;</code> before applying anything after it.</li>
+<li><b>Retries:</b> on any non-2xx answer, retry with backoff for 24 hours. Keep the log for pull for 30 days.</li>
+<li><b>Time:</b> <code>ts</code> is your server's time in milliseconds. We compare it with the bells, and a fill outside the trading window never reaches the scoreboard.</li>
 </ul>
-<div class="note">The payload above is an illustration to agree on, not a final schema. We will send the schema and a test vector (a body, a secret and the expected signature) so both sides can check their code.</div>
 </section>
 
 <section id="show">
@@ -235,8 +236,8 @@ X-ED-Signature: v1=&lt;hex HMAC-SHA256 of "&lt;timestamp&gt;.&lt;raw body&gt;"&g
 <p>Everything on screen is computed by EarnDuel from the same small set of facts, so the show reads the same whichever venue a contest uses.</p>
 <div class="tw"><table>
 <tr><th>On screen</th><th>Built from</th></tr>
-<tr><td>Leaderboard and rank</td><td>Equity from <code>balance.snapshot</code> against each seat's start balance (return), with the house rules applied</td></tr>
-<tr><td>Open positions</td><td><code>position.snapshot</code>, shown to viewers 60 seconds late</td></tr>
+<tr><td>Leaderboard and rank</td><td><b>Realised profit</b>: <code>realized − fees</code> from <code>balance.snapshot</code>, checked against the sum of every <code>order.filled</code>. Open trades never rank; a seat out (15% drawdown or left) ranks last</td></tr>
+<tr><td>Open positions and open P&amp;L</td><td><code>position.snapshot</code> and <code>unrealized</code>, shown next to the rank; to viewers 60 seconds late</td></tr>
 <tr><td>Profit and loss moves</td><td>Changes between snapshots and each <code>order.filled</code> and <code>position.closed</code></td></tr>
 <tr><td>Reactions</td><td>Our commentary and graphics react to what changed: a new leader, a big swing, a seat tapping out, a position closed. They come from your events, not from your screen</td></tr>
 <tr><td>The timer</td><td>Ours. The venue never keeps a clock. We send the bells and the time remaining (see Contest control), and the widget shows what we send</td></tr>
@@ -246,14 +247,14 @@ X-ED-Signature: v1=&lt;hex HMAC-SHA256 of "&lt;timestamp&gt;.&lt;raw body&gt;"&g
 
 <section id="control">
 <h2>Contest control (EarnDuel to NectarFi)</h2>
-<p>We call your API to tell you what the contest is doing. You enforce it on your server.</p>
+<p>We call your API to tell you what the contest is doing. You enforce it on your server. Paths and bodies are in <a href="vcp-1.0.md">VCP 1.0</a> §4.</p>
 <div class="tw"><table>
 <tr><th>Call</th><th>What you do</th></tr>
 <tr><td>contest.created</td><td>Record the contest, its start balance and its markets</td></tr>
-<tr><td>account.assign</td><td>Create and fund the sub-account for this seat's linked account</td></tr>
+<tr><td>account.assign</td><td>Create and fund the sub-account for this seat's linked player (<code>seat</code>, <code>handle</code>, <code>player</code>), answer its account id, then send <code>account.funded</code></td></tr>
 <tr><td>trading.open</td><td>Allow orders from the bell time we send</td></tr>
 <tr><td>trading.close</td><td>Refuse orders from the close time we send, by timestamp on your server</td></tr>
-<tr><td>seat.out</td><td>The seat has hit the drawdown cap or been cut. Stop it trading and flatten it</td></tr>
+<tr><td>seat.out</td><td>The seat hit the 15% drawdown cap (on equity including unrealised, from its peak), left the room, or was cut. Flatten it and refuse any further order. <code>POST /contests/{contest}/seats/{seat}/out</code></td></tr>
 <tr><td>contest.flatten</td><td>Close every open position at the final bell</td></tr>
 <tr><td>contest.ended</td><td>Close the sub-accounts and send final snapshots</td></tr>
 </table></div>
@@ -305,7 +306,7 @@ contacts: tech, ops</code></pre>
 <section id="ours">
 <h2>What EarnDuel provides</h2>
 <ul>
-<li>The VCP 1.0 specification, the event schema and signature test vectors.</li>
+<li>The <a href="vcp-1.0.md">VCP 1.0 specification</a> and the <a href="events.schema.json">event schema</a>; signature test vectors to follow with the Ed25519 work.</li>
 <li>A <b>reference venue</b>: a small working site that implements everything above (linking, a widget, signed events, contest control). You can run it and copy from it.</li>
 <li>A sandbox contest you can join with test accounts, and the conformance suite.</li>
 <li>Our launch-token public keys (JWKS) and the list of EarnDuel origins for <code>frame-ancestors</code>.</li>
@@ -315,22 +316,15 @@ contacts: tech, ops</code></pre>
 </section>
 
 <section id="questions">
-<h2>Questions for NectarFi</h2>
-<p>Answers to these let us finish the spec.</p>
+<h2>What we agreed (7 Oct 2026)</h2>
 <ol class="q">
-<li><div><b>Paper or real funds?</b>For contest sub-accounts, and who funds them.</div></li>
-<li><div><b>Which markets?</b>Symbols, tick sizes, fees and where prices come from.</div></li>
-<li><div><b>How do players sign in today?</b>Can you offer OAuth authorization code with PKCE for linking? If not, what do you offer?</div></li>
-<li><div><b>Can the widget start a session from our launch token?</b>Or would you prefer a token-exchange endpoint?</div></li>
-<li><div><b>Can you create contest sub-accounts through an API?</b>And close them at the end.</div></li>
-<li><div><b>Open positions and equity:</b>Can you send a full snapshot of open positions and equity at least every 2 seconds while trading is open?</div></li>
-<li><div><b>Can you flatten positions on request?</b>At the final bell and when a seat hits the drawdown cap.</div></li>
-<li><div><b>Signing:</b>HMAC-SHA256 with a shared secret, or Ed25519?</div></li>
-<li><div><b>Eligibility:</b>Which regions can trade? What does KYC look like for a new player?</div></li>
-<li><div><b>Environments:</b>Staging widget URL, staging API and a few test accounts, and when they can be ready.</div></li>
-<li><div><b>Hosting and framing:</b>The origins you will serve from, and confirmation you can allow framing from EarnDuel.</div></li>
-<li><div><b>Reliability:</b>What uptime can you commit to during a show, and who do we call?</div></li>
-<li><div><b>Timeline:</b>Which dates matter to you, for a first test and for a first real show?</div></li>
+<li><div><b>Paper only.</b>Every seat gets a paper contest account funded to the start balance (10,000 virtual USD, fixed per contest), filled on live Phoenix prices and books, no on-chain order.</div></li>
+<li><div><b>Linking in a popup.</b>OAuth code + PKCE on your domain; <code>private_key_jwt</code> (Ed25519) for our client authentication; required for NectarFi contests.</div></li>
+<li><div><b>The iframe session.</b>In memory, one seat, paper only; 30 minutes idle, 8 hours at most; a fresh single-use launch token on every load.</div></li>
+<li><div><b>Signing.</b>RFC 9421 with Ed25519 both ways, a JWKS on each side; ours rotates every 90 days, each new key published 7 days ahead.</div></li>
+<li><div><b>Events.</b>Gapless per-account <code>seq</code> shared by every type, 24-hour retries, 30 days to pull.</div></li>
+<li><div><b>Scoring.</b>Realised profit in USD ranks; snapshots still drive the open-position graphics; the 15% cap is on equity including unrealised, and you act on <code>seat.out</code>.</div></li>
+<li><div><b>Still open:</b>your JWKS URL and widget origins (ours: <code>https://earnduel.superteam.ng</code> plus one fixed staging origin), the staging dates, uptime and contacts, and confirmation of the read-only spectator session for the host's monitor.</div></li>
 </ol>
 </section>
 </main>

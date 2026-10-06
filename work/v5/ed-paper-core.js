@@ -21,11 +21,12 @@ var PAPERCORE = (function(){
     leverage: 5,              // fixed 5x in v1 (the 15% lock always fires before a 5x liquidation)
     ddLock: 0.15,             // R110 · 15% drawdown from the peak locks the seat, flat
     ddFloor: 0.02,            // R209 · score = return ÷ max(drawdown, 2%)
-    minTrades: 3,             // R209 · fewer fills than this ranks below every eligible seat
+    minTrades: 3,             // R209 · fewer fills than this ranks below every eligible seat (R424: kept as information; the rank is realised profit)
+    rankBy: 'realized',       // R424 · the rank is realised profit in USD (closed trades, after fees), as NectarFi ranks; 'score' is the R209 ranking
     latencyMs: 250,           // R208 · fill at the worse of arrival and arrival + latency
     depthShare: 0.25,         // R208 · one order may take at most 25% of the visible side
     takerBps: 3.5,            // Phoenix taker fee (overridden by the market's own fee when known)
-    staleMs: 4000,            // no book update for this long: trading pauses on that market
+    staleMs: 15000,           // no book update for this long: trading pauses on that market (R424: was 4 s; Phoenix sends a book only when it changes, quiet gaps reach 6.5 s)
     oracleMaxAgeMs: 30000,    // an older oracle price is ignored (the check reads UNCHECKED)
     warnBps: 50,              // book mid vs oracle: warn
     freezeBps: 150,           // book mid vs oracle: trading pauses
@@ -122,7 +123,7 @@ var PAPERCORE = (function(){
     function unreal(a){ let u = 0; for (const s in a.positions) { const p = a.positions[s]; if (!p.qty) continue; const mp = markPx(s); if (mp != null) u += p.qty * (mp - p.avg); } return u; }
     function gross(a){ let g = 0; for (const s in a.positions) { const p = a.positions[s]; if (!p.qty) continue; const mp = markPx(s); if (mp != null) g += Math.abs(p.qty) * mp; } return g; }
     function equity(a){ return a.start + a.realized - a.fees + unreal(a); }
-    function score(a){ const eq = equity(a), ret = (eq - a.start) / a.start, dd = Math.max(a.maxDD, cfg.ddFloor); return { eq, ret, dd: a.maxDD, score: ret / dd, eligible: a.fills >= cfg.minTrades }; }
+    function score(a){ const eq = equity(a), ret = (eq - a.start) / a.start, dd = Math.max(a.maxDD, cfg.ddFloor), pnl = a.realized - a.fees; return { eq, ret, dd: a.maxDD, score: ret / dd, eligible: a.fills >= cfg.minTrades, pnl, open: eq - a.start - pnl }; }
 
     /* ---------------- the paper filler (the Execution handoff) ---------------- */
     function bookAt(M, t){ for (let i = M.hist.length - 1; i >= 0; i--) if (M.hist[i].t <= t) return M.hist[i]; return null; }
@@ -219,8 +220,9 @@ var PAPERCORE = (function(){
     function reset(){ E.accounts = {}; E.pending = []; E.orders = []; E.bout = { state: 'idle', startAt: null, endAt: null, durationMs: 0 }; emit('bout.state', { state: 'idle' }); }
 
     /* ---------------- standings (R209) ---------------- */
-    function standings(){ const rows = Object.keys(E.accounts).map(id => { const a = E.accounts[id], s = score(a); return { seat: id, name: a.name, kind: a.kind, equity: round(s.eq, 2), ret: s.ret, dd: s.dd, score: s.score, eligible: s.eligible, fills: a.fills, locked: a.locked }; });
-      rows.sort((x, y) => (x.locked - y.locked) || (y.eligible - x.eligible) || (x.eligible ? y.score - x.score : y.ret - x.ret) || (y.equity - x.equity));
+    function standings(){ const rows = Object.keys(E.accounts).map(id => { const a = E.accounts[id], s = score(a); return { seat: id, name: a.name, kind: a.kind, equity: round(s.eq, 2), ret: s.ret, dd: s.dd, score: s.score, eligible: s.eligible, fills: a.fills, locked: a.locked, pnl: round(s.pnl, 2), open: round(s.open, 2) }; });
+      /* R424 · ranked by realised profit (what is banked), the seat out (locked) last; open P&L never ranks. 'score' keeps the R209 order */
+      rows.sort((x, y) => (x.locked - y.locked) || (cfg.rankBy === 'score' ? ((y.eligible - x.eligible) || (x.eligible ? y.score - x.score : y.ret - x.ret)) : (y.pnl - x.pnl)) || (y.equity - x.equity));
       rows.forEach((r, i) => r.rank = i + 1); return rows; }
 
     /* ---------------- the heartbeat ---------------- */

@@ -20,11 +20,12 @@ var ROOMNET7 = (function(){
     return fetch('/v1' + path, { method, credentials: 'same-origin' /* R302: the console's sign-in cookie must reach the API */, signal: c.signal, headers: Object.assign({ accept: 'application/json' }, body ? { 'content-type': 'application/json' } : {}, tok ? { authorization: 'Bearer ' + tok } : {}, hostId() ? { 'x-ed-host': hostId() } : {}), body: body ? JSON.stringify(body) : undefined })
       .then(r => r.json().then(b => ({ status: r.status, body: b }), () => ({ status: r.status, body: {} }))).finally(() => clearTimeout(t)); }
   /* R415 · the venues this server knows (the registry), for the New contest cards. Offline there is no server: the same two, flagged as needing it. */
-  const FALLBACK_VENUES = [{ id: 'reference', name: 'EarnDuel Paper', paper: true, kind: 'perp-dex', status: 'ready', funds: 'paper', fundsLine: '10,000 paper credit per player, made by the venue', blurb: 'EarnDuel’s own paper-money venue: real orders, fills and positions, with paper credit and nothing at stake.', eligibility: 'Anyone: paper money only', offline: true },
+  const FALLBACK_VENUES = [{ id: 'reference', name: 'Test venue', dev: true, kind: 'perp-dex', status: 'ready', funds: 'paper', fundsLine: '10,000 paper credit per player, made by the venue', blurb: 'EarnDuel’s own paper-money venue: real orders, fills and positions, with paper credit and nothing at stake.', eligibility: 'Anyone: paper money only', offline: true },
     { id: 'nectarfi', name: 'NectarFi', kind: 'app', status: 'awaiting', funds: 'set by NectarFi', fundsLine: 'Paper or real funds: NectarFi decides and says so', blurb: 'A crypto and banking app. Players trade inside NectarFi’s own screen with their own account.', eligibility: 'Set by NectarFi', note: 'Waiting for NectarFi’s widget address, keys and sandbox.', offline: true }];
   function venueList(){ return S.venues || FALLBACK_VENUES; }
   /* R419 · "Paper" on a device of the player's own is EarnDuel's paper venue; it is on when the room service is reachable and the venue is ready. Otherwise Paper is the host's own engine (rehearsal, solo, offline). */
-  const paperVenue = () => { if (!on() || S.state === 'down' || S.state === 'nosignin') return null; const v = venueList().find(x => x.paper && x.status === 'ready' && !x.offline); return v || null; };
+  /* R424 · retired: Paper is never a venue */
+  const paperVenue = () => null; const _paperVenueR419 = () => { if (!on() || S.state === 'down' || S.state === 'nosignin') return null; const v = venueList().find(x => x.paper && x.status === 'ready' && !x.offline); return v || null; };
   async function loadVenues(){ if (!on()) return; try { const x = await req('GET', '/venues'); if (x.status === 200 && Array.isArray(x.body.venues)) { S.venues = x.body.venues; repaint(); } } catch (e) {} }
   const room = () => { try { return ROOM7.cur(); } catch (e) { return null; } };
   const save = () => { try { ROOM7.save(); } catch (e) {} };
@@ -51,7 +52,7 @@ var ROOMNET7 = (function(){
       if (sp.mail && (!p.mail || p.mail.status !== sp.mail.status)) { p.mail = sp.mail; ch = true; } /* R406 */
       /* R408 · the host's door (waiting, admitted, sent back) and what the invitee's device brought, as the service holds them */
       if (JSON.stringify(sp.admit || null) !== JSON.stringify(p.admit || null)) { p.admit = sp.admit || null; ch = true; }
-      if ((sp.left || null) !== (p.left || null)) { p.left = sp.left || null; ch = true; } /* R413: the guest left the room */
+      if ((sp.left || null) !== (p.left || null)) { const was = p.left; p.left = sp.left || null; ch = true; if (p.left && !was) { try { V().toast(p.name + (p.seat ? ' (' + p.seat + ')' : '') + ' left the room', 'bad'); } catch (e) {} } } /* R413: the guest left the room; R423: the host is told */
       if (JSON.stringify(sp.devices || null) !== JSON.stringify(p.devices || null)) { p.devices = sp.devices || null; ch = true; } });
     if (ch) { save(); repaint(); } return ch; }
   async function tick(){ if (S.busy || !on() || S.state === 'nosignin' || S.state === 'offline') return; const v = V(); if (!v || !v.host || !v.host()) return; const r = room(); if (!r) return;

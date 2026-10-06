@@ -78,5 +78,6 @@ test('R419 · the sender: a plain address gets a display name; with none set, a 
   assert.equal(mailService({ RESEND_API_KEY: 'k', ED_MAIL_FROM: 'Duel Desk <desk@example.com>' }).from, 'Duel Desk <desk@example.com>');
   assert.equal(mailService({ RESEND_API_KEY: 'k', ED_INVITE_ORIGIN: 'https://earnduel.superteam.ng' }).from, 'EarnDuel <passes@earnduel.superteam.ng>');
   assert.equal(mailService({ RESEND_API_KEY: 'k' }).from, 'EarnDuel <onboarding@resend.dev>');
-  assert.equal(passEmail({ room: { name: 'P', play: 'canvas', size: 2, drum: { venue: 'reference' }, timing: { mode: 'now' } }, pass: { name: 'Ada' }, link: 'https://x.test/#a' }).text.includes('Format: Paper · 2 traders'), true, 'Paper on a device reads as Paper');
+  assert.equal(passEmail({ room: { name: 'P', play: 'paper', size: 2, timing: { mode: 'now' } }, pass: { name: 'Ada' }, link: 'https://x.test/#a' }).text.includes('Format: Paper · 2 traders'), true, 'a Paper room reads as Paper');
+  assert.equal(passEmail({ room: { name: 'P', play: 'canvas', size: 2, drum: { venue: 'reference' }, timing: { mode: 'now' } }, pass: { name: 'Ada' }, link: 'https://x.test/#a' }).text.includes('Format: Paper'), false, 'R424: a venue room (the test venue included) is never called Paper');
 });

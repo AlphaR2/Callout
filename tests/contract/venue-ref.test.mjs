@@ -16,7 +16,7 @@ async function rig() {
 
 test('an account is created funded, with a session, and its first events are ordered from 1', async () => {
   const { v, acc, sent } = await rig(); assert.equal(acc.status, 'funded'); assert.equal(acc.startBalance, 10000); assert.match(acc.widget, /^\/widget\?s=/);
-  await v.deliver(); assert.deepEqual(sent.map(e => [e.type, e.seq]), [['account.linked', 1], ['account.funded', 2]]);
+  await v.deliver(); assert.deepEqual(sent.map(e => [e.type, e.seq]), [['account.funded', 1]], 'the contest stream starts with account.funded (VCP 1.0: no account.linked event)');
 });
 
 test('orders are refused outside the window, accepted inside it, and the venue says why', async () => {
@@ -56,5 +56,22 @@ test('delivery survives EarnDuel being down: nothing is lost, order is kept, it 
   let up = false; const got = []; let t = 1_800_000_000_000;
   const v = createVenue({ file: null, now: () => t, fetch: async (u, i) => { if (!up) throw new Error('down'); got.push(...JSON.parse(i.body).events); return { ok: true, status: 200 }; } });
   v.control('PUT', '/contests/c9', { name: 'x' }); v.control('POST', '/contests/c9/accounts', { seat: 'C-03', handle: 'b' });
-  await v.deliver(); await v.deliver(); assert.equal(got.length, 0); assert.ok(v.outbox.length >= 2); up = true; await v.deliver(); assert.deepEqual(got.map(e => e.seq), [1, 2]);
+  v.control('PUT', '/contests/c9/trading', { state: 'open' }); for (let i = 0; i < 6; i++) { t += 500; v.tick(); } /* snapshots follow account.funded */
+  await v.deliver(); await v.deliver(); assert.equal(got.length, 0); const n = v.outbox.length; assert.ok(n >= 2); up = true; await v.deliver(); assert.deepEqual(got.map(e => e.seq), Array.from({ length: n }, (_, i) => i + 1));
+});
+
+// VCP 1.0 · the published event schema (docs/venues/events.schema.json) is what our own test venue sends: open, add, reduce, close, a refusal, snapshots
+test('every event the test venue sends conforms to the published schema (docs/venues/events.schema.json)', async () => {
+  const { default: Ajv2020 } = await import('ajv/dist/2020.js'), { readFileSync } = await import('node:fs');
+  const ajv = new Ajv2020({ allErrors: true, strict: false }), ok = ajv.compile(JSON.parse(readFileSync(new URL('../../docs/venues/events.schema.json', import.meta.url), 'utf8')));
+  let t = 1_800_000_000_000; const sent = [];
+  const v = createVenue({ file: null, now: () => t, env: { EARNDUEL_URL: 'http://ed.test' }, fetch: async (url, init) => { sent.push(...JSON.parse(init.body).events); return { ok: true, status: 200 }; } });
+  const C = 'rm_schema0000test', ctl = (m, p, b) => v.control(m, p, b || {}), step = n => { for (let i = 0; i < n; i++) { t += 500; v.tick(); } };
+  ctl('PUT', '/contests/' + C, { name: 'Schema', startBalance: 10000 }); const acc = ctl('POST', '/contests/' + C + '/accounts', { seat: 'C-02', handle: 'ada' }).body;
+  ctl('PUT', '/contests/' + C + '/trading', { state: 'open' }); step(2);
+  for (const o of [{ side: 'buy', qty: 5 }, { side: 'buy', qty: 5 }, { side: 'sell', qty: 4 }, { side: 'sell', qty: 6 }, { side: 'buy', qty: 100000 }]) v.order(acc.session, { market: 'SOL-PERP', type: 'market', lev: 3, ...o });
+  step(6); await v.deliver();
+  assert.ok(new Set(sent.map(e => e.type)).size >= 5, 'a spread of event types: ' + [...new Set(sent.map(e => e.type))]);
+  assert.ok(ok({ events: sent }), JSON.stringify(ajv.errorsText(ok.errors)).slice(0, 400));
+  for (const e of sent) assert.ok(ok(e), e.type + ': ' + ajv.errorsText(ok.errors));
 });
