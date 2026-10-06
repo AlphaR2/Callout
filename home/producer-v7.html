@@ -6816,6 +6816,9 @@ body.sg-on #pdPgmTag{display:none}
 #r7Sheet .rm-gcard span{display:block;padding:20px;text-align:center;font:500 12px var(--ed-font-mono);letter-spacing:.06em;color:var(--ed-ink-500);text-transform:uppercase}
 #r7Sheet .rm-ga button.copied{color:var(--ed-brand-signal);border-color:var(--ed-signal-a55)}
 @media (prefers-reduced-motion:reduce){#r7Sheet .rm-chev svg{transition:none}}
+/* R413 · the room link wraps instead of running off a phone */
+#r7Sheet .rm-link{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px}
+#r7Sheet .rm-link code{flex:1 1 220px;min-width:0;overflow-wrap:anywhere;word-break:break-all}
 
 /* EarnDuel V7 · R278 · the start screen. Tokens only (ed-kit). */
 #v7Home{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147481500;display:grid;place-items:center;padding:24px 16px;overflow:auto;
@@ -6947,7 +6950,7 @@ body.v7-fresh #pdDock,body.v7-fresh #v7Nav{display:none!important}
 body.v7-routemiss #v7Rail,body.v7-routemiss #ppTerm,body.v7-routemiss #pdDock,body.v7-routemiss #v7Session{display:none!important}
 
 /* R412 · the notification component (kit tokens only) */
-#edToasts{position:fixed;left:50%;top:20px;transform:translateX(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:8px;align-items:center;width:min(440px,calc(100vw - 24px));pointer-events:none}
+#edToasts{position:fixed;left:50%;top:20px;transform:translateX(-50%);z-index:2147483647;display:flex;flex-direction:column;gap:8px;align-items:center;width:min(440px,calc(100vw - 24px));pointer-events:none}
 #edToasts .edt{position:relative;overflow:hidden;pointer-events:auto;width:100%;box-sizing:border-box;display:flex;align-items:flex-start;gap:10px;padding:12px 10px 12px 14px;border-radius:14px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);box-shadow:0 14px 40px var(--ed-ink950-a60);color:var(--ed-paper);font:500 14px/1.4 var(--ed-font-body);animation:edtIn var(--ed-duration-m) var(--ed-ease-enter)}
 #edToasts .edt svg{flex:none;margin-top:1px}
 #edToasts .edt span{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -6971,6 +6974,20 @@ body.v7-routemiss #v7Rail,body.v7-routemiss #ppTerm,body.v7-routemiss #pdDock,bo
 @media (prefers-reduced-motion:reduce){#edToasts .edt,#edToasts .edt.bump{animation:none}#edToasts .edt i{animation:none;display:none}}
 /* the old one-line toast is retired */
 html body #toast{display:none!important}
+
+/* R413 · the confirm dialog (kit tokens only) */
+.edm-bk{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:16px;background:var(--ed-ink950-a60);backdrop-filter:blur(4px)}
+.edm{width:min(420px,100%);box-sizing:border-box;padding:22px 22px 18px;border-radius:18px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);box-shadow:0 24px 70px var(--ed-ink950-a92);color:var(--ed-paper);font-family:var(--ed-font-body);animation:edmIn var(--ed-duration-m) var(--ed-ease-enter)}
+.edm h2{margin:0 0 8px;font:700 20px/1.2 var(--ed-font-display);letter-spacing:-.01em}
+.edm p{margin:0 0 18px;font:400 15px/1.5 var(--ed-font-body);color:var(--ed-ink-300)}
+.edm-a{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.edm-a button{appearance:none;cursor:pointer;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--ed-ink-700);background:transparent;color:var(--ed-paper);font:600 14px var(--ed-font-body)}
+.edm-a button:hover{border-color:var(--ed-ink-500);background:var(--ed-ink-800)}
+.edm-a .edm-o{background:var(--ed-brand-volt);border-color:var(--ed-brand-volt);color:var(--ed-ink-950)}
+.edm-a .edm-o.danger{background:var(--ed-market-short);border-color:var(--ed-market-short);color:var(--ed-paper)}
+.edm-a button:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+@keyframes edmIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.edm{animation:none}}
 
 /* EarnDuel V7 · Paper terminal and board (R208). Tokens only (ed-kit). Phone-first: one column under 760px. */
 .pp{--pp-gap:var(--ed-space-12);display:flex;flex-direction:column;gap:var(--pp-gap);min-width:0;color:var(--ed-paper);font-family:var(--ed-font-body);background:var(--ed-ink-950)}
@@ -7747,7 +7764,7 @@ html body #toast.on{transform:translate(-50%,0)!important}
 .r7-qs-role button:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
 
 /* R296 · the holding screen for a pass opened where its room is not known (Figma Screens 268:11045) */
-html.v7-passhold body > *:not(#v7PassHold){visibility:hidden!important}
+html.v7-passhold body > *:not(#v7PassHold):not(.edm-bk):not(#edToasts){visibility:hidden!important}
 #v7PassHold{position:fixed;inset:0;z-index:2147483646;overflow:auto;background:var(--ed-ink-950);color:var(--ed-paper);font-family:var(--ed-font-body);display:flex;justify-content:center;visibility:visible}
 #v7PassHold .ph7-in{width:min(100%,420px);padding:96px var(--ed-space-24) var(--ed-space-32);display:flex;flex-direction:column;align-items:center;gap:var(--ed-space-16);text-align:center;box-sizing:border-box}
 #v7PassHold .ph7-mark{width:56px;height:56px}
@@ -7835,13 +7852,61 @@ html.v7-passhold body > *:not(#v7PassHold){visibility:hidden!important}
 #v7PassHold .ph7-clock span{font:500 12px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-ink-300);width:100%}
 #v7PassHold .ph7-clock b{font:700 44px/1 var(--ed-font-mono);font-variant-numeric:tabular-nums;color:var(--ed-paper)}
 #v7PassHold .ph7-clock em{font:400 13px var(--ed-font-body);font-style:normal;color:var(--ed-ink-500)}
-/* R409 · the show's picture on the guest's page */
-#v7PassHold .ph7-prog{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);display:grid;place-items:center}
-#v7PassHold .ph7-prog video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--ed-ink-950)}
-#v7PassHold .ph7-prog span{font:500 12px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-ink-500);padding:12px;text-align:center}
-#v7PassHold .ph7-prog:not(.off) span{display:none}
-#v7PassHold .ph7-prog .ph7-tg{position:absolute;right:10px;bottom:10px;flex:none;min-height:34px;padding:0 12px;font-size:12px;background:var(--ed-ink950-a60)}
-#v7PassHold .ph7-prog .ph7-tg[aria-pressed="false"]{color:var(--ed-ink-300);border-color:var(--ed-ink-700);background:var(--ed-ink950-a60)}
+/* R413 · the guest's console */
+#v7PassHold .ph7-leave{appearance:none;cursor:pointer;min-height:36px;padding:0 14px;border-radius:var(--ed-radius-chip);border:1px solid var(--ed-short-a50);background:transparent;color:var(--ed-market-short);font:600 13px var(--ed-font-body)}
+#v7PassHold .ph7-leave:hover{background:var(--ed-short-a16)}
+#v7PassHold .ph7-leave:focus-visible,#v7PassHold .ph7-tg:focus-visible,#v7PassHold .ph7-q button:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+#v7PassHold .ph7-in.wide.console{width:min(100%,1180px);padding-top:var(--ed-space-16)}
+#v7PassHold .ph7-banner{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700)}
+#v7PassHold .ph7-banner b{display:block;font:700 18px var(--ed-font-display);letter-spacing:-.01em}
+#v7PassHold .ph7-banner span:not(.ph7-dot){display:block;font:400 13px var(--ed-font-body);color:var(--ed-ink-300)}
+#v7PassHold .ph7-banner[data-s="wait"] .ph7-dot{background:var(--ed-event-amber);animation:ph7Pulse 1.2s ease-in-out infinite}
+#v7PassHold .ph7-banner[data-s="live"]{border-color:var(--ed-signal-a55)}
+#v7PassHold .ph7-banner[data-s="live"] .ph7-dot{animation:ph7Pulse 1.4s ease-in-out infinite}
+#v7PassHold .ph7-banner[data-s="air"]{background:var(--ed-short-a16);border-color:var(--ed-short-a50)}
+#v7PassHold .ph7-banner[data-s="air"] .ph7-dot{background:var(--ed-market-short);animation:ph7Pulse 1s ease-in-out infinite}
+#v7PassHold .ph7-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:var(--ed-space-16);align-items:start}
+@media (max-width:860px){#v7PassHold .ph7-grid{grid-template-columns:1fr}}
+#v7PassHold .ph7-camp{display:flex;flex-direction:column;gap:var(--ed-space-12);position:relative;min-width:0;background:var(--ed-ink-950)}
+#v7PassHold .ph7-camp .ph7-self{max-height:none;max-width:none;border-radius:16px}
+#v7PassHold .ph7-tag{position:absolute;left:12px;top:12px;padding:5px 10px;border-radius:var(--ed-radius-pill);background:var(--ed-ink950-a60);font:500 12px var(--ed-font-body);color:var(--ed-paper)}
+#v7PassHold .ph7-tag b{font-weight:600}
+#v7PassHold .ph7-air{position:absolute;right:12px;top:12px;padding:5px 12px;border-radius:var(--ed-radius-pill);background:var(--ed-market-short);color:var(--ed-paper);font:700 12px var(--ed-font-mono);letter-spacing:.1em}
+#v7PassHold .ph7-air.live{background:var(--ed-ink950-a60);color:var(--ed-brand-signal);border:1px solid var(--ed-signal-a55)}
+#v7PassHold .ph7-bar{display:flex;gap:var(--ed-space-8);flex-wrap:wrap}
+#v7PassHold .ph7-bar .ph7-tg{flex:1 1 120px}
+#v7PassHold .ph7-tg.plain,#v7PassHold .ph7-tg.plain[aria-pressed]{color:var(--ed-paper);border-color:var(--ed-ink-700);background:var(--ed-ink-900)}
+#v7PassHold .ph7-tg.plain[aria-expanded="true"]{border-color:var(--ed-ink-500);background:var(--ed-ink-800)}
+#v7PassHold .ph7-pop{padding:12px;border-radius:14px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700)}
+#v7PassHold .ph7-q{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#v7PassHold .ph7-q button{appearance:none;cursor:pointer;padding:8px 12px;border-radius:var(--ed-radius-pill);border:1px solid var(--ed-ink-700);background:var(--ed-ink-800);color:var(--ed-paper);font:500 13px var(--ed-font-body)}
+#v7PassHold .ph7-sf{display:flex;gap:8px}
+#v7PassHold .ph7-sf input{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-950);color:var(--ed-paper);font:400 14px var(--ed-font-body)}
+#v7PassHold .ph7-sf .ph7-tg{flex:0 0 auto;padding:0 18px;background:var(--ed-brand-volt);color:var(--ed-ink-950);border-color:var(--ed-brand-volt)}
+#v7PassHold .ph7-side{display:flex;flex-direction:column;gap:var(--ed-space-12);min-width:0}
+#v7PassHold .ph7-card{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:14px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700)}
+#v7PassHold .ph7-k2{font:500 11px var(--ed-font-mono);letter-spacing:.1em;color:var(--ed-ink-500);display:flex;align-items:center;gap:8px}
+#v7PassHold .ph7-sim{font-style:normal;padding:2px 8px;border-radius:var(--ed-radius-pill);border:1px solid var(--ed-amber-a40);color:var(--ed-event-amber);letter-spacing:.08em}
+#v7PassHold .ph7-seg{font:600 15px var(--ed-font-body)}
+#v7PassHold .ph7-big{font:700 48px/1 var(--ed-font-mono);font-variant-numeric:tabular-nums}
+#v7PassHold .ph7-card em{font:400 13px var(--ed-font-body);font-style:normal;color:var(--ed-ink-300)}
+#v7PassHold .ph7-bar2,#v7PassHold .ph7-card .ph7-bar{display:block;height:4px;border-radius:2px;background:var(--ed-ink-800);overflow:hidden}
+#v7PassHold .ph7-card .ph7-bar u{display:block;height:100%;background:var(--ed-brand-signal);text-decoration:none}
+#v7PassHold .ph7-kv{margin:0;display:flex;flex-direction:column}
+#v7PassHold .ph7-kv div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--ed-ink-800)}
+#v7PassHold .ph7-kv div:first-child{border-top:0}
+#v7PassHold .ph7-kv dt{font:400 13px var(--ed-font-body);color:var(--ed-ink-300)}
+#v7PassHold .ph7-kv dd{margin:0;font:500 13px var(--ed-font-body);text-align:right}
+#v7PassHold .ph7-kv dd[data-t="hi"]{font-family:var(--ed-font-mono);color:var(--ed-brand-signal)}
+#v7PassHold [data-t="ok"]{color:var(--ed-brand-signal)}
+#v7PassHold [data-t="bad"]{color:var(--ed-market-short)}
+#v7PassHold .ph7-pl{font:700 36px/1 var(--ed-font-mono);font-variant-numeric:tabular-nums}
+#v7PassHold .ph7-fine,#v7PassHold .ph7-mute{margin:0;font:400 12px/1.5 var(--ed-font-body);color:var(--ed-ink-500)}
+#v7PassHold .ph7-log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+#v7PassHold .ph7-log li{display:flex;gap:10px;font:400 13px/1.4 var(--ed-font-body);color:var(--ed-ink-300)}
+#v7PassHold .ph7-log time{flex:none;font:500 11px/1.8 var(--ed-font-mono);color:var(--ed-ink-500)}
+#v7PassHold .ph7-log li[data-t="ok"] span{color:var(--ed-paper)}
+#v7PassHold .ph7-log li[data-t="bad"] span{color:var(--ed-market-short)}
 
 </style>
 <script id="vkeep-v7">
@@ -13572,11 +13637,11 @@ async function recStart(){ if (REC.on || REC.busy) return; REC.busy = true; REC.
       tracks = [...pic];
       const srcs = [display, mic].filter(x => x && x.getAudioTracks().length); if (srcs.length || typeof SOUND7 !== 'undefined') { const a = new (window.AudioContext || window.webkitAudioContext)(), dest = a.createMediaStreamDestination(); /* R258 · the show's sound is mixed into the take (and the WHIP out); R256 · the voices go through the same bus, so the whole program is loudness-normalised to −14 LUFS and limited at −1 dBTP */ if (typeof SOUND7 !== 'undefined') SOUND7.attach(a, dest, mic); srcs.forEach(x => a.createMediaStreamSource(x).connect((typeof SOUND7 !== 'undefined' && SOUND7.voiceIn(a)) || dest)); tracks.push(...dest.stream.getAudioTracks()); REC.ac = a; REC.atrack = dest.stream.getAudioTracks()[0]; }
       const mime = REC_MIMES.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; } }) || ''; REC.ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
-      REC.mr = REC7.make(tracks, mime, { videoBitsPerSecond: 10e6 }); REC.stats = REC.mr.stats || null; try { if (typeof WHIP7 !== 'undefined' && WHIP7.ready()) WHIP7.start(tracks.map(t => t.clone())); } catch (e) {} try { if (typeof HOSTLK7 !== 'undefined') HOSTLK7.program(tracks.map(t => t.clone())); } catch (e) {} REC.mr.ondataavailable = e => { if (e.data && e.data.size) REC.chunks.push(e.data); }; REC.mr.onstop = () => { REC.ext = /mp4/.test(REC.mr.mimeType || '') ? 'mp4' : 'webm'; REC.blob = new Blob(REC.chunks, { type: REC.mr.mimeType || 'video/webm' }); recFinish(); };
+      REC.mr = REC7.make(tracks, mime, { videoBitsPerSecond: 10e6 }); REC.stats = REC.mr.stats || null; try { if (typeof WHIP7 !== 'undefined' && WHIP7.ready()) WHIP7.start(tracks.map(t => t.clone())); } catch (e) {} REC.mr.ondataavailable = e => { if (e.data && e.data.size) REC.chunks.push(e.data); }; REC.mr.onstop = () => { REC.ext = /mp4/.test(REC.mr.mimeType || '') ? 'mp4' : 'webm'; REC.blob = new Blob(REC.chunks, { type: REC.mr.mimeType || 'video/webm' }); recFinish(); };
       REC.streams = [display, mic].filter(Boolean); REC.video = true; REC.mr.start(1000); } catch (e) { REC.video = false; REC.source = 'none'; compStop(); [display, mic].forEach(x => x && x.getTracks().forEach(t => t.stop())); } }
   REC.on = true; REC.busy = false; REC.t0 = performance.now(); $('recBtn').textContent = '■ STOP'; $('recBtn').classList.add('rec-on'); if (!document.body.classList.contains('producer')) setMode('producer');
   toast(REC.source === 'tab' ? 'LIVE · TAPE, VOICE AND YOUR MIC' : /composite|hot zone/.test(REC.source) ? 'LIVE · THE BROADCAST' + (mic ? ' AND YOUR MIC' : ', NO MIC') : 'LIVE · NO RECORDER IN THIS BROWSER'); if (navigator.vibrate) navigator.vibrate([8, 40, 8]); }
-function recStop(){ if (!REC.on) return; try { if (typeof HOSTLK7 !== 'undefined') HOSTLK7.program(null); } catch (e) {} try { if (typeof WHIP7 !== 'undefined') WHIP7.stop(); } catch (e) {} try { if (typeof SOUND7 !== 'undefined') { SOUND7.bed(null); SOUND7.detach(); } } catch (e) {} REC.on = false; REC.dur = performance.now() - REC.t0; compStop(); $('recBtn').textContent = '● REC'; $('recBtn').classList.remove('rec-on'); if (REC.mr && REC.mr.state !== 'inactive') { try { REC.mr.stop(); } catch (e) { recFinish(); } } else recFinish(); REC.streams.forEach(x => x.getTracks().forEach(t => t.stop())); REC.streams = []; if (REC.ac) { try { REC.ac.close(); } catch (e) {} REC.ac = null; } }
+function recStop(){ if (!REC.on) return; try { if (typeof WHIP7 !== 'undefined') WHIP7.stop(); } catch (e) {} try { if (typeof SOUND7 !== 'undefined') { SOUND7.bed(null); SOUND7.detach(); } } catch (e) {} REC.on = false; REC.dur = performance.now() - REC.t0; compStop(); $('recBtn').textContent = '● REC'; $('recBtn').classList.remove('rec-on'); if (REC.mr && REC.mr.state !== 'inactive') { try { REC.mr.stop(); } catch (e) { recFinish(); } } else recFinish(); REC.streams.forEach(x => x.getTracks().forEach(t => t.stop())); REC.streams = []; if (REC.ac) { try { REC.ac.close(); } catch (e) {} REC.ac = null; } }
 function recText(){ const book = SP.seatBook(M, ME, UI.t), backs = ME.entries.filter(e => e.kind === 'back' && e.t <= UI.t), passes = ME.entries.filter(e => e.kind === 'pass' && e.t <= UI.t), mins = Math.round(REC.dur / 60000); return mins + ' min live on the tape · ' + backs.length + ' backed, ' + passes.length + ' passed · ' + usd(backs.reduce((a, e) => a + e.amt * e.lev, 0)) + ' at risk · session ' + fmtUSD(book.equity) + ' · ' + (SAID.length - REC.startLog) + ' calls read. #PERCH #agentictrading'; }
 // the save: the page's downloads capability first (a confirmation, then the file); the browser's own file picker next; PERCH's anchor last
 let DLCAP = undefined;
@@ -17987,7 +18052,7 @@ try { AIRBUS.init(); } catch (e) { console.error('airbus', e); }
 try { CANVAS.start(); } catch (e) { console.error('venue canvas', e); }
 try { SEAT.init(); } catch (e) { console.error('faces', e); }
 try { SELFCAM.init(); } catch (e) { console.error('selfcam', e); }
-{ const baseEvals = runEvals; runEvals = function(){ const R = baseEvals(); try { if ($('pd')) PED.evals().forEach(x => R.push(x)); GL.evals().forEach(x => R.push(x)); TIME.evals().forEach(x => R.push(x)); WAVE.evals().forEach(x => R.push(x)); if (typeof SNAP !== 'undefined') SNAP.evals().forEach(x => R.push(x)); if (typeof FLOORSCREEN !== 'undefined') FLOORSCREEN.evals().forEach(x => R.push(x)); if (typeof SEATCAM !== 'undefined') SEATCAM.evals().forEach(x => R.push(x)); if ($('pd') && typeof AIRBUS !== 'undefined') AIRBUS.evals().forEach(x => R.push(x)); if ($('pd')) AUTO.evals().forEach(x => R.push(x)); if ($('pd')) designEvals('#pd').forEach(x => R.push(x)); if ($('ed')) { ED.evals().forEach(x => R.push(x)); designEvals('#ed').forEach(x => R.push(x)); } SEAT.evals().forEach(x => R.push(x)); SELFCAM.evals().forEach(x => R.push(x)); if (typeof PAPERV7 !== 'undefined') PAPERV7.evals().forEach(x => R.push(x)); if (typeof SPLIT !== 'undefined') SPLIT.evals().forEach(x => R.push(x)); if (typeof STAGESPLIT !== 'undefined') STAGESPLIT.evals().forEach(x => R.push(x)); if (typeof DOORS7 !== 'undefined') DOORS7.evals().forEach(x => R.push(x)); if (typeof VKEEP !== 'undefined' && VKEEP.evals) VKEEP.evals().forEach(x => R.push(x)); if (typeof FACE7 !== 'undefined') FACE7.evals().forEach(x => R.push(x)); if (typeof INVITES !== 'undefined') INVITES.evals().forEach(x => R.push(x)); if (typeof LEDGER7 !== 'undefined') LEDGER7.evals().forEach(x => R.push(x)); if (typeof REC7 !== 'undefined') REC7.evals().forEach(x => R.push(x)); if (typeof SETUP7 !== 'undefined') SETUP7.evals().forEach(x => R.push(x)); if (typeof WATCH7 !== 'undefined') WATCH7.evals().forEach(x => R.push(x)); if (typeof HOSTPLAY !== 'undefined') HOSTPLAY.evals().forEach(x => R.push(x)); if (typeof NEWC !== 'undefined') NEWC.evals().forEach(x => R.push(x)); if (typeof PHONE7 !== 'undefined') PHONE7.evals().forEach(x => R.push(x)); if (typeof RAIL7 !== 'undefined') RAIL7.evals().forEach(x => R.push(x)); if (typeof TESTSEAT !== 'undefined') TESTSEAT.evals().forEach(x => R.push(x)); if (typeof STAGEGRID !== 'undefined') STAGEGRID.evals().forEach(x => R.push(x)); if (typeof SESSION7 !== 'undefined') SESSION7.evals().forEach(x => R.push(x)); if (typeof ROOM7 !== 'undefined') ROOM7.evals().forEach(x => R.push(x)); if (typeof HOME7 !== 'undefined') HOME7.evals().forEach(x => R.push(x)); if (typeof PACE7 !== 'undefined') PACE7.evals().forEach(x => R.push(x)); if (typeof PASSHOLD7 !== 'undefined') PASSHOLD7.evals().forEach(x => R.push(x)); if (typeof ROOMNET7 !== 'undefined') ROOMNET7.evals().forEach(x => R.push(x)); if (typeof ROUTE7 !== 'undefined') ROUTE7.evals().forEach(x => R.push(x)); if (typeof LK7 !== 'undefined') LK7.evals().forEach(x => R.push(x)); if (typeof TOAST7 !== 'undefined') TOAST7.evals().forEach(x => R.push(x)); if (typeof HOSTLK7 !== 'undefined') HOSTLK7.evals().forEach(x => R.push(x)); CANVAS.evals().forEach(x => R.push(x)); ovStageEvals().forEach(x => R.push(x)); edNewShowEvals().forEach(x => R.push(x)); ONBOARD.evals().forEach(x => R.push(x)); if ($('pd') && typeof BX2 !== 'undefined') BX2.evals().forEach(x => R.push(x)); if ($('pd') && typeof KIT !== 'undefined') KIT.evals().forEach(x => R.push(x)); if ($('pd') && typeof CLIPS !== 'undefined') CLIPS.evals().forEach(x => R.push(x)); } catch (e) { R.push({ name: 'V5 · the frame evals ran', ok: false, detail: String(e) }); } try { SEAT.relabel(R); } catch (e) {} return R; }; }
+{ const baseEvals = runEvals; runEvals = function(){ const R = baseEvals(); try { if ($('pd')) PED.evals().forEach(x => R.push(x)); GL.evals().forEach(x => R.push(x)); TIME.evals().forEach(x => R.push(x)); WAVE.evals().forEach(x => R.push(x)); if (typeof SNAP !== 'undefined') SNAP.evals().forEach(x => R.push(x)); if (typeof FLOORSCREEN !== 'undefined') FLOORSCREEN.evals().forEach(x => R.push(x)); if (typeof SEATCAM !== 'undefined') SEATCAM.evals().forEach(x => R.push(x)); if ($('pd') && typeof AIRBUS !== 'undefined') AIRBUS.evals().forEach(x => R.push(x)); if ($('pd')) AUTO.evals().forEach(x => R.push(x)); if ($('pd')) designEvals('#pd').forEach(x => R.push(x)); if ($('ed')) { ED.evals().forEach(x => R.push(x)); designEvals('#ed').forEach(x => R.push(x)); } SEAT.evals().forEach(x => R.push(x)); SELFCAM.evals().forEach(x => R.push(x)); if (typeof PAPERV7 !== 'undefined') PAPERV7.evals().forEach(x => R.push(x)); if (typeof SPLIT !== 'undefined') SPLIT.evals().forEach(x => R.push(x)); if (typeof STAGESPLIT !== 'undefined') STAGESPLIT.evals().forEach(x => R.push(x)); if (typeof DOORS7 !== 'undefined') DOORS7.evals().forEach(x => R.push(x)); if (typeof VKEEP !== 'undefined' && VKEEP.evals) VKEEP.evals().forEach(x => R.push(x)); if (typeof FACE7 !== 'undefined') FACE7.evals().forEach(x => R.push(x)); if (typeof INVITES !== 'undefined') INVITES.evals().forEach(x => R.push(x)); if (typeof LEDGER7 !== 'undefined') LEDGER7.evals().forEach(x => R.push(x)); if (typeof REC7 !== 'undefined') REC7.evals().forEach(x => R.push(x)); if (typeof SETUP7 !== 'undefined') SETUP7.evals().forEach(x => R.push(x)); if (typeof WATCH7 !== 'undefined') WATCH7.evals().forEach(x => R.push(x)); if (typeof HOSTPLAY !== 'undefined') HOSTPLAY.evals().forEach(x => R.push(x)); if (typeof NEWC !== 'undefined') NEWC.evals().forEach(x => R.push(x)); if (typeof PHONE7 !== 'undefined') PHONE7.evals().forEach(x => R.push(x)); if (typeof RAIL7 !== 'undefined') RAIL7.evals().forEach(x => R.push(x)); if (typeof TESTSEAT !== 'undefined') TESTSEAT.evals().forEach(x => R.push(x)); if (typeof STAGEGRID !== 'undefined') STAGEGRID.evals().forEach(x => R.push(x)); if (typeof SESSION7 !== 'undefined') SESSION7.evals().forEach(x => R.push(x)); if (typeof ROOM7 !== 'undefined') ROOM7.evals().forEach(x => R.push(x)); if (typeof HOME7 !== 'undefined') HOME7.evals().forEach(x => R.push(x)); if (typeof PACE7 !== 'undefined') PACE7.evals().forEach(x => R.push(x)); if (typeof PASSHOLD7 !== 'undefined') PASSHOLD7.evals().forEach(x => R.push(x)); if (typeof ROOMNET7 !== 'undefined') ROOMNET7.evals().forEach(x => R.push(x)); if (typeof ROUTE7 !== 'undefined') ROUTE7.evals().forEach(x => R.push(x)); if (typeof LK7 !== 'undefined') LK7.evals().forEach(x => R.push(x)); if (typeof TOAST7 !== 'undefined') TOAST7.evals().forEach(x => R.push(x)); if (typeof MODAL7 !== 'undefined') MODAL7.evals().forEach(x => R.push(x)); if (typeof HOSTLK7 !== 'undefined') HOSTLK7.evals().forEach(x => R.push(x)); CANVAS.evals().forEach(x => R.push(x)); ovStageEvals().forEach(x => R.push(x)); edNewShowEvals().forEach(x => R.push(x)); ONBOARD.evals().forEach(x => R.push(x)); if ($('pd') && typeof BX2 !== 'undefined') BX2.evals().forEach(x => R.push(x)); if ($('pd') && typeof KIT !== 'undefined') KIT.evals().forEach(x => R.push(x)); if ($('pd') && typeof CLIPS !== 'undefined') CLIPS.evals().forEach(x => R.push(x)); } catch (e) { R.push({ name: 'V5 · the frame evals ran', ok: false, detail: String(e) }); } try { SEAT.relabel(R); } catch (e) {} return R; }; }
 
 })();
 
@@ -20005,7 +20070,8 @@ var ROOM7 = (function(){
     if (!p.noSeatToldAt || Date.now() - p.noSeatToldAt > 30000) { p.noSeatToldAt = Date.now(); v.toast('NO SEAT IS FREE IN THE FIELD FOR ' + p.name.toUpperCase()); } return false; }
   /* the passes follow the room: a seated person is joined, a seat checked in at the doors is ready, a freed seat goes back */
   function sync(){ const r = cur(), v = V(); if (!r || !v) return; /* R293: a stand-in keeps the pass holder's name (after a reload too) */ r.passes.forEach(p => { if (p.stand && p.person && p.status !== 'revoked') { try { v.renameSeat(p.person, p.name); } catch (e) {} } }); const inv = v.livest().invited, doors = (() => { try { return DOORS7.isOpen() || v.contest().startedAt !== null; } catch (e) { return false; } })(); let ch = false;
-    live(r).forEach(p => { if (p.net && p.admit && p.admit.state === 'admitted' && !p.person) ch = seatReal(p) || ch; /* R408 */
+    live(r).forEach(p => { if (p.net && p.left && p.person && v.contest().startedAt === null) { try { v.revokeSeat(p.person); v.renameSeat(p.person, null); } catch (e) {} p.person = null; p.stand = false; ch = true; } /* R413: a guest who leaves before the bell frees their place in the field */
+      if (p.net && p.admit && p.admit.state === 'admitted' && !p.person && !p.left) ch = seatReal(p) || ch; /* R408 */
       if (p.person && inv.has(p.person)) { ch = stamp(p, 'opened', true) || ch; ch = stamp(p, 'accepted', true) || ch; ch = stamp(p, 'joined', true) || ch; if (doors && !p.net) ch = stamp(p, 'ready', false) || ch; /* R408: a real guest is ready when their device says so, never because the doors opened */ if (!p.net) { try { const s = INVITES.seatOf(p.person); if (s && s !== p.seat) { p.seat = s; ch = true; } } catch (e) {} } } });
     if (ch) save(); }
 
@@ -20068,9 +20134,9 @@ var ROOM7 = (function(){
      the list is compact rows, and the pass artwork is drawn only in the Invite tab, not once per row. */
   const initials = n => String(n).trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '?';
   const online = () => typeof ROOMNET7 !== 'undefined' && ROOMNET7.on && ROOMNET7.on();
-  const doorOf = p => p.status === 'ready' && p.net ? ((p.admit && p.admit.state) || 'waiting') : null;
+  const doorOf = p => p.left ? 'left' : p.status === 'ready' && p.net ? ((p.admit && p.admit.state) || 'waiting') : null;
   const waiting = r => live(r).filter(p => doorOf(p) === 'waiting');
-  function chipOf(p){ if (p.status === 'revoked') return ['rv', 'Revoked']; const d = doorOf(p); if (d === 'admitted') return ['in', 'In']; if (d === 'waiting') return ['door', 'At the door']; if (d === 'sentback') return ['back', 'Sent back']; return [p.status, LBL[p.status]]; }
+  function chipOf(p){ if (p.status === 'revoked') return ['rv', 'Revoked']; const d = doorOf(p); if (d === 'admitted') return ['in', 'In']; if (d === 'waiting') return ['door', 'At the door']; if (d === 'sentback') return ['back', 'Sent back']; if (d === 'left') return ['rv', 'Left']; return [p.status, LBL[p.status]]; }
   const isMailAddr = c => /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(String(c || ''));
   /* many at once: one per line or separated by commas/semicolons: "Ada Obi, ada@x.com", "Ada Obi <ada@x.com>", "ada@x.com" or just "Ada Obi" */
   function parseMany(txt){ const out = [];
@@ -20301,6 +20367,7 @@ var ROOMNET7 = (function(){
       if (sp.mail && (!p.mail || p.mail.status !== sp.mail.status)) { p.mail = sp.mail; ch = true; } /* R406 */
       /* R408 · the host's door (waiting, admitted, sent back) and what the invitee's device brought, as the service holds them */
       if (JSON.stringify(sp.admit || null) !== JSON.stringify(p.admit || null)) { p.admit = sp.admit || null; ch = true; }
+      if ((sp.left || null) !== (p.left || null)) { p.left = sp.left || null; ch = true; } /* R413: the guest left the room */
       if (JSON.stringify(sp.devices || null) !== JSON.stringify(p.devices || null)) { p.devices = sp.devices || null; ch = true; } });
     if (ch) { save(); repaint(); } return ch; }
   async function tick(){ if (S.busy || !on() || S.state === 'nosignin' || S.state === 'offline') return; const v = V(); if (!v || !v.host || !v.host()) return; const r = room(); if (!r) return;
@@ -20338,10 +20405,12 @@ var ROOMNET7 = (function(){
     const x = await req('POST', '/rooms/' + r.net.id + '/passes/' + p.net + '/' + act, act === 'sendback' ? { why } : {}, r.net.host);
     if (x.status === 200) { const sp = x.body.pass; p.admit = sp.admit || null; save(); repaint(); return { ok: true }; }
     return { ok: false, why: (x.body.error && x.body.error.message) || 'the room service answered ' + x.status }; }
+  /* R413 · the host ends the event: the room service closes it at once (it used to wait for the 2.5 s tick, which never came once the console reset) */
+  async function closeRoom(why){ const r = room(); if (!r || !r.net) return false; const x = await req('POST', '/rooms/' + r.net.id + '/close', { why: why || 'host' }, r.net.host); const k = S.seen[r.net.id] || (S.seen[r.net.id] = { bellTries: 0 }); if (x.status === 200) { k.closed = 1; note('closed on the service'); } return x.status === 200; }
   async function admitAll(){ const r = room(); if (!r || !r.net) return { ok: false, n: 0 }; const x = await req('POST', '/rooms/' + r.net.id + '/admit-all', {}, r.net.host);
     if (x.status !== 200) return { ok: false, n: 0, why: (x.body.error && x.body.error.message) || 'the room service answered ' + x.status };
     (x.body.admitted || []).forEach(id => { const p = r.passes.find(q => q.net === id); if (p) p.admit = { state: 'admitted', at: Date.now() }; }); save(); repaint(); return { ok: true, n: (x.body.admitted || []).length }; }
-  return { init, evals, on, tick, replays, mp4, inviteBase, door, admitAll, get realtime(){ return !!S.realtime; }, get state(){ return S.state; }, get last(){ return S.last; }, _S: S };
+  return { init, evals, on, tick, replays, mp4, inviteBase, door, admitAll, closeRoom, get realtime(){ return !!S.realtime; }, get state(){ return S.state; }, get last(){ return S.last; }, _S: S };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ROOMNET7.init()); else ROOMNET7.init(); }
 
@@ -21925,6 +21994,8 @@ var SESSION7 = (function(){
 
   function html(){ const v = V(), c = v.contest(), parts = [];
     if (over()) parts.push('<div class="s7-row over"><span class="s7-k">THE RESULT</span><b>The show is over</b><span class="s7-sub">End it to close the room on the ledger and finish the take. Nothing resets until the take is ready.</span><button class="s7-btn end" data-s7="end">End the show</button></div>');
+    /* R413 · the organiser can always end the event while it is on air (with a confirm); the result row above is the same end once the show has finished */
+    if (!over() && v.ui().live) parts.push('<div class="s7-row"><span class="s7-k">THE EVENT</span><b>' + (c.startedAt === null ? 'The doors are open' : 'On air') + '</b><span class="s7-sub">Ending closes the room for everyone and saves the take.</span><button class="s7-btn end" data-s7="endask">End event</button></div>');
     const R = v.rec ? v.rec() : null;
     if (R && R.on) parts.push('<div class="s7-row"><span class="s7-k rec">REC</span><b>Recording the program</b><span class="s7-sub">The take appears here when the show ends.</span></div>');
     else if (S.take && !(c.startedAt === null && !(v.ui && v.ui().live))) { const t = S.take; /* sweep S15 (6 Oct, the user's call): a new room before its show does not carry the last show's take; the start screen offers it */ parts.push('<div class="s7-row"><span class="s7-k">THE TAKE</span><b>' + esc(t.name) + '</b><span class="s7-sub">' + mmss(t.dur) + ' · ' + (t.size / 1048576).toFixed(1) + ' MB · ' + esc(String(t.ext).toUpperCase()) + ' · ' + new Date(t.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + (t.unsaved ? ' · kept until this page closes' : ' · kept in this browser until the next take') + loudTxt(t.loud) + '</span><button class="s7-btn" data-s7="take">Save the take</button></div>'); }
@@ -21948,8 +22019,12 @@ var SESSION7 = (function(){
       S.el.addEventListener('click', e => { const b = e.target.closest('[data-s7]'); if (b) act(b.dataset.s7); }); }
     const h = v.host && !v.host() ? '' : html(); if (!h) { S.el.hidden = true; S.last = ''; return; }
     if (force || h !== S.last) { S.el.innerHTML = h; S.last = h; } place(); S.el.hidden = false; }
+  /* R413 · one way to end: the room service closes, the seats are told and leave the room's video, then the console's own end path runs */
+  async function finish(v){ try { if (typeof ROOMNET7 !== 'undefined') await Promise.race([ROOMNET7.closeRoom('host'), new Promise(r => setTimeout(r, 2500))]); } catch (e) {} try { if (typeof HOSTLK7 !== 'undefined') HOSTLK7.ending(); } catch (e) {}
+    try { v.endShow(); } catch (e) { console.error('end show', e); } try { v.toast('THE EVENT IS OVER · THE ROOM IS CLOSED'); } catch (e) {} paint(true); }
   function act(a){ const v = V(); if (!v) return;
-    if (a === 'end') { try { v.endShow(); } catch (e) { console.error('end show', e); } }
+    if (a === 'endask') { const started = v.contest().startedAt !== null; MODAL7.confirm({ title: 'End the event for everyone?', body: (started ? 'The show stops now and every guest is told it is over. ' : 'The doors close and every guest is told it is over. ') + 'Your take is saved. This cannot be undone.', ok: 'End event', cancel: 'Keep going', danger: true }).then(yes => { if (yes) finish(v); }); return; }
+    if (a === 'end') { finish(v); return; }
     else if (a === 'take') { const R = v.rec(); if (R && R.blob) { v.openTake(); return; } get().then(x => { if (!x || !x.blob) { v.toast('THE TAKE IS NO LONGER IN THIS BROWSER'); return; } R.blob = x.blob; R.ext = x.meta.ext; R.dur = x.meta.dur; S.blobAt = x.blob; v.openTake(); }).catch(() => v.toast('THE TAKE COULD NOT BE READ BACK')); }
     else if (a === 'fresh') { try { if (typeof NEWC !== 'undefined') NEWC.ended(); } catch (e) {} try { if (typeof LEDGER7 !== 'undefined') LEDGER7.close('end'); } catch (e) {} const ok = v.newShow(); S.ranKey = ''; v.toast(ok === false ? 'END THE SHOW FIRST' : 'A NEW CONTEST · NEW ID, NEW WATCH LINK · SET IT UP FROM NEW CONTEST'); }
     paint(true); }
@@ -22084,6 +22159,29 @@ var TOAST7 = (function(){
 </script>
 <script>
 /* =====================================================================
+   EarnDuel V7 · R413 · One confirm dialog (teammate line, 6 Oct): "End the event for everyone?" on the host's console and
+   "Leave the room?" on a guest's page. A centred card over a dimmed page, focus kept inside, Escape and the backdrop
+   cancel, the safe choice has the focus, the danger choice is red. MODAL7.confirm({title, body, ok, cancel, danger}) →
+   Promise<boolean>. Kit tokens only.
+   ===================================================================== */
+var MODAL7 = (function(){
+  'use strict';
+  let open = null;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function confirm(o){ if (open) open.close(false); o = o || {};
+    return new Promise(res => { const prev = document.activeElement, bk = document.createElement('div'); bk.className = 'edm-bk';
+      bk.innerHTML = '<div class="edm" role="alertdialog" aria-modal="true" aria-labelledby="edmT" aria-describedby="edmB"><h2 id="edmT">' + esc(o.title) + '</h2><p id="edmB">' + esc(o.body) + '</p><div class="edm-a"><button type="button" class="edm-c" data-edm="no">' + esc(o.cancel || 'Cancel') + '</button><button type="button" class="edm-o' + (o.danger ? ' danger' : '') + '" data-edm="yes">' + esc(o.ok || 'OK') + '</button></div></div>';
+      const close = v => { if (!open) return; open = null; document.removeEventListener('keydown', key, true); bk.remove(); try { prev && prev.focus && prev.focus(); } catch (e) {} res(!!v); };
+      const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(false); } else if (e.key === 'Tab') { const b = [...bk.querySelectorAll('button')], i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus(); } };
+      bk.addEventListener('click', e => { if (e.target === bk) close(false); const b = e.target.closest('[data-edm]'); if (b) close(b.dataset.edm === 'yes'); });
+      document.addEventListener('keydown', key, true); document.body.appendChild(bk); open = { close }; (bk.querySelector('.edm-c') || bk.querySelector('button')).focus(); }); }
+  function evals(){ const R = []; R.push({ name: 'R413 · a confirm dialog is an alert dialog with the safe choice focused, and it resolves false on Escape', ok: (() => { let ok = false; const p = confirm({ title: 't', body: 'b', ok: 'Yes', danger: true }); const d = document.querySelector('.edm[role="alertdialog"]'), f = document.activeElement && document.activeElement.dataset.edm === 'no'; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); ok = !!d && f && !document.querySelector('.edm'); p.then(() => {}); return ok; })(), detail: 'alertdialog · cancel focused · Escape closes' }); return R; }
+  return { confirm, evals };
+})();
+
+</script>
+<script>
+/* =====================================================================
    EarnDuel V7 · R408 · LiveKit, shared by the host's console and the invitee's seat page (Live Rooms P3).
    The browser client (livekit-client, Apache-2.0) is not inlined in this file: it is served from the same origin as
    the app (/vendor/livekit-client.umd.js, copied there by scripts/release.sh; the dev server serves it from
@@ -22182,16 +22280,10 @@ var HOSTLK7 = (function(){
     (r.passes || []).forEach(p => { if (seatedP(p) && p.person) { const pt = part(p.seat), mic = pt && pt.getTrackPublication(S.L.Track.Source.Microphone); v.consent(p.person, 'mic', !!(mic && mic.track)); } }); }
 
   async function join(r){ if (S.joining || S.room || Date.now() < S.retryAt) return; S.joining = true; S.state = 'connecting'; S.err = '';
-    try { const j = await LK7.join({ roomId: r.net.id, bearer: r.net.host, onState: s => { S.state = s; if (s === 'disconnected') { S.room = null; S.retryAt = Date.now() + 3000; } }, onTrack: () => { try { hear(); consent(); } catch (e) {} } });
+    try { const j = await LK7.join({ roomId: r.net.id, bearer: r.net.host, onState: s => { S.state = s; if (s === 'disconnected') { S.room = null; S.retryAt = Date.now() + 3000; } }, onTrack: () => { try { hear(); consent(); } catch (e) {} }, onData: (msg, pt) => { try { fromGuest(msg, pt); } catch (e) {} } });
       S.room = j.room; S.L = j.L; S.state = 'connected'; S.joinedFor = r.net.id; compose(); hear(); consent(); }
     catch (e) { S.state = 'off'; S.err = (e && e.message) || 'could not join'; S.retryAt = Date.now() + (e && e.code === 'realtime_not_configured' ? 60000 : 8000); }
     finally { S.joining = false; } }
-  /* R409 · the show's picture and sound (the take's own tracks, handed over by the recorder at Go live) go to the room, so a seat watches the show itself */
-  const P = { tracks: null, pubbed: null, pubs: [] };
-  async function publishProgram(){ if (!S.room || !S.L || !P.tracks || P.pubbed === S.room) return; P.pubbed = S.room; const L = S.L, lp = S.room.localParticipant;
-    for (const t of P.tracks) { if (t.readyState === 'ended') continue; try { const pub = await lp.publishTrack(t, t.kind === 'video' ? { source: L.Track.Source.ScreenShare, name: 'program', simulcast: true, videoEncoding: { maxBitrate: 3000000, maxFramerate: 30 } } : { source: L.Track.Source.ScreenShareAudio, name: 'program-audio' }); P.pubs.push(pub); } catch (e) { console.warn('program', e); P.pubbed = null; } } }
-  async function program(tracks){ if (!tracks) { const lp = S.room && S.room.localParticipant; for (const pub of P.pubs.splice(0)) { try { if (lp && pub.track) await lp.unpublishTrack(pub.track, true); } catch (e) {} } (P.tracks || []).forEach(t => { try { t.stop(); } catch (e) {} }); P.tracks = null; P.pubbed = null; return; }
-    P.tracks = tracks; P.pubbed = null; publishProgram(); }
   function leave(){ if (S.room) { try { S.room.disconnect(); } catch (e) {} } S.room = null; S.state = 'off'; Object.keys(S.audio).forEach(k => { S.audio[k].remove(); delete S.audio[k]; }); }
 
   /* the show's clock, as the console really runs it, sent to every seat once a second while a show is on */
@@ -22200,11 +22292,19 @@ var HOSTLK7 = (function(){
       if (seg) msg = { t: 'clock', seg: String(seg.name || seg.kind), leftMs: Math.max(0, Math.round((seg.to - u.t) / (20 * (u.speed || 1)))), playing: !!u.playing, onBreak: seg.kind === 'break', air: ap ? ap.seat : null }; } catch (e) {} }
     LK7.send(S.room, msg); }
   function nudge(){ if (S.room) LK7.send(S.room, { t: 'nudge' }); }
+  /* R413 · each seat gets only its own numbers (its book on the engine and its rank), never another seat's; a guest's quick message to the host is a toast */
+  function stats(){ const v = V(), r = cur(); if (!S.room || !v || !r || !window.__SG) return; let rows = []; try { rows = window.__SG.rows() || []; } catch (e) { return; }
+    const paper = v.contest().play === 'paper';
+    (r.passes || []).forEach(p => { if (!seatedP(p) || !p.person || !part(p.seat)) return; const row = rows.find(x => x.seat && x.seat.id === p.person); if (!row) return;
+      LK7.send(S.room, { t: 'me', net: Math.round((row.book.net || 0) * 100) / 100, trades: row.book.trades || 0, rank: row.rank || null, of: rows.length, sim: paper, out: !!row.out }, ['seat:' + p.seat]); }); }
+  function fromGuest(msg, pt){ if (!msg || msg.t !== 'say' || !pt || !/^seat:/.test(pt.identity)) return; const p = bySeat(pt.identity.slice(5)), v = V(); if (!p || !v) return; const text = String(msg.text || '').replace(/[<>]/g, '').trim().slice(0, 140); if (text) v.toast(p.name + ' (' + p.seat + '): ' + text, 'info'); }
+  /* the host ends the event: seats are told, then the room is left */
+  function ending(){ if (!S.room) return Promise.resolve(); return LK7.send(S.room, { t: 'end' }).then(() => new Promise(r => setTimeout(r, 400))).then(() => leave()); }
   function tick(){ const r = cur(), v = V(); if (!v || !r || !r.net || !LK7.online() || !v.host || !v.host()) { if (S.room && (!r || !r.net)) leave(); return; }
     if (typeof ROOMNET7 === 'undefined' || !ROOMNET7.realtime) return;
     const any = (r.passes || []).some(seatedP);
     if (any && !S.room) join(r); else if (!any && S.room && !(r.passes || []).some(real)) leave();
-    if (S.room) { hear(); publishProgram(); if (Date.now() - S.clockAt >= 1000) { S.clockAt = Date.now(); clock(); } } }
+    if (S.room) { hear(); if (Date.now() - S.clockAt >= 1000) { S.clockAt = Date.now(); clock(); stats(); } } }
   /* guest preview boxes in the console (the door panel): <video data-lkv="C-03"> gets that seat's camera */
   function attach(root){ if (!root) return; root.querySelectorAll('video[data-lkv]').forEach(el => { const pt = part(el.dataset.lkv), st = pt && S.room ? LK7.stream(pt, S.L.Track.Source.Camera, S.L) : null;
       if ((el.srcObject || null) !== st) { el.srcObject = st; if (st) el.play().catch(() => {}); } el.closest('.rm-vid') && el.closest('.rm-vid').classList.toggle('off', !st); }); }
@@ -22218,7 +22318,7 @@ var HOSTLK7 = (function(){
       add('R408 · with a guest seated on the room service, the console is in the room’s LiveKit room (or says why not)', !any || S.state === 'connected' || S.state === 'connecting' || Date.now() < S.retryAt + 1000, S.state + (S.err ? ' · ' + S.err : '')); }
     else add('R408 · offline or without LiveKit the console never opens a realtime connection', !S.room, S.state);
     return R; }
-  return { init, evals, tick, attach, mute, info, nudge, program, get state(){ return S.state; }, get err(){ return S.err; }, _S: S };
+  return { init, evals, tick, attach, mute, info, nudge, ending, get state(){ return S.state; }, get err(){ return S.err; }, _S: S };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => HOSTLK7.init()); else HOSTLK7.init(); }
 
@@ -22249,7 +22349,7 @@ if (typeof document !== 'undefined') { if (document.readyState === 'loading') do
 var PASSHOLD7 = (function(){
   const S = { el: null, net: null, room: null, pass: null, why: '', tok: '', card: '', poll: 0, busy: false, err: '',
     med: { stream: null, cam: true, mic: true, camId: '', micId: '', list: [], denied: '', level: 0, ac: null, an: null },
-    lk: { room: null, L: null, state: 'off', err: '', joining: false }, clock: null, onAir: false, painted: '' };
+    lk: { room: null, L: null, state: 'off', err: '', joining: false }, clock: null, onAir: false, painted: '', me: null, log: [], devOpen: false, sayOpen: false, lastAdmit: '', lastState: '' };
   const API = () => /^https?:$/.test(location.protocol) ? '/v1' : null;
   const PLAY = { paper: 'Paper', floor: 'Open Floor', canvas: 'Venues' };
   const DOORS = { draft: 'When the host goes live', doors: 'Open now', live: 'The show is live', break: 'The show is live', ended: 'This show has ended', closed: 'This room is closed' };
@@ -22292,6 +22392,7 @@ var PASSHOLD7 = (function(){
   const seated = p => p && ORD.indexOf(p.status) >= 3;
   const over = r => r && (r.state === 'ended' || r.state === 'closed');
   function phase(){ const r = S.room, p = S.pass; if (!r || !p) return 'none'; if (over(r)) return 'over';
+    if (p.left) return 'left';
     if ((r.state === 'live' || r.state === 'break') && !(p.admit && p.admit.state === 'admitted')) return 'missed'; /* R409: seats close at the bell */
     if (!seated(p)) return 'pass';
     const a = p.admit; if (p.status !== 'ready' || !a || a.state === 'sentback') return 'check'; return a.state === 'admitted' ? 'in' : 'door'; }
@@ -22304,7 +22405,7 @@ var PASSHOLD7 = (function(){
   const where = r => r.place && (r.place.venue || r.place.city) ? [r.place.venue, r.place.city].filter(Boolean).join(', ') : 'Online';
   const fmtLine = r => (PLAY[r.play] || 'Live trading contest') + ' · ' + (r.size === 1 ? 'solo' : r.size + ' traders');
   const facts = rows => '<dl class="ph7-facts">' + rows.map(x => '<div><dt>' + x[0] + '</dt><dd' + (x[2] ? ' class="hi"' : '') + '>' + esc(x[1]) + '</dd></div>').join('') + '</dl>';
-  function top(){ return '<header class="ph7-top">' + MARK + '<b>EARNDUEL</b><span>' + esc(S.room ? S.room.name : '') + '</span>' + (S.pass && S.pass.seat ? '<em>Seat ' + esc(S.pass.seat) + '</em>' : '') + '</header>'; }
+  function top(){ return '<header class="ph7-top">' + MARK + '<b>EARNDUEL</b><span>' + esc(S.room ? S.room.name : '') + '</span>' + (S.pass && S.pass.seat ? '<em>Seat ' + esc(S.pass.seat) + '</em>' : '') + (seated(S.pass) && !S.pass.left && !over(S.room) ? '<button type="button" class="ph7-leave" data-ph7="leave">Leave room</button>' : '') + '</header>'; }
   function selfView(big){ return '<div class="ph7-self' + (big ? ' big' : '') + '"><video id="ph7Vid" autoplay muted playsinline></video><span class="ph7-camoff"' + (S.med.stream && S.med.cam ? ' hidden' : '') + '>' + (S.med.denied ? 'No camera' : S.med.stream ? 'Camera off' : 'Camera not started') + '</span><span class="ph7-meter" aria-hidden="true"><i></i></span></div>'; }
   function controls(){ const m = S.med; return '<div class="ph7-ctl" role="group" aria-label="Camera and mic">' +
     '<button type="button" class="ph7-tg" data-ph7="cam" aria-pressed="' + !!(m.stream && m.cam) + '"' + (m.stream ? '' : ' disabled') + '>' + (m.cam ? 'Camera on' : 'Camera off') + '</button>' +
@@ -22332,43 +22433,59 @@ var PASSHOLD7 = (function(){
       (!r.realtime ? '<p class="ph7-warn">Live video is not set up on this server yet: the host sees you as ready, without your camera.</p>' : '') +
       '<button type="button" class="ph7-btn pri" data-ph7="ready"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Telling the host…' : 'I’m ready') + '</button>' +
       '<p class="ph7-n">' + (m.stream ? (m.cam ? 'Camera on' : 'Camera off') + ' · ' + (m.mic ? 'mic on' : 'mic muted') + ' · you can change these any time' : 'You can say you’re ready without a camera; the host decides') + '</p>'; }
-  function viewDoor(){ return '<h1 id="ph7T">You’re at the door</h1>' +
-      '<p class="ph7-b">The host lets you in. Stay on this page; it moves on by itself.</p>' +
-      '<div class="ph7-media">' + selfView(false) + controls() + '</div>' + linkChip() +
-      '<div class="ph7-wait" aria-hidden="true"><i></i><i></i><i></i></div>'; }
-  function clockLine(){ const c = S.clock, r = S.room; if (c && Date.now() - c.got < 15000 && c.seg) { const left = Math.max(0, c.leftMs - (c.playing ? (Date.now() - c.got) : 0)), mm = Math.floor(left / 60000), ss = Math.floor(left / 1000) % 60;
-      return '<div class="ph7-clock"><span>' + esc(c.seg) + '</span><b>' + (c.leftMs != null ? String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0') : '') + '</b><em>' + (c.onBreak ? 'until the next round' : 'left in this round') + '</em></div>'; }
-    if (r.round && r.round.to) { const left = Math.max(0, r.round.to - Date.now()), mm = Math.floor(left / 60000); return '<div class="ph7-clock"><span>' + esc(r.round.name || 'Round one') + '</span><b>' + mm + ' min</b><em>left on the room’s clock</em></div>'; }
-    return ''; }
-  function viewIn(){ const r = S.room, st = r.state, t = times();
-    const head = st === 'draft' ? ['You’re in', 'The host lets everyone in, then goes live. The doors open then; keep this page open.']
-      : st === 'doors' ? ['The doors are open', 'The show starts at the bell. Your camera is already with the host.']
-      : st === 'break' ? ['Break', 'The next round starts soon. Stay on this page.']
-      : ['The show is live', S.onAir ? 'You are on air now.' : 'Your camera and mic are live to the host. The director cuts to you on air.'];
-    return '<div class="ph7-live' + (st === 'live' || st === 'break' ? ' on' : '') + (S.onAir ? ' air' : '') + '"><span class="ph7-dot"></span><b>' + (S.onAir ? 'ON AIR' : st === 'live' ? 'LIVE' : st === 'break' ? 'BREAK' : st === 'doors' ? 'DOORS OPEN' : 'LET IN') + '</b><em>Seat ' + esc(S.pass.seat || '') + '</em></div>' +
-      '<h1 id="ph7T">' + head[0] + '</h1><p class="ph7-b">' + head[1] + '</p>' + (st === 'live' || st === 'break' ? progBox() + clockLine() : st === 'draft' ? facts([['Doors', t.doors], ['First bell', t.bell]]) : '') +
-      '<div class="ph7-media">' + selfView(false) + controls() + '</div>' + linkChip(); }
+  /* ---------------- R413 · the guest's console: your camera, your seat, your clock, your book ---------------- */
+  const hmm = t => { try { return new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+  function note(text, tone){ const L = S.log; if (L.length && L[0].text === text) return; L.unshift({ at: Date.now(), text, tone: tone || '' }); if (L.length > 8) L.length = 8; }
+  function clockBlock(){ const c = S.clock, r = S.room; let seg = '', left = null, onBreak = false, pct = null;
+    if (c && Date.now() - c.got < 15000 && c.seg) { seg = c.seg; onBreak = c.onBreak; left = Math.max(0, c.leftMs - (c.playing ? Date.now() - c.got : 0)); }
+    else if (r.round && r.round.to) { seg = r.round.name || 'Round one'; left = Math.max(0, r.round.to - Date.now()); }
+    if (left != null && r.drum && r.drum.roundMin && !onBreak) pct = Math.max(0, Math.min(1, 1 - left / (r.drum.roundMin * 60000)));
+    const mm = left == null ? '' : String(Math.floor(left / 60000)).padStart(2, '0') + ':' + String(Math.floor(left / 1000) % 60).padStart(2, '0');
+    const t = times(), idle = r.state === 'draft' ? ['Waiting for the host to go live', 'Doors: ' + t.doors] : r.state === 'doors' ? ['The doors are open', 'First bell: ' + t.bell] : ['', ''];
+    return '<section class="ph7-card ph7-clk" aria-label="The clock"><span class="ph7-k2">THE CLOCK</span>' + (seg ? '<b class="ph7-seg">' + esc(seg) + '</b><b class="ph7-big">' + mm + '</b><em>' + (onBreak ? 'until the next round' : 'left in this round') + '</em>' + (pct != null ? '<i class="ph7-bar"><u style="width:' + (pct * 100).toFixed(1) + '%"></u></i>' : '')
+      : '<b class="ph7-seg">' + esc(idle[0]) + '</b><em>' + esc(idle[1]) + '</em>') + '</section>'; }
+  function seatBlock(){ const r = S.room, p = S.pass, a = p.admit && p.admit.state, st = p.left ? 'Left' : a === 'admitted' ? 'In' : a === 'waiting' ? 'At the door' : a === 'sentback' ? 'Sent back' : 'Taking your seat', m = S.med, lk = S.lk.state;
+    const row = (k, v, tn) => '<div><dt>' + k + '</dt><dd' + (tn ? ' data-t="' + tn + '"' : '') + '>' + esc(v) + '</dd></div>';
+    return '<section class="ph7-card" aria-label="Your seat"><span class="ph7-k2">YOUR SEAT</span><dl class="ph7-kv">' + row('Player', p.name) + row('Seat', p.seat || '—', 'hi') + row('Format', fmtLine(r)) + row('Door', st, a === 'admitted' ? 'ok' : a === 'sentback' ? 'bad' : '') +
+      row('Video link', !r.realtime ? 'Not set up' : lk === 'connected' ? 'Connected' : lk === 'reconnecting' ? 'Reconnecting…' : S.lk.err ? 'Problem' : 'Connecting…', lk === 'connected' ? 'ok' : S.lk.err ? 'bad' : '') + row('Camera · mic', (m.stream && m.cam ? 'On' : 'Off') + ' · ' + (m.stream && m.mic ? 'On' : 'Muted'), m.stream && m.cam && m.mic ? 'ok' : 'bad') + '</dl></section>'; }
+  function bookBlock(){ const r = S.room; if (r.state !== 'live' && r.state !== 'break') return ''; const m = S.me && Date.now() - S.me.got < 15000 ? S.me : null, sign = n => (n >= 0 ? '+' : '−') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return '<section class="ph7-card ph7-book" aria-label="Your book"><span class="ph7-k2">YOUR BOOK' + (m && m.sim ? ' <em class="ph7-sim">SIMULATED</em>' : '') + '</span>' + (m ? '<b class="ph7-pl" data-t="' + (m.net > 0 ? 'ok' : m.net < 0 ? 'bad' : '') + '">' + sign(m.net) + '</b><dl class="ph7-kv sm">' + '<div><dt>Fills</dt><dd>' + m.trades + '</dd></div>' + (m.rank ? '<div><dt>Rank</dt><dd>#' + m.rank + ' of ' + m.of + '</dd></div>' : '') + (m.out ? '<div><dt>Status</dt><dd data-t="bad">Out</dd></div>' : '') + '</dl>' : '<em class="ph7-mute">Waiting for your first numbers…</em>') +
+      '<p class="ph7-fine">Only you see your own book. Trading from this page arrives with the venue terminal; until then the engine trades this seat.</p></section>'; }
+  function logBlock(){ return '<section class="ph7-card" aria-label="Activity"><span class="ph7-k2">ACTIVITY</span>' + (S.log.length ? '<ol class="ph7-log">' + S.log.map(x => '<li' + (x.tone ? ' data-t="' + x.tone + '"' : '') + '><time>' + hmm(x.at) + '</time><span>' + esc(x.text) + '</span></li>').join('') + '</ol>' : '<em class="ph7-mute">Nothing yet.</em>') + '</section>'; }
+  const SAYS = ['My connection is bad', 'Give me a minute', 'I can’t hear anything', 'I’m ready when you are'];
+  function tools(){ const m = S.med; return '<div class="ph7-bar" role="toolbar" aria-label="Your camera and mic">' +
+      '<button type="button" class="ph7-tg" data-ph7="cam" aria-pressed="' + !!(m.stream && m.cam) + '"' + (m.stream ? '' : ' disabled') + '>' + (m.cam ? 'Camera on' : 'Camera off') + '</button>' +
+      '<button type="button" class="ph7-tg" data-ph7="mic" aria-pressed="' + !!(m.stream && m.mic) + '"' + (m.stream ? '' : ' disabled') + '>' + (m.mic ? 'Mic on' : 'Mic muted') + '</button>' +
+      '<button type="button" class="ph7-tg plain" data-ph7="devs" aria-expanded="' + !!S.devOpen + '">Devices</button>' +
+      '<button type="button" class="ph7-tg plain" data-ph7="say" aria-expanded="' + !!S.sayOpen + '">Message the host</button>' +
+      '<button type="button" class="ph7-tg plain" data-ph7="full" aria-label="Full screen">⤢</button></div>' +
+      (S.devOpen ? '<div class="ph7-pop">' + devPick() + '</div>' : '') +
+      (S.sayOpen ? '<div class="ph7-pop say"><div class="ph7-q">' + SAYS.map(q => '<button type="button" data-ph7="sayq" data-w="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div><form class="ph7-sf" data-ph7="sayform"><input id="ph7Say" maxlength="140" placeholder="Or write a short note" aria-label="A short note for the host" autocomplete="off"><button type="submit" class="ph7-tg">Send</button></form></div>' : ''); }
+  function camPanel(){ const r = S.room, p = S.pass, live = r.state === 'live' || r.state === 'break';
+    return '<section class="ph7-camp" aria-label="Your camera"><div class="ph7-self big"><video id="ph7Vid" autoplay muted playsinline></video><span class="ph7-camoff"' + (S.med.stream && S.med.cam ? ' hidden' : '') + '>' + (S.med.denied ? 'No camera' : S.med.stream ? 'Camera off' : 'Camera not started') + '</span>' +
+      '<span class="ph7-tag"><b>' + esc(p.name) + '</b> · ' + esc(p.seat || '') + '</span>' + (S.onAir ? '<span class="ph7-air">● ON AIR</span>' : live ? '<span class="ph7-air live">LIVE</span>' : '') + '<span class="ph7-meter" aria-hidden="true"><i></i></span></div>' + tools() + '</section>'; }
+  function banner(){ const r = S.room, p = S.pass, a = p.admit && p.admit.state, st = r.state;
+    const t = a !== 'admitted' ? ['wait', 'You’re at the door', 'The host lets you in. Stay on this page; it moves on by itself.']
+      : st === 'draft' ? ['ok', 'You’re in', 'The host goes live next. Keep this page open.'] : st === 'doors' ? ['ok', 'The doors are open', 'The show starts at the bell. Your camera is with the host.']
+      : st === 'break' ? ['ok', 'Break', 'The next round starts soon.'] : S.onAir ? ['air', 'You’re on air', 'The director has cut to you.'] : ['live', 'The show is live', 'Your camera and mic are live to the host.'];
+    return '<div class="ph7-banner" data-s="' + t[0] + '" role="status"><span class="ph7-dot"></span><div><b>' + t[1] + '</b><span>' + t[2] + '</span></div></div>'; }
+  function viewConsole(){ const m = S.med; return banner() + '<div class="ph7-grid">' + camPanel() + '<aside class="ph7-side">' + clockBlock() + seatBlock() + bookBlock() + logBlock() + '</aside></div>' +
+      (m.denied ? '<div class="ph7-warn" role="alert">' + esc(m.denied) + ' <button type="button" class="ph7-tg" data-ph7="retry">Try again</button></div>' : '') + linkChip(); }
   function viewMissed(){ const p = S.pass; return '<h1 id="ph7T">The show started without you</h1>' +
       '<p class="ph7-b">' + (seated(p) ? 'The host rang the bell before you were let in, and seats close at the bell. Message the host if you want to be in the next one.' : 'The host rang the bell before you took your seat, and seats close at the bell.') + '</p>' + facts([['Contest', S.room.name], ['Your seat', p.seat || '—']]); }
-  /* R409 · the show itself: the host's program (picture and sound) over LiveKit, beside the round's clock */
-  const hostPart = () => { const rm = S.lk.room; if (!rm) return null; let h = null; rm.remoteParticipants.forEach(pt => { if (/^host:/.test(pt.identity)) h = pt; }); return h; };
-  function progStream(){ const pt = hostPart(); return pt && S.lk.L ? LK7.stream(pt, S.lk.L.Track.Source.ScreenShare, S.lk.L) : null; }
-  function progAudio(){ const pt = hostPart(), L = S.lk.L; if (!pt || !L) return; const pub = pt.getTrackPublication(L.Track.Source.ScreenShareAudio);
-    if (pub && pub.track && pub.isSubscribed) { let a = S.progA; if (!a || a._t !== pub.track) { if (a) a.remove(); a = pub.track.attach(); a._t = pub.track; a.style.display = 'none'; document.body.appendChild(a); S.progA = a; } a.muted = !!S.progMuted; }
-    else if (S.progA) { S.progA.remove(); S.progA = null; } }
-  function progBox(){ const has = !!progStream(); return '<div class="ph7-prog' + (has ? '' : ' off') + '"><video id="ph7Prog" autoplay muted playsinline></video><span>' + (S.room.realtime ? 'Waiting for the show’s picture…' : 'Live video is not set up on this server') + '</span><button type="button" class="ph7-tg" data-ph7="progmute" aria-pressed="' + !S.progMuted + '">' + (S.progMuted ? 'Sound off' : 'Sound on') + '</button></div>'; }
+  function viewLeft(){ const p = S.pass, can = S.room.state === 'draft' || S.room.state === 'doors'; return '<h1 id="ph7T">You left the room</h1>' +
+      '<p class="ph7-b">' + (can ? 'Your seat is free for now. You can come back in through this page until the host rings the bell.' : 'The show has started, so seats are closed and you cannot come back in.') + '</p>' + facts([['Contest', S.room.name], ['Your seat', p.seat || '—']]) + (can ? '<button type="button" class="ph7-btn pri" data-ph7="rejoin">Come back in</button>' : ''); }
   function viewOver(){ const p = S.pass; return '<h1 id="ph7T">' + (seated(p) ? 'The show is over' : 'This show has ended') + '</h1>' +
       '<p class="ph7-b">' + (seated(p) ? 'Thanks for playing in ' + esc(S.room.name) + '. Your camera and mic are off now.' : 'Its seats are closed.') + '</p>' + facts([['Contest', S.room.name], ['Your seat', p.seat || '—']]); }
-  function screen(){ const ph = phase(); return top() + '<div class="ph7-in wide" data-ph="' + ph + '">' + (ph === 'over' || ph === 'missed' ? '' : stepper(ph)) +
-      (ph === 'pass' ? viewPass() : ph === 'check' ? viewCheck() : ph === 'door' ? viewDoor() : ph === 'in' ? viewIn() : ph === 'missed' ? viewMissed() : viewOver()) +
+  function screen(){ const ph = phase(); return top() + '<div class="ph7-in wide' + (ph === 'door' || ph === 'in' ? ' console' : '') + '" data-ph="' + ph + '">' + (ph === 'over' || ph === 'missed' || ph === 'left' || ph === 'door' || ph === 'in' ? '' : stepper(ph)) +
+      (ph === 'pass' ? viewPass() : ph === 'check' ? viewCheck() : ph === 'door' || ph === 'in' ? viewConsole() : ph === 'missed' ? viewMissed() : ph === 'left' ? viewLeft() : viewOver()) +
       (S.err ? '<p class="ph7-warn" role="alert">' + esc(S.err) + '</p>' : '') + '<p class="ph7-st" role="status" aria-live="polite"></p></div>'; }
   /* repaint only what changed; the video element survives (it is moved, not rebuilt) */
-  function paint(force){ if (!S.el || !S.room) return; const h = screen(); if (!force && h === S.painted) return; S.painted = h;
-    const keep = ['ph7Vid', 'ph7Prog'].map(id => S.el.querySelector('#' + id)).filter(x => x && x.srcObject), ae = document.activeElement, aid = ae && ae.dataset ? ae.dataset.ph7 || ae.id : '';
+  function paint(force){ if (!S.el || !S.room) return; const ae0 = document.activeElement; if (!force && ae0 && S.el.contains(ae0) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae0.tagName)) return; /* R413: never redraw under a field being used */ const h = screen(); if (!force && h === S.painted) return; S.painted = h;
+    const keep = ['ph7Vid'].map(id => S.el.querySelector('#' + id)).filter(x => x && x.srcObject), ae = document.activeElement, aid = ae && ae.dataset ? ae.dataset.ph7 || ae.id : '';
     S.el.innerHTML = h; S.net = 'found';
     keep.forEach(v => { const n = S.el.querySelector('#' + v.id); if (n) n.replaceWith(v); });
     const v2 = S.el.querySelector('#ph7Vid'); if (v2 && !v2.srcObject && S.med.stream) { v2.srcObject = S.med.stream; v2.play().catch(() => {}); }
-    const pv = S.el.querySelector('#ph7Prog'); if (pv) { const st = progStream(); if ((pv.srcObject || null) !== st) { pv.srcObject = st; if (st) pv.play().catch(() => {}); } pv.parentElement.classList.toggle('off', !st); } progAudio();
     if (aid) { const f = S.el.querySelector('[data-ph7="' + aid + '"]') || document.getElementById(aid); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
     try { document.title = 'EarnDuel · ' + S.room.name; } catch (e) {} }
   const paintFound = () => paint(true);
@@ -22402,14 +22519,19 @@ var PASSHOLD7 = (function(){
   function leaveRoom(){ const lk = S.lk; if (lk.room) { try { lk.room.disconnect(); } catch (e) {} } lk.room = null; lk.state = 'off'; }
   /* what the host's console tells the seats: the clock it is really running, who is on air, and "look again" */
   function onHost(msg){ if (!msg || typeof msg !== 'object') return;
-    if (msg.t === 'clock') { S.clock = { seg: String(msg.seg || '').slice(0, 40), leftMs: typeof msg.leftMs === 'number' ? msg.leftMs : null, playing: !!msg.playing, onBreak: !!msg.onBreak, got: Date.now() }; S.onAir = !!(S.pass && msg.air && msg.air === S.pass.seat); paint(); }
+    if (msg.t === 'clock') { S.clock = { seg: String(msg.seg || '').slice(0, 40), leftMs: typeof msg.leftMs === 'number' ? msg.leftMs : null, playing: !!msg.playing, onBreak: !!msg.onBreak, got: Date.now() }; const was = S.onAir; S.onAir = !!(S.pass && msg.air && msg.air === S.pass.seat); if (S.onAir !== was) note(S.onAir ? 'You’re on air' : 'Off air', S.onAir ? 'ok' : ''); paint(); }
+    if (msg.t === 'me') { S.me = { net: +msg.net || 0, trades: +msg.trades || 0, rank: msg.rank || null, of: msg.of || null, sim: !!msg.sim, out: !!msg.out, got: Date.now() }; paint(); }
+    if (msg.t === 'end') { note('The host ended the event', 'bad'); refresh(); }
     if (msg.t === 'nudge') refresh(); }
 
   /* ---------------- the room's word, every few seconds ---------------- */
   function apply(b){ const was = phase(); S.room = b.room; S.pass = b.pass; if (b.seatToken) { S.tok = b.seatToken; try { sessionStorage.setItem('ed.seat.' + PASSHOLD.contest, b.seatToken); } catch (e) {} }
+    { const ad = (S.pass.admit && S.pass.admit.state) || '', st = S.room.state; /* R413: the activity feed says what the host did */
+      if (ad !== S.lastAdmit) { if (ad === 'admitted') note('The host let you in', 'ok'); else if (ad === 'sentback') note('Sent back: ' + (S.pass.admit.why || ''), 'bad'); else if (ad === 'waiting') note('You said you’re ready', ''); S.lastAdmit = ad; }
+      if (st !== S.lastState) { if (S.lastState) note({ doors: 'The doors opened', live: 'The show started', break: 'Break', ended: 'The show ended', closed: 'The room closed' }[st] || ('The room is ' + st), st === 'live' ? 'ok' : ''); S.lastState = st; } }
     const ph = phase(); if ((ph === 'check' || ph === 'door' || ph === 'in') && !S.med.stream && !S.med.denied && !S.med.asked) { S.med.asked = true; media(); }
     if ((ph === 'door' || ph === 'in') && S.room.realtime) joinRoom();
-    if (ph === 'over' || ph === 'missed') { leaveRoom(); stopMedia(); if (ph === 'over') clearInterval(S.poll); }
+    if (ph === 'over' || ph === 'missed' || ph === 'left') { leaveRoom(); stopMedia(); S.med.asked = false; if (ph === 'over') clearInterval(S.poll); }
     if (ph !== was || !S.painted) paint(true); else paint(); }
   function refresh(){ if (!S.room || S.refreshing) return; S.refreshing = true;
     req('GET', '/invites/' + encodeURIComponent(PASSHOLD.pass)).then(r => { if (r.status === 200 && r.body.room) apply(r.body); else if (r.status === 410) { S.pass = Object.assign({}, S.pass, { status: 'revoked' }); leaveRoom(); stopMedia(); S.el.innerHTML = html(PASSHOLD); holdWhy('revoked'); clearInterval(S.poll); } }, () => {}).finally(() => { S.refreshing = false; }); }
@@ -22433,15 +22555,25 @@ var PASSHOLD7 = (function(){
   function toggle(kind){ const m = S.med; if (!m.stream) return; m[kind] = !m[kind]; (kind === 'cam' ? m.stream.getVideoTracks() : m.stream.getAudioTracks()).forEach(t => { t.enabled = m[kind]; });
     if (S.lk.room) { const L = S.lk.L, pub = S.lk.room.localParticipant.getTrackPublication(kind === 'cam' ? L.Track.Source.Camera : L.Track.Source.Microphone); if (pub) (m[kind] ? pub.unmute() : pub.mute()).catch(() => {}); }
     paint(true); }
+  /* R413 · a short note to the host, and leaving the room (confirmed) */
+  function sayHost(text){ text = String(text || '').replace(/[<>]/g, '').trim().slice(0, 140); if (!text) return; if (!S.lk.room) { S.err = 'You are not connected to the host’s room yet.'; paint(true); return; }
+    LK7.send(S.lk.room, { t: 'say', text }).then(ok => { S.sayOpen = false; S.err = ok ? '' : 'The note did not go through. Try again.'; if (ok) { note('You told the host: ' + text, ''); try { TOAST7.show('Sent to the host', 'ok'); } catch (e) {} } paint(true); }); }
+  function leaveAsk(){ const live = S.room && (S.room.state === 'live' || S.room.state === 'break');
+    MODAL7.confirm({ title: 'Leave the room?', body: live ? 'You leave the show now and cannot come back in: seats close at the bell. Your camera and mic stop.' : 'You give up seat ' + (S.pass.seat || '') + '. You can come back in through this page until the host rings the bell. Your camera and mic stop.', ok: 'Leave room', cancel: 'Stay', danger: true }).then(yes => { if (!yes) return;
+      req('POST', '/invites/' + encodeURIComponent(PASSHOLD.pass) + '/leave').then(r => { if (r.status !== 200) throw new Error((r.body.error && r.body.error.message) || 'the room refused'); leaveRoom(); stopMedia(); S.med.asked = false; S.lastAdmit = ''; apply(r.body); }).catch(e => { S.err = 'Could not leave: ' + (e && e.message || 'no connection'); paint(true); }); }); }
+  function rejoin(){ S.err = ''; S.med.asked = true; media().then(() => ready()); }
   function details(h){ return 'EarnDuel boarding pass · contest ' + h.contest + ' · pass ' + h.pass + ' · opened in a browser that does not have this room'; }
   function show(){ const h = PASSHOLD; if (S.el) return;
     S.el = document.createElement('main'); S.el.id = 'v7PassHold'; S.el.setAttribute('role', 'dialog'); S.el.setAttribute('aria-modal', 'true'); S.el.setAttribute('aria-labelledby', 'ph7T');
     S.el.innerHTML = h.site ? siteHtml() : html(h); document.body.appendChild(S.el); if (!h.site) online(h);
     Array.from(document.body.children).forEach(n => { if (n !== S.el) { try { n.inert = true; n.setAttribute('aria-hidden', 'true'); } catch (e) {} } });
+    S.el.addEventListener('submit', e => { const f = e.target.closest('[data-ph7=sayform]'); if (!f) return; e.preventDefault(); const i = f.querySelector('input'); if (i && i.value.trim()) sayHost(i.value); });
     S.el.addEventListener('change', e => { const t = e.target; if (t.id === 'ph7Cam') { S.med.camId = t.value; media(); } else if (t.id === 'ph7Mic') { S.med.micId = t.value; media(); } });
     S.el.addEventListener('click', e => { try { if (S.med.ac && S.med.ac.state === 'suspended') S.med.ac.resume(); } catch (x) {}
       const b0 = e.target.closest('[data-ph7]'); const k = b0 && b0.dataset.ph7;
-      if (k === 'take') { take(b0); return; } if (k === 'ready') { ready(); return; } if (k === 'cam' || k === 'mic') { toggle(k); return; } if (k === 'progmute') { S.progMuted = !S.progMuted; progAudio(); paint(true); return; } if (k === 'retry') { media(); return; }
+      if (k === 'take') { take(b0); return; } if (k === 'ready') { ready(); return; } if (k === 'cam' || k === 'mic') { toggle(k); return; } if (k === 'devs') { S.devOpen = !S.devOpen; S.sayOpen = false; paint(true); return; } if (k === 'say') { S.sayOpen = !S.sayOpen; S.devOpen = false; paint(true); const i = S.el.querySelector('#ph7Say'); if (i) i.focus(); return; }
+      if (k === 'sayq') { sayHost(b0.dataset.w); return; } if (k === 'leave') { leaveAsk(); return; } if (k === 'rejoin') { rejoin(); return; }
+      if (k === 'full') { const el = S.el.querySelector('.ph7-camp'); try { if (document.fullscreenElement) document.exitFullscreen(); else if (el && el.requestFullscreen) el.requestFullscreen(); } catch (x) {} return; } if (k === 'retry') { media(); return; }
       const b = e.target.closest('[data-ph7=copy]'); if (!b) return; const st = S.el.querySelector('.ph7-st'), txt = details(h);
       const ok = () => { st.textContent = 'Copied. Send it to the host.'; }, fail = () => { st.textContent = txt; };
       try { navigator.clipboard.writeText(txt).then(ok, fail); } catch (x) { fail(); } });

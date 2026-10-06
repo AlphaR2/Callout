@@ -244,3 +244,8 @@ Start: `livekit-server --dev`, then `scripts/secrets.sh run -- node scripts/dev.
 | Host: drag the run-of-show ruler on air | A toast; nothing moves. |
 | Ring the bell with a guest still at the door | The guest is told the show started without them; Accept is gone from the Door tab. |
 
+| Guest: **Message the host** → a quick note | The host sees it as a notification. |
+| Guest: **Leave room** → Stay / Leave room | A confirm; leaving shows "You left the room" (before the bell: Come back in). |
+| Host: Show sheet → **End event** → End event | A confirm; every guest's page says the show is over. |
+| Guest page, any time | Only your own camera; no one else's video. |
+

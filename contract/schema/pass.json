@@ -24,6 +24,7 @@
     "createdAt": { "$ref": "common.json#/$defs/ms" },
     "mail": { "type": "object", "description": "R406 · the pass email's delivery (host only): sent · outbox · not_configured · failed.", "required": ["status", "at"], "properties": { "status": { "enum": ["sent", "outbox", "not_configured", "failed"] }, "at": { "$ref": "common.json#/$defs/ms" }, "id": { "type": "string" }, "why": { "type": "string" } } },
     "admit": { "type": "object", "additionalProperties": false, "required": ["state", "at"], "description": "R408 · the host's door: waiting (said ready), admitted (let in: the bell includes them) or sentback (with the reason they read).", "properties": { "state": { "enum": ["waiting", "admitted", "sentback"] }, "why": { "type": "string", "maxLength": 140 }, "at": { "$ref": "common.json#/$defs/ms" } } },
+    "left": { "$ref": "common.json#/$defs/ms", "description": "R413 · when the invitee left the room (the seat is theirs again before the bell, gone after it)." },
     "devices": { "type": "object", "additionalProperties": false, "description": "R408 · what the invitee's device brought when they said ready.", "properties": { "camera": { "type": "boolean" }, "mic": { "type": "boolean" } } }
   }
 }

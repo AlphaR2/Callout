@@ -107,8 +107,19 @@ export function createRoomService(store, clock = () => Date.now()) {
       if (to === 'ready') { const s = room.seats.find(x => x.code === pass.seat); if (s) { s.state = 'ready'; await append(room, 'seat.ready', { seat: s.code }); } if (!pass.admit) pass.admit = { state: 'waiting', at: clock() }; }
       await store.putRoom(room); return { room, pass };
     },
+    /* R413 · an invitee leaves the room. Before the bell the seat frees (they may come back through the same link); after the bell it is final */
+    async leave(token) {
+      const { room, pass } = await this.byToken(token);
+      if (pass.status === 'revoked') fail(410, 'revoked', 'this pass was revoked');
+      if (pass.left) return { room, pass };
+      if (ORDER.indexOf(pass.status) < 3) return { room, pass }; // never took the seat: nothing to leave
+      pass.left = clock(); pass.admit = null; const s = room.seats.find(x => x.pass === pass.id); if (s) s.state = 'left';
+      await store.putRoom(room); await append(room, 'seat.left', { seat: pass.seat, pass: pass.id, live: ['live', 'break'].includes(room.state) }); return { room, pass };
+    },
     /* R408 · the invitee says they are ready (again, after being sent back), with what their device brings */
     async ready(token, body = {}) {
+      { const { room, pass } = await this.byToken(token);
+        if (pass.left) { if (!['draft', 'doors'].includes(room.state)) fail(409, 'left', 'you left this show'); delete pass.left; const s = room.seats.find(x => x.pass === pass.id); if (s) s.state = 'joined'; await store.putRoom(room); } }
       const { room, pass } = await this.advance(token, 'ready');
       const dev = { camera: body.camera === true, mic: body.mic === true }; let ch = false;
       if (JSON.stringify(pass.devices || {}) !== JSON.stringify(dev)) { pass.devices = dev; ch = true; }
@@ -120,6 +131,7 @@ export function createRoomService(store, clock = () => Date.now()) {
     async admit(roomId, passId) {
       const room = await load(roomId), pass = room.passes.find(p => p.id === passId); if (!pass) fail(404, 'no_pass', 'no such pass');
       if (pass.status === 'revoked') fail(410, 'revoked', 'this pass was revoked');
+      if (pass.left) fail(409, 'left', pass.name + ' has left the room');
       if (!['draft', 'doors'].includes(room.state)) fail(409, 'started', 'the show has started: nobody new can be let in');
       if (pass.status !== 'ready') fail(409, 'not_ready', pass.name + ' has not said they are ready yet');
       if (pass.admit && pass.admit.state === 'admitted') return pass;
@@ -127,7 +139,7 @@ export function createRoomService(store, clock = () => Date.now()) {
     },
     async admitAll(roomId) {
       const room = await load(roomId), now = clock(); if (!['draft', 'doors'].includes(room.state)) fail(409, 'started', 'the show has started: nobody new can be let in');
-      const let_in = room.passes.filter(p => p.status === 'ready' && (!p.admit || p.admit.state === 'waiting'));
+      const let_in = room.passes.filter(p => p.status === 'ready' && !p.left && (!p.admit || p.admit.state === 'waiting'));
       for (const p of let_in) p.admit = { state: 'admitted', at: now };
       if (let_in.length) { await store.putRoom(room); for (const p of let_in) await append(room, 'pass.admitted', { pass: p.id, seat: p.seat, all: true }); }
       return let_in.map(p => p.id);

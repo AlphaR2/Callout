@@ -81,3 +81,22 @@ test('realtime: a seated pass gets a seat token for this room only; an unseated 
   assert.equal(JSON.parse(Buffer.from(h.body.token.split('.')[1], 'base64url').toString()).video.roomAdmin, true);
   assert.equal((await call('POST', `/v1/rooms/${room.id}/realtime`, {})).status, 403, 'a viewer never joins the room (R240)');
 });
+
+test('R413 · an invitee leaves: before the bell they can come back; after it, never; the host sees it', async () => {
+  const { call, room, H, passes } = await setup(); const [a, b] = passes; await seat(call, a); await seat(call, b);
+  await call('POST', `/v1/invites/${a.token}/ready`, {}); await call('POST', `/v1/rooms/${room.id}/passes/${a.id}/admit`, {}, H);
+  const l = await call('POST', `/v1/invites/${a.token}/leave`); assert.ok(l.body.pass.left); assert.equal(l.body.pass.admit, null, 'the door resets');
+  assert.ok((await call('GET', `/v1/rooms/${room.id}`, null, H)).body.room.passes.find(p => p.id === a.id).left, 'the host sees who left');
+  assert.equal((await call('POST', `/v1/invites/${a.token}/ready`, {})).body.pass.left, null, 'before the bell: back through the same link');
+  await call('POST', `/v1/rooms/${room.id}/passes/${a.id}/admit`, {}, H); await call('POST', `/v1/rooms/${room.id}/doors`, {}, H); await call('POST', `/v1/rooms/${room.id}/ring`, {}, H);
+  await call('POST', `/v1/invites/${a.token}/leave`); assert.equal((await call('POST', `/v1/invites/${a.token}/ready`, {})).body.error.code, 'left', 'after the bell it is final');
+  assert.equal((await call('POST', `/v1/invites/${passes[2].token}/leave`)).body.pass.left, null, 'a pass that never took its seat has nothing to leave');
+  const ev = (await call('GET', `/v1/rooms/${room.id}/events`)).body.events.map(e => e.type); assert.ok(ev.includes('seat.left'));
+});
+
+test('R413 · a seat’s realtime token cannot subscribe: a guest receives nobody’s video', async () => {
+  const lk = livekitService({ LIVEKIT_URL: 'wss://lk.example', LIVEKIT_API_KEY: 'APIkey', LIVEKIT_API_SECRET: 'secret-secret-secret-secret-0123' });
+  const { call, room, H, passes } = await setup(lk); const s = await seat(call, passes[0]); const claim = t => JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString()).video;
+  assert.equal(claim((await call('POST', `/v1/rooms/${room.id}/realtime`, {}, s.seatToken)).body.token).canSubscribe, false);
+  assert.equal(claim((await call('POST', `/v1/rooms/${room.id}/realtime`, {}, H)).body.token).canSubscribe, true);
+});

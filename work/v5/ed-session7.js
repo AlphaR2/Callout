@@ -45,6 +45,8 @@ var SESSION7 = (function(){
 
   function html(){ const v = V(), c = v.contest(), parts = [];
     if (over()) parts.push('<div class="s7-row over"><span class="s7-k">THE RESULT</span><b>The show is over</b><span class="s7-sub">End it to close the room on the ledger and finish the take. Nothing resets until the take is ready.</span><button class="s7-btn end" data-s7="end">End the show</button></div>');
+    /* R413 · the organiser can always end the event while it is on air (with a confirm); the result row above is the same end once the show has finished */
+    if (!over() && v.ui().live) parts.push('<div class="s7-row"><span class="s7-k">THE EVENT</span><b>' + (c.startedAt === null ? 'The doors are open' : 'On air') + '</b><span class="s7-sub">Ending closes the room for everyone and saves the take.</span><button class="s7-btn end" data-s7="endask">End event</button></div>');
     const R = v.rec ? v.rec() : null;
     if (R && R.on) parts.push('<div class="s7-row"><span class="s7-k rec">REC</span><b>Recording the program</b><span class="s7-sub">The take appears here when the show ends.</span></div>');
     else if (S.take && !(c.startedAt === null && !(v.ui && v.ui().live))) { const t = S.take; /* sweep S15 (6 Oct, the user's call): a new room before its show does not carry the last show's take; the start screen offers it */ parts.push('<div class="s7-row"><span class="s7-k">THE TAKE</span><b>' + esc(t.name) + '</b><span class="s7-sub">' + mmss(t.dur) + ' · ' + (t.size / 1048576).toFixed(1) + ' MB · ' + esc(String(t.ext).toUpperCase()) + ' · ' + new Date(t.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + (t.unsaved ? ' · kept until this page closes' : ' · kept in this browser until the next take') + loudTxt(t.loud) + '</span><button class="s7-btn" data-s7="take">Save the take</button></div>'); }
@@ -68,8 +70,12 @@ var SESSION7 = (function(){
       S.el.addEventListener('click', e => { const b = e.target.closest('[data-s7]'); if (b) act(b.dataset.s7); }); }
     const h = v.host && !v.host() ? '' : html(); if (!h) { S.el.hidden = true; S.last = ''; return; }
     if (force || h !== S.last) { S.el.innerHTML = h; S.last = h; } place(); S.el.hidden = false; }
+  /* R413 · one way to end: the room service closes, the seats are told and leave the room's video, then the console's own end path runs */
+  async function finish(v){ try { if (typeof ROOMNET7 !== 'undefined') await Promise.race([ROOMNET7.closeRoom('host'), new Promise(r => setTimeout(r, 2500))]); } catch (e) {} try { if (typeof HOSTLK7 !== 'undefined') HOSTLK7.ending(); } catch (e) {}
+    try { v.endShow(); } catch (e) { console.error('end show', e); } try { v.toast('THE EVENT IS OVER · THE ROOM IS CLOSED'); } catch (e) {} paint(true); }
   function act(a){ const v = V(); if (!v) return;
-    if (a === 'end') { try { v.endShow(); } catch (e) { console.error('end show', e); } }
+    if (a === 'endask') { const started = v.contest().startedAt !== null; MODAL7.confirm({ title: 'End the event for everyone?', body: (started ? 'The show stops now and every guest is told it is over. ' : 'The doors close and every guest is told it is over. ') + 'Your take is saved. This cannot be undone.', ok: 'End event', cancel: 'Keep going', danger: true }).then(yes => { if (yes) finish(v); }); return; }
+    if (a === 'end') { finish(v); return; }
     else if (a === 'take') { const R = v.rec(); if (R && R.blob) { v.openTake(); return; } get().then(x => { if (!x || !x.blob) { v.toast('THE TAKE IS NO LONGER IN THIS BROWSER'); return; } R.blob = x.blob; R.ext = x.meta.ext; R.dur = x.meta.dur; S.blobAt = x.blob; v.openTake(); }).catch(() => v.toast('THE TAKE COULD NOT BE READ BACK')); }
     else if (a === 'fresh') { try { if (typeof NEWC !== 'undefined') NEWC.ended(); } catch (e) {} try { if (typeof LEDGER7 !== 'undefined') LEDGER7.close('end'); } catch (e) {} const ok = v.newShow(); S.ranKey = ''; v.toast(ok === false ? 'END THE SHOW FIRST' : 'A NEW CONTEST · NEW ID, NEW WATCH LINK · SET IT UP FROM NEW CONTEST'); }
     paint(true); }

@@ -1,5 +1,5 @@
 /* R412 · the notification component (kit tokens only) */
-#edToasts{position:fixed;left:50%;top:20px;transform:translateX(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:8px;align-items:center;width:min(440px,calc(100vw - 24px));pointer-events:none}
+#edToasts{position:fixed;left:50%;top:20px;transform:translateX(-50%);z-index:2147483647;display:flex;flex-direction:column;gap:8px;align-items:center;width:min(440px,calc(100vw - 24px));pointer-events:none}
 #edToasts .edt{position:relative;overflow:hidden;pointer-events:auto;width:100%;box-sizing:border-box;display:flex;align-items:flex-start;gap:10px;padding:12px 10px 12px 14px;border-radius:14px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);box-shadow:0 14px 40px var(--ed-ink950-a60);color:var(--ed-paper);font:500 14px/1.4 var(--ed-font-body);animation:edtIn var(--ed-duration-m) var(--ed-ease-enter)}
 #edToasts .edt svg{flex:none;margin-top:1px}
 #edToasts .edt span{flex:1;min-width:0;overflow-wrap:anywhere}

@@ -42,6 +42,7 @@ var ROOMNET7 = (function(){
       if (sp.mail && (!p.mail || p.mail.status !== sp.mail.status)) { p.mail = sp.mail; ch = true; } /* R406 */
       /* R408 · the host's door (waiting, admitted, sent back) and what the invitee's device brought, as the service holds them */
       if (JSON.stringify(sp.admit || null) !== JSON.stringify(p.admit || null)) { p.admit = sp.admit || null; ch = true; }
+      if ((sp.left || null) !== (p.left || null)) { p.left = sp.left || null; ch = true; } /* R413: the guest left the room */
       if (JSON.stringify(sp.devices || null) !== JSON.stringify(p.devices || null)) { p.devices = sp.devices || null; ch = true; } });
     if (ch) { save(); repaint(); } return ch; }
   async function tick(){ if (S.busy || !on() || S.state === 'nosignin' || S.state === 'offline') return; const v = V(); if (!v || !v.host || !v.host()) return; const r = room(); if (!r) return;
@@ -79,9 +80,11 @@ var ROOMNET7 = (function(){
     const x = await req('POST', '/rooms/' + r.net.id + '/passes/' + p.net + '/' + act, act === 'sendback' ? { why } : {}, r.net.host);
     if (x.status === 200) { const sp = x.body.pass; p.admit = sp.admit || null; save(); repaint(); return { ok: true }; }
     return { ok: false, why: (x.body.error && x.body.error.message) || 'the room service answered ' + x.status }; }
+  /* R413 · the host ends the event: the room service closes it at once (it used to wait for the 2.5 s tick, which never came once the console reset) */
+  async function closeRoom(why){ const r = room(); if (!r || !r.net) return false; const x = await req('POST', '/rooms/' + r.net.id + '/close', { why: why || 'host' }, r.net.host); const k = S.seen[r.net.id] || (S.seen[r.net.id] = { bellTries: 0 }); if (x.status === 200) { k.closed = 1; note('closed on the service'); } return x.status === 200; }
   async function admitAll(){ const r = room(); if (!r || !r.net) return { ok: false, n: 0 }; const x = await req('POST', '/rooms/' + r.net.id + '/admit-all', {}, r.net.host);
     if (x.status !== 200) return { ok: false, n: 0, why: (x.body.error && x.body.error.message) || 'the room service answered ' + x.status };
     (x.body.admitted || []).forEach(id => { const p = r.passes.find(q => q.net === id); if (p) p.admit = { state: 'admitted', at: Date.now() }; }); save(); repaint(); return { ok: true, n: (x.body.admitted || []).length }; }
-  return { init, evals, on, tick, replays, mp4, inviteBase, door, admitAll, get realtime(){ return !!S.realtime; }, get state(){ return S.state; }, get last(){ return S.last; }, _S: S };
+  return { init, evals, on, tick, replays, mp4, inviteBase, door, admitAll, closeRoom, get realtime(){ return !!S.realtime; }, get state(){ return S.state; }, get last(){ return S.last; }, _S: S };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ROOMNET7.init()); else ROOMNET7.init(); }

@@ -75,7 +75,7 @@ drive the flow. Look at the screenshots yourself; a passing check is not enough.
 6. **Never hallucinate a fact on screen.** Times, rounds and names on passes and graphics come from the room.
 7. Reveal is shelved; the open lobby and qualifiers are shelved. Rules are numbered: the next is **R303**; the next
    Live Rooms decision is **D20**. Give the reason for any design decision you change.
-   **Teammate line** (from `handoff-v1`, see `docs.md` A4b): its rules are numbered from **R400** (next **R413**) and its
+   **Teammate line** (from `handoff-v1`, see `docs.md` A4b): its rules are numbered from **R400** (next **R414**) and its
    decisions from **D40** (next **D40**), so the founder's line and the teammate's line can both add rules without a
    collision when they merge.
 

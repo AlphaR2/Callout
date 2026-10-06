@@ -43,16 +43,10 @@ var HOSTLK7 = (function(){
     (r.passes || []).forEach(p => { if (seatedP(p) && p.person) { const pt = part(p.seat), mic = pt && pt.getTrackPublication(S.L.Track.Source.Microphone); v.consent(p.person, 'mic', !!(mic && mic.track)); } }); }
 
   async function join(r){ if (S.joining || S.room || Date.now() < S.retryAt) return; S.joining = true; S.state = 'connecting'; S.err = '';
-    try { const j = await LK7.join({ roomId: r.net.id, bearer: r.net.host, onState: s => { S.state = s; if (s === 'disconnected') { S.room = null; S.retryAt = Date.now() + 3000; } }, onTrack: () => { try { hear(); consent(); } catch (e) {} } });
+    try { const j = await LK7.join({ roomId: r.net.id, bearer: r.net.host, onState: s => { S.state = s; if (s === 'disconnected') { S.room = null; S.retryAt = Date.now() + 3000; } }, onTrack: () => { try { hear(); consent(); } catch (e) {} }, onData: (msg, pt) => { try { fromGuest(msg, pt); } catch (e) {} } });
       S.room = j.room; S.L = j.L; S.state = 'connected'; S.joinedFor = r.net.id; compose(); hear(); consent(); }
     catch (e) { S.state = 'off'; S.err = (e && e.message) || 'could not join'; S.retryAt = Date.now() + (e && e.code === 'realtime_not_configured' ? 60000 : 8000); }
     finally { S.joining = false; } }
-  /* R409 · the show's picture and sound (the take's own tracks, handed over by the recorder at Go live) go to the room, so a seat watches the show itself */
-  const P = { tracks: null, pubbed: null, pubs: [] };
-  async function publishProgram(){ if (!S.room || !S.L || !P.tracks || P.pubbed === S.room) return; P.pubbed = S.room; const L = S.L, lp = S.room.localParticipant;
-    for (const t of P.tracks) { if (t.readyState === 'ended') continue; try { const pub = await lp.publishTrack(t, t.kind === 'video' ? { source: L.Track.Source.ScreenShare, name: 'program', simulcast: true, videoEncoding: { maxBitrate: 3000000, maxFramerate: 30 } } : { source: L.Track.Source.ScreenShareAudio, name: 'program-audio' }); P.pubs.push(pub); } catch (e) { console.warn('program', e); P.pubbed = null; } } }
-  async function program(tracks){ if (!tracks) { const lp = S.room && S.room.localParticipant; for (const pub of P.pubs.splice(0)) { try { if (lp && pub.track) await lp.unpublishTrack(pub.track, true); } catch (e) {} } (P.tracks || []).forEach(t => { try { t.stop(); } catch (e) {} }); P.tracks = null; P.pubbed = null; return; }
-    P.tracks = tracks; P.pubbed = null; publishProgram(); }
   function leave(){ if (S.room) { try { S.room.disconnect(); } catch (e) {} } S.room = null; S.state = 'off'; Object.keys(S.audio).forEach(k => { S.audio[k].remove(); delete S.audio[k]; }); }
 
   /* the show's clock, as the console really runs it, sent to every seat once a second while a show is on */
@@ -61,11 +55,19 @@ var HOSTLK7 = (function(){
       if (seg) msg = { t: 'clock', seg: String(seg.name || seg.kind), leftMs: Math.max(0, Math.round((seg.to - u.t) / (20 * (u.speed || 1)))), playing: !!u.playing, onBreak: seg.kind === 'break', air: ap ? ap.seat : null }; } catch (e) {} }
     LK7.send(S.room, msg); }
   function nudge(){ if (S.room) LK7.send(S.room, { t: 'nudge' }); }
+  /* R413 · each seat gets only its own numbers (its book on the engine and its rank), never another seat's; a guest's quick message to the host is a toast */
+  function stats(){ const v = V(), r = cur(); if (!S.room || !v || !r || !window.__SG) return; let rows = []; try { rows = window.__SG.rows() || []; } catch (e) { return; }
+    const paper = v.contest().play === 'paper';
+    (r.passes || []).forEach(p => { if (!seatedP(p) || !p.person || !part(p.seat)) return; const row = rows.find(x => x.seat && x.seat.id === p.person); if (!row) return;
+      LK7.send(S.room, { t: 'me', net: Math.round((row.book.net || 0) * 100) / 100, trades: row.book.trades || 0, rank: row.rank || null, of: rows.length, sim: paper, out: !!row.out }, ['seat:' + p.seat]); }); }
+  function fromGuest(msg, pt){ if (!msg || msg.t !== 'say' || !pt || !/^seat:/.test(pt.identity)) return; const p = bySeat(pt.identity.slice(5)), v = V(); if (!p || !v) return; const text = String(msg.text || '').replace(/[<>]/g, '').trim().slice(0, 140); if (text) v.toast(p.name + ' (' + p.seat + '): ' + text, 'info'); }
+  /* the host ends the event: seats are told, then the room is left */
+  function ending(){ if (!S.room) return Promise.resolve(); return LK7.send(S.room, { t: 'end' }).then(() => new Promise(r => setTimeout(r, 400))).then(() => leave()); }
   function tick(){ const r = cur(), v = V(); if (!v || !r || !r.net || !LK7.online() || !v.host || !v.host()) { if (S.room && (!r || !r.net)) leave(); return; }
     if (typeof ROOMNET7 === 'undefined' || !ROOMNET7.realtime) return;
     const any = (r.passes || []).some(seatedP);
     if (any && !S.room) join(r); else if (!any && S.room && !(r.passes || []).some(real)) leave();
-    if (S.room) { hear(); publishProgram(); if (Date.now() - S.clockAt >= 1000) { S.clockAt = Date.now(); clock(); } } }
+    if (S.room) { hear(); if (Date.now() - S.clockAt >= 1000) { S.clockAt = Date.now(); clock(); stats(); } } }
   /* guest preview boxes in the console (the door panel): <video data-lkv="C-03"> gets that seat's camera */
   function attach(root){ if (!root) return; root.querySelectorAll('video[data-lkv]').forEach(el => { const pt = part(el.dataset.lkv), st = pt && S.room ? LK7.stream(pt, S.L.Track.Source.Camera, S.L) : null;
       if ((el.srcObject || null) !== st) { el.srcObject = st; if (st) el.play().catch(() => {}); } el.closest('.rm-vid') && el.closest('.rm-vid').classList.toggle('off', !st); }); }
@@ -79,6 +81,6 @@ var HOSTLK7 = (function(){
       add('R408 · with a guest seated on the room service, the console is in the room’s LiveKit room (or says why not)', !any || S.state === 'connected' || S.state === 'connecting' || Date.now() < S.retryAt + 1000, S.state + (S.err ? ' · ' + S.err : '')); }
     else add('R408 · offline or without LiveKit the console never opens a realtime connection', !S.room, S.state);
     return R; }
-  return { init, evals, tick, attach, mute, info, nudge, program, get state(){ return S.state; }, get err(){ return S.err; }, _S: S };
+  return { init, evals, tick, attach, mute, info, nudge, ending, get state(){ return S.state; }, get err(){ return S.err; }, _S: S };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => HOSTLK7.init()); else HOSTLK7.init(); }

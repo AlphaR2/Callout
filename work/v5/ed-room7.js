@@ -87,7 +87,8 @@ var ROOM7 = (function(){
     if (!p.noSeatToldAt || Date.now() - p.noSeatToldAt > 30000) { p.noSeatToldAt = Date.now(); v.toast('NO SEAT IS FREE IN THE FIELD FOR ' + p.name.toUpperCase()); } return false; }
   /* the passes follow the room: a seated person is joined, a seat checked in at the doors is ready, a freed seat goes back */
   function sync(){ const r = cur(), v = V(); if (!r || !v) return; /* R293: a stand-in keeps the pass holder's name (after a reload too) */ r.passes.forEach(p => { if (p.stand && p.person && p.status !== 'revoked') { try { v.renameSeat(p.person, p.name); } catch (e) {} } }); const inv = v.livest().invited, doors = (() => { try { return DOORS7.isOpen() || v.contest().startedAt !== null; } catch (e) { return false; } })(); let ch = false;
-    live(r).forEach(p => { if (p.net && p.admit && p.admit.state === 'admitted' && !p.person) ch = seatReal(p) || ch; /* R408 */
+    live(r).forEach(p => { if (p.net && p.left && p.person && v.contest().startedAt === null) { try { v.revokeSeat(p.person); v.renameSeat(p.person, null); } catch (e) {} p.person = null; p.stand = false; ch = true; } /* R413: a guest who leaves before the bell frees their place in the field */
+      if (p.net && p.admit && p.admit.state === 'admitted' && !p.person && !p.left) ch = seatReal(p) || ch; /* R408 */
       if (p.person && inv.has(p.person)) { ch = stamp(p, 'opened', true) || ch; ch = stamp(p, 'accepted', true) || ch; ch = stamp(p, 'joined', true) || ch; if (doors && !p.net) ch = stamp(p, 'ready', false) || ch; /* R408: a real guest is ready when their device says so, never because the doors opened */ if (!p.net) { try { const s = INVITES.seatOf(p.person); if (s && s !== p.seat) { p.seat = s; ch = true; } } catch (e) {} } } });
     if (ch) save(); }
 
@@ -150,9 +151,9 @@ var ROOM7 = (function(){
      the list is compact rows, and the pass artwork is drawn only in the Invite tab, not once per row. */
   const initials = n => String(n).trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '?';
   const online = () => typeof ROOMNET7 !== 'undefined' && ROOMNET7.on && ROOMNET7.on();
-  const doorOf = p => p.status === 'ready' && p.net ? ((p.admit && p.admit.state) || 'waiting') : null;
+  const doorOf = p => p.left ? 'left' : p.status === 'ready' && p.net ? ((p.admit && p.admit.state) || 'waiting') : null;
   const waiting = r => live(r).filter(p => doorOf(p) === 'waiting');
-  function chipOf(p){ if (p.status === 'revoked') return ['rv', 'Revoked']; const d = doorOf(p); if (d === 'admitted') return ['in', 'In']; if (d === 'waiting') return ['door', 'At the door']; if (d === 'sentback') return ['back', 'Sent back']; return [p.status, LBL[p.status]]; }
+  function chipOf(p){ if (p.status === 'revoked') return ['rv', 'Revoked']; const d = doorOf(p); if (d === 'admitted') return ['in', 'In']; if (d === 'waiting') return ['door', 'At the door']; if (d === 'sentback') return ['back', 'Sent back']; if (d === 'left') return ['rv', 'Left']; return [p.status, LBL[p.status]]; }
   const isMailAddr = c => /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(String(c || ''));
   /* many at once: one per line or separated by commas/semicolons: "Ada Obi, ada@x.com", "Ada Obi <ada@x.com>", "ada@x.com" or just "Ada Obi" */
   function parseMany(txt){ const out = [];

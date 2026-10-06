@@ -23,7 +23,7 @@
 var PASSHOLD7 = (function(){
   const S = { el: null, net: null, room: null, pass: null, why: '', tok: '', card: '', poll: 0, busy: false, err: '',
     med: { stream: null, cam: true, mic: true, camId: '', micId: '', list: [], denied: '', level: 0, ac: null, an: null },
-    lk: { room: null, L: null, state: 'off', err: '', joining: false }, clock: null, onAir: false, painted: '' };
+    lk: { room: null, L: null, state: 'off', err: '', joining: false }, clock: null, onAir: false, painted: '', me: null, log: [], devOpen: false, sayOpen: false, lastAdmit: '', lastState: '' };
   const API = () => /^https?:$/.test(location.protocol) ? '/v1' : null;
   const PLAY = { paper: 'Paper', floor: 'Open Floor', canvas: 'Venues' };
   const DOORS = { draft: 'When the host goes live', doors: 'Open now', live: 'The show is live', break: 'The show is live', ended: 'This show has ended', closed: 'This room is closed' };
@@ -66,6 +66,7 @@ var PASSHOLD7 = (function(){
   const seated = p => p && ORD.indexOf(p.status) >= 3;
   const over = r => r && (r.state === 'ended' || r.state === 'closed');
   function phase(){ const r = S.room, p = S.pass; if (!r || !p) return 'none'; if (over(r)) return 'over';
+    if (p.left) return 'left';
     if ((r.state === 'live' || r.state === 'break') && !(p.admit && p.admit.state === 'admitted')) return 'missed'; /* R409: seats close at the bell */
     if (!seated(p)) return 'pass';
     const a = p.admit; if (p.status !== 'ready' || !a || a.state === 'sentback') return 'check'; return a.state === 'admitted' ? 'in' : 'door'; }
@@ -78,7 +79,7 @@ var PASSHOLD7 = (function(){
   const where = r => r.place && (r.place.venue || r.place.city) ? [r.place.venue, r.place.city].filter(Boolean).join(', ') : 'Online';
   const fmtLine = r => (PLAY[r.play] || 'Live trading contest') + ' · ' + (r.size === 1 ? 'solo' : r.size + ' traders');
   const facts = rows => '<dl class="ph7-facts">' + rows.map(x => '<div><dt>' + x[0] + '</dt><dd' + (x[2] ? ' class="hi"' : '') + '>' + esc(x[1]) + '</dd></div>').join('') + '</dl>';
-  function top(){ return '<header class="ph7-top">' + MARK + '<b>EARNDUEL</b><span>' + esc(S.room ? S.room.name : '') + '</span>' + (S.pass && S.pass.seat ? '<em>Seat ' + esc(S.pass.seat) + '</em>' : '') + '</header>'; }
+  function top(){ return '<header class="ph7-top">' + MARK + '<b>EARNDUEL</b><span>' + esc(S.room ? S.room.name : '') + '</span>' + (S.pass && S.pass.seat ? '<em>Seat ' + esc(S.pass.seat) + '</em>' : '') + (seated(S.pass) && !S.pass.left && !over(S.room) ? '<button type="button" class="ph7-leave" data-ph7="leave">Leave room</button>' : '') + '</header>'; }
   function selfView(big){ return '<div class="ph7-self' + (big ? ' big' : '') + '"><video id="ph7Vid" autoplay muted playsinline></video><span class="ph7-camoff"' + (S.med.stream && S.med.cam ? ' hidden' : '') + '>' + (S.med.denied ? 'No camera' : S.med.stream ? 'Camera off' : 'Camera not started') + '</span><span class="ph7-meter" aria-hidden="true"><i></i></span></div>'; }
   function controls(){ const m = S.med; return '<div class="ph7-ctl" role="group" aria-label="Camera and mic">' +
     '<button type="button" class="ph7-tg" data-ph7="cam" aria-pressed="' + !!(m.stream && m.cam) + '"' + (m.stream ? '' : ' disabled') + '>' + (m.cam ? 'Camera on' : 'Camera off') + '</button>' +
@@ -106,43 +107,59 @@ var PASSHOLD7 = (function(){
       (!r.realtime ? '<p class="ph7-warn">Live video is not set up on this server yet: the host sees you as ready, without your camera.</p>' : '') +
       '<button type="button" class="ph7-btn pri" data-ph7="ready"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Telling the host…' : 'I’m ready') + '</button>' +
       '<p class="ph7-n">' + (m.stream ? (m.cam ? 'Camera on' : 'Camera off') + ' · ' + (m.mic ? 'mic on' : 'mic muted') + ' · you can change these any time' : 'You can say you’re ready without a camera; the host decides') + '</p>'; }
-  function viewDoor(){ return '<h1 id="ph7T">You’re at the door</h1>' +
-      '<p class="ph7-b">The host lets you in. Stay on this page; it moves on by itself.</p>' +
-      '<div class="ph7-media">' + selfView(false) + controls() + '</div>' + linkChip() +
-      '<div class="ph7-wait" aria-hidden="true"><i></i><i></i><i></i></div>'; }
-  function clockLine(){ const c = S.clock, r = S.room; if (c && Date.now() - c.got < 15000 && c.seg) { const left = Math.max(0, c.leftMs - (c.playing ? (Date.now() - c.got) : 0)), mm = Math.floor(left / 60000), ss = Math.floor(left / 1000) % 60;
-      return '<div class="ph7-clock"><span>' + esc(c.seg) + '</span><b>' + (c.leftMs != null ? String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0') : '') + '</b><em>' + (c.onBreak ? 'until the next round' : 'left in this round') + '</em></div>'; }
-    if (r.round && r.round.to) { const left = Math.max(0, r.round.to - Date.now()), mm = Math.floor(left / 60000); return '<div class="ph7-clock"><span>' + esc(r.round.name || 'Round one') + '</span><b>' + mm + ' min</b><em>left on the room’s clock</em></div>'; }
-    return ''; }
-  function viewIn(){ const r = S.room, st = r.state, t = times();
-    const head = st === 'draft' ? ['You’re in', 'The host lets everyone in, then goes live. The doors open then; keep this page open.']
-      : st === 'doors' ? ['The doors are open', 'The show starts at the bell. Your camera is already with the host.']
-      : st === 'break' ? ['Break', 'The next round starts soon. Stay on this page.']
-      : ['The show is live', S.onAir ? 'You are on air now.' : 'Your camera and mic are live to the host. The director cuts to you on air.'];
-    return '<div class="ph7-live' + (st === 'live' || st === 'break' ? ' on' : '') + (S.onAir ? ' air' : '') + '"><span class="ph7-dot"></span><b>' + (S.onAir ? 'ON AIR' : st === 'live' ? 'LIVE' : st === 'break' ? 'BREAK' : st === 'doors' ? 'DOORS OPEN' : 'LET IN') + '</b><em>Seat ' + esc(S.pass.seat || '') + '</em></div>' +
-      '<h1 id="ph7T">' + head[0] + '</h1><p class="ph7-b">' + head[1] + '</p>' + (st === 'live' || st === 'break' ? progBox() + clockLine() : st === 'draft' ? facts([['Doors', t.doors], ['First bell', t.bell]]) : '') +
-      '<div class="ph7-media">' + selfView(false) + controls() + '</div>' + linkChip(); }
+  /* ---------------- R413 · the guest's console: your camera, your seat, your clock, your book ---------------- */
+  const hmm = t => { try { return new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+  function note(text, tone){ const L = S.log; if (L.length && L[0].text === text) return; L.unshift({ at: Date.now(), text, tone: tone || '' }); if (L.length > 8) L.length = 8; }
+  function clockBlock(){ const c = S.clock, r = S.room; let seg = '', left = null, onBreak = false, pct = null;
+    if (c && Date.now() - c.got < 15000 && c.seg) { seg = c.seg; onBreak = c.onBreak; left = Math.max(0, c.leftMs - (c.playing ? Date.now() - c.got : 0)); }
+    else if (r.round && r.round.to) { seg = r.round.name || 'Round one'; left = Math.max(0, r.round.to - Date.now()); }
+    if (left != null && r.drum && r.drum.roundMin && !onBreak) pct = Math.max(0, Math.min(1, 1 - left / (r.drum.roundMin * 60000)));
+    const mm = left == null ? '' : String(Math.floor(left / 60000)).padStart(2, '0') + ':' + String(Math.floor(left / 1000) % 60).padStart(2, '0');
+    const t = times(), idle = r.state === 'draft' ? ['Waiting for the host to go live', 'Doors: ' + t.doors] : r.state === 'doors' ? ['The doors are open', 'First bell: ' + t.bell] : ['', ''];
+    return '<section class="ph7-card ph7-clk" aria-label="The clock"><span class="ph7-k2">THE CLOCK</span>' + (seg ? '<b class="ph7-seg">' + esc(seg) + '</b><b class="ph7-big">' + mm + '</b><em>' + (onBreak ? 'until the next round' : 'left in this round') + '</em>' + (pct != null ? '<i class="ph7-bar"><u style="width:' + (pct * 100).toFixed(1) + '%"></u></i>' : '')
+      : '<b class="ph7-seg">' + esc(idle[0]) + '</b><em>' + esc(idle[1]) + '</em>') + '</section>'; }
+  function seatBlock(){ const r = S.room, p = S.pass, a = p.admit && p.admit.state, st = p.left ? 'Left' : a === 'admitted' ? 'In' : a === 'waiting' ? 'At the door' : a === 'sentback' ? 'Sent back' : 'Taking your seat', m = S.med, lk = S.lk.state;
+    const row = (k, v, tn) => '<div><dt>' + k + '</dt><dd' + (tn ? ' data-t="' + tn + '"' : '') + '>' + esc(v) + '</dd></div>';
+    return '<section class="ph7-card" aria-label="Your seat"><span class="ph7-k2">YOUR SEAT</span><dl class="ph7-kv">' + row('Player', p.name) + row('Seat', p.seat || '—', 'hi') + row('Format', fmtLine(r)) + row('Door', st, a === 'admitted' ? 'ok' : a === 'sentback' ? 'bad' : '') +
+      row('Video link', !r.realtime ? 'Not set up' : lk === 'connected' ? 'Connected' : lk === 'reconnecting' ? 'Reconnecting…' : S.lk.err ? 'Problem' : 'Connecting…', lk === 'connected' ? 'ok' : S.lk.err ? 'bad' : '') + row('Camera · mic', (m.stream && m.cam ? 'On' : 'Off') + ' · ' + (m.stream && m.mic ? 'On' : 'Muted'), m.stream && m.cam && m.mic ? 'ok' : 'bad') + '</dl></section>'; }
+  function bookBlock(){ const r = S.room; if (r.state !== 'live' && r.state !== 'break') return ''; const m = S.me && Date.now() - S.me.got < 15000 ? S.me : null, sign = n => (n >= 0 ? '+' : '−') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return '<section class="ph7-card ph7-book" aria-label="Your book"><span class="ph7-k2">YOUR BOOK' + (m && m.sim ? ' <em class="ph7-sim">SIMULATED</em>' : '') + '</span>' + (m ? '<b class="ph7-pl" data-t="' + (m.net > 0 ? 'ok' : m.net < 0 ? 'bad' : '') + '">' + sign(m.net) + '</b><dl class="ph7-kv sm">' + '<div><dt>Fills</dt><dd>' + m.trades + '</dd></div>' + (m.rank ? '<div><dt>Rank</dt><dd>#' + m.rank + ' of ' + m.of + '</dd></div>' : '') + (m.out ? '<div><dt>Status</dt><dd data-t="bad">Out</dd></div>' : '') + '</dl>' : '<em class="ph7-mute">Waiting for your first numbers…</em>') +
+      '<p class="ph7-fine">Only you see your own book. Trading from this page arrives with the venue terminal; until then the engine trades this seat.</p></section>'; }
+  function logBlock(){ return '<section class="ph7-card" aria-label="Activity"><span class="ph7-k2">ACTIVITY</span>' + (S.log.length ? '<ol class="ph7-log">' + S.log.map(x => '<li' + (x.tone ? ' data-t="' + x.tone + '"' : '') + '><time>' + hmm(x.at) + '</time><span>' + esc(x.text) + '</span></li>').join('') + '</ol>' : '<em class="ph7-mute">Nothing yet.</em>') + '</section>'; }
+  const SAYS = ['My connection is bad', 'Give me a minute', 'I can’t hear anything', 'I’m ready when you are'];
+  function tools(){ const m = S.med; return '<div class="ph7-bar" role="toolbar" aria-label="Your camera and mic">' +
+      '<button type="button" class="ph7-tg" data-ph7="cam" aria-pressed="' + !!(m.stream && m.cam) + '"' + (m.stream ? '' : ' disabled') + '>' + (m.cam ? 'Camera on' : 'Camera off') + '</button>' +
+      '<button type="button" class="ph7-tg" data-ph7="mic" aria-pressed="' + !!(m.stream && m.mic) + '"' + (m.stream ? '' : ' disabled') + '>' + (m.mic ? 'Mic on' : 'Mic muted') + '</button>' +
+      '<button type="button" class="ph7-tg plain" data-ph7="devs" aria-expanded="' + !!S.devOpen + '">Devices</button>' +
+      '<button type="button" class="ph7-tg plain" data-ph7="say" aria-expanded="' + !!S.sayOpen + '">Message the host</button>' +
+      '<button type="button" class="ph7-tg plain" data-ph7="full" aria-label="Full screen">⤢</button></div>' +
+      (S.devOpen ? '<div class="ph7-pop">' + devPick() + '</div>' : '') +
+      (S.sayOpen ? '<div class="ph7-pop say"><div class="ph7-q">' + SAYS.map(q => '<button type="button" data-ph7="sayq" data-w="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div><form class="ph7-sf" data-ph7="sayform"><input id="ph7Say" maxlength="140" placeholder="Or write a short note" aria-label="A short note for the host" autocomplete="off"><button type="submit" class="ph7-tg">Send</button></form></div>' : ''); }
+  function camPanel(){ const r = S.room, p = S.pass, live = r.state === 'live' || r.state === 'break';
+    return '<section class="ph7-camp" aria-label="Your camera"><div class="ph7-self big"><video id="ph7Vid" autoplay muted playsinline></video><span class="ph7-camoff"' + (S.med.stream && S.med.cam ? ' hidden' : '') + '>' + (S.med.denied ? 'No camera' : S.med.stream ? 'Camera off' : 'Camera not started') + '</span>' +
+      '<span class="ph7-tag"><b>' + esc(p.name) + '</b> · ' + esc(p.seat || '') + '</span>' + (S.onAir ? '<span class="ph7-air">● ON AIR</span>' : live ? '<span class="ph7-air live">LIVE</span>' : '') + '<span class="ph7-meter" aria-hidden="true"><i></i></span></div>' + tools() + '</section>'; }
+  function banner(){ const r = S.room, p = S.pass, a = p.admit && p.admit.state, st = r.state;
+    const t = a !== 'admitted' ? ['wait', 'You’re at the door', 'The host lets you in. Stay on this page; it moves on by itself.']
+      : st === 'draft' ? ['ok', 'You’re in', 'The host goes live next. Keep this page open.'] : st === 'doors' ? ['ok', 'The doors are open', 'The show starts at the bell. Your camera is with the host.']
+      : st === 'break' ? ['ok', 'Break', 'The next round starts soon.'] : S.onAir ? ['air', 'You’re on air', 'The director has cut to you.'] : ['live', 'The show is live', 'Your camera and mic are live to the host.'];
+    return '<div class="ph7-banner" data-s="' + t[0] + '" role="status"><span class="ph7-dot"></span><div><b>' + t[1] + '</b><span>' + t[2] + '</span></div></div>'; }
+  function viewConsole(){ const m = S.med; return banner() + '<div class="ph7-grid">' + camPanel() + '<aside class="ph7-side">' + clockBlock() + seatBlock() + bookBlock() + logBlock() + '</aside></div>' +
+      (m.denied ? '<div class="ph7-warn" role="alert">' + esc(m.denied) + ' <button type="button" class="ph7-tg" data-ph7="retry">Try again</button></div>' : '') + linkChip(); }
   function viewMissed(){ const p = S.pass; return '<h1 id="ph7T">The show started without you</h1>' +
       '<p class="ph7-b">' + (seated(p) ? 'The host rang the bell before you were let in, and seats close at the bell. Message the host if you want to be in the next one.' : 'The host rang the bell before you took your seat, and seats close at the bell.') + '</p>' + facts([['Contest', S.room.name], ['Your seat', p.seat || '—']]); }
-  /* R409 · the show itself: the host's program (picture and sound) over LiveKit, beside the round's clock */
-  const hostPart = () => { const rm = S.lk.room; if (!rm) return null; let h = null; rm.remoteParticipants.forEach(pt => { if (/^host:/.test(pt.identity)) h = pt; }); return h; };
-  function progStream(){ const pt = hostPart(); return pt && S.lk.L ? LK7.stream(pt, S.lk.L.Track.Source.ScreenShare, S.lk.L) : null; }
-  function progAudio(){ const pt = hostPart(), L = S.lk.L; if (!pt || !L) return; const pub = pt.getTrackPublication(L.Track.Source.ScreenShareAudio);
-    if (pub && pub.track && pub.isSubscribed) { let a = S.progA; if (!a || a._t !== pub.track) { if (a) a.remove(); a = pub.track.attach(); a._t = pub.track; a.style.display = 'none'; document.body.appendChild(a); S.progA = a; } a.muted = !!S.progMuted; }
-    else if (S.progA) { S.progA.remove(); S.progA = null; } }
-  function progBox(){ const has = !!progStream(); return '<div class="ph7-prog' + (has ? '' : ' off') + '"><video id="ph7Prog" autoplay muted playsinline></video><span>' + (S.room.realtime ? 'Waiting for the show’s picture…' : 'Live video is not set up on this server') + '</span><button type="button" class="ph7-tg" data-ph7="progmute" aria-pressed="' + !S.progMuted + '">' + (S.progMuted ? 'Sound off' : 'Sound on') + '</button></div>'; }
+  function viewLeft(){ const p = S.pass, can = S.room.state === 'draft' || S.room.state === 'doors'; return '<h1 id="ph7T">You left the room</h1>' +
+      '<p class="ph7-b">' + (can ? 'Your seat is free for now. You can come back in through this page until the host rings the bell.' : 'The show has started, so seats are closed and you cannot come back in.') + '</p>' + facts([['Contest', S.room.name], ['Your seat', p.seat || '—']]) + (can ? '<button type="button" class="ph7-btn pri" data-ph7="rejoin">Come back in</button>' : ''); }
   function viewOver(){ const p = S.pass; return '<h1 id="ph7T">' + (seated(p) ? 'The show is over' : 'This show has ended') + '</h1>' +
       '<p class="ph7-b">' + (seated(p) ? 'Thanks for playing in ' + esc(S.room.name) + '. Your camera and mic are off now.' : 'Its seats are closed.') + '</p>' + facts([['Contest', S.room.name], ['Your seat', p.seat || '—']]); }
-  function screen(){ const ph = phase(); return top() + '<div class="ph7-in wide" data-ph="' + ph + '">' + (ph === 'over' || ph === 'missed' ? '' : stepper(ph)) +
-      (ph === 'pass' ? viewPass() : ph === 'check' ? viewCheck() : ph === 'door' ? viewDoor() : ph === 'in' ? viewIn() : ph === 'missed' ? viewMissed() : viewOver()) +
+  function screen(){ const ph = phase(); return top() + '<div class="ph7-in wide' + (ph === 'door' || ph === 'in' ? ' console' : '') + '" data-ph="' + ph + '">' + (ph === 'over' || ph === 'missed' || ph === 'left' || ph === 'door' || ph === 'in' ? '' : stepper(ph)) +
+      (ph === 'pass' ? viewPass() : ph === 'check' ? viewCheck() : ph === 'door' || ph === 'in' ? viewConsole() : ph === 'missed' ? viewMissed() : ph === 'left' ? viewLeft() : viewOver()) +
       (S.err ? '<p class="ph7-warn" role="alert">' + esc(S.err) + '</p>' : '') + '<p class="ph7-st" role="status" aria-live="polite"></p></div>'; }
   /* repaint only what changed; the video element survives (it is moved, not rebuilt) */
-  function paint(force){ if (!S.el || !S.room) return; const h = screen(); if (!force && h === S.painted) return; S.painted = h;
-    const keep = ['ph7Vid', 'ph7Prog'].map(id => S.el.querySelector('#' + id)).filter(x => x && x.srcObject), ae = document.activeElement, aid = ae && ae.dataset ? ae.dataset.ph7 || ae.id : '';
+  function paint(force){ if (!S.el || !S.room) return; const ae0 = document.activeElement; if (!force && ae0 && S.el.contains(ae0) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae0.tagName)) return; /* R413: never redraw under a field being used */ const h = screen(); if (!force && h === S.painted) return; S.painted = h;
+    const keep = ['ph7Vid'].map(id => S.el.querySelector('#' + id)).filter(x => x && x.srcObject), ae = document.activeElement, aid = ae && ae.dataset ? ae.dataset.ph7 || ae.id : '';
     S.el.innerHTML = h; S.net = 'found';
     keep.forEach(v => { const n = S.el.querySelector('#' + v.id); if (n) n.replaceWith(v); });
     const v2 = S.el.querySelector('#ph7Vid'); if (v2 && !v2.srcObject && S.med.stream) { v2.srcObject = S.med.stream; v2.play().catch(() => {}); }
-    const pv = S.el.querySelector('#ph7Prog'); if (pv) { const st = progStream(); if ((pv.srcObject || null) !== st) { pv.srcObject = st; if (st) pv.play().catch(() => {}); } pv.parentElement.classList.toggle('off', !st); } progAudio();
     if (aid) { const f = S.el.querySelector('[data-ph7="' + aid + '"]') || document.getElementById(aid); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
     try { document.title = 'EarnDuel · ' + S.room.name; } catch (e) {} }
   const paintFound = () => paint(true);
@@ -176,14 +193,19 @@ var PASSHOLD7 = (function(){
   function leaveRoom(){ const lk = S.lk; if (lk.room) { try { lk.room.disconnect(); } catch (e) {} } lk.room = null; lk.state = 'off'; }
   /* what the host's console tells the seats: the clock it is really running, who is on air, and "look again" */
   function onHost(msg){ if (!msg || typeof msg !== 'object') return;
-    if (msg.t === 'clock') { S.clock = { seg: String(msg.seg || '').slice(0, 40), leftMs: typeof msg.leftMs === 'number' ? msg.leftMs : null, playing: !!msg.playing, onBreak: !!msg.onBreak, got: Date.now() }; S.onAir = !!(S.pass && msg.air && msg.air === S.pass.seat); paint(); }
+    if (msg.t === 'clock') { S.clock = { seg: String(msg.seg || '').slice(0, 40), leftMs: typeof msg.leftMs === 'number' ? msg.leftMs : null, playing: !!msg.playing, onBreak: !!msg.onBreak, got: Date.now() }; const was = S.onAir; S.onAir = !!(S.pass && msg.air && msg.air === S.pass.seat); if (S.onAir !== was) note(S.onAir ? 'You’re on air' : 'Off air', S.onAir ? 'ok' : ''); paint(); }
+    if (msg.t === 'me') { S.me = { net: +msg.net || 0, trades: +msg.trades || 0, rank: msg.rank || null, of: msg.of || null, sim: !!msg.sim, out: !!msg.out, got: Date.now() }; paint(); }
+    if (msg.t === 'end') { note('The host ended the event', 'bad'); refresh(); }
     if (msg.t === 'nudge') refresh(); }
 
   /* ---------------- the room's word, every few seconds ---------------- */
   function apply(b){ const was = phase(); S.room = b.room; S.pass = b.pass; if (b.seatToken) { S.tok = b.seatToken; try { sessionStorage.setItem('ed.seat.' + PASSHOLD.contest, b.seatToken); } catch (e) {} }
+    { const ad = (S.pass.admit && S.pass.admit.state) || '', st = S.room.state; /* R413: the activity feed says what the host did */
+      if (ad !== S.lastAdmit) { if (ad === 'admitted') note('The host let you in', 'ok'); else if (ad === 'sentback') note('Sent back: ' + (S.pass.admit.why || ''), 'bad'); else if (ad === 'waiting') note('You said you’re ready', ''); S.lastAdmit = ad; }
+      if (st !== S.lastState) { if (S.lastState) note({ doors: 'The doors opened', live: 'The show started', break: 'Break', ended: 'The show ended', closed: 'The room closed' }[st] || ('The room is ' + st), st === 'live' ? 'ok' : ''); S.lastState = st; } }
     const ph = phase(); if ((ph === 'check' || ph === 'door' || ph === 'in') && !S.med.stream && !S.med.denied && !S.med.asked) { S.med.asked = true; media(); }
     if ((ph === 'door' || ph === 'in') && S.room.realtime) joinRoom();
-    if (ph === 'over' || ph === 'missed') { leaveRoom(); stopMedia(); if (ph === 'over') clearInterval(S.poll); }
+    if (ph === 'over' || ph === 'missed' || ph === 'left') { leaveRoom(); stopMedia(); S.med.asked = false; if (ph === 'over') clearInterval(S.poll); }
     if (ph !== was || !S.painted) paint(true); else paint(); }
   function refresh(){ if (!S.room || S.refreshing) return; S.refreshing = true;
     req('GET', '/invites/' + encodeURIComponent(PASSHOLD.pass)).then(r => { if (r.status === 200 && r.body.room) apply(r.body); else if (r.status === 410) { S.pass = Object.assign({}, S.pass, { status: 'revoked' }); leaveRoom(); stopMedia(); S.el.innerHTML = html(PASSHOLD); holdWhy('revoked'); clearInterval(S.poll); } }, () => {}).finally(() => { S.refreshing = false; }); }
@@ -207,15 +229,25 @@ var PASSHOLD7 = (function(){
   function toggle(kind){ const m = S.med; if (!m.stream) return; m[kind] = !m[kind]; (kind === 'cam' ? m.stream.getVideoTracks() : m.stream.getAudioTracks()).forEach(t => { t.enabled = m[kind]; });
     if (S.lk.room) { const L = S.lk.L, pub = S.lk.room.localParticipant.getTrackPublication(kind === 'cam' ? L.Track.Source.Camera : L.Track.Source.Microphone); if (pub) (m[kind] ? pub.unmute() : pub.mute()).catch(() => {}); }
     paint(true); }
+  /* R413 · a short note to the host, and leaving the room (confirmed) */
+  function sayHost(text){ text = String(text || '').replace(/[<>]/g, '').trim().slice(0, 140); if (!text) return; if (!S.lk.room) { S.err = 'You are not connected to the host’s room yet.'; paint(true); return; }
+    LK7.send(S.lk.room, { t: 'say', text }).then(ok => { S.sayOpen = false; S.err = ok ? '' : 'The note did not go through. Try again.'; if (ok) { note('You told the host: ' + text, ''); try { TOAST7.show('Sent to the host', 'ok'); } catch (e) {} } paint(true); }); }
+  function leaveAsk(){ const live = S.room && (S.room.state === 'live' || S.room.state === 'break');
+    MODAL7.confirm({ title: 'Leave the room?', body: live ? 'You leave the show now and cannot come back in: seats close at the bell. Your camera and mic stop.' : 'You give up seat ' + (S.pass.seat || '') + '. You can come back in through this page until the host rings the bell. Your camera and mic stop.', ok: 'Leave room', cancel: 'Stay', danger: true }).then(yes => { if (!yes) return;
+      req('POST', '/invites/' + encodeURIComponent(PASSHOLD.pass) + '/leave').then(r => { if (r.status !== 200) throw new Error((r.body.error && r.body.error.message) || 'the room refused'); leaveRoom(); stopMedia(); S.med.asked = false; S.lastAdmit = ''; apply(r.body); }).catch(e => { S.err = 'Could not leave: ' + (e && e.message || 'no connection'); paint(true); }); }); }
+  function rejoin(){ S.err = ''; S.med.asked = true; media().then(() => ready()); }
   function details(h){ return 'EarnDuel boarding pass · contest ' + h.contest + ' · pass ' + h.pass + ' · opened in a browser that does not have this room'; }
   function show(){ const h = PASSHOLD; if (S.el) return;
     S.el = document.createElement('main'); S.el.id = 'v7PassHold'; S.el.setAttribute('role', 'dialog'); S.el.setAttribute('aria-modal', 'true'); S.el.setAttribute('aria-labelledby', 'ph7T');
     S.el.innerHTML = h.site ? siteHtml() : html(h); document.body.appendChild(S.el); if (!h.site) online(h);
     Array.from(document.body.children).forEach(n => { if (n !== S.el) { try { n.inert = true; n.setAttribute('aria-hidden', 'true'); } catch (e) {} } });
+    S.el.addEventListener('submit', e => { const f = e.target.closest('[data-ph7=sayform]'); if (!f) return; e.preventDefault(); const i = f.querySelector('input'); if (i && i.value.trim()) sayHost(i.value); });
     S.el.addEventListener('change', e => { const t = e.target; if (t.id === 'ph7Cam') { S.med.camId = t.value; media(); } else if (t.id === 'ph7Mic') { S.med.micId = t.value; media(); } });
     S.el.addEventListener('click', e => { try { if (S.med.ac && S.med.ac.state === 'suspended') S.med.ac.resume(); } catch (x) {}
       const b0 = e.target.closest('[data-ph7]'); const k = b0 && b0.dataset.ph7;
-      if (k === 'take') { take(b0); return; } if (k === 'ready') { ready(); return; } if (k === 'cam' || k === 'mic') { toggle(k); return; } if (k === 'progmute') { S.progMuted = !S.progMuted; progAudio(); paint(true); return; } if (k === 'retry') { media(); return; }
+      if (k === 'take') { take(b0); return; } if (k === 'ready') { ready(); return; } if (k === 'cam' || k === 'mic') { toggle(k); return; } if (k === 'devs') { S.devOpen = !S.devOpen; S.sayOpen = false; paint(true); return; } if (k === 'say') { S.sayOpen = !S.sayOpen; S.devOpen = false; paint(true); const i = S.el.querySelector('#ph7Say'); if (i) i.focus(); return; }
+      if (k === 'sayq') { sayHost(b0.dataset.w); return; } if (k === 'leave') { leaveAsk(); return; } if (k === 'rejoin') { rejoin(); return; }
+      if (k === 'full') { const el = S.el.querySelector('.ph7-camp'); try { if (document.fullscreenElement) document.exitFullscreen(); else if (el && el.requestFullscreen) el.requestFullscreen(); } catch (x) {} return; } if (k === 'retry') { media(); return; }
       const b = e.target.closest('[data-ph7=copy]'); if (!b) return; const st = S.el.querySelector('.ph7-st'), txt = details(h);
       const ok = () => { st.textContent = 'Copied. Send it to the host.'; }, fail = () => { st.textContent = txt; };
       try { navigator.clipboard.writeText(txt).then(ok, fail); } catch (x) { fail(); } });

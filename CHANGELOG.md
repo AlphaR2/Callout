@@ -449,3 +449,15 @@ a Fly token (P4).
 - What: `ed-toast7.js`/`.css` (one toast component for V6 and V7, above every sheet); each guest row on the Guests tab has a dropdown with their boarding pass; Copy link/Copy all links use a clipboard fallback and confirm on the button and in a toast.
 - Why: the Passes page covered the old toast, so Copy link looked broken.
 - Tested: browser check (copy → toast on top, clipboard holds the link, the card opens); room and t2 suites.
+
+### R413 · guests see only themselves; the guest console; leave room; end event (6 Oct, teammate line)
+- What:
+  - A guest receives no video (token `canSubscribe: false`; the show's picture is no longer sent to guests: R409's program publishing is removed).
+  - Guest page rebuilt as a console: own camera large, toggles, devices, Message the host, round clock, seat, own book and rank, activity feed; phone layout.
+  - **Leave room** (guest, confirm modal, `POST /v1/invites/:token/leave`); the host sees "Left" and the seat is freed before the bell.
+  - **End event** (host, Show sheet, confirm modal): the room service closes at once, guests are told, then the console ends the show. One confirm component (`ed-modal7.js`).
+  - The room link wraps on a phone.
+- Why: the user's feedback on the guest's first live view.
+- Tested: `npm run test:contract` 63/63; `work/cold/invite.py` 29 ok / 0 FAIL at 1440×900 and with a 390×844 host; screenshots reviewed.
+- Open: a guest's Paper trades are the engine's, marked SIMULATED; next is the venue work.
+

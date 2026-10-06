@@ -28,7 +28,7 @@ export function createApi(store, opts = {}) {
   const inviteRoom = room => { const h = room.heats && room.heats[0], r1 = h && h.rounds && h.rounds[0];
     return { id: room.id, name: room.name, play: room.play, size: room.size, hostPlays: !!room.hostPlays, state: room.state, timing: room.timing, place: room.place || null, drum: room.drum, tz: room.tz || null,
       doorsAt: room.doorsAt || null, bellAt: room.bellAt || null, endedAt: room.endedAt || null, round: r1 && r1.from ? { name: r1.name, from: r1.from, to: r1.to } : null, realtime: lk.ready }; };
-  const invitePass = p => ({ id: p.id, name: p.name, seat: p.seat || null, status: p.status, admit: p.admit || null, devices: p.devices || null });
+  const invitePass = p => ({ id: p.id, name: p.name, seat: p.seat || null, status: p.status, admit: p.admit || null, devices: p.devices || null, left: p.left || null });
   const bearer = h => { const a = h.authorization || h.Authorization || ''; return a.startsWith('Bearer ') ? verify(a.slice(7)) : null; };
   const host = (h, roomId) => { const c = bearer(h); if (!c || c.role !== 'host' || c.r !== roomId) throw new ApiError(403, 'not_host', 'only this room’s host can do that'); return c; };
 
@@ -107,6 +107,7 @@ export function createApi(store, opts = {}) {
       const { room, pass } = await rooms.byToken(m[1]); if (pass.status === 'revoked') throw new ApiError(410, 'revoked', 'this pass was revoked');
       const base = publicBase(req); return ok({ svg: passSVG(room, pass, (base || '') + passLink(room.id, m[1])) }, 200, { 'cache-control': 'private, max-age=60' });
     }],
+    ['POST', /^\/v1\/invites\/([A-Za-z0-9_-]{22,64})\/leave$/, async (m) => { const { room, pass } = await rooms.leave(m[1]); return ok({ room: inviteRoom(room), pass: invitePass(pass) }); }],
     ['POST', /^\/v1\/invites\/([A-Za-z0-9_-]{22,64})\/(accept|join|ready)$/, async (m, req) => {
       const to = { accept: 'accepted', join: 'joined', ready: 'ready' }[m[2]];
       const { room, pass } = to === 'ready' ? await rooms.ready(m[1], req.body || {}) : await rooms.advance(m[1], to);

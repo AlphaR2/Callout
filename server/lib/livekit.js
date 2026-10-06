@@ -16,7 +16,7 @@ export function livekitService(env = process.env) {
       const now = Math.floor(Date.now() / 1000);
       const claims = { iss: key, sub: identity, name: String(name || identity).slice(0, 48), nbf: now - 10, exp: now + Math.min(ttlSec, 6 * 3600),
         metadata: JSON.stringify({ role }),
-        video: { room: roomId, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true, canUpdateOwnMetadata: true, ...(role === 'host' ? { roomAdmin: true } : {}),
+        video: { room: roomId, roomJoin: true, canPublish: true, canSubscribe: role === 'host', /* R413: a seat sends its camera and mic to the host and receives nobody's video (data messages still arrive) */ canPublishData: true, canUpdateOwnMetadata: true, ...(role === 'host' ? { roomAdmin: true } : {}),
           canPublishSources: role === 'host' ? ['camera', 'microphone', 'screen_share', 'screen_share_audio'] : ['camera', 'microphone', 'screen_share'] } };
       const head = b64({ alg: 'HS256', typ: 'JWT' }), body = b64(claims);
       return head + '.' + body + '.' + createHmac('sha256', secret).update(head + '.' + body).digest('base64url');

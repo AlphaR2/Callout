@@ -1,5 +1,5 @@
 /* R296 · the holding screen for a pass opened where its room is not known (Figma Screens 268:11045) */
-html.v7-passhold body > *:not(#v7PassHold){visibility:hidden!important}
+html.v7-passhold body > *:not(#v7PassHold):not(.edm-bk):not(#edToasts){visibility:hidden!important}
 #v7PassHold{position:fixed;inset:0;z-index:2147483646;overflow:auto;background:var(--ed-ink-950);color:var(--ed-paper);font-family:var(--ed-font-body);display:flex;justify-content:center;visibility:visible}
 #v7PassHold .ph7-in{width:min(100%,420px);padding:96px var(--ed-space-24) var(--ed-space-32);display:flex;flex-direction:column;align-items:center;gap:var(--ed-space-16);text-align:center;box-sizing:border-box}
 #v7PassHold .ph7-mark{width:56px;height:56px}
@@ -87,10 +87,58 @@ html.v7-passhold body > *:not(#v7PassHold){visibility:hidden!important}
 #v7PassHold .ph7-clock span{font:500 12px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-ink-300);width:100%}
 #v7PassHold .ph7-clock b{font:700 44px/1 var(--ed-font-mono);font-variant-numeric:tabular-nums;color:var(--ed-paper)}
 #v7PassHold .ph7-clock em{font:400 13px var(--ed-font-body);font-style:normal;color:var(--ed-ink-500)}
-/* R409 · the show's picture on the guest's page */
-#v7PassHold .ph7-prog{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);display:grid;place-items:center}
-#v7PassHold .ph7-prog video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--ed-ink-950)}
-#v7PassHold .ph7-prog span{font:500 12px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-ink-500);padding:12px;text-align:center}
-#v7PassHold .ph7-prog:not(.off) span{display:none}
-#v7PassHold .ph7-prog .ph7-tg{position:absolute;right:10px;bottom:10px;flex:none;min-height:34px;padding:0 12px;font-size:12px;background:var(--ed-ink950-a60)}
-#v7PassHold .ph7-prog .ph7-tg[aria-pressed="false"]{color:var(--ed-ink-300);border-color:var(--ed-ink-700);background:var(--ed-ink950-a60)}
+/* R413 · the guest's console */
+#v7PassHold .ph7-leave{appearance:none;cursor:pointer;min-height:36px;padding:0 14px;border-radius:var(--ed-radius-chip);border:1px solid var(--ed-short-a50);background:transparent;color:var(--ed-market-short);font:600 13px var(--ed-font-body)}
+#v7PassHold .ph7-leave:hover{background:var(--ed-short-a16)}
+#v7PassHold .ph7-leave:focus-visible,#v7PassHold .ph7-tg:focus-visible,#v7PassHold .ph7-q button:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+#v7PassHold .ph7-in.wide.console{width:min(100%,1180px);padding-top:var(--ed-space-16)}
+#v7PassHold .ph7-banner{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700)}
+#v7PassHold .ph7-banner b{display:block;font:700 18px var(--ed-font-display);letter-spacing:-.01em}
+#v7PassHold .ph7-banner span:not(.ph7-dot){display:block;font:400 13px var(--ed-font-body);color:var(--ed-ink-300)}
+#v7PassHold .ph7-banner[data-s="wait"] .ph7-dot{background:var(--ed-event-amber);animation:ph7Pulse 1.2s ease-in-out infinite}
+#v7PassHold .ph7-banner[data-s="live"]{border-color:var(--ed-signal-a55)}
+#v7PassHold .ph7-banner[data-s="live"] .ph7-dot{animation:ph7Pulse 1.4s ease-in-out infinite}
+#v7PassHold .ph7-banner[data-s="air"]{background:var(--ed-short-a16);border-color:var(--ed-short-a50)}
+#v7PassHold .ph7-banner[data-s="air"] .ph7-dot{background:var(--ed-market-short);animation:ph7Pulse 1s ease-in-out infinite}
+#v7PassHold .ph7-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:var(--ed-space-16);align-items:start}
+@media (max-width:860px){#v7PassHold .ph7-grid{grid-template-columns:1fr}}
+#v7PassHold .ph7-camp{display:flex;flex-direction:column;gap:var(--ed-space-12);position:relative;min-width:0;background:var(--ed-ink-950)}
+#v7PassHold .ph7-camp .ph7-self{max-height:none;max-width:none;border-radius:16px}
+#v7PassHold .ph7-tag{position:absolute;left:12px;top:12px;padding:5px 10px;border-radius:var(--ed-radius-pill);background:var(--ed-ink950-a60);font:500 12px var(--ed-font-body);color:var(--ed-paper)}
+#v7PassHold .ph7-tag b{font-weight:600}
+#v7PassHold .ph7-air{position:absolute;right:12px;top:12px;padding:5px 12px;border-radius:var(--ed-radius-pill);background:var(--ed-market-short);color:var(--ed-paper);font:700 12px var(--ed-font-mono);letter-spacing:.1em}
+#v7PassHold .ph7-air.live{background:var(--ed-ink950-a60);color:var(--ed-brand-signal);border:1px solid var(--ed-signal-a55)}
+#v7PassHold .ph7-bar{display:flex;gap:var(--ed-space-8);flex-wrap:wrap}
+#v7PassHold .ph7-bar .ph7-tg{flex:1 1 120px}
+#v7PassHold .ph7-tg.plain,#v7PassHold .ph7-tg.plain[aria-pressed]{color:var(--ed-paper);border-color:var(--ed-ink-700);background:var(--ed-ink-900)}
+#v7PassHold .ph7-tg.plain[aria-expanded="true"]{border-color:var(--ed-ink-500);background:var(--ed-ink-800)}
+#v7PassHold .ph7-pop{padding:12px;border-radius:14px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700)}
+#v7PassHold .ph7-q{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#v7PassHold .ph7-q button{appearance:none;cursor:pointer;padding:8px 12px;border-radius:var(--ed-radius-pill);border:1px solid var(--ed-ink-700);background:var(--ed-ink-800);color:var(--ed-paper);font:500 13px var(--ed-font-body)}
+#v7PassHold .ph7-sf{display:flex;gap:8px}
+#v7PassHold .ph7-sf input{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-950);color:var(--ed-paper);font:400 14px var(--ed-font-body)}
+#v7PassHold .ph7-sf .ph7-tg{flex:0 0 auto;padding:0 18px;background:var(--ed-brand-volt);color:var(--ed-ink-950);border-color:var(--ed-brand-volt)}
+#v7PassHold .ph7-side{display:flex;flex-direction:column;gap:var(--ed-space-12);min-width:0}
+#v7PassHold .ph7-card{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:14px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700)}
+#v7PassHold .ph7-k2{font:500 11px var(--ed-font-mono);letter-spacing:.1em;color:var(--ed-ink-500);display:flex;align-items:center;gap:8px}
+#v7PassHold .ph7-sim{font-style:normal;padding:2px 8px;border-radius:var(--ed-radius-pill);border:1px solid var(--ed-amber-a40);color:var(--ed-event-amber);letter-spacing:.08em}
+#v7PassHold .ph7-seg{font:600 15px var(--ed-font-body)}
+#v7PassHold .ph7-big{font:700 48px/1 var(--ed-font-mono);font-variant-numeric:tabular-nums}
+#v7PassHold .ph7-card em{font:400 13px var(--ed-font-body);font-style:normal;color:var(--ed-ink-300)}
+#v7PassHold .ph7-bar2,#v7PassHold .ph7-card .ph7-bar{display:block;height:4px;border-radius:2px;background:var(--ed-ink-800);overflow:hidden}
+#v7PassHold .ph7-card .ph7-bar u{display:block;height:100%;background:var(--ed-brand-signal);text-decoration:none}
+#v7PassHold .ph7-kv{margin:0;display:flex;flex-direction:column}
+#v7PassHold .ph7-kv div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--ed-ink-800)}
+#v7PassHold .ph7-kv div:first-child{border-top:0}
+#v7PassHold .ph7-kv dt{font:400 13px var(--ed-font-body);color:var(--ed-ink-300)}
+#v7PassHold .ph7-kv dd{margin:0;font:500 13px var(--ed-font-body);text-align:right}
+#v7PassHold .ph7-kv dd[data-t="hi"]{font-family:var(--ed-font-mono);color:var(--ed-brand-signal)}
+#v7PassHold [data-t="ok"]{color:var(--ed-brand-signal)}
+#v7PassHold [data-t="bad"]{color:var(--ed-market-short)}
+#v7PassHold .ph7-pl{font:700 36px/1 var(--ed-font-mono);font-variant-numeric:tabular-nums}
+#v7PassHold .ph7-fine,#v7PassHold .ph7-mute{margin:0;font:400 12px/1.5 var(--ed-font-body);color:var(--ed-ink-500)}
+#v7PassHold .ph7-log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+#v7PassHold .ph7-log li{display:flex;gap:10px;font:400 13px/1.4 var(--ed-font-body);color:var(--ed-ink-300)}
+#v7PassHold .ph7-log time{flex:none;font:500 11px/1.8 var(--ed-font-mono);color:var(--ed-ink-500)}
+#v7PassHold .ph7-log li[data-t="ok"] span{color:var(--ed-paper)}
+#v7PassHold .ph7-log li[data-t="bad"] span{color:var(--ed-market-short)}

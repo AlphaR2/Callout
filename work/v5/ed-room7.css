@@ -297,3 +297,6 @@
 #r7Sheet .rm-gcard span{display:block;padding:20px;text-align:center;font:500 12px var(--ed-font-mono);letter-spacing:.06em;color:var(--ed-ink-500);text-transform:uppercase}
 #r7Sheet .rm-ga button.copied{color:var(--ed-brand-signal);border-color:var(--ed-signal-a55)}
 @media (prefers-reduced-motion:reduce){#r7Sheet .rm-chev svg{transition:none}}
+/* R413 · the room link wraps instead of running off a phone */
+#r7Sheet .rm-link{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px}
+#r7Sheet .rm-link code{flex:1 1 220px;min-width:0;overflow-wrap:anywhere;word-break:break-all}

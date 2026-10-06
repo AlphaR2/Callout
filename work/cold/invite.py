@@ -91,7 +91,7 @@ with sync_playwright() as p:
     def guest_ready():
         for n, pg in G.items(): pg.get_by_role('button', name='I’m ready').click(); pg.wait_for_timeout(1500)
         shot(G['ada'], 'ada at the door')
-        check('the guest is at the door and joined the room video', G['ada'].get_by_role('heading', name='You’re at the door').is_visible())
+        check('the guest is at the door and joined the room video', G['ada'].get_by_text('You’re at the door').first.is_visible())
         G['ada'].wait_for_timeout(3000); shot(G['ada'], 'ada at the door connected')
         check('the guest says the host can see them', G['ada'].get_by_text('The host can see and hear you').is_visible(), G['ada'].locator('.ph7-chip').inner_text())
     phase('guests: I am ready', guest_ready, G.get('ada'))
@@ -111,7 +111,7 @@ with sync_playwright() as p:
         if LATE: log('   (late: nobody is let in before the bell)'); return
         d.get_by_role('button', name=re.compile('^Accept all')).click(); host.wait_for_timeout(3500); shot(host, 'accepted all')
         G['ada'].wait_for_timeout(1500); shot(G['ada'], 'ada in'); shot(G['ben'], 'ben in phone')
-        check('both guests are in', all(pg.get_by_role('heading', name='You’re in').is_visible() for pg in G.values()))
+        check('both guests are in', all(pg.get_by_text(re.compile('^You’re in$')).first.is_visible() for pg in G.values()))
     phase('host: the door', door, host)
 
     def golive():
@@ -119,7 +119,7 @@ with sync_playwright() as p:
         d.get_by_role('button', name=re.compile('^Go live')).click(); host.wait_for_timeout(5000); shot(host, 'doors open')
         txt = host.inner_text('body')
         check('the bell bar counts the admitted guests', re.search(r'\b[0-2] of 2 ready', txt) is not None, re.findall(r'\d of \d ready', txt))
-        check('the guests’ page follows the doors', G['ada'].get_by_role('heading', name='The doors are open').is_visible())
+        check('the guests’ page follows the doors', G['ada'].get_by_text('The doors are open').first.is_visible())
     phase('host: go live', golive, host)
 
     def bell():
@@ -134,13 +134,38 @@ with sync_playwright() as p:
             check('a guest not let in before the bell is told the show started without them', all(pg.get_by_role('heading', name='The show started without you').is_visible() for pg in G.values()))
             shot(G['ada'], 'ada missed it'); return
         G['ada'].wait_for_timeout(3000)
-        pw = G['ada'].evaluate("(document.querySelector('#ph7Prog') || {}).videoWidth || 0"); check('the guest watches the show’s picture from the host', pw > 0, pw); shot(G['ada'], 'ada watching the program')
+        subs = G['ada'].evaluate("(() => { const r = PASSHOLD7._S.lk.room; let n = 0; if (r) r.remoteParticipants.forEach(p => p.trackPublications.forEach(t => { if (t.isSubscribed) n++; })); return n; })()")
+        check('a guest receives nobody’s video (only their own camera is on their page)', subs == 0 and G['ada'].locator('#v7PassHold video').count() == 1, (subs, G['ada'].locator('#v7PassHold video').count()))
+        G['ada'].wait_for_timeout(2500); shot(G['ada'], 'ada console live')
+        try: G['ada'].locator('.ph7-pl').wait_for(timeout=8000)
+        except Exception: pass
+        check('the guest console shows their own book and seat', G['ada'].locator('.ph7-pl').count() == 1 and G['ada'].locator('#v7PassHold').get_by_text('YOUR SEAT').is_visible())
+        G['ada'].get_by_role('button', name='Message the host').click(); G['ada'].get_by_role('button', name='Give me a minute').click(); host.wait_for_timeout(1200)
+        check('the host sees the guest’s message as a notification', host.locator('#edToasts .edt').filter(has_text='Give me a minute').count() >= 1); shot(host, 'guest message toast')
         log('   at the timeline:', host.evaluate("document.elementsFromPoint(700, 790).slice(0, 6).map(e => e.tagName + '#' + e.id + '.' + String(e.className).slice(0, 40)).join(' | ')"))
         t0 = host.evaluate("__V7.ui().t"); host.mouse.click(700, 790); host.wait_for_timeout(300); host.mouse.move(300, 790); host.mouse.down(); host.mouse.move(900, 790, steps=6); host.mouse.up(); host.wait_for_timeout(1500); t1 = host.evaluate("__V7.ui().t")
         log('   t before/after dragging the timeline:', t0, t1, 'playing', host.evaluate("__V7.ui().playing"))
         check('dragging the run-of-show timeline cannot rewind a show on air', t1 >= t0 and t1 - t0 < 60000, (t0, t1)); shot(host, 'after touching the slider')
-        check('the guest is in the live show with the room’s clock', G['ada'].get_by_role('heading', name='The show is live').is_visible() and G['ada'].locator('.ph7-clock b').count() == 1, G['ada'].locator('.ph7-clock').inner_text() if G['ada'].locator('.ph7-clock').count() else 'no clock')
+        try: G['ada'].locator('.ph7-clk .ph7-big').wait_for(timeout=8000)
+        except Exception: pass
+        check('the guest is in the live show with the room’s clock', G['ada'].locator('#v7PassHold .ph7-banner').inner_text().split('\n')[0] in ('The show is live', 'You’re on air') and G['ada'].locator('.ph7-clk .ph7-big').count() == 1, G['ada'].locator('.ph7-clk').inner_text() if G['ada'].locator('.ph7-clk').count() else 'no clock')
     phase('the bell', bell, host)
+    def leave_end():
+        if LATE: return
+        pg = G['ben']; pg.get_by_role('button', name='Leave room').first.click(); pg.wait_for_timeout(500); shot(pg, 'ben leave modal')
+        check('leaving asks first', pg.get_by_role('alertdialog', name='Leave the room?').is_visible())
+        pg.get_by_role('button', name='Stay').click(); pg.wait_for_timeout(300); check('Stay keeps the guest in', pg.get_by_role('heading', name='Leave the room?').count() == 0 and pg.get_by_role('button', name='Leave room').first.is_visible())
+        pg.get_by_role('button', name='Leave room').first.click(); pg.get_by_role('button', name='Leave room').last.click(); pg.wait_for_timeout(2500); shot(pg, 'ben left')
+        check('after Leave room the guest is told they left', pg.get_by_role('heading', name='You left the room').is_visible())
+        host.wait_for_timeout(3000)
+        # the host ends the event, from the Show sheet, with a confirm
+        host.get_by_role('button', name=re.compile('^Show')).first.click(); host.wait_for_timeout(700); shot(host, 'show sheet with end event')
+        host.get_by_role('button', name='End event').first.click(); host.wait_for_timeout(500); shot(host, 'end event modal')
+        check('ending asks first', host.get_by_role('alertdialog', name='End the event for everyone?').is_visible())
+        host.get_by_role('button', name='End event').last.click(); host.wait_for_timeout(4000)
+        G['ada'].wait_for_timeout(1500); shot(G['ada'], 'ada event over')
+        check('the guest is told the event is over', G['ada'].get_by_role('heading', name='The show is over').is_visible())
+    phase('leave and end', leave_end, host)
     log('RESULT invite %dx%d: %d ok, %d FAIL' % (W, H, len(OK), len(ERR)))
     for e in ERR: log('  -', e)
     host_ctx.close()

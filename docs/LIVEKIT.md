@@ -10,8 +10,8 @@ never decides anything: the room service (`/v1`) owns the door (who is let in) a
 |---|---|---|
 | Token minting | `server/lib/livekit.js`, `POST /v1/rooms/:id/realtime` | A short-lived token for one room and one role: the host (admin) or a **seated** pass. A viewer never gets one (R240). The API secret never reaches a browser. |
 | Client helper | `work/v5/ed-lk7.js` (`LK7`) | Loads `/vendor/livekit-client.umd.js` (served from the app's own origin, copied by `scripts/release.sh`), joins, sends data. |
-| Host | `work/v5/ed-hostlk.js` (`HOSTLK7`) | Joins once a guest is seated; plugs guests' tracks into V6's `FeedTransport` seam (cameras on the stage, readiness in the bell bar); hears guests (mute per guest); sends the clock once a second; publishes the show's picture and sound (the take's own tracks). |
-| Guest | `work/v5/ed-passhold.js` (`PASSHOLD7`) | Pass → setup (camera/mic) → door → show. Joins when they say "I'm ready"; publishes camera and mic; watches the program. |
+| Host | `work/v5/ed-hostlk.js` (`HOSTLK7`) | Joins once a guest is seated; plugs guests' tracks into V6's `FeedTransport` seam (cameras on the stage, readiness in the bell bar); hears guests (mute per guest); sends each seat the clock and only its own numbers once a second; receives guests' quick messages. |
+| Guest | `work/v5/ed-passhold.js` (`PASSHOLD7`) | Pass → setup (camera/mic) → door → the guest console. Joins when they say "I'm ready"; publishes camera and mic; receives no video (their token cannot subscribe). |
 
 **One command for everything:** `cp .env.example .env.local`, fill what you have, then `scripts/start.sh` (or `scripts/start.sh --check`).
 It starts a local LiveKit when `LIVEKIT_URL` is unset and uses Resend when `RESEND_API_KEY` is set.
@@ -73,5 +73,4 @@ Free-tier limits are enough for a rehearsal (a few participants); a real show ne
   SIMULATED on the stage). A guest trading from their own device needs the Paper terminal for guests (next).
 - The stage's field is built from V6's seven stand-in seats, so a show holds **8 seats** (the host + 7 guests) until the
   field is made dynamic.
-- The program is published by the host's browser (its compositor): if the host's tab dies the guests lose the picture;
-  the Cloudflare/Egress path (P6b) moves that to the server.
+- Guests do not see the show: by design (R413) they see only their own camera and their own numbers. Viewers watch the stream (P6).
