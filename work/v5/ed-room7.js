@@ -244,6 +244,6 @@ var ROOM7 = (function(){
     add('R276 · joined n of N counts the people actually seated', !r || joined(r) === 1 + live(r).filter(p => p.person && v.livest().invited.has(p.person)).length, r ? 'joined ' + joined(r) + ' · seated ' + (1 + v.livest().invited.size) : 'no room');
     add('R277 · Go live is one line for the timing and one for sponsorship, with the preview (R403: step 3 shows the show read-only)', !r || (/Timing/.test(htmlGoLive(r)) && /Sponsorship/.test(htmlGoLive(r)) && /id="rmPrev"/.test(htmlGoLive(r)) && !/id="rmDrum"/.test(htmlGoLive(r))), r ? timingLine(r) + ' · ' + (r.sponsor ? 'presented by ' + r.sponsor : 'no sponsor') : 'no room');
     return R; }
-  return { restore, open, close, show, hide, has, isOpen, nav, view: () => S.view, wantsLive, createRoom, invite, revoke, simJoin, sync, setTiming, setSponsor, cur, joined, full, evals, init, save, paint, passLink, _S: S, KEY };
+  return { restore, open, close, show, hide, has, list: () => Object.values(load()).filter(r => r && r.id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)), isOpen, nav, view: () => S.view, wantsLive, createRoom, invite, revoke, simJoin, sync, setTiming, setSponsor, cur, joined, full, evals, init, save, paint, passLink, _S: S, KEY };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ROOM7.init()); else ROOM7.init(); }

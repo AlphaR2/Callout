@@ -74,3 +74,32 @@ body.v7-fresh #pdDock,body.v7-fresh #v7Nav{display:none!important}
 #v7Home .h7-take{margin-top:30px}
 @keyframes h7in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){#v7Home .h7-card,#v7Home .h7-link[open] .h7-join{animation:none}#v7Home .h7-go{transition:none}}
+
+/* ---------- sweep (6 Oct) · Continue in one slim line; Recent in a dropdown ---------- */
+#v7Home .h7-res{margin-top:22px;display:flex;align-items:center;gap:16px;padding:10px 10px 10px 16px;border-radius:14px;width:min(520px,100%);box-sizing:border-box}
+#v7Home .h7-res-t{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;text-align:left}
+#v7Home .h7-res .h7-k{margin:0;color:var(--ed-ink-500)}
+#v7Home .h7-res b{font:600 15px var(--ed-font-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v7Home .h7-res-t>span:last-child{font:500 12px var(--ed-font-mono);color:var(--ed-ink-300);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v7Home .h7-res button{flex:none;min-height:40px}
+#v7Home .h7-more{margin-top:22px;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:6px 18px;width:100%}
+#v7Home .h7-more .h7-link{margin-top:0;width:auto;align-items:center}
+#v7Home .h7-more .h7-link[open]{flex-basis:100%;order:2}
+#v7Home .h7-rc{appearance:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;font:500 14px var(--ed-font-body);color:var(--ed-ink-300);padding:6px 10px;border-radius:8px}
+#v7Home .h7-rc::after{content:"";width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform 160ms ease}
+#v7Home .h7-rc[aria-expanded="true"]::after{transform:translateY(2px) rotate(225deg)}
+#v7Home .h7-rc:hover,#v7Home .h7-rc[aria-expanded="true"]{color:var(--ed-paper)}
+#v7Home .h7-rc:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+#v7Home .h7-rc i{font:600 11px var(--ed-font-mono);font-style:normal;color:var(--ed-ink-950);background:var(--ed-ink-300);border-radius:999px;padding:1px 7px}
+/* the list opens in the page, under the row, as wide as the Continue line: nothing floats over the screen */
+#v7Home .h7-pop{margin-top:12px;width:min(520px,100%);box-sizing:border-box;padding:10px;border-radius:14px;border:1px solid var(--ed-ink-800);background:color-mix(in srgb,var(--ed-ink-900) 88%,transparent);text-align:left;animation:h7in 220ms cubic-bezier(.16,1,.3,1) both}
+#v7Home .h7-pop .h7-k{display:block;margin:6px 6px 6px;color:var(--ed-ink-500)}
+#v7Home .h7-pop ul{list-style:none;margin:0 0 6px;padding:0}
+#v7Home .h7-ri{display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px}
+#v7Home .h7-ri:hover{background:var(--ed-ink-800)}
+#v7Home .h7-ri-t{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+#v7Home .h7-ri-t b{font:600 14.5px var(--ed-font-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v7Home .h7-ri-t span{font:500 11.5px var(--ed-font-mono);color:var(--ed-ink-300);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v7Home .h7-ri em{font:500 12px var(--ed-font-mono);font-style:normal;color:var(--ed-ink-500)}
+#v7Home .h7-ri button{appearance:none;cursor:pointer;flex:none;min-height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--ed-ink-700);background:transparent;color:var(--ed-brand-signal);font:600 13px var(--ed-font-body)}
+#v7Home .h7-ri button:hover{border-color:var(--ed-brand-signal)}

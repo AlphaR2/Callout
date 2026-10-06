@@ -19,7 +19,7 @@
 var HOME7 = (function(){
   'use strict';
   const S = { el: null, on: false, last: '', iv: null, entered: false };
-  const PLAY = { floor: 'Open Floor', paper: 'Paper', venues: 'Venues', reveal: 'Reveal' };
+  const PLAY = { floor: 'Open Floor', paper: 'Paper', canvas: 'Venues', venues: 'Venues', reveal: 'Reveal' }; /* sweep: the room keeps 'canvas'; the screen says Venues */
   function switched(){ try { return Date.now() - (+sessionStorage.getItem('ed.v7.switch') || 0) < 60000; } catch (e) { return false; } }
   const V = () => window.__V7 || null;
   const shown = el => !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && +getComputedStyle(el).opacity > 0); /* fixed elements have no offsetParent */
@@ -47,13 +47,21 @@ var HOME7 = (function(){
       '<p class="h7-sub">Create a room, invite your traders, and go live when everyone is in. Nothing goes on air until you say so.</p>' +
       '<div class="h7-acts"><button class="h7-go" data-h7="new" type="button"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4.5V15.5M4.5 10H15.5"/></svg>New contest</button></div>' +
       resumeHTML() +
-      '<details class="h7-link"><summary>Have a pass or watch link?</summary><form class="h7-join" data-h7="join"><input id="h7Link" placeholder="Paste the link" aria-label="A pass or watch link" autocomplete="off"><button type="submit">Open</button></form><p class="h7-err" id="h7Err" role="alert" hidden></p></details>' +
-      (t ? '<div class="h7-take"><span class="h7-k">YOUR LAST TAKE</span><b>' + esc(t.name) + '</b><span>' + new Date(t.at).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + (t.loud && isFinite(t.loud.I) ? ' · ' + t.loud.I.toFixed(1) + ' LUFS' : '') + '</span><button data-h7="take" type="button">Save the take</button></div>' : '') +
+      '<div class="h7-more">' + recentHTML(t).btn + '<details class="h7-link"><summary>Have a pass or watch link?</summary><form class="h7-join" data-h7="join"><input id="h7Link" placeholder="Paste the link" aria-label="A pass or watch link" autocomplete="off"><button type="submit">Open</button></form><p class="h7-err" id="h7Err" role="alert" hidden></p></details>' + '</div>' + recentHTML(t).panel +
       '</div>'; }
+  /* sweep (6 Oct) · the landing keeps one decision: a room in setup is one slim line; everything else sits in Recent */
+  const when = at => new Date(at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const seats = n => n === 1 ? 'solo' : n + ' traders';
   function resumeHTML(){ const r = stale(); if (!r) return ''; const out = (r.passes || []).filter(p => p.status !== 'revoked').length;
-    return '<div class="h7-res" role="group" aria-label="A room from your last visit"><span class="h7-k">PICK UP WHERE YOU LEFT OFF</span><b>' + esc(r.name) + '</b>' +
-      '<span>' + esc(PLAY[r.play] || r.play) + ' · ' + r.size + ' traders · ' + (out ? out + (out === 1 ? ' pass' : ' passes') + ' out' : 'no passes out yet') + ' · made ' + new Date(r.createdAt).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + '</span>' +
-      '<button data-h7="resume" type="button">Resume</button><p class="h7-note">New contest starts a fresh room and closes this one.</p></div>'; }
+    return '<div class="h7-res" role="group" aria-label="A room in setup"><span class="h7-res-t"><span class="h7-k">CONTINUE</span><b>' + esc(r.name) + '</b><span>' + esc(PLAY[r.play] || r.play) + ' · ' + seats(r.size) + ' · ' + (out ? out + (out === 1 ? ' pass' : ' passes') + ' out' : 'no passes yet') + '</span></span><button data-h7="resume" type="button">Resume</button></div>'; }
+  /* Recent: the rooms this browser made and the last recording, in one dropdown */
+  function recentHTML(t){ let L = []; try { L = typeof ROOM7 !== 'undefined' && ROOM7.list ? ROOM7.list() : []; } catch (e) {} const cur = stale(), n = Math.min(L.length, 8) + (t ? 1 : 0); if (!n) return { btn: '', panel: '' };
+    const rows = L.slice(0, 8).map(r => { const open = cur && cur.id === r.id, out = (r.passes || []).filter(p => p.status !== 'revoked').length;
+      return '<li class="h7-ri"><span class="h7-ri-t"><b>' + esc(r.name) + '</b><span>' + esc(PLAY[r.play] || r.play) + ' · ' + seats(r.size) + ' · ' + (out ? out + (out === 1 ? ' pass' : ' passes') : 'no passes') + ' · ' + esc(when(r.createdAt || Date.now())) + '</span></span>' + (open ? '<button type="button" data-h7="resume">Resume</button>' : '<em>Closed</em>') + '</li>'; }).join('');
+    const take = t ? '<li class="h7-ri"><span class="h7-ri-t"><b>' + esc(t.name) + '</b><span>Recording · ' + esc(when(t.at)) + (t.loud && isFinite(t.loud.I) ? ' · ' + t.loud.I.toFixed(1) + ' LUFS' : '') + '</span></span><button type="button" data-h7="take">Save the take</button></li>' : '';
+    const btn = '<button type="button" class="h7-rc" data-h7="recent" aria-expanded="' + !!S.rc + '" aria-controls="h7Recent">Recent <i>' + n + '</i></button>';
+    const panel = S.rc ? '<div class="h7-pop" id="h7Recent" role="region" aria-label="Recent rooms and recordings">' + (rows ? '<span class="h7-k">ROOMS</span><ul>' + rows + '</ul>' : '') + (take ? '<span class="h7-k">LAST RECORDING</span><ul>' + take + '</ul>' : '') + '</div>' : '';
+    return { btn, panel }; }
   function place(){ if (!S.el) return; /* leave the bottom bar (desktop dock or phone bar) and the rail uncovered */
     const dock = [document.getElementById('pdDock'), document.getElementById('v7Nav')].find(shown), rail = document.getElementById('v7Rail');
     const bottom = dock ? Math.max(12, innerHeight - dock.getBoundingClientRect().top + 8) : 12, right = shown(rail) && !document.body.classList.contains('v7-phone') ? Math.max(12, innerWidth - rail.getBoundingClientRect().left + 8) : 0;
@@ -65,8 +73,10 @@ var HOME7 = (function(){
        here shows above it instead of behind it (#pd is position:fixed, its own stacking context) */
     if (S.el && !S.el.isConnected) { S.el = null; S.last = ''; }
     if (!S.el) { S.el = document.createElement('div'); S.el.id = 'v7Home'; (document.getElementById('pd') || document.body).appendChild(S.el);
-      S.el.addEventListener('click', e => { const b = e.target.closest('[data-h7]'); if (!b || b.tagName === 'FORM') return; if (b.dataset.h7 === 'new') newContest(); else if (b.dataset.h7 === 'resume') resume(); else if (b.dataset.h7 === 'take') { try { SESSION7.saveTake(); } catch (x) {} } });
-      S.el.addEventListener('submit', e => { e.preventDefault(); join(S.el.querySelector('#h7Link').value); }); }
+      S.el.addEventListener('click', e => { const b = e.target.closest('[data-h7]'); if (!b || b.tagName === 'FORM') return; if (b.dataset.h7 === 'recent') { S.rc = !S.rc; tick(); const t2 = S.el.querySelector('[data-h7="recent"]'); if (t2) t2.focus(); return; } if (b.dataset.h7 === 'new') newContest(); else if (b.dataset.h7 === 'resume') resume(); else if (b.dataset.h7 === 'take') { try { SESSION7.saveTake(); } catch (x) {} } });
+      S.el.addEventListener('submit', e => { e.preventDefault(); join(S.el.querySelector('#h7Link').value); });
+      document.addEventListener('click', e => { if (S.rc && S.el && !e.target.closest('#h7Recent, [data-h7="recent"]')) { S.rc = false; tick(); } });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.rc) { S.rc = false; tick(); const t2 = S.el && S.el.querySelector('[data-h7="recent"]'); if (t2) t2.focus(); } }); }
     const h = html(); if (h !== S.last) { const keep = document.activeElement && document.activeElement.id === 'h7Link' ? S.el.querySelector('#h7Link').value : null, dt = S.el.querySelector('details.h7-link'), wasOpen = !!(dt && dt.open);
       S.el.innerHTML = h; S.last = h; if (wasOpen || keep !== null) { const d2 = S.el.querySelector('details.h7-link'); if (d2) d2.open = true; } if (keep !== null) { const i = S.el.querySelector('#h7Link'); i.value = keep; i.focus(); } }
     S.el.hidden = false; place(); }

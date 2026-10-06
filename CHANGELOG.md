@@ -362,3 +362,22 @@ a Fly token (P4).
 - Docs updated: rulebook (R406), `docs/MANUAL-TEST.md`, `docs.md` (B19), `CLAUDE.md` (next R407)
 - Open: real delivery needs your Resend key and, to reach anyone but yourself, a verified domain (`ED_MAIL_FROM`).
   Resending a pass email and SMS are later.
+
+### 2026-10-06 — Daniel (with Claude) — The start screen: Continue in one line, Recent as an in-page list
+- Commit(s): this commit
+- Rule(s): none (R401's landing, refined)
+- What changed:
+  - A room in setup is one slim **Continue** line (name, format, size, passes, **Resume**) instead of a large card.
+  - The last take and the rooms this browser made sit under **Recent** (n), a toggle that opens the list in the
+    page, under the row and at the Continue line's width. It closes with Escape or a click outside. Rooms show
+    format, size, passes and date, with Resume on the one in setup and "Closed" on the others; the last recording
+    keeps **Save the take**.
+  - The card said "canvas"; it now says Venues.
+  - A first version used a floating dropdown; the user found it poorly placed, so it now opens in the page.
+- Why: the user asked for history to be tidier than stacked cards, and then for the dropdown not to float.
+- Files: `work/v5/ed-home7.js`, `ed-home7.css`, `ed-room7.js` (`ROOM7.list`); shipped.
+- Tested: a Recent walk (two rooms, one closed; the list opens in place, survives the repaint, closes with Escape and
+  a click outside); `first.py` 2000×722 new 18, resume 10, again 19; `home` 351 ×3; `scripts/ci.sh` green;
+  screenshots reviewed.
+- Docs updated: this entry (the landing's rule R401 is unchanged in substance)
+- Open: none
