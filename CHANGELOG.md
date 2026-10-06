@@ -444,3 +444,8 @@ a Fly token (P4).
   SIMULATED; a guest trading from their own device is next. The stage holds 8 seats (V6's stand-in slots). In a
   host-only Paper show the scorebug early on listed "You" in place of the second guest (not found yet).
 - Also: `scripts/start.sh` (one command: reads `.env.local`, then the Keychain; local LiveKit and database when unset; `--check` lists what is set), `.env.example` now lists the email and pass-site names; the room and room2 suites follow the tabbed passes step (Rehearse join is in Guests; Invite stays open after a send).
+
+### R412 · notification toast, pass card dropdown, Copy link (6 Oct, teammate line)
+- What: `ed-toast7.js`/`.css` (one toast component for V6 and V7, above every sheet); each guest row on the Guests tab has a dropdown with their boarding pass; Copy link/Copy all links use a clipboard fallback and confirm on the button and in a toast.
+- Why: the Passes page covered the old toast, so Copy link looked broken.
+- Tested: browser check (copy → toast on top, clipboard holds the link, the card opens); room and t2 suites.

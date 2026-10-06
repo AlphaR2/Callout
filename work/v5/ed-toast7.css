@@ -1,0 +1,25 @@
+/* R412 · the notification component (kit tokens only) */
+#edToasts{position:fixed;left:50%;top:20px;transform:translateX(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:8px;align-items:center;width:min(440px,calc(100vw - 24px));pointer-events:none}
+#edToasts .edt{position:relative;overflow:hidden;pointer-events:auto;width:100%;box-sizing:border-box;display:flex;align-items:flex-start;gap:10px;padding:12px 10px 12px 14px;border-radius:14px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);box-shadow:0 14px 40px var(--ed-ink950-a60);color:var(--ed-paper);font:500 14px/1.4 var(--ed-font-body);animation:edtIn var(--ed-duration-m) var(--ed-ease-enter)}
+#edToasts .edt svg{flex:none;margin-top:1px}
+#edToasts .edt span{flex:1;min-width:0;overflow-wrap:anywhere}
+#edToasts .edt button{flex:none;appearance:none;cursor:pointer;border:0;border-radius:8px;width:26px;height:26px;margin:-2px 0 0;background:transparent;color:var(--ed-ink-500);font:400 20px/1 var(--ed-font-body)}
+#edToasts .edt button:hover{color:var(--ed-paper);background:var(--ed-ink-800)}
+#edToasts .edt button:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:1px}
+#edToasts .edt[data-tone="ok"] svg{color:var(--ed-brand-signal)}
+#edToasts .edt[data-tone="bad"]{border-color:var(--ed-short-a50)}
+#edToasts .edt[data-tone="bad"] svg{color:var(--ed-market-short)}
+#edToasts .edt[data-tone="info"] svg{color:var(--ed-ink-300)}
+#edToasts .edt i{position:absolute;left:0;bottom:0;height:2px;width:100%;transform-origin:left;background:var(--ed-ink-500);animation-name:edtBar;animation-timing-function:linear;animation-fill-mode:forwards}
+#edToasts .edt[data-tone="ok"] i{background:var(--ed-brand-signal)}
+#edToasts .edt[data-tone="bad"] i{background:var(--ed-market-short)}
+#edToasts .edt.hold i{animation-play-state:paused}
+#edToasts .edt.out{opacity:0;transform:translateY(-6px);transition:opacity 180ms var(--ed-ease-exit),transform 180ms var(--ed-ease-exit)}
+#edToasts .edt.bump{animation:edtBump 260ms var(--ed-ease-punch)}
+@keyframes edtIn{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes edtBump{50%{transform:scale(1.025)}}
+@keyframes edtBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media (max-width:700px){#edToasts{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));flex-direction:column-reverse}#edToasts .edt{animation-name:edtInUp}@keyframes edtInUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
+@media (prefers-reduced-motion:reduce){#edToasts .edt,#edToasts .edt.bump{animation:none}#edToasts .edt i{animation:none;display:none}}
+/* the old one-line toast is retired */
+html body #toast{display:none!important}

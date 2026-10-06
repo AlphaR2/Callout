@@ -6805,6 +6805,17 @@ body.sg-on #pdPgmTag{display:none}
 #r7Sheet .rm-dm{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-800)}
 #r7Sheet .rm-dm b{font:600 14px var(--ed-font-body);margin-right:auto}
 #r7Sheet .rm-why{font:400 13px var(--ed-font-body);color:var(--ed-ink-300)}
+/* R412 · each guest's boarding pass, in a dropdown on their row */
+#r7Sheet .rm-chev{appearance:none;cursor:pointer;width:32px;min-width:32px;height:32px;padding:0;display:inline-grid;place-items:center;border-radius:9px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-800);color:var(--ed-ink-300)}
+#r7Sheet .rm-chev svg{transition:transform var(--ed-duration-s) var(--ed-ease-standard)}
+#r7Sheet .rm-chev[aria-expanded="true"]{color:var(--ed-paper);border-color:var(--ed-ink-500)}
+#r7Sheet .rm-chev[aria-expanded="true"] svg{transform:rotate(180deg)}
+#r7Sheet .rm-chev:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+#r7Sheet .rm-gcard{grid-column:1/-1;margin-top:6px;max-width:640px;border-radius:12px;overflow:hidden;background:var(--ed-ink-950);border:1px solid var(--ed-ink-800)}
+#r7Sheet .rm-gcard svg{display:block;width:100%;height:auto}
+#r7Sheet .rm-gcard span{display:block;padding:20px;text-align:center;font:500 12px var(--ed-font-mono);letter-spacing:.06em;color:var(--ed-ink-500);text-transform:uppercase}
+#r7Sheet .rm-ga button.copied{color:var(--ed-brand-signal);border-color:var(--ed-signal-a55)}
+@media (prefers-reduced-motion:reduce){#r7Sheet .rm-chev svg{transition:none}}
 
 /* EarnDuel V7 · R278 · the start screen. Tokens only (ed-kit). */
 #v7Home{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147481500;display:grid;place-items:center;padding:24px 16px;overflow:auto;
@@ -6934,6 +6945,32 @@ body.v7-fresh #pdDock,body.v7-fresh #v7Nav{display:none!important}
 #v7RouteMiss button{appearance:none;cursor:pointer;margin-top:8px;min-height:44px;padding:0 20px;border-radius:12px;border:1px solid var(--ed-brand-volt);background:var(--ed-brand-volt);color:var(--ed-ink-950);font:700 15px var(--ed-font-body)}
 /* nothing of another room shows through the not-on-this-device page */
 body.v7-routemiss #v7Rail,body.v7-routemiss #ppTerm,body.v7-routemiss #pdDock,body.v7-routemiss #v7Session{display:none!important}
+
+/* R412 · the notification component (kit tokens only) */
+#edToasts{position:fixed;left:50%;top:20px;transform:translateX(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:8px;align-items:center;width:min(440px,calc(100vw - 24px));pointer-events:none}
+#edToasts .edt{position:relative;overflow:hidden;pointer-events:auto;width:100%;box-sizing:border-box;display:flex;align-items:flex-start;gap:10px;padding:12px 10px 12px 14px;border-radius:14px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);box-shadow:0 14px 40px var(--ed-ink950-a60);color:var(--ed-paper);font:500 14px/1.4 var(--ed-font-body);animation:edtIn var(--ed-duration-m) var(--ed-ease-enter)}
+#edToasts .edt svg{flex:none;margin-top:1px}
+#edToasts .edt span{flex:1;min-width:0;overflow-wrap:anywhere}
+#edToasts .edt button{flex:none;appearance:none;cursor:pointer;border:0;border-radius:8px;width:26px;height:26px;margin:-2px 0 0;background:transparent;color:var(--ed-ink-500);font:400 20px/1 var(--ed-font-body)}
+#edToasts .edt button:hover{color:var(--ed-paper);background:var(--ed-ink-800)}
+#edToasts .edt button:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:1px}
+#edToasts .edt[data-tone="ok"] svg{color:var(--ed-brand-signal)}
+#edToasts .edt[data-tone="bad"]{border-color:var(--ed-short-a50)}
+#edToasts .edt[data-tone="bad"] svg{color:var(--ed-market-short)}
+#edToasts .edt[data-tone="info"] svg{color:var(--ed-ink-300)}
+#edToasts .edt i{position:absolute;left:0;bottom:0;height:2px;width:100%;transform-origin:left;background:var(--ed-ink-500);animation-name:edtBar;animation-timing-function:linear;animation-fill-mode:forwards}
+#edToasts .edt[data-tone="ok"] i{background:var(--ed-brand-signal)}
+#edToasts .edt[data-tone="bad"] i{background:var(--ed-market-short)}
+#edToasts .edt.hold i{animation-play-state:paused}
+#edToasts .edt.out{opacity:0;transform:translateY(-6px);transition:opacity 180ms var(--ed-ease-exit),transform 180ms var(--ed-ease-exit)}
+#edToasts .edt.bump{animation:edtBump 260ms var(--ed-ease-punch)}
+@keyframes edtIn{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes edtBump{50%{transform:scale(1.025)}}
+@keyframes edtBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media (max-width:700px){#edToasts{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));flex-direction:column-reverse}#edToasts .edt{animation-name:edtInUp}@keyframes edtInUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
+@media (prefers-reduced-motion:reduce){#edToasts .edt,#edToasts .edt.bump{animation:none}#edToasts .edt i{animation:none;display:none}}
+/* the old one-line toast is retired */
+html body #toast{display:none!important}
 
 /* EarnDuel V7 · Paper terminal and board (R208). Tokens only (ed-kit). Phone-first: one column under 760px. */
 .pp{--pp-gap:var(--ed-space-12);display:flex;flex-direction:column;gap:var(--pp-gap);min-width:0;color:var(--ed-paper);font-family:var(--ed-font-body);background:var(--ed-ink-950)}
@@ -12111,7 +12148,7 @@ const UI = { t: M.t0, playing: false, speed: 1, live: false, table: false, lastF
 /* an attached contest boots at its own 'now': started where its record says, the playhead where its clock is */
 if (W && W.startMin != null) { CONTEST.startedAt = M.t0 + W.startMin * 60000; UI.t = Math.min(M.tEnd, M.t0 + Math.round(W.nowMin * 60000)); UI.playing = W.phase === 'live'; }
 let lastR = null, lastSt = null, rows = null, lead = null;
-function toast(m){ const el = $('toast'); el.textContent = m; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1800); }
+function toast(m, tone){ if (typeof TOAST7 !== 'undefined') { TOAST7.show(m, tone); return; } const el = $('toast'); el.textContent = m; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1800); }
 
 /* ================= the stage: the streamer. Camera behind glass; PERCH's field when it's off ================= */
 let camStream = null;
@@ -14053,7 +14090,7 @@ function designEvals(rootSel){ const R = [], add = (name, ok, detail) => R.push(
   const counting = [...root.querySelectorAll('[data-num], .stat b, .pill')].filter(e => e.offsetParent && (getComputedStyle(e).transitionDuration.split(',').some(d => parseFloat(d) > 0 && /all|content|width/.test(getComputedStyle(e).transitionProperty)) || getComputedStyle(e).animationName !== 'none'));
   add('Design · money never counts up', !counting.length, 'numbers change in one step: no transition or animation on ' + [...root.querySelectorAll('[data-num], .stat b, .pill')].length + ' money read-outs');
   /* 9 · one hero animation at a time */
-  const LOOPS = /edCrawl|edPulse|pulse|crawl|spin|blink/i, heroes = document.getAnimations ? document.getAnimations().filter(a => a.animationName && !LOOPS.test(a.animationName) && a.playState === 'running') : [];
+  const LOOPS = /edCrawl|edPulse|pulse|crawl|spin|blink|^edt/i /* R412: a notification is not a stage animation */, heroes = document.getAnimations ? document.getAnimations().filter(a => a.animationName && !LOOPS.test(a.animationName) && a.playState === 'running') : [];
   add('Design · one hero animation at a time', heroes.length <= 1, heroes.length + ' non-looping animations running now' + (heroes.length ? ': ' + heroes.map(a => a.animationName).join(', ') : ''));
   /* 10 · 44 px targets on touch layouts */
   const touch = innerWidth < 1100, small = touch ? [...root.querySelectorAll('button,[role="button"],[role="switch"]')].filter(e => { const r = e.getBoundingClientRect(); return e.offsetParent && r.width && r.height && Math.max(r.width, r.height) < 44 && !e.closest('.edov,.card .cchartwrap,.gl-seat .mic'); }) : [];
@@ -17950,7 +17987,7 @@ try { AIRBUS.init(); } catch (e) { console.error('airbus', e); }
 try { CANVAS.start(); } catch (e) { console.error('venue canvas', e); }
 try { SEAT.init(); } catch (e) { console.error('faces', e); }
 try { SELFCAM.init(); } catch (e) { console.error('selfcam', e); }
-{ const baseEvals = runEvals; runEvals = function(){ const R = baseEvals(); try { if ($('pd')) PED.evals().forEach(x => R.push(x)); GL.evals().forEach(x => R.push(x)); TIME.evals().forEach(x => R.push(x)); WAVE.evals().forEach(x => R.push(x)); if (typeof SNAP !== 'undefined') SNAP.evals().forEach(x => R.push(x)); if (typeof FLOORSCREEN !== 'undefined') FLOORSCREEN.evals().forEach(x => R.push(x)); if (typeof SEATCAM !== 'undefined') SEATCAM.evals().forEach(x => R.push(x)); if ($('pd') && typeof AIRBUS !== 'undefined') AIRBUS.evals().forEach(x => R.push(x)); if ($('pd')) AUTO.evals().forEach(x => R.push(x)); if ($('pd')) designEvals('#pd').forEach(x => R.push(x)); if ($('ed')) { ED.evals().forEach(x => R.push(x)); designEvals('#ed').forEach(x => R.push(x)); } SEAT.evals().forEach(x => R.push(x)); SELFCAM.evals().forEach(x => R.push(x)); if (typeof PAPERV7 !== 'undefined') PAPERV7.evals().forEach(x => R.push(x)); if (typeof SPLIT !== 'undefined') SPLIT.evals().forEach(x => R.push(x)); if (typeof STAGESPLIT !== 'undefined') STAGESPLIT.evals().forEach(x => R.push(x)); if (typeof DOORS7 !== 'undefined') DOORS7.evals().forEach(x => R.push(x)); if (typeof VKEEP !== 'undefined' && VKEEP.evals) VKEEP.evals().forEach(x => R.push(x)); if (typeof FACE7 !== 'undefined') FACE7.evals().forEach(x => R.push(x)); if (typeof INVITES !== 'undefined') INVITES.evals().forEach(x => R.push(x)); if (typeof LEDGER7 !== 'undefined') LEDGER7.evals().forEach(x => R.push(x)); if (typeof REC7 !== 'undefined') REC7.evals().forEach(x => R.push(x)); if (typeof SETUP7 !== 'undefined') SETUP7.evals().forEach(x => R.push(x)); if (typeof WATCH7 !== 'undefined') WATCH7.evals().forEach(x => R.push(x)); if (typeof HOSTPLAY !== 'undefined') HOSTPLAY.evals().forEach(x => R.push(x)); if (typeof NEWC !== 'undefined') NEWC.evals().forEach(x => R.push(x)); if (typeof PHONE7 !== 'undefined') PHONE7.evals().forEach(x => R.push(x)); if (typeof RAIL7 !== 'undefined') RAIL7.evals().forEach(x => R.push(x)); if (typeof TESTSEAT !== 'undefined') TESTSEAT.evals().forEach(x => R.push(x)); if (typeof STAGEGRID !== 'undefined') STAGEGRID.evals().forEach(x => R.push(x)); if (typeof SESSION7 !== 'undefined') SESSION7.evals().forEach(x => R.push(x)); if (typeof ROOM7 !== 'undefined') ROOM7.evals().forEach(x => R.push(x)); if (typeof HOME7 !== 'undefined') HOME7.evals().forEach(x => R.push(x)); if (typeof PACE7 !== 'undefined') PACE7.evals().forEach(x => R.push(x)); if (typeof PASSHOLD7 !== 'undefined') PASSHOLD7.evals().forEach(x => R.push(x)); if (typeof ROOMNET7 !== 'undefined') ROOMNET7.evals().forEach(x => R.push(x)); if (typeof ROUTE7 !== 'undefined') ROUTE7.evals().forEach(x => R.push(x)); if (typeof LK7 !== 'undefined') LK7.evals().forEach(x => R.push(x)); if (typeof HOSTLK7 !== 'undefined') HOSTLK7.evals().forEach(x => R.push(x)); CANVAS.evals().forEach(x => R.push(x)); ovStageEvals().forEach(x => R.push(x)); edNewShowEvals().forEach(x => R.push(x)); ONBOARD.evals().forEach(x => R.push(x)); if ($('pd') && typeof BX2 !== 'undefined') BX2.evals().forEach(x => R.push(x)); if ($('pd') && typeof KIT !== 'undefined') KIT.evals().forEach(x => R.push(x)); if ($('pd') && typeof CLIPS !== 'undefined') CLIPS.evals().forEach(x => R.push(x)); } catch (e) { R.push({ name: 'V5 · the frame evals ran', ok: false, detail: String(e) }); } try { SEAT.relabel(R); } catch (e) {} return R; }; }
+{ const baseEvals = runEvals; runEvals = function(){ const R = baseEvals(); try { if ($('pd')) PED.evals().forEach(x => R.push(x)); GL.evals().forEach(x => R.push(x)); TIME.evals().forEach(x => R.push(x)); WAVE.evals().forEach(x => R.push(x)); if (typeof SNAP !== 'undefined') SNAP.evals().forEach(x => R.push(x)); if (typeof FLOORSCREEN !== 'undefined') FLOORSCREEN.evals().forEach(x => R.push(x)); if (typeof SEATCAM !== 'undefined') SEATCAM.evals().forEach(x => R.push(x)); if ($('pd') && typeof AIRBUS !== 'undefined') AIRBUS.evals().forEach(x => R.push(x)); if ($('pd')) AUTO.evals().forEach(x => R.push(x)); if ($('pd')) designEvals('#pd').forEach(x => R.push(x)); if ($('ed')) { ED.evals().forEach(x => R.push(x)); designEvals('#ed').forEach(x => R.push(x)); } SEAT.evals().forEach(x => R.push(x)); SELFCAM.evals().forEach(x => R.push(x)); if (typeof PAPERV7 !== 'undefined') PAPERV7.evals().forEach(x => R.push(x)); if (typeof SPLIT !== 'undefined') SPLIT.evals().forEach(x => R.push(x)); if (typeof STAGESPLIT !== 'undefined') STAGESPLIT.evals().forEach(x => R.push(x)); if (typeof DOORS7 !== 'undefined') DOORS7.evals().forEach(x => R.push(x)); if (typeof VKEEP !== 'undefined' && VKEEP.evals) VKEEP.evals().forEach(x => R.push(x)); if (typeof FACE7 !== 'undefined') FACE7.evals().forEach(x => R.push(x)); if (typeof INVITES !== 'undefined') INVITES.evals().forEach(x => R.push(x)); if (typeof LEDGER7 !== 'undefined') LEDGER7.evals().forEach(x => R.push(x)); if (typeof REC7 !== 'undefined') REC7.evals().forEach(x => R.push(x)); if (typeof SETUP7 !== 'undefined') SETUP7.evals().forEach(x => R.push(x)); if (typeof WATCH7 !== 'undefined') WATCH7.evals().forEach(x => R.push(x)); if (typeof HOSTPLAY !== 'undefined') HOSTPLAY.evals().forEach(x => R.push(x)); if (typeof NEWC !== 'undefined') NEWC.evals().forEach(x => R.push(x)); if (typeof PHONE7 !== 'undefined') PHONE7.evals().forEach(x => R.push(x)); if (typeof RAIL7 !== 'undefined') RAIL7.evals().forEach(x => R.push(x)); if (typeof TESTSEAT !== 'undefined') TESTSEAT.evals().forEach(x => R.push(x)); if (typeof STAGEGRID !== 'undefined') STAGEGRID.evals().forEach(x => R.push(x)); if (typeof SESSION7 !== 'undefined') SESSION7.evals().forEach(x => R.push(x)); if (typeof ROOM7 !== 'undefined') ROOM7.evals().forEach(x => R.push(x)); if (typeof HOME7 !== 'undefined') HOME7.evals().forEach(x => R.push(x)); if (typeof PACE7 !== 'undefined') PACE7.evals().forEach(x => R.push(x)); if (typeof PASSHOLD7 !== 'undefined') PASSHOLD7.evals().forEach(x => R.push(x)); if (typeof ROOMNET7 !== 'undefined') ROOMNET7.evals().forEach(x => R.push(x)); if (typeof ROUTE7 !== 'undefined') ROUTE7.evals().forEach(x => R.push(x)); if (typeof LK7 !== 'undefined') LK7.evals().forEach(x => R.push(x)); if (typeof TOAST7 !== 'undefined') TOAST7.evals().forEach(x => R.push(x)); if (typeof HOSTLK7 !== 'undefined') HOSTLK7.evals().forEach(x => R.push(x)); CANVAS.evals().forEach(x => R.push(x)); ovStageEvals().forEach(x => R.push(x)); edNewShowEvals().forEach(x => R.push(x)); ONBOARD.evals().forEach(x => R.push(x)); if ($('pd') && typeof BX2 !== 'undefined') BX2.evals().forEach(x => R.push(x)); if ($('pd') && typeof KIT !== 'undefined') KIT.evals().forEach(x => R.push(x)); if ($('pd') && typeof CLIPS !== 'undefined') CLIPS.evals().forEach(x => R.push(x)); } catch (e) { R.push({ name: 'V5 · the frame evals ran', ok: false, detail: String(e) }); } try { SEAT.relabel(R); } catch (e) {} return R; }; }
 
 })();
 
@@ -19904,7 +19941,7 @@ var ROOM7 = (function(){
   'use strict';
   const KEY = 'ed.rooms.v1', ORDER = ['sent', 'opened', 'accepted', 'joined', 'ready'];
   const LBL = { sent: 'Sent', opened: 'Opened', accepted: 'Accepted', joined: 'Joined', ready: 'Ready', revoked: 'Revoked' };
-  const S = { el: null, view: 'create', draft: null, db: null, arm: null, armAt: 0, err: '', last: '', pv: 'pass', thumbs: {}, sentAt: 0, tab: '', many: false, bulk: '', q: '', f: 'all', sb: null, sbWhy: '' };
+  const S = { el: null, view: 'create', draft: null, db: null, arm: null, armAt: 0, err: '', last: '', pv: 'pass', thumbs: {}, sentAt: 0, tab: '', many: false, bulk: '', q: '', f: 'all', sb: null, sbWhy: '', cards: {} };
   const V = () => window.__V7 || null;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const pad = n => String(n).padStart(2, '0');
@@ -20001,7 +20038,7 @@ var ROOM7 = (function(){
   function passPrev(){ const el = S.el && S.el.querySelector('#rmPass'), K = kit(), r = cur(); if (!el || !K || !r) return; const n = S.el.querySelector('#r7PName'), name = n ? n.value : '';
     const seed = 2 + live(r).length; let svg = ''; try { svg = K.renderInvite(S.pv, { name, seed, seat: 'C-' + pad(seed) }); } catch (e) { svg = ''; }
     el.innerHTML = '<div class="rm-pvtabs" role="tablist" aria-label="What they receive">' + [['pass', 'Boarding pass'], ['wallet', 'Wallet pass'], ['email', 'Email']].map(t => '<button role="tab" aria-selected="' + (S.pv === t[0]) + '" data-r7pv="' + t[0] + '">' + t[1] + '</button>').join('') + '</div><div class="rm-pvart ' + S.pv + (name.trim() ? '' : ' ghost') + '">' + svg + '</div><p class="rm-note">' + (name.trim() ? 'This is what ' + esc(name.trim().split(/\s+/)[0]) + ' receives: seat ' + 'C-' + pad(seed) + ' on joining, a link that is theirs alone.' : 'Type a name: the pass is drawn as it will be sent.') + '</p>'; }
-  function thumb(r, p, i){ if (S.thumbs[p.id]) return S.thumbs[p.id]; const K = kit(); let svg = ''; try { svg = K ? K.renderInvite('pass', { name: p.name, seed: 2 + i, seat: p.seat || 'C-' + pad(2 + i), token: p.token, link: passLink(r, p) }) : ''; } catch (e) {} return S.thumbs[p.id] = svg; }
+  function thumb(r, p, i){ const link = passLink(r, p), sn = p.seat ? parseInt(String(p.seat).slice(2), 10) || 2 + i : 2 + i, key = [p.name, p.seat, link].join('|'); if (S.thumbs[p.id] && S.thumbs[p.id].key === key) return S.thumbs[p.id].svg; const K = kit(); let svg = ''; try { svg = K ? K.renderInvite('pass', { name: p.name, seed: sn, seat: p.seat || 'C-' + pad(sn), token: p.token, link }) : ''; } catch (e) {} S.thumbs[p.id] = { key, svg }; return svg; } /* R412: the card follows the pass's name, seat and link */
   /* R403 (teammate line) · the sheet is four views behind one stepper (1 the room · 2 passes · 3 go live), each with its
      action pinned at its foot. The show is set in one place (step 1; Edit settings reopens it filled in), step 3 shows it
      read-only, and the browser's Back walks back through the steps, then closes the sheet. */
@@ -20068,7 +20105,7 @@ var ROOM7 = (function(){
     const rows = all.filter(p => matchF(p, S.f) && (!q || (p.name + ' ' + (p.contact || '') + ' ' + (p.seat || '')).toLowerCase().indexOf(q) >= 0)).map(p => { const armed = S.arm === p.id && Date.now() - S.armAt <= 4000, rv = p.status === 'revoked', sim = p.history.some(h => h.sim), c = chipOf(p);
       return '<li class="rm-g' + (rv ? ' rv' : '') + '"><span class="rm-av" aria-hidden="true">' + esc(initials(p.name)) + '</span><div class="rm-gt"><b>' + esc(p.name) + '</b><span>' + (p.seat ? '<code>' + esc(p.seat) + '</code>' : '') + (p.contact ? esc(p.contact) : '<em>no contact</em>') + '</span>' + mailLine(p) + '</div>' +
         '<span class="rm-chip" data-s="' + c[0] + '">' + esc(c[1]) + '</span>' +
-        '<div class="rm-ga">' + (rv ? '' : (sim ? '<span class="rm-sim">SIMULATED</span>' : '') + '<button data-r7="copy" data-u="' + esc(passLink(r, p)) + '" title="Copy ' + esc(p.name) + '’s pass link">Copy link</button>' + (ORDER.indexOf(p.status) < 3 && !started && !online() ? '<button data-r7="sim" data-id="' + esc(p.id) + '" title="Rehearsal: seat this pass on a free rehearsal trader">Rehearse join</button>' : '') + (started ? '' : '<button class="rm-rv' + (armed ? ' armed' : '') + '" data-r7="revoke" data-id="' + esc(p.id) + '" aria-label="Revoke ' + esc(p.name) + '’s pass">' + (armed ? 'Revoke?' : '×') + '</button>')) + '</div></li>'; }).join('');
+        '<div class="rm-ga">' + (rv ? '' : (sim ? '<span class="rm-sim">SIMULATED</span>' : '') + '<button data-r7="copy" data-u="' + esc(passLink(r, p)) + '" title="Copy ' + esc(p.name) + '’s pass link">Copy link</button>' + (ORDER.indexOf(p.status) < 3 && !started && !online() ? '<button data-r7="sim" data-id="' + esc(p.id) + '" title="Rehearsal: seat this pass on a free rehearsal trader">Rehearse join</button>' : '') + (started ? '' : '<button class="rm-rv' + (armed ? ' armed' : '') + '" data-r7="revoke" data-id="' + esc(p.id) + '" aria-label="Revoke ' + esc(p.name) + '’s pass">' + (armed ? 'Revoke?' : '×') + '</button>')) + (rv ? '' : '<button class="rm-chev" data-r7="card" data-id="' + esc(p.id) + '" aria-expanded="' + !!S.cards[p.id] + '" aria-controls="rm-card-' + esc(p.id) + '" aria-label="' + (S.cards[p.id] ? 'Hide' : 'Show') + ' ' + esc(p.name) + '’s boarding pass"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>') + '</div>' + (S.cards[p.id] && !rv ? '<div class="rm-gcard" id="rm-card-' + esc(p.id) + '" role="img" aria-label="' + esc(p.name) + '’s boarding pass">' + (thumb(r, p, r.passes.indexOf(p)) || '<span>The pass is drawn once the room has it</span>') + '</div>' : '') + '</li>'; }).join('');
     if (!all.length) return '<div class="rm-empty"><b>No passes yet</b><span>Invite guests in the Invite tab. Each gets their own pass and link.</span></div>';
     return '<div class="rm-tools"><input id="r7Q" type="search" placeholder="Search name, email or seat" aria-label="Search guests" value="' + esc(S.q) + '" autocomplete="off"><button class="rm-ghost sm" data-r7="copyall" title="Copy every pass link, one per line">Copy all links</button></div>' +
       '<div class="rm-filters" role="group" aria-label="Filter guests">' + FILTERS.map(f => '<button type="button" data-r7f="' + f[0] + '" aria-pressed="' + (S.f === f[0]) + '">' + f[1] + ' <i>' + cnt(f[0]) + '</i></button>').join('') + '</div>' +
@@ -20160,12 +20197,16 @@ var ROOM7 = (function(){
     for (const x of list) { if (invite(x.name, x.contact)) ok++; else break; }
     if (ok) { v.toast(ok + ' PASS' + (ok === 1 ? '' : 'ES') + ' SENT'); S.sentAt = Date.now(); S.bulk = ''; S.tab = 'guests'; } paint(true); }
   function copyAll(){ const r = cur(), v = V(); if (!r) return; const rows = live(r).map(p => ({ p, u: passLink(r, p) })).filter(x => x.u); if (!rows.length) { copy(''); return; }
-    const txt = rows.map(x => x.p.name + ': ' + x.u).join('\n'); try { navigator.clipboard.writeText(txt).then(() => v.toast(rows.length + ' LINKS COPIED'), () => v.toast('COULD NOT COPY')); } catch (e) { v.toast('COULD NOT COPY'); } }
+    const txt = rows.map(x => x.p.name + ': ' + x.u).join('\n'); copyText(txt).then(ok => v.toast(ok ? rows.length + ' LINKS COPIED' : 'COULD NOT COPY')); }
   async function door(id, act, why){ const r = cur(), v = V(); if (!r || !v) return; const p = r.passes.find(x => x.id === id); if (!p) return; if (typeof ROOMNET7 === 'undefined' || !ROOMNET7.door) return;
     const x = await ROOMNET7.door(p, act, why); S.err = x.ok ? '' : x.why || 'The room service did not take that.'; if (x.ok) { S.sb = null; S.sbWhy = ''; v.toast(act === 'admit' ? p.name.toUpperCase() + ' IS IN' : p.name.toUpperCase() + ' · SENT BACK'); try { HOSTLK7.nudge(); } catch (e) {} sync(); }
     paint(true); }
   async function doorAll(){ const v = V(); if (typeof ROOMNET7 === 'undefined') return; const x = await ROOMNET7.admitAll(); S.err = x.ok ? '' : x.why || ''; if (x.ok) { v.toast(x.n + ' LET IN'); try { HOSTLK7.nudge(); } catch (e) {} sync(); } paint(true); }
-  function copy(u){ const v = V(); if (!u) { const st = typeof ROOMNET7 !== 'undefined' ? ROOMNET7.state : ''; v.toast(st === 'down' ? 'THE ROOM SERVICE IS NOT REACHABLE · NO PASS LINK UNTIL IT IS (RETRYING)' : st === 'nosignin' ? 'THIS CONSOLE CANNOT CREATE ROOMS ON THE SERVICE YET · NO PASS LINK' : 'SENDING THE PASS TO THE ROOM SERVICE · ONE MOMENT'); return; } try { navigator.clipboard.writeText(u).then(() => v.toast('LINK COPIED'), () => v.toast(u)); } catch (e) { v.toast(u); } }
+  /* R412 · copying says so: a toast above the page and the button itself ("Copied"), and a fallback where the clipboard API is refused */
+  function copyText(t){ return new Promise(res => { const fb = () => { try { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); res(!!ok); } catch (e) { res(false); } };
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => res(true), fb); else fb(); } catch (e) { fb(); } }); }
+  function copy(u, btn){ const v = V(); if (!u) { const st = typeof ROOMNET7 !== 'undefined' ? ROOMNET7.state : ''; v.toast(st === 'down' ? 'THE ROOM SERVICE IS NOT REACHABLE · NO PASS LINK UNTIL IT IS (RETRYING)' : st === 'nosignin' ? 'THIS CONSOLE CANNOT CREATE ROOMS ON THE SERVICE YET · NO PASS LINK' : 'SENDING THE PASS TO THE ROOM SERVICE · ONE MOMENT'); return; }
+    copyText(u).then(ok => { if (ok) { v.toast('LINK COPIED'); if (btn && btn.isConnected) { const t0 = btn.textContent; btn.textContent = 'Copied ✓'; btn.classList.add('copied'); setTimeout(() => { if (btn.isConnected) { btn.textContent = t0; btn.classList.remove('copied'); } }, 1600); } } else v.toast('COULD NOT COPY · SELECT THE LINK AND COPY IT YOURSELF'); }); }
   function onClick(e){ const g = e.target.closest('[data-r7go]'); if (g) { if (!g.disabled) nav(g.dataset.r7go); return; }
     const tb = e.target.closest('[data-r7tab]'); if (tb) { S.tab = tb.dataset.r7tab; S.sb = null; paint(true); const t2 = S.el.querySelector('#rm-t-' + S.tab); if (t2) t2.focus(); if (S.tab === 'invite') setTimeout(() => { const f = S.el && S.el.querySelector('#r7PName, #r7Bulk'); if (f) f.focus(); }, 30); return; }
     const ft = e.target.closest('[data-r7f]'); if (ft) { S.f = ft.dataset.r7f; paint(true); return; }
@@ -20181,7 +20222,8 @@ var ROOM7 = (function(){
     else if (a === 'sbopen') { S.sb = b.dataset.id; S.sbWhy = ''; paint(true); setTimeout(() => { const f = S.el && S.el.querySelector('#r7Why'); if (f) f.focus(); }, 30); } else if (a === 'sbclose') { S.sb = null; paint(true); }
     else if (a === 'sbq') door(b.dataset.id, 'sendback', b.dataset.w); else if (a === 'sbsend') { const w = (S.el.querySelector('#r7Why') || {}).value || ''; if (!w.trim()) { S.err = 'Say why, so they know what to fix.'; paint(true); return; } door(b.dataset.id, 'sendback', w); }
     else if (a === 'mute') { try { const m = HOSTLK7.mute(b.dataset.s); V().toast((m ? 'MUTED · ' : 'UNMUTED · ') + b.dataset.s); } catch (x) {} paint(true); }
-    else if (a === 'copy') copy(b.dataset.u); else if (a === 'sim') simJoin(b.dataset.id); else if (a === 'revoke') revoke(b.dataset.id);
+    else if (a === 'card') { S.cards[b.dataset.id] = !S.cards[b.dataset.id]; paint(true); const c2 = S.el.querySelector('[data-r7="card"][data-id="' + b.dataset.id + '"]'); if (c2) c2.focus(); }
+    else if (a === 'copy') copy(b.dataset.u, b); else if (a === 'sim') simJoin(b.dataset.id); else if (a === 'revoke') revoke(b.dataset.id);
     else if (a === 'tnow') { setTiming('now'); paint(true); } else if (a === 'live') goLive(); }
   function onInput(e){ const t = e.target, d = draft(); setTimeout(keepDraft, 0);
     if (t.id === 'r7PName') { passPrev(); return; }
@@ -21998,6 +22040,46 @@ var ROUTE7 = (function(){
   return { parse, path, set, go, apply, keep, get, init, evals, _S: S };
 })();
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ROUTE7.init()); else ROUTE7.init(); }
+
+</script>
+<script>
+/* =====================================================================
+   EarnDuel V7 · R412 · One notification component for the whole app (teammate line, 6 Oct).
+   V6's toast was one line of text in one fixed spot, under every sheet (the Passes page covered it: "Copy link" worked and
+   said nothing). Now every toast(msg) in V6 and V7 comes here: a card above every page and sheet, with a tone (done ·
+   heads-up · problem) read from the message (or passed), a sentence-case message (V6 writes them in capitals), a timer
+   that waits for the reader (longer for longer messages, paused while the pointer is on it), stacking (three at most,
+   the same message twice is one), a close button, and the right live-region role (alert for a problem, status
+   otherwise). Phones put it at the bottom, above the thumb; desktops at the top centre.
+   ===================================================================== */
+var TOAST7 = (function(){
+  'use strict';
+  const S = { el: null, items: [], seq: 0 };
+  const BAD = /\b(COULD NOT|CANNOT|CAN NOT|NOT (?:REACHABLE|GRANTED|SHARED|CLOSED|FREE|SET|FOUND)|FAILED|REFUSED|BLOCKED|NO SEAT|NO REHEARSAL|NOBODY|ERROR|REVOKED|STARTED: |LOCKED|ONLY THE HOST|TOO |INVALID)\b/i;
+  const OK = /\b(COPIED|SENT|SAVED|LET IN|IS IN\b|JOINED|READY|CREATED|CLOSED|OPEN|ON AIR|DONE|LINK COPIED|UNMUTED|MUTED)\b/i;
+  const tone = (m, t) => t === 'ok' || t === 'bad' || t === 'info' ? t : BAD.test(m) ? 'bad' : OK.test(m) ? 'ok' : 'info';
+  /* V6 writes in capitals: first part as a sentence, later parts (names, usually) kept short and capitalised */
+  function nice(m){ m = String(m == null ? '' : m).trim(); if (!m || m !== m.toUpperCase() || !/[A-Z]{3}/.test(m)) return m;
+    const parts = m.split(/\s+·\s+/), sent = s => { s = s.toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }, title = s => s.toLowerCase().replace(/(^|[\s(\-'’])([a-z])/g, (x, a, c) => a + c.toUpperCase());
+    return parts.map((p, i) => i === 0 || p.split(/\s+/).length > 3 ? sent(p) : title(p)).join(' · '); }
+  const ICON = { ok: '<path d="M4.5 10.5l3.5 3.5 7.5-8"/>', bad: '<path d="M10 5.5v5.5M10 14.2v.1"/>', info: '<path d="M10 9v5M10 6v.1"/>' };
+  function ensure(){ if (S.el) return S.el; const el = document.createElement('div'); el.id = 'edToasts'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Notifications'); document.body.appendChild(el);
+    el.addEventListener('click', e => { const b = e.target.closest('[data-tx]'); if (b) drop(+b.dataset.tx); }); S.el = el; return el; }
+  function drop(id){ const i = S.items.findIndex(x => x.id === id); if (i < 0) return; const it = S.items[i]; clearTimeout(it.t); S.items.splice(i, 1); it.node.classList.add('out'); setTimeout(() => it.node.remove(), 200); }
+  function arm(it){ clearTimeout(it.t); it.t = setTimeout(() => drop(it.id), it.ms); }
+  function show(msg, t, ms){ if (typeof document === 'undefined' || !document.body) return; const text = nice(msg); if (!text) return; const el = ensure(), tn = tone(String(msg), t);
+    const same = S.items.find(x => x.text === text); if (same) { arm(same); same.node.classList.remove('bump'); void same.node.offsetWidth; same.node.classList.add('bump'); return; }
+    const it = { id: ++S.seq, text, ms: ms || Math.min(9000, Math.max(2600, 1400 + text.length * 55)) };
+    const n = document.createElement('div'); n.className = 'edt'; n.dataset.tone = tn; n.setAttribute('role', tn === 'bad' ? 'alert' : 'status');
+    n.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (tn === 'info' ? '<circle cx="10" cy="10" r="7.2"/>' : tn === 'bad' ? '<path d="M10 3.2l7.2 12.6H2.8z"/>' : '<circle cx="10" cy="10" r="7.2"/>') + ICON[tn] + '</svg><span></span><button type="button" data-tx="' + it.id + '" aria-label="Dismiss">×</button><i style="animation-duration:' + it.ms + 'ms"></i>';
+    n.querySelector('span').textContent = text; it.node = n;
+    n.addEventListener('pointerenter', () => { clearTimeout(it.t); n.classList.add('hold'); }); n.addEventListener('pointerleave', () => { n.classList.remove('hold'); arm(it); });
+    el.appendChild(n); S.items.push(it); while (S.items.length > 3) drop(S.items[0].id); arm(it); }
+  function evals(){ const R = [], add = (n, ok, d) => R.push({ name: n, ok: !!ok, detail: d || '' });
+    add('R412 · a notification shows above every page and sheet, and V6’s capitals read as a sentence', nice('PASS SENT · ADA OBI') === 'Pass sent · Ada Obi' && nice('Already fine') === 'Already fine' && tone('COULD NOT COPY') === 'bad' && tone('LINK COPIED') === 'ok' && tone('ANYTHING ELSE') === 'info', nice('PASS SENT · ADA OBI'));
+    return R; }
+  return { show, evals, nice, _S: S };
+})();
 
 </script>
 <script>

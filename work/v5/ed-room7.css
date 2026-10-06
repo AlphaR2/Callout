@@ -286,3 +286,14 @@
 #r7Sheet .rm-dm{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-800)}
 #r7Sheet .rm-dm b{font:600 14px var(--ed-font-body);margin-right:auto}
 #r7Sheet .rm-why{font:400 13px var(--ed-font-body);color:var(--ed-ink-300)}
+/* R412 · each guest's boarding pass, in a dropdown on their row */
+#r7Sheet .rm-chev{appearance:none;cursor:pointer;width:32px;min-width:32px;height:32px;padding:0;display:inline-grid;place-items:center;border-radius:9px;border:1px solid var(--ed-ink-700);background:var(--ed-ink-800);color:var(--ed-ink-300)}
+#r7Sheet .rm-chev svg{transition:transform var(--ed-duration-s) var(--ed-ease-standard)}
+#r7Sheet .rm-chev[aria-expanded="true"]{color:var(--ed-paper);border-color:var(--ed-ink-500)}
+#r7Sheet .rm-chev[aria-expanded="true"] svg{transform:rotate(180deg)}
+#r7Sheet .rm-chev:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+#r7Sheet .rm-gcard{grid-column:1/-1;margin-top:6px;max-width:640px;border-radius:12px;overflow:hidden;background:var(--ed-ink-950);border:1px solid var(--ed-ink-800)}
+#r7Sheet .rm-gcard svg{display:block;width:100%;height:auto}
+#r7Sheet .rm-gcard span{display:block;padding:20px;text-align:center;font:500 12px var(--ed-font-mono);letter-spacing:.06em;color:var(--ed-ink-500);text-transform:uppercase}
+#r7Sheet .rm-ga button.copied{color:var(--ed-brand-signal);border-color:var(--ed-signal-a55)}
+@media (prefers-reduced-motion:reduce){#r7Sheet .rm-chev svg{transition:none}}
