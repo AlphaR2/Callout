@@ -21,6 +21,38 @@ screen).
 
 ---
 
+## 7 Oct 2026 · Track A · M5 · the broadcast (Egress) and recordings
+
+- **The broadcast is composed by LiveKit Egress**, not the host's laptop: a RoomComposite egress loads the stage page as
+  its template, `APP_ORIGIN/stage/<room>?st=<stage capability>` (LiveKit adds its own `url` and `token` for joining the
+  video room), and sends what it draws to RTMP (at most three destinations: the address and key the host pastes), HLS
+  on R2 (4 s segments; `live.m3u8` for the watch page) and an MP4 on R2 (the recording), at 1080p30.
+- **Through the job queue:** `POST /v1/rooms/:id/broadcast` (`{ rtmp, hls, record }`) records the request and sends
+  an `egress-start` job; `POST …/broadcast/stop` sends `egress-stop`; `GET …/broadcast` reads it. **When the show ends
+  the broadcast runs on** for `ED_BROADCAST_TAIL_SEC` (30 s) so the result and the champion air, then stops (a delayed
+  job: `JobQueue.send` gained `delaySec`, pg-boss `startAfter`).
+- **LiveKit's egress webhooks** (the same signed `/v1/livekit/webhook`) say when it is live, when it failed (with
+  LiveKit's reason) and what it recorded.
+- **Stream keys stay on the server:** they are kept beside the room (`room_docs`, kind `broadcast`), never in the room
+  document, and the host's view shows each destination with its key hidden but for the last four characters.
+- **The watch page's stream:** `GET /v1/watch/:id/stream` gives `{ live, hls }`, the public address of the live
+  playlist (`R2_PUBLIC_URL`), only while the broadcast is live.
+- **Recordings:** `GET /v1/rooms/:id/recordings` (the host) lists each with its length and size and a download link
+  signed for an hour (`aws4fetch`, S3 signature v4 against R2).
+- **The stage capability** is the `stage` token from M2 (`POST /v1/rooms/:id/stage-token` for the host's preview; the
+  egress job mints its own).
+- **Settings:** `R2_ACCOUNT_ID`, `R2_ACCESS_KEY`, `R2_SECRET`, `R2_BUCKET`, `R2_PUBLIC_URL`, `ED_BROADCAST_TAIL_SEC`
+  (in `apps/server/.env.example`). Without R2 only RTMP can run; without LiveKit the broadcast is refused (501).
+
+### For Track B
+
+- The stage page reads `st` (our stage capability: open the live socket with it) and LiveKit's `url` and `token` (join
+  the video room as the hidden recorder) from its address. It must draw at 1920×1080 with no UI.
+- The cues it draws are in `live.ts` (the section above); a reloaded stage gets the director's state and the cues on
+  air in its `hello`.
+
+---
+
 ## 7 Oct 2026 · Track A · M5 · the director's cues (contract) and the auto-director
 
 - **The cue payloads are settled in `live.ts`** (Track B draws them in `packages/stage`): each cue has a `kind`, a

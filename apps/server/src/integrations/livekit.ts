@@ -59,6 +59,24 @@ export function livekitService(env: LivekitSettings) {
           reason: e.participant?.disconnectReason ?? 0,
           source: e.track ? (SOURCE[e.track.source] ?? null) : null,
           at: Number(e.createdAt) * 1000 || 0,
+          /* Track A · M5: an egress (the broadcast) started, changed or ended */
+          ...(e.egressInfo
+            ? {
+                egress: {
+                  id: e.egressInfo.egressId,
+                  room: e.egressInfo.roomName,
+                  status: EGRESS_STATUS[e.egressInfo.status] ?? 'starting',
+                  error: e.egressInfo.error || null,
+                  files: e.egressInfo.fileResults.map((f) => ({
+                    key: f.filename,
+                    size: Number(f.size),
+                    durationMs: Number(f.duration / 1_000_000n),
+                    startedAt: Number(f.startedAt / 1_000_000n),
+                    endedAt: Number(f.endedAt / 1_000_000n) || null,
+                  })),
+                },
+              }
+            : {}),
         };
       } catch {
         return null;
@@ -100,7 +118,25 @@ export interface LivekitEvent {
   reason: number;
   source: 'mic' | 'camera' | null;
   at: number;
+  /** Track A · M5: present on egress_started, egress_updated and egress_ended */
+  egress?: {
+    id: string;
+    room: string;
+    status: 'starting' | 'active' | 'ending' | 'complete' | 'failed';
+    error: string | null;
+    files: Array<{ key: string; size: number; durationMs: number; startedAt: number; endedAt: number | null }>;
+  };
 }
+/* LiveKit's EgressStatus: starting, active, ending, complete, failed, aborted, limit reached */
+const EGRESS_STATUS: Record<number, NonNullable<LivekitEvent['egress']>['status']> = {
+  0: 'starting',
+  1: 'active',
+  2: 'ending',
+  3: 'complete',
+  4: 'failed',
+  5: 'failed',
+  6: 'complete',
+};
 const SOURCE: Record<number, 'mic' | 'camera'> = { [TrackSource.CAMERA]: 'camera', [TrackSource.MICROPHONE]: 'mic' };
 /* ---- end Track A · M4 ---- */
 export type LivekitService = ReturnType<typeof livekitService>;

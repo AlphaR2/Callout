@@ -26,6 +26,11 @@ import { type MarketFeed, phoenixFeed, rehearsalOnlyFeed } from './integrations/
 import { registerLive } from './realtime/gateway';
 /* ---- end Track A · M2 ---- */
 import type { LivekitEvent } from './integrations/livekit'; // Track A · M4
+/* ---- Track A · M5 ---- */
+import { egressService, type EgressService } from './integrations/egress';
+import { storageService, type StorageService } from './integrations/storage';
+import { broadcastService } from './services/broadcast';
+/* ---- end Track A · M5 ---- */
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -49,6 +54,10 @@ export interface AppOptions {
   /** run the engine's heartbeat on a timer (default: on, except in tests, which tick it themselves) */
   liveTimers?: boolean;
   /* ---- end Track A · M2 ---- */
+  /* ---- Track A · M5 ---- */
+  egress?: EgressService;
+  storage?: StorageService;
+  /* ---- end Track A · M5 ---- */
 }
 
 const PASS_EMAIL = 'pass-email';
@@ -355,7 +364,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       const auth = request.headers.authorization ?? request.headers.authorize;
       const e = await lk.webhook(request.rawBody ?? '', typeof auth === 'string' ? auth : undefined);
       if (!e) fail(401, 'bad_signature', 'not a webhook signed by this LiveKit project');
-      await videoEvent(e!);
+      if (e!.egress) await broadcasts.egressEvent(e!.egress); // Track A · M5
+      else await videoEvent(e!);
       return { status: 200, body: { ok: true as const } };
     },
     muteSeat: async ({ params, body, request }) => {
@@ -369,6 +379,30 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       return { status: 200, body: { muted: await lk.mute(room.id, identity, want) } };
     },
     /* ---- end Track A · M4 ---- */
+
+    /* ---- Track A · M5 · the broadcast and recordings ---- */
+    broadcastStart: async ({ params, body, request }) => {
+      await host(request, params.id);
+      return { status: 202, body: { broadcast: await broadcasts.start(params.id, body) } };
+    },
+    broadcastStop: async ({ params, request }) => {
+      await host(request, params.id);
+      return { status: 202, body: { broadcast: await broadcasts.stop(params.id) } };
+    },
+    broadcastGet: async ({ params, request }) => {
+      await host(request, params.id);
+      return { status: 200, body: { broadcast: await broadcasts.get(params.id) } };
+    },
+    watchStream: async ({ params, reply }) => {
+      void reply.header('cache-control', 'public, max-age=0, s-maxage=5');
+      return { status: 200, body: await broadcasts.stream(params.id) };
+    },
+    recordings: async ({ params, request, reply }) => {
+      await host(request, params.id);
+      void reply.header('cache-control', 'private, no-store');
+      return { status: 200, body: { recordings: await broadcasts.recordings(params.id) } };
+    },
+    /* ---- end Track A · M5 ---- */
 
     watch: async ({ params, reply }) => {
       const room = await rooms.get(params.id);
@@ -575,6 +609,27 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     }
   }
   /* ---- end Track A · M4 ---- */
+
+  /* ---- Track A · M5 · the broadcast: LiveKit Egress composing the stage page ---- */
+  const storage = o.storage ?? storageService(env);
+  const broadcasts = broadcastService({
+    store,
+    rooms,
+    egress: o.egress ?? egressService(env, storage),
+    storage,
+    jobs,
+    caps,
+    clock,
+    appOrigin: env.APP_ORIGIN,
+    tailSec: env.ED_BROADCAST_TAIL_SEC,
+    log: app.log,
+  });
+  /* the show is over: the broadcast runs on for the result and the champion, then stops */
+  rooms.onChange((room, events) => {
+    if (events.some(([t]) => t === 'room.ended' || t === 'room.closed'))
+      void broadcasts.roomOver(room.id).catch((e) => app.log.error({ err: e, room: room.id }, 'broadcast stop'));
+  });
+  /* ---- end Track A · M5 ---- */
 
   app.addHook('onClose', async () => {
     await jobs.stop();
