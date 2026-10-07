@@ -25,6 +25,7 @@ import { createHub, type Hub } from './engine/hub';
 import { type MarketFeed, phoenixFeed, rehearsalOnlyFeed } from './integrations/phoenix';
 import { registerLive } from './realtime/gateway';
 /* ---- end Track A · M2 ---- */
+import type { LivekitEvent } from './integrations/livekit'; // Track A · M4
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -349,6 +350,26 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     },
     /* ---- end Track A · M2 ---- */
 
+    /* ---- Track A · M4 · video ---- */
+    livekitWebhook: async ({ request }) => {
+      const auth = request.headers.authorization ?? request.headers.authorize;
+      const e = await lk.webhook(request.rawBody ?? '', typeof auth === 'string' ? auth : undefined);
+      if (!e) fail(401, 'bad_signature', 'not a webhook signed by this LiveKit project');
+      await videoEvent(e!);
+      return { status: 200, body: { ok: true as const } };
+    },
+    muteSeat: async ({ params, body, request }) => {
+      await host(request, params.id);
+      const room = await rooms.get(params.id);
+      const s = room.seats.find((x) => x.code === params.seat);
+      if (!s) fail(404, 'no_seat', 'no such seat');
+      const want = [...(body.mic ? (['mic'] as const) : []), ...(body.camera ? (['camera'] as const) : [])];
+      if (!want.length) fail(400, 'nothing_to_mute', 'say what to mute: mic, camera or both');
+      const identity = s!.role === 'host' ? 'host:' + room.host : 'seat:' + s!.code;
+      return { status: 200, body: { muted: await lk.mute(room.id, identity, want) } };
+    },
+    /* ---- end Track A · M4 ---- */
+
     watch: async ({ params, reply }) => {
       const room = await rooms.get(params.id);
       void reply.header('cache-control', 'public, max-age=0, s-maxage=2');
@@ -499,6 +520,61 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   });
   app.decorate('hub', hub);
   /* ---- end Track A · M2 ---- */
+
+  /* ---- Track A · M4 · video: LiveKit's webhooks become the seats' video state ---- */
+  // LiveKit posts with this content type; the signature is over the exact bytes, so the raw body is kept.
+  app.addContentTypeParser('application/webhook+json', { parseAs: 'string' }, (req, body, done) => {
+    req.rawBody = String(body);
+    try {
+      done(null, JSON.parse(String(body) || '{}'));
+    } catch {
+      done(new ApiError(400, 'bad_json', 'the body is not JSON'), undefined);
+    }
+  });
+  const seenWebhooks = new Set<string>();
+  const lastVideoAt = new Map<string, number>();
+  /** participant left by their own choice (LiveKit's DisconnectReason CLIENT_INITIATED) */
+  const LEFT = 1,
+    DUPLICATE = 2,
+    REMOVED = 4,
+    ROOM_GONE = [5, 10];
+  async function videoEvent(e: LivekitEvent) {
+    /* LiveKit retries a webhook it thinks failed: each event counts once */
+    if (e.id) {
+      if (seenWebhooks.has(e.id)) return;
+      seenWebhooks.add(e.id);
+      if (seenWebhooks.size > 5000) seenWebhooks.delete(seenWebhooks.values().next().value!);
+    }
+    const room = await rooms.get(e.room).catch(() => null);
+    if (!room || ENDED.includes(room.state)) return;
+    const code = e.identity.startsWith('seat:')
+      ? e.identity.slice(5)
+      : e.identity.startsWith('host:')
+        ? room.seats.find((s) => s.role === 'host')?.code
+        : undefined;
+    if (!code || !room.seats.some((s) => s.code === code)) return;
+    /* webhooks can arrive out of order: an older one never overwrites a newer one */
+    const k = room.id + ':' + code;
+    if (e.at && e.at < (lastVideoAt.get(k) ?? 0)) return;
+    if (e.at) lastVideoAt.set(k, e.at);
+    switch (e.event) {
+      case 'participant_joined':
+        await rooms.media(room.id, code, { state: 'on' });
+        break;
+      case 'participant_left':
+        if (e.reason === DUPLICATE || ROOM_GONE.includes(e.reason)) return; // reconnected elsewhere, or the room closed
+        await rooms.media(room.id, code, { state: e.reason === LEFT || e.reason === REMOVED ? 'left' : 'dropped' });
+        break;
+      case 'participant_connection_aborted':
+        await rooms.media(room.id, code, { state: 'dropped' });
+        break;
+      case 'track_published':
+      case 'track_unpublished':
+        if (e.source) await rooms.media(room.id, code, { [e.source]: e.event === 'track_published' });
+        break;
+    }
+  }
+  /* ---- end Track A · M4 ---- */
 
   app.addHook('onClose', async () => {
     await jobs.stop();

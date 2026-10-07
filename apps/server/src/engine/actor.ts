@@ -411,6 +411,17 @@ export class RoomActor {
       case 'seat.ready':
         this.notice({ to: 'host' }, 'ready', `${name(seat)} is ready${data.again ? ' again' : ''}`, seat);
         break;
+      case 'seat.media': {
+        /* Track A · M4: the video connection, as LiveKit reports it */
+        const was = data.was as string | null;
+        if (data.state === 'left' && was !== 'left')
+          this.notice({ to: 'host' }, 'video.left', `${name(seat)} left the video`, seat);
+        else if (data.state === 'dropped' && was !== 'dropped')
+          this.notice({ to: 'host' }, 'video.dropped', `${name(seat)} dropped: the connection was lost`, seat);
+        else if (data.state === 'on' && (was === 'left' || was === 'dropped'))
+          this.notice({ to: 'host' }, 'video.back', `${name(seat)} is back on video`, seat);
+        break;
+      }
       case 'seat.left':
         this.notice({ to: 'host' }, 'left', `${name(seat)} left the room`, seat);
         if (data.live && seat) this.engine?.lockSeat(seat, 'Left the room');

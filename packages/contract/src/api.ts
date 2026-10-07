@@ -2,7 +2,7 @@
 // Host routes take the room's host token (Authorization: Bearer …); invitee routes take the pass token in the path.
 import { initContract } from '@ts-rest/core';
 import { z } from 'zod';
-import { admit, devices, drum, fieldSize, ledgerEvent, pass, passId, place, play, room, roomId, roomState, timing } from './domain';
+import { admit, devices, drum, fieldSize, ledgerEvent, pass, passId, place, play, room, roomId, roomState, seatCode, timing } from './domain';
 
 const c = initContract();
 
@@ -324,6 +324,26 @@ export const contract = c.router(
       responses: { 200: liveToken, ...errors },
     },
     /* ---- end Track A · M2 ---- */
+
+    /* ---- Track A · M4 · video ---- */
+    /** LiveKit's webhooks (participant joined, left, dropped; tracks published and unpublished), signed by LiveKit.
+     *  Not for browsers: LiveKit Cloud posts here (set the URL in the LiveKit project's settings). */
+    livekitWebhook: {
+      method: 'POST',
+      path: '/v1/livekit/webhook',
+      headers: z.object({ authorization: z.string().optional() }),
+      body: z.object({}).passthrough(),
+      responses: { 200: z.object({ ok: z.literal(true) }), 501: apiError, ...errors },
+    },
+    /** The host mutes a seat's microphone or camera. LiveKit lets the host mute, never unmute: the guest unmutes. */
+    muteSeat: {
+      method: 'POST',
+      path: '/v1/rooms/:id/seats/:seat/mute',
+      pathParams: z.object({ id: roomId, seat: seatCode }),
+      body: z.object({ mic: z.boolean().optional(), camera: z.boolean().optional() }),
+      responses: { 200: z.object({ muted: z.array(z.enum(['mic', 'camera'])) }), 501: apiError, ...errors },
+    },
+    /* ---- end Track A · M4 ---- */
 
     /* the watch link (anyone) */
     watch: {

@@ -632,6 +632,42 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     },
     /* ---- end Track A · M2 ---- */
 
+    /* ---- Track A · M4 · video ---- */
+    /** A seat's video connection changed (LiveKit's webhooks): connected, left or dropped, camera and mic on or off.
+     *  Only a change is written; the event carries what it was before, so the console can say "back" or "dropped". */
+    async media(
+      roomId: string,
+      code: string,
+      m: { state?: 'on' | 'left' | 'dropped'; camera?: boolean; mic?: boolean },
+    ): Promise<Room | null> {
+      const cur = (await get(roomId)).seats.find((s) => s.code === code)?.media;
+      const same =
+        (m.state === undefined || m.state === cur?.state) &&
+        (m.camera === undefined || m.camera === cur?.camera) &&
+        (m.mic === undefined || m.mic === cur?.mic);
+      if (same && cur) return null;
+      const { room } = await change(roomId, (room, emit) => {
+        const s = room.seats.find((x) => x.code === code);
+        if (!s) return;
+        const was = s.media?.state ?? null;
+        s.media = {
+          ...(s.media ?? { state: 'on' }),
+          ...(m.state ? { state: m.state } : {}),
+          ...(m.camera !== undefined ? { camera: m.camera } : {}),
+          ...(m.mic !== undefined ? { mic: m.mic } : {}),
+          at: clock(),
+        };
+        /* a seat that leaves the video drops its tracks with it */
+        if (s.media.state !== 'on') {
+          delete s.media.camera;
+          delete s.media.mic;
+        }
+        emit('seat.media', { seat: code, state: s.media.state, was, camera: s.media.camera ?? null, mic: s.media.mic ?? null });
+      });
+      return room;
+    },
+    /* ---- end Track A · M4 ---- */
+
     /** A verified venue fill, written to the room's ledger. */
     async appendVenue(roomId: string, type: string, data: Record<string, unknown>) {
       return locked(roomId, async () => append(await get(roomId), type, data));

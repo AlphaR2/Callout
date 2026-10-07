@@ -21,6 +21,31 @@ screen).
 
 ---
 
+## 7 Oct 2026 · Track A · M4 · video, server side
+
+- **LiveKit's webhooks** (`POST /v1/livekit/webhook`): the signature is checked (a JWT from the LiveKit project's key over
+  the body's SHA-256; a forged or altered body is refused), each event counts once (LiveKit retries), and an older event
+  never overwrites a newer one (they can arrive out of order).
+- **Each seat's video state is in the room** (`seat.media`, new in the contract): `on`, `left` (they closed it
+  themselves, or the host removed them), `dropped` (the connection was lost: any other LiveKit disconnect reason), and
+  whether the camera and the microphone are published. A change writes a `seat.media` ledger event (new in the
+  contract's event types) carrying what it was before. A seat that reconnects from another tab (LiveKit's "duplicate
+  identity") is not a departure.
+- **The host's console hears it** on the live socket: `room` frames with the seat's `media`, and notices `video.left`
+  ("Ada left the video"), `video.dropped` ("Ada dropped: the connection was lost") and `video.back`.
+- **The host mutes a seat** (`POST /v1/rooms/:id/seats/:seat/mute`, `{ mic, camera }`) through LiveKit's server API.
+  LiveKit lets an admin mute a published track but never unmute it: the guest unmutes themselves.
+- **To switch it on:** in the LiveKit project's settings, add the webhook URL `https://<server>/v1/livekit/webhook`.
+
+### Changed from the brief, and why
+
+| Brief | Now | Why |
+|---|---|---|
+| "track muted" webhooks | Camera and mic **published / unpublished** | LiveKit sends no webhook when a track is muted, only when it is published or unpublished. A muted-but-published mic is visible to the host's LiveKit client directly. |
+| Leaving the video and leaving the show | Kept apart: `seat.media` is the video; `pass.left` (M1) is still leaving the show | Closing a tab or losing Wi-Fi must not take a player out of the contest. |
+
+---
+
 ## 7 Oct 2026 · Track A · M2 · the engine and realtime
 
 The show now runs on the server. The host's browser no longer holds the Paper engine or the clock.
