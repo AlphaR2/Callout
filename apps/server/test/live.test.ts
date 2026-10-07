@@ -1,7 +1,7 @@
 // The live socket and the engine behind it, on PGlite, with the server's clock and the prices in the test's hands:
 // a seat sees only its own account, a restart mid-round loses no fill and keeps the clock, a Fours show runs heat by heat
 // with every bell the host's, and a retried command is answered without acting twice.
-import type { LiveFrame, ServerMessage } from '@earnduel/contract';
+import { type LiveFrame, serverMessage, type ServerMessage } from '@earnduel/contract';
 import { afterEach, describe, expect, test } from 'vitest';
 import type WebSocket from 'ws';
 import { buildApp } from '../src/app';
@@ -18,8 +18,11 @@ const book = (mid: number, size = 500) => ({
 });
 
 const cleanup: Array<() => Promise<void>> = [];
+const invalid: string[] = [];
 afterEach(async () => {
   while (cleanup.length) await cleanup.pop()!();
+  const bad = invalid.splice(0);
+  expect(bad, 'messages that do not match packages/contract/src/live.ts').toEqual([]);
 });
 
 /** a server on a database the test keeps (so it can "restart" on the same one), with the clock and prices in hand */
@@ -103,7 +106,13 @@ async function connect(s: Server, roomId: string, token: string) {
   const ws: WebSocket = await s.app.injectWS(`/v1/rooms/${roomId}/live?token=${encodeURIComponent(token)}`);
   const got: ServerMessage[] = [];
   let closedWith: number | null = null;
-  ws.on('message', (d) => got.push(JSON.parse(String(d))));
+  ws.on('message', (d) => {
+    const m = JSON.parse(String(d));
+    /* every message the server sends must match the contract the screens are built against */
+    const ok = serverMessage.safeParse(m);
+    if (!ok.success) invalid.push(JSON.stringify(ok.error.issues[0]) + ' in ' + String(d).slice(0, 200));
+    got.push(m);
+  });
   ws.on('close', (code) => (closedWith = code));
   const frames = (ch?: string) => got.filter((m): m is LiveFrame => m.t === 'frame' && (!ch || m.ch === ch));
   let n = 0;

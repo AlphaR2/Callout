@@ -363,7 +363,7 @@ export class RoomActor {
   roomChanged(room: Room, events: ReadonlyArray<readonly [string, Record<string, unknown>]> = []) {
     if (this.stopped) return;
     this.room = room;
-    this.push('room', room, { to: 'all' }, this.d.rooms.view(room, 'viewer'));
+    this.push('room', { room }, { to: 'all' }, { room: this.d.rooms.view(room, 'viewer') });
     this.push('clock', this.clock());
     this.lastClockAt = this.d.clock();
     this.sync();

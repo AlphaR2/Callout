@@ -21,6 +21,63 @@ screen).
 
 ---
 
+## 7 Oct 2026 · Track A · M2 · the engine and realtime
+
+The show now runs on the server. The host's browser no longer holds the Paper engine or the clock.
+
+- **`packages/paper`**: the founder's V7 Paper engine (`ed-paper-core.js`, `ed-paper-feed.js`) in TypeScript, with the
+  same rules: market orders filled after 250 ms at the worse of the arrival and due books, walking the levels; at most
+  25% of the visible side; the market's taker fee; the room's 5× cap, never above the market's maximum; brackets; the
+  15% drawdown lock counting open trades (the seat goes flat); flat at the close; ranked by realised profit after fees
+  (open P&L shown, never ranked); every event simulated. It is deterministic (the clock is injected, `tick()` drives
+  it), so tests, replays and the server run it the same way. 19 unit tests.
+- **The room actor** (`apps/server/src/engine`): one per live room, in memory. The clock is read from the room document
+  (the round's `from`/`to`, a paused round's time left), so the server's wall clock is the authority and a restart
+  keeps it right. When a round's time is up the actor closes it flat and hands the standings to the room service, which
+  writes the result, makes the cut (top 2 of each heat, the winner of the final) and opens a break. **Every bell is the
+  host's**: a break waits for the host, and nothing starts on its own (V7 audit C4).
+- **The show's rules in the room service:** a field of 8 plays two heats of four, then the final; 16 plays four heats,
+  two semi-finals, the final. `endRound`, the next heat's bell after a break, `pause` and `resume` live beside the M1
+  rules. REST (`/doors`, `/ring`, `/close`, `/admit`) and the socket's host commands call the same service.
+- **Durability:** every change to the accounts is an engine op, written in order to a new, private, hash-chained
+  table (`engine_ops`, migration `0001_engine_ops`) **before the order is acknowledged**; a snapshot every 2 s
+  (`room_docs`, kind `engine`). At start-up every live room is reloaded from its snapshot plus the ops after it: no fill
+  is lost and the clock is right (tested by restarting a server mid-round on the same database).
+- **The live socket** (`apps/server/src/realtime/gateway.ts`, `@fastify/websocket`): capability tokens, channels per
+  role, **a seat's account only to that seat** (tested, and every message in the tests is checked against the
+  contract), resume from `seq` (a buffer of the last 2,000 frames per room), one ack per command id (a retry is
+  answered, not repeated), heartbeats every 20 s, backpressure (a socket behind by 512 KB stops getting market frames;
+  by 4 MB it is closed to reconnect and resume). On a restart every socket is told `4012` (come back).
+- **Prices** (`apps/server/src/integrations/phoenix.ts`): one Phoenix socket per market, shared by every room trading
+  it, with backoff and the `SOL` → `SOL-PERP` retry; fees and maximum leverage from Phoenix's market list; Jupiter's
+  price as the independent check every 10 s. While Phoenix can't be reached the feed sends rehearsal prices, labelled
+  so, and **a room takes them only before its bell**. After the bell a missing book goes stale (15 s) and trading on
+  that market pauses. `ED_PAPER_FEED=rehearsal` uses rehearsal prices throughout (local runs, demos, the simulation).
+- **The simulation** (`apps/server/src/sim`): 16 bot seats (V7's momentum, fader and scalper) run a whole show through
+  REST and the socket: create, invite, seat, ready, let in, doors, the bell, four heats, two semi-finals, the final,
+  the host ringing every bell after a break. `pnpm --filter @earnduel/server sim` runs it in-process on a virtual clock
+  in seconds (also a test); `-- --url http://localhost:4000` runs it against a running server in real time.
+
+### Changed from V7, and why
+
+| V7 | Now | Why |
+|---|---|---|
+| The engine and clock in the host's tab, snapshots relayed over LiveKit data messages every 250 ms | On the server; the live socket sends frames as they change (market at most 4/s, accounts on every fill and every second while a position is open) | The plan's first rule. A hidden or busy host tab no longer stalls trading or the timer. |
+| Engine state kept in the host's browser storage to survive a reload (R420) | A snapshot every 2 s plus a journal of every op in Postgres | It survives a server restart, and no fill is lost between snapshots. |
+| Paper fills in the room's public ledger (`fill.paper`) | Fills stay in the private journal; the public ledger gets each round's result (`round.end`) | `GET /v1/rooms/:id/events` is public; a player's trades are never shown to another person. |
+| House bots inside the engine | Removed; the simulation drives real seats through the socket | The server's engine should only hold people's seats; the simulation tests the real path. |
+| Each round continued the same accounts | Each heat starts level: fresh accounts for its seats | Heats are compared to decide who goes through; a final between seats from different heats is fair only from the same start. |
+| Rounds after a break followed the run of show on their own | The host rings each one | V7 audit item C4. |
+| Uppercase engine messages ("NOT ENOUGH SIZE IN THE BOOK") | Sentence case, with a code (`depth_cap`, `leverage`, `trading_paused` …) | The screens show the server's words; a code lets them react without parsing text. |
+
+### Also
+
+- `@fastify/websocket` and `ws` added to the server; the server's `ED_PAPER_FEED` and `JUPITER_API_KEY` settings.
+- The lint errors that were already there are fixed: the control-character checks are intended (marked so), and two
+  needless assignments are gone. A missing `!` in a venue test made the server's typecheck fail; fixed.
+
+---
+
 ## 7 Oct 2026 · Track A · M2 · the live contract
 
 Branch `Codeindeed/track-a` (from `Codeindeed/framework-port`). The WebSocket messages in

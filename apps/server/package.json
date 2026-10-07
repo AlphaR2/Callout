@@ -10,7 +10,8 @@
     "db:generate": "drizzle-kit generate",
     "lint": "eslint src test",
     "typecheck": "tsc -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "sim": "tsx --env-file-if-exists=.env src/sim/cli.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",
