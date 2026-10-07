@@ -77,10 +77,15 @@ const mergeCandles = (old: MarketState | undefined, next: MarketState): MarketSt
 
 export function connectLive(roomId: string, token: string): LiveHandle {
   const store = createStore<LiveState>(() => ({ ...empty(), status: 'connecting' }));
+  /* a command waits for its ack across a reconnect: it is re-sent with the same id once the socket is back, and the
+     server answers a known id from its memory instead of acting twice (no doubled order on a flaky line) */
   const pending = new Map<
     string,
-    { resolve: () => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }
+    { resolve: () => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout>; wire: string }
   >();
+  /* when a frame (or a pong) last arrived: a socket that has gone quiet is dead even if the browser has not noticed */
+  let lastAt = Date.now();
+  let watchdog: ReturnType<typeof setInterval> | null = null;
   let ws: WebSocket | null = null;
   let attempts = 0;
   let everOpened = false;
@@ -98,12 +103,16 @@ export function connectLive(roomId: string, token: string): LiveHandle {
     }
     ws.onopen = () => {
       attempts = 0;
+      lastAt = Date.now();
       const { seq } = store.getState();
       if (everOpened && seq) ws?.send(JSON.stringify({ t: 'resume', after: seq }));
       everOpened = true;
-      ping = setInterval(() => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ t: 'ping' })), 20_000);
+      /* commands that were in flight when the line dropped go again, with the same id */
+      for (const [, p] of pending) ws?.send(p.wire);
+      ping = setInterval(() => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ t: 'ping' })), 15_000);
     };
     ws.onmessage = (ev) => {
+      lastAt = Date.now();
       let raw: unknown;
       try {
         raw = JSON.parse(String(ev.data));
@@ -178,12 +187,7 @@ export function connectLive(roomId: string, token: string): LiveHandle {
     ws.onclose = (event) => {
       if (ping) clearInterval(ping);
       ping = null;
-      for (const [, p] of pending) {
-        clearTimeout(p.timer);
-        p.reject(new Error('The connection dropped before the server answered. Try again.'));
-      }
-      pending.clear();
-      if (closed) return;
+      if (closed) return failPending('The connection closed before the server answered.');
       if (
         [
           LIVE_CLOSE.badToken,
@@ -195,6 +199,7 @@ export function connectLive(roomId: string, token: string): LiveHandle {
         ].some((code) => code === event.code)
       ) {
         closed = true;
+        failPending('The connection closed before the server answered.');
         store.setState({
           status: 'closed',
           closeReason:
@@ -220,27 +225,69 @@ export function connectLive(roomId: string, token: string): LiveHandle {
       retry = setTimeout(open, wait);
     };
   }
+  function failPending(why: string) {
+    for (const [, p] of pending) {
+      clearTimeout(p.timer);
+      p.reject(new Error(why));
+    }
+    pending.clear();
+  }
+  /* reconnect now instead of waiting out the backoff (the network came back, or the page came back to the front) */
+  function reconnectNow() {
+    if (closed || (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING))) return;
+    if (retry) clearTimeout(retry);
+    retry = null;
+    attempts = 0;
+    open();
+  }
+  const onOnline = () => reconnectNow();
+  const onOffline = () => {
+    if (!closed && everOpened) store.setState({ status: 'reconnecting' });
+  };
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') reconnectNow();
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    document.addEventListener('visibilitychange', onVisible);
+    /* the server sends something at least every 20 s (frames, heartbeats, pongs to our 15 s pings): 40 s of silence on an
+       open socket means it is dead (a Wi-Fi switch, a sleeping laptop); close it so the reconnect path runs */
+    watchdog = setInterval(() => {
+      if (ws && ws.readyState === WebSocket.OPEN && Date.now() - lastAt > 40_000) ws.close();
+    }, 5_000);
+  }
+
   open();
 
   return {
     store,
     send(cmd, args) {
       return new Promise<void>((resolve, reject) => {
-        if (!ws || ws.readyState !== WebSocket.OPEN)
-          return reject(new Error('Not connected to the show yet. Try again in a moment.'));
+        if (closed) return reject(new Error('This connection is closed.'));
+        if (!everOpened) return reject(new Error('Not connected to the show yet. Try again in a moment.'));
         const id = crypto.randomUUID();
+        const wire = JSON.stringify({ t: 'cmd', id, cmd, args });
         const timer = setTimeout(() => {
           pending.delete(id);
-          reject(new Error('The server did not answer in time. Try again.'));
-        }, 8_000);
-        pending.set(id, { resolve, reject, timer });
-        ws.send(JSON.stringify({ t: 'cmd', id, cmd, args }));
+          reject(new Error('The server did not answer in time. Check your connection: it may still go through.'));
+        }, 12_000);
+        pending.set(id, { resolve, reject, timer, wire });
+        /* sent now if the socket is open; otherwise it goes the moment the socket is back (onopen) */
+        if (ws && ws.readyState === WebSocket.OPEN) ws.send(wire);
       });
     },
     close() {
       closed = true;
       if (retry) clearTimeout(retry);
       if (ping) clearInterval(ping);
+      if (watchdog) clearInterval(watchdog);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('online', onOnline);
+        window.removeEventListener('offline', onOffline);
+        document.removeEventListener('visibilitychange', onVisible);
+      }
+      failPending('The connection was closed.');
       ws?.close();
     },
   };

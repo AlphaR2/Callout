@@ -222,7 +222,7 @@ export const health = z.object({
 
 /* ---- Track A · M2 ---- */
 /** A room capability for the live socket (packages/contract/src/live.ts), with when it expires. */
-export const liveToken = z.object({ token: z.string(), role: z.enum(['viewer', 'stage']), exp: z.number() });
+export const liveToken = z.object({ token: z.string(), role: z.enum(['viewer', 'stage', 'seat']), exp: z.number() });
 /* ---- end Track A · M2 ---- */
 
 /* ---- Track A · M5 ---- */
@@ -420,6 +420,15 @@ export const contract = c.router(
     stageToken: {
       method: 'POST',
       path: '/v1/rooms/:id/stage-token',
+      pathParams: roomParams,
+      body: empty,
+      responses: { 200: liveToken, ...errors },
+    },
+    /** A host who plays (`hostPlays`) trades their own seat, C-01, from the console: a seat capability for that seat only,
+     *  so their account, orders and ranking go through exactly the same rules as a guest's. */
+    hostSeatToken: {
+      method: 'POST',
+      path: '/v1/rooms/:id/host-seat-token',
       pathParams: roomParams,
       body: empty,
       responses: { 200: liveToken, ...errors },

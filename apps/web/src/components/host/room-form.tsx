@@ -1,6 +1,6 @@
 'use client';
 // Step 1 · The room: New contest, and the same form to edit it before the bell (V7 audit A1, A2).
-// Where it trades comes first; then the show (field and times, as real choices, not a drum); who the host is in it;
+// Where it trades comes first; then the show on the drum (venue, field and times; the user's call: the drum stays); who the host is in it;
 // when; where; the sponsor. The run of show and the on-air title follow every change.
 import { useQuery } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
@@ -12,8 +12,9 @@ import { TitleCard } from '@/components/show/title-card';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { FieldShell, TextField, inputClass } from '@/components/ui/field';
-import { Notice, Pill, Skeleton } from '@/components/ui/misc';
+import { Notice, Skeleton } from '@/components/ui/misc';
 import { OptionCards } from '@/components/ui/option-cards';
+import { Drum } from '@/components/ui/drum';
 import { Segmented } from '@/components/ui/segmented';
 import { Modal } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
@@ -385,47 +386,10 @@ function RoomFormBody({ room }: { room?: Room }) {
             />
           )}
           {venueRoom && !editing && (
-            <div className="flex flex-col gap-3 rounded-card border border-ink-700 bg-ink-950 p-4">
-              <Eyebrow tone="muted">The venue</Eyebrow>
-              {venues.isLoading ? (
-                <p className="text-[14px] text-ink-500">Loading the venues…</p>
-              ) : venueList.length === 0 ? (
-                <p className="text-[14px] text-ink-300">No venue is connected to this server yet.</p>
-              ) : (
-                <OptionCards
-                  label="The venue"
-                  value={venue?.id ?? ''}
-                  onChange={(v) => set('venue', v)}
-                  columns={2}
-                  options={venueList.map((v) => ({
-                    value: v.id,
-                    title: (
-                      <span className="flex items-center gap-2">
-                        <span
-                          aria-hidden
-                          className="grid size-6 place-items-center rounded-md bg-ink-700 font-mono text-[12px] font-bold text-paper"
-                        >
-                          {v.brand.letter}
-                        </span>
-                        {v.name}
-                      </span>
-                    ),
-                    body: `${v.blurb} ${v.fundsLine}.`,
-                    disabled: v.status !== 'ready',
-                    disabledReason: v.note ?? 'Waiting for the partner.',
-                    aside:
-                      v.status !== 'ready' ? (
-                        <Pill tone="amber">Soon</Pill>
-                      ) : v.dev ? (
-                        <Pill tone="violet">Developers only</Pill>
-                      ) : null,
-                  }))}
-                />
-              )}
-              <p className="text-[14px] text-ink-300">
-                You host a venue contest and do not trade: each player makes their venue account in their own setup.
-              </p>
-            </div>
+            <p className="text-[14px] text-ink-300">
+              Choose the venue on the drum below (a partner that is not ready yet is greyed). You host a venue contest
+              and do not trade: each player makes their venue account in their own setup.
+            </p>
           )}
         </Section>
 
@@ -438,56 +402,69 @@ function RoomFormBody({ room }: { room?: Room }) {
           }
           id="the-show"
         >
-          <div className="grid gap-5 rounded-card border border-ink-700 bg-ink-900 p-4 sm:p-5">
-            <FieldShell
-              id="field"
-              label="Field"
-              aside={fixedField ? 'fixed' : `${fieldText(d.size)} · ${rounds} round${rounds === 1 ? '' : 's'}`}
-            >
-              {fixedField ? (
-                <LockedLine
-                  value={fieldText(d.size)}
-                  why="fixed once the room exists · start a new contest for another size"
-                />
-              ) : (
-                <Segmented
-                  label="Field"
-                  value={String(d.size)}
-                  onChange={(v) => set('size', Number(v))}
-                  options={DRUM_VALUES.field.map((n) => ({ value: String(n), label: n === 1 ? 'Solo' : String(n) }))}
-                />
-              )}
-            </FieldShell>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <FieldShell id="pre" label="Pre-show" aside="before the first bell">
-                <Segmented
-                  size="sm"
-                  label="Pre-show minutes"
-                  value={String(d.preshowMin)}
-                  onChange={(v) => set('preshowMin', Number(v))}
-                  options={minutes(DRUM_VALUES.preshowMin, 'None')}
-                />
-              </FieldShell>
-              <FieldShell id="round" label="Round" aside="each round">
-                <Segmented
-                  size="sm"
-                  label="Round minutes"
-                  value={String(d.roundMin)}
-                  onChange={(v) => set('roundMin', Number(v))}
-                  options={minutes(DRUM_VALUES.roundMin)}
-                />
-              </FieldShell>
-            </div>
-            <FieldShell id="break" label="Break" aside={rounds > 1 ? 'between rounds' : 'one round: no breaks'}>
-              <Segmented
-                size="sm"
-                label="Break minutes"
-                value={String(d.breakMin)}
-                onChange={(v) => set('breakMin', Number(v))}
-                options={minutes(DRUM_VALUES.breakMin, 'None').map((o) => ({ ...o, disabled: rounds < 2 }))}
-              />
-            </FieldShell>
-          </div>
+          {/* the drum (V7's cryptex, kept as the place a show is set up): the venue beside the format, then the field and times */}
+          <Drum
+            onRefuse={(why) => toast.info(why)}
+            columns={[
+              ...(venueRoom
+                ? [
+                    {
+                      key: 'venue',
+                      label: 'Venue',
+                      child: true,
+                      value: venue?.id ?? '',
+                      onChange: (v: string) => set('venue', v),
+                      ...(editing
+                        ? { locked: 'The venue is fixed once the room exists: players’ accounts are made there' }
+                        : {}),
+                      values: venueList.map((v) => ({
+                        value: v.id,
+                        label: v.name,
+                        ...(v.status !== 'ready'
+                          ? { off: `${v.name} is not ready yet: ${v.note ?? 'waiting for the partner'}`, tag: 'Soon' }
+                          : {}),
+                      })),
+                    },
+                  ]
+                : []),
+              {
+                key: 'field',
+                label: 'Field',
+                value: String(d.size),
+                onChange: (v: string) => set('size', Number(v)),
+                ...(fixedField
+                  ? { locked: 'The field is fixed once the room exists: start a new contest for another size' }
+                  : {}),
+                values: DRUM_VALUES.field.map((n) => ({ value: String(n), label: n === 1 ? 'Solo' : String(n) })),
+              },
+              {
+                key: 'pre',
+                label: 'Pre-show',
+                value: String(d.preshowMin),
+                onChange: (v: string) => set('preshowMin', Number(v)),
+                values: minutes(DRUM_VALUES.preshowMin, 'None'),
+              },
+              {
+                key: 'round',
+                label: 'Round',
+                value: String(d.roundMin),
+                onChange: (v: string) => set('roundMin', Number(v)),
+                values: minutes(DRUM_VALUES.roundMin),
+              },
+              {
+                key: 'break',
+                label: 'Break',
+                value: String(d.breakMin),
+                onChange: (v: string) => set('breakMin', Number(v)),
+                ...(rounds < 2 ? { locked: 'One round: no breaks' } : {}),
+                values: minutes(DRUM_VALUES.breakMin, 'None'),
+              },
+            ]}
+          />
+          <p className="text-[13px] text-ink-500">
+            Spin a drum, tap a value or use the arrow keys · {fieldText(d.size)} · {rounds} round
+            {rounds === 1 ? '' : 's'}
+          </p>
           <RunOfShow plan={plan} />
         </Section>
 

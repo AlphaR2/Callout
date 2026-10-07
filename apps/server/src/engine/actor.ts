@@ -416,7 +416,7 @@ export class RoomActor {
     if (changedPlay) for (const c of this.conns) c.send(this.hello(c));
     /* a revoked pass's desk closes */
     for (const c of this.conns)
-      if (c.role === 'seat') {
+      if (c.role === 'seat' && c.identity !== 'seat:host') {
         const p = room.passes.find((x) => 'seat:' + x.id === c.identity);
         if (!p || p.status === 'revoked') {
           this.conns.delete(c);
@@ -424,7 +424,8 @@ export class RoomActor {
         }
       }
     /* seats whose state changed see it at once */
-    for (const s of room.seats) if (s.role === 'player') this.urgent.add(s.code);
+    for (const s of room.seats)
+      if (s.role === 'player' || (s.role === 'host' && room.hostPlays)) this.urgent.add(s.code);
     if (this.over) this.flushStandings(this.d.clock(), true);
   }
 

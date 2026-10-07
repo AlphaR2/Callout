@@ -56,3 +56,20 @@ test.each([LIVE_CLOSE.restart, LIVE_CLOSE.tooSlow, 1006])('transient close %s st
   expect(Socket.instances).toHaveLength(2);
   expect(live!.store.getState().status).toBe('reconnecting');
 });
+
+test('a command in flight when the line drops is sent again with the same id after the reconnect, and resolves', async () => {
+  const first = open();
+  const done = live!.send('order', { kind: 'market', sym: 'SOL', side: 'buy', usd: 1000, leverage: 2 });
+  expect(first.send).toHaveBeenCalledTimes(1);
+  const wire = first.send.mock.calls[0]![0] as string;
+  const { id } = JSON.parse(wire) as { id: string };
+  first.onclose!({ code: 1006 });
+  vi.advanceTimersByTime(2_000);
+  const second = Socket.instances[1]!;
+  second.onopen!();
+  expect(second.send).toHaveBeenCalledWith(wire); // the same command, the same id: the server answers it, never twice
+  (second as unknown as { onmessage: (e: { data: string }) => void }).onmessage({
+    data: JSON.stringify({ t: 'ack', id, ok: true }),
+  });
+  await expect(done).resolves.toBeUndefined();
+});

@@ -255,3 +255,70 @@ describe('a restart', () => {
     );
   });
 });
+
+describe('a host who plays', () => {
+  test('is in the field at the bell, trades seat C-01 from the console, and sees only their own account', async () => {
+    const s = await server();
+    const made = await s.call('POST', '/v1/rooms', {
+      name: 'Host Plays',
+      play: 'paper',
+      size: 2,
+      hostPlays: true,
+      drum: { roundMin: 10, breakMin: 0, preshowMin: 0 },
+    });
+    const id = made.body.room.id as string,
+      H = made.body.hostToken as string;
+    const inv = (await s.call('POST', `/v1/rooms/${id}/invites`, { name: 'Ada' }, H)).body;
+    const tok = inv.link.split('/pass/')[1];
+    await s.call('POST', `/v1/invites/${tok}/join`);
+    const ada = (await s.call('POST', `/v1/invites/${tok}/ready`, { camera: true, mic: true })).body;
+    await s.call('POST', `/v1/rooms/${id}/doors`, {}, H);
+    await s.call('POST', `/v1/rooms/${id}/admit-all`, {}, H);
+    await s.call('POST', `/v1/rooms/${id}/ring`, {}, H);
+    await settle();
+
+    const room = (await s.call('GET', `/v1/rooms/${id}`, undefined, H)).body.room;
+    expect(room.heats[0].seats).toEqual(['C-01', ada.pass.seat]);
+
+    const t = await s.call('POST', `/v1/rooms/${id}/host-seat-token`, {}, H);
+    expect(t.status).toBe(200);
+    expect(t.body.role).toBe('seat');
+    s.price(100);
+    const me = await connect(s, id, t.body.token);
+    expect(me.hello).toMatchObject({ role: 'seat', seat: 'C-01' });
+    expect(me.hello!.snapshot.account!.seat).toBe('C-01');
+    const A = await connect(s, id, ada.seatToken);
+    const c = me.cmd('order', { sym: 'SOL', side: 'buy', usd: 2000, leverage: 2 });
+    await settle();
+    await s.tick(300);
+    expect((await me.ack(c, s)).ok).toBe(true);
+    for (let i = 0; i < 6; i++) await s.tick(250);
+    expect(new Set(me.frames('account').map((f) => (f.data as { seat: string }).seat))).toEqual(new Set(['C-01']));
+    expect(A.frames('account').every((f) => (f.data as { seat: string }).seat === ada.pass.seat)).toBe(true);
+  });
+
+  test('a host-only room has no host seat, and a seat token for C-01 from another room is refused', async () => {
+    const s = await server();
+    const made = await s.call('POST', '/v1/rooms', {
+      name: 'Host Only',
+      play: 'paper',
+      size: 2,
+      drum: { roundMin: 10 },
+    });
+    const t = await s.call('POST', `/v1/rooms/${made.body.room.id}/host-seat-token`, {}, made.body.hostToken);
+    expect(t.status).toBe(409);
+    expect(t.body.error.code).toBe('host_not_playing');
+    const other = await s.call('POST', '/v1/rooms', {
+      name: 'Other',
+      play: 'paper',
+      size: 2,
+      hostPlays: true,
+      drum: { roundMin: 10 },
+    });
+    const theirs = (await s.call('POST', `/v1/rooms/${other.body.room.id}/host-seat-token`, {}, other.body.hostToken))
+      .body.token;
+    const wrong = await connect(s, made.body.room.id, theirs);
+    await settle(20);
+    expect(wrong.closed()).toBe(4001);
+  });
+});

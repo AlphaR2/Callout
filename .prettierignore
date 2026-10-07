@@ -4,3 +4,11 @@ venues/reference/
 docs/venues/
 packages/contract/fixtures/
 .context/
+
+# the old single-file app and its build output (reference only, not part of the rework)
+work/
+home/
+public/
+public-pass/
+.tmp/
+.venv/

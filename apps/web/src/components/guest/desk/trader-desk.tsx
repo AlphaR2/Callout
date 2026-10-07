@@ -1,6 +1,6 @@
 'use client';
 // The trader's desk (Paper): the market and chart, the order ticket, this seat's own account, where they stand, their
-// camera, and what happened. On a phone it becomes tabs: Terminal · Show · Activity · Seat · Rules.
+// camera, and what happened: the terminal is the main screen and a tab bar (every size) opens Show · Activity · Seat · Rules.
 // Connected with the seat's own token: the server sends this seat its own account and nobody else's.
 import { Activity, BookOpen, CandlestickChart, Trophy, UserRound } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -20,12 +20,14 @@ import { AccountCard, BoutCard, DeskTabs } from './desk-panels';
 import { OrderTicket } from './order-ticket';
 import { PriceChart } from './price-chart';
 
-type PhoneTab = 'terminal' | 'show' | 'activity' | 'seat';
+type DeskTab = 'terminal' | 'show' | 'activity' | 'seat';
 
-export function TraderDesk({ v, token }: { v: InviteView; token: string }) {
+/** `host`: a host who plays (C-01) trades from their console: no Leave (they run the show) and no seat camera (the console
+ *  already publishes theirs); `onBack` returns to the console. */
+export function TraderDesk({ v, token, host }: { v: InviteView; token: string; host?: { onBack: () => void } }) {
   const { live, send } = useLive(v.room.id, v.seatToken ?? null);
   const [now, setNow] = useState(() => Date.now());
-  const [tab, setTab] = useState<PhoneTab>('terminal');
+  const [tab, setTab] = useState<DeskTab>('terminal');
   const [rules, setRules] = useState(false);
   const [sym, setSym] = useState<string | null>(null);
   useEffect(() => {
@@ -74,7 +76,13 @@ export function TraderDesk({ v, token }: { v: InviteView; token: string }) {
           <Button size="sm" className="hidden sm:inline-flex" onClick={() => setRules(true)}>
             Rules
           </Button>
-          <LeaveButton v={v} token={token} />
+          {host ? (
+            <Button size="sm" onClick={host.onBack}>
+              ← Console
+            </Button>
+          ) : (
+            <LeaveButton v={v} token={token} />
+          )}
         </div>
       </div>
     </header>
@@ -206,8 +214,9 @@ export function TraderDesk({ v, token }: { v: InviteView; token: string }) {
           ]}
         />
       </section>
-      <SeatCamera roomId={v.room.id} seatToken={v.seatToken ?? null} name={v.pass.name} seat={seat} onAir={onAir} />
-      <ActivityPanel v={v} live={live} />
+      {!host && (
+        <SeatCamera roomId={v.room.id} seatToken={v.seatToken ?? null} name={v.pass.name} seat={seat} onAir={onAir} />
+      )}
     </div>
   );
 
@@ -225,48 +234,55 @@ export function TraderDesk({ v, token }: { v: InviteView; token: string }) {
               : 'Connecting to the show…')}
         </div>
       )}
-      {/* desktop and tablet: everything at once */}
-      <main
-        id="main"
-        className="hidden flex-1 gap-4 p-4 md:grid md:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_360px_320px]"
-      >
-        {terminal}
-        <div className="flex flex-col gap-4">
-          {showCol}
-          <div className="xl:hidden">{rail}</div>
-        </div>
-        <div className="hidden xl:block">{rail}</div>
-      </main>
-      {/* phone: one thing at a time */}
-      <main className="flex flex-1 flex-col gap-4 p-3 pb-24 md:hidden">
+      {/* every size has one main screen (the terminal) and a tab bar for the rest (the user, 7 Oct: "a main screen, and a tab
+          to see other functionalities as screens"). On a desktop the terminal screen also holds the ticket, the account,
+          and a slim column with only the standing and the camera. */}
+      <main id="main" className="flex flex-1 flex-col gap-4 p-3 pb-28 md:p-4 md:pb-28">
         {tab === 'terminal' && (
           <>
-            {terminal}
-            {isPaper && (
-              <OrderTicket
-                market={market}
-                account={live.account}
-                tradingOpen={tradingOpen}
-                closedWhy={closedWhy}
-                send={send}
-              />
-            )}
+            <div className="hidden gap-4 md:grid md:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_360px_300px]">
+              {terminal}
+              <div className="flex flex-col gap-4">
+                {showCol}
+                <div className="xl:hidden">{rail}</div>
+              </div>
+              <div className="hidden xl:block">{rail}</div>
+            </div>
+            <div className="flex flex-col gap-4 md:hidden">
+              {terminal}
+              {isPaper && (
+                <OrderTicket
+                  market={market}
+                  account={live.account}
+                  tradingOpen={tradingOpen}
+                  closedWhy={closedWhy}
+                  send={send}
+                />
+              )}
+            </div>
           </>
         )}
         {tab === 'show' && (
-          <>
-            {showCol}
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+            <BoutCard pos={pos} offset={live.offset} account={live.account} standings={live.standings} seat={seat} />
             <section className="rounded-card border border-ink-700 bg-ink-900 p-4">
               <StandingsBoard rows={live.standings?.rows ?? []} me={seat} compact />
             </section>
-          </>
+          </div>
         )}
-        {tab === 'activity' && <ActivityPanel v={v} live={live} />}
-        {tab === 'seat' && rail}
+        {tab === 'activity' && (
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+            <ActivityPanel v={v} live={live} />
+          </div>
+        )}
+        {tab === 'seat' && <div className="mx-auto flex w-full max-w-xl flex-col gap-4">{rail}</div>}
       </main>
       <nav
         aria-label="Desk"
-        className="fixed inset-x-0 bottom-0 z-[var(--ed-z-chrome)] grid grid-cols-5 border-t border-ink-700 bg-ink-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className={cn(
+          'fixed inset-x-0 bottom-0 z-[var(--ed-z-chrome)] grid grid-cols-5 border-t border-ink-700 bg-ink-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur',
+          'md:inset-x-auto md:bottom-4 md:left-1/2 md:w-[520px] md:-translate-x-1/2 md:rounded-2xl md:border md:pb-0 md:shadow-2xl',
+        )}
       >
         {(
           [

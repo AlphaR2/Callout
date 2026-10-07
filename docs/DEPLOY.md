@@ -63,8 +63,31 @@ above locally before pushing and deploying. A local passing build does not test 
 Railway supplies `PORT`; the app binds `0.0.0.0`. Drizzle migrations run at startup from `apps/server/drizzle/`.
 pg-boss creates queues in the same Postgres database. Production does not need a filesystem volume. Back up the
 database before future schema changes. Keep `ROOM_SIGNING_SECRET` stable to preserve existing capabilities.
-Leave `ED_NO_LIMITS` and `ED_ALLOW_UNSIGNED_VENUES` unset. Optional: `JUPITER_API_KEY` for the independent price check
+Leave `ED_NO_LIMITS` and `ED_ALLOW_UNSIGNED_VENUES` unset. `TRUST_PROXY_HOPS` defaults to 1 (Railway's proxy); raise it only if another proxy (a CDN) sits in front, or callers can fake their address past the limits. Optional: `JUPITER_API_KEY` for the independent price check
 and `SENTRY_DSN` for server errors. All variables are listed in `apps/server/.env.example`.
+
+## 2b. Render instead of Railway
+
+The server runs on Render the same way: one always-on Node web service, from the repository root.
+
+1. Database: Render Postgres (**Basic**, not Free: a free database is deleted after 30 days) in the same region as the
+   server, or Neon. On Render use the database's **Internal** URL.
+2. New → Web Service → the repository → branch `Codeindeed/framework-port`. Root Directory empty (the root), Runtime
+   Node, Region nearest the players (Frankfurt for West Africa and Europe), Instance **Starter or above**: a Free
+   instance sleeps after 15 idle minutes, which drops every socket and the rooms in memory.
+3. Build command (with `NODE_ENV=production` set, a plain install skips the build tools, so the install overrides it):
+
+   ```bash
+   corepack enable && corepack prepare pnpm@11.22.0 --activate && NODE_ENV=development pnpm install --frozen-lockfile && pnpm turbo run build --filter=@earnduel/server
+   ```
+
+4. Start command `node apps/server/dist/index.js`; Health Check Path `/v1/health`; one instance, no autoscaling;
+   Auto-Deploy **off** (deploy between shows: during a deploy Render briefly runs the old and new instance together).
+5. Variables: the table in section 2, with `DATABASE_URL` from the Render database. Render sets `PORT`. `.node-version`
+   gives Node 24. `TRUST_PROXY_HOPS` stays 1; if hosts on different networks are refused as one address by the room
+   limits, a second proxy sits in front: set it to 2.
+6. The server's address is `https://<name>.onrender.com` (or a custom domain): it is the web app's
+   `NEXT_PUBLIC_API_URL` and the LiveKit webhook's origin.
 
 ## 3. Vercel web app
 

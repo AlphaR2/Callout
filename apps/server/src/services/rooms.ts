@@ -570,9 +570,14 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
         const inn = new Set(
           room.passes.filter((p) => p.status !== 'revoked' && p.admit?.state === 'admitted').map((p) => p.id),
         );
-        const players = room.seats.filter(
-          (s) => s.role === 'player' && ['joined', 'ready'].includes(s.state) && !!s.pass && inn.has(s.pass),
-        );
+        /* a host who plays (hostPlays) is one of the field, first, in their own seat; everyone else came in through the door */
+        const own = room.hostPlays ? room.seats.find((s) => s.role === 'host') : undefined;
+        const players = [
+          ...(own ? [own] : []),
+          ...room.seats.filter(
+            (s) => s.role === 'player' && ['joined', 'ready'].includes(s.state) && !!s.pass && inn.has(s.pass),
+          ),
+        ];
         const now = clock();
         room.state = 'live';
         room.bellAt = now;

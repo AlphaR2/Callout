@@ -21,6 +21,57 @@ screen).
 
 ---
 
+## 7 Oct 2026 · Deploying the server on Render, and the fixes from the first full run
+
+- **Render as well as Railway.** `docs/DEPLOY.md` section 2b deploys the server to Render: one always-on web service
+  from the repository root (a Free instance sleeps and drops every room, so Starter or above), auto-deploy off so a
+  deploy never lands mid-show. The install forces the build tools in, because `NODE_ENV=production` would skip them.
+- **Webhooks answered 415 again, fixed.** The routes had been moved into a plugin scope to quiet a Fastify warning; a
+  scope copies the body parsers when it is made, so LiveKit's `application/webhook+json` parser, added later, never
+  reached the webhook routes. The routes are back on the app; the warning (FSTWRN004) is harmless.
+- **`trustProxy` as a function.** Fastify's types take no number there; the function trusts the same hops.
+- **The drum** keeps whether a finger is dragging in state, not in a ref read while drawing (lint).
+
+---
+
+## 7 Oct 2026 · The host's mic, a stronger connection, loading and scrolling
+
+- **The host's mic and camera:** the console joined the video room without publishing anything, so the host could not be
+  heard or seen on the broadcast. The console now has Mic and Camera switches (off until the host turns them on); the
+  stage page already plays the room's audio, so the host's voice reaches the broadcast.
+- **A stronger connection** (`apps/web/src/lib/live.ts`):
+  - **No doubled orders on a flaky line:** a command in flight when the connection drops is no longer failed; it is
+    re-sent with the **same id** once the socket is back, and the server answers a known id from its memory instead of
+    acting twice. It still fails after 12 s, saying it may yet go through. Test: "a command in flight…".
+  - **A dead socket is noticed:** pings every 15 s, and 40 s with nothing from the server closes the socket so the
+    reconnect runs (a Wi-Fi switch or a sleeping laptop used to leave a frozen desk).
+  - **Back at once:** the browser's `online` event and the page coming back to the front reconnect immediately instead
+    of waiting out the backoff.
+- **Loading and scrolling:** every route has a loading screen in the shape of the page that is coming (`loading.tsx`
+  for the start, New contest, the host's room, the trader's desk and the watch page; the broadcast page loads blank, so
+  a skeleton never goes on air); skeletons shimmer; an error screen with Try again and a not-found page; smooth
+  scrolling, a short fade as each screen arrives, and a stable scrollbar gutter (all off under reduced motion).
+
+## 7 Oct 2026 · Review corrections (after the M0–M5 integration)
+
+- **A host who plays now plays.** "Play · I take a seat" made seat C-01 but the bell only seated players who came in
+  through a pass, and the console had no terminal. Now the bell puts the host's seat in the field first; the host asks
+  for a seat capability for C-01 (`POST /v1/rooms/:id/host-seat-token`, host only, refused with `host_not_playing` in a
+  host-only room); the live socket accepts it only for this room's own host when `hostPlays` is set; and the console's
+  **My terminal** opens the same trader desk a guest gets (no Leave, no second camera). Their account, orders and
+  ranking go through exactly the guests' rules. Tests: `live.test.ts` · "a host who plays".
+- **The drum is back** (the owner's call): New contest sets the show on the drum (V7's cryptex): the venue (when the
+  format is a venue; a partner that is not ready is greyed, tagged Soon and refused with its reason), the field, the
+  pre-show, the round and the break. Drag, wheel or trackpad, tap, or the arrow keys. `components/ui/drum.tsx`.
+- **The trader's tab bar on every size** (the owner's direction: one main screen, the rest as screens): the terminal is
+  the main screen; Show, Activity, Seat and Rules are tabs on desktop too (a floating bar), not only on a phone.
+- **Security:** the server trusts exactly `TRUST_PROXY_HOPS` proxies (default 1, Railway's) instead of every
+  `X-Forwarded-For` hop, so a caller can no longer fake their address past the per-address limits. Production now
+  refuses to start with NectarFi configured but no `EARNDUEL_SIGNING_KEYS` (a key made at start-up would change on every
+  restart and break every launch token the venue holds).
+- **Open, for the owner:** fields of 8 and 16 play heats of four (V7's show halved the field each round); every round
+  after a break waits for the host's bell; each heat starts with fresh balances. Kept as built until decided.
+
 ## 7 Oct 2026 · Remove GitHub Actions CI for the owner's push
 
 - Removed `.github/workflows/ci.yml` at the owner's request after GitHub rejected the HTTPS push for missing

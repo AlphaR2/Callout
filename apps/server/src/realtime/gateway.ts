@@ -62,7 +62,14 @@ export async function registerLive(app: FastifyInstance, d: GatewayDeps) {
         if (!room) return shut(LIVE_CLOSE.noRoom, 'no such room');
         let seat: string | null = null;
         let identity: string;
-        if (c.role === 'seat') {
+        if (c.role === 'seat' && c.sub.startsWith('host:')) {
+          /* a host who plays: their own seat (C-01), only for this room's host, and only when they chose to play */
+          const own = room.seats.find((s) => s.role === 'host');
+          if (!room.hostPlays || !own || room.host !== c.sub.slice(5) || c.seat !== own.code)
+            return shut(LIVE_CLOSE.forbidden, 'this host does not play in this room');
+          seat = own.code;
+          identity = 'seat:host';
+        } else if (c.role === 'seat') {
           const p = room.passes.find((x) => x.id === c.sub);
           if (!p || p.status === 'revoked' || !p.seat) return shut(LIVE_CLOSE.forbidden, 'this pass has no seat');
           seat = p.seat;

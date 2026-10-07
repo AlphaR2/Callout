@@ -68,7 +68,12 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   const clock = o.clock ?? Date.now;
   const app = Fastify({
     logger: o.logger === false ? false : { level: env.LOG_LEVEL },
-    trustProxy: true,
+    /* trust only the proxies in front of us (Railway: one hop); trusting every hop lets a caller fake their address in
+       X-Forwarded-For and walk past the per-address limits */
+    /* trust only the nearest TRUST_PROXY_HOPS proxies (Railway's edge), so a client cannot fake its address with
+       X-Forwarded-For and slip the per-address limits; written as a function because Fastify's types take no number
+       (this is what a number does at runtime: hop i is trusted when i < n) */
+    trustProxy: (_addr: string, hop: number) => hop < env.TRUST_PROXY_HOPS,
     bodyLimit: 64 * 1024,
   });
 
@@ -389,6 +394,15 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       const token = await caps.sign({ r: params.id, role: 'stage', sub: 'stage' }, ttl);
       return { status: 200, body: { token, role: 'stage' as const, exp: clock() + ttl * 1000 } };
     },
+    hostSeatToken: async ({ params, request }) => {
+      const c = await host(request, params.id);
+      const room = await rooms.get(params.id);
+      const own = room.seats.find((s) => s.role === 'host');
+      if (!room.hostPlays || !own) fail(409, 'host_not_playing', 'you chose to host only: you have no seat to trade');
+      const ttl = 12 * 3600;
+      const token = await caps.sign({ r: params.id, role: 'seat', sub: 'host:' + c.sub, seat: own!.code }, ttl);
+      return { status: 200, body: { token, role: 'seat' as const, exp: clock() + ttl * 1000 } };
+    },
     /* ---- end Track A · M2 ---- */
 
     /* ---- Track A · M4 · video ---- */
@@ -529,6 +543,9 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     },
   });
 
+  /* registered on the app itself, not in a plugin scope: a scope copies the body parsers when it is made, and the webhook
+     parser (application/webhook+json, below) would never reach the webhook routes (415). Fastify's FSTWRN004 warning
+     here is harmless: ts-rest only handles request validation and passes every other error to the app's handler. */
   s.registerRouter(contract, router, app, {
     responseValidation: true,
     requestValidationErrorHandler: (err, _req, reply) => {

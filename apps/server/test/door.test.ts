@@ -99,7 +99,8 @@ test('the bell starts with whoever was let in; a seat still at the door is not i
   await call('POST', `/v1/rooms/${room.id}/doors`, {}, H);
   await call('POST', `/v1/rooms/${room.id}/passes/${b.id}/admit`, {}, H);
   const bell = await call('POST', `/v1/rooms/${room.id}/ring`, {}, H);
-  expect(bell.body.room.heats[0].seats).toEqual(['C-03']);
+  /* the host plays (this room's hostPlays): their seat C-01 is in the field first, then whoever was let in */
+  expect(bell.body.room.heats[0].seats).toEqual(['C-01', 'C-03']);
   const g = (await call('GET', `/v1/invites/${b.token}`)).body;
   expect(g.room.state).toBe('live');
   expect(
@@ -118,14 +119,14 @@ test('the bell starts with whoever was let in; a seat still at the door is not i
   expect((await call('POST', `/v1/rooms/${room.id}/admit-all`, {}, H)).body.error.code).toBe('started');
 });
 
-test('the bell can ring with nobody let in; a guest at the door stays out', async () => {
+test('the bell can ring with no guest let in (the playing host alone); a guest at the door stays out', async () => {
   const { call, room, H, passes } = await setup();
   await seat(call, passes[0]);
   await call('POST', `/v1/invites/${passes[0].token}/ready`, {});
   await call('POST', `/v1/rooms/${room.id}/doors`, {}, H);
   const bell = await call('POST', `/v1/rooms/${room.id}/ring`, {}, H);
   expect(bell.status, JSON.stringify(bell.body)).toBe(200);
-  expect(bell.body.room.heats[0].seats).toEqual([]);
+  expect(bell.body.room.heats[0].seats, 'only the host, who plays').toEqual(['C-01']);
   const g = (await call('GET', `/v1/invites/${passes[0].token}`)).body;
   expect(g.room.state).toBe('live');
   expect(g.pass.admit.state, 'the guest sees a live show they were not let into').toBe('waiting');

@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn';
 
 /** A shape-only placeholder while server state loads (V7 audit B6). */
 export function Skeleton({ className }: { className?: string }) {
-  return <span aria-hidden className={cn('block animate-pulse rounded-lg bg-ink-800', className)} />;
+  return <span aria-hidden className={cn('ed-skeleton block rounded-lg', className)} />;
 }
 
 export type Tone = 'neutral' | 'signal' | 'volt' | 'long' | 'short' | 'amber' | 'violet';

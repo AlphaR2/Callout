@@ -119,3 +119,38 @@ body {
 .ed-glow {
   background: radial-gradient(60% 50% at 50% 0%, var(--ed-volt-a08), transparent 70%), var(--ed-ink-950);
 }
+
+/* ---- smooth scrolling and loading (the owner's request, 7 Oct) ---- */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  /* every screen fades in as it arrives, so a page swap or a loaded query never jumps */
+  main {
+    animation: ed-fade-in var(--ed-duration-m) var(--ed-ease-enter);
+  }
+}
+html {
+  /* the scrollbar's space is kept, so a page that grows past the fold never shifts sideways */
+  scrollbar-gutter: stable;
+  overscroll-behavior-y: none;
+}
+/* a skeleton's shimmer reads as "loading", not as a broken box */
+@keyframes ed-shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+.ed-skeleton {
+  background: linear-gradient(90deg, var(--ed-ink-800) 25%, var(--ed-ink-700) 50%, var(--ed-ink-800) 75%) 0 0 / 200%
+    100%;
+  animation: ed-shimmer 1.4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ed-skeleton {
+    animation: none;
+  }
+}

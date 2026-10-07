@@ -56,6 +56,8 @@ const schema = z
     ED_ROOMS_PER_HOUR: positiveInt(20),
     ED_PASSES_PER_HOUR: positiveInt(150),
     ED_NO_LIMITS: flag,
+    /** How many proxies sit in front of the server (Railway: 1). The caller's address is read past exactly that many hops. */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
 
     SENTRY_DSN: optionalUrl,
 
@@ -84,6 +86,15 @@ const schema = z
     if (e.NODE_ENV !== 'production') return;
     for (const k of ['DATABASE_URL', 'ROOM_SIGNING_SECRET', 'HOST_ACCESS_CODE'] as const)
       if (!e[k]) ctx.addIssue({ code: 'custom', path: [k], message: `${k} is required in production` });
+    /* launch tokens are signed with these keys and NectarFi checks them against our JWKS: a key made at start-up would
+       change on every restart and every token the venue holds would stop verifying (the test venue starts from a session,
+       not a launch token) */
+    if (e.VENUE_NECTARFI_URL && !e.EARNDUEL_SIGNING_KEYS)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['EARNDUEL_SIGNING_KEYS'],
+        message: 'EARNDUEL_SIGNING_KEYS is required in production when NectarFi is configured (its launch tokens)',
+      });
     if (!e.APP_ORIGIN.startsWith('https://'))
       ctx.addIssue({ code: 'custom', path: ['APP_ORIGIN'], message: 'APP_ORIGIN must be https in production' });
   });

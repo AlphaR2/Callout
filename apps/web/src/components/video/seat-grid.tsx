@@ -10,9 +10,10 @@ import {
   useDataChannel,
   useIsSpeaking,
   useRemoteParticipants,
+  useTrackToggle,
   useTracks,
 } from '@livekit/components-react';
-import { CameraOff, MicOff } from 'lucide-react';
+import { Camera, CameraOff, Mic, MicOff } from 'lucide-react';
 import { Track, type RemoteParticipant } from 'livekit-client';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { Room } from '@earnduel/contract';
@@ -60,6 +61,50 @@ export function HostVideoRoom({ room, hostToken, children }: { room: Room; hostT
         <RoomAudioRenderer />
       </VideoCtx.Provider>
     </LiveKitRoom>
+  );
+}
+
+/** The host's own mic and camera (inside HostVideoRoom): off until the host turns them on, then heard and seen by the
+ *  broadcast (the stage page plays the room's audio), so the host can talk the show through. */
+export function HostMedia() {
+  const { connected } = useHostVideo();
+  if (!connected) return null;
+  return <HostMediaButtons />;
+}
+function HostMediaButtons() {
+  const mic = useTrackToggle({ source: Track.Source.Microphone });
+  const cam = useTrackToggle({ source: Track.Source.Camera });
+  return (
+    <div role="group" aria-label="Your mic and camera" className="flex items-center gap-2">
+      <Button
+        size="sm"
+        variant={mic.enabled ? 'secondary' : 'ghost'}
+        aria-pressed={mic.enabled}
+        loading={mic.pending}
+        onClick={() =>
+          void Promise.resolve(mic.toggle()).catch(() =>
+            toast.error('Your mic could not start', 'Allow the microphone in the browser and try again.'),
+          )
+        }
+      >
+        {mic.enabled ? <Mic className="size-4" aria-hidden /> : <MicOff className="size-4" aria-hidden />}
+        {mic.enabled ? 'Mic on' : 'Mic off'}
+      </Button>
+      <Button
+        size="sm"
+        variant={cam.enabled ? 'secondary' : 'ghost'}
+        aria-pressed={cam.enabled}
+        loading={cam.pending}
+        onClick={() =>
+          void Promise.resolve(cam.toggle()).catch(() =>
+            toast.error('Your camera could not start', 'Allow the camera in the browser and try again.'),
+          )
+        }
+      >
+        {cam.enabled ? <Camera className="size-4" aria-hidden /> : <CameraOff className="size-4" aria-hidden />}
+        {cam.enabled ? 'Camera on' : 'Camera off'}
+      </Button>
+    </div>
   );
 }
 

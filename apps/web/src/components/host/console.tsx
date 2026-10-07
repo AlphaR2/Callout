@@ -10,9 +10,10 @@ import { ActivityFeed, describe, useRoomEvents } from '@/components/show/activit
 import { Countdown } from '@/components/show/countdown';
 import { RunOfShow } from '@/components/show/run-of-show';
 import { StandingsBoard } from '@/components/show/standings-board';
-import { HostVideoRoom, SeatGrid } from '@/components/video/seat-grid';
+import { HostMedia, HostVideoRoom, SeatGrid } from '@/components/video/seat-grid';
 import { BroadcastPanel } from './broadcast-panel';
 import { Director } from './director';
+import { HostTerminal } from './host-terminal';
 import { VenueBoard } from './venue-board';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -63,6 +64,9 @@ function LiveConsole() {
   const { room, token, live, send, put } = useHostRoom();
   const [ending, setEnding] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  /* a host who plays trades C-01 from here (Paper; a venue or Open Floor seat is the guests' own) */
+  const [terminal, setTerminal] = useState(false);
+  const plays = !!room.hostPlays && room.play === 'paper';
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -134,17 +138,24 @@ function LiveConsole() {
           <Pill tone={room.state === 'break' ? 'amber' : 'short'} dot>
             {room.state === 'break' ? 'Break' : 'Live'}
           </Pill>
+          {plays && (
+            <Button size="sm" onClick={() => setTerminal(true)}>
+              My terminal
+            </Button>
+          )}
           <Button variant="danger" size="sm" onClick={() => setEnding(true)}>
             <Square className="size-3.5" aria-hidden /> End event
           </Button>
         </div>
       </ConsoleBar>
+      {plays && terminal && <HostTerminal room={room} token={token} onBack={() => setTerminal(false)} />}
       <HostVideoRoom room={room} hostToken={token}>
         <main
           id="main"
           className="mx-auto grid w-full max-w-7xl flex-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_380px]"
         >
           <div className="flex min-w-0 flex-col gap-6">
+            <HostMedia />
             <Card className="flex flex-col gap-5 p-5 sm:p-6" label="The show">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="flex flex-col gap-1">
