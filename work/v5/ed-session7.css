@@ -27,3 +27,7 @@
 
 /* sweep (6 Oct) · on a desktop console the end of the show takes its own row above the bottom bar, like the bell bar, so it never covers the run of show */
 #v7Session.inflow{position:relative;left:auto;bottom:auto;transform:none;width:min(760px,100%);margin:8px auto;z-index:auto;align-self:center}
+/* R427 · End event lives in the bottom dock, beside Record */
+#pdDock .tbi.v7end{color:var(--ed-market-short)}
+#pdDock .tbi.v7end:hover{background:var(--ed-short-a16)}
+#pdDock .tbi.v7end[hidden]{display:none}

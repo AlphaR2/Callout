@@ -158,9 +158,9 @@ with sync_playwright() as p:
         pg.get_by_role('button', name='Leave room').first.click(); pg.get_by_role('button', name='Leave room').last.click(); pg.wait_for_timeout(2500); shot(pg, 'ben left')
         check('after Leave room the guest is told they left', pg.get_by_role('heading', name='You left the room').is_visible())
         host.wait_for_timeout(3000)
-        # the host ends the event, from the Show sheet, with a confirm
-        host.get_by_role('button', name=re.compile('^Show')).first.click(); host.wait_for_timeout(700); shot(host, 'show sheet with end event')
-        host.get_by_role('button', name='End event').first.click(); host.wait_for_timeout(500); shot(host, 'end event modal')
+        # the host ends the event from the bottom dock (R427), with a confirm
+        shot(host, 'dock with end event'); check('End event is a key in the bottom dock, and the header no longer carries the event and recording rows', host.locator('#pdDock #v7EndKey').is_visible() and 'Recording the program' not in host.locator('#v7Session').inner_text() if host.locator('#v7Session').count() else True)
+        host.locator('#v7EndKey').click(); host.wait_for_timeout(500); shot(host, 'end event modal')
         check('ending asks first', host.get_by_role('alertdialog', name='End the event for everyone?').is_visible())
         host.get_by_role('button', name='End event').last.click(); host.wait_for_timeout(4000)
         G['ada'].wait_for_timeout(1500); shot(G['ada'], 'ada event over')

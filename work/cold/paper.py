@@ -173,7 +173,7 @@ with sync_playwright() as p:
     phase('a guest drops, comes back, then leaves', drop_and_leave, host)
 
     def end():
-        host.get_by_role('button', name=re.compile('^Show')).first.click(); host.wait_for_timeout(700); host.get_by_role('button', name='End event').first.click(); host.wait_for_timeout(500); host.get_by_role('button', name='End event').last.click(); host.wait_for_timeout(3000)
+        host.locator('#v7EndKey').click(); host.wait_for_timeout(500); host.get_by_role('button', name='End event').last.click(); host.wait_for_timeout(3000)
         G['ada'].wait_for_timeout(2500); shot(G['ada'], 'ada over'); check('the guest is told it is over', G['ada'].get_by_role('heading', name='The show is over').is_visible())
     phase('host: end the event', end, host)
     log('RESULT paper %dx%d: %d ok, %d FAIL' % (W, H, len(OK), len(ERR)))

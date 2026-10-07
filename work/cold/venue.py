@@ -145,7 +145,7 @@ with sync_playwright() as p:
     phase('returning: reloads mid round', reload_host, host)
 
     def end():
-        host.get_by_role('button', name=re.compile('^Show')).first.click(); host.wait_for_timeout(700); host.get_by_role('button', name='End event').first.click(); host.wait_for_timeout(500); host.get_by_role('button', name='End event').last.click(); host.wait_for_timeout(5000)
+        host.locator('#v7EndKey').click(); host.wait_for_timeout(500); host.get_by_role('button', name='End event').last.click(); host.wait_for_timeout(5000)
         st = api('/api/admin')['contests'][0]['trading']['state']; check('the venue closed the contest', st == 'closed', st)
         pos = sum(len(a['positions']) for a in api('/api/admin')['contests'][0]['accounts']); check('everything was flattened at the close', pos == 0, pos)
         G['ada'].wait_for_timeout(2000); shot(G['ada'], 'ada over'); check('the guest is told it is over', G['ada'].get_by_role('heading', name='The show is over').is_visible())

@@ -46,9 +46,10 @@ var SESSION7 = (function(){
   function html(){ const v = V(), c = v.contest(), parts = [];
     if (over()) parts.push('<div class="s7-row over"><span class="s7-k">THE RESULT</span><b>The show is over</b><span class="s7-sub">End it to close the room on the ledger and finish the take. Nothing resets until the take is ready.</span><button class="s7-btn end" data-s7="end">End the show</button></div>');
     /* R413 · the organiser can always end the event while it is on air (with a confirm); the result row above is the same end once the show has finished */
-    if (!over() && v.ui().live) parts.push('<div class="s7-row"><span class="s7-k">THE EVENT</span><b>' + (c.startedAt === null ? 'The doors are open' : 'On air') + '</b><span class="s7-sub">Ending closes the room for everyone and saves the take.</span><button class="s7-btn end" data-s7="endask">End event</button></div>');
+    if (false) parts.push('<div class="s7-row"><span class="s7-k">THE EVENT</span><b>' + (c.startedAt === null ? 'The doors are open' : 'On air') + '</b><span class="s7-sub">Ending closes the room for everyone and saves the take.</span><button class="s7-btn end" data-s7="endask">End event</button></div>');
     const R = v.rec ? v.rec() : null;
-    if (R && R.on) parts.push('<div class="s7-row"><span class="s7-k rec">REC</span><b>Recording the program</b><span class="s7-sub">The take appears here when the show ends.</span></div>');
+    /* R427 (the user, 7 Oct) · "The event" and "Recording" left this bar for the bottom dock, where the buttons are: End event is a key there, and the Record key says Recording */
+    if (R && R.on) {}
     else if (S.take && !(c.startedAt === null && !(v.ui && v.ui().live))) { const t = S.take; /* sweep S15 (6 Oct, the user's call): a new room before its show does not carry the last show's take; the start screen offers it */ parts.push('<div class="s7-row"><span class="s7-k">THE TAKE</span><b>' + esc(t.name) + '</b><span class="s7-sub">' + mmss(t.dur) + ' · ' + (t.size / 1048576).toFixed(1) + ' MB · ' + esc(String(t.ext).toUpperCase()) + ' · ' + new Date(t.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + (t.unsaved ? ' · kept until this page closes' : ' · kept in this browser until the next take') + loudTxt(t.loud) + '</span><button class="s7-btn" data-s7="take">Save the take</button></div>'); }
     const ran = ranBefore();
     if (ran) parts.push('<div class="s7-row"><span class="s7-k">THIS CONTEST HAS RUN</span><b>' + esc(c.name || 'The contest') + '</b><span class="s7-sub">' + (ran.why === 'started' ? 'Its clock has started.' : 'Its bell rang at ' + new Date(ran.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + (ran.why === 'ended' ? ' and it ended.' : '.')) + ' Going live again would reuse its id and its watch link.</span><button class="s7-btn" data-s7="fresh">Start a new contest</button></div>');
@@ -66,7 +67,14 @@ var SESSION7 = (function(){
         if (flow) { if (S.el.nextElementSibling !== pdk) pdk.insertAdjacentElement('beforebegin', S.el); } else if (S.el.parentElement !== document.body) document.body.appendChild(S.el);
         S.el.classList.toggle('inflow', !!flow); } S.el.classList.toggle('inhead', !!head); }
     S.el.classList.toggle('mini', !inRail && !over()); /* away from the card, the take and a fresh contest sit in a small chip; the end of the show is full size */ }
-  function paint(force){ const v = V(); if (!v) return; if (!S.el) { S.el = document.createElement('div'); S.el.id = 'v7Session'; S.el.setAttribute('role', 'region'); S.el.setAttribute('aria-label', 'The session: end, take, new contest'); S.el.setAttribute('aria-live', 'polite');
+  /* R427 · the End event key in the bottom dock (beside Record), while the event is on and not yet over; the Record key reads Recording while it records */
+  function dock(){ const v = V(), d = document.getElementById('pdDock'); if (!v || !d) return; const want = !!(v.host && v.host() && v.ui().live && !over()); let k = document.getElementById('v7EndKey');
+    if (want && !k) { k = document.createElement('button'); k.id = 'v7EndKey'; k.type = 'button'; k.className = 'tbi v7end'; k.setAttribute('data-v7lay', 'end'); /* not data-lay: V6 refreshes every data-lay key from its own list */ k.title = 'Ends the event for everyone and saves the take';
+      k.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg><span>End event</span>'; k.addEventListener('click', () => act('endask'));
+      const rec = d.querySelector('[data-lay="rec"]'); if (rec) rec.insertAdjacentElement('afterend', k); else d.appendChild(k); }
+    if (k) k.hidden = !want;
+    const rk = d.querySelector('[data-lay="rec"] span'), R = v.rec ? v.rec() : null, rl = R && R.on ? 'Recording' : 'Record'; if (rk && rk.textContent !== rl) rk.textContent = rl; }
+  function paint(force){ const v = V(); if (!v) return; try { dock(); } catch (e) {} if (!S.el) { S.el = document.createElement('div'); S.el.id = 'v7Session'; S.el.setAttribute('role', 'region'); S.el.setAttribute('aria-label', 'The session: end, take, new contest'); S.el.setAttribute('aria-live', 'polite');
       S.el.addEventListener('click', e => { const b = e.target.closest('[data-s7]'); if (b) act(b.dataset.s7); }); }
     const h = v.host && !v.host() ? '' : html(); if (!h) { S.el.hidden = true; S.last = ''; return; }
     if (force || h !== S.last) { S.el.innerHTML = h; S.last = h; } place(); S.el.hidden = false; }
