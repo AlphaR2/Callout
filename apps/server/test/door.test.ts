@@ -7,13 +7,20 @@ import { expect, test } from 'vitest';
 import { livekitService } from '../src/integrations/livekit';
 import { claims, makeApp, type Call } from './helpers';
 
-const LK = { LIVEKIT_URL: 'wss://lk.example', LIVEKIT_API_KEY: 'APIkey', LIVEKIT_API_SECRET: 'secret-secret-secret-secret-0123' };
+const LK = {
+  LIVEKIT_URL: 'wss://lk.example',
+  LIVEKIT_API_KEY: 'APIkey',
+  LIVEKIT_API_SECRET: 'secret-secret-secret-secret-0123',
+};
 
 async function setup(withLivekit = false) {
   const { call } = await makeApp(withLivekit ? { livekit: livekitService(LK) } : {});
-  const { room, hostToken: H } = (await call('POST', '/v1/rooms', { name: 'Door Test', play: 'paper', size: 4, hostPlays: true, tz: 'Africa/Lagos' })).body;
+  const { room, hostToken: H } = (
+    await call('POST', '/v1/rooms', { name: 'Door Test', play: 'paper', size: 4, hostPlays: true, tz: 'Africa/Lagos' })
+  ).body;
   const passes = [];
-  for (const n of ['Ada', 'Ben', 'Chi']) passes.push((await call('POST', `/v1/rooms/${room.id}/invites`, { name: n }, H)).body.pass);
+  for (const n of ['Ada', 'Ben', 'Chi'])
+    passes.push((await call('POST', `/v1/rooms/${room.id}/invites`, { name: n }, H)).body.pass);
   return { call, room, H, passes };
 }
 const seat = async (call: Call, p: { token: string }) => {
@@ -27,7 +34,10 @@ test('a pass reserves its seat when it is made; joining takes that seat; a revok
   expect(room.tz).toBe('Africa/Lagos');
   expect((await seat(call, passes[1])).pass.seat, 'Ben takes the seat printed on his pass').toBe('C-03');
   await call('POST', `/v1/rooms/${room.id}/passes/${passes[0].id}/revoke`, {}, H);
-  expect((await call('POST', `/v1/rooms/${room.id}/invites`, { name: 'Dee' }, H)).body.pass.seat, 'a revoked pass gives its seat back').toBe('C-02');
+  expect(
+    (await call('POST', `/v1/rooms/${room.id}/invites`, { name: 'Dee' }, H)).body.pass.seat,
+    'a revoked pass gives its seat back',
+  ).toBe('C-02');
 });
 
 test('ready → waiting; the host lets one in, sends one back with a reason, and the sent-back invitee can say ready again', async () => {
@@ -35,23 +45,47 @@ test('ready → waiting; the host lets one in, sends one back with a reason, and
   const [a, b] = passes;
   await seat(call, a);
   await seat(call, b);
-  expect((await call('POST', `/v1/rooms/${room.id}/passes/${a.id}/admit`, {}, H)).body.error.code, 'nobody is let in before they say ready').toBe('not_ready');
+  expect(
+    (await call('POST', `/v1/rooms/${room.id}/passes/${a.id}/admit`, {}, H)).body.error.code,
+    'nobody is let in before they say ready',
+  ).toBe('not_ready');
   const r = await call('POST', `/v1/invites/${a.token}/ready`, { camera: true, mic: true });
   expect(r.body.pass.status).toBe('ready');
   expect(r.body.pass.admit.state).toBe('waiting');
   expect(r.body.pass.devices).toEqual({ camera: true, mic: true });
   await call('POST', `/v1/invites/${b.token}/ready`, { camera: false, mic: true });
-  expect((await call('POST', `/v1/rooms/${room.id}/passes/${b.id}/sendback`, { why: '<b>x</b>' }, H)).status, 'a reason is plain text').toBe(400);
-  const sb = await call('POST', `/v1/rooms/${room.id}/passes/${b.id}/sendback`, { why: 'Please turn your camera on' }, H);
+  expect(
+    (await call('POST', `/v1/rooms/${room.id}/passes/${b.id}/sendback`, { why: '<b>x</b>' }, H)).status,
+    'a reason is plain text',
+  ).toBe(400);
+  const sb = await call(
+    'POST',
+    `/v1/rooms/${room.id}/passes/${b.id}/sendback`,
+    { why: 'Please turn your camera on' },
+    H,
+  );
   expect(sb.body.pass.admit.state).toBe('sentback');
   const seen = await call('GET', `/v1/invites/${b.token}`);
   expect(seen.body.pass.admit.why, 'the invitee reads why').toBe('Please turn your camera on');
   expect(seen.body.seatToken, 'a seated invitee’s page gets its seat token back on reload').toBeTruthy();
-  expect((await call('POST', `/v1/invites/${b.token}/ready`, { camera: true, mic: true })).body.pass.admit.state, 'ready again after fixing it').toBe('waiting');
-  expect((await call('POST', `/v1/rooms/${room.id}/passes/${a.id}/admit`, {}, H)).body.pass.admit.state).toBe('admitted');
-  expect((await call('POST', `/v1/rooms/${room.id}/admit-all`, {}, H)).body.admitted, 'Accept all lets in only those still waiting').toEqual([b.id]);
-  expect((await call('POST', `/v1/rooms/${room.id}/admit-all`, {}, b.token)).status, 'only the host opens the door').toBe(403);
-  const ev: string[] = (await call('GET', `/v1/rooms/${room.id}/events`)).body.events.map((e: { type: string }) => e.type);
+  expect(
+    (await call('POST', `/v1/invites/${b.token}/ready`, { camera: true, mic: true })).body.pass.admit.state,
+    'ready again after fixing it',
+  ).toBe('waiting');
+  expect((await call('POST', `/v1/rooms/${room.id}/passes/${a.id}/admit`, {}, H)).body.pass.admit.state).toBe(
+    'admitted',
+  );
+  expect(
+    (await call('POST', `/v1/rooms/${room.id}/admit-all`, {}, H)).body.admitted,
+    'Accept all lets in only those still waiting',
+  ).toEqual([b.id]);
+  expect(
+    (await call('POST', `/v1/rooms/${room.id}/admit-all`, {}, b.token)).status,
+    'only the host opens the door',
+  ).toBe(403);
+  const ev: string[] = (await call('GET', `/v1/rooms/${room.id}/events`)).body.events.map(
+    (e: { type: string }) => e.type,
+  );
   expect(ev.filter((t) => /admitted|sentback/.test(t))).toEqual(['pass.sentback', 'pass.admitted', 'pass.admitted']);
 });
 
@@ -68,11 +102,19 @@ test('the bell starts with whoever was let in; a seat still at the door is not i
   expect(bell.body.room.heats[0].seats).toEqual(['C-03']);
   const g = (await call('GET', `/v1/invites/${b.token}`)).body;
   expect(g.room.state).toBe('live');
-  expect(g.room.bellAt && g.room.round && g.room.round.to > g.room.round.from, 'the invitee’s page gets the room’s clock').toBeTruthy();
+  expect(
+    g.room.bellAt && g.room.round && g.room.round.to > g.room.round.from,
+    'the invitee’s page gets the room’s clock',
+  ).toBeTruthy();
   expect(g.room.passes, 'and never the other passes').toBeUndefined();
   expect(JSON.stringify(g).includes(a.token)).toBe(false);
-  expect((await call('POST', `/v1/rooms/${room.id}/passes/${b.id}/sendback`, { why: 'late' }, H)).body.error.code).toBe('started');
-  expect((await call('POST', `/v1/rooms/${room.id}/passes/${a.id}/admit`, {}, H)).body.error.code, 'after the bell nobody new is let in').toBe('started');
+  expect((await call('POST', `/v1/rooms/${room.id}/passes/${b.id}/sendback`, { why: 'late' }, H)).body.error.code).toBe(
+    'started',
+  );
+  expect(
+    (await call('POST', `/v1/rooms/${room.id}/passes/${a.id}/admit`, {}, H)).body.error.code,
+    'after the bell nobody new is let in',
+  ).toBe('started');
   expect((await call('POST', `/v1/rooms/${room.id}/admit-all`, {}, H)).body.error.code).toBe('started');
 });
 
@@ -131,15 +173,30 @@ test('an invitee leaves: before the bell they can come back; after it, never; th
   const l = await call('POST', `/v1/invites/${a.token}/leave`);
   expect(l.body.pass.left).toBeTruthy();
   expect(l.body.pass.admit, 'the door resets').toBeNull();
-  expect((await call('GET', `/v1/rooms/${room.id}`, undefined, H)).body.room.passes.find((p: { id: string }) => p.id === a.id).left, 'the host sees who left').toBeTruthy();
-  expect((await call('POST', `/v1/invites/${a.token}/ready`, {})).body.pass.left, 'before the bell: back through the same link').toBeNull();
+  expect(
+    (await call('GET', `/v1/rooms/${room.id}`, undefined, H)).body.room.passes.find(
+      (p: { id: string }) => p.id === a.id,
+    ).left,
+    'the host sees who left',
+  ).toBeTruthy();
+  expect(
+    (await call('POST', `/v1/invites/${a.token}/ready`, {})).body.pass.left,
+    'before the bell: back through the same link',
+  ).toBeNull();
   await call('POST', `/v1/rooms/${room.id}/passes/${a.id}/admit`, {}, H);
   await call('POST', `/v1/rooms/${room.id}/doors`, {}, H);
   await call('POST', `/v1/rooms/${room.id}/ring`, {}, H);
   await call('POST', `/v1/invites/${a.token}/leave`);
-  expect((await call('POST', `/v1/invites/${a.token}/ready`, {})).body.error.code, 'after the bell it is final').toBe('left');
-  expect((await call('POST', `/v1/invites/${passes[2].token}/leave`)).body.pass.left, 'a pass that never took its seat has nothing to leave').toBeNull();
-  const ev: string[] = (await call('GET', `/v1/rooms/${room.id}/events`)).body.events.map((e: { type: string }) => e.type);
+  expect((await call('POST', `/v1/invites/${a.token}/ready`, {})).body.error.code, 'after the bell it is final').toBe(
+    'left',
+  );
+  expect(
+    (await call('POST', `/v1/invites/${passes[2].token}/leave`)).body.pass.left,
+    'a pass that never took its seat has nothing to leave',
+  ).toBeNull();
+  const ev: string[] = (await call('GET', `/v1/rooms/${room.id}/events`)).body.events.map(
+    (e: { type: string }) => e.type,
+  );
   expect(ev).toContain('seat.left');
 });
 

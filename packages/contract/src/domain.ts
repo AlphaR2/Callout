@@ -48,9 +48,7 @@ export const pass = z
     seat: seatCode.optional(),
     person: edId.optional(),
     status: passStatus,
-    history: z
-      .array(z.object({ status: passStatus, at: ms, sim: z.boolean().optional() }).strict())
-      .min(1),
+    history: z.array(z.object({ status: passStatus, at: ms, sim: z.boolean().optional() }).strict()).min(1),
     createdAt: ms,
     mail: passMail.optional(),
     admit: admit.nullable().optional(),
@@ -158,7 +156,12 @@ export const room = z
     drum,
     timing,
     place: place.optional(),
-    sponsor: z.record(z.unknown()).nullable().optional(),
+    /** the sponsor's name on the opening title ("Presented by …") */
+    sponsor: z
+      .object({ name: z.string().max(40) })
+      .strict()
+      .nullable()
+      .optional(),
     host: edId,
     /** draft → doors (Go live) → live (bell) ⇄ break → ended; closed when it ends before the bell. */
     state: roomState,

@@ -65,7 +65,8 @@ export function venueRegistry(env: VenueSettings): Record<string, VenueDef> {
       dev: true,
       paper: false,
       kind: 'perp-dex',
-      blurb: 'A stand-in partner for building venue support (developers only): a venue in its own iframe, with its own accounts, orders and signed events.',
+      blurb:
+        'A stand-in partner for building venue support (developers only): a venue in its own iframe, with its own accounts, orders and signed events.',
       funds: 'paper',
       fundsLine: '10,000 paper credit per player, made by the venue',
       markets: MARKETS,
@@ -78,7 +79,11 @@ export function venueRegistry(env: VenueSettings): Record<string, VenueDef> {
       secret: env.VENUE_REFERENCE_SECRET ?? '',
       secretEnv: 'VENUE_REFERENCE_SECRET',
       status: refReady ? 'ready' : 'awaiting',
-      ...(refReady ? {} : { note: 'Developers only: set VENUE_REFERENCE_URL and VENUE_REFERENCE_PUBLIC_URL to where the test venue runs.' }),
+      ...(refReady
+        ? {}
+        : {
+            note: 'Developers only: set VENUE_REFERENCE_URL and VENUE_REFERENCE_PUBLIC_URL to where the test venue runs.',
+          }),
       brand: { color: '#F5B83D', letter: 'R' },
       eligibility: 'Anyone: paper money only',
     },
@@ -186,7 +191,12 @@ const emptyState = (venueId: string | null): VenueState => ({
 });
 const err = (status: number, code: string, message: string) => new ApiError(status, code, message);
 
-export function venueService(env: VenueSettings, fetchImpl: typeof fetch, store: Store, clock: () => number = Date.now) {
+export function venueService(
+  env: VenueSettings,
+  fetchImpl: typeof fetch,
+  store: Store,
+  clock: () => number = Date.now,
+) {
   const REG = venueRegistry(env);
   const prod = env.NODE_ENV === 'production';
   const get = (id: string | null | undefined): VenueDef | null => (id && REG[id]) || null;
@@ -217,12 +227,18 @@ export function venueService(env: VenueSettings, fetchImpl: typeof fetch, store:
       clearTimeout(t);
     }
   }
-  const load = async (room: Room) => (await store.getDoc<VenueState>(room.id, 'venue')) ?? emptyState(room.drum.venue ?? null);
+  const load = async (room: Room) =>
+    (await store.getDoc<VenueState>(room.id, 'venue')) ?? emptyState(room.drum.venue ?? null);
   const save = (room: Room, st: VenueState) => store.putDoc(room.id, 'venue', st);
 
   /** the room's venue, if it is a venue room and the venue is one we know */
-  const of = (room: Room | null | undefined) => (room && room.play === 'canvas' && room.drum.venue ? get(room.drum.venue) : null);
-  const need = (room: Room) => of(room) ?? (() => { throw err(400, 'no_venue', 'this room has no venue'); })();
+  const of = (room: Room | null | undefined) =>
+    room && room.play === 'canvas' && room.drum.venue ? get(room.drum.venue) : null;
+  const need = (room: Room) =>
+    of(room) ??
+    (() => {
+      throw err(400, 'no_venue', 'this room has no venue');
+    })();
 
   async function register(room: Room, st: VenueState) {
     const v = need(room);
@@ -237,7 +253,8 @@ export function venueService(env: VenueSettings, fetchImpl: typeof fetch, store:
     return st;
   }
 
-  const accountOfPass = (st: VenueState, passId: string) => Object.values(st.accounts).find((a) => a.pass === passId) ?? null;
+  const accountOfPass = (st: VenueState, passId: string) =>
+    Object.values(st.accounts).find((a) => a.pass === passId) ?? null;
 
   /** what a guest's page may know about their own venue account */
   function view(room: Room, a: Account | null) {
@@ -266,7 +283,8 @@ export function venueService(env: VenueSettings, fetchImpl: typeof fetch, store:
     const st = await load(room);
     if (!st.registered) await register(room, st);
     const r = await call(v, 'POST', '/contests/' + room.id + '/accounts', { seat: pass.seat, handle: pass.name });
-    if (r.status >= 400) throw err(502, 'venue_refused', String(r.body.message ?? 'the venue could not make your account'));
+    if (r.status >= 400)
+      throw err(502, 'venue_refused', String(r.body.message ?? 'the venue could not make your account'));
     const b = r.body as { account: string; startBalance?: number; widget?: string; session?: string };
     const start = Number(b.startBalance) || v.startBalance;
     const a = (st.accounts[b.account] ??= {
@@ -323,7 +341,8 @@ export function venueService(env: VenueSettings, fetchImpl: typeof fetch, store:
   async function setTrading(room: Room, state: string, reason?: string) {
     const v = of(room);
     if (!v) return null;
-    if (!['open', 'locked', 'closed', 'close_only'].includes(state)) throw err(400, 'bad_state', 'unknown trading state');
+    if (!['open', 'locked', 'closed', 'close_only'].includes(state))
+      throw err(400, 'bad_state', 'unknown trading state');
     const st = await load(room);
     if (!st.registered) await register(room, st);
     const at = clock(),
@@ -380,22 +399,31 @@ export function venueService(env: VenueSettings, fetchImpl: typeof fetch, store:
   function authenticate(v: VenueDef, headers: Record<string, unknown>, raw: string): 'signed' | 'unsigned' {
     const sig = String(headers['x-ed-signature'] ?? ''),
       ts = String(headers['x-ed-timestamp'] ?? '');
-    if (v.signing === 'hmac' && !v.secret) throw err(503, 'venue_not_configured', v.name + ' has no signing secret on this server');
+    if (v.signing === 'hmac' && !v.secret)
+      throw err(503, 'venue_not_configured', v.name + ' has no signing secret on this server');
     if (!sig && v.signing !== 'hmac') {
       if (prod && !env.ED_ALLOW_UNSIGNED_VENUES)
-        throw err(503, 'venue_not_configured', v.name + ' must sign its events in production: set ' + v.secretEnv + ' here and on the venue');
+        throw err(
+          503,
+          'venue_not_configured',
+          v.name + ' must sign its events in production: set ' + v.secretEnv + ' here and on the venue',
+        );
       return 'unsigned';
     }
     if (!v.secret) throw err(401, 'bad_signature', 'this venue is not set up for signed events');
     if (!sig.startsWith('v1=') || !ts) throw err(401, 'bad_signature', 'a signature and a timestamp are required');
-    if (Math.abs(clock() / 1000 - Number(ts)) > 300) throw err(401, 'stale_signature', 'the timestamp is more than 5 minutes off');
-    const want = createHmac('sha256', v.secret).update(ts + '.' + raw).digest('hex'),
+    if (Math.abs(clock() / 1000 - Number(ts)) > 300)
+      throw err(401, 'stale_signature', 'the timestamp is more than 5 minutes off');
+    const want = createHmac('sha256', v.secret)
+        .update(ts + '.' + raw)
+        .digest('hex'),
       got = sig.slice(3);
     if (want.length !== got.length || !timingSafeEqual(Buffer.from(want), Buffer.from(got)))
       throw err(401, 'bad_signature', 'the signature does not match');
     return 'signed';
   }
-  const inWindow = (st: VenueState, ts: number) => st.windows.some((w) => ts >= w.from - 1500 && (w.to == null || ts <= w.to + 1500));
+  const inWindow = (st: VenueState, ts: number) =>
+    st.windows.some((w) => ts >= w.from - 1500 && (w.to == null || ts <= w.to + 1500));
 
   interface Ctx {
     applied: number;
@@ -440,13 +468,22 @@ export function venueService(env: VenueSettings, fetchImpl: typeof fetch, store:
       case 'order.filled':
         if (!inWindow(st, e.ts)) {
           st.counts.outside++;
-          st.audit.unshift({ at: clock(), note: 'a fill outside the trading window was ignored (' + a.seat + ' seq ' + e.seq + ')' });
+          st.audit.unshift({
+            at: clock(),
+            note: 'a fill outside the trading window was ignored (' + a.seat + ' seq ' + e.seq + ')',
+          });
           ctx.ignored++;
           break;
         }
         a.fills++;
         a.foldRealized += Number(d.realized) || 0;
-        ctx.fills.push({ ...(a.seat ? { seat: a.seat } : {}), market: d.market, side: d.side, qty: d.qty, price: d.price });
+        ctx.fills.push({
+          ...(a.seat ? { seat: a.seat } : {}),
+          market: d.market,
+          side: d.side,
+          qty: d.qty,
+          price: d.price,
+        });
         break;
       case 'position.closed':
         a.closed++;
@@ -462,7 +499,10 @@ export function venueService(env: VenueSettings, fetchImpl: typeof fetch, store:
         a.updatedAt = e.ts;
         /* our fold of fills against the venue's own books; a disagreement holds this seat's score, not the show */
         const diff = Math.abs((Number(d.realized) || 0) - a.foldRealized);
-        a.mismatch = a.fills > 0 && !a.gapOpen && diff > 0.5 ? { snapshot: Number(d.realized) || 0, fold: Math.round(a.foldRealized * 100) / 100 } : null;
+        a.mismatch =
+          a.fills > 0 && !a.gapOpen && diff > 0.5
+            ? { snapshot: Number(d.realized) || 0, fold: Math.round(a.foldRealized * 100) / 100 }
+            : null;
         break;
       }
       case 'position.snapshot':
@@ -477,13 +517,21 @@ export function venueService(env: VenueSettings, fetchImpl: typeof fetch, store:
   }
 
   /** a batch of events from a venue: verified, de-duplicated, in order; a gap is pulled from the venue before anything after it applies */
-  async function ingest(rooms: RoomService, venueId: string, headers: Record<string, unknown>, raw: string, body: unknown) {
+  async function ingest(
+    rooms: RoomService,
+    venueId: string,
+    headers: Record<string, unknown>,
+    raw: string,
+    body: unknown,
+  ) {
     const v = get(venueId);
     if (!v) throw err(404, 'no_venue', 'no such venue');
     const how = authenticate(v, headers, raw);
     const b = (body ?? {}) as { events?: unknown; type?: unknown };
     const list0 = Array.isArray(b.events) ? b.events : b.type ? [b] : [];
-    const events = (list0 as VenueEvent[]).filter((e) => e && e.account && e.type && Number.isInteger(e.seq) && e.contest);
+    const events = (list0 as VenueEvent[]).filter(
+      (e) => e && e.account && e.type && Number.isInteger(e.seq) && e.contest,
+    );
     const total = { how, applied: 0, duplicates: 0, gaps: 0, ignored: 0, unknown: 0 };
     if (!events.length) return total;
     const byRoom = new Map<string, VenueEvent[]>();
@@ -502,7 +550,9 @@ export function venueService(env: VenueSettings, fetchImpl: typeof fetch, store:
       }
       const st = await load(room),
         ctx: Ctx = { applied: 0, ignored: 0, fills: [] };
-      list.sort((x, y) => (x.account === y.account ? x.seq - y.seq : String(x.account).localeCompare(String(y.account))));
+      list.sort((x, y) =>
+        x.account === y.account ? x.seq - y.seq : String(x.account).localeCompare(String(y.account)),
+      );
       for (const e of list) {
         const a = st.accounts[e.account],
           last = a ? a.lastSeq : 0;
@@ -516,7 +566,7 @@ export function venueService(env: VenueSettings, fetchImpl: typeof fetch, store:
           st.counts.gaps++;
           total.gaps++;
           if (a) a.gapOpen = true;
-          let got: VenueEvent[] = [];
+          let got: VenueEvent[];
           try {
             const r = await call(v, 'GET', '/accounts/' + e.account + '/events', { after: String(last) });
             got = (r.body.events as VenueEvent[] | undefined) ?? [];

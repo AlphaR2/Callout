@@ -1,0 +1,482 @@
+'use client';
+// The invitee's page: everything follows their pass as the server sees it. Welcome (their boarding pass) → take the
+// seat → (a venue account) → the seat check → at the door → let in, or sent back with the host's reason → the desk at
+// the bell. Only their own pass and the room's facts reach this page; never anyone else's.
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { DoorOpen, LogOut } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useState, type ReactNode } from 'react';
+import { showPlan, type inviteView } from '@earnduel/contract';
+import type { z } from 'zod';
+import { BoardingPass } from '@/components/host/pass-bits';
+import { RulesSheet } from '@/components/show/rules-sheet';
+import { Button } from '@/components/ui/button';
+import { Eyebrow } from '@/components/ui/eyebrow';
+import { Card, Facts, Mark, Notice, Pill, Skeleton } from '@/components/ui/misc';
+import { Modal } from '@/components/ui/sheet';
+import { toast } from '@/components/ui/toast';
+import { ApiFailure, api, data, messageOf } from '@/lib/api';
+import { dayIn, fieldText, formatName, timeIn, until } from '@/lib/format';
+import { useGuest } from '@/lib/guest';
+import { SeatCamera } from '@/components/video/seat-camera';
+import { DeviceCheck } from './device-check';
+import { TraderDesk } from './desk/trader-desk';
+
+export type InviteView = z.infer<typeof inviteView>;
+
+export function GuestPass({ token }: { token: string }) {
+  const qc = useQueryClient();
+  const setSeat = useGuest((s) => s.setSeat);
+  const q = useQuery({
+    queryKey: ['invite', token],
+    queryFn: () => data(api.openInvite({ params: { token }, headers: {}, query: {} }), 200),
+    refetchInterval: (query) => {
+      const v = query.state.data;
+      if (!v) return 5_000;
+      if (['ended', 'closed'].includes(v.room.state)) return false;
+      return v.pass.status === 'ready' ? 2_500 : 8_000;
+    },
+    retry: (n, e) => !(e instanceof ApiFailure && [404, 410].includes(e.status)) && n < 3,
+  });
+  useEffect(() => {
+    if (q.data?.seatToken) setSeat(token, q.data.seatToken);
+  }, [q.data?.seatToken, setSeat, token]);
+  const put = (v: InviteView) => qc.setQueryData(['invite', token], v);
+
+  if (q.isLoading) return <PassSkeleton />;
+  if (q.isError) {
+    const e = q.error;
+    if (e instanceof ApiFailure && e.status === 410)
+      return (
+        <Ended
+          title="This pass was cancelled"
+          body="The host cancelled this pass, so it no longer opens a seat. If you think this is a mistake, ask the host for a new one."
+        />
+      );
+    if (e instanceof ApiFailure && e.status === 404)
+      return (
+        <Ended
+          title="This pass does not open"
+          body="The link may be incomplete. Check that you copied all of it, or ask the host to send it again."
+        />
+      );
+    return <Ended title="Your pass did not load" body={messageOf(e)} retry={() => q.refetch()} />;
+  }
+  const v = q.data!;
+  return <Flow v={v} token={token} put={put} refetch={() => void q.refetch()} />;
+}
+
+function Flow({ v, token, put, refetch }: { v: InviteView; token: string; put(v: InviteView): void; refetch(): void }) {
+  const { room, pass } = v;
+  const started = ['live', 'break'].includes(room.state);
+  const over = ['ended', 'closed'].includes(room.state);
+  const admitted = pass.admit?.state === 'admitted';
+  const seated = pass.status === 'joined' || pass.status === 'ready';
+
+  const shell = (children: ReactNode, leave = false) => (
+    <Shell v={v} token={token} leave={leave}>
+      {children}
+    </Shell>
+  );
+  if (over) return shell(<Over v={v} />);
+  if (pass.left) return shell(<Left v={v} token={token} put={put} />);
+  if (started && admitted && v.seatToken) return <TraderDesk v={v} token={token} />;
+  if (started) return shell(<MissedBell v={v} />);
+  if (!seated) return shell(<Welcome v={v} token={token} put={put} />);
+  if (room.play === 'canvas' && v.venue && v.venue.status !== 'funded')
+    return shell(<VenueStep v={v} token={token} refetch={refetch} />, true);
+  if (pass.status !== 'ready' || pass.admit?.state === 'sentback')
+    return shell(<SeatCheck v={v} token={token} put={put} />, true);
+  if (admitted) return shell(<LetIn v={v} />, true);
+  return shell(<AtTheDoor v={v} />, true);
+}
+
+/* ---------------- the frame ---------------- */
+function Shell({
+  v,
+  token,
+  children,
+  leave = false,
+}: {
+  v: InviteView;
+  token: string;
+  children: ReactNode;
+  leave?: boolean;
+}) {
+  const [rules, setRules] = useState(false);
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="sticky top-0 z-[var(--ed-z-chrome)] border-b border-ink-700 bg-ink-950/90 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <Mark size={28} />
+            <span className="flex min-w-0 flex-col">
+              <span className="font-display text-[14px] font-bold">EarnDuel</span>
+              <span className="truncate text-[13px] text-ink-300">{v.room.name}</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            {v.pass.seat && <Pill tone="signal">Seat {v.pass.seat}</Pill>}
+            <Button size="sm" onClick={() => setRules(true)}>
+              Rules
+            </Button>
+            {leave && <LeaveButton v={v} token={token} />}
+          </div>
+        </div>
+      </header>
+      <main id="main" className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8 sm:py-10">
+        {children}
+      </main>
+      <RulesSheet
+        open={rules}
+        onOpenChange={setRules}
+        facts={{ room: v.room, venue: v.venue ? { name: v.venue.name, startBalance: v.venue.start } : null }}
+      />
+    </div>
+  );
+}
+
+function Title({ kicker, title, children }: { kicker: string; title: string; children?: ReactNode }) {
+  return (
+    <div className="ed-rise flex flex-col gap-2">
+      <Eyebrow>{kicker}</Eyebrow>
+      <h1 className="ed-display-l text-[32px] sm:text-[40px]">{title}</h1>
+      {children && <div className="text-[17px] leading-relaxed text-ink-300">{children}</div>}
+    </div>
+  );
+}
+
+const first = (n: string) => n.split(/\s+/)[0] ?? n;
+function roomFacts(v: InviteView): Array<[string, string]> {
+  const { room, pass } = v;
+  const plan = showPlan(room.size, room.drum);
+  const at = room.timing.mode === 'at' && room.timing.at ? room.timing.at : null;
+  const where =
+    room.place?.venue || room.place?.city ? [room.place.venue, room.place.city].filter(Boolean).join(', ') : 'Online';
+  return [
+    ['Contest', room.name],
+    ['Format', `${formatName(room.play)} · ${fieldText(room.size)}`],
+    ...(pass.seat ? ([['Your seat', pass.seat]] as Array<[string, string]>) : []),
+    ['Doors', at ? `${timeIn(at)} · ${dayIn(at)}` : 'When the host goes live'],
+    ['First round', `${plan.rounds[0]!.title} · ${room.drum.roundMin} min`],
+    ['Where', where],
+  ];
+}
+
+/* ---------------- the steps ---------------- */
+function Welcome({ v, token, put }: { v: InviteView; token: string; put(v: InviteView): void }) {
+  const [busy, setBusy] = useState(false);
+  async function take() {
+    setBusy(true);
+    try {
+      await data(api.inviteAccept({ params: { token }, body: {} }), 200);
+      const out = await data(api.inviteJoin({ params: { token }, body: {} }), 200);
+      put(out);
+      toast.ok(`Seat ${out.pass.seat} is yours`);
+    } catch (e) {
+      toast.error('Could not take the seat', messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Title kicker="Boarding pass · EarnDuel" title={`You’re invited, ${first(v.pass.name)}.`}>
+        You have a seat at <b className="text-paper">{v.room.name}</b>, a live trading contest. This pass is yours
+        alone.
+      </Title>
+      <BoardingPass token={token} className="ed-rise" />
+      <Card className="px-5 py-2" label="Your pass">
+        <Facts rows={roomFacts(v)} />
+      </Card>
+      <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-ink-950 via-ink-950 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:bg-none sm:p-0">
+        <Button variant="primary" size="lg" block loading={busy} onClick={take}>
+          Take my seat
+        </Button>
+      </div>
+    </>
+  );
+}
+
+function SeatCheck({ v, token, put }: { v: InviteView; token: string; put(v: InviteView): void }) {
+  const [busy, setBusy] = useState(false);
+  const sentBack = v.pass.admit?.state === 'sentback';
+  async function ready(d: { camera: boolean; mic: boolean }) {
+    setBusy(true);
+    try {
+      put(await data(api.inviteReady({ params: { token }, body: d }), 200));
+    } catch (e) {
+      toast.error('Could not tell the host', messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      {sentBack ? (
+        <Title kicker={`Seat ${v.pass.seat} · the host sent you back`} title="One thing to fix">
+          The host says: <b className="text-paper">“{v.pass.admit?.why}”</b> Fix it, then say you are ready again.
+        </Title>
+      ) : (
+        <Title kicker={`Seat ${v.pass.seat} · seat check`} title="Check your camera and mic">
+          The host sees your camera during the show. When it looks and sounds right, say you are ready and wait at the
+          door.
+        </Title>
+      )}
+      <DeviceCheck onReady={ready} busy={busy} again={sentBack} />
+    </>
+  );
+}
+
+function AtTheDoor({ v }: { v: InviteView }) {
+  const isLive = v.room.state === 'doors';
+  return (
+    <>
+      <Title kicker={`Seat ${v.pass.seat} · at the door`} title="The host will let you in">
+        {isLive
+          ? 'The doors are open. The host lets each player in; you will see it here as soon as they do.'
+          : 'The host has not gone live yet. When they do, they let each player in; keep this page open.'}
+      </Title>
+      <Card className="flex items-center gap-4 p-5" label="Waiting">
+        <span aria-hidden className="relative grid size-12 place-items-center rounded-full bg-amber/15">
+          <span className="absolute inset-0 animate-ping rounded-full bg-amber/20" />
+          <DoorOpen className="size-6 text-amber" />
+        </span>
+        <div className="flex flex-col">
+          <span className="font-semibold" role="status">
+            Waiting at the door
+          </span>
+          <span className="text-[14px] text-ink-300">
+            {v.pass.devices
+              ? `${v.pass.devices.camera ? 'Camera on' : 'No camera'} · ${v.pass.devices.mic ? 'mic on' : 'no mic'}`
+              : 'Devices not checked'}
+          </span>
+        </div>
+      </Card>
+      <SeatCamera
+        roomId={v.room.id}
+        seatToken={v.seatToken ?? null}
+        name={v.pass.name}
+        seat={v.pass.seat}
+        onAir={false}
+      />
+      <Card className="px-5 py-2" label="Your pass">
+        <Facts rows={roomFacts(v)} />
+      </Card>
+    </>
+  );
+}
+
+function LetIn({ v }: { v: InviteView }) {
+  const at = v.room.timing.mode === 'at' && v.room.timing.at ? v.room.timing.at : null;
+  return (
+    <>
+      <Title kicker={`Seat ${v.pass.seat} · you’re in`} title="You’re in. The show starts at the bell.">
+        The host let you in. Keep this page open: your trading desk opens here when the host rings the first bell.
+      </Title>
+      <Card className="flex flex-col gap-2 p-5" label="Until the bell">
+        <Eyebrow tone="muted">{at ? 'Doors' : 'The first bell'}</Eyebrow>
+        {at ? (
+          <p className="text-[17px]">
+            {timeIn(at)} · <span className="text-ink-300">{until(at)}</span>
+          </p>
+        ) : (
+          <p className="text-[17px] text-ink-300">When the host rings it. They see you are in.</p>
+        )}
+      </Card>
+      <SeatCamera
+        roomId={v.room.id}
+        seatToken={v.seatToken ?? null}
+        name={v.pass.name}
+        seat={v.pass.seat}
+        onAir={false}
+      />
+      <Notice title="While you wait">
+        Read the rules (top right): how you are ranked, the 15% loss limit, and what happens if your connection drops.
+      </Notice>
+    </>
+  );
+}
+
+function MissedBell({ v }: { v: InviteView }) {
+  return (
+    <>
+      <Title kicker="The show has started" title="The show started without you">
+        The host rang the bell before letting you in, so you do not play in this one. You can still watch it.
+      </Title>
+      <Button asChild variant="primary" size="lg">
+        <Link href={`/w/${v.room.id}`}>Watch the show</Link>
+      </Button>
+    </>
+  );
+}
+
+function Left({ v, token, put }: { v: InviteView; token: string; put(v: InviteView): void }) {
+  const [busy, setBusy] = useState(false);
+  const before = ['draft', 'doors'].includes(v.room.state);
+  async function back() {
+    setBusy(true);
+    try {
+      put(
+        await data(
+          api.inviteReady({
+            params: { token },
+            body: { camera: !!v.pass.devices?.camera, mic: !!v.pass.devices?.mic },
+          }),
+          200,
+        ),
+      );
+    } catch (e) {
+      toast.error('Could not take your seat back', messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Title kicker="You left" title={before ? 'You left the room' : 'You left the show'}>
+        {before
+          ? 'Your seat is kept until the first bell. Come back through this link before then.'
+          : 'Your realised profit stands. You cannot come back in after the bell, but you can watch.'}
+      </Title>
+      {before ? (
+        <Button variant="primary" size="lg" loading={busy} onClick={back}>
+          Take my seat again
+        </Button>
+      ) : (
+        <Button asChild variant="primary" size="lg">
+          <Link href={`/w/${v.room.id}`}>Watch the show</Link>
+        </Button>
+      )}
+    </>
+  );
+}
+
+function Over({ v }: { v: InviteView }) {
+  return (
+    <>
+      <Title
+        kicker="The show is over"
+        title={v.room.state === 'ended' ? 'Thanks for playing' : 'This contest was closed'}
+      >
+        {v.room.state === 'ended'
+          ? 'The standings are final. You can watch the replay from the watch page.'
+          : 'The host closed this contest before it started.'}
+      </Title>
+      {v.room.state === 'ended' && (
+        <Button asChild size="lg">
+          <Link href={`/w/${v.room.id}`}>See the result</Link>
+        </Button>
+      )}
+    </>
+  );
+}
+
+function VenueStep({ v, token, refetch }: { v: InviteView; token: string; refetch(): void }) {
+  const [busy, setBusy] = useState(false);
+  const venue = v.venue!;
+  async function link() {
+    setBusy(true);
+    try {
+      await data(api.venueLink({ params: { token }, headers: {}, body: {} }), 200);
+      toast.ok(`Your ${venue.name} account is ready`);
+      refetch();
+    } catch (e) {
+      toast.error(`Could not make your ${venue.name} account`, messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Title kicker={`Seat ${v.pass.seat} · your venue account`} title={`Make your ${venue.name} account`}>
+        You trade inside {venue.name}’s own screen, on a contest account {venue.name} makes for you. {venue.fundsLine}.
+      </Title>
+      <Card className="px-5 py-2" label={venue.name}>
+        <Facts
+          rows={[
+            ['Venue', venue.name],
+            ['Funds', venue.funds],
+            ['Who can play', venue.eligibility],
+          ]}
+        />
+      </Card>
+      <Button variant="primary" size="lg" loading={busy} onClick={link}>
+        Make my {venue.name} account
+      </Button>
+    </>
+  );
+}
+
+export function LeaveButton({ v, token }: { v: InviteView; token: string }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const qc = useQueryClient();
+  const before = ['draft', 'doors'].includes(v.room.state);
+  async function leave() {
+    setBusy(true);
+    try {
+      const out = await data(api.inviteLeave({ params: { token }, body: {} }), 200);
+      qc.setQueryData(['invite', token], { ...v, room: out.room, pass: out.pass });
+      setOpen(false);
+    } catch (e) {
+      toast.error('Could not leave', messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Button size="sm" variant="danger" onClick={() => setOpen(true)}>
+        <LogOut className="size-3.5" aria-hidden /> Leave
+      </Button>
+      <Modal
+        open={open}
+        onOpenChange={setOpen}
+        title={before ? 'Leave the room?' : 'Leave the show?'}
+        description={
+          before
+            ? 'Your seat is kept until the first bell: you can come back through your pass link before then.'
+            : 'Your trades are closed at the market and your seat is out. Your realised profit stands. You cannot come back after the bell.'
+        }
+        actions={
+          <>
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Stay
+            </Button>
+            <Button variant="danger" loading={busy} onClick={leave}>
+              Leave
+            </Button>
+          </>
+        }
+      />
+    </>
+  );
+}
+
+/* ---------------- loading and dead ends ---------------- */
+function PassSkeleton() {
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-10" aria-busy aria-label="Loading your pass">
+      <Skeleton className="h-4 w-48" />
+      <Skeleton className="h-10 w-72" />
+      <Skeleton className="aspect-[1650/600] w-full" />
+      <Skeleton className="h-40" />
+    </div>
+  );
+}
+
+function Ended({ title, body, retry }: { title: string; body: string; retry?: () => void }) {
+  return (
+    <main
+      id="main"
+      className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-5 px-6 text-center"
+    >
+      <Mark size={56} />
+      <Eyebrow>Boarding pass · EarnDuel</Eyebrow>
+      <h1 className="ed-display-l text-[30px]">{title}</h1>
+      <p className="text-ink-300">{body}</p>
+      {retry && <Button onClick={retry}>Try again</Button>}
+    </main>
+  );
+}

@@ -2,13 +2,35 @@
 // Host routes take the room's host token (Authorization: Bearer …); invitee routes take the pass token in the path.
 import { initContract } from '@ts-rest/core';
 import { z } from 'zod';
-import { admit, devices, drum, fieldSize, ledgerEvent, pass, passId, place, play, room, roomId, roomState, timing } from './domain';
+import {
+  admit,
+  devices,
+  drum,
+  fieldSize,
+  ledgerEvent,
+  pass,
+  passId,
+  place,
+  play,
+  room,
+  roomId,
+  roomState,
+  timing,
+} from './domain';
 
 const c = initContract();
 
 export const apiError = z.object({ error: z.object({ code: z.string(), message: z.string() }) });
 export type ApiErrorBody = z.infer<typeof apiError>;
-const errors = { 400: apiError, 401: apiError, 403: apiError, 404: apiError, 409: apiError, 410: apiError, 429: apiError } as const;
+const errors = {
+  400: apiError,
+  401: apiError,
+  403: apiError,
+  404: apiError,
+  409: apiError,
+  410: apiError,
+  429: apiError,
+} as const;
 
 const roomParams = z.object({ id: roomId });
 const passParams = z.object({ id: roomId, pass: passId });
@@ -85,7 +107,13 @@ export const board = z.object({
   trading,
   windows: z.array(z.object({ from: z.number(), to: z.number().nullable() })),
   registered: z.boolean(),
-  counts: z.object({ applied: z.number(), duplicates: z.number(), gaps: z.number(), outside: z.number(), pulled: z.number() }),
+  counts: z.object({
+    applied: z.number(),
+    duplicates: z.number(),
+    gaps: z.number(),
+    outside: z.number(),
+    pulled: z.number(),
+  }),
   audit: z.array(z.object({ at: z.number(), note: z.string() })),
   rows: z.array(boardRow),
 });
@@ -133,7 +161,14 @@ export const inviteView = z.object({
   venue: venueForPass.optional(),
   /** A venue seat's own verified numbers (this pass's row only). */
   me: z
-    .object({ net: z.number(), trades: z.number(), rank: z.number(), of: z.number(), ret: z.number(), venue: z.literal(true) })
+    .object({
+      net: z.number(),
+      trades: z.number(),
+      rank: z.number(),
+      of: z.number(),
+      ret: z.number(),
+      venue: z.literal(true),
+    })
     .optional(),
   /** The seat's capability token, once the seat is taken. */
   seatToken: z.string().optional(),
@@ -151,8 +186,23 @@ export const createRoomBody = z.object({
   place: place.optional(),
   tz: z.string().optional(),
   hostPlays: z.boolean().optional(),
+  /** "Presented by …" on the opening title, up to 40 characters */
+  sponsor: z.string().optional(),
 });
 export type CreateRoomBody = z.infer<typeof createRoomBody>;
+
+/** What the host may change before the bell. The field, the venue and "you in this contest" are fixed once the room exists. */
+export const updateRoomBody = z.object({
+  name: z.string().optional(),
+  play: z.enum(['paper', 'floor']).optional(),
+  drum: drum.pick({ roundMin: true, breakMin: true, preshowMin: true }).partial().optional(),
+  timing: timing.optional(),
+  /** null: Online */
+  place: place.nullable().optional(),
+  /** null or "": no sponsor */
+  sponsor: z.string().nullable().optional(),
+});
+export type UpdateRoomBody = z.infer<typeof updateRoomBody>;
 
 export const health = z.object({
   ok: z.literal(true),
@@ -320,6 +370,8 @@ export const contract = c.router(
             bellAt: z.number().nullable(),
             endedAt: z.number().nullable(),
           }),
+          /** the composed broadcast (Egress, M5): null until the server streams the show */
+          broadcast: z.object({ hls: z.string().url().nullable(), live: z.boolean() }).nullable().optional(),
         }),
         ...errors,
       },
@@ -384,6 +436,16 @@ export const contract = c.router(
       pathParams: tokenParams,
       body: empty,
       responses: { 200: z.object({ token: z.string(), exp: z.number() }), ...errors },
+    },
+
+    /* ---- Track B · routes the screens need ---- */
+    updateRoom: {
+      method: 'PATCH',
+      path: '/v1/rooms/:id',
+      pathParams: roomParams,
+      body: updateRoomBody,
+      responses: { 200: z.object({ room }), ...errors },
+      summary: 'Edit the contest before the bell: name, format (Paper or Open Floor), times, when, where, sponsor.',
     },
   },
   { strictStatusCodes: true },

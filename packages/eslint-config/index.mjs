@@ -14,6 +14,8 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       '@typescript-eslint/consistent-type-imports': 'error',
       'no-console': 'error',
+      // names and reasons must refuse control characters: the patterns that check for them are deliberate
+      'no-control-regex': 'off',
     },
   },
   prettier,

@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "description": "Shared ESLint flat config for the server and the packages (apps/web uses eslint-config-next).",
-  "exports": { ".": "./index.mjs" },
+  "exports": {
+    ".": "./index.mjs"
+  },
   "dependencies": {
     "@eslint/js": "^10.0.1",
     "eslint-config-prettier": "^10.1.8",

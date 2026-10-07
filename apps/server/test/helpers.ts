@@ -18,7 +18,9 @@ export interface Res<T = any> {
   headers: Record<string, string | string[] | number | undefined>;
 }
 
-export async function makeApp(o: { env?: Record<string, string> } & Partial<Omit<AppOptions, 'env' | 'database'>> = {}) {
+export async function makeApp(
+  o: { env?: Record<string, string> } & Partial<Omit<AppOptions, 'env' | 'database'>> = {},
+) {
   const { env: extra, ...rest } = o;
   const env = loadEnv({
     NODE_ENV: 'test',
@@ -37,7 +39,7 @@ export async function makeApp(o: { env?: Record<string, string> } & Partial<Omit
   });
 
   async function call<T = any>(
-    method: 'GET' | 'POST' | 'PUT',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH',
     url: string,
     body?: unknown,
     token?: string | null,
@@ -53,7 +55,7 @@ export async function makeApp(o: { env?: Record<string, string> } & Partial<Omit
         ...headers,
       },
     });
-    let parsed: unknown = null;
+    let parsed: unknown;
     try {
       parsed = r.body ? r.json() : null;
     } catch {

@@ -25,7 +25,8 @@ async function loadKeys(raw: string | undefined): Promise<SigningKey[]> {
   }
   return Promise.all(
     jwks.map(async (jwk) => {
-      if (jwk.kty !== 'OKP' || jwk.crv !== 'Ed25519' || !jwk.d) throw new Error('EARNDUEL_SIGNING_KEYS: each key must be an Ed25519 private JWK');
+      if (jwk.kty !== 'OKP' || jwk.crv !== 'Ed25519' || !jwk.d)
+        throw new Error('EARNDUEL_SIGNING_KEYS: each key must be an Ed25519 private JWK');
       const { d: _d, ...pub } = jwk;
       const kid = jwk.kid ?? (await calculateJwkThumbprint(pub)).slice(0, 16);
       return {

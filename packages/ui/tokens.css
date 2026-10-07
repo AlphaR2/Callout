@@ -1,37 +1,102 @@
 /* EarnDuel design tokens (--ed-*), from the EarnDuel handbook export (tokens.json, 27–28 Sep 2026), carried over unchanged
    from the V7 kit (work/v5/ed-kit.css at tag v7-final). Tokens only: CSS everywhere else uses these, never a raw colour.
    Fonts: Unbounded (display), Geist (body), Geist Mono (numbers and labels). */
-:root{
+:root {
   /* colour */
-  --ed-brand-volt:#D7F04A; --ed-brand-signal:#4FD6C8;
-  --ed-ink-950:#0B0C0E; --ed-ink-900:#121316; --ed-ink-800:#1A1B1F; --ed-ink-700:#2A2D33; --ed-ink-500:#5C606B; --ed-ink-300:#A2A6B0;
-  --ed-paper:#F3F3EE; --ed-market-long:#3DDC84; --ed-market-short:#F0445A; --ed-event-amber:#F0AE3C; --ed-event-violet:#8E7CF8;
+  --ed-brand-volt: #d7f04a;
+  --ed-brand-signal: #4fd6c8;
+  --ed-ink-950: #0b0c0e;
+  --ed-ink-900: #121316;
+  --ed-ink-800: #1a1b1f;
+  --ed-ink-700: #2a2d33;
+  --ed-ink-500: #5c606b;
+  --ed-ink-300: #a2a6b0;
+  --ed-paper: #f3f3ee;
+  --ed-market-long: #3ddc84;
+  --ed-market-short: #f0445a;
+  --ed-event-amber: #f0ae3c;
+  --ed-event-violet: #8e7cf8;
   /* named tints (token + alpha, as drawn in Figma) */
-  --ed-short-a16:rgba(240,68,90,.16); --ed-short-a50:rgba(240,68,90,.5); --ed-long-a16:rgba(61,220,132,.16); --ed-long-a50:rgba(61,220,132,.5);
-  --ed-amber-a10:rgba(240,174,60,.10); --ed-amber-a12:rgba(240,174,60,.12); --ed-amber-a16:rgba(240,174,60,.16); --ed-amber-a40:rgba(240,174,60,.4); --ed-amber-a50:rgba(240,174,60,.5);
-  --ed-signal-a14:rgba(79,214,200,.14); --ed-signal-a55:rgba(79,214,200,.55); --ed-signal-a90:rgba(79,214,200,.9);
-  --ed-volt-a08:rgba(215,240,74,.08); --ed-volt-a50:rgba(215,240,74,.5);
-  --ed-violet-a16:rgba(142,124,248,.16);
-  --ed-ink950-a60:rgba(11,12,14,.6); --ed-ink950-a92:rgba(11,12,14,.92); --ed-ink700-a55:rgba(42,45,51,.55); --ed-ink500-a70:rgba(92,96,107,.7);
+  --ed-short-a16: rgba(240, 68, 90, 0.16);
+  --ed-short-a50: rgba(240, 68, 90, 0.5);
+  --ed-long-a16: rgba(61, 220, 132, 0.16);
+  --ed-long-a50: rgba(61, 220, 132, 0.5);
+  --ed-amber-a10: rgba(240, 174, 60, 0.1);
+  --ed-amber-a12: rgba(240, 174, 60, 0.12);
+  --ed-amber-a16: rgba(240, 174, 60, 0.16);
+  --ed-amber-a40: rgba(240, 174, 60, 0.4);
+  --ed-amber-a50: rgba(240, 174, 60, 0.5);
+  --ed-signal-a14: rgba(79, 214, 200, 0.14);
+  --ed-signal-a55: rgba(79, 214, 200, 0.55);
+  --ed-signal-a90: rgba(79, 214, 200, 0.9);
+  --ed-volt-a08: rgba(215, 240, 74, 0.08);
+  --ed-volt-a50: rgba(215, 240, 74, 0.5);
+  --ed-violet-a16: rgba(142, 124, 248, 0.16);
+  --ed-ink950-a60: rgba(11, 12, 14, 0.6);
+  --ed-ink950-a92: rgba(11, 12, 14, 0.92);
+  --ed-ink700-a55: rgba(42, 45, 51, 0.55);
+  --ed-ink500-a70: rgba(92, 96, 107, 0.7);
   /* space · radius */
-  --ed-space-4:4px; --ed-space-8:8px; --ed-space-12:12px; --ed-space-16:16px; --ed-space-24:24px; --ed-space-32:32px; --ed-space-48:48px;
-  --ed-radius-chip:6px; --ed-radius-card:14px; --ed-radius-pill:999px;
+  --ed-space-4: 4px;
+  --ed-space-8: 8px;
+  --ed-space-12: 12px;
+  --ed-space-16: 16px;
+  --ed-space-24: 24px;
+  --ed-space-32: 32px;
+  --ed-space-48: 48px;
+  --ed-radius-chip: 6px;
+  --ed-radius-card: 14px;
+  --ed-radius-pill: 999px;
   /* type */
-  --ed-font-display:"Unbounded",system-ui,sans-serif; --ed-font-body:"Geist",system-ui,-apple-system,sans-serif; --ed-font-mono:"Geist Mono",ui-monospace,Menlo,monospace;
+  --ed-font-display: 'Unbounded', system-ui, sans-serif;
+  --ed-font-body: 'Geist', system-ui, -apple-system, sans-serif;
+  --ed-font-mono: 'Geist Mono', ui-monospace, Menlo, monospace;
   /* motion (standard); show style re-times through --ed-motion-scale */
-  --ed-motion-scale:1;
-  --ed-duration-xs:calc(90ms * var(--ed-motion-scale)); --ed-duration-s:calc(160ms * var(--ed-motion-scale)); --ed-duration-m:calc(240ms * var(--ed-motion-scale));
-  --ed-duration-l:calc(420ms * var(--ed-motion-scale)); --ed-duration-xl:calc(640ms * var(--ed-motion-scale)); --ed-duration-xxl:calc(900ms * var(--ed-motion-scale));
-  --ed-duration-out:calc(240ms * var(--ed-motion-scale)); --ed-duration-punch:calc(180ms * var(--ed-motion-scale)); --ed-loop-pulse:calc(1600ms * var(--ed-motion-scale));
-  --ed-ease-enter:cubic-bezier(0.16,1,0.3,1); --ed-ease-exit:cubic-bezier(0.7,0,0.84,0); --ed-ease-punch:cubic-bezier(0.34,1.56,0.64,1); --ed-ease-standard:cubic-bezier(0.2,0,0,1); --ed-ease-anticipate:cubic-bezier(0.36,0,0.66,-0.56); --ed-ease-linear:linear;
+  --ed-motion-scale: 1;
+  --ed-duration-xs: calc(90ms * var(--ed-motion-scale));
+  --ed-duration-s: calc(160ms * var(--ed-motion-scale));
+  --ed-duration-m: calc(240ms * var(--ed-motion-scale));
+  --ed-duration-l: calc(420ms * var(--ed-motion-scale));
+  --ed-duration-xl: calc(640ms * var(--ed-motion-scale));
+  --ed-duration-xxl: calc(900ms * var(--ed-motion-scale));
+  --ed-duration-out: calc(240ms * var(--ed-motion-scale));
+  --ed-duration-punch: calc(180ms * var(--ed-motion-scale));
+  --ed-loop-pulse: calc(1600ms * var(--ed-motion-scale));
+  --ed-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ed-ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+  --ed-ease-punch: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ed-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ed-ease-anticipate: cubic-bezier(0.36, 0, 0.66, -0.56);
+  --ed-ease-linear: linear;
   /* layering: one scale for the whole client (V7 audit B1: no raw z-index values anywhere) */
-  --ed-z-base:0; --ed-z-raised:10; --ed-z-sticky:20; --ed-z-chrome:30; --ed-z-sheet:40; --ed-z-modal:50; --ed-z-toast:60; --ed-z-critical:70;
-  color-scheme:dark;
+  --ed-z-base: 0;
+  --ed-z-raised: 10;
+  --ed-z-sticky: 20;
+  --ed-z-chrome: 30;
+  --ed-z-sheet: 40;
+  --ed-z-modal: 50;
+  --ed-z-toast: 60;
+  --ed-z-critical: 70;
+  color-scheme: dark;
 }
-[data-show-style="snappy"]{--ed-motion-scale:.75}
-[data-show-style="cinematic"]{--ed-motion-scale:1.4}
+[data-show-style='snappy'] {
+  --ed-motion-scale: 0.75;
+}
+[data-show-style='cinematic'] {
+  --ed-motion-scale: 1.4;
+}
 /* reduced motion: every preset becomes a 120 ms fade (house rule 22) */
-@media (prefers-reduced-motion: reduce){
-  :root{--ed-motion-scale:0}
-  *,*::before,*::after{animation-duration:120ms!important;animation-iteration-count:1!important;transition-duration:120ms!important;transition-property:opacity!important;scroll-behavior:auto!important}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ed-motion-scale: 0;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 120ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 120ms !important;
+    transition-property: opacity !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -87,12 +87,30 @@ test('the schema refuses what it must', () => {
     edit(r);
     return room.safeParse(r).success;
   };
-  expect(bad((r) => void (r.seats[1]!.name = '<img src=x onerror=alert(1)>')), 'markup in a name').toBe(false);
-  expect(bad((r) => void (r.seats[1]!.name = 'x'.repeat(49))), 'an over-long name').toBe(false);
-  expect(bad((r) => void ((r as { size: number }).size = 6)), 'a field of 6').toBe(false);
-  expect(bad((r) => void (r.links = { watch: '/w/' + r.id + '#state=abc' })), 'state in a watch link').toBe(false);
-  expect(bad((r) => void (r.passes[0]!.token = 'short')), 'a guessable token').toBe(false);
-  expect(bad((r) => void (r.extra = 1)), 'an unknown field').toBe(false);
+  expect(
+    bad((r) => void (r.seats[1]!.name = '<img src=x onerror=alert(1)>')),
+    'markup in a name',
+  ).toBe(false);
+  expect(
+    bad((r) => void (r.seats[1]!.name = 'x'.repeat(49))),
+    'an over-long name',
+  ).toBe(false);
+  expect(
+    bad((r) => void ((r as { size: number }).size = 6)),
+    'a field of 6',
+  ).toBe(false);
+  expect(
+    bad((r) => void (r.links = { watch: '/w/' + r.id + '#state=abc' })),
+    'state in a watch link',
+  ).toBe(false);
+  expect(
+    bad((r) => void (r.passes[0]!.token = 'short')),
+    'a guessable token',
+  ).toBe(false);
+  expect(
+    bad((r) => void (r.extra = 1)),
+    'an unknown field',
+  ).toBe(false);
   const e = structuredClone(fixtures.find((x) => x.fixture === 'a')!.events.find((x) => x.type === 'fill.paper')!);
   e.sim = false;
   expect(ledgerEvent.safeParse(e).success, 'a Paper fill not marked simulated').toBe(false);

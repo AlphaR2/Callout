@@ -48,10 +48,10 @@ read-only at `/Users/alex/Desktop/earn_duel`.
 
 ## Where the two tracks meet
 
-| What | Who defines it | Who uses it |
-|---|---|---|
-| `live.ts` (channels and commands) | Track A | Track B (console, desk, watch, stage) |
-| `cues` payloads (M5) | Track A | Track B (`packages/stage`) |
-| `viewer` and `stage` token routes | Track A | Track B |
-| VCP host-side handshake (M6): what the page sends the venue frame | Track B | Track A verifies the launch tokens it asks for |
-| REST routes for the screens (e.g. "my rooms", edit before the bell) | Track B adds them | both |
+| What                                                                | Who defines it    | Who uses it                                    |
+| ------------------------------------------------------------------- | ----------------- | ---------------------------------------------- |
+| `live.ts` (channels and commands)                                   | Track A           | Track B (console, desk, watch, stage)          |
+| `cues` payloads (M5)                                                | Track A           | Track B (`packages/stage`)                     |
+| `viewer` and `stage` token routes                                   | Track A           | Track B                                        |
+| VCP host-side handshake (M6): what the page sends the venue frame   | Track B           | Track A verifies the launch tokens it asks for |
+| REST routes for the screens (e.g. "my rooms", edit before the bell) | Track B adds them | both                                           |

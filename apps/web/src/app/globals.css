@@ -54,3 +54,68 @@ body {
   background: var(--ed-signal-a55);
   color: var(--ed-paper);
 }
+
+/* ---- motion: enter and leave (every preset becomes a short fade under reduced motion, via tokens.css) ---- */
+@keyframes ed-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ed-pop-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.98);
+  }
+}
+@keyframes ed-sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes ed-sheet-left {
+  from {
+    transform: translateX(32px);
+    opacity: 0;
+  }
+}
+@keyframes ed-toast-in {
+  from {
+    transform: translateY(-12px);
+    opacity: 0;
+  }
+}
+@keyframes ed-rise {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+.ed-fade[data-state='open'] {
+  animation: ed-fade-in var(--ed-duration-m) var(--ed-ease-enter);
+}
+.ed-pop[data-state='open'] {
+  animation: ed-pop-in var(--ed-duration-m) var(--ed-ease-enter);
+}
+.ed-sheet[data-state='open'] {
+  animation: ed-sheet-up var(--ed-duration-l) var(--ed-ease-enter);
+}
+@media (min-width: 640px) {
+  .ed-sheet[data-state='open'] {
+    animation-name: ed-sheet-left;
+  }
+}
+.ed-toast[data-state='open'] {
+  animation: ed-toast-in var(--ed-duration-m) var(--ed-ease-enter);
+}
+.ed-toast[data-state='closed'] {
+  animation: ed-fade-in var(--ed-duration-s) var(--ed-ease-exit) reverse;
+}
+.ed-rise {
+  animation: ed-rise var(--ed-duration-l) var(--ed-ease-enter) both;
+}
+
+/* a soft light behind the hero, as the V7 start screen has (tokens only) */
+.ed-glow {
+  background: radial-gradient(60% 50% at 50% 0%, var(--ed-volt-a08), transparent 70%), var(--ed-ink-950);
+}

@@ -7,7 +7,11 @@ const flag = z
   .optional()
   .transform((v) => v === '1' || v === 'true');
 const positiveInt = (d: number) => z.coerce.number().int().positive().default(d);
-const optionalUrl = z.string().url().optional().or(z.literal('').transform(() => undefined));
+const optionalUrl = z
+  .string()
+  .url()
+  .optional()
+  .or(z.literal('').transform(() => undefined));
 
 const schema = z
   .object({
@@ -63,7 +67,10 @@ const schema = z
       ctx.addIssue({ code: 'custom', path: ['APP_ORIGIN'], message: 'APP_ORIGIN must be https in production' });
   });
 
-export type Env = Omit<z.infer<typeof schema>, 'ED_MAIL_OUTBOX'> & { ROOM_SIGNING_SECRET: string; ED_MAIL_OUTBOX: boolean };
+export type Env = Omit<z.infer<typeof schema>, 'ED_MAIL_OUTBOX'> & {
+  ROOM_SIGNING_SECRET: string;
+  ED_MAIL_OUTBOX: boolean;
+};
 
 const DEV_SECRET = 'dev-only-room-signing-secret-never-for-deploys-0001';
 
@@ -77,6 +84,8 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
   return {
     ...e,
     ROOM_SIGNING_SECRET: e.ROOM_SIGNING_SECRET ?? DEV_SECRET,
-    ED_MAIL_OUTBOX: e.ED_MAIL_OUTBOX ? e.ED_MAIL_OUTBOX === '1' || e.ED_MAIL_OUTBOX === 'true' : e.NODE_ENV === 'development',
+    ED_MAIL_OUTBOX: e.ED_MAIL_OUTBOX
+      ? e.ED_MAIL_OUTBOX === '1' || e.ED_MAIL_OUTBOX === 'true'
+      : e.NODE_ENV === 'development',
   };
 }

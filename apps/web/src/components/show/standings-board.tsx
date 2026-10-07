@@ -1,0 +1,92 @@
+import type { StandingRow } from '@earnduel/contract';
+import { Pill } from '@/components/ui/misc';
+import { cn } from '@/lib/cn';
+import { signedMoney } from '@/lib/format';
+
+/**
+ * The board everyone may see: ranked by realised profit after fees. Open P&L is shown, never ranked. A seat that is out
+ * (locked by the 15% drawdown, or left) sits below with the reason.
+ */
+export function StandingsBoard({
+  rows,
+  me,
+  compact = false,
+  className,
+}: {
+  rows: StandingRow[];
+  me?: string | null;
+  compact?: boolean;
+  className?: string;
+}) {
+  if (!rows.length)
+    return <p className="py-6 text-center text-[14px] text-ink-500">The standings appear at the first bell.</p>;
+  return (
+    <table className={cn('w-full border-collapse text-left', className)}>
+      <caption className="sr-only">Standings: ranked by realised profit after fees</caption>
+      <thead>
+        <tr className="ed-label-mono text-ink-500">
+          <th scope="col" className="w-10 py-2 font-medium">
+            #
+          </th>
+          <th scope="col" className="py-2 font-medium">
+            Trader
+          </th>
+          <th scope="col" className="py-2 text-right font-medium">
+            Realised
+          </th>
+          {!compact && (
+            <th scope="col" className="py-2 text-right font-medium">
+              Open
+            </th>
+          )}
+          {!compact && (
+            <th scope="col" className="hidden py-2 text-right font-medium sm:table-cell">
+              Fills
+            </th>
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr
+            key={r.seat}
+            className={cn('border-t border-ink-700', r.seat === me && 'bg-signal/[0.07]', r.out && 'text-ink-500')}
+            aria-current={r.seat === me ? 'true' : undefined}
+          >
+            <td className="py-2.5 font-mono text-[14px] tabular-nums">{r.rank}</td>
+            <td className="py-2.5">
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="truncate font-semibold">{r.name}</span>
+                {r.seat === me && <Pill tone="signal">You</Pill>}
+                {r.onAir && (
+                  <Pill tone="short" dot>
+                    On air
+                  </Pill>
+                )}
+                {r.locked ? <Pill tone="amber">Locked</Pill> : r.out ? <Pill>Out</Pill> : null}
+              </span>
+            </td>
+            <td
+              className={cn(
+                'py-2.5 text-right font-mono text-[15px] font-medium tabular-nums',
+                r.net > 0 ? 'text-long' : r.net < 0 ? 'text-short' : 'text-paper',
+              )}
+            >
+              {signedMoney(r.net)}
+            </td>
+            {!compact && (
+              <td className="py-2.5 text-right font-mono text-[14px] text-ink-300 tabular-nums">
+                {signedMoney(r.open)}
+              </td>
+            )}
+            {!compact && (
+              <td className="hidden py-2.5 text-right font-mono text-[14px] text-ink-300 tabular-nums sm:table-cell">
+                {r.fills}
+              </td>
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

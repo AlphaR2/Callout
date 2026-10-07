@@ -21,14 +21,14 @@ The V7 app you are porting from is tag `v7-final` (also the `main` branch). Read
 
 ## What you own (and what you don't touch)
 
-| You own | The M3 agent owns (don't edit) |
-|---|---|
-| `packages/paper/**` (new) | `apps/web/**` |
+| You own                                                                  | The M3 agent owns (don't edit)        |
+| ------------------------------------------------------------------------ | ------------------------------------- |
+| `packages/paper/**` (new)                                                | `apps/web/**`                         |
 | `packages/contract/src/live.ts`: the WebSocket messages (draft in place) | `packages/ui/**`, `packages/stage/**` |
-| `apps/server/src/engine/**`, `apps/server/src/realtime/**` (new) | |
-| `apps/server/src/integrations/phoenix.ts` (new) | |
-| `apps/server/src/db/schema.ts` additions and their migrations | |
-| Small, clearly marked hooks in `apps/server/src/app.ts` and `index.ts` | |
+| `apps/server/src/engine/**`, `apps/server/src/realtime/**` (new)         |                                       |
+| `apps/server/src/integrations/phoenix.ts` (new)                          |                                       |
+| `apps/server/src/db/schema.ts` additions and their migrations            |                                       |
+| Small, clearly marked hooks in `apps/server/src/app.ts` and `index.ts`   |                                       |
 
 Shared files (`packages/contract/src/api.ts`, `apps/server/src/app.ts`): add to them in a clearly marked section
 (`/* ---- M2 · live ---- */`) and don't reorder or reformat what is there, so the two branches merge cleanly.

@@ -77,7 +77,27 @@ export interface CreateRoomInput {
   place?: { venue?: unknown; city?: unknown } | null;
   tz?: unknown;
   hostPlays?: unknown;
+  sponsor?: unknown;
 }
+export interface EditRoomInput {
+  name?: unknown;
+  play?: unknown;
+  drum?: { roundMin?: unknown; breakMin?: unknown; preshowMin?: unknown } | null;
+  timing?: { mode?: unknown; at?: unknown } | null;
+  place?: { venue?: unknown; city?: unknown } | null;
+  sponsor?: unknown;
+}
+
+/** The sponsor's name, or nothing: plain text, up to 40 characters. */
+const cleanSponsor = (v: unknown): { name: string } | null => {
+  const s = String(v ?? '')
+    .trim()
+    .replace(/\s+/g, ' ');
+  if (!s) return null;
+  if (s.length > 40 || /[<>\u0000-\u001f]/.test(s))
+    fail(400, 'bad_sponsor', 'the sponsor is up to 40 characters with no markup');
+  return { name: s };
+};
 
 export function createRoomService(store: Store, clock: () => number = Date.now) {
   /* one change at a time per room */
@@ -190,9 +210,59 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     }
   }
 
+  /** Online when empty: never a default city. */
+  function cleanPlace(p: { venue?: unknown; city?: unknown } | null | undefined): Room['place'] | null {
+    const place: NonNullable<Room['place']> = {};
+    if (p)
+      for (const k of ['venue', 'city'] as const) {
+        const v = p[k];
+        if (v && String(v).trim()) place[k] = cleanName(v, k === 'venue' ? 'The venue' : 'The city').slice(0, 40);
+      }
+    return Object.keys(place).length ? place : null;
+  }
+  function cleanTiming(t: { mode?: unknown; at?: unknown } | null | undefined): Room['timing'] {
+    if (t?.mode === 'at') return { mode: 'at', at: int(t.at, clock(), clock() + 400 * 86400e3, 0) };
+    return { mode: 'now' };
+  }
+
   return {
     get,
     events: (roomId: string, after = 0, limit = 500) => store.events(roomId, after, limit),
+
+    /** The host edits the contest before the bell. The field, the venue and the host's seat are fixed once the room exists. */
+    async edit(roomId: string, body: EditRoomInput): Promise<Room> {
+      const { room } = await change(roomId, (room) => {
+        if (!OPEN.includes(room.state)) fail(409, 'started', 'The format is fixed once the contest starts');
+        if (body.name !== undefined) room.name = cleanName(body.name, 'The room name');
+        if (body.play !== undefined) {
+          if (body.play !== 'paper' && body.play !== 'floor')
+            fail(400, 'bad_play', 'the format is Paper or Open Floor');
+          if (room.play === 'canvas')
+            fail(409, 'venue_fixed', 'a venue contest stays a venue contest: players’ accounts are made there');
+          room.play = body.play as 'paper' | 'floor';
+          room.sim = room.play === 'paper';
+        }
+        if (body.drum) {
+          const d = body.drum;
+          if (d.roundMin !== undefined) room.drum.roundMin = int(d.roundMin, 1, 120, room.drum.roundMin);
+          if (d.breakMin !== undefined) room.drum.breakMin = int(d.breakMin, 0, 60, room.drum.breakMin);
+          if (d.preshowMin !== undefined) room.drum.preshowMin = int(d.preshowMin, 0, 60, room.drum.preshowMin);
+          for (const h of room.heats) for (const r of h.rounds) if (r.state === 'waiting') r.min = room.drum.roundMin;
+        }
+        if (body.timing !== undefined) room.timing = cleanTiming(body.timing);
+        if (body.place !== undefined) {
+          const place = cleanPlace(body.place);
+          if (place) room.place = place;
+          else delete room.place;
+        }
+        if (body.sponsor !== undefined) {
+          const sponsor = cleanSponsor(body.sponsor);
+          if (sponsor) room.sponsor = sponsor;
+          else delete room.sponsor;
+        }
+      });
+      return room;
+    },
     byToken,
 
     /** A host makes a room. The field is fixed from here. */
@@ -211,15 +281,9 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
       };
       if (play === 'canvas') drum.venue = d.venue ? String(d.venue).slice(0, 32) : null;
       if (size === 16) drum.daySplit = !!d.daySplit;
-      const t = body.timing ?? { mode: 'now' };
-      const timing: Room['timing'] =
-        t.mode === 'at' ? { mode: 'at', at: int(t.at, clock(), clock() + 400 * 86400e3, 0) } : { mode: 'now' };
-      const place: NonNullable<Room['place']> = {};
-      if (body.place)
-        for (const k of ['venue', 'city'] as const) {
-          const v = body.place[k];
-          if (v && String(v).trim()) place[k] = cleanName(v, k).slice(0, 40);
-        }
+      const timing = cleanTiming(body.timing);
+      const place = cleanPlace(body.place);
+      const sponsor = cleanSponsor(body.sponsor);
       const now = clock();
       const id = newId('rm', 14);
       const room: Room = {
@@ -231,7 +295,8 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
         ...(validTz(body.tz) ? { tz: body.tz as string } : {}),
         drum,
         timing,
-        ...(Object.keys(place).length ? { place } : {}),
+        ...(place ? { place } : {}),
+        ...(sponsor ? { sponsor } : {}),
         host: host.edId,
         state: 'draft',
         createdAt: now,
@@ -273,7 +338,8 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
           if (ENDED.includes(room.state)) fail(409, 'room_over', 'this room has ended');
           const live = room.passes.filter((p) => p.status !== 'revoked');
           const places = room.size - (room.hostPlays ? 1 : 0); // the host's own seat is not a pass
-          if (live.length >= places) fail(409, 'room_full', `the room is full (${places} pass${places === 1 ? '' : 'es'})`);
+          if (live.length >= places)
+            fail(409, 'room_full', `the room is full (${places} pass${places === 1 ? '' : 'es'})`);
           const used = new Set(room.seats.map((s) => s.code).concat(live.map((p) => p.seat ?? '').filter(Boolean)));
           let n = 2;
           while (used.has(seatCode(n))) n++;

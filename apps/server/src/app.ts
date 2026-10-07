@@ -73,13 +73,19 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   });
   await app.register(helmet, { contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' } });
   await app.register(cors, {
-    origin: env.NODE_ENV === 'production' ? env.APP_ORIGIN : [env.APP_ORIGIN, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/],
+    origin:
+      env.NODE_ENV === 'production' ? env.APP_ORIGIN : [env.APP_ORIGIN, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/],
+    methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['content-type', 'authorization', 'x-host-code', 'x-ed-host'],
   });
   await app.register(rateLimit, {
     global: false,
     errorResponseBuilder: (_req, ctx) =>
-      new ApiError(429, 'slow_down', `too many requests from this address; try again in ${Math.ceil(ctx.ttl / 60000)} min`),
+      new ApiError(
+        429,
+        'slow_down',
+        `too many requests from this address; try again in ${Math.ceil(ctx.ttl / 60000)} min`,
+      ),
   });
   /** a per-address limit for one route (a preHandler), counted per server instance */
   const limit = (max: number) => {
@@ -90,13 +96,17 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
 
   app.setErrorHandler((e, req, reply) => {
     if (isApiError(e)) return reply.status(e.status).send({ error: { code: e.code, message: e.message } });
-    const status = (e as { statusCode?: number }).statusCode;
+    const { statusCode: status, message } = e as { statusCode?: number; message?: string };
     if (status && status >= 400 && status < 500)
-      return reply.status(status).send({ error: { code: status === 413 ? 'too_big' : 'bad_request', message: e.message } });
+      return reply
+        .status(status)
+        .send({ error: { code: status === 413 ? 'too_big' : 'bad_request', message: message ?? 'bad request' } });
     req.log.error({ err: e }, 'unhandled');
     return reply.status(500).send({ error: { code: 'error', message: 'something went wrong' } });
   });
-  app.setNotFoundHandler((_req, reply) => reply.status(404).send({ error: { code: 'not_found', message: 'no such endpoint' } }));
+  app.setNotFoundHandler((_req, reply) =>
+    reply.status(404).send({ error: { code: 'not_found', message: 'no such endpoint' } }),
+  );
 
   /* ---------------- who is asking ---------------- */
   const bearer = (req: FastifyRequest): Promise<Capability | null> => {
@@ -115,7 +125,16 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       if (!code || !safeEqual(code, env.HOST_ACCESS_CODE)) fail(403, 'bad_host_code', 'that host code is not right');
     }
     const raw = String(req.headers['x-ed-host'] ?? 'anon');
-    return { edId: 'ed_' + raw.toLowerCase().replace(/[^0-9a-z]/g, '').slice(0, 24).padEnd(6, '0'), name: 'Host' };
+    return {
+      edId:
+        'ed_' +
+        raw
+          .toLowerCase()
+          .replace(/[^0-9a-z]/g, '')
+          .slice(0, 24)
+          .padEnd(6, '0'),
+      name: 'Host',
+    };
   }
   /** the page a guest's venue frame is told to talk to: an origin only, never a path */
   const originOf = (req: FastifyRequest) => {
@@ -177,7 +196,11 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       app.log.error({ err: e }, 'pass image');
     }
     const res = await mailer.send({ to: pass.contact, ...passEmail({ room, pass, link, png }) });
-    await rooms.setPassMail(roomId, passId, { status: res.status, ...('id' in res ? { id: res.id } : {}), ...('why' in res ? { why: res.why } : {}) });
+    await rooms.setPassMail(roomId, passId, {
+      status: res.status,
+      ...('id' in res ? { id: res.id } : {}),
+      ...('why' in res ? { why: res.why } : {}),
+    });
   });
 
   /* ---------------- routes ---------------- */
@@ -202,7 +225,13 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     },
     venueEvents: async ({ params, request, body }) => ({
       status: 202,
-      body: await venues.ingest(rooms, params.venue, request.headers, request.rawBody ?? JSON.stringify(body ?? {}), body),
+      body: await venues.ingest(
+        rooms,
+        params.venue,
+        request.headers,
+        request.rawBody ?? JSON.stringify(body ?? {}),
+        body,
+      ),
     }),
 
     createRoom: {
@@ -212,7 +241,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         if (body.play === 'canvas') {
           const v = venues.get(body.drum?.venue);
           if (!v) fail(400, 'unknown_venue', 'choose a venue for a Venues contest');
-          if (v!.status !== 'ready') fail(409, 'venue_not_ready', v!.name + ' is not ready yet: ' + (v!.note ?? 'waiting for the partner'));
+          if (v!.status !== 'ready')
+            fail(409, 'venue_not_ready', v!.name + ' is not ready yet: ' + (v!.note ?? 'waiting for the partner'));
         }
         const room = await rooms.create(who, body);
         return { status: 201, body: { room, hostToken: await caps.sign({ r: room.id, role: 'host', sub: who.edId }) } };
@@ -283,7 +313,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     },
     realtime: async ({ params, request }) => {
       const c = await bearer(request);
-      if (!c || c.r !== params.id || !['host', 'seat'].includes(c.role)) fail(403, 'not_in_room', 'only the host or a seated pass joins the room');
+      if (!c || c.r !== params.id || !['host', 'seat'].includes(c.role))
+        fail(403, 'not_in_room', 'only the host or a seated pass joins the room');
       const room = await rooms.get(params.id);
       if (ENDED.includes(room.state)) fail(409, 'room_over', 'this room has ended');
       let identity: string, name: string;
@@ -292,7 +323,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         name = room.seats.find((s) => s.role === 'host')?.name ?? 'Host';
       } else {
         const p = room.passes.find((x) => x.id === c!.sub);
-        if (!p || p.status === 'revoked' || !p.seat || !['joined', 'ready'].includes(p.status)) fail(403, 'not_seated', 'take your seat first');
+        if (!p || p.status === 'revoked' || !p.seat || !['joined', 'ready'].includes(p.status))
+          fail(403, 'not_seated', 'take your seat first');
         identity = 'seat:' + p!.seat;
         name = p!.name;
       }
@@ -350,7 +382,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       if (venue?.status === 'funded') {
         const bd = await venues.board(room),
           row = bd?.rows.find((x) => x.pass === pass.id);
-        if (bd && row) me = { net: row.net, trades: row.fills, rank: row.rank, of: bd.rows.length, ret: row.ret, venue: true };
+        if (bd && row)
+          me = { net: row.net, trades: row.fills, rank: row.rank, of: bd.rows.length, ret: row.ret, venue: true };
       }
       return {
         status: 200,
@@ -404,6 +437,12 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       const t = await venues.launchFor(room, pass, launch);
       return { status: 200, body: { token: t.token, exp: t.exp } };
     },
+
+    /* ---- Track B · routes the screens need ---- */
+    updateRoom: async ({ params, body, request }) => {
+      await host(request, params.id);
+      return { status: 200, body: { room: await rooms.edit(params.id, body) } };
+    },
   });
 
   s.registerRouter(contract, router, app, {
@@ -411,7 +450,9 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     requestValidationErrorHandler: (err, _req, reply) => {
       const issue = [err.pathParams, err.headers, err.query, err.body].find(Boolean)?.issues[0];
       const where = issue?.path.length ? issue.path.join('.') + ': ' : '';
-      return reply.status(400).send({ error: { code: 'bad_request', message: where + (issue?.message ?? 'the request is not valid') } });
+      return reply
+        .status(400)
+        .send({ error: { code: 'bad_request', message: where + (issue?.message ?? 'the request is not valid') } });
     },
   });
 

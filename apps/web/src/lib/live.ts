@@ -1,0 +1,263 @@
+'use client';
+// The live socket (packages/contract/src/live.ts): one per page, per room. The server pushes state on channels; this
+// keeps the latest of each, answers commands with acks, reconnects with backoff and resumes after the last frame.
+// Until the server speaks the live protocol (Track A, M2) the socket reports `unavailable` and pages fall back to REST.
+import { useEffect, useMemo } from 'react';
+import { createStore, useStore, type StoreApi } from 'zustand';
+import {
+  liveUrl,
+  serverMessage,
+  type AccountState,
+  type ClockState,
+  type Cue,
+  type LiveCommand,
+  type LiveCommandName,
+  type LiveRole,
+  type MarketState,
+  type Notice,
+  type Room,
+  type StandingsState,
+} from '@earnduel/contract';
+import { API_URL } from './api';
+
+export type LiveStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'unavailable';
+
+export interface LiveState {
+  status: LiveStatus;
+  role: LiveRole | null;
+  seat: string | null;
+  /** server time minus this browser's time, in ms */
+  offset: number;
+  clock: ClockState | null;
+  room: Room | null;
+  markets: Record<string, MarketState>;
+  standings: StandingsState | null;
+  account: AccountState | null;
+  cues: Cue[];
+  notices: Notice[];
+  seq: number;
+}
+
+type ArgsOf<C extends LiveCommandName> = Extract<LiveCommand, { cmd: C }>['args'];
+export interface LiveHandle {
+  store: StoreApi<LiveState>;
+  /** send a command; resolves when the server acknowledges it, rejects with its message when refused */
+  send<C extends LiveCommandName>(cmd: C, args: ArgsOf<C>): Promise<void>;
+  close(): void;
+}
+
+const empty = (): LiveState => ({
+  status: 'idle',
+  role: null,
+  seat: null,
+  offset: 0,
+  clock: null,
+  room: null,
+  markets: {},
+  standings: null,
+  account: null,
+  cues: [],
+  notices: [],
+  seq: 0,
+});
+
+const mergeCandles = (old: MarketState | undefined, next: MarketState): MarketState => {
+  if (!old || !next.candles.length) return old ? { ...next, candles: old.candles } : next;
+  const byT = new Map(old.candles.map((c) => [c.t, c]));
+  for (const c of next.candles) byT.set(c.t, c);
+  return { ...next, candles: [...byT.values()].sort((a, b) => a.t - b.t).slice(-720) };
+};
+
+export function connectLive(roomId: string, token: string): LiveHandle {
+  const store = createStore<LiveState>(() => ({ ...empty(), status: 'connecting' }));
+  const pending = new Map<
+    string,
+    { resolve: () => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }
+  >();
+  let ws: WebSocket | null = null;
+  let attempts = 0;
+  let everOpened = false;
+  let closed = false;
+  let retry: ReturnType<typeof setTimeout> | null = null;
+  let ping: ReturnType<typeof setInterval> | null = null;
+
+  function open() {
+    if (closed) return;
+    try {
+      ws = new WebSocket(liveUrl(API_URL, roomId, token));
+    } catch {
+      store.setState({ status: 'unavailable' });
+      return;
+    }
+    ws.onopen = () => {
+      attempts = 0;
+      const { seq } = store.getState();
+      if (everOpened && seq) ws?.send(JSON.stringify({ t: 'resume', after: seq }));
+      everOpened = true;
+      ping = setInterval(() => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ t: 'ping' })), 20_000);
+    };
+    ws.onmessage = (ev) => {
+      let raw: unknown;
+      try {
+        raw = JSON.parse(String(ev.data));
+      } catch {
+        return;
+      }
+      const parsed = serverMessage.safeParse(raw);
+      if (!parsed.success) return;
+      const m = parsed.data;
+      const offset = 'now' in m && typeof m.now === 'number' ? m.now - Date.now() : store.getState().offset;
+      if (m.t === 'hello') {
+        const markets: Record<string, MarketState> = {};
+        for (const mk of m.snapshot.markets) markets[mk.sym] = mk;
+        store.setState({
+          status: 'open',
+          role: m.role,
+          seat: m.seat,
+          offset,
+          seq: m.seq,
+          clock: m.snapshot.clock,
+          room: m.snapshot.room,
+          markets,
+          standings: m.snapshot.standings,
+          account: m.snapshot.account,
+        });
+      } else if (m.t === 'ack') {
+        const p = pending.get(m.id);
+        if (!p) return;
+        pending.delete(m.id);
+        clearTimeout(p.timer);
+        if (m.ok) p.resolve();
+        else p.reject(new Error(m.error?.message ?? 'The server refused that.'));
+      } else if (m.t === 'pong') {
+        store.setState({ offset });
+      } else if (m.t === 'frame') {
+        const s = store.getState();
+        const base = { seq: Math.max(s.seq, m.seq), status: 'open' as const };
+        switch (m.ch) {
+          case 'clock':
+            store.setState({ ...base, clock: m.data, offset: m.data.now - Date.now() });
+            break;
+          case 'room':
+            store.setState({ ...base, room: m.data.room });
+            break;
+          case 'market':
+            store.setState({
+              ...base,
+              markets: { ...s.markets, [m.data.sym]: mergeCandles(s.markets[m.data.sym], m.data) },
+            });
+            break;
+          case 'standings':
+            store.setState({ ...base, standings: m.data });
+            break;
+          case 'account':
+            store.setState({ ...base, account: m.data });
+            break;
+          case 'cues':
+            store.setState({ ...base, cues: [...s.cues.slice(-49), m.data] });
+            break;
+          case 'notice':
+            store.setState({ ...base, notices: [...s.notices.slice(-49), m.data] });
+            break;
+        }
+      }
+    };
+    ws.onclose = () => {
+      if (ping) clearInterval(ping);
+      ping = null;
+      for (const [, p] of pending) {
+        clearTimeout(p.timer);
+        p.reject(new Error('The connection dropped before the server answered. Try again.'));
+      }
+      pending.clear();
+      if (closed) return;
+      // a server that never accepted the socket does not speak the live protocol yet: stop and let the page use REST
+      if (!everOpened && attempts >= 2) {
+        // keep trying, slowly: the page works over REST meanwhile and connects as soon as the server answers
+        store.setState({ status: 'unavailable' });
+        attempts++;
+        retry = setTimeout(open, 20_000);
+        return;
+      }
+      attempts++;
+      store.setState({ status: everOpened ? 'reconnecting' : 'connecting' });
+      const wait = Math.min(15_000, 500 * 2 ** Math.min(attempts, 5)) + Math.random() * 400;
+      retry = setTimeout(open, wait);
+    };
+  }
+  open();
+
+  return {
+    store,
+    send(cmd, args) {
+      return new Promise<void>((resolve, reject) => {
+        if (!ws || ws.readyState !== WebSocket.OPEN)
+          return reject(new Error('Not connected to the show yet. Try again in a moment.'));
+        const id = crypto.randomUUID();
+        const timer = setTimeout(() => {
+          pending.delete(id);
+          reject(new Error('The server did not answer in time. Try again.'));
+        }, 8_000);
+        pending.set(id, { resolve, reject, timer });
+        ws.send(JSON.stringify({ t: 'cmd', id, cmd, args }));
+      });
+    },
+    close() {
+      closed = true;
+      if (retry) clearTimeout(retry);
+      if (ping) clearInterval(ping);
+      ws?.close();
+    },
+  };
+}
+
+/* one connection per room and capability, shared by every component that asks, closed shortly after the last one leaves
+   (so React's strict-mode double mount and quick re-mounts reuse the same socket) */
+const pool = new Map<string, { handle: LiveHandle; users: number; timer: ReturnType<typeof setTimeout> | null }>();
+function connection(roomId: string, token: string): { key: string; handle: LiveHandle } {
+  const key = roomId + '|' + token;
+  let e = pool.get(key);
+  if (!e) {
+    e = { handle: connectLive(roomId, token), users: 0, timer: null };
+    pool.set(key, e);
+  }
+  return { key, handle: e.handle };
+}
+function acquire(key: string) {
+  const e = pool.get(key);
+  if (!e) return;
+  e.users++;
+  if (e.timer) clearTimeout(e.timer);
+  e.timer = null;
+}
+function release(key: string) {
+  const e = pool.get(key);
+  if (!e) return;
+  e.users--;
+  if (e.users <= 0)
+    e.timer = setTimeout(() => {
+      e.handle.close();
+      pool.delete(key);
+    }, 3_000);
+}
+const fallbackStore = createStore<LiveState>(() => empty());
+
+/** The room's live state while mounted (and while `token` is known). */
+export function useLive(roomId: string, token: string | null) {
+  const entry = useMemo(
+    () => (token && typeof window !== 'undefined' ? connection(roomId, token) : null),
+    [roomId, token],
+  );
+  useEffect(() => {
+    if (!entry) return;
+    acquire(entry.key);
+    return () => release(entry.key);
+  }, [entry]);
+  const state = useStore(entry?.handle.store ?? fallbackStore);
+  const send: LiveHandle['send'] =
+    entry?.handle.send ?? (async () => Promise.reject(new Error('Not connected to the show.')));
+  return { live: state, send };
+}
+
+/** The server's "now", corrected for this browser's clock. */
+export const serverNow = (offset: number) => Date.now() + offset;

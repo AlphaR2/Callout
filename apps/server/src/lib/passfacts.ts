@@ -62,7 +62,12 @@ export function passFacts(room: PassRoom, pass: PassHolder) {
     seed: seatN,
     tz,
     zone: zone(at ?? day),
-    date: part(day, { weekday: 'short' }).toUpperCase() + ' ' + part(day, { day: '2-digit' }) + ' ' + part(day, { month: 'short' }).toUpperCase(),
+    date:
+      part(day, { weekday: 'short' }).toUpperCase() +
+      ' ' +
+      part(day, { day: '2-digit' }) +
+      ' ' +
+      part(day, { month: 'short' }).toUpperCase(),
     dateShort: part(day, { day: '2-digit' }) + '·' + part(day, { month: '2-digit' }) + '·' + yy,
     dateWords: part(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
     doors: at ? hm(at) : 'NOW',

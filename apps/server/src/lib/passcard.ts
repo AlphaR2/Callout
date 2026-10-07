@@ -23,7 +23,10 @@ const FD = 'Unbounded',
   FB = 'Geist',
   FM = 'Geist Mono';
 const X = (s: unknown) =>
-  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
+  );
 
 let MARK: string | null = null;
 const mark = () =>
@@ -51,8 +54,14 @@ function tx(x: number, y: number, s: unknown, role: RoleName, size: number, fill
     base = y + ((r[3] - 1) * size) / 2 + size * 0.84;
   return `<text x="${x}" y="${base.toFixed(1)}" font-family="${r[0]}" font-weight="${r[1]}" font-size="${size}" letter-spacing="${(r[2] * size).toFixed(2)}" fill="${fill}"${anchor ? ` text-anchor="${anchor}"` : ''}>${X(str)}</text>`;
 }
-const rect = (x: number | string, y: number | string, w: number | string, h: number | string, r: number | string, fill: string) =>
-  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r || 0}" fill="${fill}"/>`;
+const rect = (
+  x: number | string,
+  y: number | string,
+  w: number | string,
+  h: number | string,
+  r: number | string,
+  fill: string,
+) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r || 0}" fill="${fill}"/>`;
 const hexA = (hex: string, a: number) => {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
@@ -62,7 +71,9 @@ const BARS =
     .split(' ')
     .map((p) => p.split(':').map(Number) as [number, number]);
 const barcode = (x: number, y: number, sc: number, op: number) =>
-  `<g transform="translate(${x} ${y}) scale(${sc})" opacity="${op}">` + BARS.map((b) => rect(b[0], 0, b[1], 70, 0, T.paper)).join('') + '</g>';
+  `<g transform="translate(${x} ${y}) scale(${sc})" opacity="${op}">` +
+  BARS.map((b) => rect(b[0], 0, b[1], 70, 0, T.paper)).join('') +
+  '</g>';
 const arrow = (x: number, y: number, col: string, w: number) =>
   `<path transform="translate(${x} ${y})" d="M0 15.84 L149.6 15.84 M149.6 15.84 L128.48 0 M149.6 15.84 L128.48 31.68" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const clip = (s: unknown, n: number) => {
@@ -104,7 +115,9 @@ function qr(x: number, y: number, size: number, text: string) {
   }
   const kx = ox + k0 * m,
     ks = kn * m;
-  b += rect(f(kx), f(oy + k0 * m), f(ks), f(ks), f(ks * 0.2), T.paper) + use(f(kx + ks * 0.11), f(oy + k0 * m + ks * 0.11), f(ks * 0.78));
+  b +=
+    rect(f(kx), f(oy + k0 * m), f(ks), f(ks), f(ks * 0.2), T.paper) +
+    use(f(kx + ks * 0.11), f(oy + k0 * m + ks * 0.11), f(ks * 0.78));
   return b;
 }
 
@@ -143,7 +156,10 @@ export function passSVG(room: PassRoom, pass: PassHolder, link: string): string 
   ];
   for (const [label, x, value, role, size, fill] of cells)
     b += tx(x, 420, label, 'LABEL', 14, T.i500) + tx(x, 442, value, role, size, fill);
-  b += barcode(120, 506, 0.9, 0.85) + tx(620, 530, f.serial, 'VALUE', 16, T.i500) + tx(900, 530, f.round + ' SEAT', 'LABEL', 16, c);
+  b +=
+    barcode(120, 506, 0.9, 0.85) +
+    tx(620, 530, f.serial, 'VALUE', 16, T.i500) +
+    tx(900, 530, f.round + ' SEAT', 'LABEL', 16, c);
   for (let i = 0; i < 24; i++) b += `<circle cx="1230" cy="${51 + 22 * i}" r="3" fill="${T.i500}"/>`;
   b +=
     tx(1286, 62, 'Admit one · Invited', 'LABEL', 15, c) +
@@ -161,7 +177,14 @@ export function passSVG(room: PassRoom, pass: PassHolder, link: string): string 
   );
 }
 
-const FONTS = ['Unbounded-SemiBold.ttf', 'Unbounded-Bold.ttf', 'Geist-Regular.ttf', 'Geist-SemiBold.ttf', 'GeistMono-Medium.ttf', 'GeistMono-Bold.ttf']
+const FONTS = [
+  'Unbounded-SemiBold.ttf',
+  'Unbounded-Bold.ttf',
+  'Geist-Regular.ttf',
+  'Geist-SemiBold.ttf',
+  'GeistMono-Medium.ttf',
+  'GeistMono-Bold.ttf',
+]
   .map((f) => pkgPath('assets', 'fonts', f))
   .filter((f) => existsSync(f));
 

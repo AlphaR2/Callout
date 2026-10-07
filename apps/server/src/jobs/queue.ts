@@ -50,7 +50,8 @@ export async function pgBossQueue(url: string, log: Log): Promise<JobQueue> {
     async start() {
       await boss.start();
       for (const [name, h] of handlers) {
-        if (!(await boss.getQueue(name))) await boss.createQueue(name, { retryLimit: 5, retryDelay: 10, retryBackoff: true });
+        if (!(await boss.getQueue(name)))
+          await boss.createQueue(name, { retryLimit: 5, retryDelay: 10, retryBackoff: true });
         await boss.work<object>(name, async (jobs) => {
           for (const j of jobs) await h(j.data);
         });

@@ -2,10 +2,49 @@
 import { initClient } from '@ts-rest/core';
 import { contract } from '@earnduel/contract';
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace(/\/$/, '');
 
-export const api = initClient(contract, {
-  baseUrl: API_URL,
-  baseHeaders: {},
-  throwOnUnknownStatus: false,
-});
+export const api = initClient(contract, { baseUrl: API_URL, baseHeaders: {}, throwOnUnknownStatus: false });
+
+/** A refusal from the server, with its code and a message written for people. */
+export class ApiFailure extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+type Res = { status: number; body: unknown };
+/**
+ * Await a call and return the body of the expected status; anything else throws an ApiFailure (offline included),
+ * so React Query's error state carries a message we can show as it is.
+ */
+export async function data<R extends Res, S extends R['status']>(
+  call: Promise<R>,
+  ...ok: S[]
+): Promise<Extract<R, { status: S }>['body']> {
+  let r: R;
+  try {
+    r = await call;
+  } catch {
+    throw new ApiFailure(0, 'offline', 'The server could not be reached. Check your connection and try again.');
+  }
+  if ((ok as number[]).includes(r.status)) return r.body as Extract<R, { status: S }>['body'];
+  const b = r.body as { error?: { code?: string; message?: string } } | null;
+  throw new ApiFailure(
+    r.status,
+    b?.error?.code ?? 'error',
+    sentence(b?.error?.message ?? 'The server answered ' + r.status),
+  );
+}
+
+/** Server messages are lower-case fragments ("only this room’s host can do that"); show them as sentences. */
+export const sentence = (m: string) => (m ? m.charAt(0).toUpperCase() + m.slice(1) + (/[.!?]$/.test(m) ? '' : '.') : m);
+
+export const bearer = (token: string | null | undefined): Record<string, string> =>
+  token ? { authorization: 'Bearer ' + token } : {};
+
+export const messageOf = (e: unknown) => (e instanceof ApiFailure ? e.message : 'Something went wrong. Try again.');

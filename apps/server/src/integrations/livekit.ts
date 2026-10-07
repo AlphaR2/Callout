@@ -20,7 +20,13 @@ export function livekitService(env: LivekitSettings) {
   return {
     ready,
     url: url ?? '',
-    async token(o: { roomId: string; identity: string; name: string; role: RealtimeRole; ttlSec?: number }): Promise<string> {
+    async token(o: {
+      roomId: string;
+      identity: string;
+      name: string;
+      role: RealtimeRole;
+      ttlSec?: number;
+    }): Promise<string> {
       if (!ready) throw new ApiError(501, 'realtime_not_configured', 'realtime is not set up on this server');
       const ttl = Math.min(o.ttlSec ?? 2 * 3600, 6 * 3600);
       const at = new AccessToken(key, secret, {

@@ -65,16 +65,16 @@ is read from `main` and ported, not copied in. `main` was tagged `v7-final` firs
 
 ### Changed from V7, and why
 
-| V7 | Now | Why |
-|---|---|---|
-| Pass link `/#contest=…&role=seat&pass=…` | `APP_ORIGIN/pass/<token>` | The new client has real routes; the token stays the only capability. |
-| A separate public pass site (R301) | One API; the invitee routes need no sign-in, the host routes need the host's token | The split existed to get around Vercel's team protection; a server on Railway has none. |
-| Host relays the clock (`POST /clock`) and the watch state (`POST /watch`) | Removed; the server's clock and the live socket replace them (M2) | The plan's first rule: the server decides, the browser only shows. |
-| Cloudflare Stream live input, WHIP from the host's browser (`/stream`, `/recordings`) | Removed; LiveKit Egress composes and records on the server (M5) | The host's laptop no longer uploads the broadcast. |
-| Viewer and "program" LiveKit tokens for a `.watch` room | Removed; the watch page plays the Egress HLS (M5) | The same reason. |
-| `play: reveal` accepted by the schema | Gone from the contract | Reveal is shelved; a new contract need not carry it. |
-| An in-memory store beside Postgres | PGlite only | One store implementation, and the tests run real SQL. |
-| `EARNDUEL_LAUNCH_PRIVATE_KEY` (one PEM) | `EARNDUEL_SIGNING_KEYS` (a JWKS) | Key rotation without downtime, as M6 needs. |
+| V7                                                                                    | Now                                                                                | Why                                                                                     |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Pass link `/#contest=…&role=seat&pass=…`                                              | `APP_ORIGIN/pass/<token>`                                                          | The new client has real routes; the token stays the only capability.                    |
+| A separate public pass site (R301)                                                    | One API; the invitee routes need no sign-in, the host routes need the host's token | The split existed to get around Vercel's team protection; a server on Railway has none. |
+| Host relays the clock (`POST /clock`) and the watch state (`POST /watch`)             | Removed; the server's clock and the live socket replace them (M2)                  | The plan's first rule: the server decides, the browser only shows.                      |
+| Cloudflare Stream live input, WHIP from the host's browser (`/stream`, `/recordings`) | Removed; LiveKit Egress composes and records on the server (M5)                    | The host's laptop no longer uploads the broadcast.                                      |
+| Viewer and "program" LiveKit tokens for a `.watch` room                               | Removed; the watch page plays the Egress HLS (M5)                                  | The same reason.                                                                        |
+| `play: reveal` accepted by the schema                                                 | Gone from the contract                                                             | Reveal is shelved; a new contract need not carry it.                                    |
+| An in-memory store beside Postgres                                                    | PGlite only                                                                        | One store implementation, and the tests run real SQL.                                   |
+| `EARNDUEL_LAUNCH_PRIVATE_KEY` (one PEM)                                               | `EARNDUEL_SIGNING_KEYS` (a JWKS)                                                   | Key rotation without downtime, as M6 needs.                                             |
 
 ### Versions chosen
 

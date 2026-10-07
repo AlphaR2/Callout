@@ -73,12 +73,18 @@ export function mailService(env: MailSettings, fetchImpl: typeof fetch = globalT
           why: 'the sender is Resend’s test address: set ED_MAIL_FROM to an address on your verified domain',
         };
       if (!r.ok)
-        return { status: 'failed', why: String(j.message ?? j.name ?? 'the email service answered ' + r.status).slice(0, 160) };
+        return {
+          status: 'failed',
+          why: String(j.message ?? j.name ?? 'the email service answered ' + r.status).slice(0, 160),
+        };
       return { status: 'sent', id: j.id ?? null };
     } catch (e) {
       return {
         status: 'failed',
-        why: (e as Error)?.name === 'AbortError' ? 'the email service did not answer in time' : 'the email service could not be reached',
+        why:
+          (e as Error)?.name === 'AbortError'
+            ? 'the email service did not answer in time'
+            : 'the email service could not be reached',
       };
     } finally {
       clearTimeout(t);

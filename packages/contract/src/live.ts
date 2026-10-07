@@ -32,7 +32,14 @@ export const clockState = z.object({
 });
 export type ClockState = z.infer<typeof clockState>;
 
-export const candle = z.object({ t: z.number(), o: z.number(), h: z.number(), l: z.number(), c: z.number(), v: z.number() });
+export const candle = z.object({
+  t: z.number(),
+  o: z.number(),
+  h: z.number(),
+  l: z.number(),
+  c: z.number(),
+  v: z.number(),
+});
 export type Candle = z.infer<typeof candle>;
 
 /** One market as everyone sees it (Paper mirrors the real book; nothing here is a player's). */
@@ -49,7 +56,9 @@ export const marketState = z.object({
   takerBps: z.number(),
   maxLeverage: z.number(),
   /** top of book, best first */
-  book: z.object({ bids: z.array(z.tuple([z.number(), z.number()])), asks: z.array(z.tuple([z.number(), z.number()])) }).nullable(),
+  book: z
+    .object({ bids: z.array(z.tuple([z.number(), z.number()])), asks: z.array(z.tuple([z.number(), z.number()])) })
+    .nullable(),
   /** the newest candles (5 s); a frame may carry only the last few, merged by `t` */
   candles: z.array(candle),
   sessionChangePct: z.number().nullable(),
@@ -130,7 +139,13 @@ export type Position = z.infer<typeof position>;
 export type Fill = z.infer<typeof fill>;
 
 /** Director cues for the stage and the host (M5 fills in the kinds). */
-export const cue = z.object({ id: z.string(), kind: z.string(), at: z.number(), seat: seatCode.nullable(), data: z.record(z.unknown()) });
+export const cue = z.object({
+  id: z.string(),
+  kind: z.string(),
+  at: z.number(),
+  seat: seatCode.nullable(),
+  data: z.record(z.unknown()),
+});
 export type Cue = z.infer<typeof cue>;
 
 /** Something addressed to this one connection: "you're on air", "the host let you in", "you left". */
@@ -179,13 +194,23 @@ export const liveAck = z.object({
 });
 export type LiveAck = z.infer<typeof liveAck>;
 
-export const serverMessage = z.union([liveHello, liveFrame, liveAck, z.object({ t: z.literal('pong'), now: z.number() })]);
+export const serverMessage = z.union([
+  liveHello,
+  liveFrame,
+  liveAck,
+  z.object({ t: z.literal('pong'), now: z.number() }),
+]);
 export type ServerMessage = z.infer<typeof serverMessage>;
 
 /* ---------------- commands: client → server ---------------- */
 
 const cmd = <C extends string, A extends z.ZodTypeAny>(name: C, args: A) =>
-  z.object({ t: z.literal('cmd'), /** unique per command: a retry with the same id is safe */ id: z.string().min(8).max(64), cmd: z.literal(name), args });
+  z.object({
+    t: z.literal('cmd'),
+    /** unique per command: a retry with the same id is safe */ id: z.string().min(8).max(64),
+    cmd: z.literal(name),
+    args,
+  });
 
 /** Seat commands act on the caller's own seat only. */
 export const orderArgs = z.object({
@@ -205,7 +230,10 @@ export const liveCommand = z.discriminatedUnion('cmd', [
   cmd('order', orderArgs),
   cmd('cancel', z.object({ orderId: z.string() })),
   cmd('close', z.object({ sym: z.string().optional() })),
-  cmd('brackets', z.object({ sym: z.string(), stopPct: z.number().positive().nullable(), takePct: z.number().positive().nullable() })),
+  cmd(
+    'brackets',
+    z.object({ sym: z.string(), stopPct: z.number().positive().nullable(), takePct: z.number().positive().nullable() }),
+  ),
   /* host only */
   cmd('goLive', z.object({})),
   cmd('ring', z.object({})),
@@ -228,4 +256,8 @@ export type ClientMessage = z.infer<typeof clientMessage>;
 
 /** The socket's address for a room, from the API's base URL. */
 export const liveUrl = (apiBase: string, id: string, token: string) =>
-  apiBase.replace(/^http/, 'ws').replace(/\/$/, '') + '/v1/rooms/' + encodeURIComponent(id) + '/live?token=' + encodeURIComponent(token);
+  apiBase.replace(/^http/, 'ws').replace(/\/$/, '') +
+  '/v1/rooms/' +
+  encodeURIComponent(id) +
+  '/live?token=' +
+  encodeURIComponent(token);

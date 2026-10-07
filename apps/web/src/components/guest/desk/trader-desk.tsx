@@ -1,0 +1,364 @@
+'use client';
+// The trader's desk (Paper): the market and chart, the order ticket, this seat's own account, where they stand, their
+// camera, and what happened. On a phone it becomes tabs: Terminal · Show · Activity · Seat · Rules.
+// Connected with the seat's own token: the server sends this seat its own account and nobody else's.
+import { Activity, BookOpen, CandlestickChart, Trophy, UserRound } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { RulesSheet } from '@/components/show/rules-sheet';
+import { StandingsBoard } from '@/components/show/standings-board';
+import { Button } from '@/components/ui/button';
+import { Facts, Mark, Notice, Pill, Skeleton } from '@/components/ui/misc';
+import { SeatCamera } from '@/components/video/seat-camera';
+import { cn } from '@/lib/cn';
+import { pct, price, signedMoney } from '@/lib/format';
+import { useLive } from '@/lib/live';
+import { invitePosition, showPosition } from '@/lib/show-clock';
+import type { InviteView } from '../guest-pass';
+import { LeaveButton } from '../guest-pass';
+import { VenueFrame } from '../venue/venue-frame';
+import { AccountCard, BoutCard, DeskTabs } from './desk-panels';
+import { OrderTicket } from './order-ticket';
+import { PriceChart } from './price-chart';
+
+type PhoneTab = 'terminal' | 'show' | 'activity' | 'seat';
+
+export function TraderDesk({ v, token }: { v: InviteView; token: string }) {
+  const { live, send } = useLive(v.room.id, v.seatToken ?? null);
+  const [now, setNow] = useState(() => Date.now());
+  const [tab, setTab] = useState<PhoneTab>('terminal');
+  const [rules, setRules] = useState(false);
+  const [sym, setSym] = useState<string | null>(null);
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const room = live.room ?? null;
+  const pos = useMemo(
+    () =>
+      room ? showPosition(room, live.clock, now + live.offset) : invitePosition(v.room, live.clock, now + live.offset),
+    [room, live.clock, live.offset, now, v.room],
+  );
+  const markets = Object.values(live.markets);
+  const market = markets.find((m) => m.sym === sym) ?? markets[0] ?? null;
+  const position = live.account?.positions.find((p) => p.sym === market?.sym) ?? null;
+  const tradingOpen =
+    pos.kind === 'round' && !pos.paused && !!market && (market.status === 'live' || market.status === 'rehearsal');
+  const closedWhy =
+    pos.kind === 'break'
+      ? 'Trading is locked through the break.'
+      : pos.paused
+        ? 'The host paused the clock.'
+        : market && !['live', 'rehearsal'].includes(market.status)
+          ? (market.why ?? 'The market feed paused trading.')
+          : pos.kind !== 'round'
+            ? 'Trading opens at the bell.'
+            : null;
+  const onAir = live.notices.filter((n) => n.kind === 'onAir' || n.kind === 'offAir').at(-1)?.kind === 'onAir';
+  const seat = live.seat ?? v.pass.seat;
+  const isPaper = v.room.play === 'paper';
+  const me = live.standings?.rows.find((r) => r.seat === seat) ?? null;
+
+  const header = (
+    <header className="sticky top-0 z-[var(--ed-z-chrome)] border-b border-ink-700 bg-ink-950/95 backdrop-blur">
+      <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+        <div className="flex min-w-0 items-center gap-3">
+          <Mark size={28} />
+          <span className="hidden font-display text-[15px] font-bold sm:inline">EARNDUEL</span>
+          <span className="ed-label-mono truncate text-ink-300">{v.room.name}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <ConnectionPill status={live.status} />
+          {seat && <Pill tone="signal">Seat {seat}</Pill>}
+          <Button size="sm" className="hidden sm:inline-flex" onClick={() => setRules(true)}>
+            Rules
+          </Button>
+          <LeaveButton v={v} token={token} />
+        </div>
+      </div>
+    </header>
+  );
+
+  const marketHeader = (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card border border-ink-700 bg-ink-900 px-4 py-3">
+      {markets.length > 1 ? (
+        <label className="flex items-center gap-2">
+          <span className="sr-only">Market</span>
+          <select
+            value={market?.sym ?? ''}
+            onChange={(e) => setSym(e.target.value)}
+            className="h-10 rounded-lg border border-ink-700 bg-ink-950 px-2 font-mono text-[15px] font-bold text-paper"
+          >
+            {markets.map((m) => (
+              <option key={m.sym} value={m.sym}>
+                {m.sym}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <span className="font-mono text-[16px] font-bold">{market?.sym ?? '—'}</span>
+      )}
+      <span className="font-mono text-[26px] font-bold tabular-nums">{price(market?.mid)}</span>
+      {isPaper && <Pill tone="amber">Paper money</Pill>}
+      {market?.sessionChangePct != null && (
+        <span className={cn('font-mono text-[13px]', market.sessionChangePct >= 0 ? 'text-long' : 'text-short')}>
+          Session {pct(market.sessionChangePct)}
+        </span>
+      )}
+      {market && (
+        <span className="ml-auto">
+          <Pill tone={market.status === 'live' ? 'long' : market.status === 'rehearsal' ? 'violet' : 'amber'} dot>
+            {market.venue} ·{' '}
+            {market.status === 'live'
+              ? 'Live'
+              : market.status === 'rehearsal'
+                ? 'Rehearsal prices'
+                : market.status === 'stale'
+                  ? 'Feed paused'
+                  : market.status}
+          </Pill>
+        </span>
+      )}
+    </div>
+  );
+
+  const connecting = live.status !== 'open' && !live.account;
+  const terminal = isPaper ? (
+    <div className="flex min-w-0 flex-col gap-4">
+      {marketHeader}
+      <div className="h-[340px] overflow-hidden rounded-card border border-ink-700 bg-ink-950 lg:h-[420px]">
+        {market ? (
+          <PriceChart candles={market.candles} position={position} label={`${market.sym} price chart`} />
+        ) : (
+          <Skeleton className="size-full rounded-none" />
+        )}
+      </div>
+      <DeskTabs account={live.account} market={market} standings={live.standings} seat={seat} send={send} />
+    </div>
+  ) : v.room.play === 'canvas' ? (
+    <VenueFrame v={v} token={token} live={live} />
+  ) : (
+    <Notice title="Open Floor">
+      Trade on your own exchange account and share your screen with the host from the Seat panel. Only verified fills
+      count.
+    </Notice>
+  );
+
+  const showCol = (
+    <div className="flex flex-col gap-4">
+      <BoutCard pos={pos} offset={live.offset} account={live.account} standings={live.standings} seat={seat} />
+      {isPaper && (
+        <OrderTicket
+          market={market}
+          account={live.account}
+          tradingOpen={tradingOpen}
+          closedWhy={closedWhy}
+          send={send}
+        />
+      )}
+      {isPaper && <AccountCard account={live.account} />}
+    </div>
+  );
+
+  const rail = (
+    <div className="flex flex-col gap-4">
+      {onAir && (
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-card border border-short/60 bg-short/10 px-4 py-3"
+        >
+          <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-short" />
+          <span className="flex flex-col">
+            <b>You’re on air</b>
+            <span className="text-[13px] text-ink-300">The director has cut to you.</span>
+          </span>
+        </div>
+      )}
+      <section
+        aria-label="Your standing"
+        className="flex flex-col gap-2 rounded-card border border-ink-700 bg-ink-900 p-4"
+      >
+        <span className="ed-label-mono text-ink-500">Your standing</span>
+        <div className="flex items-baseline justify-between">
+          <span className="font-mono text-[30px] font-bold">
+            {me ? `#${me.rank}` : '—'}{' '}
+            <span className="text-[14px] font-normal text-ink-500">of {live.standings?.rows.length ?? '—'}</span>
+          </span>
+          <span
+            className={cn(
+              'font-mono text-[22px] font-bold tabular-nums',
+              (me?.net ?? 0) >= 0 ? 'text-long' : 'text-short',
+            )}
+          >
+            {signedMoney(me?.net ?? 0)}
+          </span>
+        </div>
+        <Facts
+          rows={[
+            ['Open P&L', signedMoney(me?.open ?? 0)],
+            ['Fills', String(me?.fills ?? 0)],
+            [
+              'Behind the leader',
+              me && live.standings?.rows[0] ? signedMoney(Math.max(0, live.standings.rows[0].net - me.net)) : '—',
+            ],
+          ]}
+        />
+      </section>
+      <SeatCamera roomId={v.room.id} seatToken={v.seatToken ?? null} name={v.pass.name} seat={seat} onAir={onAir} />
+      <ActivityPanel v={v} live={live} />
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      {header}
+      {connecting && (
+        <div
+          role="status"
+          className="border-b border-ink-700 bg-ink-900 px-4 py-2 text-center text-[14px] text-ink-300"
+        >
+          {live.status === 'unavailable'
+            ? 'Connecting to the show… your desk fills in as soon as it answers. Keep this page open.'
+            : 'Connecting to the show…'}
+        </div>
+      )}
+      {/* desktop and tablet: everything at once */}
+      <main
+        id="main"
+        className="hidden flex-1 gap-4 p-4 md:grid md:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_360px_320px]"
+      >
+        {terminal}
+        <div className="flex flex-col gap-4">
+          {showCol}
+          <div className="xl:hidden">{rail}</div>
+        </div>
+        <div className="hidden xl:block">{rail}</div>
+      </main>
+      {/* phone: one thing at a time */}
+      <main className="flex flex-1 flex-col gap-4 p-3 pb-24 md:hidden">
+        {tab === 'terminal' && (
+          <>
+            {terminal}
+            {isPaper && (
+              <OrderTicket
+                market={market}
+                account={live.account}
+                tradingOpen={tradingOpen}
+                closedWhy={closedWhy}
+                send={send}
+              />
+            )}
+          </>
+        )}
+        {tab === 'show' && (
+          <>
+            {showCol}
+            <section className="rounded-card border border-ink-700 bg-ink-900 p-4">
+              <StandingsBoard rows={live.standings?.rows ?? []} me={seat} compact />
+            </section>
+          </>
+        )}
+        {tab === 'activity' && <ActivityPanel v={v} live={live} />}
+        {tab === 'seat' && rail}
+      </main>
+      <nav
+        aria-label="Desk"
+        className="fixed inset-x-0 bottom-0 z-[var(--ed-z-chrome)] grid grid-cols-5 border-t border-ink-700 bg-ink-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      >
+        {(
+          [
+            ['terminal', 'Terminal', CandlestickChart],
+            ['show', 'Show', Trophy],
+            ['activity', 'Activity', Activity],
+            ['seat', 'Seat', UserRound],
+          ] as const
+        ).map(([k, label, Icon]) => (
+          <TabButton key={k} active={tab === k} onClick={() => setTab(k)} label={label}>
+            <Icon className="size-5" aria-hidden />
+          </TabButton>
+        ))}
+        <TabButton active={false} onClick={() => setRules(true)} label="Rules">
+          <BookOpen className="size-5" aria-hidden />
+        </TabButton>
+      </nav>
+      <RulesSheet
+        open={rules}
+        onOpenChange={setRules}
+        facts={{ room: v.room, venue: v.venue ? { name: v.venue.name, startBalance: v.venue.start } : null }}
+      />
+    </div>
+  );
+}
+
+function TabButton({
+  active,
+  onClick,
+  label,
+  children,
+}: {
+  active: boolean;
+  onClick(): void;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold',
+        active ? 'text-paper' : 'text-ink-500',
+      )}
+    >
+      {children}
+      {label}
+    </button>
+  );
+}
+
+function ConnectionPill({ status }: { status: string }) {
+  if (status === 'open')
+    return (
+      <Pill tone="long" dot>
+        Live
+      </Pill>
+    );
+  if (status === 'reconnecting')
+    return (
+      <Pill tone="amber" dot>
+        Reconnecting
+      </Pill>
+    );
+  return <Pill dot>Connecting</Pill>;
+}
+
+function ActivityPanel({ v, live }: { v: InviteView; live: ReturnType<typeof useLive>['live'] }) {
+  const items = [...live.notices].reverse();
+  return (
+    <section aria-label="Activity" className="flex flex-col gap-2 rounded-card border border-ink-700 bg-ink-900 p-4">
+      <span className="ed-label-mono text-ink-500">Activity</span>
+      {items.length === 0 ? (
+        <p className="text-[14px] text-ink-500">
+          {v.pass.admit?.state === 'admitted'
+            ? 'The host let you in. What happens to you in the show appears here.'
+            : 'Nothing yet.'}
+        </p>
+      ) : (
+        <ol className="max-h-[280px] overflow-y-auto" aria-live="polite">
+          {items.map((n, i) => (
+            <li key={i} className="flex gap-3 border-t border-ink-700 py-2 first:border-t-0">
+              <time className="w-14 shrink-0 font-mono text-[12px] text-ink-500">
+                {new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(
+                  n.at,
+                )}
+              </time>
+              <span className="text-[14px] text-paper">{n.text}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}

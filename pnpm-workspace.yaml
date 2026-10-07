@@ -3,7 +3,6 @@ packages:
   - packages/*
   - venues/*
 
-
 # slow networks: give large packages (Next.js, turbo, esbuild binaries) time to download
 fetchTimeout: 600000
 fetchRetries: 5

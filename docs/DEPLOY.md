@@ -10,20 +10,21 @@ share only `packages/contract`, which is compiled into each.
    (the build needs the workspace). Railway reads `railway.json`:
    - build `pnpm turbo run build --filter=@earnduel/server` (Railpack installs with pnpm from `packageManager`),
    - start `node apps/server/dist/index.js`, health check `GET /v1/health`.
-   Migrations run at start-up (Drizzle, `apps/server/drizzle/`).
+     Migrations run at start-up (Drizzle, `apps/server/drizzle/`).
 3. **Variables** (Railway → service → Variables). Required in production; the server refuses to start without them:
 
-   | Variable | What |
-   |---|---|
-   | `NODE_ENV` | `production` |
-   | `DATABASE_URL` | the Postgres connection string (Neon: the pooled URL, `?sslmode=require`) |
-   | `ROOM_SIGNING_SECRET` | 32+ random characters: `openssl rand -base64 48` |
-   | `HOST_ACCESS_CODE` | the code you hand to hosts so they can create rooms |
-   | `APP_ORIGIN` | the web app's https origin (CORS, and the base of every pass link) |
+   | Variable              | What                                                                      |
+   | --------------------- | ------------------------------------------------------------------------- |
+   | `NODE_ENV`            | `production`                                                              |
+   | `DATABASE_URL`        | the Postgres connection string (Neon: the pooled URL, `?sslmode=require`) |
+   | `ROOM_SIGNING_SECRET` | 32+ random characters: `openssl rand -base64 48`                          |
+   | `HOST_ACCESS_CODE`    | the code you hand to hosts so they can create rooms                       |
+   | `APP_ORIGIN`          | the web app's https origin (CORS, and the base of every pass link)        |
 
    Optional: `RESEND_API_KEY` + `ED_MAIL_FROM` (pass emails), `LIVEKIT_URL` / `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET`
    (video), `EARNDUEL_SIGNING_KEYS` (launch tokens for NectarFi; a JWKS of Ed25519 private keys), `VENUE_*` (venues),
    `SENTRY_DSN`. `PORT` is set by Railway. The full list with notes: `apps/server/.env.example`.
+
 4. **Domain.** Railway → Settings → Networking → generate a domain (or add `api.<yours>`). That is `NEXT_PUBLIC_API_URL`
    for the web app.
 
