@@ -172,3 +172,7 @@ html body #toast.on{transform:translate(-50%,0)!important}
 .r7-qs-role button{flex:1;appearance:none;cursor:pointer;border:0;border-radius:9px;padding:9px 10px;background:transparent;color:var(--ed-ink-300);font:600 13px var(--ed-font-body)}
 .r7-qs-role button[aria-checked="true"]{background:var(--ed-brand-volt);color:var(--ed-ink-950)}
 .r7-qs-role button:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+/* R430 · the creator's Terminal key; the founder's player face is not offered in a room on the room service */
+#v7Rail .r7-btn[data-r7act="term"][hidden]{display:none}
+#v7Rail .r7-btn[data-r7act="term"][aria-pressed="true"]{color:var(--ed-brand-volt)}
+body.v7-net #v6Face{display:none!important}

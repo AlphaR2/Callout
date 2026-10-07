@@ -7900,6 +7900,10 @@ html body #toast.on{transform:translate(-50%,0)!important}
 .r7-qs-role button{flex:1;appearance:none;cursor:pointer;border:0;border-radius:9px;padding:9px 10px;background:transparent;color:var(--ed-ink-300);font:600 13px var(--ed-font-body)}
 .r7-qs-role button[aria-checked="true"]{background:var(--ed-brand-volt);color:var(--ed-ink-950)}
 .r7-qs-role button:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+/* R430 · the creator's Terminal key; the founder's player face is not offered in a room on the room service */
+#v7Rail .r7-btn[data-r7act="term"][hidden]{display:none}
+#v7Rail .r7-btn[data-r7act="term"][aria-pressed="true"]{color:var(--ed-brand-volt)}
+body.v7-net #v6Face{display:none!important}
 
 /* R296 · the holding screen for a pass opened where its room is not known (Figma Screens 268:11045) */
 
@@ -8110,6 +8114,30 @@ html.v7-passhold body > *:not(#v7PassHold):not(.edm-bk):not(#edToasts):not(#ph7V
 #v7PassHold .ph7-more .ph7-card{border:0;background:transparent}
 @media (max-width:1100px){#v7PassHold .ph7-tdesk{grid-template-columns:1fr}#v7PassHold .ph7-rail{position:static;max-height:none}}
 #v7PassHold .ph7-rail .ph7-chip{align-self:stretch;justify-content:center;border-radius:10px}
+/* R429 · the status key in the top bar (the live state in words; it opens the Show screen); the rail is the standing and the camera */
+#v7PassHold .ph7-tdesk{grid-template-columns:minmax(0,1fr) 264px}
+#v7PassHold .ph7-info{appearance:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;margin-left:auto;border-radius:var(--ed-radius-chip);border:1px solid var(--ed-ink-700);background:transparent;color:var(--ed-paper);font:600 13px var(--ed-font-body)}
+#v7PassHold .ph7-info i{width:8px;height:8px;border-radius:50%;background:var(--ed-brand-signal)}
+#v7PassHold .ph7-info[data-s="wait"] i{background:var(--ed-event-amber);animation:ph7Pulse 1.2s ease-in-out infinite}
+#v7PassHold .ph7-info[data-s="air"]{border-color:var(--ed-short-a50);background:var(--ed-short-a16)}
+#v7PassHold .ph7-info[data-s="air"] i{background:var(--ed-market-short);animation:ph7Pulse 1s ease-in-out infinite}
+#v7PassHold .ph7-info[data-s="live"] i{animation:ph7Pulse 1.4s ease-in-out infinite}
+#v7PassHold .ph7-info:hover{background:var(--ed-ink-800)}
+#v7PassHold .ph7-info:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+#v7PassHold .ph7-info + .ph7-rules{margin-left:8px}
+/* R431 · the trader's tab bar: the terminal is the main screen; Show, Activity, Seat and Rules are screens (kit tokens only) */
+#v7PassHold .ph7-desk{padding-bottom:84px}
+#v7PassHold .ph7-desk:not([data-tab="term"]) > .ph7-tdesk{display:none}
+#v7PassHold .ph7-tdesk .ph7-pslot{min-height:calc(100vh - 176px)}
+#v7PassHold .ph7-screen{max-width:760px;margin:8px auto 0;display:flex;flex-direction:column;gap:12px}
+#v7PassHold .ph7-sh{margin:4px 0 4px;font:700 22px var(--ed-font-display);letter-spacing:-.01em}
+#v7PassHold .ph7-screen .ph7-log{max-height:none}
+#v7PassHold .ph7-rulesp{padding:0;overflow:visible}
+#v7PassHold .ph7-nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:20;display:flex;gap:4px;padding:6px;border-radius:18px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);box-shadow:0 16px 40px var(--ed-ink950-a60)}
+#v7PassHold .ph7-nav button{appearance:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:84px;padding:8px 14px;border:0;border-radius:12px;background:transparent;color:var(--ed-ink-300);font:600 12.5px var(--ed-font-body)}
+#v7PassHold .ph7-nav button:hover{color:var(--ed-paper);background:var(--ed-ink-800)}
+#v7PassHold .ph7-nav button[aria-selected="true"]{color:var(--ed-brand-signal);background:var(--ed-signal-a14,var(--ed-ink-800))}
+#v7PassHold .ph7-nav button:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
 
 </style>
 <script id="vkeep-v7">
@@ -21241,10 +21269,22 @@ var RAIL7 = (function(){
     set('watch', live ? 'Live' : '', live ? 'live' : '');
   }
 
+  /* R430 (the user, 7 Oct) · a creator who plays trades from the same rail: a Terminal key opens their own Paper terminal (the R223 host
+     terminal, a page of its own); shown only in a Paper room where the creator chose Play. In a room on the room service the founder's
+     player face (#play, with its simulated social numbers) is not offered: the creator's terminal is the trader's terminal. */
+  function termKey(){ if (!S.rail) return; let k = S.rail.querySelector('[data-r7act="term"]'); const v = window.__V7, r = (() => { try { return ROOM7.cur(); } catch (e) { return null; } })();
+    const want = !!(v && r && !document.body.classList.contains('v7-fresh') && typeof PAPERV7 !== 'undefined' && PAPERV7.isPaper() && r.role !== 'host');
+    if (want && !k) { k = document.createElement('button'); k.type = 'button'; k.className = 'r7-btn'; k.dataset.r7act = 'term';
+      k.innerHTML = '<span class="r7-ic"><svg viewBox="0 0 20 20" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15.5l4-4.5 3 2.5 6.5-7.5"/><path d="M13 6h3.5v3.5"/></svg></span><span class="r7-lb">Terminal</span><span class="r7-st" aria-live="polite">Trade</span>';
+      k.addEventListener('click', () => { try { close(); if (PAPERV7.termOpen()) PAPERV7.minTerm(); else PAPERV7.openTerm({ host: true }); } catch (e) { try { v.toast('THE TERMINAL OPENS IN A PAPER CONTEST'); } catch (x) {} } });
+      S.rail.appendChild(k); }
+    if (k) { k.hidden = !want; const on = want && PAPERV7.termOpen(); k.setAttribute('aria-pressed', String(on)); const st = k.querySelector('.r7-st'), t = on ? 'Open' : 'Trade'; if (st.textContent !== t) st.textContent = t; }
+    document.body.classList.toggle('v7-net', !!(r && r.net)); }
   function tick(){
     const want = active();
     if (want !== S.on) { S.on = want; document.body.classList.toggle('v7-rail', want); if (want && !S.rail) build(); if (S.rail) S.rail.hidden = !want; if (!want) close(); }
     if (!S.on) return;
+    try { termKey(); } catch (e) {}
     if (S.rail && !S.rail.isConnected) { S.rail = null; S.scrim = null; S.sheets = {}; S.slots = {}; S.open = null; build(); }
     place(); status();
     // a V6 sheet (New contest, Go live setup, More) takes over: close ours first
@@ -22717,11 +22757,13 @@ var RULES7 = (function(){
     S.push(['If something goes wrong', ['You reload or close the page: open your pass link again. You come back to your seat with your account and positions as they were; the show does not stop.', 'Your connection drops: the host is told, and your positions stay open at ' + (venue ? esc(vName) : 'the market') + ' until you are back or the round ends.', 'You leave the room: your trades are closed at the market and your seat is out; your realised profit stands. You cannot come back in after the bell.', 'The host reloads: the show goes on where it was, with every account kept.']]);
     return S; }
 
+  /* the numbered sections, for the dialog and for a page that shows the rules as a screen (R431) */
+  const body = f => sections(f).map((s, i) => '<section><h3><i>' + (i + 1) + '</i>' + esc(s[0]) + '</h3><ul>' + s[1].map(l => '<li>' + l + '</li>').join('') + '</ul></section>').join('');
   let openEl = null;
   function open(f){ if (!f) return; if (openEl) openEl.close(); const prev = document.activeElement, bk = document.createElement('div'); bk.className = 'edm-bk ru7-bk';
     const fmt = f.play === 'paper' ? 'Paper' : f.play === 'canvas' ? ((f.venue && f.venue.name) || 'Venues') : 'Open Floor';
     bk.innerHTML = '<div class="edm ru7" role="dialog" aria-modal="true" aria-labelledby="ru7T"><div class="ru7-h"><div><span class="ru7-k">THE RULES · ' + esc(fmt.toUpperCase()) + ' · ' + (f.size === 1 ? 'SOLO' : esc(f.size) + ' PLAYERS') + '</span><h2 id="ru7T">How this contest works</h2>' + (f.name ? '<p class="ru7-n">' + esc(f.name) + '</p>' : '') + '</div><button type="button" class="ru7-x" data-ru7="close" aria-label="Close">×</button></div>'
-      + '<div class="ru7-b">' + sections(f).map((s, i) => '<section><h3><i>' + (i + 1) + '</i>' + esc(s[0]) + '</h3><ul>' + s[1].map(l => '<li>' + l + '</li>').join('') + '</ul></section>').join('') + '</div>'
+      + '<div class="ru7-b">' + body(f) + '</div>'
       + '<div class="edm-a"><button type="button" class="edm-o" data-ru7="close">Got it</button></div></div>';
     const close = () => { if (!openEl) return; openEl = null; document.removeEventListener('keydown', key, true); bk.remove(); try { prev && prev.focus && prev.focus(); } catch (e) {} };
     const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === 'Tab') { const b = [...bk.querySelectorAll('button')], i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus(); } };
@@ -22733,7 +22775,7 @@ var RULES7 = (function(){
     add('R425 · the rules come from the room: a field of 4 is a semi-final (top 2 through) then a final, with its own minutes', /Semi-final: 4 players, the top 2 go through/.test(t) && /Final: 2 players, the top 1 go through and win/.test(t) && /30 minutes/.test(t));
     add('R425 · the rules say how players are ranked: realised profit, open trades shown but not counted', /realised profit/.test(t) && /does not count until you close it/.test(t));
     return R; }
-  return { open, fromConsole, fromRoom, sections, roundsOf, evals, close: () => openEl && openEl.close() };
+  return { open, body, fromConsole, fromRoom, sections, roundsOf, evals, close: () => openEl && openEl.close() };
 })();
 
 </script>
@@ -22976,7 +23018,7 @@ var PASSHOLD7 = (function(){
   const where = r => r.place && (r.place.venue || r.place.city) ? [r.place.venue, r.place.city].filter(Boolean).join(', ') : 'Online';
   const fmtLine = r => (PLAY[r.play] || 'Live trading contest') + ' · ' + (r.size === 1 ? 'solo' : r.size + ' traders');
   const facts = rows => '<dl class="ph7-facts">' + rows.map(x => '<div><dt>' + x[0] + '</dt><dd' + (x[2] ? ' class="hi"' : '') + '>' + esc(x[1]) + '</dd></div>').join('') + '</dl>';
-  function top(){ return '<header class="ph7-top">' + MARK + '<b>EARNDUEL</b><span>' + esc(S.room ? S.room.name : '') + '</span>' + (S.pass && S.pass.seat ? '<em>Seat ' + esc(S.pass.seat) + '</em>' : '') + (S.room ? '<button type="button" class="ph7-rules" data-ph7="rules">Rules</button>' : '') /* R425 */ + (seated(S.pass) && !S.pass.left && !over(S.room) ? '<button type="button" class="ph7-leave" data-ph7="leave">Leave room</button>' : '') + '</header>'; }
+  function top(){ return '<header class="ph7-top">' + MARK + '<b>EARNDUEL</b><span>' + esc(S.room ? S.room.name : '') + '</span>' + (S.pass && S.pass.seat ? '<em>Seat ' + esc(S.pass.seat) + '</em>' : '') + (S.room && paperRoom() && (phase() === 'door' || phase() === 'in') ? infoKey() : '') + (S.room ? '<button type="button" class="ph7-rules" data-ph7="rules">Rules</button>' : '') /* R425 */ + (seated(S.pass) && !S.pass.left && !over(S.room) ? '<button type="button" class="ph7-leave" data-ph7="leave">Leave room</button>' : '') + '</header>'; }
   function selfView(big){ return '<div class="ph7-self' + (big ? ' big' : '') + '"><video id="ph7Vid" autoplay muted playsinline></video><span class="ph7-camoff"' + (S.med.stream && S.med.cam ? ' hidden' : '') + '>' + (S.med.denied ? 'No camera' : S.med.stream ? 'Camera off' : 'Camera not started') + '</span><span class="ph7-meter" aria-hidden="true"><i></i></span></div>'; }
   function controls(){ const m = S.med; return '<div class="ph7-ctl" role="group" aria-label="Camera and mic">' +
     '<button type="button" class="ph7-tg" data-ph7="cam" aria-pressed="' + !!(m.stream && m.cam) + '"' + (m.stream ? '' : ' disabled') + '>' + (m.cam ? 'Camera on' : 'Camera off') + '</button>' +
@@ -23072,7 +23114,7 @@ var PASSHOLD7 = (function(){
   /* R421 · Paper: the founder's terminal is the console's main area once the guest is in; it trades on the host's engine over LiveKit */
   function paperMain(){ const ph = phase(), up = PAPERLK7.guestAlive();
     return '<section class="ph7-vmain ph7-pmain" aria-label="Your Paper terminal">' + (ph === 'in' ? '<div class="ph7-vslot ph7-pslot" id="ph7PSlot"></div>' + (up ? '' : '<div class="ph7-pwait" role="status"><b>' + (S.lk.state === 'connected' ? 'Opening your Paper terminal…' : 'Your Paper terminal opens when the live link connects') + '</b><span>Your paper account is made by the host’s Paper engine: ' + '$10,000 to start, filled against the live order book.</span></div>') : '<div class="ph7-vwait"><b>Your Paper terminal opens when the host lets you in</b><span>You trade your own paper account from here. Trading opens at the bell.</span></div>') + '</section>'; }
-  function placePT(){ if (!paperRoom()) return; const slot = S.el && S.el.querySelector('#ph7PSlot'); if (!slot || phase() !== 'in') { PAPERLK7.guestDrop(); return; } PAPERLK7.guestPlace(slot, m => S.lk.room ? LK7.send(S.lk.room, m) : Promise.resolve(false)); const w = S.el.querySelector('.ph7-pwait'); if (w) w.hidden = PAPERLK7.guestAlive(); const sd = S.el.querySelector('#ph7Stand'); if (sd) { const h = standInner(); if (sd._h !== h) { sd._h = h; sd.innerHTML = h; } } }
+  function placePT(){ if (!paperRoom()) return; const slot = S.el && S.el.querySelector('#ph7PSlot'); if (!slot || phase() !== 'in') { PAPERLK7.guestDrop(); return; } PAPERLK7.guestPlace(slot, m => S.lk.room ? LK7.send(S.lk.room, m) : Promise.resolve(false)); const w = S.el.querySelector('.ph7-pwait'); if (w) w.hidden = PAPERLK7.guestAlive(); const sc = S.el.querySelector('#ph7Screen'); if (sc && (S.dtab === 'show' || S.dtab === 'activity' || S.dtab === 'seat')) { const h2 = screenHTML(S.dtab); if (sc._h !== h2) { sc._h = h2; sc.innerHTML = h2; } } const sd = S.el.querySelector('#ph7Stand'); if (sd) { const h = standInner(); if (sd._h !== h) { sd._h = h; sd.innerHTML = h; } } }
   setInterval(() => { try { placePT(); } catch (e) {} }, 500);
   /* R426 · the trading desk (the user, 7 Oct: "they are traders, make sure their trading ui is optimised for trading"): the terminal fills the
      screen; a slim rail holds what a trader glances at (their standing, from the same numbers as their terminal), their camera and the host
@@ -23083,11 +23125,28 @@ var PASSHOLD7 = (function(){
     const pnl = me.pnl != null ? me.pnl : me.equity - me.start, opn = me.open || 0, lead = st[0], gap = mine && lead && mine.rank > 1 ? (lead.pnl - pnl) : null;
     return '<span class="ph7-k2">YOUR STANDING <em class="ph7-sim">PAPER MONEY</em></span><div class="ph7-strow"><b class="ph7-rank">' + (mine ? '#' + mine.rank + '<small> of ' + st.length + '</small>' : '—') + '</b><div><b class="ph7-pl" data-t="' + tn(pnl) + '">' + sg(pnl) + '</b><em>realised</em></div></div>' +
       '<dl class="ph7-kv sm"><div><dt>Open P&amp;L</dt><dd data-t="' + tn(opn) + '">' + sg(opn) + '</dd></div><div><dt>Fills</dt><dd>' + (me.fills || 0) + '</dd></div>' + (gap != null ? '<div><dt>Behind the leader</dt><dd>' + sg(-gap).replace('−', '') + '</dd></div>' : mine && st.length > 1 ? '<div><dt>Ahead by</dt><dd>' + sg(pnl - (st[1] ? st[1].pnl : 0)).replace(/^[+−]/, '') + '</dd></div>' : '') + (me.locked ? '<div><dt>Seat</dt><dd data-t="bad">Out · ' + esc(String(me.lockWhy || '').toLowerCase()) + '</dd></div>' : '') + '</dl>'; }
+  /* R429 · Show info: the status (what the banner said) and three tabs, Clock, Activity, Seat and connection, in one dialog over the desk */
+  function infoState(){ const h = banner(), m = /data-s="([a-z]+)"[\s\S]*?<b>([^<]*)<\/b>/.exec(h); return { s: m ? m[1] : 'live', t: m ? m[2] : 'The show' }; }
+  function infoKey(){ const st = infoState(); return '<button type="button" class="ph7-info" data-ph7="info" data-s="' + st.s + '" aria-haspopup="dialog"><i aria-hidden="true"></i>' + st.t + '</button>'; }
+  const DESK_TABS = [['term', 'Terminal', '<path d="M3 15.5l4-4.5 3 2.5 6.5-7.5"/><path d="M13 6h3.5v3.5"/>'], ['show', 'Show', '<circle cx="10" cy="10" r="2.1" fill="currentColor" stroke="none"/><path d="M6.6 6.6a4.8 4.8 0 0 0 0 6.8M13.4 6.6a4.8 4.8 0 0 1 0 6.8M4.1 4.1a8.3 8.3 0 0 0 0 11.8M15.9 4.1a8.3 8.3 0 0 1 0 11.8"/>'],
+    ['activity', 'Activity', '<path d="M3 10h3l2-5 4 10 2-5h3"/>'], ['seat', 'Seat', '<circle cx="10" cy="7" r="3"/><path d="M4.5 16.5c.7-3 3-4.6 5.5-4.6s4.8 1.6 5.5 4.6"/>'], ['rules', 'Rules', '<path d="M5 3.5h8l2.5 2.5v10.5H5z"/><path d="M8 9h5M8 12h5"/>']];
+  function deskNav(tab){ return '<nav class="ph7-nav" role="tablist" aria-label="Your desk">' + DESK_TABS.map(t => '<button type="button" role="tab" id="ph7tab-' + t[0] + '" aria-selected="' + (t[0] === tab) + '" tabindex="' + (t[0] === tab ? 0 : -1) + '" data-ph7="tab" data-t="' + t[0] + '"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + t[2] + '</svg><span>' + t[1] + '</span></button>').join('') + '</nav>'; }
+  function screenHTML(tab){ if (tab === 'show') return '<h2 class="ph7-sh">The show</h2>' + banner() + clockBlock();
+    if (tab === 'activity') return '<h2 class="ph7-sh">Activity</h2>' + logBlock();
+    if (tab === 'seat') return '<h2 class="ph7-sh">Seat and connection</h2>' + seatBlock() + linkChip();
+    if (tab === 'rules') { let b = ''; try { b = RULES7.body(RULES7.fromRoom(S.room, null)); } catch (e) {} return '<h2 class="ph7-sh">How this contest works</h2><div class="ru7-b ph7-rulesp">' + b + '</div>'; }
+    return ''; }
+  function goTab(t){ if (!DESK_TABS.some(x => x[0] === t)) return; S.dtab = t; paint(true); const b = S.el && S.el.querySelector('#ph7tab-' + t); if (b) b.focus(); }
+  addEventListener('keydown', e => { const t = e.target && e.target.closest && e.target.closest('[data-ph7="tab"]'); if (!t || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return; e.preventDefault(); const i = DESK_TABS.findIndex(x => x[0] === t.dataset.t); goTab(DESK_TABS[(i + (e.key === 'ArrowRight' ? 1 : DESK_TABS.length - 1)) % DESK_TABS.length][0]); });
   function paperDesk(){ const m = S.med, alive = PAPERLK7.guestAlive(), g = PAPERLK7._GS.seat && PAPERLK7._GS.seat.model, boutLive = !!(g && g.bout && g.bout.state === 'live');
-    return '<div class="ph7-tdesk">' + paperMain() + '<aside class="ph7-rail" aria-label="Your desk">' + banner() +
+    /* R431 (the user, 7 Oct: "a main screen, and a tab to see other functionalities as screens") · the terminal is the main screen,
+       beside it only the standing, the camera and its setup; Show, Activity, Seat and Rules are screens on the tab bar at the bottom.
+       The terminal stays mounted under the other screens, so coming back is instant. */
+    const tab = S.dtab || 'term';
+    return '<div class="ph7-desk" data-tab="' + tab + '"><div class="ph7-tdesk" id="ph7TPanel" role="tabpanel" aria-labelledby="ph7tab-term">' + paperMain() + '<aside class="ph7-rail" aria-label="Your desk">' +
       (phase() === 'in' ? '<section class="ph7-card ph7-stand" id="ph7Stand" aria-label="Your standing">' + standInner() + '</section>' : '') +
-      camPanel() + linkChip() + (alive && boutLive ? '' : clockBlock()) + logBlock() +
-      '<details class="ph7-more"><summary>Seat and connection</summary>' + seatBlock() + '</details></aside></div>' +
+      camPanel() + '</aside></div>' +
+      (tab === 'term' ? '' : '<section class="ph7-screen" id="ph7Screen" role="tabpanel" aria-labelledby="ph7tab-' + tab + '">' + screenHTML(tab) + '</section>') + deskNav(tab) + '</div>' +
       (m.denied ? '<div class="ph7-warn" role="alert">' + esc(m.denied) + ' <button type="button" class="ph7-tg" data-ph7="retry">Try again</button></div>' : ''); }
   function viewConsole(){ const m = S.med; if (paperRoom()) return paperDesk();
     if (venueRoom()) return banner() + '<div class="ph7-grid ph7-vgrid"><section class="ph7-vmain" aria-label="' + esc(S.venue.name) + '">' + (phase() === 'in' ? '<div class="ph7-vslot" id="ph7VSlot"></div>' + (S.vcp === 'silent' || S.vcp === 'fault' ? '<div class="ph7-warn" role="alert">' + esc(S.venue.name) + (S.vcp === 'fault' ? ' reported a problem.' : ' is not answering.') + ' Your account and positions are safe at the venue. <button type="button" class="ph7-tg" data-ph7="vreload">Reload the venue</button></div>' : '') : '<div class="ph7-vwait"><b>' + esc(S.venue.name) + ' opens when the host lets you in</b><span>Your contest account is funded and waiting.</span></div>') + '</section><aside class="ph7-side">' + camPanel() + clockBlock() + seatBlock() + bookBlock() + logBlock() + '</aside></div>' + (m.denied ? '<div class="ph7-warn" role="alert">' + esc(m.denied) + ' <button type="button" class="ph7-tg" data-ph7="retry">Try again</button></div>' : '') + linkChip();
@@ -23196,7 +23255,7 @@ var PASSHOLD7 = (function(){
     S.el.addEventListener('submit', e => { const f = e.target.closest('[data-ph7=sayform]'); if (!f) return; e.preventDefault(); const i = f.querySelector('input'); if (i && i.value.trim()) sayHost(i.value); });
     S.el.addEventListener('change', e => { const t = e.target; if (t.id === 'ph7Cam') { S.med.camId = t.value; media(); } else if (t.id === 'ph7Mic') { S.med.micId = t.value; media(); } });
     S.el.addEventListener('click', e => { try { if (S.med.ac && S.med.ac.state === 'suspended') S.med.ac.resume(); } catch (x) {}
-      const b0 = e.target.closest('[data-ph7]'); const k = b0 && b0.dataset.ph7; if (k === 'rules') { try { RULES7.open(RULES7.fromRoom(S.room, venueRoom() ? S.venue : null)); } catch (x) {} return; }
+      const b0 = e.target.closest('[data-ph7]'); const k = b0 && b0.dataset.ph7; if (k === 'info') { goTab('show'); return; } if (k === 'tab') { goTab(b0.dataset.t); return; } if (k === 'rules' && paperRoom() && (phase() === 'door' || phase() === 'in')) { goTab('rules'); return; } if (k === 'rules') { try { RULES7.open(RULES7.fromRoom(S.room, venueRoom() ? S.venue : null)); } catch (x) {} return; }
       if (k === 'take') { take(b0); return; } if (k === 'ready') { ready(); return; } if (k === 'cam' || k === 'mic') { toggle(k); return; } if (k === 'vlink') { linkVenue(); return; } if (k === 'vgo') { S.venueDone = true; { const ph = phase(); if ((ph === 'check') && !S.med.stream && !S.med.denied && !S.med.asked) { S.med.asked = true; media(); } } paint(true); return; } if (k === 'vreload') { S.vcp = ''; S.vf = null; S.vfUrl = ''; const w = document.getElementById('ph7VWrap'); if (w) w.innerHTML = ''; placeVF(); return; }
       if (k === 'devs') { S.devOpen = !S.devOpen; S.sayOpen = false; paint(true); return; } if (k === 'say') { S.sayOpen = !S.sayOpen; S.devOpen = false; paint(true); const i = S.el.querySelector('#ph7Say'); if (i) i.focus(); return; }
       if (k === 'sayq') { sayHost(b0.dataset.w); return; } if (k === 'leave') { leaveAsk(); return; } if (k === 'rejoin') { rejoin(); return; }

@@ -46,11 +46,13 @@ var RULES7 = (function(){
     S.push(['If something goes wrong', ['You reload or close the page: open your pass link again. You come back to your seat with your account and positions as they were; the show does not stop.', 'Your connection drops: the host is told, and your positions stay open at ' + (venue ? esc(vName) : 'the market') + ' until you are back or the round ends.', 'You leave the room: your trades are closed at the market and your seat is out; your realised profit stands. You cannot come back in after the bell.', 'The host reloads: the show goes on where it was, with every account kept.']]);
     return S; }
 
+  /* the numbered sections, for the dialog and for a page that shows the rules as a screen (R431) */
+  const body = f => sections(f).map((s, i) => '<section><h3><i>' + (i + 1) + '</i>' + esc(s[0]) + '</h3><ul>' + s[1].map(l => '<li>' + l + '</li>').join('') + '</ul></section>').join('');
   let openEl = null;
   function open(f){ if (!f) return; if (openEl) openEl.close(); const prev = document.activeElement, bk = document.createElement('div'); bk.className = 'edm-bk ru7-bk';
     const fmt = f.play === 'paper' ? 'Paper' : f.play === 'canvas' ? ((f.venue && f.venue.name) || 'Venues') : 'Open Floor';
     bk.innerHTML = '<div class="edm ru7" role="dialog" aria-modal="true" aria-labelledby="ru7T"><div class="ru7-h"><div><span class="ru7-k">THE RULES · ' + esc(fmt.toUpperCase()) + ' · ' + (f.size === 1 ? 'SOLO' : esc(f.size) + ' PLAYERS') + '</span><h2 id="ru7T">How this contest works</h2>' + (f.name ? '<p class="ru7-n">' + esc(f.name) + '</p>' : '') + '</div><button type="button" class="ru7-x" data-ru7="close" aria-label="Close">×</button></div>'
-      + '<div class="ru7-b">' + sections(f).map((s, i) => '<section><h3><i>' + (i + 1) + '</i>' + esc(s[0]) + '</h3><ul>' + s[1].map(l => '<li>' + l + '</li>').join('') + '</ul></section>').join('') + '</div>'
+      + '<div class="ru7-b">' + body(f) + '</div>'
       + '<div class="edm-a"><button type="button" class="edm-o" data-ru7="close">Got it</button></div></div>';
     const close = () => { if (!openEl) return; openEl = null; document.removeEventListener('keydown', key, true); bk.remove(); try { prev && prev.focus && prev.focus(); } catch (e) {} };
     const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === 'Tab') { const b = [...bk.querySelectorAll('button')], i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus(); } };
@@ -62,5 +64,5 @@ var RULES7 = (function(){
     add('R425 · the rules come from the room: a field of 4 is a semi-final (top 2 through) then a final, with its own minutes', /Semi-final: 4 players, the top 2 go through/.test(t) && /Final: 2 players, the top 1 go through and win/.test(t) && /30 minutes/.test(t));
     add('R425 · the rules say how players are ranked: realised profit, open trades shown but not counted', /realised profit/.test(t) && /does not count until you close it/.test(t));
     return R; }
-  return { open, fromConsole, fromRoom, sections, roundsOf, evals, close: () => openEl && openEl.close() };
+  return { open, body, fromConsole, fromRoom, sections, roundsOf, evals, close: () => openEl && openEl.close() };
 })();

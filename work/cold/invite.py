@@ -139,7 +139,10 @@ with sync_playwright() as p:
         G['ada'].wait_for_timeout(2500); shot(G['ada'], 'ada console live')
         try: G['ada'].locator('.ph7-pl').wait_for(timeout=8000)
         except Exception: pass
-        check('the guest desk shows their own standing, and their seat under Seat and connection (R426)', G['ada'].locator('#ph7Stand').count() == 1 and G['ada'].get_by_text('Seat and connection').is_visible())
+        nav = G['ada'].get_by_role('tablist', name='Your desk'); nav.get_by_role('tab', name='Seat').click(); G['ada'].wait_for_timeout(400); shot(G['ada'], 'ada seat screen')
+        check('the guest desk shows their own standing; their seat is a screen on the tab bar (R431)', 'YOUR SEAT' in G['ada'].locator('#ph7Screen').inner_text().upper())
+        nav.get_by_role('tab', name='Show').click(); G['ada'].wait_for_timeout(400); check('the Show screen has the status and the clock; Activity and Rules are tabs too', G['ada'].locator('#ph7Screen .ph7-clk').count() == 1 and nav.get_by_role('tab', name='Activity').count() == 1 and nav.get_by_role('tab', name='Rules').count() == 1)
+        nav.get_by_role('tab', name='Terminal').click(); G['ada'].wait_for_timeout(400)
         G['ada'].get_by_role('button', name='Message the host').click(); G['ada'].get_by_role('button', name='Give me a minute').click(); host.wait_for_timeout(1200)
         check('the host sees the guest’s message as a notification', host.locator('#edToasts .edt').filter(has_text='Give me a minute').count() >= 1); shot(host, 'guest message toast')
         log('   at the timeline:', host.evaluate("document.elementsFromPoint(700, 790).slice(0, 6).map(e => e.tagName + '#' + e.id + '.' + String(e.className).slice(0, 40)).join(' | ')"))
@@ -148,7 +151,7 @@ with sync_playwright() as p:
         check('dragging the run-of-show timeline cannot rewind a show on air', t1 >= t0 and t1 - t0 < 60000, (t0, t1)); shot(host, 'after touching the slider')
         try: G['ada'].locator('.ph7-clk .ph7-big').wait_for(timeout=8000)
         except Exception: pass
-        check('the guest is in the live show with the room’s clock', G['ada'].locator('#v7PassHold .ph7-banner').inner_text().split('\n')[0] in ('The show is live', 'You’re on air') and (G['ada'].locator('.ph7-clk .ph7-big').count() == 1 or G['ada'].locator('#ph7PSlot .pk-clock').count() == 1), G['ada'].locator('.ph7-clk').inner_text() if G['ada'].locator('.ph7-clk').count() else 'no clock')
+        check('the guest is in the live show with the room’s clock', G['ada'].locator('.ph7-info').inner_text().strip() in ('The show is live', 'You’re on air') and (G['ada'].locator('.ph7-clk .ph7-big').count() == 1 or G['ada'].locator('#ph7PSlot .pk-clock').count() == 1), G['ada'].locator('.ph7-clk').inner_text() if G['ada'].locator('.ph7-clk').count() else 'no clock')
     phase('the bell', bell, host)
     def leave_end():
         if LATE: return

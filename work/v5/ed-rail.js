@@ -184,10 +184,22 @@ var RAIL7 = (function(){
     set('watch', live ? 'Live' : '', live ? 'live' : '');
   }
 
+  /* R430 (the user, 7 Oct) · a creator who plays trades from the same rail: a Terminal key opens their own Paper terminal (the R223 host
+     terminal, a page of its own); shown only in a Paper room where the creator chose Play. In a room on the room service the founder's
+     player face (#play, with its simulated social numbers) is not offered: the creator's terminal is the trader's terminal. */
+  function termKey(){ if (!S.rail) return; let k = S.rail.querySelector('[data-r7act="term"]'); const v = window.__V7, r = (() => { try { return ROOM7.cur(); } catch (e) { return null; } })();
+    const want = !!(v && r && !document.body.classList.contains('v7-fresh') && typeof PAPERV7 !== 'undefined' && PAPERV7.isPaper() && r.role !== 'host');
+    if (want && !k) { k = document.createElement('button'); k.type = 'button'; k.className = 'r7-btn'; k.dataset.r7act = 'term';
+      k.innerHTML = '<span class="r7-ic"><svg viewBox="0 0 20 20" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15.5l4-4.5 3 2.5 6.5-7.5"/><path d="M13 6h3.5v3.5"/></svg></span><span class="r7-lb">Terminal</span><span class="r7-st" aria-live="polite">Trade</span>';
+      k.addEventListener('click', () => { try { close(); if (PAPERV7.termOpen()) PAPERV7.minTerm(); else PAPERV7.openTerm({ host: true }); } catch (e) { try { v.toast('THE TERMINAL OPENS IN A PAPER CONTEST'); } catch (x) {} } });
+      S.rail.appendChild(k); }
+    if (k) { k.hidden = !want; const on = want && PAPERV7.termOpen(); k.setAttribute('aria-pressed', String(on)); const st = k.querySelector('.r7-st'), t = on ? 'Open' : 'Trade'; if (st.textContent !== t) st.textContent = t; }
+    document.body.classList.toggle('v7-net', !!(r && r.net)); }
   function tick(){
     const want = active();
     if (want !== S.on) { S.on = want; document.body.classList.toggle('v7-rail', want); if (want && !S.rail) build(); if (S.rail) S.rail.hidden = !want; if (!want) close(); }
     if (!S.on) return;
+    try { termKey(); } catch (e) {}
     if (S.rail && !S.rail.isConnected) { S.rail = null; S.scrim = null; S.sheets = {}; S.slots = {}; S.open = null; build(); }
     place(); status();
     // a V6 sheet (New contest, Go live setup, More) takes over: close ours first

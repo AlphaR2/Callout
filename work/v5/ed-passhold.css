@@ -207,3 +207,27 @@ html.v7-passhold body > *:not(#v7PassHold):not(.edm-bk):not(#edToasts):not(#ph7V
 #v7PassHold .ph7-more .ph7-card{border:0;background:transparent}
 @media (max-width:1100px){#v7PassHold .ph7-tdesk{grid-template-columns:1fr}#v7PassHold .ph7-rail{position:static;max-height:none}}
 #v7PassHold .ph7-rail .ph7-chip{align-self:stretch;justify-content:center;border-radius:10px}
+/* R429 · the status key in the top bar (the live state in words; it opens the Show screen); the rail is the standing and the camera */
+#v7PassHold .ph7-tdesk{grid-template-columns:minmax(0,1fr) 264px}
+#v7PassHold .ph7-info{appearance:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;margin-left:auto;border-radius:var(--ed-radius-chip);border:1px solid var(--ed-ink-700);background:transparent;color:var(--ed-paper);font:600 13px var(--ed-font-body)}
+#v7PassHold .ph7-info i{width:8px;height:8px;border-radius:50%;background:var(--ed-brand-signal)}
+#v7PassHold .ph7-info[data-s="wait"] i{background:var(--ed-event-amber);animation:ph7Pulse 1.2s ease-in-out infinite}
+#v7PassHold .ph7-info[data-s="air"]{border-color:var(--ed-short-a50);background:var(--ed-short-a16)}
+#v7PassHold .ph7-info[data-s="air"] i{background:var(--ed-market-short);animation:ph7Pulse 1s ease-in-out infinite}
+#v7PassHold .ph7-info[data-s="live"] i{animation:ph7Pulse 1.4s ease-in-out infinite}
+#v7PassHold .ph7-info:hover{background:var(--ed-ink-800)}
+#v7PassHold .ph7-info:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
+#v7PassHold .ph7-info + .ph7-rules{margin-left:8px}
+/* R431 · the trader's tab bar: the terminal is the main screen; Show, Activity, Seat and Rules are screens (kit tokens only) */
+#v7PassHold .ph7-desk{padding-bottom:84px}
+#v7PassHold .ph7-desk:not([data-tab="term"]) > .ph7-tdesk{display:none}
+#v7PassHold .ph7-tdesk .ph7-pslot{min-height:calc(100vh - 176px)}
+#v7PassHold .ph7-screen{max-width:760px;margin:8px auto 0;display:flex;flex-direction:column;gap:12px}
+#v7PassHold .ph7-sh{margin:4px 0 4px;font:700 22px var(--ed-font-display);letter-spacing:-.01em}
+#v7PassHold .ph7-screen .ph7-log{max-height:none}
+#v7PassHold .ph7-rulesp{padding:0;overflow:visible}
+#v7PassHold .ph7-nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:20;display:flex;gap:4px;padding:6px;border-radius:18px;background:var(--ed-ink-900);border:1px solid var(--ed-ink-700);box-shadow:0 16px 40px var(--ed-ink950-a60)}
+#v7PassHold .ph7-nav button{appearance:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:84px;padding:8px 14px;border:0;border-radius:12px;background:transparent;color:var(--ed-ink-300);font:600 12.5px var(--ed-font-body)}
+#v7PassHold .ph7-nav button:hover{color:var(--ed-paper);background:var(--ed-ink-800)}
+#v7PassHold .ph7-nav button[aria-selected="true"]{color:var(--ed-brand-signal);background:var(--ed-signal-a14,var(--ed-ink-800))}
+#v7PassHold .ph7-nav button:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
