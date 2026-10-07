@@ -84,6 +84,9 @@ importers:
       '@earnduel/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
+      '@earnduel/paper':
+        specifier: workspace:*
+        version: link:../../packages/paper
       '@earnduel/venue-reference':
         specifier: workspace:*
         version: link:../../venues/reference

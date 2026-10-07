@@ -11,6 +11,7 @@ import { validTz } from '../lib/passfacts';
 const ORDER = ['sent', 'opened', 'accepted', 'joined', 'ready'] as const;
 type Step = (typeof ORDER)[number];
 const SIZES = [1, 2, 4, 8, 16];
+// eslint-disable-next-line no-control-regex -- refusing control characters is the point
 const NAME = /^[^<>\u0000-\u001f]{1,48}$/;
 const ENDED = ['ended', 'closed'];
 const OPEN = ['draft', 'doors'];
@@ -117,6 +118,11 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     return e;
   }
 
+  /* ---- Track A · M2: whoever runs a live room (the engine) hears every change once it is written ---- */
+  type Listener = (room: Room, events: ReadonlyArray<readonly [string, Record<string, unknown>]>) => void;
+  const listeners = new Set<Listener>();
+  /* ---- end Track A · M2 ---- */
+
   /** read the room, change it, write it back at the version read, then append its events: all under the room's lock */
   function change<T>(
     roomId: string,
@@ -129,6 +135,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
       const out = await fn(room, (type, data = {}) => void queued.push([type, data]));
       await store.putRoom(room, ver, links);
       for (const [type, data] of queued) await append(room, type, data);
+      for (const fn of listeners) fn(structuredClone(room), queued); // Track A · M2
       return { room, out };
     });
   }
@@ -189,6 +196,52 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
       if (!pass.admit) pass.admit = { state: 'waiting', at: clock() };
     }
   }
+
+  /* ---- Track A · M2 · the show's helpers ---- */
+  /** the heats that feed a semi-final or the final: the semis feed the final (or the heats, when there are no semis);
+   *  semi-final n is fed by heats 2n-1 and 2n */
+  function feeders(room: Room, heat: Heat): Heat[] {
+    if (heat.stage === 'heat') return [];
+    const semis = room.heats.filter((h) => h.stage === 'semi');
+    if (heat.stage === 'final') return semis.length ? semis : room.heats.filter((h) => h.stage === 'heat');
+    const i = semis.indexOf(heat);
+    return room.heats.filter((h) => h.stage === 'heat').slice(i * 2, i * 2 + 2);
+  }
+  /** the next heat to play, with its seats filled in; an empty first-stage heat is skipped */
+  function nextHeat(room: Room): Heat | null {
+    for (const h of room.heats) {
+      if (h.state !== 'waiting') continue;
+      const from = feeders(room, h);
+      if (from.some((f) => f.state !== 'done')) return null; // its players are not decided yet
+      if (from.length) h.seats = from.flatMap((f) => f.through ?? []).slice(0, 4);
+      if (!h.seats.length) {
+        h.state = 'done';
+        h.through = [];
+        for (const r of h.rounds) r.state = 'done';
+        continue;
+      }
+      return h;
+    }
+    return null;
+  }
+  /** the host's bell after a break: the heat whose doors are open starts its round */
+  function bellNext(room: Room, emit: (t: string, d?: Record<string, unknown>) => void) {
+    const heat = room.heats.find((h) => h.state === 'doors');
+    const r = heat?.rounds.find((x) => x.state === 'waiting');
+    if (!heat || !r) return;
+    const now = clock();
+    heat.state = 'live';
+    heat.bellAt = now;
+    Object.assign(r, { state: 'live', from: now, to: now + r.min * 60000 });
+    for (const code of heat.seats) {
+      const s = room.seats.find((x) => x.code === code);
+      if (s && s.state !== 'left') s.state = 'live';
+    }
+    room.state = 'live';
+    emit('heat.bell', { heat: heat.id, seats: heat.seats });
+    emit('round.start', { heat: heat.id, round: r.n });
+  }
+  /* ---- end Track A · M2 ---- */
 
   return {
     get,
@@ -411,6 +464,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
           .trim()
           .replace(/\s+/g, ' ')
           .slice(0, 140);
+        // eslint-disable-next-line no-control-regex -- refusing control characters is the point
         if (!w || /[<>\u0000-\u001f]/.test(w)) fail(400, 'bad_why', 'say why, in 1–140 characters with no markup');
         pass.admit = { state: 'sentback', why: w, at: clock() };
         emit('pass.sentback', { pass: pass.id, seat: pass.seat });
@@ -447,6 +501,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     async ring(roomId: string): Promise<Room> {
       const { room } = await change(roomId, (room, emit) => {
         if (room.state === 'draft') fail(409, 'not_live', 'go live first: the doors open, then the bell');
+        if (room.state === 'break') return bellNext(room, emit); // Track A · M2: the next heat, after a break
         if (room.state !== 'doors') return;
         const inn = new Set(
           room.passes.filter((p) => p.status !== 'revoked' && p.admit?.state === 'admitted').map((p) => p.id),
@@ -459,12 +514,17 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
         room.bellAt = now;
         const first = room.heats[0]!;
         first.seats = players.slice(0, 4).map((s) => s.code);
+        /* Track A · M2: a field of 8 or 16 plays in heats of four, in seat order; the later heats wait their turn */
+        room.heats
+          .filter((h) => h.stage === 'heat')
+          .forEach((h, i) => (h.seats = players.slice(i * 4, i * 4 + 4).map((s) => s.code)));
+        const playing = new Set(first.seats);
         first.state = 'live';
         if (room.doorsAt != null) first.doorsAt = room.doorsAt;
         first.bellAt = now;
         const r1 = first.rounds[0]!;
         Object.assign(r1, { state: 'live', from: now, to: now + r1.min * 60000 });
-        for (const s of players) s.state = 'live';
+        for (const s of players) if (playing.has(s.code)) s.state = 'live';
         emit('room.bell', { seated: players.length, doorsAt: room.doorsAt ?? null });
       });
       return room;
@@ -481,6 +541,96 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
       });
       return room;
     },
+
+    /* ---- Track A · M2 · the show: rounds, heats and breaks (the engine calls these; nothing starts on its own) ---- */
+
+    /** Hear every change to every room once it is written (the engine's room actors). */
+    onChange(fn: Listener): () => void {
+      listeners.add(fn);
+      return () => void listeners.delete(fn);
+    },
+
+    /** Rooms the engine must run after a restart: doors open, live or on a break. */
+    active: () => store.roomsIn(['doors', 'live', 'break']),
+
+    /** The round's clock ran out: write its result, decide who goes through, then a break before the next heat (or the
+     *  end of the show after the final). `rows` is the round's standings, best first. Idempotent. */
+    async endRound(roomId: string, heatId: string, rows: Array<{ seat: string; net: number }>): Promise<Room> {
+      const { room } = await change(roomId, (room, emit) => {
+        const heat = room.heats.find((h) => h.id === heatId);
+        const r = heat?.rounds.find((x) => x.state === 'live' || x.state === 'hold');
+        if (!heat || heat.state !== 'live' || !r) return;
+        const now = clock();
+        const gone = new Set(room.passes.filter((p) => p.left).map((p) => p.seat));
+        const inHeat = new Set(heat.seats);
+        /* the standings first, then anyone in the heat the engine did not rank */
+        const ranked = rows.filter((x) => inHeat.has(x.seat));
+        for (const code of heat.seats) if (!ranked.some((x) => x.seat === code)) ranked.push({ seat: code, net: 0 });
+        const through = ranked
+          .filter((x) => !gone.has(x.seat))
+          .slice(0, r.keep ?? 1)
+          .map((x) => x.seat);
+        r.state = 'done';
+        delete r.holdMs;
+        r.result = ranked.map((x, i) => ({
+          seat: x.seat,
+          rank: i + 1,
+          net: Math.round(x.net * 100) / 100,
+          ...(through.includes(x.seat) ? {} : { out: true }),
+        }));
+        heat.state = 'done';
+        heat.through = through;
+        emit('round.end', { heat: heat.id, round: r.n, result: r.result });
+        emit('heat.done', { heat: heat.id, through });
+        for (const code of heat.seats) {
+          const s = room.seats.find((x) => x.code === code);
+          if (!s) continue;
+          const ok = through.includes(code);
+          if (s.state !== 'left') s.state = ok ? 'through' : 'out';
+          emit(ok ? 'seat.through' : 'seat.out', { seat: code, heat: heat.id });
+        }
+        const next = heat.stage === 'final' ? null : nextHeat(room);
+        if (!next) {
+          room.state = 'ended';
+          room.endedAt = now;
+          emit('room.ended', { why: 'result' });
+          return;
+        }
+        next.state = 'doors';
+        next.doorsAt = now;
+        room.state = 'break';
+        emit('room.break', { after: heat.id, next: next.id });
+        emit('heat.doors', { heat: next.id });
+      });
+      return room;
+    },
+
+    /** The host stops the round's clock (and trading); resume gives back the time that was left. */
+    async pause(roomId: string): Promise<Room> {
+      const { room } = await change(roomId, (room, emit) => {
+        if (room.state !== 'live') fail(409, 'not_live', 'only a running round can be paused');
+        const heat = room.heats.find((h) => h.state === 'live');
+        const r = heat?.rounds.find((x) => x.state === 'live');
+        if (!heat || !r) return;
+        r.state = 'hold';
+        r.holdMs = Math.max(0, (r.to ?? clock()) - clock());
+        emit('round.hold', { heat: heat.id, round: r.n, leftMs: r.holdMs });
+      });
+      return room;
+    },
+    async resume(roomId: string): Promise<Room> {
+      const { room } = await change(roomId, (room, emit) => {
+        const heat = room.heats.find((h) => h.state === 'live');
+        const r = heat?.rounds.find((x) => x.state === 'hold');
+        if (!heat || !r) return;
+        r.state = 'live';
+        r.to = clock() + (r.holdMs ?? 0);
+        delete r.holdMs;
+        emit('round.start', { heat: heat.id, round: r.n, resumed: true });
+      });
+      return room;
+    },
+    /* ---- end Track A · M2 ---- */
 
     /** A verified venue fill, written to the room's ledger. */
     async appendVenue(roomId: string, type: string, data: Record<string, unknown>) {

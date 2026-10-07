@@ -54,6 +54,15 @@ const schema = z
     ED_NO_LIMITS: flag,
 
     SENTRY_DSN: optionalUrl,
+
+    /* ---- Track A · M2 ---- */
+    /** Paper's prices. phoenix: Phoenix's live book (rehearsal prices only before the bell, while Phoenix can't be
+     *  reached) · rehearsal: rehearsal prices throughout (local runs, demos, the simulation). Default: phoenix, except
+     *  in tests (rehearsal). */
+    ED_PAPER_FEED: z.enum(['phoenix', 'rehearsal']).optional(),
+    /** Jupiter's price API key for the independent price check (keyless works at a low rate). */
+    JUPITER_API_KEY: z.string().optional(),
+    /* ---- end Track A · M2 ---- */
   })
   .superRefine((e, ctx) => {
     if (e.NODE_ENV !== 'production') return;

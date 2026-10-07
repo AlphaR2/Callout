@@ -192,7 +192,15 @@ export type TradingState = 'open' | 'waiting' | 'paused' | 'locked' | 'closed';
 /* ---------------- the journal ---------------- */
 /** Every change to the accounts, in order. `restore(snapshot)` then `apply(op)` for each later op rebuilds the engine. */
 export type Op =
-  | { n: number; at: number; op: 'bout'; state: 'live'; seats: Array<{ seat: string; name: string }> }
+  | {
+      n: number;
+      at: number;
+      op: 'bout';
+      state: 'live';
+      seats: Array<{ seat: string; name: string }>;
+      /** what the round is (the server tags it with the heat's id) */
+      tag?: string;
+    }
   | { n: number; at: number; op: 'bout'; state: 'paused' | 'resumed' | 'done' }
   | {
       n: number;
@@ -233,6 +241,7 @@ export interface Snapshot {
   at: number;
   cfg: { leverage: number };
   bout: BoutState;
+  tag?: string | null;
   opN: number;
   orderN: number;
   fillN: number;
@@ -270,6 +279,7 @@ export function createPaper(opts: PaperOptions) {
   let pending: Pending[] = [];
   const waiters = new Map<string, (r: OrderResult) => void>();
   let bout: BoutState = 'idle';
+  let tag: string | null = null;
   let opN = 0,
     orderN = 0,
     fillN = 0,
@@ -740,12 +750,16 @@ export function createPaper(opts: PaperOptions) {
 
   /* ---------------- the bout: one round of one heat ---------------- */
   /** Start a round: fresh accounts for exactly these seats (each heat starts level). */
-  function startBout(seats: Array<{ seat: string; name: string }>) {
-    const op = record({ op: 'bout', state: 'live', seats }) as Extract<Op, { op: 'bout'; state: 'live' }>;
+  function startBout(seats: Array<{ seat: string; name: string }>, roundTag?: string) {
+    const op = record({ op: 'bout', state: 'live', seats, ...(roundTag ? { tag: roundTag } : {}) }) as Extract<
+      Op,
+      { op: 'bout'; state: 'live' }
+    >;
     applyStart(op);
     emit({ type: 'bout', state: bout });
   }
   function applyStart(op: Extract<Op, { op: 'bout'; state: 'live' }>) {
+    tag = op.tag ?? null;
     accounts.clear();
     for (const [id, w] of waiters) w({ ok: false, order: id, code: 'trading_closed', message: 'A new round started' });
     waiters.clear();
@@ -918,6 +932,7 @@ export function createPaper(opts: PaperOptions) {
       at: now(),
       cfg: { leverage: cfg.leverage },
       bout,
+      tag,
       opN,
       orderN,
       fillN,
@@ -935,6 +950,7 @@ export function createPaper(opts: PaperOptions) {
     const c = structuredClone(s);
     cfg.leverage = c.cfg.leverage;
     bout = c.bout;
+    tag = c.tag ?? null;
     opN = c.opN;
     orderN = c.orderN;
     fillN = c.fillN;
@@ -996,6 +1012,10 @@ export function createPaper(opts: PaperOptions) {
     snapshot,
     restore,
     apply,
+    /** what the current round is (the heat's id) */
+    get tag() {
+      return tag;
+    },
     get bout() {
       return bout;
     },

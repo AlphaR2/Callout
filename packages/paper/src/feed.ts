@@ -174,5 +174,9 @@ export function rehearsalFeed(seed: number, symbols: string[]) {
       return out;
     },
     mid: (sym: string) => mids[sym] ?? null,
+    /** start (or carry on) from this price, e.g. the last real one, so rehearsal prices don't jump */
+    anchor: (sym: string, px: number) => {
+      if (Number.isFinite(px) && px > 0) mids[sym] = px;
+    },
   };
 }

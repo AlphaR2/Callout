@@ -516,7 +516,7 @@ export function venueService(env: VenueSettings, fetchImpl: typeof fetch, store:
           st.counts.gaps++;
           total.gaps++;
           if (a) a.gapOpen = true;
-          let got: VenueEvent[] = [];
+          let got: VenueEvent[];
           try {
             const r = await call(v, 'GET', '/accounts/' + e.account + '/events', { after: String(last) });
             got = (r.body.events as VenueEvent[] | undefined) ?? [];

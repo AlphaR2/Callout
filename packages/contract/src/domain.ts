@@ -19,6 +19,7 @@ export const displayName = z
   .string()
   .min(1)
   .max(48)
+  // eslint-disable-next-line no-control-regex -- refusing control characters is the point
   .regex(/^[^<>\u0000-\u001f]*$/, 'no markup');
 /** A ledger chain hash: 64 hex (SHA-256), or 14 hex from the V7 browser's offline ledger. */
 export const chainHashHex = z.string().regex(/^([0-9a-f]{14}|[0-9a-f]{64})$/);

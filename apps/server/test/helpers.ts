@@ -53,7 +53,7 @@ export async function makeApp(o: { env?: Record<string, string> } & Partial<Omit
         ...headers,
       },
     });
-    let parsed: unknown = null;
+    let parsed: unknown;
     try {
       parsed = r.body ? r.json() : null;
     } catch {

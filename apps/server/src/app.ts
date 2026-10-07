@@ -19,6 +19,12 @@ import { launchService } from './lib/launch';
 import { passEmail } from './lib/passemail';
 import { passPNG, passSVG } from './lib/passcard';
 import { createRoomService } from './services/rooms';
+/* ---- Track A · M2 ---- */
+import type { HostActions } from './engine/actor';
+import { createHub, type Hub } from './engine/hub';
+import { type MarketFeed, phoenixFeed, rehearsalOnlyFeed } from './integrations/phoenix';
+import { registerLive } from './realtime/gateway';
+/* ---- end Track A · M2 ---- */
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -36,6 +42,12 @@ export interface AppOptions {
   livekit?: LivekitService;
   jobs?: JobQueue;
   logger?: boolean;
+  /* ---- Track A · M2 ---- */
+  /** Paper's market data (tests hand in a feed they drive) */
+  feed?: MarketFeed;
+  /** run the engine's heartbeat on a timer (default: on, except in tests, which tick it themselves) */
+  liveTimers?: boolean;
+  /* ---- end Track A · M2 ---- */
 }
 
 const PASS_EMAIL = 'pass-email';
@@ -435,6 +447,59 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   if (env.NODE_ENV !== 'production' && mailer.mode === 'outbox')
     app.get('/dev/outbox', async (_req, reply) => reply.send(mailer.outbox.map(({ attachments: _a, ...m }) => m)));
 
+  /* ---- Track A · M2 · the engine and the live socket ---- */
+  /** the host's actions on the socket: the same room service calls (and venue steps) as the REST routes */
+  const hostActions: HostActions = {
+    doors: (id) => rooms.doors(id),
+    ring: (id) => rooms.ring(id),
+    pause: (id) => rooms.pause(id),
+    resume: (id) => rooms.resume(id),
+    async close(id, why) {
+      const closed = await rooms.close(id, why);
+      try {
+        if (venues.of(closed)) await venues.close(closed);
+      } catch {
+        /* the venue is down: the room is closed regardless */
+      }
+      return closed;
+    },
+    async admit(id, passId) {
+      const room = await rooms.get(id);
+      const pass = room.passes.find((p) => p.id === passId);
+      if (pass) await needLinked(room, pass, pass.name + ' has not made their {venue} account yet');
+      return rooms.admit(id, passId);
+    },
+    sendBack: (id, passId, why) => rooms.sendBack(id, passId, why),
+  };
+  const feed =
+    o.feed ??
+    ((env.ED_PAPER_FEED ?? (env.NODE_ENV === 'test' ? 'rehearsal' : 'phoenix')) === 'rehearsal'
+      ? rehearsalOnlyFeed()
+      : phoenixFeed({ log: app.log, ...(env.JUPITER_API_KEY ? { jupiterKey: env.JUPITER_API_KEY } : {}) }));
+  const hub = createHub({
+    rooms,
+    store,
+    feed,
+    clock,
+    log: app.log,
+    actions: hostActions,
+    timers: o.liveTimers ?? env.NODE_ENV !== 'test',
+    async venueBoard(room) {
+      const bd = await venues.board(room);
+      return bd ? bd.rows.map((r) => ({ ...(r.seat ? { seat: r.seat } : {}), net: r.net, open: r.open, fills: r.fills, held: r.held })) : null;
+    },
+  });
+  await registerLive(app, { caps, rooms, hub, clock });
+  app.addHook('onReady', async () => {
+    await hub.start();
+  });
+  app.addHook('onClose', async () => {
+    await hub.stop(); // already stopped by the socket plugin's preClose when it ran; stopping twice is harmless
+    feed.close();
+  });
+  app.decorate('hub', hub);
+  /* ---- end Track A · M2 ---- */
+
   app.addHook('onClose', async () => {
     await jobs.stop();
   });
@@ -447,5 +512,6 @@ declare module 'fastify' {
   interface FastifyInstance {
     jobs: JobQueue;
     rooms: ReturnType<typeof createRoomService>;
+    hub: Hub; // Track A · M2
   }
 }
