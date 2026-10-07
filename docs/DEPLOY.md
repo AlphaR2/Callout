@@ -75,10 +75,11 @@ The server runs on Render the same way: one always-on Node web service, from the
 2. New → Web Service → the repository → branch `Codeindeed/framework-port`. Root Directory empty (the root), Runtime
    Node, Region nearest the players (Frankfurt for West Africa and Europe), Instance **Starter or above**: a Free
    instance sleeps after 15 idle minutes, which drops every socket and the rooms in memory.
-3. Build command (with `NODE_ENV=production` set, a plain install skips the build tools, so the install overrides it):
+3. Build command. Render's `/usr/bin` is read-only, so corepack puts pnpm in the home folder; and with
+   `NODE_ENV=production` set a plain install skips the build tools, so the install overrides it:
 
    ```bash
-   corepack enable && corepack prepare pnpm@11.22.0 --activate && NODE_ENV=development pnpm install --frozen-lockfile && pnpm turbo run build --filter=@earnduel/server
+   mkdir -p $HOME/.pnpm-bin && corepack enable --install-directory $HOME/.pnpm-bin pnpm && export PATH=$HOME/.pnpm-bin:$PATH COREPACK_ENABLE_DOWNLOAD_PROMPT=0 && pnpm --version && NODE_ENV=development pnpm install --frozen-lockfile && pnpm turbo run build --filter=@earnduel/server
    ```
 
 4. Start command `node apps/server/dist/index.js`; Health Check Path `/v1/health`; one instance, no autoscaling;
