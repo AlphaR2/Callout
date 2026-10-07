@@ -21,6 +21,13 @@ screen).
 
 ---
 
+## 7 Oct 2026 · Remove GitHub Actions CI for the owner's push
+
+- Removed `.github/workflows/ci.yml` at the owner's request after GitHub rejected the HTTPS push for missing
+  `workflow` scope. The branch no longer contains a GitHub Actions workflow.
+- Updated `docs/DEPLOY.md` to require the existing local checks before pushing/deploying instead of remote CI.
+  The test, lint, typecheck and build scripts remain available; GitHub no longer runs them automatically.
+
 ## 7 Oct 2026 · Tracks integrated for the framework-port parent
 
 Track B includes Track A through `aeaa380` (M5 Egress). The integration is carried into

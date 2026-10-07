@@ -34,8 +34,8 @@ NEXT_PUBLIC_API_URL=https://api.example.invalid pnpm build
 git push -u origin Codeindeed/framework-port
 ```
 
-The example API URL is only for a local/CI build. GitHub Actions runs on pushes to the rework branches and on pull
-requests. Check remote CI for the deployment commit. A local passing build does not test provider credentials.
+The example API URL is only for a local build. GitHub Actions CI was removed at the owner's request; run the checks
+above locally before pushing and deploying. A local passing build does not test provider credentials.
 
 ## 2. Database and Railway server
 
