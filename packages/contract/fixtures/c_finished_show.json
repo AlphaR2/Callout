@@ -1,0 +1,379 @@
+{
+ "fixture": "c",
+ "describes": "A finished Open Floor show (testnet venue, so simulated): the ledger is closed and hash-chained.",
+ "now": 1791657900000,
+ "room": {
+  "id": "rm_fixturec0001",
+  "name": "Open Floor Friday",
+  "play": "floor",
+  "size": 4,
+  "drum": {
+   "roundMin": 30,
+   "breakMin": 5,
+   "preshowMin": 5
+  },
+  "timing": {
+   "mode": "now"
+  },
+  "place": {
+   "venue": "The Hub",
+   "city": "Abuja"
+  },
+  "host": "ed_hostfixture01",
+  "state": "ended",
+  "createdAt": 1791655200000,
+  "doorsAt": 1791655500000,
+  "bellAt": 1791655800000,
+  "endedAt": 1791657601000,
+  "sim": true,
+  "seats": [
+   {
+    "code": "C-01",
+    "name": "Host",
+    "role": "host",
+    "person": "ed_hostfixture01",
+    "state": "live"
+   },
+   {
+    "code": "C-02",
+    "name": "Ada Okafor",
+    "role": "player",
+    "pass": "ps_fixture01",
+    "state": "out",
+    "consent": 1791655500000,
+    "book": {
+     "equity": 10050,
+     "net": 50,
+     "retPct": 0.5,
+     "ddPct": 2,
+     "ed": 0.25,
+     "trades": 3,
+     "elig": true
+    }
+   },
+   {
+    "code": "C-03",
+    "name": "Maya Chen",
+    "role": "player",
+    "pass": "ps_fixture02",
+    "state": "through",
+    "consent": 1791655500000,
+    "book": {
+     "equity": 10380,
+     "net": 380,
+     "retPct": 3.8,
+     "ddPct": 1.5,
+     "ed": 1.9,
+     "trades": 4,
+     "elig": true
+    }
+   },
+   {
+    "code": "C-04",
+    "name": "Ben Ruiz",
+    "role": "player",
+    "pass": "ps_fixture03",
+    "state": "out",
+    "consent": 1791655500000,
+    "book": {
+     "equity": 9990,
+     "net": -10,
+     "retPct": -0.1,
+     "ddPct": 0.4,
+     "ed": -0.05,
+     "trades": 1,
+     "elig": false
+    }
+   }
+  ],
+  "passes": [
+   {
+    "id": "ps_fixture01",
+    "token": "tkFixture1xxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Ada Okafor",
+    "seat": "C-02",
+    "status": "ready",
+    "history": [
+     {
+      "status": "sent",
+      "at": 1791655200000
+     },
+     {
+      "status": "opened",
+      "at": 1791655260000
+     },
+     {
+      "status": "accepted",
+      "at": 1791655320000
+     },
+     {
+      "status": "joined",
+      "at": 1791655380000
+     },
+     {
+      "status": "ready",
+      "at": 1791655440000
+     }
+    ],
+    "createdAt": 1791655200000
+   },
+   {
+    "id": "ps_fixture02",
+    "token": "tkFixture2xxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Maya Chen",
+    "seat": "C-03",
+    "status": "ready",
+    "history": [
+     {
+      "status": "sent",
+      "at": 1791655260000
+     },
+     {
+      "status": "opened",
+      "at": 1791655320000
+     },
+     {
+      "status": "accepted",
+      "at": 1791655380000
+     },
+     {
+      "status": "joined",
+      "at": 1791655440000
+     },
+     {
+      "status": "ready",
+      "at": 1791655500000
+     }
+    ],
+    "createdAt": 1791655260000
+   },
+   {
+    "id": "ps_fixture03",
+    "token": "tkFixture3xxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Ben Ruiz",
+    "seat": "C-04",
+    "status": "ready",
+    "history": [
+     {
+      "status": "sent",
+      "at": 1791655320000
+     },
+     {
+      "status": "opened",
+      "at": 1791655380000
+     },
+     {
+      "status": "accepted",
+      "at": 1791655440000
+     },
+     {
+      "status": "joined",
+      "at": 1791655500000
+     },
+     {
+      "status": "ready",
+      "at": 1791655560000
+     }
+    ],
+    "createdAt": 1791655320000
+   },
+   {
+    "id": "ps_fixture04",
+    "token": "tkFixture4xxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Kofi Mensah",
+    "status": "revoked",
+    "history": [
+     {
+      "status": "sent",
+      "at": 1791655380000
+     },
+     {
+      "status": "revoked",
+      "at": 1791655440000
+     }
+    ],
+    "createdAt": 1791655380000
+   }
+  ],
+  "heats": [
+   {
+    "id": "ht_final",
+    "stage": "final",
+    "name": "The final",
+    "seats": [
+     "C-02",
+     "C-03",
+     "C-04"
+    ],
+    "state": "done",
+    "doorsAt": 1791655500000,
+    "bellAt": 1791655800000,
+    "through": [
+     "C-03"
+    ],
+    "rounds": [
+     {
+      "n": 1,
+      "name": "Final",
+      "min": 30,
+      "state": "done",
+      "from": 1791655800000,
+      "to": 1791657600000,
+      "keep": 1,
+      "result": [
+       {
+        "seat": "C-03",
+        "rank": 1,
+        "net": 380
+       },
+       {
+        "seat": "C-02",
+        "rank": 2,
+        "net": 50
+       },
+       {
+        "seat": "C-04",
+        "rank": 3,
+        "net": -10
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "links": {
+   "watch": "/w/rm_fixturec0001"
+  }
+ },
+ "events": [
+  {
+   "seq": 1,
+   "at": 1791655200000,
+   "type": "room.created",
+   "room": "rm_fixturec0001",
+   "sim": true,
+   "paper": false,
+   "data": {
+    "name": "Open Floor Friday",
+    "play": "floor",
+    "size": 4,
+    "host": "ed_hostfixture01"
+   },
+   "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+   "hash": "4f476753edfcf76919916bdf9525b73f55aa16c0935e0f9d2fa94952e9bf7f32"
+  },
+  {
+   "seq": 2,
+   "at": 1791655500000,
+   "type": "room.doors",
+   "room": "rm_fixturec0001",
+   "sim": true,
+   "paper": false,
+   "data": {
+    "play": "floor"
+   },
+   "prev": "4f476753edfcf76919916bdf9525b73f55aa16c0935e0f9d2fa94952e9bf7f32",
+   "hash": "9d9c98d6d8e532f1dc408b9e7f4627316ae14045b2f03d7747c83f6cfe89b7d0"
+  },
+  {
+   "seq": 3,
+   "at": 1791655800000,
+   "type": "room.bell",
+   "room": "rm_fixturec0001",
+   "sim": true,
+   "paper": false,
+   "data": {
+    "seated": 3,
+    "doorsAt": 1791655500000
+   },
+   "prev": "9d9c98d6d8e532f1dc408b9e7f4627316ae14045b2f03d7747c83f6cfe89b7d0",
+   "hash": "b78357a123e334ed33d6482fad4140a9cd1baa4d8c5b2adc765fa4928d8b6fe1"
+  },
+  {
+   "seq": 4,
+   "at": 1791656040000,
+   "type": "fill.verified",
+   "room": "rm_fixturec0001",
+   "sim": true,
+   "paper": false,
+   "data": {
+    "seat": "C-03",
+    "venue": "hyperliquid-testnet",
+    "market": "ETH",
+    "side": "sell",
+    "qty": 2,
+    "px": 2410.5,
+    "ref": "0xfixture"
+   },
+   "prev": "b78357a123e334ed33d6482fad4140a9cd1baa4d8c5b2adc765fa4928d8b6fe1",
+   "hash": "fdbd241d14cc780b40aeb3204548c15eea553d40e7f87c2648e31709f3decdad"
+  },
+  {
+   "seq": 5,
+   "at": 1791656160000,
+   "type": "fill.unverified",
+   "room": "rm_fixturec0001",
+   "sim": true,
+   "paper": false,
+   "data": {
+    "seat": "C-04",
+    "reason": "no venue match within 60 s (R60): scores nothing"
+   },
+   "prev": "fdbd241d14cc780b40aeb3204548c15eea553d40e7f87c2648e31709f3decdad",
+   "hash": "7a9f5b6a68059e21faec5d0a86c7772069894a985ef1b0a68bdca96cc35b97ba"
+  },
+  {
+   "seq": 6,
+   "at": 1791657600000,
+   "type": "round.end",
+   "room": "rm_fixturec0001",
+   "sim": true,
+   "paper": false,
+   "data": {
+    "n": 1
+   },
+   "prev": "7a9f5b6a68059e21faec5d0a86c7772069894a985ef1b0a68bdca96cc35b97ba",
+   "hash": "99d9bc9e8df285fb3a9e4802d82da0e8115dd63121ac07cccde823e7acc95583"
+  },
+  {
+   "seq": 7,
+   "at": 1791657600000,
+   "type": "desk.snapshot",
+   "room": "rm_fixturec0001",
+   "sim": true,
+   "paper": false,
+   "data": {
+    "why": "end",
+    "seats": [
+     [
+      "C-02",
+      10050
+     ],
+     [
+      "C-03",
+      10380
+     ],
+     [
+      "C-04",
+      9990
+     ]
+    ]
+   },
+   "prev": "99d9bc9e8df285fb3a9e4802d82da0e8115dd63121ac07cccde823e7acc95583",
+   "hash": "5c38bc7b24f26c7e92dc27b2446d914bc0df2e0dda70c1b6be6bbf5c2a8ea89b"
+  },
+  {
+   "seq": 8,
+   "at": 1791657601000,
+   "type": "room.ended",
+   "room": "rm_fixturec0001",
+   "sim": true,
+   "paper": false,
+   "data": {
+    "winner": "C-03"
+   },
+   "prev": "5c38bc7b24f26c7e92dc27b2446d914bc0df2e0dda70c1b6be6bbf5c2a8ea89b",
+   "hash": "6f8a5e47c0472739514698bae8e574ed39e589cb804eca157cbc182dd267abd9"
+  }
+ ]
+}

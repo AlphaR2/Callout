@@ -1,0 +1,392 @@
+// The REST contract between apps/web and apps/server (ts-rest). Every route, its input and its output, typed once.
+// Host routes take the room's host token (Authorization: Bearer …); invitee routes take the pass token in the path.
+import { initContract } from '@ts-rest/core';
+import { z } from 'zod';
+import { admit, devices, drum, fieldSize, ledgerEvent, pass, passId, place, play, room, roomId, roomState, timing } from './domain';
+
+const c = initContract();
+
+export const apiError = z.object({ error: z.object({ code: z.string(), message: z.string() }) });
+export type ApiErrorBody = z.infer<typeof apiError>;
+const errors = { 400: apiError, 401: apiError, 403: apiError, 404: apiError, 409: apiError, 410: apiError, 429: apiError } as const;
+
+const roomParams = z.object({ id: roomId });
+const passParams = z.object({ id: roomId, pass: passId });
+const tokenParams = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{22,64}$/) });
+const venueParams = z.object({ venue: z.string().regex(/^[a-z0-9_-]{2,32}$/) });
+const empty = z.object({}).passthrough().optional();
+
+/* ---------------- venues ---------------- */
+export const venuePublic = z.object({
+  id: z.string(),
+  name: z.string(),
+  paper: z.boolean(),
+  /** The test venue is for developers only. */
+  dev: z.boolean(),
+  kind: z.string(),
+  blurb: z.string(),
+  funds: z.string(),
+  fundsLine: z.string(),
+  markets: z.array(z.string()),
+  startBalance: z.number(),
+  status: z.enum(['ready', 'awaiting']),
+  brand: z.object({ color: z.string(), letter: z.string() }),
+  eligibility: z.string(),
+  note: z.string().nullable(),
+});
+/** What a guest's page may know about their own venue account. */
+export const venueForPass = z.object({
+  venue: z.string(),
+  paper: z.boolean(),
+  launch: z.boolean(),
+  name: z.string(),
+  funds: z.string(),
+  fundsLine: z.string(),
+  blurb: z.string(),
+  brand: z.object({ color: z.string(), letter: z.string() }),
+  eligibility: z.string(),
+  status: z.enum(['not_linked', 'linking', 'linked', 'funded']),
+  start: z.number(),
+  account: z.string().nullable(),
+  url: z.string().nullable(),
+});
+const position = z.object({}).passthrough();
+export const boardRow = z.object({
+  account: z.string(),
+  pass: z.string().nullable(),
+  seat: z.string().optional(),
+  handle: z.string().optional(),
+  status: z.string(),
+  start: z.number(),
+  equity: z.number(),
+  balance: z.number(),
+  unrealized: z.number(),
+  margin: z.number(),
+  /** The rank: realised profit after fees. */
+  net: z.number(),
+  /** Open P&L: shown, never ranked. */
+  open: z.number(),
+  ret: z.number(),
+  positions: z.array(position),
+  fills: z.number(),
+  closed: z.number(),
+  held: z.boolean(),
+  mismatch: z.object({ snapshot: z.number(), fold: z.number() }).nullable(),
+  updatedAt: z.number().nullable(),
+  rank: z.number(),
+});
+export const trading = z.object({
+  state: z.enum(['open', 'locked', 'closed', 'close_only']),
+  at: z.number(),
+  reason: z.string().optional(),
+});
+export const board = z.object({
+  venue: venuePublic,
+  trading,
+  windows: z.array(z.object({ from: z.number(), to: z.number().nullable() })),
+  registered: z.boolean(),
+  counts: z.object({ applied: z.number(), duplicates: z.number(), gaps: z.number(), outside: z.number(), pulled: z.number() }),
+  audit: z.array(z.object({ at: z.number(), note: z.string() })),
+  rows: z.array(boardRow),
+});
+export const ingestResult = z.object({
+  how: z.enum(['signed', 'unsigned']),
+  applied: z.number(),
+  duplicates: z.number(),
+  gaps: z.number().optional(),
+  ignored: z.number().optional(),
+  unknown: z.number().optional(),
+});
+
+/* ---------------- what an invitee's page reads ---------------- */
+/** The room's facts and clock, never other passes or contacts. */
+export const inviteRoom = z.object({
+  id: roomId,
+  name: z.string(),
+  play,
+  size: fieldSize,
+  hostPlays: z.boolean(),
+  state: roomState,
+  timing,
+  place: place.nullable(),
+  drum,
+  tz: z.string().nullable(),
+  doorsAt: z.number().nullable(),
+  bellAt: z.number().nullable(),
+  endedAt: z.number().nullable(),
+  round: z.object({ name: z.string(), from: z.number(), to: z.number().optional() }).nullable(),
+  realtime: z.boolean(),
+});
+/** The invitee's own pass, and nothing of anyone else's. */
+export const invitePass = z.object({
+  id: passId,
+  name: z.string(),
+  seat: z.string().nullable(),
+  status: z.enum(['sent', 'opened', 'accepted', 'joined', 'ready', 'revoked']),
+  admit: admit.nullable(),
+  devices: devices.nullable(),
+  left: z.number().nullable(),
+});
+export const inviteView = z.object({
+  room: inviteRoom,
+  pass: invitePass,
+  venue: venueForPass.optional(),
+  /** A venue seat's own verified numbers (this pass's row only). */
+  me: z
+    .object({ net: z.number(), trades: z.number(), rank: z.number(), of: z.number(), ret: z.number(), venue: z.literal(true) })
+    .optional(),
+  /** The seat's capability token, once the seat is taken. */
+  seatToken: z.string().optional(),
+});
+
+export const realtimeGrant = z.object({ url: z.string(), token: z.string(), identity: z.string() });
+
+/* ---------------- requests ---------------- */
+export const createRoomBody = z.object({
+  name: z.string(),
+  play: play.optional(),
+  size: z.number().int().optional(),
+  drum: drum.partial().optional(),
+  timing: timing.optional(),
+  place: place.optional(),
+  tz: z.string().optional(),
+  hostPlays: z.boolean().optional(),
+});
+export type CreateRoomBody = z.infer<typeof createRoomBody>;
+
+export const health = z.object({
+  ok: z.literal(true),
+  store: z.enum(['postgres', 'pglite']),
+  jobs: z.enum(['pg-boss', 'inline']),
+  realtime: z.boolean(),
+  mail: z.enum(['resend', 'outbox', 'off']),
+  hostCode: z.boolean(),
+  at: z.number(),
+});
+
+export const contract = c.router(
+  {
+    health: { method: 'GET', path: '/v1/health', responses: { 200: health } },
+
+    /* venues and launch keys (public) */
+    venues: { method: 'GET', path: '/v1/venues', responses: { 200: z.object({ venues: z.array(venuePublic) }) } },
+    jwks: {
+      method: 'GET',
+      path: '/v1/launch/jwks.json',
+      responses: { 200: z.object({ keys: z.array(z.object({}).passthrough()) }) },
+    },
+    venueEvents: {
+      method: 'POST',
+      path: '/v1/venues/:venue/events',
+      pathParams: venueParams,
+      body: z.unknown(),
+      responses: { 202: ingestResult, 503: apiError, ...errors },
+    },
+
+    /* the host's room */
+    createRoom: {
+      method: 'POST',
+      path: '/v1/rooms',
+      headers: z.object({ 'x-host-code': z.string().optional(), 'x-ed-host': z.string().optional() }),
+      body: createRoomBody,
+      responses: { 201: z.object({ room, hostToken: z.string() }), ...errors },
+      summary: 'Create a room. Needs the host code (HOST_ACCESS_CODE) when the server has one.',
+    },
+    getRoom: {
+      method: 'GET',
+      path: '/v1/rooms/:id',
+      pathParams: roomParams,
+      responses: { 200: z.object({ room }), ...errors },
+      summary: 'The room: the host (with its token) sees everything; anyone else the viewer snapshot.',
+    },
+    roomEvents: {
+      method: 'GET',
+      path: '/v1/rooms/:id/events',
+      pathParams: roomParams,
+      query: z.object({ after: z.coerce.number().int().min(0).optional() }),
+      responses: { 200: z.object({ events: z.array(ledgerEvent) }), ...errors },
+    },
+    invite: {
+      method: 'POST',
+      path: '/v1/rooms/:id/invites',
+      pathParams: roomParams,
+      body: z.object({ name: z.string(), contact: z.string().optional() }),
+      responses: { 201: z.object({ pass: pass, link: z.string() }), ...errors },
+    },
+    admit: {
+      method: 'POST',
+      path: '/v1/rooms/:id/passes/:pass/admit',
+      pathParams: passParams,
+      body: empty,
+      responses: { 200: z.object({ pass: pass }), ...errors },
+    },
+    sendBack: {
+      method: 'POST',
+      path: '/v1/rooms/:id/passes/:pass/sendback',
+      pathParams: passParams,
+      body: z.object({ why: z.string().optional() }),
+      responses: { 200: z.object({ pass: pass }), ...errors },
+    },
+    revoke: {
+      method: 'POST',
+      path: '/v1/rooms/:id/passes/:pass/revoke',
+      pathParams: passParams,
+      body: empty,
+      responses: { 200: z.object({ pass: pass }), ...errors },
+    },
+    admitAll: {
+      method: 'POST',
+      path: '/v1/rooms/:id/admit-all',
+      pathParams: roomParams,
+      body: empty,
+      responses: { 200: z.object({ admitted: z.array(passId) }), ...errors },
+    },
+    doors: {
+      method: 'POST',
+      path: '/v1/rooms/:id/doors',
+      pathParams: roomParams,
+      body: empty,
+      responses: { 200: z.object({ room }), ...errors },
+      summary: 'Go live: the doors open.',
+    },
+    ring: {
+      method: 'POST',
+      path: '/v1/rooms/:id/ring',
+      pathParams: roomParams,
+      body: empty,
+      responses: { 200: z.object({ room }), ...errors },
+      summary: 'The bell: the show starts with whoever the host let in.',
+    },
+    close: {
+      method: 'POST',
+      path: '/v1/rooms/:id/close',
+      pathParams: roomParams,
+      body: z.object({ why: z.string().optional() }).optional(),
+      responses: { 200: z.object({ room }), ...errors },
+      summary: 'End event (ended after the bell, closed before it).',
+    },
+    realtime: {
+      method: 'POST',
+      path: '/v1/rooms/:id/realtime',
+      pathParams: roomParams,
+      body: empty,
+      responses: { 200: realtimeGrant, 501: apiError, ...errors },
+      summary: 'A LiveKit token for the host or a seated pass, scoped to this room only.',
+    },
+    venueBoard: {
+      method: 'GET',
+      path: '/v1/rooms/:id/venue',
+      pathParams: roomParams,
+      responses: { 200: z.object({ board: board.nullable() }), ...errors },
+    },
+    venueTrading: {
+      method: 'POST',
+      path: '/v1/rooms/:id/venue/trading',
+      pathParams: roomParams,
+      body: z.object({ state: z.string(), reason: z.string().optional() }),
+      responses: { 200: z.object({ trading: trading.nullable() }), 502: apiError, 503: apiError, ...errors },
+    },
+    venueFlatten: {
+      method: 'POST',
+      path: '/v1/rooms/:id/venue/flatten',
+      pathParams: roomParams,
+      body: z.object({ seat: z.string().optional() }).optional(),
+      responses: { 200: z.object({ result: z.unknown() }), 502: apiError, 503: apiError, ...errors },
+    },
+    venueAnnounce: {
+      method: 'POST',
+      path: '/v1/rooms/:id/venue/announce',
+      pathParams: roomParams,
+      body: z.object({ text: z.string(), kind: z.string().optional() }),
+      responses: { 200: z.object({ ok: z.literal(true) }), ...errors },
+    },
+
+    /* the watch link (anyone) */
+    watch: {
+      method: 'GET',
+      path: '/v1/watch/:id',
+      pathParams: roomParams,
+      responses: {
+        200: z.object({
+          room: z.object({
+            name: z.string(),
+            play,
+            size: fieldSize,
+            drum,
+            timing: timing.nullable(),
+            hostPlays: z.boolean(),
+            state: roomState,
+            doorsAt: z.number().nullable(),
+            bellAt: z.number().nullable(),
+            endedAt: z.number().nullable(),
+          }),
+        }),
+        ...errors,
+      },
+    },
+
+    /* the invitee (the pass token is the capability) */
+    openInvite: {
+      method: 'GET',
+      path: '/v1/invites/:token',
+      pathParams: tokenParams,
+      headers: z.object({ origin: z.string().optional() }),
+      query: z.object({ o: z.string().optional() }),
+      responses: { 200: inviteView, ...errors },
+    },
+    inviteCard: {
+      method: 'GET',
+      path: '/v1/invites/:token/card',
+      pathParams: tokenParams,
+      responses: { 200: z.object({ svg: z.string() }), ...errors },
+      summary: "The invitee's boarding pass (SVG), drawn from the room's facts.",
+    },
+    inviteAccept: {
+      method: 'POST',
+      path: '/v1/invites/:token/accept',
+      pathParams: tokenParams,
+      body: empty,
+      responses: { 200: inviteView.required({ seatToken: true }), ...errors },
+    },
+    inviteJoin: {
+      method: 'POST',
+      path: '/v1/invites/:token/join',
+      pathParams: tokenParams,
+      body: empty,
+      responses: { 200: inviteView.required({ seatToken: true }), ...errors },
+      summary: 'Take the seat the pass reserved.',
+    },
+    inviteReady: {
+      method: 'POST',
+      path: '/v1/invites/:token/ready',
+      pathParams: tokenParams,
+      body: z.object({ camera: z.boolean().optional(), mic: z.boolean().optional() }).optional(),
+      responses: { 200: inviteView.required({ seatToken: true }), ...errors },
+    },
+    inviteLeave: {
+      method: 'POST',
+      path: '/v1/invites/:token/leave',
+      pathParams: tokenParams,
+      body: empty,
+      responses: { 200: z.object({ room: inviteRoom, pass: invitePass }), ...errors },
+    },
+    venueLink: {
+      method: 'POST',
+      path: '/v1/invites/:token/venue/link',
+      pathParams: tokenParams,
+      headers: z.object({ origin: z.string().optional() }),
+      body: empty,
+      responses: { 200: z.object({ venue: venueForPass }), 502: apiError, 503: apiError, ...errors },
+    },
+    venueLaunch: {
+      method: 'POST',
+      path: '/v1/invites/:token/venue/launch',
+      pathParams: tokenParams,
+      body: empty,
+      responses: { 200: z.object({ token: z.string(), exp: z.number() }), ...errors },
+    },
+  },
+  { strictStatusCodes: true },
+);
+
+export type Contract = typeof contract;

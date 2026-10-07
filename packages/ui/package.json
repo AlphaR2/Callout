@@ -1,0 +1,9 @@
+{
+  "name": "@earnduel/ui",
+  "private": true,
+  "description": "The EarnDuel design tokens (--ed-*) and their Tailwind theme. Every colour, size and duration in the client comes from here.",
+  "exports": {
+    "./tokens.css": "./tokens.css",
+    "./theme.css": "./theme.css"
+  }
+}

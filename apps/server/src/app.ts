@@ -1,0 +1,435 @@
+// The Fastify app: every /v1 route from packages/contract, wired to the services. Built the same way by the server
+// (index.ts) and the tests (which drive it with app.inject), so a test exercises exactly what is deployed.
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import { initServer } from '@ts-rest/fastify';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import { contract, type Pass, type Room } from '@earnduel/contract';
+import type { Database } from './db/client';
+import { createStore } from './db/store';
+import type { Env } from './env';
+import { livekitService, type LivekitService } from './integrations/livekit';
+import { EMAIL_RE, mailService, type MailService } from './integrations/resend';
+import { venueService } from './integrations/venues';
+import { inlineQueue, type JobQueue } from './jobs/queue';
+import { capabilities, safeEqual, type Capability } from './lib/crypto';
+import { ApiError, fail, isApiError } from './lib/errors';
+import { launchService } from './lib/launch';
+import { passEmail } from './lib/passemail';
+import { passPNG, passSVG } from './lib/passcard';
+import { createRoomService } from './services/rooms';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    rawBody?: string;
+  }
+}
+
+export interface AppOptions {
+  env: Env;
+  database: Database;
+  /** the fetch used to reach venues (tests hand in the reference venue in-process) */
+  fetch?: typeof fetch;
+  clock?: () => number;
+  mail?: MailService;
+  livekit?: LivekitService;
+  jobs?: JobQueue;
+  logger?: boolean;
+}
+
+const PASS_EMAIL = 'pass-email';
+const ENDED = ['ended', 'closed'];
+
+export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
+  const { env } = o;
+  const clock = o.clock ?? Date.now;
+  const app = Fastify({
+    logger: o.logger === false ? false : { level: env.LOG_LEVEL },
+    trustProxy: true,
+    bodyLimit: 64 * 1024,
+  });
+
+  const store = createStore(o.database.db);
+  const rooms = createRoomService(store, clock);
+  const caps = capabilities(env.ROOM_SIGNING_SECRET);
+  const lk = o.livekit ?? livekitService(env);
+  const mailer = o.mail ?? mailService(env);
+  const launch = await launchService(env.EARNDUEL_SIGNING_KEYS, clock);
+  const venues = venueService(env, o.fetch ?? globalThis.fetch, store, clock);
+  const jobs = o.jobs ?? inlineQueue(app.log);
+
+  /* ---------------- plumbing ---------------- */
+  // The raw body is kept: a venue's signature is over the exact bytes it sent.
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (req, body, done) => {
+    const raw = String(body);
+    req.rawBody = raw;
+    if (!raw) return done(null, undefined);
+    try {
+      done(null, JSON.parse(raw));
+    } catch {
+      done(new ApiError(400, 'bad_json', 'the body is not JSON'), undefined);
+    }
+  });
+  await app.register(helmet, { contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' } });
+  await app.register(cors, {
+    origin: env.NODE_ENV === 'production' ? env.APP_ORIGIN : [env.APP_ORIGIN, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/],
+    allowedHeaders: ['content-type', 'authorization', 'x-host-code', 'x-ed-host'],
+  });
+  await app.register(rateLimit, {
+    global: false,
+    errorResponseBuilder: (_req, ctx) =>
+      new ApiError(429, 'slow_down', `too many requests from this address; try again in ${Math.ceil(ctx.ttl / 60000)} min`),
+  });
+  /** a per-address limit for one route (a preHandler), counted per server instance */
+  const limit = (max: number) => {
+    if (env.ED_NO_LIMITS) return [];
+    const check = app.rateLimit({ max, timeWindow: '1 hour', keyGenerator: (r: FastifyRequest) => r.ip });
+    return [async (req: FastifyRequest, reply: FastifyReply) => check.call(app, req, reply)];
+  };
+
+  app.setErrorHandler((e, req, reply) => {
+    if (isApiError(e)) return reply.status(e.status).send({ error: { code: e.code, message: e.message } });
+    const status = (e as { statusCode?: number }).statusCode;
+    if (status && status >= 400 && status < 500)
+      return reply.status(status).send({ error: { code: status === 413 ? 'too_big' : 'bad_request', message: e.message } });
+    req.log.error({ err: e }, 'unhandled');
+    return reply.status(500).send({ error: { code: 'error', message: 'something went wrong' } });
+  });
+  app.setNotFoundHandler((_req, reply) => reply.status(404).send({ error: { code: 'not_found', message: 'no such endpoint' } }));
+
+  /* ---------------- who is asking ---------------- */
+  const bearer = (req: FastifyRequest): Promise<Capability | null> => {
+    const a = req.headers.authorization ?? '';
+    return caps.verify(a.startsWith('Bearer ') ? a.slice(7) : null);
+  };
+  async function host(req: FastifyRequest, roomId: string): Promise<Capability> {
+    const c = await bearer(req);
+    if (!c || c.role !== 'host' || c.r !== roomId) fail(403, 'not_host', 'only this room’s host can do that');
+    return c!;
+  }
+  /** Hosting needs no account: the host code (handed out by EarnDuel) opens the door; each browser is its own host. */
+  function hostIdentity(req: FastifyRequest) {
+    if (env.HOST_ACCESS_CODE) {
+      const code = String(req.headers['x-host-code'] ?? '');
+      if (!code || !safeEqual(code, env.HOST_ACCESS_CODE)) fail(403, 'bad_host_code', 'that host code is not right');
+    }
+    const raw = String(req.headers['x-ed-host'] ?? 'anon');
+    return { edId: 'ed_' + raw.toLowerCase().replace(/[^0-9a-z]/g, '').slice(0, 24).padEnd(6, '0'), name: 'Host' };
+  }
+  /** the page a guest's venue frame is told to talk to: an origin only, never a path */
+  const originOf = (req: FastifyRequest) => {
+    const q = (req.query as { o?: string } | undefined)?.o;
+    const v = String(q ?? req.headers.origin ?? '');
+    return /^https?:\/\/[a-z0-9.-]+(:\d{2,5})?$/i.test(v) ? v : '';
+  };
+  const passLink = (token: string) => env.APP_ORIGIN.replace(/\/$/, '') + '/pass/' + encodeURIComponent(token);
+
+  /* ---------------- what an invitee's page may know ---------------- */
+  const inviteRoom = (room: Room) => {
+    const r1 = room.heats[0]?.rounds[0];
+    return {
+      id: room.id,
+      name: room.name,
+      play: room.play,
+      size: room.size,
+      hostPlays: !!room.hostPlays,
+      state: room.state,
+      timing: room.timing,
+      place: room.place ?? null,
+      drum: room.drum,
+      tz: room.tz ?? null,
+      doorsAt: room.doorsAt ?? null,
+      bellAt: room.bellAt ?? null,
+      endedAt: room.endedAt ?? null,
+      round: r1?.from ? { name: r1.name, from: r1.from, ...(r1.to ? { to: r1.to } : {}) } : null,
+      realtime: lk.ready,
+    };
+  };
+  const invitePass = (p: Pass) => ({
+    id: p.id,
+    name: p.name,
+    seat: p.seat ?? null,
+    status: p.status,
+    admit: p.admit ?? null,
+    devices: p.devices ?? null,
+    left: p.left ?? null,
+  });
+  const seatToken = (room: Room, p: Pass) => caps.sign({ r: room.id, role: 'seat', sub: p.id, seat: p.seat ?? null });
+  async function seated(room: Room, pass: Pass) {
+    return { room: inviteRoom(room), pass: invitePass(pass), seatToken: await seatToken(room, pass) };
+  }
+  async function needLinked(room: Room, pass: Pass, msg: string) {
+    const v = venues.of(room);
+    if (v && !(await venues.linked(room, pass))) fail(409, 'venue_not_linked', msg.replace('{venue}', v.name));
+  }
+
+  /* ---------------- jobs ---------------- */
+  jobs.work<{ roomId: string; passId: string }>(PASS_EMAIL, async ({ roomId, passId }) => {
+    const room = await rooms.get(roomId);
+    const pass = room.passes.find((p) => p.id === passId);
+    if (!pass?.token || !pass.contact || pass.status === 'revoked') return;
+    const link = passLink(pass.token);
+    let png: Buffer | null = null;
+    try {
+      png = passPNG(room, pass, link);
+    } catch (e) {
+      app.log.error({ err: e }, 'pass image');
+    }
+    const res = await mailer.send({ to: pass.contact, ...passEmail({ room, pass, link, png }) });
+    await rooms.setPassMail(roomId, passId, { status: res.status, ...('id' in res ? { id: res.id } : {}), ...('why' in res ? { why: res.why } : {}) });
+  });
+
+  /* ---------------- routes ---------------- */
+  const s = initServer();
+  const router = s.router(contract, {
+    health: async () => ({
+      status: 200,
+      body: {
+        ok: true as const,
+        store: o.database.kind,
+        jobs: jobs.kind,
+        realtime: lk.ready,
+        mail: mailer.mode,
+        hostCode: !!env.HOST_ACCESS_CODE,
+        at: Date.now(),
+      },
+    }),
+    venues: async () => ({ status: 200, body: { venues: venues.list() } }),
+    jwks: async ({ reply }) => {
+      void reply.header('cache-control', 'public, max-age=300');
+      return { status: 200, body: launch.jwks };
+    },
+    venueEvents: async ({ params, request, body }) => ({
+      status: 202,
+      body: await venues.ingest(rooms, params.venue, request.headers, request.rawBody ?? JSON.stringify(body ?? {}), body),
+    }),
+
+    createRoom: {
+      hooks: { preHandler: limit(env.ED_ROOMS_PER_HOUR) },
+      handler: async ({ body, request }) => {
+        const who = hostIdentity(request);
+        if (body.play === 'canvas') {
+          const v = venues.get(body.drum?.venue);
+          if (!v) fail(400, 'unknown_venue', 'choose a venue for a Venues contest');
+          if (v!.status !== 'ready') fail(409, 'venue_not_ready', v!.name + ' is not ready yet: ' + (v!.note ?? 'waiting for the partner'));
+        }
+        const room = await rooms.create(who, body);
+        return { status: 201, body: { room, hostToken: await caps.sign({ r: room.id, role: 'host', sub: who.edId }) } };
+      },
+    },
+    getRoom: async ({ params, request, reply }) => {
+      const room = await rooms.get(params.id);
+      const c = await bearer(request);
+      if (c?.role === 'host' && c.r === room.id) return { status: 200, body: { room } };
+      void reply.header('cache-control', 'public, max-age=0, s-maxage=2, stale-while-revalidate=4');
+      return { status: 200, body: { room: rooms.view(room, 'viewer') } };
+    },
+    roomEvents: async ({ params, query }) => {
+      await rooms.get(params.id);
+      return { status: 200, body: { events: await rooms.events(params.id, query.after ?? 0, 500) } };
+    },
+    invite: {
+      hooks: { preHandler: limit(env.ED_PASSES_PER_HOUR) },
+      handler: async ({ params, body, request }) => {
+        await host(request, params.id);
+        let pass = await rooms.invite(params.id, body);
+        if (pass.contact && EMAIL_RE.test(pass.contact)) {
+          pass = await rooms.setPassMail(params.id, pass.id, { status: 'queued' });
+          await jobs.send(PASS_EMAIL, { roomId: params.id, passId: pass.id });
+        }
+        return { status: 201, body: { pass, link: passLink(pass.token!) } };
+      },
+    },
+    admit: async ({ params, request }) => {
+      await host(request, params.id);
+      const room = await rooms.get(params.id);
+      const pass = room.passes.find((p) => p.id === params.pass);
+      if (pass) await needLinked(room, pass, pass.name + ' has not made their {venue} account yet');
+      return { status: 200, body: { pass: await rooms.admit(params.id, params.pass) } };
+    },
+    sendBack: async ({ params, body, request }) => {
+      await host(request, params.id);
+      return { status: 200, body: { pass: await rooms.sendBack(params.id, params.pass, body.why) } };
+    },
+    revoke: async ({ params, request }) => {
+      await host(request, params.id);
+      return { status: 200, body: { pass: await rooms.revoke(params.id, params.pass) } };
+    },
+    admitAll: async ({ params, request }) => {
+      await host(request, params.id);
+      const room = await rooms.get(params.id);
+      // a venue room lets in only guests whose account is made
+      const admitted = await rooms.admitAll(params.id, (p) => venues.linked(room, p));
+      return { status: 200, body: { admitted } };
+    },
+    doors: async ({ params, request }) => {
+      await host(request, params.id);
+      return { status: 200, body: { room: await rooms.doors(params.id) } };
+    },
+    ring: async ({ params, request }) => {
+      await host(request, params.id);
+      return { status: 200, body: { room: await rooms.ring(params.id) } };
+    },
+    close: async ({ params, body, request }) => {
+      await host(request, params.id);
+      const closed = await rooms.close(params.id, body?.why ?? 'host');
+      try {
+        if (venues.of(closed)) await venues.close(closed);
+      } catch {
+        /* the venue is down: the room is closed regardless */
+      }
+      return { status: 200, body: { room: closed } };
+    },
+    realtime: async ({ params, request }) => {
+      const c = await bearer(request);
+      if (!c || c.r !== params.id || !['host', 'seat'].includes(c.role)) fail(403, 'not_in_room', 'only the host or a seated pass joins the room');
+      const room = await rooms.get(params.id);
+      if (ENDED.includes(room.state)) fail(409, 'room_over', 'this room has ended');
+      let identity: string, name: string;
+      if (c!.role === 'host') {
+        identity = 'host:' + c!.sub;
+        name = room.seats.find((s) => s.role === 'host')?.name ?? 'Host';
+      } else {
+        const p = room.passes.find((x) => x.id === c!.sub);
+        if (!p || p.status === 'revoked' || !p.seat || !['joined', 'ready'].includes(p.status)) fail(403, 'not_seated', 'take your seat first');
+        identity = 'seat:' + p!.seat;
+        name = p!.name;
+      }
+      const token = await lk.token({ roomId: room.id, identity, name, role: c!.role as 'host' | 'seat' });
+      return { status: 200, body: { url: lk.url, token, identity } };
+    },
+    venueBoard: async ({ params, request }) => {
+      await host(request, params.id);
+      return { status: 200, body: { board: await venues.board(await rooms.get(params.id)) } };
+    },
+    venueTrading: async ({ params, body, request }) => {
+      await host(request, params.id);
+      const room = await rooms.get(params.id);
+      if (!venues.of(room)) fail(400, 'no_venue', 'this room has no venue');
+      return { status: 200, body: { trading: await venues.setTrading(room, body.state, body.reason) } };
+    },
+    venueFlatten: async ({ params, body, request }) => {
+      await host(request, params.id);
+      const room = await rooms.get(params.id);
+      if (!venues.of(room)) fail(400, 'no_venue', 'this room has no venue');
+      return { status: 200, body: { result: await venues.flatten(room, body?.seat) } };
+    },
+    venueAnnounce: async ({ params, body, request }) => {
+      await host(request, params.id);
+      await venues.announce(await rooms.get(params.id), String(body.text).slice(0, 120), String(body.kind ?? 'info'));
+      return { status: 200, body: { ok: true as const } };
+    },
+
+    watch: async ({ params, reply }) => {
+      const room = await rooms.get(params.id);
+      void reply.header('cache-control', 'public, max-age=0, s-maxage=2');
+      return {
+        status: 200,
+        body: {
+          room: {
+            name: room.name,
+            play: room.play,
+            size: room.size,
+            drum: room.drum,
+            timing: room.timing ?? null,
+            hostPlays: !!room.hostPlays,
+            state: room.state,
+            doorsAt: room.doorsAt ?? null,
+            bellAt: room.bellAt ?? null,
+            endedAt: room.endedAt ?? null,
+          },
+        },
+      };
+    },
+
+    openInvite: async ({ params, request }) => {
+      const { room, pass } = await rooms.advance(params.token, 'opened');
+      const venue = venues.of(room) ? await venues.forPass(room, pass, originOf(request)) : null;
+      let me: { net: number; trades: number; rank: number; of: number; ret: number; venue: true } | undefined;
+      if (venue?.status === 'funded') {
+        const bd = await venues.board(room),
+          row = bd?.rows.find((x) => x.pass === pass.id);
+        if (bd && row) me = { net: row.net, trades: row.fills, rank: row.rank, of: bd.rows.length, ret: row.ret, venue: true };
+      }
+      return {
+        status: 200,
+        body: {
+          room: inviteRoom(room),
+          pass: invitePass(pass),
+          ...(venue ? { venue } : {}),
+          ...(me ? { me } : {}),
+          ...(['joined', 'ready'].includes(pass.status) ? { seatToken: await seatToken(room, pass) } : {}),
+        },
+      };
+    },
+    inviteCard: async ({ params, reply }) => {
+      const { room, pass } = await rooms.byToken(params.token);
+      if (pass.status === 'revoked') fail(410, 'revoked', 'this pass was revoked');
+      void reply.header('cache-control', 'private, max-age=60');
+      return { status: 200, body: { svg: passSVG(room, pass, passLink(params.token)) } };
+    },
+    inviteAccept: async ({ params }) => {
+      const { room, pass } = await rooms.advance(params.token, 'accepted');
+      return { status: 200, body: await seated(room, pass) };
+    },
+    inviteJoin: async ({ params }) => {
+      const { room, pass } = await rooms.advance(params.token, 'joined');
+      return { status: 200, body: await seated(room, pass) };
+    },
+    inviteReady: async ({ params, body }) => {
+      const bt = await rooms.byToken(params.token);
+      await needLinked(bt.room, bt.pass, 'make your {venue} account first');
+      const { room, pass } = await rooms.ready(params.token, body ?? {});
+      return { status: 200, body: await seated(room, pass) };
+    },
+    inviteLeave: async ({ params }) => {
+      const { room, pass } = await rooms.leave(params.token);
+      return { status: 200, body: { room: inviteRoom(room), pass: invitePass(pass) } };
+    },
+    venueLink: async ({ params, request }) => {
+      const { room, pass } = await rooms.byToken(params.token);
+      if (pass.status === 'revoked') fail(410, 'revoked', 'this pass was revoked');
+      if (pass.left) fail(409, 'left', 'you left this room');
+      if (!venues.of(room)) fail(400, 'no_venue', 'this room has no venue');
+      if (!['draft', 'doors'].includes(room.state)) fail(409, 'started', 'seats close at the bell');
+      if (!['joined', 'ready'].includes(pass.status)) fail(409, 'take_your_seat', 'take your seat first');
+      await venues.link(room, pass);
+      return { status: 200, body: { venue: (await venues.forPass(room, pass, originOf(request)))! } };
+    },
+    venueLaunch: async ({ params }) => {
+      const { room, pass } = await rooms.byToken(params.token);
+      if (pass.status === 'revoked') fail(410, 'revoked', 'this pass was revoked');
+      if (pass.left || ENDED.includes(room.state)) fail(409, 'closed', 'this room is closed to you');
+      const t = await venues.launchFor(room, pass, launch);
+      return { status: 200, body: { token: t.token, exp: t.exp } };
+    },
+  });
+
+  s.registerRouter(contract, router, app, {
+    responseValidation: true,
+    requestValidationErrorHandler: (err, _req, reply) => {
+      const issue = [err.pathParams, err.headers, err.query, err.body].find(Boolean)?.issues[0];
+      const where = issue?.path.length ? issue.path.join('.') + ': ' : '';
+      return reply.status(400).send({ error: { code: 'bad_request', message: where + (issue?.message ?? 'the request is not valid') } });
+    },
+  });
+
+  /* the dev outbox: every pass email this local server would have sent */
+  if (env.NODE_ENV !== 'production' && mailer.mode === 'outbox')
+    app.get('/dev/outbox', async (_req, reply) => reply.send(mailer.outbox.map(({ attachments: _a, ...m }) => m)));
+
+  app.addHook('onClose', async () => {
+    await jobs.stop();
+  });
+  app.decorate('jobs', jobs);
+  app.decorate('rooms', rooms);
+  return app;
+}
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    jobs: JobQueue;
+    rooms: ReturnType<typeof createRoomService>;
+  }
+}

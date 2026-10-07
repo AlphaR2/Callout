@@ -1,0 +1,607 @@
+{
+ "fixture": "b",
+ "describes": "An eight-player Fours bracket between heats: heat 1 is done (two through), heat 2 is at its doors.",
+ "now": 1791657120000,
+ "room": {
+  "id": "rm_fixtureb0001",
+  "name": "Fours Night",
+  "play": "paper",
+  "size": 8,
+  "drum": {
+   "roundMin": 20,
+   "breakMin": 5,
+   "preshowMin": 5
+  },
+  "timing": {
+   "mode": "at",
+   "at": 1791655500000
+  },
+  "host": "ed_hostfixture01",
+  "state": "break",
+  "createdAt": 1791655200000,
+  "doorsAt": 1791655500000,
+  "bellAt": 1791655800000,
+  "sim": true,
+  "seats": [
+   {
+    "code": "C-01",
+    "name": "Host",
+    "role": "host",
+    "person": "ed_hostfixture01",
+    "state": "live"
+   },
+   {
+    "code": "C-02",
+    "name": "Ada Okafor",
+    "role": "player",
+    "pass": "ps_fixture01",
+    "state": "through",
+    "consent": 1791655500000
+   },
+   {
+    "code": "C-03",
+    "name": "Maya Chen",
+    "role": "player",
+    "pass": "ps_fixture02",
+    "state": "through",
+    "consent": 1791655500000
+   },
+   {
+    "code": "C-04",
+    "name": "Ben Ruiz",
+    "role": "player",
+    "pass": "ps_fixture03",
+    "state": "out",
+    "consent": 1791655500000
+   },
+   {
+    "code": "C-05",
+    "name": "Kofi Mensah",
+    "role": "player",
+    "pass": "ps_fixture04",
+    "state": "out",
+    "consent": 1791655500000
+   },
+   {
+    "code": "C-06",
+    "name": "Lena Park",
+    "role": "player",
+    "pass": "ps_fixture05",
+    "state": "ready",
+    "consent": 1791655500000
+   },
+   {
+    "code": "C-07",
+    "name": "Sam Adeyemi",
+    "role": "player",
+    "pass": "ps_fixture06",
+    "state": "ready",
+    "consent": 1791655500000
+   },
+   {
+    "code": "C-08",
+    "name": "Ivy Novak",
+    "role": "player",
+    "pass": "ps_fixture07",
+    "state": "ready",
+    "consent": 1791655500000
+   },
+   {
+    "code": "C-09",
+    "name": "Tomas Silva",
+    "role": "player",
+    "pass": "ps_fixture08",
+    "state": "ready",
+    "consent": 1791655500000
+   }
+  ],
+  "passes": [
+   {
+    "id": "ps_fixture01",
+    "token": "tkFixture1xxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Ada Okafor",
+    "seat": "C-02",
+    "status": "ready",
+    "history": [
+     {
+      "status": "sent",
+      "at": 1791655200000
+     },
+     {
+      "status": "opened",
+      "at": 1791655260000
+     },
+     {
+      "status": "accepted",
+      "at": 1791655320000
+     },
+     {
+      "status": "joined",
+      "at": 1791655380000
+     },
+     {
+      "status": "ready",
+      "at": 1791655440000
+     }
+    ],
+    "createdAt": 1791655200000
+   },
+   {
+    "id": "ps_fixture02",
+    "token": "tkFixture2xxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Maya Chen",
+    "seat": "C-03",
+    "status": "ready",
+    "history": [
+     {
+      "status": "sent",
+      "at": 1791655220000
+     },
+     {
+      "status": "opened",
+      "at": 1791655280000
+     },
+     {
+      "status": "accepted",
+      "at": 1791655340000
+     },
+     {
+      "status": "joined",
+      "at": 1791655400000
+     },
+     {
+      "status": "ready",
+      "at": 1791655460000
+     }
+    ],
+    "createdAt": 1791655220000
+   },
+   {
+    "id": "ps_fixture03",
+    "token": "tkFixture3xxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Ben Ruiz",
+    "seat": "C-04",
+    "status": "ready",
+    "history": [
+     {
+      "status": "sent",
+      "at": 1791655240000
+     },
+     {
+      "status": "opened",
+      "at": 1791655300000
+     },
+     {
+      "status": "accepted",
+      "at": 1791655360000
+     },
+     {
+      "status": "joined",
+      "at": 1791655420000
+     },
+     {
+      "status": "ready",
+      "at": 1791655480000
+     }
+    ],
+    "createdAt": 1791655240000
+   },
+   {
+    "id": "ps_fixture04",
+    "token": "tkFixture4xxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Kofi Mensah",
+    "seat": "C-05",
+    "status": "ready",
+    "history": [
+     {
+      "status": "sent",
+      "at": 1791655260000
+     },
+     {
+      "status": "opened",
+      "at": 1791655320000
+     },
+     {
+      "status": "accepted",
+      "at": 1791655380000
+     },
+     {
+      "status": "joined",
+      "at": 1791655440000
+     },
+     {
+      "status": "ready",
+      "at": 1791655500000
+     }
+    ],
+    "createdAt": 1791655260000
+   },
+   {
+    "id": "ps_fixture05",
+    "token": "tkFixture5xxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Lena Park",
+    "seat": "C-06",
+    "status": "ready",
+    "history": [
+     {
+      "status": "sent",
+      "at": 1791655280000
+     },
+     {
+      "status": "opened",
+      "at": 1791655340000
+     },
+     {
+      "status": "accepted",
+      "at": 1791655400000
+     },
+     {
+      "status": "joined",
+      "at": 1791655460000
+     },
+     {
+      "status": "ready",
+      "at": 1791655520000
+     }
+    ],
+    "createdAt": 1791655280000
+   },
+   {
+    "id": "ps_fixture06",
+    "token": "tkFixture6xxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Sam Adeyemi",
+    "seat": "C-07",
+    "status": "ready",
+    "history": [
+     {
+      "status": "sent",
+      "at": 1791655300000
+     },
+     {
+      "status": "opened",
+      "at": 1791655360000
+     },
+     {
+      "status": "accepted",
+      "at": 1791655420000
+     },
+     {
+      "status": "joined",
+      "at": 1791655480000
+     },
+     {
+      "status": "ready",
+      "at": 1791655540000
+     }
+    ],
+    "createdAt": 1791655300000
+   },
+   {
+    "id": "ps_fixture07",
+    "token": "tkFixture7xxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Ivy Novak",
+    "seat": "C-08",
+    "status": "ready",
+    "history": [
+     {
+      "status": "sent",
+      "at": 1791655320000
+     },
+     {
+      "status": "opened",
+      "at": 1791655380000
+     },
+     {
+      "status": "accepted",
+      "at": 1791655440000
+     },
+     {
+      "status": "joined",
+      "at": 1791655500000
+     },
+     {
+      "status": "ready",
+      "at": 1791655560000
+     }
+    ],
+    "createdAt": 1791655320000
+   },
+   {
+    "id": "ps_fixture08",
+    "token": "tkFixture8xxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Tomas Silva",
+    "seat": "C-09",
+    "status": "ready",
+    "history": [
+     {
+      "status": "sent",
+      "at": 1791655340000
+     },
+     {
+      "status": "opened",
+      "at": 1791655400000
+     },
+     {
+      "status": "accepted",
+      "at": 1791655460000
+     },
+     {
+      "status": "joined",
+      "at": 1791655520000
+     },
+     {
+      "status": "ready",
+      "at": 1791655580000
+     }
+    ],
+    "createdAt": 1791655340000
+   }
+  ],
+  "heats": [
+   {
+    "id": "ht_h1",
+    "stage": "heat",
+    "name": "Heat 1",
+    "seats": [
+     "C-02",
+     "C-03",
+     "C-04",
+     "C-05"
+    ],
+    "state": "done",
+    "doorsAt": 1791655500000,
+    "bellAt": 1791655800000,
+    "through": [
+     "C-03",
+     "C-02"
+    ],
+    "rounds": [
+     {
+      "n": 1,
+      "name": "Heat 1",
+      "min": 20,
+      "state": "done",
+      "from": 1791655800000,
+      "to": 1791657000000,
+      "keep": 2,
+      "result": [
+       {
+        "seat": "C-03",
+        "rank": 1,
+        "ed": 1.92
+       },
+       {
+        "seat": "C-02",
+        "rank": 2,
+        "ed": 1.1
+       },
+       {
+        "seat": "C-04",
+        "rank": 3,
+        "ed": -0.4,
+        "out": true
+       },
+       {
+        "seat": "C-05",
+        "rank": 4,
+        "ed": -1.2,
+        "out": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "ht_h2",
+    "stage": "heat",
+    "name": "Heat 2",
+    "seats": [
+     "C-06",
+     "C-07",
+     "C-08",
+     "C-09"
+    ],
+    "state": "doors",
+    "doorsAt": 1791657120000,
+    "rounds": [
+     {
+      "n": 1,
+      "name": "Heat 2",
+      "min": 20,
+      "state": "waiting",
+      "keep": 2
+     }
+    ]
+   },
+   {
+    "id": "ht_final",
+    "stage": "final",
+    "name": "The final",
+    "seats": [
+     "C-03",
+     "C-02"
+    ],
+    "state": "waiting",
+    "rounds": [
+     {
+      "n": 1,
+      "name": "Final",
+      "min": 20,
+      "state": "waiting",
+      "keep": 1
+     }
+    ]
+   }
+  ],
+  "links": {
+   "watch": "/w/rm_fixtureb0001"
+  }
+ },
+ "events": [
+  {
+   "seq": 1,
+   "at": 1791655200000,
+   "type": "room.created",
+   "room": "rm_fixtureb0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "name": "Fours Night",
+    "play": "paper",
+    "size": 8,
+    "host": "ed_hostfixture01"
+   },
+   "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+   "hash": "2cb95ff3f4e6ac7ce94fb5395b02eb1ab1c5078ab30e285658488411ee446845"
+  },
+  {
+   "seq": 2,
+   "at": 1791655500000,
+   "type": "room.doors",
+   "room": "rm_fixtureb0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "play": "paper"
+   },
+   "prev": "2cb95ff3f4e6ac7ce94fb5395b02eb1ab1c5078ab30e285658488411ee446845",
+   "hash": "470c5f318506c22918b42704636d0924fc6e916fa8b1cc2eaa3a21bee8815ec4"
+  },
+  {
+   "seq": 3,
+   "at": 1791655800000,
+   "type": "heat.bell",
+   "room": "rm_fixtureb0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "heat": "ht_h1"
+   },
+   "prev": "470c5f318506c22918b42704636d0924fc6e916fa8b1cc2eaa3a21bee8815ec4",
+   "hash": "bb1a7f5c338e56be35a845589551ec75ac2c91a4a1e487e5f97ad9ab7ef3728a"
+  },
+  {
+   "seq": 4,
+   "at": 1791655800000,
+   "type": "room.bell",
+   "room": "rm_fixtureb0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "seated": 8,
+    "doorsAt": 1791655500000
+   },
+   "prev": "bb1a7f5c338e56be35a845589551ec75ac2c91a4a1e487e5f97ad9ab7ef3728a",
+   "hash": "42b01feccb9e539de6da4524f976efddfb68a117612427b47963166848259602"
+  },
+  {
+   "seq": 5,
+   "at": 1791657000000,
+   "type": "round.end",
+   "room": "rm_fixtureb0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "heat": "ht_h1",
+    "n": 1
+   },
+   "prev": "42b01feccb9e539de6da4524f976efddfb68a117612427b47963166848259602",
+   "hash": "9e3531c6280ccf54adf0311400c89e4295794519642228b235a5b39333dc11dc"
+  },
+  {
+   "seq": 6,
+   "at": 1791657000000,
+   "type": "heat.done",
+   "room": "rm_fixtureb0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "heat": "ht_h1",
+    "through": [
+     "C-03",
+     "C-02"
+    ]
+   },
+   "prev": "9e3531c6280ccf54adf0311400c89e4295794519642228b235a5b39333dc11dc",
+   "hash": "3bf85307dc6cad2f3727faf641bfd6e76a3b45428b2c5cb9f31d162e0a3a766d"
+  },
+  {
+   "seq": 7,
+   "at": 1791657001000,
+   "type": "seat.through",
+   "room": "rm_fixtureb0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "seat": "C-03"
+   },
+   "prev": "3bf85307dc6cad2f3727faf641bfd6e76a3b45428b2c5cb9f31d162e0a3a766d",
+   "hash": "91ec1b50af46e426d49ce4005a7de320e70523974773c5251f13c96cb9481477"
+  },
+  {
+   "seq": 8,
+   "at": 1791657001000,
+   "type": "seat.through",
+   "room": "rm_fixtureb0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "seat": "C-02"
+   },
+   "prev": "91ec1b50af46e426d49ce4005a7de320e70523974773c5251f13c96cb9481477",
+   "hash": "7587669e819106ea9f92b3942a14917499f54748ccf10af11e3a29efd6604a88"
+  },
+  {
+   "seq": 9,
+   "at": 1791657001000,
+   "type": "seat.out",
+   "room": "rm_fixtureb0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "seat": "C-04"
+   },
+   "prev": "7587669e819106ea9f92b3942a14917499f54748ccf10af11e3a29efd6604a88",
+   "hash": "dcd84abd8f974580319426412c13d7e1967822a0e179eef57f08f15d4b4e96f5"
+  },
+  {
+   "seq": 10,
+   "at": 1791657001000,
+   "type": "seat.out",
+   "room": "rm_fixtureb0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "seat": "C-05"
+   },
+   "prev": "dcd84abd8f974580319426412c13d7e1967822a0e179eef57f08f15d4b4e96f5",
+   "hash": "0dc08f7082ccfaf1828b48c606a6e94d1ec9ada59b101d735540c81eacd6c3a7"
+  },
+  {
+   "seq": 11,
+   "at": 1791657120000,
+   "type": "room.break",
+   "room": "rm_fixtureb0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "next": "ht_h2"
+   },
+   "prev": "0dc08f7082ccfaf1828b48c606a6e94d1ec9ada59b101d735540c81eacd6c3a7",
+   "hash": "abdb137c104615a1cfeb61f91c1b68f8c0ed57dc91377ca0d20257b628029f08"
+  },
+  {
+   "seq": 12,
+   "at": 1791657120000,
+   "type": "heat.doors",
+   "room": "rm_fixtureb0001",
+   "sim": true,
+   "paper": true,
+   "data": {
+    "heat": "ht_h2"
+   },
+   "prev": "abdb137c104615a1cfeb61f91c1b68f8c0ed57dc91377ca0d20257b628029f08",
+   "hash": "ff06e281d3647e0460e0b28893204205e462f93cba98a79330d2abd5cc278573"
+  }
+ ]
+}

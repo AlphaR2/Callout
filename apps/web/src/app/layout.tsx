@@ -1,0 +1,27 @@
+import type { Metadata, Viewport } from 'next';
+import './globals.css';
+import { Providers } from './providers';
+
+export const metadata: Metadata = {
+  title: { default: 'EarnDuel', template: '%s · EarnDuel' },
+  description: 'Live trading contests, hosted and broadcast.',
+};
+export const viewport: Viewport = { themeColor: '#0B0C0E', colorScheme: 'dark', width: 'device-width', initialScale: 1 };
+
+/* the two faces every screen draws first */
+const PRELOAD = ['/fonts/Geist-Regular.ttf', '/fonts/Unbounded-Bold.ttf'];
+
+export default function RootLayout({ children }: LayoutProps<'/'>) {
+  return (
+    <html lang="en" className="h-full">
+      <head>
+        {PRELOAD.map((href) => (
+          <link key={href} rel="preload" href={href} as="font" type="font/ttf" crossOrigin="anonymous" />
+        ))}
+      </head>
+      <body className="flex min-h-full flex-col">
+        <Providers>{children}</Providers>
+      </body>
+    </html>
+  );
+}

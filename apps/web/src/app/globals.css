@@ -1,0 +1,56 @@
+@import 'tailwindcss';
+@import '@earnduel/ui/tokens.css';
+@import '@earnduel/ui/theme.css';
+
+/* The kit's typefaces (OFL), self-hosted under their own names so the tokens and the server-drawn boarding pass both
+   use them as is. Licences: public/fonts/LICENSES.md */
+@font-face {
+  font-family: 'Unbounded';
+  src: url('/fonts/Unbounded-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Unbounded';
+  src: url('/fonts/Unbounded-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/Geist-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/Geist-SemiBold.ttf') format('truetype');
+  font-weight: 500 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Medium.ttf') format('truetype');
+  font-weight: 400 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Bold.ttf') format('truetype');
+  font-weight: 600 700;
+  font-display: swap;
+}
+
+html {
+  background: var(--ed-ink-950);
+  color: var(--ed-paper);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  font-family: var(--ed-font-body);
+  -webkit-font-smoothing: antialiased;
+}
+::selection {
+  background: var(--ed-signal-a55);
+  color: var(--ed-paper);
+}

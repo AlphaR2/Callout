@@ -1,0 +1,82 @@
+// The server's settings, checked once at boot. Values come from the environment only (Railway variables in production,
+// apps/server/.env locally); nothing secret is ever sent to a browser.
+import { z } from 'zod';
+
+const flag = z
+  .enum(['0', '1', 'true', 'false'])
+  .optional()
+  .transform((v) => v === '1' || v === 'true');
+const positiveInt = (d: number) => z.coerce.number().int().positive().default(d);
+const optionalUrl = z.string().url().optional().or(z.literal('').transform(() => undefined));
+
+const schema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().default(4000),
+    HOST: z.string().default('0.0.0.0'),
+    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+
+    /** Postgres (Neon). Unset: an embedded PGlite database in PGLITE_DIR (local runs only). */
+    DATABASE_URL: optionalUrl,
+    PGLITE_DIR: z.string().default('.data/pglite'),
+
+    /** Signs room capability tokens (HS256). At least 32 characters. */
+    ROOM_SIGNING_SECRET: z.string().min(32).optional(),
+    /** The code a host types to create a room. Unset: anyone may create rooms (local runs only). */
+    HOST_ACCESS_CODE: z.string().min(6).optional(),
+    /** The web app's origin: CORS, and the base of every pass link. */
+    APP_ORIGIN: z.string().url().default('http://localhost:3000'),
+
+    RESEND_API_KEY: z.string().optional(),
+    ED_MAIL_FROM: z.string().optional(),
+    /** Keep pass emails in memory (GET /dev/outbox) instead of sending them. Default: on in development, off otherwise. */
+    ED_MAIL_OUTBOX: z.enum(['0', '1', 'true', 'false']).optional(),
+
+    LIVEKIT_URL: optionalUrl,
+    LIVEKIT_API_KEY: z.string().optional(),
+    LIVEKIT_API_SECRET: z.string().optional(),
+
+    /** The Ed25519 keys that sign launch tokens, as a JSON Web Key Set of private keys. The first signs; all are published. */
+    EARNDUEL_SIGNING_KEYS: z.string().optional(),
+
+    VENUE_REFERENCE_URL: optionalUrl,
+    VENUE_REFERENCE_PUBLIC_URL: optionalUrl,
+    VENUE_REFERENCE_SECRET: z.string().optional(),
+    VENUE_NECTARFI_URL: optionalUrl,
+    VENUE_NECTARFI_PUBLIC_URL: optionalUrl,
+    VENUE_NECTARFI_WIDGET_PATH: z.string().default('/earnduel'),
+    VENUE_NECTARFI_SECRET: z.string().optional(),
+    /** Production refuses unsigned venue events unless this is set. */
+    ED_ALLOW_UNSIGNED_VENUES: flag,
+
+    ED_ROOMS_PER_HOUR: positiveInt(20),
+    ED_PASSES_PER_HOUR: positiveInt(150),
+    ED_NO_LIMITS: flag,
+
+    SENTRY_DSN: optionalUrl,
+  })
+  .superRefine((e, ctx) => {
+    if (e.NODE_ENV !== 'production') return;
+    for (const k of ['DATABASE_URL', 'ROOM_SIGNING_SECRET', 'HOST_ACCESS_CODE'] as const)
+      if (!e[k]) ctx.addIssue({ code: 'custom', path: [k], message: `${k} is required in production` });
+    if (!e.APP_ORIGIN.startsWith('https://'))
+      ctx.addIssue({ code: 'custom', path: ['APP_ORIGIN'], message: 'APP_ORIGIN must be https in production' });
+  });
+
+export type Env = Omit<z.infer<typeof schema>, 'ED_MAIL_OUTBOX'> & { ROOM_SIGNING_SECRET: string; ED_MAIL_OUTBOX: boolean };
+
+const DEV_SECRET = 'dev-only-room-signing-secret-never-for-deploys-0001';
+
+export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
+  const parsed = schema.safeParse(source);
+  if (!parsed.success) {
+    const lines = parsed.error.issues.map((i) => `  ${i.path.join('.')}: ${i.message}`).join('\n');
+    throw new Error('The server settings are not valid:\n' + lines);
+  }
+  const e = parsed.data;
+  return {
+    ...e,
+    ROOM_SIGNING_SECRET: e.ROOM_SIGNING_SECRET ?? DEV_SECRET,
+    ED_MAIL_OUTBOX: e.ED_MAIL_OUTBOX ? e.ED_MAIL_OUTBOX === '1' || e.ED_MAIL_OUTBOX === 'true' : e.NODE_ENV === 'development',
+  };
+}

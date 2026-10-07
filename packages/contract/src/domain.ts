@@ -1,0 +1,213 @@
+// The room contract: one contest room as the server keeps it, and the ledger it writes.
+// Ported from the V7 JSON Schemas (contract/schema/*.json at tag v7-final). Objects are strict: an unknown field is refused.
+import { z } from 'zod';
+
+export const roomId = z.string().regex(/^rm_[0-9a-z]{10,32}$/, 'a room id');
+export const passId = z.string().regex(/^ps_[0-9a-z]{8,32}$/, 'a pass id');
+/** C-01 is the host's seat; C-02 … C-17 the players. */
+export const seatCode = z.string().regex(/^C-[0-9]{2}$/, 'a seat code');
+/** One EarnDuel id per host (an anonymous id the host's browser keeps). */
+export const edId = z.string().regex(/^ed_[0-9a-z]{6,32}$/, 'an EarnDuel id');
+/** An unguessable pass token (192 bits, base64url). The server stores only its hash. */
+export const passToken = z.string().regex(/^[A-Za-z0-9_-]{22,64}$/, 'a pass token');
+/** Milliseconds since the Unix epoch, on the server's clock. */
+export const ms = z.number().int().min(0);
+/** paper = Paper (EarnDuel's own engine), floor = Open Floor, canvas = Venues. */
+export const play = z.enum(['paper', 'floor', 'canvas']);
+/** A person's or room's display name: it reaches overlays, so it is length-limited and carries no markup. */
+export const displayName = z
+  .string()
+  .min(1)
+  .max(48)
+  .regex(/^[^<>\u0000-\u001f]*$/, 'no markup');
+/** A ledger chain hash: 64 hex (SHA-256), or 14 hex from the V7 browser's offline ledger. */
+export const chainHashHex = z.string().regex(/^([0-9a-f]{14}|[0-9a-f]{64})$/);
+export const FIELD_SIZES = [1, 2, 4, 8, 16] as const;
+export const fieldSize = z.union([z.literal(1), z.literal(2), z.literal(4), z.literal(8), z.literal(16)]);
+
+export const passStatus = z.enum(['sent', 'opened', 'accepted', 'joined', 'ready', 'revoked']);
+/** queued: the email job is waiting to run (pass emails go through the job queue). */
+export const mailStatus = z.enum(['queued', 'sent', 'outbox', 'not_configured', 'failed']);
+
+export const passMail = z
+  .object({ status: mailStatus, at: ms, id: z.string().optional(), why: z.string().optional() })
+  .strict();
+/** The host's door: waiting (said ready), admitted (let in: the bell includes them) or sentback (with a reason). */
+export const admit = z
+  .object({ state: z.enum(['waiting', 'admitted', 'sentback']), why: z.string().max(140).optional(), at: ms })
+  .strict();
+export const devices = z.object({ camera: z.boolean().optional(), mic: z.boolean().optional() }).strict();
+
+export const pass = z
+  .object({
+    id: passId,
+    /** Only in the host's own view and the invitee's link; never in a viewer's snapshot. */
+    token: passToken.optional(),
+    name: displayName,
+    contact: z.string().max(120).optional(),
+    seat: seatCode.optional(),
+    person: edId.optional(),
+    status: passStatus,
+    history: z
+      .array(z.object({ status: passStatus, at: ms, sim: z.boolean().optional() }).strict())
+      .min(1),
+    createdAt: ms,
+    mail: passMail.optional(),
+    admit: admit.nullable().optional(),
+    /** When the invitee left: the seat is theirs again before the bell, gone after it. */
+    left: ms.nullable().optional(),
+    devices: devices.optional(),
+  })
+  .strict();
+
+export const book = z
+  .object({
+    equity: z.number().optional(),
+    net: z.number().optional(),
+    retPct: z.number().optional(),
+    ddPct: z.number().min(0).optional(),
+    ed: z.number().optional(),
+    trades: z.number().int().min(0).optional(),
+    elig: z.boolean().optional(),
+  })
+  .strict();
+
+export const seatState = z.enum(['empty', 'joined', 'ready', 'live', 'hold', 'out', 'through', 'left']);
+export const seat = z
+  .object({
+    code: seatCode,
+    name: displayName,
+    role: z.enum(['host', 'player']),
+    person: edId.optional(),
+    pass: passId.optional(),
+    state: seatState,
+    sim: z.boolean().optional(),
+    consent: ms.optional(),
+    book: book.optional(),
+  })
+  .strict();
+
+export const round = z
+  .object({
+    n: z.number().int().min(1),
+    name: z.string().max(32),
+    min: z.number().int().min(1).max(120),
+    state: z.enum(['waiting', 'live', 'hold', 'done']),
+    from: ms.optional(),
+    to: ms.optional(),
+    holdMs: z.number().int().min(0).optional(),
+    keep: z.number().int().min(1).max(16).optional(),
+    result: z
+      .array(
+        z
+          .object({
+            seat: seatCode,
+            rank: z.number().int().min(1),
+            ed: z.number().optional(),
+            net: z.number().optional(),
+            out: z.boolean().optional(),
+          })
+          .strict(),
+      )
+      .optional(),
+  })
+  .strict();
+
+/** A table of up to four in a Fours show: the top two go through. A single final is one heat. */
+export const heat = z
+  .object({
+    id: z.string().regex(/^ht_[0-9a-z]{2,32}$/),
+    stage: z.enum(['heat', 'semi', 'final']),
+    name: z.string().max(32),
+    seats: z.array(seatCode).max(4),
+    state: z.enum(['waiting', 'doors', 'live', 'done']),
+    doorsAt: ms.optional(),
+    bellAt: ms.optional(),
+    through: z.array(seatCode).max(2).optional(),
+    rounds: z.array(round),
+  })
+  .strict();
+
+export const drum = z
+  .object({
+    roundMin: z.number().int().min(1).max(120),
+    breakMin: z.number().int().min(0).max(60),
+    preshowMin: z.number().int().min(0).max(60),
+    /** The Venues partner when play is canvas. */
+    venue: z.string().max(32).nullable().optional(),
+    /** A 16-player show split over two days. */
+    daySplit: z.boolean().optional(),
+  })
+  .strict();
+
+export const timing = z.object({ mode: z.enum(['now', 'at']), at: ms.optional() }).strict();
+/** Where the room is held. Absent means Online: never a default city. */
+export const place = z.object({ venue: z.string().max(40).optional(), city: z.string().max(40).optional() }).strict();
+
+export const roomState = z.enum(['draft', 'doors', 'live', 'break', 'ended', 'closed']);
+export const room = z
+  .object({
+    id: roomId,
+    name: displayName,
+    play,
+    /** The host's IANA time zone: a pass prints the room's times in it, labelled. */
+    tz: z.string().max(64).optional(),
+    /** true when the host takes seat C-01 and counts as one of the field. */
+    hostPlays: z.boolean().optional(),
+    size: fieldSize,
+    drum,
+    timing,
+    place: place.optional(),
+    sponsor: z.record(z.unknown()).nullable().optional(),
+    host: edId,
+    /** draft → doors (Go live) → live (bell) ⇄ break → ended; closed when it ends before the bell. */
+    state: roomState,
+    createdAt: ms,
+    doorsAt: ms.optional(),
+    bellAt: ms.optional(),
+    endedAt: ms.optional(),
+    /** Any simulated seat, feed or pot. Paper rooms are always sim. */
+    sim: z.boolean().optional(),
+    seats: z.array(seat).max(17),
+    passes: z.array(pass).max(64),
+    heats: z.array(heat),
+    links: z
+      .object({ watch: z.string().regex(/^\/w\/rm_[0-9a-z]{10,32}$/, 'a watch link carries the id and nothing else') })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+const EVENT_TYPE =
+  /^(room\.(created|doors|bell|break|ended|closed)|desk\.snapshot|seat\.(joined|ready|live|hold|out|through|left)|heat\.(doors|bell|done)|round\.(start|hold|end)|order\.(placed|cancelled|rejected)|fill\.(paper|verified|unverified)|pass\.(sent|opened|accepted|joined|ready|revoked|mailed|admitted|sentback)|venue\.(fill|trading)|pot\.settled|sponsor\.paid)$/;
+
+/** One entry in the room's append-only, hash-chained ledger. hash = SHA-256(prev|seq|at|type|room|JSON(data)). */
+export const ledgerEvent = z
+  .object({
+    seq: z.number().int().min(1),
+    at: ms,
+    type: z.string().regex(EVENT_TYPE),
+    room: z.string().max(64),
+    /** Simulated. Every Paper event is sim. */
+    sim: z.boolean(),
+    paper: z.boolean(),
+    data: z.record(z.unknown()),
+    prev: chainHashHex,
+    hash: chainHashHex,
+  })
+  .strict()
+  .refine((e) => !e.paper || e.sim, { message: 'a Paper event is simulated', path: ['sim'] })
+  .refine((e) => e.type !== 'fill.paper' || (e.paper && e.sim), { message: 'a Paper fill is paper and simulated' });
+
+export type RoomId = z.infer<typeof roomId>;
+export type Pass = z.infer<typeof pass>;
+export type Seat = z.infer<typeof seat>;
+export type Round = z.infer<typeof round>;
+export type Heat = z.infer<typeof heat>;
+export type Drum = z.infer<typeof drum>;
+export type Room = z.infer<typeof room>;
+export type RoomState = z.infer<typeof roomState>;
+export type PassStatus = z.infer<typeof passStatus>;
+export type MailStatus = z.infer<typeof mailStatus>;
+export type LedgerEvent = z.infer<typeof ledgerEvent>;
+export type Play = z.infer<typeof play>;

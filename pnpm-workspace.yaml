@@ -1,0 +1,32 @@
+packages:
+  - apps/*
+  - packages/*
+  - venues/*
+
+
+# slow networks: give large packages (Next.js, turbo, esbuild binaries) time to download
+fetchTimeout: 600000
+fetchRetries: 5
+minimumReleaseAgeExclude:
+  - '@next/env@16.4.0'
+  - '@next/eslint-plugin-next@16.4.0'
+  - '@next/swc-darwin-arm64@16.4.0'
+  - '@next/swc-darwin-x64@16.4.0'
+  - '@next/swc-linux-arm64-gnu@16.4.0'
+  - '@next/swc-linux-arm64-musl@16.4.0'
+  - '@next/swc-linux-x64-gnu@16.4.0'
+  - '@next/swc-linux-x64-musl@16.4.0'
+  - '@next/swc-win32-arm64-msvc@16.4.0'
+  - '@next/swc-win32-x64-msvc@16.4.0'
+  - '@sentry/bundler-plugins@11.5.0'
+  - '@sentry/core@11.5.0'
+  - '@sentry/node@11.5.0'
+  - '@sentry/opentelemetry@11.5.0'
+  - '@sentry/server-runtime-injection@11.5.0'
+  - '@sentry/server-utils@11.5.0'
+  - eslint-config-next@16.4.0
+  - next@16.4.0
+# packages allowed to run install scripts (pnpm 11 blocks every other one)
+allowBuilds:
+  esbuild: true
+  unrs-resolver: true

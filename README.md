@@ -1,36 +1,31 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# EarnDuel
 
-## Getting Started
+Live trading contests, hosted and broadcast. A host creates a contest, hands out passes, opens the doors and rings the
+bell; traders join from their own devices; the show is composed and streamed by the server.
 
-First, run the development server:
+This is the rework of the V7 single-file Producer (tag `v7-final`) into a **Next.js client** and **one backend server**.
+The plan: [`docs/REWORK-PLAN.md`](docs/REWORK-PLAN.md). Progress and every decision: [`REWORK-CHANGELOG.md`](REWORK-CHANGELOG.md).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+apps/web            Next.js 16 (App Router), the client only             → Vercel
+apps/server         Fastify 5: API, realtime, room engine, jobs           → Railway
+packages/contract   zod + ts-rest: the only coupling between the two
+packages/ui         the --ed-* design tokens and their Tailwind theme
+venues/reference    the test venue (a partner stand-in)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Run it
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Node 22+ and pnpm (`corepack enable`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+pnpm install
+pnpm dev          # web http://localhost:3000 · server http://localhost:4000
+pnpm test         # contract fixtures, the whole API on PGlite, the test venue
+pnpm lint && pnpm typecheck && pnpm build
+```
 
-## Learn More
+No accounts are needed locally: the server keeps its data in an embedded PGlite database (`apps/server/.data`) and,
+with `ED_MAIL_OUTBOX=1`, keeps pass emails at `http://localhost:4000/dev/outbox`.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Deploying: [`docs/DEPLOY.md`](docs/DEPLOY.md).

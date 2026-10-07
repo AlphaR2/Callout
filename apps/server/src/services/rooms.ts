@@ -1,0 +1,503 @@
+// The room service: every rule about a room lives here, once. Routes call it; the store only persists.
+// Ported from server/lib/rooms.js (tag v7-final). Changes to one room run one at a time (a lock per room), and each write
+// carries the version it read, so a second server could never silently overwrite the first.
+import type { Heat, LedgerEvent, MailStatus, Pass, Room } from '@earnduel/contract';
+import { chainHash, ZERO_HASH } from '@earnduel/contract/ledger';
+import type { PassLink, Store } from '../db/store';
+import { newId, newToken, tokenHash } from '../lib/crypto';
+import { fail } from '../lib/errors';
+import { validTz } from '../lib/passfacts';
+
+const ORDER = ['sent', 'opened', 'accepted', 'joined', 'ready'] as const;
+type Step = (typeof ORDER)[number];
+const SIZES = [1, 2, 4, 8, 16];
+const NAME = /^[^<>\u0000-\u001f]{1,48}$/;
+const ENDED = ['ended', 'closed'];
+const OPEN = ['draft', 'doors'];
+
+const cleanName = (s: unknown, what: string): string => {
+  const v = String(s ?? '')
+    .trim()
+    .replace(/\s+/g, ' ');
+  if (!NAME.test(v)) fail(400, 'bad_name', what + ' must be 1–48 characters with no markup');
+  return v;
+};
+const int = (v: unknown, lo: number, hi: number, d: number): number => {
+  const n = v == null ? d : Number(v);
+  if (!Number.isInteger(n) || n < lo || n > hi) fail(400, 'bad_number', `expected a whole number ${lo}–${hi}`);
+  return n;
+};
+const seatCode = (n: number) => 'C-' + String(n).padStart(2, '0');
+
+/** The heats of a field: up to 4 is a single final; 8 is two heats and a final; 16 adds two semi-finals. */
+function bracket(size: number, roundMin: number): Heat[] {
+  const final: Heat = {
+    id: 'ht_final',
+    stage: 'final',
+    name: 'The final',
+    seats: [],
+    state: 'waiting',
+    rounds: [{ n: 1, name: 'Final', min: roundMin, state: 'waiting', keep: 1 }],
+  };
+  if (size <= 4) return [final];
+  const heats: Heat[] = [];
+  for (let i = 1; i <= size / 4; i++)
+    heats.push({
+      id: 'ht_h' + i,
+      stage: 'heat',
+      name: 'Heat ' + i,
+      seats: [],
+      state: 'waiting',
+      rounds: [{ n: 1, name: 'Heat ' + i, min: roundMin, state: 'waiting', keep: 2 }],
+    });
+  if (size === 16)
+    for (let i = 1; i <= 2; i++)
+      heats.push({
+        id: 'ht_s' + i,
+        stage: 'semi',
+        name: 'Semi-final ' + i,
+        seats: [],
+        state: 'waiting',
+        rounds: [{ n: 1, name: 'Semi-final ' + i, min: roundMin, state: 'waiting', keep: 2 }],
+      });
+  heats.push(final);
+  return heats;
+}
+
+export interface HostIdentity {
+  edId: string;
+  name: string;
+}
+export interface CreateRoomInput {
+  name?: unknown;
+  play?: unknown;
+  size?: unknown;
+  drum?: { roundMin?: unknown; breakMin?: unknown; preshowMin?: unknown; venue?: unknown; daySplit?: unknown } | null;
+  timing?: { mode?: unknown; at?: unknown } | null;
+  place?: { venue?: unknown; city?: unknown } | null;
+  tz?: unknown;
+  hostPlays?: unknown;
+}
+
+export function createRoomService(store: Store, clock: () => number = Date.now) {
+  /* one change at a time per room */
+  const locks = new Map<string, Promise<unknown>>();
+  function locked<T>(roomId: string, fn: () => Promise<T>): Promise<T> {
+    const prev = locks.get(roomId) ?? Promise.resolve();
+    const run = prev.then(fn, fn);
+    const tail = run.catch(() => {});
+    locks.set(roomId, tail);
+    void tail.then(() => {
+      if (locks.get(roomId) === tail) locks.delete(roomId);
+    });
+    return run;
+  }
+
+  async function load(id: string): Promise<{ room: Room; ver: number }> {
+    const r = await store.getRoom(id);
+    if (!r) return fail(404, 'no_room', 'no such room');
+    return r;
+  }
+  const get = async (id: string) => (await load(id)).room;
+
+  async function append(room: Room, type: string, data: Record<string, unknown> = {}): Promise<LedgerEvent> {
+    const last = await store.lastEvent(room.id);
+    const base = {
+      seq: last ? last.seq + 1 : 1,
+      at: clock(),
+      type,
+      room: room.id,
+      sim: room.play === 'paper' || !!room.sim,
+      paper: room.play === 'paper',
+      data,
+      prev: last ? last.hash : ZERO_HASH,
+    };
+    const e: LedgerEvent = { ...base, hash: chainHash(base.prev, base) };
+    await store.appendEvent(e);
+    return e;
+  }
+
+  /** read the room, change it, write it back at the version read, then append its events: all under the room's lock */
+  function change<T>(
+    roomId: string,
+    fn: (room: Room, emit: (type: string, data?: Record<string, unknown>) => void) => T | Promise<T>,
+    links: PassLink[] = [],
+  ): Promise<{ room: Room; out: T }> {
+    return locked(roomId, async () => {
+      const { room, ver } = await load(roomId);
+      const queued: Array<[string, Record<string, unknown>]> = [];
+      const out = await fn(room, (type, data = {}) => void queued.push([type, data]));
+      await store.putRoom(room, ver, links);
+      for (const [type, data] of queued) await append(room, type, data);
+      return { room, out };
+    });
+  }
+
+  async function byToken(token: string): Promise<{ room: Room; pass: Pass }> {
+    if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{22,64}$/.test(token)) fail(404, 'no_pass', 'no such pass');
+    const hit = await store.findPass(tokenHash(token));
+    if (!hit) return fail(404, 'no_pass', 'no such pass');
+    const room = await get(hit.roomId);
+    const pass = room.passes.find((p) => p.id === hit.passId);
+    if (!pass || pass.token !== token) return fail(404, 'no_pass', 'no such pass');
+    return { room, pass };
+  }
+  const passIn = (room: Room, passId: string): Pass => {
+    const p = room.passes.find((x) => x.id === passId);
+    return p ?? fail(404, 'no_pass', 'no such pass');
+  };
+  const passOf = (room: Room, token: string): Pass => {
+    const p = room.passes.find((x) => x.token === token);
+    return p ?? fail(404, 'no_pass', 'no such pass');
+  };
+
+  /** moves a pass forward only; never backwards, never past revoked */
+  function stepForward(room: Room, pass: Pass, to: Step, emit: (t: string, d?: Record<string, unknown>) => void) {
+    if (pass.status === 'revoked') fail(410, 'revoked', 'this pass was revoked');
+    const i = ORDER.indexOf(pass.status as Step),
+      j = ORDER.indexOf(to);
+    if (j <= i) return; // already there: idempotent
+    for (let k = i + 1; k <= j; k++) {
+      pass.history.push({ status: ORDER[k]!, at: clock() });
+      emit('pass.' + ORDER[k], { pass: pass.id });
+    }
+    pass.status = to;
+    /* taking the seat (joined, or ready straight from an earlier step): the reserved seat, unless it was taken */
+    if (j >= ORDER.indexOf('joined') && !room.seats.some((s) => s.pass === pass.id)) {
+      const used = new Set(room.seats.map((s) => s.code));
+      if (!pass.seat || used.has(pass.seat)) {
+        let n = 2;
+        while (used.has(seatCode(n))) n++;
+        pass.seat = seatCode(n);
+      }
+      room.seats.push({
+        code: pass.seat,
+        name: pass.name,
+        role: 'player',
+        pass: pass.id,
+        ...(pass.person ? { person: pass.person } : {}),
+        state: 'joined',
+      });
+      emit('seat.joined', { seat: pass.seat });
+    }
+    if (to === 'ready') {
+      const s = room.seats.find((x) => x.code === pass.seat);
+      if (s) {
+        s.state = 'ready';
+        emit('seat.ready', { seat: s.code });
+      }
+      if (!pass.admit) pass.admit = { state: 'waiting', at: clock() };
+    }
+  }
+
+  return {
+    get,
+    events: (roomId: string, after = 0, limit = 500) => store.events(roomId, after, limit),
+    byToken,
+
+    /** A host makes a room. The field is fixed from here. */
+    async create(host: HostIdentity, body: CreateRoomInput): Promise<Room> {
+      const name = cleanName(body.name, 'The room name');
+      const play = body.play == null ? 'paper' : body.play;
+      if (play !== 'floor' && play !== 'paper' && play !== 'canvas')
+        return fail(400, 'bad_play', 'play is paper, floor or canvas');
+      const size = int(body.size, 1, 16, 4);
+      if (!SIZES.includes(size)) fail(400, 'bad_size', 'the field is 1, 2, 4, 8 or 16');
+      const d = body.drum ?? {};
+      const drum: Room['drum'] = {
+        roundMin: int(d.roundMin, 1, 120, 30),
+        breakMin: int(d.breakMin, 0, 60, 5),
+        preshowMin: int(d.preshowMin, 0, 60, 5),
+      };
+      if (play === 'canvas') drum.venue = d.venue ? String(d.venue).slice(0, 32) : null;
+      if (size === 16) drum.daySplit = !!d.daySplit;
+      const t = body.timing ?? { mode: 'now' };
+      const timing: Room['timing'] =
+        t.mode === 'at' ? { mode: 'at', at: int(t.at, clock(), clock() + 400 * 86400e3, 0) } : { mode: 'now' };
+      const place: NonNullable<Room['place']> = {};
+      if (body.place)
+        for (const k of ['venue', 'city'] as const) {
+          const v = body.place[k];
+          if (v && String(v).trim()) place[k] = cleanName(v, k).slice(0, 40);
+        }
+      const now = clock();
+      const id = newId('rm', 14);
+      const room: Room = {
+        id,
+        name,
+        play,
+        size: size as Room['size'],
+        hostPlays: body.hostPlays === true,
+        ...(validTz(body.tz) ? { tz: body.tz as string } : {}),
+        drum,
+        timing,
+        ...(Object.keys(place).length ? { place } : {}),
+        host: host.edId,
+        state: 'draft',
+        createdAt: now,
+        sim: play === 'paper',
+        seats: [
+          {
+            code: 'C-01',
+            name: cleanName(host.name || 'Host', 'The host name'),
+            role: 'host',
+            person: host.edId,
+            state: 'joined',
+          },
+        ],
+        passes: [],
+        heats: bracket(size, drum.roundMin),
+        links: { watch: '/w/' + id },
+      };
+      await store.putRoom(room, null);
+      await append(room, 'room.created', { name, play, size, host: host.edId });
+      return room;
+    },
+
+    /** A viewer's snapshot never carries pass tokens, contacts, people or email delivery. */
+    view(room: Room, role: 'host' | 'viewer'): Room {
+      if (role === 'host') return room;
+      const r = structuredClone(room);
+      r.passes = r.passes.map(({ token: _t, contact: _c, person: _p, mail: _m, ...p }) => p);
+      r.seats = r.seats.map(({ person: _p, ...s }) => s);
+      return r;
+    },
+
+    /** One pass per invitee; invites close when the room is full. The seat is reserved when the pass is made. */
+    async invite(roomId: string, body: { name?: unknown; contact?: unknown }): Promise<Pass> {
+      const token = newToken();
+      const passId = newId('ps', 12);
+      const { out } = await change(
+        roomId,
+        (room, emit) => {
+          if (ENDED.includes(room.state)) fail(409, 'room_over', 'this room has ended');
+          const live = room.passes.filter((p) => p.status !== 'revoked');
+          const places = room.size - (room.hostPlays ? 1 : 0); // the host's own seat is not a pass
+          if (live.length >= places) fail(409, 'room_full', `the room is full (${places} pass${places === 1 ? '' : 'es'})`);
+          const used = new Set(room.seats.map((s) => s.code).concat(live.map((p) => p.seat ?? '').filter(Boolean)));
+          let n = 2;
+          while (used.has(seatCode(n))) n++;
+          const now = clock();
+          const pass: Pass = {
+            id: passId,
+            token,
+            name: cleanName(body.name, 'The invitee name'),
+            ...(body.contact ? { contact: String(body.contact).slice(0, 120) } : {}),
+            seat: seatCode(n),
+            status: 'sent',
+            history: [{ status: 'sent', at: now }],
+            createdAt: now,
+          };
+          room.passes.push(pass);
+          emit('pass.sent', { pass: pass.id, name: pass.name });
+          return pass;
+        },
+        [{ tokenHash: tokenHash(token), passId }],
+      );
+      return out;
+    },
+
+    /** The pass email's delivery, recorded on the pass for the host. */
+    async setPassMail(roomId: string, passId: string, mail: { status: MailStatus; id?: string | null; why?: string }) {
+      const { out } = await change(roomId, (room, emit) => {
+        const pass = passIn(room, passId);
+        pass.mail = {
+          status: mail.status,
+          at: clock(),
+          ...(mail.id ? { id: String(mail.id).slice(0, 80) } : {}),
+          ...(mail.why ? { why: String(mail.why).slice(0, 160) } : {}),
+        };
+        if (mail.status !== 'queued') emit('pass.mailed', { pass: pass.id, status: mail.status });
+        return pass;
+      });
+      return out;
+    },
+
+    /** The invitee's page moves their pass forward (opened, accepted, joined). */
+    async advance(token: string, to: Step): Promise<{ room: Room; pass: Pass }> {
+      const { room: found } = await byToken(token);
+      const { room, out } = await change(found.id, (room, emit) => {
+        const pass = passOf(room, token);
+        stepForward(room, pass, to, emit);
+        return pass;
+      });
+      return { room, pass: out };
+    },
+
+    /** The invitee says they are ready (again, after being sent back), with what their device brings. */
+    async ready(token: string, body: { camera?: unknown; mic?: unknown } = {}): Promise<{ room: Room; pass: Pass }> {
+      const { room: found } = await byToken(token);
+      const { room, out } = await change(found.id, (room, emit) => {
+        const pass = passOf(room, token);
+        if (pass.status === 'revoked') fail(410, 'revoked', 'this pass was revoked');
+        if (pass.left) {
+          if (!OPEN.includes(room.state)) fail(409, 'left', 'you left this show');
+          pass.left = null;
+          const s = room.seats.find((x) => x.pass === pass.id);
+          if (s) s.state = 'joined';
+        }
+        const wasReady = pass.status === 'ready';
+        stepForward(room, pass, 'ready', emit);
+        pass.devices = { camera: body.camera === true, mic: body.mic === true };
+        if (!pass.admit || pass.admit.state === 'sentback') {
+          pass.admit = { state: 'waiting', at: clock() };
+          if (wasReady) emit('seat.ready', { seat: pass.seat, again: true });
+        }
+        const s = room.seats.find((x) => x.code === pass.seat);
+        if (s && s.state === 'joined') s.state = 'ready';
+        return pass;
+      });
+      return { room, pass: out };
+    },
+
+    /** An invitee leaves. Before the bell the seat frees (they may come back through the same link); after it, it is final. */
+    async leave(token: string): Promise<{ room: Room; pass: Pass }> {
+      const { room: found } = await byToken(token);
+      const { room, out } = await change(found.id, (room, emit) => {
+        const pass = passOf(room, token);
+        if (pass.status === 'revoked') fail(410, 'revoked', 'this pass was revoked');
+        if (pass.left) return pass;
+        if (ORDER.indexOf(pass.status as Step) < 3) return pass; // never took the seat: nothing to leave
+        pass.left = clock();
+        pass.admit = null;
+        const s = room.seats.find((x) => x.pass === pass.id);
+        if (s) s.state = 'left';
+        emit('seat.left', { seat: pass.seat, pass: pass.id, live: ['live', 'break'].includes(room.state) });
+        return pass;
+      });
+      return { room, pass: out };
+    },
+
+    /** The host lets a waiting invitee in. */
+    async admit(roomId: string, passId: string): Promise<Pass> {
+      const { out } = await change(roomId, (room, emit) => {
+        const pass = passIn(room, passId);
+        if (pass.status === 'revoked') fail(410, 'revoked', 'this pass was revoked');
+        if (pass.left) fail(409, 'left', pass.name + ' has left the room');
+        if (!OPEN.includes(room.state)) fail(409, 'started', 'the show has started: nobody new can be let in');
+        if (pass.status !== 'ready') fail(409, 'not_ready', pass.name + ' has not said they are ready yet');
+        if (pass.admit?.state === 'admitted') return pass;
+        pass.admit = { state: 'admitted', at: clock() };
+        emit('pass.admitted', { pass: pass.id, seat: pass.seat });
+        return pass;
+      });
+      return out;
+    },
+
+    /** Accept all: everyone who said ready and is still waiting. `filter` lets a venue room skip guests without an account. */
+    async admitAll(roomId: string, eligible: (p: Pass) => boolean | Promise<boolean> = () => true): Promise<string[]> {
+      const { out } = await change(roomId, async (room, emit) => {
+        if (!OPEN.includes(room.state)) fail(409, 'started', 'the show has started: nobody new can be let in');
+        const now = clock();
+        const ids: string[] = [];
+        for (const p of room.passes)
+          if (p.status === 'ready' && !p.left && (!p.admit || p.admit.state === 'waiting') && (await eligible(p))) {
+            p.admit = { state: 'admitted', at: now };
+            emit('pass.admitted', { pass: p.id, seat: p.seat, all: true });
+            ids.push(p.id);
+          }
+        return ids;
+      });
+      return out;
+    },
+
+    /** The host sends an invitee back with a reason they will read. */
+    async sendBack(roomId: string, passId: string, why: unknown): Promise<Pass> {
+      const { out } = await change(roomId, (room, emit) => {
+        const pass = passIn(room, passId);
+        if (pass.status === 'revoked') fail(410, 'revoked', 'this pass was revoked');
+        if (!OPEN.includes(room.state)) fail(409, 'started', 'the show has started: seats are closed');
+        const w = String(why ?? '')
+          .trim()
+          .replace(/\s+/g, ' ')
+          .slice(0, 140);
+        if (!w || /[<>\u0000-\u001f]/.test(w)) fail(400, 'bad_why', 'say why, in 1–140 characters with no markup');
+        pass.admit = { state: 'sentback', why: w, at: clock() };
+        emit('pass.sentback', { pass: pass.id, seat: pass.seat });
+        return pass;
+      });
+      return out;
+    },
+
+    async revoke(roomId: string, passId: string): Promise<Pass> {
+      const { out } = await change(roomId, (room, emit) => {
+        const pass = passIn(room, passId);
+        if (pass.status === 'revoked') return pass;
+        pass.status = 'revoked';
+        pass.history.push({ status: 'revoked', at: clock() });
+        room.seats = room.seats.filter((s) => s.pass !== passId);
+        emit('pass.revoked', { pass: passId });
+        return pass;
+      });
+      return out;
+    },
+
+    /** Go live opens the doors; open seats never block it. */
+    async doors(roomId: string): Promise<Room> {
+      const { room } = await change(roomId, (room, emit) => {
+        if (room.state !== 'draft') return;
+        room.state = 'doors';
+        room.doorsAt = clock();
+        emit('room.doors', { play: room.play });
+      });
+      return room;
+    },
+
+    /** The bell starts the show with whoever the host let in. It may ring with nobody let in; a guest still at the door stays out. */
+    async ring(roomId: string): Promise<Room> {
+      const { room } = await change(roomId, (room, emit) => {
+        if (room.state === 'draft') fail(409, 'not_live', 'go live first: the doors open, then the bell');
+        if (room.state !== 'doors') return;
+        const inn = new Set(
+          room.passes.filter((p) => p.status !== 'revoked' && p.admit?.state === 'admitted').map((p) => p.id),
+        );
+        const players = room.seats.filter(
+          (s) => s.role === 'player' && ['joined', 'ready'].includes(s.state) && !!s.pass && inn.has(s.pass),
+        );
+        const now = clock();
+        room.state = 'live';
+        room.bellAt = now;
+        const first = room.heats[0]!;
+        first.seats = players.slice(0, 4).map((s) => s.code);
+        first.state = 'live';
+        if (room.doorsAt != null) first.doorsAt = room.doorsAt;
+        first.bellAt = now;
+        const r1 = first.rounds[0]!;
+        Object.assign(r1, { state: 'live', from: now, to: now + r1.min * 60000 });
+        for (const s of players) s.state = 'live';
+        emit('room.bell', { seated: players.length, doorsAt: room.doorsAt ?? null });
+      });
+      return room;
+    },
+
+    /** One close for every end path: ended after the bell, closed before it. */
+    async close(roomId: string, why: unknown = 'host'): Promise<Room> {
+      const { room } = await change(roomId, (room, emit) => {
+        if (ENDED.includes(room.state)) return;
+        const wasLive = room.state === 'live' || room.state === 'break';
+        room.state = wasLive ? 'ended' : 'closed';
+        if (wasLive) room.endedAt = clock();
+        emit(wasLive ? 'room.ended' : 'room.closed', { why: String(why ?? 'host').slice(0, 40) });
+      });
+      return room;
+    },
+
+    /** A verified venue fill, written to the room's ledger. */
+    async appendVenue(roomId: string, type: string, data: Record<string, unknown>) {
+      return locked(roomId, async () => append(await get(roomId), type, data));
+    },
+
+    /** Load a fixture as it was written, chain and all (tests and demos). */
+    async importFixture(fx: { room: Room; events: LedgerEvent[] }): Promise<Room> {
+      const room = structuredClone(fx.room);
+      await store.putRoom(
+        room,
+        null,
+        room.passes.filter((p) => p.token).map((p) => ({ tokenHash: tokenHash(p.token!), passId: p.id })),
+      );
+      for (const e of fx.events) await store.appendEvent(e);
+      return room;
+    },
+  };
+}
+export type RoomService = ReturnType<typeof createRoomService>;

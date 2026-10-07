@@ -1,0 +1,80 @@
+/* The tokens as a Tailwind 4 theme: bg-ink-950, text-paper, text-volt, rounded-card, font-display, duration-m …
+   Import after tailwindcss and tokens.css. The values stay in tokens.css; this only names them for Tailwind. */
+@theme inline {
+  --color-*: initial;
+  --color-volt: var(--ed-brand-volt);
+  --color-signal: var(--ed-brand-signal);
+  --color-ink-950: var(--ed-ink-950);
+  --color-ink-900: var(--ed-ink-900);
+  --color-ink-800: var(--ed-ink-800);
+  --color-ink-700: var(--ed-ink-700);
+  --color-ink-500: var(--ed-ink-500);
+  --color-ink-300: var(--ed-ink-300);
+  --color-paper: var(--ed-paper);
+  --color-long: var(--ed-market-long);
+  --color-short: var(--ed-market-short);
+  --color-amber: var(--ed-event-amber);
+  --color-violet: var(--ed-event-violet);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-display: var(--ed-font-display);
+  --font-sans: var(--ed-font-body);
+  --font-mono: var(--ed-font-mono);
+
+  --radius-chip: var(--ed-radius-chip);
+  --radius-card: var(--ed-radius-card);
+  --radius-pill: var(--ed-radius-pill);
+
+  --ease-enter: var(--ed-ease-enter);
+  --ease-exit: var(--ed-ease-exit);
+  --ease-standard: var(--ed-ease-standard);
+}
+
+/* type styles from the kit */
+@utility ed-display-xl {
+  font-family: var(--ed-font-display);
+  font-weight: 700;
+  font-size: 72px;
+  letter-spacing: -0.03em;
+  line-height: 100%;
+}
+@utility ed-display-l {
+  font-family: var(--ed-font-display);
+  font-weight: 600;
+  font-size: 40px;
+  letter-spacing: -0.02em;
+  line-height: 110%;
+}
+@utility ed-heading-m {
+  font-family: var(--ed-font-body);
+  font-weight: 600;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+  line-height: 130%;
+}
+@utility ed-body-m {
+  font-family: var(--ed-font-body);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 150%;
+}
+@utility ed-label-mono {
+  font-family: var(--ed-font-mono);
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  line-height: 140%;
+  text-transform: uppercase;
+}
+@utility ed-data-m {
+  font-family: var(--ed-font-mono);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 130%;
+  font-variant-numeric: tabular-nums;
+}
+@utility ed-num {
+  font-family: var(--ed-font-mono);
+  font-variant-numeric: tabular-nums;
+}

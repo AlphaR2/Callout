@@ -1,0 +1,22 @@
+{
+  "name": "@earnduel/venue-reference",
+  "private": true,
+  "type": "module",
+  "description": "The test venue: a paper-money partner stand-in EarnDuel's venue work is built and tested against (to be upgraded to VCP 1.0 signing in M6).",
+  "scripts": {
+    "dev": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "lightweight-charts": "4.2.3"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1"
+  },
+  "exports": {
+    "./server.mjs": {
+      "types": "./server.d.mts",
+      "default": "./server.mjs"
+    }
+  }
+}

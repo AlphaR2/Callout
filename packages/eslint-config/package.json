@@ -1,0 +1,16 @@
+{
+  "name": "@earnduel/eslint-config",
+  "private": true,
+  "type": "module",
+  "description": "Shared ESLint flat config for the server and the packages (apps/web uses eslint-config-next).",
+  "exports": { ".": "./index.mjs" },
+  "dependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.13.0",
+    "typescript-eslint": "^8.71.1"
+  },
+  "peerDependencies": {
+    "eslint": ">=9"
+  }
+}
