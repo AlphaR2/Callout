@@ -138,7 +138,13 @@ export type AccountState = z.infer<typeof accountState>;
 export type Position = z.infer<typeof position>;
 export type Fill = z.infer<typeof fill>;
 
-/** Director cues for the stage and the host (M5 fills in the kinds). */
+/**
+ * Director cues for the stage and the host. The kinds packages/stage draws today (Track B, M5):
+ *   layout  { layout: 'soon'|'walk'|'lineup'|'quad'|'spot'|'duel'|'bell'|'bracket'|'board'|'champ', reason } (+ seat)
+ *   auto    {}: hands the program back to the stage's own brain
+ *   alert   { title, text, tone: 'signal'|'long'|'short'|'amber' }: drops in for about four seconds
+ * The host's `director` command asks for them: { action: 'layout', data: { layout } } or { action: 'auto' }.
+ */
 export const cue = z.object({
   id: z.string(),
   kind: z.string(),

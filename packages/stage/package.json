@@ -1,0 +1,25 @@
+{
+  "name": "@earnduel/stage",
+  "private": true,
+  "type": "module",
+  "description": "The broadcast: a framework-free renderer for the 1920\u00d71080 program (layouts, overlays, motion), the auto-director's brain and the show sounds. Used by apps/web's /stage page (which Egress records) and the host's preview.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src test",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@earnduel/contract": "workspace:*"
+  },
+  "devDependencies": {
+    "@earnduel/eslint-config": "workspace:*",
+    "@napi-rs/canvas": "^1.0.10",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.12.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.0.3"
+  }
+}

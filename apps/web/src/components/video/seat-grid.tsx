@@ -1,5 +1,6 @@
 'use client';
-// The host's view of every seat's camera: who is connected, who dropped, who is speaking, with a mute per seat and the
+// The host's video: one LiveKit connection for the room (the host receives every seat), shared by the seat grid and the
+// program preview. The seat grid shows who is connected, who dropped, who is speaking, with a mute per seat and the
 // seats' messages. The host hears the seats; nobody else does.
 import {
   LiveKitRoom,
@@ -13,7 +14,7 @@ import {
 } from '@livekit/components-react';
 import { CameraOff, MicOff } from 'lucide-react';
 import { Track, type RemoteParticipant } from 'livekit-client';
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Room } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/ui/misc';
@@ -29,17 +30,20 @@ import {
   type SeatMessage,
 } from '@/lib/realtime';
 
-export function SeatGridVideo({ room, hostToken }: { room: Room; hostToken: string }) {
+/** whether the host's video connection exists (and why not) */
+const VideoCtx = createContext<{ connected: boolean; why: string | null }>({ connected: false, why: null });
+export const useHostVideo = () => useContext(VideoCtx);
+
+export function HostVideoRoom({ room, hostToken, children }: { room: Room; hostToken: string; children: ReactNode }) {
   const grant = useRealtimeGrant(room.id, hostToken);
-  if (grant.isLoading) return <div className="aspect-[16/7] animate-pulse rounded-card bg-ink-800" />;
-  if (!grant.data)
-    return (
-      <p className="rounded-card border border-dashed border-ink-700 px-4 py-6 text-center text-[14px] text-ink-300">
-        {videoNotSetUp(grant.error)
-          ? 'Video is not set up on this server, so seat cameras do not show here.'
-          : 'The seat cameras could not connect. Reload to try again.'}
-      </p>
-    );
+  if (!grant.data) {
+    const why = grant.isLoading
+      ? null
+      : videoNotSetUp(grant.error)
+        ? 'Video is not set up on this server, so seat cameras do not show here.'
+        : 'The seat cameras could not connect. Reload to try again.';
+    return <VideoCtx.Provider value={{ connected: false, why }}>{children}</VideoCtx.Provider>;
+  }
   return (
     <LiveKitRoom
       serverUrl={grant.data.url}
@@ -50,10 +54,35 @@ export function SeatGridVideo({ room, hostToken }: { room: Room; hostToken: stri
       options={{ adaptiveStream: true }}
       className="contents"
     >
-      <Grid room={room} />
-      <RoomAudioRenderer />
+      <VideoCtx.Provider value={{ connected: true, why: null }}>
+        {children}
+        <SeatMessages />
+        <RoomAudioRenderer />
+      </VideoCtx.Provider>
     </LiveKitRoom>
   );
+}
+
+function SeatMessages() {
+  useDataChannel(SEAT_TOPIC, (m) => {
+    const s = decode<SeatMessage>(m.payload);
+    if (s?.kind === 'message') toast.info(`${m.from?.name ?? 'A seat'} says`, s.text);
+  });
+  return null;
+}
+
+/** the seat cameras (inside HostVideoRoom) */
+export function SeatGrid({ room }: { room: Room }) {
+  const { connected, why } = useHostVideo();
+  if (!connected)
+    return why ? (
+      <p className="rounded-card border border-dashed border-ink-700 px-4 py-6 text-center text-[14px] text-ink-300">
+        {why}
+      </p>
+    ) : (
+      <div className="aspect-[16/7] animate-pulse rounded-card bg-ink-800" />
+    );
+  return <Grid room={room} />;
 }
 
 function Grid({ room }: { room: Room }) {
@@ -61,28 +90,26 @@ function Grid({ room }: { room: Room }) {
   const cams = useTracks([Track.Source.Camera], { onlySubscribed: true });
   const { send } = useDataChannel(HOST_TOPIC);
   const seen = useRef(new Set<string>());
-  const [gone, setGone] = useState<Set<string>>(new Set());
-  useDataChannel(SEAT_TOPIC, (m) => {
-    const s = decode<SeatMessage>(m.payload);
-    if (s?.kind === 'message') toast.info(`${m.from?.name ?? 'A seat'} says`, s.text);
-  });
+  const [gone, setGone] = useState<string[]>([]);
   /* presence: who was here and is not any more is announced as dropped */
   useEffect(() => {
     const now = new Set(people.map((p) => p.identity));
     const dropped = [...seen.current].filter((id) => !now.has(id));
     for (const id of now) seen.current.add(id);
-    if (dropped.length) {
-      setGone((g) => new Set([...g, ...dropped]));
-      for (const id of dropped)
-        toast.error(
-          `${id.replace(/^seat:/, 'Seat ')} dropped`,
-          'Their camera disconnected. They come back through their pass link.',
-        );
+    for (const id of dropped) {
+      seen.current.delete(id);
+      toast.error(
+        `${id.replace(/^seat:/, 'Seat ')} dropped`,
+        'Their camera disconnected. They come back through their pass link.',
+      );
     }
-    setGone((g) => new Set([...g].filter((id) => !now.has(id))));
+    const t = setTimeout(() => setGone((g) => [...g.filter((id) => !now.has(id)), ...dropped]), 0);
+    return () => clearTimeout(t);
   }, [people]);
 
   const players = room.seats.filter((s) => s.role === 'player' && s.state !== 'left');
+  if (!players.length)
+    return <p className="py-4 text-center text-[14px] text-ink-500">Seats appear here once invitees take them.</p>;
   return (
     <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Seat cameras">
       {players.map((s) => {
@@ -91,7 +118,7 @@ function Grid({ room }: { room: Room }) {
         const cam = cams.find((t) => t.participant.identity === id);
         return (
           <li key={s.code}>
-            <Tile name={s.name} code={s.code} participant={p ?? null} dropped={gone.has(id)}>
+            <Tile name={s.name} code={s.code} participant={p ?? null} dropped={gone.includes(id)}>
               {cam && isTrackReference(cam) ? <VideoTrack trackRef={cam} className="size-full object-cover" /> : null}
             </Tile>
             {p && (
@@ -136,7 +163,7 @@ function Tile({
   code: string;
   participant: RemoteParticipant | null;
   dropped: boolean;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   const speaking = useIsSpeaking(participant ?? undefined);
   return (
@@ -168,5 +195,14 @@ function Tile({
         )}
       </span>
     </div>
+  );
+}
+
+/** the seat grid on its own (with its own connection), for pages that show only the cameras */
+export function SeatGridVideo({ room, hostToken }: { room: Room; hostToken: string }) {
+  return (
+    <HostVideoRoom room={room} hostToken={hostToken}>
+      <SeatGrid room={room} />
+    </HostVideoRoom>
   );
 }

@@ -55,3 +55,18 @@ read-only at `/Users/alex/Desktop/earn_duel`.
 | `viewer` and `stage` token routes                                   | Track A           | Track B                                        |
 | VCP host-side handshake (M6): what the page sends the venue frame   | Track B           | Track A verifies the launch tokens it asks for |
 | REST routes for the screens (e.g. "my rooms", edit before the bell) | Track B adds them | both                                           |
+
+## Notes from Track B (7 Oct, after M3–M5 screens)
+
+- **The run of show:** `showPlan()` in `packages/contract/src/show.ts` is what every screen and pass shows: the field
+  halves each round (4 → semi-final, final). Run the rounds from it. The room's `heats` (from V7's server) model 8 and 16
+  as tables of four, which the show does not do: bring them in line with `showPlan()` (or tell Track B what to show).
+- **House rules:** `PAPER_HOUSE` (same file) holds the Paper limits the rules text states; the engine should read them.
+- **The cues the stage draws** are listed in `live.ts` above `cue`: `layout`, `auto`, `alert`. The host's `director`
+  command sends `{ action: 'layout', data: { layout } }` or `{ action: 'auto' }`.
+- **The broadcast page** is `/stage/<room>?live=<stage capability>`; Egress appends `url` and `token`. It calls
+  `EgressHelper.startRecording()` on the first frame and `endRecording()` 30 s after the result.
+- **The watch page** reads an optional `broadcast: { hls, live }` on `GET /v1/watch/:id` (null until Egress runs).
+- **Video:** a seat publishes from the door on (it needs its realtime token while `joined`/`ready`, as the server already
+  allows). Mute is a data message on topic `ed.host`; seats message the host on `ed.seat`.
+- **New REST route:** `PATCH /v1/rooms/:id` (edit before the bell), in the Track B section of `api.ts` and `app.ts`.

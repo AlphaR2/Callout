@@ -9,7 +9,9 @@ import { ActivityFeed, describe, useRoomEvents } from '@/components/show/activit
 import { Countdown } from '@/components/show/countdown';
 import { RunOfShow } from '@/components/show/run-of-show';
 import { StandingsBoard } from '@/components/show/standings-board';
-import { SeatGridVideo } from '@/components/video/seat-grid';
+import { HostVideoRoom, SeatGrid } from '@/components/video/seat-grid';
+import { Director } from './director';
+import { VenueBoard } from './venue-board';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Card, Mark, Notice, Pill } from '@/components/ui/misc';
@@ -110,125 +112,137 @@ function LiveConsole() {
           </Button>
         </div>
       </ConsoleBar>
-      <main
-        id="main"
-        className="mx-auto grid w-full max-w-7xl flex-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_380px]"
-      >
-        <div className="flex min-w-0 flex-col gap-6">
-          <Card className="flex flex-col gap-5 p-5 sm:p-6" label="The show">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="flex flex-col gap-1">
-                <Eyebrow>{pos.kind === 'round' ? 'On air' : pos.kind === 'break' ? 'Break' : 'The show'}</Eyebrow>
-                <h1 className="font-display text-[34px] leading-none font-bold tracking-tight sm:text-[44px]">
-                  {pos.label}
-                </h1>
-              </div>
-              <div className="flex flex-col items-end gap-1">
-                <span className="ed-label-mono text-ink-500">
-                  {pos.paused ? 'Paused' : pos.kind === 'break' ? 'Next round in' : 'Ends in'}
-                </span>
-                <Countdown
-                  to={pos.endsAt}
-                  offset={live.offset}
-                  paused={pos.paused}
-                  leftMs={pos.leftMs}
-                  label="Time left"
-                  className="text-[44px] leading-none font-bold text-signal sm:text-[56px]"
-                />
-              </div>
-            </div>
-            <RunOfShow plan={pos.plan} {...(pos.at ? { at: pos.at } : {})} compact />
-            <div className="flex flex-wrap items-center gap-2">
-              {pos.awaitingHost ? (
-                <Button
-                  variant="primary"
-                  size="lg"
-                  loading={busy === 'ring'}
-                  disabled={!liveOpen}
-                  onClick={() => cmd('ring', 'ring the bell')}
-                >
-                  <Radio className="size-4" aria-hidden /> Ring the bell
-                </Button>
-              ) : pos.paused ? (
-                <Button
-                  variant="primary"
-                  loading={busy === 'resume'}
-                  disabled={!liveOpen}
-                  onClick={() => cmd('resume', 'resume')}
-                >
-                  <Play className="size-4" aria-hidden /> Resume
-                </Button>
-              ) : (
-                <Button loading={busy === 'pause'} disabled={!liveOpen} onClick={() => cmd('pause', 'pause')}>
-                  <Pause className="size-4" aria-hidden /> Pause the clock
-                </Button>
-              )}
-              <LiveStatus status={live.status} />
-            </div>
-          </Card>
-
-          <Card className="p-5 sm:p-6" label="Seat cameras">
-            <Eyebrow tone="muted" className="mb-3">
-              Seat cameras
-            </Eyebrow>
-            <SeatGridVideo room={room} hostToken={token} />
-          </Card>
-
-          <Card className="p-5 sm:p-6" label="Standings">
-            <div className="mb-2 flex items-baseline justify-between">
-              <Eyebrow tone="muted">Standings</Eyebrow>
-              <span className="text-[13px] text-ink-500">ranked by realised profit after fees</span>
-            </div>
-            {live.standings ? (
-              <StandingsBoard rows={live.standings.rows} />
-            ) : (
-              <p className="py-6 text-center text-[14px] text-ink-500">
-                The standings arrive from the show as trades fill.
-              </p>
-            )}
-          </Card>
-        </div>
-
-        <aside className="flex flex-col gap-6">
-          <Card className="p-5" label="Seats">
-            <Eyebrow tone="muted" className="mb-3">
-              In the show · {players.filter((s) => s.state === 'live').length}
-            </Eyebrow>
-            <ul className="flex flex-col gap-1.5">
-              {players.length === 0 && <li className="text-[14px] text-ink-500">Nobody was let in.</li>}
-              {players.map((s) => (
-                <li key={s.code} className="flex items-center justify-between gap-3 rounded-lg px-1 py-1">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="font-mono text-[12px] text-ink-500">{s.code}</span>
-                    <span className="truncate">{s.name}</span>
+      <HostVideoRoom room={room} hostToken={token}>
+        <main
+          id="main"
+          className="mx-auto grid w-full max-w-7xl flex-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_380px]"
+        >
+          <div className="flex min-w-0 flex-col gap-6">
+            <Card className="flex flex-col gap-5 p-5 sm:p-6" label="The show">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="flex flex-col gap-1">
+                  <Eyebrow>{pos.kind === 'round' ? 'On air' : pos.kind === 'break' ? 'Break' : 'The show'}</Eyebrow>
+                  <h1 className="font-display text-[34px] leading-none font-bold tracking-tight sm:text-[44px]">
+                    {pos.label}
+                  </h1>
+                </div>
+                <div className="flex flex-col items-end gap-1">
+                  <span className="ed-label-mono text-ink-500">
+                    {pos.paused ? 'Paused' : pos.kind === 'break' ? 'Next round in' : 'Ends in'}
                   </span>
-                  <Pill
-                    tone={
-                      s.state === 'live'
-                        ? 'long'
-                        : s.state === 'left'
-                          ? 'short'
-                          : s.state === 'out'
-                            ? 'neutral'
-                            : s.state === 'hold'
-                              ? 'amber'
-                              : 'signal'
-                    }
+                  <Countdown
+                    to={pos.endsAt}
+                    offset={live.offset}
+                    paused={pos.paused}
+                    leftMs={pos.leftMs}
+                    label="Time left"
+                    className="text-[44px] leading-none font-bold text-signal sm:text-[56px]"
+                  />
+                </div>
+              </div>
+              <RunOfShow plan={pos.plan} {...(pos.at ? { at: pos.at } : {})} compact />
+              <div className="flex flex-wrap items-center gap-2">
+                {pos.awaitingHost ? (
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    loading={busy === 'ring'}
+                    disabled={!liveOpen}
+                    onClick={() => cmd('ring', 'ring the bell')}
                   >
-                    {s.state === 'live' ? 'In' : s.state === 'left' ? 'Left' : s.state === 'hold' ? 'Dropped' : s.state}
-                  </Pill>
-                </li>
-              ))}
-            </ul>
-          </Card>
-          <Card className="p-5" label="Activity">
-            <Eyebrow tone="muted" className="mb-2">
-              Activity
-            </Eyebrow>
-            <ActivityFeed items={activity.slice(-40)} className="max-h-[420px] overflow-y-auto" />
-          </Card>
-        </aside>
-      </main>
+                    <Radio className="size-4" aria-hidden /> Ring the bell
+                  </Button>
+                ) : pos.paused ? (
+                  <Button
+                    variant="primary"
+                    loading={busy === 'resume'}
+                    disabled={!liveOpen}
+                    onClick={() => cmd('resume', 'resume')}
+                  >
+                    <Play className="size-4" aria-hidden /> Resume
+                  </Button>
+                ) : (
+                  <Button loading={busy === 'pause'} disabled={!liveOpen} onClick={() => cmd('pause', 'pause')}>
+                    <Pause className="size-4" aria-hidden /> Pause the clock
+                  </Button>
+                )}
+                <LiveStatus status={live.status} />
+              </div>
+            </Card>
+
+            <Director room={room} live={live} send={send} />
+
+            <Card className="p-5 sm:p-6" label="Seat cameras">
+              <Eyebrow tone="muted" className="mb-3">
+                Seat cameras
+              </Eyebrow>
+              <SeatGrid room={room} />
+            </Card>
+
+            {room.play === 'canvas' && <VenueBoard room={room} token={token} />}
+
+            <Card className="p-5 sm:p-6" label="Standings">
+              <div className="mb-2 flex items-baseline justify-between">
+                <Eyebrow tone="muted">Standings</Eyebrow>
+                <span className="text-[13px] text-ink-500">ranked by realised profit after fees</span>
+              </div>
+              {live.standings ? (
+                <StandingsBoard rows={live.standings.rows} />
+              ) : (
+                <p className="py-6 text-center text-[14px] text-ink-500">
+                  The standings arrive from the show as trades fill.
+                </p>
+              )}
+            </Card>
+          </div>
+
+          <aside className="flex flex-col gap-6">
+            <Card className="p-5" label="Seats">
+              <Eyebrow tone="muted" className="mb-3">
+                In the show · {players.filter((s) => s.state === 'live').length}
+              </Eyebrow>
+              <ul className="flex flex-col gap-1.5">
+                {players.length === 0 && <li className="text-[14px] text-ink-500">Nobody was let in.</li>}
+                {players.map((s) => (
+                  <li key={s.code} className="flex items-center justify-between gap-3 rounded-lg px-1 py-1">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="font-mono text-[12px] text-ink-500">{s.code}</span>
+                      <span className="truncate">{s.name}</span>
+                    </span>
+                    <Pill
+                      tone={
+                        s.state === 'live'
+                          ? 'long'
+                          : s.state === 'left'
+                            ? 'short'
+                            : s.state === 'out'
+                              ? 'neutral'
+                              : s.state === 'hold'
+                                ? 'amber'
+                                : 'signal'
+                      }
+                    >
+                      {s.state === 'live'
+                        ? 'In'
+                        : s.state === 'left'
+                          ? 'Left'
+                          : s.state === 'hold'
+                            ? 'Dropped'
+                            : s.state}
+                    </Pill>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+            <Card className="p-5" label="Activity">
+              <Eyebrow tone="muted" className="mb-2">
+                Activity
+              </Eyebrow>
+              <ActivityFeed items={activity.slice(-40)} className="max-h-[420px] overflow-y-auto" />
+            </Card>
+          </aside>
+        </main>
+      </HostVideoRoom>
 
       <Modal
         open={ending}

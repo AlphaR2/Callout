@@ -1,0 +1,71 @@
+// Fixed scenes for the tests: the same room at known moments. Names are the rehearsal traders the fixtures use.
+import type { ClockState } from '@earnduel/contract';
+import type { StageInput, StageSeat } from '../src/types';
+
+export const T0 = Date.UTC(2026, 9, 10, 18, 0, 0);
+const NAMES: Array<[string, string]> = [
+  ['C-02', 'Ada Okafor'],
+  ['C-03', 'Maya Chen'],
+  ['C-04', 'Ben Ruiz'],
+  ['C-05', 'Kofi Mensah'],
+  ['C-06', 'Lena Park'],
+  ['C-07', 'Sam Adeyemi'],
+  ['C-08', 'Ivy Novak'],
+  ['C-09', 'Tomas Silva'],
+];
+export function seats(n: number, nets?: number[]): StageSeat[] {
+  const list = NAMES.slice(0, n).map(([code, name], i) => ({
+    code,
+    name,
+    rank: null as number | null,
+    net: nets?.[i] ?? 0,
+    open: 0,
+    fills: 0,
+    out: false,
+    locked: false,
+    video: null,
+  }));
+  if (nets) [...list].sort((a, b) => b.net - a.net).forEach((s, i) => (s.rank = i + 1));
+  return list;
+}
+export function clock(
+  kind: ClockState['segment']['kind'],
+  o: Partial<ClockState> & { label?: string; round?: number } = {},
+): ClockState {
+  return {
+    segment: {
+      kind,
+      label:
+        o.label ??
+        (kind === 'round' ? 'SEMI-FINAL' : kind === 'break' ? 'BREAK' : kind === 'pre' ? 'PRE-SHOW' : 'RESULT'),
+      heat: null,
+      round: o.round ?? (kind === 'round' ? 1 : null),
+      of: 2,
+    },
+    startedAt: o.startedAt ?? T0,
+    endsAt: o.endsAt ?? T0 + 30 * 60_000,
+    paused: o.paused ?? false,
+    leftMs: o.leftMs ?? null,
+    awaitingHost: o.awaitingHost ?? false,
+    now: o.now ?? T0,
+  };
+}
+export function scene(
+  o: Partial<StageInput> & { n?: number; nets?: number[]; state?: StageInput['room']['state']; size?: number },
+): StageInput {
+  return {
+    now: o.now ?? T0 + 12 * 60_000,
+    room: {
+      name: 'Saturday Session',
+      play: 'paper',
+      size: o.size ?? 4,
+      drum: { roundMin: 30, breakMin: 5, preshowMin: 5 },
+      state: o.state ?? 'live',
+      sponsor: null,
+    },
+    clock: o.clock === undefined ? clock('round') : o.clock,
+    seats: o.seats ?? seats(o.n ?? 4, o.nets),
+    cues: o.cues ?? [],
+    pin: o.pin ?? null,
+  };
+}

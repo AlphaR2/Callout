@@ -1,0 +1,460 @@
+// The drawing: primitives in the kit's type and colour, the persistent overlays (scorebug, bug, ticker, alerts, lower
+// third) and one painter per layout. Every graphic draws inside its zone; inside a camera tile only that person's
+// nameplate, tag and state are drawn (V7 R248, R249).
+import { showPlan } from '@earnduel/contract';
+import { geometry, STAGE, W } from './geometry';
+import { MARK_PATHS } from './mark';
+import { easeEnter, easePunch, since } from './motion';
+import { alpha, C, F, M } from './tokens';
+import type { Rect, StageInput, StageSeat } from './types';
+
+export type Ctx = CanvasRenderingContext2D;
+
+/* ---------------- primitives ---------------- */
+export function rr(ctx: Ctx, r: Rect, rad: number) {
+  const k = Math.min(rad, r.w / 2, r.h / 2);
+  ctx.beginPath();
+  ctx.moveTo(r.x + k, r.y);
+  ctx.arcTo(r.x + r.w, r.y, r.x + r.w, r.y + r.h, k);
+  ctx.arcTo(r.x + r.w, r.y + r.h, r.x, r.y + r.h, k);
+  ctx.arcTo(r.x, r.y + r.h, r.x, r.y, k);
+  ctx.arcTo(r.x, r.y, r.x + r.w, r.y, k);
+  ctx.closePath();
+}
+export function fillRR(ctx: Ctx, r: Rect, rad: number, fill: string, stroke?: string, lw = 2) {
+  rr(ctx, r, rad);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+  }
+}
+
+type Role = 'display' | 'head' | 'name' | 'body' | 'label' | 'value' | 'big';
+const ROLE: Record<Role, { family: string; weight: number; track: number; upper?: boolean }> = {
+  display: { family: F.display, weight: 700, track: -0.03 },
+  head: { family: F.display, weight: 600, track: -0.02 },
+  name: { family: F.body, weight: 600, track: -0.01 },
+  body: { family: F.body, weight: 400, track: 0 },
+  label: { family: F.mono, weight: 500, track: 0.08, upper: true },
+  value: { family: F.mono, weight: 500, track: 0 },
+  big: { family: F.mono, weight: 700, track: -0.02 },
+};
+export function text(
+  ctx: Ctx,
+  s: string,
+  x: number,
+  y: number,
+  role: Role,
+  size: number,
+  color: string,
+  o: { align?: CanvasTextAlign; max?: number; baseline?: CanvasTextBaseline } = {},
+) {
+  const r = ROLE[role];
+  ctx.font = `${r.weight} ${size}px "${r.family}"`;
+  ctx.fillStyle = color;
+  ctx.textAlign = o.align ?? 'left';
+  ctx.textBaseline = o.baseline ?? 'alphabetic';
+  const str = r.upper ? s.toUpperCase() : s;
+  try {
+    ctx.letterSpacing = `${(r.track * size).toFixed(2)}px`;
+  } catch {
+    /* an older canvas without letter spacing */
+  }
+  let out = str;
+  if (o.max) while (out.length > 1 && ctx.measureText(out).width > o.max) out = out.slice(0, -2) + '…';
+  ctx.fillText(out, x, y);
+  try {
+    ctx.letterSpacing = '0px';
+  } catch {
+    /* as above */
+  }
+}
+
+let markPaths: Path2D[] | null = null;
+/** the EarnDuel mark: a volt disc with the ink E, at (x, y) and `size` across */
+export function mark(ctx: Ctx, x: number, y: number, size: number, a = 1) {
+  markPaths ??= MARK_PATHS.map((p) => new Path2D(p.d));
+  const k = size / 240;
+  ctx.save();
+  ctx.globalAlpha *= a;
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  ctx.beginPath();
+  ctx.arc(120, 120, 114, 0, Math.PI * 2);
+  ctx.fillStyle = C.volt;
+  ctx.fill();
+  MARK_PATHS.forEach((p, i) => {
+    const path = markPaths![i]!;
+    ctx.save();
+    ctx.globalAlpha *= p.alpha;
+    if (p.fill) {
+      ctx.fillStyle = C.ink950;
+      ctx.fill(path);
+    } else {
+      ctx.strokeStyle = C.ink950;
+      ctx.lineWidth = p.stroke;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke(path);
+    }
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+/** a video frame cropped to fill `r` (object-fit: cover), optionally mirrored */
+function cover(ctx: Ctx, src: StageSeat['video'], r: Rect) {
+  if (!src) return false;
+  const vw = src.videoWidth ?? src.width ?? 0,
+    vh = src.videoHeight ?? src.height ?? 0;
+  if (!vw || !vh) return false;
+  const s = Math.max(r.w / vw, r.h / vh),
+    w = r.w / s,
+    h = r.h / s;
+  try {
+    ctx.drawImage(src, (vw - w) / 2, (vh - h) / 2, w, h, r.x, r.y, r.w, r.h);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const money = (n: number) => {
+  const a = Math.abs(n);
+  const s = a >= 1000 ? Math.round(a).toLocaleString('en-US') : a.toFixed(2);
+  return (n > 0.004 ? '+$' : n < -0.004 ? '−$' : '$') + s;
+};
+const tone = (n: number) => (n > 0.004 ? C.long : n < -0.004 ? C.short : C.paper);
+export const clockText = (ms: number) => {
+  const t = Math.max(0, Math.ceil(ms / 1000)),
+    m = Math.floor(t / 60),
+    s = t % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+};
+const firstName = (n: string) => n.split(/\s+/)[0] ?? n;
+
+/* ---------------- the background ---------------- */
+export function background(ctx: Ctx) {
+  ctx.fillStyle = C.ink950;
+  ctx.fillRect(0, 0, W, 1080);
+  const g = ctx.createRadialGradient(960, 560, 80, 960, 560, 1100);
+  g.addColorStop(0, alpha(C.ink800, 0.9));
+  g.addColorStop(1, alpha(C.ink950, 0));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, 1080);
+}
+
+/* ---------------- a camera tile ---------------- */
+export function tile(ctx: Ctx, seat: StageSeat, r: Rect, o: { big?: boolean; showTag?: boolean; a?: number } = {}) {
+  ctx.save();
+  ctx.globalAlpha *= o.a ?? 1;
+  fillRR(ctx, r, 18, C.ink900);
+  ctx.save();
+  rr(ctx, r, 18);
+  ctx.clip();
+  const drew = cover(ctx, seat.video, r);
+  if (!drew) {
+    // no picture: the initials on the kit's tile, never a stand-in face
+    const init = seat.name
+      .split(/\s+/)
+      .map((w) => w[0] ?? '')
+      .join('')
+      .slice(0, 2)
+      .toUpperCase();
+    ctx.beginPath();
+    ctx.arc(r.x + r.w / 2, r.y + r.h * 0.42, Math.min(r.w, r.h) * 0.16, 0, Math.PI * 2);
+    ctx.fillStyle = C.ink800;
+    ctx.fill();
+    text(
+      ctx,
+      init,
+      r.x + r.w / 2,
+      r.y + r.h * 0.42 + Math.min(r.w, r.h) * 0.055,
+      'head',
+      Math.min(r.w, r.h) * 0.12,
+      C.ink300,
+      { align: 'center' },
+    );
+  }
+  if (seat.out) {
+    ctx.fillStyle = alpha(C.ink950, 0.62);
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+    text(
+      ctx,
+      seat.locked ? 'LOCKED · 15% LIMIT' : 'OUT',
+      r.x + r.w / 2,
+      r.y + r.h / 2,
+      'label',
+      22,
+      seat.locked ? C.amber : C.ink300,
+      { align: 'center' },
+    );
+  }
+  // the nameplate
+  const g = ctx.createLinearGradient(0, r.y + r.h - 150, 0, r.y + r.h);
+  g.addColorStop(0, alpha(C.ink950, 0));
+  g.addColorStop(1, alpha(C.ink950, 0.92));
+  ctx.fillStyle = g;
+  ctx.fillRect(r.x, r.y + r.h - 150, r.w, 150);
+  ctx.restore();
+  const pad = 20,
+    big = o.big ?? r.w > 400;
+  if (seat.rank != null) {
+    const chip = { x: r.x + pad, y: r.y + pad, w: 64, h: 40 };
+    fillRR(ctx, chip, 10, seat.rank === 1 ? C.volt : alpha(C.ink950, 0.85));
+    text(ctx, `#${seat.rank}`, chip.x + chip.w / 2, chip.y + 28, 'big', 22, seat.rank === 1 ? C.ink950 : C.paper, {
+      align: 'center',
+    });
+  }
+  text(ctx, seat.name, r.x + pad, r.y + r.h - (big ? 62 : 52), 'name', big ? 34 : 26, C.paper, { max: r.w - pad * 2 });
+  text(ctx, seat.code, r.x + pad, r.y + r.h - (big ? 28 : 22), 'label', big ? 18 : 15, C.ink300);
+  if (o.showTag !== false)
+    text(ctx, money(seat.net), r.x + r.w - pad, r.y + r.h - (big ? 28 : 22), 'big', big ? 32 : 24, tone(seat.net), {
+      align: 'right',
+    });
+  rr(ctx, r, 18);
+  ctx.strokeStyle = seat.speaking ? C.long : alpha(C.ink700, 0.9);
+  ctx.lineWidth = seat.speaking ? 4 : 2;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* ---------------- persistent overlays ---------------- */
+export function scorebug(ctx: Ctx, input: StageInput, label: string) {
+  const r = { x: 64, y: 48, w: 600, h: 96 };
+  fillRR(ctx, r, 20, alpha(C.ink900, 0.94), C.ink700);
+  fillRR(ctx, { x: r.x + 10, y: r.y + 10, w: 76, h: 76 }, 14, C.volt);
+  mark(ctx, r.x + 16, r.y + 16, 64);
+  const c = input.clock;
+  const left = c ? (c.paused ? (c.leftMs ?? 0) : c.endsAt ? c.endsAt - input.now : null) : null;
+  text(ctx, label, r.x + 108, r.y + 38, 'label', 16, C.signal, { max: 300 });
+  text(ctx, left == null ? '--:--' : clockText(left), r.x + 106, r.y + 82, 'big', 40, c?.paused ? C.amber : C.paper);
+  const lead = [...input.seats].filter((s) => s.rank === 1)[0];
+  if (lead) {
+    text(ctx, 'LEADER', r.x + r.w - 20, r.y + 38, 'label', 14, C.ink500, { align: 'right' });
+    text(ctx, firstName(lead.name), r.x + r.w - 20, r.y + 66, 'name', 24, C.paper, { align: 'right', max: 200 });
+    text(ctx, money(lead.net), r.x + r.w - 20, r.y + 88, 'value', 18, tone(lead.net), { align: 'right' });
+  }
+}
+
+export function bug(ctx: Ctx, input: StageInput) {
+  const x = 1856;
+  mark(ctx, x - 230, 52, 44);
+  text(ctx, 'EARNDUEL', x - 176, 76, 'head', 24, C.paper);
+  const live = input.room.state === 'live' || input.room.state === 'break';
+  ctx.beginPath();
+  ctx.arc(x - 172, 96, 6, 0, Math.PI * 2);
+  ctx.fillStyle = live ? C.short : C.ink500;
+  ctx.fill();
+  text(ctx, live ? 'LIVE' : 'SOON', x - 160, 102, 'label', 15, live ? C.paper : C.ink300);
+  if (input.room.play === 'paper') text(ctx, 'PAPER MONEY', x, 102, 'label', 15, C.amber, { align: 'right' });
+}
+
+/** the standings along the foot during a round: rank, name, realised */
+export function ticker(ctx: Ctx, input: StageInput) {
+  const y = 964;
+  ctx.fillStyle = alpha(C.ink900, 0.96);
+  ctx.fillRect(0, y, W, 116);
+  ctx.fillStyle = C.signal;
+  ctx.fillRect(0, y, W, 4);
+  const rows = input.seats.filter((s) => s.rank != null).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
+  text(ctx, 'STANDINGS · REALISED', 64, y + 66, 'label', 16, C.signal);
+  if (!rows.length) {
+    text(ctx, input.room.name, 380, y + 70, 'name', 28, C.paper, { max: 1400 });
+    return;
+  }
+  let x = 380;
+  for (const s of rows.slice(0, 8)) {
+    text(ctx, String(s.rank), x, y + 70, 'big', 26, s.rank === 1 ? C.volt : C.ink300);
+    text(ctx, firstName(s.name), x + 40, y + 70, 'name', 26, s.out ? C.ink500 : C.paper, { max: 150 });
+    text(ctx, money(s.net), x + 196, y + 70, 'value', 22, tone(s.net));
+    x += 330;
+    if (x > W - 200) break;
+  }
+}
+
+/** a director alert dropping in from the top (cue kind "alert"), for about four seconds */
+export function alert(ctx: Ctx, a: { title: string; text: string; tone: string; at: number }, now: number) {
+  const life = 4_200,
+    t = now - a.at;
+  if (t < 0 || t > life) return;
+  const inT = easePunch(since(now, a.at, M.punch + 120)),
+    outT = t > life - M.exit ? 1 - since(now, a.at + life - M.exit, M.exit) : 1;
+  const col = a.tone === 'short' ? C.short : a.tone === 'long' ? C.long : a.tone === 'amber' ? C.amber : C.signal;
+  const w = 880,
+    r = { x: (W - w) / 2, y: 40 + (1 - inT) * -60, w, h: 104 };
+  ctx.save();
+  ctx.globalAlpha *= Math.min(inT, outT);
+  fillRR(ctx, r, 22, alpha(C.ink900, 0.97), col, 3);
+  fillRR(ctx, { x: r.x + 18, y: r.y + 18, w: 8, h: r.h - 36 }, 4, col);
+  text(ctx, a.title, r.x + 48, r.y + 44, 'label', 18, col, { max: w - 96 });
+  text(ctx, a.text, r.x + 48, r.y + 82, 'name', 30, C.paper, { max: w - 96 });
+  ctx.restore();
+}
+
+/** a lower third for one seat (the spotlight) */
+export function lowerThird(ctx: Ctx, s: StageSeat, at: number, now: number) {
+  const t = easeEnter(since(now, at + 300, M.enter));
+  const r = { x: 576 - (1 - t) * 60, y: 760, w: 760, h: 112 };
+  ctx.save();
+  ctx.globalAlpha *= t;
+  fillRR(ctx, r, 18, alpha(C.ink900, 0.96), C.ink700);
+  fillRR(ctx, { x: r.x, y: r.y, w: 10, h: r.h }, 5, C.volt);
+  text(ctx, s.rank === 1 ? 'THE NEW LEADER' : `RANK ${s.rank ?? '—'}`, r.x + 36, r.y + 40, 'label', 16, C.volt);
+  text(ctx, s.name, r.x + 36, r.y + 86, 'head', 38, C.paper, { max: 420 });
+  text(ctx, money(s.net), r.x + r.w - 32, r.y + 86, 'big', 40, tone(s.net), { align: 'right' });
+  ctx.restore();
+}
+
+/* ---------------- the layouts ---------------- */
+export function soon(ctx: Ctx, input: StageInput, a: number) {
+  ctx.save();
+  ctx.globalAlpha *= a;
+  const plan = showPlan(input.room.size, input.room.drum);
+  mark(ctx, 960 - 90, 230, 180);
+  text(ctx, 'STARTING SOON', 960, 520, 'display', 120, C.paper, { align: 'center' });
+  text(ctx, `EarnDuel · ${input.room.name}`, 960, 590, 'label', 26, C.signal, { align: 'center', max: 1500 });
+  text(
+    ctx,
+    `${plan.rounds[0]!.name} · ${input.room.size === 1 ? 'SOLO' : input.room.size + ' TRADERS'} · ${plan.totalMin} MIN SHOW`,
+    960,
+    650,
+    'label',
+    22,
+    C.ink300,
+    { align: 'center' },
+  );
+  if (input.room.sponsor)
+    text(ctx, `Presented by ${input.room.sponsor}`, 960, 880, 'label', 20, C.ink300, { align: 'center' });
+  ctx.restore();
+}
+
+/** a title plate for the walk-in and the bell's companion */
+export function plate(ctx: Ctx, r: Rect, kicker: string, title: string, meta: string, a: number) {
+  ctx.save();
+  ctx.globalAlpha *= a;
+  fillRR(ctx, r, 26, alpha(C.ink900, 0.94), C.ink700);
+  text(ctx, kicker, r.x + 48, r.y + 70, 'label', 22, C.signal, { max: r.w - 280 });
+  text(ctx, title, r.x + 44, r.y + 196, 'display', 118, C.paper, { max: r.w - 300 });
+  text(ctx, meta, r.x + 48, r.y + 268, 'label', 22, C.ink300, { max: r.w - 280 });
+  mark(ctx, r.x + r.w - 236, r.y + 50, 200);
+  ctx.fillStyle = C.signal;
+  ctx.fillRect(r.x, r.y + r.h - 6, r.w, 6);
+  ctx.restore();
+}
+
+export function lineup(ctx: Ctx, input: StageInput, a: number) {
+  ctx.save();
+  ctx.globalAlpha *= a;
+  const z = STAGE,
+    n = input.seats.length,
+    cols = n <= 8 ? 4 : 8,
+    rows = Math.ceil(n / cols);
+  text(ctx, 'THE FIELD', z.x, z.y + 30, 'label', 22, C.signal);
+  text(ctx, input.room.name, z.x, z.y + 92, 'head', 54, C.paper, { max: 1600 });
+  const top = z.y + 130,
+    gap = 20,
+    w = (z.w - gap * (cols - 1)) / cols,
+    h = Math.min(250, (z.h - 140 - gap * (rows - 1)) / rows);
+  input.seats.forEach((s, i) => {
+    const r = { x: z.x + (i % cols) * (w + gap), y: top + Math.floor(i / cols) * (h + gap), w, h };
+    tile(ctx, s, r, { big: false, showTag: false });
+  });
+  ctx.restore();
+}
+
+export function bracket(ctx: Ctx, input: StageInput, a: number) {
+  ctx.save();
+  ctx.globalAlpha *= a;
+  const plan = showPlan(input.room.size, input.room.drum);
+  const z = STAGE;
+  text(ctx, 'THE PATH TO THE FINAL', z.x, z.y + 30, 'label', 22, C.signal);
+  const cols = plan.rounds.length,
+    colW = Math.min(420, (z.w - 40 * (cols - 1)) / cols);
+  const ranked = input.seats.filter((s) => s.rank != null).sort((x, y) => (x.rank ?? 99) - (y.rank ?? 99));
+  const names = (ranked.length ? ranked : input.seats).map((s) => firstName(s.name));
+  plan.rounds.forEach((r, i) => {
+    const x = z.x + i * (colW + 40);
+    text(ctx, r.name, x, z.y + 92, 'head', 30, i === cols - 1 ? C.volt : C.paper, { max: colW });
+    text(ctx, `${r.seats} → ${r.keep} · ${r.min} MIN`, x, z.y + 126, 'label', 16, C.ink300);
+    const slots = Math.min(r.seats, 8),
+      sh = Math.min(64, (z.h - 170) / slots - 12);
+    for (let k = 0; k < slots; k++) {
+      const y = z.y + 160 + k * (sh + 12) + ((z.h - 170 - slots * (sh + 12)) / 2) * (i > 0 ? 1 : 0);
+      const known = i === 0 ? names[k] : null; // later rounds fill in as the show decides them, never guessed
+      fillRR(ctx, { x, y, w: colW, h: sh }, 12, C.ink900, known ? C.ink700 : alpha(C.ink700, 0.5));
+      text(ctx, known ?? '—', x + 20, y + sh / 2 + 10, 'name', 24, known ? C.paper : C.ink500, { max: colW - 40 });
+    }
+  });
+  ctx.restore();
+}
+
+export function board(ctx: Ctx, input: StageInput, a: number, title = 'STANDINGS') {
+  ctx.save();
+  ctx.globalAlpha *= a;
+  const z = STAGE;
+  text(ctx, title, z.x, z.y + 30, 'label', 22, C.signal);
+  text(ctx, 'Ranked by realised profit after fees · open P&L shown, never ranked', z.x, z.y + 70, 'body', 24, C.ink300);
+  const rows = input.seats.filter((s) => s.rank != null).sort((x, y) => (x.rank ?? 99) - (y.rank ?? 99));
+  const list = rows.length ? rows : input.seats;
+  const rh = Math.min(76, (z.h - 120) / Math.max(1, list.length));
+  list.slice(0, 8).forEach((s, i) => {
+    const y = z.y + 110 + i * rh;
+    fillRR(
+      ctx,
+      { x: z.x, y, w: z.w, h: rh - 10 },
+      14,
+      i === 0 ? alpha(C.volt, 0.1) : C.ink900,
+      i === 0 ? alpha(C.volt, 0.5) : C.ink700,
+    );
+    text(ctx, s.rank != null ? String(s.rank) : '—', z.x + 36, y + rh / 2 + 8, 'big', 32, i === 0 ? C.volt : C.ink300);
+    text(ctx, s.name, z.x + 120, y + rh / 2 + 8, 'name', 32, s.out ? C.ink500 : C.paper, { max: 760 });
+    if (s.locked) text(ctx, 'LOCKED', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
+    text(ctx, money(s.open), z.x + z.w - 330, y + rh / 2 + 8, 'value', 26, C.ink300, { align: 'right' });
+    text(ctx, money(s.net), z.x + z.w - 36, y + rh / 2 + 8, 'big', 34, tone(s.net), { align: 'right' });
+  });
+  ctx.restore();
+}
+
+export function bell(ctx: Ctx, input: StageInput, a: number) {
+  const g = geometry('bell', input.seats.length);
+  const cd = g.zones.CD!;
+  const c = input.clock;
+  const go = c?.segment.kind === 'round';
+  const left = c?.endsAt ? c.endsAt - input.now : 0;
+  const digit = go ? 'TRADE' : String(Math.max(1, Math.ceil(left / 1000)));
+  const beat = go ? since(input.now, c?.startedAt ?? input.now, M.punch + 200) : 1 - (left % 1000) / 1000;
+  ctx.save();
+  ctx.globalAlpha *= a;
+  ctx.beginPath();
+  ctx.arc(cd.x + cd.w / 2, cd.y + cd.h / 2, 300, 0, Math.PI * 2);
+  ctx.fillStyle = alpha(go ? C.volt : C.signal, 0.08);
+  ctx.fill();
+  const s = 0.8 + 0.2 * easePunch(Math.min(1, beat * 1.6));
+  ctx.translate(cd.x + cd.w / 2, cd.y + cd.h / 2);
+  ctx.scale(s, s);
+  text(ctx, digit, 0, go ? 50 : 110, 'display', go ? 150 : 320, go ? C.volt : C.paper, { align: 'center' });
+  ctx.restore();
+}
+
+export function champion(ctx: Ctx, input: StageInput, a: number, at: number) {
+  const g = geometry('champ', 1);
+  const hero = g.zones.HERO!;
+  const win = input.seats.filter((s) => s.rank === 1)[0] ?? null;
+  ctx.save();
+  ctx.globalAlpha *= a;
+  const t = easeEnter(since(input.now, at, M.enter * 2));
+  text(ctx, input.room.state === 'ended' ? 'THE RESULT' : 'THE STANDINGS', hero.x, hero.y + 60, 'label', 24, C.signal);
+  if (win) {
+    text(ctx, 'CHAMPION', hero.x - 6, hero.y + 240 + (1 - t) * 40, 'display', 150, C.volt);
+    text(ctx, win.name, hero.x, hero.y + 340, 'head', 64, C.paper, { max: hero.w });
+    text(ctx, money(win.net), hero.x, hero.y + 440, 'big', 72, tone(win.net));
+    text(ctx, 'REALISED PROFIT AFTER FEES', hero.x, hero.y + 486, 'label', 20, C.ink300);
+  } else {
+    text(ctx, 'The final standings', hero.x, hero.y + 240, 'head', 64, C.paper);
+  }
+  ctx.restore();
+}

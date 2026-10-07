@@ -1,0 +1,58 @@
+// Where things go on the 1920×1080 frame: each layout is a set of named zones and camera tiles (V7 stage grid, R248).
+// The top band carries the scorebug and the bug; the stage is 64…1856 × 180…900; the bottom band carries the ticker.
+import type { LayoutId, Rect } from './types';
+
+export const W = 1920,
+  H = 1080;
+export const STAGE: Rect = { x: 64, y: 180, w: 1792, h: 720 };
+export const R = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
+
+function centred(n: number, w: number, gap: number, y: number, h: number, x0: number, span: number): Rect[] {
+  const tot = n * w + (n - 1) * gap,
+    s = x0 + (span - tot) / 2;
+  return Array.from({ length: n }, (_, i) => R(s + i * (w + gap), y, w, h));
+}
+
+export interface Geometry {
+  tiles: Rect[];
+  zones: Record<string, Rect>;
+}
+
+export function geometry(lay: LayoutId, n0: number): Geometry {
+  const n = Math.max(1, n0 | 0);
+  switch (lay) {
+    case 'quad':
+      return { tiles: centred(Math.min(4, n), 430, 24, 218, 645, 64, 1792), zones: {} };
+    case 'spot':
+      return {
+        tiles: [R(64, 180, 480, 720), ...centred(Math.min(3, n - 1), 344, 24, 364, 516, 576, 1280)],
+        zones: { RB: R(576, 180, 1280, 160) },
+      };
+    case 'duel':
+      return { tiles: [R(64, 180, 480, 720), R(1376, 180, 480, 720)], zones: { MID: R(576, 180, 768, 720) } };
+    case 'bell': {
+      const xs = [64, 332, 1332, 1600];
+      return {
+        tiles: xs.slice(0, Math.min(4, n)).map((x) => R(x, 348, 256, 384)),
+        zones: { CD: R(600, 180, 720, 720) },
+      };
+    }
+    case 'walk':
+      return { tiles: centred(Math.min(4, n), 237, 24, 544, 356, 64, 1792), zones: { TITLE: R(64, 180, 1792, 340) } };
+    case 'lineup':
+    case 'bracket':
+    case 'board':
+      return { tiles: [], zones: { F: STAGE } };
+    case 'champ':
+      return { tiles: [R(64, 180, 560, 720)], zones: { HERO: R(656, 180, 1200, 720) } };
+    case 'soon':
+      return { tiles: [], zones: { L4: R(0, 0, W, 964) } };
+  }
+}
+
+export const lerpRect = (a: Rect, b: Rect, t: number): Rect => ({
+  x: a.x + (b.x - a.x) * t,
+  y: a.y + (b.y - a.y) * t,
+  w: a.w + (b.w - a.w) * t,
+  h: a.h + (b.h - a.h) * t,
+});
