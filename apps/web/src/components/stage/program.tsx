@@ -10,14 +10,18 @@ export function ProgramCanvas({
   onFrame,
   className,
   label = 'The program',
+  canvasRef,
 }: {
   /** read every frame: return the latest input (kept in a ref by the caller, so the loop never restarts) */
   input: () => StageInput | null;
   onFrame?: (d: Decision, log: DirectorLogLine[]) => void;
   className?: string;
   label?: string;
+  /** the canvas itself, for a caller that records it (the host's take) */
+  canvasRef?: React.RefObject<HTMLCanvasElement | null>;
 }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const own = useRef<HTMLCanvasElement>(null);
+  const canvas = canvasRef ?? own;
   const read = useRef(input);
   const report = useRef(onFrame);
   useEffect(() => {
@@ -41,7 +45,7 @@ export function ProgramCanvas({
     };
     void document.fonts?.ready.then(() => (raf = requestAnimationFrame(loop)));
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [canvas]);
   return (
     <canvas
       ref={canvas}

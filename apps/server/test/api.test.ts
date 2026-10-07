@@ -73,6 +73,10 @@ test('a whole room: create → invite → open → accept → join → ready →
     'room.doors',
     'pass.admitted',
     'room.bell',
+    /* the host ends it mid-round: that round's result is written first, so the saved room says what happened */
+    'round.end',
+    'heat.done',
+    'seat.through',
     'room.ended',
   ]);
   for (const e of evs) {
@@ -80,7 +84,7 @@ test('a whole room: create → invite → open → accept → join → ready →
     expect(e.sim, 'Paper is simulated').toBe(true);
   }
   expect(chainIntact(evs), 'the ledger chains').toBe(true);
-  expect((await call('GET', `/v1/rooms/${room.id}/events?after=10`)).body.events.length).toBe(3);
+  expect((await call('GET', `/v1/rooms/${room.id}/events?after=10`)).body.events.length).toBe(evs.length - 10);
 });
 
 test('only the host acts for a room', async () => {
@@ -201,7 +205,7 @@ test('health says what this server has', async () => {
 test('the host edits the contest before the bell; the field and a venue stay fixed; nothing changes after the bell', async () => {
   const { call } = await makeApp();
   const { room, hostToken: H } = (
-    await call('POST', '/v1/rooms', { name: 'Thursday Open', play: 'paper', size: 4, sponsor: 'Acme' })
+    await call('POST', '/v1/rooms', { name: 'Thursday Open', play: 'paper', size: 4, sponsor: 'Acme', hostPlays: true })
   ).body;
   expect(room.sponsor).toEqual({ name: 'Acme' });
   expect((await call('PATCH', `/v1/rooms/${room.id}`, { name: 'Friday Open' })).status, 'only the host').toBe(403);

@@ -184,7 +184,8 @@ export async function runShow(d: SimDriver, o: SimOptions) {
         `${((d.now() - t0) / 1000).toFixed(0).padStart(5)} s · ${c.segment.kind === 'round' ? 'round · ' + c.segment.label : c.segment.label}${c.segment.kind === 'round' ? '' : ' · fills in that round ' + seen.fills}`,
       );
     }
-    if (c.segment.kind === 'break' && c.awaitingHost) {
+    /* breaks run to their time on their own; the simulated host starts each next heat a little sooner */
+    if (c.segment.kind === 'break') {
       breakSince ??= d.now();
       if (d.now() - breakSince >= o.breakMs) {
         breakSince = null;

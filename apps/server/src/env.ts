@@ -1,4 +1,4 @@
-// The server's settings, checked once at boot. Values come from the environment only (Railway variables in production,
+// The server's settings, checked once at boot. Values come from the environment only (the host's variables in production,
 // apps/server/.env locally); nothing secret is ever sent to a browser.
 import { z } from 'zod';
 
@@ -56,21 +56,20 @@ const schema = z
     ED_ROOMS_PER_HOUR: positiveInt(20),
     ED_PASSES_PER_HOUR: positiveInt(150),
     ED_NO_LIMITS: flag,
-    /** How many proxies sit in front of the server (Railway: 1). The caller's address is read past exactly that many hops. */
+    /** the bell's on-air countdown before round one, in seconds (V7: 15). Default 15, and 0 in tests (they ring now). */
+    ED_BELL_COUNTDOWN_SEC: z.coerce.number().int().min(0).max(120).optional(),
+    /** How many proxies sit in front of the server (Render: 1). The caller's address is read past exactly that many hops. */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
 
     SENTRY_DSN: optionalUrl,
 
-    /* ---- Track A · M2 ---- */
     /** Paper's prices. phoenix: Phoenix's live book (rehearsal prices only before the bell, while Phoenix can't be
      *  reached) · rehearsal: rehearsal prices throughout (local runs, demos, the simulation). Default: phoenix, except
      *  in tests (rehearsal). */
     ED_PAPER_FEED: z.enum(['phoenix', 'rehearsal']).optional(),
     /** Jupiter's price API key for the independent price check (keyless works at a low rate). */
     JUPITER_API_KEY: z.string().optional(),
-    /* ---- end Track A · M2 ---- */
 
-    /* ---- Track A · M5 ---- */
     /** Cloudflare R2: where Egress writes the HLS stream and the MP4 recordings. */
     R2_ACCOUNT_ID: z.string().optional(),
     R2_ACCESS_KEY: z.string().optional(),
@@ -80,7 +79,6 @@ const schema = z
     R2_PUBLIC_URL: optionalUrl,
     /** how long the broadcast runs after the show ends, so the result and the champion air (seconds) */
     ED_BROADCAST_TAIL_SEC: z.coerce.number().int().min(0).max(600).default(30),
-    /* ---- end Track A · M5 ---- */
   })
   .superRefine((e, ctx) => {
     if (e.NODE_ENV !== 'production') return;
@@ -99,9 +97,10 @@ const schema = z
       ctx.addIssue({ code: 'custom', path: ['APP_ORIGIN'], message: 'APP_ORIGIN must be https in production' });
   });
 
-export type Env = Omit<z.infer<typeof schema>, 'ED_MAIL_OUTBOX'> & {
+export type Env = Omit<z.infer<typeof schema>, 'ED_MAIL_OUTBOX' | 'ED_BELL_COUNTDOWN_SEC'> & {
   ROOM_SIGNING_SECRET: string;
   ED_MAIL_OUTBOX: boolean;
+  ED_BELL_COUNTDOWN_SEC: number;
 };
 
 const DEV_SECRET = 'dev-only-room-signing-secret-never-for-deploys-0001';
@@ -116,6 +115,7 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
   return {
     ...e,
     ROOM_SIGNING_SECRET: e.ROOM_SIGNING_SECRET ?? DEV_SECRET,
+    ED_BELL_COUNTDOWN_SEC: e.ED_BELL_COUNTDOWN_SEC ?? (e.NODE_ENV === 'test' ? 0 : 15),
     ED_MAIL_OUTBOX: e.ED_MAIL_OUTBOX
       ? e.ED_MAIL_OUTBOX === '1' || e.ED_MAIL_OUTBOX === 'true'
       : e.NODE_ENV === 'development',

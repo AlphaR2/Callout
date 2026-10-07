@@ -660,7 +660,11 @@ export function venueService(
   }
 
   return {
-    list: () => Object.values(REG).map(pub),
+    /* the test venue is a developer tool: listed only where it runs (locally, or a server that sets its address) */
+    list: () =>
+      Object.values(REG)
+        .filter((v) => !v.dev || v.status === 'ready')
+        .map(pub),
     get,
     of,
     link,

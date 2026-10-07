@@ -11,7 +11,7 @@ export interface JobQueue {
   /** register the worker for a queue (before start) */
   work<T extends object>(name: string, handler: JobHandler<T>): void;
   start(): Promise<void>;
-  /** `delaySec` (Track A · M5): run it no sooner than this many seconds from now */
+  /** `delaySec`: run it no sooner than this many seconds from now */
   send<T extends object>(name: string, data: T, opts?: { delaySec?: number }): Promise<void>;
   /** wait for every job sent so far (inline only; pg-boss returns at once) */
   drain(): Promise<void>;

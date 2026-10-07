@@ -1,0 +1,495 @@
+'use client';
+// The founder's live console (V7 at tag v7-final: ed-producer.js PED.build, reshaped by ed-rail R231 and ed-minimal
+// R225), on the rework's server. One screen, no page scroll:
+//   the HUD band · PROGRAM with its badge and the take · the 1920×1080 program · the timeline · the bell bar · the dock
+// and the rail on the right (Show, Watch, Seats, Director, Terminal), each opening a sheet. Go live, the doors, the
+// bell and every round run from here.
+import type { Decision, DirectorLogLine, StageInput } from '@earnduel/stage';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { describe, useRoomEvents } from '@/components/show/activity';
+import { ProgramCanvas } from '@/components/stage/program';
+import { useTrackVideos } from '@/components/stage/track-videos';
+import { Button } from '@/components/ui/button';
+import { CopyField } from '@/components/ui/copy-field';
+import { Modal } from '@/components/ui/sheet';
+import { toast } from '@/components/ui/toast';
+import { HostVideoRoom, useHostVideo } from '@/components/video/seat-grid';
+import { api, bearer, data, messageOf } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { stageInput } from '@/lib/stage-input';
+import { BroadcastPanel } from '../broadcast-panel';
+import { HostTerminal } from '../host-terminal';
+import { useHostRoom } from '../host-room';
+import { DirectorSheet, type DirectorTab } from './director-sheet';
+import { Dock } from './dock';
+import { DoorsBar, chipsOf } from './doors-bar';
+import { Hud } from './hud';
+import { mmss } from './led7';
+import { model, useNow } from './model';
+import { Rail, RailSheet, type RailItem, type RailKey } from './rail';
+import { SeatsSheet } from './seats-sheet';
+import { ShowSheet } from './show-sheet';
+import { useTake } from './take';
+import { Timeline } from './timeline';
+import './producer.css';
+
+export function Producer({ onFinished }: { onFinished(): void }) {
+  const { room, token } = useHostRoom();
+  return (
+    <HostVideoRoom room={room} hostToken={token}>
+      <Console onFinished={onFinished} />
+    </HostVideoRoom>
+  );
+}
+
+function Console({ onFinished }: { onFinished(): void }) {
+  const qc = useQueryClient();
+  const { room, token, live, send, refresh, put } = useHostRoom();
+  const wall = useNow(500);
+  const m = useMemo(() => model(room, live, wall), [room, live, wall]);
+  const take = useTake();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [sheet, setSheet] = useState<RailKey | null>(null);
+  const [tab, setTab] = useState<DirectorTab>('director');
+  const [focus, setFocus] = useState<string | null>(null);
+  const [terminal, setTerminal] = useState(false);
+  const [ending, setEnding] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [onAir, setOnAir] = useState<Decision | null>(null);
+  const [log, setLog] = useState<DirectorLogLine[]>([]);
+  const plays = !!room.hostPlays && room.play === 'paper';
+  const H = bearer(token);
+
+  /* the timeline's middle: the latest thing that happened, or V7's quiet line */
+  const events = useRoomEvents(room.id);
+  const mid = useMemo(() => {
+    for (let i = events.length - 1; i >= 0; i--) {
+      const d = describe(events[i]!, room);
+      if (d) return d.text.toUpperCase();
+    }
+    return 'THE DESK IS QUIET';
+  }, [events, room]);
+
+  /* what the server tells the host (a seat left, dropped, locked, is back): said once, as it happens */
+  const told = useRef(0);
+  useEffect(() => {
+    const fresh = live.notices.slice(told.current);
+    told.current = live.notices.length;
+    for (const n of fresh) {
+      if (/left|dropped|locked/.test(n.kind)) toast.error(n.text);
+      else toast.info(n.text);
+    }
+  }, [live.notices]);
+
+  /* the show is over: V7's line, once */
+  const saidOver = useRef(false);
+  useEffect(() => {
+    if (m.phase === 'done' && !saidOver.current) {
+      saidOver.current = true;
+      toast.info('THE SHOW IS OVER', 'End it from the session card. The take is saved when you do.');
+    }
+  }, [m.phase]);
+
+  async function act(key: string, fn: () => Promise<unknown>, ok?: string) {
+    setBusy(key);
+    try {
+      await fn();
+      if (ok) toast.ok(ok);
+      await refresh();
+    } catch (e) {
+      toast.error('That did not work', messageOf(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+  const goLive = () =>
+    act(
+      'golive',
+      async () => put((await data(api.doors({ params: { id: room.id }, body: {}, extraHeaders: H }), 200)).room),
+      'ON AIR · THE DOORS ARE OPEN · RING THE BELL WHEN EVERYONE IS IN',
+    );
+  /* the bell, from the slider: the same rule as the Ring the bell button (everyone in, or the host chooses Ring anyway) */
+  const ringBell = () => {
+    const out = chipsOf(room).filter((c) => !c.ok);
+    if (out.length) {
+      toast.info(
+        `${out.length} not in yet`,
+        `Let them in, or use Ring anyway on the bell bar to start without ${out.length > 1 ? 'them' : out[0]!.name}.`,
+      );
+      return;
+    }
+    void act(
+      'ring',
+      async () => put((await data(api.ring({ params: { id: room.id }, body: {}, extraHeaders: H }), 200)).room),
+      'THE BELL RINGS IN 15 S · ROUND ONE NEXT',
+    );
+  };
+  const offAir = () => {
+    if (m.phase === 'doors' || m.phase === 'countdown')
+      void act(
+        'close',
+        async () => put((await data(api.closeDoors({ params: { id: room.id }, body: {}, extraHeaders: H }), 200)).room),
+        'DOORS CLOSED · OFF AIR · NOTHING STARTED',
+      );
+    else setEnding(true);
+  };
+  const hold = {
+    can: (m.phase === 'live' || m.phase === 'held') && live.status === 'open',
+    held: m.phase === 'held',
+    toggle: () =>
+      void send(m.phase === 'held' ? 'resume' : 'pause', {}).catch((e) =>
+        toast.error('The clock did not take it', e instanceof Error ? e.message : undefined),
+      ),
+  };
+  /* Ending the event is the server's act (it closes the round flat, writes the result, ends the room and closes the video
+     room); this page only asks, then shows what the server says. Then the host leaves: the take is finished and saved,
+     the camera, mic and screen stop (the producer unmounts), and the result page opens from the saved room. */
+  async function endEvent() {
+    setBusy('end');
+    try {
+      put((await data(api.close({ params: { id: room.id }, body: { why: 'host' }, extraHeaders: H }), 200)).room);
+      setEnding(false);
+      leave();
+    } catch (e) {
+      toast.error('Could not end the event', messageOf(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+  /* the session bar's End the show (a show that finished on its own): ask the server to close it out (a no-op if it is
+     already ended, but it also closes the video room), then leave */
+  async function endShow() {
+    setBusy('end');
+    try {
+      put((await data(api.close({ params: { id: room.id }, body: { why: 'host' }, extraHeaders: H }), 200)).room);
+    } catch {
+      /* already over on the server: leaving is still right */
+    }
+    setBusy(null);
+    leave();
+  }
+  /* leave: finish and save the take (if one was running or is waiting), then hand over to the result page */
+  const [leaving, setLeaving] = useState(false);
+  function leave() {
+    setLeaving(true);
+    if (take.recording) take.stop();
+  }
+  useEffect(() => {
+    if (!leaving || take.recording) return;
+    if (take.ready && !take.saved) take.save(room.name);
+    void qc.invalidateQueries({ queryKey: ['host-room'] });
+    onFinished();
+  }, [leaving, take, room.name, onFinished, qc]);
+
+  const waiting = room.passes.filter(
+    (p) => p.status === 'ready' && !p.left && (!p.admit || p.admit.state === 'waiting'),
+  ).length;
+  const seated = chipsOf(room).filter((c) => c.ok).length;
+  const watch = typeof window !== 'undefined' && room.links?.watch ? window.location.origin + room.links.watch : null;
+
+  const rail: RailItem[] = [
+    {
+      k: 'show',
+      label: 'Show',
+      status: m.phase === 'doors' ? 'Ring' : m.phase === 'countdown' ? `Round ${mmss(m.left ?? 0)}` : m.led.text,
+      ...(m.phase === 'doors'
+        ? { state: 'doors' as const, badge: 'doors' as const }
+        : m.phase === 'countdown'
+          ? { state: 'bell' as const, badge: 'bell' as const }
+          : m.phase === 'live' || m.phase === 'break' || m.phase === 'held'
+            ? { state: 'live' as const, badge: 'live' as const }
+            : {}),
+      on: sheet === 'show',
+    },
+    {
+      k: 'watch',
+      label: 'Watch',
+      status: m.phase === 'live' || m.phase === 'break' || m.phase === 'held' ? 'Live' : '',
+      on: sheet === 'watch',
+    },
+    {
+      k: 'seats',
+      label: 'Seats',
+      status: waiting ? `${waiting} waiting` : `${seated}/${room.size}`,
+      ...(waiting ? { badge: 'doors' as const } : {}),
+      on: sheet === 'seats',
+    },
+    {
+      k: 'director',
+      label: 'Director',
+      status: live.director?.mode === 'manual' ? 'Manual' : 'Auto',
+      on: sheet === 'director',
+    },
+    ...(plays ? [{ k: 'term' as const, label: 'Terminal', status: 'Trade', on: terminal }] : []),
+  ];
+
+  const doorsBar = (inRail: boolean) => (
+    <DoorsBar
+      room={room}
+      token={token}
+      m={m}
+      refresh={refresh}
+      openSeats={(id) => {
+        setFocus(id ?? null);
+        setSheet('seats');
+      }}
+      onEnd={endShow}
+      goLive={() => void goLive()}
+      inRail={inRail}
+    />
+  );
+
+  return (
+    <>
+      <main id="main" className="pd" aria-label="The console">
+        <Hud room={room} rows={m.rows} book={live.book?.rows ?? []} onAir={live.director?.onAir ?? null} />
+        <div className="pd-pgmh">
+          <b>PROGRAM</b>
+          {take.recording ? (
+            <span className="pd-badge live">
+              <i />
+              REC
+            </span>
+          ) : m.phase === 'standby' ? (
+            <span className="pd-badge">STANDBY</span>
+          ) : m.phase === 'done' ? (
+            <span className="pd-badge">OFF AIR</span>
+          ) : (
+            <span className="pd-badge live">
+              <i />
+              ON AIR
+            </span>
+          )}
+          <span className="pd-spec">1920×1080 · 30 fps{take.since ? ` · ${mmss(wall - take.since)}` : ''}</span>
+          {(take.recording || take.ready) && (
+            <span className="pd-take">
+              THE TAKE · {room.name.toUpperCase()}
+              {take.ready && <button onClick={() => take.save(room.name)}>Save the take</button>}
+            </span>
+          )}
+          {plays && (
+            <button className="pd-desk" onClick={() => setTerminal(true)} title="Your own Paper desk: only you see it">
+              <b>PAPER DESK</b> HOST ONLY · NOT ON AIR
+            </button>
+          )}
+        </div>
+        <div className="pd-row">
+          <div className={cn('pd-mon', m.phase !== 'standby' && m.phase !== 'done' && 'tally')}>
+            <Monitor canvasRef={canvas} setOnAir={setOnAir} setLog={setLog} />
+          </div>
+        </div>
+        <Timeline room={room} m={m} mid={mid} />
+        {m.phase === 'standby' || m.phase === 'doors' || m.phase === 'countdown' || m.phase === 'done'
+          ? doorsBar(false)
+          : null}
+        <Dock
+          roomId={room.id}
+          phase={m.phase}
+          take={take}
+          record={() => (take.recording ? take.stop() : take.start(canvas.current))}
+          onEnd={() => setEnding(true)}
+          onStandings={() => {
+            setTab('room');
+            setSheet('director');
+          }}
+        />
+      </main>
+
+      <Rail
+        items={rail}
+        onOpen={(k) => {
+          if (k === 'term') return setTerminal(true);
+          setFocus(null);
+          setSheet((s) => (s === k ? null : k));
+        }}
+      />
+
+      <RailSheet
+        open={sheet === 'show'}
+        onClose={() => setSheet(null)}
+        k="show"
+        title="Show"
+        sub="Clock · go live · the bell"
+      >
+        <ShowSheet
+          room={room}
+          m={m}
+          seated={seated}
+          rec={take.since ? mmss(wall - take.since) : null}
+          goLive={() => void goLive()}
+          ring={ringBell}
+          offAir={offAir}
+          hold={hold}
+          doorsBar={doorsBar(true)}
+          face={
+            plays ? (
+              <div className="pd-seg" role="group" aria-label="You host">
+                <span>YOU HOST</span>
+                <button aria-pressed={!terminal} onClick={() => setTerminal(false)}>
+                  Console
+                </button>
+                <button aria-pressed={terminal} onClick={() => setTerminal(true)}>
+                  Desk
+                </button>
+              </div>
+            ) : null
+          }
+        />
+      </RailSheet>
+
+      <RailSheet
+        open={sheet === 'watch'}
+        onClose={() => setSheet(null)}
+        k="watch"
+        title="Watch link"
+        sub="The public link and the broadcast"
+      >
+        <section className="pd-card">
+          <header>
+            <b>Watch link</b>
+            <span className="pd-k" style={{ color: 'var(--ed-brand-signal)' }}>
+              Instant · starts at your bell
+            </span>
+          </header>
+          {watch ? (
+            <>
+              <CopyField value={watch} label="Watch link" />
+              <Button asChild size="sm">
+                <a href={watch} target="_blank" rel="noreferrer">
+                  Open
+                </a>
+              </Button>
+            </>
+          ) : (
+            <p className="text-[13px] text-ink-300">This room has no watch link.</p>
+          )}
+          <p className="pd-k">Public · read-only · no keys inside</p>
+        </section>
+        <BroadcastPanel room={room} token={token} />
+      </RailSheet>
+
+      <RailSheet
+        open={sheet === 'seats'}
+        onClose={() => setSheet(null)}
+        k="seats"
+        title="Seats"
+        sub="My seat · the lobby"
+      >
+        <SeatsSheet
+          room={room}
+          token={token}
+          rows={m.rows}
+          book={live.book?.rows ?? []}
+          refresh={refresh}
+          openTerminal={plays ? () => setTerminal(true) : null}
+          focus={focus}
+        />
+      </RailSheet>
+
+      <RailSheet
+        open={sheet === 'director'}
+        onClose={() => setSheet(null)}
+        k="director"
+        title="Director"
+        sub="Director · room · seats · ledger · stage"
+      >
+        <DirectorSheet
+          room={room}
+          token={token}
+          live={live}
+          send={send}
+          rows={m.rows}
+          onAir={onAir}
+          log={log}
+          tab={tab}
+          setTab={setTab}
+        />
+      </RailSheet>
+
+      <Modal
+        open={ending}
+        onOpenChange={setEnding}
+        title="End the event for everyone?"
+        description="Trading stops, the standings as they are now are the result, and the broadcast closes."
+        actions={
+          <>
+            <Button variant="ghost" onClick={() => setEnding(false)}>
+              Keep going
+            </Button>
+            <Button variant="danger" loading={busy === 'end'} onClick={endEvent}>
+              End event
+            </Button>
+          </>
+        }
+      />
+
+      {terminal && plays && <HostTerminal room={room} token={token} onBack={() => setTerminal(false)} />}
+    </>
+  );
+}
+
+/** the program as it airs: the stage renderer over the seats' cameras (when video is up) */
+function Monitor({
+  canvasRef,
+  setOnAir,
+  setLog,
+}: {
+  canvasRef: React.RefObject<HTMLCanvasElement | null>;
+  setOnAir(d: Decision): void;
+  setLog(l: DirectorLogLine[]): void;
+}) {
+  const { connected } = useHostVideo();
+  return connected ? (
+    <WithVideo canvasRef={canvasRef} setOnAir={setOnAir} setLog={setLog} />
+  ) : (
+    <Program canvasRef={canvasRef} setOnAir={setOnAir} setLog={setLog} videos={noVideos} speaking={none} />
+  );
+}
+const empty = new Map<string, HTMLVideoElement>();
+const noVideos = () => empty;
+const none = new Set<string>();
+function WithVideo(p: {
+  canvasRef: React.RefObject<HTMLCanvasElement | null>;
+  setOnAir(d: Decision): void;
+  setLog(l: DirectorLogLine[]): void;
+}) {
+  const { videos, speaking } = useTrackVideos();
+  return <Program {...p} videos={videos} speaking={speaking} />;
+}
+function Program({
+  canvasRef,
+  setOnAir,
+  setLog,
+  videos,
+  speaking,
+}: {
+  canvasRef: React.RefObject<HTMLCanvasElement | null>;
+  setOnAir(d: Decision): void;
+  setLog(l: DirectorLogLine[]): void;
+  videos: () => Map<string, HTMLVideoElement>;
+  speaking: Set<string>;
+}) {
+  const { room, live } = useHostRoom();
+  const latest = useRef({ room, live, speaking });
+  useEffect(() => {
+    latest.current = { room, live, speaking };
+  });
+  const input = useCallback((): StageInput => {
+    const l = latest.current;
+    return stageInput(l.room, l.live, videos(), l.speaking);
+  }, [videos]);
+  const last = useRef<{ layout: string; reason: string; n: number }>({ layout: '', reason: '', n: 0 });
+  return (
+    <ProgramCanvas
+      input={input}
+      canvasRef={canvasRef}
+      label="The program as it airs"
+      onFrame={(d, l) => {
+        if (d.layout !== last.current.layout || d.reason !== last.current.reason) setOnAir(d);
+        if (l.length !== last.current.n) setLog(l.slice(-40));
+        last.current = { layout: d.layout, reason: d.reason, n: l.length };
+      }}
+    />
+  );
+}

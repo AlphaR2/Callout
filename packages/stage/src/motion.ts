@@ -16,6 +16,5 @@ export const easePunch = (t: number) => {
     c3 = c1 + 1;
   return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
 };
-export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** progress of a move that started at `from` and lasts `ms` */
 export const since = (now: number, from: number, ms: number) => clamp01((now - from) / ms);

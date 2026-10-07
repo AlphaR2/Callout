@@ -15,6 +15,7 @@ import {
   LIVE_CHANNELS,
   type LiveAck,
   type LiveChannel,
+  type Heat,
   type LiveCommand,
   type LiveHello,
   type LiveRole,
@@ -24,6 +25,7 @@ import {
   SEAT_COMMANDS,
   type ServerMessage,
   type StandingRow,
+  type BookState,
   type StandingsState,
 } from '@earnduel/contract';
 import { createPaper, DEFAULT_SYMBOLS, type Op, type Paper, type PaperEvent, type Snapshot } from '@earnduel/paper';
@@ -251,6 +253,7 @@ export class RoomActor {
         room: conn.role === 'host' ? this.room : this.d.rooms.view(this.room, 'viewer'),
         markets: this.markets(now, 720),
         standings: this.standings(now),
+        book: conn.role === 'host' ? this.book(now) : null,
         account: conn.role === 'seat' && conn.seat ? this.account(conn.seat, now) : null,
         director: conn.role === 'host' || conn.role === 'stage' ? { ...this.director.state } : null,
         cues: conn.role === 'host' || conn.role === 'stage' ? this.director.live(now) : [],
@@ -300,6 +303,13 @@ export class RoomActor {
   }
   private seatName(code: string) {
     return this.room.seats.find((s) => s.code === code)?.name ?? code;
+  }
+  /** the host's HUD figures per seat (Paper: from the engine; a venue keeps its own accounts, so none) */
+  book(now = this.d.clock()): BookState {
+    const rows: BookState['rows'] = this.engine?.tag
+      ? this.engine.standings().map((r) => ({ seat: r.seat, equity: r.equity, positions: r.positions, risk: r.risk }))
+      : [];
+    return { heat: this.engine?.tag ?? null, rows, at: now };
   }
   standings(now = this.d.clock()): StandingsState {
     if (this.engine?.tag) {
@@ -459,7 +469,7 @@ export class RoomActor {
         this.notice({ to: 'host' }, 'ready', `${name(seat)} is ready${data.again ? ' again' : ''}`, seat);
         break;
       case 'seat.media': {
-        /* Track A · M4: the video connection, as LiveKit reports it */
+        /* the video connection, as LiveKit reports it */
         const was = data.was as string | null;
         if (data.state === 'left' && was !== 'left')
           this.notice({ to: 'host' }, 'video.left', `${name(seat)} left the video`, seat);
@@ -608,6 +618,7 @@ export class RoomActor {
     this.engine?.tick(now);
     this.director.tick(now);
     this.checkRound(now);
+    this.checkBell(now);
     this.flushMarkets(now);
     this.flushAccounts(now);
     this.flushStandings(now);
@@ -628,6 +639,18 @@ export class RoomActor {
     }
   }
 
+  /** the bell's countdown or a break ran out: the next bell rings on its own (V7: the wall countdown is the truth) */
+  private ringing = false;
+  private checkBell(now: number) {
+    const at = this.room.nextBellAt;
+    if (this.ringing || !at || now < at || !['doors', 'break'].includes(this.room.state)) return;
+    this.ringing = true;
+    void this.d.rooms
+      .ring(this.room.id)
+      .catch((e) => this.d.log.error({ err: e, room: this.room.id }, 'the bell'))
+      .finally(() => (this.ringing = false));
+  }
+
   /** the round's time is up: close it flat, then hand its standings to the room service for the cut */
   private checkRound(now: number) {
     if (this.ending || this.room.state !== 'live') return;
@@ -637,23 +660,42 @@ export class RoomActor {
     this.ending = true;
     void (async () => {
       try {
-        let rows: Array<{ seat: string; net: number; locked?: boolean }> = [];
-        if (this.engine) {
-          if (this.engine.tag === heat.id) {
-            this.engine.endBout();
-            rows = this.engine.standings().map((x) => ({ seat: x.seat, net: x.net, locked: x.locked }));
-          }
-          await this.journal?.flushed();
-          await this.saveSnapshot(true);
-        } else if (this.room.play === 'canvas')
-          rows = this.board.filter((x) => x.seat).map((x) => ({ seat: x.seat!, net: x.net, locked: x.held }));
-        await this.d.rooms.endRound(this.room.id, heat.id, rows);
+        await this.d.rooms.endRound(this.room.id, heat.id, await this.closeRound(heat));
       } catch (e) {
         this.d.log.error({ err: e, room: this.room.id }, 'end of round');
       } finally {
         this.ending = false;
       }
     })();
+  }
+
+  /** Close a round flat: the engine's bout ends (every position closed at the market), its journal and snapshot are
+   *  written, and the standings come back, best first. A venue room reads its board instead. */
+  private async closeRound(heat: Heat): Promise<Array<{ seat: string; net: number; locked?: boolean }>> {
+    let rows: Array<{ seat: string; net: number; locked?: boolean }> = [];
+    if (this.engine) {
+      if (this.engine.tag === heat.id) {
+        this.engine.endBout();
+        rows = this.engine.standings().map((x) => ({ seat: x.seat, net: x.net, locked: x.locked }));
+      }
+      await this.journal?.flushed();
+      await this.saveSnapshot(true);
+    } else if (this.room.play === 'canvas')
+      rows = this.board.filter((x) => x.seat).map((x) => ({ seat: x.seat!, net: x.net, locked: x.held }));
+    return rows;
+  }
+
+  /** The host ends the event: whatever round is on is closed out flat and its standings handed back for the room to
+   *  write as the result (empty when nothing is trading). */
+  async closeOutForEnd(): Promise<Array<{ seat: string; net: number; locked?: boolean }>> {
+    const heat = liveHeat(this.room);
+    if (!heat || this.ending) return [];
+    this.ending = true;
+    try {
+      return await this.closeRound(heat);
+    } finally {
+      this.ending = false;
+    }
   }
 
   private flushMarkets(now: number) {
@@ -699,7 +741,15 @@ export class RoomActor {
     if (key === this.lastStandings) return;
     this.lastStandings = key;
     this.push('standings', s);
+    /* the host's figures ride with it (the host only), when they changed */
+    const b = this.book(now);
+    const bkey = JSON.stringify({ ...b, at: 0 });
+    if (bkey !== this.lastBook) {
+      this.lastBook = bkey;
+      this.push('book', b, { to: 'host' });
+    }
   }
+  private lastBook = '';
 
   /** write the engine's snapshot (at most one write at a time) */
   async saveSnapshot(force = false): Promise<void> {

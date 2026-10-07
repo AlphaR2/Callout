@@ -1,0 +1,74 @@
+'use client';
+// V7's HUD band (#pdHud #v2band, ed-producer.js paintBand): the whole room while the stage is on program, the seat's
+// own book while a seat is. Every number is the standings channel's: realised P&L (what ranks), open, fills, and the
+// open notional (AT RISK). A seat's chart is never shown here (R270): only its numbers, as V7's band did.
+import { Monitor } from 'lucide-react';
+import type { BookRow, Room, StandingRow } from '@earnduel/contract';
+import { initials, signed, toneOf, usd } from './model';
+
+function Cell({ k, v, cls }: { k: string; v: string; cls?: string }) {
+  return (
+    <span>
+      {k}
+      <b className={cls}>{v}</b>
+    </span>
+  );
+}
+
+export function Hud({
+  room,
+  rows,
+  book,
+  onAir,
+}: {
+  room: Room;
+  rows: StandingRow[];
+  book: BookRow[];
+  onAir: string | null;
+}) {
+  const seat = onAir ? rows.find((r) => r.seat === onAir) : undefined;
+  const b = (code: string) => book.find((x) => x.seat === code);
+  if (seat) {
+    const bk = b(seat.seat);
+    /* V7's RETURN / RISK: what the seat has made, over what it has open */
+    const ret = bk?.risk ? (seat.net + seat.open) / bk.risk : null;
+    return (
+      <div className="pd-hud" aria-label={`On program: ${seat.name}`}>
+        <span className="who">
+          <i>{initials(seat.name)}</i>
+          <span>
+            {seat.name.split(/\s+/)[0]!.toUpperCase()}
+            <em>#{seat.rank}</em>
+          </span>
+        </span>
+        <Cell k="BALANCE" v={bk ? usd(bk.equity) : '—'} />
+        <Cell k="OPEN" v={bk?.positions ? `${bk.positions} · ${signed(seat.open)}` : '—'} cls={toneOf(seat.open)} />
+        <Cell k="P&L" v={seat.fills ? signed(seat.net) : '—'} cls={toneOf(seat.net)} />
+        <Cell k="FILLS" v={String(seat.fills)} />
+        <Cell k="AT RISK" v={bk ? usd(bk.risk) : '—'} />
+        <Cell k="RETURN / RISK" v={ret != null ? `${(ret * 100).toFixed(1)}%` : '—'} cls={ret ? toneOf(ret) : ''} />
+      </div>
+    );
+  }
+  const net = rows.reduce((a, r) => a + r.net, 0);
+  const open = book.reduce((a, r) => a + r.positions, 0);
+  const fills = rows.reduce((a, r) => a + r.fills, 0);
+  const known = book.length > 0;
+  const risk = book.reduce((a, r) => a + r.risk, 0);
+  const alive = rows.length ? rows.filter((r) => !r.out).length : 0;
+  return (
+    <div className="pd-hud" aria-label="The room">
+      <span className="who">
+        <i>
+          <Monitor className="size-3.5" aria-hidden />
+        </i>
+        <span>STAGE</span>
+      </span>
+      <Cell k="ROOM P&L" v={fills ? signed(net) : '—'} cls={toneOf(net)} />
+      <Cell k="OPEN" v={open ? String(open) : '—'} />
+      <Cell k="FILLS" v={String(fills)} />
+      <Cell k="AT RISK" v={known ? usd(risk) : '—'} />
+      <Cell k="SEATS IN" v={`${alive} / ${room.size}`} />
+    </div>
+  );
+}

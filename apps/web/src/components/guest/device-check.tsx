@@ -48,10 +48,22 @@ export function DeviceCheck({
     stop();
     setPhase('asking');
     try {
-      const s = await navigator.mediaDevices.getUserMedia({
-        video: cam ? { deviceId: { exact: cam } } : { width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: mic ? { deviceId: { exact: mic } } : true,
-      });
+      let s: MediaStream;
+      try {
+        s = await navigator.mediaDevices.getUserMedia({
+          video: cam ? { deviceId: { exact: cam } } : { width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: mic ? { deviceId: { exact: mic } } : true,
+        });
+      } catch (e) {
+        /* a remembered device that is gone (unplugged, or its id changed): fall back to the browser's own choice
+           once, instead of telling the guest there is no camera when there is one */
+        const n = (e as DOMException)?.name;
+        if (!(cam || mic) || (n !== 'OverconstrainedError' && n !== 'NotFoundError')) throw e;
+        s = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: true,
+        });
+      }
       stream.current = s;
       const v = s.getVideoTracks()[0],
         a = s.getAudioTracks()[0];

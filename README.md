@@ -8,8 +8,10 @@ The plan: [`docs/REWORK-PLAN.md`](docs/REWORK-PLAN.md). Progress and every decis
 
 ```
 apps/web            Next.js 16 (App Router), the client only             → Vercel
-apps/server         Fastify 5: API, realtime, room engine, jobs           → Railway
+apps/server         Fastify 5: API, realtime, room engine, jobs           → Render
 packages/contract   zod + ts-rest: the only coupling between the two
+packages/paper      the Paper engine (run by the server)
+packages/stage      the broadcast stage: drawing and the director
 packages/ui         the --ed-* design tokens and their Tailwind theme
 venues/reference    the test venue (a partner stand-in)
 ```

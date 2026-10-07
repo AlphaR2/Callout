@@ -129,8 +129,6 @@ export function planFromRoom(room: Pick<Room, 'size' | 'drum' | 'heats'>): ShowP
 export const FORMAT_NAME: Record<Play, string> = { paper: 'Paper', floor: 'Open Floor', canvas: 'Venues' };
 
 /** "Solo" or "4 traders". */
-export const fieldWords = (size: number) => (size === 1 ? 'Solo' : size + ' traders');
-
 /**
  * The Paper house rules (V7 PAPERCORE.DEFAULTS at v7-final). One source for the rules people read and for the engine
  * that enforces them, so the two never disagree.

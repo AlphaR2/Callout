@@ -22,7 +22,6 @@ export const displayName = z
   .regex(/^[^<>\u0000-\u001f]*$/, 'no markup');
 /** A ledger chain hash: 64 hex (SHA-256), or 14 hex from the V7 browser's offline ledger. */
 export const chainHashHex = z.string().regex(/^([0-9a-f]{14}|[0-9a-f]{64})$/);
-export const FIELD_SIZES = [1, 2, 4, 8, 16] as const;
 export const fieldSize = z.union([z.literal(1), z.literal(2), z.literal(4), z.literal(8), z.literal(16)]);
 
 export const passStatus = z.enum(['sent', 'opened', 'accepted', 'joined', 'ready', 'revoked']);
@@ -71,7 +70,7 @@ export const book = z
   .strict();
 
 export const seatState = z.enum(['empty', 'joined', 'ready', 'live', 'hold', 'out', 'through', 'left']);
-/** Track A · M4: the seat's video connection, as LiveKit reports it (webhooks). on: connected · left: closed it
+/** the seat's video connection, as LiveKit reports it (webhooks). on: connected · left: closed it
  *  themselves · dropped: the connection was lost. camera/mic: whether that track is published. */
 export const seatMedia = z
   .object({
@@ -92,7 +91,7 @@ export const seat = z
     sim: z.boolean().optional(),
     consent: ms.optional(),
     book: book.optional(),
-    media: seatMedia.optional(), // Track A · M4
+    media: seatMedia.optional(),
   })
   .strict();
 
@@ -180,6 +179,9 @@ export const room = z
     doorsAt: ms.optional(),
     bellAt: ms.optional(),
     endedAt: ms.optional(),
+    /** when the next bell rings on its own: the 15 s countdown after the host rings at the doors, or the end of a
+     *  break (heats follow the schedule, as in V7). Absent: nothing is counting down. */
+    nextBellAt: ms.nullable().optional(),
     /** Any simulated seat, feed or pot. Paper rooms are always sim. */
     sim: z.boolean().optional(),
     seats: z.array(seat).max(17),
@@ -193,7 +195,7 @@ export const room = z
   .strict();
 
 const EVENT_TYPE =
-  /^(room\.(created|doors|bell|break|ended|closed)|desk\.snapshot|seat\.(joined|ready|live|hold|out|through|left|media)|heat\.(doors|bell|done)|round\.(start|hold|end)|order\.(placed|cancelled|rejected)|fill\.(paper|verified|unverified)|pass\.(sent|opened|accepted|joined|ready|revoked|mailed|admitted|sentback)|venue\.(fill|trading)|pot\.settled|sponsor\.paid)$/;
+  /^(room\.(created|doors|countdown|offair|bell|break|ended|closed)|desk\.snapshot|seat\.(joined|ready|live|hold|out|through|left|media)|heat\.(doors|bell|done)|round\.(start|hold|end)|order\.(placed|cancelled|rejected)|fill\.(paper|verified|unverified)|pass\.(sent|opened|accepted|joined|ready|revoked|mailed|admitted|sentback)|venue\.(fill|trading)|pot\.settled|sponsor\.paid)$/;
 
 /** One entry in the room's append-only, hash-chained ledger. hash = SHA-256(prev|seq|at|type|room|JSON(data)). */
 export const ledgerEvent = z

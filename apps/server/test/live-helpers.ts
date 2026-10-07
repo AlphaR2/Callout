@@ -25,7 +25,7 @@ afterEach(async () => {
 });
 
 /** a server on a database the test keeps (so it can "restart" on the same one), with the clock and prices in hand */
-export async function server(database?: Database) {
+export async function server(database?: Database, extra: Record<string, string> = {}) {
   const db = database ?? (await connectPglite());
   const clock = { t: T0 };
   const feed = manualFeed();
@@ -35,6 +35,7 @@ export async function server(database?: Database) {
     ROOM_SIGNING_SECRET: SECRET,
     APP_ORIGIN: APP,
     ED_NO_LIMITS: '1',
+    ...extra,
   });
   const app = await buildApp({ env, database: db, logger: false, clock: () => clock.t, feed, liveTimers: false });
   await app.ready();

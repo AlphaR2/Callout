@@ -1,0 +1,153 @@
+'use client';
+// V7's dock (#pdDock .tbi): Edit contest while nothing has started; the host's Camera, Mic and Screen; Record (the
+// take); End event while the show runs; Settings. A key that is on is tinted green with a dot; Record is red.
+// (L1–L4, the manual layers, come with manual mode.)
+import { useTrackToggle } from '@livekit/components-react';
+import { Camera, Circle, MonitorUp, Mic, Pencil, Settings2, Square } from 'lucide-react';
+import { Track } from 'livekit-client';
+import { DropdownMenu } from 'radix-ui';
+import Link from 'next/link';
+import { toast } from '@/components/ui/toast';
+import { useHostVideo } from '@/components/video/seat-grid';
+import { cn } from '@/lib/cn';
+import type { Phase } from './model';
+import type { Take } from './take';
+
+export function Dock({
+  roomId,
+  phase,
+  take,
+  record,
+  onEnd,
+  onStandings,
+}: {
+  roomId: string;
+  phase: Phase;
+  take: Take;
+  record(): void;
+  onEnd(): void;
+  onStandings(): void;
+}) {
+  const { connected } = useHostVideo();
+  const running = phase === 'live' || phase === 'held' || phase === 'break' || phase === 'countdown';
+  return (
+    <div className="pd-dock" role="toolbar" aria-label="The dock">
+      {(phase === 'standby' || phase === 'doors') && (
+        <>
+          <Link className="tbi" href={`/host/${roomId}/settings`}>
+            <Pencil className="size-[18px]" aria-hidden />
+            <span>Edit contest</span>
+          </Link>
+          <span className="div" aria-hidden />
+        </>
+      )}
+      {connected ? <MediaKeys /> : <OffKeys />}
+      <button
+        className={cn('tbi rec', take.recording && 'on')}
+        aria-pressed={take.recording}
+        disabled={!take.supported}
+        title={take.supported ? 'Record the program in this browser' : 'This browser cannot record'}
+        onClick={record}
+      >
+        {take.recording ? (
+          <Square className="size-[18px]" aria-hidden />
+        ) : (
+          <Circle className="size-[18px]" aria-hidden />
+        )}
+        <span>{take.recording ? 'Recording' : 'Record'}</span>
+      </button>
+      {running && (
+        <button className="tbi end" onClick={onEnd}>
+          <Square className="size-[18px]" aria-hidden />
+          <span>End event</span>
+        </button>
+      )}
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger className="tbi">
+          <Settings2 className="size-[18px]" aria-hidden />
+          <span>Settings</span>
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content
+            side="top"
+            sideOffset={8}
+            className="z-[var(--ed-z-modal)] min-w-48 rounded-xl border border-ink-700 bg-ink-900 p-1.5 shadow-2xl"
+          >
+            <DropdownMenu.Label className="ed-label-mono px-2.5 py-1.5 text-ink-500">TOOLS</DropdownMenu.Label>
+            <DropdownMenu.Item asChild>
+              <Link
+                href="/"
+                className="block rounded-lg px-2.5 py-2 text-[14px] outline-none data-[highlighted]:bg-ink-800"
+              >
+                Contests
+              </Link>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item
+              onSelect={onStandings}
+              className="cursor-pointer rounded-lg px-2.5 py-2 text-[14px] outline-none data-[highlighted]:bg-ink-800"
+            >
+              Standings
+            </DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+    </div>
+  );
+}
+
+function MediaKeys() {
+  const cam = useTrackToggle({ source: Track.Source.Camera });
+  const mic = useTrackToggle({ source: Track.Source.Microphone });
+  const screen = useTrackToggle({ source: Track.Source.ScreenShare });
+  const flip = (t: { toggle: () => unknown }, what: string) =>
+    void Promise.resolve(t.toggle()).catch(() =>
+      toast.error(`Your ${what} could not start`, `Allow the ${what} in the browser and try again.`),
+    );
+  return (
+    <>
+      <button className={cn('tbi', cam.enabled && 'on')} aria-pressed={cam.enabled} onClick={() => flip(cam, 'camera')}>
+        <Camera className="size-[18px]" aria-hidden />
+        <span>Camera</span>
+      </button>
+      <button
+        className={cn('tbi', mic.enabled && 'on')}
+        aria-pressed={mic.enabled}
+        onClick={() => flip(mic, 'microphone')}
+      >
+        <Mic className="size-[18px]" aria-hidden />
+        <span>Mic</span>
+      </button>
+      <button
+        className={cn('tbi', screen.enabled && 'on')}
+        aria-pressed={screen.enabled}
+        onClick={() => flip(screen, 'screen share')}
+      >
+        <MonitorUp className="size-[18px]" aria-hidden />
+        <span>Screen</span>
+      </button>
+    </>
+  );
+}
+
+/** video is not set up on this server (or still connecting): the keys are there, and say why they do nothing */
+function OffKeys() {
+  const { why } = useHostVideo();
+  const t = why ?? 'Connecting video…';
+  return (
+    <>
+      {[
+        [Camera, 'Camera'],
+        [Mic, 'Mic'],
+        [MonitorUp, 'Screen'],
+      ].map(([Icon, label]) => {
+        const I = Icon as typeof Camera;
+        return (
+          <button key={label as string} className="tbi" disabled title={t}>
+            <I className="size-[18px]" aria-hidden />
+            <span>{label as string}</span>
+          </button>
+        );
+      })}
+    </>
+  );
+}

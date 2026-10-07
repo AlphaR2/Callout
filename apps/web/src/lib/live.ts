@@ -1,7 +1,7 @@
 'use client';
 // The live socket (packages/contract/src/live.ts): one per page, per room. The server pushes state on channels; this
 // keeps the latest of each, answers commands with acks, reconnects with backoff and resumes after the last frame.
-// Until the server speaks the live protocol (Track A, M2) the socket reports `unavailable` and pages fall back to REST.
+// A server that cannot be reached leaves the socket `unavailable`: pages fall back to REST and it keeps trying, slowly.
 import { useEffect, useMemo } from 'react';
 import { createStore, useStore, type StoreApi } from 'zustand';
 import {
@@ -18,6 +18,7 @@ import {
   type MarketState,
   type Notice,
   type Room,
+  type BookState,
   type StandingsState,
 } from '@earnduel/contract';
 import { API_URL } from './api';
@@ -35,6 +36,8 @@ export interface LiveState {
   room: Room | null;
   markets: Record<string, MarketState>;
   standings: StandingsState | null;
+  /** the host's HUD figures per seat (the host's socket only) */
+  book: BookState | null;
   account: AccountState | null;
   cues: Cue[];
   /** the server director's state (host and stage) */
@@ -61,6 +64,7 @@ const empty = (): LiveState => ({
   room: null,
   markets: {},
   standings: null,
+  book: null,
   account: null,
   cues: [],
   director: null,
@@ -136,6 +140,7 @@ export function connectLive(roomId: string, token: string): LiveHandle {
           room: m.snapshot.room,
           markets,
           standings: m.snapshot.standings,
+          book: m.snapshot.book,
           account: m.snapshot.account,
           cues: m.snapshot.cues,
           director: m.snapshot.director,
@@ -167,6 +172,9 @@ export function connectLive(roomId: string, token: string): LiveHandle {
             break;
           case 'standings':
             store.setState({ ...base, standings: m.data });
+            break;
+          case 'book':
+            store.setState({ ...base, book: m.data });
             break;
           case 'account':
             store.setState({ ...base, account: m.data });
@@ -211,7 +219,7 @@ export function connectLive(roomId: string, token: string): LiveHandle {
         });
         return;
       }
-      // a server that never accepted the socket does not speak the live protocol yet: stop and let the page use REST
+      // a server that never accepted the socket (down, or not reachable from here): let the page use REST
       if (!everOpened && attempts >= 2) {
         // keep trying, slowly: the page works over REST meanwhile and connects as soon as the server answers
         store.setState({ status: 'unavailable' });
@@ -342,4 +350,3 @@ export function useLive(roomId: string, token: string | null) {
 }
 
 /** The server's "now", corrected for this browser's clock. */
-export const serverNow = (offset: number) => Date.now() + offset;

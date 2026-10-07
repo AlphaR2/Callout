@@ -19,18 +19,14 @@ import { launchService } from './lib/launch';
 import { passEmail } from './lib/passemail';
 import { passPNG, passSVG } from './lib/passcard';
 import { createRoomService } from './services/rooms';
-/* ---- Track A · M2 ---- */
 import type { HostActions } from './engine/actor';
 import { createHub, type Hub } from './engine/hub';
 import { type MarketFeed, phoenixFeed, rehearsalOnlyFeed } from './integrations/phoenix';
 import { registerLive } from './realtime/gateway';
-/* ---- end Track A · M2 ---- */
-import type { LivekitEvent } from './integrations/livekit'; // Track A · M4
-/* ---- Track A · M5 ---- */
+import type { LivekitEvent } from './integrations/livekit';
 import { egressService, type EgressService } from './integrations/egress';
 import { storageService, type StorageService } from './integrations/storage';
 import { broadcastService } from './services/broadcast';
-/* ---- end Track A · M5 ---- */
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -48,16 +44,12 @@ export interface AppOptions {
   livekit?: LivekitService;
   jobs?: JobQueue;
   logger?: boolean;
-  /* ---- Track A · M2 ---- */
   /** Paper's market data (tests hand in a feed they drive) */
   feed?: MarketFeed;
   /** run the engine's heartbeat on a timer (default: on, except in tests, which tick it themselves) */
   liveTimers?: boolean;
-  /* ---- end Track A · M2 ---- */
-  /* ---- Track A · M5 ---- */
   egress?: EgressService;
   storage?: StorageService;
-  /* ---- end Track A · M5 ---- */
 }
 
 const PASS_EMAIL = 'pass-email';
@@ -68,11 +60,9 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   const clock = o.clock ?? Date.now;
   const app = Fastify({
     logger: o.logger === false ? false : { level: env.LOG_LEVEL },
-    /* trust only the proxies in front of us (Railway: one hop); trusting every hop lets a caller fake their address in
-       X-Forwarded-For and walk past the per-address limits */
-    /* trust only the nearest TRUST_PROXY_HOPS proxies (Railway's edge), so a client cannot fake its address with
-       X-Forwarded-For and slip the per-address limits; written as a function because Fastify's types take no number
-       (this is what a number does at runtime: hop i is trusted when i < n) */
+    /* trust only the nearest TRUST_PROXY_HOPS proxies (the host's edge): trusting every hop lets a caller fake their
+       address in X-Forwarded-For and walk past the per-address limits. A function because Fastify's types take no
+       number (this is what a number does at runtime: hop i is trusted when i < n) */
     trustProxy: (_addr: string, hop: number) => hop < env.TRUST_PROXY_HOPS,
     bodyLimit: 64 * 1024,
   });
@@ -311,7 +301,11 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     },
     revoke: async ({ params, request }) => {
       await host(request, params.id);
-      return { status: 200, body: { pass: await rooms.revoke(params.id, params.pass) } };
+      const before = (await rooms.get(params.id)).passes.find((p) => p.id === params.pass);
+      const pass = await rooms.revoke(params.id, params.pass);
+      /* removed: off the video too (their seat token still verifies, but the server refuses them a new video token) */
+      if (before?.seat) await lk.remove(params.id, 'seat:' + before.seat);
+      return { status: 200, body: { pass } };
     },
     admitAll: async ({ params, request }) => {
       await host(request, params.id);
@@ -326,17 +320,15 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     },
     ring: async ({ params, request }) => {
       await host(request, params.id);
-      return { status: 200, body: { room: await rooms.ring(params.id) } };
+      return { status: 200, body: { room: await rooms.callBell(params.id, env.ED_BELL_COUNTDOWN_SEC * 1000) } };
+    },
+    closeDoors: async ({ params, request }) => {
+      await host(request, params.id);
+      return { status: 200, body: { room: await rooms.closeDoors(params.id) } };
     },
     close: async ({ params, body, request }) => {
       await host(request, params.id);
-      const closed = await rooms.close(params.id, body?.why ?? 'host');
-      try {
-        if (venues.of(closed)) await venues.close(closed);
-      } catch {
-        /* the venue is down: the room is closed regardless */
-      }
-      return { status: 200, body: { room: closed } };
+      return { status: 200, body: { room: await endEvent(params.id, body?.why ?? 'host') } };
     },
     realtime: async ({ params, request }) => {
       const c = await bearer(request);
@@ -380,7 +372,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       return { status: 200, body: { ok: true as const } };
     },
 
-    /* ---- Track A · M2 · live tokens ---- */
+    /* ---- live tokens ---- */
     watchToken: async ({ params }) => {
       const room = await rooms.get(params.id);
       const ttl = 12 * 3600;
@@ -403,15 +395,13 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       const token = await caps.sign({ r: params.id, role: 'seat', sub: 'host:' + c.sub, seat: own!.code }, ttl);
       return { status: 200, body: { token, role: 'seat' as const, exp: clock() + ttl * 1000 } };
     },
-    /* ---- end Track A · M2 ---- */
 
-    /* ---- Track A · M4 · video ---- */
+    /* ---- video ---- */
     livekitWebhook: async ({ request }) => {
       const auth = request.headers.authorization ?? request.headers.authorize;
       const e = await lk.webhook(request.rawBody ?? '', typeof auth === 'string' ? auth : undefined);
       if (!e) fail(401, 'bad_signature', 'not a webhook signed by this LiveKit project');
-      if (e!.egress)
-        await broadcasts.egressEvent(e!.egress); // Track A · M5
+      if (e!.egress) await broadcasts.egressEvent(e!.egress);
       else await videoEvent(e!);
       return { status: 200, body: { ok: true as const } };
     },
@@ -425,9 +415,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       const identity = s!.role === 'host' ? 'host:' + room.host : 'seat:' + s!.code;
       return { status: 200, body: { muted: await lk.mute(room.id, identity, want) } };
     },
-    /* ---- end Track A · M4 ---- */
 
-    /* ---- Track A · M5 · the broadcast and recordings ---- */
+    /* ---- the broadcast and recordings ---- */
     broadcastStart: async ({ params, body, request }) => {
       await host(request, params.id);
       return { status: 202, body: { broadcast: await broadcasts.start(params.id, body) } };
@@ -449,7 +438,6 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       void reply.header('cache-control', 'private, no-store');
       return { status: 200, body: { recordings: await broadcasts.recordings(params.id) } };
     },
-    /* ---- end Track A · M5 ---- */
 
     watch: async ({ params, reply }) => {
       const room = await rooms.get(params.id);
@@ -536,7 +524,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       return { status: 200, body: { token: t.token, exp: t.exp } };
     },
 
-    /* ---- Track B · routes the screens need ---- */
+    /* ---- routes the screens need ---- */
     updateRoom: async ({ params, body, request }) => {
       await host(request, params.id);
       return { status: 200, body: { room: await rooms.edit(params.id, body) } };
@@ -561,22 +549,33 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   if (env.NODE_ENV !== 'production' && mailer.mode === 'outbox')
     app.get('/dev/outbox', async (_req, reply) => reply.send(mailer.outbox.map(({ attachments: _a, ...m }) => m)));
 
-  /* ---- Track A · M2 · the engine and the live socket ---- */
+  /** Ending an event is one act, whoever asks (the REST route, the host's socket): the round on is closed flat and its
+   *  result written, the room is ended (or closed, before the bell), the venue is told, and the video room is closed so
+   *  every camera and mic stops. The broadcast stops on the room's own change. */
+  async function endEvent(id: string, why: string): Promise<Room> {
+    const rows =
+      (await hub
+        .running(id)
+        ?.closeOutForEnd()
+        .catch(() => [])) ?? [];
+    const closed = await rooms.close(id, why, rows);
+    try {
+      if (venues.of(closed)) await venues.close(closed);
+    } catch {
+      /* the venue is down: the room is closed regardless */
+    }
+    await lk.deleteRoom(id);
+    return closed;
+  }
+
+  /* ---- the engine and the live socket ---- */
   /** the host's actions on the socket: the same room service calls (and venue steps) as the REST routes */
   const hostActions: HostActions = {
     doors: (id) => rooms.doors(id),
-    ring: (id) => rooms.ring(id),
+    ring: (id) => rooms.callBell(id, env.ED_BELL_COUNTDOWN_SEC * 1000),
     pause: (id) => rooms.pause(id),
     resume: (id) => rooms.resume(id),
-    async close(id, why) {
-      const closed = await rooms.close(id, why);
-      try {
-        if (venues.of(closed)) await venues.close(closed);
-      } catch {
-        /* the venue is down: the room is closed regardless */
-      }
-      return closed;
-    },
+    close: (id, why) => endEvent(id, why),
     async admit(id, passId) {
       const room = await rooms.get(id);
       const pass = room.passes.find((p) => p.id === passId);
@@ -620,9 +619,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     feed.close();
   });
   app.decorate('hub', hub);
-  /* ---- end Track A · M2 ---- */
 
-  /* ---- Track A · M4 · video: LiveKit's webhooks become the seats' video state ---- */
+  /* ---- video: LiveKit's webhooks become the seats' video state ---- */
   // LiveKit posts with this content type; the signature is over the exact bytes, so the raw body is kept.
   app.addContentTypeParser('application/webhook+json', { parseAs: 'string' }, (req, body, done) => {
     req.rawBody = String(body);
@@ -675,9 +673,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         break;
     }
   }
-  /* ---- end Track A · M4 ---- */
 
-  /* ---- Track A · M5 · the broadcast: LiveKit Egress composing the stage page ---- */
+  /* ---- the broadcast: LiveKit Egress composing the stage page ---- */
   const storage = o.storage ?? storageService(env);
   const broadcasts = broadcastService({
     store,
@@ -696,7 +693,6 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     if (events.some(([t]) => t === 'room.ended' || t === 'room.closed'))
       void broadcasts.roomOver(room.id).catch((e) => app.log.error({ err: e, room: room.id }, 'broadcast stop'));
   });
-  /* ---- end Track A · M5 ---- */
 
   app.addHook('onClose', async () => {
     await jobs.stop();
@@ -710,6 +706,6 @@ declare module 'fastify' {
   interface FastifyInstance {
     jobs: JobQueue;
     rooms: ReturnType<typeof createRoomService>;
-    hub: Hub; // Track A · M2
+    hub: Hub;
   }
 }

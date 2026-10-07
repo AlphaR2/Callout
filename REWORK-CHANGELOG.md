@@ -21,6 +21,101 @@ screen).
 
 ---
 
+## 7 Oct 2026 · The founder's console, the lobby, ending an event, and the loop
+
+- **The live console is the founder's V7 console again** (`apps/web/src/components/host/producer/`, from tag `v7-final`:
+  `ed-producer.js`, `ed-rail`, `ed-doors`, `ed-session7`): the HUD band (the room, or the seat on program), PROGRAM with its
+  ON AIR tally and the take, the 1920×1080 program, the timeline of the run of show with its playhead, the bell bar, the
+  dock (Camera, Mic, Screen, Record, End event, Settings) and the rail (Show, Watch, Seats, Director, Terminal) with its
+  sheets and the seven-segment clock. One screen, no page scroll on a desktop; it scrolls on a phone. The old Go live page
+  is gone: Go live, the doors and the bell are here. The Director sheet has the tabs that have a server behind them
+  (Director, Room, Seats, Ledger, Stage; Venue for a venue room); Social, Sponsors, Motion, Clips and Show kit wait for theirs.
+- **The bell is a 15 s countdown on the server's clock** (`ED_BELL_COUNTDOWN_SEC`, 0 in tests), shown the same on the host's
+  console, the program and every guest's page; round one opens by itself at the end. Heats after a break start on their own
+  at the break's time (V7: no bell per heat); the host can start one sooner. Close the doors (`POST /close-doors`) goes off
+  air before the bell. A room with nobody let in will not start (V7, R409).
+- **The slider:** slide to go live, slide again to ring the bell, slide back to end (or close the doors). Before Go live the
+  bell bar has a real Go live button where a bell that could not ring used to sit greyed out.
+- **The Lobby tab** on the Passes page (and the Seats sheet in the console): each guest's live camera, a Setup line (camera,
+  mic, video), and Let in, Send back with a reason, Mute, Camera off, Remove (which also takes them off the video).
+  Go live from the Passes page opens the doors and lands in the console.
+- **Ending an event is one act on the server** (`endEvent`, for the REST route and the socket command): the round on is closed
+  flat (every position at the market), scored and written into the saved room (round and heat `done`, `through`, `result`),
+  the room is ended, the venue told, and the video room closed, which stops every camera, mic and screen. Before, only a
+  state flag changed and the heat stayed "live" in the record. The host's console then saves the take, stops its own media
+  and opens the **result page**, which reads the server's saved result (it works an hour later, from the start screen).
+  The start screen asks the server every time it opens or regains focus, so an event that just ended says Ended.
+- **The loop:** `GET /v1/invites/:token` ran through the room's write path and saved and broadcast the room on every poll even
+  when nothing changed; a guest page that refetched on every room update made a loop of hundreds a second, and the host's
+  console crashed with "Maximum update depth". A change that changes nothing now writes nothing and tells no one (with a
+  test); the guest refetches only when the show moves.
+- **The guests' pages now follow the show live** (socket, with the poll as the fallback, also in a hidden tab): the
+  countdown and the move to the trading desk arrive the moment they happen.
+- **Cameras:** the page never asks for the camera or mic on its own (the seat check, a click, is where the browser asks;
+  the seat camera connects with both off and turns them on only where the browser has already said yes). LiveKit's connect
+  effect depends on the `onError` callback and was getting a new one every render, so it reconnected every render (the
+  flicker and "already connected" floods); the callbacks are stable now. The host's trader pictures on the program were
+  frozen because the host's room used `adaptiveStream` (it sizes, and pauses, a picture by its element, and the program's
+  elements are hidden); it is off, as on the broadcast stage, and the elements live in the page. A returning guest whose
+  saved camera is gone gets the default one. The video connection shows as one line in the camera card, never a toast per retry.
+- **Privacy (R270):** the host's HUD figures (balance, open positions, notional at risk) go on a new host-only `book`
+  channel; the public standings rows carry none (tested on the viewer's and the stage's sockets).
+- Tests: engine (several positions, adding to one, closing one and all), the bell countdown, ending mid-round, the book
+  channel, the no-op poll. 155 tests across the repo.
+
+---
+
+## 7 Oct 2026 · From the first local run: the camera, the lobby, the form
+
+- **The guest's camera flickered and could not be turned off.** Two causes. The server signs a fresh seat token on
+  every pass poll (every 2.5–8 s); the camera took each new token as a new connection and reconnected. The pass page
+  now keeps one token per seat (it lasts 12 hours). And the camera's settings were new objects on every render, which
+  LiveKit re-applies: each poll switched the camera back on. They are made once now; the switches report a refusal.
+- **Go live crashed** ("No participant provided") when a seat was not on the video yet: the tile asked LiveKit whether
+  a missing person was speaking. Only a connected seat asks now.
+- **The lobby.** Go live is one lobby instead of a text list, a separate camera grid and an "in the room" list: a card
+  per guest with their camera, who they are, their devices and every action on them (let in, send back with a reason,
+  mute, camera off, remove from the show), the host's own mic and camera on top, and who is not at the door yet below.
+  **Remove** cancels the pass and now also takes them off the video (`lk.remove`).
+- **New contest:** the Where block (online or in person) is gone. The break shows None for a field of 4 or fewer (one
+  round has nothing to break between; it showed the default 5 minutes, which read as a minimum). The test venue is
+  listed only where it runs (locally, or a server that sets `VENUE_REFERENCE_URL`), never as "Soon" to the public.
+- **Go live is one screen, with no page scroll.** Removed from it: the run of show (on New contest and the console), the
+  broadcast panel (going on air happens in the console, after the bell), the opening-title preview (on New contest and
+  Passes) and the facts box (its start time and show length are one line under the heading). Left: the heading, the
+  lobby and the action bar. The lobby takes the rest of the screen and scrolls inside itself only when more guests are
+  in than fit (four across on a wide screen); who is not at the door yet is a row of chips. `ContestFrame` has a `fill`
+  mode for this.
+- **Toasts leave on their own:** 4 s, errors 7 s. Radix paused its timer while a window was not focused, so with
+  several windows open they stayed.
+- **The host pages** (`/host/[room]/…`) set `instant = false`: they load the room in the browser with the host's token,
+  so Next.js cannot render them ahead of a navigation (its "dropped segment" warning).
+- **The start screen:** "Start a contest" on one line from tablet up, sized to the screen. **The mark:** the strokes
+  inside the ring are clipped to it (two tails stuck out past the circle) and the ring has room at the edge.
+
+---
+
+## 7 Oct 2026 · Main is the rework; the clean-up
+
+- **`main` is the rework.** V7 is kept whole in tag `v7-final` (`ba71c07`); a merge joins its history to the rework's
+  and keeps the rework's files, so main moved forward without rewriting anything.
+- **Render, not Railway.** `railway.json` is gone and `docs/DEPLOY.md` now describes what runs: Vercel (web), Render
+  (server), Neon (database), deployed from `main`. Comments and settings that said Railway say Render.
+- **The parallel-track scaffolding is gone.** The `---- Track A · M2 ----` markers (65 lines across 13 files) came from
+  the two-agent build and said nothing a reader needs; the descriptions they carried stay. `docs/handoff/` (the briefs
+  for those tracks) is removed; the work it described is done and in this log.
+- **Unused code removed:** `serverNow` (web), `FIELD_SIZES` and `fieldWords` (contract), `lerp` (stage). Nothing
+  imported them. Comments that said the live socket was "not built yet" now say what the fallback is for (a server
+  that cannot be reached). A doubled comment on `trustProxy` is one comment.
+- **The env examples say what is needed.** `apps/server/.env.example` is grouped (required in production, emails, video,
+  storage, prices, venues, rarely changed), each with what to put there. `apps/web/.env.example` keeps only
+  `NEXT_PUBLIC_API_URL`: `NEXT_PUBLIC_WS_URL`, `NEXT_PUBLIC_LIVEKIT_URL` and `NEXT_PUBLIC_SENTRY_DSN` were never read
+  (the socket uses the API's address; LiveKit's comes from the server).
+- **Kept on purpose:** the "ported from `work/v5/…` at v7-final" notes (where each piece came from; the tag now
+  exists), the `…Service` and `…View` type aliases (each module's public type), and every dependency except `motion`.
+
+---
+
 ## 7 Oct 2026 · Deploying the server on Render, and the fixes from the first full run
 
 - **Render as well as Railway.** `docs/DEPLOY.md` section 2b deploys the server to Render: one always-on web service

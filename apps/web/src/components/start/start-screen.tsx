@@ -52,7 +52,11 @@ export function StartScreen() {
     queries: recent.map((r) => ({
       queryKey: ['host-room', r.id],
       queryFn: async () => (await data(api.getRoom({ params: { id: r.id }, extraHeaders: bearer(r.token) }), 200)).room,
-      staleTime: 10_000,
+      /* the server's word, every time this screen opens or comes back to the front: an event that ended a moment ago must
+         say Ended here, not what this browser last saw */
+      staleTime: 0,
+      refetchOnMount: 'always' as const,
+      refetchOnWindowFocus: true,
       retry: 0,
     })),
   });
@@ -73,14 +77,15 @@ export function StartScreen() {
       </header>
       <main
         id="main"
-        className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center gap-10 px-5 pt-10 pb-16 sm:pt-20"
+        className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center gap-10 px-5 pt-10 pb-16 sm:pt-16"
       >
         <section aria-labelledby="start-title" className="ed-rise flex flex-col items-center gap-5 text-center">
           <Mark size={72} />
           <Eyebrow>{hydrated ? greeting() : 'Welcome'} · EarnDuel Producer</Eyebrow>
+          {/* one line from tablet up, sized to the screen; on a phone two balanced lines (never a stranded "a") */}
           <h1
             id="start-title"
-            className="font-display text-[44px] leading-[1] font-bold tracking-[-0.03em] sm:text-[72px]"
+            className="font-display text-[clamp(40px,8vw,84px)] leading-[1.02] font-bold tracking-[-0.03em] text-balance sm:whitespace-nowrap"
           >
             Start a contest
           </h1>
@@ -94,26 +99,28 @@ export function StartScreen() {
           </Button>
         </section>
 
-        {!hydrated ? (
-          <Skeleton className="h-28 w-full" />
-        ) : current ? (
-          <Continue r={current.r} room={current.room!} />
-        ) : null}
+        <div className="flex w-full max-w-2xl flex-col items-center gap-10">
+          {!hydrated ? (
+            <Skeleton className="h-28 w-full" />
+          ) : current ? (
+            <Continue r={current.r} room={current.room!} />
+          ) : null}
 
-        {recent.length > 0 && (
-          <section aria-labelledby="recent-title" className="flex w-full flex-col gap-3">
-            <h2 id="recent-title" className="ed-label-mono text-ink-300">
-              Your rooms on this device
-            </h2>
-            <ul className="divide-y divide-ink-700 rounded-card border border-ink-700 bg-ink-900/80">
-              {withState.map(({ r, room, loading }) => (
-                <RecentRow key={r.id} r={r} room={room} loading={loading} />
-              ))}
-            </ul>
-          </section>
-        )}
+          {recent.length > 0 && (
+            <section aria-labelledby="recent-title" className="flex w-full flex-col gap-3">
+              <h2 id="recent-title" className="ed-label-mono text-ink-300">
+                Your rooms on this device
+              </h2>
+              <ul className="divide-y divide-ink-700 rounded-card border border-ink-700 bg-ink-900/80">
+                {withState.map(({ r, room, loading }) => (
+                  <RecentRow key={r.id} r={r} room={room} loading={loading} />
+                ))}
+              </ul>
+            </section>
+          )}
 
-        <OpenLink />
+          <OpenLink />
+        </div>
       </main>
     </div>
   );

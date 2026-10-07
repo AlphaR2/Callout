@@ -24,8 +24,9 @@ export function clockOf(room: Room, now: number): ClockState {
     const first = room.heats[0] ?? null;
     return {
       ...base,
-      segment: { kind: 'pre', label: 'Doors open', heat: null, round: null, of },
-      awaitingHost: true,
+      segment: { kind: 'pre', label: room.nextBellAt ? 'The bell' : 'Doors open', heat: null, round: null, of },
+      endsAt: room.nextBellAt ?? null,
+      awaitingHost: !room.nextBellAt,
       next: first ? { heat: first.id, label: first.name } : null,
     };
   }
@@ -48,7 +49,8 @@ export function clockOf(room: Room, now: number): ClockState {
     return {
       ...base,
       segment: { kind: 'break', label: 'Break', heat: last?.id ?? null, round: last ? index(last) : null, of },
-      awaitingHost: true,
+      endsAt: room.nextBellAt ?? null,
+      awaitingHost: !room.nextBellAt,
       next: nextUp ? { heat: nextUp.id, label: nextUp.name } : null,
     };
   return {

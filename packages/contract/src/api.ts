@@ -220,12 +220,9 @@ export const health = z.object({
   at: z.number(),
 });
 
-/* ---- Track A · M2 ---- */
 /** A room capability for the live socket (packages/contract/src/live.ts), with when it expires. */
 export const liveToken = z.object({ token: z.string(), role: z.enum(['viewer', 'stage', 'seat']), exp: z.number() });
-/* ---- end Track A · M2 ---- */
 
-/* ---- Track A · M5 ---- */
 /** The broadcast (LiveKit Egress composing the stage page) as the host sees it. Stream keys are never sent back whole. */
 export const broadcast = z.object({
   /** off · starting (asked for; Egress is starting) · live · stopping · failed (see `error`) */
@@ -268,7 +265,6 @@ export const recording = z.object({
   /** a download link that works for an hour (null when storage is not set up) */
   url: z.string().nullable(),
 });
-/* ---- end Track A · M5 ---- */
 
 export const contract = c.router(
   {
@@ -361,7 +357,16 @@ export const contract = c.router(
       pathParams: roomParams,
       body: empty,
       responses: { 200: z.object({ room }), ...errors },
-      summary: 'The bell: the show starts with whoever the host let in.',
+      summary:
+        'The bell: at the doors a 15 s countdown starts, then the show starts with whoever the host let in; on a break the next heat starts now.',
+    },
+    closeDoors: {
+      method: 'POST',
+      path: '/v1/rooms/:id/close-doors',
+      pathParams: roomParams,
+      body: empty,
+      responses: { 200: z.object({ room }), ...errors },
+      summary: 'Off air before the bell: the doors close and nothing has started.',
     },
     close: {
       method: 'POST',
@@ -407,7 +412,7 @@ export const contract = c.router(
       responses: { 200: z.object({ ok: z.literal(true) }), ...errors },
     },
 
-    /* ---- Track A · M2 · live tokens ---- */
+    /* ---- live tokens ---- */
     /** A viewer's capability for the live socket: anyone with the watch link. */
     watchToken: {
       method: 'POST',
@@ -433,9 +438,8 @@ export const contract = c.router(
       body: empty,
       responses: { 200: liveToken, ...errors },
     },
-    /* ---- end Track A · M2 ---- */
 
-    /* ---- Track A · M4 · video ---- */
+    /* ---- video ---- */
     /** LiveKit's webhooks (participant joined, left, dropped; tracks published and unpublished), signed by LiveKit.
      *  Not for browsers: LiveKit Cloud posts here (set the URL in the LiveKit project's settings). */
     livekitWebhook: {
@@ -453,9 +457,8 @@ export const contract = c.router(
       body: z.object({ mic: z.boolean().optional(), camera: z.boolean().optional() }),
       responses: { 200: z.object({ muted: z.array(z.enum(['mic', 'camera'])) }), 501: apiError, ...errors },
     },
-    /* ---- end Track A · M4 ---- */
 
-    /* ---- Track A · M5 · the broadcast and recordings ---- */
+    /* ---- the broadcast and recordings ---- */
     /** Start the broadcast: Egress composes the stage page to RTMP, HLS and an MP4. It starts through the job queue. */
     broadcastStart: {
       method: 'POST',
@@ -491,7 +494,6 @@ export const contract = c.router(
       pathParams: roomParams,
       responses: { 200: z.object({ recordings: z.array(recording) }), ...errors },
     },
-    /* ---- end Track A · M5 ---- */
 
     /* the watch link (anyone) */
     watch: {
@@ -578,7 +580,7 @@ export const contract = c.router(
       responses: { 200: z.object({ token: z.string(), exp: z.number() }), ...errors },
     },
 
-    /* ---- Track B · routes the screens need ---- */
+    /* ---- routes the screens need ---- */
     updateRoom: {
       method: 'PATCH',
       path: '/v1/rooms/:id',

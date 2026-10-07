@@ -261,6 +261,9 @@ export interface Standing {
   equity: number;
   fills: number;
   locked: boolean;
+  /** open positions, and their notional at entry (V7's "AT RISK": size × price, the leverage included) */
+  positions: number;
+  risk: number;
 }
 
 const SIDE_OF = (qty: number): 'long' | 'short' => (qty > 0 ? 'long' : 'short');
@@ -814,6 +817,11 @@ export function createPaper(opts: PaperOptions) {
         equity: round(eq, 2),
         fills: a.fills,
         locked: a.locked,
+        positions: Object.values(a.positions).filter((p) => p.qty).length,
+        risk: round(
+          Object.values(a.positions).reduce((s, p) => s + Math.abs(p.qty) * p.avg, 0),
+          2,
+        ),
       };
     });
     /* the seat out (locked) last; open P&L never ranks; ties by equity, then by seat so the order is stable */

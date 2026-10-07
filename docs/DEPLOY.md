@@ -1,24 +1,23 @@
-# Deploying the rework
+# Deploying EarnDuel
 
-Deploy both apps from the **same commit on `Codeindeed/framework-port`**. Select that branch explicitly in each
-provider's Git settings: `main` still contains V7 and has separate history.
+Deploy both apps from the **same commit on `main`**. The V7 single-file app is kept in tag `v7-final`.
 
 ## What goes where
 
-| Part               | Destination                         | Purpose                                                                      |
-| ------------------ | ----------------------------------- | ---------------------------------------------------------------------------- |
-| `apps/web`         | Vercel, Next.js                     | Console, guest desk, watch page and `/stage/[room]` recording template       |
-| `apps/server`      | Railway, one always-running service | REST, WebSocket, room actors, director, integrations and job workers         |
-| Database           | Railway Postgres or Neon            | Rooms, private engine journal/snapshots, broadcast metadata and pg-boss jobs |
-| Video and Egress   | LiveKit Cloud                       | Cameras/audio and server-side HLS/MP4/RTMP composition                       |
-| Media files        | Cloudflare R2                       | HLS objects and signed recording downloads                                   |
-| Pass emails        | Resend                              | Delivery from a verified sender domain                                       |
-| `packages/*`       | Bundled into the apps               | Shared source; no separate deployments                                       |
-| `venues/reference` | Local/test only                     | Partner stand-in                                                             |
+| Part               | Destination                       | Purpose                                                                      |
+| ------------------ | --------------------------------- | ---------------------------------------------------------------------------- |
+| `apps/web`         | Vercel, Next.js                   | Console, guest desk, watch page and `/stage/[room]` recording template       |
+| `apps/server`      | Render, one always-on web service | REST, WebSocket, room actors, director, integrations and job workers         |
+| Database           | Neon (or Render Postgres)         | Rooms, private engine journal/snapshots, broadcast metadata and pg-boss jobs |
+| Video and Egress   | LiveKit Cloud                     | Cameras/audio and server-side HLS/MP4/RTMP composition                       |
+| Media files        | Cloudflare R2                     | HLS objects and signed recording downloads                                   |
+| Pass emails        | Resend                            | Delivery from a verified sender domain                                       |
+| `packages/*`       | Bundled into the apps             | Shared source; no separate deployments                                       |
+| `venues/reference` | Local/test only                   | Partner stand-in                                                             |
 
-There is no separate worker service or Redis. **Keep the Railway server at one replica, disable sleep/serverless
-mode, and avoid overlapping deployments during a show.** Actors and command deduplication live in one process;
-multiple replicas can run the same room independently. Schedule deployments between shows.
+There is no separate worker service or Redis. **Keep the server at one instance, never on a sleeping (Free) plan, and
+deploy it between shows.** Actors and command deduplication live in one process; two instances would each run the same
+room. During a deploy Render briefly runs the old and new instance together, so auto-deploy stays off.
 
 ## 1. Verify and push
 
@@ -31,83 +30,72 @@ pnpm lint
 pnpm typecheck
 pnpm test
 NEXT_PUBLIC_API_URL=https://api.example.invalid pnpm build
-git push -u origin Codeindeed/framework-port
+git push origin main
 ```
 
-The example API URL is only for a local build. GitHub Actions CI was removed at the owner's request; run the checks
-above locally before pushing and deploying. A local passing build does not test provider credentials.
+The example API URL is only for a local build. There is no CI: run the checks above before pushing and deploying. A
+local passing build does not test provider credentials.
 
-## 2. Database and Railway server
+## 2. Database and server (Neon + Render)
 
-1. Create Railway Postgres in the same project, or Neon. For Neon use the **direct** Postgres connection URL with TLS
-   so migrations and pg-boss have ordinary session semantics.
-2. Import `AlphaR2/earn_duel` into Railway and select `Codeindeed/framework-port`. Keep Root Directory at the repository
-   root so the shared workspace is available. The root `railway.json` sets:
-   - Build: `pnpm turbo run build --filter=@earnduel/server`
-   - Start: `node apps/server/dist/index.js`
-   - Health check: `/v1/health`, timeout 120 seconds
-3. Use Node 24 (`RAILPACK_NODE_VERSION=24` if needed). Install build-time devDependencies: tsup builds the bundle.
-4. Generate an HTTPS domain, or configure `api.yourdomain.com`. Record that origin for the web app.
-5. Set these Railway variables:
-
-| Variable              | Value                                                                          |
-| --------------------- | ------------------------------------------------------------------------------ |
-| `NODE_ENV`            | `production`                                                                   |
-| `DATABASE_URL`        | Postgres URL; use Railway's service reference for Railway Postgres             |
-| `ROOM_SIGNING_SECRET` | Stable secret, at least 32 characters; generate with `openssl rand -base64 48` |
-| `HOST_ACCESS_CODE`    | Host creation code, at least 6 characters                                      |
-| `APP_ORIGIN`          | Final web HTTPS origin, e.g. `https://play.yourdomain.com`                     |
-| `ED_MAIL_OUTBOX`      | `0` for real email delivery                                                    |
-| `ED_PAPER_FEED`       | `phoenix` for live prices; `rehearsal` only for labelled rehearsals            |
-
-Railway supplies `PORT`; the app binds `0.0.0.0`. Drizzle migrations run at startup from `apps/server/drizzle/`.
-pg-boss creates queues in the same Postgres database. Production does not need a filesystem volume. Back up the
-database before future schema changes. Keep `ROOM_SIGNING_SECRET` stable to preserve existing capabilities.
-Leave `ED_NO_LIMITS` and `ED_ALLOW_UNSIGNED_VENUES` unset. `TRUST_PROXY_HOPS` defaults to 1 (Railway's proxy); raise it only if another proxy (a CDN) sits in front, or callers can fake their address past the limits. Optional: `JUPITER_API_KEY` for the independent price check
-and `SENTRY_DSN` for server errors. All variables are listed in `apps/server/.env.example`.
-
-## 2b. Render instead of Railway
-
-The server runs on Render the same way: one always-on Node web service, from the repository root.
-
-1. Database: Render Postgres (**Basic**, not Free: a free database is deleted after 30 days) in the same region as the
-   server, or Neon. On Render use the database's **Internal** URL.
-2. New → Web Service → the repository → branch `Codeindeed/framework-port`. Root Directory empty (the root), Runtime
-   Node, Region nearest the players (Frankfurt for West Africa and Europe), Instance **Starter or above**: a Free
-   instance sleeps after 15 idle minutes, which drops every socket and the rooms in memory.
+1. **Neon:** a project in **AWS Europe Central 1 (Frankfurt)**, the server's region. Its own database: never one
+   another app uses (V7's tables have the same names and the first migration stops on them). Connect → **pooling
+   off** (the direct URL: migrations and pg-boss need ordinary sessions) → remove `&channel_binding=require` and keep
+   `?sslmode=require`. Render Postgres also works (Basic, not Free: a free database is deleted after 30 days; use its
+   Internal URL).
+2. **Render:** New → Web Service → the repository → branch `main`. Root Directory empty (the repository root, so the
+   workspace packages are there), Runtime Node, Region **Frankfurt**, Instance **Starter or above** (a Free instance
+   sleeps after 15 idle minutes, which drops every socket and the rooms in memory).
 3. Build command. Render's `/usr/bin` is read-only, so corepack puts pnpm in the home folder; and with
-   `NODE_ENV=production` set a plain install skips the build tools, so the install overrides it:
+   `NODE_ENV=production` set, a plain install skips the build tools, so the install overrides it:
 
    ```bash
    mkdir -p $HOME/.pnpm-bin && corepack enable --install-directory $HOME/.pnpm-bin pnpm && export PATH=$HOME/.pnpm-bin:$PATH COREPACK_ENABLE_DOWNLOAD_PROMPT=0 && pnpm --version && NODE_ENV=development pnpm install --frozen-lockfile && pnpm turbo run build --filter=@earnduel/server
    ```
 
-4. Start command `node apps/server/dist/index.js`; Health Check Path `/v1/health`; one instance, no autoscaling;
-   Auto-Deploy **off** (deploy between shows: during a deploy Render briefly runs the old and new instance together).
-5. Variables: the table in section 2, with `DATABASE_URL` from the Render database. Render sets `PORT`. `.node-version`
-   gives Node 24. `TRUST_PROXY_HOPS` stays 1; if hosts on different networks are refused as one address by the room
-   limits, a second proxy sits in front: set it to 2.
-6. The server's address is `https://<name>.onrender.com` (or a custom domain): it is the web app's
-   `NEXT_PUBLIC_API_URL` and the LiveKit webhook's origin.
+4. Start command `node apps/server/dist/index.js`. Pre-Deploy Command **empty** (migrations run at start). Health
+   Check Path `/v1/health`. One instance, no autoscaling. Auto-Deploy **Off**.
+5. Variables:
+
+| Variable              | Value                                                                          |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `NODE_ENV`            | `production`                                                                   |
+| `DATABASE_URL`        | the Neon direct URL from step 1                                                |
+| `ROOM_SIGNING_SECRET` | Stable secret, at least 32 characters; generate with `openssl rand -base64 48` |
+| `HOST_ACCESS_CODE`    | Host creation code, at least 6 characters                                      |
+| `APP_ORIGIN`          | The web app's HTTPS origin exactly, no trailing slash (CORS allows only this)  |
+| `ED_MAIL_OUTBOX`      | `0` for real email delivery                                                    |
+| `ED_PAPER_FEED`       | `phoenix` for live prices; `rehearsal` only for labelled rehearsals            |
+
+Render supplies `PORT`; the app binds `0.0.0.0`. Drizzle migrations run at startup from `apps/server/drizzle/`.
+pg-boss creates queues in the same database. No disk is needed. Back up the database before future schema changes.
+Keep `ROOM_SIGNING_SECRET` stable: changing it voids every pass and capability already issued. Leave `ED_NO_LIMITS`
+and `ED_ALLOW_UNSIGNED_VENUES` unset. `TRUST_PROXY_HOPS` defaults to 1; if hosts on different networks are refused as
+one address by the room limits, another proxy sits in front: set it to 2. Optional: `JUPITER_API_KEY` for the
+independent price check and `SENTRY_DSN` for server errors. All variables are listed in `apps/server/.env.example`.
+
+The server's address, `https://<name>.onrender.com` or a custom domain, is the web app's `NEXT_PUBLIC_API_URL` and
+the LiveKit webhook's origin. Check it: `curl https://<server>/v1/health`.
 
 ## 3. Vercel web app
 
-1. Import the same repository; choose **`Codeindeed/framework-port` as the production branch**.
+1. Import the same repository; the production branch is `main`.
 2. Root Directory: **`apps/web`**. Framework: **Next.js**. Include source files outside the root directory so shared
-   workspace packages are available. Node: **24.x**. Use the detected pnpm workspace install and Next.js build.
-3. Set **`NEXT_PUBLIC_API_URL`** to the Railway HTTPS origin. This is the only required client variable; WebSocket
+   workspace packages are available. Node: **24.x**. Use the detected pnpm workspace install and Next.js build, with
+   `ENABLE_EXPERIMENTAL_COREPACK=1` so Vercel installs with the repository's pnpm.
+3. Set **`NEXT_PUBLIC_API_URL`** to the server's HTTPS origin. This is the only required client variable; WebSocket
    uses the same origin with `wss://`, and LiveKit connection details come from the API. A changed API URL requires
    rebuilding the web app.
-4. Set the final web domain; set Railway `APP_ORIGIN` to exactly that HTTPS origin and redeploy the server.
+4. Set the final web domain; set the server's `APP_ORIGIN` to exactly that HTTPS origin and redeploy the server.
 5. Make the production web origin accessible to guests and LiveKit Egress without Vercel login/password protection.
    Egress loads `/stage/<room>?st=<capability>` and supplies LiveKit `url`/`token` parameters. A protected preview
    URL prevents the recorder from loading. Do not use a preview URL as production `APP_ORIGIN`.
 
-Secrets stay on Railway. Production CORS permits one web origin; use separate server/database environments for previews.
+Secrets stay on the server. Production CORS permits one web origin; use separate server/database environments for previews.
 
 ## 4. LiveKit, broadcast and recordings
 
-Create a LiveKit Cloud project with Egress available. Put these values **on Railway**:
+Create a LiveKit Cloud project with Egress available. Put these values **on the server** (Render):
 
 ```text
 LIVEKIT_URL=wss://your-project.livekit.cloud
@@ -126,7 +114,7 @@ are both disabled. The stage's recorder end signal currently waits 30 seconds af
 
 ## 5. R2 and HLS playback
 
-Create an R2 bucket and scoped Object Read & Write credentials. Set **Railway** variables:
+Create an R2 bucket and scoped Object Read & Write credentials. Set these **server** variables:
 
 ```text
 R2_ACCOUNT_ID=<Cloudflare account ID>
@@ -161,11 +149,11 @@ room response.
 
 ## 6. Email and optional venues
 
-Verify a sender domain in Resend and set **Railway** `RESEND_API_KEY`, `ED_MAIL_FROM=passes@yourdomain.com` and
+Verify a sender domain in Resend and set the server's `RESEND_API_KEY`, `ED_MAIL_FROM=passes@yourdomain.com` and
 `ED_MAIL_OUTBOX=0`. Send a real test pass; confirm its link uses the final web origin.
 
 For a production venue, configure that partner's `VENUE_*` URLs/secrets and a stable `EARNDUEL_SIGNING_KEYS` private
-Ed25519 JWKS on Railway. Register the public key/JWKS and signed-event endpoints with the partner. Generated ephemeral
+Ed25519 JWKS on the server. Register the public key/JWKS and signed-event endpoints with the partner. Generated ephemeral
 keys change after a restart. The reference venue is a test fixture; remaining venue-protocol work in
 `docs/REWORK-PLAN.md` is separate from deploying Paper/video/broadcast.
 
@@ -195,7 +183,7 @@ rollback does not roll back database migrations.
 
 ## Provider references
 
-- [Railway monorepos](https://docs.railway.com/deployments/monorepo)
+- [Render monorepos](https://render.com/docs/monorepo-support) and [Node versions](https://render.com/docs/node-version)
 - [Vercel monorepos](https://vercel.com/docs/monorepos) and [deployment protection](https://vercel.com/docs/deployment-protection)
 - [LiveKit custom templates](https://docs.livekit.io/transport/media/ingress-egress/egress/custom-template/)
 - [R2 CORS](https://developers.cloudflare.com/r2/buckets/cors/), [public buckets](https://developers.cloudflare.com/r2/buckets/public-buckets/) and [signed URLs](https://developers.cloudflare.com/r2/api/s3/presigned-urls/)
@@ -208,5 +196,8 @@ pnpm dev
 ```
 
 Web: `http://localhost:3000`. Server: `http://localhost:4000`, PGlite in `apps/server/.data`.
+Video locally: `livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1` (the dev values `devkey` / `secret`, see
+`apps/server/.env.example`). On loopback, so every browser on this machine connects; without it LiveKit advertises
+the Wi-Fi address and Safari never forms the media connection ("could not establish pc connection").
 Copy `apps/server/.env.example` to `apps/server/.env` and `apps/web/.env.example` to `apps/web/.env.local` if needed.
 `ED_MAIL_OUTBOX=1` keeps emails at `/dev/outbox`. Test venue: `pnpm --filter @earnduel/venue-reference dev` (4175).

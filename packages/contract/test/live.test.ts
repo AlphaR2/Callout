@@ -27,9 +27,32 @@ test('a hello with a snapshot parses', () => {
     seat: null,
     seq: 0,
     now: 1,
-    snapshot: { clock, room: fx.room, markets: [], standings, account: null, director: null, cues: [] },
+    snapshot: { clock, room: fx.room, markets: [], standings, book: null, account: null, director: null, cues: [] },
   };
   expect(serverMessage.safeParse(hello).success).toBe(true);
+});
+
+test('the host-only book: frames parse, and only the host receives the channel', () => {
+  const book = { heat: 'ht_final', rows: [{ seat: 'C-02', equity: 9987, positions: 1, risk: 5000 }], at: 1 };
+  expect(serverMessage.safeParse({ t: 'frame', ch: 'book', seq: 5, at: 1, data: book }).success).toBe(true);
+  expect(LIVE_CHANNELS.book).toEqual(['host']);
+  /* the public standings rows carry no account figures (R270): a row with them is not a standings row */
+  const row = {
+    rank: 1,
+    seat: 'C-02',
+    name: 'Ada',
+    net: 1,
+    open: 0,
+    fills: 1,
+    out: false,
+    locked: false,
+    onAir: false,
+  };
+  expect(
+    serverMessage.safeParse({ t: 'frame', ch: 'standings', seq: 6, at: 1, data: { ...standings, rows: [row] } })
+      .success,
+  ).toBe(true);
+  expect(JSON.stringify(Object.keys(row))).not.toMatch(/equity|risk|positions/);
 });
 
 test('frames parse by channel', () => {

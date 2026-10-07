@@ -17,9 +17,17 @@ interface ToastStore {
   drop(id: number): void;
 }
 let next = 1;
-const useToasts = create<ToastStore>((set) => ({
+/** how long a toast stays: errors a little longer, so there is time to read them */
+const LIFE: Record<Kind, number> = { ok: 4000, info: 4000, error: 7000 };
+const useToasts = create<ToastStore>((set, get) => ({
   items: [],
-  push: (i) => set((s) => ({ items: [...s.items.slice(-3), { ...i, id: next++ }] })),
+  push: (i) => {
+    const id = next++;
+    set((s) => ({ items: [...s.items.slice(-3), { ...i, id }] }));
+    /* our own timer: Radix pauses its timer while the window is not focused or the pointer is over the toasts, which
+       left toasts up indefinitely (with several windows open, as in testing) */
+    setTimeout(() => get().drop(id), LIFE[i.kind]);
+  },
   drop: (id) => set((s) => ({ items: s.items.filter((x) => x.id !== id) })),
 }));
 
@@ -43,6 +51,7 @@ export function Toaster() {
         return (
           <T.Root
             key={i.id}
+            duration={LIFE[i.kind]}
             type={i.kind === 'error' ? 'foreground' : 'background'}
             onOpenChange={(o) => !o && drop(i.id)}
             className="ed-toast flex items-start gap-3 rounded-xl border border-ink-700 bg-ink-800 px-4 py-3 shadow-2xl"

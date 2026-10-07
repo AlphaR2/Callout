@@ -59,6 +59,16 @@ describe('the live socket', () => {
     };
     expect(st.rows.find((x) => x.seat === ada.seat)).toMatchObject({ fills: 1 });
     expect(viewer.frames('market').length).toBeGreaterThan(0);
+    /* the host's HUD figures (balance, open positions, notional at risk) are the host's alone: no seat, viewer or stage
+       socket receives the book channel, and the standings everyone gets carry no account figures */
+    const book = host.frames('book').at(-1)!.data as {
+      rows: Array<{ seat: string; equity: number; positions: number; risk: number }>;
+    };
+    expect(book.rows.find((x) => x.seat === ada.seat)).toMatchObject({ positions: 1, risk: expect.any(Number) });
+    expect(book.rows.find((x) => x.seat === ada.seat)!.risk).toBeGreaterThan(0);
+    for (const c of [A, B, viewer]) expect(c.frames('book')).toEqual([]);
+    expect(JSON.stringify(viewer.got)).not.toMatch(/"equity"|"risk"/);
+    expect(JSON.stringify(viewer.frames('standings'))).not.toMatch(/equity|positions|risk/);
     /* the director's cues go to the host (and the stage), never to a seat, and never carry an account */
     expect(A.frames('cues')).toEqual([]);
     expect(viewer.frames('cues')).toEqual([]);
@@ -155,10 +165,9 @@ describe('the show', () => {
       awaitingHost: boolean;
       next: { label: string };
     };
-    expect(clock).toMatchObject({ segment: { kind: 'break' }, awaitingHost: true, next: { label: 'Heat 2' } });
-    // nothing starts on its own: the break waits for the host
-    await s.tick(60 * 60_000);
-    expect((await s.call('GET', `/v1/rooms/${r.id}`, undefined, r.H)).body.room.state).toBe('break');
+    /* the break runs to its time, then the next heat starts on its own (V7); the host can start it sooner */
+    expect(clock).toMatchObject({ segment: { kind: 'break' }, awaitingHost: false, next: { label: 'Heat 2' } });
+    expect((clock as unknown as { endsAt: number }).endsAt).toBe(room.nextBellAt);
     expect((await host.ack(host.cmd('ring'))).ok).toBe(true);
     await settle();
     room = (await s.call('GET', `/v1/rooms/${r.id}`, undefined, r.H)).body.room;
@@ -187,6 +196,106 @@ describe('the show', () => {
     expect(ev.at(-1)).toBe('room.ended');
     expect(ev).not.toContain('fill.paper'); // a player's trades stay off the public ledger
     expect(A1.frames('notice').map((f) => (f.data as { kind: string }).kind)).toContain('through');
+  });
+});
+
+describe('ending the event', () => {
+  test('mid-round with a position open: closed flat, the round scored, the room ended, and it stays ended', async () => {
+    const s = await server();
+    const r = await show(s, ['Ada', 'Ben'], { roundMin: 10 });
+    s.price(100);
+    const [ada, ben] = r.guests as [(typeof r.guests)[0], (typeof r.guests)[0]];
+    const A = await connect(s, r.id, ada.seatToken);
+    const B = await connect(s, r.id, ben.seatToken);
+    const host = await connect(s, r.id, r.H);
+    const viewer = await connect(s, r.id, (await s.call('POST', `/v1/watch/${r.id}/token`, {})).body.token);
+    const id = A.cmd('order', { kind: 'market', sym: 'SOL', side: 'buy', usd: 5000, leverage: 5 });
+    await settle();
+    await s.tick(300);
+    expect((await A.ack(id, s)).ok).toBe(true);
+    s.price(103);
+    for (let i = 0; i < 4; i++) await s.tick(250);
+
+    /* the host ends the event, over the live socket, with the round half run */
+    expect((await host.ack(host.cmd('end'))).ok).toBe(true);
+    await settle(60);
+    for (let i = 0; i < 4; i++) await s.tick(250);
+    const room = (await s.call('GET', `/v1/rooms/${r.id}`, undefined, r.H)).body.room;
+    expect(room.state).toBe('ended');
+    expect(room.endedAt).toBeGreaterThan(0);
+    const heat = room.heats[0];
+    expect(heat.state, 'the round is scored, not left "live"').toBe('done');
+    expect(heat.rounds[0].state).toBe('done');
+    expect(heat.rounds[0].result.map((x: { seat: string }) => x.seat)).toEqual([ada.seat, ben.seat]);
+    expect(heat.rounds[0].result[0].net, 'Ada closed in profit, after fees').toBeGreaterThan(0);
+
+    /* every position was closed at the market, so what the standings show is realised */
+    const last = viewer.frames('standings').at(-1)!.data as {
+      final: boolean;
+      rows: Array<{ seat: string; net: number; open: number }>;
+    };
+    expect(last.final).toBe(true);
+    expect(last.rows.every((x) => x.open === 0)).toBe(true);
+    expect(last.rows.find((x) => x.seat === ada.seat)!.net).toBeGreaterThan(0);
+    const acc = A.frames('account').at(-1)!.data as { positions: unknown[]; trading: { state: string } };
+    expect(acc.positions).toEqual([]);
+    expect(acc.trading.state).not.toBe('open');
+    /* the clock says the show is over, for everyone */
+    for (const c of [host, A, B, viewer])
+      expect((c.frames('clock').at(-1)!.data as { segment: { kind: string } }).segment.kind).toBe('result');
+    /* and nothing can be traded or rung any more */
+    const late = B.cmd('order', { kind: 'market', sym: 'SOL', side: 'buy', usd: 1000, leverage: 2 });
+    await settle();
+    expect((await B.ack(late, s)).ok).toBe(false);
+    expect(
+      (await s.call('POST', `/v1/rooms/${r.id}/ring`, {}, r.H)).body.room.state,
+      'a late bell restarts nothing',
+    ).toBe('ended');
+    /* ending twice is harmless, and it stays ended */
+    expect((await s.call('POST', `/v1/rooms/${r.id}/close`, { why: 'host' }, r.H)).body.room.state).toBe('ended');
+  });
+});
+
+describe('a guest asking again', () => {
+  test('polling an invite that has not changed saves nothing and sends the host no room frame', async () => {
+    const s = await server();
+    const r = await show(s, ['Ada'], { ring: false });
+    const host = await connect(s, r.id, r.H);
+    await settle();
+    const before = host.frames('room').length;
+    for (let i = 0; i < 20; i++) await s.call('GET', `/v1/invites/${r.guests[0]!.token}`);
+    await settle(60);
+    expect(host.frames('room').length, 'no room frame for a poll that changed nothing').toBe(before);
+    /* a real change still reaches the host at once */
+    await s.call('POST', `/v1/rooms/${r.id}/ring`, {}, r.H);
+    await settle();
+    expect(host.frames('room').length).toBeGreaterThan(before);
+  });
+});
+
+describe('the bell (V7, R215)', () => {
+  test('a 15 s countdown on the server clock, then round one on its own; the doors can close before it; an empty field does not start', async () => {
+    const s = await server(undefined, { ED_BELL_COUNTDOWN_SEC: '15' });
+    const r = await show(s, ['Ada'], { ring: false });
+    const host = await connect(s, r.id, r.H);
+    expect((await s.call('POST', `/v1/rooms/${r.id}/ring`, {}, r.H)).status).toBe(200);
+    await settle();
+    let room = (await s.call('GET', `/v1/rooms/${r.id}`, undefined, r.H)).body.room;
+    expect(room.state, 'still at the doors while the countdown runs').toBe('doors');
+    expect(room.nextBellAt).toBe(s.clock.t + 15_000);
+    await s.tick(1);
+    const c = host.frames('clock').at(-1)!.data as { segment: { kind: string; label: string }; endsAt: number };
+    expect(c).toMatchObject({ segment: { kind: 'pre', label: 'The bell' }, endsAt: room.nextBellAt });
+    await s.tick(15_000);
+    await settle();
+    room = (await s.call('GET', `/v1/rooms/${r.id}`, undefined, r.H)).body.room;
+    expect(room.state, 'round one opened when the countdown ended').toBe('live');
+    expect(room.nextBellAt).toBeUndefined();
+
+    const r2 = await show(s, [], { ring: false });
+    const empty = await s.call('POST', `/v1/rooms/${r2.id}/ring`, {}, r2.H);
+    expect(empty.body.error.code, 'a host-only room with nobody let in').toBe('empty_field');
+    expect((await s.call('POST', `/v1/rooms/${r2.id}/close-doors`, {}, r2.H)).body.room.state).toBe('draft');
   });
 });
 

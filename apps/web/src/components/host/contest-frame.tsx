@@ -14,7 +14,7 @@ export function contestSteps(current: ContestStep, roomId?: string): Step[] {
   const href: Record<ContestStep, string | undefined> = {
     room: roomId ? `/host/${roomId}/settings` : '/new',
     passes: roomId ? `/host/${roomId}/passes` : undefined,
-    golive: roomId ? `/host/${roomId}/go-live` : undefined,
+    golive: roomId ? `/host/${roomId}` : undefined,
   };
   const at = order.indexOf(current);
   return order.map((k, i) => {
@@ -40,6 +40,7 @@ export function ContestFrame({
   children,
   side,
   actions,
+  fill = false,
 }: {
   kicker: ReactNode;
   step: ContestStep;
@@ -48,9 +49,11 @@ export function ContestFrame({
   children: ReactNode;
   side?: ReactNode;
   actions?: ReactNode;
+  /** one screen tall: the page never scrolls; a part that can grow (the lobby) scrolls inside itself */
+  fill?: boolean;
 }) {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className={cn('flex flex-col', fill ? 'h-dvh overflow-hidden' : 'min-h-dvh')}>
       <header className="sticky top-0 z-[var(--ed-z-sticky)] border-b border-ink-700 bg-ink-950/90 backdrop-blur">
         <div className="mx-auto flex w-full max-w-6xl items-start justify-between gap-4 px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex min-w-0 flex-col gap-2.5">
@@ -67,11 +70,21 @@ export function ContestFrame({
           </Link>
         </div>
       </header>
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-10 sm:px-6 sm:pt-8">
-        <div className={cn('grid gap-8', !!side && 'lg:grid-cols-[minmax(0,1fr)_340px]')}>
-          {side && <aside className="flex flex-col gap-3 lg:sticky lg:top-36 lg:order-2 lg:self-start">{side}</aside>}
-          <div className="flex min-w-0 flex-col gap-8 lg:order-1">{children}</div>
-        </div>
+      <main
+        id="main"
+        className={cn(
+          'mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6',
+          fill ? 'flex min-h-0 flex-col pt-5 pb-4' : 'pt-6 pb-10 sm:pt-8',
+        )}
+      >
+        {fill ? (
+          <div className="flex min-h-0 flex-1 flex-col gap-5">{children}</div>
+        ) : (
+          <div className={cn('grid gap-8', !!side && 'lg:grid-cols-[minmax(0,1fr)_340px]')}>
+            {side && <aside className="flex flex-col gap-3 lg:sticky lg:top-36 lg:order-2 lg:self-start">{side}</aside>}
+            <div className="flex min-w-0 flex-col gap-8 lg:order-1">{children}</div>
+          </div>
+        )}
       </main>
       {actions && (
         <div className="sticky bottom-0 z-[var(--ed-z-sticky)] border-t border-ink-700 bg-ink-950/95 shadow-[0_-12px_32px_-12px_var(--ed-ink950-a92)] backdrop-blur">

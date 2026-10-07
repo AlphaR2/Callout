@@ -137,10 +137,9 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     return e;
   }
 
-  /* ---- Track A · M2: whoever runs a live room (the engine) hears every change once it is written ---- */
+  /* ---- whoever runs a live room (the engine) hears every change once it is written ---- */
   type Listener = (room: Room, events: ReadonlyArray<readonly [string, Record<string, unknown>]>) => void;
   const listeners = new Set<Listener>();
-  /* ---- end Track A · M2 ---- */
 
   /** read the room, change it, write it back at the version read, then append its events: all under the room's lock */
   function change<T>(
@@ -151,10 +150,15 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     return locked(roomId, async () => {
       const { room, ver } = await load(roomId);
       const queued: Array<[string, Record<string, unknown>]> = [];
+      const before = JSON.stringify(room);
       const out = await fn(room, (type, data = {}) => void queued.push([type, data]));
+      /* nothing changed (a guest's page asks again, a bell that already rang): write nothing and tell no one. Every poll
+         of an invite used to save the room and broadcast it to every socket, and a page that refetched on each of those
+         broadcasts made a loop of hundreds a second */
+      if (!queued.length && !links.length && JSON.stringify(room) === before) return { room, out };
       await store.putRoom(room, ver, links);
       for (const [type, data] of queued) await append(room, type, data);
-      for (const fn of listeners) fn(structuredClone(room), queued); // Track A · M2
+      for (const fn of listeners) fn(structuredClone(room), queued);
       return { room, out };
     });
   }
@@ -231,7 +235,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     return { mode: 'now' };
   }
 
-  /* ---- Track A · M2 · the show's helpers ---- */
+  /* ---- the show's helpers ---- */
   /** the heats that feed a semi-final or the final: the semis feed the final (or the heats, when there are no semis);
    *  semi-final n is fed by heats 2n-1 and 2n */
   function feeders(room: Room, heat: Heat): Heat[] {
@@ -264,6 +268,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     const r = heat?.rounds.find((x) => x.state === 'waiting');
     if (!heat || !r) return;
     const now = clock();
+    delete room.nextBellAt;
     heat.state = 'live';
     heat.bellAt = now;
     Object.assign(r, { state: 'live', from: now, to: now + r.min * 60000 });
@@ -275,7 +280,45 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     emit('heat.bell', { heat: heat.id, seats: heat.seats });
     emit('round.start', { heat: heat.id, round: r.n });
   }
-  /* ---- end Track A · M2 ---- */
+
+  /** Write a round's result: who finished where (realised profit after fees), who goes through, and each seat's state.
+   *  The one place a round is scored, for a round that ran out and for an event the host ended. */
+  function scoreRound(
+    room: Room,
+    heat: Heat,
+    r: Heat['rounds'][number],
+    rows: Array<{ seat: string; net: number; locked?: boolean }>,
+    emit: (t: string, d?: Record<string, unknown>) => void,
+  ) {
+    const gone = new Set(room.passes.filter((p) => p.left).map((p) => p.seat));
+    const inHeat = new Set(heat.seats);
+    /* the standings first, then anyone in the heat the engine did not rank */
+    const ranked = rows.filter((x) => inHeat.has(x.seat));
+    for (const code of heat.seats) if (!ranked.some((x) => x.seat === code)) ranked.push({ seat: code, net: 0 });
+    const through = ranked
+      .filter((x) => !gone.has(x.seat) && !x.locked)
+      .slice(0, r.keep ?? 1)
+      .map((x) => x.seat);
+    r.state = 'done';
+    delete r.holdMs;
+    r.result = ranked.map((x, i) => ({
+      seat: x.seat,
+      rank: i + 1,
+      net: Math.round(x.net * 100) / 100,
+      ...(through.includes(x.seat) ? {} : { out: true }),
+    }));
+    heat.state = 'done';
+    heat.through = through;
+    emit('round.end', { heat: heat.id, round: r.n, result: r.result });
+    emit('heat.done', { heat: heat.id, through });
+    for (const code of heat.seats) {
+      const s = room.seats.find((x) => x.code === code);
+      if (!s) continue;
+      const ok = through.includes(code);
+      if (s.state !== 'left') s.state = ok ? 'through' : 'out';
+      emit(ok ? 'seat.through' : 'seat.out', { seat: code, heat: heat.id });
+    }
+  }
 
   return {
     get,
@@ -561,11 +604,43 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
       return room;
     },
 
+    /** Off air before the bell (V7's "Close the doors"): back to the draft, nothing started, the countdown stopped. */
+    async closeDoors(roomId: string): Promise<Room> {
+      const { room } = await change(roomId, (room, emit) => {
+        if (room.state !== 'doors') fail(409, 'not_open', 'the doors are not open');
+        room.state = 'draft';
+        delete room.doorsAt;
+        delete room.nextBellAt;
+        emit('room.offair', {});
+      });
+      return room;
+    },
+
+    /** The host's bell (V7, R215). At the doors it starts a countdown (`countdownMs`, 15 s in a show) and the round
+     *  opens when it ends (the engine rings `ring` then); with no countdown it rings now. On a break it starts the next
+     *  heat now, before the break's time is up. A field with nobody in it does not start (V7, R409). */
+    async callBell(roomId: string, countdownMs: number): Promise<Room> {
+      const cur = await get(roomId);
+      if (cur.state === 'break') return this.ring(roomId);
+      if (cur.state === 'draft') fail(409, 'not_live', 'go live first: the doors open, then the bell');
+      if (cur.state !== 'doors') return cur;
+      const inn = cur.passes.filter((p) => p.status !== 'revoked' && p.admit?.state === 'admitted').length;
+      if (!cur.hostPlays && inn === 0)
+        fail(409, 'empty_field', 'let someone in first: nobody is seated yet, so the bell would start an empty show');
+      if (countdownMs <= 0) return this.ring(roomId);
+      const { room } = await change(roomId, (room, emit) => {
+        if (room.state !== 'doors' || room.nextBellAt) return;
+        room.nextBellAt = clock() + countdownMs;
+        emit('room.countdown', { at: room.nextBellAt });
+      });
+      return room;
+    },
+
     /** The bell starts the show with whoever the host let in. It may ring with nobody let in; a guest still at the door stays out. */
     async ring(roomId: string): Promise<Room> {
       const { room } = await change(roomId, (room, emit) => {
         if (room.state === 'draft') fail(409, 'not_live', 'go live first: the doors open, then the bell');
-        if (room.state === 'break') return bellNext(room, emit); // Track A · M2: the next heat, after a break
+        if (room.state === 'break') return bellNext(room, emit); // the next heat, after a break
         if (room.state !== 'doors') return;
         const inn = new Set(
           room.passes.filter((p) => p.status !== 'revoked' && p.admit?.state === 'admitted').map((p) => p.id),
@@ -581,9 +656,10 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
         const now = clock();
         room.state = 'live';
         room.bellAt = now;
+        delete room.nextBellAt;
         const first = room.heats[0]!;
         first.seats = players.slice(0, 4).map((s) => s.code);
-        /* Track A · M2: a field of 8 or 16 plays in heats of four, in seat order; the later heats wait their turn */
+        /* a field of 8 or 16 plays in heats of four, in seat order; the later heats wait their turn */
         room.heats
           .filter((h) => h.stage === 'heat')
           .forEach((h, i) => (h.seats = players.slice(i * 4, i * 4 + 4).map((s) => s.code)));
@@ -599,19 +675,28 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
       return room;
     },
 
-    /** One close for every end path: ended after the bell, closed before it. */
-    async close(roomId: string, why: unknown = 'host'): Promise<Room> {
+    /** One close for every end path: ended after the bell, closed before it. Ending mid-round writes that round's result
+     *  (`rows`: its standings, flat) so the saved room says what happened, not that a heat is still live. */
+    async close(
+      roomId: string,
+      why: unknown = 'host',
+      rows: Array<{ seat: string; net: number; locked?: boolean }> = [],
+    ): Promise<Room> {
       const { room } = await change(roomId, (room, emit) => {
         if (ENDED.includes(room.state)) return;
         const wasLive = room.state === 'live' || room.state === 'break';
+        const heat = room.heats.find((h) => h.state === 'live');
+        const r = heat?.rounds.find((x) => x.state === 'live' || x.state === 'hold');
+        if (heat && r) scoreRound(room, heat, r, rows, emit);
         room.state = wasLive ? 'ended' : 'closed';
+        delete room.nextBellAt;
         if (wasLive) room.endedAt = clock();
         emit(wasLive ? 'room.ended' : 'room.closed', { why: String(why ?? 'host').slice(0, 40) });
       });
       return room;
     },
 
-    /* ---- Track A · M2 · the show: rounds, heats and breaks (the engine calls these; nothing starts on its own) ---- */
+    /* ---- the show: rounds, heats and breaks (the engine calls these; nothing starts on its own) ---- */
 
     /** Hear every change to every room once it is written (the engine's room actors). */
     onChange(fn: Listener): () => void {
@@ -634,34 +719,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
         const r = heat?.rounds.find((x) => x.state === 'live' || x.state === 'hold');
         if (!heat || heat.state !== 'live' || !r) return;
         const now = clock();
-        const gone = new Set(room.passes.filter((p) => p.left).map((p) => p.seat));
-        const inHeat = new Set(heat.seats);
-        /* the standings first, then anyone in the heat the engine did not rank */
-        const ranked = rows.filter((x) => inHeat.has(x.seat));
-        for (const code of heat.seats) if (!ranked.some((x) => x.seat === code)) ranked.push({ seat: code, net: 0 });
-        const through = ranked
-          .filter((x) => !gone.has(x.seat) && !x.locked)
-          .slice(0, r.keep ?? 1)
-          .map((x) => x.seat);
-        r.state = 'done';
-        delete r.holdMs;
-        r.result = ranked.map((x, i) => ({
-          seat: x.seat,
-          rank: i + 1,
-          net: Math.round(x.net * 100) / 100,
-          ...(through.includes(x.seat) ? {} : { out: true }),
-        }));
-        heat.state = 'done';
-        heat.through = through;
-        emit('round.end', { heat: heat.id, round: r.n, result: r.result });
-        emit('heat.done', { heat: heat.id, through });
-        for (const code of heat.seats) {
-          const s = room.seats.find((x) => x.code === code);
-          if (!s) continue;
-          const ok = through.includes(code);
-          if (s.state !== 'left') s.state = ok ? 'through' : 'out';
-          emit(ok ? 'seat.through' : 'seat.out', { seat: code, heat: heat.id });
-        }
+        scoreRound(room, heat, r, rows, emit);
         const next = heat.stage === 'final' ? null : nextHeat(room);
         if (!next) {
           room.state = 'ended';
@@ -672,6 +730,8 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
         next.state = 'doors';
         next.doorsAt = now;
         room.state = 'break';
+        /* the next heat follows the schedule after the break (V7: no bell per heat); the host can start it sooner */
+        room.nextBellAt = now + (room.drum.breakMin ?? 0) * 60000;
         emit('room.break', { after: heat.id, next: next.id });
         emit('heat.doors', { heat: next.id });
       });
@@ -703,9 +763,8 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
       });
       return room;
     },
-    /* ---- end Track A · M2 ---- */
 
-    /* ---- Track A · M4 · video ---- */
+    /* ---- video ---- */
     /** A seat's video connection changed (LiveKit's webhooks): connected, left or dropped, camera and mic on or off.
      *  Only a change is written; the event carries what it was before, so the console can say "back" or "dropped". */
     async media(
@@ -745,7 +804,6 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
       });
       return room;
     },
-    /* ---- end Track A · M4 ---- */
 
     /** A verified venue fill, written to the room's ledger. */
     async appendVenue(roomId: string, type: string, data: Record<string, unknown>) {

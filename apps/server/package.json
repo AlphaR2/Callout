@@ -2,7 +2,7 @@
   "name": "@earnduel/server",
   "private": true,
   "type": "module",
-  "description": "The one backend: REST API, realtime, the room engine and jobs (Fastify on Railway).",
+  "description": "The one backend: REST API, realtime, the room engine and jobs (Fastify on Render).",
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
     "build": "tsup",

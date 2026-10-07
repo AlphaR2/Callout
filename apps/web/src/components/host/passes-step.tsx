@@ -10,15 +10,22 @@ import { TextAreaField, TextField } from '@/components/ui/field';
 import { Notice } from '@/components/ui/misc';
 import { Modal, Sheet } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
+import { HostVideoRoom } from '@/components/video/seat-grid';
+import { cn } from '@/lib/cn';
 import { ApiFailure, api, bearer, data, messageOf } from '@/lib/api';
 import { fieldText, formatName, timeIn, until } from '@/lib/format';
 import { ContestFrame, Section } from './contest-frame';
 import { useHostRoom } from './host-room';
 import { PassDetail, SeatGrid, mailState, passLink, passState } from './pass-bits';
+import { SeatsSheet } from './producer/seats-sheet';
 
 export function PassesStep() {
   const router = useRouter();
-  const { room, token, refresh } = useHostRoom();
+  const { room, token, refresh, put } = useHostRoom();
+  /* two views of the same people: the passes (who is invited, their links), and the lobby (who is at the door, with their
+     camera and setup, to let in, send back or remove before the bell) */
+  const [tab, setTab] = useState<'passes' | 'lobby'>('passes');
+  const [going, setGoing] = useState(false);
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,6 +43,22 @@ export function PassesStep() {
   const plan = useMemo(() => showPlan(room.size, room.drum), [room.size, room.drum]);
   const first = plan.rounds[0]!;
   const started = !['draft', 'doors'].includes(room.state);
+
+  const atDoor = live.filter(
+    (p) => p.status === 'ready' && !p.left && (!p.admit || p.admit.state === 'waiting'),
+  ).length;
+  /** Go live opens the doors and lands in the console, where the bell is */
+  async function goLive() {
+    if (room.state !== 'draft') return router.push(`/host/${room.id}`);
+    setGoing(true);
+    try {
+      put((await data(api.doors({ params: { id: room.id }, body: {}, extraHeaders: bearer(token) }), 200)).room);
+      router.push(`/host/${room.id}`);
+    } catch (e) {
+      toast.error('Could not go live', messageOf(e));
+      setGoing(false);
+    }
+  }
 
   async function invite(n: string, c: string) {
     return data(
@@ -113,8 +136,8 @@ export function PassesStep() {
                 ? `${left} seat${left === 1 ? '' : 's'} to fill · open seats never block Go live`
                 : 'Every seat has a pass'}
             </span>
-            <Button variant="primary" size="lg" onClick={() => router.push(`/host/${room.id}/go-live`)}>
-              Next: Go live
+            <Button variant="primary" size="lg" loading={going} onClick={() => void goLive()}>
+              {room.state === 'draft' ? 'Go live · open the doors' : 'Back to the console'}
             </Button>
           </div>
         </>
@@ -131,88 +154,136 @@ export function PassesStep() {
         </p>
       </div>
 
-      <SeatGrid room={room} onOpen={(p) => setOpenId(p.id)} />
-
-      {started ? (
-        <Notice title="The show has started">
-          Nobody new can join now. Passes still open the watch view of the show for those who were not let in.
-        </Notice>
-      ) : left > 0 ? (
-        <Section title="Send a pass" hint="each pass opens one seat; its link is the invitee’s alone" id="send">
-          <form
-            className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void send();
-            }}
+      <div role="tablist" aria-label="The passes" className="flex gap-1 border-b border-ink-700">
+        {(
+          [
+            ['passes', 'Passes'],
+            ['lobby', atDoor ? `Lobby · ${atDoor} at the door` : 'Lobby'],
+          ] as const
+        ).map(([k, label]) => (
+          <button
+            key={k}
+            role="tab"
+            id={`tab-${k}`}
+            aria-selected={tab === k}
+            aria-controls={`panel-${k}`}
+            onClick={() => setTab(k)}
+            className={cn(
+              '-mb-px border-b-2 px-4 py-2.5 text-[15px] font-semibold focus-visible:ring-2 focus-visible:ring-signal focus-visible:outline-none',
+              tab === k ? 'border-signal text-paper' : 'border-transparent text-ink-300 hover:text-paper',
+              k === 'lobby' && atDoor > 0 && tab !== 'lobby' && 'text-amber',
+            )}
           >
-            <TextField
-              label="Name"
-              maxLength={48}
-              autoComplete="off"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Ada Okafor"
-            />
-            <TextField
-              label="Email or phone"
-              aside="optional"
-              autoComplete="off"
-              inputMode="email"
-              value={contact}
-              onChange={(e) => setContact(e.target.value)}
-              placeholder="An email gets the pass by email"
-            />
-            <Button type="submit" variant="primary" size="lg" loading={busy}>
-              Send pass
-            </Button>
-          </form>
-          {err && (
-            <p role="alert" className="text-[14px] text-short">
-              {err}
-            </p>
-          )}
-          <div>
-            <Button variant="ghost" size="sm" onClick={() => setMany(true)}>
-              Send several at once
-            </Button>
-          </div>
-        </Section>
-      ) : (
-        <Notice tone="ok" title="Every seat has a pass">
-          Cancel a pass to free its seat for someone else.
-        </Notice>
-      )}
+            {label}
+          </button>
+        ))}
+      </div>
 
-      {live.length > 0 && (
-        <Section title="The passes" id="pass-list">
-          <ul className="divide-y divide-ink-700 rounded-card border border-ink-700 bg-ink-900">
-            {live.map((p) => {
-              const st = passState(p);
-              const mail = mailState(p);
-              return (
-                <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="flex items-center gap-2">
-                      <span className="font-mono text-[13px] text-ink-500">{p.seat}</span>
-                      <span className="truncate font-semibold text-paper">{p.name}</span>
-                    </span>
-                    <span className="text-[13px] text-ink-500">
-                      {st.label}
-                      {mail ? ` · ${mail}` : ''}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <CopyLinkButton token={p.token} name={p.name} />
-                    <Button size="sm" onClick={() => setOpenId(p.id)}>
-                      Open
-                    </Button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </Section>
+      {tab === 'lobby' ? (
+        <div role="tabpanel" id="panel-lobby" aria-labelledby="tab-lobby" className="flex flex-col gap-4">
+          <p className="text-[14px] text-ink-300">
+            Everyone who has said they are ready, with their camera and what they told you about their setup. Let them
+            in, send them back with a reason, mute them or remove them. Nothing starts until you ring the bell.
+          </p>
+          <HostVideoRoom room={room} hostToken={token}>
+            <SeatsSheet
+              room={room}
+              token={token}
+              rows={[]}
+              book={[]}
+              refresh={refresh}
+              openTerminal={null}
+              focus={null}
+              hidePassesLink
+            />
+          </HostVideoRoom>
+        </div>
+      ) : (
+        <div role="tabpanel" id="panel-passes" aria-labelledby="tab-passes" className="flex flex-col gap-8">
+          <SeatGrid room={room} onOpen={(p) => setOpenId(p.id)} />
+
+          {started ? (
+            <Notice title="The show has started">
+              Nobody new can join now. Passes still open the watch view of the show for those who were not let in.
+            </Notice>
+          ) : left > 0 ? (
+            <Section title="Send a pass" hint="each pass opens one seat; its link is the invitee’s alone" id="send">
+              <form
+                className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void send();
+                }}
+              >
+                <TextField
+                  label="Name"
+                  maxLength={48}
+                  autoComplete="off"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Ada Okafor"
+                />
+                <TextField
+                  label="Email or phone"
+                  aside="optional"
+                  autoComplete="off"
+                  inputMode="email"
+                  value={contact}
+                  onChange={(e) => setContact(e.target.value)}
+                  placeholder="An email gets the pass by email"
+                />
+                <Button type="submit" variant="primary" size="lg" loading={busy}>
+                  Send pass
+                </Button>
+              </form>
+              {err && (
+                <p role="alert" className="text-[14px] text-short">
+                  {err}
+                </p>
+              )}
+              <div>
+                <Button variant="ghost" size="sm" onClick={() => setMany(true)}>
+                  Send several at once
+                </Button>
+              </div>
+            </Section>
+          ) : (
+            <Notice tone="ok" title="Every seat has a pass">
+              Cancel a pass to free its seat for someone else.
+            </Notice>
+          )}
+
+          {live.length > 0 && (
+            <Section title="The passes" id="pass-list">
+              <ul className="divide-y divide-ink-700 rounded-card border border-ink-700 bg-ink-900">
+                {live.map((p) => {
+                  const st = passState(p);
+                  const mail = mailState(p);
+                  return (
+                    <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <span className="flex items-center gap-2">
+                          <span className="font-mono text-[13px] text-ink-500">{p.seat}</span>
+                          <span className="truncate font-semibold text-paper">{p.name}</span>
+                        </span>
+                        <span className="text-[13px] text-ink-500">
+                          {st.label}
+                          {mail ? ` · ${mail}` : ''}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CopyLinkButton token={p.token} name={p.name} />
+                        <Button size="sm" onClick={() => setOpenId(p.id)}>
+                          Open
+                        </Button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Section>
+          )}
+        </div>
       )}
 
       <Sheet

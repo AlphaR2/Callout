@@ -73,6 +73,75 @@ describe('fills', () => {
   });
 });
 
+describe('several positions (one net position per market, as in V7)', () => {
+  const bookFor = (sym: string, mid: number) => ({ kind: 'book', sym, ...book(mid, 1000), recvT: 0 }) as const;
+
+  test('open in three markets, add to one, close one, close the rest: every step realises exactly its own P&L', async () => {
+    const { E, step, now, px } = setup();
+    const feed = (sym: string, mid: number) => E.ingest({ ...bookFor(sym, mid), recvT: now() });
+    feed('BTC', 60_000);
+    feed('ETH', 3_000);
+
+    /* open three positions at once: one order per market, each filling after its own latency */
+    const open = [
+      E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', qty: 10 }),
+      E.order({ seat: 'C-02', sym: 'BTC', side: 'sell', qty: 0.01 }),
+      E.order({ seat: 'C-02', sym: 'ETH', side: 'buy', qty: 0.5 }),
+    ];
+    step(250);
+    const opened = await Promise.all(open);
+    expect(opened.every((r) => r.ok)).toBe(true);
+    let a = E.accountView('C-02')!;
+    expect(a.positions.map((p) => `${p.sym}:${p.side}`).sort()).toEqual(['BTC:short', 'ETH:long', 'SOL:long']);
+
+    /* a second order in the same market adds to that position (one net position per market), at the average price */
+    const add = E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', qty: 5 });
+    step(250);
+    expect((await add).ok).toBe(true);
+    a = E.accountView('C-02')!;
+    expect(a.positions).toHaveLength(3);
+    expect(a.positions.find((p) => p.sym === 'SOL')).toMatchObject({ side: 'long', qty: 15 });
+
+    /* close ONE market: the other two stay open, and only that market's P&L is realised */
+    px(102);
+    const before = a.realized;
+    const one = E.close('C-02', 'SOL');
+    step(250);
+    expect((await one).every((r) => r.ok)).toBe(true);
+    a = E.accountView('C-02')!;
+    expect(a.positions.map((p) => p.sym).sort()).toEqual(['BTC', 'ETH']);
+    expect(a.realized).toBeGreaterThan(before);
+    expect(a.fills.filter((f) => f.why === 'close').map((f) => f.sym)).toEqual(['SOL']);
+
+    /* close ALL that are left: both markets close, nothing is open, and what ranks is realised profit after fees */
+    const rest = E.close('C-02');
+    step(250);
+    const closed = await rest;
+    expect(closed).toHaveLength(2);
+    expect(closed.every((r) => r.ok)).toBe(true);
+    a = E.accountView('C-02')!;
+    expect(a.positions).toHaveLength(0);
+    expect(a.net).toBeCloseTo(a.realized - a.fees, 2);
+    expect(E.standings().find((r) => r.seat === 'C-02')).toMatchObject({ positions: 0, risk: 0 });
+  });
+
+  test('the host-facing book: positions and notional at entry per seat, only while they are open', async () => {
+    const { E, step, now } = setup();
+    E.ingest({ ...bookFor('ETH', 3_000), recvT: now() });
+    const o1 = E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', qty: 10 });
+    const o2 = E.order({ seat: 'C-02', sym: 'ETH', side: 'buy', qty: 1 });
+    step(250);
+    await Promise.all([o1, o2]);
+    const row = E.standings().find((r) => r.seat === 'C-02')!;
+    expect(row.positions).toBe(2);
+    expect(row.risk).toBeCloseTo(10 * 100.005 + 1 * 3000.005, 1);
+    const closing = E.close('C-02');
+    step(250);
+    await closing;
+    expect(E.standings().find((r) => r.seat === 'C-02')).toMatchObject({ positions: 0, risk: 0 });
+  });
+});
+
 describe('refusals', () => {
   test('one order may take at most 25% of the visible side', async () => {
     const { E } = setup();

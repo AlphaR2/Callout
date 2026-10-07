@@ -4,7 +4,6 @@ import type { LedgerEvent, Room } from '@earnduel/contract';
 import type { Db } from './client';
 import { engineOps, events, passTokens, roomDocs, rooms } from './schema';
 
-/* ---- Track A · M2 ---- */
 export interface EngineOpRow {
   n: number;
   at: number;
@@ -13,7 +12,6 @@ export interface EngineOpRow {
   prev: string;
   hash: string;
 }
-/* ---- end Track A · M2 ---- */
 
 export interface PassLink {
   tokenHash: string;
@@ -112,7 +110,6 @@ export function createStore(db: Db) {
         .onConflictDoUpdate({ target: [roomDocs.roomId, roomDocs.kind], set: { doc, updatedAt: now } });
     },
 
-    /* ---- Track A · M2 ---- */
     /** the rooms in these states (the engine reloads the live ones at start-up) */
     async roomsIn(states: string[]): Promise<Room[]> {
       const rows = await db.select({ doc: rooms.doc }).from(rooms).where(inArray(rooms.state, states));
@@ -137,7 +134,6 @@ export function createStore(db: Db) {
         .where(and(eq(engineOps.roomId, roomId), gt(engineOps.n, after)))
         .orderBy(asc(engineOps.n));
     },
-    /* ---- end Track A · M2 ---- */
   };
 }
 export type Store = ReturnType<typeof createStore>;

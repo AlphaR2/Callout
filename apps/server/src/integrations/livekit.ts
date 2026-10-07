@@ -51,7 +51,7 @@ export function livekitService(env: LivekitSettings) {
       return at.toJwt();
     },
 
-    /* ---- Track A · M4 · video ---- */
+    /* ---- video ---- */
     /** Check a LiveKit webhook's signature (a JWT over the body's SHA-256) and read it; null when it is not LiveKit's. */
     async webhook(raw: string, auth: string | undefined): Promise<LivekitEvent | null> {
       if (!ready) throw new ApiError(501, 'realtime_not_configured', 'realtime is not set up on this server');
@@ -65,7 +65,7 @@ export function livekitService(env: LivekitSettings) {
           reason: e.participant?.disconnectReason ?? 0,
           source: e.track ? (SOURCE[e.track.source] ?? null) : null,
           at: Number(e.createdAt) * 1000 || 0,
-          /* Track A · M5: an egress (the broadcast) started, changed or ended */
+          /* an egress (the broadcast) started, changed or ended */
           ...(e.egressInfo
             ? {
                 egress: {
@@ -108,11 +108,21 @@ export function livekitService(env: LivekitSettings) {
       }
       return done;
     },
-    /* ---- end Track A · M4 ---- */
+    /** The event is over: close the video room, which takes everyone out (cameras, mics and screens stop). */
+    async deleteRoom(roomId: string): Promise<void> {
+      if (!ready) return;
+      const svc = new RoomServiceClient(url!.replace(/^ws/, 'http'), key, secret);
+      await svc.deleteRoom(roomId).catch(() => undefined);
+    },
+    /** Take a participant out of the video room (the host removed them). Not there: nothing to do. */
+    async remove(roomId: string, identity: string): Promise<void> {
+      if (!ready) return;
+      const svc = new RoomServiceClient(url!.replace(/^ws/, 'http'), key, secret);
+      await svc.removeParticipant(roomId, identity).catch(() => undefined);
+    },
   };
 }
 
-/* ---- Track A · M4 ---- */
 export interface LivekitEvent {
   id: string;
   event: string;
@@ -124,7 +134,7 @@ export interface LivekitEvent {
   reason: number;
   source: 'mic' | 'camera' | null;
   at: number;
-  /** Track A · M5: present on egress_started, egress_updated and egress_ended */
+  /** present on egress_started, egress_updated and egress_ended */
   egress?: {
     id: string;
     room: string;
@@ -144,5 +154,4 @@ const EGRESS_STATUS: Record<number, NonNullable<LivekitEvent['egress']>['status'
   6: 'complete',
 };
 const SOURCE: Record<number, 'mic' | 'camera'> = { [TrackSource.CAMERA]: 'camera', [TrackSource.MICROPHONE]: 'mic' };
-/* ---- end Track A · M4 ---- */
 export type LivekitService = ReturnType<typeof livekitService>;

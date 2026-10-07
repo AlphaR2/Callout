@@ -1,7 +1,7 @@
 'use client';
 // Step 1 · The room: New contest, and the same form to edit it before the bell (V7 audit A1, A2).
 // Where it trades comes first; then the show on the drum (venue, field and times; the user's call: the drum stays); who the host is in it;
-// when; where; the sponsor. The run of show and the on-air title follow every change.
+// when; the sponsor. The run of show and the on-air title follow every change.
 import { useQuery } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -36,9 +36,6 @@ interface Draft {
   hostPlays: boolean;
   when: 'now' | 'at';
   at: string; // datetime-local, in this browser's zone
-  where: 'online' | 'person';
-  venueName: string;
-  city: string;
   sponsor: string;
 }
 
@@ -65,9 +62,6 @@ const blank = (): Draft => ({
   hostPlays: false,
   when: 'now',
   at: soon(),
-  where: 'online',
-  venueName: '',
-  city: '',
   sponsor: '',
 });
 const fromRoom = (r: Room): Draft => ({
@@ -81,9 +75,6 @@ const fromRoom = (r: Room): Draft => ({
   hostPlays: !!r.hostPlays,
   when: r.timing.mode,
   at: r.timing.mode === 'at' && r.timing.at ? toLocalInput(r.timing.at) : soon(),
-  where: r.place?.venue || r.place?.city ? 'person' : 'online',
-  venueName: r.place?.venue ?? '',
-  city: r.place?.city ?? '',
   sponsor: r.sponsor?.name ?? '',
 });
 
@@ -205,13 +196,6 @@ function RoomFormBody({ room }: { room?: Room }) {
       setCodeError('Type the host code EarnDuel gave you.');
       return;
     }
-    const place =
-      d.where === 'person' && (d.venueName.trim() || d.city.trim())
-        ? {
-            ...(d.venueName.trim() ? { venue: d.venueName.trim() } : {}),
-            ...(d.city.trim() ? { city: d.city.trim() } : {}),
-          }
-        : null;
     const timing = d.when === 'at' && atMs ? { mode: 'at' as const, at: atMs } : { mode: 'now' as const };
     setBusy(true);
     try {
@@ -224,7 +208,6 @@ function RoomFormBody({ room }: { room?: Room }) {
               ...(room.play !== 'canvas' && d.play !== 'canvas' ? { play: d.play } : {}),
               drum: { roundMin: d.roundMin, breakMin: d.breakMin, preshowMin: d.preshowMin },
               timing,
-              place,
               sponsor: d.sponsor.trim() || null,
             },
             extraHeaders: bearer(token),
@@ -251,7 +234,6 @@ function RoomFormBody({ room }: { room?: Room }) {
                 ...(d.play === 'canvas' ? { venue: venue?.id ?? null } : {}),
               },
               timing,
-              ...(place ? { place } : {}),
               ...(localTz() ? { tz: localTz()! } : {}),
               ...(d.sponsor.trim() ? { sponsor: d.sponsor.trim() } : {}),
             },
@@ -454,9 +436,13 @@ function RoomFormBody({ room }: { room?: Room }) {
               {
                 key: 'break',
                 label: 'Break',
-                value: String(d.breakMin),
+                /* one round (a field of 4 or fewer) has nothing to break between: the column shows None, not the
+                   default, which read as a 5-minute minimum */
+                value: rounds < 2 ? '0' : String(d.breakMin),
                 onChange: (v: string) => set('breakMin', Number(v)),
-                ...(rounds < 2 ? { locked: 'One round: no breaks' } : {}),
+                ...(rounds < 2
+                  ? { locked: 'A field of 4 or fewer plays one round, so there is no break. Breaks come with 8 or 16.' }
+                  : {}),
                 values: minutes(DRUM_VALUES.breakMin, 'None'),
               },
             ]}
@@ -498,7 +484,7 @@ function RoomFormBody({ room }: { room?: Room }) {
           )}
         </Section>
 
-        <div className="grid gap-8 md:grid-cols-2">
+        <div className="grid gap-8">
           <Section title="When" id="when">
             <Segmented
               label="When"
@@ -528,39 +514,6 @@ function RoomFormBody({ room }: { room?: Room }) {
               <p className="text-[14px] text-ink-300">
                 The doors open when you go live. A scheduled time only reminds you: you open the doors and ring every
                 bell yourself.
-              </p>
-            )}
-          </Section>
-          <Section title="Where" id="where">
-            <Segmented
-              label="Where"
-              value={d.where}
-              onChange={(v) => set('where', v)}
-              options={[
-                { value: 'online', label: 'Online' },
-                { value: 'person', label: 'In person' },
-              ]}
-            />
-            {d.where === 'person' ? (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <TextField
-                  label="Venue"
-                  maxLength={40}
-                  placeholder="e.g. The Hall"
-                  value={d.venueName}
-                  onChange={(e) => set('venueName', e.target.value)}
-                />
-                <TextField
-                  label="City"
-                  maxLength={40}
-                  placeholder="e.g. Lagos"
-                  value={d.city}
-                  onChange={(e) => set('city', e.target.value)}
-                />
-              </div>
-            ) : (
-              <p className="text-[14px] text-ink-300">
-                Players join from their own devices, from the link on their pass.
               </p>
             )}
           </Section>

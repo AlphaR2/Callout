@@ -1,7 +1,6 @@
 // The live socket: one WebSocket per person per room, at /v1/rooms/:id/live?token=<capability>.
 // The server decides everything and pushes state on channels; the browser only shows it and sends intents (commands).
-// Owned by Track A (the server). Drafted with M3 on 7 Oct 2026, settled for M2 the same day; every change is logged in
-// REWORK-CHANGELOG.md so the screens follow.
+// The server owns this protocol; every change is logged in REWORK-CHANGELOG.md so the screens follow.
 //
 // How a connection runs:
 //   1. The client opens the socket with a room capability token (host and seat tokens come from the REST API as before;
@@ -44,8 +43,9 @@ export const LIVE_CLOSE = {
 /** Where the show is. Times are the server's (ms since epoch); `now` lets a client correct its own clock. */
 export const clockState = z.object({
   segment: z.object({
-    /** idle: the room is a draft · pre: the doors are open, waiting for the first bell · round: a heat is trading ·
-     *  break: between heats, waiting for the host's bell · result: the show is over and the result stands */
+    /** idle: the room is a draft · pre: the doors are open, waiting for the first bell (endsAt set: the bell's 15 s
+     *  countdown is running) · round: a heat is trading · break: between heats, endsAt is when the next heat starts ·
+     *  result: the show is over and the result stands */
     kind: z.enum(['idle', 'pre', 'round', 'break', 'result']),
     /** e.g. "Heat 1", "Semi-final 2", "Final", "Break": named by the server from the room, never invented by a client */
     label: z.string(),
@@ -56,14 +56,14 @@ export const clockState = z.object({
     of: z.number().int().nullable(),
   }),
   startedAt: z.number().nullable(),
-  /** null: no end (idle, a break, or waiting for the host's next bell) */
+  /** null: no end (idle, or the doors waiting for the host's bell). In pre and break: when the next bell rings. */
   endsAt: z.number().nullable(),
   paused: z.boolean(),
   /** while paused, what was left */
   leftMs: z.number().nullable(),
-  /** the next step waits for the host (every bell is a manual action; nothing starts on its own) */
+  /** the next step waits for the host: only the first bell does; the countdown and breaks run on their own */
   awaitingHost: z.boolean(),
-  /** what the host's next bell starts, when there is one: e.g. { heat: "ht_h2", label: "Heat 2" } */
+  /** what the next bell starts, when there is one: e.g. { heat: "ht_h2", label: "Heat 2" } */
   next: z.object({ heat: z.string(), label: z.string() }).nullable(),
   now: z.number(),
 });
@@ -129,6 +129,19 @@ export const standingsState = z.object({
   final: z.boolean(),
   at: z.number(),
 });
+/** What the host's HUD band shows of each seat (V7's producer band): its balance, open positions and what they put at
+ *  risk. Account figures, so this travels on the host's own channel and never reaches viewers, the stage or the
+ *  broadcast (R270: a player's account is not shown to another person). */
+export const bookRow = z.object({
+  seat: seatCode,
+  equity: z.number(),
+  positions: z.number().int(),
+  /** the open positions' notional at entry */
+  risk: z.number(),
+});
+export const bookState = z.object({ heat: z.string().nullable(), rows: z.array(bookRow), at: z.number() });
+export type BookRow = z.infer<typeof bookRow>;
+export type BookState = z.infer<typeof bookState>;
 export type StandingRow = z.infer<typeof standingRow>;
 export type StandingsState = z.infer<typeof standingsState>;
 
@@ -328,6 +341,8 @@ export const liveFrame = z.discriminatedUnion('ch', [
   /** one market; at most 4 frames a second per market */
   frameOf('market', marketState),
   frameOf('standings', standingsState),
+  /** the host's HUD figures per seat: the host only */
+  frameOf('book', bookState),
   frameOf('account', accountState),
   frameOf('cues', cue),
   frameOf('notice', notice),
@@ -335,12 +350,13 @@ export const liveFrame = z.discriminatedUnion('ch', [
 export type LiveFrame = z.infer<typeof liveFrame>;
 export type LiveChannel = LiveFrame['ch'];
 
-/** Which roles receive each channel. `account` goes to its own seat only, never to the host, viewers or the stage. */
+/** Which roles receive each channel. `account` goes to its own seat only, never to the host, viewers or the stage; `book` to the host only. */
 export const LIVE_CHANNELS: Record<LiveChannel, readonly LiveRole[]> = {
   clock: ['host', 'seat', 'viewer', 'stage'],
   room: ['host', 'seat', 'viewer', 'stage'],
   market: ['host', 'seat', 'viewer', 'stage'],
   standings: ['host', 'seat', 'viewer', 'stage'],
+  book: ['host'],
   account: ['seat'],
   cues: ['host', 'stage'],
   notice: ['host', 'seat'],
@@ -359,6 +375,8 @@ export const liveHello = z.object({
     room: room,
     markets: z.array(marketState),
     standings: standingsState,
+    /** the host's HUD figures; null for everyone else */
+    book: bookState.nullable(),
     /** present for a seat (its own), null for everyone else */
     account: accountState.nullable(),
     /** M5 · for the host and the stage: the director's state, and the cues on air now (the last cut, and any graphic,

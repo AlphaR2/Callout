@@ -6,18 +6,20 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { DoorOpen, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
-import { showPlan, type inviteView } from '@earnduel/contract';
+import { showPlan, type ClockState, type inviteView } from '@earnduel/contract';
 import type { z } from 'zod';
 import { BoardingPass } from '@/components/host/pass-bits';
 import { RulesSheet } from '@/components/show/rules-sheet';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
+import { Countdown } from '@/components/show/countdown';
 import { Card, Facts, Mark, Notice, Pill, Skeleton } from '@/components/ui/misc';
 import { Modal } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { ApiFailure, api, data, messageOf } from '@/lib/api';
 import { dayIn, fieldText, formatName, timeIn, until } from '@/lib/format';
 import { useGuest } from '@/lib/guest';
+import { useLive } from '@/lib/live';
 import { SeatCamera } from '@/components/video/seat-camera';
 import { DeviceCheck } from './device-check';
 import { TraderDesk } from './desk/trader-desk';
@@ -36,12 +38,33 @@ export function GuestPass({ token }: { token: string }) {
       if (['ended', 'closed'].includes(v.room.state)) return false;
       return v.pass.status === 'ready' ? 2_500 : 8_000;
     },
+    /* a hidden tab or a locked phone still hears the bell: the poll is the fallback, the live socket below is the
+       first word */
+    refetchIntervalInBackground: true,
     retry: (n, e) => !(e instanceof ApiFailure && [404, 410].includes(e.status)) && n < 3,
   });
+  /* the server signs a fresh seat token on every poll; keep the first one for the seat (it lasts 12 hours). A new token
+     would reconnect the camera and the live socket every few seconds: the camera flickered and could not be turned off */
+  const fresh = q.data?.seatToken ?? null;
+  const seatCode = q.data?.pass.seat ?? null;
+  const [held, setHeld] = useState<{ seat: string | null; token: string } | null>(null);
+  if (fresh && (!held || held.seat !== seatCode)) setHeld({ seat: seatCode, token: fresh });
+  const seatToken = fresh ? (held && held.seat === seatCode ? held.token : fresh) : null;
   useEffect(() => {
-    if (q.data?.seatToken) setSeat(token, q.data.seatToken);
-  }, [q.data?.seatToken, setSeat, token]);
+    if (seatToken) setSeat(token, seatToken);
+  }, [seatToken, setSeat, token]);
   const put = (v: InviteView) => qc.setQueryData(['invite', token], v);
+
+  /* the live socket for a seat that is in the room's line (let in, or waiting): the room changes (the doors, the bell, a
+     round) and the bell's countdown reach this page the moment they happen, not on the next poll */
+  const { live } = useLive(q.data?.room.id ?? '', q.data?.pass.admit?.state === 'admitted' ? seatToken : null);
+  /* ask the server again only when the show moved (the room's state, the clock's phase), never on every frame */
+  const liveState = live.room?.state ?? null;
+  const livePhase = live.clock?.segment.kind ?? null;
+  const refetchInvite = q.refetch;
+  useEffect(() => {
+    if (liveState) void refetchInvite();
+  }, [liveState, livePhase, refetchInvite]);
 
   if (q.isLoading) return <PassSkeleton />;
   if (q.isError) {
@@ -62,11 +85,26 @@ export function GuestPass({ token }: { token: string }) {
       );
     return <Ended title="Your pass did not load" body={messageOf(e)} retry={() => q.refetch()} />;
   }
-  const v = q.data!;
-  return <Flow v={v} token={token} put={put} refetch={() => void q.refetch()} />;
+  const v: InviteView = seatToken ? { ...q.data!, seatToken } : q.data!;
+  return <Flow v={v} token={token} put={put} refetch={() => void q.refetch()} bell={live.clock} offset={live.offset} />;
 }
 
-function Flow({ v, token, put, refetch }: { v: InviteView; token: string; put(v: InviteView): void; refetch(): void }) {
+function Flow({
+  v,
+  token,
+  put,
+  refetch,
+  bell,
+  offset,
+}: {
+  v: InviteView;
+  token: string;
+  put(v: InviteView): void;
+  refetch(): void;
+  /** the live clock, when the socket is up: carries the bell's countdown */
+  bell: ClockState | null;
+  offset: number;
+}) {
   const { room, pass } = v;
   const started = ['live', 'break'].includes(room.state);
   const over = ['ended', 'closed'].includes(room.state);
@@ -87,7 +125,7 @@ function Flow({ v, token, put, refetch }: { v: InviteView; token: string; put(v:
     return shell(<VenueStep v={v} token={token} refetch={refetch} />, true);
   if (pass.status !== 'ready' || pass.admit?.state === 'sentback')
     return shell(<SeatCheck v={v} token={token} put={put} />, true);
-  if (admitted) return shell(<LetIn v={v} />, true);
+  if (admitted) return shell(<LetIn v={v} bell={bell} offset={offset} />, true);
   return shell(<AtTheDoor v={v} />, true);
 }
 
@@ -267,16 +305,30 @@ function AtTheDoor({ v }: { v: InviteView }) {
   );
 }
 
-function LetIn({ v }: { v: InviteView }) {
+function LetIn({ v, bell, offset }: { v: InviteView; bell: ClockState | null; offset: number }) {
   const at = v.room.timing.mode === 'at' && v.room.timing.at ? v.room.timing.at : null;
+  /* the host rang: the server's countdown to round one, on its own clock (the same for everyone) */
+  const counting = !!bell && bell.segment.kind === 'pre' && bell.endsAt != null;
   return (
     <>
       <Title kicker={`Seat ${v.pass.seat} · you’re in`} title="You’re in. The show starts at the bell.">
         The host let you in. Keep this page open: your trading desk opens here when the host rings the first bell.
       </Title>
       <Card className="flex flex-col gap-2 p-5" label="Until the bell">
-        <Eyebrow tone="muted">{at ? 'Doors' : 'The first bell'}</Eyebrow>
-        {at ? (
+        <Eyebrow tone={counting ? 'signal' : 'muted'}>
+          {counting ? 'The bell' : at ? 'Doors' : 'The first bell'}
+        </Eyebrow>
+        {counting ? (
+          <p className="text-[17px]" role="status">
+            Round one in{' '}
+            <Countdown
+              to={bell!.endsAt}
+              offset={offset}
+              className="text-[28px] font-semibold text-signal"
+              label="The bell rings in"
+            />
+          </p>
+        ) : at ? (
           <p className="text-[17px]">
             {timeIn(at)} · <span className="text-ink-300">{until(at)}</span>
           </p>

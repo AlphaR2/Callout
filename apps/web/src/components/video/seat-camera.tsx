@@ -11,7 +11,7 @@ import {
 } from '@livekit/components-react';
 import { Camera, CameraOff, MessageSquare, Mic, MicOff } from 'lucide-react';
 import { Track } from 'livekit-client';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { TextAreaField } from '@/components/ui/field';
 import { Pill } from '@/components/ui/misc';
@@ -19,6 +19,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { cn } from '@/lib/cn';
 import { useGuest } from '@/lib/guest';
+import { VideoStatus, benignVideoError } from './video-status';
 import {
   HOST_TOPIC,
   SEAT_TOPIC,
@@ -44,6 +45,24 @@ export function SeatCamera({
 }) {
   const grant = useRealtimeGrant(roomId, seatToken);
   const devices = useGuest((s) => s.devices);
+  /* made once: LiveKit re-applies camera and mic whenever these props change, so objects rebuilt on every render
+     switched the camera back on after the guest turned it off, and made it flicker */
+  /* the last real connection failure, shown in the card (a toast per retry flooded the screen) */
+  const [failed, setFailed] = useState<string | null>(null);
+  /* the page never asks for the camera or mic by itself: it connects with both off. The seat check (a click) is where
+     the browser asks; here they come on only if the browser was already allowed (see TurnOnWhenAllowed) or when the guest
+     clicks Camera or Mic. */
+  /* LiveKit's connect effect depends on these two callbacks: new functions on every render made it call connect again
+     on every render ("already connected to room", and the camera restarting), so they are made once */
+  const onError = useCallback((e: Error) => {
+    if (!benignVideoError(e)) setFailed(e.message);
+  }, []);
+  const onConnected = useCallback(() => setFailed(null), []);
+  const [start] = useState(() => ({
+    video: false,
+    audio: false,
+    options: { adaptiveStream: true, dynacast: true },
+  }));
   const frame = (body: React.ReactNode) => (
     <section
       aria-label="Your camera"
@@ -69,15 +88,49 @@ export function SeatCamera({
       serverUrl={grant.data.url}
       token={grant.data.token}
       connect
-      video={devices.camera ? { deviceId: devices.camera } : true}
-      audio={devices.mic ? { deviceId: devices.mic } : true}
-      options={{ adaptiveStream: true, dynacast: true }}
-      onError={(e) => toast.error('Video problem', e.message)}
+      video={start.video}
+      audio={start.audio}
+      options={start.options}
+      onError={onError}
+      onConnected={onConnected}
       className="contents"
     >
-      {frame(<Inside hostIdentity={grant.data.hostIdentity} name={name} seat={seat} onAir={onAir} />)}
+      {frame(
+        <>
+          <TurnOnWhenAllowed camera={devices.camera} mic={devices.mic} />
+          <VideoStatus failed={failed} />
+          <Inside hostIdentity={grant.data.hostIdentity} name={name} seat={seat} onAir={onAir} />
+        </>,
+      )}
     </LiveKitRoom>
   );
+}
+
+/** After a seat check, a guest who comes back to the page (a reload, another screen) gets their camera and mic back
+ *  without being asked again, but only where the browser has already said yes: the Permissions API reports "granted".
+ *  Where it says anything else (or does not exist), nothing is requested: the guest clicks Camera or Mic. */
+function TurnOnWhenAllowed({ camera, mic }: { camera: string | null; mic: string | null }) {
+  const { localParticipant } = useLocalParticipant();
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return;
+    done.current = true;
+    const granted = async (name: 'camera' | 'microphone') => {
+      try {
+        return (await navigator.permissions.query({ name: name as PermissionName })).state === 'granted';
+      } catch {
+        return false;
+      }
+    };
+    void (async () => {
+      /* the seat check saved a device only when the guest allowed it and had one */
+      if (camera && (await granted('camera')))
+        await localParticipant.setCameraEnabled(true, { deviceId: camera }).catch(() => undefined);
+      if (mic && (await granted('microphone')))
+        await localParticipant.setMicrophoneEnabled(true, { deviceId: mic }).catch(() => undefined);
+    })();
+  }, [localParticipant, camera, mic]);
+  return null;
 }
 
 function Inside({
@@ -142,7 +195,12 @@ function Inside({
         <Button
           size="sm"
           variant={cam.enabled ? 'secondary' : 'danger'}
-          onClick={() => cam.toggle()}
+          loading={cam.pending}
+          onClick={() =>
+            void Promise.resolve(cam.toggle()).catch(() =>
+              toast.error('Your camera could not start', 'Allow the camera in the browser and try again.'),
+            )
+          }
           aria-pressed={cam.enabled}
         >
           {cam.enabled ? <Camera className="size-4" aria-hidden /> : <CameraOff className="size-4" aria-hidden />}
@@ -151,7 +209,12 @@ function Inside({
         <Button
           size="sm"
           variant={mic.enabled ? 'secondary' : 'danger'}
-          onClick={() => mic.toggle()}
+          loading={mic.pending}
+          onClick={() =>
+            void Promise.resolve(mic.toggle()).catch(() =>
+              toast.error('Your mic could not start', 'Allow the microphone in the browser and try again.'),
+            )
+          }
           aria-pressed={mic.enabled}
         >
           {mic.enabled ? <Mic className="size-4" aria-hidden /> : <MicOff className="size-4" aria-hidden />}

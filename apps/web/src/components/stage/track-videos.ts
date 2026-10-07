@@ -19,6 +19,19 @@ export function useTrackVideos() {
         const v = track.attach() as HTMLVideoElement;
         v.muted = true;
         v.playsInline = true;
+        /* in the page, tiny and see-through, not detached: browsers (Safari above all) slow or stop decoding a video that is
+           not in the document, and the program drew a frozen frame */
+        Object.assign(v.style, {
+          position: 'fixed',
+          width: '2px',
+          height: '2px',
+          opacity: '0.01',
+          pointerEvents: 'none',
+          left: '0',
+          top: '0',
+        });
+        v.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(v);
         void v.play().catch(() => {});
         els.current.set(id, v);
       }
@@ -26,9 +39,21 @@ export function useTrackVideos() {
     for (const [id, v] of els.current)
       if (!keep.has(id)) {
         v.srcObject = null;
+        v.remove();
         els.current.delete(id);
       }
   }, [cams]);
+  /* leaving the page: take the pictures out of the document */
+  useEffect(() => {
+    const held = els.current;
+    return () => {
+      for (const v of held.values()) {
+        v.srcObject = null;
+        v.remove();
+      }
+      held.clear();
+    };
+  }, []);
   const speakers = useSpeakingParticipants();
   const speaking = useMemo(() => new Set(speakers.map((p) => p.identity)), [speakers]);
   /** read when drawing (a getter, so render never reads the ref) */
