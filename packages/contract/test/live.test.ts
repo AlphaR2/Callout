@@ -27,7 +27,7 @@ test('a hello with a snapshot parses', () => {
     seat: null,
     seq: 0,
     now: 1,
-    snapshot: { clock, room: fx.room, markets: [], standings, account: null },
+    snapshot: { clock, room: fx.room, markets: [], standings, account: null, director: null, cues: [] },
   };
   expect(serverMessage.safeParse(hello).success).toBe(true);
 });
@@ -59,4 +59,24 @@ test('the socket address', () => {
   expect(liveUrl('https://api.example/', 'rm_0123456789', 'a b')).toBe(
     'wss://api.example/v1/rooms/rm_0123456789/live?token=a%20b',
   );
+});
+
+test('a cue is typed by its kind', () => {
+  const cut = {
+    t: 'frame',
+    ch: 'cues',
+    seq: 9,
+    at: 1,
+    data: { id: 'cue_1', kind: 'cut', layer: 'program', at: 1, seat: 'C-02', holdMs: null, data: { why: 'auto' } },
+  };
+  expect(serverMessage.safeParse(cut).success).toBe(true);
+  const wrong = { ...cut, data: { ...cut.data, kind: 'lead' } }; // a lead alert needs a name and a net
+  expect(serverMessage.safeParse(wrong).success).toBe(false);
+  expect(
+    clientMessage.safeParse({ t: 'cmd', id: 'cmd_000001', cmd: 'director', args: { action: 'pin', seat: 'C-03' } })
+      .success,
+  ).toBe(true);
+  expect(
+    clientMessage.safeParse({ t: 'cmd', id: 'cmd_000002', cmd: 'director', args: { action: 'explode' } }).success,
+  ).toBe(false);
 });

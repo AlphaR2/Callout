@@ -32,6 +32,7 @@ import type { FeedItem, MarketFeed } from '../integrations/phoenix';
 import { fail, isApiError } from '../lib/errors';
 import type { RoomService } from '../services/rooms';
 import { clockOf, liveHeat, liveRound } from './clock';
+import { Director } from './director';
 import { journal, type Journal } from './journal';
 
 export interface Conn {
@@ -146,6 +147,8 @@ export class RoomActor {
   private board: VenueRow[] = [];
   private lastBoardAt = 0;
   private stopped = false;
+  /** M5 · the auto-director: what goes on air */
+  readonly director: Director;
 
   private constructor(
     private readonly d: ActorDeps,
@@ -155,6 +158,20 @@ export class RoomActor {
     this.room = room;
     this.engine = engine;
     this.symbols = d.symbols ?? DEFAULT_SYMBOLS;
+    this.director = new Director({
+      clock: d.clock,
+      startBalance: engine?.cfg.startBalance ?? 10000,
+      emit: (cue) => this.push('cues', cue),
+      onCut: (seat) => {
+        if (seat) this.notice({ to: 'seat', seat }, 'onAir', 'You’re on air: the director has cut to you', seat);
+        this.lastStandings = ''; // the board's on-air mark changes
+      },
+      onState: (st) =>
+        void d.store
+          .putDoc(room.id, 'director', { mode: st.mode, pinned: st.pinned })
+          .catch((e) => d.log.error({ err: e, room: room.id }, 'director state')),
+    });
+    this.director.init(room);
   }
 
   /** Make the actor for a room: for a Paper room, rebuild the engine from its snapshot and journal first. */
@@ -170,6 +187,7 @@ export class RoomActor {
       head = last ? { n: last.n, hash: last.hash } : null;
     }
     const a = new RoomActor(d, room, engine);
+    a.director.restore(await d.store.getDoc<{ mode: 'auto' | 'manual'; pinned: string | null }>(room.id, 'director'));
     if (engine) {
       a.journal = journal(d.store, room.id, head, (e) => d.log.error({ err: e, room: room.id }, 'engine journal'));
       a.unsub.push(engine.on((e) => a.onEngine(e)));
@@ -217,6 +235,8 @@ export class RoomActor {
         markets: this.markets(now, 720),
         standings: this.standings(now),
         account: conn.role === 'seat' && conn.seat ? this.account(conn.seat, now) : null,
+        director: conn.role === 'host' || conn.role === 'stage' ? { ...this.director.state } : null,
+        cues: conn.role === 'host' || conn.role === 'stage' ? this.director.live(now) : [],
       },
     };
   }
@@ -277,7 +297,7 @@ export class RoomActor {
         fills: r.fills,
         out: r.locked || left(r.seat),
         locked: r.locked,
-        onAir: false,
+        onAir: r.seat === this.director.state.onAir,
       }));
       return { heat: this.engine.tag, rows, final: this.engine.bout === 'done', at: now };
     }
@@ -294,7 +314,7 @@ export class RoomActor {
           fills: r.fills,
           out: r.held,
           locked: r.held,
-          onAir: false,
+          onAir: r.seat === this.director.state.onAir,
         }));
       return { heat: heat?.id ?? null, rows, final: this.over, at: now };
     }
@@ -331,6 +351,7 @@ export class RoomActor {
   }
 
   private onEngine(e: PaperEvent) {
+    this.director.engine(e);
     switch (e.type) {
       case 'op':
         this.journal?.push(e.op);
@@ -368,6 +389,7 @@ export class RoomActor {
     this.lastClockAt = this.d.clock();
     this.sync();
     for (const [type, data] of events) this.announce(type, data);
+    this.director.roomChanged(room, events);
     /* a revoked pass's desk closes */
     for (const c of this.conns)
       if (c.role === 'seat') {
@@ -547,7 +569,7 @@ export class RoomActor {
           await A.sendBack(id, c.args.pass, c.args.why);
           return;
         case 'director':
-          return fail(501, 'not_yet', 'director overrides arrive with the stage (M5)');
+          return this.director.command(c.args);
       }
     }
     return fail(400, 'bad_command', 'unknown command');
@@ -557,6 +579,7 @@ export class RoomActor {
   tick(now = this.d.clock()) {
     if (this.stopped) return;
     this.engine?.tick(now);
+    this.director.tick(now);
     this.checkRound(now);
     this.flushMarkets(now);
     this.flushAccounts(now);
@@ -644,6 +667,7 @@ export class RoomActor {
     if (!force && now - this.lastStandingsAt < STANDINGS_MS) return;
     this.lastStandingsAt = now;
     const s = this.standings(now);
+    this.director.standings(s);
     const key = JSON.stringify({ ...s, at: 0 });
     if (key === this.lastStandings) return;
     this.lastStandings = key;

@@ -21,6 +21,38 @@ screen).
 
 ---
 
+## 7 Oct 2026 · Track A · M5 · the director's cues (contract) and the auto-director
+
+- **The cue payloads are settled in `live.ts`** (Track B draws them in `packages/stage`): each cue has a `kind`, a
+  `layer` (`program`, `graphic`, `alert`, `l3`, `state`), the `seat` it is about, `holdMs` (how long it stays; null:
+  until replaced or cleared) and typed `data`. Kinds: `cut`, `title`, `bell`, `lastMinute`, `time`, `standings`,
+  `result`, `break`, `champion`, `lead`, `bank`, `out`, `comeback`, `photoFinish`, `video`, `hold`, `lowerThird`,
+  `clear`, `director` (the director's state: mode, on air, pinned).
+- **The host's `director` command is typed** too: `mode` (auto or manual), `cut` (a seat, or null for the wide stage),
+  `pin` / `unpin`, `fire` (title, standings, result, lower third), `clear`.
+- **The host's and the stage's `hello`** now carries the director's state and the cues on air now, so a reloaded stage
+  draws the same frame. Seats and viewers get `null` and `[]`.
+- **The auto-director** (`apps/server/src/engine/director.ts`) is V7's auto-producer (`ed-auto.js`) moved to the
+  server and cut to what a Paper, Venues or Open Floor show needs. It cuts the program between the heat's cameras
+  (every 20 s; a new leader first; never for less than 8 s; never to a camera that has dropped), and fires the title at
+  the doors, the bell, the last minute, a photo finish, time, the result and the cut, the break or the champion, a new
+  leader, a comeback, a big bank (a realised profit of $100 or 1% of the start), a seat out (the 15% lock, or it left),
+  a seat's video dropping, and the host's pause. Alerts go one at a time (4 s apart; up to three wait their turn), with
+  a cooldown per kind and seat. The host's controls override it; a host cut holds for 30 s; manual mode fires nothing
+  on its own. The mode and the pin are saved (`room_docs`, kind `director`).
+- **A seat is told when it is on air** (notice `onAir`, "You're on air: the director has cut to you", as V7's desk
+  said), and the board's `onAir` flag marks it.
+
+### Changed from V7, and why
+
+| V7 | Now | Why |
+|---|---|---|
+| 30 cue rules, including Reveal's cards, copy waves and the caller | The rules a Paper, Venues or Open Floor show needs | Reveal is shelved (M1); the rest had no source in the new show. |
+| Stopped out, drawdown danger, combos | Not cued | They come from a player's own account; a cue reaches the broadcast, and a player's account is never shown to another person. A big bank and a seat out are cued because they show on the public board anyway. |
+| The auto-producer ran in the host's tab and drew the program there | It runs on the server; the stage page (Egress) and the host's preview draw its cues | The host's laptop no longer makes the broadcast. |
+
+---
+
 ## 7 Oct 2026 · Track A · M4 · video, server side
 
 - **LiveKit's webhooks** (`POST /v1/livekit/webhook`): the signature is checked (a JWT from the LiveKit project's key over

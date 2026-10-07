@@ -195,15 +195,118 @@ export type AccountState = z.infer<typeof accountState>;
 export type Position = z.infer<typeof position>;
 export type Fill = z.infer<typeof fill>;
 
-/** Director cues for the stage and the host. The kinds and their data are settled in M5. */
-export const cue = z.object({
-  id: z.string(),
-  kind: z.string(),
-  at: z.number(),
-  seat: seatCode.nullable(),
-  data: z.record(z.unknown()),
+/* ---------------- the director's cues (M5) ----------------
+ * The auto-director runs on the server and decides what goes on air from the room's state; the stage page
+ * (/stage/[room], which Egress renders) and the host's preview draw exactly what it says. Every cue names its facts
+ * (names, numbers, rounds) from the room and the standings: the stage never works them out or makes them up.
+ * Cues are built only from what everyone may see (the room, the standings, the clock): a player's positions, orders and
+ * account never appear in a cue.
+ *
+ * Layers: `program` (whose camera is on air), `graphic` (a full or half-screen card: title, standings, result,
+ * champion), `alert` (a short banner over the program: a new leader, a seat out, a photo finish), `l3` (a lower third),
+ * `state` (the director's own state, for the host's controls). A graphic, alert or l3 stays `holdMs`, then goes; null
+ * means until the next cue on its layer, or a `clear`. */
+const cueOf = <K extends string, D extends z.ZodTypeAny>(kind: K, layer: CueLayer, data: D) =>
+  z.object({
+    id: z.string(),
+    kind: z.literal(kind),
+    layer: z.literal(layer),
+    at: z.number(),
+    /** the seat the cue is about, when there is one */
+    seat: seatCode.nullable(),
+    holdMs: z.number().int().nullable(),
+    data,
+  });
+type CueLayer = 'program' | 'graphic' | 'alert' | 'l3' | 'state';
+const named = { name: z.string() };
+export const cueResultRow = z.object({
+  seat: seatCode,
+  name: z.string(),
+  rank: z.number().int(),
+  net: z.number(),
+  /** went through to the next round (or won the final) */
+  through: z.boolean(),
 });
+export const directorState = z.object({
+  /** auto: the director cuts and fires graphics · manual: only the host does */
+  mode: z.enum(['auto', 'manual']),
+  /** the camera on program (null: the wide stage, no single seat) */
+  onAir: seatCode.nullable(),
+  /** a seat the host pinned on program (auto mode keeps it there until unpinned) */
+  pinned: seatCode.nullable(),
+});
+export type DirectorState = z.infer<typeof directorState>;
+
+export const cue = z.discriminatedUnion('kind', [
+  /** cut the program to a seat's camera, or to the wide stage (seat null) */
+  cueOf('cut', 'program', z.object({ why: z.enum(['auto', 'event', 'host']) })),
+  /** the opening title: the doors are open */
+  cueOf(
+    'title',
+    'graphic',
+    z.object({
+      name: z.string(),
+      play: z.enum(['paper', 'floor', 'canvas']),
+      size: z.number().int(),
+      heats: z.number().int(),
+      place: z.string().nullable(),
+    }),
+  ),
+  /** the bell: a round starts */
+  cueOf(
+    'bell',
+    'graphic',
+    z.object({
+      heat: z.string(),
+      label: z.string(),
+      round: z.number().int(),
+      of: z.number().int(),
+      endsAt: z.number(),
+    }),
+  ),
+  /** one minute left in the round */
+  cueOf('lastMinute', 'alert', z.object({ heat: z.string(), endsAt: z.number() })),
+  /** time: the round is over (its result follows) */
+  cueOf('time', 'graphic', z.object({ heat: z.string(), label: z.string() })),
+  /** the board: the heat's standings, top first (at most 8 rows) */
+  cueOf('standings', 'graphic', z.object({ heat: z.string(), label: z.string(), rows: z.array(standingRow).max(8) })),
+  /** a round's result and the cut */
+  cueOf(
+    'result',
+    'graphic',
+    z.object({ heat: z.string(), label: z.string(), final: z.boolean(), rows: z.array(cueResultRow) }),
+  ),
+  /** a break: the next round waits for the host's bell */
+  cueOf('break', 'graphic', z.object({ next: z.object({ heat: z.string(), label: z.string() }).nullable() })),
+  /** the show's winner */
+  cueOf('champion', 'graphic', z.object({ ...named, net: z.number() })),
+  /** a new leader in the heat */
+  cueOf('lead', 'alert', z.object({ ...named, net: z.number(), from: seatCode.nullable() })),
+  /** a seat banks a big realised profit (seen on the board as its net jumps) */
+  cueOf('bank', 'alert', z.object({ ...named, realized: z.number() })),
+  /** a seat is out of the round: the 15% drawdown lock, or it left */
+  cueOf('out', 'alert', z.object({ ...named, why: z.enum(['drawdown', 'left']) })),
+  /** a seat climbs the board */
+  cueOf('comeback', 'alert', z.object({ ...named, from: z.number().int(), to: z.number().int() })),
+  /** the last 30 seconds and the top two are close */
+  cueOf(
+    'photoFinish',
+    'alert',
+    z.object({ seats: z.tuple([seatCode, seatCode]), names: z.tuple([z.string(), z.string()]), gap: z.number() }),
+  ),
+  /** a seat's video dropped or came back (its camera tile changes) */
+  cueOf('video', 'alert', z.object({ ...named, state: z.enum(['on', 'left', 'dropped']) })),
+  /** the host paused (or resumed) the round */
+  cueOf('hold', 'alert', z.object({ paused: z.boolean() })),
+  /** a lower third: a seat's name and a line of facts about it */
+  cueOf('lowerThird', 'l3', z.object({ ...named, line: z.string() })),
+  /** take every graphic, alert and lower third off air */
+  cueOf('clear', 'state', z.object({})),
+  /** the director's state changed (mode, on air, pinned): for the host's controls and a reloaded stage */
+  cueOf('director', 'state', directorState),
+]);
 export type Cue = z.infer<typeof cue>;
+export type CueKind = Cue['kind'];
 
 /** Something addressed to this one connection, or to the host: "you're on air", "the host let you in", "Ada left". */
 export const notice = z.object({
@@ -258,6 +361,10 @@ export const liveHello = z.object({
     standings: standingsState,
     /** present for a seat (its own), null for everyone else */
     account: accountState.nullable(),
+    /** M5 · for the host and the stage: the director's state, and the cues on air now (the last cut, and any graphic,
+     *  alert or lower third not yet expired), so a reloaded stage draws the same frame. Empty for everyone else. */
+    director: directorState.nullable(),
+    cues: z.array(cue),
   }),
 });
 export type LiveHello = z.infer<typeof liveHello>;
@@ -332,8 +439,23 @@ export const liveCommand = z.discriminatedUnion('cmd', [
   cmd('end', z.object({})),
   cmd('admit', z.object({ pass: z.string() })),
   cmd('sendBack', z.object({ pass: z.string(), why: z.string().min(1).max(140) })),
-  /** director overrides; the actions are settled in M5 */
-  cmd('director', z.object({ action: z.string(), seat: seatCode.optional(), data: z.record(z.unknown()).optional() })),
+  /** the host's director controls (M5): auto or manual; cut to a seat or the wide stage; pin a seat on program; fire a
+   *  graphic now; clear everything off air */
+  cmd(
+    'director',
+    z.discriminatedUnion('action', [
+      z.object({ action: z.literal('mode'), mode: z.enum(['auto', 'manual']) }),
+      z.object({ action: z.literal('cut'), seat: seatCode.nullable() }),
+      z.object({ action: z.literal('pin'), seat: seatCode }),
+      z.object({ action: z.literal('unpin') }),
+      z.object({
+        action: z.literal('fire'),
+        graphic: z.enum(['title', 'standings', 'result', 'lowerThird']),
+        seat: seatCode.optional(),
+      }),
+      z.object({ action: z.literal('clear') }),
+    ]),
+  ),
 ]);
 export type LiveCommand = z.infer<typeof liveCommand>;
 export type LiveCommandName = LiveCommand['cmd'];
