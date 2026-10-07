@@ -21,6 +21,34 @@ screen).
 
 ---
 
+## 7 Oct 2026 · Track A · M2 · the live contract
+
+Branch `Codeindeed/track-a` (from `Codeindeed/framework-port`). The WebSocket messages in
+`packages/contract/src/live.ts` are settled first, so the screens (Track B) and the engine build against one shape.
+
+- **How a connection runs** is written at the top of `live.ts`: a capability token in the address, a `hello` with a
+  snapshot of what the role may see, then `frame`s on channels; `resume` after a reconnect; one `ack` per command id.
+- **`seq` is the room's, not the connection's.** Every frame the room sends takes the next number; a connection gets only
+  the frames its role may see, so a client sees gaps. That lets one replay buffer per room serve every reconnect.
+- **Who gets what** is in the contract (`LIVE_CHANNELS`): `account` to its own seat only (never the host, viewers or
+  the stage), `cues` to the host and the stage, `notice` to the host and seats.
+- **Close codes** (`LIVE_CLOSE`): bad token, forbidden, no room, bad message, too slow, replaced, over, restart.
+- **New REST routes for the two read-only roles:** `POST /v1/watch/:id/token` (a viewer token, for anyone with the watch
+  link) and `POST /v1/rooms/:id/stage-token` (the host asks; Egress uses it in M5). Host and seat tokens are unchanged.
+
+### Changed from the draft, and why
+
+| Draft | Now | Why |
+|---|---|---|
+| Orders `market` or `limit`, a `cancel` command, working orders with a price | Market orders only; no `cancel`; `orders` lists the pending ones (filled after the 250 ms latency) | The V7 Paper engine has only market orders. A limit book would be a new feature, not a port; it can be added later without breaking these shapes. |
+| `clock` had no word on the next step | `next`: what the host's next bell starts (`{ heat, label }`) | Every bell is the host's; the console needs to say what the bell will start without working it out. |
+| `standings` was a list of rows | adds `heat` and `final` | A Fours or 16-player show runs heat by heat; the board says which heat it is and when the rows are its result. |
+| `account` had no trading state | `trading: { state, why }` | The desk says why it can't trade (before the bell, paused, locked, out) in the server's words. |
+| `fill` had no reason | `why` (manual, close, stop, take-profit, drawdown lock, flat at the close, left the room) | The desk and the activity list say why a position closed. |
+| `notice` had no seat | `seat` | The host's console announces "Ada left" against the seat. |
+| `ack` carried only ok/error | adds `result` (an order's fill) | The desk confirms the fill price without waiting for the next account frame. |
+| Host commands had no "send back" | `sendBack` | The door's three actions (admit, send back, accept all over REST) all exist on the socket. |
+
 ## 7 Oct 2026 · M0 foundation and M1 server API
 
 Branch `Codeindeed/framework-port`, started as a fresh history (an orphan branch) at the owner's request; the V7 code

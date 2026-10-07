@@ -92,7 +92,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     if (isApiError(e)) return reply.status(e.status).send({ error: { code: e.code, message: e.message } });
     const status = (e as { statusCode?: number }).statusCode;
     if (status && status >= 400 && status < 500)
-      return reply.status(status).send({ error: { code: status === 413 ? 'too_big' : 'bad_request', message: e.message } });
+      return reply.status(status).send({ error: { code: status === 413 ? 'too_big' : 'bad_request', message: (e as Error).message } });
     req.log.error({ err: e }, 'unhandled');
     return reply.status(500).send({ error: { code: 'error', message: 'something went wrong' } });
   });
@@ -320,6 +320,22 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       await venues.announce(await rooms.get(params.id), String(body.text).slice(0, 120), String(body.kind ?? 'info'));
       return { status: 200, body: { ok: true as const } };
     },
+
+    /* ---- Track A · M2 · live tokens ---- */
+    watchToken: async ({ params }) => {
+      const room = await rooms.get(params.id);
+      const ttl = 12 * 3600;
+      const token = await caps.sign({ r: room.id, role: 'viewer', sub: 'viewer' }, ttl);
+      return { status: 200, body: { token, role: 'viewer' as const, exp: clock() + ttl * 1000 } };
+    },
+    stageToken: async ({ params, request }) => {
+      await host(request, params.id);
+      await rooms.get(params.id);
+      const ttl = 12 * 3600;
+      const token = await caps.sign({ r: params.id, role: 'stage', sub: 'stage' }, ttl);
+      return { status: 200, body: { token, role: 'stage' as const, exp: clock() + ttl * 1000 } };
+    },
+    /* ---- end Track A · M2 ---- */
 
     watch: async ({ params, reply }) => {
       const room = await rooms.get(params.id);

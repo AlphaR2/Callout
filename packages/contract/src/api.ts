@@ -164,6 +164,11 @@ export const health = z.object({
   at: z.number(),
 });
 
+/* ---- Track A · M2 ---- */
+/** A room capability for the live socket (packages/contract/src/live.ts), with when it expires. */
+export const liveToken = z.object({ token: z.string(), role: z.enum(['viewer', 'stage']), exp: z.number() });
+/* ---- end Track A · M2 ---- */
+
 export const contract = c.router(
   {
     health: { method: 'GET', path: '/v1/health', responses: { 200: health } },
@@ -300,6 +305,25 @@ export const contract = c.router(
       body: z.object({ text: z.string(), kind: z.string().optional() }),
       responses: { 200: z.object({ ok: z.literal(true) }), ...errors },
     },
+
+    /* ---- Track A · M2 · live tokens ---- */
+    /** A viewer's capability for the live socket: anyone with the watch link. */
+    watchToken: {
+      method: 'POST',
+      path: '/v1/watch/:id/token',
+      pathParams: roomParams,
+      body: empty,
+      responses: { 200: liveToken, ...errors },
+    },
+    /** The stage's capability (the broadcast page Egress renders): the host asks for it. */
+    stageToken: {
+      method: 'POST',
+      path: '/v1/rooms/:id/stage-token',
+      pathParams: roomParams,
+      body: empty,
+      responses: { 200: liveToken, ...errors },
+    },
+    /* ---- end Track A · M2 ---- */
 
     /* the watch link (anyone) */
     watch: {

@@ -124,7 +124,7 @@ test('events are applied once and in order: a replay changes nothing; a dropped 
   await r.venue.deliver();
   const board = async () => (await r.call('GET', `/v1/rooms/${r.room.id}/venue`, undefined, r.H)).body.board;
   const before = (await board()).counts.applied;
-  const replay = await r.call('POST', '/v1/venues/reference/events', { events: r.venue.events.get(l.account).slice(0, 3) });
+  const replay = await r.call('POST', '/v1/venues/reference/events', { events: r.venue.events.get(l.account)!.slice(0, 3) });
   expect(replay.body.duplicates).toBe(3);
   expect((await board()).counts.applied).toBe(before);
   r.venue.fail.dropNext = 1;
