@@ -58,6 +58,27 @@ const schema = z
     ED_NO_LIMITS: flag,
 
     SENTRY_DSN: optionalUrl,
+
+    /* ---- Track A · M2 ---- */
+    /** Paper's prices. phoenix: Phoenix's live book (rehearsal prices only before the bell, while Phoenix can't be
+     *  reached) · rehearsal: rehearsal prices throughout (local runs, demos, the simulation). Default: phoenix, except
+     *  in tests (rehearsal). */
+    ED_PAPER_FEED: z.enum(['phoenix', 'rehearsal']).optional(),
+    /** Jupiter's price API key for the independent price check (keyless works at a low rate). */
+    JUPITER_API_KEY: z.string().optional(),
+    /* ---- end Track A · M2 ---- */
+
+    /* ---- Track A · M5 ---- */
+    /** Cloudflare R2: where Egress writes the HLS stream and the MP4 recordings. */
+    R2_ACCOUNT_ID: z.string().optional(),
+    R2_ACCESS_KEY: z.string().optional(),
+    R2_SECRET: z.string().optional(),
+    R2_BUCKET: z.string().optional(),
+    /** the bucket's public address (custom domain or r2.dev): the watch page plays the HLS from here */
+    R2_PUBLIC_URL: optionalUrl,
+    /** how long the broadcast runs after the show ends, so the result and the champion air (seconds) */
+    ED_BROADCAST_TAIL_SEC: z.coerce.number().int().min(0).max(600).default(30),
+    /* ---- end Track A · M5 ---- */
   })
   .superRefine((e, ctx) => {
     if (e.NODE_ENV !== 'production') return;

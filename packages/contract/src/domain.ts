@@ -19,6 +19,7 @@ export const displayName = z
   .string()
   .min(1)
   .max(48)
+  // eslint-disable-next-line no-control-regex -- refusing control characters is the point
   .regex(/^[^<>\u0000-\u001f]*$/, 'no markup');
 /** A ledger chain hash: 64 hex (SHA-256), or 14 hex from the V7 browser's offline ledger. */
 export const chainHashHex = z.string().regex(/^([0-9a-f]{14}|[0-9a-f]{64})$/);
@@ -71,6 +72,16 @@ export const book = z
   .strict();
 
 export const seatState = z.enum(['empty', 'joined', 'ready', 'live', 'hold', 'out', 'through', 'left']);
+/** Track A · M4: the seat's video connection, as LiveKit reports it (webhooks). on: connected · left: closed it
+ *  themselves · dropped: the connection was lost. camera/mic: whether that track is published. */
+export const seatMedia = z
+  .object({
+    state: z.enum(['on', 'left', 'dropped']),
+    at: ms,
+    camera: z.boolean().optional(),
+    mic: z.boolean().optional(),
+  })
+  .strict();
 export const seat = z
   .object({
     code: seatCode,
@@ -82,6 +93,7 @@ export const seat = z
     sim: z.boolean().optional(),
     consent: ms.optional(),
     book: book.optional(),
+    media: seatMedia.optional(), // Track A · M4
   })
   .strict();
 
@@ -182,7 +194,7 @@ export const room = z
   .strict();
 
 const EVENT_TYPE =
-  /^(room\.(created|doors|bell|break|ended|closed)|desk\.snapshot|seat\.(joined|ready|live|hold|out|through|left)|heat\.(doors|bell|done)|round\.(start|hold|end)|order\.(placed|cancelled|rejected)|fill\.(paper|verified|unverified)|pass\.(sent|opened|accepted|joined|ready|revoked|mailed|admitted|sentback)|venue\.(fill|trading)|pot\.settled|sponsor\.paid)$/;
+  /^(room\.(created|doors|bell|break|ended|closed)|desk\.snapshot|seat\.(joined|ready|live|hold|out|through|left|media)|heat\.(doors|bell|done)|round\.(start|hold|end)|order\.(placed|cancelled|rejected)|fill\.(paper|verified|unverified)|pass\.(sent|opened|accepted|joined|ready|revoked|mailed|admitted|sentback)|venue\.(fill|trading)|pot\.settled|sponsor\.paid)$/;
 
 /** One entry in the room's append-only, hash-chained ledger. hash = SHA-256(prev|seq|at|type|room|JSON(data)). */
 export const ledgerEvent = z

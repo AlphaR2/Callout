@@ -19,6 +19,18 @@ import { launchService } from './lib/launch';
 import { passEmail } from './lib/passemail';
 import { passPNG, passSVG } from './lib/passcard';
 import { createRoomService } from './services/rooms';
+/* ---- Track A · M2 ---- */
+import type { HostActions } from './engine/actor';
+import { createHub, type Hub } from './engine/hub';
+import { type MarketFeed, phoenixFeed, rehearsalOnlyFeed } from './integrations/phoenix';
+import { registerLive } from './realtime/gateway';
+/* ---- end Track A · M2 ---- */
+import type { LivekitEvent } from './integrations/livekit'; // Track A · M4
+/* ---- Track A · M5 ---- */
+import { egressService, type EgressService } from './integrations/egress';
+import { storageService, type StorageService } from './integrations/storage';
+import { broadcastService } from './services/broadcast';
+/* ---- end Track A · M5 ---- */
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -36,6 +48,16 @@ export interface AppOptions {
   livekit?: LivekitService;
   jobs?: JobQueue;
   logger?: boolean;
+  /* ---- Track A · M2 ---- */
+  /** Paper's market data (tests hand in a feed they drive) */
+  feed?: MarketFeed;
+  /** run the engine's heartbeat on a timer (default: on, except in tests, which tick it themselves) */
+  liveTimers?: boolean;
+  /* ---- end Track A · M2 ---- */
+  /* ---- Track A · M5 ---- */
+  egress?: EgressService;
+  storage?: StorageService;
+  /* ---- end Track A · M5 ---- */
 }
 
 const PASS_EMAIL = 'pass-email';
@@ -353,6 +375,67 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       return { status: 200, body: { ok: true as const } };
     },
 
+    /* ---- Track A · M2 · live tokens ---- */
+    watchToken: async ({ params }) => {
+      const room = await rooms.get(params.id);
+      const ttl = 12 * 3600;
+      const token = await caps.sign({ r: room.id, role: 'viewer', sub: 'viewer' }, ttl);
+      return { status: 200, body: { token, role: 'viewer' as const, exp: clock() + ttl * 1000 } };
+    },
+    stageToken: async ({ params, request }) => {
+      await host(request, params.id);
+      await rooms.get(params.id);
+      const ttl = 12 * 3600;
+      const token = await caps.sign({ r: params.id, role: 'stage', sub: 'stage' }, ttl);
+      return { status: 200, body: { token, role: 'stage' as const, exp: clock() + ttl * 1000 } };
+    },
+    /* ---- end Track A · M2 ---- */
+
+    /* ---- Track A · M4 · video ---- */
+    livekitWebhook: async ({ request }) => {
+      const auth = request.headers.authorization ?? request.headers.authorize;
+      const e = await lk.webhook(request.rawBody ?? '', typeof auth === 'string' ? auth : undefined);
+      if (!e) fail(401, 'bad_signature', 'not a webhook signed by this LiveKit project');
+      if (e!.egress) await broadcasts.egressEvent(e!.egress); // Track A · M5
+      else await videoEvent(e!);
+      return { status: 200, body: { ok: true as const } };
+    },
+    muteSeat: async ({ params, body, request }) => {
+      await host(request, params.id);
+      const room = await rooms.get(params.id);
+      const s = room.seats.find((x) => x.code === params.seat);
+      if (!s) fail(404, 'no_seat', 'no such seat');
+      const want = [...(body.mic ? (['mic'] as const) : []), ...(body.camera ? (['camera'] as const) : [])];
+      if (!want.length) fail(400, 'nothing_to_mute', 'say what to mute: mic, camera or both');
+      const identity = s!.role === 'host' ? 'host:' + room.host : 'seat:' + s!.code;
+      return { status: 200, body: { muted: await lk.mute(room.id, identity, want) } };
+    },
+    /* ---- end Track A · M4 ---- */
+
+    /* ---- Track A · M5 · the broadcast and recordings ---- */
+    broadcastStart: async ({ params, body, request }) => {
+      await host(request, params.id);
+      return { status: 202, body: { broadcast: await broadcasts.start(params.id, body) } };
+    },
+    broadcastStop: async ({ params, request }) => {
+      await host(request, params.id);
+      return { status: 202, body: { broadcast: await broadcasts.stop(params.id) } };
+    },
+    broadcastGet: async ({ params, request }) => {
+      await host(request, params.id);
+      return { status: 200, body: { broadcast: await broadcasts.get(params.id) } };
+    },
+    watchStream: async ({ params, reply }) => {
+      void reply.header('cache-control', 'public, max-age=0, s-maxage=5');
+      return { status: 200, body: await broadcasts.stream(params.id) };
+    },
+    recordings: async ({ params, request, reply }) => {
+      await host(request, params.id);
+      void reply.header('cache-control', 'private, no-store');
+      return { status: 200, body: { recordings: await broadcasts.recordings(params.id) } };
+    },
+    /* ---- end Track A · M5 ---- */
+
     watch: async ({ params, reply }) => {
       const room = await rooms.get(params.id);
       void reply.header('cache-control', 'public, max-age=0, s-maxage=2');
@@ -460,6 +543,135 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   if (env.NODE_ENV !== 'production' && mailer.mode === 'outbox')
     app.get('/dev/outbox', async (_req, reply) => reply.send(mailer.outbox.map(({ attachments: _a, ...m }) => m)));
 
+  /* ---- Track A · M2 · the engine and the live socket ---- */
+  /** the host's actions on the socket: the same room service calls (and venue steps) as the REST routes */
+  const hostActions: HostActions = {
+    doors: (id) => rooms.doors(id),
+    ring: (id) => rooms.ring(id),
+    pause: (id) => rooms.pause(id),
+    resume: (id) => rooms.resume(id),
+    async close(id, why) {
+      const closed = await rooms.close(id, why);
+      try {
+        if (venues.of(closed)) await venues.close(closed);
+      } catch {
+        /* the venue is down: the room is closed regardless */
+      }
+      return closed;
+    },
+    async admit(id, passId) {
+      const room = await rooms.get(id);
+      const pass = room.passes.find((p) => p.id === passId);
+      if (pass) await needLinked(room, pass, pass.name + ' has not made their {venue} account yet');
+      return rooms.admit(id, passId);
+    },
+    sendBack: (id, passId, why) => rooms.sendBack(id, passId, why),
+  };
+  const feed =
+    o.feed ??
+    ((env.ED_PAPER_FEED ?? (env.NODE_ENV === 'test' ? 'rehearsal' : 'phoenix')) === 'rehearsal'
+      ? rehearsalOnlyFeed()
+      : phoenixFeed({ log: app.log, ...(env.JUPITER_API_KEY ? { jupiterKey: env.JUPITER_API_KEY } : {}) }));
+  const hub = createHub({
+    rooms,
+    store,
+    feed,
+    clock,
+    log: app.log,
+    actions: hostActions,
+    timers: o.liveTimers ?? env.NODE_ENV !== 'test',
+    async venueBoard(room) {
+      const bd = await venues.board(room);
+      return bd ? bd.rows.map((r) => ({ ...(r.seat ? { seat: r.seat } : {}), net: r.net, open: r.open, fills: r.fills, held: r.held })) : null;
+    },
+  });
+  await registerLive(app, { caps, rooms, hub, clock });
+  app.addHook('onReady', async () => {
+    await hub.start();
+  });
+  app.addHook('onClose', async () => {
+    await hub.stop(); // already stopped by the socket plugin's preClose when it ran; stopping twice is harmless
+    feed.close();
+  });
+  app.decorate('hub', hub);
+  /* ---- end Track A · M2 ---- */
+
+  /* ---- Track A · M4 · video: LiveKit's webhooks become the seats' video state ---- */
+  // LiveKit posts with this content type; the signature is over the exact bytes, so the raw body is kept.
+  app.addContentTypeParser('application/webhook+json', { parseAs: 'string' }, (req, body, done) => {
+    req.rawBody = String(body);
+    try {
+      done(null, JSON.parse(String(body) || '{}'));
+    } catch {
+      done(new ApiError(400, 'bad_json', 'the body is not JSON'), undefined);
+    }
+  });
+  const seenWebhooks = new Set<string>();
+  const lastVideoAt = new Map<string, number>();
+  /** participant left by their own choice (LiveKit's DisconnectReason CLIENT_INITIATED) */
+  const LEFT = 1,
+    DUPLICATE = 2,
+    REMOVED = 4,
+    ROOM_GONE = [5, 10];
+  async function videoEvent(e: LivekitEvent) {
+    /* LiveKit retries a webhook it thinks failed: each event counts once */
+    if (e.id) {
+      if (seenWebhooks.has(e.id)) return;
+      seenWebhooks.add(e.id);
+      if (seenWebhooks.size > 5000) seenWebhooks.delete(seenWebhooks.values().next().value!);
+    }
+    const room = await rooms.get(e.room).catch(() => null);
+    if (!room || ENDED.includes(room.state)) return;
+    const code = e.identity.startsWith('seat:')
+      ? e.identity.slice(5)
+      : e.identity.startsWith('host:')
+        ? room.seats.find((s) => s.role === 'host')?.code
+        : undefined;
+    if (!code || !room.seats.some((s) => s.code === code)) return;
+    /* webhooks can arrive out of order: an older one never overwrites a newer one */
+    const k = room.id + ':' + code;
+    if (e.at && e.at < (lastVideoAt.get(k) ?? 0)) return;
+    if (e.at) lastVideoAt.set(k, e.at);
+    switch (e.event) {
+      case 'participant_joined':
+        await rooms.media(room.id, code, { state: 'on' });
+        break;
+      case 'participant_left':
+        if (e.reason === DUPLICATE || ROOM_GONE.includes(e.reason)) return; // reconnected elsewhere, or the room closed
+        await rooms.media(room.id, code, { state: e.reason === LEFT || e.reason === REMOVED ? 'left' : 'dropped' });
+        break;
+      case 'participant_connection_aborted':
+        await rooms.media(room.id, code, { state: 'dropped' });
+        break;
+      case 'track_published':
+      case 'track_unpublished':
+        if (e.source) await rooms.media(room.id, code, { [e.source]: e.event === 'track_published' });
+        break;
+    }
+  }
+  /* ---- end Track A · M4 ---- */
+
+  /* ---- Track A · M5 · the broadcast: LiveKit Egress composing the stage page ---- */
+  const storage = o.storage ?? storageService(env);
+  const broadcasts = broadcastService({
+    store,
+    rooms,
+    egress: o.egress ?? egressService(env, storage),
+    storage,
+    jobs,
+    caps,
+    clock,
+    appOrigin: env.APP_ORIGIN,
+    tailSec: env.ED_BROADCAST_TAIL_SEC,
+    log: app.log,
+  });
+  /* the show is over: the broadcast runs on for the result and the champion, then stops */
+  rooms.onChange((room, events) => {
+    if (events.some(([t]) => t === 'room.ended' || t === 'room.closed'))
+      void broadcasts.roomOver(room.id).catch((e) => app.log.error({ err: e, room: room.id }, 'broadcast stop'));
+  });
+  /* ---- end Track A · M5 ---- */
+
   app.addHook('onClose', async () => {
     await jobs.stop();
   });
@@ -472,5 +684,6 @@ declare module 'fastify' {
   interface FastifyInstance {
     jobs: JobQueue;
     rooms: ReturnType<typeof createRoomService>;
+    hub: Hub; // Track A · M2
   }
 }

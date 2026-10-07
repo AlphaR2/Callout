@@ -114,6 +114,180 @@ the same files gives the same result, so the two branches merge without conflict
 
 ---
 
+## 7 Oct 2026 · Track A · M5 · the broadcast (Egress) and recordings
+
+- **The broadcast is composed by LiveKit Egress**, not the host's laptop: a RoomComposite egress loads the stage page as
+  its template, `APP_ORIGIN/stage/<room>?st=<stage capability>` (LiveKit adds its own `url` and `token` for joining the
+  video room), and sends what it draws to RTMP (at most three destinations: the address and key the host pastes), HLS
+  on R2 (4 s segments; `live.m3u8` for the watch page) and an MP4 on R2 (the recording), at 1080p30.
+- **Through the job queue:** `POST /v1/rooms/:id/broadcast` (`{ rtmp, hls, record }`) records the request and sends
+  an `egress-start` job; `POST …/broadcast/stop` sends `egress-stop`; `GET …/broadcast` reads it. **When the show ends
+  the broadcast runs on** for `ED_BROADCAST_TAIL_SEC` (30 s) so the result and the champion air, then stops (a delayed
+  job: `JobQueue.send` gained `delaySec`, pg-boss `startAfter`).
+- **LiveKit's egress webhooks** (the same signed `/v1/livekit/webhook`) say when it is live, when it failed (with
+  LiveKit's reason) and what it recorded.
+- **Stream keys stay on the server:** they are kept beside the room (`room_docs`, kind `broadcast`), never in the room
+  document, and the host's view shows each destination with its key hidden but for the last four characters.
+- **The watch page's stream:** `GET /v1/watch/:id/stream` gives `{ live, hls }`, the public address of the live
+  playlist (`R2_PUBLIC_URL`), only while the broadcast is live.
+- **Recordings:** `GET /v1/rooms/:id/recordings` (the host) lists each with its length and size and a download link
+  signed for an hour (`aws4fetch`, S3 signature v4 against R2).
+- **The stage capability** is the `stage` token from M2 (`POST /v1/rooms/:id/stage-token` for the host's preview; the
+  egress job mints its own).
+- **Settings:** `R2_ACCOUNT_ID`, `R2_ACCESS_KEY`, `R2_SECRET`, `R2_BUCKET`, `R2_PUBLIC_URL`, `ED_BROADCAST_TAIL_SEC`
+  (in `apps/server/.env.example`). Without R2 only RTMP can run; without LiveKit the broadcast is refused (501).
+
+### For Track B
+
+- The stage page reads `st` (our stage capability: open the live socket with it) and LiveKit's `url` and `token` (join
+  the video room as the hidden recorder) from its address. It must draw at 1920×1080 with no UI.
+- The cues it draws are in `live.ts` (the section above); a reloaded stage gets the director's state and the cues on
+  air in its `hello`.
+
+---
+
+## 7 Oct 2026 · Track A · M5 · the director's cues (contract) and the auto-director
+
+- **The cue payloads are settled in `live.ts`** (Track B draws them in `packages/stage`): each cue has a `kind`, a
+  `layer` (`program`, `graphic`, `alert`, `l3`, `state`), the `seat` it is about, `holdMs` (how long it stays; null:
+  until replaced or cleared) and typed `data`. Kinds: `cut`, `title`, `bell`, `lastMinute`, `time`, `standings`,
+  `result`, `break`, `champion`, `lead`, `bank`, `out`, `comeback`, `photoFinish`, `video`, `hold`, `lowerThird`,
+  `clear`, `director` (the director's state: mode, on air, pinned).
+- **The host's `director` command is typed** too: `mode` (auto or manual), `cut` (a seat, or null for the wide stage),
+  `pin` / `unpin`, `fire` (title, standings, result, lower third), `clear`.
+- **The host's and the stage's `hello`** now carries the director's state and the cues on air now, so a reloaded stage
+  draws the same frame. Seats and viewers get `null` and `[]`.
+- **The auto-director** (`apps/server/src/engine/director.ts`) is V7's auto-producer (`ed-auto.js`) moved to the
+  server and cut to what a Paper, Venues or Open Floor show needs. It cuts the program between the heat's cameras
+  (every 20 s; a new leader first; never for less than 8 s; never to a camera that has dropped), and fires the title at
+  the doors, the bell, the last minute, a photo finish, time, the result and the cut, the break or the champion, a new
+  leader, a comeback, a big bank (a realised profit of $100 or 1% of the start), a seat out (the 15% lock, or it left),
+  a seat's video dropping, and the host's pause. Alerts go one at a time (4 s apart; up to three wait their turn), with
+  a cooldown per kind and seat. The host's controls override it; a host cut holds for 30 s; manual mode fires nothing
+  on its own. The mode and the pin are saved (`room_docs`, kind `director`).
+- **A seat is told when it is on air** (notice `onAir`, "You're on air: the director has cut to you", as V7's desk
+  said), and the board's `onAir` flag marks it.
+
+### Changed from V7, and why
+
+| V7 | Now | Why |
+|---|---|---|
+| 30 cue rules, including Reveal's cards, copy waves and the caller | The rules a Paper, Venues or Open Floor show needs | Reveal is shelved (M1); the rest had no source in the new show. |
+| Stopped out, drawdown danger, combos | Not cued | They come from a player's own account; a cue reaches the broadcast, and a player's account is never shown to another person. A big bank and a seat out are cued because they show on the public board anyway. |
+| The auto-producer ran in the host's tab and drew the program there | It runs on the server; the stage page (Egress) and the host's preview draw its cues | The host's laptop no longer makes the broadcast. |
+
+---
+
+## 7 Oct 2026 · Track A · M4 · video, server side
+
+- **LiveKit's webhooks** (`POST /v1/livekit/webhook`): the signature is checked (a JWT from the LiveKit project's key over
+  the body's SHA-256; a forged or altered body is refused), each event counts once (LiveKit retries), and an older event
+  never overwrites a newer one (they can arrive out of order).
+- **Each seat's video state is in the room** (`seat.media`, new in the contract): `on`, `left` (they closed it
+  themselves, or the host removed them), `dropped` (the connection was lost: any other LiveKit disconnect reason), and
+  whether the camera and the microphone are published. A change writes a `seat.media` ledger event (new in the
+  contract's event types) carrying what it was before. A seat that reconnects from another tab (LiveKit's "duplicate
+  identity") is not a departure.
+- **The host's console hears it** on the live socket: `room` frames with the seat's `media`, and notices `video.left`
+  ("Ada left the video"), `video.dropped` ("Ada dropped: the connection was lost") and `video.back`.
+- **The host mutes a seat** (`POST /v1/rooms/:id/seats/:seat/mute`, `{ mic, camera }`) through LiveKit's server API.
+  LiveKit lets an admin mute a published track but never unmute it: the guest unmutes themselves.
+- **To switch it on:** in the LiveKit project's settings, add the webhook URL `https://<server>/v1/livekit/webhook`.
+
+### Changed from the brief, and why
+
+| Brief | Now | Why |
+|---|---|---|
+| "track muted" webhooks | Camera and mic **published / unpublished** | LiveKit sends no webhook when a track is muted, only when it is published or unpublished. A muted-but-published mic is visible to the host's LiveKit client directly. |
+| Leaving the video and leaving the show | Kept apart: `seat.media` is the video; `pass.left` (M1) is still leaving the show | Closing a tab or losing Wi-Fi must not take a player out of the contest. |
+
+---
+
+## 7 Oct 2026 · Track A · M2 · the engine and realtime
+
+The show now runs on the server. The host's browser no longer holds the Paper engine or the clock.
+
+- **`packages/paper`**: the founder's V7 Paper engine (`ed-paper-core.js`, `ed-paper-feed.js`) in TypeScript, with the
+  same rules: market orders filled after 250 ms at the worse of the arrival and due books, walking the levels; at most
+  25% of the visible side; the market's taker fee; the room's 5× cap, never above the market's maximum; brackets; the
+  15% drawdown lock counting open trades (the seat goes flat); flat at the close; ranked by realised profit after fees
+  (open P&L shown, never ranked); every event simulated. It is deterministic (the clock is injected, `tick()` drives
+  it), so tests, replays and the server run it the same way. 19 unit tests.
+- **The room actor** (`apps/server/src/engine`): one per live room, in memory. The clock is read from the room document
+  (the round's `from`/`to`, a paused round's time left), so the server's wall clock is the authority and a restart
+  keeps it right. When a round's time is up the actor closes it flat and hands the standings to the room service, which
+  writes the result, makes the cut (top 2 of each heat, the winner of the final) and opens a break. **Every bell is the
+  host's**: a break waits for the host, and nothing starts on its own (V7 audit C4).
+- **The show's rules in the room service:** a field of 8 plays two heats of four, then the final; 16 plays four heats,
+  two semi-finals, the final. `endRound`, the next heat's bell after a break, `pause` and `resume` live beside the M1
+  rules. REST (`/doors`, `/ring`, `/close`, `/admit`) and the socket's host commands call the same service.
+- **Durability:** every change to the accounts is an engine op, written in order to a new, private, hash-chained
+  table (`engine_ops`, migration `0001_engine_ops`) **before the order is acknowledged**; a snapshot every 2 s
+  (`room_docs`, kind `engine`). At start-up every live room is reloaded from its snapshot plus the ops after it: no fill
+  is lost and the clock is right (tested by restarting a server mid-round on the same database).
+- **The live socket** (`apps/server/src/realtime/gateway.ts`, `@fastify/websocket`): capability tokens, channels per
+  role, **a seat's account only to that seat** (tested, and every message in the tests is checked against the
+  contract), resume from `seq` (a buffer of the last 2,000 frames per room), one ack per command id (a retry is
+  answered, not repeated), heartbeats every 20 s, backpressure (a socket behind by 512 KB stops getting market frames;
+  by 4 MB it is closed to reconnect and resume). On a restart every socket is told `4012` (come back).
+- **Prices** (`apps/server/src/integrations/phoenix.ts`): one Phoenix socket per market, shared by every room trading
+  it, with backoff and the `SOL` → `SOL-PERP` retry; fees and maximum leverage from Phoenix's market list; Jupiter's
+  price as the independent check every 10 s. While Phoenix can't be reached the feed sends rehearsal prices, labelled
+  so, and **a room takes them only before its bell**. After the bell a missing book goes stale (15 s) and trading on
+  that market pauses. `ED_PAPER_FEED=rehearsal` uses rehearsal prices throughout (local runs, demos, the simulation).
+- **The simulation** (`apps/server/src/sim`): 16 bot seats (V7's momentum, fader and scalper) run a whole show through
+  REST and the socket: create, invite, seat, ready, let in, doors, the bell, four heats, two semi-finals, the final,
+  the host ringing every bell after a break. `pnpm --filter @earnduel/server sim` runs it in-process on a virtual clock
+  in seconds (also a test); `-- --url http://localhost:4000` runs it against a running server in real time.
+
+### Changed from V7, and why
+
+| V7 | Now | Why |
+|---|---|---|
+| The engine and clock in the host's tab, snapshots relayed over LiveKit data messages every 250 ms | On the server; the live socket sends frames as they change (market at most 4/s, accounts on every fill and every second while a position is open) | The plan's first rule. A hidden or busy host tab no longer stalls trading or the timer. |
+| Engine state kept in the host's browser storage to survive a reload (R420) | A snapshot every 2 s plus a journal of every op in Postgres | It survives a server restart, and no fill is lost between snapshots. |
+| Paper fills in the room's public ledger (`fill.paper`) | Fills stay in the private journal; the public ledger gets each round's result (`round.end`) | `GET /v1/rooms/:id/events` is public; a player's trades are never shown to another person. |
+| House bots inside the engine | Removed; the simulation drives real seats through the socket | The server's engine should only hold people's seats; the simulation tests the real path. |
+| Each round continued the same accounts | Each heat starts level: fresh accounts for its seats | Heats are compared to decide who goes through; a final between seats from different heats is fair only from the same start. |
+| Rounds after a break followed the run of show on their own | The host rings each one | V7 audit item C4. |
+| Uppercase engine messages ("NOT ENOUGH SIZE IN THE BOOK") | Sentence case, with a code (`depth_cap`, `leverage`, `trading_paused` …) | The screens show the server's words; a code lets them react without parsing text. |
+
+### Also
+
+- `@fastify/websocket` and `ws` added to the server; the server's `ED_PAPER_FEED` and `JUPITER_API_KEY` settings.
+- The lint errors that were already there are fixed: the control-character checks are intended (marked so), and two
+  needless assignments are gone. A missing `!` in a venue test made the server's typecheck fail; fixed.
+
+---
+
+## 7 Oct 2026 · Track A · M2 · the live contract
+
+Branch `Codeindeed/track-a` (from `Codeindeed/framework-port`). The WebSocket messages in
+`packages/contract/src/live.ts` are settled first, so the screens (Track B) and the engine build against one shape.
+
+- **How a connection runs** is written at the top of `live.ts`: a capability token in the address, a `hello` with a
+  snapshot of what the role may see, then `frame`s on channels; `resume` after a reconnect; one `ack` per command id.
+- **`seq` is the room's, not the connection's.** Every frame the room sends takes the next number; a connection gets only
+  the frames its role may see, so a client sees gaps. That lets one replay buffer per room serve every reconnect.
+- **Who gets what** is in the contract (`LIVE_CHANNELS`): `account` to its own seat only (never the host, viewers or
+  the stage), `cues` to the host and the stage, `notice` to the host and seats.
+- **Close codes** (`LIVE_CLOSE`): bad token, forbidden, no room, bad message, too slow, replaced, over, restart.
+- **New REST routes for the two read-only roles:** `POST /v1/watch/:id/token` (a viewer token, for anyone with the watch
+  link) and `POST /v1/rooms/:id/stage-token` (the host asks; Egress uses it in M5). Host and seat tokens are unchanged.
+
+### Changed from the draft, and why
+
+| Draft | Now | Why |
+|---|---|---|
+| Orders `market` or `limit`, a `cancel` command, working orders with a price | Market orders only; no `cancel`; `orders` lists the pending ones (filled after the 250 ms latency) | The V7 Paper engine has only market orders. A limit book would be a new feature, not a port; it can be added later without breaking these shapes. |
+| `clock` had no word on the next step | `next`: what the host's next bell starts (`{ heat, label }`) | Every bell is the host's; the console needs to say what the bell will start without working it out. |
+| `standings` was a list of rows | adds `heat` and `final` | A Fours or 16-player show runs heat by heat; the board says which heat it is and when the rows are its result. |
+| `account` had no trading state | `trading: { state, why }` | The desk says why it can't trade (before the bell, paused, locked, out) in the server's words. |
+| `fill` had no reason | `why` (manual, close, stop, take-profit, drawdown lock, flat at the close, left the room) | The desk and the activity list say why a position closed. |
+| `notice` had no seat | `seat` | The host's console announces "Ada left" against the seat. |
+| `ack` carried only ok/error | adds `result` (an order's fill) | The desk confirms the fill price without waiting for the next account frame. |
+| Host commands had no "send back" | `sendBack` | The door's three actions (admit, send back, accept all over REST) all exist on the socket. |
+
 ## 7 Oct 2026 · M0 foundation and M1 server API
 
 Branch `Codeindeed/framework-port`, started as a fresh history (an orphan branch) at the owner's request; the V7 code

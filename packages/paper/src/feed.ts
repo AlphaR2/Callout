@@ -1,0 +1,182 @@
+// The market data side of Paper, framework-free: Phoenix's messages turned into the engine's, and rehearsal prices.
+// Ported from the V7 Paper feeds (work/v5/ed-paper-feed.js at v7-final). The socket itself lives in the server
+// (apps/server/src/integrations/phoenix.ts); this file only parses and invents, so it is easy to test.
+import type { FeedMessage } from './engine';
+import { num, rng } from './book';
+
+export const PHOENIX_WS = 'wss://perp-api.phoenix.trade/v1/ws';
+export const PHOENIX_REST = 'https://perp-api.phoenix.trade';
+export const JUPITER_PRICE = 'https://api.jup.ag/price/v3';
+
+export interface MarketInfo {
+  sym: string;
+  name: string;
+  /** decimals shown */
+  dec: number;
+  /** a starting price for rehearsal prices only (never shown as a real price) */
+  anchor: number;
+  /** the Solana mint Jupiter prices it by (the independent price check); null: unchecked */
+  mint: string | null;
+  maxLeverage: number;
+}
+/** The markets Paper lists in v1 (crypto perps). */
+export const MARKETS: Record<string, MarketInfo> = {
+  SOL: {
+    sym: 'SOL',
+    name: 'Solana',
+    dec: 2,
+    anchor: 150,
+    mint: 'So11111111111111111111111111111111111111112',
+    maxLeverage: 20,
+  },
+  BTC: {
+    sym: 'BTC',
+    name: 'Bitcoin',
+    dec: 0,
+    anchor: 65000,
+    mint: '3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh',
+    maxLeverage: 20,
+  },
+  ETH: {
+    sym: 'ETH',
+    name: 'Ethereum',
+    dec: 1,
+    anchor: 3000,
+    mint: '7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs',
+    maxLeverage: 20,
+  },
+};
+export const DEFAULT_SYMBOLS = ['SOL', 'BTC', 'ETH'];
+
+export interface PhoenixParsed {
+  out: FeedMessage[];
+  confirmed?: { channel: string; symbol?: string; marketSymbol?: string };
+  error?: { subscription?: { channel?: string; symbol?: string } } & Record<string, unknown>;
+}
+
+/** One Phoenix WebSocket message → the engine's messages. `alias` maps a venue symbol back to ours ("SOL-PERP" → "SOL"). */
+export function parsePhoenix(raw: unknown, alias: Record<string, string>, recvT: number): PhoenixParsed {
+  let m: Record<string, unknown>;
+  try {
+    m = (typeof raw === 'string' ? JSON.parse(raw) : raw) as Record<string, unknown>;
+  } catch {
+    return { out: [] };
+  }
+  const out: FeedMessage[] = [];
+  if (!m || typeof m !== 'object') return { out };
+  if (m.type === 'subscriptionConfirmed') return { out, confirmed: m.subscription as PhoenixParsed['confirmed'] };
+  if (m.type === 'subscriptionError' || m.channel === 'error') return { out, error: m as PhoenixParsed['error'] };
+  const symOf = (s: unknown) => {
+    const v = String(s ?? '');
+    return alias[v] ?? v.replace(/-PERP$/, '');
+  };
+  const ch = m.channel;
+  if (ch === 'orderbook' && m.orderbook && typeof m.orderbook === 'object') {
+    const ob = m.orderbook as { bids?: Array<[unknown, unknown]>; asks?: Array<[unknown, unknown]> };
+    out.push({ kind: 'book', sym: symOf(m.symbol), bids: ob.bids ?? [], asks: ob.asks ?? [], recvT });
+  } else if (ch === 'fills' && Array.isArray(m.fills)) {
+    /* Phoenix SDK (ws/adapters/fills): quantities are strings; the price is |quote| ÷ |base|; a negative base is a sell */
+    for (const x of m.fills as Array<Record<string, unknown>>) {
+      const b = num(x.baseQty),
+        q = num(x.quoteQty);
+      const px = Math.abs(b) > 0 && Number.isFinite(q) ? Math.abs(q) / Math.abs(b) : num(x.price);
+      if (Number.isFinite(px))
+        out.push({
+          kind: 'trade',
+          sym: symOf(x.marketSymbol ?? m.symbol),
+          px,
+          qty: Math.abs(b),
+          side: b < 0 ? 'sell' : 'buy',
+          recvT,
+        });
+    }
+  } else if (ch === 'trades') {
+    const list = (Array.isArray(m.trades) ? m.trades : m.trade ? [m.trade] : []) as Array<Record<string, unknown>>;
+    for (const x of list) {
+      const b = num(x.baseAmount),
+        q = num(x.quoteAmount);
+      const px = Number.isFinite(num(x.price)) ? num(x.price) : b > 0 ? q / b : NaN;
+      if (Number.isFinite(px))
+        out.push({
+          kind: 'trade',
+          sym: symOf(x.symbol ?? m.symbol),
+          px,
+          qty: b,
+          side: x.side === 'bid' || x.side === 'buy' ? 'buy' : 'sell',
+          recvT,
+        });
+    }
+  } else if (ch === 'market') {
+    const d = (m.market && typeof m.market === 'object' ? m.market : m) as Record<string, unknown>;
+    out.push({
+      kind: 'mark',
+      sym: symOf(m.symbol ?? d.symbol),
+      mark: d.markPx,
+      oraclePx: d.oraclePx,
+      funding: d.funding,
+      recvT,
+    });
+  } else if (ch === 'fundingRate') out.push({ kind: 'mark', sym: symOf(m.symbol), funding: m.funding, recvT });
+  return { out };
+}
+
+/** Phoenix's market list (REST /v1/view/exchange/markets) → fee and leverage metadata for the engine. */
+export function parsePhoenixMarkets(list: unknown, wanted: string[], recvT: number): FeedMessage[] {
+  if (!Array.isArray(list)) return [];
+  const out: FeedMessage[] = [];
+  for (const x of list as Array<Record<string, unknown>>) {
+    const sym = String(x.symbol ?? '')
+      .replace(/-PERP$/, '')
+      .toUpperCase();
+    if (!wanted.includes(sym)) continue;
+    const tiers = Array.isArray(x.leverageTiers) ? (x.leverageTiers as Array<Record<string, unknown>>) : [];
+    const lev = tiers.reduce((a, t) => Math.max(a, num(t.maxLeverage) || 0), 0);
+    const tf = num(x.takerFee);
+    const bps = !Number.isFinite(tf) ? NaN : tf < 0.01 ? tf * 1e4 : tf;
+    out.push({
+      kind: 'meta',
+      sym,
+      takerBps: bps,
+      maxLeverage: lev || NaN,
+      name: typeof x.name === 'string' ? x.name : undefined,
+      recvT,
+    });
+  }
+  return out;
+}
+
+/** Rehearsal prices: a book and trades in Phoenix's shape around an anchor, from a seed (always labelled rehearsal). */
+export function rehearsalFeed(seed: number, symbols: string[]) {
+  const r = rng(seed);
+  const mids: Record<string, number> = {};
+  return {
+    /** the messages for one step at time t (call every 200–500 ms) */
+    step(t: number): FeedMessage[] {
+      const out: FeedMessage[] = [];
+      for (const sym of symbols) {
+        const M = MARKETS[sym] ?? { anchor: 1, dec: 4 };
+        let p = mids[sym] ?? M.anchor;
+        p = p * (1 + (r() - 0.5) * 0.0012 + Math.sin(t / 47000) * 0.00006);
+        mids[sym] = p;
+        const spread = Math.max(10 ** -M.dec, p * 0.00008);
+        const unit = sym === 'BTC' ? 0.4 : sym === 'ETH' ? 6 : (80 * 150) / Math.max(1, M.anchor) || 80;
+        const bids: Array<[number, number]> = [],
+          asks: Array<[number, number]> = [];
+        for (let i = 0; i < 20; i++) {
+          const sz = +(unit * (1 + r() * 2) * (1 + i * 0.15)).toFixed(3);
+          bids.push([+(p - spread / 2 - i * spread).toFixed(M.dec + 2), sz]);
+          asks.push([+(p + spread / 2 + i * spread).toFixed(M.dec + 2), sz]);
+        }
+        out.push({ kind: 'book', sym, bids, asks, recvT: t });
+        if (r() < 0.45)
+          out.push({ kind: 'trade', sym, px: p * (1 + (r() - 0.5) * 0.0002), qty: unit * 0.1 * r(), recvT: t });
+      }
+      return out;
+    },
+    mid: (sym: string) => mids[sym] ?? null,
+    /** start (or carry on) from this price, e.g. the last real one, so rehearsal prices don't jump */
+    anchor: (sym: string, px: number) => {
+      if (Number.isFinite(px) && px > 0) mids[sym] = px;
+    },
+  };
+}

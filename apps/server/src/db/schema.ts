@@ -50,3 +50,24 @@ export const roomDocs = pgTable(
   },
   (t) => [primaryKey({ columns: [t.roomId, t.kind] })],
 );
+
+/* ---- Track A · M2 ---- */
+/** The Paper engine's journal: every change to a live room's accounts (fills, brackets, locks, round starts and ends),
+ *  append-only and hash-chained like the ledger. It is private (a player's trades are never shown to another person);
+ *  with the latest snapshot (room_docs kind "engine") it rebuilds a room after a restart. */
+export const engineOps = pgTable(
+  'engine_ops',
+  {
+    roomId: text('room_id')
+      .notNull()
+      .references(() => rooms.id, { onDelete: 'cascade' }),
+    n: integer('n').notNull(),
+    at: bigint('at', { mode: 'number' }).notNull(),
+    kind: text('kind').notNull(),
+    doc: json('doc').notNull(),
+    prev: text('prev').notNull(),
+    hash: text('hash').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.roomId, t.n] })],
+);
+/* ---- end Track A · M2 ---- */

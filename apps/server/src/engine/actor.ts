@@ -1,0 +1,705 @@
+// One live room, in memory: the room actor. It holds the room as last written, the Paper engine for a Paper room (or the
+// venue board for a venue room), the connections, and the frames it has sent (for a reconnect to resume from).
+//
+// The server's wall clock is the authority: the round's end time is in the room document, the actor checks it every
+// tick, and when it passes the actor closes the round (flat at the market), writes the result through the room service,
+// and the room service decides the cut and the break. Every bell is the host's: nothing here starts a round by itself.
+//
+// Durability: every change to the accounts is an engine op, journalled to Postgres in order (engine_ops) before an order
+// is acknowledged; a snapshot is written every 2 s (room_docs, kind "engine"). After a restart the actor loads the
+// snapshot and applies the ops written after it, so no fill is lost, and the clock is right because it is the room's.
+import {
+  type AccountState,
+  type ClockState,
+  HOST_COMMANDS,
+  LIVE_CHANNELS,
+  type LiveAck,
+  type LiveChannel,
+  type LiveCommand,
+  type LiveHello,
+  type LiveRole,
+  type MarketState,
+  type Notice,
+  type Room,
+  SEAT_COMMANDS,
+  type ServerMessage,
+  type StandingRow,
+  type StandingsState,
+} from '@earnduel/contract';
+import { createPaper, DEFAULT_SYMBOLS, type Op, type Paper, type PaperEvent, type Snapshot } from '@earnduel/paper';
+import type { Store } from '../db/store';
+import type { FeedItem, MarketFeed } from '../integrations/phoenix';
+import { fail, isApiError } from '../lib/errors';
+import type { RoomService } from '../services/rooms';
+import { clockOf, liveHeat, liveRound } from './clock';
+import { Director } from './director';
+import { journal, type Journal } from './journal';
+
+export interface Conn {
+  readonly id: string;
+  readonly role: LiveRole;
+  readonly seat: string | null;
+  /** host:<id> · seat:<pass id> · viewer:<n> · stage:<n>: a retried command is recognised by identity and id */
+  readonly identity: string;
+  send(msg: ServerMessage): void;
+  /** false while this socket is behind: market frames are skipped for it (never account or clock frames) */
+  keepingUp(): boolean;
+  close(code: number, reason: string): void;
+}
+
+/** The host's actions, the same ones the REST routes take (one path for each action). */
+export interface HostActions {
+  doors(roomId: string): Promise<Room>;
+  ring(roomId: string): Promise<Room>;
+  pause(roomId: string): Promise<Room>;
+  resume(roomId: string): Promise<Room>;
+  close(roomId: string, why: string): Promise<Room>;
+  admit(roomId: string, passId: string): Promise<unknown>;
+  sendBack(roomId: string, passId: string, why: string): Promise<unknown>;
+}
+
+interface Log {
+  error(obj: object, msg?: string): void;
+  warn(obj: object, msg?: string): void;
+}
+export interface VenueRow {
+  seat?: string;
+  handle?: string;
+  net: number;
+  open: number;
+  fills: number;
+  held: boolean;
+}
+export interface ActorDeps {
+  rooms: RoomService;
+  store: Store;
+  feed: MarketFeed;
+  clock: () => number;
+  log: Log;
+  actions: HostActions;
+  /** a venue room's board, ranked (M1's venue service) */
+  venueBoard?: (room: Room) => Promise<VenueRow[] | null>;
+  symbols?: string[];
+}
+
+type Audience = { to: 'all' } | { to: 'host' } | { to: 'seat'; seat: string };
+interface Entry {
+  seq: number;
+  at: number;
+  ch: LiveChannel;
+  data: unknown;
+  /** room frames: what everyone but the host sees */
+  viewer?: unknown;
+  aud: Audience;
+}
+
+const BUFFER = 2000;
+const MARKET_MS = 250; // at most 4 frames a second per market
+const ACCOUNT_MS = 1000;
+const STANDINGS_MS = 1000;
+const CLOCK_MS = 5000;
+const SNAPSHOT_MS = 2000;
+const BOARD_MS = 2000;
+const OVER = ['ended', 'closed'];
+
+const WAITING_ACCOUNT = (seat: string, start: number, state: 'waiting' | 'closed', why: string): AccountState => ({
+  seat,
+  start,
+  equity: start,
+  net: 0,
+  realized: 0,
+  fees: 0,
+  open: 0,
+  drawdownPct: 0,
+  lockAt: Math.round(start * 0.85 * 100) / 100,
+  locked: false,
+  lockWhy: null,
+  leverage: 5,
+  trading: { state, why },
+  positions: [],
+  orders: [],
+  fills: [],
+  fillCount: 0,
+});
+
+export class RoomActor {
+  room: Room;
+  readonly engine: Paper | null;
+  private journal: Journal | null = null;
+  private conns = new Set<Conn>();
+  private buffer: Entry[] = [];
+  private seq = 0;
+  private acks = new Map<string, Promise<LiveAck>>();
+  private unsub: Array<() => void> = [];
+  private symbols: string[];
+  /* what is waiting to be sent */
+  private dirtyMarkets = new Set<string>();
+  private lastMarket = new Map<string, { at: number; status: string }>();
+  private urgent = new Set<string>();
+  private lastAccount = new Map<string, number>();
+  private lastStandings = '';
+  private lastStandingsAt = 0;
+  private lastClockAt = 0;
+  private snapDirty = false;
+  private lastSnapAt = 0;
+  private saving: Promise<void> | null = null;
+  private ending = false;
+  private board: VenueRow[] = [];
+  private lastBoardAt = 0;
+  private stopped = false;
+  /** M5 · the auto-director: what goes on air */
+  readonly director: Director;
+
+  private constructor(
+    private readonly d: ActorDeps,
+    room: Room,
+    engine: Paper | null,
+  ) {
+    this.room = room;
+    this.engine = engine;
+    this.symbols = d.symbols ?? DEFAULT_SYMBOLS;
+    this.director = new Director({
+      clock: d.clock,
+      startBalance: engine?.cfg.startBalance ?? 10000,
+      emit: (cue) => this.push('cues', cue),
+      onCut: (seat) => {
+        if (seat) this.notice({ to: 'seat', seat }, 'onAir', 'You’re on air: the director has cut to you', seat);
+        this.lastStandings = ''; // the board's on-air mark changes
+      },
+      onState: (st) =>
+        void d.store
+          .putDoc(room.id, 'director', { mode: st.mode, pinned: st.pinned })
+          .catch((e) => d.log.error({ err: e, room: room.id }, 'director state')),
+    });
+    this.director.init(room);
+  }
+
+  /** Make the actor for a room: for a Paper room, rebuild the engine from its snapshot and journal first. */
+  static async create(d: ActorDeps, room: Room): Promise<RoomActor> {
+    let engine: Paper | null = null;
+    let head: { n: number; hash: string } | null = null;
+    if (room.play === 'paper') {
+      engine = createPaper({ now: d.clock });
+      const snap = await d.store.getDoc<Snapshot>(room.id, 'engine');
+      if (snap) engine.restore(snap);
+      for (const row of await d.store.opsAfter(room.id, snap?.opN ?? 0)) engine.apply(row.doc as Op);
+      const last = await d.store.lastOp(room.id);
+      head = last ? { n: last.n, hash: last.hash } : null;
+    }
+    const a = new RoomActor(d, room, engine);
+    a.director.restore(await d.store.getDoc<{ mode: 'auto' | 'manual'; pinned: string | null }>(room.id, 'director'));
+    if (engine) {
+      a.journal = journal(d.store, room.id, head, (e) => d.log.error({ err: e, room: room.id }, 'engine journal'));
+      a.unsub.push(engine.on((e) => a.onEngine(e)));
+      for (const sym of a.symbols) a.unsub.push(d.feed.subscribe(sym, (m, source) => a.onFeed(m, source)));
+      a.sync();
+    }
+    return a;
+  }
+
+  /* ---------------- connections ---------------- */
+  get connections() {
+    return this.conns.size;
+  }
+  get over() {
+    return OVER.includes(this.room.state);
+  }
+
+  attach(conn: Conn) {
+    /* one desk per seat: a second connection for the same seat replaces the first */
+    if (conn.role === 'seat')
+      for (const c of this.conns)
+        if (c.identity === conn.identity) {
+          this.conns.delete(c);
+          c.close(4009, 'replaced');
+        }
+    this.conns.add(conn);
+    conn.send(this.hello(conn));
+  }
+  detach(conn: Conn) {
+    this.conns.delete(conn);
+  }
+
+  hello(conn: Conn): LiveHello {
+    const now = this.d.clock();
+    return {
+      t: 'hello',
+      role: conn.role,
+      room: this.room.id,
+      seat: conn.seat,
+      seq: this.seq,
+      now,
+      snapshot: {
+        clock: this.clock(now),
+        room: conn.role === 'host' ? this.room : this.d.rooms.view(this.room, 'viewer'),
+        markets: this.markets(now, 720),
+        standings: this.standings(now),
+        account: conn.role === 'seat' && conn.seat ? this.account(conn.seat, now) : null,
+        director: conn.role === 'host' || conn.role === 'stage' ? { ...this.director.state } : null,
+        cues: conn.role === 'host' || conn.role === 'stage' ? this.director.live(now) : [],
+      },
+    };
+  }
+
+  /** After a reconnect: the frames this connection missed, or a fresh hello when they are no longer kept. */
+  resume(conn: Conn, after: number) {
+    const oldest = this.buffer[0]?.seq ?? this.seq + 1;
+    if (after < oldest - 1 || after > this.seq) return conn.send(this.hello(conn));
+    for (const e of this.buffer) if (e.seq > after) this.deliver(e, conn);
+  }
+
+  private deliver(e: Entry, c: Conn) {
+    if (!LIVE_CHANNELS[e.ch].includes(c.role)) return;
+    if (e.aud.to === 'host' && c.role !== 'host') return;
+    if (e.aud.to === 'seat' && !(c.role === 'seat' && c.seat === e.aud.seat)) return;
+    if (e.ch === 'market' && !c.keepingUp()) return;
+    const data = e.ch === 'room' && c.role !== 'host' ? e.viewer : e.data;
+    c.send({ t: 'frame', ch: e.ch, seq: e.seq, at: e.at, data } as ServerMessage);
+  }
+  private push(ch: LiveChannel, data: unknown, aud: Audience = { to: 'all' }, viewer?: unknown) {
+    const e: Entry = { seq: ++this.seq, at: this.d.clock(), ch, data, aud, ...(viewer ? { viewer } : {}) };
+    this.buffer.push(e);
+    if (this.buffer.length > BUFFER) this.buffer.splice(0, this.buffer.length - BUFFER);
+    for (const c of this.conns) this.deliver(e, c);
+  }
+  private notice(aud: Audience, kind: string, text: string, seat: string | null = null) {
+    const n: Notice = { kind, text, seat, at: this.d.clock() };
+    this.push('notice', n, aud);
+  }
+
+  /* ---------------- what each channel carries ---------------- */
+  clock(now = this.d.clock()): ClockState {
+    return clockOf(this.room, now);
+  }
+  private markets(now: number, candles = 2): MarketState[] {
+    if (!this.engine) return [];
+    return this.symbols.map((s) => this.market(s, now, candles)).filter((m): m is MarketState => !!m);
+  }
+  private market(sym: string, now: number, candles = 2): MarketState | null {
+    const v = this.engine?.marketView(sym, now, candles);
+    if (!v) return null;
+    const { name: _n, maxLeverage, ...rest } = v;
+    return { ...rest, venue: 'phoenix', maxLeverage: Number.isFinite(maxLeverage) ? maxLeverage : 5 };
+  }
+  private seatName(code: string) {
+    return this.room.seats.find((s) => s.code === code)?.name ?? code;
+  }
+  standings(now = this.d.clock()): StandingsState {
+    if (this.engine?.tag) {
+      const left = (code: string) =>
+        ['out', 'left'].includes(this.room.seats.find((s) => s.code === code)?.state ?? '');
+      const rows: StandingRow[] = this.engine.standings().map((r) => ({
+        rank: r.rank,
+        seat: r.seat,
+        name: this.seatName(r.seat),
+        net: r.net,
+        open: r.open,
+        fills: r.fills,
+        out: r.locked || left(r.seat),
+        locked: r.locked,
+        onAir: r.seat === this.director.state.onAir,
+      }));
+      return { heat: this.engine.tag, rows, final: this.engine.bout === 'done', at: now };
+    }
+    if (this.room.play === 'canvas' && this.board.length) {
+      const heat = liveHeat(this.room);
+      const rows: StandingRow[] = this.board
+        .filter((r) => r.seat)
+        .map((r, i) => ({
+          rank: i + 1,
+          seat: r.seat!,
+          name: this.seatName(r.seat!),
+          net: r.net,
+          open: r.open,
+          fills: r.fills,
+          out: r.held,
+          locked: r.held,
+          onAir: r.seat === this.director.state.onAir,
+        }));
+      return { heat: heat?.id ?? null, rows, final: this.over, at: now };
+    }
+    return { heat: null, rows: [], final: false, at: now };
+  }
+  /** a seat's own account; a seat not trading in this round gets its waiting (or finished) state */
+  account(seat: string, now = this.d.clock()): AccountState | null {
+    if (!this.engine) return null;
+    const v = this.engine.accountView(seat, now);
+    if (v) return v;
+    const s = this.room.seats.find((x) => x.code === seat);
+    const start = this.engine.cfg.startBalance;
+    if (this.over) return WAITING_ACCOUNT(seat, start, 'closed', 'The show is over');
+    if (s?.state === 'out') return WAITING_ACCOUNT(seat, start, 'closed', 'Out of the show');
+    if (s?.state === 'left') return WAITING_ACCOUNT(seat, start, 'closed', 'You left the room');
+    return WAITING_ACCOUNT(seat, start, 'waiting', 'Trading opens at your round’s bell');
+  }
+
+  /* ---------------- inputs ---------------- */
+  private onFeed(m: FeedItem, source: 'live' | 'rehearsal') {
+    const E = this.engine;
+    if (!E || this.stopped) return;
+    /* rehearsal prices only before the bell, unless rehearsal prices are the explicit choice */
+    if (source === 'rehearsal' && this.d.feed.kind === 'phoenix' && !['draft', 'doors'].includes(this.room.state))
+      return;
+    if (m.kind === 'oracle') {
+      if (source === 'live') E.setOracle(m.sym, m.px, m.t, m.src);
+      return;
+    }
+    E.setSource(m.sym, source);
+    if (source === 'rehearsal') E.setOracle(m.sym, NaN); // the real price check means nothing against rehearsal prices
+    E.ingest(m);
+    this.dirtyMarkets.add(m.sym);
+  }
+
+  private onEngine(e: PaperEvent) {
+    this.director.engine(e);
+    switch (e.type) {
+      case 'op':
+        this.journal?.push(e.op);
+        this.snapDirty = true;
+        break;
+      case 'placed':
+      case 'rejected':
+      case 'fill':
+      case 'stop':
+      case 'take':
+        this.urgent.add(e.seat);
+        break;
+      case 'lock':
+        this.urgent.add(e.seat);
+        this.notice(
+          { to: 'seat', seat: e.seat },
+          'locked',
+          'Your seat is locked: a 15% drawdown. Your positions were closed.',
+          e.seat,
+        );
+        this.notice({ to: 'host' }, 'locked', `${this.seatName(e.seat)} is locked out: a 15% drawdown`, e.seat);
+        break;
+      case 'bout':
+        for (const s of this.engine?.seats() ?? []) this.urgent.add(s);
+        break;
+    }
+  }
+
+  /** The room changed (written by the room service). Follow it: frames, the engine's round, notices. */
+  roomChanged(room: Room, events: ReadonlyArray<readonly [string, Record<string, unknown>]> = []) {
+    if (this.stopped) return;
+    this.room = room;
+    this.push('room', { room }, { to: 'all' }, { room: this.d.rooms.view(room, 'viewer') });
+    this.push('clock', this.clock());
+    this.lastClockAt = this.d.clock();
+    this.sync();
+    for (const [type, data] of events) this.announce(type, data);
+    this.director.roomChanged(room, events);
+    /* a revoked pass's desk closes */
+    for (const c of this.conns)
+      if (c.role === 'seat') {
+        const p = room.passes.find((x) => 'seat:' + x.id === c.identity);
+        if (!p || p.status === 'revoked') {
+          this.conns.delete(c);
+          c.close(4003, 'this pass was revoked');
+        }
+      }
+    /* seats whose state changed see it at once */
+    for (const s of room.seats) if (s.role === 'player') this.urgent.add(s.code);
+    if (this.over) this.flushStandings(this.d.clock(), true);
+  }
+
+  /** Bring the engine's round in line with the room's. */
+  private sync() {
+    const E = this.engine;
+    if (!E) return;
+    const heat = this.over ? null : liveHeat(this.room);
+    const r = liveRound(heat);
+    if (heat && r) {
+      if (E.tag !== heat.id || E.bout === 'idle') {
+        const gone = new Set(this.room.passes.filter((p) => p.left).map((p) => p.seat));
+        E.startBout(
+          heat.seats.filter((c) => !gone.has(c)).map((c) => ({ seat: c, name: this.seatName(c) })),
+          heat.id,
+        );
+      }
+      if (E.bout === 'done') return; // this round is being closed (its result is on its way)
+      if (r.state === 'hold' && E.bout === 'live') E.pause();
+      if (r.state === 'live' && E.bout === 'paused') E.resume();
+    } else if (E.bout === 'live' || E.bout === 'paused') E.endBout();
+  }
+
+  /** room events → notices for the host and the seat concerned */
+  private announce(type: string, data: Record<string, unknown>) {
+    const seatOf = (passId: unknown) => this.room.passes.find((p) => p.id === passId)?.seat ?? null;
+    const name = (code: string | null) => (code ? this.seatName(code) : 'A guest');
+    const seat = (typeof data.seat === 'string' ? data.seat : seatOf(data.pass)) ?? null;
+    switch (type) {
+      case 'seat.ready':
+        this.notice({ to: 'host' }, 'ready', `${name(seat)} is ready${data.again ? ' again' : ''}`, seat);
+        break;
+      case 'seat.media': {
+        /* Track A · M4: the video connection, as LiveKit reports it */
+        const was = data.was as string | null;
+        if (data.state === 'left' && was !== 'left')
+          this.notice({ to: 'host' }, 'video.left', `${name(seat)} left the video`, seat);
+        else if (data.state === 'dropped' && was !== 'dropped')
+          this.notice({ to: 'host' }, 'video.dropped', `${name(seat)} dropped: the connection was lost`, seat);
+        else if (data.state === 'on' && (was === 'left' || was === 'dropped'))
+          this.notice({ to: 'host' }, 'video.back', `${name(seat)} is back on video`, seat);
+        break;
+      }
+      case 'seat.left':
+        this.notice({ to: 'host' }, 'left', `${name(seat)} left the room`, seat);
+        if (data.live && seat) this.engine?.lockSeat(seat, 'Left the room');
+        break;
+      case 'pass.admitted':
+        if (seat) this.notice({ to: 'seat', seat }, 'admitted', 'The host let you in', seat);
+        break;
+      case 'pass.sentback': {
+        const why = this.room.passes.find((p) => p.seat === seat)?.admit?.why ?? '';
+        if (seat) this.notice({ to: 'seat', seat }, 'sentback', 'The host sent you back: ' + why, seat);
+        break;
+      }
+      case 'room.bell':
+      case 'heat.bell':
+        for (const code of liveHeat(this.room)?.seats ?? [])
+          this.notice({ to: 'seat', seat: code }, 'bell', 'The bell: trading is open', code);
+        break;
+      case 'seat.through':
+        if (seat) this.notice({ to: 'seat', seat }, 'through', 'You’re through to the next round', seat);
+        break;
+      case 'seat.out':
+        if (seat) this.notice({ to: 'seat', seat }, 'out', 'You’re out of the show', seat);
+        break;
+    }
+  }
+
+  /* ---------------- commands ---------------- */
+  /** Every command gets one ack; the same id from the same person gets the same ack and is not acted on twice. */
+  command(conn: Conn, c: LiveCommand): Promise<LiveAck> {
+    const key = conn.identity + ':' + c.id;
+    const hit = this.acks.get(key);
+    if (hit) return hit;
+    const p = this.run(conn, c).then(
+      (result): LiveAck => ({ t: 'ack', id: c.id, ok: true, ...(result ? { result } : {}) }),
+      (e: unknown): LiveAck => {
+        if (!isApiError(e)) this.d.log.error({ err: e, room: this.room.id, cmd: c.cmd }, 'live command');
+        return {
+          t: 'ack',
+          id: c.id,
+          ok: false,
+          error: isApiError(e)
+            ? { code: e.code, message: e.message }
+            : { code: 'error', message: 'something went wrong' },
+        };
+      },
+    );
+    this.acks.set(key, p);
+    if (this.acks.size > 2000) this.acks.delete(this.acks.keys().next().value!);
+    return p;
+  }
+
+  private async run(conn: Conn, c: LiveCommand): Promise<Record<string, unknown> | void> {
+    const id = this.room.id;
+    if ((SEAT_COMMANDS as readonly string[]).includes(c.cmd)) {
+      if (conn.role !== 'seat' || !conn.seat) fail(403, 'not_a_seat', 'only a seated player trades');
+      const E = this.engine ?? fail(409, 'not_paper', 'this room does not trade on Paper');
+      const seat = conn.seat!;
+      switch (c.cmd) {
+        case 'order': {
+          const a = c.args;
+          if (!this.symbols.includes(a.sym)) fail(400, 'unknown_market', 'no such market here: ' + a.sym);
+          const r = await E.order({
+            seat,
+            sym: a.sym,
+            side: a.side,
+            usd: a.usd,
+            leverage: a.leverage,
+            stopPct: a.stopPct ?? null,
+            takePct: a.takePct ?? null,
+          });
+          await this.journal?.flushed();
+          if (!r.ok) fail(409, r.code, r.message);
+          return { order: r.order, px: r.fill.px, qty: r.fill.qty, fee: r.fill.fee };
+        }
+        case 'close': {
+          const rs = await E.close(seat, c.args.sym);
+          await this.journal?.flushed();
+          const done = rs.filter((r) => r.ok);
+          if (!done.length) {
+            const r = rs[0] as { code: string; message: string };
+            fail(409, r.code, r.message);
+          }
+          return { closed: done.length };
+        }
+        case 'brackets': {
+          const p = E.account(seat)?.positions[c.args.sym];
+          if (!p?.qty) fail(409, 'no_position', 'No open position on ' + c.args.sym);
+          const long = p!.qty > 0,
+            { stopPct, takePct } = c.args;
+          const stop = stopPct == null ? null : p!.avg * (long ? 1 - stopPct / 100 : 1 + stopPct / 100);
+          const take = takePct == null ? null : p!.avg * (long ? 1 + takePct / 100 : 1 - takePct / 100);
+          const err = E.setBrackets(seat, c.args.sym, stop, take);
+          if (err) fail(409, err.code, err.message);
+          await this.journal?.flushed();
+          this.urgent.add(seat);
+          return { stop, take };
+        }
+      }
+    }
+    if ((HOST_COMMANDS as readonly string[]).includes(c.cmd)) {
+      if (conn.role !== 'host') fail(403, 'not_host', 'only this room’s host can do that');
+      const A = this.d.actions;
+      switch (c.cmd) {
+        case 'goLive':
+          await A.doors(id);
+          return;
+        case 'ring':
+          await A.ring(id);
+          return;
+        case 'pause':
+          await A.pause(id);
+          return;
+        case 'resume':
+          await A.resume(id);
+          return;
+        case 'end':
+          await A.close(id, 'host');
+          return;
+        case 'admit':
+          await A.admit(id, c.args.pass);
+          return;
+        case 'sendBack':
+          await A.sendBack(id, c.args.pass, c.args.why);
+          return;
+        case 'director':
+          return this.director.command(c.args);
+      }
+    }
+    return fail(400, 'bad_command', 'unknown command');
+  }
+
+  /* ---------------- the heartbeat ---------------- */
+  tick(now = this.d.clock()) {
+    if (this.stopped) return;
+    this.engine?.tick(now);
+    this.director.tick(now);
+    this.checkRound(now);
+    this.flushMarkets(now);
+    this.flushAccounts(now);
+    this.flushStandings(now);
+    if (now - this.lastClockAt >= CLOCK_MS) {
+      this.lastClockAt = now;
+      this.push('clock', this.clock(now));
+    }
+    if (this.engine && (this.snapDirty || this.engine.bout === 'live') && now - this.lastSnapAt >= SNAPSHOT_MS)
+      void this.saveSnapshot();
+    if (this.room.play === 'canvas' && this.d.venueBoard && now - this.lastBoardAt >= BOARD_MS && !this.over) {
+      this.lastBoardAt = now;
+      void this.d
+        .venueBoard(this.room)
+        .then((rows) => {
+          if (rows) this.board = rows;
+        })
+        .catch((e) => this.d.log.warn({ err: String(e), room: this.room.id }, 'venue board'));
+    }
+  }
+
+  /** the round's time is up: close it flat, then hand its standings to the room service for the cut */
+  private checkRound(now: number) {
+    if (this.ending || this.room.state !== 'live') return;
+    const heat = liveHeat(this.room),
+      r = liveRound(heat);
+    if (!heat || r?.state !== 'live' || r.to == null || now < r.to) return;
+    this.ending = true;
+    void (async () => {
+      try {
+        let rows: Array<{ seat: string; net: number }> = [];
+        if (this.engine) {
+          if (this.engine.tag === heat.id) {
+            this.engine.endBout();
+            rows = this.engine.standings().map((x) => ({ seat: x.seat, net: x.net }));
+          }
+          await this.journal?.flushed();
+          await this.saveSnapshot(true);
+        } else if (this.room.play === 'canvas')
+          rows = this.board.filter((x) => x.seat).map((x) => ({ seat: x.seat!, net: x.net }));
+        await this.d.rooms.endRound(this.room.id, heat.id, rows);
+      } catch (e) {
+        this.d.log.error({ err: e, room: this.room.id }, 'end of round');
+      } finally {
+        this.ending = false;
+      }
+    })();
+  }
+
+  private flushMarkets(now: number) {
+    if (!this.engine) return;
+    for (const sym of this.symbols) {
+      const last = this.lastMarket.get(sym);
+      const status = this.engine.marketView(sym, now, 0)?.status ?? 'nobook';
+      const changed = this.dirtyMarkets.has(sym) || last?.status !== status;
+      if (!changed || (last && now - last.at < MARKET_MS)) continue;
+      const m = this.market(sym, now);
+      if (!m) continue;
+      this.dirtyMarkets.delete(sym);
+      this.lastMarket.set(sym, { at: now, status });
+      this.push('market', m);
+    }
+  }
+
+  private flushAccounts(now: number) {
+    if (!this.engine) return;
+    const seats = new Set(this.urgent);
+    this.urgent.clear();
+    /* open positions move with the price: their accounts go out every second */
+    for (const s of this.engine.seats()) {
+      const a = this.engine.account(s);
+      if (a && Object.values(a.positions).some((p) => p.qty) && now - (this.lastAccount.get(s) ?? 0) >= ACCOUNT_MS)
+        seats.add(s);
+    }
+    for (const s of seats) {
+      if (![...this.conns].some((c) => c.role === 'seat' && c.seat === s)) continue;
+      const a = this.account(s, now);
+      if (!a) continue;
+      this.lastAccount.set(s, now);
+      this.push('account', a, { to: 'seat', seat: s });
+    }
+  }
+
+  private flushStandings(now: number, force = false) {
+    if (!force && now - this.lastStandingsAt < STANDINGS_MS) return;
+    this.lastStandingsAt = now;
+    const s = this.standings(now);
+    this.director.standings(s);
+    const key = JSON.stringify({ ...s, at: 0 });
+    if (key === this.lastStandings) return;
+    this.lastStandings = key;
+    this.push('standings', s);
+  }
+
+  /** write the engine's snapshot (at most one write at a time) */
+  async saveSnapshot(force = false): Promise<void> {
+    if (!this.engine) return;
+    if (this.saving) {
+      if (!force) return;
+      await this.saving;
+    }
+    this.snapDirty = false;
+    this.lastSnapAt = this.d.clock();
+    const snap = this.engine.snapshot();
+    this.saving = this.d.store
+      .putDoc(this.room.id, 'engine', snap)
+      .catch((e) => this.d.log.error({ err: e, room: this.room.id }, 'engine snapshot'))
+      .finally(() => (this.saving = null));
+    await this.saving;
+  }
+
+  /** Stop: save the snapshot and the journal, then tell every connection to come back (a restart) or that it's over. */
+  async stop(code = 4012, reason = 'the server is restarting') {
+    if (this.stopped) return;
+    await this.journal?.flushed();
+    await this.saveSnapshot(true);
+    this.stopped = true;
+    for (const u of this.unsub) u();
+    this.unsub = [];
+    for (const c of this.conns) c.close(code, reason);
+    this.conns.clear();
+  }
+}

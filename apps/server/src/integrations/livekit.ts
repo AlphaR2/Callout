@@ -2,7 +2,7 @@
 //   host  publishes camera, mic and screen, receives every seat, runs the room
 //   seat  publishes camera, mic and screen to the host; receives nobody's video (data messages still arrive)
 // Viewers never join the players' room: the watch page plays the composed broadcast (Egress, M5).
-import { AccessToken, TrackSource } from 'livekit-server-sdk';
+import { AccessToken, RoomServiceClient, TrackSource, WebhookReceiver } from 'livekit-server-sdk';
 import { ApiError } from '../lib/errors';
 
 export interface LivekitSettings {
@@ -50,6 +50,99 @@ export function livekitService(env: LivekitSettings) {
       });
       return at.toJwt();
     },
+
+    /* ---- Track A · M4 · video ---- */
+    /** Check a LiveKit webhook's signature (a JWT over the body's SHA-256) and read it; null when it is not LiveKit's. */
+    async webhook(raw: string, auth: string | undefined): Promise<LivekitEvent | null> {
+      if (!ready) throw new ApiError(501, 'realtime_not_configured', 'realtime is not set up on this server');
+      try {
+        const e = await new WebhookReceiver(key!, secret!).receive(raw, auth);
+        return {
+          id: e.id,
+          event: e.event,
+          room: e.room?.name ?? '',
+          identity: e.participant?.identity ?? '',
+          reason: e.participant?.disconnectReason ?? 0,
+          source: e.track ? (SOURCE[e.track.source] ?? null) : null,
+          at: Number(e.createdAt) * 1000 || 0,
+          /* Track A · M5: an egress (the broadcast) started, changed or ended */
+          ...(e.egressInfo
+            ? {
+                egress: {
+                  id: e.egressInfo.egressId,
+                  room: e.egressInfo.roomName,
+                  status: EGRESS_STATUS[e.egressInfo.status] ?? 'starting',
+                  error: e.egressInfo.error || null,
+                  files: e.egressInfo.fileResults.map((f) => ({
+                    key: f.filename,
+                    size: Number(f.size),
+                    durationMs: Number(f.duration / 1_000_000n),
+                    startedAt: Number(f.startedAt / 1_000_000n),
+                    endedAt: Number(f.endedAt / 1_000_000n) || null,
+                  })),
+                },
+              }
+            : {}),
+        };
+      } catch {
+        return null;
+      }
+    },
+    /** Mute a participant's published microphone or camera (the host's action; only the guest can unmute). */
+    async mute(roomId: string, identity: string, sources: Array<'mic' | 'camera'>): Promise<Array<'mic' | 'camera'>> {
+      if (!ready) throw new ApiError(501, 'realtime_not_configured', 'realtime is not set up on this server');
+      const svc = new RoomServiceClient(url!.replace(/^ws/, 'http'), key, secret);
+      let p;
+      try {
+        p = await svc.getParticipant(roomId, identity);
+      } catch {
+        throw new ApiError(409, 'not_connected', 'that seat is not on the video now');
+      }
+      const done: Array<'mic' | 'camera'> = [];
+      for (const t of p.tracks) {
+        const s = SOURCE[t.source];
+        if (s && sources.includes(s) && !t.muted) {
+          await svc.mutePublishedTrack(roomId, identity, t.sid, true);
+          done.push(s);
+        }
+      }
+      return done;
+    },
+    /* ---- end Track A · M4 ---- */
   };
 }
+
+/* ---- Track A · M4 ---- */
+export interface LivekitEvent {
+  id: string;
+  event: string;
+  /** the LiveKit room's name: our room id */
+  room: string;
+  /** host:<id> or seat:<code> */
+  identity: string;
+  /** LiveKit's DisconnectReason: 1 is the participant's own choice; the rest are lost connections, removals, … */
+  reason: number;
+  source: 'mic' | 'camera' | null;
+  at: number;
+  /** Track A · M5: present on egress_started, egress_updated and egress_ended */
+  egress?: {
+    id: string;
+    room: string;
+    status: 'starting' | 'active' | 'ending' | 'complete' | 'failed';
+    error: string | null;
+    files: Array<{ key: string; size: number; durationMs: number; startedAt: number; endedAt: number | null }>;
+  };
+}
+/* LiveKit's EgressStatus: starting, active, ending, complete, failed, aborted, limit reached */
+const EGRESS_STATUS: Record<number, NonNullable<LivekitEvent['egress']>['status']> = {
+  0: 'starting',
+  1: 'active',
+  2: 'ending',
+  3: 'complete',
+  4: 'failed',
+  5: 'failed',
+  6: 'complete',
+};
+const SOURCE: Record<number, 'mic' | 'camera'> = { [TrackSource.CAMERA]: 'camera', [TrackSource.MICROPHONE]: 'mic' };
+/* ---- end Track A · M4 ---- */
 export type LivekitService = ReturnType<typeof livekitService>;

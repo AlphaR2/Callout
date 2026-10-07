@@ -15,6 +15,7 @@ import {
   room,
   roomId,
   roomState,
+  seatCode,
   timing,
 } from './domain';
 
@@ -214,6 +215,56 @@ export const health = z.object({
   at: z.number(),
 });
 
+/* ---- Track A · M2 ---- */
+/** A room capability for the live socket (packages/contract/src/live.ts), with when it expires. */
+export const liveToken = z.object({ token: z.string(), role: z.enum(['viewer', 'stage']), exp: z.number() });
+/* ---- end Track A · M2 ---- */
+
+/* ---- Track A · M5 ---- */
+/** The broadcast (LiveKit Egress composing the stage page) as the host sees it. Stream keys are never sent back whole. */
+export const broadcast = z.object({
+  /** off · starting (asked for; Egress is starting) · live · stopping · failed (see `error`) */
+  state: z.enum(['off', 'starting', 'live', 'stopping', 'failed']),
+  startedAt: z.number().nullable(),
+  outputs: z.object({
+    /** the RTMP destinations, each with its key hidden but for the last four characters */
+    rtmp: z.array(z.string()),
+    hls: z.boolean(),
+    mp4: z.boolean(),
+  }),
+  /** the watch page's stream (HLS), once live */
+  hls: z.string().nullable(),
+  error: z.string().nullable(),
+  at: z.number(),
+});
+export type Broadcast = z.infer<typeof broadcast>;
+export const broadcastStartBody = z.object({
+  /** where to stream: e.g. { url: "rtmp://a.rtmp.youtube.com/live2", key: "xxxx-xxxx" }; at most three */
+  rtmp: z
+    .array(
+      z.object({
+        url: z.string().regex(/^rtmps?:\/\/[^\s]+$/, 'an rtmp:// or rtmps:// address'),
+        key: z.string().min(1).max(200),
+      }),
+    )
+    .max(3)
+    .optional(),
+  /** HLS for the watch page (default on) */
+  hls: z.boolean().optional(),
+  /** an MP4 recording (default on) */
+  record: z.boolean().optional(),
+});
+export const recording = z.object({
+  id: z.string(),
+  startedAt: z.number(),
+  endedAt: z.number().nullable(),
+  durationMs: z.number(),
+  size: z.number(),
+  /** a download link that works for an hour (null when storage is not set up) */
+  url: z.string().nullable(),
+});
+/* ---- end Track A · M5 ---- */
+
 export const contract = c.router(
   {
     health: { method: 'GET', path: '/v1/health', responses: { 200: health } },
@@ -350,6 +401,83 @@ export const contract = c.router(
       body: z.object({ text: z.string(), kind: z.string().optional() }),
       responses: { 200: z.object({ ok: z.literal(true) }), ...errors },
     },
+
+    /* ---- Track A · M2 · live tokens ---- */
+    /** A viewer's capability for the live socket: anyone with the watch link. */
+    watchToken: {
+      method: 'POST',
+      path: '/v1/watch/:id/token',
+      pathParams: roomParams,
+      body: empty,
+      responses: { 200: liveToken, ...errors },
+    },
+    /** The stage's capability (the broadcast page Egress renders): the host asks for it. */
+    stageToken: {
+      method: 'POST',
+      path: '/v1/rooms/:id/stage-token',
+      pathParams: roomParams,
+      body: empty,
+      responses: { 200: liveToken, ...errors },
+    },
+    /* ---- end Track A · M2 ---- */
+
+    /* ---- Track A · M4 · video ---- */
+    /** LiveKit's webhooks (participant joined, left, dropped; tracks published and unpublished), signed by LiveKit.
+     *  Not for browsers: LiveKit Cloud posts here (set the URL in the LiveKit project's settings). */
+    livekitWebhook: {
+      method: 'POST',
+      path: '/v1/livekit/webhook',
+      headers: z.object({ authorization: z.string().optional() }),
+      body: z.object({}).passthrough(),
+      responses: { 200: z.object({ ok: z.literal(true) }), 501: apiError, ...errors },
+    },
+    /** The host mutes a seat's microphone or camera. LiveKit lets the host mute, never unmute: the guest unmutes. */
+    muteSeat: {
+      method: 'POST',
+      path: '/v1/rooms/:id/seats/:seat/mute',
+      pathParams: z.object({ id: roomId, seat: seatCode }),
+      body: z.object({ mic: z.boolean().optional(), camera: z.boolean().optional() }),
+      responses: { 200: z.object({ muted: z.array(z.enum(['mic', 'camera'])) }), 501: apiError, ...errors },
+    },
+    /* ---- end Track A · M4 ---- */
+
+    /* ---- Track A · M5 · the broadcast and recordings ---- */
+    /** Start the broadcast: Egress composes the stage page to RTMP, HLS and an MP4. It starts through the job queue. */
+    broadcastStart: {
+      method: 'POST',
+      path: '/v1/rooms/:id/broadcast',
+      pathParams: roomParams,
+      body: broadcastStartBody,
+      responses: { 202: z.object({ broadcast }), 501: apiError, ...errors },
+    },
+    broadcastStop: {
+      method: 'POST',
+      path: '/v1/rooms/:id/broadcast/stop',
+      pathParams: roomParams,
+      body: empty,
+      responses: { 202: z.object({ broadcast }), ...errors },
+    },
+    broadcastGet: {
+      method: 'GET',
+      path: '/v1/rooms/:id/broadcast',
+      pathParams: roomParams,
+      responses: { 200: z.object({ broadcast }), ...errors },
+    },
+    /** The watch page's stream: the HLS address while the broadcast is live (anyone with the watch link). */
+    watchStream: {
+      method: 'GET',
+      path: '/v1/watch/:id/stream',
+      pathParams: roomParams,
+      responses: { 200: z.object({ live: z.boolean(), hls: z.string().nullable() }), ...errors },
+    },
+    /** The room's recordings, each with a download link that works for an hour (the host). */
+    recordings: {
+      method: 'GET',
+      path: '/v1/rooms/:id/recordings',
+      pathParams: roomParams,
+      responses: { 200: z.object({ recordings: z.array(recording) }), ...errors },
+    },
+    /* ---- end Track A · M5 ---- */
 
     /* the watch link (anyone) */
     watch: {
