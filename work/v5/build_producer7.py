@@ -226,33 +226,38 @@ sub("return { render, go, gate, evals, reset, state: S, get step(){ return S.ste
      follows the pointer and keeps its momentum, the wheel or trackpad steps one value at a time and saves when it settles, a tap
      or an arrow key glides there. Rows scale (never change font size), so a long value never spills into the next column. */
   function mountDrums(box, o){ o = o || {}; const lock = new Set(o.lock || []), RH = 36, MID = 70, reduce = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
-    const sig = () => drums().map(d => d.k + ':' + d.vals.length).join('|');
+    /* R428 (teammate line, the user, 7 Oct) · o.skip hides columns (New contest picks the format with buttons above the drum); o.venues
+       replaces the VENUE column's values with the room's venue list, a venue that is not ready shown greyed and refused with its reason */
+    const cols = () => { let L = drums().filter(d => !(o.skip || []).includes(d.k)); if (o.venues) L = L.map(d => { if (d.k !== 'venue') return d; const vs = o.venues(), f = id => vs.find(x => x.id === id) || {};
+        return Object.assign({}, d, { vals: vs.map(x => x.id), txt: id => f(id).name || id, off: id => f(id).off || '', get: () => o.venueNow ? o.venueNow() : env.get('venue'), set: id => o.pickVenue ? o.pickVenue(id) : env.set('venue', id) }); }); return L; };
+    const val = d => d.get ? d.get() : env.get(d.k);
+    const sig = () => cols().map(d => d.k + ':' + d.vals.length).join('|');
     let built = '';
     const runHTML = () => { const sc = env.schedule(); return '<div class="gl-runrow"><span>RUN OF SHOW · BUILT FROM THE DRUMS</span><b>' + Math.round(sc.runtime / 60000) + ' MIN</b></div>' + timeline(); };
-    const colHTML = d => { const i = Math.max(0, d.vals.indexOf(env.get(d.k))), locked = env.locked() || lock.has(d.k);
+    const colHTML = d => { const i = Math.max(0, d.vals.indexOf(val(d))), locked = env.locked() || lock.has(d.k);
       return '<div class="gl-drum-col' + (locked ? ' locked' : '') + (d.child ? ' child' : '') + '" data-drum="' + d.k + '" role="listbox" tabindex="0" aria-label="' + d.lab + '" aria-activedescendant="gld-' + d.k + '-' + i + '"><i class="lab">' + d.lab + '</i><div class="gl-wheel"><div class="gl-track">' +
-        d.vals.map((v, j) => '<span class="r" id="gld-' + d.k + '-' + j + '" role="option" aria-selected="' + (j === i) + '" data-i="' + j + '" data-d="' + Math.min(3, Math.abs(j - i)) + '">' + esc(d.txt(v)) + '</span>').join('') + '</div></div></div>'; };
+        d.vals.map((v, j) => '<span class="r' + (d.off && d.off(v) ? ' off' : '') + '" id="gld-' + d.k + '-' + j + '" role="option" aria-selected="' + (j === i) + '" data-i="' + j + '" data-d="' + Math.min(3, Math.abs(j - i)) + '"' + (d.off && d.off(v) ? ' aria-disabled="true" title="' + esc(d.off(v)) + '"' : '') + '>' + esc(d.txt(v)) + (d.off && d.off(v) ? '<small>' + esc(d.offTag || 'Soon') + '</small>' : '') + '</span>').join('') + '</div></div></div>'; };
     const place = (col, pos, anim) => { const tr = col.querySelector('.gl-track'); if (!tr) return; tr.style.transition = anim && !reduce ? 'transform 300ms cubic-bezier(.22,1,.36,1)' : 'none'; tr.style.transform = 'translateY(' + (MID - pos * RH) + 'px)';
       const near = Math.round(pos); tr.querySelectorAll('.r').forEach((r, j) => { const dd = String(Math.min(3, Math.abs(j - near))); if (r.dataset.d !== dd) r.dataset.d = dd; }); };
     const paint = () => { built = sig();
-      box.innerHTML = '<div class="gl-drum smooth' + (env.get('turn') === 'canvas' ? ' kid' : '') + '"><span class="band" aria-hidden="true"></span>' + drums().map(colHTML).join('') + '</div>' + (o.timeline === false ? '' : '<div class="gl-runwrap">' + runHTML() + '</div>');
-      box.querySelectorAll('.gl-drum-col').forEach(col => { const d = drums().find(x => x.k === col.dataset.drum); col._pos = Math.max(0, d.vals.indexOf(env.get(d.k))); place(col, col._pos, false); bind(col); });
+      box.innerHTML = '<div class="gl-drum smooth' + (env.get('turn') === 'canvas' ? ' kid' : '') + '"><span class="band" aria-hidden="true"></span>' + cols().map(colHTML).join('') + '</div>' + (o.timeline === false ? '' : '<div class="gl-runwrap">' + runHTML() + '</div>');
+      box.querySelectorAll('.gl-drum-col').forEach(col => { const d = cols().find(x => x.k === col.dataset.drum); col._pos = Math.max(0, d.vals.indexOf(val(d))); place(col, col._pos, false); bind(col); });
       o.after && o.after(); };
-    const sync = () => box.querySelectorAll('.gl-drum-col').forEach(col => { const d = drums().find(x => x.k === col.dataset.drum); if (!d) return; const i = Math.max(0, d.vals.indexOf(env.get(d.k)));
+    const sync = () => box.querySelectorAll('.gl-drum-col').forEach(col => { const d = cols().find(x => x.k === col.dataset.drum); if (!d) return; const i = Math.max(0, d.vals.indexOf(val(d)));
       col.setAttribute('aria-activedescendant', 'gld-' + d.k + '-' + i); col.querySelectorAll('.r').forEach((r, j) => r.setAttribute('aria-selected', String(j === i)));
       if (col._pos !== i && !col._drag) { col._pos = i; place(col, i, true); } });
-    const commit = (col, j) => { const d = drums().find(x => x.k === col.dataset.drum); if (!d) return; const cur = Math.max(0, d.vals.indexOf(env.get(d.k)));
+    const commit = (col, j) => { const d = cols().find(x => x.k === col.dataset.drum); if (!d) return; const cur = Math.max(0, d.vals.indexOf(val(d)));
       j = Math.max(0, Math.min(d.vals.length - 1, j));
       const back = why => { if (why) env.toast(why); col._pos = cur; place(col, cur, true); };
       if (lock.has(d.k)) return back(o.lockWhy && o.lockWhy[d.k] || 'FIXED ONCE THE ROOM EXISTS');
       if (env.locked()) return back('THE FORMAT IS FIXED ONCE THE CONTEST STARTS');
       if (j === cur) return back('');
-      const v = d.vals[j]; if (env.set(d.k, v) === false) return back('');
+      const v = d.vals[j]; if (d.off && d.off(v)) return back(d.off(v)); if ((d.set ? d.set(v) : env.set(d.k, v)) === false) return back('');
       if (sig() !== built || (d.k === 'turn' && box.querySelector('.gl-drum').classList.contains('kid') !== (v === 'canvas'))) { const f = box.querySelector('.gl-drum-col[data-drum="' + d.k + '"]') === document.activeElement; paint(); if (f) { const c2 = box.querySelector('[data-drum="' + d.k + '"]'); if (c2) c2.focus(); } }
       else { sync(); const rw = box.querySelector('.gl-runwrap'); if (rw) rw.innerHTML = runHTML(); }
       env.after && env.after(); o.changed && o.changed(d.k, v); };
-    const go = (col, j) => { const d = drums().find(x => x.k === col.dataset.drum); if (!d) return; j = Math.max(0, Math.min(d.vals.length - 1, j)); col._pos = j; place(col, j, true); commit(col, j); };
-    function bind(col){ const d = () => drums().find(x => x.k === col.dataset.drum), n = () => (d() || { vals: [] }).vals.length;
+    const go = (col, j) => { const d = cols().find(x => x.k === col.dataset.drum); if (!d) return; j = Math.max(0, Math.min(d.vals.length - 1, j)); col._pos = j; place(col, j, true); commit(col, j); };
+    function bind(col){ const d = () => cols().find(x => x.k === col.dataset.drum), n = () => (d() || { vals: [] }).vals.length;
       let wAcc = 0, wT = 0;
       col.addEventListener('wheel', e => { e.preventDefault(); if (col._drag) return; const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
         /* a mouse notch (a big delta) is one value; a trackpad's small deltas add up, one value per 38 px */

@@ -326,6 +326,10 @@
 #r7Sheet .rm-pvt[aria-expanded="true"] svg{transform:rotate(180deg)}
 #r7Sheet .rm-pvt:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
 /* R421 · New contest chooses the venue on its cards (Where it trades); the drum's VENUE column (V6's venue lineup, the test venue among them) is not a second place to pick it */
-#rmDrum .gl-drum-col[data-drum="venue"]{display:none}
+
 /* R425 · Rules beside Edit settings in the Go live summary */
 .rm-sumb{display:flex;gap:8px}
+
+/* R428 · a venue on the drum that is not ready yet: greyed, with a small tag; picking it is refused with its reason */
+#rmDrum .gl-drum-col .r.off{opacity:.42}
+#rmDrum .gl-drum-col .r small{margin-left:6px;font:600 9.5px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-event-amber)}

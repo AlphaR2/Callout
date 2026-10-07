@@ -6929,9 +6929,13 @@ body.sg-on #pdPgmTag{display:none}
 #r7Sheet .rm-pvt[aria-expanded="true"] svg{transform:rotate(180deg)}
 #r7Sheet .rm-pvt:focus-visible{outline:2px solid var(--ed-brand-signal);outline-offset:2px}
 /* R421 · New contest chooses the venue on its cards (Where it trades); the drum's VENUE column (V6's venue lineup, the test venue among them) is not a second place to pick it */
-#rmDrum .gl-drum-col[data-drum="venue"]{display:none}
+
 /* R425 · Rules beside Edit settings in the Go live summary */
 .rm-sumb{display:flex;gap:8px}
+
+/* R428 · a venue on the drum that is not ready yet: greyed, with a small tag; picking it is refused with its reason */
+#rmDrum .gl-drum-col .r.off{opacity:.42}
+#rmDrum .gl-drum-col .r small{margin-left:6px;font:600 9.5px var(--ed-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ed-event-amber)}
 
 /* EarnDuel V7 · R278 · the start screen. Tokens only (ed-kit). */
 #v7Home{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147481500;display:grid;place-items:center;padding:24px 16px;overflow:auto;
@@ -14234,33 +14238,38 @@ function GoLive(env){
      follows the pointer and keeps its momentum, the wheel or trackpad steps one value at a time and saves when it settles, a tap
      or an arrow key glides there. Rows scale (never change font size), so a long value never spills into the next column. */
   function mountDrums(box, o){ o = o || {}; const lock = new Set(o.lock || []), RH = 36, MID = 70, reduce = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
-    const sig = () => drums().map(d => d.k + ':' + d.vals.length).join('|');
+    /* R428 (teammate line, the user, 7 Oct) · o.skip hides columns (New contest picks the format with buttons above the drum); o.venues
+       replaces the VENUE column's values with the room's venue list, a venue that is not ready shown greyed and refused with its reason */
+    const cols = () => { let L = drums().filter(d => !(o.skip || []).includes(d.k)); if (o.venues) L = L.map(d => { if (d.k !== 'venue') return d; const vs = o.venues(), f = id => vs.find(x => x.id === id) || {};
+        return Object.assign({}, d, { vals: vs.map(x => x.id), txt: id => f(id).name || id, off: id => f(id).off || '', get: () => o.venueNow ? o.venueNow() : env.get('venue'), set: id => o.pickVenue ? o.pickVenue(id) : env.set('venue', id) }); }); return L; };
+    const val = d => d.get ? d.get() : env.get(d.k);
+    const sig = () => cols().map(d => d.k + ':' + d.vals.length).join('|');
     let built = '';
     const runHTML = () => { const sc = env.schedule(); return '<div class="gl-runrow"><span>RUN OF SHOW · BUILT FROM THE DRUMS</span><b>' + Math.round(sc.runtime / 60000) + ' MIN</b></div>' + timeline(); };
-    const colHTML = d => { const i = Math.max(0, d.vals.indexOf(env.get(d.k))), locked = env.locked() || lock.has(d.k);
+    const colHTML = d => { const i = Math.max(0, d.vals.indexOf(val(d))), locked = env.locked() || lock.has(d.k);
       return '<div class="gl-drum-col' + (locked ? ' locked' : '') + (d.child ? ' child' : '') + '" data-drum="' + d.k + '" role="listbox" tabindex="0" aria-label="' + d.lab + '" aria-activedescendant="gld-' + d.k + '-' + i + '"><i class="lab">' + d.lab + '</i><div class="gl-wheel"><div class="gl-track">' +
-        d.vals.map((v, j) => '<span class="r" id="gld-' + d.k + '-' + j + '" role="option" aria-selected="' + (j === i) + '" data-i="' + j + '" data-d="' + Math.min(3, Math.abs(j - i)) + '">' + esc(d.txt(v)) + '</span>').join('') + '</div></div></div>'; };
+        d.vals.map((v, j) => '<span class="r' + (d.off && d.off(v) ? ' off' : '') + '" id="gld-' + d.k + '-' + j + '" role="option" aria-selected="' + (j === i) + '" data-i="' + j + '" data-d="' + Math.min(3, Math.abs(j - i)) + '"' + (d.off && d.off(v) ? ' aria-disabled="true" title="' + esc(d.off(v)) + '"' : '') + '>' + esc(d.txt(v)) + (d.off && d.off(v) ? '<small>' + esc(d.offTag || 'Soon') + '</small>' : '') + '</span>').join('') + '</div></div></div>'; };
     const place = (col, pos, anim) => { const tr = col.querySelector('.gl-track'); if (!tr) return; tr.style.transition = anim && !reduce ? 'transform 300ms cubic-bezier(.22,1,.36,1)' : 'none'; tr.style.transform = 'translateY(' + (MID - pos * RH) + 'px)';
       const near = Math.round(pos); tr.querySelectorAll('.r').forEach((r, j) => { const dd = String(Math.min(3, Math.abs(j - near))); if (r.dataset.d !== dd) r.dataset.d = dd; }); };
     const paint = () => { built = sig();
-      box.innerHTML = '<div class="gl-drum smooth' + (env.get('turn') === 'canvas' ? ' kid' : '') + '"><span class="band" aria-hidden="true"></span>' + drums().map(colHTML).join('') + '</div>' + (o.timeline === false ? '' : '<div class="gl-runwrap">' + runHTML() + '</div>');
-      box.querySelectorAll('.gl-drum-col').forEach(col => { const d = drums().find(x => x.k === col.dataset.drum); col._pos = Math.max(0, d.vals.indexOf(env.get(d.k))); place(col, col._pos, false); bind(col); });
+      box.innerHTML = '<div class="gl-drum smooth' + (env.get('turn') === 'canvas' ? ' kid' : '') + '"><span class="band" aria-hidden="true"></span>' + cols().map(colHTML).join('') + '</div>' + (o.timeline === false ? '' : '<div class="gl-runwrap">' + runHTML() + '</div>');
+      box.querySelectorAll('.gl-drum-col').forEach(col => { const d = cols().find(x => x.k === col.dataset.drum); col._pos = Math.max(0, d.vals.indexOf(val(d))); place(col, col._pos, false); bind(col); });
       o.after && o.after(); };
-    const sync = () => box.querySelectorAll('.gl-drum-col').forEach(col => { const d = drums().find(x => x.k === col.dataset.drum); if (!d) return; const i = Math.max(0, d.vals.indexOf(env.get(d.k)));
+    const sync = () => box.querySelectorAll('.gl-drum-col').forEach(col => { const d = cols().find(x => x.k === col.dataset.drum); if (!d) return; const i = Math.max(0, d.vals.indexOf(val(d)));
       col.setAttribute('aria-activedescendant', 'gld-' + d.k + '-' + i); col.querySelectorAll('.r').forEach((r, j) => r.setAttribute('aria-selected', String(j === i)));
       if (col._pos !== i && !col._drag) { col._pos = i; place(col, i, true); } });
-    const commit = (col, j) => { const d = drums().find(x => x.k === col.dataset.drum); if (!d) return; const cur = Math.max(0, d.vals.indexOf(env.get(d.k)));
+    const commit = (col, j) => { const d = cols().find(x => x.k === col.dataset.drum); if (!d) return; const cur = Math.max(0, d.vals.indexOf(val(d)));
       j = Math.max(0, Math.min(d.vals.length - 1, j));
       const back = why => { if (why) env.toast(why); col._pos = cur; place(col, cur, true); };
       if (lock.has(d.k)) return back(o.lockWhy && o.lockWhy[d.k] || 'FIXED ONCE THE ROOM EXISTS');
       if (env.locked()) return back('THE FORMAT IS FIXED ONCE THE CONTEST STARTS');
       if (j === cur) return back('');
-      const v = d.vals[j]; if (env.set(d.k, v) === false) return back('');
+      const v = d.vals[j]; if (d.off && d.off(v)) return back(d.off(v)); if ((d.set ? d.set(v) : env.set(d.k, v)) === false) return back('');
       if (sig() !== built || (d.k === 'turn' && box.querySelector('.gl-drum').classList.contains('kid') !== (v === 'canvas'))) { const f = box.querySelector('.gl-drum-col[data-drum="' + d.k + '"]') === document.activeElement; paint(); if (f) { const c2 = box.querySelector('[data-drum="' + d.k + '"]'); if (c2) c2.focus(); } }
       else { sync(); const rw = box.querySelector('.gl-runwrap'); if (rw) rw.innerHTML = runHTML(); }
       env.after && env.after(); o.changed && o.changed(d.k, v); };
-    const go = (col, j) => { const d = drums().find(x => x.k === col.dataset.drum); if (!d) return; j = Math.max(0, Math.min(d.vals.length - 1, j)); col._pos = j; place(col, j, true); commit(col, j); };
-    function bind(col){ const d = () => drums().find(x => x.k === col.dataset.drum), n = () => (d() || { vals: [] }).vals.length;
+    const go = (col, j) => { const d = cols().find(x => x.k === col.dataset.drum); if (!d) return; j = Math.max(0, Math.min(d.vals.length - 1, j)); col._pos = j; place(col, j, true); commit(col, j); };
+    function bind(col){ const d = () => cols().find(x => x.k === col.dataset.drum), n = () => (d() || { vals: [] }).vals.length;
       let wAcc = 0, wT = 0;
       col.addEventListener('wheel', e => { e.preventDefault(); if (col._drag) return; const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
         /* a mouse notch (a big delta) is one value; a trackpad's small deltas add up, one value per 38 px */
@@ -20341,7 +20350,7 @@ var ROOM7 = (function(){
   function seg(k, opts, val){ return '<div class="rm-seg" role="radiogroup">' + opts.map(o => '<button type="button" role="radio" aria-checked="' + (String(o[0]) === String(val)) + '" data-r7set="' + k + '" data-v="' + o[0] + '">' + esc(o[1]) + '</button>').join('') + '</div>'; }
   function playName(p){ return p === 'paper' ? 'PAPER' : p === 'canvas' ? 'VENUES' : 'OPEN FLOOR'; }
   function mount(){ const G = GLx(), v = V(), r = cur(), box = S.el && S.el.querySelector('#rmDrum');
-    if (box && G && G.mountDrums && !box.firstChild) G.mountDrums(box, { lock: r ? ['size'] : [], lockWhy: { size: 'THE FIELD IS FIXED ONCE THE ROOM EXISTS · START A NEW CONTEST FOR ANOTHER SIZE' }, changed: k => { const r2 = cur(); if (r2 && k === 'turn') { r2.play = v.contest().play; save(); } if (k === 'turn') { /* R420: the cards follow the format drum (it left Open Floor selected under Paper) */ const was = draft().where; draft().where = null; const w = whereOf(); if ((was === 'venue') !== (w === 'venue')) { paint(true); return; } S.el.querySelectorAll('[data-r7where]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.r7where === w))); } prev(); const h = S.el.querySelector('.rm-h .rm-k'); if (h && r2) h.textContent = hdr(r2); } });
+    if (box && G && G.mountDrums && !box.firstChild) G.mountDrums(box, { skip: ['turn'], venues: drumVenues, venueNow: () => vcur(), pickVenue: id => { const x = partners().find(q => q.id === id); if (!x || x.status !== 'ready') return false; draft().vsel = id; try { V().setCfg({ venue: id }); } catch (e) { return false; } keepDraft(); return true; }, lock: r ? ['size'] : [], lockWhy: { size: 'THE FIELD IS FIXED ONCE THE ROOM EXISTS · START A NEW CONTEST FOR ANOTHER SIZE' }, changed: k => { const r2 = cur(); if (r2 && k === 'turn') { r2.play = v.contest().play; save(); } if (k === 'turn') { /* R420: the cards follow the format drum (it left Open Floor selected under Paper) */ const was = draft().where; draft().where = null; const w = whereOf(); if ((was === 'venue') !== (w === 'venue')) { paint(true); return; } S.el.querySelectorAll('[data-r7where]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.r7where === w))); } prev(); const h = S.el.querySelector('.rm-h .rm-k'); if (h && r2) h.textContent = hdr(r2); } });
     prev(); passPrev(); }
   function prev(){ const G = GLx(), el = S.el && S.el.querySelector('#rmPrev'); if (!el || !G || !G.previewHTML) return; let ph = G.previewHTML(); try { const c = V().contest(); if (S.view === 'create' && !draft().name.trim() && c.name) ph = ph.split('EARNDUEL · ' + esc(String(c.name).toUpperCase())).join('EARNDUEL · YOUR CONTEST'); } catch (e) {} /* R402: no name typed, no made-up name on the preview */
     el.innerHTML = '<span class="rm-k">PREVIEW · THE OPENING TITLE ON AIR</span>' + ph; }
@@ -20367,12 +20376,14 @@ var ROOM7 = (function(){
   function whereOf(){ const c = V().contest(), d = draft(); if (d.where) return d.where; const play = c.play === 'reveal' ? 'floor' : c.play; return play === 'canvas' ? 'venue' : play; }
   const devVenues = () => { try { return localStorage.getItem('ed.dev.venues') === '1'; } catch (e) { return false; } };
   /* R421: the paper test venue (the stand-in partner for NectarFi work) is listed only on a developer's browser (localStorage ed.dev.venues = 1) */
+  /* R428 · the VENUE drum's values: the partners (the test venue only on a developer's browser), a partner that is not ready greyed with its reason */
+  const drumVenues = () => partners().map(x => ({ id: x.id, name: x.name, off: x.status === 'ready' ? '' : x.name.toUpperCase() + ' IS NOT READY · ' + String(x.note || 'AWAITING THE PARTNER').toUpperCase() }));
   const partners = () => (typeof ROOMNET7 !== 'undefined' ? ROOMNET7.venueList() : []).filter(x => !(x.dev || x.paper) || devVenues());
   function whereHtml(r){ const v = V(), c = v.contest(), play = c.play === 'reveal' ? 'floor' : c.play, list = typeof ROOMNET7 !== 'undefined' ? ROOMNET7.venueList() : [], cur = list.find(x => x.id === vcur()), lk = typeof ROOMNET7 !== 'undefined' && ROOMNET7.on();
     if (r) return '<div class="rm-f"><span>Where it trades</span><div class="rm-locked"><b>' + esc(play === 'canvas' ? (cur ? cur.name : 'A venue') : play === 'paper' ? 'Paper' : 'Open Floor') + '</b> · ' + (play === 'canvas' ? 'fixed once the room exists: players’ accounts are made there' : 'the format can change until the bell') + '</div></div>';
     const on = whereOf(), d = draft(), vsel = d.vsel || (partners()[0] || {}).id;
-    return '<div class="rm-f"><span>Where it trades <i>the first choice: it decides what players set up</i></span><div class="rm-where" role="radiogroup" aria-label="Where it trades">' + WHERE.map(w => '<button type="button" class="rm-wc" role="radio" aria-checked="' + (on === w[0]) + '" data-r7where="' + w[0] + '"><b>' + w[1] + '</b><span>' + (w[0] === 'paper' ? (lk ? 'Everyone trades paper money on EarnDuel’s Paper terminal, from their own computer. Nothing to link, nothing at stake.' : 'EarnDuel’s Paper terminal on this computer: you trade, and rehearsal seats are traded by bots.') : w[2]) + '</span></button>').join('') + '</div>' +
-      (on === 'venue' ? '<div class="rm-venues" role="radiogroup" aria-label="Venue">' + partners().map(x => { const ok = x.status === 'ready'; return '<button type="button" class="rm-vc' + (ok ? '' : ' wait') + '" role="radio" aria-checked="' + (x.id === vsel) + '"' + (ok ? '' : ' aria-disabled="true"') + ' data-r7venue="' + esc(x.id) + '"><span class="rm-vm" style="--vc:' + esc((x.brand && x.brand.color) || '#A2A6B0') + '">' + esc((x.brand && x.brand.letter) || x.name.charAt(0)) + '</span><span class="rm-vt"><b>' + esc(x.name) + '</b><span>' + esc(x.blurb || '') + '</span><em>' + esc(x.fundsLine || '') + '</em></span><span class="rm-vs" data-s="' + (ok ? 'ready' : 'wait') + '">' + (ok ? 'Ready' : 'Awaiting partner') + '</span>' + (ok ? '' : '<span class="rm-vn">' + esc(x.note || 'Not connected yet') + '</span>') + '</button>'; }).join('') + '<p class="rm-note">You host a venue contest and do not trade yourself: the players hold the venue accounts. Each player makes theirs in their own setup.</p></div>' : '') +
+    return '<div class="rm-f"><span>Format <i>where it trades · it decides what players set up</i></span><div class="rm-where" role="radiogroup" aria-label="Where it trades">' + WHERE.map(w => '<button type="button" class="rm-wc" role="radio" aria-checked="' + (on === w[0]) + '" data-r7where="' + w[0] + '"><b>' + w[1] + '</b><span>' + (w[0] === 'paper' ? (lk ? 'Everyone trades paper money on EarnDuel’s Paper terminal, from their own computer. Nothing to link, nothing at stake.' : 'EarnDuel’s Paper terminal on this computer: you trade, and rehearsal seats are traded by bots.') : w[2]) + '</span></button>').join('') + '</div>' +
+      (on === 'venue' ? '<p class="rm-note">Choose the venue on the VENUE drum below. You host a venue contest and do not trade yourself: each player makes their venue account in their own setup.</p>' : '') + /* R428: the venue is chosen on the drum, not on cards */
       (typeof ROOMNET7 !== 'undefined' && !ROOMNET7.on() && on !== 'floor' ? '<p class="rm-note">This page is open from a file, so it cannot reach a venue: Paper runs on this computer with the engine’s traders. Open the app from its address for players on their own devices.</p>' : '') + '</div>'; }
   /* step 1: one form for a new room and for editing it (the field is fixed once the room exists, R276) */
   function htmlCreate(mode){ const d = draft(), r = (mode || S.view) === 'edit' ? cur() : null;
