@@ -42,22 +42,23 @@ export function TraderDesk({ v, token }: { v: InviteView; token: string }) {
   const markets = Object.values(live.markets);
   const market = markets.find((m) => m.sym === sym) ?? markets[0] ?? null;
   const position = live.account?.positions.find((p) => p.sym === market?.sym) ?? null;
-  const tradingOpen =
-    pos.kind === 'round' && !pos.paused && !!market && (market.status === 'live' || market.status === 'rehearsal');
-  const closedWhy =
-    pos.kind === 'break'
-      ? 'Trading is locked through the break.'
-      : pos.paused
-        ? 'The host paused the clock.'
-        : market && !['live', 'rehearsal'].includes(market.status)
-          ? (market.why ?? 'The market feed paused trading.')
-          : pos.kind !== 'round'
-            ? 'Trading opens at the bell.'
-            : null;
-  const onAir = live.notices.filter((n) => n.kind === 'onAir' || n.kind === 'offAir').at(-1)?.kind === 'onAir';
+  /* whether this seat may trade is the server's word (its account's trading state, with the reason) */
+  const trading = live.account?.trading ?? null;
+  const tradingOpen = trading
+    ? trading.state === 'open' && !!market && (market.status === 'live' || market.status === 'rehearsal')
+    : false;
+  const closedWhy = trading
+    ? trading.state !== 'open'
+      ? trading.why
+      : market && !['live', 'rehearsal'].includes(market.status)
+        ? (market.why ?? 'The market feed paused trading.')
+        : null
+    : 'Waiting for your account from the show…';
   const seat = live.seat ?? v.pass.seat;
   const isPaper = v.room.play === 'paper';
   const me = live.standings?.rows.find((r) => r.seat === seat) ?? null;
+  /* on air: the director has this seat on program (its row on the board says so) */
+  const onAir = !!me?.onAir;
 
   const header = (
     <header className="sticky top-0 z-[var(--ed-z-chrome)] border-b border-ink-700 bg-ink-950/95 backdrop-blur">
@@ -123,7 +124,7 @@ export function TraderDesk({ v, token }: { v: InviteView; token: string }) {
     </div>
   );
 
-  const connecting = live.status !== 'open' && !live.account;
+  const connecting = live.status === 'closed' || (live.status !== 'open' && !live.account);
   const terminal = isPaper ? (
     <div className="flex min-w-0 flex-col gap-4">
       {marketHeader}
@@ -218,9 +219,10 @@ export function TraderDesk({ v, token }: { v: InviteView; token: string }) {
           role="status"
           className="border-b border-ink-700 bg-ink-900 px-4 py-2 text-center text-[14px] text-ink-300"
         >
-          {live.status === 'unavailable'
-            ? 'Connecting to the show… your desk fills in as soon as it answers. Keep this page open.'
-            : 'Connecting to the show…'}
+          {live.closeReason ??
+            (live.status === 'unavailable'
+              ? 'Connecting to the show… your desk fills in as soon as it answers. Keep this page open.'
+              : 'Connecting to the show…')}
         </div>
       )}
       {/* desktop and tablet: everything at once */}
@@ -319,6 +321,7 @@ function TabButton({
 }
 
 function ConnectionPill({ status }: { status: string }) {
+  if (status === 'closed') return <Pill tone="amber">Disconnected</Pill>;
   if (status === 'open')
     return (
       <Pill tone="long" dot>

@@ -1,7 +1,10 @@
-// The program: one 1920×1080 canvas drawn from the input on every frame. The brain picks the layout; a change of layout
-// morphs the camera tiles to their new places (640 ms) and crossfades the zones; a change of segment runs the stinger;
-// director alerts drop in and leave. Every move is computed from its start time, so any frame can be drawn again.
+// The program: one 1920×1080 canvas drawn from the input on every frame. What is on air comes from the server's
+// director (its cues) when it has spoken, from a host's pin next, and from the stage's own brain last. A change of
+// layout morphs the camera tiles to their new places (640 ms) and crossfades the zones; a change of segment runs the
+// stinger; alerts and lower thirds hold for as long as their cue says. Every move is computed from its start time.
+import type { Cue } from '@earnduel/contract';
 import { Brain } from './brain';
+import { alertWords, onAirNow, type OnAir } from './cues';
 import * as D from './draw';
 import { geometry, lerpRect, W } from './geometry';
 import { easeEnter, easeExit, easeStandard, since } from './motion';
@@ -16,66 +19,211 @@ export interface DirectorLogLine {
 export interface Stage {
   /** draw one frame; returns what is on air and why */
   render(input: StageInput): Decision;
-  /** the director's log: every layout change with its reason (newest last) */
+  /** the log: every layout change with its reason (newest last) */
   log(): DirectorLogLine[];
 }
 
 const LONG_AGO = -1e15;
+const first = (n: string) => n.split(/\s+/)[0] ?? n;
+
+/** the seats of the heat on now (or about to be), else everyone */
+function heatSeats(input: StageInput): string[] {
+  const h = input.room.heats.find((x) => x.state === 'live') ?? input.room.heats.find((x) => x.state === 'doors');
+  const codes = h?.seats.length ? h.seats : input.seats.map((s) => s.code);
+  return codes.filter((c) => input.seats.some((s) => s.code === c));
+}
+
+/** what the server's director has on air, as a layout; null when the director has not spoken */
+function fromServer(input: StageInput, on: OnAir): Decision | null {
+  if (!input.cues.length && !input.director) return null;
+  const seats = heatSeats(input);
+  const g = on.graphic;
+  if (g)
+    switch (g.kind) {
+      case 'title':
+        return { layout: 'walk', seats: seats.slice(0, 4), reason: 'the director: the opening title' };
+      case 'bell':
+        return { layout: 'bell', seats: seats.slice(0, 4), reason: `the director: the bell for ${g.data.label}` };
+      case 'time':
+        return { layout: 'time', seats: [], reason: `the director: time, ${g.data.label} is over` };
+      case 'standings':
+        return { layout: 'board', seats: [], reason: `the director: the standings of ${g.data.label}` };
+      case 'result':
+        return { layout: 'result', seats: [], reason: `the director: the result of ${g.data.label}` };
+      case 'break':
+        return {
+          layout: 'bracket',
+          seats: [],
+          reason: g.data.next ? `the director: the break, ${g.data.next.label} next` : 'the director: the break',
+        };
+      case 'champion':
+        return { layout: 'champ', seats: g.seat ? [g.seat] : [], reason: `the director: the champion, ${g.data.name}` };
+      default:
+        break;
+    }
+  const kind = input.clock?.segment.kind;
+  if (input.room.state === 'draft') return { layout: 'soon', seats: [], reason: 'before the doors: starting soon' };
+  if (input.room.state === 'ended' || kind === 'result') {
+    const win = input.seats.find((s) => s.rank === 1);
+    return { layout: 'champ', seats: win ? [win.code] : [], reason: 'the result' };
+  }
+  if (kind === 'round') {
+    const cut = on.cut?.seat;
+    if (cut && seats.includes(cut)) {
+      const s = input.seats.find((x) => x.code === cut);
+      return {
+        layout: 'spot',
+        seats: [cut, ...seats.filter((c) => c !== cut)].slice(0, 4),
+        reason: `the director cut to ${s ? first(s.name) : cut}`,
+      };
+    }
+    return {
+      layout: 'quad',
+      seats: seats.slice(0, 4),
+      reason: 'the director: the wide stage, every camera in the heat',
+    };
+  }
+  if (kind === 'break') return { layout: 'bracket', seats: [], reason: 'the break: the path to the final' };
+  return {
+    layout: input.seats.length > 4 ? 'lineup' : 'walk',
+    seats: input.seats.length > 4 ? [] : seats.slice(0, 4),
+    reason: 'the doors are open: the field',
+  };
+}
 
 export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
   const brain = opts.brain ?? new Brain();
   let cur: Decision | null = null;
   let prev: Decision | null = null;
+  let prevGraphic: Cue | null = null;
+  let curGraphic: Cue | null = null;
   let layAt = LONG_AGO;
   let segKey = '';
   let segAt = LONG_AGO;
   let from = new Map<string, Rect>();
   let last = new Map<string, Rect>();
   const lines: DirectorLogLine[] = [];
-  const seenAlerts = new Map<string, { title: string; text: string; tone: string; at: number }>();
 
-  function zone(layout: LayoutId, input: StageInput, a: number, at: number) {
+  function zone(layout: LayoutId, g: Cue | null, input: StageInput, a: number, at: number) {
     if (a <= 0) return;
     switch (layout) {
       case 'soon':
         D.soon(ctx, input, a);
         break;
       case 'walk': {
-        const g = geometry('walk', input.seats.length);
-        const r = g.zones.TITLE!;
-        const first = input.clock?.segment.label;
-        D.plate(
-          ctx,
-          r,
-          `EarnDuel · ${input.room.name}`,
-          first && input.clock?.segment.kind !== 'idle' ? first : 'The field',
-          `${input.room.size === 1 ? 'SOLO' : input.room.size + ' TRADERS'} · ${input.room.drum.roundMin} MIN ROUNDS`,
-          a,
-        );
+        const r = geometry('walk', input.seats.length).zones.TITLE!;
+        const t = g?.kind === 'title' ? g.data : null;
+        const plan = D.planOf(input);
+        const title =
+          input.clock?.segment.kind === 'pre' || !input.clock
+            ? (plan.rounds[0]?.title ?? 'The field')
+            : input.clock.segment.label;
+        const meta = t
+          ? `${t.size === 1 ? 'SOLO' : t.size + ' TRADERS'} · ${t.heats} ROUND${t.heats === 1 ? '' : 'S'}${t.place ? ' · ' + t.place.toUpperCase() : ''}`
+          : `${input.room.size === 1 ? 'SOLO' : input.room.size + ' TRADERS'} · ${input.room.drum.roundMin} MIN ROUNDS`;
+        D.plate(ctx, r, `EarnDuel · ${t?.name ?? input.room.name}`, title, meta, a);
         break;
       }
       case 'lineup':
         D.lineup(ctx, input, a);
         break;
       case 'bracket':
-        D.bracket(ctx, input, a);
+        D.bracket(
+          ctx,
+          input,
+          a,
+          g?.kind === 'break' ? (g.data.next?.label ?? null) : (input.clock?.next?.label ?? null),
+        );
         break;
-      case 'board':
-        D.board(ctx, input, a, input.clock?.segment.kind === 'break' ? 'THE BREAK · STANDINGS' : 'STANDINGS');
+      case 'board': {
+        const rows =
+          g?.kind === 'standings'
+            ? g.data.rows.map((r) => ({
+                rank: r.rank,
+                name: r.name,
+                net: r.net,
+                open: r.open,
+                out: r.out,
+                locked: r.locked,
+              }))
+            : input.seats
+                .filter((s) => s.rank != null)
+                .sort((x, y) => (x.rank ?? 99) - (y.rank ?? 99))
+                .map((s) => ({ rank: s.rank!, name: s.name, net: s.net, open: s.open, out: s.out, locked: s.locked }));
+        D.board(
+          ctx,
+          rows,
+          g?.kind === 'standings'
+            ? `STANDINGS · ${g.data.label.toUpperCase()}`
+            : input.clock?.segment.kind === 'break'
+              ? 'THE BREAK · STANDINGS'
+              : 'STANDINGS',
+          a,
+        );
+        break;
+      }
+      case 'result':
+        if (g?.kind === 'result')
+          D.board(
+            ctx,
+            g.data.rows.map((r) => ({ rank: r.rank, name: r.name, net: r.net, through: r.through })),
+            `${g.data.final ? 'THE FINAL' : g.data.label.toUpperCase()} · RESULT`,
+            a,
+            true,
+          );
+        break;
+      case 'time':
+        D.timeCard(ctx, g?.kind === 'time' ? g.data.label : 'The round', a);
         break;
       case 'bell':
-        D.bell(ctx, input, a);
+        D.bell(
+          ctx,
+          input,
+          a,
+          g?.kind === 'bell' ? g.data.label : (input.clock?.segment.label ?? null),
+          g?.kind === 'bell' ? null : (input.clock?.endsAt ?? null),
+        );
         break;
-      case 'champ':
-        D.champion(ctx, input, a, at);
+      case 'champ': {
+        const win =
+          g?.kind === 'champion'
+            ? { name: g.data.name, net: g.data.net }
+            : (() => {
+                const s = input.seats.find((x) => x.rank === 1);
+                return s ? { name: s.name, net: s.net } : null;
+              })();
+        D.champion(ctx, win, a, at, input.now, input.room.state === 'ended');
         break;
+      }
       case 'spot': {
         const r = geometry('spot', 4).zones.RB!;
+        const hero = input.seats.find((s) => s.code === cur?.seats[0]);
         ctx.save();
         ctx.globalAlpha *= a;
         D.fillRR(ctx, r, 18, alpha(C.ink900, 0.9), C.ink700);
-        D.text(ctx, 'SPOTLIGHT', r.x + 32, r.y + 54, 'label', 20, C.volt);
-        D.text(ctx, cur?.reason ?? '', r.x + 32, r.y + 108, 'name', 32, C.paper, { max: r.w - 64 });
+        D.text(
+          ctx,
+          hero?.rank === 1 ? 'ON PROGRAM · THE LEADER' : hero?.rank ? `ON PROGRAM · RANK ${hero.rank}` : 'ON PROGRAM',
+          r.x + 32,
+          r.y + 50,
+          'label',
+          18,
+          C.volt,
+          { max: r.w - 64 },
+        );
+        if (hero) {
+          D.text(ctx, hero.name, r.x + 32, r.y + 118, 'head', 44, C.paper, { max: r.w - 400 });
+          D.text(
+            ctx,
+            D.money(hero.net),
+            r.x + r.w - 32,
+            r.y + 118,
+            'big',
+            48,
+            hero.net > 0 ? C.long : hero.net < 0 ? C.short : C.paper,
+            { align: 'right' },
+          );
+        }
         ctx.restore();
         break;
       }
@@ -109,37 +257,42 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
     log: () => lines.slice(),
     render(input) {
       const now = input.now;
-      const d = brain.decide(input);
-      const changed = !cur || cur.layout !== d.layout || cur.seats.join() !== d.seats.join();
+      const on = onAirNow(input.cues, now);
+      const d = fromServer(input, on) ?? brain.decide(input);
+      const pinned = input.pin && !on.graphic ? brain.decide({ ...input, cues: [] }) : null;
+      const pick = pinned ?? d;
+      const graphic = pinned ? null : on.graphic;
+      const changed =
+        !cur || cur.layout !== pick.layout || cur.seats.join() !== pick.seats.join() || graphic?.id !== curGraphic?.id;
       if (changed) {
         prev = cur;
+        prevGraphic = curGraphic;
         from = new Map(last);
         layAt = cur ? now : LONG_AGO;
-        cur = d;
-        lines.push({ at: now, layout: d.layout, reason: d.reason });
+        cur = pick;
+        curGraphic = graphic;
+        if (
+          !lines.length ||
+          lines[lines.length - 1]!.layout !== pick.layout ||
+          lines[lines.length - 1]!.reason !== pick.reason
+        )
+          lines.push({ at: now, layout: pick.layout, reason: pick.reason });
         if (lines.length > 200) lines.shift();
-      } else cur = { ...cur!, reason: d.reason };
-      const key = input.clock ? `${input.clock.segment.kind}:${input.clock.segment.round ?? ''}` : input.room.state;
+      } else cur = { ...cur!, reason: pick.reason };
+      const key = input.clock ? `${input.clock.segment.kind}:${input.clock.segment.heat ?? ''}` : input.room.state;
       if (key !== segKey) {
         if (segKey) segAt = now;
         segKey = key;
       }
-      for (const c of input.cues)
-        if (c.kind === 'alert' && !seenAlerts.has(c.id))
-          seenAlerts.set(c.id, {
-            title: String(c.data.title ?? 'The show'),
-            text: String(c.data.text ?? ''),
-            tone: String(c.data.tone ?? 'signal'),
-            at: c.at,
-          });
 
       D.background(ctx);
 
       /* the zones: the old one leaves, the new one enters */
       const outA = prev ? 1 - easeExit(since(now, layAt, M.exit)) : 0;
       const inA = easeEnter(since(now, layAt + (prev ? M.exit * 0.5 : 0), M.enter));
-      if (prev && outA > 0 && prev.layout !== cur.layout) zone(prev.layout, input, outA, layAt);
-      zone(cur.layout, input, inA, layAt);
+      if (prev && outA > 0 && (prev.layout !== cur.layout || prevGraphic?.id !== curGraphic?.id))
+        zone(prev.layout, prevGraphic, input, outA, layAt);
+      zone(cur.layout, curGraphic, input, inA, layAt);
 
       /* the camera tiles: each seat morphs from where it was */
       const g = geometry(cur.layout, cur.seats.length);
@@ -156,21 +309,27 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
       });
       last = drawn;
 
-      /* the persistent graphics */
+      /* the persistent graphics: a lower third takes the bottom band from the ticker while it is up */
       if (cur.layout !== 'soon') {
         D.scorebug(
           ctx,
           input,
           input.clock?.segment.label ?? (input.room.state === 'doors' ? 'DOORS OPEN' : 'BEFORE THE SHOW'),
         );
-        if (input.clock?.segment.kind === 'round' || input.clock?.segment.kind === 'break') D.ticker(ctx, input);
+        if (on.l3)
+          D.lowerThird(
+            ctx,
+            { kicker: 'EarnDuel', name: on.l3.data.name, line: on.l3.data.line, net: null },
+            on.l3.at,
+            now,
+          );
+        else if (input.clock?.segment.kind === 'round' || input.clock?.segment.kind === 'break') D.ticker(ctx, input);
       }
       D.bug(ctx, input);
-      if (cur.layout === 'spot') {
-        const hero = input.seats.find((s) => s.code === cur!.seats[0]);
-        if (hero) D.lowerThird(ctx, hero, layAt, now);
+      if (on.alert) {
+        const w = alertWords(on.alert);
+        if (w) D.alert(ctx, { ...w, at: on.alert.at, holdMs: on.alert.holdMs ?? 4_000 }, now);
       }
-      for (const a of seenAlerts.values()) D.alert(ctx, a, now);
 
       /* the stinger: a volt sweep across a change of segment */
       const st = since(now, segAt, M.sting);

@@ -12,13 +12,14 @@ export const validTz = (tz: unknown): tz is string => {
   }
 };
 
-/** The first round of this field, named as the console names it. */
+/** The first round of this field, as the server's bracket plays it (tables of four): one final up to four players,
+ *  heats from eight. */
 const FIRST: Record<number, [string, string]> = {
   1: ['SOLO SESSION', 'SO'],
   2: ['THE FINAL', 'FN'],
-  4: ['SEMI-FINAL', 'SF'],
-  8: ['QUARTER-FINAL', 'QF'],
-  16: ['ROUND OF 16', 'R16'],
+  4: ['THE FINAL', 'FN'],
+  8: ['HEAT', 'HT'],
+  16: ['HEAT', 'HT'],
 };
 const pad = (n: number, k = 2) => String(n).padStart(k, '0');
 
@@ -49,7 +50,7 @@ export function passFacts(room: PassRoom, pass: PassHolder) {
         .toUpperCase()
         .replace(/[^A-Z]/g, '') || 'ED'
     ).slice(0, 3) + yy;
-  const [round, rc] = FIRST[room.size] ?? ['QUARTER-FINAL', 'QF'];
+  const [round, rc] = FIRST[room.size] ?? ['HEAT', 'HT'];
   const where =
     room.place && (room.place.venue || room.place.city)
       ? [room.place.venue, room.place.city].filter(Boolean).join(' · ')

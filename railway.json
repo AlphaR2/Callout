@@ -3,7 +3,17 @@
   "build": {
     "builder": "RAILPACK",
     "buildCommand": "pnpm turbo run build --filter=@earnduel/server",
-    "watchPatterns": ["apps/server/**", "packages/contract/**", "pnpm-lock.yaml", "railway.json"]
+    "watchPatterns": [
+      "/apps/server/**",
+      "/packages/contract/**",
+      "/packages/paper/**",
+      "/package.json",
+      "/pnpm-workspace.yaml",
+      "/pnpm-lock.yaml",
+      "/turbo.json",
+      "/railway.json",
+      "/.node-version"
+    ]
   },
   "deploy": {
     "startCommand": "node apps/server/dist/index.js",

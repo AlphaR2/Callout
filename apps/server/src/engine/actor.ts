@@ -124,7 +124,7 @@ const WAITING_ACCOUNT = (seat: string, start: number, state: 'waiting' | 'closed
 
 export class RoomActor {
   room: Room;
-  readonly engine: Paper | null;
+  engine: Paper | null;
   private journal: Journal | null = null;
   private conns = new Set<Conn>();
   private buffer: Entry[] = [];
@@ -188,13 +188,30 @@ export class RoomActor {
     }
     const a = new RoomActor(d, room, engine);
     a.director.restore(await d.store.getDoc<{ mode: 'auto' | 'manual'; pinned: string | null }>(room.id, 'director'));
-    if (engine) {
-      a.journal = journal(d.store, room.id, head, (e) => d.log.error({ err: e, room: room.id }, 'engine journal'));
-      a.unsub.push(engine.on((e) => a.onEngine(e)));
-      for (const sym of a.symbols) a.unsub.push(d.feed.subscribe(sym, (m, source) => a.onFeed(m, source)));
-      a.sync();
-    }
+    a.configureEngine(engine, head);
+    a.sync();
     return a;
+  }
+
+  private configureEngine(engine: Paper | null, head: { n: number; hash: string } | null = null) {
+    for (const u of this.unsub) u();
+    this.unsub = [];
+    this.engine = engine;
+    this.journal = engine
+      ? journal(this.d.store, this.room.id, head, (e) =>
+          this.d.log.error({ err: e, room: this.room.id }, 'engine journal'),
+        )
+      : null;
+    this.dirtyMarkets.clear();
+    this.lastMarket.clear();
+    this.lastAccount.clear();
+    this.lastStandings = '';
+    this.snapDirty = false;
+    if (engine) {
+      this.unsub.push(engine.on((e) => this.onEngine(e)));
+      for (const sym of this.symbols)
+        this.unsub.push(this.d.feed.subscribe(sym, (m, source) => this.onFeed(m, source)));
+    }
   }
 
   /* ---------------- connections ---------------- */
@@ -383,13 +400,20 @@ export class RoomActor {
   /** The room changed (written by the room service). Follow it: frames, the engine's round, notices. */
   roomChanged(room: Room, events: ReadonlyArray<readonly [string, Record<string, unknown>]> = []) {
     if (this.stopped) return;
+    const changedPlay = this.room.play !== room.play;
     this.room = room;
+    // Format edits are allowed only before the bell, when there are no accounts or engine ops to carry over.
+    if (changedPlay) {
+      this.configureEngine(room.play === 'paper' ? createPaper({ now: this.d.clock }) : null);
+      this.buffer = [];
+    }
     this.push('room', { room }, { to: 'all' }, { room: this.d.rooms.view(room, 'viewer') });
     this.push('clock', this.clock());
     this.lastClockAt = this.d.clock();
     this.sync();
     for (const [type, data] of events) this.announce(type, data);
     this.director.roomChanged(room, events);
+    if (changedPlay) for (const c of this.conns) c.send(this.hello(c));
     /* a revoked pass's desk closes */
     for (const c of this.conns)
       if (c.role === 'seat') {
@@ -500,6 +524,8 @@ export class RoomActor {
     if ((SEAT_COMMANDS as readonly string[]).includes(c.cmd)) {
       if (conn.role !== 'seat' || !conn.seat) fail(403, 'not_a_seat', 'only a seated player trades');
       const E = this.engine ?? fail(409, 'not_paper', 'this room does not trade on Paper');
+      // A failed batch must become durable before accepting another trading intent.
+      await this.journal?.flushed();
       const seat = conn.seat!;
       switch (c.cmd) {
         case 'order': {
@@ -589,7 +615,7 @@ export class RoomActor {
       this.push('clock', this.clock(now));
     }
     if (this.engine && (this.snapDirty || this.engine.bout === 'live') && now - this.lastSnapAt >= SNAPSHOT_MS)
-      void this.saveSnapshot();
+      void this.saveSnapshot().catch((e) => this.d.log.error({ err: e, room: this.room.id }, 'engine snapshot'));
     if (this.room.play === 'canvas' && this.d.venueBoard && now - this.lastBoardAt >= BOARD_MS && !this.over) {
       this.lastBoardAt = now;
       void this.d
@@ -610,16 +636,16 @@ export class RoomActor {
     this.ending = true;
     void (async () => {
       try {
-        let rows: Array<{ seat: string; net: number }> = [];
+        let rows: Array<{ seat: string; net: number; locked?: boolean }> = [];
         if (this.engine) {
           if (this.engine.tag === heat.id) {
             this.engine.endBout();
-            rows = this.engine.standings().map((x) => ({ seat: x.seat, net: x.net }));
+            rows = this.engine.standings().map((x) => ({ seat: x.seat, net: x.net, locked: x.locked }));
           }
           await this.journal?.flushed();
           await this.saveSnapshot(true);
         } else if (this.room.play === 'canvas')
-          rows = this.board.filter((x) => x.seat).map((x) => ({ seat: x.seat!, net: x.net }));
+          rows = this.board.filter((x) => x.seat).map((x) => ({ seat: x.seat!, net: x.net, locked: x.held }));
         await this.d.rooms.endRound(this.room.id, heat.id, rows);
       } catch (e) {
         this.d.log.error({ err: e, room: this.room.id }, 'end of round');
@@ -681,12 +707,17 @@ export class RoomActor {
       if (!force) return;
       await this.saving;
     }
+    const snap = this.engine.snapshot();
     this.snapDirty = false;
     this.lastSnapAt = this.d.clock();
-    const snap = this.engine.snapshot();
-    this.saving = this.d.store
-      .putDoc(this.room.id, 'engine', snap)
-      .catch((e) => this.d.log.error({ err: e, room: this.room.id }, 'engine snapshot'))
+    this.saving = (async () => {
+      await this.journal?.flushed();
+      await this.d.store.putDoc(this.room.id, 'engine', snap);
+    })()
+      .catch((e) => {
+        this.snapDirty = true;
+        throw e;
+      })
       .finally(() => (this.saving = null));
     await this.saving;
   }
@@ -694,12 +725,15 @@ export class RoomActor {
   /** Stop: save the snapshot and the journal, then tell every connection to come back (a restart) or that it's over. */
   async stop(code = 4012, reason = 'the server is restarting') {
     if (this.stopped) return;
-    await this.journal?.flushed();
-    await this.saveSnapshot(true);
-    this.stopped = true;
-    for (const u of this.unsub) u();
-    this.unsub = [];
-    for (const c of this.conns) c.close(code, reason);
-    this.conns.clear();
+    try {
+      await this.journal?.flushed();
+      await this.saveSnapshot(true);
+    } finally {
+      this.stopped = true;
+      for (const u of this.unsub) u();
+      this.unsub = [];
+      for (const c of this.conns) c.close(code, reason);
+      this.conns.clear();
+    }
   }
 }

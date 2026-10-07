@@ -175,7 +175,12 @@ export const inviteView = z.object({
   seatToken: z.string().optional(),
 });
 
-export const realtimeGrant = z.object({ url: z.string(), token: z.string(), identity: z.string() });
+export const realtimeGrant = z.object({
+  url: z.string(),
+  token: z.string(),
+  identity: z.string(),
+  hostIdentity: z.string(),
+});
 
 /* ---------------- requests ---------------- */
 export const createRoomBody = z.object({
@@ -498,8 +503,6 @@ export const contract = c.router(
             bellAt: z.number().nullable(),
             endedAt: z.number().nullable(),
           }),
-          /** the composed broadcast (Egress, M5): null until the server streams the show */
-          broadcast: z.object({ hls: z.string().url().nullable(), live: z.boolean() }).nullable().optional(),
         }),
         ...errors,
       },

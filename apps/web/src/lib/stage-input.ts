@@ -1,12 +1,27 @@
-// Building the stage's input from what a page has: the room (live or REST), the live clock, standings and cues, and the
-// camera pictures. Only the room's facts: a seat without a standing has no rank, a seat without a picture has none.
+// Building the stage's input from what a page has: the room (live or REST), the live clock, standings, the director's
+// cues and state, and the camera pictures. Only the room's facts: a seat without a standing has no rank, a seat
+// without a picture has none.
 import type { Room, StandingsState } from '@earnduel/contract';
-import type { StageInput, StageSeat } from '@earnduel/stage';
+import type { StageHeat, StageInput, StageSeat } from '@earnduel/stage';
 import type { LiveState } from './live';
 
+const heatTitle = (h: Room['heats'][number], size: number) => {
+  const i = Number(/\d+$/.exec(h.id)?.[0] ?? 1);
+  return size === 1
+    ? 'Solo session'
+    : h.stage === 'final'
+      ? 'Final'
+      : h.stage === 'semi'
+        ? `Semi-final ${i}`
+        : `Heat ${i}`;
+};
+
 export function stageInput(
-  room: Pick<Room, 'name' | 'play' | 'size' | 'drum' | 'state' | 'seats'> & { sponsor?: Room['sponsor'] },
-  live: Pick<LiveState, 'clock' | 'standings' | 'cues' | 'offset'>,
+  room: Pick<Room, 'name' | 'play' | 'size' | 'drum' | 'state' | 'seats' | 'heats'> & {
+    sponsor?: Room['sponsor'];
+    place?: Room['place'];
+  },
+  live: Pick<LiveState, 'clock' | 'standings' | 'cues' | 'offset' | 'director'>,
   videos: Map<string, HTMLVideoElement>,
   speaking: Set<string>,
   pin: StageInput['pin'] = null,
@@ -29,6 +44,19 @@ export function stageInput(
         speaking: speaking.has('seat:' + s.code),
       };
     });
+  const heats: StageHeat[] = room.heats.map((h) => ({
+    id: h.id,
+    stage: h.stage,
+    title: heatTitle(h, room.size),
+    seats: h.seats,
+    state: h.state,
+    through: h.through ?? [],
+    keep: h.rounds[0]?.keep ?? (h.stage === 'final' ? 1 : 2),
+  }));
+  const place =
+    room.place && (room.place.venue || room.place.city)
+      ? [room.place.venue, room.place.city].filter(Boolean).join(', ')
+      : null;
   return {
     now: Date.now() + live.offset,
     room: {
@@ -38,10 +66,13 @@ export function stageInput(
       drum: room.drum,
       state: room.state,
       sponsor: room.sponsor?.name ?? null,
+      place,
+      heats,
     },
     clock: live.clock,
     seats,
     cues: live.cues,
+    director: live.director,
     pin,
   };
 }

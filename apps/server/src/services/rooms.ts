@@ -11,7 +11,6 @@ import { validTz } from '../lib/passfacts';
 const ORDER = ['sent', 'opened', 'accepted', 'joined', 'ready'] as const;
 type Step = (typeof ORDER)[number];
 const SIZES = [1, 2, 4, 8, 16];
-// eslint-disable-next-line no-control-regex -- refusing control characters is the point
 const NAME = /^[^<>\u0000-\u001f]{1,48}$/;
 const ENDED = ['ended', 'closed'];
 const OPEN = ['draft', 'doors'];
@@ -530,7 +529,6 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
           .trim()
           .replace(/\s+/g, ' ')
           .slice(0, 140);
-        // eslint-disable-next-line no-control-regex -- refusing control characters is the point
         if (!w || /[<>\u0000-\u001f]/.test(w)) fail(400, 'bad_why', 'say why, in 1–140 characters with no markup');
         pass.admit = { state: 'sentback', why: w, at: clock() };
         emit('pass.sentback', { pass: pass.id, seat: pass.seat });
@@ -621,7 +619,11 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
 
     /** The round's clock ran out: write its result, decide who goes through, then a break before the next heat (or the
      *  end of the show after the final). `rows` is the round's standings, best first. Idempotent. */
-    async endRound(roomId: string, heatId: string, rows: Array<{ seat: string; net: number }>): Promise<Room> {
+    async endRound(
+      roomId: string,
+      heatId: string,
+      rows: Array<{ seat: string; net: number; locked?: boolean }>,
+    ): Promise<Room> {
       const { room } = await change(roomId, (room, emit) => {
         const heat = room.heats.find((h) => h.id === heatId);
         const r = heat?.rounds.find((x) => x.state === 'live' || x.state === 'hold');
@@ -633,7 +635,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
         const ranked = rows.filter((x) => inHeat.has(x.seat));
         for (const code of heat.seats) if (!ranked.some((x) => x.seat === code)) ranked.push({ seat: code, net: 0 });
         const through = ranked
-          .filter((x) => !gone.has(x.seat))
+          .filter((x) => !gone.has(x.seat) && !x.locked)
           .slice(0, r.keep ?? 1)
           .map((x) => x.seat);
         r.state = 'done';
@@ -728,7 +730,13 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
           delete s.media.camera;
           delete s.media.mic;
         }
-        emit('seat.media', { seat: code, state: s.media.state, was, camera: s.media.camera ?? null, mic: s.media.mic ?? null });
+        emit('seat.media', {
+          seat: code,
+          state: s.media.state,
+          was,
+          camera: s.media.camera ?? null,
+          mic: s.media.mic ?? null,
+        });
       });
       return room;
     },

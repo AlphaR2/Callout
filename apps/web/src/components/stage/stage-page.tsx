@@ -1,7 +1,7 @@
 'use client';
 // The broadcast page: 1920×1080, no UI. LiveKit Egress opens it (RoomComposite with a custom template), passing the
-// LiveKit address and a recorder token in the query (url, token); the server adds `live`, a stage capability for the
-// live socket. It draws the program with packages/stage, plays the room's audio and the show's cues, and tells Egress
+// LiveKit address and a recorder token in the query (url, token); the server adds `st`, a stage capability for the
+// live socket (`st`). It draws the program with packages/stage, plays the room's audio and the show's cues, and tells Egress
 // when to start recording (first frame, room connected) and when the show is over.
 import EgressHelper from '@livekit/egress-sdk';
 import { LiveKitRoom, RoomAudioRenderer } from '@livekit/components-react';
@@ -104,7 +104,7 @@ function Program({
   const input = useCallback((): StageInput | null => {
     const { live: l, watch: w, speaking: sp } = latest.current;
     if (l.room) return stageInput(l.room, l, videos(), sp);
-    if (w) return stageInput({ ...w.room, sponsor: null, seats: [] }, l, videos(), sp);
+    if (w) return stageInput({ ...w.room, sponsor: null, seats: [], heats: [] }, l, videos(), sp);
     return null;
   }, [videos]);
 

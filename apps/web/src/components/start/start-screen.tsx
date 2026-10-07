@@ -77,7 +77,7 @@ export function StartScreen() {
       >
         <section aria-labelledby="start-title" className="ed-rise flex flex-col items-center gap-5 text-center">
           <Mark size={72} />
-          <Eyebrow>{greeting()} · EarnDuel Producer</Eyebrow>
+          <Eyebrow>{hydrated ? greeting() : 'Welcome'} · EarnDuel Producer</Eyebrow>
           <h1
             id="start-title"
             className="font-display text-[44px] leading-[1] font-bold tracking-[-0.03em] sm:text-[72px]"

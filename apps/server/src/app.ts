@@ -351,7 +351,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         name = p!.name;
       }
       const token = await lk.token({ roomId: room.id, identity, name, role: c!.role as 'host' | 'seat' });
-      return { status: 200, body: { url: lk.url, token, identity } };
+      return { status: 200, body: { url: lk.url, token, identity, hostIdentity: 'host:' + room.host } };
     },
     venueBoard: async ({ params, request }) => {
       await host(request, params.id);
@@ -396,7 +396,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       const auth = request.headers.authorization ?? request.headers.authorize;
       const e = await lk.webhook(request.rawBody ?? '', typeof auth === 'string' ? auth : undefined);
       if (!e) fail(401, 'bad_signature', 'not a webhook signed by this LiveKit project');
-      if (e!.egress) await broadcasts.egressEvent(e!.egress); // Track A · M5
+      if (e!.egress)
+        await broadcasts.egressEvent(e!.egress); // Track A · M5
       else await videoEvent(e!);
       return { status: 200, body: { ok: true as const } };
     },
@@ -582,7 +583,15 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     timers: o.liveTimers ?? env.NODE_ENV !== 'test',
     async venueBoard(room) {
       const bd = await venues.board(room);
-      return bd ? bd.rows.map((r) => ({ ...(r.seat ? { seat: r.seat } : {}), net: r.net, open: r.open, fills: r.fills, held: r.held })) : null;
+      return bd
+        ? bd.rows.map((r) => ({
+            ...(r.seat ? { seat: r.seat } : {}),
+            net: r.net,
+            open: r.open,
+            fills: r.fills,
+            held: r.held,
+          }))
+        : null;
     },
   });
   await registerLive(app, { caps, rooms, hub, clock });

@@ -42,6 +42,8 @@ export function geometry(lay: LayoutId, n0: number): Geometry {
     case 'lineup':
     case 'bracket':
     case 'board':
+    case 'time':
+    case 'result':
       return { tiles: [], zones: { F: STAGE } };
     case 'champ':
       return { tiles: [R(64, 180, 560, 720)], zones: { HERO: R(656, 180, 1200, 720) } };

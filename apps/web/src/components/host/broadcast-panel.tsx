@@ -1,0 +1,314 @@
+'use client';
+// The broadcast: the server composes the program (LiveKit Egress renders the stage page) and sends it to the watch page
+// (HLS), to an MP4 recording and to up to three streaming services (RTMP). Stream keys go to the server and never come
+// back whole. Then the recordings, each with a download link that works for an hour.
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Plus, Radio, Square, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import type { Room } from '@earnduel/contract';
+import { Button } from '@/components/ui/button';
+import { Eyebrow } from '@/components/ui/eyebrow';
+import { inputClass } from '@/components/ui/field';
+import { Card, Notice, Pill } from '@/components/ui/misc';
+import { Modal } from '@/components/ui/sheet';
+import { toast } from '@/components/ui/toast';
+import { ApiFailure, api, bearer, data, messageOf } from '@/lib/api';
+import { cn } from '@/lib/cn';
+
+const SERVICES = [
+  { label: 'YouTube', url: 'rtmp://a.rtmp.youtube.com/live2' },
+  { label: 'Twitch', url: 'rtmp://live.twitch.tv/app' },
+  { label: 'Other', url: '' },
+];
+const STATE = {
+  off: { label: 'Off air', tone: 'neutral' },
+  starting: { label: 'Starting', tone: 'amber' },
+  live: { label: 'Broadcasting', tone: 'short' },
+  stopping: { label: 'Stopping', tone: 'amber' },
+  failed: { label: 'Failed', tone: 'short' },
+} as const;
+
+export function BroadcastPanel({ room, token }: { room: Room; token: string }) {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ['broadcast', room.id],
+    queryFn: async () =>
+      (await data(api.broadcastGet({ params: { id: room.id }, extraHeaders: bearer(token) }), 200)).broadcast,
+    refetchInterval: (query) => (['starting', 'stopping'].includes(query.state.data?.state ?? '') ? 2_000 : 8_000),
+  });
+  const [setup, setSetup] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const b = q.data;
+  const st = STATE[b?.state ?? 'off'];
+  const on = b && ['starting', 'live'].includes(b.state);
+
+  async function stop() {
+    setBusy(true);
+    try {
+      const out = await data(
+        api.broadcastStop({ params: { id: room.id }, body: {}, extraHeaders: bearer(token) }),
+        202,
+      );
+      qc.setQueryData(['broadcast', room.id], out.broadcast);
+      setStopping(false);
+      toast.info('The broadcast is stopping', 'The recording is saved when it stops.');
+    } catch (e) {
+      toast.error('Could not stop the broadcast', messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card className="flex flex-col gap-4 p-5" label="The broadcast">
+      <div className="flex items-center justify-between gap-3">
+        <Eyebrow tone="muted">The broadcast</Eyebrow>
+        <Pill tone={st.tone} dot>
+          {st.label}
+        </Pill>
+      </div>
+      {q.isError && q.error instanceof ApiFailure && q.error.status === 501 ? (
+        <p className="text-[14px] text-ink-300">Broadcasting is not set up on this server.</p>
+      ) : (
+        <>
+          {b && (
+            <ul className="flex flex-col gap-1 text-[14px] text-ink-300">
+              <li>Watch page: {b.outputs.hls ? (b.hls ? 'streaming' : 'on, starting') : 'off'}</li>
+              <li>Recording: {b.outputs.mp4 ? 'on' : 'off'}</li>
+              {b.outputs.rtmp.map((r) => (
+                <li key={r} className="truncate font-mono text-[13px]">
+                  {r}
+                </li>
+              ))}
+            </ul>
+          )}
+          {b?.state === 'failed' && b.error && (
+            <Notice tone="error" title="The broadcast failed">
+              {b.error}
+            </Notice>
+          )}
+          {on ? (
+            <Button variant="danger" onClick={() => setStopping(true)}>
+              <Square className="size-4" aria-hidden /> Stop the broadcast
+            </Button>
+          ) : (
+            <Button variant="primary" onClick={() => setSetup(true)} disabled={b?.state === 'stopping'}>
+              <Radio className="size-4" aria-hidden /> Go on air
+            </Button>
+          )}
+        </>
+      )}
+      <Recordings room={room} token={token} />
+      <StartBroadcast open={setup} onOpenChange={setSetup} room={room} token={token} />
+      <Modal
+        open={stopping}
+        onOpenChange={setStopping}
+        title="Stop the broadcast?"
+        description="The watch page and every streaming service stop showing the program. The show itself goes on."
+        actions={
+          <>
+            <Button variant="ghost" onClick={() => setStopping(false)}>
+              Keep broadcasting
+            </Button>
+            <Button variant="danger" loading={busy} onClick={stop}>
+              Stop
+            </Button>
+          </>
+        }
+      />
+    </Card>
+  );
+}
+
+function StartBroadcast({
+  open,
+  onOpenChange,
+  room,
+  token,
+}: {
+  open: boolean;
+  onOpenChange(o: boolean): void;
+  room: Room;
+  token: string;
+}) {
+  const qc = useQueryClient();
+  const [hls, setHls] = useState(true);
+  const [record, setRecord] = useState(true);
+  const [dests, setDests] = useState<Array<{ url: string; key: string }>>([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function go() {
+    setErr(null);
+    const rtmp = dests
+      .filter((d) => d.url.trim() && d.key.trim())
+      .map((d) => ({ url: d.url.trim(), key: d.key.trim() }));
+    setBusy(true);
+    try {
+      const out = await data(
+        api.broadcastStart({ params: { id: room.id }, body: { rtmp, hls, record }, extraHeaders: bearer(token) }),
+        202,
+      );
+      qc.setQueryData(['broadcast', room.id], out.broadcast);
+      toast.ok('Going on air', 'The broadcast starts in a few seconds.');
+      onOpenChange(false);
+    } catch (e) {
+      setErr(messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Go on air"
+      description="The server broadcasts the program exactly as your preview shows it. Your own connection does not carry it."
+      actions={
+        <>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button variant="primary" loading={busy} onClick={go}>
+            Start the broadcast
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        <Check checked={hls} onChange={setHls} label="The watch page" hint="Anyone with the watch link can watch." />
+        <Check checked={record} onChange={setRecord} label="A recording" hint="An MP4 you can download afterwards." />
+        <div className="flex flex-col gap-2">
+          <span className="ed-label-mono text-ink-300">Streaming services · up to three</span>
+          {dests.map((d, i) => (
+            <div key={i} className="flex flex-col gap-1.5 rounded-xl border border-ink-700 p-2">
+              <div className="flex gap-1.5">
+                {SERVICES.map((s) => (
+                  <button
+                    key={s.label}
+                    type="button"
+                    onClick={() => setDests((x) => x.map((y, j) => (j === i ? { ...y, url: s.url } : y)))}
+                    className={cn(
+                      'rounded-md border px-2 py-1 text-[12px]',
+                      d.url === s.url && s.url ? 'border-volt text-volt' : 'border-ink-700 text-ink-300',
+                    )}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  aria-label="Remove"
+                  className="ml-auto text-ink-500 hover:text-short"
+                  onClick={() => setDests((x) => x.filter((_, j) => j !== i))}
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                </button>
+              </div>
+              <input
+                className={cn(inputClass, 'h-10 font-mono text-[13px]')}
+                placeholder="rtmp://…"
+                aria-label="Server address"
+                value={d.url}
+                onChange={(e) => setDests((x) => x.map((y, j) => (j === i ? { ...y, url: e.target.value } : y)))}
+              />
+              <input
+                className={cn(inputClass, 'h-10 font-mono text-[13px]')}
+                type="password"
+                autoComplete="off"
+                placeholder="Stream key"
+                aria-label="Stream key"
+                value={d.key}
+                onChange={(e) => setDests((x) => x.map((y, j) => (j === i ? { ...y, key: e.target.value } : y)))}
+              />
+            </div>
+          ))}
+          {dests.length < 3 && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setDests((x) => [...x, { url: SERVICES[0]!.url, key: '' }])}
+            >
+              <Plus className="size-4" aria-hidden /> Add a streaming service
+            </Button>
+          )}
+          <p className="text-[13px] text-ink-500">
+            Stream keys go to the server only; they are never shown again in full.
+          </p>
+        </div>
+        {err && (
+          <p role="alert" className="text-[14px] text-short">
+            {err}
+          </p>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+function Check({
+  checked,
+  onChange,
+  label,
+  hint,
+}: {
+  checked: boolean;
+  onChange(v: boolean): void;
+  label: string;
+  hint: string;
+}) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-ink-700 p-3 hover:border-ink-500">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-1 size-4 accent-[var(--ed-brand-volt)]"
+      />
+      <span className="flex flex-col">
+        <span className="font-semibold text-paper">{label}</span>
+        <span className="text-[13px] text-ink-300">{hint}</span>
+      </span>
+    </label>
+  );
+}
+
+function Recordings({ room, token }: { room: Room; token: string }) {
+  const q = useQuery({
+    queryKey: ['recordings', room.id],
+    queryFn: async () =>
+      (await data(api.recordings({ params: { id: room.id }, extraHeaders: bearer(token) }), 200)).recordings,
+    refetchInterval: 30_000,
+    retry: 0,
+  });
+  const list = q.data ?? [];
+  if (!list.length) return null;
+  const mins = (ms: number) => `${Math.max(1, Math.round(ms / 60000))} min`;
+  const mb = (b: number) => `${(b / 1_048_576).toFixed(b > 10_485_760 ? 0 : 1)} MB`;
+  return (
+    <div className="flex flex-col gap-2 border-t border-ink-700 pt-3">
+      <span className="ed-label-mono text-ink-300">Recordings</span>
+      <ul className="flex flex-col gap-1.5">
+        {list.map((r) => (
+          <li key={r.id} className="flex items-center justify-between gap-2 text-[14px]">
+            <span className="text-ink-300">
+              {new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(
+                r.startedAt,
+              )}{' '}
+              · {mins(r.durationMs)}
+              {r.size ? ` · ${mb(r.size)}` : ''}
+              {r.endedAt == null ? ' · recording' : ''}
+            </span>
+            {r.url ? (
+              <a href={r.url} className="font-semibold text-signal hover:underline" download>
+                Download
+              </a>
+            ) : (
+              <span className="text-ink-500">{r.endedAt == null ? 'In progress' : 'Not stored'}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

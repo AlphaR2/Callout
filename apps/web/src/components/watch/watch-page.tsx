@@ -6,6 +6,7 @@ import { Share2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { showPlan } from '@earnduel/contract';
 import { RulesSheet } from '@/components/show/rules-sheet';
+import { StandingsBoard } from '@/components/show/standings-board';
 import { TitleCard } from '@/components/show/title-card';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -13,6 +14,7 @@ import { Card, Facts, Mark, Pill, Skeleton } from '@/components/ui/misc';
 import { toast } from '@/components/ui/toast';
 import { ApiFailure, api, data } from '@/lib/api';
 import { dayIn, fieldText, formatName, timeIn, until } from '@/lib/format';
+import { useLive } from '@/lib/live';
 
 export function WatchPage({ roomId }: { roomId: string }) {
   const q = useQuery({
@@ -23,6 +25,22 @@ export function WatchPage({ roomId }: { roomId: string }) {
     retry: (n, e) => !(e instanceof ApiFailure && e.status === 404) && n < 3,
   });
   const [rules, setRules] = useState(false);
+  /* the broadcast, while it is live */
+  const stream = useQuery({
+    queryKey: ['watch-stream', roomId],
+    queryFn: () => data(api.watchStream({ params: { id: roomId } }), 200),
+    refetchInterval: 10_000,
+    enabled: !!q.data && !['ended', 'closed'].includes(q.data.room.state),
+  });
+  /* the live standings: a viewer's token for the live socket (anyone with the watch link) */
+  const viewer = useQuery({
+    queryKey: ['watch-token', roomId],
+    queryFn: () => data(api.watchToken({ params: { id: roomId }, body: {} }), 200),
+    enabled: !!q.data && ['doors', 'live', 'break'].includes(q.data.room.state),
+    staleTime: 30 * 60_000,
+    retry: 1,
+  });
+  const { live } = useLive(roomId, viewer.data?.token ?? null);
 
   if (q.isLoading)
     return (
@@ -46,7 +64,8 @@ export function WatchPage({ roomId }: { roomId: string }) {
         <p className="text-ink-300">Check the link, or try again in a moment.</p>
       </main>
     );
-  const { room, broadcast } = q.data;
+  const { room } = q.data;
+  const hls = stream.data?.live ? stream.data.hls : null;
   const plan = showPlan(room.size, room.drum);
   const at = room.timing?.mode === 'at' && room.timing.at ? room.timing.at : null;
   const state =
@@ -103,8 +122,8 @@ export function WatchPage({ roomId }: { roomId: string }) {
         </div>
       </header>
       <main id="main" className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6">
-        {broadcast?.hls ? (
-          <Player src={broadcast.hls} title={room.name} />
+        {hls ? (
+          <Player src={hls} title={room.name} />
         ) : (
           <div className="relative">
             <TitleCard
@@ -127,7 +146,7 @@ export function WatchPage({ roomId }: { roomId: string }) {
             <h1 className="ed-heading-m">{room.name}</h1>
             <p className="text-ink-300">
               {room.state === 'live' || room.state === 'break'
-                ? broadcast?.hls
+                ? hls
                   ? 'Live now.'
                   : 'The show is live. The broadcast appears here as soon as the stream starts.'
                 : room.state === 'ended'
@@ -148,6 +167,17 @@ export function WatchPage({ roomId }: { roomId: string }) {
             />
           </Card>
         </div>
+        {live.standings && live.standings.rows.length > 0 && (
+          <Card className="p-5" label="Standings">
+            <div className="mb-2 flex items-baseline justify-between">
+              <Eyebrow tone="muted">
+                Standings{live.clock?.segment.label ? ` · ${live.clock.segment.label}` : ''}
+              </Eyebrow>
+              <span className="text-[13px] text-ink-500">realised profit after fees</span>
+            </div>
+            <StandingsBoard rows={live.standings.rows} />
+          </Card>
+        )}
       </main>
       <RulesSheet
         open={rules}

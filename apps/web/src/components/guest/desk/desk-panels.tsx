@@ -204,10 +204,10 @@ export function DeskTabs({
         {!account?.fills.length ? (
           <p className="py-6 text-center text-[14px] text-ink-500">No fills yet.</p>
         ) : (
-          <table className="w-full min-w-[480px] text-left font-mono text-[13px]">
+          <table className="w-full min-w-[560px] text-left font-mono text-[13px]">
             <thead className="ed-label-mono text-ink-500">
               <tr>
-                {['Time', 'Market', 'Side', 'Size', 'Price', 'Fee', 'Realised'].map((h) => (
+                {['Time', 'Market', 'Side', 'Size', 'Price', 'Fee', 'Realised', 'Why'].map((h) => (
                   <th key={h} scope="col" className="py-2 font-medium">
                     {h}
                   </th>
@@ -231,6 +231,7 @@ export function DeskTabs({
                   <td className="tabular-nums">{price(f.px)}</td>
                   <td className="text-ink-300 tabular-nums">{money(f.fee)}</td>
                   <td className={cn('tabular-nums', tone(f.realized))}>{f.realized ? signedMoney(f.realized) : '—'}</td>
+                  <td className="text-ink-300">{f.why}</td>
                 </tr>
               ))}
             </tbody>

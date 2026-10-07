@@ -49,7 +49,7 @@ describe('the brain', () => {
     expect(at(T0 + 3_000, [4, 6, 0, 0]).layout).toBe('quad');
   });
 
-  test('the last part of a round with a close cut line is a duel between the two either side of it', () => {
+  test('the last part of a final with a close top two is a duel between them (a final has one winner)', () => {
     const d = new Brain().decide(
       scene({
         nets: [120, 60, 50, -20],
@@ -58,7 +58,7 @@ describe('the brain', () => {
       }),
     );
     expect(d.layout).toBe('duel');
-    expect(d.seats).toEqual(['C-03', 'C-04']);
+    expect(d.seats).toEqual(['C-02', 'C-03']);
   });
 
   test('the break shows the standings; the result goes to the champion', () => {
@@ -70,25 +70,8 @@ describe('the brain', () => {
     ]);
   });
 
-  test('the server director’s cue leads, then a pin; "auto" hands back to the brain', () => {
-    const cue = (kind: string, data: Record<string, unknown> = {}, at = T0) => ({
-      id: kind + at,
-      kind,
-      at,
-      seat: null,
-      data,
-    });
-    expect(
-      new Brain().decide(scene({ cues: [cue('layout', { layout: 'board', reason: 'the producer' })] })),
-    ).toMatchObject({ layout: 'board', reason: 'the producer' });
-    expect(
-      new Brain().decide(scene({ cues: [cue('layout', { layout: 'board' }), cue('auto', {}, T0 + 1)] })).layout,
-    ).toBe('quad');
+  test('a host’s pin is followed', () => {
     expect(new Brain().decide(scene({ pin: { layout: 'bracket' } })).layout).toBe('bracket');
-    expect(
-      new Brain().decide(scene({ cues: [cue('layout', { layout: 'nonsense' })] })).layout,
-      'an unknown layout is ignored',
-    ).toBe('quad');
   });
 
   test('the seats on camera are never made up: a seat with no standing has no rank', () => {

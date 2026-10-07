@@ -8,6 +8,7 @@ import { showPlan, type Pass } from '@earnduel/contract';
 import { RunOfShow } from '@/components/show/run-of-show';
 import { SeatGridVideo } from '@/components/video/seat-grid';
 import { TitleCard } from '@/components/show/title-card';
+import { BroadcastPanel } from './broadcast-panel';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { TextAreaField } from '@/components/ui/field';
@@ -44,7 +45,6 @@ export function GoLiveStep() {
   const others = passes.filter((p) => !waiting.includes(p) && !admitted.includes(p));
   const inCount = admitted.length + (room.hostPlays ? 1 : 0);
   const planned = useMemo(() => showPlan(room.size, room.drum), [room.size, room.drum]);
-  const actual = useMemo(() => showPlan(room.size, room.drum, Math.max(1, inCount)), [room.size, room.drum, inCount]);
   const first = planned.rounds[0]!;
   const doorsOpen = room.state === 'doors';
 
@@ -125,6 +125,7 @@ export function GoLiveStep() {
               ['The show', `${planned.totalMin} min`],
             ]}
           />
+          <BroadcastPanel room={room} token={token} />
         </>
       }
       actions={
@@ -232,7 +233,7 @@ export function GoLiveStep() {
         </ul>
       </Section>
 
-      <RunOfShow plan={inCount > 0 && inCount < room.size ? actual : planned} />
+      <RunOfShow plan={planned} />
 
       <Modal
         open={ringing}
@@ -242,8 +243,8 @@ export function GoLiveStep() {
           inCount === 0
             ? 'Nobody is let in yet. The show starts empty, and anyone still at the door stays out once the bell rings.'
             : inCount < room.size
-              ? `${inCount} of ${room.size} in. The show runs for the ${inCount} who are in: ${actual.rounds.length} round${actual.rounds.length === 1 ? '' : 's'} instead of the ${planned.rounds.length} planned. Anyone still at the door stays out.`
-              : `Everyone is in. The first round, ${actual.rounds[0]!.title.toLowerCase()}, starts now: ${room.drum.roundMin} minutes.`
+              ? `${inCount} of ${room.size} in. The show starts with the ${inCount} who are in; their seats are drawn into the ${planned.rounds[0]!.title.toLowerCase()}${planned.rounds.length > 1 ? ' and the heats after it' : ''}, and open seats stay empty. Anyone still at the door stays out.`
+              : `Everyone is in. The ${planned.rounds[0]!.title.toLowerCase()} starts now: ${room.drum.roundMin} minutes.`
         }
         actions={
           <>

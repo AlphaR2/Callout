@@ -1,7 +1,11 @@
-// The run of show, worked out from a room's own facts (field and times). One source for the screens, the passes and the
-// engine, so a round is named and timed the same everywhere. The field halves each round to one winner:
-//   1 → solo session · 2 → final · 4 → semi-final, final · 8 → quarter-final, semi-final, final · 16 → round of 16, …
-import type { Drum, Play } from './domain';
+// The run of show, worked out from a room's own facts. One source for the screens and the passes, and the same bracket
+// the server's room service builds (apps/server/src/services/rooms.ts `bracket`): tables of four, the top two of each
+// heat go through.
+//   1 → a solo session · 2 or 4 → one final · 8 → two heats of four, then the final · 16 → four heats, two semi-finals,
+//   then the final. Each heat is its own round, with a break before the next one; every bell is the host's.
+// `planFromRoom` reads a room's own heats (names, seats, states, times); `showPlan` works out the same plan before the
+// room exists (New contest).
+import type { Drum, Heat, Play, Room } from './domain';
 
 /** The fixed last segment: the result. */
 export const RESULT_MIN = 5;
@@ -13,63 +17,41 @@ export const DRUM_VALUES = {
   breakMin: [0, 1, 2, 3, 5, 10] as const,
 };
 
-/** A round's name from the seats it holds (capitals on air and on passes; `roundTitle` for sentences). */
-export function roundName(seats: number): string {
-  if (seats <= 1) return 'SOLO SESSION';
-  if (seats === 2) return 'FINAL';
-  if (seats === 4) return 'SEMI-FINAL';
-  if (seats === 8) return 'QUARTER-FINAL';
-  return 'ROUND OF ' + seats;
-}
-export function roundTitle(seats: number): string {
-  if (seats <= 1) return 'Solo session';
-  if (seats === 2) return 'Final';
-  if (seats === 4) return 'Semi-final';
-  if (seats === 8) return 'Quarter-final';
-  return 'Round of ' + seats;
-}
-
 export type Segment =
   | { kind: 'pre'; min: number; label: 'PRE' }
-  | { kind: 'round'; min: number; n: number; of: number; seats: number; keep: number; name: string; title: string }
+  | {
+      kind: 'round';
+      min: number;
+      /** 1-based position among the rounds */
+      n: number;
+      of: number;
+      /** the heat's id when the room exists */
+      heat: string | null;
+      stage: Heat['stage'];
+      seats: number;
+      keep: number;
+      /** capitals, for the air and passes: "HEAT 1", "SEMI-FINAL 2", "FINAL", "SOLO SESSION" */
+      name: string;
+      /** for sentences: "Heat 1", "Final" */
+      title: string;
+      state: 'waiting' | 'doors' | 'live' | 'done';
+      from: number | null;
+      to: number | null;
+    }
   | { kind: 'break'; min: number; label: 'BREAK' }
   | { kind: 'result'; min: number; label: 'RESULT' };
+export type RoundSegment = Extract<Segment, { kind: 'round' }>;
 
 export interface ShowPlan {
   segments: Segment[];
-  rounds: Array<Extract<Segment, { kind: 'round' }>>;
+  rounds: RoundSegment[];
   totalMin: number;
 }
 
-/** The plan for a field and its times. `seated` (when known and fewer than the field) shrinks the show to who is in. */
-export function showPlan(
-  size: number,
-  drum: Pick<Drum, 'roundMin' | 'breakMin' | 'preshowMin'>,
-  seated?: number,
-): ShowPlan {
-  const field = seated != null && seated > 0 && seated < size ? seated : size;
-  const steps: number[] = [];
-  if (field <= 1) steps.push(1, 1);
-  else {
-    // halve towards one winner; an odd or non-power field rounds up to the next table that fits
-    let s = field;
-    steps.push(s);
-    while (s > 1) {
-      s = Math.ceil(s / 2);
-      steps.push(s);
-    }
-  }
-  const of = steps.length - 1;
-  const rounds = steps.slice(0, -1).map((seats, i) => ({
-    kind: 'round' as const,
-    min: drum.roundMin,
-    n: i + 1,
-    of,
-    seats,
-    keep: steps[i + 1]!,
-    name: roundName(seats),
-    title: roundTitle(seats),
-  }));
+const titleOf = (stage: Heat['stage'], i: number, size: number) =>
+  size === 1 ? 'Solo session' : stage === 'final' ? 'Final' : stage === 'semi' ? `Semi-final ${i}` : `Heat ${i}`;
+
+function assemble(rounds: RoundSegment[], drum: Pick<Drum, 'breakMin' | 'preshowMin'>): ShowPlan {
   const segments: Segment[] = [];
   if (drum.preshowMin > 0) segments.push({ kind: 'pre', min: drum.preshowMin, label: 'PRE' });
   rounds.forEach((r, i) => {
@@ -78,6 +60,70 @@ export function showPlan(
   });
   segments.push({ kind: 'result', min: RESULT_MIN, label: 'RESULT' });
   return { segments, rounds, totalMin: segments.reduce((a, s) => a + s.min, 0) };
+}
+
+/** The plan for a field and its times, before the room exists: the bracket the server will build. */
+export function showPlan(size: number, drum: Pick<Drum, 'roundMin' | 'breakMin' | 'preshowMin'>): ShowPlan {
+  const stages: Array<{ stage: Heat['stage']; i: number; seats: number; keep: number }> = [];
+  if (size <= 4) stages.push({ stage: 'final', i: 1, seats: size, keep: 1 });
+  else {
+    const heats = size / 4;
+    for (let i = 1; i <= heats; i++) stages.push({ stage: 'heat', i, seats: 4, keep: 2 });
+    if (size === 16) for (let i = 1; i <= 2; i++) stages.push({ stage: 'semi', i, seats: 4, keep: 2 });
+    stages.push({ stage: 'final', i: 1, seats: 4, keep: 1 });
+  }
+  const of = stages.length;
+  return assemble(
+    stages.map((s, n) => {
+      const title = titleOf(s.stage, s.i, size);
+      return {
+        kind: 'round',
+        min: drum.roundMin,
+        n: n + 1,
+        of,
+        heat: null,
+        stage: s.stage,
+        seats: s.seats,
+        keep: s.keep,
+        name: title.toUpperCase(),
+        title,
+        state: 'waiting',
+        from: null,
+        to: null,
+      };
+    }),
+    drum,
+  );
+}
+
+/** The plan from a room's own heats: their names, seats, states and times as the server keeps them. */
+export function planFromRoom(room: Pick<Room, 'size' | 'drum' | 'heats'>): ShowPlan {
+  if (!room.heats.length) return showPlan(room.size, room.drum);
+  const of = room.heats.length;
+  return assemble(
+    room.heats.map((h, n) => {
+      const r = h.rounds[0];
+      const i = Number(/\d+$/.exec(h.id)?.[0] ?? n + 1);
+      const title = titleOf(h.stage, i, room.size);
+      const seats = h.seats.length || (room.size <= 4 ? room.size : 4);
+      return {
+        kind: 'round',
+        min: r?.min ?? room.drum.roundMin,
+        n: n + 1,
+        of,
+        heat: h.id,
+        stage: h.stage,
+        seats,
+        keep: r?.keep ?? (h.stage === 'final' ? 1 : 2),
+        name: title.toUpperCase(),
+        title,
+        state: h.state,
+        from: r?.from ?? null,
+        to: r?.to ?? null,
+      };
+    }),
+    room.drum,
+  );
 }
 
 export const FORMAT_NAME: Record<Play, string> = { paper: 'Paper', floor: 'Open Floor', canvas: 'Venues' };

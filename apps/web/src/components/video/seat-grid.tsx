@@ -14,24 +14,22 @@ import {
 } from '@livekit/components-react';
 import { CameraOff, MicOff } from 'lucide-react';
 import { Track, type RemoteParticipant } from 'livekit-client';
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { Room } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/ui/misc';
 import { toast } from '@/components/ui/toast';
+import { api, bearer, data, messageOf } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import {
-  HOST_TOPIC,
-  SEAT_TOPIC,
-  decode,
-  encode,
-  useRealtimeGrant,
-  videoNotSetUp,
-  type SeatMessage,
-} from '@/lib/realtime';
+import { SEAT_TOPIC, decode, useRealtimeGrant, videoNotSetUp, type SeatMessage } from '@/lib/realtime';
 
 /** whether the host's video connection exists (and why not) */
-const VideoCtx = createContext<{ connected: boolean; why: string | null }>({ connected: false, why: null });
+const VideoCtx = createContext<{ connected: boolean; why: string | null; roomId: string; hostToken: string }>({
+  connected: false,
+  why: null,
+  roomId: '',
+  hostToken: '',
+});
 export const useHostVideo = () => useContext(VideoCtx);
 
 export function HostVideoRoom({ room, hostToken, children }: { room: Room; hostToken: string; children: ReactNode }) {
@@ -42,7 +40,9 @@ export function HostVideoRoom({ room, hostToken, children }: { room: Room; hostT
       : videoNotSetUp(grant.error)
         ? 'Video is not set up on this server, so seat cameras do not show here.'
         : 'The seat cameras could not connect. Reload to try again.';
-    return <VideoCtx.Provider value={{ connected: false, why }}>{children}</VideoCtx.Provider>;
+    return (
+      <VideoCtx.Provider value={{ connected: false, why, roomId: room.id, hostToken }}>{children}</VideoCtx.Provider>
+    );
   }
   return (
     <LiveKitRoom
@@ -54,7 +54,7 @@ export function HostVideoRoom({ room, hostToken, children }: { room: Room; hostT
       options={{ adaptiveStream: true }}
       className="contents"
     >
-      <VideoCtx.Provider value={{ connected: true, why: null }}>
+      <VideoCtx.Provider value={{ connected: true, why: null, roomId: room.id, hostToken }}>
         {children}
         <SeatMessages />
         <RoomAudioRenderer />
@@ -86,26 +86,25 @@ export function SeatGrid({ room }: { room: Room }) {
 }
 
 function Grid({ room }: { room: Room }) {
+  const { hostToken } = useHostVideo();
   const people = useRemoteParticipants();
   const cams = useTracks([Track.Source.Camera], { onlySubscribed: true });
-  const { send } = useDataChannel(HOST_TOPIC);
-  const seen = useRef(new Set<string>());
-  const [gone, setGone] = useState<string[]>([]);
-  /* presence: who was here and is not any more is announced as dropped */
-  useEffect(() => {
-    const now = new Set(people.map((p) => p.identity));
-    const dropped = [...seen.current].filter((id) => !now.has(id));
-    for (const id of now) seen.current.add(id);
-    for (const id of dropped) {
-      seen.current.delete(id);
-      toast.error(
-        `${id.replace(/^seat:/, 'Seat ')} dropped`,
-        'Their camera disconnected. They come back through their pass link.',
+  const [busy, setBusy] = useState<string | null>(null);
+  /** the server mutes (LiveKit lets the host mute, never unmute: the guest turns it back on) */
+  async function mute(code: string, what: 'mic' | 'camera') {
+    setBusy(code + what);
+    try {
+      await data(
+        api.muteSeat({ params: { id: room.id, seat: code }, body: { [what]: true }, extraHeaders: bearer(hostToken) }),
+        200,
       );
+      toast.ok(what === 'mic' ? 'Muted' : 'Camera off', 'They can turn it back on themselves.');
+    } catch (e) {
+      toast.error('Could not mute', messageOf(e));
+    } finally {
+      setBusy(null);
     }
-    const t = setTimeout(() => setGone((g) => [...g.filter((id) => !now.has(id)), ...dropped]), 0);
-    return () => clearTimeout(t);
-  }, [people]);
+  }
 
   const players = room.seats.filter((s) => s.role === 'player' && s.state !== 'left');
   if (!players.length)
@@ -118,7 +117,7 @@ function Grid({ room }: { room: Room }) {
         const cam = cams.find((t) => t.participant.identity === id);
         return (
           <li key={s.code}>
-            <Tile name={s.name} code={s.code} participant={p ?? null} dropped={gone.includes(id)}>
+            <Tile name={s.name} code={s.code} participant={p ?? null} media={s.media?.state ?? null}>
               {cam && isTrackReference(cam) ? <VideoTrack trackRef={cam} className="size-full object-cover" /> : null}
             </Tile>
             {p && (
@@ -127,9 +126,8 @@ function Grid({ room }: { room: Room }) {
                   size="sm"
                   variant="ghost"
                   className="flex-1"
-                  onClick={() =>
-                    send(encode({ kind: 'mute', track: 'mic' }), { reliable: true, destinationIdentities: [id] })
-                  }
+                  loading={busy === s.code + 'mic'}
+                  onClick={() => mute(s.code, 'mic')}
                 >
                   <MicOff className="size-3.5" aria-hidden /> Mute
                 </Button>
@@ -137,9 +135,8 @@ function Grid({ room }: { room: Room }) {
                   size="sm"
                   variant="ghost"
                   className="flex-1"
-                  onClick={() =>
-                    send(encode({ kind: 'mute', track: 'camera' }), { reliable: true, destinationIdentities: [id] })
-                  }
+                  loading={busy === s.code + 'camera'}
+                  onClick={() => mute(s.code, 'camera')}
                 >
                   <CameraOff className="size-3.5" aria-hidden /> Camera off
                 </Button>
@@ -156,15 +153,16 @@ function Tile({
   name,
   code,
   participant,
-  dropped,
+  media,
   children,
 }: {
   name: string;
   code: string;
   participant: RemoteParticipant | null;
-  dropped: boolean;
+  media: 'on' | 'left' | 'dropped' | null;
   children: ReactNode;
 }) {
+  const dropped = !participant && media === 'dropped';
   const speaking = useIsSpeaking(participant ?? undefined);
   return (
     <div

@@ -41,7 +41,9 @@ export function createHub(o: HubOptions) {
     if (a.connections || !a.over) return;
     actors.delete(a.room.id);
     ready.delete(a.room.id);
-    await a.stop(4010, 'the show is over');
+    await a
+      .stop(4010, 'the show is over')
+      .catch((e) => o.log.error({ err: e, room: a.room.id }, 'finished room persistence'));
   }
 
   return {

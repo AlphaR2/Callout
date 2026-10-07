@@ -153,6 +153,8 @@ test('realtime: a seated pass gets a seat token for this room only; an unseated 
   const h = await call('POST', `/v1/rooms/${room.id}/realtime`, {}, H);
   expect(h.status).toBe(200);
   expect(h.body.identity).toMatch(/^host:/);
+  expect(t.body.hostIdentity).toBe(h.body.identity);
+  expect(h.body.hostIdentity).toBe(h.body.identity);
   expect(claims(h.body.token).video).toMatchObject({ roomAdmin: true, canSubscribe: true });
   expect((await call('POST', `/v1/rooms/${room.id}/realtime`, {})).status, 'a viewer never joins the room').toBe(403);
 });

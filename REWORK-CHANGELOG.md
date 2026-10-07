@@ -21,6 +21,40 @@ screen).
 
 ---
 
+## 7 Oct 2026 · Tracks integrated for the framework-port parent
+
+Track B includes Track A through `aeaa380` (M5 Egress). The integration is carried into
+`Codeindeed/framework-port`; `main` remains the V7 app. These changes supersede the earlier Track B proposals below.
+
+- **One server-driven show:** the run of show, titles, rules and pass artwork follow the room's heats and tables of
+  four. Stage cues render cuts, graphics, alerts and lower thirds; the director sends mode, cut, pin, unpin, fire and
+  clear intents. The guest desk uses its account's trading state and each fill's reason.
+- **Video and broadcast:** host mute uses the server route; seat presence follows the server's video state. The watch
+  page gets HLS from `/v1/watch/:id/stream` and standings through a viewer capability. The obsolete optional watch
+  `broadcast` field is removed. The recording template reads `?st=` (with the older `?live=` accepted). The host's
+  console now has broadcast destinations, start/stop and status, plus recordings with expiring download links.
+- **Private seat messages:** the realtime grant declares the host's LiveKit identity in the contract. Messages target
+  that identity instead of broadcasting data to the room; the API test verifies it matches the host's actual grant.
+- **Durability:** failed engine journal writes stay queued, reject acknowledgements and block snapshots until recovery.
+  Further trading intents flush previous work first. Snapshot failures remain retryable, shutdown still cleans up,
+  and finished-room persistence failures are logged instead of becoming unhandled rejections.
+- **Elimination and edits:** locked players cannot qualify from an undersubscribed heat. Switching Paper/Open Floor
+  before the bell replaces the actor's engine/subscriptions and refreshes connected desks.
+- **Reconnects:** a replaced seat, revoked capability or finished show disconnects once with an explanation; transient
+  server/network failures still reconnect. This prevents two tabs repeatedly displacing each other.
+- **Build and deployment:** the start greeting waits for hydration, allowing Next's production prerender. CI runs for
+  all rework branches; Railway watches shared Paper source and root configuration. `docs/DEPLOY.md` maps each service,
+  environment variable and provider check, including single-process hosting and private recording access on R2.
+- **Validation:** 153 tests cover the contract, Paper, API/engine, reference venue, stage and web reconnects, with new
+  regression coverage for journal recovery, blocked snapshots, format edits and locked qualifiers. Frozen install,
+  formatting, lint, type checking and production builds are checked on Node 24. Stage golden frames cover the layouts.
+  The compiled server also passes a create/invite/seat/admit/bell smoke check and restores a live room after restart;
+  the production web server serves the start, new, host, watch, stage and pass routes.
+  Real provider credentials, Postgres/pg-boss and a complete broadcast require the deployed rehearsal in the guide.
+
+Both tracks stopped at M5. M6 venue protocol, M7 verified Open Floor fills/screenshare and M8 load/operational checks
+remain in the plan; this integration does not claim those milestones are finished.
+
 ## 7 Oct 2026 · Track B: M3 screens, M4 video, M5 stage (and the venue screens of M6)
 
 Branch `Codeindeed/track-b`, from the M0/M1 base. Everything on screen; the server's live socket, engine and director
@@ -170,11 +204,11 @@ the same files gives the same result, so the two branches merge without conflict
 
 ### Changed from V7, and why
 
-| V7 | Now | Why |
-|---|---|---|
-| 30 cue rules, including Reveal's cards, copy waves and the caller | The rules a Paper, Venues or Open Floor show needs | Reveal is shelved (M1); the rest had no source in the new show. |
-| Stopped out, drawdown danger, combos | Not cued | They come from a player's own account; a cue reaches the broadcast, and a player's account is never shown to another person. A big bank and a seat out are cued because they show on the public board anyway. |
-| The auto-producer ran in the host's tab and drew the program there | It runs on the server; the stage page (Egress) and the host's preview draw its cues | The host's laptop no longer makes the broadcast. |
+| V7                                                                 | Now                                                                                 | Why                                                                                                                                                                                                           |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 30 cue rules, including Reveal's cards, copy waves and the caller  | The rules a Paper, Venues or Open Floor show needs                                  | Reveal is shelved (M1); the rest had no source in the new show.                                                                                                                                               |
+| Stopped out, drawdown danger, combos                               | Not cued                                                                            | They come from a player's own account; a cue reaches the broadcast, and a player's account is never shown to another person. A big bank and a seat out are cued because they show on the public board anyway. |
+| The auto-producer ran in the host's tab and drew the program there | It runs on the server; the stage page (Egress) and the host's preview draw its cues | The host's laptop no longer makes the broadcast.                                                                                                                                                              |
 
 ---
 
@@ -196,10 +230,10 @@ the same files gives the same result, so the two branches merge without conflict
 
 ### Changed from the brief, and why
 
-| Brief | Now | Why |
-|---|---|---|
-| "track muted" webhooks | Camera and mic **published / unpublished** | LiveKit sends no webhook when a track is muted, only when it is published or unpublished. A muted-but-published mic is visible to the host's LiveKit client directly. |
-| Leaving the video and leaving the show | Kept apart: `seat.media` is the video; `pass.left` (M1) is still leaving the show | Closing a tab or losing Wi-Fi must not take a player out of the contest. |
+| Brief                                  | Now                                                                               | Why                                                                                                                                                                   |
+| -------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "track muted" webhooks                 | Camera and mic **published / unpublished**                                        | LiveKit sends no webhook when a track is muted, only when it is published or unpublished. A muted-but-published mic is visible to the host's LiveKit client directly. |
+| Leaving the video and leaving the show | Kept apart: `seat.media` is the video; `pass.left` (M1) is still leaving the show | Closing a tab or losing Wi-Fi must not take a player out of the contest.                                                                                              |
 
 ---
 
@@ -242,15 +276,15 @@ The show now runs on the server. The host's browser no longer holds the Paper en
 
 ### Changed from V7, and why
 
-| V7 | Now | Why |
-|---|---|---|
-| The engine and clock in the host's tab, snapshots relayed over LiveKit data messages every 250 ms | On the server; the live socket sends frames as they change (market at most 4/s, accounts on every fill and every second while a position is open) | The plan's first rule. A hidden or busy host tab no longer stalls trading or the timer. |
-| Engine state kept in the host's browser storage to survive a reload (R420) | A snapshot every 2 s plus a journal of every op in Postgres | It survives a server restart, and no fill is lost between snapshots. |
-| Paper fills in the room's public ledger (`fill.paper`) | Fills stay in the private journal; the public ledger gets each round's result (`round.end`) | `GET /v1/rooms/:id/events` is public; a player's trades are never shown to another person. |
-| House bots inside the engine | Removed; the simulation drives real seats through the socket | The server's engine should only hold people's seats; the simulation tests the real path. |
-| Each round continued the same accounts | Each heat starts level: fresh accounts for its seats | Heats are compared to decide who goes through; a final between seats from different heats is fair only from the same start. |
-| Rounds after a break followed the run of show on their own | The host rings each one | V7 audit item C4. |
-| Uppercase engine messages ("NOT ENOUGH SIZE IN THE BOOK") | Sentence case, with a code (`depth_cap`, `leverage`, `trading_paused` …) | The screens show the server's words; a code lets them react without parsing text. |
+| V7                                                                                                | Now                                                                                                                                               | Why                                                                                                                         |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| The engine and clock in the host's tab, snapshots relayed over LiveKit data messages every 250 ms | On the server; the live socket sends frames as they change (market at most 4/s, accounts on every fill and every second while a position is open) | The plan's first rule. A hidden or busy host tab no longer stalls trading or the timer.                                     |
+| Engine state kept in the host's browser storage to survive a reload (R420)                        | A snapshot every 2 s plus a journal of every op in Postgres                                                                                       | It survives a server restart, and no fill is lost between snapshots.                                                        |
+| Paper fills in the room's public ledger (`fill.paper`)                                            | Fills stay in the private journal; the public ledger gets each round's result (`round.end`)                                                       | `GET /v1/rooms/:id/events` is public; a player's trades are never shown to another person.                                  |
+| House bots inside the engine                                                                      | Removed; the simulation drives real seats through the socket                                                                                      | The server's engine should only hold people's seats; the simulation tests the real path.                                    |
+| Each round continued the same accounts                                                            | Each heat starts level: fresh accounts for its seats                                                                                              | Heats are compared to decide who goes through; a final between seats from different heats is fair only from the same start. |
+| Rounds after a break followed the run of show on their own                                        | The host rings each one                                                                                                                           | V7 audit item C4.                                                                                                           |
+| Uppercase engine messages ("NOT ENOUGH SIZE IN THE BOOK")                                         | Sentence case, with a code (`depth_cap`, `leverage`, `trading_paused` …)                                                                          | The screens show the server's words; a code lets them react without parsing text.                                           |
 
 ### Also
 
@@ -277,16 +311,16 @@ Branch `Codeindeed/track-a` (from `Codeindeed/framework-port`). The WebSocket me
 
 ### Changed from the draft, and why
 
-| Draft | Now | Why |
-|---|---|---|
+| Draft                                                                       | Now                                                                                                | Why                                                                                                                                               |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Orders `market` or `limit`, a `cancel` command, working orders with a price | Market orders only; no `cancel`; `orders` lists the pending ones (filled after the 250 ms latency) | The V7 Paper engine has only market orders. A limit book would be a new feature, not a port; it can be added later without breaking these shapes. |
-| `clock` had no word on the next step | `next`: what the host's next bell starts (`{ heat, label }`) | Every bell is the host's; the console needs to say what the bell will start without working it out. |
-| `standings` was a list of rows | adds `heat` and `final` | A Fours or 16-player show runs heat by heat; the board says which heat it is and when the rows are its result. |
-| `account` had no trading state | `trading: { state, why }` | The desk says why it can't trade (before the bell, paused, locked, out) in the server's words. |
-| `fill` had no reason | `why` (manual, close, stop, take-profit, drawdown lock, flat at the close, left the room) | The desk and the activity list say why a position closed. |
-| `notice` had no seat | `seat` | The host's console announces "Ada left" against the seat. |
-| `ack` carried only ok/error | adds `result` (an order's fill) | The desk confirms the fill price without waiting for the next account frame. |
-| Host commands had no "send back" | `sendBack` | The door's three actions (admit, send back, accept all over REST) all exist on the socket. |
+| `clock` had no word on the next step                                        | `next`: what the host's next bell starts (`{ heat, label }`)                                       | Every bell is the host's; the console needs to say what the bell will start without working it out.                                               |
+| `standings` was a list of rows                                              | adds `heat` and `final`                                                                            | A Fours or 16-player show runs heat by heat; the board says which heat it is and when the rows are its result.                                    |
+| `account` had no trading state                                              | `trading: { state, why }`                                                                          | The desk says why it can't trade (before the bell, paused, locked, out) in the server's words.                                                    |
+| `fill` had no reason                                                        | `why` (manual, close, stop, take-profit, drawdown lock, flat at the close, left the room)          | The desk and the activity list say why a position closed.                                                                                         |
+| `notice` had no seat                                                        | `seat`                                                                                             | The host's console announces "Ada left" against the seat.                                                                                         |
+| `ack` carried only ok/error                                                 | adds `result` (an order's fill)                                                                    | The desk confirms the fill price without waiting for the next account frame.                                                                      |
+| Host commands had no "send back"                                            | `sendBack`                                                                                         | The door's three actions (admit, send back, accept all over REST) all exist on the socket.                                                        |
 
 ## 7 Oct 2026 · M0 foundation and M1 server API
 

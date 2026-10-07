@@ -16,20 +16,25 @@ export function journal(
   onError: (e: unknown) => void,
 ) {
   let prev = head?.hash ?? ZERO;
-  let queue: EngineOpRow[] = [];
+  const queue: EngineOpRow[] = [];
   let tail: Promise<void> = Promise.resolve();
   let failed = false;
+  let failure: unknown;
 
   function drain(): Promise<void> {
     tail = tail.then(async () => {
       while (queue.length) {
-        const batch = queue;
-        queue = [];
+        const batch = queue.slice();
         try {
           await store.appendOps(roomId, batch);
+          queue.splice(0, batch.length);
+          failed = false;
+          failure = undefined;
         } catch (e) {
           failed = true;
+          failure = e;
           onError(e);
+          break; // keep the batch and its chain head for the next flush to retry
         }
       }
     });
@@ -45,7 +50,10 @@ export function journal(
       void drain();
     },
     /** resolves when every op handed in so far is stored */
-    flushed: () => drain(),
+    async flushed() {
+      await drain();
+      if (failed) throw failure;
+    },
     get head() {
       return prev;
     },

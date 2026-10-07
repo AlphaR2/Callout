@@ -1,8 +1,9 @@
 // What the stage draws from: the room's facts, the server's clock, the standings and the director's cues. Nothing else,
 // so the picture never shows a fact the room does not have.
-import type { ClockState, Cue, Drum, Play, RoomState } from '@earnduel/contract';
+import type { ClockState, Cue, DirectorState, Drum, Heat, Play, RoomState } from '@earnduel/contract';
 
-export type LayoutId = 'soon' | 'walk' | 'lineup' | 'quad' | 'spot' | 'duel' | 'bell' | 'bracket' | 'board' | 'champ';
+export type LayoutId =
+  'soon' | 'walk' | 'lineup' | 'quad' | 'spot' | 'duel' | 'bell' | 'bracket' | 'board' | 'time' | 'result' | 'champ';
 
 /** a drawable video frame: an HTMLVideoElement in a browser, any image in a test */
 export interface Frame {
@@ -30,6 +31,19 @@ export interface StageSeat {
   speaking?: boolean;
 }
 
+/** a heat of the room, as the server keeps it (tables of four: the top two of each go through) */
+export interface StageHeat {
+  id: string;
+  stage: Heat['stage'];
+  /** "Heat 1", "Semi-final 2", "Final" */
+  title: string;
+  /** the seat codes drawn into it (empty until the draw) */
+  seats: string[];
+  state: Heat['state'];
+  through: string[];
+  keep: number;
+}
+
 export interface StageRoom {
   name: string;
   play: Play;
@@ -37,6 +51,8 @@ export interface StageRoom {
   drum: Pick<Drum, 'roundMin' | 'breakMin' | 'preshowMin'>;
   state: RoomState;
   sponsor: string | null;
+  place: string | null;
+  heats: StageHeat[];
 }
 
 export interface StageInput {
@@ -46,8 +62,10 @@ export interface StageInput {
   clock: ClockState | null;
   /** the players, in seat order */
   seats: StageSeat[];
-  /** the director's latest cues, oldest first (live socket `cues` channel) */
+  /** the server director's cues, oldest first (the live socket's `cues`, with the ones on air at hello) */
   cues: Cue[];
+  /** the server director's state, when it runs */
+  director: DirectorState | null;
   /** a local override (the host's preview before the server director exists) */
   pin?: { layout: LayoutId; seat?: string | null } | null;
 }

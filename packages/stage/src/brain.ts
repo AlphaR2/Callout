@@ -1,22 +1,9 @@
-// The auto-director's brain (V7 R250): one layout per moment, with its reason. The server's director (live `cues`)
-// leads when it speaks; this brain fills in from the room's state when it does not, so the program is never empty.
+// The stage's own brain (V7 R250): one layout per moment, with its reason, for when the server's director has not
+// spoken (no cues yet, or a page without the live socket), so the program is never empty. The server's cues lead
+// (renderer.ts); a host's pin comes next; this brain last.
 // News rules carried from V7: a new leader is news only after holding 2 s and being $5 clear and $10 up or down, or
 // $20 clear; at most one lead spotlight every 45 s, for 12 s. In the last part of a round a close cut line is a duel.
 import type { Decision, LayoutId, StageInput, StageSeat } from './types';
-
-const LAYOUTS: readonly LayoutId[] = [
-  'soon',
-  'walk',
-  'lineup',
-  'quad',
-  'spot',
-  'duel',
-  'bell',
-  'bracket',
-  'board',
-  'champ',
-];
-const isLayout = (v: unknown): v is LayoutId => typeof v === 'string' && (LAYOUTS as readonly string[]).includes(v);
 
 const ranked = (s: StageSeat[]) => s.filter((x) => x.rank != null).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
 const alive = (s: StageSeat[]) => ranked(s).filter((x) => !x.out);
@@ -34,10 +21,6 @@ export class Brain {
     const seatOrder = (ids: string[]) =>
       ids.sort((a, b) => seats.findIndex((s) => s.code === a) - seats.findIndex((s) => s.code === b));
 
-    /* the server's director leads */
-    const cue = [...input.cues].reverse().find((c) => c.kind === 'layout' || c.kind === 'auto');
-    if (cue?.kind === 'layout' && isLayout(cue.data.layout))
-      return this.withSeats(cue.data.layout, input, cue.seat ?? null, String(cue.data.reason ?? 'the director’s cue'));
     if (input.pin) return this.withSeats(input.pin.layout, input, input.pin.seat ?? null, 'pinned by the host');
 
     const kind =
@@ -110,7 +93,8 @@ export class Brain {
       );
     }
     /* the cut-line fight in the last part of a round */
-    const keep = keepOf(room.size, a.length);
+    const heat = room.heats.find((h) => h.state === 'live');
+    const keep = heat ? heat.keep : keepOf(room.size, a.length);
     const roundMs = room.drum.roundMin * 60_000;
     if (left != null && keep > 0 && a.length > keep && a.length >= 3 && left <= Math.min(5 * 60_000, roundMs * 0.3)) {
       const A = a[keep - 1]!,
@@ -166,8 +150,8 @@ export class Brain {
   }
 }
 
-/** how many go through from a round of `n` in a field of `size` (the field halves) */
+/** how many go through from a table of `n` in a field of `size`: a final has one winner, a heat sends its top two */
 export function keepOf(size: number, n: number) {
   if (n <= 1 || size <= 1) return 0;
-  return Math.max(1, Math.ceil(Math.min(n, size) / 2));
+  return size <= 4 ? 1 : 2;
 }

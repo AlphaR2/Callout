@@ -6,10 +6,12 @@ import { useEffect, useMemo } from 'react';
 import { createStore, useStore, type StoreApi } from 'zustand';
 import {
   liveUrl,
+  LIVE_CLOSE,
   serverMessage,
   type AccountState,
   type ClockState,
   type Cue,
+  type DirectorState,
   type LiveCommand,
   type LiveCommandName,
   type LiveRole,
@@ -20,10 +22,11 @@ import {
 } from '@earnduel/contract';
 import { API_URL } from './api';
 
-export type LiveStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'unavailable';
+export type LiveStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'unavailable' | 'closed';
 
 export interface LiveState {
   status: LiveStatus;
+  closeReason: string | null;
   role: LiveRole | null;
   seat: string | null;
   /** server time minus this browser's time, in ms */
@@ -34,6 +37,8 @@ export interface LiveState {
   standings: StandingsState | null;
   account: AccountState | null;
   cues: Cue[];
+  /** the server director's state (host and stage) */
+  director: DirectorState | null;
   notices: Notice[];
   seq: number;
 }
@@ -48,6 +53,7 @@ export interface LiveHandle {
 
 const empty = (): LiveState => ({
   status: 'idle',
+  closeReason: null,
   role: null,
   seat: null,
   offset: 0,
@@ -57,6 +63,7 @@ const empty = (): LiveState => ({
   standings: null,
   account: null,
   cues: [],
+  director: null,
   notices: [],
   seq: 0,
 });
@@ -121,6 +128,8 @@ export function connectLive(roomId: string, token: string): LiveHandle {
           markets,
           standings: m.snapshot.standings,
           account: m.snapshot.account,
+          cues: m.snapshot.cues,
+          director: m.snapshot.director,
         });
       } else if (m.t === 'ack') {
         const p = pending.get(m.id);
@@ -154,7 +163,11 @@ export function connectLive(roomId: string, token: string): LiveHandle {
             store.setState({ ...base, account: m.data });
             break;
           case 'cues':
-            store.setState({ ...base, cues: [...s.cues.slice(-49), m.data] });
+            store.setState({
+              ...base,
+              cues: [...s.cues.slice(-79), m.data],
+              ...(m.data.kind === 'director' ? { director: m.data.data } : {}),
+            });
             break;
           case 'notice':
             store.setState({ ...base, notices: [...s.notices.slice(-49), m.data] });
@@ -162,7 +175,7 @@ export function connectLive(roomId: string, token: string): LiveHandle {
         }
       }
     };
-    ws.onclose = () => {
+    ws.onclose = (event) => {
       if (ping) clearInterval(ping);
       ping = null;
       for (const [, p] of pending) {
@@ -171,6 +184,28 @@ export function connectLive(roomId: string, token: string): LiveHandle {
       }
       pending.clear();
       if (closed) return;
+      if (
+        [
+          LIVE_CLOSE.badToken,
+          LIVE_CLOSE.forbidden,
+          LIVE_CLOSE.noRoom,
+          LIVE_CLOSE.badMessage,
+          LIVE_CLOSE.replaced,
+          LIVE_CLOSE.over,
+        ].some((code) => code === event.code)
+      ) {
+        closed = true;
+        store.setState({
+          status: 'closed',
+          closeReason:
+            event.code === LIVE_CLOSE.replaced
+              ? 'This seat was opened elsewhere. Continue in the other tab or device, or reload here to take it back.'
+              : event.code === LIVE_CLOSE.over
+                ? 'The show is over.'
+                : 'This connection was closed. Reopen your pass to check access.',
+        });
+        return;
+      }
       // a server that never accepted the socket does not speak the live protocol yet: stop and let the page use REST
       if (!everOpened && attempts >= 2) {
         // keep trying, slowly: the page works over REST meanwhile and connects as soon as the server answers

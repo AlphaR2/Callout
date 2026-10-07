@@ -75,12 +75,22 @@ export function SeatCamera({
       onError={(e) => toast.error('Video problem', e.message)}
       className="contents"
     >
-      {frame(<Inside name={name} seat={seat} onAir={onAir} />)}
+      {frame(<Inside hostIdentity={grant.data.hostIdentity} name={name} seat={seat} onAir={onAir} />)}
     </LiveKitRoom>
   );
 }
 
-function Inside({ name, seat, onAir }: { name: string; seat: string | null; onAir: boolean }) {
+function Inside({
+  hostIdentity,
+  name,
+  seat,
+  onAir,
+}: {
+  hostIdentity: string;
+  name: string;
+  seat: string | null;
+  onAir: boolean;
+}) {
   const { localParticipant, cameraTrack } = useLocalParticipant();
   const cam = useTrackToggle({ source: Track.Source.Camera });
   const mic = useTrackToggle({ source: Track.Source.Microphone });
@@ -195,7 +205,10 @@ function Inside({ name, seat, onAir }: { name: string; seat: string | null; onAi
             block
             disabled={!msg.trim()}
             onClick={async () => {
-              await send(encode({ kind: 'message', text: msg.trim().slice(0, 280) }), { reliable: true });
+              await send(encode({ kind: 'message', text: msg.trim().slice(0, 280) }), {
+                reliable: true,
+                destinationIdentities: [hostIdentity],
+              });
               toast.ok('Sent to the host');
               setMsg('');
               setMsgOpen(false);

@@ -1,5 +1,5 @@
 // Fixed scenes for the tests: the same room at known moments. Names are the rehearsal traders the fixtures use.
-import type { ClockState } from '@earnduel/contract';
+import type { ClockState, Cue } from '@earnduel/contract';
 import type { StageInput, StageSeat } from '../src/types';
 
 export const T0 = Date.UTC(2026, 9, 10, 18, 0, 0);
@@ -47,11 +47,18 @@ export function clock(
     paused: o.paused ?? false,
     leftMs: o.leftMs ?? null,
     awaitingHost: o.awaitingHost ?? false,
+    next: o.next ?? null,
     now: o.now ?? T0,
   };
 }
 export function scene(
-  o: Partial<StageInput> & { n?: number; nets?: number[]; state?: StageInput['room']['state']; size?: number },
+  o: Partial<StageInput> & {
+    n?: number;
+    nets?: number[];
+    state?: StageInput['room']['state'];
+    size?: number;
+    heats?: StageInput['room']['heats'];
+  },
 ): StageInput {
   return {
     now: o.now ?? T0 + 12 * 60_000,
@@ -62,10 +69,31 @@ export function scene(
       drum: { roundMin: 30, breakMin: 5, preshowMin: 5 },
       state: o.state ?? 'live',
       sponsor: null,
+      place: null,
+      heats: o.heats ?? [],
     },
     clock: o.clock === undefined ? clock('round') : o.clock,
     seats: o.seats ?? seats(o.n ?? 4, o.nets),
     cues: o.cues ?? [],
+    director: o.director ?? null,
     pin: o.pin ?? null,
   };
+}
+
+/** a server cue, as the director sends it */
+export function cueOf<K extends Cue['kind']>(
+  kind: K,
+  layer: Cue['layer'],
+  data: Extract<Cue, { kind: K }>['data'],
+  o: { at?: number; seat?: string | null; holdMs?: number | null } = {},
+): Cue {
+  return {
+    id: kind + (o.at ?? T0),
+    kind,
+    layer,
+    at: o.at ?? T0,
+    seat: o.seat ?? null,
+    holdMs: o.holdMs === undefined ? 8_000 : o.holdMs,
+    data,
+  } as Cue;
 }

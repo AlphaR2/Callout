@@ -229,9 +229,12 @@ export function scorebug(ctx: Ctx, input: StageInput, label: string) {
   fillRR(ctx, { x: r.x + 10, y: r.y + 10, w: 76, h: 76 }, 14, C.volt);
   mark(ctx, r.x + 16, r.y + 16, 64);
   const c = input.clock;
-  const left = c ? (c.paused ? (c.leftMs ?? 0) : c.endsAt ? c.endsAt - input.now : null) : null;
+  const counting = !!c && (c.segment.kind === 'round' || c.segment.kind === 'pre' || c.segment.kind === 'break');
+  const left = counting ? (c!.paused ? (c!.leftMs ?? 0) : c!.endsAt ? c!.endsAt - input.now : null) : null;
+  const shown =
+    c?.segment.kind === 'result' || input.room.state === 'ended' ? 'FINAL' : left == null ? '--:--' : clockText(left);
   text(ctx, label, r.x + 108, r.y + 38, 'label', 16, C.signal, { max: 300 });
-  text(ctx, left == null ? '--:--' : clockText(left), r.x + 106, r.y + 82, 'big', 40, c?.paused ? C.amber : C.paper);
+  text(ctx, shown, r.x + 106, r.y + 82, 'big', 40, c?.paused ? C.amber : C.paper);
   const lead = [...input.seats].filter((s) => s.rank === 1)[0];
   if (lead) {
     text(ctx, 'LEADER', r.x + r.w - 20, r.y + 38, 'label', 14, C.ink500, { align: 'right' });
@@ -245,12 +248,13 @@ export function bug(ctx: Ctx, input: StageInput) {
   mark(ctx, x - 230, 52, 44);
   text(ctx, 'EARNDUEL', x - 176, 76, 'head', 24, C.paper);
   const live = input.room.state === 'live' || input.room.state === 'break';
+  const over = input.room.state === 'ended' || input.room.state === 'closed';
   ctx.beginPath();
   ctx.arc(x - 172, 96, 6, 0, Math.PI * 2);
   ctx.fillStyle = live ? C.short : C.ink500;
   ctx.fill();
-  text(ctx, live ? 'LIVE' : 'SOON', x - 160, 102, 'label', 15, live ? C.paper : C.ink300);
-  if (input.room.play === 'paper') text(ctx, 'PAPER MONEY', x, 102, 'label', 15, C.amber, { align: 'right' });
+  text(ctx, live ? 'LIVE' : over ? 'ENDED' : 'SOON', x - 160, 102, 'label', 15, live ? C.paper : C.ink300);
+  if (input.room.play === 'paper') text(ctx, 'PAPER MONEY', x, 126, 'label', 15, C.amber, { align: 'right' });
 }
 
 /** the standings along the foot during a round: rank, name, realised */
@@ -276,9 +280,13 @@ export function ticker(ctx: Ctx, input: StageInput) {
   }
 }
 
-/** a director alert dropping in from the top (cue kind "alert"), for about four seconds */
-export function alert(ctx: Ctx, a: { title: string; text: string; tone: string; at: number }, now: number) {
-  const life = 4_200,
+/** an alert dropping in from the top for its hold (about four seconds) */
+export function alert(
+  ctx: Ctx,
+  a: { title: string; text: string; tone: string; at: number; holdMs: number },
+  now: number,
+) {
+  const life = a.holdMs,
     t = now - a.at;
   if (t < 0 || t > life) return;
   const inT = easePunch(since(now, a.at, M.punch + 120)),
@@ -295,17 +303,26 @@ export function alert(ctx: Ctx, a: { title: string; text: string; tone: string; 
   ctx.restore();
 }
 
-/** a lower third for one seat (the spotlight) */
-export function lowerThird(ctx: Ctx, s: StageSeat, at: number, now: number) {
-  const t = easeEnter(since(now, at + 300, M.enter));
-  const r = { x: 576 - (1 - t) * 60, y: 760, w: 760, h: 112 };
+/** a lower third in the bottom band (it takes the ticker's place while it is up, so it never covers a camera) */
+export function lowerThird(
+  ctx: Ctx,
+  l: { kicker: string; name: string; line: string | null; net: number | null },
+  at: number,
+  now: number,
+) {
+  const t = easeEnter(since(now, at, M.enter));
+  const y = 964;
   ctx.save();
+  ctx.fillStyle = alpha(C.ink900, 0.98);
+  ctx.fillRect(0, y, W, 116);
+  ctx.fillStyle = C.volt;
+  ctx.fillRect(0, y, W * t, 4);
   ctx.globalAlpha *= t;
-  fillRR(ctx, r, 18, alpha(C.ink900, 0.96), C.ink700);
-  fillRR(ctx, { x: r.x, y: r.y, w: 10, h: r.h }, 5, C.volt);
-  text(ctx, s.rank === 1 ? 'THE NEW LEADER' : `RANK ${s.rank ?? '—'}`, r.x + 36, r.y + 40, 'label', 16, C.volt);
-  text(ctx, s.name, r.x + 36, r.y + 86, 'head', 38, C.paper, { max: 420 });
-  text(ctx, money(s.net), r.x + r.w - 32, r.y + 86, 'big', 40, tone(s.net), { align: 'right' });
+  const x = 64 + (1 - t) * 40;
+  text(ctx, l.kicker, x, y + 42, 'label', 16, C.volt, { max: 520 });
+  text(ctx, l.name, x, y + 90, 'head', 36, C.paper, { max: 900 });
+  if (l.line) text(ctx, l.line, 1000, y + 82, 'body', 26, C.ink300, { max: l.net == null ? 856 : 560 });
+  if (l.net != null) text(ctx, money(l.net), 1856, y + 88, 'big', 40, tone(l.net), { align: 'right' });
   ctx.restore();
 }
 
@@ -313,13 +330,13 @@ export function lowerThird(ctx: Ctx, s: StageSeat, at: number, now: number) {
 export function soon(ctx: Ctx, input: StageInput, a: number) {
   ctx.save();
   ctx.globalAlpha *= a;
-  const plan = showPlan(input.room.size, input.room.drum);
+  const plan = planOf(input);
   mark(ctx, 960 - 90, 230, 180);
   text(ctx, 'STARTING SOON', 960, 520, 'display', 120, C.paper, { align: 'center' });
   text(ctx, `EarnDuel · ${input.room.name}`, 960, 590, 'label', 26, C.signal, { align: 'center', max: 1500 });
   text(
     ctx,
-    `${plan.rounds[0]!.name} · ${input.room.size === 1 ? 'SOLO' : input.room.size + ' TRADERS'} · ${plan.totalMin} MIN SHOW`,
+    `${input.room.size === 1 ? 'SOLO' : input.room.size + ' TRADERS'} · ${plan.rounds.length} ROUND${plan.rounds.length === 1 ? '' : 'S'} · ${plan.totalMin} MIN SHOW`,
     960,
     650,
     'label',
@@ -332,7 +349,12 @@ export function soon(ctx: Ctx, input: StageInput, a: number) {
   ctx.restore();
 }
 
-/** a title plate for the walk-in and the bell's companion */
+/** the run of show from the room's heats (or the bracket the server will build) */
+export function planOf(input: StageInput) {
+  return showPlan(input.room.size, input.room.drum);
+}
+
+/** a title plate for the walk-in and the opening title */
 export function plate(ctx: Ctx, r: Rect, kicker: string, title: string, meta: string, a: number) {
   ctx.save();
   ctx.globalAlpha *= a;
@@ -352,7 +374,7 @@ export function lineup(ctx: Ctx, input: StageInput, a: number) {
   const z = STAGE,
     n = input.seats.length,
     cols = n <= 8 ? 4 : 8,
-    rows = Math.ceil(n / cols);
+    rows = Math.max(1, Math.ceil(n / cols));
   text(ctx, 'THE FIELD', z.x, z.y + 30, 'label', 22, C.signal);
   text(ctx, input.room.name, z.x, z.y + 92, 'head', 54, C.paper, { max: 1600 });
   const top = z.y + 130,
@@ -366,65 +388,134 @@ export function lineup(ctx: Ctx, input: StageInput, a: number) {
   ctx.restore();
 }
 
-export function bracket(ctx: Ctx, input: StageInput, a: number) {
+/** the path to the final: a column per stage (heats, semi-finals, the final), each heat with the names drawn into it */
+export function bracket(ctx: Ctx, input: StageInput, a: number, next: string | null = null) {
   ctx.save();
   ctx.globalAlpha *= a;
-  const plan = showPlan(input.room.size, input.room.drum);
   const z = STAGE;
-  text(ctx, 'THE PATH TO THE FINAL', z.x, z.y + 30, 'label', 22, C.signal);
-  const cols = plan.rounds.length,
-    colW = Math.min(420, (z.w - 40 * (cols - 1)) / cols);
-  const ranked = input.seats.filter((s) => s.rank != null).sort((x, y) => (x.rank ?? 99) - (y.rank ?? 99));
-  const names = (ranked.length ? ranked : input.seats).map((s) => firstName(s.name));
-  plan.rounds.forEach((r, i) => {
-    const x = z.x + i * (colW + 40);
-    text(ctx, r.name, x, z.y + 92, 'head', 30, i === cols - 1 ? C.volt : C.paper, { max: colW });
-    text(ctx, `${r.seats} → ${r.keep} · ${r.min} MIN`, x, z.y + 126, 'label', 16, C.ink300);
-    const slots = Math.min(r.seats, 8),
-      sh = Math.min(64, (z.h - 170) / slots - 12);
-    for (let k = 0; k < slots; k++) {
-      const y = z.y + 160 + k * (sh + 12) + ((z.h - 170 - slots * (sh + 12)) / 2) * (i > 0 ? 1 : 0);
-      const known = i === 0 ? names[k] : null; // later rounds fill in as the show decides them, never guessed
-      fillRR(ctx, { x, y, w: colW, h: sh }, 12, C.ink900, known ? C.ink700 : alpha(C.ink700, 0.5));
-      text(ctx, known ?? '—', x + 20, y + sh / 2 + 10, 'name', 24, known ? C.paper : C.ink500, { max: colW - 40 });
-    }
+  text(
+    ctx,
+    next ? `THE BREAK · NEXT: ${next.toUpperCase()}` : 'THE PATH TO THE FINAL',
+    z.x,
+    z.y + 30,
+    'label',
+    22,
+    C.signal,
+  );
+  const heats = input.room.heats.length
+    ? input.room.heats
+    : planOf(input).rounds.map((r) => ({
+        id: r.title,
+        stage: r.stage,
+        title: r.title,
+        seats: [] as string[],
+        state: 'waiting' as const,
+        through: [] as string[],
+        keep: r.keep,
+      }));
+  const stages = (['heat', 'semi', 'final'] as const)
+    .map((st) => heats.filter((h) => h.stage === st))
+    .filter((c) => c.length);
+  const colW = Math.min(520, (z.w - 48 * (stages.length - 1)) / stages.length);
+  const name = (code: string) => firstName(input.seats.find((s) => s.code === code)?.name ?? code);
+  stages.forEach((col, ci) => {
+    const x = z.x + ci * (colW + 48);
+    const cardH = Math.min(300, (z.h - 90 - 24 * (col.length - 1)) / col.length);
+    col.forEach((h, hi) => {
+      const y = z.y + 70 + hi * (cardH + 24) + (z.h - 90 - col.length * (cardH + 24) + 24) / 2;
+      const on = h.state === 'live';
+      fillRR(ctx, { x, y, w: colW, h: cardH }, 16, on ? alpha(C.volt, 0.08) : C.ink900, on ? C.volt : C.ink700);
+      text(ctx, h.title.toUpperCase(), x + 24, y + 44, 'head', 26, h.stage === 'final' ? C.volt : C.paper, {
+        max: colW - 160,
+      });
+      text(
+        ctx,
+        h.state === 'done' ? 'DONE' : on ? 'LIVE' : `TOP ${h.keep} THROUGH`,
+        x + colW - 24,
+        y + 40,
+        'label',
+        15,
+        on ? C.volt : C.ink300,
+        { align: 'right' },
+      );
+      const rows = Math.max(1, Math.min(4, h.seats.length || 4)),
+        rh = (cardH - 70) / rows;
+      for (let k = 0; k < rows; k++) {
+        const code = h.seats[k];
+        const through = code ? h.through.includes(code) : false;
+        text(
+          ctx,
+          code ? name(code) : '—',
+          x + 24,
+          y + 70 + rh * k + rh / 2 + 9,
+          'name',
+          24,
+          code ? (through ? C.long : C.paper) : C.ink500,
+          { max: colW - 80 },
+        );
+        if (through)
+          text(ctx, 'THROUGH', x + colW - 24, y + 70 + rh * k + rh / 2 + 7, 'label', 14, C.long, { align: 'right' });
+      }
+    });
   });
   ctx.restore();
 }
 
-export function board(ctx: Ctx, input: StageInput, a: number, title = 'STANDINGS') {
+export interface BoardRow {
+  rank: number;
+  name: string;
+  net: number;
+  open?: number;
+  through?: boolean;
+  out?: boolean;
+  locked?: boolean;
+}
+/** standings or a result: ranked by realised profit after fees; open P&L shown, never ranked */
+export function board(ctx: Ctx, rows: BoardRow[], title: string, a: number, result = false) {
   ctx.save();
   ctx.globalAlpha *= a;
   const z = STAGE;
-  text(ctx, title, z.x, z.y + 30, 'label', 22, C.signal);
-  text(ctx, 'Ranked by realised profit after fees · open P&L shown, never ranked', z.x, z.y + 70, 'body', 24, C.ink300);
-  const rows = input.seats.filter((s) => s.rank != null).sort((x, y) => (x.rank ?? 99) - (y.rank ?? 99));
-  const list = rows.length ? rows : input.seats;
+  text(ctx, title, z.x, z.y + 30, 'label', 22, C.signal, { max: z.w });
+  text(
+    ctx,
+    result ? 'The cut: who goes through' : 'Ranked by realised profit after fees · open P&L shown, never ranked',
+    z.x,
+    z.y + 70,
+    'body',
+    24,
+    C.ink300,
+  );
+  const list = rows.slice(0, 8);
   const rh = Math.min(76, (z.h - 120) / Math.max(1, list.length));
-  list.slice(0, 8).forEach((s, i) => {
+  list.forEach((s, i) => {
     const y = z.y + 110 + i * rh;
+    const hi = result ? !!s.through : i === 0;
     fillRR(
       ctx,
       { x: z.x, y, w: z.w, h: rh - 10 },
       14,
-      i === 0 ? alpha(C.volt, 0.1) : C.ink900,
-      i === 0 ? alpha(C.volt, 0.5) : C.ink700,
+      hi ? alpha(result ? C.long : C.volt, 0.1) : C.ink900,
+      hi ? alpha(result ? C.long : C.volt, 0.5) : C.ink700,
     );
-    text(ctx, s.rank != null ? String(s.rank) : '—', z.x + 36, y + rh / 2 + 8, 'big', 32, i === 0 ? C.volt : C.ink300);
+    text(ctx, String(s.rank), z.x + 36, y + rh / 2 + 8, 'big', 32, hi ? (result ? C.long : C.volt) : C.ink300);
     text(ctx, s.name, z.x + 120, y + rh / 2 + 8, 'name', 32, s.out ? C.ink500 : C.paper, { max: 760 });
-    if (s.locked) text(ctx, 'LOCKED', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
-    text(ctx, money(s.open), z.x + z.w - 330, y + rh / 2 + 8, 'value', 26, C.ink300, { align: 'right' });
+    if (result && s.through) text(ctx, 'THROUGH', z.x + 900, y + rh / 2 + 6, 'label', 18, C.long);
+    else if (s.locked) text(ctx, 'LOCKED', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
+    if (s.open != null && !result)
+      text(ctx, money(s.open), z.x + z.w - 330, y + rh / 2 + 8, 'value', 26, C.ink300, { align: 'right' });
     text(ctx, money(s.net), z.x + z.w - 36, y + rh / 2 + 8, 'big', 34, tone(s.net), { align: 'right' });
   });
+  if (!list.length) text(ctx, 'The standings appear at the first bell.', z.x, z.y + 160, 'body', 28, C.ink500);
   ctx.restore();
 }
 
-export function bell(ctx: Ctx, input: StageInput, a: number) {
+/** the bell: the count to the bell (pre-show), or TRADE as a round starts, with the round's name */
+export function bell(ctx: Ctx, input: StageInput, a: number, label: string | null, endsAt: number | null) {
   const g = geometry('bell', input.seats.length);
   const cd = g.zones.CD!;
   const c = input.clock;
   const go = c?.segment.kind === 'round';
-  const left = c?.endsAt ? c.endsAt - input.now : 0;
+  const left = endsAt != null && !go ? endsAt - input.now : c?.endsAt && !go ? c.endsAt - input.now : 0;
   const digit = go ? 'TRADE' : String(Math.max(1, Math.ceil(left / 1000)));
   const beat = go ? since(input.now, c?.startedAt ?? input.now, M.punch + 200) : 1 - (left % 1000) / 1000;
   ctx.save();
@@ -433,6 +524,8 @@ export function bell(ctx: Ctx, input: StageInput, a: number) {
   ctx.arc(cd.x + cd.w / 2, cd.y + cd.h / 2, 300, 0, Math.PI * 2);
   ctx.fillStyle = alpha(go ? C.volt : C.signal, 0.08);
   ctx.fill();
+  if (label)
+    text(ctx, label.toUpperCase(), cd.x + cd.w / 2, cd.y + 70, 'label', 26, C.signal, { align: 'center', max: cd.w });
   const s = 0.8 + 0.2 * easePunch(Math.min(1, beat * 1.6));
   ctx.translate(cd.x + cd.w / 2, cd.y + cd.h / 2);
   ctx.scale(s, s);
@@ -440,21 +533,33 @@ export function bell(ctx: Ctx, input: StageInput, a: number) {
   ctx.restore();
 }
 
-export function champion(ctx: Ctx, input: StageInput, a: number, at: number) {
-  const g = geometry('champ', 1);
-  const hero = g.zones.HERO!;
-  const win = input.seats.filter((s) => s.rank === 1)[0] ?? null;
+/** time: a round is over (its result follows) */
+export function timeCard(ctx: Ctx, label: string, a: number) {
   ctx.save();
   ctx.globalAlpha *= a;
-  const t = easeEnter(since(input.now, at, M.enter * 2));
-  text(ctx, input.room.state === 'ended' ? 'THE RESULT' : 'THE STANDINGS', hero.x, hero.y + 60, 'label', 24, C.signal);
+  text(ctx, 'TIME', 960, 560, 'display', 260, C.paper, { align: 'center' });
+  text(ctx, `${label.toUpperCase()} IS OVER`, 960, 650, 'label', 28, C.signal, { align: 'center' });
+  ctx.restore();
+}
+
+export function champion(
+  ctx: Ctx,
+  win: { name: string; net: number } | null,
+  a: number,
+  at: number,
+  now: number,
+  ended: boolean,
+) {
+  const hero = geometry('champ', 1).zones.HERO!;
+  ctx.save();
+  ctx.globalAlpha *= a;
+  const t = easeEnter(since(now, at, M.enter * 2));
+  text(ctx, ended ? 'THE RESULT' : 'THE STANDINGS', hero.x, hero.y + 60, 'label', 24, C.signal);
   if (win) {
     text(ctx, 'CHAMPION', hero.x - 6, hero.y + 240 + (1 - t) * 40, 'display', 150, C.volt);
     text(ctx, win.name, hero.x, hero.y + 340, 'head', 64, C.paper, { max: hero.w });
     text(ctx, money(win.net), hero.x, hero.y + 440, 'big', 72, tone(win.net));
     text(ctx, 'REALISED PROFIT AFTER FEES', hero.x, hero.y + 486, 'label', 20, C.ink300);
-  } else {
-    text(ctx, 'The final standings', hero.x, hero.y + 240, 'head', 64, C.paper);
-  }
+  } else text(ctx, 'The final standings', hero.x, hero.y + 240, 'head', 64, C.paper);
   ctx.restore();
 }

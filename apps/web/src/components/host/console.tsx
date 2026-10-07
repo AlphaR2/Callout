@@ -1,15 +1,17 @@
 'use client';
+import type { Room } from '@earnduel/contract';
 // The host's console during the show: where it is, the clock, the bell and pause (live socket), the standings, who is
 // in, and what happened. Before the doors it sends the host to the passes; at the end it shows the result.
 import { Pause, Play, Radio, Square } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityFeed, describe, useRoomEvents } from '@/components/show/activity';
 import { Countdown } from '@/components/show/countdown';
 import { RunOfShow } from '@/components/show/run-of-show';
 import { StandingsBoard } from '@/components/show/standings-board';
 import { HostVideoRoom, SeatGrid } from '@/components/video/seat-grid';
+import { BroadcastPanel } from './broadcast-panel';
 import { Director } from './director';
 import { VenueBoard } from './venue-board';
 import { Button } from '@/components/ui/button';
@@ -73,7 +75,7 @@ function LiveConsole() {
   const liveOpen = live.status === 'open';
   const players = room.seats.filter((s) => s.role === 'player');
 
-  async function cmd(name: 'pause' | 'resume' | 'ring', label: string) {
+  async function cmd(name: 'pause' | 'resume', label: string) {
     setBusy(name);
     try {
       await send(name, {});
@@ -83,6 +85,31 @@ function LiveConsole() {
       setBusy(null);
     }
   }
+  /** the bell: the first heat at the start, and each next heat after a break (the same room service as the socket) */
+  async function ring() {
+    setBusy('ring');
+    try {
+      const out = await data(api.ring({ params: { id: room.id }, body: {}, extraHeaders: bearer(token) }), 200);
+      put(out.room);
+      toast.ok(next ? `The bell · ${next.label}` : 'The bell');
+    } catch (e) {
+      toast.error('Could not ring the bell', messageOf(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+  /* what the server tells the host (a seat left, dropped, locked, is back): said once, as it happens */
+  const told = useRef(0);
+  useEffect(() => {
+    const fresh = live.notices.slice(told.current);
+    told.current = live.notices.length;
+    for (const n of fresh) {
+      if (/left|dropped|locked/.test(n.kind)) toast.error(n.text);
+      else toast.info(n.text);
+    }
+  }, [live.notices]);
+  const next = live.clock?.next ?? null;
+
   async function end() {
     setBusy('end');
     try {
@@ -143,14 +170,8 @@ function LiveConsole() {
               <RunOfShow plan={pos.plan} {...(pos.at ? { at: pos.at } : {})} compact />
               <div className="flex flex-wrap items-center gap-2">
                 {pos.awaitingHost ? (
-                  <Button
-                    variant="primary"
-                    size="lg"
-                    loading={busy === 'ring'}
-                    disabled={!liveOpen}
-                    onClick={() => cmd('ring', 'ring the bell')}
-                  >
-                    <Radio className="size-4" aria-hidden /> Ring the bell
+                  <Button variant="primary" size="lg" loading={busy === 'ring'} onClick={ring}>
+                    <Radio className="size-4" aria-hidden /> Ring the bell{next ? ` · ${next.label}` : ''}
                   </Button>
                 ) : pos.paused ? (
                   <Button
@@ -197,6 +218,7 @@ function LiveConsole() {
           </div>
 
           <aside className="flex flex-col gap-6">
+            <BroadcastPanel room={room} token={token} />
             <Card className="p-5" label="Seats">
               <Eyebrow tone="muted" className="mb-3">
                 In the show · {players.filter((s) => s.state === 'live').length}
@@ -209,27 +231,7 @@ function LiveConsole() {
                       <span className="font-mono text-[12px] text-ink-500">{s.code}</span>
                       <span className="truncate">{s.name}</span>
                     </span>
-                    <Pill
-                      tone={
-                        s.state === 'live'
-                          ? 'long'
-                          : s.state === 'left'
-                            ? 'short'
-                            : s.state === 'out'
-                              ? 'neutral'
-                              : s.state === 'hold'
-                                ? 'amber'
-                                : 'signal'
-                      }
-                    >
-                      {s.state === 'live'
-                        ? 'In'
-                        : s.state === 'left'
-                          ? 'Left'
-                          : s.state === 'hold'
-                            ? 'Dropped'
-                            : s.state}
-                    </Pill>
+                    <SeatState seat={s} />
                   </li>
                 ))}
               </ul>
@@ -336,4 +338,26 @@ function Result() {
       </main>
     </div>
   );
+}
+
+/** a seat's place in the show, with its video connection as LiveKit reports it */
+function SeatState({ seat }: { seat: Room['seats'][number] }) {
+  const m = seat.media?.state;
+  if (seat.state === 'left') return <Pill tone="short">Left</Pill>;
+  if (seat.state === 'out') return <Pill>Out</Pill>;
+  if (m === 'dropped')
+    return (
+      <Pill tone="amber" dot>
+        Dropped
+      </Pill>
+    );
+  if (m === 'left') return <Pill tone="amber">Video off</Pill>;
+  if (seat.state === 'live')
+    return (
+      <Pill tone="long" dot>
+        {m === 'on' ? 'On camera' : 'In'}
+      </Pill>
+    );
+  if (seat.state === 'through') return <Pill tone="long">Through</Pill>;
+  return <Pill tone="signal">{seat.state === 'ready' ? 'Ready' : 'Waiting'}</Pill>;
 }

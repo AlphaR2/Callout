@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, Codeindeed/framework-port, Codeindeed/track-a, Codeindeed/track-b]
   pull_request:
 
 concurrency:
