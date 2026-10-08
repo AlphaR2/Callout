@@ -139,7 +139,7 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
       <ChartToolbar tf={tf} onTf={setTf} last={candles.at(-1) ?? null} />
       <div className="h-[340px] overflow-hidden rounded-card border border-ink-700 bg-ink-950 lg:h-[420px]">
         {market ? (
-          <PriceChart candles={candles} trades={trades} label={`${market.sym} price chart`} />
+          <PriceChart key={market.sym} candles={candles} trades={trades} label={`${market.sym} price chart`} />
         ) : (
           <Skeleton className="size-full rounded-none" />
         )}

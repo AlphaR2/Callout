@@ -43,6 +43,7 @@ export function PriceChart({ candles, trades, label }: { candles: Candle[]; trad
     };
   }, []);
 
+  const fitted = useRef(false);
   useEffect(() => {
     series.current?.setData(
       candles.map((k) => ({
@@ -53,6 +54,11 @@ export function PriceChart({ candles, trades, label }: { candles: Candle[]; trad
         close: k.c,
       })),
     );
+    /* the first candles of a market frame the chart (its price range and time span are not the last market's) */
+    if (candles.length && !fitted.current) {
+      chart.current?.timeScale().fitContent();
+      fitted.current = true;
+    }
   }, [candles]);
 
   /* each open trade's entry, stop, take and liquidation price, drawn on the chart */
@@ -71,5 +77,14 @@ export function PriceChart({ candles, trades, label }: { candles: Candle[]; trad
     }
   }, [trades]);
 
-  return <div ref={box} role="img" aria-label={label} className="h-full min-h-[260px] w-full" />;
+  return (
+    <div className="relative size-full">
+      <div ref={box} role="img" aria-label={label} className="h-full min-h-[260px] w-full" />
+      {!candles.length && (
+        <span className="ed-label-mono pointer-events-none absolute inset-0 grid place-items-center text-ink-500">
+          Waiting for this market’s prices…
+        </span>
+      )}
+    </div>
+  );
 }
