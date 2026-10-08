@@ -1,6 +1,7 @@
 'use client';
 // The broadcast: the server composes the program (LiveKit Egress renders the stage page) and sends it to the watch page
-// (HLS), to an MP4 recording and to up to three streaming services (RTMP). Stream keys go to the server and never come
+// (HLS), to an MP4 recording and to up to three streaming services (RTMP). It starts by itself when the host goes live
+// (the doors open): this panel shows how it is doing, and offers a restart. Stream keys go to the server and never come
 // back whole. Then the recordings, each with a download link that works for an hour.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Radio, Square, Trash2 } from 'lucide-react';
@@ -42,6 +43,8 @@ export function BroadcastPanel({ room, token }: { room: Room; token: string }) {
   const b = q.data;
   const st = STATE[b?.state ?? 'off'];
   const on = b && ['starting', 'live'].includes(b.state);
+  /* once the doors are open it should be on air: when it is not (it failed, or was stopped), the host may start it again */
+  const canStart = !!b && ['off', 'failed'].includes(b.state) && ['doors', 'live', 'break'].includes(room.state);
 
   async function stop() {
     setBusy(true);
@@ -72,10 +75,22 @@ export function BroadcastPanel({ room, token }: { room: Room; token: string }) {
         <p className="text-[14px] text-ink-300">Broadcasting is not set up on this server.</p>
       ) : (
         <>
-          {b && (
+          {b && b.state === 'off' && !canStart && room.state === 'draft' && (
+            <p className="text-[14px] text-ink-300">
+              {b.armed ? 'Your streaming services are saved.' : 'Nothing to set up.'} The broadcast, the watch page and
+              the recording start by themselves when you go live.
+            </p>
+          )}
+          {b && (b.state !== 'off' || b.outputs.hls || b.outputs.mp4) && (
             <ul className="flex flex-col gap-1 text-[14px] text-ink-300">
               <li>Watch page: {b.outputs.hls ? (b.hls ? 'streaming' : 'on, starting') : 'off'}</li>
               <li>Recording: {b.outputs.mp4 ? 'on' : 'off'}</li>
+              {b.state === 'starting' && (
+                <li className="text-[13px] text-ink-500">
+                  LiveKit: {b.egress?.status ?? 'asked'} · stage page:{' '}
+                  {b.stage ? `${b.stage.phase}${b.stage.note ? ` (${b.stage.note})` : ''}` : 'not heard from yet'}
+                </li>
+              )}
               {b.outputs.rtmp.map((r) => (
                 <li key={r} className="truncate font-mono text-[13px]">
                   {r}
@@ -93,14 +108,23 @@ export function BroadcastPanel({ room, token }: { room: Room; token: string }) {
               <Square className="size-4" aria-hidden /> Stop the broadcast
             </Button>
           ) : (
-            <Button variant="primary" onClick={() => setSetup(true)} disabled={b?.state === 'stopping'}>
-              <Radio className="size-4" aria-hidden /> Go on air
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {canStart && (
+                <Button variant="primary" onClick={() => setSetup(true)} disabled={b?.state === 'stopping'}>
+                  <Radio className="size-4" aria-hidden /> {b?.state === 'failed' ? 'Try again' : 'Start the broadcast'}
+                </Button>
+              )}
+              {!canStart && b?.state !== 'stopping' && room.state === 'draft' && (
+                <Button variant="ghost" onClick={() => setSetup(true)}>
+                  <Plus className="size-4" aria-hidden /> Add a streaming service
+                </Button>
+              )}
+            </div>
           )}
         </>
       )}
       <Recordings room={room} token={token} />
-      <StartBroadcast open={setup} onOpenChange={setSetup} room={room} token={token} />
+      <StartBroadcast open={setup} onOpenChange={setSetup} room={room} token={token} now={canStart} />
       <Modal
         open={stopping}
         onOpenChange={setStopping}
@@ -126,11 +150,14 @@ function StartBroadcast({
   onOpenChange,
   room,
   token,
+  now,
 }: {
   open: boolean;
   onOpenChange(o: boolean): void;
   room: Room;
   token: string;
+  /** start at once (the doors are open); otherwise remember the outputs for when the host goes live */
+  now: boolean;
 }) {
   const qc = useQueryClient();
   const [hls, setHls] = useState(true);
@@ -146,11 +173,16 @@ function StartBroadcast({
     setBusy(true);
     try {
       const out = await data(
-        api.broadcastStart({ params: { id: room.id }, body: { rtmp, hls, record }, extraHeaders: bearer(token) }),
+        api.broadcastStart({
+          params: { id: room.id },
+          body: { rtmp, hls, record, ...(now ? {} : { arm: true }) },
+          extraHeaders: bearer(token),
+        }),
         202,
       );
       qc.setQueryData(['broadcast', room.id], out.broadcast);
-      toast.ok('Going on air', 'The broadcast starts in a few seconds.');
+      if (now) toast.ok('Going on air', 'The broadcast starts in a few seconds.');
+      else toast.ok('Saved', 'They start by themselves when you go live.');
       onOpenChange(false);
     } catch (e) {
       setErr(messageOf(e));
@@ -162,15 +194,19 @@ function StartBroadcast({
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      title="Go on air"
-      description="The server broadcasts the program exactly as your preview shows it. Your own connection does not carry it."
+      title={now ? 'Start the broadcast' : 'Streaming services'}
+      description={
+        now
+          ? 'The server broadcasts the program exactly as your preview shows it. Your own connection does not carry it.'
+          : 'Where else the broadcast goes. The watch page and the recording start by themselves when you go live.'
+      }
       actions={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button variant="primary" loading={busy} onClick={go}>
-            Start the broadcast
+            {now ? 'Start the broadcast' : 'Save'}
           </Button>
         </>
       }
@@ -273,7 +309,7 @@ function Check({
   );
 }
 
-function Recordings({ room, token }: { room: Room; token: string }) {
+export function Recordings({ room, token }: { room: Room; token: string }) {
   const q = useQuery({
     queryKey: ['recordings', room.id],
     queryFn: async () =>

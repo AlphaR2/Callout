@@ -11,6 +11,7 @@ import { Eyebrow } from '@/components/ui/eyebrow';
 import { Card, Mark, Pill } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
 import { fieldText, formatName, signedMoney } from '@/lib/format';
+import { Recordings } from './broadcast-panel';
 import { useHostRoom } from './host-room';
 
 export function ResultBar({ children }: { children: ReactNode }) {
@@ -103,6 +104,18 @@ export function Result() {
             </ol>
           </Card>
         ))}
+        {ended && (
+          <Card className="p-5" label="The recording">
+            <Eyebrow tone="muted" className="mb-2">
+              The recording
+            </Eyebrow>
+            <Recordings room={room} token={token} />
+            <p className="text-[13px] text-ink-500">
+              The show as it aired. It appears here about a minute after the show ends, and each link works for an hour
+              (reload this page for a new one).
+            </p>
+          </Card>
+        )}
         <Card className="p-5" label="What happened">
           <Eyebrow tone="muted" className="mb-2">
             What happened

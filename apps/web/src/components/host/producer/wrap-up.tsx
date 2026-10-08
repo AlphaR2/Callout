@@ -1,0 +1,161 @@
+'use client';
+// The end of the show, for the host: what happened (the champion and every round), and the video. The server's recording
+// (LiveKit Egress, the program as it aired) is ready about a minute after the show ends and downloads from here; the
+// host's own copy (the take, recorded in this browser from the doors) saves from here too. The host leaves with Finish.
+import { useQuery } from '@tanstack/react-query';
+import { Download } from 'lucide-react';
+import type { Room } from '@earnduel/contract';
+import { Button } from '@/components/ui/button';
+import { Modal } from '@/components/ui/sheet';
+import { api, bearer, data } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { signedMoney } from '@/lib/format';
+import type { Take } from './take';
+
+const clockOf = (ms: number) => {
+  const m = Math.round(ms / 60_000);
+  return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.max(1, m)} min`;
+};
+
+export function WrapUp({
+  open,
+  room,
+  token,
+  take,
+  onDone,
+}: {
+  open: boolean;
+  room: Room;
+  token: string;
+  take: Take;
+  onDone(): void;
+}) {
+  const H = bearer(token);
+  const recap = useQuery({
+    queryKey: ['recap', room.id],
+    queryFn: async () => (await data(api.recap({ params: { id: room.id }, extraHeaders: H }), 200)).recap,
+    enabled: open,
+    retry: 1,
+  });
+  const bc = useQuery({
+    queryKey: ['broadcast', room.id],
+    queryFn: async () => (await data(api.broadcastGet({ params: { id: room.id }, extraHeaders: H }), 200)).broadcast,
+    enabled: open,
+    refetchInterval: 3_000,
+    retry: 0,
+  });
+  const recs = useQuery({
+    queryKey: ['recordings', room.id],
+    queryFn: async () => (await data(api.recordings({ params: { id: room.id }, extraHeaders: H }), 200)).recordings,
+    enabled: open,
+    refetchInterval: 4_000,
+    retry: 0,
+  });
+  const r = recap.data;
+  const file = (recs.data ?? []).find((x) => x.url && x.endedAt != null) ?? null;
+  const b = bc.data;
+  /* what the server's recording is doing, in words */
+  const serverVideo = file
+    ? null
+    : !b || b.state === 'off'
+      ? (recs.data?.length ?? 0) > 0
+        ? 'Preparing the file…'
+        : b?.outputs.mp4 === false
+          ? 'This show was not recorded on the server.'
+          : 'No server recording was made for this show.'
+      : b.state === 'failed'
+        ? 'The broadcast failed, so there is no server recording.'
+        : 'The program is finishing: the recording is ready about a minute after the show ends.';
+  return (
+    <Modal
+      open={open}
+      onOpenChange={() => undefined}
+      title="The show is over"
+      description={
+        r
+          ? `${r.name} · ${r.traders} trader${r.traders === 1 ? '' : 's'}${r.durationMs ? ` · ${clockOf(r.durationMs)}` : ''}`
+          : 'Gathering the result…'
+      }
+      actions={
+        <Button variant="primary" onClick={onDone} disabled={take.recording}>
+          Finish
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {r?.champion ? (
+          <div className="rounded-card border border-volt/60 p-3">
+            <span className="ed-label-mono text-ink-300">Champion</span>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[20px] font-semibold text-paper">{r.champion.name}</span>
+              <span className="font-mono text-[18px] font-bold text-long">{signedMoney(r.champion.net)}</span>
+            </div>
+          </div>
+        ) : (
+          r && <p className="text-[14px] text-ink-300">No champion: the show ended before a final.</p>
+        )}
+        {r?.rounds.map((rd) => (
+          <div key={rd.heat} className="flex flex-col gap-1">
+            <span className="ed-label-mono text-ink-300">{rd.name}</span>
+            <ol className="flex flex-col divide-y divide-ink-700 rounded-xl border border-ink-700 text-[14px]">
+              {rd.rows.map((x) => (
+                <li key={x.seat} className="flex items-center gap-3 px-3 py-1.5">
+                  <span className="w-5 font-mono text-ink-500">{x.rank}</span>
+                  <span className={cn('min-w-0 flex-1 truncate', x.through ? 'text-paper' : 'text-ink-300')}>
+                    {x.name}
+                  </span>
+                  <span
+                    className={cn(
+                      'font-mono tabular-nums',
+                      x.net > 0 ? 'text-long' : x.net < 0 ? 'text-short' : 'text-ink-300',
+                    )}
+                  >
+                    {signedMoney(x.net)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+
+        <div className="flex flex-col gap-2 border-t border-ink-700 pt-3">
+          <span className="ed-label-mono text-ink-300">The video</span>
+          <div className="flex items-center justify-between gap-3 text-[14px]">
+            <span className="text-ink-300">
+              The show as it aired
+              {file ? ` · ${clockOf(file.durationMs || 60_000)}` : ''}
+            </span>
+            {file ? (
+              <a
+                href={file.url!}
+                download
+                className="inline-flex items-center gap-1.5 font-semibold text-signal hover:underline"
+              >
+                <Download className="size-4" aria-hidden /> Save the video
+              </a>
+            ) : (
+              <span className="text-right text-ink-500">{serverVideo}</span>
+            )}
+          </div>
+          <div className="flex items-center justify-between gap-3 text-[14px]">
+            <span className="text-ink-300">A copy recorded on this computer</span>
+            {take.recording ? (
+              <span className="text-ink-500">Finishing…</span>
+            ) : take.ready ? (
+              <Button size="sm" variant={take.saved ? 'ghost' : 'primary'} onClick={() => take.save(room.name)}>
+                <Download className="size-4" aria-hidden /> {take.saved ? 'Save again' : 'Save my copy'}
+              </Button>
+            ) : (
+              <span className="text-ink-500">
+                {take.supported ? 'No copy was recorded.' : 'This browser cannot record.'}
+              </span>
+            )}
+          </div>
+          <p className="text-[13px] text-ink-500">
+            Keep this window open until you have saved what you want. Finish takes you to the result.
+          </p>
+        </div>
+      </div>
+    </Modal>
+  );
+}

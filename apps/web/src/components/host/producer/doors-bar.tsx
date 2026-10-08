@@ -183,22 +183,6 @@ export function DoorsBar({
         ))}
       </div>
       <div className="act">
-        {room.play === 'paper' && room.state === 'doors' && (
-          <button
-            className="pd-btn ghost"
-            title="Rehearsal: three simulated traders (momentum, fader, scalper) that trade the room's real prices"
-            disabled={busy === 'bots'}
-            onClick={() =>
-              act(
-                'bots',
-                () => data(api.rehearse({ params: { id: room.id }, body: { bots: 3 }, extraHeaders: H }), 201),
-                'ADDED 3 SIMULATED',
-              )
-            }
-          >
-            Add 3 simulated traders
-          </button>
-        )}
         {waiting > 0 && (
           <button
             className="pd-btn"

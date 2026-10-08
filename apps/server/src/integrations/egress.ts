@@ -33,7 +33,15 @@ export interface EgressService {
   ready: boolean;
   start(o: EgressStart): Promise<EgressStarted>;
   stop(egressId: string): Promise<void>;
+  /** what LiveKit says this egress is doing now (null when it cannot be read): the broadcast's truth when a webhook is late */
+  info?(egressId: string): Promise<{
+    status: 'starting' | 'active' | 'ending' | 'complete' | 'failed';
+    error: string | null;
+    files: Array<{ key: string; size: number; durationMs: number; startedAt: number; endedAt: number | null }>;
+  } | null>;
 }
+/* LiveKit's EgressStatus: starting, active, ending, complete, failed, aborted, limit reached */
+const STATUS = ['starting', 'active', 'ending', 'complete', 'failed', 'failed', 'complete'] as const;
 
 export function egressService(env: LivekitSettings, storage: StorageService): EgressService {
   const ready = !!(env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET);
@@ -78,6 +86,26 @@ export function egressService(env: LivekitSettings, storage: StorageService): Eg
     },
     async stop(egressId) {
       await client().stopEgress(egressId);
+    },
+    async info(egressId) {
+      try {
+        const [e] = await client().listEgress({ egressId });
+        return e
+          ? {
+              status: STATUS[e.status] ?? 'starting',
+              error: e.error || null,
+              files: e.fileResults.map((f) => ({
+                key: f.filename,
+                size: Number(f.size),
+                durationMs: Number(f.duration / 1_000_000n),
+                startedAt: Number(f.startedAt / 1_000_000n),
+                endedAt: Number(f.endedAt / 1_000_000n) || null,
+              })),
+            }
+          : null;
+      } catch {
+        return null;
+      }
     },
   };
 }

@@ -238,8 +238,40 @@ export const broadcast = z.object({
   hls: z.string().nullable(),
   error: z.string().nullable(),
   at: z.number(),
+  /** what the stage page (the one Egress records) last said: loaded · connected · recording · error */
+  stage: z
+    .object({
+      phase: z.enum(['loaded', 'connected', 'recording', 'error']),
+      at: z.number(),
+      note: z.string().nullable(),
+    })
+    .nullable()
+    .optional(),
+  /** what LiveKit says its egress is doing (the server asks, so a missing webhook cannot hide it) */
+  egress: z.object({ status: z.string(), at: z.number() }).nullable().optional(),
+  /** outputs chosen before the doors open: the broadcast starts by itself when they open */
+  armed: z.boolean().optional(),
 });
 export type Broadcast = z.infer<typeof broadcast>;
+/** The end-of-show wrap-up the host sees: the result, round by round, and the broadcast and its recordings. */
+export const recap = z.object({
+  name: z.string(),
+  state: z.string(),
+  traders: z.number().int(),
+  durationMs: z.number().nullable(),
+  champion: z.object({ seat: z.string(), name: z.string(), net: z.number() }).nullable(),
+  rounds: z.array(
+    z.object({
+      heat: z.string(),
+      name: z.string(),
+      final: z.boolean(),
+      rows: z.array(
+        z.object({ rank: z.number().int(), seat: z.string(), name: z.string(), net: z.number(), through: z.boolean() }),
+      ),
+    }),
+  ),
+});
+export type Recap = z.infer<typeof recap>;
 export const broadcastStartBody = z.object({
   /** where to stream: e.g. { url: "rtmp://a.rtmp.youtube.com/live2", key: "xxxx-xxxx" }; at most three */
   rtmp: z
@@ -255,6 +287,8 @@ export const broadcastStartBody = z.object({
   hls: z.boolean().optional(),
   /** an MP4 recording (default on) */
   record: z.boolean().optional(),
+  /** only remember these outputs: the broadcast starts by itself when the doors open */
+  arm: z.boolean().optional(),
 });
 export const recording = z.object({
   id: z.string(),
@@ -342,14 +376,6 @@ export const contract = c.router(
       pathParams: roomParams,
       body: empty,
       responses: { 200: z.object({ admitted: z.array(passId) }), ...errors },
-    },
-    rehearse: {
-      method: 'POST',
-      path: '/v1/rooms/:id/rehearse',
-      pathParams: roomParams,
-      body: z.object({ bots: z.number().int().min(1).max(8) }),
-      responses: { 201: z.object({ passes: z.array(pass) }), ...errors },
-      summary: 'Rehearsal: seat simulated traders (momentum, fader, scalper) that trade the room’s real prices.',
     },
     doors: {
       method: 'POST',
@@ -489,6 +515,24 @@ export const contract = c.router(
       pathParams: roomParams,
       body: empty,
       responses: { 202: z.object({ broadcast }), ...errors },
+    },
+    /** The stage page tells the server how far it got (stage capability): the host sees why a broadcast does not start. */
+    broadcastBeacon: {
+      method: 'POST',
+      path: '/v1/rooms/:id/broadcast/beacon',
+      pathParams: roomParams,
+      body: z.object({
+        phase: z.enum(['loaded', 'connected', 'recording', 'error']),
+        note: z.string().max(200).optional(),
+      }),
+      responses: { 200: z.object({ ok: z.literal(true) }), ...errors },
+    },
+    /** The wrap-up of the show for the host: result by round, duration, and who won. */
+    recap: {
+      method: 'GET',
+      path: '/v1/rooms/:id/recap',
+      pathParams: roomParams,
+      responses: { 200: z.object({ recap }), ...errors },
     },
     broadcastGet: {
       method: 'GET',

@@ -35,7 +35,6 @@ import type { FeedItem, MarketFeed } from '../integrations/phoenix';
 import { fail, isApiError } from '../lib/errors';
 import type { RoomService } from '../services/rooms';
 import { clockOf, liveHeat, liveRound } from './clock';
-import { Bots, botSeats } from './bots';
 import { Director, type TerminalOut } from './director';
 import { journal, type Journal } from './journal';
 
@@ -356,23 +355,6 @@ export class RoomActor {
       drawdownPct: a.drawdownPct,
       lockPct: Math.round((1 - a.lockAt / a.start) * 100),
     };
-  }
-  /** rehearsal traders (engine/bots.ts) trade while their round is live */
-  private readonly bots = new Bots();
-  private stepBots(now: number) {
-    const E = this.engine;
-    if (!E || E.bout !== 'live' || this.room.state !== 'live') return;
-    const seats = botSeats(this.room);
-    if (!seats.length) return;
-    const sym = this.symbols[0]!;
-    this.bots.step(now, seats, {
-      sym,
-      mid: () => this.market(sym, now)?.mid ?? null,
-      account: (seat) => E.accountView(seat, now),
-      order: (seat, a) =>
-        E.order({ seat, sym, side: a.side, usd: a.usd, leverage: a.leverage, stopPct: a.stopPct, takePct: a.takePct }),
-      close: (seat) => E.close(seat, sym),
-    });
   }
   /** the first market's move over the last two minutes, when it is at least half a per cent */
   private regimeOf(now = this.d.clock()): { sym: string; line: string } | null {
@@ -720,7 +702,6 @@ export class RoomActor {
   tick(now = this.d.clock()) {
     if (this.stopped) return;
     this.engine?.tick(now);
-    this.stepBots(now);
     this.director.tick(now);
     this.checkRound(now);
     this.checkBell(now);

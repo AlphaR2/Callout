@@ -3,6 +3,7 @@
 // component draws the /stage page that Egress records and the host's preview, so the preview is exactly what airs.
 import { createStage, type Decision, type DirectorLogLine, type StageInput } from '@earnduel/stage';
 import { useEffect, useRef } from 'react';
+import { workerTicker } from '@/lib/ticker';
 import { cn } from '@/lib/cn';
 
 export function ProgramCanvas({
@@ -35,16 +36,26 @@ export function ProgramCanvas({
     const stage = createStage(ctx);
     let raf = 0,
       frames = 0;
-    const loop = () => {
+    const draw = () => {
       const i = read.current();
       if (i) {
         const d = stage.render(i);
         if (report.current && frames++ % 15 === 0) report.current(d, stage.log());
       }
+    };
+    const loop = () => {
+      draw();
       raf = requestAnimationFrame(loop);
     };
     void document.fonts?.ready.then(() => (raf = requestAnimationFrame(loop)));
-    return () => cancelAnimationFrame(raf);
+    /* a hidden tab gets no animation frames: a worker clock keeps drawing, so a recording of this canvas does not freeze */
+    const stopTick = workerTicker(30, () => {
+      if (document.hidden) draw();
+    });
+    return () => {
+      cancelAnimationFrame(raf);
+      stopTick();
+    };
   }, [canvas]);
   return (
     <canvas

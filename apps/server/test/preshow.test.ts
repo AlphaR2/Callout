@@ -2,7 +2,7 @@
 import type { Cue, Room } from '@earnduel/contract';
 import { expect, test } from 'vitest';
 import { PreShow, tablesOf, type PreOut } from '../src/engine/preshow';
-import { connect, server, settle, show } from './live-helpers';
+import { connect, server, show } from './live-helpers';
 
 test('tables of four are snake-seeded, so every table has a top and a bottom seed', () => {
   const t = tablesOf(['C-01', 'C-02', 'C-03', 'C-04', 'C-05', 'C-06', 'C-07', 'C-08']);
@@ -45,32 +45,4 @@ test('the doors are open: the stage gets the pre-show sheet, and the bell takes 
   const cues = stage.frames('cues').map((f) => f.data as Cue);
   expect(cues.filter((c) => c.kind === 'preshow').length).toBeGreaterThan(0);
   expect(cues.find((c) => c.kind === 'preshow')).toMatchObject({ data: { q: 'Q1' } });
-});
-
-test('rehearsal: simulated traders take seats, are marked simulated, and trade the real prices', async () => {
-  const s = await server();
-  const r = await show(s, ['Ada'], { size: 4, ring: false });
-  const made = await s.call('POST', `/v1/rooms/${r.id}/rehearse`, { bots: 3 }, r.H);
-  expect(made.status).toBe(201);
-  expect(made.body.passes).toHaveLength(3);
-  for (const p of made.body.passes) {
-    expect(p.history.every((h: { sim?: boolean }) => h.sim)).toBe(true);
-    expect(p.admit.state).toBe('admitted');
-  }
-  expect(made.body.passes.map((p: { name: string }) => p.name)).toEqual([
-    'Momentum bot 1',
-    'Fader bot 2',
-    'Scalper bot 3',
-  ]);
-  // the room is now full
-  expect((await s.call('POST', `/v1/rooms/${r.id}/rehearse`, { bots: 1 }, r.H)).status).toBe(409);
-  await s.call('POST', `/v1/rooms/${r.id}/ring`, {}, r.H);
-  await settle();
-  const stage = await connect(s, r.id, (await s.call('POST', `/v1/rooms/${r.id}/stage-token`, {}, r.H)).body.token);
-  for (let i = 0; i < 120; i++) {
-    s.price(100 + Math.sin(i / 3) * 2 + i * 0.05);
-    await s.tick(2000);
-  }
-  const rows = (stage.frames('standings').at(-1)!.data as { rows: Array<{ seat: string; fills: number }> }).rows;
-  expect(rows.some((x) => x.fills > 0)).toBe(true);
 });

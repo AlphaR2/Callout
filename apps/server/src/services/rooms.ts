@@ -14,8 +14,6 @@ const SIZES = [1, 2, 4, 8, 16];
 const NAME = /^[^<>\u0000-\u001f]{1,48}$/;
 const ENDED = ['ended', 'closed'];
 const OPEN = ['draft', 'doors'];
-/** the simulated traders' styles (V7's house personas); the name says which */
-export const BOT_PERSONAS = ['Momentum', 'Fader', 'Scalper'] as const;
 
 const cleanName = (s: unknown, what: string): string => {
   const v = String(s ?? '')
@@ -458,27 +456,6 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
         [{ tokenHash: tokenHash(token), passId }],
       );
       return out;
-    },
-
-    /** Rehearsal (V7 "Add bots", marked SIMULATED): seat `n` simulated traders, each through the same steps a guest takes.
-     *  They are real seats with real Paper accounts; the actor trades them (engine/actor.ts `stepBots`). */
-    async rehearse(roomId: string, n: number): Promise<Pass[]> {
-      const made: Pass[] = [];
-      const taken = (await load(roomId)).room.passes.filter((p) => p.history.some((h) => h.sim)).length;
-      for (let i = 0; i < n; i++) {
-        const persona = BOT_PERSONAS[(taken + i) % BOT_PERSONAS.length]!;
-        let pass = await this.invite(roomId, { name: `${persona} bot ${taken + i + 1}` });
-        for (const to of ['opened', 'accepted', 'joined'] as const) await this.advance(pass.token!, to);
-        await this.ready(pass.token!, { camera: false, mic: false });
-        pass = await this.admit(roomId, pass.id);
-        const { out } = await change(roomId, (room) => {
-          const p = passIn(room, pass.id);
-          for (const h of p.history) h.sim = true;
-          return p;
-        });
-        made.push(out);
-      }
-      return made;
     },
 
     /** The pass email's delivery, recorded on the pass for the host. */

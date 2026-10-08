@@ -23,6 +23,22 @@ interface BroadcastDoc {
   mp4: string | null;
   error: string | null;
   at: number;
+  /** when the start was asked for (`at` moves with every write) */
+  askedAt?: number;
+  /** what the stage page last said (the beacon), and what LiveKit says the egress is doing */
+  stage?: { phase: 'loaded' | 'connected' | 'recording' | 'error'; at: number; note: string | null } | null;
+  egress?: { status: string; at: number } | null;
+  /** the outputs the host chose before the doors opened; the broadcast starts with them by itself */
+  plan?: Plan | null;
+  /** the host stopped it on purpose: the doors and the bell do not start it again */
+  manualStop?: boolean;
+  /** the finished files are in the recordings list (from the webhook, or read from LiveKit) */
+  filesSaved?: boolean;
+}
+interface Plan {
+  rtmp: string[];
+  hls: boolean;
+  mp4: boolean;
 }
 interface RecordingDoc {
   id: string;
@@ -37,7 +53,7 @@ const START = 'egress-start';
 const STOP = 'egress-stop';
 const ENDED = ['ended', 'closed'];
 /** a broadcast that has not gone live this long after Go on air is called failed (LiveKit never said "active") */
-const STARTING_MS = 90_000;
+const STARTING_MS = 120_000;
 
 export interface BroadcastDeps {
   store: Store;
@@ -90,7 +106,89 @@ export function broadcastService(d: BroadcastDeps) {
     hls: live(doc),
     error: doc.error,
     at: doc.at,
+    stage: doc.stage ?? null,
+    egress: doc.egress ?? null,
+    armed: !!doc.plan && doc.state === 'off',
   });
+  /** what the stage page last said, for an error that must tell the host where it stopped */
+  const stageNote = (doc: BroadcastDoc) =>
+    doc.stage
+      ? ` The stage page last said “${doc.stage.phase}”${doc.stage.note ? ': ' + doc.stage.note : ''}.`
+      : ' The stage page never reported in: LiveKit may not have been able to open it.';
+  /** the finished files of an egress go into the recordings list, once each */
+  async function saveFiles(
+    roomId: string,
+    id: string,
+    files: Array<{ key: string; size: number; durationMs: number; startedAt: number; endedAt: number | null }>,
+  ) {
+    if (!files.length) return;
+    const list = (await d.store.getDoc<RecordingDoc[]>(roomId, 'recordings')) ?? [];
+    for (const f of files)
+      if (!list.some((r) => r.id === id && r.key === f.key))
+        list.push({
+          id,
+          key: f.key,
+          startedAt: f.startedAt,
+          endedAt: f.endedAt,
+          durationMs: f.durationMs,
+          size: f.size,
+        });
+    await d.store.putDoc(roomId, 'recordings', list);
+  }
+  /* ask LiveKit what the egress is doing, so a missing webhook cannot leave the broadcast "starting" for ever (and so the
+     finished recording is found even when the "complete" webhook never came) */
+  const lastPoll = new Map<string, number>();
+  async function refresh(roomId: string): Promise<BroadcastDoc> {
+    const doc = await get(roomId);
+    const pending = ['starting', 'live', 'stopping'].includes(doc.state) || (doc.state === 'off' && !doc.filesSaved);
+    if (!doc.egressId || !pending || !d.egress.info) return doc;
+    const now = d.clock();
+    if (now - (lastPoll.get(roomId) ?? 0) < 3_000) return doc;
+    lastPoll.set(roomId, now);
+    const i = await d.egress.info(doc.egressId);
+    if (!i) return doc;
+    if (i.status === 'complete' || i.status === 'failed') {
+      await saveFiles(roomId, doc.egressId, i.files);
+      if (!doc.filesSaved) await locked(roomId, async () => put(roomId, { ...(await get(roomId)), filesSaved: true }));
+    }
+    if (i.status === doc.egress?.status) return get(roomId);
+    return locked(roomId, async () => {
+      const cur = await get(roomId);
+      if (cur.egressId !== doc.egressId) return cur;
+      let next: BroadcastDoc = { ...cur, egress: { status: i.status, at: now } };
+      if (i.status === 'active' && cur.state === 'starting') next = { ...next, state: 'live', startedAt: now };
+      else if (i.status === 'failed')
+        next = { ...next, state: 'failed', error: 'the broadcast stopped: ' + (i.error ?? 'Egress failed') };
+      else if (i.status === 'complete' && cur.state === 'starting')
+        next = {
+          ...next,
+          state: 'failed',
+          error: 'LiveKit ended the egress before it recorded anything.' + stageNote(cur),
+        };
+      else if (i.status === 'complete' && ['live', 'stopping'].includes(cur.state)) next = { ...next, state: 'off' };
+      await put(roomId, next);
+      return next;
+    });
+  }
+  /** one start at a time: the state goes to "starting" and the job asks LiveKit */
+  function begin(roomId: string, plan: Plan) {
+    return locked(roomId, async () => {
+      const doc = await get(roomId);
+      if (['starting', 'live', 'stopping'].includes(doc.state))
+        fail(409, 'already_on', 'the broadcast is already ' + doc.state);
+      const next: BroadcastDoc = {
+        ...off(),
+        plan,
+        state: 'starting',
+        rtmp: plan.rtmp,
+        outputs: { hls: plan.hls, mp4: plan.mp4 },
+        askedAt: d.clock(),
+      };
+      await put(roomId, next);
+      await d.jobs.send(START, { roomId });
+      return view(next);
+    });
+  }
 
   /* ---------------- the jobs ---------------- */
   d.jobs.work<{ roomId: string }>(START, ({ roomId }) =>
@@ -136,8 +234,8 @@ export function broadcastService(d: BroadcastDeps) {
   return {
     async get(roomId: string): Promise<Broadcast> {
       await d.rooms.get(roomId);
-      const doc = await get(roomId);
-      if (doc.state !== 'starting' || d.clock() - doc.at < STARTING_MS) return view(doc);
+      const doc = await refresh(roomId);
+      if (doc.state !== 'starting' || d.clock() - (doc.askedAt ?? doc.at) < STARTING_MS) return view(doc);
       /* stuck: no webhook ever said it was live. Say so (the host can start again), and stop what may be running */
       return locked(roomId, async () => {
         const cur = await get(roomId);
@@ -146,15 +244,17 @@ export function broadcastService(d: BroadcastDeps) {
         const next: BroadcastDoc = {
           ...cur,
           state: 'failed',
-          error:
-            'the broadcast did not go live in time: check LiveKit Egress, its webhook and that the stage page opens',
+          error: 'the broadcast did not go live in time.' + stageNote(cur),
         };
         await put(roomId, next);
         return view(next);
       });
     },
 
-    async start(roomId: string, body: { rtmp?: Array<{ url: string; key: string }>; hls?: boolean; record?: boolean }) {
+    async start(
+      roomId: string,
+      body: { rtmp?: Array<{ url: string; key: string }>; hls?: boolean; record?: boolean; arm?: boolean },
+    ) {
       const room = await d.rooms.get(roomId);
       if (ENDED.includes(room.state)) fail(409, 'room_over', 'this room has ended');
       if (!d.egress.ready)
@@ -166,15 +266,45 @@ export function broadcastService(d: BroadcastDeps) {
       const rtmp = (body.rtmp ?? []).map((r) => r.url.replace(/\/$/, '') + '/' + r.key);
       if (!hls && !mp4 && !rtmp.length)
         fail(400, 'no_outputs', 'say where the broadcast goes: RTMP, HLS or a recording');
-      return locked(roomId, async () => {
+      const plan: Plan = { rtmp, hls, mp4 };
+      /* before the doors: remember the outputs; the broadcast starts by itself when they open */
+      if (body.arm)
+        return locked(roomId, async () => {
+          const doc = await get(roomId);
+          await put(roomId, { ...doc, plan, manualStop: false });
+          return view(await get(roomId));
+        });
+      return begin(roomId, plan).then(async () => view(await get(roomId)));
+    },
+
+    /** The doors opened (or the bell rang): go on air at once with the chosen outputs, or the defaults (the watch page
+     *  and a recording). Nothing happens when LiveKit is not set up, or the host stopped it on purpose. */
+    async autoStart(roomId: string): Promise<{ started: boolean; why: string | null }> {
+      if (!d.egress.ready) return { started: false, why: 'LiveKit is not set up on this server' };
+      const room = await d.rooms.get(roomId);
+      if (ENDED.includes(room.state)) return { started: false, why: 'the room has ended' };
+      const doc = await get(roomId);
+      if (['starting', 'live', 'stopping'].includes(doc.state) || doc.manualStop)
+        return { started: false, why: doc.manualStop ? 'the host stopped the broadcast' : 'already on' };
+      const p = doc.plan ?? { rtmp: [], hls: true, mp4: true };
+      const hls = p.hls && d.storage.ready,
+        mp4 = p.mp4 && d.storage.ready;
+      if (!hls && !mp4 && !p.rtmp.length) {
+        const why = 'the watch page and the recording need storage (R2), which is not set up on this server';
+        await locked(roomId, async () => put(roomId, { ...(await get(roomId)), state: 'failed', error: why }));
+        return { started: false, why };
+      }
+      await begin(roomId, { rtmp: p.rtmp, hls, mp4 });
+      return { started: true, why: null };
+    },
+
+    /** the stage page says how far it got (stage capability) */
+    async beacon(roomId: string, phase: 'loaded' | 'connected' | 'recording' | 'error', note?: string) {
+      await locked(roomId, async () => {
         const doc = await get(roomId);
-        if (['starting', 'live', 'stopping'].includes(doc.state))
-          fail(409, 'already_on', 'the broadcast is already ' + doc.state);
-        const next: BroadcastDoc = { ...off(), state: 'starting', rtmp, outputs: { hls, mp4 } };
-        await put(roomId, next);
-        await d.jobs.send(START, { roomId });
-        return view(next);
-      }).then(async () => view(await get(roomId)));
+        if (!['starting', 'live'].includes(doc.state)) return;
+        await put(roomId, { ...doc, stage: { phase, at: d.clock(), note: note?.slice(0, 200) ?? null } });
+      });
     },
 
     async stop(roomId: string, delaySec = 0): Promise<Broadcast> {
@@ -182,7 +312,7 @@ export function broadcastService(d: BroadcastDeps) {
       const doc = await locked(roomId, async () => {
         const doc = await get(roomId);
         if (!['starting', 'live'].includes(doc.state)) return doc;
-        const next = { ...doc, state: 'stopping' as const };
+        const next = { ...doc, state: 'stopping' as const, manualStop: true };
         await put(roomId, next);
         return next;
       });
@@ -203,6 +333,7 @@ export function broadcastService(d: BroadcastDeps) {
       await locked(roomId, async () => {
         const doc = await get(roomId);
         if (doc.egressId === e.id) {
+          doc.egress = { status: e.status, at: d.clock() };
           if (e.status === 'active' && doc.state === 'starting')
             await put(roomId, { ...doc, state: 'live', startedAt: d.clock() });
           else if (e.status === 'failed')
@@ -211,21 +342,18 @@ export function broadcastService(d: BroadcastDeps) {
               state: 'failed',
               error: 'the broadcast stopped: ' + (e.error ?? 'Egress failed'),
             });
+          else if (e.status === 'complete' && doc.state === 'starting')
+            await put(roomId, {
+              ...doc,
+              state: 'failed',
+              error: 'LiveKit ended the egress before it recorded anything.' + stageNote(doc),
+            });
           else if (e.status === 'complete' && doc.state !== 'off') await put(roomId, { ...doc, state: 'off' });
+          else await put(roomId, doc);
         }
         if (e.files.length && (e.status === 'complete' || e.status === 'failed')) {
-          const list = (await d.store.getDoc<RecordingDoc[]>(roomId, 'recordings')) ?? [];
-          for (const f of e.files)
-            if (!list.some((r) => r.id === e.id && r.key === f.key))
-              list.push({
-                id: e.id,
-                key: f.key,
-                startedAt: f.startedAt,
-                endedAt: f.endedAt,
-                durationMs: f.durationMs,
-                size: f.size,
-              });
-          await d.store.putDoc(roomId, 'recordings', list);
+          await saveFiles(roomId, e.id, e.files);
+          await put(roomId, { ...(await get(roomId)), filesSaved: true });
         }
       });
     },
@@ -233,12 +361,13 @@ export function broadcastService(d: BroadcastDeps) {
     /** the watch page's stream, while live */
     async stream(roomId: string) {
       await d.rooms.get(roomId);
-      const hls = live(await get(roomId));
+      const hls = live(await refresh(roomId));
       return { live: !!hls, hls };
     },
 
     async recordings(roomId: string) {
       await d.rooms.get(roomId);
+      await refresh(roomId);
       const list = (await d.store.getDoc<RecordingDoc[]>(roomId, 'recordings')) ?? [];
       return Promise.all(
         list.map(async (r) => ({
@@ -247,7 +376,11 @@ export function broadcastService(d: BroadcastDeps) {
           endedAt: r.endedAt,
           durationMs: r.durationMs,
           size: r.size,
-          url: await d.storage.signedUrl(r.key, 3600),
+          url: await d.storage.signedUrl(
+            r.key,
+            3600,
+            `earnduel-${roomId}-${new Date(r.startedAt || d.clock()).toISOString().slice(0, 16).replace(/[-:T]/g, '')}.mp4`,
+          ),
         })),
       );
     },

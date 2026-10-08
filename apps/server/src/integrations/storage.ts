@@ -35,10 +35,16 @@ export function storageService(env: StorageSettings) {
     /** the public address of an object (the live playlist), or null when the bucket has no public address */
     publicUrl: (key: string) => (env.R2_PUBLIC_URL ? env.R2_PUBLIC_URL.replace(/\/$/, '') + '/' + path(key) : null),
     /** a download link that works for `ttlSec` seconds */
-    async signedUrl(key: string, ttlSec = 3600): Promise<string | null> {
+    async signedUrl(key: string, ttlSec = 3600, download?: string): Promise<string | null> {
       if (!aws) return null;
       const url = new URL(`${endpoint}/${env.R2_BUCKET}/${path(key)}`);
       url.searchParams.set('X-Amz-Expires', String(ttlSec));
+      /* a name makes the browser save the file instead of playing it in the tab */
+      if (download)
+        url.searchParams.set(
+          'response-content-disposition',
+          `attachment; filename="${download.replace(/[^\w.\- ]/g, '_')}"`,
+        );
       const signed = await aws.sign(new Request(url, { method: 'GET' }), { aws: { signQuery: true } });
       return signed.url;
     },

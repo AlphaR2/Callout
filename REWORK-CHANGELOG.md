@@ -678,7 +678,49 @@ Checked against the first import (`b18c5c2`, V7): `work/v5/ed-stagegrid.js` (`CU
   All lines come from the room's results.
 - **Lower thirds**: C17 up next (break), C23 the caller's line under a colour card (2 min cooldown), C25 market move
   (at least 0.5% in two minutes, 5 min cooldown); kinds `caller`, `next`.
-- **Rehearsal traders** (`POST /v1/rooms/:id/rehearse`, `engine/bots.ts`): 1 to 8 simulated seats (Momentum, Fader, Scalper)
-  go through the pass steps, are admitted and marked `sim` in the pass history, and the actor trades them on the room's
-  prices while their round is live (rooms on Paper only). The host's doors bar has "Add 3 simulated traders".
+- **Rehearsal traders**: added, then removed the same day (8 Oct 2026): the host did not want simulated traders. The route,
+  the service method, `engine/bots.ts`, the doors-bar button and their test are gone.
 - **Tests**: `apps/server/test/preshow.test.ts`.
+
+## 8 Oct 2026: the broadcast that starts by itself, and the end-of-show wrap-up
+
+What the host's test showed (LiveKit dashboard, Render log, console): the Egress started and joined the room, but its duration
+was 0 s and it recorded nothing; the broadcast stayed "starting" until the server's own 90 s timeout stopped it; and the
+server received no LiveKit webhook at all (no `POST /v1/livekit/webhook` in the log, the request ids had no gaps). So there
+were two faults: LiveKit was not delivering webhooks (a LiveKit Cloud setting, not an environment variable), and the stage
+page never told Egress to start recording.
+
+- **Go live starts it** (`services/broadcast.ts` `autoStart`, hooked to `room.doors`, with the countdown and the bell as
+  backstops): the watch page and a recording start by themselves with the outputs the host chose before, or the defaults.
+  Nothing starts when LiveKit is not set up; a broadcast the host stopped on purpose is not restarted by the bell.
+  The host's panel no longer has "Go on air": it shows the state, offers "Start the broadcast" or "Try again" when it is
+  off or failed with the doors open, and "Add a streaming service" before the doors (`arm`: remembered, used at Go live).
+- **The stage page** (`stage-page.tsx`) starts recording as soon as it is connected to LiveKit (after 1.2 s), or after 12 s
+  without LiveKit (the program is recorded anyway), instead of waiting for a first frame. It reports how far it got
+  (`POST /v1/rooms/:id/broadcast/beacon`, stage capability: loaded, connected, recording, error), so a broadcast that does
+  not start says where it stopped (in the panel and in the failure message).
+- **No dependence on webhooks**: while starting, live, stopping, and after it until its files are found, the server asks
+  LiveKit (`listEgress`) at most every 3 s (`refresh`): active makes it live, failed or complete-before-active makes it
+  failed with the reason, and the finished MP4 is read from LiveKit and listed. The starting timeout is 120 s, measured
+  from the ask (`askedAt`). The webhook still works and records the same things.
+- **Downloads** save instead of playing (`response-content-disposition` on the signed link, a named file).
+- **The wrap-up** (`producer/wrap-up.tsx`, `GET /v1/rooms/:id/recap`, `services/recap.ts`): ending the show no longer sends the
+  host away at once. A window shows the champion, every round's order and profit, the duration, and the video: the server's
+  recording ("Save the video", ready about a minute after the show ends) and the host's own copy ("Save my copy"). Finish
+  takes the host to the result page, which now also lists the recordings.
+- **The host's own copy** starts by itself when the doors open, and a tab with an unsaved copy asks before it closes.
+- **Viewers**: the watch page shows "N watching now" (the live socket's count, which the host console already showed) and
+  asks for the stream every 5 s until it is up.
+- **Tests**: `broadcast.test.ts` (Go live, the beacon, LiveKit asked when no webhook comes, a manual stop, the recap).
+- **Not done**: a WHIP stream from the host's browser (the founder's other path).
+
+## 8 Oct 2026: the founder's steady 30 fps MP4 for the host's own copy
+
+V7 R220 (`ed-rec7.js`), ported: `producer/take.ts` records with a worker clock (`lib/ticker.ts`, not slowed in a background
+tab) at 30 frames a second on a fixed grid (a late tick repeats the last picture, so nothing is dropped and the length is
+exact), WebCodecs H.264 High (6 Mb/s, a keyframe every 2 s), the room's sound mixed here and encoded as AAC (or Opus), and
+mp4-muxer writing a fragmented MP4 built as a Blob of chunks (a long show is not one big array). A browser without WebCodecs
+or `MediaStreamTrackProcessor` (Firefox, Safari) falls back to the MediaRecorder WebM. The program canvas
+(`stage/program.tsx`) also draws from the worker clock while the tab is hidden, so the picture does not freeze.
+New dependency: `mp4-muxer` in `apps/web` (`pnpm --filter @earnduel/web add mp4-muxer`). Not verified: the remote cameras'
+video elements may stop updating in a hidden tab (a browser decision); the picture, the sound and the clock keep going.

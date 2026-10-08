@@ -27,6 +27,7 @@ import type { LivekitEvent } from './integrations/livekit';
 import { egressService, type EgressService } from './integrations/egress';
 import { storageService, type StorageService } from './integrations/storage';
 import { broadcastService } from './services/broadcast';
+import { recapOf } from './services/recap';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -331,12 +332,6 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       const admitted = await rooms.admitAll(params.id, (p) => venues.linked(room, p));
       return { status: 200, body: { admitted } };
     },
-    rehearse: async ({ params, body, request }) => {
-      await host(request, params.id);
-      const room = await rooms.get(params.id);
-      if (room.play !== 'paper') fail(409, 'not_paper', 'simulated traders trade on Paper only');
-      return { status: 201, body: { passes: await rooms.rehearse(params.id, body.bots) } };
-    },
     doors: async ({ params, request }) => {
       await host(request, params.id);
       return { status: 200, body: { room: await rooms.doors(params.id) } };
@@ -465,6 +460,16 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     broadcastStop: async ({ params, request }) => {
       await host(request, params.id);
       return { status: 202, body: { broadcast: await broadcasts.stop(params.id) } };
+    },
+    broadcastBeacon: async ({ params, body, request }) => {
+      const c = await bearer(request);
+      if (!c || c.role !== 'stage' || c.r !== params.id) fail(403, 'not_stage', 'only the stage page reports this');
+      await broadcasts.beacon(params.id, body.phase, body.note);
+      return { status: 200, body: { ok: true as const } };
+    },
+    recap: async ({ params, request }) => {
+      await host(request, params.id);
+      return { status: 200, body: { recap: recapOf(await rooms.get(params.id)) } };
     },
     broadcastGet: async ({ params, request }) => {
       await host(request, params.id);
@@ -754,6 +759,14 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   });
   /* the show is over: the broadcast runs on for the result and the champion, then stops */
   rooms.onChange((room, events) => {
+    /* Go live: the doors open and the broadcast and recording start by themselves (the bell is the backstop) */
+    if (events.some(([t]) => t === 'room.doors' || t === 'room.bell' || t === 'room.countdown'))
+      void broadcasts
+        .autoStart(room.id)
+        .then((r) => {
+          if (!r.started && r.why) app.log.info({ room: room.id, why: r.why }, 'broadcast not started');
+        })
+        .catch((e) => app.log.error({ err: e, room: room.id }, 'broadcast auto-start'));
     if (events.some(([t]) => t === 'room.ended' || t === 'room.closed'))
       void broadcasts.roomOver(room.id).catch((e) => app.log.error({ err: e, room: room.id }, 'broadcast stop'));
   });

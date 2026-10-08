@@ -113,7 +113,14 @@ Configure the project's signed webhook target as **`https://<api-origin>/v1/live
 key as the server. Participant/track events update presence; Egress events update broadcast state and recordings.
 Check that webhook delivery succeeds. Self-hosting LiveKit also requires deploying Egress; this guide assumes Cloud.
 
-The host opens doors, then uses **Go on air** in the console. Up to three RTMP destinations are supported. Enter
+**LiveKit does not call the server unless you add the webhook in the LiveKit Cloud dashboard** (Settings → Webhooks,
+signed with the same API key as `LIVEKIT_API_KEY`); it is not an environment variable. Test it: a `POST /v1/livekit/webhook`
+line in the server log, with status 200 (401 means the signing key is not the server's). The server also asks LiveKit
+about the egress itself, so a late webhook does not leave the broadcast stuck.
+
+The broadcast starts by itself when the host goes live (opens the doors), with the watch page and a recording; the host
+adds RTMP destinations in the broadcast panel beforehand, if any. The host's console shows how it is doing and offers a
+restart. Up to three RTMP destinations are supported. Enter
 ingest URLs and keys in the broadcast panel; returned keys are masked. RTMP-only works without R2 if HLS and recording
 are both disabled. The stage's recorder end signal currently waits 30 seconds after the show; keep the server tail at 30.
 

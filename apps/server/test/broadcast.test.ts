@@ -23,8 +23,12 @@ const R2 = {
 function fakeEgress(o: { fail?: boolean } = {}) {
   const started: EgressStart[] = [];
   const stopped: string[] = [];
+  const now = { status: 'starting' as 'starting' | 'active' | 'ending' | 'complete' | 'failed' };
   const svc: EgressService = {
     ready: true,
+    async info() {
+      return { status: now.status, error: null, files: [] };
+    },
     async start(s) {
       if (o.fail) throw new Error('egress limit reached');
       started.push(s);
@@ -38,7 +42,7 @@ function fakeEgress(o: { fail?: boolean } = {}) {
       stopped.push(id);
     },
   };
-  return { svc, started, stopped };
+  return { svc, started, stopped, now };
 }
 
 let n = 0;
@@ -146,4 +150,49 @@ test('without storage only RTMP can run; a start that fails says why', async () 
   await bad.app.jobs.drain();
   const b = (await bad.call('GET', `/v1/rooms/${bad.room.id}/broadcast`, undefined, bad.H)).body.broadcast;
   expect(b).toMatchObject({ state: 'failed', error: expect.stringContaining('egress limit reached') });
+});
+
+test('Go live starts the broadcast by itself; the stage page says how far it got; LiveKit is asked when no webhook comes', async () => {
+  const s = await setup();
+  const u = `/v1/rooms/${s.room.id}`;
+  await s.call('POST', `${u}/broadcast`, { rtmp: [], hls: true, record: true, arm: true }, s.H);
+  expect((await s.call('GET', `${u}/broadcast`, undefined, s.H)).body.broadcast).toMatchObject({
+    state: 'off',
+    armed: true,
+  });
+  expect((await s.call('POST', `${u}/doors`, {}, s.H)).status).toBe(200);
+  await new Promise((r) => setTimeout(r, 20));
+  await s.app.jobs.drain();
+  expect(s.eg.started).toHaveLength(1);
+  expect(s.eg.started[0]).toMatchObject({ hls: true, mp4: true });
+  const b = () => s.call('GET', `${u}/broadcast`, undefined, s.H).then((r) => r.body.broadcast);
+  expect(await b()).toMatchObject({ state: 'starting' });
+
+  /* the stage page reports in with its own capability, and no one else may */
+  const st = (await s.call('POST', `${u}/stage-token`, {}, s.H)).body.token as string;
+  expect((await s.call('POST', `${u}/broadcast/beacon`, { phase: 'connected' }, s.H)).status).toBe(403);
+  expect((await s.call('POST', `${u}/broadcast/beacon`, { phase: 'connected', note: 'room joined' }, st)).status).toBe(
+    200,
+  );
+  expect((await b()).stage).toMatchObject({ phase: 'connected', note: 'room joined' });
+
+  /* no webhook: the server asks LiveKit, and the broadcast goes live */
+  s.eg.now.status = 'active';
+  await new Promise((r) => setTimeout(r, 3_100));
+  expect(await b()).toMatchObject({ state: 'live', egress: { status: 'active' } });
+
+  /* the host stops it on purpose: the bell does not start it again */
+  await s.call('POST', `${u}/broadcast/stop`, {}, s.H);
+  await s.app.jobs.drain();
+  await s.call('POST', `${u}/ring`, {}, s.H);
+  await new Promise((r) => setTimeout(r, 20));
+  await s.app.jobs.drain();
+  expect(s.eg.started).toHaveLength(1);
+}, 20_000);
+
+test('the recap names the champion and every round, for the host only', async () => {
+  const s = await setup();
+  expect((await s.call('GET', `/v1/rooms/${s.room.id}/recap`)).status).toBe(403);
+  const r = (await s.call('GET', `/v1/rooms/${s.room.id}/recap`, undefined, s.H)).body.recap;
+  expect(r).toMatchObject({ name: 'Broadcast Night', champion: null, rounds: [] });
 });

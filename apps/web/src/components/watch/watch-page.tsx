@@ -30,7 +30,7 @@ export function WatchPage({ roomId }: { roomId: string }) {
   const stream = useQuery({
     queryKey: ['watch-stream', roomId],
     queryFn: () => data(api.watchStream({ params: { id: roomId } }), 200),
-    refetchInterval: 10_000,
+    refetchInterval: (query) => (query.state.data?.live ? 15_000 : 5_000),
     enabled: !!q.data && !['ended', 'closed'].includes(q.data.room.state),
   });
   /* the live standings: a viewer's token for the live socket (anyone with the watch link) */
@@ -177,6 +177,11 @@ export function WatchPage({ roomId }: { roomId: string }) {
                     ? `Doors at ${timeIn(at)} · ${until(at)}.`
                     : 'It starts when the host goes live. Keep this page open.'}
             </p>
+            {live.clock?.watching != null && live.clock.watching > 0 && (
+              <p className="font-mono text-[13px] text-ink-300" aria-live="polite">
+                {live.clock.watching} watching now
+              </p>
+            )}
           </Card>
           <Card className="px-5 py-2" label="The show">
             <Facts

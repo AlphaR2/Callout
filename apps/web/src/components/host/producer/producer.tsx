@@ -33,6 +33,7 @@ import { Sources } from './sources';
 import { BellCountdown } from '@/components/show/bell-countdown';
 import { ShowSheet } from './show-sheet';
 import { useTake } from './take';
+import { WrapUp } from './wrap-up';
 import { Timeline } from './timeline';
 import './producer.css';
 
@@ -57,6 +58,8 @@ function Console({ onFinished }: { onFinished(): void }) {
   const [focus, setFocus] = useState<string | null>(null);
   const [terminal, setTerminal] = useState(false);
   const [ending, setEnding] = useState(false);
+  /* the wrap-up after the show: the result, and the video to save */
+  const [wrap, setWrap] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [onAir, setOnAir] = useState<Decision | null>(null);
   const [log, setLog] = useState<DirectorLogLine[]>([]);
@@ -152,7 +155,7 @@ function Console({ onFinished }: { onFinished(): void }) {
     try {
       put((await data(api.close({ params: { id: room.id }, body: { why: 'host' }, extraHeaders: H }), 200)).room);
       setEnding(false);
-      leave();
+      finishShow();
     } catch (e) {
       toast.error('Could not end the event', messageOf(e));
     } finally {
@@ -169,7 +172,12 @@ function Console({ onFinished }: { onFinished(): void }) {
       /* already over on the server: leaving is still right */
     }
     setBusy(null);
-    leave();
+    finishShow();
+  }
+  /* the show is over: stop this browser's copy (so it can be saved) and show the wrap-up; the host leaves with Finish */
+  function finishShow() {
+    if (take.recording) take.stop();
+    setWrap(true);
   }
   /* leave: finish and save the take (if one was running or is waiting), then hand over to the result page */
   const [leaving, setLeaving] = useState(false);
@@ -183,6 +191,28 @@ function Console({ onFinished }: { onFinished(): void }) {
     void qc.invalidateQueries({ queryKey: ['host-room'] });
     onFinished();
   }, [leaving, take, room.name, onFinished, qc]);
+
+  /* go live starts the host's own copy by itself (the server records the broadcast too): from the doors to the end */
+  const autoTake = useRef(false);
+  useEffect(() => {
+    if (autoTake.current || !take.supported || take.recording || take.ready) return;
+    if (!['doors', 'live', 'break'].includes(room.state)) return;
+    const t = setInterval(() => {
+      if (!canvas.current) return;
+      autoTake.current = true;
+      take.start(canvas.current);
+      toast.info('RECORDING', 'A copy of the show is being recorded on this computer.');
+      clearInterval(t);
+    }, 500);
+    return () => clearInterval(t);
+  }, [room.state, take]);
+  /* a recording that is not saved yet must not vanish with a closed tab */
+  useEffect(() => {
+    if (!take.recording && !(take.ready && !take.saved)) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [take.recording, take.ready, take.saved]);
 
   const waiting = room.passes.filter(
     (p) => p.status === 'ready' && !p.left && (!p.admit || p.admit.state === 'waiting'),
@@ -436,6 +466,8 @@ function Console({ onFinished }: { onFinished(): void }) {
           </>
         }
       />
+
+      <WrapUp open={wrap} room={room} token={token} take={take} onDone={leave} />
 
       {terminal && plays && <HostTerminal room={room} token={token} onBack={() => setTerminal(false)} />}
     </>

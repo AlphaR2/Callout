@@ -2,14 +2,16 @@
 // The broadcast page: 1920×1080, no UI. LiveKit Egress opens it (RoomComposite with a custom template), passing the
 // LiveKit address and a recorder token in the query (url, token); the server adds `st`, a stage capability for the
 // live socket (`st`). It draws the program with packages/stage, plays the room's audio and the show's cues, and tells Egress
-// when to start recording (first frame, room connected) and when the show is over.
+// when to start recording and when the show is over. It starts recording as soon as it is connected to LiveKit (or after
+// a few seconds without it, so the program is recorded anyway), and tells the server how far it got (the beacon), so a
+// broadcast that does not start can say where it stopped.
 import EgressHelper from '@livekit/egress-sdk';
 import { LiveKitRoom, RoomAudioRenderer } from '@livekit/components-react';
 import { bedFor, createSound, soundsForCue, tickFor, type ShowSound, type StageInput } from '@earnduel/stage';
 import { useQuery } from '@tanstack/react-query';
 import { Room } from 'livekit-client';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { api, data } from '@/lib/api';
+import { api, bearer, data } from '@/lib/api';
 import { useLive, type LiveState } from '@/lib/live';
 import { stageInput } from '@/lib/stage-input';
 import { ProgramCanvas } from './program';
@@ -28,6 +30,41 @@ export function StagePage({
 }) {
   const lkRoom = useMemo(() => new Room({ adaptiveStream: false, dynacast: false }), []);
   const egress = !!(lkUrl && lkToken);
+  /* tell the server how far this page got (it only matters when Egress is the one looking) */
+  const report = useCallback(
+    (phase: 'loaded' | 'connected' | 'recording' | 'error', note?: string) => {
+      if (!egress || !liveToken) return;
+      void api
+        .broadcastBeacon({
+          params: { id: roomId },
+          body: { phase, ...(note ? { note } : {}) },
+          extraHeaders: bearer(liveToken),
+        })
+        .catch(() => undefined);
+    },
+    [egress, liveToken, roomId],
+  );
+  /* start recording once: as soon as LiveKit is connected, or after 12 s without it (the program is recorded anyway) */
+  const started = useRef(false);
+  const startOnce = useCallback(
+    (why: string) => {
+      if (!egress || started.current) return;
+      started.current = true;
+      EgressHelper.startRecording();
+      report('recording', why);
+    },
+    [egress, report],
+  );
+  useEffect(() => {
+    if (!egress) return;
+    report('loaded');
+    const t = setTimeout(() => {
+      if (started.current) return;
+      report('error', 'LiveKit did not connect in 12 s; recording the program without the room’s cameras and sound');
+      startOnce('without LiveKit');
+    }, 12_000);
+    return () => clearTimeout(t);
+  }, [egress, report, startOnce]);
   const inner = <Program roomId={roomId} liveToken={liveToken} egress={egress} lkRoom={egress ? lkRoom : null} />;
   return (
     <main className="fixed inset-0 grid cursor-none place-items-center bg-ink-950">
@@ -39,7 +76,13 @@ export function StagePage({
           connect
           video={false}
           audio={false}
-          onConnected={() => EgressHelper.setRoom(lkRoom)}
+          onConnected={() => {
+            EgressHelper.setRoom(lkRoom);
+            report('connected');
+            setTimeout(() => startOnce('connected'), 1_200);
+          }}
+          onError={(e) => report('error', String(e?.message ?? e))}
+          onDisconnected={(r) => report('error', 'disconnected from LiveKit' + (r ? ` (${String(r)})` : ''))}
           className="contents"
         >
           <WithVideo {...{ roomId, liveToken, egress, lkRoom }} />
@@ -73,7 +116,6 @@ function Program({
   roomId,
   liveToken,
   egress,
-  lkRoom,
   videos = noVideos,
   speaking = none,
 }: {
@@ -163,14 +205,7 @@ function Program({
     return () => clearInterval(t);
   }, []);
 
-  /* Egress: record from the first frame; finish 30 s after the result is on air */
-  const started = useRef(false);
-  const onFrame = useCallback(() => {
-    if (!egress || started.current) return;
-    if (lkRoom && lkRoom.state !== 'connected') return;
-    started.current = true;
-    EgressHelper.startRecording();
-  }, [egress, lkRoom]);
+  /* Egress: finish 30 s after the result is on air (recording starts in StagePage, as soon as LiveKit is connected) */
   const over = (live.room?.state ?? watch.data?.room.state) === 'ended';
   useEffect(() => {
     if (!egress || !over) return;
@@ -179,11 +214,6 @@ function Program({
   }, [egress, over]);
 
   return (
-    <ProgramCanvas
-      input={input}
-      onFrame={onFrame}
-      className="h-auto max-h-dvh w-auto max-w-[100vw]"
-      label="The EarnDuel broadcast"
-    />
+    <ProgramCanvas input={input} className="h-auto max-h-dvh w-auto max-w-[100vw]" label="The EarnDuel broadcast" />
   );
 }
