@@ -70,6 +70,14 @@ export function alertWords(
         text: `${c.data.names[0]} and ${c.data.names[1]} · ${money(c.data.gap).replace(/^[+−]/, '')} apart`,
         tone: 'amber',
       };
+    case 'stopped':
+      return {
+        title: c.data.why === 'take' ? 'Take profit' : c.data.why === 'stop' ? 'Stopped out' : 'Liquidated',
+        text: `${c.data.name} · ${c.data.sym}`,
+        tone: c.data.why === 'take' ? 'long' : 'short',
+      };
+    case 'combo':
+      return { title: 'Combo', text: `${c.data.name} · ${c.data.wins} winning closes in a row`, tone: 'long' };
     case 'video':
       return {
         title: 'Camera',

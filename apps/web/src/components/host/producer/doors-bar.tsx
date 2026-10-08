@@ -4,6 +4,7 @@
 // The bell unlocks when everyone is in; Ring anyway starts without whoever is still out (they stay out, R292).
 import type { Pass, Room } from '@earnduel/contract';
 import { useState } from 'react';
+import { SlideToConfirm } from '@/components/ui/slide';
 import { toast } from '@/components/ui/toast';
 import { api, bearer, data, messageOf } from '@/lib/api';
 import { timeIn, until } from '@/lib/format';
@@ -182,6 +183,22 @@ export function DoorsBar({
         ))}
       </div>
       <div className="act">
+        {room.play === 'paper' && room.state === 'doors' && (
+          <button
+            className="pd-btn ghost"
+            title="Rehearsal: three simulated traders (momentum, fader, scalper) that trade the room's real prices"
+            disabled={busy === 'bots'}
+            onClick={() =>
+              act(
+                'bots',
+                () => data(api.rehearse({ params: { id: room.id }, body: { bots: 3 }, extraHeaders: H }), 201),
+                'ADDED 3 SIMULATED',
+              )
+            }
+          >
+            Add 3 simulated traders
+          </button>
+        )}
         {waiting > 0 && (
           <button
             className="pd-btn"
@@ -202,22 +219,23 @@ export function DoorsBar({
             Ring anyway
           </button>
         )}
-        <button
-          className="pd-btn bell"
-          aria-disabled={!allOk}
+        <SlideToConfirm
+          label="Slide to ring the bell"
+          doneLabel="The bell rings"
           disabled={busy === 'ring'}
-          onClick={() =>
-            allOk
-              ? ring()
-              : toast.info(
-                  notIn.length
-                    ? `${notIn.length} not in yet · Ring anyway to start without ${notIn.length > 1 ? 'them' : notIn[0]!.name}`
-                    : 'Nobody is in yet',
-                )
-          }
-        >
-          Ring the bell
-        </button>
+          busy={busy === 'ring'}
+          onConfirm={async () => {
+            if (!allOk) {
+              toast.info(
+                notIn.length
+                  ? `${notIn.length} not in yet · Ring anyway to start without ${notIn.length > 1 ? 'them' : notIn[0]!.name}`
+                  : 'Nobody is in yet',
+              );
+              return false;
+            }
+            await ring();
+          }}
+        />
         <button
           className="pd-btn ghost"
           title="Off air; nothing has started"

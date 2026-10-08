@@ -255,8 +255,9 @@ export type Fill = z.infer<typeof fill>;
  * The auto-director runs on the server and decides what goes on air from the room's state; the stage page
  * (/stage/[room], which Egress renders) and the host's preview draw exactly what it says. Every cue names its facts
  * (names, numbers, rounds) from the room and the standings: the stage never works them out or makes them up.
- * Cues are built only from what everyone may see (the room, the standings, the clock): a player's positions, orders and
- * account never appear in a cue.
+ * Cues are built from the room, the standings and the clock. One kind, `terminal`, also carries a trader's own chart,
+ * trades and risk: it is the founder's on-air window, allowed on the programme and the host console only (rule 2 in
+ * AGENTS.md), and the `cues` channel never reaches a seat.
  *
  * Layers: `program` (whose camera is on air), `graphic` (a full or half-screen card: title, standings, result,
  * champion), `alert` (a short banner over the program: a new leader, a seat out, a photo finish), `l3` (a lower third),
@@ -298,6 +299,10 @@ export const stageLayout = z.enum([
   'result',
   'champ',
   'data',
+  /* the founder's: a trader's terminal beside their camera, the round winner alone, the host's desk at the break */
+  'screen',
+  'solo',
+  'desk',
 ]);
 export const directorState = z.object({
   /** auto: the director cuts and fires graphics · manual: only the host does */
@@ -394,6 +399,14 @@ export const cue = z.discriminatedUnion('kind', [
   cueOf('lead', 'alert', z.object({ ...named, net: z.number(), from: seatCode.nullable() })),
   /** a seat banks a big realised profit (seen on the board as its net jumps) */
   cueOf('bank', 'alert', z.object({ ...named, realized: z.number() })),
+  /** V7 C10: one of a seat's trades was closed by its stop, its take profit or a liquidation */
+  cueOf(
+    'stopped',
+    'alert',
+    z.object({ ...named, sym: z.string(), why: z.enum(['stop', 'take', 'liq']), px: z.number() }),
+  ),
+  /** V7 C11: three profitable closes in a row */
+  cueOf('combo', 'alert', z.object({ ...named, wins: z.number().int(), realized: z.number() })),
   /** a seat is out of the round: the 15% drawdown lock, or it left */
   cueOf('out', 'alert', z.object({ ...named, why: z.enum(['drawdown', 'left']) })),
   /** a seat climbs the board */
@@ -408,8 +421,92 @@ export const cue = z.discriminatedUnion('kind', [
   cueOf('video', 'alert', z.object({ ...named, state: z.enum(['on', 'left', 'dropped']) })),
   /** the host paused (or resumed) the round */
   cueOf('hold', 'alert', z.object({ paused: z.boolean() })),
-  /** a lower third: a seat's name and a line of facts about it */
-  cueOf('lowerThird', 'l3', z.object({ ...named, line: z.string() })),
+  /** a lower third: a seat's name and a line of facts about it; `kind` is V7's L3 kind (the stage tints it) */
+  cueOf(
+    'lowerThird',
+    'l3',
+    z.object({
+      ...named,
+      line: z.string(),
+      kind: z.enum(['trader', 'trade', 'stat', 'market', 'proof', 'caller', 'next']).optional(),
+    }),
+  ),
+  /** The founder's "window": a trader's own terminal on the programme beside their camera (V7 Split · screen, R270).
+   *  It carries that seat's chart, trades, fills and risk, so it goes only on the `cues` channel (host and stage), never
+   *  to another seat; AGENTS.md rule 2 allows it on the programme and the host's console and nowhere else. */
+  cueOf(
+    'terminal',
+    'graphic',
+    z.object({
+      ...named,
+      heat: z.string(),
+      label: z.string(),
+      sym: z.string(),
+      mid: z.number(),
+      /** the latest candles of that seat's market, oldest first (at most 60) */
+      candles: z.array(z.object({ o: z.number(), h: z.number(), l: z.number(), c: z.number() })).max(60),
+      /** its open trades (at most 6): the entry and liquidation lines on the chart */
+      trades: z
+        .array(
+          z.object({
+            side: z.enum(['long', 'short']),
+            entry: z.number(),
+            lev: z.number(),
+            liq: z.number(),
+            stop: z.number().nullable(),
+            take: z.number().nullable(),
+            pnl: z.number(),
+          }),
+        )
+        .max(6),
+      /** its last fills (at most 6), newest first */
+      fills: z
+        .array(
+          z.object({
+            side: z.enum(['buy', 'sell']),
+            qty: z.number(),
+            px: z.number(),
+            realized: z.number(),
+            at: z.number(),
+          }),
+        )
+        .max(6),
+      /** realised profit (ranks), open P&L (shown), margin in trades, available */
+      realized: z.number(),
+      open: z.number(),
+      used: z.number(),
+      available: z.number(),
+      /** the drawdown against the lock, in per cent of the start (0 to the lock) */
+      drawdownPct: z.number(),
+      lockPct: z.number(),
+    }),
+  ),
+  /** V7's pre-show cue sheet (Q1 to Q7) while the doors are open; `view` picks the table's lineup or the lit bracket */
+  cueOf(
+    'preshow',
+    'graphic',
+    z.object({
+      q: z.enum(['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7']),
+      label: z.string(),
+      view: z.enum(['lineup', 'bracket']).optional(),
+      table: z.object({ id: z.string(), seats: z.array(seatCode).max(4) }).optional(),
+      seed: z.number().int().optional(),
+      /** how many seats are ready, of how many */
+      ready: z.number().int(),
+      of: z.number().int(),
+    }),
+  ),
+  /** V7 L4 moments: a full card of facts (the round's trade, the podium, the recap, the field of a table) */
+  cueOf(
+    'moment',
+    'graphic',
+    z.object({
+      moment: z.enum(['versus', 'trade', 'podium', 'recap']),
+      title: z.string(),
+      kicker: z.string(),
+      lines: z.array(z.object({ k: z.string(), v: z.string(), tone: z.enum(['long', 'short']).optional() })).max(8),
+    }),
+  ),
   /** take every graphic, alert and lower third off air */
   cueOf('clear', 'state', z.object({})),
   /** the director's state changed (mode, on air, pinned): for the host's controls and a reloaded stage */
@@ -575,10 +672,12 @@ export const liveCommand = z.discriminatedUnion('cmd', [
       z.object({ action: z.literal('unpin') }),
       z.object({
         action: z.literal('fire'),
-        graphic: z.enum(['title', 'standings', 'result', 'lowerThird', 'champion']),
+        graphic: z.enum(['title', 'standings', 'result', 'lowerThird', 'champion', 'terminal']),
         seat: seatCode.optional(),
         /** a lower third's own line (a fact about the trader, up to 60 characters); absent: their standing */
         line: z.string().min(1).max(60).optional(),
+        /** a lower third's kind (V7 L3): tints it on the stage */
+        kind: z.enum(['trader', 'trade', 'stat', 'market', 'proof', 'caller', 'next']).optional(),
       }),
       z.object({ action: z.literal('clear') }),
       /** take a persistent layer off air, or put it back */

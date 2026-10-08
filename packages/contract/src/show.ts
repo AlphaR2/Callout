@@ -146,8 +146,8 @@ export const PAPER_HOUSE = {
   latencyMs: 250,
   /** one order may take at most this share of the visible side of the book */
   depthShare: 0.25,
-  /** taker fee when the market's own is not known */
-  takerBps: 3.5,
+  /** Paper has no fees: what a trader makes is what they realise */
+  takerBps: 0,
   /** no book for this long: trading pauses on that market */
   staleMs: 15_000,
 } as const;

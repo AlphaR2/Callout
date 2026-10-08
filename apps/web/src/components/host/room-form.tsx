@@ -143,6 +143,16 @@ function RoomFormBody({ room }: { room?: Room }) {
   /* a half-typed New contest survives a refresh (this form mounts only after hydration, so storage is readable) */
   const [d, setD] = useState<Draft>(() => (room ? fromRoom(room) : savedDraft()));
   const [busy, setBusy] = useState(false);
+  /* the server answers slowly (a free host sleeps): say so after a few seconds instead of a bare spinner */
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!busy) return;
+    const t = setTimeout(() => setSlow(true), 6_000);
+    return () => {
+      clearTimeout(t);
+      setSlow(false);
+    };
+  }, [busy]);
   const [error, setError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [code, setCode] = useState('');
@@ -316,6 +326,11 @@ function RoomFormBody({ room }: { room?: Room }) {
               <Button variant="ghost" onClick={() => router.push(`/host/${room!.id}/passes`)}>
                 Cancel
               </Button>
+            )}
+            {busy && slow && (
+              <span role="status" className="max-w-[16rem] text-right text-[12px] text-ink-300">
+                The server is waking up: this can take up to a minute the first time.
+              </span>
             )}
             <Button variant="primary" size="lg" loading={busy} aria-disabled={!valid || undefined} onClick={submit}>
               {editing ? 'Save and continue' : 'Create the room'}

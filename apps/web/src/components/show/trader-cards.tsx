@@ -1,6 +1,6 @@
-// The end-of-show card for each trader, for everyone: where they finished, what they made after fees, round by round, and
+// The end-of-show card for each trader, for everyone: where they finished, what they realised, round by round, and
 // whether they went on. It is built from the public result only (the board everyone saw: names, places and realised
-// profit after fees). A trader's trades, fills and account are never in it: those are the trader's own (the private card
+// profit). A trader's trades, fills and account are never in it: those are the trader's own (the private card
 // on their pass page).
 import { Pill } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
@@ -52,13 +52,10 @@ function cardsOf(rounds: ResultRound[], champion: string | null) {
 export function TraderCards({
   rounds,
   champion,
-  start,
   className,
 }: {
   rounds: ResultRound[];
   champion: string | null;
-  /** each trader's starting balance, when the format has one (Paper): for the return */
-  start?: number | undefined;
   className?: string;
 }) {
   const cards = cardsOf(rounds, champion);
@@ -76,7 +73,6 @@ export function TraderCards({
             : final
               ? 'Finalist'
               : 'Through';
-        const ret = start ? (c.net / start) * 100 : null;
         return (
           <li
             key={c.name}
@@ -103,9 +99,7 @@ export function TraderCards({
               >
                 {signedMoney(c.net)}
               </span>
-              <span className="ed-label-mono text-ink-500">
-                after fees{ret != null ? ` · ${ret >= 0 ? '+' : '−'}${Math.abs(ret).toFixed(2)}%` : ''}
-              </span>
+              <span className="ed-label-mono text-ink-500">realised profit</span>
             </div>
             <ol className="divide-y divide-ink-700 border-t border-ink-700">
               {c.rounds.map((r) => (

@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn';
 import { signedMoney } from '@/lib/format';
 
 /**
- * The board everyone may see: ranked by realised profit after fees. Open P&L is shown, never ranked. A seat that is out
+ * The board everyone may see: ranked by realised profit. Open P&L is shown, never ranked. A seat that is out
  * (locked by the 15% drawdown, or left) sits below with the reason.
  */
 export function StandingsBoard({
@@ -22,7 +22,7 @@ export function StandingsBoard({
     return <p className="py-6 text-center text-[14px] text-ink-500">The standings appear at the first bell.</p>;
   return (
     <table className={cn('w-full border-collapse text-left', className)}>
-      <caption className="sr-only">Standings: ranked by realised profit after fees</caption>
+      <caption className="sr-only">Standings: ranked by realised profit</caption>
       <thead>
         <tr className="ed-label-mono text-ink-500">
           <th scope="col" className="w-10 py-2 font-medium">

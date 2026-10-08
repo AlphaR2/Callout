@@ -331,6 +331,12 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       const admitted = await rooms.admitAll(params.id, (p) => venues.linked(room, p));
       return { status: 200, body: { admitted } };
     },
+    rehearse: async ({ params, body, request }) => {
+      await host(request, params.id);
+      const room = await rooms.get(params.id);
+      if (room.play !== 'paper') fail(409, 'not_paper', 'simulated traders trade on Paper only');
+      return { status: 201, body: { passes: await rooms.rehearse(params.id, body.bots) } };
+    },
     doors: async ({ params, request }) => {
       await host(request, params.id);
       return { status: 200, body: { room: await rooms.doors(params.id) } };

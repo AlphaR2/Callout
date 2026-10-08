@@ -4,15 +4,13 @@
 // reads the same straight after the show, an hour later, or from the start screen on another day.
 import Link from 'next/link';
 import { useMemo, type ReactNode } from 'react';
-import { PAPER_HOUSE } from '@earnduel/contract';
 import { ActivityFeed, describe, useRoomEvents } from '@/components/show/activity';
 import { TraderCards } from '@/components/show/trader-cards';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Card, Mark, Pill } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
-import { fieldText, formatName } from '@/lib/format';
-import { signed } from './producer/model';
+import { fieldText, formatName, signedMoney } from '@/lib/format';
 import { useHostRoom } from './host-room';
 
 export function ResultBar({ children }: { children: ReactNode }) {
@@ -77,12 +75,11 @@ export function Result() {
             rows: round.result!.map((x) => ({ rank: x.rank, name: nameOf(x.seat), net: x.net ?? 0, out: !!x.out })),
           }))}
           champion={champion}
-          start={room.play === 'paper' ? PAPER_HOUSE.startBalance : undefined}
         />
         {scored.map(({ heat, round }) => (
           <Card key={heat.id + round.n} className="p-5" label={`${heat.name} result`}>
             <Eyebrow tone="muted" className="mb-3">
-              {heat.name} · ranked by realised profit after fees
+              {heat.name} · ranked by realised profit
             </Eyebrow>
             <ol className="divide-y divide-ink-700">
               {round.result!.map((x) => (
@@ -96,7 +93,7 @@ export function Result() {
                       (x.net ?? 0) > 0 ? 'text-long' : (x.net ?? 0) < 0 ? 'text-short' : 'text-ink-300',
                     )}
                   >
-                    {x.net ? signed(x.net) : '$0'}
+                    {signedMoney(x.net ?? 0)}
                   </span>
                   <Pill tone={x.out ? 'neutral' : 'long'}>
                     {x.out ? (round.keep === 1 ? 'Did not win' : 'Out') : round.keep === 1 ? 'Winner' : 'Through'}

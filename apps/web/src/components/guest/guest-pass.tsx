@@ -22,6 +22,7 @@ import { useGuest } from '@/lib/guest';
 import { useLive } from '@/lib/live';
 import { SeatCamera } from '@/components/video/seat-camera';
 import { SeatVideoProvider } from '@/components/video/seat-video';
+import { BellCountdown } from '@/components/show/bell-countdown';
 import { DeviceCheck } from './device-check';
 import { TraderDesk } from './desk/trader-desk';
 import { TraderCard } from './trader-card';
@@ -93,6 +94,7 @@ export function GuestPass({ token }: { token: string }) {
     ['joined', 'ready'].includes(v.pass.status) && !v.pass.left && !['ended', 'closed'].includes(v.room.state);
   return (
     <SeatVideoProvider roomId={v.room.id} seatToken={seatToken} enabled={holdsSeat}>
+      <BellCountdown clock={live.clock} offset={live.offset} who="player" />
       <Flow v={v} token={token} put={put} refetch={() => void q.refetch()} bell={live.clock} offset={live.offset} />
     </SeatVideoProvider>
   );
@@ -417,11 +419,16 @@ function Over({ v }: { v: InviteView }) {
       {v.room.state === 'ended' && (
         <TraderCard room={live.room} account={live.account} seat={v.pass.seat ?? null} name={v.pass.name} />
       )}
-      {v.room.state === 'ended' && (
-        <Button asChild size="lg">
-          <Link href={`/w/${v.room.id}`}>See the result</Link>
+      <div className="flex flex-wrap gap-2">
+        {v.room.state === 'ended' && (
+          <Button asChild size="lg">
+            <Link href={`/w/${v.room.id}`}>See the result</Link>
+          </Button>
+        )}
+        <Button asChild size="lg" variant="primary">
+          <Link href="/">Back to the main page</Link>
         </Button>
-      )}
+      </div>
     </>
   );
 }

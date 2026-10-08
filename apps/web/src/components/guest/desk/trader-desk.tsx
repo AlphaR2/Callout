@@ -12,6 +12,7 @@ import { SeatCamera } from '@/components/video/seat-camera';
 import { cn } from '@/lib/cn';
 import { signedMoney } from '@/lib/format';
 import { toast } from '@/components/ui/toast';
+import { playSound } from '@/lib/sound';
 import { useLive } from '@/lib/live';
 import { invitePosition, showPosition } from '@/lib/show-clock';
 import type { InviteView } from '../guest-pass';
@@ -74,12 +75,33 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
   const onAir = !!me?.onAir;
 
   /* what the engine did on its own to this seat's trades (a stop, a take, a liquidation) is said once, as it happens */
+  /* the sounds a trader hears (V7's palette): the closing bell when the round ends, the tapped-out tone when the 15% limit
+     closes their seat */
+  const roundKind = useRef(live.clock?.segment.kind ?? null);
+  useEffect(() => {
+    const k = live.clock?.segment.kind ?? null;
+    if (roundKind.current === 'round' && (k === 'break' || k === 'result')) playSound('player', 'S3');
+    roundKind.current = k;
+  }, [live.clock]);
+  const wasLocked = useRef(!!live.account?.locked);
+  useEffect(() => {
+    const l = !!live.account?.locked;
+    if (l && !wasLocked.current) playSound('player', 'S7');
+    wasLocked.current = l;
+  }, [live.account?.locked]);
   const seenNotices = useRef(live.notices.length);
   useEffect(() => {
     for (const n of live.notices.slice(seenNotices.current)) {
-      if (n.kind === 'stop') toast.error('Stop hit', n.text);
-      else if (n.kind === 'take') toast.ok('Take profit hit', n.text);
-      else if (n.kind === 'liq') toast.error('Liquidated', n.text);
+      if (n.kind === 'stop') {
+        toast.error('Stop hit', n.text);
+        playSound('player', 'S6', { inRound: true });
+      } else if (n.kind === 'take') {
+        toast.ok('Take profit hit', n.text);
+        playSound('player', 'S5', { inRound: true });
+      } else if (n.kind === 'liq') {
+        toast.error('Liquidated', n.text);
+        playSound('player', 'S6', { inRound: true });
+      }
     }
     seenNotices.current = live.notices.length;
   }, [live.notices]);
@@ -153,7 +175,7 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
             send={send}
           />
           <AccountBlock account={live.account} />
-          <TradesBlock account={live.account} markets={live.markets} send={send} />
+          <TradesBlock account={live.account} send={send} />
         </>
       )}
     </div>

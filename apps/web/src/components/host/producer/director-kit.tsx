@@ -63,8 +63,16 @@ export function LowerThirdBlock({ live, open, busy, act, seats }: Kit) {
   const [line, setLine] = useState('');
   const who = seat ?? onAir ?? seats[0]?.code ?? null;
   const name = seats.find((s) => s.code === who)?.name ?? who ?? '';
-  const fire = (key: string, l?: string): Promise<void> =>
-    who ? act(key, { action: 'fire', graphic: 'lowerThird', seat: who, ...(l ? { line: l } : {}) }) : Promise.resolve();
+  const fire = (key: string, l?: string, kind?: 'trader' | 'trade' | 'stat' | 'market' | 'proof'): Promise<void> =>
+    who
+      ? act(key, {
+          action: 'fire',
+          graphic: 'lowerThird',
+          seat: who,
+          ...(l ? { line: l } : {}),
+          ...(kind ? { kind } : {}),
+        })
+      : Promise.resolve();
   return (
     <div className="flex flex-col gap-2">
       <span className="pd-k">L3 · Lower third</span>
@@ -95,6 +103,14 @@ export function LowerThirdBlock({ live, open, busy, act, seats }: Kit) {
           onClick={() => fire('l3:name', `Trader · seat ${who}`)}
         >
           NAME
+        </button>
+        <button
+          className="pd-chipbtn"
+          title="The trader's own chart, trades, fills and risk on the programme, beside their camera"
+          disabled={!open || !who || busy === 'terminal'}
+          onClick={() => act('terminal', { action: 'fire', graphic: 'terminal', seat: who! })}
+        >
+          THEIR TERMINAL
         </button>
       </div>
       <form
@@ -223,6 +239,9 @@ export function LayoutBlock({ live, open, busy, act }: Kit) {
             ['lineup', 'LINEUP'],
             ['bracket', 'BRACKET'],
             ['walk', 'WALK-IN'],
+            ['screen', 'SPLIT · SCREEN'],
+            ['solo', 'SOLO'],
+            ['desk', 'CALLER DESK'],
             ['champ', 'CHAMPION'],
           ] as const
         ).map(([k, label]) => (

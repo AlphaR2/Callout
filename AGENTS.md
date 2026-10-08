@@ -21,7 +21,7 @@ tag `v7-final` (read it with `git show v7-final:<path>`, or `git checkout v7-fin
 ## Rules
 
 1. **The server decides everything.** The browser shows state and sends intents.
-2. **A player's chart and account are never shown to another person** (each seat receives only its own account).
+2. **A player's chart and account are never shown to another trader** (each seat receives only its own account). The one exception, by the founder's design and decided 8 Oct 2026: the broadcast programme and the host's console may show a trader's chart, trades, fills and risk (the `terminal` cue and the drawdown / trade lower thirds). They travel only on the `cues` channel, which no seat socket receives, and never in the room, standings or viewer frames.
 3. **Never put a made-up fact on screen.** Times, rounds, names and places on passes and graphics come from the room.
 4. Every route is declared in `packages/contract` first; the server and the web client both type-check against it.
 5. Secrets live in the environment only (Render's environment, `apps/server/.env` locally). The web app holds none.

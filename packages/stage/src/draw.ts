@@ -470,7 +470,7 @@ export interface BoardRow {
   out?: boolean;
   locked?: boolean;
 }
-/** standings or a result: ranked by realised profit after fees; open P&L shown, never ranked */
+/** standings or a result: ranked by realised profit; open P&L shown, never ranked */
 export function board(ctx: Ctx, rows: BoardRow[], title: string, a: number, result = false) {
   ctx.save();
   ctx.globalAlpha *= a;
@@ -478,7 +478,7 @@ export function board(ctx: Ctx, rows: BoardRow[], title: string, a: number, resu
   text(ctx, title, z.x, z.y + 30, 'label', 22, C.signal, { max: z.w });
   text(
     ctx,
-    result ? 'The cut: who goes through' : 'Ranked by realised profit after fees · open P&L shown, never ranked',
+    result ? 'The cut: who goes through' : 'Ranked by realised profit · open P&L shown, never ranked',
     z.x,
     z.y + 70,
     'body',
@@ -559,7 +559,7 @@ export function champion(
     text(ctx, 'CHAMPION', hero.x - 6, hero.y + 240 + (1 - t) * 40, 'display', 150, C.volt);
     text(ctx, win.name, hero.x, hero.y + 340, 'head', 64, C.paper, { max: hero.w });
     text(ctx, money(win.net), hero.x, hero.y + 440, 'big', 72, tone(win.net));
-    text(ctx, 'REALISED PROFIT AFTER FEES', hero.x, hero.y + 486, 'label', 20, C.ink300);
+    text(ctx, 'REALISED PROFIT', hero.x, hero.y + 486, 'label', 20, C.ink300);
   } else text(ctx, 'The final standings', hero.x, hero.y + 240, 'head', 64, C.paper);
   ctx.restore();
 }

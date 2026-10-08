@@ -1,10 +1,22 @@
 // The typed REST client: every call is checked against packages/contract at compile time.
-import { initClient } from '@ts-rest/core';
+import { initClient, tsRestFetchApi } from '@ts-rest/core';
 import { contract } from '@earnduel/contract';
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace(/\/$/, '');
 
-export const api = initClient(contract, { baseUrl: API_URL, baseHeaders: {}, throwOnUnknownStatus: false });
+/** a request that gets no answer is given up after this long (a server waking up can take most of a minute), so a button
+ *  never spins for ever */
+const TIMEOUT_MS = 60_000;
+export const api = initClient(contract, {
+  baseUrl: API_URL,
+  baseHeaders: {},
+  throwOnUnknownStatus: false,
+  api: (args) =>
+    tsRestFetchApi({
+      ...args,
+      fetchOptions: { ...args.fetchOptions, signal: args.fetchOptions?.signal ?? AbortSignal.timeout(TIMEOUT_MS) },
+    }),
+});
 
 /** A refusal from the server, with its code and a message written for people. */
 export class ApiFailure extends Error {
@@ -29,7 +41,9 @@ export async function data<R extends Res, S extends R['status']>(
   let r: R;
   try {
     r = await call;
-  } catch {
+  } catch (e) {
+    if ((e as { name?: string })?.name === 'TimeoutError')
+      throw new ApiFailure(0, 'slow', 'The server did not answer in time. It may be waking up: try again in a minute.');
     throw new ApiFailure(0, 'offline', 'The server could not be reached. Check your connection and try again.');
   }
   if ((ok as number[]).includes(r.status)) return r.body as Extract<R, { status: S }>['body'];

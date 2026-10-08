@@ -11,16 +11,20 @@
 // Guards (V7's "traffic"): one alert at a time (4 s apart), a cooldown per kind and seat; the seat out and the photo
 // finish always go through. In manual mode it fires nothing on its own: only the host cuts and fires.
 //
-// What it never does: put a player's positions, orders or account on air. Every cue is built from the room, the clock
-// and the standings, which everyone may see.
+// The founder's "window" (rule 2 in AGENTS.md, amended): a trader's own chart, trades and risk may go on the programme
+// and the host's console, through the `terminal` cue, which only host and stage sockets receive. It is fired on the
+// caller's focus visits and when the host asks. Every other cue is built from the room, the clock and the standings.
 import type { Cue, CueKind, DirectorState, Room, StandingsState } from '@earnduel/contract';
 import type { PaperEvent } from '@earnduel/paper';
 import { fail } from '../lib/errors';
 import { Caller, type CardOut } from './caller';
+import { PreShow, type PreOut } from './preshow';
 import { clockOf, liveHeat } from './clock';
 
 type Layer = Cue['layer'];
 type DataOf<K extends CueKind> = Extract<Cue, { kind: K }>['data'];
+/** a seat's terminal, as the actor reads it from the engine (the director adds the name, heat and label) */
+export type TerminalOut = Omit<DataOf<'terminal'>, 'name' | 'heat' | 'label'>;
 type DirectorArgs =
   | { action: 'mode'; mode: 'auto' | 'manual' }
   | { action: 'cut'; seat: string | null }
@@ -28,9 +32,10 @@ type DirectorArgs =
   | { action: 'unpin' }
   | {
       action: 'fire';
-      graphic: 'title' | 'standings' | 'result' | 'lowerThird' | 'champion';
+      graphic: 'title' | 'standings' | 'result' | 'lowerThird' | 'champion' | 'terminal';
       seat?: string;
       line?: string;
+      kind?: NonNullable<DataOf<'lowerThird'>['kind']>;
     }
   | { action: 'clear' }
   | { action: 'layer'; layer: 'bug' | 'scorebug' | 'ticker'; on: boolean }
@@ -69,6 +74,10 @@ function alertLabel(kind: string, data: unknown): string {
       return `${nm} banks $${Math.round(Number(d.realized) || 0)}`;
     case 'out':
       return `${nm} is out`;
+    case 'stopped':
+      return `${nm}: ${String(d.why)} on ${String(d.sym)}`;
+    case 'combo':
+      return `${nm}: ${String(d.wins)} wins in a row`;
     case 'comeback':
       return `${nm} climbs to #${String(d.to)}`;
     case 'lastMinute':
@@ -92,6 +101,10 @@ export interface DirectorDeps {
   /** the director's mode or pin changed (the actor saves it) */
   onState?: (s: DirectorState) => void;
   startBalance: number;
+  /** a seat's chart, trades and risk for the programme's window (null: no prices or no account yet) */
+  terminal?: (seat: string) => TerminalOut | null;
+  /** the market's move over the last two minutes, when it is worth a line (V7 C25); null when it is quiet */
+  regime?: () => { sym: string; line: string } | null;
 }
 
 export class Director {
@@ -116,18 +129,52 @@ export class Director {
   /* V7's L5 alert queue: alerts the host is holding back, to fire or skip */
   private held: Array<{ id: string; kind: string; label: string; fire: () => void }> = [];
   private alertN = 0;
+  /* per seat: winning closes in a row (V7 C11) */
+  private wins = new Map<string, number>();
 
   /* V7's round caller: the Quad home, the colour visits, the news rules (caller.ts) */
   private readonly caller: Caller;
+  /* V7's pre-show cue sheet while the doors are open (preshow.ts) */
+  private readonly pre: PreShow;
+  /* per heat: the best closing trade (V7 C19, the trade of the round) */
+  private bestTrade: { seat: string; sym: string; side: 'buy' | 'sell'; realized: number; px: number } | null = null;
   private leadPend: { seat: string; at: number } | null = null;
   private leadSpotAt = -1e15;
+  private lastRegimeAt = 0;
 
   constructor(private readonly d: DirectorDeps) {
+    this.pre = new PreShow({ emit: (c) => this.preCue(c) });
     this.caller = new Caller({ clock: d.clock, name: (c) => this.name(c), emit: (c) => this.card(c) });
   }
 
+  /** a pre-show cue goes out; it stays up until the next one (the 4 s gap is covered) */
+  private preCue(c: PreOut) {
+    this.cue('preshow', 'graphic', c.seat ?? null, c.holdMs + 4_000, {
+      q: c.q,
+      label: c.label,
+      ...(c.view ? { view: c.view } : {}),
+      ...(c.table ? { table: c.table } : {}),
+      ...(c.seed != null ? { seed: c.seed } : {}),
+      ready: c.ready,
+      of: c.of,
+    });
+  }
   /** a colour card goes out (the stage draws it beside the camera it is about) */
   private card(c: CardOut) {
+    /* V7 C23: the caller's line under the card, at most one every two minutes */
+    const now = this.d.clock();
+    if (
+      c.card !== 'focus' &&
+      c.card !== 'gap' &&
+      this.auto &&
+      (this.cool.get('caller') ?? 0) <= now &&
+      !this.l3Up(now)
+    ) {
+      this.cool.set('caller', now + 120_000);
+      this.cue('lowerThird', 'l3', c.seat, HOLD.l3, { name: 'The caller', line: c.label, kind: 'caller' });
+    }
+    /* a focus visit airs the trader's own window when it has prices (V7 Split · screen); else the public card */
+    if (c.card === 'focus' && c.seat && this.terminalCue(c.seat, c.holdMs)) return;
     this.cue('card', 'graphic', c.seat, c.holdMs, {
       card: c.card,
       heat: c.heat,
@@ -140,16 +187,29 @@ export class Director {
       ...(c.big ? { big: true } : {}),
     });
   }
+  /** the founder's window: one trader's terminal beside their camera. False when there is nothing to show yet. */
+  private terminalCue(seat: string, holdMs: number | null): boolean {
+    const t = this.d.terminal?.(seat);
+    if (!t || t.candles.length < 2) return false;
+    const heat = this.room.heats.find((h) => h.id === this.heat);
+    this.cue('terminal', 'graphic', seat, holdMs, {
+      ...t,
+      name: this.name(seat),
+      heat: this.heat ?? '',
+      label: heat?.name ?? '',
+    });
+    return true;
+  }
   /** a card on air gives way (a spotlight on a new leader, the host's own cut) */
   private endCard() {
     const g = this.onAir.get('graphic');
-    if (g?.kind !== 'card') return;
+    if (g?.kind !== 'card' && g?.kind !== 'terminal' && g?.kind !== 'preshow') return;
     this.onAir.delete('graphic');
     this.cue('clear', 'state', null, null, {});
   }
   private otherGraphicUp(now: number) {
     const g = this.onAir.get('graphic');
-    return !!g && g.kind !== 'card' && (g.holdMs == null || g.at + g.holdMs > now);
+    return !!g && g.kind !== 'card' && g.kind !== 'terminal' && (g.holdMs == null || g.at + g.holdMs > now);
   }
 
   /** the saved mode and pin, after a restart */
@@ -245,6 +305,7 @@ export class Director {
           break;
         case 'room.bell':
         case 'heat.bell': {
+          this.pre.reset();
           const heat = liveHeat(room);
           if (!heat) break;
           this.newHeat(heat.id);
@@ -275,18 +336,53 @@ export class Director {
           break;
         }
         case 'room.break':
-          if (this.auto)
+          if (this.auto) {
+            const T0 = now + HOLD.time + HOLD.result;
+            const extra = this.tradeOfRound(T0);
             this.later.push({
-              at: now + HOLD.time + HOLD.result,
+              at: T0 + extra,
               fire: () => {
                 const next = this.room.heats.find((h) => h.state === 'doors');
                 this.cue('break', 'graphic', null, null, { next: next ? { heat: next.id, label: next.name } : null });
+                if (next) {
+                  /* V7 C17: up next, then the table's faces (versus) */
+                  this.later.push({
+                    at: this.d.clock() + 5_000,
+                    fire: () => {
+                      if (this.room.state === 'break' && !this.l3Up(this.d.clock()))
+                        this.cue('lowerThird', 'l3', null, HOLD.l3, {
+                          name: 'Up next',
+                          line: `${next.name} · ${next.seats.length} traders`,
+                          kind: 'next',
+                        });
+                    },
+                  });
+                  this.later.push({
+                    at: this.d.clock() + 14_000,
+                    fire: () => {
+                      if (this.room.state !== 'break' || this.graphicUp(this.d.clock()) !== true) return;
+                      this.versus(next.id);
+                    },
+                  });
+                }
               },
             });
+          }
           break;
         case 'room.ended':
-          if (this.auto && data.why === 'result')
-            this.later.push({ at: now + HOLD.time + HOLD.result, fire: () => this.champion() });
+          if (this.auto && data.why === 'result') {
+            const T0 = now + HOLD.time + HOLD.result;
+            const extra = this.tradeOfRound(T0);
+            this.later.push({
+              at: T0 + extra,
+              fire: () => {
+                this.champion();
+                /* V7 C21: the podium, then the recap */
+                this.later.push({ at: this.d.clock() + 11_000, fire: () => this.podium() });
+                this.later.push({ at: this.d.clock() + 23_000, fire: () => this.recap() });
+              },
+            });
+          }
           break;
         case 'seat.media': {
           if (!['live', 'break'].includes(room.state) || typeof data.seat !== 'string') break;
@@ -308,9 +404,64 @@ export class Director {
 
   /** the engine's events: a seat locked out, a big bank */
   engine(e: PaperEvent) {
+    /* V7 C10: the engine closed a trade on its own (the stop, the take profit or a liquidation) */
+    if (e.type === 'stop' || e.type === 'take' || e.type === 'liq')
+      this.alert(
+        'stopped',
+        e.seat,
+        { name: this.name(e.seat), sym: e.sym, why: e.type, px: e.px },
+        e.type === 'liq' ? 20_000 : 60_000,
+        e.type === 'liq',
+      );
+    if (e.type === 'fill') this.onFill(e);
     if (e.type === 'lock') this.alert('out', e.seat, { name: this.name(e.seat), why: 'drawdown' }, 60_000, true);
     if (e.type === 'fill' && e.fill.realized >= Math.max(BANK_USD, this.d.startBalance * 0.01))
       this.alert('bank', e.seat, { name: this.name(e.seat), realized: e.fill.realized }, 20_000);
+  }
+
+  /** a fill: V7 C11 (three winning closes in a row) and C8 (a trade alert for the trader on air, with their numbers) */
+  private onFill(e: Extract<PaperEvent, { type: 'fill' }>) {
+    const f = e.fill;
+    if (f.realized > 0 && (!this.bestTrade || f.realized > this.bestTrade.realized))
+      this.bestTrade = { seat: e.seat, sym: f.sym, side: f.side, realized: f.realized, px: f.px };
+    if (f.realized !== 0) {
+      const run = f.realized > 0 ? (this.wins.get(e.seat) ?? 0) + 1 : 0;
+      this.wins.set(e.seat, run);
+      if (run >= 3) {
+        this.wins.set(e.seat, 0);
+        this.alert('combo', e.seat, { name: this.name(e.seat), wins: run, realized: f.realized }, 90_000);
+      }
+    }
+    const now = this.d.clock();
+    if (this.auto && this.state.onAir === e.seat && (this.cool.get('trade:' + e.seat) ?? 0) <= now && !this.l3Up(now)) {
+      this.cool.set('trade:' + e.seat, now + 45_000);
+      const q = Number(f.qty.toPrecision(4));
+      this.cue('lowerThird', 'l3', e.seat, HOLD.l3, {
+        name: this.name(e.seat),
+        line: `${f.side === 'buy' ? 'BUY' : 'SELL'} ${q} ${f.sym} @ ${Number(f.px.toPrecision(7))}${f.realized ? ' · ' + (f.realized > 0 ? '+$' : '−$') + Math.abs(f.realized).toFixed(2) : ''}`,
+        kind: 'trade',
+      });
+    }
+  }
+  private l3Up(now: number) {
+    const l = this.onAir.get('l3');
+    return !!l && (l.holdMs == null || l.at + l.holdMs > now);
+  }
+  /** V7 C13: a trader near the loss limit gets the drawdown on air (60% of the way, then every two minutes) */
+  private drawdownWatch(rows: StandingsState['rows'], now: number) {
+    if (!this.auto) return;
+    for (const r of rows) {
+      if (r.out || (this.cool.get('dd:' + r.seat) ?? 0) > now || this.l3Up(now)) continue;
+      const t = this.d.terminal?.(r.seat);
+      if (!t || t.lockPct <= 0 || t.drawdownPct < t.lockPct * 0.6) continue;
+      this.cool.set('dd:' + r.seat, now + 120_000);
+      this.cue('lowerThird', 'l3', r.seat, HOLD.l3, {
+        name: this.name(r.seat),
+        line: `Drawdown ${t.drawdownPct.toFixed(1)}% of the ${t.lockPct}% limit`,
+        kind: 'stat',
+      });
+      return;
+    }
   }
 
   /** the standings, every second while a round runs: leader changes, comebacks, the photo finish */
@@ -325,6 +476,16 @@ export class Director {
     /* a new leader is news (V7 L5): held 2 s, $5 clear and $10 up or down, or $20 clear; a lead change aired under 45 s ago
        is not; none in the first 20 s. A spotlight for 12 s, then back to the faces. */
     this.caller.sample(now, s);
+    if (c.startedAt != null) this.drawdownWatch(rows, now);
+    /* V7 C25: the market moved: a market lower third, once in five minutes */
+    if (c.startedAt != null && this.auto && now - this.lastRegimeAt >= 30_000) {
+      this.lastRegimeAt = now;
+      const m = (this.cool.get('regime') ?? 0) <= now && !this.l3Up(now) ? this.d.regime?.() : null;
+      if (m) {
+        this.cool.set('regime', now + 300_000);
+        this.cue('lowerThird', 'l3', null, HOLD.l3, { name: `${m.sym}-PERP`, line: m.line, kind: 'market' });
+      }
+    }
     /* a first leader counts too (there is money in the lead), so a tie at $0 is nobody's lead */
     if (top && top.net !== 0 && top.seat !== this.leader) {
       if (!this.leadPend || this.leadPend.seat !== top.seat) this.leadPend = { seat: top.seat, at: now };
@@ -403,6 +564,13 @@ export class Director {
     this.later = this.later.filter((x) => x.at > now);
     for (const x of due) x.fire();
     if (this.waiting.length && now - this.lastAlertAt >= ALERT_GAP) this.waiting.shift()!();
+    /* the doors are open: the pre-show cue sheet runs until the bell */
+    if (this.auto && this.room.state === 'doors' && !this.state.pinned) {
+      const g = this.onAir.get('graphic');
+      const busy = !!g && g.kind !== 'preshow' && (g.holdMs == null || g.at + g.holdMs > now);
+      this.pre.tick(now, this.room, now >= this.hostHoldUntil && !busy);
+      return;
+    }
     if (!this.auto || this.room.state !== 'live') return;
     const heat = liveHeat(this.room);
     if (!heat) return;
@@ -489,7 +657,18 @@ export class Director {
               : row
                 ? `${a.seat} · #${row.rank} of ${this.board!.rows.length} · ${money(row.net)}`
                 : a.seat!;
-            return void this.cue('lowerThird', 'l3', a.seat!, HOLD.l3, { name: this.name(a.seat!), line });
+            return void this.cue('lowerThird', 'l3', a.seat!, HOLD.l3, {
+              name: this.name(a.seat!),
+              line,
+              ...(a.kind ? { kind: a.kind } : {}),
+            });
+          }
+          case 'terminal': {
+            if (!a.seat) fail(400, 'no_seat', 'say whose terminal');
+            seatIn(a.seat!);
+            if (!this.terminalCue(a.seat!, 20_000))
+              fail(409, 'no_terminal', `${this.name(a.seat!)} has no prices or account on air yet`);
+            return;
           }
           case 'champion': {
             const final = this.room.heats.find((h) => h.stage === 'final' && h.state === 'done');
@@ -510,6 +689,8 @@ export class Director {
     this.flags.clear();
     this.lastStandingsAt = this.d.clock();
     this.leadPend = null;
+    this.wins.clear();
+    this.bestTrade = null;
     this.caller.reset();
   }
   private graphicUp(now: number) {
@@ -552,6 +733,78 @@ export class Director {
         net: x.net ?? 0,
         through: through.has(x.seat),
       })),
+    });
+  }
+  /** V7 C19: the round's best closing trade, aired once before the break or the champion; returns the time it takes */
+  private tradeOfRound(at: number): number {
+    const b = this.bestTrade;
+    this.bestTrade = null;
+    if (!b || b.realized <= 0) return 0;
+    this.later.push({
+      at,
+      fire: () =>
+        this.cue('moment', 'graphic', b.seat, 8_000, {
+          moment: 'trade',
+          title: 'Trade of the round',
+          kicker: this.name(b.seat),
+          lines: [
+            { k: 'Closed', v: `${b.side === 'buy' ? 'BUY' : 'SELL'} ${b.sym} at ${Number(b.px.toPrecision(7))}` },
+            { k: 'Realised', v: `+$${b.realized.toFixed(2)}`, tone: 'long' },
+          ],
+        }),
+    });
+    return 9_000;
+  }
+  /** a table's faces before its bell: who trades against whom */
+  private versus(heatId: string) {
+    const h = this.room.heats.find((x) => x.id === heatId);
+    if (!h || !h.seats.length) return;
+    this.cue('moment', 'graphic', null, 8_000, {
+      moment: 'versus',
+      title: h.name,
+      kicker: `${h.seats.length} traders · top ${h.seats.length <= 1 ? 1 : Math.min(2, h.seats.length - 1)} go through`,
+      lines: h.seats.map((c, i) => ({ k: `Seed ${i + 1}`, v: this.name(c) })),
+    });
+    this.later.push({
+      at: this.d.clock() + 8_500,
+      fire: () => {
+        const next = this.room.heats.find((x) => x.state === 'doors');
+        if (this.room.state === 'break')
+          this.cue('break', 'graphic', null, null, { next: next ? { heat: next.id, label: next.name } : null });
+      },
+    });
+  }
+  /** V7 C21: the podium of the final */
+  private podium() {
+    const final = this.room.heats.find((h) => h.stage === 'final' && h.state === 'done');
+    const res = final?.rounds.find((r) => r.result)?.result;
+    if (!final || !res) return;
+    this.cue('moment', 'graphic', null, 10_000, {
+      moment: 'podium',
+      title: 'The podium',
+      kicker: this.room.name,
+      lines: [...res]
+        .sort((a, b) => a.rank - b.rank)
+        .slice(0, 3)
+        .map((x) => ({
+          k: `#${x.rank}`,
+          v: `${this.name(x.seat)} · ${(x.net ?? 0) >= 0 ? '+$' : '−$'}${Math.abs(x.net ?? 0).toFixed(2)}`,
+          ...(x.rank === 1 ? { tone: 'long' as const } : {}),
+        })),
+    });
+  }
+  /** V7 C21: the recap, round by round, from the room's own results */
+  private recap() {
+    const lines = this.room.heats
+      .filter((h) => h.state === 'done')
+      .slice(-8)
+      .map((h) => ({ k: h.name, v: (h.through ?? []).map((c) => this.name(c)).join(', ') || '—' }));
+    if (!lines.length) return;
+    this.cue('moment', 'graphic', null, 10_000, {
+      moment: 'recap',
+      title: 'The recap',
+      kicker: 'Who went through',
+      lines,
     });
   }
   private champion() {

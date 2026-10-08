@@ -54,7 +54,7 @@ export function rulesOf({ room, venue }: RulesFacts): RulesSection[] {
       title: 'Your account',
       lines: [
         `Every player trades their own paper account: ${money(start!)} to start, paper money, nothing real at stake.`,
-        `Your orders are real orders: you choose the market, Long or Short, the size and the leverage, and each fills against the live order book with the market’s taker fee, at most ${Math.round(PAPER_HOUSE.depthShare * 100)}% of the visible book per order.`,
+        `Your orders are real orders: you choose the market, Long or Short, the size and the leverage, and each fills against the live order book, with no fees, at most ${Math.round(PAPER_HOUSE.depthShare * 100)}% of the visible book per order.`,
         rounds.length > 1
           ? `Every player who goes through starts the next round fresh at ${money(start!)}.`
           : 'Nothing carries over after the contest.',
@@ -78,12 +78,9 @@ export function rulesOf({ room, venue }: RulesFacts): RulesSection[] {
   S.push({
     title: 'How you are ranked',
     lines: floor
-      ? [
-          'By realised profit after fees, from verified fills only.',
-          'Only verified fills inside the contest window count.',
-        ]
+      ? ['By realised profit, from verified fills only.', 'Only verified fills inside the contest window count.']
       : [
-          'By realised profit in dollars: the profit on trades you have closed, after fees.',
+          'By realised profit in dollars: the profit on trades you have closed.',
           'A trade still open shows as open P&L on the scoreboard but does not count until you close it.',
           'At the end of every round all trades are closed at the market, so the final result is complete. A tie goes to the higher account value.',
         ],

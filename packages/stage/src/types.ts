@@ -15,7 +15,10 @@ export type LayoutId =
   | 'time'
   | 'result'
   | 'champ'
-  | 'data';
+  | 'data'
+  | 'screen'
+  | 'solo'
+  | 'desk';
 
 /** a drawable video frame: an HTMLVideoElement in a browser, any image in a test */
 export interface Frame {
@@ -30,7 +33,7 @@ export interface StageSeat {
   name: string;
   /** null until the first standings */
   rank: number | null;
-  /** realised profit after fees: what ranks */
+  /** realised profit: what ranks */
   net: number;
   /** open P&L: shown, never ranked */
   open: number;

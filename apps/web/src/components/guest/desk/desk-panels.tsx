@@ -5,7 +5,7 @@ import { Tabs } from 'radix-ui';
 import type { AccountState, MarketState, StandingsState } from '@earnduel/contract';
 import { StandingsBoard } from '@/components/show/standings-board';
 import { cn } from '@/lib/cn';
-import { money, price, signedMoney } from '@/lib/format';
+import { price, signedMoney } from '@/lib/format';
 
 const tone = (n: number) => (n > 0.004 ? 'text-long' : n < -0.004 ? 'text-short' : 'text-paper');
 
@@ -50,7 +50,7 @@ export function DeskTabs({
           <table className="w-full min-w-[560px] text-left font-mono text-[13px]">
             <thead className="ed-label-mono text-ink-500">
               <tr>
-                {['Time', 'Market', 'Side', 'Size', 'Price', 'Fee', 'Realised', 'Why'].map((h) => (
+                {['Time', 'Market', 'Side', 'Size', 'Price', 'Realised', 'Why'].map((h) => (
                   <th key={h} scope="col" className="py-2 font-medium">
                     {h}
                   </th>
@@ -72,7 +72,6 @@ export function DeskTabs({
                   <td className={f.side === 'buy' ? 'text-long' : 'text-short'}>{f.side === 'buy' ? 'Buy' : 'Sell'}</td>
                   <td className="tabular-nums">{f.qty.toFixed(3)}</td>
                   <td className="tabular-nums">{price(f.px)}</td>
-                  <td className="text-ink-300 tabular-nums">{money(f.fee)}</td>
                   <td className={cn('tabular-nums', tone(f.realized))}>{f.realized ? signedMoney(f.realized) : '—'}</td>
                   <td className="text-ink-300">{f.why}</td>
                 </tr>
@@ -91,17 +90,15 @@ export function DeskTabs({
   );
 }
 
-/** How this seat's round has gone: the trades closed, how many made money after fees, the best and the worst, and what
- *  it cost. Only this seat's own account. */
+/** How this seat's round has gone: the trades closed, how many made money, the best and the worst. Only this seat's own
+ *  account. */
 export function TradeSummary({ account }: { account: AccountState | null }) {
   if (!account) return null;
   const st = account.stats;
   const rate = st.closed ? Math.round((st.wins / st.closed) * 100) : null;
   const rows: Array<[string, string, string]> = [
-    ['Net after fees', signedMoney(account.net), tone(account.net)],
-    ['Realised (before fees)', signedMoney(account.realized), tone(account.realized)],
-    ['Fees paid', money(account.fees), 'text-paper'],
-    ['Open P&L now', signedMoney(account.open), tone(account.open)],
+    ['Realised profit', signedMoney(account.net), tone(account.net)],
+    ['Open trades now', signedMoney(account.open), tone(account.open)],
     ['Trades closed', String(st.closed), 'text-paper'],
     ['Won · lost', `${st.wins} · ${st.losses}`, 'text-paper'],
     ['Win rate', rate == null ? '—' : `${rate}%`, 'text-paper'],
@@ -110,7 +107,7 @@ export function TradeSummary({ account }: { account: AccountState | null }) {
     ['Deepest drawdown', `${st.maxDrawdownPct.toFixed(1)}%`, st.maxDrawdownPct > 10 ? 'text-amber' : 'text-paper'],
   ];
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3" aria-label="Summary of your round">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4" aria-label="Summary of your round">
       {rows.map(([k, v, c]) => (
         <div key={k} className="flex flex-col gap-0.5">
           <dt className="ed-label-mono text-ink-500">{k}</dt>

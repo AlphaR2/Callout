@@ -4,7 +4,7 @@
 // stinger; alerts and lower thirds hold for as long as their cue says. Every move is computed from its start time.
 import type { Cue } from '@earnduel/contract';
 import { Brain } from './brain';
-import { colourCard, gapLine } from './cards';
+import { callPlate, colourCard, deskCard, gapLine, momentCard, soloCard, soloStats, terminalCard } from './cards';
 import { alertWords, onAirNow, type OnAir } from './cues';
 import * as D from './draw';
 import { geometry, lerpRect, W } from './geometry';
@@ -25,6 +25,16 @@ export interface Stage {
 }
 
 const LONG_AGO = -1e15;
+/** V7's L3 kinds, as the small line above the name */
+const L3_KICKER: Record<string, string> = {
+  trader: 'EarnDuel · Trader',
+  trade: 'Trade alert',
+  stat: 'Risk',
+  market: 'Market',
+  proof: 'On the record',
+  caller: 'The caller',
+  next: 'Up next',
+};
 const first = (n: string) => n.split(/\s+/)[0] ?? n;
 
 /** the seats of the heat on now (or about to be), else everyone */
@@ -59,6 +69,39 @@ function fromServer(input: StageInput, on: OnAir): Decision | null {
         };
       case 'champion':
         return { layout: 'champ', seats: g.seat ? [g.seat] : [], reason: `the director: the champion, ${g.data.name}` };
+      /* V7's pre-show cue sheet: each cue is a layout of the room's own facts */
+      case 'preshow': {
+        const t = g.data.table?.seats.filter((c) => input.seats.some((s) => s.code === c)) ?? [];
+        const why = `V7 ${g.data.q} · ${g.data.label}`;
+        switch (g.data.q) {
+          case 'Q1':
+            return { layout: 'soon', seats: [], reason: why };
+          case 'Q2':
+            return { layout: 'lineup', seats: [], reason: why };
+          case 'Q3':
+          case 'Q4':
+            return { layout: 'bracket', seats: [], reason: why };
+          case 'Q5':
+            return g.data.view === 'bracket'
+              ? { layout: 'bracket', seats: [], reason: why }
+              : { layout: 'quad', seats: t.slice(0, 4), reason: why };
+          case 'Q6':
+            return { layout: 'quad', seats: t.slice(0, 4), reason: why };
+          case 'Q7':
+            return { layout: 'screen', seats: g.seat ? [g.seat] : [], reason: why };
+        }
+        break;
+      }
+      /* V7 L4 moments: a full card of facts */
+      case 'moment':
+        return { layout: 'result', seats: [], reason: `V7 L4 · ${g.data.title}` };
+      /* the founder's window: the trader's terminal beside their own camera */
+      case 'terminal':
+        return {
+          layout: 'screen',
+          seats: g.seat ? [g.seat] : [],
+          reason: `V7 Split · screen: ${g.data.name}’s terminal beside their camera`,
+        };
       /* the round caller's colour visit (V7): a card with the camera it is about, or the spotlight, or the cut-line duel */
       case 'card': {
         const hero = g.seat ?? seats[0] ?? null;
@@ -109,7 +152,16 @@ function fromServer(input: StageInput, on: OnAir): Decision | null {
       reason: 'the director: the wide stage, every camera in the heat',
     };
   }
-  if (kind === 'break') return { layout: 'bracket', seats: [], reason: 'the break: the path to the final' };
+  if (kind === 'break') {
+    const top = input.seats
+      .filter((s) => s.rank != null)
+      .sort((a, b) => a.rank! - b.rank!)
+      .slice(0, 3)
+      .map((s) => s.code);
+    return top.length
+      ? { layout: 'desk', seats: top, reason: 'the break: the desk, the top of the board' }
+      : { layout: 'bracket', seats: [], reason: 'the break: the path to the final' };
+  }
   return {
     layout: input.seats.length > 4 ? 'lineup' : 'walk',
     seats: input.seats.length > 4 ? [] : seats.slice(0, 4),
@@ -189,6 +241,7 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
         break;
       }
       case 'result':
+        if (g?.kind === 'moment') momentCard(ctx, geometry('result', 0).zones.F!, g.data, a);
         if (g?.kind === 'result')
           D.board(
             ctx,
@@ -279,6 +332,38 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
       case 'data':
         if (g?.kind === 'card') colourCard(ctx, geometry('data', 1).zones.C!, g.data, a);
         break;
+      case 'screen':
+        if (g?.kind === 'terminal') terminalCard(ctx, geometry('screen', 1).zones.C!, g.data, a);
+        if (g?.kind === 'preshow') {
+          const seat = input.seats.find((s) => s.code === cur?.seats[0]);
+          const z = geometry('screen', 1).zones.C!;
+          callPlate(
+            ctx,
+            z,
+            `${g.data.q} · TABLE ${g.data.table?.id ?? ''}`,
+            seat ? `${seat.name}${g.data.seed ? ` · seed ${g.data.seed}` : ''}` : g.data.label,
+            a,
+          );
+        }
+        break;
+      case 'solo': {
+        const z = geometry('solo', 1).zones;
+        const s = input.seats.find((x) => x.code === cur?.seats[0]);
+        soloCard(ctx, z.PL!, s, a);
+        soloStats(ctx, z.PR!, s, a);
+        break;
+      }
+      case 'desk': {
+        const z = geometry('desk', 3).zones;
+        const rows = input.seats
+          .filter((s) => s.rank != null)
+          .sort((x, y) => x.rank! - y.rank!)
+          .map((s) => ({ name: s.name, rank: s.rank, net: s.net, open: s.open, fills: s.fills, out: s.out }));
+        deskCard(ctx, z.DESK!, rows, `STANDINGS · ${(input.clock?.segment.label ?? 'THE BREAK').toUpperCase()}`, a);
+        const next = input.clock?.next?.label;
+        callPlate(ctx, z.CALL!, 'AT THE DESK', next ? `${next} is next` : 'The break', a);
+        break;
+      }
       case 'quad':
         break;
     }
@@ -359,7 +444,12 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
         if (on.l3)
           D.lowerThird(
             ctx,
-            { kicker: 'EarnDuel', name: on.l3.data.name, line: on.l3.data.line, net: null },
+            {
+              kicker: L3_KICKER[on.l3.data.kind ?? ''] ?? 'EarnDuel',
+              name: on.l3.data.name,
+              line: on.l3.data.line,
+              net: null,
+            },
             on.l3.at,
             now,
           );

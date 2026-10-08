@@ -1,5 +1,5 @@
 'use client';
-// A venue room's board for the host: what the venue's signed server events say (ranked by realised profit after fees;
+// A venue room's board for the host: what the venue's signed server events say (ranked by realised profit;
 // open P&L shown, never ranked), the trading window the venue enforces, and the host's controls over it.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -58,7 +58,7 @@ export function VenueBoard({ room, token }: { room: Room; token: string }) {
           <div className="flex flex-col">
             <Eyebrow tone="muted">{b.venue.name} · from the venue’s signed events</Eyebrow>
             <span className="text-[14px] text-ink-300">
-              Ranked by realised profit after fees; open P&amp;L is shown, never ranked.
+              Ranked by realised profit; open P&amp;L is shown, never ranked.
             </span>
           </div>
         </div>

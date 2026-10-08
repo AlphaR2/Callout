@@ -3,12 +3,13 @@
 // plainly what the bell does to open trades (the clock itself is the panel's seven-segment one, which turns amber in the
 // last minute and red in the last ten), and, when the round is over, a card with where the player finished and whether
 // they go on. Every number is the server's: the round's times and the result come from the room.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AccountState, ClockState, Room } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/sheet';
 import { cn } from '@/lib/cn';
 import { signedMoney } from '@/lib/format';
+import { playSound } from '@/lib/sound';
 import { useServerNow } from './panel-bits';
 
 /** The last ten seconds: a count over the desk that does not block it (the trader may still close). It says what the
@@ -84,6 +85,13 @@ export function ResultModal({
 }) {
   const r = useSeatResult(room, seat);
   const [seen, setSeen] = useState<string | null>(null);
+  /* the reveal: the champion's fanfare, or a bright tick for going through and a dark one for going out (V7 S12, S11) */
+  const sounded = useRef<string | null>(null);
+  useEffect(() => {
+    if (!r || sounded.current === r.key) return;
+    sounded.current = r.key;
+    playSound('player', r.champion ? 'S12' : r.through ? 'S11t' : 'S11o');
+  }, [r]);
   if (!r) return null;
   const why = account?.locked ? account.lockWhy : null;
   const title = r.champion
@@ -96,7 +104,7 @@ export function ResultModal({
         ? 'You’re through'
         : 'You’re out';
   const body = r.champion
-    ? 'Champion. Your realised profit after fees was the best in the final.'
+    ? 'Champion. Your realised profit was the best in the final.'
     : r.final
       ? r.through
         ? 'The final is over.'
@@ -125,7 +133,7 @@ export function ResultModal({
           </dd>
         </div>
         <div>
-          <dt className="ed-label-mono text-ink-500">Net after fees</dt>
+          <dt className="ed-label-mono text-ink-500">Realised profit</dt>
           <dd className={cn('font-mono text-[24px] font-bold tabular-nums', r.net >= 0 ? 'text-long' : 'text-short')}>
             {signedMoney(r.net)}
           </dd>
@@ -141,7 +149,7 @@ export function ResultModal({
       {account && account.stats.closed > 0 && (
         <p className="text-[13px] text-ink-300">
           {account.stats.closed} trade{account.stats.closed === 1 ? '' : 's'} closed · {account.stats.wins} won ·{' '}
-          {account.stats.losses} lost · fees {signedMoney(-account.fees)}
+          {account.stats.losses} lost
         </p>
       )}
     </Modal>

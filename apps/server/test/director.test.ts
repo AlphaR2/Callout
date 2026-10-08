@@ -51,8 +51,45 @@ test('a heat on the stage: bell, a spotlight on a new leader, a big bank, time, 
   // a reloaded stage draws the break card that is up now
   const again = await connect(s, r.id, (await s.call('POST', `/v1/rooms/${r.id}/stage-token`, {}, r.H)).body.token);
   expect(again.hello!.snapshot.cues.map((c) => c.kind)).toContain('break');
-  // and the cues never carry anyone's account
-  expect(JSON.stringify(stage.got)).not.toMatch(/"positions"|"equity"|"fills":\[/);
+  // and, apart from the founder's `terminal` window (programme only, below), the cues carry no one's account
+  expect(JSON.stringify(cuesOf(stage).filter((c) => c.kind !== 'terminal'))).not.toMatch(
+    /"positions"|"equity"|"fills":\[/,
+  );
+  expect(ada.frames('cues')).toHaveLength(0);
+});
+
+test("the founder's window: a trader's terminal goes to the stage and the host, never to a seat", async () => {
+  const s = await server();
+  const r = await show(s, ['Ada', 'Ben'], { roundMin: 10 });
+  const stage = await connect(s, r.id, (await s.call('POST', `/v1/rooms/${r.id}/stage-token`, {}, r.H)).body.token);
+  s.price(100);
+  await s.call('POST', `/v1/rooms/${r.id}/ring`, {}, r.H);
+  await settle();
+  const g = Object.fromEntries(r.guests.map((x) => [x.name, x]));
+  const ada = await connect(s, r.id, g.Ada!.seatToken);
+  const ben = await connect(s, r.id, g.Ben!.seatToken);
+  for (let i = 0; i < 12; i++) {
+    s.price(100 + (i % 3));
+    await s.tick(5000);
+  }
+  const id = ada.cmd('order', { sym: 'SOL', side: 'buy', usd: 2000, leverage: 5, stopPct: 5 });
+  await settle();
+  await s.tick(300);
+  expect((await ada.ack(id, s)).ok).toBe(true);
+  const host = await connect(s, r.id, r.H);
+  const fired = host.cmd('director', { action: 'fire', graphic: 'terminal', seat: g.Ada!.seat });
+  await settle();
+  expect((await host.ack(fired, s)).ok).toBe(true);
+  /* the last one: the caller may have aired Ada's window on a focus visit before she traded */
+  const t = cuesOf(stage)
+    .filter((c) => c.kind === 'terminal')
+    .at(-1) as Extract<Cue, { kind: 'terminal' }> | undefined;
+  expect(t).toMatchObject({ seat: g.Ada!.seat, data: { name: 'Ada', sym: 'SOL' } });
+  expect(t!.data.trades).toHaveLength(1);
+  expect(t!.data.candles.length).toBeGreaterThan(1);
+  expect(ada.frames('cues')).toHaveLength(0);
+  expect(ben.frames('cues')).toHaveLength(0);
+  expect(JSON.stringify(ben.got)).not.toContain('"terminal"');
 });
 
 test("the host's controls: pin a seat, fire a lower third, clear, manual mode", async () => {

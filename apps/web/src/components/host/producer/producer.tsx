@@ -30,6 +30,7 @@ import { model, useNow } from './model';
 import { Rail, RailSheet, type RailItem, type RailKey } from './rail';
 import { SeatsSheet } from './seats-sheet';
 import { Sources } from './sources';
+import { BellCountdown } from '@/components/show/bell-countdown';
 import { ShowSheet } from './show-sheet';
 import { useTake } from './take';
 import { Timeline } from './timeline';
@@ -243,6 +244,7 @@ function Console({ onFinished }: { onFinished(): void }) {
 
   return (
     <>
+      <BellCountdown clock={live.clock} offset={live.offset} who="host" />
       <main id="main" className="pd" aria-label="The console">
         <Hud
           room={room}

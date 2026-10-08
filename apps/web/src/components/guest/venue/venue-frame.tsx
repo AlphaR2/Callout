@@ -40,7 +40,7 @@ export function VenueFrame({ v, token, live }: { v: InviteView; token: string; l
         maxOpen: 3,
         ddCap: PAPER_HOUSE.ddLock,
         rules: [
-          'Ranked by realised profit after fees; open P&L is shown, never ranked.',
+          'Ranked by realised profit; open P&L is shown, never ranked.',
           `A ${Math.round(PAPER_HOUSE.ddLock * 100)}% fall from your peak locks your seat.`,
         ],
       },

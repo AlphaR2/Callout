@@ -5,7 +5,7 @@
 // when to start recording (first frame, room connected) and when the show is over.
 import EgressHelper from '@livekit/egress-sdk';
 import { LiveKitRoom, RoomAudioRenderer } from '@livekit/components-react';
-import { createSound, soundFor, type ShowSound, type StageInput } from '@earnduel/stage';
+import { bedFor, createSound, soundsForCue, tickFor, type ShowSound, type StageInput } from '@earnduel/stage';
 import { useQuery } from '@tanstack/react-query';
 import { Room } from 'livekit-client';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
@@ -108,25 +108,60 @@ function Program({
     return null;
   }, [videos]);
 
-  /* the show's sounds, on changes of state only */
+  /* the show's sounds (V7's palette): cued by what happens, never by numbers. The page's audio is what Egress records, so
+     the broadcast carries them. Cues first (a bell, a lead, a result's reveal ticks, the champion), then the countdown's
+     ticks, the segment stinger and the bed under the show. */
   const sound = useRef<ShowSound | null>(null);
-  const prev = useRef<{ kind: string; leader: string | null; locked: number } | null>(null);
+  const seen = useRef<Set<string> | null>(null);
   useEffect(() => {
     sound.current = createSound();
     return () => sound.current?.close();
   }, []);
   useEffect(() => {
-    const kind = live.clock?.segment.kind ?? 'idle';
-    const rows = live.standings?.rows ?? [];
-    const next = {
-      kind,
-      leader: rows.find((r) => r.rank === 1)?.seat ?? null,
-      locked: rows.filter((r) => r.locked).length,
-    };
-    const cue = soundFor(prev.current, next);
-    if (cue) sound.current?.cue(cue);
-    prev.current = next;
-  }, [live.clock, live.standings]);
+    const snd = sound.current;
+    if (!snd) return;
+    if (!seen.current) {
+      /* what was already on air when this page opened is not played again */
+      seen.current = new Set(live.cues.map((c) => c.id));
+      return;
+    }
+    for (const c of live.cues) {
+      if (seen.current.has(c.id)) continue;
+      seen.current.add(c.id);
+      for (const h of soundsForCue(c))
+        setTimeout(() => snd.play(h.id, { ...(h.inRound ? { inRound: true } : {}) }), h.delay ?? 0);
+    }
+  }, [live.cues]);
+  const seg = useRef<{ key: string; sec: number | null }>({ key: '', sec: null });
+  useEffect(() => {
+    const t = setInterval(() => {
+      const snd = sound.current;
+      const { live: l } = latest.current;
+      const c = l.clock;
+      if (!snd || !c) return;
+      const left = c.endsAt != null && !c.paused ? c.endsAt - (Date.now() + l.offset) : null;
+      /* the bell's count: 3, 2, 1 */
+      if (c.segment.kind === 'pre' && left != null) {
+        const sec = Math.ceil(left / 1000);
+        if (sec !== seg.current.sec) {
+          seg.current.sec = sec;
+          const id = tickFor(sec);
+          if (id) snd.play(id);
+        }
+      } else seg.current.sec = null;
+      /* a change of segment: the stinger (the round's own start has its own cue) */
+      const key = `${c.segment.kind}:${c.segment.heat ?? ''}`;
+      if (
+        seg.current.key &&
+        key !== seg.current.key &&
+        !(seg.current.key.startsWith('pre') && c.segment.kind === 'round')
+      )
+        snd.play('S1');
+      seg.current.key = key;
+      snd.bed(bedFor(c.segment.kind, left));
+    }, 200);
+    return () => clearInterval(t);
+  }, []);
 
   /* Egress: record from the first frame; finish 30 s after the result is on air */
   const started = useRef(false);

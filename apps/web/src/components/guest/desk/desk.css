@@ -446,10 +446,14 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
-.dk-sum3,
-.dk-ag3 {
+.dk-sum3 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.dk-ag2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
 .dk-sum3 {
@@ -457,7 +461,7 @@
   padding-top: 8px;
 }
 .dk-sum3 div,
-.dk-ag3 div {
+.dk-ag2 div {
   display: grid;
   gap: 2px;
   min-width: 0;
@@ -466,8 +470,8 @@
   font: 700 13px var(--ed-font-mono);
   font-variant-numeric: tabular-nums;
 }
-.dk-ag3 b {
-  font: 700 15px var(--ed-font-mono);
+.dk-ag2 b {
+  font: 700 18px var(--ed-font-mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

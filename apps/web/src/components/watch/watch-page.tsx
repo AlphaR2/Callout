@@ -4,7 +4,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Share2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { PAPER_HOUSE, showPlan } from '@earnduel/contract';
+import { showPlan } from '@earnduel/contract';
 import { RulesSheet } from '@/components/show/rules-sheet';
 import { StandingsBoard } from '@/components/show/standings-board';
 import { TitleCard } from '@/components/show/title-card';
@@ -14,7 +14,7 @@ import { Eyebrow } from '@/components/ui/eyebrow';
 import { Card, Facts, Mark, Pill, Skeleton } from '@/components/ui/misc';
 import { toast } from '@/components/ui/toast';
 import { ApiFailure, api, data } from '@/lib/api';
-import { dayIn, fieldText, formatName, timeIn, until } from '@/lib/format';
+import { dayIn, fieldText, formatName, signedMoney, timeIn, until } from '@/lib/format';
 import { useLive } from '@/lib/live';
 
 export function WatchPage({ roomId }: { roomId: string }) {
@@ -192,7 +192,7 @@ export function WatchPage({ roomId }: { roomId: string }) {
         {result && (
           <Card className="flex flex-col gap-4 p-5" label="The result">
             <div className="flex flex-col gap-1">
-              <Eyebrow tone="muted">The result · ranked by realised profit after fees</Eyebrow>
+              <Eyebrow tone="muted">The result · ranked by realised profit</Eyebrow>
               <h2 className="ed-heading-m">
                 {result.champion ? (
                   <>
@@ -203,11 +203,7 @@ export function WatchPage({ roomId }: { roomId: string }) {
                 )}
               </h2>
             </div>
-            <TraderCards
-              rounds={result.rounds}
-              champion={result.champion}
-              start={room.play === 'paper' ? PAPER_HOUSE.startBalance : undefined}
-            />
+            <TraderCards rounds={result.rounds} champion={result.champion} />
             <Eyebrow tone="muted">Round by round</Eyebrow>
             {result.rounds.map((r) => (
               <div key={r.heat} className="flex flex-col gap-1">
@@ -223,7 +219,7 @@ export function WatchPage({ roomId }: { roomId: string }) {
                           (x.net > 0 ? 'text-long' : x.net < 0 ? 'text-short' : 'text-ink-300')
                         }
                       >
-                        {x.net > 0 ? '+' : x.net < 0 ? '−' : ''}${Math.abs(Math.round(x.net)).toLocaleString('en-US')}
+                        {signedMoney(x.net)}
                       </span>
                       <Pill tone={x.out ? 'neutral' : 'long'}>
                         {x.out ? 'Did not advance' : r.keep === 1 ? 'Winner' : 'Through'}
@@ -241,7 +237,7 @@ export function WatchPage({ roomId }: { roomId: string }) {
               <Eyebrow tone="muted">
                 Standings{live.clock?.segment.label ? ` · ${live.clock.segment.label}` : ''}
               </Eyebrow>
-              <span className="text-[13px] text-ink-500">realised profit after fees</span>
+              <span className="text-[13px] text-ink-500">realised profit</span>
             </div>
             <StandingsBoard rows={live.standings.rows} />
           </Card>

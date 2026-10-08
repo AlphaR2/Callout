@@ -343,6 +343,14 @@ export const contract = c.router(
       body: empty,
       responses: { 200: z.object({ admitted: z.array(passId) }), ...errors },
     },
+    rehearse: {
+      method: 'POST',
+      path: '/v1/rooms/:id/rehearse',
+      pathParams: roomParams,
+      body: z.object({ bots: z.number().int().min(1).max(8) }),
+      responses: { 201: z.object({ passes: z.array(pass) }), ...errors },
+      summary: 'Rehearsal: seat simulated traders (momentum, fader, scalper) that trade the room’s real prices.',
+    },
     doors: {
       method: 'POST',
       path: '/v1/rooms/:id/doors',

@@ -1,12 +1,14 @@
 // The colour cards of V7's round caller, drawn in the data layout's left zone (64,180 · 1280×720) beside the camera the
-// card is about: the P&L race, the leaderboard, "if the round ended now", hot and cold. Every figure is on the cue, and every
-// figure on the cue is the public board's: a trader's realised profit after fees and their rank, never their account.
+// card is about: the P&L race, the leaderboard, "if the round ended now", hot and cold. Every figure is on the cue, and
+// those cards carry the public board's figures only. `terminal` is the founder's window (V7 Split · screen): one
+// trader's chart, trades, fills and risk, which the programme may show (rule 2 in AGENTS.md) and no seat ever receives.
 import type { Cue } from '@earnduel/contract';
 import { fillRR, money, text, type Ctx } from './draw';
 import type { Rect } from './types';
 import { alpha, C } from './tokens';
 
 type CardData = Extract<Cue, { kind: 'card' }>['data'];
+type TerminalData = Extract<Cue, { kind: 'terminal' }>['data'];
 
 const tone = (n: number) => (n > 0.004 ? C.long : n < -0.004 ? C.short : C.paper);
 const LINES = [C.volt, C.signal, C.amber, C.violet, C.long, C.short, C.ink300, C.paper];
@@ -73,7 +75,7 @@ function race(ctx: Ctx, z: Rect, d: CardData) {
   }
 }
 
-/** the leaderboard: ranked by realised profit after fees; open P&L shown, never ranked; the cut line when there is one */
+/** the leaderboard: ranked by realised profit; open P&L shown, never ranked; the cut line when there is one */
 function board(ctx: Ctx, z: Rect, d: CardData) {
   const rows = d.rows.slice(0, 8);
   const rh = Math.min(76, (z.h - 130) / Math.max(1, rows.length));
@@ -93,7 +95,7 @@ function board(ctx: Ctx, z: Rect, d: CardData) {
     text(ctx, money(r.open), z.x + z.w - 330, y + rh / 2 + 8, 'value', 24, C.ink300, { align: 'right' });
     text(ctx, money(r.net), z.x + z.w - 56, y + rh / 2 + 8, 'big', 32, tone(r.net), { align: 'right' });
   });
-  text(ctx, 'REALISED AFTER FEES · OPEN SHOWN, NEVER RANKED', z.x + 40, z.y + z.h - 24, 'label', 14, C.ink500);
+  text(ctx, 'REALISED PROFIT · OPEN SHOWN, NEVER RANKED', z.x + 40, z.y + z.h - 24, 'label', 14, C.ink500);
 }
 
 /** "if the round ended now": who goes through and who does not, and how far apart the line is */
@@ -213,4 +215,183 @@ export function gapLine(d: CardData, seat: string | null): string | null {
   const keep = d.keep ?? 0;
   const cut = keep && d.rows.length > keep ? (me.rank <= keep ? ' · INSIDE THE CUT' : ' · BELOW THE CUT LINE') : '';
   return bit + cut;
+}
+
+const px = (n: number) => (Math.abs(n) >= 1000 ? n.toFixed(0) : Math.abs(n) >= 10 ? n.toFixed(2) : n.toFixed(4));
+
+/** the founder's window: a trader's terminal, drawn from the cue only (rule 2 allows it on the programme) */
+export function terminalCard(ctx: Ctx, z: Rect, d: TerminalData, a: number) {
+  ctx.save();
+  ctx.globalAlpha *= a;
+  fillRR(ctx, z, 14, C.ink900, C.ink700);
+  text(ctx, `${d.name.toUpperCase()}’S TERMINAL · ${d.sym}-PERP`, z.x + 32, z.y + 46, 'label', 20, C.signal, {
+    max: 760,
+  });
+  text(ctx, px(d.mid), z.x + z.w - 32, z.y + 50, 'big', 34, C.paper, { align: 'right' });
+
+  /* the chart: candles with each open trade's entry, liquidation, stop and take lines */
+  const plot: Rect = { x: z.x + 32, y: z.y + 74, w: 800, h: 410 };
+  const ks = d.candles;
+  const lines = d.trades.flatMap((t) => [t.entry, t.liq, ...(t.stop ? [t.stop] : []), ...(t.take ? [t.take] : [])]);
+  let lo = Math.min(...ks.map((k) => k.l)),
+    hi = Math.max(...ks.map((k) => k.h));
+  /* a liquidation line far off the chart would flatten it: keep only lines inside a 25% margin of the candles */
+  const span = hi - lo || 1;
+  const near = lines.filter((v) => v > lo - span * 0.25 && v < hi + span * 0.25);
+  lo = Math.min(lo, ...near);
+  hi = Math.max(hi, ...near);
+  const pad = (hi - lo) * 0.06 || 1;
+  lo -= pad;
+  hi += pad;
+  const Y = (v: number) => plot.y + plot.h - ((v - lo) / (hi - lo)) * plot.h;
+  const cw = plot.w / ks.length;
+  ks.forEach((k, i) => {
+    const up = k.c >= k.o,
+      col = up ? C.long : C.short,
+      x = plot.x + i * cw + cw / 2;
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, Y(k.h));
+    ctx.lineTo(x, Y(k.l));
+    ctx.stroke();
+    const top = Y(Math.max(k.o, k.c));
+    ctx.fillRect(x - cw * 0.32, top, cw * 0.64, Math.max(2, Math.abs(Y(k.o) - Y(k.c))));
+  });
+  const line = (v: number, col: string, label: string, dash: number[]) => {
+    if (v < lo || v > hi) return;
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2;
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(plot.x, Y(v));
+    ctx.lineTo(plot.x + plot.w, Y(v));
+    ctx.stroke();
+    ctx.restore();
+    text(ctx, `${label} ${px(v)}`, plot.x + plot.w - 6, Y(v) - 6, 'label', 13, col, { align: 'right' });
+  };
+  for (const t of d.trades) {
+    line(t.entry, t.side === 'long' ? C.long : C.short, `${t.side.toUpperCase()} ${t.lev}×`, []);
+    line(t.liq, C.short, 'LIQ', [10, 8]);
+    if (t.stop) line(t.stop, C.amber, 'STOP', [4, 6]);
+    if (t.take) line(t.take, C.signal, 'TAKE', [4, 6]);
+  }
+  if (!d.trades.length) text(ctx, 'FLAT', plot.x + 12, plot.y + 28, 'label', 18, C.ink500);
+
+  /* the numbers: realised is the big one (it ranks); open counts when the trade closes */
+  const nx = z.x + 872,
+    nw = z.w - 872 - 32;
+  text(ctx, 'REALISED PROFIT · RANKS', nx, z.y + 128, 'label', 15, C.ink500);
+  text(ctx, money(d.realized), nx, z.y + 192, 'big', 64, tone(d.realized), { max: nw });
+  text(ctx, 'OPEN · COUNTS WHEN CLOSED', nx, z.y + 244, 'label', 15, C.ink500);
+  text(ctx, money(d.open), nx, z.y + 290, 'big', 38, tone(d.open), { max: nw });
+  text(ctx, 'IN TRADES', nx, z.y + 340, 'label', 15, C.ink500);
+  text(ctx, money(d.used).replace(/^\+/, ''), nx, z.y + 380, 'big', 30, C.paper, { max: nw });
+  text(ctx, 'AVAILABLE', nx, z.y + 424, 'label', 15, C.ink500);
+  text(ctx, money(d.available).replace(/^\+/, ''), nx, z.y + 464, 'big', 30, C.paper, { max: nw });
+
+  /* risk: the drawdown against the lock */
+  const rk: Rect = { x: z.x + 32, y: z.y + 520, w: 800, h: 14 };
+  const used = d.lockPct > 0 ? Math.max(0, Math.min(1, d.drawdownPct / d.lockPct)) : 0;
+  text(
+    ctx,
+    `RISK · DRAWDOWN ${d.drawdownPct.toFixed(1)}% OF THE ${d.lockPct}% LIMIT`,
+    rk.x,
+    rk.y - 10,
+    'label',
+    14,
+    C.ink500,
+  );
+  fillRR(ctx, rk, 7, C.ink700);
+  if (used > 0) fillRR(ctx, { ...rk, w: rk.w * used }, 7, used > 0.75 ? C.short : used > 0.5 ? C.amber : C.long);
+
+  /* the tape: the last fills */
+  text(ctx, 'LAST FILLS', z.x + 32, z.y + 580, 'label', 15, C.ink500);
+  d.fills.slice(0, 4).forEach((f, i) => {
+    const y = z.y + 618 + i * 26;
+    text(ctx, f.side.toUpperCase(), z.x + 32, y, 'label', 16, f.side === 'buy' ? C.long : C.short);
+    text(ctx, `${f.qty} @ ${px(f.px)}`, z.x + 120, y, 'body', 18, C.ink300, { max: 340 });
+    if (f.realized) text(ctx, money(f.realized), z.x + 800, y, 'label', 16, tone(f.realized), { align: 'right' });
+  });
+  if (!d.fills.length) text(ctx, 'No fills yet.', z.x + 32, z.y + 618, 'body', 18, C.ink500);
+  ctx.restore();
+}
+
+type SeatLine = { name: string; rank: number | null; net: number; open: number; fills: number; out: boolean };
+
+/** V7 Solo, left: the winner's name plate (public: the board's) */
+export function soloCard(ctx: Ctx, z: Rect, s: SeatLine | undefined, a: number) {
+  if (!s) return;
+  ctx.save();
+  ctx.globalAlpha *= a;
+  fillRR(ctx, { x: z.x + 20, y: z.y + 40, w: z.w - 40, h: z.h - 80 }, 18, C.ink900, C.volt, 2);
+  text(ctx, s.name, z.x + 60, z.y + 380, 'head', 56, C.paper, { max: z.w - 120 });
+  text(
+    ctx,
+    s.rank ? `RANK #${s.rank} · ${s.fills} FILLS` : `${s.fills} FILLS`,
+    z.x + 60,
+    z.y + 430,
+    'label',
+    20,
+    C.ink300,
+  );
+  fillRR(ctx, { x: z.x + 20, y: z.y + z.h - 140, w: z.w - 40, h: 100 }, 14, C.volt);
+  text(ctx, 'ON TOP OF THE BOARD', z.x + z.w / 2, z.y + z.h - 78, 'label', 28, C.ink950, { align: 'center' });
+  ctx.restore();
+}
+/** V7 Solo, right: realised is the big number, open is the line under it */
+export function soloStats(ctx: Ctx, z: Rect, s: SeatLine | undefined, a: number) {
+  if (!s) return;
+  ctx.save();
+  ctx.globalAlpha *= a;
+  fillRR(ctx, { x: z.x, y: z.y + 40, w: z.w - 20, h: z.h - 80 }, 18, C.ink900, C.ink700);
+  text(ctx, 'REALISED PROFIT', z.x + 40, z.y + 120, 'label', 18, C.ink500);
+  text(ctx, money(s.net), z.x + 40, z.y + 200, 'big', 72, tone(s.net), { max: z.w - 100 });
+  text(ctx, 'OPEN · COUNTS WHEN CLOSED', z.x + 40, z.y + 280, 'label', 18, C.ink500);
+  text(ctx, money(s.open), z.x + 40, z.y + 340, 'big', 44, tone(s.open), { max: z.w - 100 });
+  text(ctx, 'FILLS', z.x + 40, z.y + 430, 'label', 18, C.ink500);
+  text(ctx, String(s.fills), z.x + 40, z.y + 490, 'big', 44, C.paper);
+  ctx.restore();
+}
+/** V7 Caller desk: the standings beside the host's desk at the break, and what is next */
+export function deskCard(ctx: Ctx, z: Rect, rows: SeatLine[], title: string, a: number) {
+  ctx.save();
+  ctx.globalAlpha *= a;
+  fillRR(ctx, z, 14, C.ink900, C.ink700);
+  text(ctx, title, z.x + 24, z.y + 44, 'label', 18, C.signal, { max: z.w - 48 });
+  rows.slice(0, 8).forEach((r, i) => {
+    const y = z.y + 100 + i * 68;
+    text(ctx, String(r.rank ?? i + 1), z.x + 24, y, 'big', 32, i === 0 ? C.volt : C.ink300);
+    text(ctx, r.name, z.x + 80, y, 'head', 28, r.out ? C.ink500 : C.paper, { max: 280 });
+    text(ctx, money(r.net), z.x + z.w - 24, y, 'big', 30, tone(r.net), { align: 'right' });
+  });
+  ctx.restore();
+}
+export function callPlate(ctx: Ctx, z: Rect, kicker: string, line: string, a: number) {
+  ctx.save();
+  ctx.globalAlpha *= a;
+  fillRR(ctx, z, 14, C.ink900, C.violet);
+  text(ctx, kicker, z.x + 32, z.y + 56, 'label', 18, C.violet, { max: z.w - 64 });
+  text(ctx, line, z.x + 32, z.y + 130, 'head', 40, C.paper, { max: z.w - 64 });
+  ctx.restore();
+}
+
+type MomentData = Extract<Cue, { kind: 'moment' }>['data'];
+/** V7 L4 moments: the trade of the round, the podium, the recap and a table's faces, full frame, from the cue's own lines */
+export function momentCard(ctx: Ctx, z: Rect, d: MomentData, a: number) {
+  ctx.save();
+  ctx.globalAlpha *= a;
+  text(ctx, d.kicker.toUpperCase(), z.x, z.y + 40, 'label', 24, C.signal, { max: z.w });
+  text(ctx, d.title, z.x, z.y + 150, 'display', 110, C.paper, { max: z.w });
+  d.lines.slice(0, 6).forEach((l, i) => {
+    const y = z.y + 270 + i * 78;
+    fillRR(ctx, { x: z.x, y: y - 50, w: z.w, h: 66 }, 12, C.ink900, C.ink700);
+    text(ctx, l.k.toUpperCase(), z.x + 28, y - 8, 'label', 20, C.ink500, { max: 360 });
+    text(ctx, l.v, z.x + 420, y - 4, 'head', 34, l.tone === 'long' ? C.long : l.tone === 'short' ? C.short : C.paper, {
+      max: z.w - 460,
+    });
+  });
+  ctx.restore();
 }

@@ -9,10 +9,10 @@ const book = (mid: number, size = 10) => ({
   asks: Array.from({ length: 10 }, (_, i) => [mid + 0.005 + i * 0.01, size] as [number, number]),
 });
 
-function setup(o: { start?: boolean; seats?: string[] } = {}) {
+function setup(o: { start?: boolean; seats?: string[]; fee?: number } = {}) {
   let t = 1_000_000;
   const ops: Op[] = [];
-  const E = createPaper({ now: () => t });
+  const E = createPaper({ now: () => t, ...(o.fee ? { takerBps: o.fee } : {}) });
   E.on((e) => e.type === 'op' && ops.push(e.op));
   const at = (ms: number) => {
     t = ms;
@@ -33,8 +33,8 @@ async function filled<T>(_E: Paper, step: (ms: number) => void, p: Promise<T>) {
 }
 
 describe('fills', () => {
-  test('a market order fills after the latency, walking the book, with the taker fee', async () => {
-    const { E, step } = setup();
+  test('a market order fills after the latency, walking the book; Paper has no fee unless one is asked for', async () => {
+    const { E, step } = setup({ fee: 3.5 });
     const p = E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', qty: 15, leverage: 5 });
     expect(E.accountView('C-02')!.orders).toHaveLength(1);
     step(100);
@@ -139,6 +139,26 @@ describe('several trades (each order is its own trade; the market shows their su
     step(250);
     await closing;
     expect(E.standings().find((r) => r.seat === 'C-02')).toMatchObject({ positions: 0, risk: 0 });
+  });
+});
+
+describe('no fees', () => {
+  test('Paper has no fee: what a trader realises is what they made, and it is what ranks', async () => {
+    const { E, px, step } = setup();
+    await filled(E, step, E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', qty: 10 }));
+    px(101);
+    const [r] = await filled(E, step, E.close('C-02', 'SOL'));
+    expect(r && r.ok && r.fill.fee).toBe(0);
+    const a = E.accountView('C-02')!;
+    expect(a.fees).toBe(0);
+    expect(a.net).toBe(a.realized);
+    expect(E.standings().find((x) => x.seat === 'C-02')!.net).toBe(a.realized);
+  });
+  test('the market’s own taker fee from the feed is ignored in Paper', async () => {
+    const { E, step } = setup();
+    E.ingest({ kind: 'meta', sym: 'SOL', takerBps: 9 });
+    const r = await filled(E, step, E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', qty: 1 }));
+    expect(r.ok && r.fill.fee).toBe(0);
   });
 });
 
@@ -263,7 +283,7 @@ describe('refusals', () => {
     E.ingest({ kind: 'book', sym: 'SOL', ...book(100, 1000) });
     /* 10,000 free; each of these is 20,000 at 5× = 4,000 of margin (and a fee), all inside one latency window */
     const sent = Array.from({ length: 5 }, () => E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', usd: 20_000 }));
-    expect(E.accountView('C-02')!.available).toBeLessThan(2_000);
+    expect(E.accountView('C-02')!.available).toBeLessThanOrEqual(2_000);
     step(250);
     const rs = await Promise.all(sent);
     expect(rs.filter((r) => r.ok)).toHaveLength(2);

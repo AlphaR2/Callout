@@ -1,0 +1,119 @@
+/* The bell's countdown: a big number that lands on every second, a ring that drains, a flash on GO. Tokens only. */
+.bc {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ed-z-modal);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--ed-ink-950) 88%, transparent);
+  backdrop-filter: blur(6px);
+  animation: bc-fade 220ms ease-out;
+}
+.bc-card {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  text-align: center;
+}
+.bc-kick {
+  font: 600 14px var(--ed-font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ed-brand-signal);
+}
+.bc-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(62vw, 320px);
+  aspect-ratio: 1;
+}
+.bc-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.bc-ring .track {
+  stroke: var(--ed-ink-700);
+}
+.bc-ring .arc {
+  stroke: var(--ed-brand-signal);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 200ms linear;
+}
+.bc[data-tone='amber'] .arc {
+  stroke: var(--ed-event-amber);
+}
+.bc[data-tone='go'] .arc {
+  stroke: var(--ed-market-long);
+}
+.bc-n {
+  font: 700 clamp(96px, 26vw, 168px) / 1 var(--ed-font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ed-paper);
+  animation: bc-land 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.bc[data-tone='amber'] .bc-n {
+  color: var(--ed-event-amber);
+}
+.bc[data-tone='go'] .bc-n {
+  color: var(--ed-market-long);
+  font-size: clamp(64px, 18vw, 120px);
+  animation: bc-go 1100ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.bc-sub {
+  max-width: 28rem;
+  font: 500 15px / 1.5 var(--ed-font-body);
+  color: var(--ed-ink-300);
+}
+.bc-sound {
+  appearance: none;
+  cursor: pointer;
+  border: 1px solid var(--ed-ink-700);
+  background: var(--ed-ink-900);
+  color: var(--ed-paper);
+  border-radius: var(--ed-radius-pill, 999px);
+  padding: 8px 16px;
+  font: 600 12px var(--ed-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.bc-sound:focus-visible {
+  outline: 2px solid var(--ed-brand-signal);
+  outline-offset: 2px;
+}
+@keyframes bc-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes bc-land {
+  0% {
+    transform: scale(1.35);
+    opacity: 0.2;
+  }
+  35% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes bc-go {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bc,
+  .bc-n {
+    animation: none;
+  }
+}

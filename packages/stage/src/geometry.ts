@@ -50,6 +50,18 @@ export function geometry(lay: LayoutId, n0: number): Geometry {
     /* V7's data layout: a colour card on the left, the camera it is about on the right */
     case 'data':
       return { tiles: [R(1376, 180, 480, 720)], zones: { C: R(64, 180, 1280, 720) } };
+    /* V7 Split · screen: the trader's terminal on the left, their camera on the right */
+    case 'screen':
+      return { tiles: [R(1376, 180, 480, 720)], zones: { C: R(64, 180, 1280, 720) } };
+    /* V7 Solo: the round's winner alone, the card on the left and their numbers on the right */
+    case 'solo':
+      return { tiles: [R(720, 180, 480, 720)], zones: { PL: R(64, 180, 624, 720), PR: R(1232, 180, 624, 720) } };
+    /* V7 Caller desk: the break, the top of the board beside the standings */
+    case 'desk':
+      return {
+        tiles: [R(64, 180, 480, 720), R(568, 180, 320, 480), R(912, 180, 320, 480)].slice(0, Math.min(3, n)),
+        zones: { CALL: R(568, 684, 664, 216), DESK: R(1256, 180, 600, 720) },
+      };
     case 'soon':
       return { tiles: [], zones: { L4: R(0, 0, W, 964) } };
   }

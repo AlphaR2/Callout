@@ -35,7 +35,8 @@ import type { FeedItem, MarketFeed } from '../integrations/phoenix';
 import { fail, isApiError } from '../lib/errors';
 import type { RoomService } from '../services/rooms';
 import { clockOf, liveHeat, liveRound } from './clock';
-import { Director } from './director';
+import { Bots, botSeats } from './bots';
+import { Director, type TerminalOut } from './director';
 import { journal, type Journal } from './journal';
 
 export interface Conn {
@@ -174,6 +175,8 @@ export class RoomActor {
       clock: d.clock,
       startBalance: engine?.cfg.startBalance ?? 10000,
       emit: (cue) => this.push('cues', cue),
+      terminal: (seat) => this.terminalOf(seat),
+      regime: () => this.regimeOf(),
       onCut: (seat) => {
         if (seat) this.notice({ to: 'seat', seat }, 'onAir', 'You’re on air: the director has cut to you', seat);
         this.lastStandings = ''; // the board's on-air mark changes
@@ -328,6 +331,58 @@ export class RoomActor {
     if (!v) return null;
     const { name: _n, maxLeverage, ...rest } = v;
     return { ...rest, venue: 'phoenix', maxLeverage: Number.isFinite(maxLeverage) ? maxLeverage : 5 };
+  }
+  /** a seat's terminal for the programme's window: the chart of the market it trades, its open trades, last fills and
+   *  risk. Goes out only as a `terminal` cue, on the host and stage channel (AGENTS.md rule 2). */
+  private terminalOf(seat: string, now = this.d.clock()): TerminalOut | null {
+    const a = this.engine?.accountView(seat, now);
+    if (!a || a.trading.state === 'waiting') return null;
+    const sym = a.trades[0]?.sym ?? a.fills[0]?.sym ?? this.symbols[0];
+    const m = sym ? this.market(sym, now, 60) : null;
+    if (!m || m.candles.length < 2 || m.mid == null) return null;
+    return {
+      sym: m.sym,
+      mid: m.mid,
+      candles: m.candles.slice(-60).map((k) => ({ o: k.o, h: k.h, l: k.l, c: k.c })),
+      trades: a.trades
+        .filter((t) => t.sym === m.sym)
+        .slice(0, 6)
+        .map((t) => ({ side: t.side, entry: t.entry, lev: t.lev, liq: t.liq, stop: t.stop, take: t.take, pnl: t.pnl })),
+      fills: a.fills.slice(0, 6).map((f) => ({ side: f.side, qty: f.qty, px: f.px, realized: f.realized, at: f.at })),
+      realized: a.net,
+      open: a.open,
+      used: a.used,
+      available: a.available,
+      drawdownPct: a.drawdownPct,
+      lockPct: Math.round((1 - a.lockAt / a.start) * 100),
+    };
+  }
+  /** rehearsal traders (engine/bots.ts) trade while their round is live */
+  private readonly bots = new Bots();
+  private stepBots(now: number) {
+    const E = this.engine;
+    if (!E || E.bout !== 'live' || this.room.state !== 'live') return;
+    const seats = botSeats(this.room);
+    if (!seats.length) return;
+    const sym = this.symbols[0]!;
+    this.bots.step(now, seats, {
+      sym,
+      mid: () => this.market(sym, now)?.mid ?? null,
+      account: (seat) => E.accountView(seat, now),
+      order: (seat, a) =>
+        E.order({ seat, sym, side: a.side, usd: a.usd, leverage: a.leverage, stopPct: a.stopPct, takePct: a.takePct }),
+      close: (seat) => E.close(seat, sym),
+    });
+  }
+  /** the first market's move over the last two minutes, when it is at least half a per cent */
+  private regimeOf(now = this.d.clock()): { sym: string; line: string } | null {
+    const sym = this.symbols[0];
+    const m = sym ? this.market(sym, now, 30) : null;
+    const ks = m?.candles.slice(-24) ?? [];
+    if (ks.length < 12) return null;
+    const chg = ((ks[ks.length - 1]!.c - ks[0]!.o) / ks[0]!.o) * 100;
+    if (Math.abs(chg) < 0.5) return null;
+    return { sym: sym!, line: `${chg > 0 ? 'Up' : 'Down'} ${Math.abs(chg).toFixed(2)}% in two minutes` };
   }
   private seatName(code: string) {
     return this.room.seats.find((s) => s.code === code)?.name ?? code;
@@ -665,6 +720,7 @@ export class RoomActor {
   tick(now = this.d.clock()) {
     if (this.stopped) return;
     this.engine?.tick(now);
+    this.stepBots(now);
     this.director.tick(now);
     this.checkRound(now);
     this.checkBell(now);

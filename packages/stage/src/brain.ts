@@ -141,7 +141,16 @@ export class Brain {
         ids = (r.length >= 2 ? r : seats).slice(0, 2).map((s) => s.code);
         break;
       case 'champ':
+      case 'solo':
         ids = (r.length ? r : seats).slice(0, 1).map((s) => s.code);
+        break;
+      case 'screen': {
+        const hero = seat ?? r[0]?.code ?? seats[0]?.code;
+        ids = hero ? [hero] : [];
+        break;
+      }
+      case 'desk':
+        ids = (r.length ? r : seats).slice(0, 3).map((s) => s.code);
         break;
       default:
         ids = seats.slice(0, 4).map((s) => s.code);

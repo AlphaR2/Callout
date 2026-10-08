@@ -8,9 +8,8 @@
 // not again within 45 s), the last minute (once), a quiet room (nobody's net moved in 40 s: hot and cold), and a trader on
 // a run (three rising 20 s stretches: their focus, at most one every two minutes).
 //
-// What it never uses: a trader's account (their chart, trades, drawdown). Every figure it hands the stage is the standings'
-// (realised profit after fees, rank, fills), which everyone may see. V7's "window", "tape" and "risk" cards, which drew a
-// trader's terminal, are not here (AGENTS.md rule 2).
+// The caller itself uses only the standings (realised profit, rank, fills). A focus visit may become the trader's own
+// window (the director's `terminal` cue, AGENTS.md rule 2 as amended); that is the director's call, not the caller's.
 import type { Heat, Room, StandingRow, StandingsState } from '@earnduel/contract';
 
 /** V7's constants (ed-stagegrid.js): home stretch minimum, home in the last part, a card, how long each visit takes */

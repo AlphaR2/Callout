@@ -27,8 +27,10 @@ export interface PaperConfig {
   latencyMs: number;
   /** one order may take at most this share of the visible side */
   depthShare: number;
-  /** the taker fee when the market has not said its own */
+  /** the taker fee when the market has not said its own (Paper: none) */
   takerBps: number;
+  /** take the market's own taker fee from the feed (a venue-like run); Paper leaves it off */
+  marketFees: boolean;
   /** no book for this long: trading pauses on that market */
   staleMs: number;
   /** an older independent price is ignored (the check reads unchecked) */
@@ -56,7 +58,8 @@ export const DEFAULTS: Readonly<PaperConfig> = Object.freeze({
   ddLock: 0.15,
   latencyMs: 250,
   depthShare: 0.25,
-  takerBps: 3.5,
+  takerBps: 0,
+  marketFees: false,
   staleMs: 15000,
   oracleMaxAgeMs: 30000,
   warnBps: 50,
@@ -425,7 +428,8 @@ export function createPaper(opts: PaperOptions) {
     } else if (m.kind === 'mark') {
       if (Number.isFinite(num(m.mark))) M.mark = num(m.mark);
     } else if (m.kind === 'meta') {
-      if (Number.isFinite(num(m.takerBps))) M.takerBps = num(m.takerBps);
+      /* Paper has no fees (the market's own taker fee is ignored): what a trader makes is what they realise */
+      if (cfg.marketFees && Number.isFinite(num(m.takerBps))) M.takerBps = num(m.takerBps);
       if (m.name) M.name = m.name;
       const lev = num(m.maxLeverage);
       if (lev > 0) M.maxLeverage = lev;

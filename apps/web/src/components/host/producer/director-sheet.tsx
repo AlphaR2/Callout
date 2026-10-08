@@ -33,6 +33,9 @@ export const LAYOUT: Record<LayoutId, string> = {
   result: 'Split · results',
   champ: 'Champion',
   data: 'Data · colour card',
+  screen: 'Split · screen',
+  solo: 'Solo',
+  desk: 'Caller desk',
 };
 
 const TABS: Array<[DirectorTab, string]> = [
@@ -83,8 +86,7 @@ export function DirectorSheet({
             <Pill tone="signal">{rows.filter((r) => !r.out).length} seated</Pill>
           </header>
           <p className="text-[12px] text-ink-300">
-            Ranked by realised profit after fees. Open P&amp;L is shown and never ranks. A 15% drawdown takes a seat
-            out.
+            Ranked by realised profit. Open P&amp;L is shown and never ranks. A 15% drawdown takes a seat out.
           </p>
           <StandingsBoard rows={rows} />
         </section>

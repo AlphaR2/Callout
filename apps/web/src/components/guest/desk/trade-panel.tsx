@@ -8,7 +8,7 @@ import type { AccountState, ClockState, MarketState, StandingsState, Trade } fro
 import { PAPER_HOUSE } from '@earnduel/contract';
 import { toast } from '@/components/ui/toast';
 import { cn } from '@/lib/cn';
-import { clock as mmss, money, pct as pctText, price, signedMoney } from '@/lib/format';
+import { clock as mmss, money, price, signedMoney } from '@/lib/format';
 import type { LiveHandle } from '@/lib/live';
 import type { ShowPosition } from '@/lib/show-clock';
 import { MoneyField, Ruler, SevenSeg, Thin, useServerNow } from './panel-bits';
@@ -63,8 +63,6 @@ export function BoutBlock({
       : pos.kind === 'break'
         ? 'NEXT ROUND IN'
         : 'BELL IN';
-  const pnl = account ? account.net + account.open : null;
-  const ret = account && account.start ? ((account.net + account.open) / account.start) * 100 : 0;
   return (
     <section className="dk-card dk-contest" aria-label="My place in the bout">
       <div className="dk-ct">
@@ -73,14 +71,12 @@ export function BoutBlock({
             {me ? `#${me.rank} of ${rows.length}` : ''} ·{' '}
             {live ? 'The bout' : pos.kind === 'result' ? 'Final' : pos.label}
           </i>
-          <b className={cn('dk-pnl', pnl != null && tone(pnl))}>
-            {pnl == null ? '—' : signedMoney(pnl)}
-            {pnl != null && <small className={tone(ret)}>{pctText(ret)}</small>}
-          </b>
-          {account && (
+          {/* the one number: what the trader has realised by closing trades. It is what ranks. */}
+          <b className={cn('dk-pnl', account && tone(account.net))}>{account ? signedMoney(account.net) : '—'}</b>
+          <span className="dk-split dk-num">Realised profit: this is what ranks</span>
+          {account && account.trades.length > 0 && (
             <span className="dk-split dk-num">
-              Rank counts realised <b className={tone(account.net)}>{signedMoney(account.net)}</b> after fees · Open{' '}
-              <b className={tone(account.open)}>{signedMoney(account.open)}</b> does not rank
+              Open trades <b className={tone(account.open)}>{signedMoney(account.open)}</b> · counts when you close
             </span>
           )}
         </div>
@@ -126,12 +122,10 @@ export function TicketBlock({
 
   const cap = Math.max(1, Math.floor(Math.min(PAPER_HOUSE.leverage, market?.maxLeverage ?? PAPER_HOUSE.leverage)));
   const lev = Math.min(levIn ?? cap, cap);
-  const bps = market?.takerBps ?? PAPER_HOUSE.takerBps;
-  const fee = bps / 1e4;
   const mid = market?.mid ?? null;
   const dir = side === 'buy' ? 1 : -1;
   const avail = account ? Math.max(0, account.available) : 0;
-  const maxV = avail / (1 / lev + fee);
+  const maxV = avail * lev;
   const value = account ? Math.max(0, Math.min(valueIn, Math.floor(maxV))) : valueIn;
   /* a stop must sit before the liquidation price, and the server takes at most a 50% stop and a 200% take */
   const stopMax = Math.max(0, Math.min(Math.floor(value * (1 / lev - MM) * 0.98), Math.floor(value * 0.5)));
@@ -158,7 +152,7 @@ export function TicketBlock({
           : 'waiting';
   const note =
     state === 'open'
-      ? `Fills against the live book · ${PAPER_HOUSE.latencyMs} ms · ${bps} bps`
+      ? `Fills against the live book · ${PAPER_HOUSE.latencyMs} ms`
       : state === 'locked'
         ? (account?.lockWhy ?? 'Your seat is locked by the 15% loss limit.')
         : (closedWhy ?? 'Trading is closed right now.');
@@ -305,8 +299,8 @@ export function TicketBlock({
           <b className="dk-num">{usd0(margin)}</b>
         </div>
         <div>
-          <i className="dk-lbl">Fee</i>
-          <b className="dk-num">{money(value * fee)}</b>
+          <i className="dk-lbl">Size</i>
+          <b className="dk-num">{usd0(value)}</b>
         </div>
         <div>
           <i className="dk-lbl">Liq. price</i>
@@ -324,32 +318,25 @@ export function TicketBlock({
 export function AccountBlock({ account }: { account: AccountState | null }) {
   if (!account) return null;
   const near = account.drawdownPct >= PAPER_HOUSE.ddLock * 100 * 0.6;
+  const total = Math.max(1, account.used + account.available);
   return (
     <section className="dk-card dk-acct" aria-label="My account">
-      <div className="dk-ag3">
-        <div>
-          <i className="dk-lbl">Equity</i>
-          <b className="dk-num">{usd0(account.equity)}</b>
-        </div>
+      <div className="dk-ag2">
         <div>
           <i className="dk-lbl">In trades</i>
           <b className="dk-num">{usd0(account.used)}</b>
         </div>
         <div>
-          <i className="dk-lbl">Available</i>
+          <i className="dk-lbl">Available to trade</i>
           <b className="dk-num up">{usd0(account.available)}</b>
         </div>
       </div>
       <span className="dk-ubar" aria-hidden>
-        <b
-          style={{
-            width: `${Math.min(100, Math.max(0, (account.used / Math.max(1, account.equity)) * 100)).toFixed(1)}%`,
-          }}
-        />
+        <b style={{ width: `${Math.min(100, Math.max(0, (account.used / total) * 100)).toFixed(1)}%` }} />
       </span>
       {near && !account.locked && (
         <p className="dk-warn">
-          Near the {Math.round(PAPER_HOUSE.ddLock * 100)}% lock · below {usd0(account.lockAt)} the seat closes flat
+          Near the {Math.round(PAPER_HOUSE.ddLock * 100)}% limit · below {usd0(account.lockAt)} the seat closes flat
         </p>
       )}
       {account.locked && (
@@ -362,15 +349,7 @@ export function AccountBlock({ account }: { account: AccountState | null }) {
 }
 
 /* ---------------- the open trades ---------------- */
-export function TradesBlock({
-  account,
-  markets,
-  send,
-}: {
-  account: AccountState | null;
-  markets: Record<string, MarketState>;
-  send: LiveHandle['send'];
-}) {
+export function TradesBlock({ account, send }: { account: AccountState | null; send: LiveHandle['send'] }) {
   const trades = account?.trades ?? [];
   const [closing, setClosing] = useState<string | null>(null);
   const [amt, setAmt] = useState(0);
@@ -423,7 +402,6 @@ export function TradesBlock({
             <TradeRow
               key={x.id}
               x={x}
-              bps={markets[x.sym]?.takerBps ?? PAPER_HOUSE.takerBps}
               open={closing === x.id}
               amt={Math.min(amt, x.value)}
               busy={busy}
@@ -443,7 +421,6 @@ export function TradesBlock({
 
 function TradeRow({
   x,
-  bps,
   open,
   amt,
   busy,
@@ -452,7 +429,6 @@ function TradeRow({
   onClose,
 }: {
   x: Trade;
-  bps: number;
   open: boolean;
   amt: number;
   busy: boolean;
@@ -462,8 +438,8 @@ function TradeRow({
 }) {
   const fr = x.value > 0 ? Math.min(1, amt / x.value) : 0;
   const all = fr > 0.999;
-  /* what closing this much would realise: its share of the open P&L, less the closing fee */
-  const net = x.pnl * fr - (x.mark ?? x.entry) * x.qty * fr * (bps / 1e4);
+  /* what closing this much would realise: its share of the open profit or loss */
+  const net = x.pnl * fr;
   const pct = x.margin ? x.pnl / x.margin : 0;
   return (
     <div className={cn('dk-trow', open && 'open')}>

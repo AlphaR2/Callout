@@ -99,6 +99,27 @@ trusting any of it** (`pnpm typecheck && pnpm lint && pnpm test`).
   room (no net moved in 40 s: hot and cold); a trader on a run (three rising 20 s stretches: focus, once in 2 minutes). New
   `data` layout (card left, camera right: V7's `geo('data')`). The host's cut or pin ends a card; a card gives way to every other
   graphic. **Left out under rule 2:** V7's window, tape and risk cards and the Paper split, which drew a trader's terminal.
+- **From the founder's walk-through (8 Oct): numbers, countdown, sound, assets.**
+  - **No fees in Paper.** What a trader makes is what they realise, and that one number ranks. The engine's taker fee is 0 and
+    the feed's own fee is ignored (`marketFees` is off); the ticket, the fills table, the summary and the cards show no fee,
+    "after fees" is gone from every screen, and "Realised profit" is the headline of the bout card (open trades are shown
+    smaller as "counts when you close"). The trader's account card shows only _In trades_ and _Available_. Dollar figures
+    in the result lists now show cents like the cards (they rounded to whole dollars and disagreed).
+  - **Slide to ring the bell** (the host's doors bar). **A countdown for everyone:** when the bell's 15 s starts, the host and
+    every trader see a full-screen count on the server's clock (with a tick at 3, 2, 1 and a GO); the last ten seconds
+    before the next heat count the same way.
+  - **Sound, ported whole from V7** (`work/v5/ed-sound7.js` → `packages/stage/src/sound.ts`): the 15 cues (S0 sonic logo, S1
+    stinger, S1s swish, S2a to S2c ticks, S2go, S3 closing bell, S4 new leader, S5 big fill, S6 stopped out, S7 tapped out,
+    S8 combo, S9 cut line, S10 upset, S11 reveal ticks, S12 champion, S13 hold, S14 caller line), the 3 beds (pre-show, break,
+    tension), voice ducking, the sting budget (2 s apart, 6 a minute in a round, P0 cues always) and the limiter at −1 dBTP.
+    V7 had no recorded files: it is synthesised. The stage page (which Egress records) plays them from the director's cues, the
+    countdown ticks, segment stingers and the beds; a trader's desk and the host's console play the countdown, the closing
+    bell, their stop and take, being tapped out and the reveal. A trader hears them by default, the host does not (a speaker
+    next to a live mic feeds back, as V7 found); both can toggle.
+  - **The founder's brand kit** is in `docs/brand/` (templates: credentials, placard, share cards, thumbnail, stickers,
+    lockups) with what is wired and what is not; the lockups, icon and mark are in `apps/web/public/brand/`.
+  - **A button back to the main page** at the end of a trader's show; requests give up after 60 s with a clear message, and
+    the create button says when the server is waking up.
 - Not done (director): the 20 V7 cue rules that need a player's account (drawdown-danger, combo, copy wave) are held back by rule 2; the numbered pre-show cues Q1–Q9, the split of a player with their shared screen, the caller desk, a non-playing host's camera as a source, and the Social, Sponsors, Motion, Clips and Show kit tabs are not ported.
 - Not done: the director's remaining V7 rules and layouts (`ed-auto.js`, `ed-stagegrid.js`), and cutting to the producer's
   camera. Rule 2 stays strict: no player's account or positions on air.
@@ -618,3 +639,46 @@ is read from `main` and ported, not copied in. `main` was tagged `v7-final` firs
 - **zod 3.25**, not 4: ts-rest 3.52 (the current stable) requires zod 3.
 - **TypeScript 5.9:** the line Next.js and typescript-eslint support.
 - **ESLint 10 + Prettier**, not Biome: Next.js ships its lint rules for ESLint.
+
+## 8 Oct 2026: the founder's on-air displays (rule 2 amended: programme only)
+
+Decision: a trader's own chart, trades and risk may go on the broadcast programme and the host's console, as in V7
+(`ed-stagegrid.js` Split · screen, R270). Another trader still never sees them. AGENTS.md rule 2 now says exactly that.
+
+- **Contract** (`packages/contract/src/live.ts`): layouts `screen`, `solo`, `desk`; a `terminal` cue (chart candles, open
+  trades with entry / liquidation / stop / take, last fills, realised, open, in trades, available, drawdown against the
+  limit); alert cues `stopped` (V7 C10) and `combo` (C11); lower-third `kind` (trader, trade, stat, market, proof);
+  director `fire` takes `terminal` and a lower-third `kind`. `terminal` rides the `cues` channel (host and stage only).
+- **Server**: `Director` gets a `terminal(seat)` feed from the actor (`terminalOf`: the market the seat trades, its
+  trades, fills and risk). The caller's focus visit airs the trader's window when it has prices (the public focus card
+  is the fallback). New rules: C10 stop / take / liquidation alert, C11 three winning closes in a row, C8 trade alert
+  lower third for the trader on air (45 s cooldown), C13 drawdown lower third from 60% of the limit (2 min cooldown).
+- **Stage** (`packages/stage`): Split · screen (terminal card beside the camera), Solo (the winner, realised first),
+  Caller desk (the top three on camera, the standings, what is next; now the break's default), lower-third kickers by
+  kind, sounds for the new cues.
+- **Host console**: layout buttons Split · screen, Solo, Caller desk; "Their terminal" beside the lower-third buttons.
+- **Tests**: `director.test.ts`: the window reaches the stage and no seat; the old "no account in cues" check now
+  excludes the `terminal` cue and asserts no seat receives the `cues` channel.
+- **Not yet ported from V7**: see the next entry for what was added; still open: Q8 (they have met, needs earlier rooms on
+  the ledger), C15 as its own race bar (the cut-line duel covers it), C20 poll (needs a crowd), C28 to C30 venue cues,
+  and the host's own camera as a source.
+
+## 8 Oct 2026: the pre-show sheet, the remaining cue rules, rehearsal traders
+
+Checked against the first import (`b18c5c2`, V7): `work/v5/ed-stagegrid.js` (`CUES`, Q1 to Q9), `ed-auto.js` (C1 to C30),
+`ed-paper-core.js` (`addBot`, personas), `ed-room7.js` (rehearsal joins marked SIMULATED).
+
+- **Pre-show cue sheet** (`apps/server/src/engine/preshow.ts`, contract cue `preshow`): while the doors are open and nothing
+  else is on air, Q1 Starting soon (20 s), Q2 Lineup (12 s), Q3 Bracket, how it works (when there is more than one table),
+  Q4 Full bracket, then per snake-seeded table of four Q5 lineup, Q6 Quad (two or more ready), Q7 each ready player (never
+  an unready one), Q5 bracket with the table lit; the sheet repeats until the bell (Q9 is the bell cue). Q8 is skipped and
+  logged. The host's hold stops it. The stage draws each cue as its V7 layout.
+- **Moments** (cue `moment`): C19 the trade of the round (best closing profit of the heat, aired before the break or the
+  champion), C2 the table's faces (versus) in the break after "up next", C21 the podium and the recap after the champion.
+  All lines come from the room's results.
+- **Lower thirds**: C17 up next (break), C23 the caller's line under a colour card (2 min cooldown), C25 market move
+  (at least 0.5% in two minutes, 5 min cooldown); kinds `caller`, `next`.
+- **Rehearsal traders** (`POST /v1/rooms/:id/rehearse`, `engine/bots.ts`): 1 to 8 simulated seats (Momentum, Fader, Scalper)
+  go through the pass steps, are admitted and marked `sim` in the pass history, and the actor trades them on the room's
+  prices while their round is live (rooms on Paper only). The host's doors bar has "Add 3 simulated traders".
+- **Tests**: `apps/server/test/preshow.test.ts`.

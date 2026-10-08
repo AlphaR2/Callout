@@ -1,9 +1,9 @@
 'use client';
-// A trader's own card at the end of the show: where they finished, what they made after fees and as a return, how each
-// round went, and how they traded (trades closed, won and lost, best and worst, fees, deepest drawdown). It is built from
+// A trader's own card at the end of the show: where they finished, what they realised, how each
+// round went, and how they traded (trades closed, won and lost, best and worst, deepest drawdown). It is built from
 // this seat's own account (which only this seat is ever sent) and the room's public result, so it lives on the trader's
 // pass page and nowhere else: what everyone else sees is the public card (show/trader-cards.tsx).
-import { PAPER_HOUSE, type AccountState, type Room } from '@earnduel/contract';
+import type { AccountState, Room } from '@earnduel/contract';
 import { Pill } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
 import { signedMoney } from '@/lib/format';
@@ -36,8 +36,6 @@ export function TraderCard({
     .filter((x): x is NonNullable<typeof x> => !!x);
   if (!played.length && !account) return null;
   const net = account ? account.net : played.reduce((s, x) => s + x.net, 0);
-  const start = account?.start ?? (room.play === 'paper' ? PAPER_HOUSE.startBalance : 0);
-  const ret = start ? (net / start) * 100 : null;
   const verdict = r?.champion
     ? 'Champion'
     : r
@@ -78,9 +76,7 @@ export function TraderCard({
         >
           {signedMoney(net)}
         </span>
-        <span className="ed-label-mono text-ink-500">
-          realised after fees{ret != null ? ` · ${ret >= 0 ? '+' : '−'}${Math.abs(ret).toFixed(2)}%` : ''}
-        </span>
+        <span className="ed-label-mono text-ink-500">realised profit</span>
       </div>
       {played.length > 0 && (
         <ol className="divide-y divide-ink-700 border-t border-ink-700" aria-label="Round by round">
