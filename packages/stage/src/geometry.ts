@@ -47,6 +47,9 @@ export function geometry(lay: LayoutId, n0: number): Geometry {
       return { tiles: [], zones: { F: STAGE } };
     case 'champ':
       return { tiles: [R(64, 180, 560, 720)], zones: { HERO: R(656, 180, 1200, 720) } };
+    /* V7's data layout: a colour card on the left, the camera it is about on the right */
+    case 'data':
+      return { tiles: [R(1376, 180, 480, 720)], zones: { C: R(64, 180, 1280, 720) } };
     case 'soon':
       return { tiles: [], zones: { L4: R(0, 0, W, 964) } };
   }

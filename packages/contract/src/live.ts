@@ -66,6 +66,8 @@ export const clockState = z.object({
   /** what the next bell starts, when there is one: e.g. { heat: "ht_h2", label: "Heat 2" } */
   next: z.object({ heat: z.string(), label: z.string() }).nullable(),
   now: z.number(),
+  /** people with the watch page open now (each page pings every ~25 s); the host's console shows it */
+  watching: z.number().int().min(0).optional(),
 });
 export type ClockState = z.infer<typeof clockState>;
 
@@ -156,6 +158,41 @@ export const position = z.object({
   stop: z.number().nullable(),
   take: z.number().nullable(),
 });
+/** One open trade (V7 R303): every order that opens is its own, with its own leverage, margin and liquidation price. */
+export const trade = z.object({
+  id: z.string(),
+  sym: z.string(),
+  side: z.enum(['long', 'short']),
+  qty: z.number(),
+  entry: z.number(),
+  /** the leverage chosen for this trade */
+  lev: z.number(),
+  /** the notional at entry */
+  value: z.number(),
+  /** the margin it holds: value over leverage */
+  margin: z.number(),
+  /** the price at which it is liquidated */
+  liq: z.number(),
+  stop: z.number().nullable(),
+  take: z.number().nullable(),
+  mark: z.number().nullable(),
+  /** open profit or loss on this trade */
+  pnl: z.number(),
+  /** realised so far (a trade closed in part) */
+  realized: z.number(),
+  openedAt: z.number(),
+});
+export type Trade = z.infer<typeof trade>;
+/** How the seat's round is going, for the summary (own seat only). */
+export const accountStats = z.object({
+  /** closing fills so far, and how many made money after fees */
+  closed: z.number().int(),
+  wins: z.number().int(),
+  losses: z.number().int(),
+  best: z.number().nullable(),
+  worst: z.number().nullable(),
+  maxDrawdownPct: z.number(),
+});
 /** An order the server accepted and will fill after the latency (250 ms) against the book as it then stands. */
 export const workingOrder = z.object({
   id: z.string(),
@@ -198,7 +235,13 @@ export const accountState = z.object({
   /** what the seat may do now: open (trade) · waiting (before its heat's bell) · paused (the clock or the market is
    *  paused) · locked · closed (its heat is over, or it is out) */
   trading: z.object({ state: z.enum(['open', 'waiting', 'paused', 'locked', 'closed']), why: z.string() }),
+  /** the per-market summary of the trades */
   positions: z.array(position),
+  /** margin held by the open trades, and what is free to open new ones (orders in flight already counted) */
+  used: z.number(),
+  available: z.number(),
+  trades: z.array(trade),
+  stats: accountStats,
   orders: z.array(workingOrder),
   /** the newest 50 fills, newest first */
   fills: z.array(fill),
@@ -240,6 +283,22 @@ export const cueResultRow = z.object({
   /** went through to the next round (or won the final) */
   through: z.boolean(),
 });
+/** the stage's layouts (V7's stage grid): the host may force one */
+export const stageLayout = z.enum([
+  'soon',
+  'walk',
+  'lineup',
+  'quad',
+  'spot',
+  'duel',
+  'bell',
+  'bracket',
+  'board',
+  'time',
+  'result',
+  'champ',
+  'data',
+]);
 export const directorState = z.object({
   /** auto: the director cuts and fires graphics · manual: only the host does */
   mode: z.enum(['auto', 'manual']),
@@ -247,6 +306,13 @@ export const directorState = z.object({
   onAir: seatCode.nullable(),
   /** a seat the host pinned on program (auto mode keeps it there until unpinned) */
   pinned: seatCode.nullable(),
+  /** V7's layers L1 to L3: the channel bug, the scorebug and the ticker, each on or off air. Absent: all on. */
+  layers: z.object({ bug: z.boolean(), scorebug: z.boolean(), ticker: z.boolean() }).optional(),
+  /** V7's L5 alert queue: true, alerts wait in `queue` for the host to fire or skip instead of airing by themselves */
+  hold: z.boolean().optional(),
+  queue: z.array(z.object({ id: z.string(), kind: z.string(), label: z.string() })).optional(),
+  /** a layout the host forced (null or absent: the director's own) */
+  layout: stageLayout.nullable().optional(),
 });
 export type DirectorState = z.infer<typeof directorState>;
 
@@ -293,6 +359,34 @@ export const cue = z.discriminatedUnion('kind', [
   cueOf('break', 'graphic', z.object({ next: z.object({ heat: z.string(), label: z.string() }).nullable() })),
   /** the show's winner */
   cueOf('champion', 'graphic', z.object({ ...named, net: z.number() })),
+  /** V7's colour visit (the round caller): between the faces of the Quad, a card with one camera beside it. The cue's
+   *  seat is the camera. Every figure is the public board's (a trader's net after fees, never their account):
+   *  focus / gap · one trader, their rank and where they stand against the line · race · every net over the last minutes ·
+   *  board · the leaderboard · ended · "if the round ended now": the cut line · hot · who moved most in two minutes ·
+   *  duel · the two at the cut line */
+  cueOf(
+    'card',
+    'graphic',
+    z.object({
+      card: z.enum(['focus', 'gap', 'race', 'board', 'ended', 'hot', 'duel']),
+      heat: z.string(),
+      label: z.string(),
+      rows: z.array(standingRow).max(8),
+      /** how many go through the cut */
+      keep: z.number().int().optional(),
+      /** race: each seat's realised net after fees, oldest first, one point per 2 s (at most 90) */
+      series: z
+        .array(z.object({ seat: seatCode, name: z.string(), net: z.number(), pts: z.array(z.number()).max(90) }))
+        .max(8)
+        .optional(),
+      /** hot: each seat's change in net over the last two minutes */
+      moves: z.array(z.object({ seat: seatCode, name: z.string(), d: z.number() })).max(8).optional(),
+      /** duel: the two at the cut line */
+      pair: z.tuple([seatCode, seatCode]).optional(),
+      /** a bigger card (the last minute) */
+      big: z.boolean().optional(),
+    }),
+  ),
   /** a new leader in the heat */
   cueOf('lead', 'alert', z.object({ ...named, net: z.number(), from: seatCode.nullable() })),
   /** a seat banks a big realised profit (seen on the board as its net jumps) */
@@ -435,12 +529,22 @@ export const liveCommand = z.discriminatedUnion('cmd', [
   /* seat only: each acts on the caller's own seat, whatever the message says */
   cmd('order', orderArgs),
   /** close one market's position, or every position when sym is omitted */
-  cmd('close', z.object({ sym: z.string().optional() })),
+  cmd(
+    'close',
+    z.object({
+      sym: z.string().optional(),
+      /** one trade (all of it, or `frac` of it) */
+      trade: z.string().max(24).optional(),
+      frac: z.number().gt(0).max(1).optional(),
+    }),
+  ),
   /** set or clear (null) the brackets on an open position, as a percentage of its entry */
   cmd(
     'brackets',
     z.object({
       sym: z.string(),
+      /** one trade; absent: every trade of the market */
+      trade: z.string().max(24).optional(),
       stopPct: z.number().positive().max(50).nullable(),
       takePct: z.number().positive().max(200).nullable(),
     }),
@@ -468,10 +572,20 @@ export const liveCommand = z.discriminatedUnion('cmd', [
       z.object({ action: z.literal('unpin') }),
       z.object({
         action: z.literal('fire'),
-        graphic: z.enum(['title', 'standings', 'result', 'lowerThird']),
+        graphic: z.enum(['title', 'standings', 'result', 'lowerThird', 'champion']),
         seat: seatCode.optional(),
+        /** a lower third's own line (a fact about the trader, up to 60 characters); absent: their standing */
+        line: z.string().min(1).max(60).optional(),
       }),
       z.object({ action: z.literal('clear') }),
+      /** take a persistent layer off air, or put it back */
+      z.object({ action: z.literal('layer'), layer: z.enum(['bug', 'scorebug', 'ticker']), on: z.boolean() }),
+      /** hold alerts in the queue (true) or let them air by themselves (false: what waits is dropped) */
+      z.object({ action: z.literal('hold'), on: z.boolean() }),
+      /** fire or skip one alert waiting in the queue */
+      z.object({ action: z.literal('alert'), id: z.string().max(40), do: z.enum(['fire', 'skip']) }),
+      /** force a layout on program (null: the director's own again) */
+      z.object({ action: z.literal('layout'), layout: stageLayout.nullable() }),
     ]),
   ),
 ]);

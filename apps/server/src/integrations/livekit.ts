@@ -2,7 +2,7 @@
 //   host  publishes camera, mic and screen, receives every seat, runs the room
 //   seat  publishes camera, mic and screen to the host; receives nobody's video (data messages still arrive)
 // Viewers never join the players' room: the watch page plays the composed broadcast (Egress, M5).
-import { AccessToken, RoomServiceClient, TrackSource, WebhookReceiver } from 'livekit-server-sdk';
+import { AccessToken, DataPacket_Kind, RoomServiceClient, TrackSource, WebhookReceiver } from 'livekit-server-sdk';
 import { ApiError } from '../lib/errors';
 
 export interface LivekitSettings {
@@ -106,6 +106,20 @@ export function livekitService(env: LivekitSettings) {
           done.push(s);
         }
       }
+      /* tell the guest's page: it then keeps the mute (its "put my camera and mic back after a reconnect" must not undo
+         the host's) and flips its button */
+      for (const s of done)
+        await svc
+          .sendData(
+            roomId,
+            new TextEncoder().encode(JSON.stringify({ kind: 'mute', track: s })),
+            DataPacket_Kind.RELIABLE,
+            {
+              destinationIdentities: [identity],
+              topic: 'ed.host',
+            },
+          )
+          .catch(() => undefined);
       return done;
     },
     /** The event is over: close the video room, which takes everyone out (cameras, mics and screens stop). */

@@ -1,0 +1,174 @@
+'use client';
+// The guest's ONE video connection for the whole page. It used to be made inside the camera card, and the card is on
+// the waiting screen, the "at the door" screen and the desk: three screens meant up to three connections under the same
+// seat name, LiveKit lets only one name in at a time, so they pushed each other out and the camera flickered. Now the
+// connection sits above every screen (guest page, host terminal) and the camera card only looks at it.
+//
+// It also remembers what the guest asked for. LiveKit's own `video`/`audio` props are fixed at "off" (the page never
+// asks the browser for the camera by itself), so after any reconnect the camera and mic came back off even though the
+// guest had turned them on. The guest's last choice is kept here and put back after a reconnect.
+import { LiveKitRoom, useLocalParticipant, useRoomContext } from '@livekit/components-react';
+import { RoomEvent } from 'livekit-client';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useGuest } from '@/lib/guest';
+import { useRealtimeGrant, videoNotSetUp } from '@/lib/realtime';
+import { benignVideoError } from './video-status';
+
+/** What the guest last asked for. Changed only through `set`, so no component writes to an object it was handed. */
+export interface Intent {
+  readonly camera: boolean;
+  readonly mic: boolean;
+  set(kind: 'camera' | 'mic', on: boolean): void;
+}
+function makeIntent(): Intent {
+  const state = { camera: false, mic: false };
+  return {
+    get camera() {
+      return state.camera;
+    },
+    get mic() {
+      return state.mic;
+    },
+    set(kind, on) {
+      state[kind] = on;
+    },
+  };
+}
+interface SeatVideo {
+  /** the video connection exists (a grant was given); false while loading, not set up, or refused */
+  on: boolean;
+  /** why not: loading, not set up on this server, or could not connect */
+  why: 'loading' | 'unavailable' | 'error' | null;
+  /** the last real connection failure */
+  failed: string | null;
+  hostIdentity: string;
+  /** what the guest last asked for; put back after a reconnect */
+  intent: Intent;
+}
+const Ctx = createContext<SeatVideo>({
+  on: false,
+  why: null,
+  failed: null,
+  hostIdentity: '',
+  intent: makeIntent(),
+});
+export const useSeatVideo = () => useContext(Ctx);
+
+/* made once: LiveKit compares these between renders, and a new object each render made it connect again each render.
+   `stopMicTrackOnMute`: a muted mic is released, so the browser's recording light goes out ("off" means off) */
+const ROOM_OPTIONS = {
+  adaptiveStream: true,
+  dynacast: true,
+  publishDefaults: { stopMicTrackOnMute: true },
+} as const;
+
+export function SeatVideoProvider({
+  roomId,
+  seatToken,
+  enabled,
+  children,
+}: {
+  roomId: string;
+  seatToken: string | null;
+  /** only once the pass holds a seat: before that the server refuses a video grant */
+  enabled: boolean;
+  children: ReactNode;
+}) {
+  const grant = useRealtimeGrant(roomId, enabled ? seatToken : null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [intent] = useState(makeIntent);
+  const onError = useCallback((e: Error) => {
+    if (!benignVideoError(e)) setFailed(e.message);
+  }, []);
+  const onConnected = useCallback(() => setFailed(null), []);
+  const on = !!grant.data;
+  const why: SeatVideo['why'] = on
+    ? null
+    : !enabled
+      ? null
+      : grant.isLoading
+        ? 'loading'
+        : videoNotSetUp(grant.error)
+          ? 'unavailable'
+          : 'error';
+  return (
+    <LiveKitRoom
+      serverUrl={grant.data?.url}
+      token={grant.data?.token}
+      connect={on}
+      video={false}
+      audio={false}
+      options={ROOM_OPTIONS}
+      onError={onError}
+      onConnected={onConnected}
+      className="contents"
+    >
+      <Ctx.Provider value={{ on, why, failed, hostIdentity: grant.data?.hostIdentity ?? '', intent }}>
+        {on && <KeepMedia intent={intent} />}
+        {children}
+      </Ctx.Provider>
+    </LiveKitRoom>
+  );
+}
+
+/** Inside the connection: turns the camera and mic on after a seat check when the browser already allows them (never
+ *  asks by itself), and puts the guest's choice back after any reconnect. */
+function KeepMedia({ intent }: { intent: Intent }) {
+  const room = useRoomContext();
+  const { localParticipant } = useLocalParticipant();
+  const devices = useGuest((s) => s.devices);
+  const first = useRef(true);
+  const devs = useRef(devices);
+  useEffect(() => {
+    devs.current = devices;
+  }, [devices]);
+
+  useEffect(() => {
+    if (!first.current) return;
+    first.current = false;
+    const granted = async (name: 'camera' | 'microphone') => {
+      try {
+        return (await navigator.permissions.query({ name: name as PermissionName })).state === 'granted';
+      } catch {
+        return false;
+      }
+    };
+    void (async () => {
+      /* the seat check saved a device only when the guest allowed it and had one */
+      const { camera, mic } = devs.current;
+      if (camera && (await granted('camera'))) {
+        intent.set('camera', true);
+        await localParticipant.setCameraEnabled(true, { deviceId: camera }).catch(() => undefined);
+      }
+      if (mic && (await granted('microphone'))) {
+        intent.set('mic', true);
+        await localParticipant.setMicrophoneEnabled(true, { deviceId: mic }).catch(() => undefined);
+      }
+    })();
+  }, [localParticipant, intent]);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    /* a moment after the connection is back, so LiveKit's own "off" at connect has gone first */
+    const again = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const lp = room.localParticipant;
+        if (intent.camera && !lp.isCameraEnabled)
+          void lp
+            .setCameraEnabled(true, devs.current.camera ? { deviceId: devs.current.camera } : undefined)
+            .catch(() => undefined);
+        if (intent.mic && !lp.isMicrophoneEnabled)
+          void lp
+            .setMicrophoneEnabled(true, devs.current.mic ? { deviceId: devs.current.mic } : undefined)
+            .catch(() => undefined);
+      }, 400);
+    };
+    room.on(RoomEvent.Reconnected, again);
+    return () => {
+      clearTimeout(timer);
+      room.off(RoomEvent.Reconnected, again);
+    };
+  }, [room, intent]);
+  return null;
+}

@@ -3,6 +3,23 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // pass links carry a secret in the path: never leak it in a Referer, never let another site frame the console
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(self), microphone=(self), display-capture=(self), geolocation=()',
+          },
+        ],
+      },
+    ];
+  },
   // the shared contract and tokens are TypeScript/CSS source, compiled here
   transpilePackages: ['@earnduel/contract', '@earnduel/ui', '@earnduel/stage'],
   turbopack: {

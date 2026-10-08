@@ -4,7 +4,9 @@
 // reads the same straight after the show, an hour later, or from the start screen on another day.
 import Link from 'next/link';
 import { useMemo, type ReactNode } from 'react';
+import { PAPER_HOUSE } from '@earnduel/contract';
 import { ActivityFeed, describe, useRoomEvents } from '@/components/show/activity';
+import { TraderCards } from '@/components/show/trader-cards';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Card, Mark, Pill } from '@/components/ui/misc';
@@ -36,8 +38,8 @@ export function ResultBar({ children }: { children: ReactNode }) {
 }
 
 export function Result() {
-  const { room } = useHostRoom();
-  const events = useRoomEvents(room.id, 15_000);
+  const { room, token } = useHostRoom();
+  const events = useRoomEvents(room.id, token, 15_000);
   const activity = useMemo(() => events.map((e) => describe(e, room)).filter((x) => x !== null), [events, room]);
   const nameOf = (code: string) => room.seats.find((s) => s.code === code)?.name ?? code;
   /* the rounds that were scored, in order: each with its result (what the server wrote when it ended) */
@@ -45,7 +47,8 @@ export function Result() {
     h.rounds.filter((r) => r.state === 'done' && r.result?.length).map((r) => ({ heat: h, round: r })),
   );
   const last = scored.at(-1);
-  const champion = room.state === 'ended' && last?.round.result?.[0] ? nameOf(last.round.result[0].seat) : null;
+  const winner = last?.round.result?.find((x) => !x.out);
+  const champion = room.state === 'ended' && winner ? nameOf(winner.seat) : null;
   const ended = room.state === 'ended';
   return (
     <div className="flex min-h-dvh flex-col">
@@ -67,6 +70,15 @@ export function Result() {
             <p className="text-ink-300">No round was scored: the event ended before any trading.</p>
           )}
         </div>
+        <TraderCards
+          rounds={scored.map(({ heat, round }) => ({
+            heat: heat.name,
+            keep: round.keep ?? 1,
+            rows: round.result!.map((x) => ({ rank: x.rank, name: nameOf(x.seat), net: x.net ?? 0, out: !!x.out })),
+          }))}
+          champion={champion}
+          start={room.play === 'paper' ? PAPER_HOUSE.startBalance : undefined}
+        />
         {scored.map(({ heat, round }) => (
           <Card key={heat.id + round.n} className="p-5" label={`${heat.name} result`}>
             <Eyebrow tone="muted" className="mb-3">
@@ -87,7 +99,7 @@ export function Result() {
                     {x.net ? signed(x.net) : '$0'}
                   </span>
                   <Pill tone={x.out ? 'neutral' : 'long'}>
-                    {x.out ? 'Out' : round.keep === 1 ? 'Winner' : 'Through'}
+                    {x.out ? (round.keep === 1 ? 'Did not win' : 'Out') : round.keep === 1 ? 'Winner' : 'Through'}
                   </Pill>
                 </li>
               ))}

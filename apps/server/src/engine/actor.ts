@@ -11,6 +11,7 @@
 import {
   type AccountState,
   type ClockState,
+  type DirectorState,
   HOST_COMMANDS,
   LIVE_CHANNELS,
   type LiveAck,
@@ -44,6 +45,8 @@ export interface Conn {
   /** host:<id> · seat:<pass id> · viewer:<n> · stage:<n>: a retried command is recognised by identity and id */
   readonly identity: string;
   send(msg: ServerMessage): void;
+  /** an already-serialised frame: one JSON.stringify per frame however many sockets hear it */
+  sendRaw?(json: string): void;
   /** false while this socket is behind: market frames are skipped for it (never account or clock frames) */
   keepingUp(): boolean;
   close(code: number, reason: string): void;
@@ -93,6 +96,9 @@ interface Entry {
   /** room frames: what everyone but the host sees */
   viewer?: unknown;
   aud: Audience;
+  /** the serialised frame, made on first use (the host's, and the viewers' when it differs) */
+  json?: string;
+  jsonViewer?: string;
 }
 
 const BUFFER = 2000;
@@ -119,6 +125,10 @@ const WAITING_ACCOUNT = (seat: string, start: number, state: 'waiting' | 'closed
   leverage: 5,
   trading: { state, why },
   positions: [],
+  used: 0,
+  available: start,
+  trades: [],
+  stats: { closed: 0, wins: 0, losses: 0, best: null, worst: null, maxDrawdownPct: 0 },
   orders: [],
   fills: [],
   fillCount: 0,
@@ -170,7 +180,13 @@ export class RoomActor {
       },
       onState: (st) =>
         void d.store
-          .putDoc(room.id, 'director', { mode: st.mode, pinned: st.pinned })
+          .putDoc(room.id, 'director', {
+            mode: st.mode,
+            pinned: st.pinned,
+            ...(st.layers ? { layers: st.layers } : {}),
+            ...(st.hold !== undefined ? { hold: st.hold } : {}),
+            ...(st.layout !== undefined ? { layout: st.layout } : {}),
+          })
           .catch((e) => d.log.error({ err: e, room: room.id }, 'director state')),
     });
     this.director.init(room);
@@ -189,7 +205,7 @@ export class RoomActor {
       head = last ? { n: last.n, hash: last.hash } : null;
     }
     const a = new RoomActor(d, room, engine);
-    a.director.restore(await d.store.getDoc<{ mode: 'auto' | 'manual'; pinned: string | null }>(room.id, 'director'));
+    a.director.restore(await d.store.getDoc<Partial<DirectorState>>(room.id, 'director'));
     a.configureEngine(engine, head);
     a.sync();
     return a;
@@ -273,8 +289,11 @@ export class RoomActor {
     if (e.aud.to === 'host' && c.role !== 'host') return;
     if (e.aud.to === 'seat' && !(c.role === 'seat' && c.seat === e.aud.seat)) return;
     if (e.ch === 'market' && !c.keepingUp()) return;
-    const data = e.ch === 'room' && c.role !== 'host' ? e.viewer : e.data;
-    c.send({ t: 'frame', ch: e.ch, seq: e.seq, at: e.at, data } as ServerMessage);
+    const viewerSide = e.ch === 'room' && c.role !== 'host';
+    const frame = (data: unknown) => ({ t: 'frame', ch: e.ch, seq: e.seq, at: e.at, data }) as ServerMessage;
+    if (!c.sendRaw) return c.send(frame(viewerSide ? e.viewer : e.data));
+    if (viewerSide) c.sendRaw((e.jsonViewer ??= JSON.stringify(frame(e.viewer))));
+    else c.sendRaw((e.json ??= JSON.stringify(frame(e.data))));
   }
   private push(ch: LiveChannel, data: unknown, aud: Audience = { to: 'all' }, viewer?: unknown) {
     const e: Entry = { seq: ++this.seq, at: this.d.clock(), ch, data, aud, ...(viewer ? { viewer } : {}) };
@@ -289,7 +308,16 @@ export class RoomActor {
 
   /* ---------------- what each channel carries ---------------- */
   clock(now = this.d.clock()): ClockState {
-    return clockOf(this.room, now);
+    return { ...clockOf(this.room, now), watching: this.watching(now) };
+  }
+  /* the watch pages that pinged lately: page id → when */
+  private watchers = new Map<string, number>();
+  ping(id: string) {
+    this.watchers.set(id, this.d.clock());
+  }
+  private watching(now: number): number {
+    for (const [id, at] of this.watchers) if (now - at > 60_000) this.watchers.delete(id);
+    return this.watchers.size;
   }
   private markets(now: number, candles = 2): MarketState[] {
     if (!this.engine) return [];
@@ -387,9 +415,19 @@ export class RoomActor {
       case 'placed':
       case 'rejected':
       case 'fill':
+        this.urgent.add(e.seat);
+        break;
+      /* what the engine did on its own to one trade: said to that seat only (its desk shows it as a toast) */
+      case 'liq':
       case 'stop':
       case 'take':
         this.urgent.add(e.seat);
+        this.notice(
+          { to: 'seat', seat: e.seat },
+          e.type,
+          `${e.sym} ${e.type === 'liq' ? 'liquidated' : e.type === 'stop' ? 'stop hit' : 'take profit hit'} at ${Number(e.px.toPrecision(7))}`,
+          e.seat,
+        );
         break;
       case 'lock':
         this.urgent.add(e.seat);
@@ -447,7 +485,7 @@ export class RoomActor {
     const r = liveRound(heat);
     if (heat && r) {
       if (E.tag !== heat.id || E.bout === 'idle') {
-        const gone = new Set(this.room.passes.filter((p) => p.left).map((p) => p.seat));
+        const gone = new Set(this.room.passes.filter((p) => p.left || p.status === 'revoked').map((p) => p.seat));
         E.startBout(
           heat.seats.filter((c) => !gone.has(c)).map((c) => ({ seat: c, name: this.seatName(c) })),
           heat.id,
@@ -482,6 +520,10 @@ export class RoomActor {
       case 'seat.left':
         this.notice({ to: 'host' }, 'left', `${name(seat)} left the room`, seat);
         if (data.live && seat) this.engine?.lockSeat(seat, 'Left the room');
+        break;
+      case 'pass.revoked':
+        /* removed mid-round: their positions close at the market and the seat is locked, as when a guest leaves */
+        if (seat && ['live', 'break'].includes(this.room.state)) this.engine?.lockSeat(seat, 'Removed by the host');
         break;
       case 'pass.admitted':
         if (seat) this.notice({ to: 'seat', seat }, 'admitted', 'The host let you in', seat);
@@ -556,7 +598,10 @@ export class RoomActor {
           return { order: r.order, px: r.fill.px, qty: r.fill.qty, fee: r.fill.fee };
         }
         case 'close': {
-          const rs = await E.close(seat, c.args.sym);
+          const rs = await E.close(seat, c.args.sym, {
+            ...(c.args.trade ? { trade: c.args.trade } : {}),
+            ...(c.args.frac != null ? { frac: c.args.frac } : {}),
+          });
           await this.journal?.flushed();
           const done = rs.filter((r) => r.ok);
           if (!done.length) {
@@ -566,17 +611,21 @@ export class RoomActor {
           return { closed: done.length };
         }
         case 'brackets': {
-          const p = E.account(seat)?.positions[c.args.sym];
-          if (!p?.qty) fail(409, 'no_position', 'No open position on ' + c.args.sym);
-          const long = p!.qty > 0,
-            { stopPct, takePct } = c.args;
-          const stop = stopPct == null ? null : p!.avg * (long ? 1 - stopPct / 100 : 1 + stopPct / 100);
-          const take = takePct == null ? null : p!.avg * (long ? 1 + takePct / 100 : 1 - takePct / 100);
-          const err = E.setBrackets(seat, c.args.sym, stop, take);
-          if (err) fail(409, err.code, err.message);
+          const a = E.account(seat);
+          const ts = (a?.trades ?? []).filter((x) => x.sym === c.args.sym && (!c.args.trade || x.id === c.args.trade));
+          if (!ts.length) fail(409, 'no_position', 'No open position on ' + c.args.sym);
+          const { stopPct, takePct } = c.args;
+          let last: { stop: number | null; take: number | null } = { stop: null, take: null };
+          for (const x of ts) {
+            const stop = stopPct == null ? null : x.entry * (x.dir > 0 ? 1 - stopPct / 100 : 1 + stopPct / 100);
+            const take = takePct == null ? null : x.entry * (x.dir > 0 ? 1 + takePct / 100 : 1 - takePct / 100);
+            const err = E.setBrackets(seat, c.args.sym, stop, take, x.id);
+            if (err) fail(409, err.code, err.message);
+            last = { stop, take };
+          }
           await this.journal?.flushed();
           this.urgent.add(seat);
-          return { stop, take };
+          return last;
         }
       }
     }
@@ -720,8 +769,7 @@ export class RoomActor {
     /* open positions move with the price: their accounts go out every second */
     for (const s of this.engine.seats()) {
       const a = this.engine.account(s);
-      if (a && Object.values(a.positions).some((p) => p.qty) && now - (this.lastAccount.get(s) ?? 0) >= ACCOUNT_MS)
-        seats.add(s);
+      if (a && a.trades.length && now - (this.lastAccount.get(s) ?? 0) >= ACCOUNT_MS) seats.add(s);
     }
     for (const s of seats) {
       if (![...this.conns].some((c) => c.role === 'seat' && c.seat === s)) continue;

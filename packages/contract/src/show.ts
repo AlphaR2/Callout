@@ -138,6 +138,8 @@ export const PAPER_HOUSE = {
   startBalance: 10_000,
   /** the leverage cap (never above the market's own maximum) */
   leverage: 5,
+  /** isolated margin: a trade is liquidated when its loss reaches its margin less this share of its value (V7 R303) */
+  maintMargin: 0.005,
   /** a 15% fall from the account's peak, open trades included, locks the seat */
   ddLock: 0.15,
   /** an order fills at the worse of its arrival and arrival + latency */

@@ -3,19 +3,11 @@
 // the design tokens, read at runtime, since the canvas cannot read CSS variables itself.
 import { createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from 'lightweight-charts';
 import { useEffect, useRef } from 'react';
-import type { Candle, Position } from '@earnduel/contract';
+import type { Candle, Trade } from '@earnduel/contract';
 
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-export function PriceChart({
-  candles,
-  position,
-  label,
-}: {
-  candles: Candle[];
-  position: Position | null;
-  label: string;
-}) {
+export function PriceChart({ candles, trades, label }: { candles: Candle[]; trades: Trade[]; label: string }) {
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<ISeriesApi<'Candlestick'> | null>(null);
@@ -63,47 +55,21 @@ export function PriceChart({
     );
   }, [candles]);
 
-  /* the open position's entry, stop and take, drawn on the chart */
+  /* each open trade's entry, stop, take and liquidation price, drawn on the chart */
   useEffect(() => {
     const s = series.current;
     if (!s) return;
     for (const l of lines.current) s.removePriceLine(l);
     lines.current = [];
-    if (!position) return;
-    const long = position.side === 'long';
-    lines.current.push(
-      s.createPriceLine({
-        price: position.entry,
-        color: token('--ed-brand-volt'),
-        lineWidth: 1,
-        lineStyle: 0,
-        axisLabelVisible: true,
-        title: `${long ? 'LONG' : 'SHORT'} ${position.entry}`,
-      }),
-    );
-    if (position.stop)
-      lines.current.push(
-        s.createPriceLine({
-          price: position.stop,
-          color: token('--ed-market-short'),
-          lineWidth: 1,
-          lineStyle: 2,
-          axisLabelVisible: true,
-          title: 'STOP',
-        }),
-      );
-    if (position.take)
-      lines.current.push(
-        s.createPriceLine({
-          price: position.take,
-          color: token('--ed-market-long'),
-          lineWidth: 1,
-          lineStyle: 2,
-          axisLabelVisible: true,
-          title: 'TAKE',
-        }),
-      );
-  }, [position]);
+    const line = (price: number, color: string, lineStyle: number, title: string) =>
+      lines.current.push(s.createPriceLine({ price, color, lineWidth: 1, lineStyle, axisLabelVisible: true, title }));
+    for (const t of trades) {
+      line(t.entry, token('--ed-brand-volt'), 0, `${t.side === 'long' ? 'LONG' : 'SHORT'} ${t.lev}×`);
+      if (t.stop) line(t.stop, token('--ed-market-short'), 2, 'STOP');
+      if (t.take) line(t.take, token('--ed-market-long'), 2, 'TAKE');
+      line(t.liq, token('--ed-event-amber'), 3, 'LIQ');
+    }
+  }, [trades]);
 
   return <div ref={box} role="img" aria-label={label} className="h-full min-h-[260px] w-full" />;
 }

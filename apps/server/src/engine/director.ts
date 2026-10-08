@@ -6,7 +6,8 @@
 //   the doors → title · a bell → bell · the clock → last minute, photo finish · the end of a round → time, result,
 //   then a break or the champion · the standings → a new leader (and a cut to them), a comeback, a big bank · the
 //   engine → a seat out (the 15% lock) · LiveKit → a seat's video dropped or back · the host's pause → hold.
-// It cuts the program between the heat's cameras (a new leader first; otherwise every 20 s), never for less than 8 s.
+// The program is the Quad of the heat's faces; the round caller (caller.ts, V7's rhythm) visits one trader or one colour
+// card now and then, and a new leader that is news gets a spotlight for 12 s.
 // Guards (V7's "traffic"): one alert at a time (4 s apart), a cooldown per kind and seat; the seat out and the photo
 // finish always go through. In manual mode it fires nothing on its own: only the host cuts and fires.
 //
@@ -15,6 +16,7 @@
 import type { Cue, CueKind, DirectorState, Room, StandingsState } from '@earnduel/contract';
 import type { PaperEvent } from '@earnduel/paper';
 import { fail } from '../lib/errors';
+import { Caller, type CardOut } from './caller';
 import { clockOf, liveHeat } from './clock';
 
 type Layer = Cue['layer'];
@@ -24,17 +26,58 @@ type DirectorArgs =
   | { action: 'cut'; seat: string | null }
   | { action: 'pin'; seat: string }
   | { action: 'unpin' }
-  | { action: 'fire'; graphic: 'title' | 'standings' | 'result' | 'lowerThird'; seat?: string }
-  | { action: 'clear' };
+  | { action: 'fire'; graphic: 'title' | 'standings' | 'result' | 'lowerThird' | 'champion'; seat?: string; line?: string }
+  | { action: 'clear' }
+  | { action: 'layer'; layer: 'bug' | 'scorebug' | 'ticker'; on: boolean }
+  | { action: 'hold'; on: boolean }
+  | { action: 'alert'; id: string; do: 'fire' | 'skip' }
+  | { action: 'layout'; layout: NonNullable<DirectorState['layout']> | null };
+
+/** V7's rule for what an on-air line may say: a fact, never advice (ed-auto.js PRESCRIBE) */
+const PRESCRIBE = /\b(buy now|sell now|go long|go short|copy now|guaranteed|can'?t lose|sure thing|you should)\b/i;
+function cleanLine(raw: string): string {
+  const v = raw
+    .replace(/[<>\u0000-\u001f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 60);
+  if (!v) fail(400, 'bad_line', 'say what the lower third reads, in 1–60 characters');
+  if (PRESCRIBE.test(v)) fail(400, 'not_allowed', 'a lower third states a fact; it never tells anyone what to trade');
+  return v;
+}
 
 const HOLD = { title: 8000, bell: 5000, alert: 4000, time: 3000, result: 10000, standings: 8000, l3: 6000 };
 const ALERT_GAP = 4000;
-const ROTATE_MS = 20_000;
-const MIN_ON_AIR = 8000;
 const HOST_CUT_HOLD = 30_000;
 const STANDINGS_EVERY = 120_000;
 /** a realised profit this large (or 1% of the start) is a "bank" */
 const BANK_USD = 100;
+
+/** what a held alert says in the queue */
+function alertLabel(kind: string, data: unknown): string {
+  const d = data as Record<string, unknown>;
+  const nm = String(d.name ?? '');
+  switch (kind) {
+    case 'lead':
+      return `${nm} takes #1`;
+    case 'bank':
+      return `${nm} banks $${Math.round(Number(d.realized) || 0)}`;
+    case 'out':
+      return `${nm} is out`;
+    case 'comeback':
+      return `${nm} climbs to #${String(d.to)}`;
+    case 'lastMinute':
+      return 'The last minute';
+    case 'photoFinish':
+      return 'A photo finish';
+    case 'hold':
+      return d.paused ? 'The show is held' : 'The show resumes';
+    case 'video':
+      return `${nm}: video ${String(d.state)}`;
+    default:
+      return kind;
+  }
+}
 
 export interface DirectorDeps {
   clock: () => number;
@@ -64,15 +107,53 @@ export class Director {
   private nets = new Map<string, number>();
   private flags = new Set<string>();
   private lastStandingsAt = 0;
-  private rotate = 0;
   private board: StandingsState | null = null;
+  /* V7's L5 alert queue: alerts the host is holding back, to fire or skip */
+  private held: Array<{ id: string; kind: string; label: string; fire: () => void }> = [];
+  private alertN = 0;
 
-  constructor(private readonly d: DirectorDeps) {}
+  /* V7's round caller: the Quad home, the colour visits, the news rules (caller.ts) */
+  private readonly caller: Caller;
+  private leadPend: { seat: string; at: number } | null = null;
+  private leadSpotAt = -1e15;
+
+  constructor(private readonly d: DirectorDeps) {
+    this.caller = new Caller({ clock: d.clock, name: (c) => this.name(c), emit: (c) => this.card(c) });
+  }
+
+  /** a colour card goes out (the stage draws it beside the camera it is about) */
+  private card(c: CardOut) {
+    this.cue('card', 'graphic', c.seat, c.holdMs, {
+      card: c.card,
+      heat: c.heat,
+      label: c.label,
+      rows: c.rows,
+      ...(c.keep != null ? { keep: c.keep } : {}),
+      ...(c.series ? { series: c.series } : {}),
+      ...(c.moves ? { moves: c.moves } : {}),
+      ...(c.pair ? { pair: c.pair } : {}),
+      ...(c.big ? { big: true } : {}),
+    });
+  }
+  /** a card on air gives way (a spotlight on a new leader, the host's own cut) */
+  private endCard() {
+    const g = this.onAir.get('graphic');
+    if (g?.kind !== 'card') return;
+    this.onAir.delete('graphic');
+    this.cue('clear', 'state', null, null, {});
+  }
+  private otherGraphicUp(now: number) {
+    const g = this.onAir.get('graphic');
+    return !!g && g.kind !== 'card' && (g.holdMs == null || g.at + g.holdMs > now);
+  }
 
   /** the saved mode and pin, after a restart */
   restore(s: Partial<DirectorState> | null) {
     if (s?.mode) this.state.mode = s.mode;
     if (s?.pinned !== undefined) this.state.pinned = s.pinned;
+    if (s?.layers) this.state.layers = s.layers;
+    if (s?.hold !== undefined) this.state.hold = s.hold;
+    if (s?.layout !== undefined) this.state.layout = s.layout;
   }
   init(room: Room) {
     this.room = room;
@@ -111,6 +192,12 @@ export class Director {
       this.lastAlertAt = this.d.clock();
       this.cue(kind, 'alert', seat, HOLD.alert, data);
     };
+    /* the host is holding alerts: this one waits in the queue to be fired or skipped (at most eight wait) */
+    if (this.state.hold) {
+      this.held.push({ id: 'al_' + ++this.alertN, kind, label: alertLabel(kind, data), fire });
+      if (this.held.length > 8) this.held.shift();
+      return this.syncQueue();
+    }
     if (always || now - this.lastAlertAt >= ALERT_GAP) return fire();
     this.waiting.push(fire);
     if (this.waiting.length > 3) this.waiting.shift();
@@ -126,10 +213,15 @@ export class Director {
       this.cue('cut', 'program', this.state.onAir, null, { why });
       if (before.onAir !== this.state.onAir) this.d.onCut?.(this.state.onAir);
     }
-    if (before.mode !== this.state.mode || before.pinned !== this.state.pinned || before.onAir !== this.state.onAir) {
+    /* any change the host's controls or the stage follow: mode, program, pin, layers, the hold, the queue, the layout */
+    if (JSON.stringify(before) !== JSON.stringify(this.state)) {
       this.cue('director', 'state', null, null, { ...this.state });
       this.d.onState?.(this.state);
     }
+  }
+  /** the queue the host sees follows what is held */
+  private syncQueue() {
+    this.setState({ queue: this.held.map(({ id, kind, label }) => ({ id, kind, label })) });
   }
   private cut(seat: string | null, why: 'auto' | 'event' | 'host') {
     if (why !== 'host' && seat === this.state.onAir) return;
@@ -225,14 +317,36 @@ export class Director {
     const c = clockOf(this.room, now);
     const rows = s.rows.filter((r) => !r.out);
     const top = rows[0];
-    /* a new leader (once the round has run 20 s and there is money in it) */
-    if (top && top.net !== 0 && top.seat !== this.leader && c.startedAt != null && now - c.startedAt >= 20_000) {
+    /* a new leader is news (V7 L5): held 2 s, $5 clear and $10 up or down, or $20 clear; a lead change aired under 45 s ago
+       is not; none in the first 20 s. A spotlight for 12 s, then back to the faces. */
+    this.caller.sample(now, s);
+    if (top && top.seat !== this.leader) {
+      if (this.leader && (!this.leadPend || this.leadPend.seat !== top.seat)) this.leadPend = { seat: top.seat, at: now };
+      if (!this.leader) this.leader = top.seat;
+    }
+    if (this.leadPend && now - this.leadPend.at >= 2_000) {
+      const p = this.leadPend;
+      this.leadPend = null;
+      const two = rows[1];
+      const margin = top && two ? top.net - two.net : 99;
+      const news = !!top && top.seat === p.seat && (margin >= 20 || (margin >= 5 && Math.abs(top.net) >= 10));
       const from = this.leader;
-      this.leader = top.seat;
-      if (from !== null || rows.length > 1) {
+      if (top) this.leader = top.seat;
+      if (news && top && c.startedAt != null && now - c.startedAt >= 20_000 && now - this.leadSpotAt >= 45_000) {
+        this.leadSpotAt = now;
         this.alert('lead', top.seat, { name: this.name(top.seat), net: top.net, from }, 15_000);
-        if (this.auto && !this.state.pinned && now - this.lastCutAt >= MIN_ON_AIR && now >= this.hostHoldUntil)
+        if (this.auto && !this.state.pinned && now >= this.hostHoldUntil) {
+          this.endCard();
           this.cut(top.seat, 'event');
+          const seat = top.seat;
+          this.later.push({
+            at: now + 12_000,
+            fire: () => {
+              if (this.auto && !this.state.pinned && this.state.onAir === seat && this.d.clock() >= this.hostHoldUntil)
+                this.cut(null, 'auto');
+            },
+          });
+        }
       }
     } else if (top && this.leader === null && top.net !== 0) this.leader = top.seat;
     /* a comeback: two places or more in the last 30 s (a field of four or more) */
@@ -291,12 +405,15 @@ export class Director {
       if (this.state.onAir !== this.state.pinned) this.cut(this.state.pinned, 'auto');
       return;
     }
-    if (now < this.hostHoldUntil || now - this.lastCutAt < ROTATE_MS) return;
-    const cams = heat.seats.filter((code) => {
-      const s = this.room.seats.find((x) => x.code === code);
-      return s && s.state !== 'left' && s.state !== 'out' && s.media?.state !== 'left' && s.media?.state !== 'dropped';
+    /* the round caller: faces, then a visit, then faces (V7's rhythm), unless the host holds the program */
+    const c = clockOf(this.room, now);
+    this.caller.tick(now, {
+      room: this.room,
+      heat,
+      board: this.board,
+      endsAt: c.paused ? null : c.endsAt,
+      free: now >= this.hostHoldUntil && !this.otherGraphicUp(now),
     });
-    if (cams.length) this.cut(cams[this.rotate++ % cams.length]!, 'auto');
     if (now - this.lastStandingsAt >= STANDINGS_EVERY && this.board?.rows.length && !this.graphicUp(now)) {
       this.lastStandingsAt = now;
       this.fireStandings();
@@ -315,9 +432,11 @@ export class Director {
       case 'cut':
         if (a.seat) seatIn(a.seat);
         this.hostHoldUntil = now + HOST_CUT_HOLD;
+        this.endCard();
         return this.setState({ onAir: a.seat, pinned: a.seat && a.seat === this.state.pinned ? a.seat : null }, 'host');
       case 'pin':
         seatIn(a.seat);
+        this.endCard();
         return this.setState({ pinned: a.seat, onAir: a.seat }, 'host');
       case 'unpin':
         return this.setState({ pinned: null });
@@ -326,6 +445,21 @@ export class Director {
         this.later = [];
         this.waiting = [];
         return void this.cue('clear', 'state', null, null, {});
+      case 'layer':
+        return this.setState({ layers: { bug: true, scorebug: true, ticker: true, ...this.state.layers, [a.layer]: a.on } });
+      case 'hold':
+        if (!a.on) this.held = [];
+        this.setState({ hold: a.on });
+        return this.syncQueue();
+      case 'alert': {
+        const i = this.held.findIndex((x) => x.id === a.id);
+        if (i < 0) fail(404, 'no_alert', 'that alert is no longer waiting');
+        const [item] = this.held.splice(i, 1);
+        if (a.do === 'fire') item!.fire();
+        return this.syncQueue();
+      }
+      case 'layout':
+        return this.setState({ layout: a.layout });
       case 'fire':
         switch (a.graphic) {
           case 'title':
@@ -343,8 +477,17 @@ export class Director {
             seatIn(a.seat!);
             const row = this.board?.rows.find((r) => r.seat === a.seat);
             const money = (v: number) => (v >= 0 ? '+$' : '−$') + Math.abs(v).toFixed(2);
-            const line = row ? `${a.seat} · #${row.rank} of ${this.board!.rows.length} · ${money(row.net)}` : a.seat!;
+            const line = a.line
+              ? cleanLine(a.line)
+              : row
+                ? `${a.seat} · #${row.rank} of ${this.board!.rows.length} · ${money(row.net)}`
+                : a.seat!;
             return void this.cue('lowerThird', 'l3', a.seat!, HOLD.l3, { name: this.name(a.seat!), line });
+          }
+          case 'champion': {
+            const final = this.room.heats.find((h) => h.stage === 'final' && h.state === 'done');
+            if (!final?.through?.[0]) fail(409, 'no_champion', 'the final has not finished yet');
+            return this.champion();
           }
         }
     }
@@ -359,6 +502,8 @@ export class Director {
     this.nets.clear();
     this.flags.clear();
     this.lastStandingsAt = this.d.clock();
+    this.leadPend = null;
+    this.caller.reset();
   }
   private graphicUp(now: number) {
     const g = this.onAir.get('graphic');

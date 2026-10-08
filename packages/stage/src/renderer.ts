@@ -4,6 +4,7 @@
 // stinger; alerts and lower thirds hold for as long as their cue says. Every move is computed from its start time.
 import type { Cue } from '@earnduel/contract';
 import { Brain } from './brain';
+import { colourCard, gapLine } from './cards';
 import { alertWords, onAirNow, type OnAir } from './cues';
 import * as D from './draw';
 import { geometry, lerpRect, W } from './geometry';
@@ -58,6 +59,26 @@ function fromServer(input: StageInput, on: OnAir): Decision | null {
         };
       case 'champion':
         return { layout: 'champ', seats: g.seat ? [g.seat] : [], reason: `the director: the champion, ${g.data.name}` };
+      /* the round caller's colour visit (V7): a card with the camera it is about, or the spotlight, or the cut-line duel */
+      case 'card': {
+        const hero = g.seat ?? seats[0] ?? null;
+        const who = input.seats.find((s) => s.code === hero);
+        const named = who ? first(who.name) : (hero ?? '');
+        if (g.data.card === 'duel' && g.data.pair)
+          return { layout: 'duel', seats: [...g.data.pair], reason: 'L11 · the caller: the cut-line duel' };
+        if (g.data.card === 'focus' || g.data.card === 'gap')
+          return {
+            layout: 'spot',
+            seats: hero ? [hero, ...seats.filter((c) => c !== hero)].slice(0, 4) : seats.slice(0, 4),
+            reason: `L14 · the caller: focus on ${named}${g.data.card === 'gap' ? ', where they stand' : ''}`,
+          };
+        const WHAT = { race: 'the P&L race', board: 'the leaderboard', ended: 'if the round ended now', hot: 'hot and cold' } as const;
+        return {
+          layout: 'data',
+          seats: hero ? [hero] : [],
+          reason: `the caller: ${WHAT[g.data.card as keyof typeof WHAT] ?? g.data.card}, camera on ${named}`,
+        };
+      }
       default:
         break;
     }
@@ -211,6 +232,8 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
           C.volt,
           { max: r.w - 64 },
         );
+        const gap = g?.kind === 'card' && g.data.card === 'gap' ? gapLine(g.data, hero?.code ?? null) : null;
+        if (gap) D.text(ctx, gap, r.x + 32, r.y + 150, 'label', 18, C.signal, { max: r.w - 64 });
         if (hero) {
           D.text(ctx, hero.name, r.x + 32, r.y + 118, 'head', 44, C.paper, { max: r.w - 400 });
           D.text(
@@ -248,6 +271,9 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
         ctx.restore();
         break;
       }
+      case 'data':
+        if (g?.kind === 'card') colourCard(ctx, geometry('data', 1).zones.C!, g.data, a);
+        break;
       case 'quad':
         break;
     }
@@ -259,7 +285,14 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
       const now = input.now;
       const on = onAirNow(input.cues, now);
       const d = fromServer(input, on) ?? brain.decide(input);
-      const pinned = input.pin && !on.graphic ? brain.decide({ ...input, cues: [] }) : null;
+      /* a layout the host forced from the director's controls (V7's layout take), else a pin; a graphic on air wins */
+      const forced = input.director?.layout ?? null;
+      const pinned =
+        forced && !on.graphic
+          ? brain.decide({ ...input, cues: [], pin: { layout: forced, seat: input.director?.onAir ?? null } })
+          : input.pin && !on.graphic
+            ? brain.decide({ ...input, cues: [] })
+            : null;
       const pick = pinned ?? d;
       const graphic = pinned ? null : on.graphic;
       const changed =
@@ -310,12 +343,14 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
       last = drawn;
 
       /* the persistent graphics: a lower third takes the bottom band from the ticker while it is up */
+      const layers = input.director?.layers;
       if (cur.layout !== 'soon') {
-        D.scorebug(
-          ctx,
-          input,
-          input.clock?.segment.label ?? (input.room.state === 'doors' ? 'DOORS OPEN' : 'BEFORE THE SHOW'),
-        );
+        if (layers?.scorebug !== false)
+          D.scorebug(
+            ctx,
+            input,
+            input.clock?.segment.label ?? (input.room.state === 'doors' ? 'DOORS OPEN' : 'BEFORE THE SHOW'),
+          );
         if (on.l3)
           D.lowerThird(
             ctx,
@@ -323,9 +358,13 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
             on.l3.at,
             now,
           );
-        else if (input.clock?.segment.kind === 'round' || input.clock?.segment.kind === 'break') D.ticker(ctx, input);
+        else if (
+          layers?.ticker !== false &&
+          (input.clock?.segment.kind === 'round' || input.clock?.segment.kind === 'break')
+        )
+          D.ticker(ctx, input);
       }
-      D.bug(ctx, input);
+      if (layers?.bug !== false) D.bug(ctx, input);
       if (on.alert) {
         const w = alertWords(on.alert);
         if (w) D.alert(ctx, { ...w, at: on.alert.at, holdMs: on.alert.holdMs ?? 4_000 }, now);

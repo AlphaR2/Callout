@@ -20,11 +20,14 @@ export function Hud({
   rows,
   book,
   onAir,
+  watching,
 }: {
   room: Room;
   rows: StandingRow[];
   book: BookRow[];
   onAir: string | null;
+  /** people with the watch page open */
+  watching?: number | undefined;
 }) {
   const seat = onAir ? rows.find((r) => r.seat === onAir) : undefined;
   const b = (code: string) => book.find((x) => x.seat === code);
@@ -69,6 +72,7 @@ export function Hud({
       <Cell k="FILLS" v={String(fills)} />
       <Cell k="AT RISK" v={known ? usd(risk) : '—'} />
       <Cell k="SEATS IN" v={`${alive} / ${room.size}`} />
+      <Cell k="WATCHING" v={watching != null ? String(watching) : '—'} />
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import type { LedgerEvent, Room } from '@earnduel/contract';
-import { api, data } from '@/lib/api';
+import { api, bearer, data } from '@/lib/api';
 
 export interface ActivityItem {
   seq: number;
@@ -13,13 +13,18 @@ export interface ActivityItem {
 }
 
 /** The ledger, polled from the last event seen (the live socket's notices add to it when they arrive). */
-export function useRoomEvents(roomId: string, every = 3000) {
+export function useRoomEvents(roomId: string, token: string | null, every = 3000) {
   const [events, setEvents] = useState<LedgerEvent[]>([]);
   const after = useRef(0);
   const q = useQuery({
-    queryKey: ['events', roomId],
+    queryKey: ['events', roomId, !!token],
     queryFn: async () =>
-      (await data(api.roomEvents({ params: { id: roomId }, query: { after: after.current } }), 200)).events,
+      (
+        await data(
+          api.roomEvents({ params: { id: roomId }, query: { after: after.current }, extraHeaders: bearer(token) }),
+          200,
+        )
+      ).events,
     refetchInterval: every,
   });
   useEffect(() => {

@@ -44,6 +44,10 @@ export interface PaperConfig {
   maxCandles: number;
   /** fills kept per account for its own view */
   fillsKept: number;
+  /** orders one seat may have in flight at once */
+  maxPending: number;
+  /** isolated margin: a trade is liquidated when its loss reaches its margin less this share of its value */
+  maintMargin: number;
 }
 
 export const DEFAULTS: Readonly<PaperConfig> = Object.freeze({
@@ -61,6 +65,8 @@ export const DEFAULTS: Readonly<PaperConfig> = Object.freeze({
   candleMs: 5000,
   maxCandles: 1440,
   fillsKept: 50,
+  maxPending: 10,
+  maintMargin: 0.005,
 });
 
 /* ---------------- what the feed tells the engine ---------------- */
@@ -122,6 +128,28 @@ export interface Position {
   stop: number | null;
   tp: number | null;
 }
+/** One trade: every order that opens makes one (V7 R303). A seat may hold several on a market, a long and a short at
+ *  once, each with its own leverage, margin, stop, take and liquidation price. */
+export interface Trade {
+  id: string;
+  sym: string;
+  /** +1 long, −1 short */
+  dir: 1 | -1;
+  qty: number;
+  entry: number;
+  lev: number;
+  /** the notional at entry (shrinks as the trade is closed in part) */
+  value: number;
+  /** the margin it holds: value over leverage */
+  margin: number;
+  stop: number | null;
+  tp: number | null;
+  liq: number;
+  /** realised so far (partial closes) */
+  realized: number;
+  openedAt: number;
+  order: string;
+}
 export interface FillRecord {
   id: string;
   order: string;
@@ -145,7 +173,15 @@ export interface Account {
   locked: boolean;
   lockWhy: string;
   fills: number;
+  /** the per-market summary of the trades */
   positions: Record<string, Position>;
+  /** the open trades, oldest first */
+  trades: Trade[];
+  /** closing fills so far: how many made money after fees, how many did not, the best and the worst (for the summary) */
+  wins?: number;
+  losses?: number;
+  best?: number;
+  worst?: number;
   /** the newest fills, newest first */
   recent: FillRecord[];
 }
@@ -165,6 +201,9 @@ export interface OrderRequest {
   /** brackets as a percentage of the fill price, set on the position when it fills */
   stopPct?: number | null;
   takePct?: number | null;
+  /** close this trade (all of it, or `frac` of it): the market and the side come from the trade */
+  trade?: string;
+  frac?: number;
   why?: string;
 }
 export interface Pending {
@@ -179,6 +218,12 @@ export interface Pending {
   why: string;
   stopPct: number | null;
   takePct: number | null;
+  /** the leverage of the trade it will open (0 for a close) */
+  lev: number;
+  /** the margin and fee it will hold when it fills: promised to this order meanwhile */
+  need: number;
+  /** the trade it closes, when it closes one */
+  trade: string | null;
 }
 export interface Refusal {
   code: string;
@@ -218,8 +263,25 @@ export type Op =
       tp: number | null;
       /** the account's peak equity right after the fill (the drawdown lock measures from it) */
       peak?: number;
+      /** false: opens a trade · true: closes (the trade `target`, or the market's opposite side, oldest first) ·
+       *  absent: from before trades existed: closes what it can, opens the rest */
+      reduce?: boolean;
+      target?: string;
+      /** an opening fill: its leverage and the id of the trade it makes */
+      lev?: number;
+      trade?: string;
     }
-  | { n: number; at: number; op: 'brackets'; seat: string; sym: string; stop: number | null; tp: number | null }
+  | {
+      n: number;
+      at: number;
+      op: 'brackets';
+      seat: string;
+      sym: string;
+      stop: number | null;
+      tp: number | null;
+      /** one trade; absent: every trade of the market */
+      trade?: string;
+    }
   | { n: number; at: number; op: 'lock'; seat: string; why: string };
 type OpBody = Op extends infer O ? (O extends Op ? Omit<O, 'n' | 'at'> : never) : never;
 
@@ -230,6 +292,7 @@ export type PaperEvent =
   | { type: 'rejected'; seat: string; order: string | null; code: string; message: string }
   | { type: 'fill'; seat: string; fill: FillRecord }
   | { type: 'lock'; seat: string; why: string; dd: number; equity: number }
+  | { type: 'liq'; seat: string; sym: string; px: number; at: number }
   | { type: 'stop'; seat: string; sym: string; px: number; at: number }
   | { type: 'take'; seat: string; sym: string; px: number; at: number }
   | { type: 'bout'; state: BoutState };
@@ -237,7 +300,8 @@ export type PaperEvent =
 export type BoutState = 'idle' | 'live' | 'paused' | 'done';
 
 export interface Snapshot {
-  v: 1;
+  /** 2: with trades · 1: positions only (read as one trade each) */
+  v: 1 | 2;
   at: number;
   cfg: { leverage: number };
   bout: BoutState;
@@ -246,6 +310,8 @@ export interface Snapshot {
   orderN: number;
   fillN: number;
   fillHead: string;
+  /** the last trade number given (absent in v1) */
+  tradeN?: number;
   accounts: Account[];
   markets: Array<Omit<Market, 'hist' | 'book'> & { book: Book }>;
 }
@@ -285,6 +351,7 @@ export function createPaper(opts: PaperOptions) {
   let tag: string | null = null;
   let opN = 0,
     orderN = 0,
+    tradeN = 0,
     fillN = 0,
     fillHead = '0'.repeat(16);
   const subs = new Set<(e: PaperEvent) => void>();
@@ -426,6 +493,7 @@ export function createPaper(opts: PaperOptions) {
       lockWhy: '',
       fills: 0,
       positions: {},
+      trades: [],
       recent: [],
     };
     accounts.set(seat, a);
@@ -433,26 +501,51 @@ export function createPaper(opts: PaperOptions) {
   }
   const pos = (a: Account, sym: string): Position =>
     (a.positions[sym] ??= { sym, qty: 0, avg: 0, realized: 0, stop: null, tp: null });
+  const tradesOf = (a: Account, sym?: string) => (sym ? a.trades.filter((x) => x.sym === sym) : a.trades);
+  /** the per-market summary the desk, the stage and the host read, kept in step with the trades */
+  function syncPos(a: Account, sym: string): Position {
+    const p = pos(a, sym),
+      ts = tradesOf(a, sym);
+    let q = 0,
+      c = 0;
+    for (const x of ts) {
+      q += x.dir * x.qty;
+      c += x.dir * x.qty * x.entry;
+    }
+    p.qty = Math.abs(q) < 1e-12 ? 0 : q;
+    p.avg = p.qty ? c / q : 0;
+    const one = ts.length === 1 ? ts[0]! : null;
+    p.stop = one ? one.stop : null;
+    p.tp = one ? one.tp : null;
+    return p;
+  }
   function unreal(a: Account): number {
     let u = 0;
-    for (const p of Object.values(a.positions)) {
-      if (!p.qty) continue;
-      const mp = markPx(p.sym);
-      if (mp != null) u += p.qty * (mp - p.avg);
+    for (const x of a.trades) {
+      const mp = markPx(x.sym);
+      if (mp != null) u += x.dir * x.qty * (mp - x.entry);
     }
     return u;
   }
-  function gross(a: Account): number {
-    let g = 0;
-    for (const p of Object.values(a.positions)) {
-      if (!p.qty) continue;
-      const mp = markPx(p.sym);
-      if (mp != null) g += Math.abs(p.qty) * mp;
-    }
-    return g;
-  }
   const equity = (a: Account) => a.start + a.realized - a.fees + unreal(a);
   const net = (a: Account) => a.realized - a.fees;
+  /** margin held by the open trades (each trade's value over its own leverage) */
+  const usedMargin = (a: Account) => a.trades.reduce((s, x) => s + x.margin, 0);
+  const available = (a: Account) => equity(a) - usedMargin(a);
+  const bpsOf = (sym: string) => markets.get(sym)?.takerBps || cfg.takerBps;
+  /** isolated margin: a trade is liquidated when its loss reaches its margin less the maintenance margin */
+  const liqOf = (dir: number, entry: number, lev: number) =>
+    dir > 0 ? entry * (1 - 1 / lev + cfg.maintMargin) : entry * (1 + 1 / lev - cfg.maintMargin);
+  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+  /** margin promised to this seat's orders still in flight: they fill 250 ms from now and must not each see it free */
+  const reserved = (seat: string) => pending.reduce((s, j) => s + (j.seat === seat && !j.reduce ? j.need : 0), 0);
+  /** the largest order value a seat can open now at leverage `lev`, after the opening fee */
+  function maxOrder(seat: string, sym: string, lev?: number): number {
+    const a = accounts.get(seat);
+    if (!a) return 0;
+    const x = Math.max(1, Math.min(lev ?? levCap(sym), levCap(sym)));
+    return Math.max(0, available(a) - reserved(seat)) / (1 / x + bpsOf(sym) / 1e4);
+  }
 
   /* ---------------- trading state per seat ---------------- */
   function tradingState(seat: string, sym?: string, t = now()): { state: TradingState; why: string } {
@@ -474,46 +567,71 @@ export function createPaper(opts: PaperOptions) {
     emit({ type: 'rejected', seat, order, code, message });
     return { ok: false, order, code, message };
   }
-  /** Accept (or refuse) an order now; it fills at `tick` once its latency has passed. */
+  /** Accept (or refuse) an order now; it fills at `tick` once its latency has passed. Every order that opens is its own
+   *  trade (its own leverage, margin, stop, take and liquidation price); an order that closes names a trade, or a side of
+   *  a market (oldest trade first). */
   function order(req: OrderRequest): Promise<OrderResult> {
     const t = now(),
       a = accounts.get(req.seat);
     const no = (code: string, message: string) => Promise.resolve(refuse(req.seat, null, code, message));
     if (!a) return no('not_trading', 'Not trading in this round');
-    const side = req.side === 'sell' ? 'sell' : 'buy';
-    const reduce = !!req.reduce;
-    const ts = tradingState(req.seat, req.sym, t);
-    if (ts.state !== 'open' && !(reduce && ts.state === 'locked')) return no('trading_' + ts.state, ts.why);
-    const mp = markPx(req.sym);
-    if (mp == null) return no('no_price', 'No price for ' + req.sym);
-    let qty = req.qty != null ? num(req.qty) : num(req.usd) / mp;
-    if (!(qty > 0)) return no('bad_size', 'The size must be above zero');
-    const p = pos(a, req.sym),
-      dir = side === 'buy' ? 1 : -1;
-    if (reduce) {
-      if (!p.qty || Math.sign(p.qty) === dir) return no('nothing_to_close', 'Nothing to close');
-      qty = Math.min(qty, Math.abs(p.qty));
+    let sym = req.sym,
+      side: 'buy' | 'sell' = req.side === 'sell' ? 'sell' : 'buy',
+      reduce = !!req.reduce,
+      tr: Trade | null = null;
+    if (req.trade) {
+      tr = a.trades.find((x) => x.id === req.trade) ?? null;
+      if (!tr) return no('trade_closed', 'That trade is already closed');
+      sym = tr.sym;
+      side = tr.dir > 0 ? 'sell' : 'buy';
+      reduce = true;
     }
-    const M = market(req.sym),
+    const ts = tradingState(req.seat, sym, t);
+    if (ts.state !== 'open' && !(reduce && ts.state === 'locked')) return no('trading_' + ts.state, ts.why);
+    const mp = markPx(sym);
+    if (mp == null) return no('no_price', 'No price for ' + sym);
+    let qty =
+      tr && req.frac != null
+        ? tr.qty * clamp(num(req.frac), 0, 1)
+        : req.qty != null
+          ? num(req.qty)
+          : tr && req.usd == null
+            ? tr.qty
+            : num(req.usd) / mp;
+    if (!(qty > 0)) return no('bad_size', 'The size must be above zero');
+    const dir = side === 'buy' ? 1 : -1;
+    if (pending.reduce((n, j) => n + (j.seat === req.seat ? 1 : 0), 0) >= cfg.maxPending)
+      return no('too_many_orders', 'Too many orders in flight: wait for them to fill');
+    if (reduce) {
+      const have = tr ? tr.qty : tradesOf(a, sym).reduce((s, x) => s + (x.dir === -dir ? x.qty : 0), 0);
+      if (!(have > 1e-12)) return no('nothing_to_close', 'Nothing to close');
+      qty = Math.min(qty, have);
+    }
+    const M = market(sym),
       cap = depth(side === 'buy' ? M.book.asks : M.book.bids) * cfg.depthShare;
     if (qty > cap + 1e-12)
-      return no('depth_cap', `Above the depth cap: at most ${round(cap, 4)} ${req.sym} (25% of the visible book)`);
+      return no('depth_cap', `Above the depth cap: at most ${round(cap, 4)} ${sym} (25% of the visible book)`);
+    let lev = 0,
+      need = 0;
     if (!reduce) {
-      const capX = levCap(req.sym);
-      if (req.leverage != null && req.leverage > capX + 1e-9) return no('leverage', `At most ${capX}× on ${req.sym}`);
-      const adds = p.qty === 0 || Math.sign(p.qty) === dir ? qty * mp : Math.max(0, qty - Math.abs(p.qty)) * mp,
-        limit = equity(a) * capX;
-      if (gross(a) + adds > limit + 1e-6)
+      const capX = levCap(sym);
+      lev = req.leverage != null ? req.leverage : capX;
+      if (!(lev >= 1)) return no('leverage', 'The leverage must be at least 1×');
+      if (lev > capX + 1e-9) return no('leverage', `At most ${capX}× on ${sym}`);
+      const value = qty * mp;
+      need = value / lev + (value * bpsOf(sym)) / 1e4;
+      const free = available(a) - reserved(req.seat);
+      if (need > free + 1e-6)
         return no(
-          'leverage',
-          `Above ${capX}×${capX < cfg.leverage ? ' (the market’s maximum)' : ''}: room for ${usd(limit - gross(a))} more`,
+          'margin',
+          `Not enough available margin: at most ${usd(maxOrder(req.seat, sym, lev))} at ${lev}×${capX < cfg.leverage ? ' (the market’s maximum is ' + capX + '×)' : ''}`,
         );
     }
     const id = 'o' + ++orderN;
     const job: Pending = {
       id,
       seat: req.seat,
-      sym: req.sym,
+      sym,
       side,
       qty,
       reduce,
@@ -522,9 +640,12 @@ export function createPaper(opts: PaperOptions) {
       why: req.why ?? 'manual',
       stopPct: req.stopPct ?? null,
       takePct: req.takePct ?? null,
+      lev,
+      need,
+      trade: tr ? tr.id : null,
     };
     pending.push(job);
-    emit({ type: 'placed', seat: req.seat, order: id, sym: req.sym, side, qty: round(qty, 6) });
+    emit({ type: 'placed', seat: req.seat, order: id, sym, side, qty: round(qty, 6) });
     return new Promise((res) => waiters.set(id, res));
   }
   const resolve = (id: string, r: OrderResult) => {
@@ -553,40 +674,66 @@ export function createPaper(opts: PaperOptions) {
     return { ok: true as const, avg, fee: (qty * avg * (M.takerBps || cfg.takerBps)) / 1e4 };
   }
 
-  /** apply a fill to its account: the one place positions change (live, and when replaying the journal) */
+  /** apply a fill to its account: the one place trades change (live, and when replaying the journal). An opening fill
+   *  makes a trade; a closing fill takes quantity off one trade (`target`) or the opposite side of the market, oldest
+   *  first. An entry from before trades existed (no `reduce`) closes what it can and opens the rest. */
   function applyFill(op: Extract<Op, { op: 'fill' }>): FillRecord {
     const a = accounts.get(op.seat) ?? open(op.seat, op.seat);
-    const p = pos(a, op.sym),
-      dir = op.side === 'buy' ? 1 : -1;
-    let realized = 0;
-    if (p.qty === 0 || Math.sign(p.qty) === dir) {
-      p.avg = (p.avg * Math.abs(p.qty) + op.px * op.qty) / (Math.abs(p.qty) + op.qty);
-      p.qty += dir * op.qty;
-    } else {
-      const close = Math.min(op.qty, Math.abs(p.qty));
-      realized = close * (op.px - p.avg) * Math.sign(p.qty);
-      p.qty += dir * op.qty;
-      if (Math.abs(p.qty) < 1e-12) {
-        p.qty = 0;
-        p.avg = 0;
-        p.stop = null;
-        p.tp = null;
-      } else if (Math.sign(p.qty) === dir) {
-        /* flipped through zero: the rest is a new position at the fill price */
-        p.avg = op.px;
-        p.stop = null;
-        p.tp = null;
+    const dir = op.side === 'buy' ? 1 : -1;
+    let realized = 0,
+      rem = op.qty;
+    if (op.reduce !== false) {
+      const pool = op.target
+        ? a.trades.filter((x) => x.id === op.target)
+        : tradesOf(a, op.sym).filter((x) => x.dir === -dir);
+      for (const x of pool) {
+        if (rem <= 1e-12) break;
+        const q = Math.min(rem, x.qty),
+          k = q / x.qty,
+          r = q * (op.px - x.entry) * x.dir;
+        realized += r;
+        x.realized += r;
+        x.qty -= q;
+        x.margin *= 1 - k;
+        x.value *= 1 - k;
+        rem -= q;
+        if (x.qty < 1e-9) a.trades.splice(a.trades.indexOf(x), 1);
       }
     }
-    if (Math.abs(p.qty) < 1e-12) p.qty = 0;
-    if (p.qty) {
-      if (op.stop != null) p.stop = op.stop;
-      if (op.tp != null) p.tp = op.tp;
+    if (rem > 1e-12 && op.reduce !== true) {
+      const lev = op.lev ?? levCap(op.sym),
+        id = op.trade ?? 't' + (tradeN + 1),
+        value = rem * op.px;
+      tradeN = Math.max(tradeN, Number(id.slice(1)) || 0);
+      a.trades.push({
+        id,
+        sym: op.sym,
+        dir,
+        qty: rem,
+        entry: op.px,
+        lev,
+        value,
+        margin: value / lev,
+        stop: op.stop,
+        tp: op.tp,
+        liq: liqOf(dir, op.px, lev),
+        realized: 0,
+        openedAt: op.at,
+        order: op.order,
+      });
     }
+    const p = syncPos(a, op.sym);
     p.realized += realized;
     a.realized += realized;
     a.fees += op.fee;
     a.fills++;
+    if (op.reduce !== false) {
+      const result = realized - op.fee;
+      if (result > 0) a.wins = (a.wins ?? 0) + 1;
+      else a.losses = (a.losses ?? 0) + 1;
+      a.best = Math.max(a.best ?? result, result);
+      a.worst = Math.min(a.worst ?? result, result);
+    }
     fillN++;
     fillHead = hash64(
       fillHead + '|' + op.seat + '|' + op.sym + '|' + op.side + '|' + op.qty.toFixed(8) + '|' + op.px.toFixed(6),
@@ -609,6 +756,7 @@ export function createPaper(opts: PaperOptions) {
   }
   function doFill(body: Omit<Extract<Op, { op: 'fill' }>, 'n' | 'at'>, t: number): FillRecord {
     const op = { ...body, n: ++opN, at: t } as Extract<Op, { op: 'fill' }>;
+    if (op.reduce === false) op.trade = 't' + (tradeN + 1);
     const f = applyFill(op);
     const a = accounts.get(op.seat)!;
     a.peak = Math.max(a.peak, equity(a));
@@ -625,16 +773,19 @@ export function createPaper(opts: PaperOptions) {
     const ts = tradingState(job.seat, job.sym, job.due);
     if (ts.state !== 'open' && !(job.reduce && ts.state === 'locked'))
       return resolve(job.id, refuse(job.seat, job.id, 'trading_' + ts.state, ts.why));
-    const p = pos(a, job.sym);
     let qty = job.qty;
+    const dir = job.side === 'buy' ? 1 : -1;
     if (job.reduce) {
-      const dir = job.side === 'buy' ? 1 : -1;
-      if (!p.qty || Math.sign(p.qty) === dir)
-        return resolve(job.id, refuse(job.seat, job.id, 'nothing_to_close', 'Nothing to close'));
-      qty = Math.min(qty, Math.abs(p.qty));
+      const have = job.trade
+        ? (a.trades.find((x) => x.id === job.trade)?.qty ?? 0)
+        : tradesOf(a, job.sym).reduce((s, x) => s + (x.dir === -dir ? x.qty : 0), 0);
+      if (!(have > 1e-12)) return resolve(job.id, refuse(job.seat, job.id, 'nothing_to_close', 'Nothing to close'));
+      qty = Math.min(qty, have);
     }
     const f = fillAgainst(job.sym, job.side, qty, job.t, job.due);
     if (!f.ok) return resolve(job.id, refuse(job.seat, job.id, 'no_fill', f.why));
+    if (!job.reduce && (qty * f.avg) / job.lev + f.fee > available(a) + 1e-6)
+      return resolve(job.id, refuse(job.seat, job.id, 'margin', 'Not enough available margin at the fill price'));
     const long = job.side === 'buy';
     const stop = job.stopPct != null ? f.avg * (long ? 1 - job.stopPct / 100 : 1 + job.stopPct / 100) : null;
     const tp = job.takePct != null ? f.avg * (long ? 1 + job.takePct / 100 : 1 - job.takePct / 100) : null;
@@ -651,6 +802,8 @@ export function createPaper(opts: PaperOptions) {
         why: job.why,
         stop: job.reduce ? null : stop,
         tp: job.reduce ? null : tp,
+        reduce: job.reduce,
+        ...(job.reduce ? (job.trade ? { target: job.trade } : {}) : { lev: job.lev }),
       },
       t,
     );
@@ -658,22 +811,34 @@ export function createPaper(opts: PaperOptions) {
     resolve(job.id, { ok: true, order: job.id, fill });
   }
 
-  /** close a position at once against the current book (no latency: the engine, not the trader, is acting) */
-  function forceClose(a: Account, sym: string, why: string, t: number) {
-    const p = a.positions[sym];
-    if (!p?.qty) return;
-    const side = p.qty > 0 ? 'sell' : 'buy',
-      q = Math.abs(p.qty),
-      M = markets.get(sym);
+  /** close one trade at once against the current book (no latency: the engine, not the trader, is acting) */
+  function forceCloseTrade(a: Account, x: Trade, why: string, t: number) {
+    const side = x.dir > 0 ? 'sell' : 'buy',
+      q = x.qty,
+      M = markets.get(x.sym);
     let px: number | null = null;
     if (M) {
       const w = walk(side === 'buy' ? M.book.asks : M.book.bids, q);
-      px = !w.short && w.avg != null ? w.avg : markPx(sym);
+      px = !w.short && w.avg != null ? w.avg : markPx(x.sym);
     }
-    if (px == null) return;
+    if (px == null || !(q > 0)) return;
     const fee = (q * px * (M?.takerBps || cfg.takerBps)) / 1e4;
     doFill(
-      { op: 'fill', seat: a.seat, order: 'o' + ++orderN, sym, side, qty: q, px, fee, why, stop: null, tp: null },
+      {
+        op: 'fill',
+        seat: a.seat,
+        order: 'o' + ++orderN,
+        sym: x.sym,
+        side,
+        qty: q,
+        px,
+        fee,
+        why,
+        stop: null,
+        tp: null,
+        reduce: true,
+        target: x.id,
+      },
       t,
     );
   }
@@ -682,7 +847,7 @@ export function createPaper(opts: PaperOptions) {
     record({ op: 'lock', seat: a.seat, why }, t);
     a.locked = true;
     a.lockWhy = why;
-    for (const s of Object.keys(a.positions)) forceClose(a, s, why === LOCK_WHY ? 'drawdown lock' : why, t);
+    for (const x of [...a.trades]) forceCloseTrade(a, x, why === LOCK_WHY ? 'drawdown lock' : why, t);
   }
   const LOCK_WHY = `Locked: ${Math.round(cfg.ddLock * 100)}% drawdown`;
   /** the drawdown lock: 15% from the peak, counting open trades */
@@ -699,56 +864,97 @@ export function createPaper(opts: PaperOptions) {
   function triggers(t: number) {
     for (const a of accounts.values()) {
       if (a.locked) continue;
-      for (const p of Object.values(a.positions)) {
-        if (!p.qty) continue;
-        const mp = markPx(p.sym);
+      for (const x of [...a.trades]) {
+        const mp = markPx(x.sym);
         if (mp == null) continue;
-        const long = p.qty > 0;
-        if (p.stop != null && (long ? mp <= p.stop : mp >= p.stop)) {
-          emit({ type: 'stop', seat: a.seat, sym: p.sym, px: mp, at: p.stop });
-          forceClose(a, p.sym, 'stop', t);
-        } else if (p.tp != null && (long ? mp >= p.tp : mp <= p.tp)) {
-          emit({ type: 'take', seat: a.seat, sym: p.sym, px: mp, at: p.tp });
-          forceClose(a, p.sym, 'take-profit', t);
+        const long = x.dir > 0;
+        if (long ? mp <= x.liq : mp >= x.liq) {
+          emit({ type: 'liq', seat: a.seat, sym: x.sym, px: mp, at: x.liq });
+          forceCloseTrade(a, x, 'liquidation', t);
+        } else if (x.stop != null && (long ? mp <= x.stop : mp >= x.stop)) {
+          emit({ type: 'stop', seat: a.seat, sym: x.sym, px: mp, at: x.stop });
+          forceCloseTrade(a, x, 'stop', t);
+        } else if (x.tp != null && (long ? mp >= x.tp : mp <= x.tp)) {
+          emit({ type: 'take', seat: a.seat, sym: x.sym, px: mp, at: x.tp });
+          forceCloseTrade(a, x, 'take-profit', t);
         }
       }
       risk(a, t);
     }
   }
 
-  function closeSeat(seat: string, sym?: string, why = 'close'): Promise<OrderResult[]> {
+  /** Close trades: one trade (`trade`, all of it or a `frac`tion), or every trade of a market, or every trade the seat
+   *  has. One order per market and side, oldest trade first. */
+  function closeSeat(
+    seat: string,
+    sym?: string,
+    opts: { trade?: string; frac?: number; why?: string } = {},
+  ): Promise<OrderResult[]> {
     const a = accounts.get(seat);
+    const why = opts.why ?? 'close';
     if (!a) return Promise.resolve([refuse(seat, null, 'not_trading', 'Not trading in this round')]);
-    const out: Array<Promise<OrderResult>> = [];
-    for (const p of Object.values(a.positions))
-      if (p.qty && (!sym || p.sym === sym))
-        out.push(
-          order({ seat, sym: p.sym, side: p.qty > 0 ? 'sell' : 'buy', qty: Math.abs(p.qty), reduce: true, why }),
-        );
-    if (!out.length) return Promise.resolve([refuse(seat, null, 'nothing_to_close', 'Nothing to close')]);
-    return Promise.all(out);
+    if (opts.trade)
+      return Promise.all([
+        order({
+          seat,
+          sym: sym ?? '',
+          side: 'sell',
+          trade: opts.trade,
+          ...(opts.frac != null ? { frac: opts.frac } : {}),
+          why,
+        }),
+      ]);
+    const groups = new Map<string, { sym: string; dir: 1 | -1; qty: number }>();
+    for (const x of a.trades)
+      if (!sym || x.sym === sym) {
+        const g = groups.get(x.sym + x.dir) ?? { sym: x.sym, dir: x.dir, qty: 0 };
+        g.qty += x.qty;
+        groups.set(x.sym + x.dir, g);
+      }
+    if (!groups.size) return Promise.resolve([refuse(seat, null, 'nothing_to_close', 'Nothing to close')]);
+    return Promise.all(
+      [...groups.values()].map((g) =>
+        order({ seat, sym: g.sym, side: g.dir > 0 ? 'sell' : 'buy', qty: g.qty, reduce: true, why }),
+      ),
+    );
   }
-  /** set or clear the brackets on an open position, as prices */
-  function setBrackets(seat: string, sym: string, stop: number | null, tp: number | null): Refusal | null {
+  /** set or clear the brackets, as prices, on one trade, or on every trade of a market */
+  function setBrackets(
+    seat: string,
+    sym: string,
+    stop: number | null,
+    tp: number | null,
+    trade?: string,
+  ): Refusal | null {
     const a = accounts.get(seat);
     if (!a) return { code: 'not_trading', message: 'Not trading in this round' };
-    const p = a.positions[sym];
-    if (!p?.qty) return { code: 'no_position', message: 'No open position on ' + sym };
-    const long = p.qty > 0,
-      mp = markPx(sym);
-    if (mp != null && stop != null && (long ? stop >= mp : stop <= mp))
-      return { code: 'bad_stop', message: 'The stop must be on the losing side of the price' };
-    if (mp != null && tp != null && (long ? tp <= mp : tp >= mp))
-      return { code: 'bad_take', message: 'The take-profit must be on the winning side of the price' };
-    const op = record({ op: 'brackets', seat, sym, stop, tp }) as Extract<Op, { op: 'brackets' }>;
+    const ts = trade ? a.trades.filter((x) => x.id === trade) : tradesOf(a, sym);
+    if (!ts.length) return { code: 'no_position', message: 'No open position on ' + sym };
+    const mp = markPx(ts[0]!.sym);
+    for (const x of ts) {
+      const long = x.dir > 0;
+      if (mp != null && stop != null && (long ? stop >= mp : stop <= mp))
+        return { code: 'bad_stop', message: 'The stop must be on the losing side of the price' };
+      if (mp != null && tp != null && (long ? tp <= mp : tp >= mp))
+        return { code: 'bad_take', message: 'The take-profit must be on the winning side of the price' };
+    }
+    const op = record({ op: 'brackets', seat, sym: ts[0]!.sym, stop, tp, ...(trade ? { trade } : {}) }) as Extract<
+      Op,
+      { op: 'brackets' }
+    >;
     applyBrackets(op);
     return null;
   }
   function applyBrackets(op: Extract<Op, { op: 'brackets' }>) {
-    const p = accounts.get(op.seat)?.positions[op.sym];
-    if (!p?.qty) return;
-    p.stop = op.stop;
-    p.tp = op.tp;
+    const a = accounts.get(op.seat);
+    if (!a) return;
+    const ts = op.trade ? a.trades.filter((x) => x.id === op.trade) : tradesOf(a, op.sym);
+    if (!ts.length) return;
+    for (const x of ts) {
+      x.stop = op.stop;
+      x.tp = op.tp;
+    }
+    syncPos(a, ts[0]!.sym);
   }
 
   /* ---------------- the bout: one round of one heat ---------------- */
@@ -790,8 +996,7 @@ export function createPaper(opts: PaperOptions) {
     const t = now();
     for (const job of pending) resolve(job.id, refuse(job.seat, job.id, 'trading_closed', 'The round is over'));
     pending = [];
-    for (const a of accounts.values())
-      for (const s of Object.keys(a.positions)) if (a.positions[s]!.qty) forceClose(a, s, 'flat at the close', t);
+    for (const a of accounts.values()) for (const x of [...a.trades]) forceCloseTrade(a, x, 'flat at the close', t);
     record({ op: 'bout', state: 'done' }, t);
     bout = 'done';
     emit({ type: 'bout', state: bout });
@@ -817,9 +1022,9 @@ export function createPaper(opts: PaperOptions) {
         equity: round(eq, 2),
         fills: a.fills,
         locked: a.locked,
-        positions: Object.values(a.positions).filter((p) => p.qty).length,
+        positions: new Set(a.trades.map((x) => x.sym)).size,
         risk: round(
-          Object.values(a.positions).reduce((s, p) => s + Math.abs(p.qty) * p.avg, 0),
+          a.trades.reduce((s, x) => s + x.qty * x.entry, 0),
           2,
         ),
       };
@@ -864,21 +1069,51 @@ export function createPaper(opts: PaperOptions) {
       lockWhy: a.locked ? a.lockWhy : null,
       leverage: cfg.leverage,
       trading: ts,
-      positions: Object.values(a.positions)
-        .filter((p) => p.qty)
-        .map((p) => {
-          const mp = markPx(p.sym);
-          return {
-            sym: p.sym,
-            side: SIDE_OF(p.qty),
-            qty: round(Math.abs(p.qty), 6),
-            entry: p.avg,
-            mark: mp,
-            pnl: round(mp == null ? 0 : p.qty * (mp - p.avg), 2),
-            stop: p.stop,
-            take: p.tp,
-          };
-        }),
+      positions: [...new Set(a.trades.map((x) => x.sym))].map((sym) => {
+        const p = pos(a, sym),
+          mp = markPx(sym);
+        return {
+          sym,
+          side: SIDE_OF(p.qty || a.trades.find((x) => x.sym === sym)!.dir),
+          qty: round(Math.abs(p.qty), 6),
+          entry: p.avg,
+          mark: mp,
+          pnl: round(mp == null ? 0 : tradesOf(a, sym).reduce((s, x) => s + x.dir * x.qty * (mp - x.entry), 0), 2),
+          stop: p.stop,
+          take: p.tp,
+        };
+      }),
+      /* margin: what the open trades hold, what is free to open new ones with */
+      used: round(usedMargin(a), 2),
+      available: round(available(a) - reserved(seat), 2),
+      trades: a.trades.map((x) => {
+        const mp = markPx(x.sym);
+        return {
+          id: x.id,
+          sym: x.sym,
+          side: SIDE_OF(x.dir),
+          qty: round(x.qty, 6),
+          entry: x.entry,
+          lev: x.lev,
+          value: round(x.value, 2),
+          margin: round(x.margin, 2),
+          liq: round(x.liq, 6),
+          stop: x.stop,
+          take: x.tp,
+          mark: mp,
+          pnl: round(mp == null ? 0 : x.dir * x.qty * (mp - x.entry), 2),
+          realized: round(x.realized, 2),
+          openedAt: x.openedAt,
+        };
+      }),
+      stats: {
+        closed: (a.wins ?? 0) + (a.losses ?? 0),
+        wins: a.wins ?? 0,
+        losses: a.losses ?? 0,
+        best: a.best != null ? round(a.best, 2) : null,
+        worst: a.worst != null ? round(a.worst, 2) : null,
+        maxDrawdownPct: round(a.maxDD * 100, 2),
+      },
       orders: pending
         .filter((j) => j.seat === seat)
         .map((j) => ({
@@ -936,13 +1171,14 @@ export function createPaper(opts: PaperOptions) {
   /* ---------------- snapshot, restore and the journal ---------------- */
   function snapshot(keepCandles = 720): Snapshot {
     return structuredClone({
-      v: 1 as const,
+      v: 2 as const,
       at: now(),
       cfg: { leverage: cfg.leverage },
       bout,
       tag,
       opN,
       orderN,
+      tradeN,
       fillN,
       fillHead,
       accounts: [...accounts.values()],
@@ -964,7 +1200,37 @@ export function createPaper(opts: PaperOptions) {
     fillN = c.fillN;
     fillHead = c.fillHead;
     accounts.clear();
-    for (const a of c.accounts) accounts.set(a.seat, a);
+    /* a v1 snapshot kept one position per market: each becomes one trade at the room's leverage */
+    let migrated = 0;
+    for (const a of c.accounts) {
+      if (!a.trades) {
+        a.trades = [];
+        for (const p of Object.values(a.positions))
+          if (p.qty) {
+            const lev = c.cfg.leverage,
+              value = Math.abs(p.qty) * p.avg,
+              dir = p.qty > 0 ? 1 : -1;
+            a.trades.push({
+              id: 't' + ++migrated,
+              sym: p.sym,
+              dir,
+              qty: Math.abs(p.qty),
+              entry: p.avg,
+              lev,
+              value,
+              margin: value / lev,
+              stop: p.stop,
+              tp: p.tp,
+              liq: liqOf(dir, p.avg, lev),
+              realized: 0,
+              openedAt: c.at,
+              order: 'o0',
+            });
+          }
+      }
+      accounts.set(a.seat, a);
+    }
+    tradeN = c.tradeN ?? migrated;
     markets.clear();
     for (const m of c.markets)
       markets.set(m.sym, { ...m, maxLeverage: m.maxLeverage > 0 ? m.maxLeverage : Infinity, hist: [m.book] });
@@ -1007,6 +1273,7 @@ export function createPaper(opts: PaperOptions) {
     tradingState,
     order,
     close: closeSeat,
+    maxOrder,
     setBrackets,
     startBout,
     pause,

@@ -21,6 +21,88 @@ screen).
 
 ---
 
+## 7 Oct 2026 · The audit: trading integrity, privacy, video, load, and the founder's trade panel
+
+Found by reading the server, the engine and the client end to end. **Written without running the checks; run them before
+trusting any of it** (`pnpm typecheck && pnpm lint && pnpm test`).
+
+- **Leverage could be passed by speed.** The engine ignored orders still in flight when it checked leverage, so ten orders
+  sent inside the 250 ms latency each saw an empty account (about 50× at a 5× cap) and rank is realised profit. Fixed, and
+  at most 10 orders in flight per seat. Replaced the same day by the next item.
+- **Paper now trades the founder's R303 model** (`trade-panel-v2.html`): every order that opens is its own trade with its
+  own leverage, margin (value over leverage), liquidation price (`entry × (1 − 1/lev + 0.5%)`), stop and take. A long and a
+  short on one market are two trades. Free margin is equity less margin held less margin promised to orders in flight.
+  Trades close whole, in part (`frac`) or by market (oldest first); liquidation, stop and take close only their trade. The
+  chosen leverage is now real (it sets the margin); `margin` replaces `leverage` as the refusal for "does not fit".
+  Ranking is unchanged: realised profit after fees. Journal: the `fill` op carries `reduce`, `target`, `lev`, `trade`;
+  snapshot v2 holds the trades and reads a v1 snapshot as one trade per open position. Contract: `accountState` gains
+  `used`, `available`, `trades`, `stats`; `close` and `brackets` take a `trade` (and `close` a `frac`).
+- **A player's venue fills were public.** `GET /v1/rooms/:id/events` answered anyone with each `venue.fill` (seat, market,
+  side, size, price). Anyone but the host now gets the event with empty `data` (the chain's numbering is whole).
+- **A revoked pass mid-round** kept its seat in the engine and could go through to the next round. It is now locked and
+  closed flat, and counts as gone for the cut.
+- **Host token** lasted 12 h with no refresh and locked the host out of a show scheduled for a later day: now 7 days, or a
+  day past the scheduled time.
+- **Video.** One LiveKit connection per guest page (the camera card was on three screens, each opening its own under the
+  same name; LiveKit let one in at a time, so they pushed each other out and the camera flickered). The guest's camera and
+  mic choice is put back after any reconnect. A muted mic is released (`stopMicTrackOnMute`) so the browser's light goes
+  out; a host mute is sent to the guest so it is not undone. The camera tile follows the track's muted state. A host who
+  plays gets video for seat C-01 (the route asked for a pass and refused them). The producer has a self-view tile.
+- **Viewer count.** The watch page pings every 25 s; the host's HUD shows WATCHING (the clock frame carries `watching`).
+- **Results.** A card for each player at the end of a round (place, net, through or out, champion), a per-player ring that
+  drains with the round (amber in the last minute, red in the last ten) and a count over the desk for the last ten seconds;
+  Winner / Through / Did not advance on the watch page (new `result` in the watch answer) and the host's Result page; a
+  Summary tab (closed trades, wins, best, worst, fees, deepest drawdown).
+- **Load.** A rate limit per socket (a burst of 40, then 20 a second); caps on sockets per address and viewers per room; each
+  frame is serialised once however many sockets hear it; finished or draft rooms with nobody connected release their engine;
+  viewer tokens are rate-limited per address; a broadcast stuck in `starting` for 90 s becomes `failed` (and its egress is
+  stopped); a Postgres advisory lock warns when a second server runs on the database (`ED_ONE_SERVER=1` refuses to start).
+- **Web** sends `X-Frame-Options`, `Referrer-Policy: no-referrer`, `nosniff` and a `Permissions-Policy`.
+- **The desk follows the founder's trade panel v2** (his `trade-panel-v2.html` is a design reference only and is not shipped;
+  its look and behaviour are rebuilt in `apps/web/src/components/guest/desk/`): a 400 px column of four cards (the bout with
+  the seven-segment clock that turns amber in the last minute and red, blinking, in the last ten; the ticket with the order
+  value ruler, 25/50/75/Max, the leverage ruler, stop loss and take profit in dollars with their price and share of margin;
+  the account with equity, in trades, available and the usage bar; the open trades, each with its own expanding close by
+  dollar amount) and, on the left, a market picker with search, the PAPER and source pills, timeframe chips (5 s to 5 m,
+  folded from the server's 5 s candles) and an OHLC line; each trade's entry, stop, take and liquidation price are drawn on
+  the chart. A stop, take or liquidation is said to its seat as a toast. The headline is realised-after-fees plus open
+  (equity change), with the split under it, so the two always add up.
+- **From the first local run of the new desk:** the producer's self-view moved into the dock (it floated over the timeline
+  and the clock); a host who plays is now on the programme and in the standings graphic, with their own camera
+  (`stage-input.ts` took only `player` seats and `seat:` cameras); the ticket says so when an order would open a trade
+  against one already held (Short while Long does not close the Long); the bout card says the rank counts realised profit
+  after fees and that open P&L does not rank; the watch page's title card no longer says LIVE and SOON after the show.
+- **The end-of-show cards.** Everyone (the watch page and the host's Result page): a card per trader built from the public
+  result only (place, net after fees, return, round by round, Champion / Through / Did not advance). Each trader, on their
+  own pass page: their performance card (place, net, return, rounds, trades closed, won and lost, best and worst, fees,
+  deepest drawdown), read with their seat token, so a trader's trades are never in the public card. The result modal now
+  reports the last round a seat played, not the first.
+- **The founder's director kit, ported** (V7 `ed-producer.js`, `ed-auto.js`, `ed-stagegrid.js`). Director state now carries
+  `layers`, `hold`, `queue` and `layout` (all optional: absent means as before); new `director` commands `layer`, `hold`,
+  `alert` (fire or skip one held alert), `layout` (force a layout, or null for the director's own) and, on `fire`, a
+  `champion` moment and a lower third's own `line`. Console: **source tiles** under the program (every camera in the heat,
+  live, with TAKE and PIN, the one on program wearing the tally; a host who plays is a source), the Director sheet's
+  **L1 bug, L2 scorebug and ticker** toggles, **L3 lower thirds** (standing, name, or a line of the host's own: a fact,
+  60 characters, advice such as "buy now" refused as in V7), **L4 moments** (title, standings, result, champion), the
+  **L5 alert queue** (hold alerts, then fire or skip each), and the **layout take**. The stage honours the layers and a
+  forced layout (a graphic on air still wins). State is saved with the room and survives a restart.
+- **The round caller, ported from V7 (`ed-stagegrid.js` roundCue, R266–R270), public board only** (`apps/server/src/engine/caller.ts`;
+  the cards in `packages/stage/src/cards.ts`). The program's home is the Quad of the heat's faces; the old 20 s rotation
+  through single cameras is gone. A **plan per round** (V7's numbers: about 2/5 of the main part is visits, at most 14; the last
+  part is 30% of the round, at most 5 minutes; faces stay at least 20 s, 30 s in the last part) sets the rhythm; it is made at
+  the bell and again if the clock moves by more than 12%. A visit is a new `card` cue (graphic layer, 12 s each) with the camera
+  it is about: **focus then gap** (the trader, then where they stand against the line above, the line below and the cut),
+  **race** (every net over the last minutes), **board**, **ended** ("if the round ended now", the cut line and its gap), **hot and
+  cold** (two minutes), and the **cut-line duel** (16 s). Event rules, held and cooled as in V7: a new leader is news only after
+  2 s, $5 clear and $10 up or down or $20 clear, none in the first 20 s, at most one every 45 s, a 12 s spotlight then back to
+  the faces; the cut line moved (5 s hold, $5 gap, 30 s in, 45 s cooldown); the last minute (once, a big "ended" card); a quiet
+  room (no net moved in 40 s: hot and cold); a trader on a run (three rising 20 s stretches: focus, once in 2 minutes). New
+  `data` layout (card left, camera right: V7's `geo('data')`). The host's cut or pin ends a card; a card gives way to every other
+  graphic. **Left out under rule 2:** V7's window, tape and risk cards and the Paper split, which drew a trader's terminal.
+- Not done (director): the 20 V7 cue rules that need a player's account (drawdown-danger, combo, copy wave) are held back by rule 2; the numbered pre-show cues Q1–Q9, the split of a player with their shared screen, the caller desk, a non-playing host's camera as a source, and the Social, Sponsors, Motion, Clips and Show kit tabs are not ported.
+- Not done: the director's remaining V7 rules and layouts (`ed-auto.js`, `ed-stagegrid.js`), and cutting to the producer's
+  camera. Rule 2 stays strict: no player's account or positions on air.
+
 ## 7 Oct 2026 · The founder's console, the lobby, ending an event, and the loop
 
 - **The live console is the founder's V7 console again** (`apps/web/src/components/host/producer/`, from tag `v7-final`:

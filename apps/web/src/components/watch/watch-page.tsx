@@ -4,10 +4,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { Share2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { showPlan } from '@earnduel/contract';
+import { PAPER_HOUSE, showPlan } from '@earnduel/contract';
 import { RulesSheet } from '@/components/show/rules-sheet';
 import { StandingsBoard } from '@/components/show/standings-board';
 import { TitleCard } from '@/components/show/title-card';
+import { TraderCards } from '@/components/show/trader-cards';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Card, Facts, Mark, Pill, Skeleton } from '@/components/ui/misc';
@@ -42,6 +43,20 @@ export function WatchPage({ roomId }: { roomId: string }) {
   });
   const { live } = useLive(roomId, viewer.data?.token ?? null);
 
+  /* say "I am here" every 25 s, with an id this page made up (no account, nothing stored): the host's viewer count */
+  const watching = !!q.data && !['ended', 'closed'].includes(q.data.room.state);
+  useEffect(() => {
+    if (!watching) return;
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => (b % 36).toString(36)).join('');
+    const ping = () => {
+      if (document.visibilityState === 'hidden') return;
+      void api.watchPing({ params: { id: roomId }, body: { id } }).catch(() => undefined);
+    };
+    ping();
+    const t = setInterval(ping, 25_000);
+    return () => clearInterval(t);
+  }, [watching, roomId]);
+
   if (q.isLoading)
     return (
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8">
@@ -64,7 +79,7 @@ export function WatchPage({ roomId }: { roomId: string }) {
         <p className="text-ink-300">Check the link, or try again in a moment.</p>
       </main>
     );
-  const { room } = q.data;
+  const { room, result } = q.data;
   const hls = stream.data?.live ? stream.data.hls : null;
   const plan = showPlan(room.size, room.drum);
   const at = room.timing?.mode === 'at' && room.timing.at ? room.timing.at : null;
@@ -128,9 +143,14 @@ export function WatchPage({ roomId }: { roomId: string }) {
           <div className="relative">
             <TitleCard
               room={room.name}
-              round={plan.rounds[0]!.name}
-              meta={`Round 1 of ${plan.rounds[0]!.of} · ${plan.rounds[0]!.seats} → ${plan.rounds[0]!.keep} · ${room.drum.roundMin} min · ${formatName(room.play).toUpperCase()}`}
-              tag={room.state === 'live' ? 'LIVE' : 'SOON'}
+              round={result?.champion ?? plan.rounds[0]!.name}
+              meta={
+                result?.champion
+                  ? `The champion · ${formatName(room.play).toUpperCase()} · ${fieldText(room.size)}`
+                  : `Round 1 of ${plan.rounds[0]!.of} · ${plan.rounds[0]!.seats} → ${plan.rounds[0]!.keep} · ${room.drum.roundMin} min · ${formatName(room.play).toUpperCase()}`
+              }
+              tag={room.state === 'live' ? 'LIVE' : room.state === 'ended' || room.state === 'closed' ? 'ENDED' : 'SOON'}
+              ended={room.state === 'ended' || room.state === 'closed'}
             />
           </div>
         )}
@@ -167,6 +187,52 @@ export function WatchPage({ roomId }: { roomId: string }) {
             />
           </Card>
         </div>
+        {result && (
+          <Card className="flex flex-col gap-4 p-5" label="The result">
+            <div className="flex flex-col gap-1">
+              <Eyebrow tone="muted">The result · ranked by realised profit after fees</Eyebrow>
+              <h2 className="ed-heading-m">
+                {result.champion ? (
+                  <>
+                    <span className="text-volt">{result.champion}</span> won the show
+                  </>
+                ) : (
+                  'No winner: every trader was locked out'
+                )}
+              </h2>
+            </div>
+            <TraderCards
+              rounds={result.rounds}
+              champion={result.champion}
+              start={room.play === 'paper' ? PAPER_HOUSE.startBalance : undefined}
+            />
+            <Eyebrow tone="muted">Round by round</Eyebrow>
+            {result.rounds.map((r) => (
+              <div key={r.heat} className="flex flex-col gap-1">
+                <span className="ed-label-mono text-ink-500">{r.heat}</span>
+                <ol className="divide-y divide-ink-700">
+                  {r.rows.map((x) => (
+                    <li key={x.rank + x.name} className="flex items-center gap-3 py-2">
+                      <span className="w-6 font-mono text-[14px] text-ink-500">{x.rank}</span>
+                      <span className="min-w-0 flex-1 truncate font-semibold">{x.name}</span>
+                      <span
+                        className={
+                          'w-24 text-right font-mono tabular-nums ' +
+                          (x.net > 0 ? 'text-long' : x.net < 0 ? 'text-short' : 'text-ink-300')
+                        }
+                      >
+                        {x.net > 0 ? '+' : x.net < 0 ? '−' : ''}${Math.abs(Math.round(x.net)).toLocaleString('en-US')}
+                      </span>
+                      <Pill tone={x.out ? 'neutral' : 'long'}>
+                        {x.out ? 'Did not advance' : r.keep === 1 ? 'Winner' : 'Through'}
+                      </Pill>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </Card>
+        )}
         {live.standings && live.standings.rows.length > 0 && (
           <Card className="p-5" label="Standings">
             <div className="mb-2 flex items-baseline justify-between">

@@ -20,6 +20,9 @@ export function stageInput(
   room: Pick<Room, 'name' | 'play' | 'size' | 'drum' | 'state' | 'seats' | 'heats'> & {
     sponsor?: Room['sponsor'];
     place?: Room['place'];
+    /** a host who plays is one of the field (seat C-01); their camera is the host's own, not a seat's */
+    hostPlays?: boolean | undefined;
+    host?: string | undefined;
   },
   live: Pick<LiveState, 'clock' | 'standings' | 'cues' | 'offset' | 'director'>,
   videos: Map<string, HTMLVideoElement>,
@@ -28,7 +31,7 @@ export function stageInput(
 ): StageInput {
   const rows: StandingsState['rows'] = live.standings?.rows ?? [];
   const seats: StageSeat[] = room.seats
-    .filter((s) => s.role === 'player' && s.state !== 'left')
+    .filter((s) => (s.role === 'player' || (s.role === 'host' && !!room.hostPlays)) && s.state !== 'left')
     .map((s) => {
       const r = rows.find((x) => x.seat === s.code);
       return {
@@ -40,8 +43,10 @@ export function stageInput(
         fills: r?.fills ?? 0,
         out: r?.out ?? s.state === 'out',
         locked: r?.locked ?? false,
-        video: videos.get('seat:' + s.code) ?? null,
-        speaking: speaking.has('seat:' + s.code),
+        /* a host who plays publishes from the console as host:<id>; every other seat is seat:<code> */
+        video: videos.get('seat:' + s.code) ?? (s.role === 'host' && room.host ? videos.get('host:' + room.host) : null) ?? null,
+        speaking:
+          speaking.has('seat:' + s.code) || (s.role === 'host' && !!room.host && speaking.has('host:' + room.host)),
       };
     });
   const heats: StageHeat[] = room.heats.map((h) => ({

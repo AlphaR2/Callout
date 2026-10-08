@@ -10,6 +10,7 @@ export function TitleCard({
   meta,
   sponsor,
   tag = 'PVW',
+  ended = false,
   className,
 }: {
   room: string;
@@ -17,6 +18,8 @@ export function TitleCard({
   meta: string;
   sponsor?: string | null;
   tag?: string;
+  /** the show is over: the corner says so instead of LIVE */
+  ended?: boolean;
   className?: string;
 }) {
   return (
@@ -38,7 +41,14 @@ export function TitleCard({
         <img src="/mark.svg" alt="" className="size-[3.6cqw]" />
         <span className="flex flex-col leading-none">
           <span className="font-display text-[2cqw] font-bold text-paper">EARNDUEL</span>
-          <span className="mt-[0.4cqw] font-mono text-[1.3cqw] tracking-[0.08em] text-long">● LIVE</span>
+          <span
+            className={cn(
+              'mt-[0.4cqw] font-mono text-[1.3cqw] tracking-[0.08em]',
+              ended ? 'text-ink-300' : 'text-long',
+            )}
+          >
+            {ended ? '● ENDED' : '● LIVE'}
+          </span>
         </span>
       </div>
       {/* the title plate */}
@@ -69,7 +79,10 @@ export function TitleCard({
       )}
       <span
         aria-hidden
-        className="absolute bottom-[3cqw] left-[3cqw] rounded-[0.6cqw] bg-long px-[1.2cqw] py-[0.4cqw] font-mono text-[1.6cqw] font-bold text-ink-950"
+        className={cn(
+          'absolute bottom-[3cqw] left-[3cqw] rounded-[0.6cqw] px-[1.2cqw] py-[0.4cqw] font-mono text-[1.6cqw] font-bold text-ink-950',
+          ended ? 'bg-ink-300' : 'bg-long',
+        )}
       >
         {tag}
       </span>

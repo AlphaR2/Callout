@@ -3,22 +3,25 @@
 // camera, and what happened: the terminal is the main screen and a tab bar (every size) opens Show · Activity · Seat · Rules.
 // Connected with the seat's own token: the server sends this seat its own account and nobody else's.
 import { Activity, BookOpen, CandlestickChart, Trophy, UserRound } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { RulesSheet } from '@/components/show/rules-sheet';
 import { StandingsBoard } from '@/components/show/standings-board';
 import { Button } from '@/components/ui/button';
 import { Facts, Mark, Notice, Pill, Skeleton } from '@/components/ui/misc';
 import { SeatCamera } from '@/components/video/seat-camera';
 import { cn } from '@/lib/cn';
-import { pct, price, signedMoney } from '@/lib/format';
+import { signedMoney } from '@/lib/format';
+import { toast } from '@/components/ui/toast';
 import { useLive } from '@/lib/live';
 import { invitePosition, showPosition } from '@/lib/show-clock';
 import type { InviteView } from '../guest-pass';
 import { LeaveButton } from '../guest-pass';
 import { VenueFrame } from '../venue/venue-frame';
-import { AccountCard, BoutCard, DeskTabs } from './desk-panels';
-import { OrderTicket } from './order-ticket';
+import { DeskTabs } from './desk-panels';
+import { ChartToolbar, foldCandles, MarketBar, TIMEFRAMES, type TimeframeId } from './market-bar';
 import { PriceChart } from './price-chart';
+import { ClosingCountdown, ResultModal } from './round-timer';
+import { AccountBlock, BoutBlock, TicketBlock, TradesBlock } from './trade-panel';
 
 type DeskTab = 'terminal' | 'show' | 'activity' | 'seat';
 
@@ -30,6 +33,7 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
   const [tab, setTab] = useState<DeskTab>('terminal');
   const [rules, setRules] = useState(false);
   const [sym, setSym] = useState<string | null>(null);
+  const [tf, setTf] = useState<TimeframeId>('5s');
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
@@ -43,7 +47,14 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
   );
   const markets = Object.values(live.markets);
   const market = markets.find((m) => m.sym === sym) ?? markets[0] ?? null;
-  const position = live.account?.positions.find((p) => p.sym === market?.sym) ?? null;
+  const trades = useMemo(
+    () => (live.account?.trades ?? []).filter((t) => t.sym === market?.sym),
+    [live.account, market?.sym],
+  );
+  const candles = useMemo(
+    () => foldCandles(market?.candles ?? [], TIMEFRAMES.find((t) => t.id === tf)!.ms),
+    [market?.candles, tf],
+  );
   /* whether this seat may trade is the server's word (its account's trading state, with the reason) */
   const trading = live.account?.trading ?? null;
   const tradingOpen = trading
@@ -61,6 +72,17 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
   const me = live.standings?.rows.find((r) => r.seat === seat) ?? null;
   /* on air: the director has this seat on program (its row on the board says so) */
   const onAir = !!me?.onAir;
+
+  /* what the engine did on its own to this seat's trades (a stop, a take, a liquidation) is said once, as it happens */
+  const seenNotices = useRef(live.notices.length);
+  useEffect(() => {
+    for (const n of live.notices.slice(seenNotices.current)) {
+      if (n.kind === 'stop') toast.error('Stop hit', n.text);
+      else if (n.kind === 'take') toast.ok('Take profit hit', n.text);
+      else if (n.kind === 'liq') toast.error('Liquidated', n.text);
+    }
+    seenNotices.current = live.notices.length;
+  }, [live.notices]);
 
   const header = (
     <header className="sticky top-0 z-[var(--ed-z-chrome)] border-b border-ink-700 bg-ink-950/95 backdrop-blur">
@@ -88,62 +110,19 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
     </header>
   );
 
-  const marketHeader = (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card border border-ink-700 bg-ink-900 px-4 py-3">
-      {markets.length > 1 ? (
-        <label className="flex items-center gap-2">
-          <span className="sr-only">Market</span>
-          <select
-            value={market?.sym ?? ''}
-            onChange={(e) => setSym(e.target.value)}
-            className="h-10 rounded-lg border border-ink-700 bg-ink-950 px-2 font-mono text-[15px] font-bold text-paper"
-          >
-            {markets.map((m) => (
-              <option key={m.sym} value={m.sym}>
-                {m.sym}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : (
-        <span className="font-mono text-[16px] font-bold">{market?.sym ?? '—'}</span>
-      )}
-      <span className="font-mono text-[26px] font-bold tabular-nums">{price(market?.mid)}</span>
-      {isPaper && <Pill tone="amber">Paper money</Pill>}
-      {market?.sessionChangePct != null && (
-        <span className={cn('font-mono text-[13px]', market.sessionChangePct >= 0 ? 'text-long' : 'text-short')}>
-          Session {pct(market.sessionChangePct)}
-        </span>
-      )}
-      {market && (
-        <span className="ml-auto">
-          <Pill tone={market.status === 'live' ? 'long' : market.status === 'rehearsal' ? 'violet' : 'amber'} dot>
-            {market.venue} ·{' '}
-            {market.status === 'live'
-              ? 'Live'
-              : market.status === 'rehearsal'
-                ? 'Rehearsal prices'
-                : market.status === 'stale'
-                  ? 'Feed paused'
-                  : market.status}
-          </Pill>
-        </span>
-      )}
-    </div>
-  );
-
   const connecting = live.status === 'closed' || (live.status !== 'open' && !live.account);
   const terminal = isPaper ? (
-    <div className="flex min-w-0 flex-col gap-4">
-      {marketHeader}
+    <div className="dk min-w-0 gap-4">
+      <MarketBar markets={markets} market={market} onPick={setSym} paper={isPaper} />
+      <ChartToolbar tf={tf} onTf={setTf} last={candles.at(-1) ?? null} />
       <div className="h-[340px] overflow-hidden rounded-card border border-ink-700 bg-ink-950 lg:h-[420px]">
         {market ? (
-          <PriceChart candles={market.candles} position={position} label={`${market.sym} price chart`} />
+          <PriceChart candles={candles} trades={trades} label={`${market.sym} price chart`} />
         ) : (
           <Skeleton className="size-full rounded-none" />
         )}
       </div>
-      <DeskTabs account={live.account} market={market} standings={live.standings} seat={seat} send={send} />
+      <DeskTabs account={live.account} market={market} standings={live.standings} seat={seat} />
     </div>
   ) : v.room.play === 'canvas' ? (
     <VenueFrame v={v} token={token} live={live} />
@@ -155,18 +134,28 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
   );
 
   const showCol = (
-    <div className="flex flex-col gap-4">
-      <BoutCard pos={pos} offset={live.offset} account={live.account} standings={live.standings} seat={seat} />
+    <div className="dk">
+      <BoutBlock
+        pos={pos}
+        clock={live.clock}
+        offset={live.offset}
+        account={live.account}
+        standings={live.standings}
+        seat={seat}
+      />
       {isPaper && (
-        <OrderTicket
-          market={market}
-          account={live.account}
-          tradingOpen={tradingOpen}
-          closedWhy={closedWhy}
-          send={send}
-        />
+        <>
+          <TicketBlock
+            market={market}
+            account={live.account}
+            tradingOpen={tradingOpen}
+            closedWhy={closedWhy}
+            send={send}
+          />
+          <AccountBlock account={live.account} />
+          <TradesBlock account={live.account} markets={live.markets} send={send} />
+        </>
       )}
-      {isPaper && <AccountCard account={live.account} />}
     </div>
   );
 
@@ -214,9 +203,7 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
           ]}
         />
       </section>
-      {!host && (
-        <SeatCamera roomId={v.room.id} seatToken={v.seatToken ?? null} name={v.pass.name} seat={seat} onAir={onAir} />
-      )}
+      {!host && <SeatCamera name={v.pass.name} seat={seat} onAir={onAir} />}
     </div>
   );
 
@@ -240,7 +227,7 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
       <main id="main" className="flex flex-1 flex-col gap-4 p-3 pb-28 md:p-4 md:pb-28">
         {tab === 'terminal' && (
           <>
-            <div className="hidden gap-4 md:grid md:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_360px_300px]">
+            <div className="hidden gap-4 md:grid md:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_400px_300px]">
               {terminal}
               <div className="flex flex-col gap-4">
                 {showCol}
@@ -249,22 +236,23 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
               <div className="hidden xl:block">{rail}</div>
             </div>
             <div className="flex flex-col gap-4 md:hidden">
+              {showCol}
               {terminal}
-              {isPaper && (
-                <OrderTicket
-                  market={market}
-                  account={live.account}
-                  tradingOpen={tradingOpen}
-                  closedWhy={closedWhy}
-                  send={send}
-                />
-              )}
             </div>
           </>
         )}
         {tab === 'show' && (
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-            <BoutCard pos={pos} offset={live.offset} account={live.account} standings={live.standings} seat={seat} />
+            <div className="dk">
+              <BoutBlock
+                pos={pos}
+                clock={live.clock}
+                offset={live.offset}
+                account={live.account}
+                standings={live.standings}
+                seat={seat}
+              />
+            </div>
             <section className="rounded-card border border-ink-700 bg-ink-900 p-4">
               <StandingsBoard rows={live.standings?.rows ?? []} me={seat} compact />
             </section>
@@ -305,6 +293,8 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
         onOpenChange={setRules}
         facts={{ room: v.room, venue: v.venue ? { name: v.venue.name, startBalance: v.venue.start } : null }}
       />
+      {isPaper && <ClosingCountdown clock={live.clock} offset={live.offset} account={live.account} />}
+      <ResultModal room={live.room} seat={seat} account={live.account} />
     </div>
   );
 }

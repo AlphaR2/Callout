@@ -3,7 +3,19 @@
 import type { ClockState, Cue, DirectorState, Drum, Heat, Play, RoomState } from '@earnduel/contract';
 
 export type LayoutId =
-  'soon' | 'walk' | 'lineup' | 'quad' | 'spot' | 'duel' | 'bell' | 'bracket' | 'board' | 'time' | 'result' | 'champ';
+  | 'soon'
+  | 'walk'
+  | 'lineup'
+  | 'quad'
+  | 'spot'
+  | 'duel'
+  | 'bell'
+  | 'bracket'
+  | 'board'
+  | 'time'
+  | 'result'
+  | 'champ'
+  | 'data';
 
 /** a drawable video frame: an HTMLVideoElement in a browser, any image in a test */
 export interface Frame {

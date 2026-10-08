@@ -11,7 +11,9 @@ import { StandingsBoard } from '@/components/show/standings-board';
 import { Pill } from '@/components/ui/misc';
 import { toast } from '@/components/ui/toast';
 import type { LiveHandle, LiveState } from '@/lib/live';
+import { useHostRoom } from '../host-room';
 import { VenueBoard } from '../venue-board';
+import { AlertQueueBlock, LayersBlock, LayoutBlock, LowerThirdBlock, MomentsBlock } from './director-kit';
 
 type DirectorArgs = Extract<LiveCommand, { cmd: 'director' }>['args'];
 export type DirectorTab = 'director' | 'room' | 'seats' | 'ledger' | 'stage' | 'venue';
@@ -30,6 +32,7 @@ export const LAYOUT: Record<LayoutId, string> = {
   time: 'Time',
   result: 'Split · results',
   champ: 'Champion',
+  data: 'Data · colour card',
 };
 
 const TABS: Array<[DirectorTab, string]> = [
@@ -127,6 +130,14 @@ function DirectorTabView({
     }
   }
   const mode = d?.mode ?? 'auto';
+  const kit = {
+    live,
+    room,
+    open,
+    busy,
+    act,
+    seats: seats.map((s) => ({ code: s.code, name: s.name })),
+  };
   return (
     <section className="pd-card">
       <header>
@@ -191,35 +202,11 @@ function DirectorTabView({
           ))}
         </div>
       </div>
-      <div className="flex flex-col gap-2">
-        <span className="pd-k">Graphics</span>
-        <div className="flex flex-wrap gap-1.5">
-          {(
-            [
-              ['title', 'TITLE'],
-              ['standings', 'STANDINGS'],
-              ['result', 'RESULT'],
-            ] as const
-          ).map(([g, label]) => (
-            <button
-              key={g}
-              className="pd-chipbtn"
-              disabled={!open || busy === g}
-              onClick={() => act(g, { action: 'fire', graphic: g })}
-            >
-              {label}
-            </button>
-          ))}
-          <button
-            className="pd-chipbtn"
-            disabled={!open || !d?.onAir || busy === 'l3'}
-            title={d?.onAir ? `A lower third for ${first(d.onAir)}` : 'Cut to a seat first'}
-            onClick={() => d?.onAir && act('l3', { action: 'fire', graphic: 'lowerThird', seat: d.onAir })}
-          >
-            LOWER THIRD
-          </button>
-        </div>
-      </div>
+      <MomentsBlock {...kit} />
+      <LowerThirdBlock {...kit} />
+      <LayersBlock {...kit} />
+      <AlertQueueBlock {...kit} />
+      <LayoutBlock {...kit} />
       <div className="flex flex-wrap gap-1.5">
         {d?.pinned ? (
           <button
@@ -323,7 +310,8 @@ function SeatsTab({ room }: { room: Room }) {
 }
 
 function LedgerTab({ room }: { room: Room }) {
-  const events = useRoomEvents(room.id);
+  const { token } = useHostRoom();
+  const events = useRoomEvents(room.id, token);
   const items = events.map((e) => describe(e, room)).filter((x): x is NonNullable<typeof x> => !!x);
   return (
     <section className="pd-card">

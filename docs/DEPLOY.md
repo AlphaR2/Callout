@@ -93,6 +93,11 @@ the LiveKit webhook's origin. Check it: `curl https://<server>/v1/health`.
 
 Secrets stay on the server. Production CORS permits one web origin; use separate server/database environments for previews.
 
+**Run exactly one server.** The room engine, the rate limits and the webhook de-duplication live in the server's memory,
+and a room's journal has one writer. Two servers on one database would each run the same room. On start-up the server
+takes a Postgres advisory lock and logs an error when another one holds it (set `ED_ONE_SERVER=1` to refuse to start
+instead). Do not raise the instance count above 1 on Render.
+
 ## 4. LiveKit, broadcast and recordings
 
 Create a LiveKit Cloud project with Egress available. Put these values **on the server** (Render):

@@ -421,6 +421,14 @@ export const contract = c.router(
       body: empty,
       responses: { 200: liveToken, ...errors },
     },
+    /** A watch page says it is open (every ~25 s, with an anonymous id of its own): the host's viewer count. */
+    watchPing: {
+      method: 'POST',
+      path: '/v1/watch/:id/ping',
+      pathParams: roomParams,
+      body: z.object({ id: z.string().min(8).max(40) }),
+      responses: { 200: z.object({ ok: z.literal(true) }), ...errors },
+    },
     /** The stage's capability (the broadcast page Egress renders): the host asks for it. */
     stageToken: {
       method: 'POST',
@@ -514,6 +522,21 @@ export const contract = c.router(
             bellAt: z.number().nullable(),
             endedAt: z.number().nullable(),
           }),
+          /** once the show is over: who won, and how each round finished (the public board, as it stood at the end) */
+          result: z
+            .object({
+              champion: z.string().nullable(),
+              rounds: z.array(
+                z.object({
+                  heat: z.string(),
+                  keep: z.number().int(),
+                  rows: z.array(
+                    z.object({ rank: z.number().int(), name: z.string(), net: z.number(), out: z.boolean() }),
+                  ),
+                }),
+              ),
+            })
+            .optional(),
         }),
         ...errors,
       },

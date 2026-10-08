@@ -36,9 +36,11 @@ export function createHub(o: HubOptions) {
     return p;
   }
 
-  /** an actor with nobody connected whose show is over has nothing left to do */
+  /** an actor with nobody connected has nothing left to do once its show is over, or while the room is only a draft
+   *  (a room in doors, live or on a break keeps running: the bell and the clock are its own) */
   async function release(a: RoomActor) {
-    if (a.connections || !a.over) return;
+    if (a.connections) return;
+    if (!a.over && ACTIVE.includes(a.room.state)) return;
     actors.delete(a.room.id);
     ready.delete(a.room.id);
     await a
@@ -80,7 +82,7 @@ export function createHub(o: HubOptions) {
         } catch (e) {
           o.log.error({ err: e, room: a.room.id }, 'tick');
         }
-        if (a.over && !a.connections) void release(a);
+        if (!a.connections && (a.over || !ACTIVE.includes(a.room.state))) void release(a);
       }
     },
     /** after a socket closes: let an idle, finished room go */

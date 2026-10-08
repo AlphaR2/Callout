@@ -119,3 +119,80 @@ test('the doors bring the title; the final brings the champion and a cut to them
   expect(r.guests.map((x) => x.seat)).toContain(champ!.seat);
   expect(cuesOf(host).at(-1)).toMatchObject({ kind: 'director', data: { onAir: champ!.seat } });
 });
+
+test('the director kit: layers, a held alert queue (fire and skip), a forced layout, a lower third with its own line', async () => {
+  const s = await server();
+  const r = await show(s, ['Ada', 'Ben'], { roundMin: 10 });
+  s.price(100);
+  const host = await connect(s, r.id, r.H);
+  const ben = r.guests[1]!;
+  const state = () => (cuesOf(host).filter((c) => c.kind === 'director').at(-1) as { data: Record<string, unknown> }).data;
+  const ok = async (args: object) => (await host.ack(host.cmd('director', args))).ok;
+
+  /* layers: each can come off air and go back; the others are untouched */
+  expect(await ok({ action: 'layer', layer: 'ticker', on: false })).toBe(true);
+  await settle();
+  expect(state().layers).toEqual({ bug: true, scorebug: true, ticker: false });
+  expect(await ok({ action: 'layer', layer: 'ticker', on: true })).toBe(true);
+
+  /* a forced layout, and back to the director's own */
+  expect(await ok({ action: 'layout', layout: 'board' })).toBe(true);
+  await settle();
+  expect(state().layout).toBe('board');
+  expect(await ok({ action: 'layout', layout: null })).toBe(true);
+  await settle();
+  expect(state().layout).toBeNull();
+
+  /* held alerts wait for the host: nothing airs by itself; one is fired, one skipped */
+  expect(await ok({ action: 'hold', on: true })).toBe(true);
+  await host.ack(host.cmd('director', { action: 'mode', mode: 'auto' }));
+  const alertsBefore = cuesOf(host).filter((c) => c.layer === 'alert').length;
+  await s.tick(25_000);
+  for (let i = 0; i < 60; i++) await s.tick(1000);
+  const queue = (state().queue as Array<{ id: string; label: string }> | undefined) ?? [];
+  expect(cuesOf(host).filter((c) => c.layer === 'alert').length, 'a held alert does not air').toBe(alertsBefore);
+  if (queue.length) {
+    expect(await ok({ action: 'alert', id: queue[0]!.id, do: 'fire' })).toBe(true);
+    await settle();
+    expect(cuesOf(host).filter((c) => c.layer === 'alert').length).toBe(alertsBefore + 1);
+  }
+  expect((await host.ack(host.cmd('director', { action: 'alert', id: 'al_none', do: 'skip' }))).error?.code).toBe(
+    'no_alert',
+  );
+  expect(await ok({ action: 'hold', on: false })).toBe(true);
+
+  /* a lower third with the host's own line; advice is refused */
+  expect(await ok({ action: 'fire', graphic: 'lowerThird', seat: ben.seat, line: 'Three heats to the final' })).toBe(
+    true,
+  );
+  await settle();
+  expect(cuesOf(host).at(-1)).toMatchObject({ kind: 'lowerThird', data: { name: 'Ben', line: 'Three heats to the final' } });
+  const advice = await host.ack(
+    host.cmd('director', { action: 'fire', graphic: 'lowerThird', seat: ben.seat, line: 'You should buy now' }),
+  );
+  expect(advice).toMatchObject({ ok: false, error: { code: 'not_allowed' } });
+  /* the champion moment waits for a finished final */
+  expect((await host.ack(host.cmd('director', { action: 'fire', graphic: 'champion' }))).error?.code).toBe('no_champion');
+});
+
+test('the round caller: the faces stay on the Quad (no camera rotation); a visit is a card with the public board, and it gives way to the host', async () => {
+  const s = await server();
+  const r = await show(s, ['Ada', 'Ben'], { roundMin: 10 });
+  s.price(100);
+  const host = await connect(s, r.id, r.H);
+  await s.call('POST', `/v1/rooms/${r.id}/ring`, {}, r.H);
+  await settle();
+  for (let i = 0; i < 100; i++) await s.tick(1000);
+  const cards = cuesOf(host).filter((c) => c.kind === 'card') as Array<Extract<Cue, { kind: 'card' }>>;
+  expect(cards.length, 'a visit in the first minute and a half').toBeGreaterThan(0);
+  expect(cards.every((c) => c.layer === 'graphic' && c.data.rows.length <= 8)).toBe(true);
+  const cuts = cuesOf(host).filter((c) => c.kind === 'cut');
+  expect(cuts.length, 'the old 20 s camera rotation is gone: at most the bell’s cut and a spotlight').toBeLessThanOrEqual(2);
+  expect(JSON.stringify(cards)).not.toMatch(/positions|equity|"fills":\[/);
+  /* a pinned seat: no visits while the host holds the program */
+  const ben = r.guests[1]!;
+  await host.ack(host.cmd('director', { action: 'pin', seat: ben.seat }));
+  const before = cuesOf(host).filter((c) => c.kind === 'card').length;
+  for (let i = 0; i < 120; i++) await s.tick(1000);
+  expect(cuesOf(host).filter((c) => c.kind === 'card').length).toBe(before);
+});

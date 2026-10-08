@@ -290,7 +290,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     rows: Array<{ seat: string; net: number; locked?: boolean }>,
     emit: (t: string, d?: Record<string, unknown>) => void,
   ) {
-    const gone = new Set(room.passes.filter((p) => p.left).map((p) => p.seat));
+    const gone = new Set(room.passes.filter((p) => p.left || p.status === 'revoked').map((p) => p.seat));
     const inHeat = new Set(heat.seats);
     /* the standings first, then anyone in the heat the engine did not rank */
     const ranked = rows.filter((x) => inHeat.has(x.seat));

@@ -159,6 +159,12 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     const v = String(q ?? req.headers.origin ?? '');
     return /^https?:\/\/[a-z0-9.-]+(:\d{2,5})?$/i.test(v) ? v : '';
   };
+  /** how long a host's token lasts: a week, or until a day after a show scheduled further out than that */
+  const hostTtl = (room: Room) => {
+    const week = 7 * 86400;
+    const at = room.timing?.mode === 'at' ? (room.timing.at ?? 0) : 0;
+    return Math.min(Math.max(week, Math.ceil((at - clock()) / 1000) + 86400), 400 * 86400);
+  };
   const passLink = (token: string) => env.APP_ORIGIN.replace(/\/$/, '') + '/pass/' + encodeURIComponent(token);
 
   /* ---------------- what an invitee's page may know ---------------- */
@@ -262,7 +268,10 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
             fail(409, 'venue_not_ready', v!.name + ' is not ready yet: ' + (v!.note ?? 'waiting for the partner'));
         }
         const room = await rooms.create(who, body);
-        return { status: 201, body: { room, hostToken: await caps.sign({ r: room.id, role: 'host', sub: who.edId }) } };
+        return {
+          status: 201,
+          body: { room, hostToken: await caps.sign({ r: room.id, role: 'host', sub: who.edId }, hostTtl(room)) },
+        };
       },
     },
     getRoom: async ({ params, request, reply }) => {
@@ -272,9 +281,17 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       void reply.header('cache-control', 'public, max-age=0, s-maxage=2, stale-while-revalidate=4');
       return { status: 200, body: { room: rooms.view(room, 'viewer') } };
     },
-    roomEvents: async ({ params, query }) => {
-      await rooms.get(params.id);
-      return { status: 200, body: { events: await rooms.events(params.id, query.after ?? 0, 500) } };
+    roomEvents: async ({ params, query, request }) => {
+      const room = await rooms.get(params.id);
+      const c = await bearer(request);
+      const isHost = c?.role === 'host' && c.r === room.id;
+      const events = await rooms.events(params.id, query.after ?? 0, 500);
+      /* a Venue fill names a player's market, side and size: only the host sees it (a player's trading is never shown
+         to another person). The event stays in the list, so the chain's numbering has no gap */
+      return {
+        status: 200,
+        body: { events: isHost ? events : events.map((e) => (e.type === 'venue.fill' ? { ...e, data: {} } : e)) },
+      };
     },
     invite: {
       hooks: { preHandler: limit(env.ED_PASSES_PER_HOUR) },
@@ -340,6 +357,13 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       if (c!.role === 'host') {
         identity = 'host:' + c!.sub;
         name = room.seats.find((s) => s.role === 'host')?.name ?? 'Host';
+      } else if (c!.sub.startsWith('host:')) {
+        /* a host who plays: their own seat's video (the host-seat token), only in this room's host's name */
+        const own = room.seats.find((s) => s.role === 'host');
+        if (!room.hostPlays || !own || room.host !== c!.sub.slice(5) || c!.seat !== own.code)
+          fail(403, 'not_seated', 'this host does not play in this room');
+        identity = 'seat:' + own!.code;
+        name = own!.name;
       } else {
         const p = room.passes.find((x) => x.id === c!.sub);
         if (!p || p.status === 'revoked' || !p.seat || !['joined', 'ready'].includes(p.status))
@@ -373,11 +397,22 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     },
 
     /* ---- live tokens ---- */
-    watchToken: async ({ params }) => {
-      const room = await rooms.get(params.id);
-      const ttl = 12 * 3600;
-      const token = await caps.sign({ r: room.id, role: 'viewer', sub: 'viewer' }, ttl);
-      return { status: 200, body: { token, role: 'viewer' as const, exp: clock() + ttl * 1000 } };
+    watchToken: {
+      hooks: { preHandler: limit(env.ED_WATCH_PER_HOUR) },
+      handler: async ({ params }) => {
+        const room = await rooms.get(params.id);
+        const ttl = 12 * 3600;
+        const token = await caps.sign({ r: room.id, role: 'viewer', sub: 'viewer' }, ttl);
+        return { status: 200, body: { token, role: 'viewer' as const, exp: clock() + ttl * 1000 } };
+      },
+    },
+    watchPing: {
+      hooks: { preHandler: limit(env.ED_WATCH_PER_HOUR * 4) },
+      handler: async ({ params, body }) => {
+        await rooms.get(params.id);
+        hub.running(params.id)?.ping(body.id);
+        return { status: 200, body: { ok: true as const } };
+      },
     },
     stageToken: async ({ params, request }) => {
       await host(request, params.id);
@@ -442,9 +477,25 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     watch: async ({ params, reply }) => {
       const room = await rooms.get(params.id);
       void reply.header('cache-control', 'public, max-age=0, s-maxage=2');
+      /* the result, once the show is over: the same board everyone saw (names and realised profit), round by round */
+      const nameOf = (code: string) => room.seats.find((s) => s.code === code)?.name ?? code;
+      const rounds =
+        room.state === 'ended'
+          ? room.heats.flatMap((h) =>
+              h.rounds
+                .filter((r) => r.state === 'done' && r.result?.length)
+                .map((r) => ({
+                  heat: h.name,
+                  keep: r.keep ?? 1,
+                  rows: r.result!.map((x) => ({ rank: x.rank, name: nameOf(x.seat), net: x.net ?? 0, out: !!x.out })),
+                })),
+            )
+          : [];
+      const champion = rounds.at(-1)?.rows.find((x) => !x.out)?.name ?? null;
       return {
         status: 200,
         body: {
+          ...(room.state === 'ended' ? { result: { champion, rounds } } : {}),
           room: {
             name: room.name,
             play: room.play,
@@ -610,7 +661,14 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         : null;
     },
   });
-  await registerLive(app, { caps, rooms, hub, clock });
+  await registerLive(app, {
+    caps,
+    rooms,
+    hub,
+    clock,
+    maxViewers: env.ED_MAX_VIEWERS,
+    maxPerIp: env.ED_MAX_SOCKETS_PER_IP,
+  });
   app.addHook('onReady', async () => {
     await hub.start();
   });

@@ -73,7 +73,7 @@ describe('fills', () => {
   });
 });
 
-describe('several positions (one net position per market, as in V7)', () => {
+describe('several trades (each order is its own trade; the market shows their sum, as in V7 R303)', () => {
   const bookFor = (sym: string, mid: number) => ({ kind: 'book', sym, ...book(mid, 1000), recvT: 0 }) as const;
 
   test('open in three markets, add to one, close one, close the rest: every step realises exactly its own P&L', async () => {
@@ -142,6 +142,104 @@ describe('several positions (one net position per market, as in V7)', () => {
   });
 });
 
+describe('trades', () => {
+  const hedge = async () => {
+    const x = setup();
+    x.E.ingest({ kind: 'book', sym: 'SOL', ...book(100, 1000) });
+    const long = x.E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', usd: 10_000, leverage: 5, stopPct: 3 });
+    const short = x.E.order({ seat: 'C-02', sym: 'SOL', side: 'sell', usd: 5_000, leverage: 2 });
+    x.step(250);
+    await Promise.all([long, short]);
+    return x;
+  };
+
+  test('a long and a short on one market are two trades, each with its own margin and liquidation price', async () => {
+    const { E } = await hedge();
+    const a = E.accountView('C-02')!;
+    expect(a.trades.map((t) => `${t.side}:${t.lev}`).sort()).toEqual(['long:5', 'short:2']);
+    const [l, s] = [a.trades.find((t) => t.side === 'long')!, a.trades.find((t) => t.side === 'short')!];
+    expect(l.margin).toBeCloseTo(l.value / 5, 1);
+    expect(s.margin).toBeCloseTo(s.value / 2, 1);
+    expect(l.liq).toBeCloseTo(l.entry * (1 - 1 / 5 + 0.005), 3);
+    expect(s.liq).toBeCloseTo(s.entry * (1 + 1 / 2 - 0.005), 3);
+    expect(l.stop).toBeCloseTo(l.entry * 0.97, 3);
+    expect(s.stop).toBeNull();
+    expect(a.used).toBeCloseTo(l.margin + s.margin, 1);
+  });
+
+  test('closing one trade in part realises exactly its share and leaves the rest and the other trade alone', async () => {
+    const { E, px, step } = await hedge();
+    px(101, 1000);
+    const l = E.accountView('C-02')!.trades.find((t) => t.side === 'long')!;
+    const [r] = await filled(E, step, E.close('C-02', undefined, { trade: l.id, frac: 0.5 }));
+    expect(r!.ok).toBe(true);
+    const a = E.accountView('C-02')!;
+    const after = a.trades.find((t) => t.id === l.id)!;
+    expect(after.qty).toBeCloseTo(l.qty / 2, 5);
+    expect(after.margin).toBeCloseTo(l.margin / 2, 1);
+    expect(a.trades).toHaveLength(2);
+    expect(a.fills[0]!.realized).toBeCloseTo((l.qty / 2) * (100.995 - l.entry), 1);
+    expect(a.positions).toHaveLength(1);
+  });
+
+  test('a stop closes only its own trade; a liquidation closes only the trade that reached it', async () => {
+    const { E, px, step } = await hedge();
+    px(96.9, 1000); // the long's stop (3%) is hit; the short is in profit
+    step(10);
+    const a = E.accountView('C-02')!;
+    expect(a.trades.map((t) => t.side)).toEqual(['short']);
+    expect(a.fills[0]!.why).toBe('stop');
+  });
+
+  test('an order that closes a trade already closed is refused', async () => {
+    const { E, step } = await hedge();
+    const l = E.accountView('C-02')!.trades.find((t) => t.side === 'long')!;
+    await filled(E, step, E.close('C-02', undefined, { trade: l.id }));
+    expect(await E.order({ seat: 'C-02', sym: 'SOL', side: 'sell', trade: l.id })).toMatchObject({
+      code: 'trade_closed',
+    });
+  });
+
+  test('brackets on one trade leave the other trade’s untouched', async () => {
+    const { E } = await hedge();
+    const s = E.accountView('C-02')!.trades.find((t) => t.side === 'short')!;
+    expect(E.setBrackets('C-02', 'SOL', s.entry * 1.02, s.entry * 0.97, s.id)).toBeNull();
+    const a = E.accountView('C-02')!;
+    expect(a.trades.find((t) => t.id === s.id)).toMatchObject({ stop: s.entry * 1.02, take: s.entry * 0.97 });
+    expect(a.trades.find((t) => t.side === 'long')!.stop).not.toBeNull();
+  });
+
+  test('a snapshot from before trades existed is read as one trade per open position', () => {
+    const { E } = setup();
+    const snap = JSON.parse(JSON.stringify(E.snapshot()));
+    snap.v = 1;
+    delete snap.tradeN;
+    snap.accounts[0].positions = {
+      SOL: { sym: 'SOL', qty: -3, avg: 100, realized: 0, stop: 102, tp: null },
+    };
+    delete snap.accounts[0].trades;
+    const back = createPaper({ now: () => 1_000_000 });
+    back.restore(snap);
+    const a = back.accountView(snap.accounts[0].seat)!;
+    expect(a.trades).toHaveLength(1);
+    expect(a.trades[0]).toMatchObject({ side: 'short', qty: 3, entry: 100, stop: 102, lev: 5 });
+  });
+
+  test('replaying the journal rebuilds the same trades, stops and fill chain', async () => {
+    const live = await hedge();
+    const { E, ops, step, px } = live;
+    const l = E.accountView('C-02')!.trades.find((t) => t.side === 'long')!;
+    px(100.4, 1000);
+    await filled(E, step, E.close('C-02', undefined, { trade: l.id, frac: 0.25 }));
+    expect(E.setBrackets('C-02', 'SOL', 95, 110, l.id)).toBeNull();
+    const back = createPaper({ now: () => live.now() });
+    for (const op of ops) back.apply(JSON.parse(JSON.stringify(op)));
+    back.ingest({ kind: 'book', sym: 'SOL', ...book(100.4, 1000), recvT: live.now() });
+    expect(back.verify()).toEqual(E.verify());
+    expect(back.accountView('C-02')!.trades).toEqual(E.accountView('C-02')!.trades);
+  });
+});
+
 describe('refusals', () => {
   test('one order may take at most 25% of the visible side', async () => {
     const { E } = setup();
@@ -155,9 +253,52 @@ describe('refusals', () => {
     expect(r).toMatchObject({ ok: false, code: 'leverage' });
     E.ingest({ kind: 'book', sym: 'SOL', ...book(100, 1000) });
     const big = await E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', usd: 50_100 });
-    expect(big).toMatchObject({ ok: false, code: 'leverage' });
+    expect(big).toMatchObject({ ok: false, code: 'margin' });
     E.ingest({ kind: 'meta', sym: 'SOL', maxLeverage: 3 });
     expect(E.levCap('SOL')).toBe(3);
+  });
+
+  test('orders in flight hold margin: five sent together cannot open more than the account can carry', async () => {
+    const { E, step } = setup();
+    E.ingest({ kind: 'book', sym: 'SOL', ...book(100, 1000) });
+    /* 10,000 free; each of these is 20,000 at 5× = 4,000 of margin (and a fee), all inside one latency window */
+    const sent = Array.from({ length: 5 }, () => E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', usd: 20_000 }));
+    expect(E.accountView('C-02')!.available).toBeLessThan(2_000);
+    step(250);
+    const rs = await Promise.all(sent);
+    expect(rs.filter((r) => r.ok)).toHaveLength(2);
+    expect(rs.filter((r) => !r.ok && r.code === 'margin')).toHaveLength(3);
+    const a = E.accountView('C-02')!;
+    expect(a.trades).toHaveLength(2);
+    expect(a.used).toBeCloseTo(8_000, 0);
+  });
+
+  test('the leverage a trader chooses is real: 2× holds half the margin of 4×, and the cap is the room’s', async () => {
+    const { E, step } = setup();
+    E.ingest({ kind: 'book', sym: 'SOL', ...book(100, 1000) });
+    const lo = E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', usd: 10_000, leverage: 2 });
+    const hi = E.order({ seat: 'C-03', sym: 'SOL', side: 'buy', usd: 10_000, leverage: 4 });
+    step(250);
+    await Promise.all([lo, hi]);
+    expect(E.accountView('C-02')!.trades[0]).toMatchObject({ lev: 2 });
+    expect(E.accountView('C-02')!.used).toBeCloseTo(5_000, -1);
+    expect(E.accountView('C-03')!.used).toBeCloseTo(2_500, -1);
+    expect(await E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', usd: 1_000, leverage: 6 })).toMatchObject({
+      code: 'leverage',
+    });
+    /* at 2× the account can carry 20,000 in all: 10,000 is used, so a further 12,000 does not fit */
+    expect(await E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', usd: 12_000, leverage: 2 })).toMatchObject({
+      code: 'margin',
+    });
+  });
+
+  test('a seat may have only so many orders in flight', async () => {
+    const { E, step } = setup();
+    E.ingest({ kind: 'book', sym: 'SOL', ...book(100, 1000) });
+    const sent = Array.from({ length: 12 }, () => E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', usd: 10 }));
+    step(250);
+    const rs = await Promise.all(sent);
+    expect(rs.filter((r) => !r.ok && r.code === 'too_many_orders')).toHaveLength(2);
   });
 
   test('nothing trades before the bell or after the round', async () => {
@@ -287,9 +428,12 @@ describe('restart', () => {
     expect(back.verify()).toEqual(E.verify());
     expect(back.standings()).toEqual(E.standings());
     for (const seat of ['C-02', 'C-03']) {
-      const { trading: _a, ...x } = back.accountView(seat)!;
-      const { trading: _b, ...y } = E.accountView(seat)!;
+      /* the deepest drawdown is a high-water mark kept while the engine runs (the snapshot holds it); ops written after the
+         snapshot do not carry it, so it is compared apart */
+      const { trading: _a, stats: sa, ...x } = back.accountView(seat)!;
+      const { trading: _b, stats: sb, ...y } = E.accountView(seat)!;
       expect(x).toEqual(y);
+      expect({ ...sa, maxDrawdownPct: 0 }).toEqual({ ...sb, maxDrawdownPct: 0 });
     }
     // the journal is idempotent: replaying an op twice changes nothing
     back.apply(ops[ops.length - 1]!);

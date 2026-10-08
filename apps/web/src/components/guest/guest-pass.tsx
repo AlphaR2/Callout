@@ -21,8 +21,10 @@ import { dayIn, fieldText, formatName, timeIn, until } from '@/lib/format';
 import { useGuest } from '@/lib/guest';
 import { useLive } from '@/lib/live';
 import { SeatCamera } from '@/components/video/seat-camera';
+import { SeatVideoProvider } from '@/components/video/seat-video';
 import { DeviceCheck } from './device-check';
 import { TraderDesk } from './desk/trader-desk';
+import { TraderCard } from './trader-card';
 
 export type InviteView = z.infer<typeof inviteView>;
 
@@ -86,7 +88,14 @@ export function GuestPass({ token }: { token: string }) {
     return <Ended title="Your pass did not load" body={messageOf(e)} retry={() => q.refetch()} />;
   }
   const v: InviteView = seatToken ? { ...q.data!, seatToken } : q.data!;
-  return <Flow v={v} token={token} put={put} refetch={() => void q.refetch()} bell={live.clock} offset={live.offset} />;
+  /* one video connection for every screen of the page (the camera card only shows it) */
+  const holdsSeat =
+    ['joined', 'ready'].includes(v.pass.status) && !v.pass.left && !['ended', 'closed'].includes(v.room.state);
+  return (
+    <SeatVideoProvider roomId={v.room.id} seatToken={seatToken} enabled={holdsSeat}>
+      <Flow v={v} token={token} put={put} refetch={() => void q.refetch()} bell={live.clock} offset={live.offset} />
+    </SeatVideoProvider>
+  );
 }
 
 function Flow({
@@ -291,13 +300,7 @@ function AtTheDoor({ v }: { v: InviteView }) {
           </span>
         </div>
       </Card>
-      <SeatCamera
-        roomId={v.room.id}
-        seatToken={v.seatToken ?? null}
-        name={v.pass.name}
-        seat={v.pass.seat}
-        onAir={false}
-      />
+      <SeatCamera name={v.pass.name} seat={v.pass.seat} onAir={false} />
       <Card className="px-5 py-2" label="Your pass">
         <Facts rows={roomFacts(v)} />
       </Card>
@@ -336,13 +339,7 @@ function LetIn({ v, bell, offset }: { v: InviteView; bell: ClockState | null; of
           <p className="text-[17px] text-ink-300">When the host rings it. They see you are in.</p>
         )}
       </Card>
-      <SeatCamera
-        roomId={v.room.id}
-        seatToken={v.seatToken ?? null}
-        name={v.pass.name}
-        seat={v.pass.seat}
-        onAir={false}
-      />
+      <SeatCamera name={v.pass.name} seat={v.pass.seat} onAir={false} />
       <Notice title="While you wait">
         Read the rules (top right): how you are ranked, the 15% loss limit, and what happens if your connection drops.
       </Notice>
@@ -405,6 +402,8 @@ function Left({ v, token, put }: { v: InviteView; token: string; put(v: InviteVi
 }
 
 function Over({ v }: { v: InviteView }) {
+  /* the trader's own card: their account is sent to their own seat only, so it is read here with their seat token */
+  const { live } = useLive(v.room.id, v.room.state === 'ended' ? (v.seatToken ?? null) : null);
   return (
     <>
       <Title
@@ -415,6 +414,9 @@ function Over({ v }: { v: InviteView }) {
           ? 'The standings are final. You can watch the replay from the watch page.'
           : 'The host closed this contest before it started.'}
       </Title>
+      {v.room.state === 'ended' && (
+        <TraderCard room={live.room} account={live.account} seat={v.pass.seat ?? null} name={v.pass.name} />
+      )}
       {v.room.state === 'ended' && (
         <Button asChild size="lg">
           <Link href={`/w/${v.room.id}`}>See the result</Link>

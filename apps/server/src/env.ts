@@ -55,6 +55,11 @@ const schema = z
 
     ED_ROOMS_PER_HOUR: positiveInt(20),
     ED_PASSES_PER_HOUR: positiveInt(150),
+    /** viewer tokens one address may ask for in an hour (a whole venue can sit behind one address) */
+    ED_WATCH_PER_HOUR: positiveInt(3000),
+    /** viewer sockets one room takes, and sockets one address may hold open */
+    ED_MAX_VIEWERS: positiveInt(5000),
+    ED_MAX_SOCKETS_PER_IP: positiveInt(300),
     ED_NO_LIMITS: flag,
     /** the bell's on-air countdown before round one, in seconds (V7: 15). Default 15, and 0 in tests (they ring now). */
     ED_BELL_COUNTDOWN_SEC: z.coerce.number().int().min(0).max(120).optional(),

@@ -2,8 +2,8 @@
 // V7's dock (#pdDock .tbi): Edit contest while nothing has started; the host's Camera, Mic and Screen; Record (the
 // take); End event while the show runs; Settings. A key that is on is tinted green with a dot; Record is red.
 // (L1–L4, the manual layers, come with manual mode.)
-import { useTrackToggle } from '@livekit/components-react';
-import { Camera, Circle, MonitorUp, Mic, Pencil, Settings2, Square } from 'lucide-react';
+import { VideoTrack, useLocalParticipant, useTrackToggle } from '@livekit/components-react';
+import { Camera, CameraOff, Circle, MonitorUp, Mic, Pencil, Settings2, Square } from 'lucide-react';
 import { Track } from 'livekit-client';
 import { DropdownMenu } from 'radix-ui';
 import Link from 'next/link';
@@ -41,6 +41,7 @@ export function Dock({
           <span className="div" aria-hidden />
         </>
       )}
+      {connected && <SelfView />}
       {connected ? <MediaKeys /> : <OffKeys />}
       <button
         className={cn('tbi rec', take.recording && 'on')}
@@ -149,5 +150,30 @@ function OffKeys() {
         );
       })}
     </>
+  );
+}
+
+/** The host's own picture, small, at the start of the dock (it used to float over the timeline): only the host sees it, and
+ *  it is not what goes on air. A camera that is off shows the camera-off icon. */
+function SelfView() {
+  const { localParticipant, cameraTrack } = useLocalParticipant();
+  const screen = useTrackToggle({ source: Track.Source.ScreenShare });
+  const live = !!cameraTrack && !cameraTrack.isMuted;
+  return (
+    <div
+      className="pd-self"
+      role="img"
+      aria-label={live ? 'Your camera (only you see this)' : 'Your camera is off'}
+      title={screen.enabled ? 'You · sharing your screen' : 'You: only you see this, it is not on air'}
+    >
+      {live ? (
+        <VideoTrack
+          trackRef={{ participant: localParticipant, publication: cameraTrack, source: Track.Source.Camera }}
+          className="size-full -scale-x-100 object-cover"
+        />
+      ) : (
+        <CameraOff className="size-4 text-ink-500" aria-hidden />
+      )}
+    </div>
   );
 }

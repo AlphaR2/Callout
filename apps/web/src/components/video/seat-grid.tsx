@@ -38,7 +38,7 @@ export const useHostVideo = () => useContext(VideoCtx);
 /* adaptiveStream off: with it on, LiveKit sizes (and pauses) each incoming picture by how big its on-page element is, and
    the program draws from hidden elements of no size, so the traders' cameras dropped to a trickle and looked frozen. The
    host's room takes every seat at full quality, as the broadcast stage's does. */
-const HOST_ROOM_OPTIONS = { adaptiveStream: false };
+const HOST_ROOM_OPTIONS = { adaptiveStream: false, publishDefaults: { stopMicTrackOnMute: true } } as const;
 /* retries are LiveKit's: the tiles show who is connected; only a real failure is logged, never a toast storm */
 function onHostVideoError(e: Error) {
   if (!benignVideoError(e)) console.warn('host video:', e.message);

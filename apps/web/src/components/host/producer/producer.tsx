@@ -29,6 +29,7 @@ import { mmss } from './led7';
 import { model, useNow } from './model';
 import { Rail, RailSheet, type RailItem, type RailKey } from './rail';
 import { SeatsSheet } from './seats-sheet';
+import { Sources } from './sources';
 import { ShowSheet } from './show-sheet';
 import { useTake } from './take';
 import { Timeline } from './timeline';
@@ -62,7 +63,7 @@ function Console({ onFinished }: { onFinished(): void }) {
   const H = bearer(token);
 
   /* the timeline's middle: the latest thing that happened, or V7's quiet line */
-  const events = useRoomEvents(room.id);
+  const events = useRoomEvents(room.id, token);
   const mid = useMemo(() => {
     for (let i = events.length - 1; i >= 0; i--) {
       const d = describe(events[i]!, room);
@@ -243,7 +244,13 @@ function Console({ onFinished }: { onFinished(): void }) {
   return (
     <>
       <main id="main" className="pd" aria-label="The console">
-        <Hud room={room} rows={m.rows} book={live.book?.rows ?? []} onAir={live.director?.onAir ?? null} />
+        <Hud
+          room={room}
+          rows={m.rows}
+          book={live.book?.rows ?? []}
+          onAir={live.director?.onAir ?? null}
+          watching={live.clock?.watching}
+        />
         <div className="pd-pgmh">
           <b>PROGRAM</b>
           {take.recording ? (
@@ -279,6 +286,9 @@ function Console({ onFinished }: { onFinished(): void }) {
             <Monitor canvasRef={canvas} setOnAir={setOnAir} setLog={setLog} />
           </div>
         </div>
+        {live.director && (m.phase === 'live' || m.phase === 'break' || m.phase === 'held' || m.phase === 'countdown') && (
+          <Sources room={room} live={live} send={send} />
+        )}
         <Timeline room={room} m={m} mid={mid} />
         {m.phase === 'standby' || m.phase === 'doors' || m.phase === 'countdown' || m.phase === 'done'
           ? doorsBar(false)

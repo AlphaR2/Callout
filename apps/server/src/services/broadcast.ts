@@ -36,6 +36,8 @@ interface RecordingDoc {
 const START = 'egress-start';
 const STOP = 'egress-stop';
 const ENDED = ['ended', 'closed'];
+/** a broadcast that has not gone live this long after Go on air is called failed (LiveKit never said "active") */
+const STARTING_MS = 90_000;
 
 export interface BroadcastDeps {
   store: Store;
@@ -134,7 +136,22 @@ export function broadcastService(d: BroadcastDeps) {
   return {
     async get(roomId: string): Promise<Broadcast> {
       await d.rooms.get(roomId);
-      return view(await get(roomId));
+      const doc = await get(roomId);
+      if (doc.state !== 'starting' || d.clock() - doc.at < STARTING_MS) return view(doc);
+      /* stuck: no webhook ever said it was live. Say so (the host can start again), and stop what may be running */
+      return locked(roomId, async () => {
+        const cur = await get(roomId);
+        if (cur.state !== 'starting') return view(cur);
+        if (cur.egressId) await d.egress.stop(cur.egressId).catch(() => undefined);
+        const next: BroadcastDoc = {
+          ...cur,
+          state: 'failed',
+          error:
+            'the broadcast did not go live in time: check LiveKit Egress, its webhook and that the stage page opens',
+        };
+        await put(roomId, next);
+        return view(next);
+      });
     },
 
     async start(roomId: string, body: { rtmp?: Array<{ url: string; key: string }>; hls?: boolean; record?: boolean }) {
