@@ -1,7 +1,7 @@
 'use client';
 // The bell's countdown, for the host and for every trader in the room: when the host rings the bell the doors count down
 // (15 s on the server's clock), and until it ends a full-screen count says so, with a tick for 3, 2 and 1 and a GO (V7's
-// S2a, S2b, S2c, S2go). After a break it counts the last ten seconds to the next heat. Every number is the server's
+// S2a, S2b, S2c, S2go). The GO is two letters so it sits inside the ring; the words "Trading is open" are the label. After a break it counts the last ten seconds to the next heat. Every number is the server's
 // clock: the same second on every screen.
 import { useEffect, useRef } from 'react';
 import type { ClockState } from '@earnduel/contract';
@@ -62,7 +62,7 @@ export function BellCountdown({ clock, offset, who }: { clock: ClockState | null
       data-tone={tone}
       role="alert"
       aria-live="assertive"
-      aria-label={go ? 'Trade' : `${secs} seconds to the bell`}
+      aria-label={go ? 'Trading is open' : `${secs} seconds to the bell`}
     >
       <div className="bc-card">
         <span className="bc-kick">{label}</span>
@@ -81,7 +81,7 @@ export function BellCountdown({ clock, offset, who }: { clock: ClockState | null
             />
           </svg>
           <span key={go ? 'go' : secs} className="bc-n">
-            {go ? 'TRADE' : secs}
+            {go ? 'GO' : secs}
           </span>
         </div>
         <p className="bc-sub">

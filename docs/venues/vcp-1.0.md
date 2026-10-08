@@ -1,6 +1,6 @@
 # VCP 1.0 · EarnDuel venue protocol
 
-**Version:** 1.0 · 7 Oct 2026 · for NectarFi and any venue whose trading screen runs inside an EarnDuel show.
+**Version:** 1.0 · 7 Oct 2026, aligned with NectarFi's built backend 8 Oct 2026 (see [`nectarfi-integration.md`](nectarfi-integration.md) for the differences and the build order) · for NectarFi and any venue whose trading screen runs inside an EarnDuel show.
 **Companion file:** [`events.schema.json`](events.schema.json) (JSON Schema 2020-12), the authoritative shape of every event.
 **Reference implementation:** `venues/reference/`, our test venue. It follows this document; where it differs, see *Status* at the end.
 
@@ -22,11 +22,11 @@ Connections 3 and 4 are signed (see *Signing*). Only events from connection 3 ev
 - **How the player links:**
   1. The player clicks **Connect NectarFi** on EarnDuel.
   2. A top-level popup opens on the venue's own domain (OAuth 2.0 authorization code with PKCE). The player never types credentials into an EarnDuel page or the iframe.
-  3. EarnDuel exchanges the code server to server. Client authentication is **`private_key_jwt` with Ed25519**, signed with a key from EarnDuel's JWKS.
+  3. EarnDuel exchanges the code server to server (`POST <api base>/arena/v1/oauth/token`, with PKCE). Client authentication is **`private_key_jwt` with Ed25519**, signed with a key from EarnDuel's JWKS.
 - **What comes back from the token exchange:**
   - a stable, anonymous player id (`player`);
   - the public handle;
-  - the region, and eligibility.
+  - eligibility (the answer is `{ account_id, handle, eligibility }` at the top level; region rules are on hold).
   Nothing about balances or funds is returned.
 - **A link has no contest, so it is not an event.** The player's id reappears in the contest stream as `data.player` on `account.funded` (see §3).
 
@@ -52,7 +52,7 @@ claims  {
 ```
 
 **What the venue checks before opening a session:**
-- the signature, against `https://earnduel.superteam.ng/v1/launch/jwks.json`;
+- the signature, against EarnDuel's JWKS (`<EarnDuel API>/v1/launch/jwks.json`; the address is in `nectarfi-integration.md`, decision A);
 - `aud` is the venue's own id;
 - `exp` is in the future;
 - the `jti` has never been seen;
@@ -65,11 +65,11 @@ claims  {
 
 **Fresh tokens:** EarnDuel sends a new token on every iframe load, every parent page reload, every `hello` exchange and every `launch.refresh` request. A token is never reused.
 
-**Spectator tokens** (`mode: "spectator"`) open a read-only session showing data 60 seconds behind.
+**Spectator tokens** (`mode: "spectator"`) are not used in v1: NectarFi refuses them, and viewers watch EarnDuel's programme, never a venue page.
 
 ## 3 · Events (venue server → EarnDuel server)
 
-`POST https://earnduel.superteam.ng/v1/venues/<venue id>/events` (no sign-in required; the signature is checked instead). The body is one event, or a batch `{ "events": [ … ] }` of up to 500.
+`POST <EarnDuel API>/v1/venues/<venue id>/events` (no sign-in required; the signature is checked instead). The address is the one NectarFi has configured as its events URL. The body is one event, or a batch `{ "events": [ … ] }` of up to 500.
 
 **The envelope**, the same for every event:
 
@@ -119,11 +119,11 @@ There is no `account.linked` event (see §1). The widget's intents and faults ar
 
 ## 4 · Contest control (EarnDuel server → venue server)
 
-All calls go to `<api base>/api/earnduel/v1` and are signed (see *Signing*). Each carries an `Idempotency-Key` header (a command id), so a retry is safe.
+All calls go to `<api base>/arena/v1/venues/earnduel` and are signed (see *Signing*), from an allow-listed IP. Each carries an `Idempotency-Key` header (a command id), so a retry is safe. Field names are NectarFi's (snake_case on the contest, as built).
 
 | Call | Method and path | Body | The venue |
 |---|---|---|---|
-| `contest.created` | `PUT /contests/{contest}` | `name`, `startBalance`, `markets[]`, `roundMin` | records the contest |
+| `contest.created` | `PUT /contests/{contest}` | `name`, `start_balance`, `markets[]`, `round_min` | records the contest |
 | `account.assign` | `POST /contests/{contest}/accounts` | `seat`, `handle`, `player` | creates and funds the contest account, answers `{ account, startBalance }`, then sends `account.funded` |
 | `trading.open` / `trading.close` | `PUT /contests/{contest}/trading` | `state` (`open`/`locked`/`close_only`/`closed`), `effectiveAt` (ms), `reason` | enforces it on its server by timestamp; `closed` is final |
 | `contest.flatten` | `POST /contests/{contest}/flatten` | `{}` for every seat, or `{ seat }` | closes positions at the live book; sends `position.closed` and final snapshots |
@@ -208,19 +208,23 @@ Signature: ed=:<base64 signature>:
 - the digest against the raw body.
 
 **The two JWKS:**
-- EarnDuel's is `https://earnduel.superteam.ng/v1/launch/jwks.json`. One JWKS holds the launch-token keys and the server-signing keys, each with its own `kid`.
-- The venue's is given in its manifest.
+- EarnDuel's is `<EarnDuel API>/v1/launch/jwks.json`. One JWKS holds the launch-token keys and the server-signing keys, each with its own `kid`.
+- The venue's is `<api base>/arena/v1/.well-known/arena-jwks.json` (partner networks only).
 
 **Rotation:** every 90 days. A new key is published at least 7 days before it's used, and the old key stays published for 7 days after it's retired.
 
 ## Status (what the reference venue and EarnDuel do today)
 
+NectarFi's backend is built to this document (their audit, 8 Oct 2026); EarnDuel's side is built where marked. The build order
+and the checklist are in [`nectarfi-integration.md`](nectarfi-integration.md).
+
 | Part | Status |
 |---|---|
-| Events, envelope, `seq`, pull, windows, folding, the realised cross-check | Built. Tested against this schema. |
+| Events, envelope, `seq`, pull, windows, folding, the realised cross-check | Built on EarnDuel's side. Tested against this schema. (`order.placed.price` is optional.) |
 | Launch token claims (as above, 120 s, `jti`) | Built |
 | VCP 1.0 over a `MessageChannel` (`vcp.connect`, the envelope, `vcp.hello` with a fresh token on every load, `vcp.ping`, `session.replaced`) | **Built on EarnDuel's side** (`apps/web/src/lib/vcp.ts`, the guest page). The venue side is the venue's: `venues/reference` is the test venue. |
-| Realised-profit ranking on the venue leaderboard | **To build.** Today it ranks by equity. |
-| `account.assign` with `player`; the `seat.out` call | **To build.** Today `flatten` takes `{ seat }`. |
-| RFC 9421 Ed25519 signing both ways; multi-key JWKS with rotation | **To build.** Today: HMAC-SHA256 with `X-ED-Timestamp` and `X-ED-Signature`, one key. |
-| `Idempotency-Key` on control calls | **To build** |
+| Realised-profit ranking on the venue leaderboard (`realized − fees`) | Built on EarnDuel's side |
+| Control paths `/arena/v1/venues/earnduel/…`, snake_case contest body, `player` on `account.assign`, `seat.out` as its own call | **To build** (EarnDuel). Today: `/api/earnduel/v1/…`, camelCase, no `player`. |
+| RFC 9421 Ed25519 signing both ways; multi-key JWKS with rotation; `Idempotency-Key` | **To build** (EarnDuel). Today: HMAC-SHA256 with `X-ED-Timestamp` and `X-ED-Signature`, one key. |
+| Linking: the OAuth popup, PKCE, `private_key_jwt`, `POST /arena/v1/oauth/token` | **To build** (EarnDuel server, pass page and callback page). NectarFi's backend is built; their `/link` page is not. |
+| The venue's widget page (`/earnduel`) and its VCP client | **To build** (NectarFi frontend) |

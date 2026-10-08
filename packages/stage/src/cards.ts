@@ -18,6 +18,11 @@ function frame(ctx: Ctx, z: Rect, kicker: string) {
   text(ctx, kicker, z.x + 40, z.y + 52, 'label', 20, C.signal, { max: z.w - 80 });
 }
 
+/** the line under a card's title that says what the numbers are, so a viewer who joins now can read the table */
+function legend(ctx: Ctx, z: Rect, s: string) {
+  text(ctx, s, z.x + 40, z.y + 84, 'label', 15, C.ink500, { max: 720 });
+}
+
 /** the P&L race: every trader's net over the last minutes, one line each, named at the line's end */
 function race(ctx: Ctx, z: Rect, d: CardData) {
   const series = (d.series ?? []).filter((s) => s.pts.length > 1);
@@ -82,6 +87,8 @@ function race(ctx: Ctx, z: Rect, d: CardData) {
 /** the leaderboard: ranked by realised profit; open P&L shown, never ranked; the cut line when there is one */
 function board(ctx: Ctx, z: Rect, d: CardData) {
   const rows = d.rows.slice(0, 8);
+  text(ctx, 'OPEN P&L', z.x + z.w - 330, z.y + 84, 'label', 14, C.ink500, { align: 'right' });
+  text(ctx, 'REALISED', z.x + z.w - 56, z.y + 84, 'label', 14, C.ink500, { align: 'right' });
   const rh = Math.min(76, (z.h - 130) / Math.max(1, rows.length));
   rows.forEach((r, i) => {
     const y = z.y + 100 + i * rh;
@@ -178,12 +185,20 @@ const KICKER: Record<string, string> = {
   ended: 'IF THE ROUND ENDED NOW',
   hot: 'HOT AND COLD · THE LAST 2 MINUTES',
 };
+/** what each card's numbers are (the founder's note: label the tables for the viewer) */
+const LEGEND: Record<string, string> = {
+  race: 'Each line is one trader’s realised profit, over the last minutes',
+  board: 'Ranked by realised profit · open P&L is shown, never ranked',
+  ended: 'Realised profit now · the line is where the top places end',
+  hot: 'Change in each trader’s realised profit over the last two minutes',
+};
 
 /** a colour card in the data layout's zone */
 export function colourCard(ctx: Ctx, z: Rect, d: CardData, a: number) {
   ctx.save();
   ctx.globalAlpha *= a;
   frame(ctx, z, `${KICKER[d.card] ?? d.card}${d.label ? ' · ' + d.label : ''}`);
+  if (LEGEND[d.card]) legend(ctx, z, LEGEND[d.card]!);
   switch (d.card) {
     case 'race':
       race(ctx, z, d);
@@ -418,6 +433,13 @@ export function floorCard(ctx: Ctx, z: Rect, d: FloorData, now: number, a: numbe
     tape: 'THE TAPE · THE LATEST FILLS',
   } as const;
   text(ctx, TITLE[d.view], z.x + 40, z.y + 52, 'label', 20, C.signal, { max: z.w - 80 });
+  const LEG = {
+    battle: 'Candles are the market · each coloured line is where one trader entered',
+    longshort: 'Open positions by side · size is the value of the position, then its leverage and profit or loss now',
+    danger: 'Drawdown is the fall from a trader’s peak equity · at the limit the seat is locked',
+    tape: '',
+  } as const;
+  if (LEG[d.view]) legend(ctx, z, LEG[d.view]);
   const seats = [
     ...new Set([...d.entries.map((e) => e.seat), ...d.tape.map((t) => t.seat), ...d.risk.map((r) => r.seat)]),
   ];
@@ -508,6 +530,15 @@ export function floorCard(ctx: Ctx, z: Rect, d: FloorData, now: number, a: numbe
       );
     });
   } else {
+    /* the columns of the table, named */
+    for (const [s, x, align] of [
+      ['AGO', z.x + 40, 'left'],
+      ['TRADER', z.x + 156, 'left'],
+      ['SIDE', z.x + 480, 'left'],
+      ['SIZE @ PRICE', z.x + 600, 'left'],
+      ['REALISED ON A CLOSE', z.x + z.w - 40, 'right'],
+    ] as const)
+      text(ctx, s, x, z.y + 92, 'label', 14, C.ink500, { align });
     d.tape.slice(0, 8).forEach((t, i) => {
       const y = z.y + 130 + i * 72;
       const ago = Math.max(0, Math.round((now - t.at) / 1000));

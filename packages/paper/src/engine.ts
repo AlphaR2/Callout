@@ -1033,11 +1033,9 @@ export function createPaper(opts: PaperOptions) {
         ),
       };
     });
-    /* the seat out (locked) last; open P&L never ranks; ties by equity, then by seat so the order is stable */
-    rows.sort(
-      (x, y) =>
-        Number(x.locked) - Number(y.locked) || y.net - x.net || y.equity - x.equity || x.seat.localeCompare(y.seat),
-    );
+    /* the seat out (locked) last; realised profit ranks. Open P&L never ranks and never breaks a tie either (equity holds it),
+       so two traders on the same realised profit share it and are put in seat order, which keeps the board stable */
+    rows.sort((x, y) => Number(x.locked) - Number(y.locked) || y.net - x.net || x.seat.localeCompare(y.seat));
     rows.forEach((r, i) => (r.rank = i + 1));
     return rows;
   }

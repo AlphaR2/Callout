@@ -763,3 +763,30 @@ told the host "Host left the video", then "back".
 - **Cleaned**: the pre-show log nothing read; `.tmp/` ignored (`git rm --cached .tmp/t2/venue.json` still to run); the venue
   spec's status line for VCP over a `MessageChannel` (built on our side).
 - **Tests**: `caller.test.ts` (the new rhythm, the data share, cameras off).
+
+## 8 Oct 2026: aligned with NectarFi's audit of their built backend
+
+New: `docs/venues/nectarfi-integration.md` (the user story, how it fits together, a 25-row comparison, what EarnDuel builds and in
+what order, what NectarFi's frontend must build (their `/link` popup and `/earnduel` iframe page with the VCP handshake), what
+our own frontend needs, what each side needs from the other, the revised checklist, and answers to their open questions).
+`vcp-1.0.md` changed to NectarFi's built shapes: control paths `/arena/v1/venues/earnduel/…`, snake_case on the contest create,
+the token exchange at `/arena/v1/oauth/token`, spectator tokens and region dropped from v1, API addresses left as
+`<EarnDuel API>` until decision A, and the status table rewritten. No code changed: the signing (RFC 9421), the OAuth link and
+the path and field changes are the next build.
+
+## 8 Oct 2026: the traders' GO, labelled tables, and open P&L kept out of the order
+
+- **Traders' countdown** (`show/bell-countdown.tsx`, `.css`): after the 15 s count the ring said "TRADE" at 120 px, wider than the
+  320 px ring. It now says "GO" (two letters, about 180 px in a 300 px circle) with "Trading is open" as its label. The stage's
+  own GO (`stage/draw.ts`) was redesigned the same way earlier.
+- **Labelled tables** (`stage/cards.ts`): every data card has a line under its title saying what the numbers are (the race: each
+  line is one trader's realised profit; the leaderboard: ranked by realised profit, open P&L shown never ranked; if it ended now;
+  hot and cold: change in realised profit over two minutes; every entry: candles are the market, each coloured line is one
+  trader's entry; long or short; the danger board: drawdown from peak equity, locked at the limit). The leaderboard has OPEN P&L
+  and REALISED column heads; the tape names its columns (AGO, TRADER, SIDE, SIZE @ PRICE, REALISED ON A CLOSE).
+- **Open P&L never ranks, and never breaks a tie** (`paper/engine.ts`): ties on realised profit used to fall to equity, which
+  includes open P&L; they now share the realised profit and are put in seat order. The host HUD's "RETURN / RISK" used realised
+  plus open; it is now "REALISED / RISK". Founder's answers: at the bell, open trades close at market and that result counts
+  (unchanged, as NectarFi's flatten does); Paper ranks by realised profit only, open shown beside it.
+- **NectarFi** (`docs/venues/nectarfi-integration.md`): decisions recorded: the API stays on Render, venue rooms show fees, and
+  we adopt NectarFi's shapes everywhere (trigger strings included).

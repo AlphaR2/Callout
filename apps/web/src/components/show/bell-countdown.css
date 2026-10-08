@@ -59,7 +59,8 @@
 }
 .bc[data-tone='go'] .bc-n {
   color: var(--ed-market-long);
-  font-size: clamp(64px, 18vw, 120px);
+  /* two letters in the ring: about 0.6 em each, so 150 px is 180 px wide inside a 300 px circle */
+  font-size: clamp(72px, 24vw, 150px);
   animation: bc-go 1100ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .bc-sub {

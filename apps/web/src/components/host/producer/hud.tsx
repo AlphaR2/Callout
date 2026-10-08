@@ -33,8 +33,8 @@ export function Hud({
   const b = (code: string) => book.find((x) => x.seat === code);
   if (seat) {
     const bk = b(seat.seat);
-    /* V7's RETURN / RISK: what the seat has made, over what it has open */
-    const ret = bk?.risk ? (seat.net + seat.open) / bk.risk : null;
+    /* what the seat has realised, over what it has open: open P&L is shown in its own cell and is not added in here */
+    const ret = bk?.risk ? seat.net / bk.risk : null;
     return (
       <div className="pd-hud" aria-label={`On program: ${seat.name}`}>
         <span className="who">
@@ -49,7 +49,7 @@ export function Hud({
         <Cell k="P&L" v={seat.fills ? signed(seat.net) : '—'} cls={toneOf(seat.net)} />
         <Cell k="FILLS" v={String(seat.fills)} />
         <Cell k="AT RISK" v={bk ? usd(bk.risk) : '—'} />
-        <Cell k="RETURN / RISK" v={ret != null ? `${(ret * 100).toFixed(1)}%` : '—'} cls={ret ? toneOf(ret) : ''} />
+        <Cell k="REALISED / RISK" v={ret != null ? `${(ret * 100).toFixed(1)}%` : '—'} cls={ret ? toneOf(ret) : ''} />
       </div>
     );
   }
