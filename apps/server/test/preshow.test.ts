@@ -30,7 +30,6 @@ test('the sheet runs in order: Q1, Q2, Q4, then the table (lineup, quad, each re
   const seen = out.filter((c) => c.q === 'Q7').map((c) => c.seat);
   expect(seen).toEqual(expect.arrayContaining(['C-01', 'C-02']));
   expect(seen).not.toContain('C-03');
-  expect(p.log.some((l) => l.q === 'Q8' && l.skipped)).toBe(true);
   /* held: nothing starts while the host holds the programme */
   const n = out.length;
   p.tick(now + 1e6, room, false);

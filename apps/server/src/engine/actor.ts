@@ -35,7 +35,7 @@ import type { FeedItem, MarketFeed } from '../integrations/phoenix';
 import { fail, isApiError } from '../lib/errors';
 import type { RoomService } from '../services/rooms';
 import { clockOf, liveHeat, liveRound } from './clock';
-import { Director, type TerminalOut } from './director';
+import { Director, type FloorOut, type TerminalOut } from './director';
 import { journal, type Journal } from './journal';
 
 export interface Conn {
@@ -175,6 +175,7 @@ export class RoomActor {
       startBalance: engine?.cfg.startBalance ?? 10000,
       emit: (cue) => this.push('cues', cue),
       terminal: (seat) => this.terminalOf(seat),
+      floor: () => this.floorOf(),
       regime: () => this.regimeOf(),
       onCut: (seat) => {
         if (seat) this.notice({ to: 'seat', seat }, 'onAir', 'You’re on air: the director has cut to you', seat);
@@ -354,6 +355,65 @@ export class RoomActor {
       available: a.available,
       drawdownPct: a.drawdownPct,
       lockPct: Math.round((1 - a.lockAt / a.start) * 100),
+    };
+  }
+  /** the trading floor for the programme's data cards: every open trade of the heat on the first market, the latest fills
+   *  and each trader's risk. Goes out only as a `floor` cue (host and stage channel, AGENTS.md rule 2). */
+  private floorOf(now = this.d.clock()): FloorOut | null {
+    const E = this.engine;
+    const heat = liveHeat(this.room);
+    const sym = this.symbols[0];
+    if (!E || !heat || !sym) return null;
+    const m = this.market(sym, now, 60);
+    if (!m || m.mid == null || m.candles.length < 2) return null;
+    const accts = heat.seats
+      .map((code) => ({ code, a: E.accountView(code, now) }))
+      .filter((x): x is { code: string; a: NonNullable<typeof x.a> } => !!x.a && x.a.trading.state !== 'waiting');
+    if (!accts.length) return null;
+    const name = (c: string) => this.seatName(c);
+    return {
+      sym: m.sym,
+      mid: m.mid,
+      candles: m.candles.slice(-60).map((k) => ({ o: k.o, h: k.h, l: k.l, c: k.c })),
+      entries: accts
+        .flatMap(({ code, a }) =>
+          a.trades
+            .filter((t) => t.sym === m.sym)
+            .map((t) => ({
+              seat: code,
+              name: name(code),
+              side: t.side,
+              entry: t.entry,
+              lev: t.lev,
+              value: t.value,
+              pnl: t.pnl,
+            })),
+        )
+        .slice(0, 12),
+      tape: accts
+        .flatMap(({ code, a }) =>
+          a.fills.slice(0, 4).map((f) => ({
+            seat: code,
+            name: name(code),
+            side: f.side,
+            qty: f.qty,
+            px: f.px,
+            realized: f.realized,
+            at: f.at,
+          })),
+        )
+        .sort((x, y) => y.at - x.at)
+        .slice(0, 8),
+      risk: accts
+        .map(({ code, a }) => ({
+          seat: code,
+          name: name(code),
+          drawdownPct: a.drawdownPct,
+          lockPct: Math.round((1 - a.lockAt / a.start) * 100),
+          locked: a.locked,
+        }))
+        .sort((x, y) => y.drawdownPct - x.drawdownPct)
+        .slice(0, 8),
     };
   }
   /** the first market's move over the last two minutes, when it is at least half a per cent */
@@ -544,7 +604,8 @@ export class RoomActor {
         this.notice({ to: 'host' }, 'ready', `${name(seat)} is ready${data.again ? ' again' : ''}`, seat);
         break;
       case 'seat.media': {
-        /* the video connection, as LiveKit reports it */
+        /* the video connection, as LiveKit reports it; the host is not told about their own seat */
+        if (seat && this.room.seats.find((s) => s.code === seat)?.role === 'host') break;
         const was = data.was as string | null;
         if (data.state === 'left' && was !== 'left')
           this.notice({ to: 'host' }, 'video.left', `${name(seat)} left the video`, seat);

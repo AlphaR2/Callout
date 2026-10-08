@@ -17,7 +17,7 @@
 import type { Cue, CueKind, DirectorState, Room, StandingsState } from '@earnduel/contract';
 import type { PaperEvent } from '@earnduel/paper';
 import { fail } from '../lib/errors';
-import { Caller, type CardOut } from './caller';
+import { Caller, FLOOR_CARDS, type CardKind, type CardOut } from './caller';
 import { PreShow, type PreOut } from './preshow';
 import { clockOf, liveHeat } from './clock';
 
@@ -25,6 +25,8 @@ type Layer = Cue['layer'];
 type DataOf<K extends CueKind> = Extract<Cue, { kind: K }>['data'];
 /** a seat's terminal, as the actor reads it from the engine (the director adds the name, heat and label) */
 export type TerminalOut = Omit<DataOf<'terminal'>, 'name' | 'heat' | 'label'>;
+/** the trading floor, as the actor reads it from the engine (the director adds the view, the heat and the label) */
+export type FloorOut = Omit<DataOf<'floor'>, 'view' | 'heat' | 'label'>;
 type DirectorArgs =
   | { action: 'mode'; mode: 'auto' | 'manual' }
   | { action: 'cut'; seat: string | null }
@@ -40,6 +42,7 @@ type DirectorArgs =
   | { action: 'clear' }
   | { action: 'layer'; layer: 'bug' | 'scorebug' | 'ticker'; on: boolean }
   | { action: 'hold'; on: boolean }
+  | { action: 'cameras'; on: boolean }
   | { action: 'alert'; id: string; do: 'fire' | 'skip' }
   | { action: 'layout'; layout: NonNullable<DirectorState['layout']> | null };
 
@@ -56,7 +59,7 @@ function cleanLine(raw: string): string {
   return v;
 }
 
-const HOLD = { title: 8000, bell: 5000, alert: 4000, time: 3000, result: 10000, standings: 8000, l3: 6000 };
+const HOLD = { title: 8000, bell: 1800, alert: 4000, time: 3000, result: 10000, standings: 8000, l3: 6000 };
 const ALERT_GAP = 4000;
 const HOST_CUT_HOLD = 30_000;
 const STANDINGS_EVERY = 120_000;
@@ -103,6 +106,8 @@ export interface DirectorDeps {
   startBalance: number;
   /** a seat's chart, trades and risk for the programme's window (null: no prices or no account yet) */
   terminal?: (seat: string) => TerminalOut | null;
+  /** every open trade, the latest fills and each trader's risk, for the data cards (null: no prices or no trading yet) */
+  floor?: () => FloorOut | null;
   /** the market's move over the last two minutes, when it is worth a line (V7 C25); null when it is quiet */
   regime?: () => { sym: string; line: string } | null;
 }
@@ -161,6 +166,32 @@ export class Director {
   }
   /** a colour card goes out (the stage draws it beside the camera it is about) */
   private card(c: CardOut) {
+    /* the data cards need the floor's trading; without it (a venue room, no prices yet) the leaderboard airs instead, and
+       a race where nobody has moved is not worth airing either */
+    if ((FLOOR_CARDS as readonly string[]).includes(c.card)) {
+      const f = this.d.floor?.();
+      const usable =
+        !!f &&
+        (c.card === 'battle'
+          ? f.candles.length > 1 && f.entries.length > 0
+          : c.card === 'tape'
+            ? f.tape.length > 0
+            : c.card === 'longshort'
+              ? f.entries.length > 0
+              : f.risk.length > 0);
+      if (f && usable) {
+        this.cue('floor', 'graphic', c.seat, c.holdMs, {
+          ...f,
+          view: c.card as 'battle' | 'longshort' | 'danger' | 'tape',
+          heat: c.heat,
+          label: c.label,
+        });
+        return;
+      }
+      c = { ...c, card: 'board' };
+    } else if (c.card === 'race' && (c.series ?? []).filter((s) => s.pts.some((v) => Math.abs(v) > 0.004)).length < 2) {
+      c = { ...c, card: 'board' };
+    }
     /* V7 C23: the caller's line under the card, at most one every two minutes */
     const now = this.d.clock();
     if (
@@ -176,7 +207,8 @@ export class Director {
     /* a focus visit airs the trader's own window when it has prices (V7 Split · screen); else the public card */
     if (c.card === 'focus' && c.seat && this.terminalCue(c.seat, c.holdMs)) return;
     this.cue('card', 'graphic', c.seat, c.holdMs, {
-      card: c.card,
+      /* a data card without the floor's trading was turned into the leaderboard above */
+      card: c.card as Exclude<CardKind, (typeof FLOOR_CARDS)[number]>,
       heat: c.heat,
       label: c.label,
       rows: c.rows,
@@ -203,13 +235,19 @@ export class Director {
   /** a card on air gives way (a spotlight on a new leader, the host's own cut) */
   private endCard() {
     const g = this.onAir.get('graphic');
-    if (g?.kind !== 'card' && g?.kind !== 'terminal' && g?.kind !== 'preshow') return;
+    if (g?.kind !== 'card' && g?.kind !== 'terminal' && g?.kind !== 'preshow' && g?.kind !== 'floor') return;
     this.onAir.delete('graphic');
     this.cue('clear', 'state', null, null, {});
   }
   private otherGraphicUp(now: number) {
     const g = this.onAir.get('graphic');
-    return !!g && g.kind !== 'card' && g.kind !== 'terminal' && (g.holdMs == null || g.at + g.holdMs > now);
+    return (
+      !!g &&
+      g.kind !== 'card' &&
+      g.kind !== 'terminal' &&
+      g.kind !== 'floor' &&
+      (g.holdMs == null || g.at + g.holdMs > now)
+    );
   }
 
   /** the saved mode and pin, after a restart */
@@ -219,6 +257,7 @@ export class Director {
     if (s?.layers) this.state.layers = s.layers;
     if (s?.hold !== undefined) this.state.hold = s.hold;
     if (s?.layout !== undefined) this.state.layout = s.layout;
+    if (s?.cameras !== undefined) this.state.cameras = s.cameras;
   }
   init(room: Room) {
     this.room = room;
@@ -586,6 +625,7 @@ export class Director {
       board: this.board,
       endsAt: c.paused ? null : c.endsAt,
       free: now >= this.hostHoldUntil && !this.otherGraphicUp(now),
+      faces: this.state.cameras !== false,
     });
     if (now - this.lastStandingsAt >= STANDINGS_EVERY && this.board?.rows.length && !this.graphicUp(now)) {
       this.lastStandingsAt = now;
@@ -622,6 +662,8 @@ export class Director {
         return this.setState({
           layers: { bug: true, scorebug: true, ticker: true, ...this.state.layers, [a.layer]: a.on },
         });
+      case 'cameras':
+        return this.setState({ cameras: a.on });
       case 'hold':
         if (!a.on) this.held = [];
         this.setState({ hold: a.on });

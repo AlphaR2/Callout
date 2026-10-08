@@ -9,6 +9,7 @@ import { ApiFailure, api, bearer, data } from '@/lib/api';
 import { useHost } from '@/lib/host';
 import { useHydrated } from '@/lib/hydrated';
 import { useLive, type LiveHandle, type LiveState } from '@/lib/live';
+import { HostVideoRoom } from '@/components/video/seat-grid';
 import Link from 'next/link';
 
 interface HostRoomCtx {
@@ -61,7 +62,14 @@ export function HostRoomProvider({ roomId, children }: { roomId: string; childre
   }
   const room = liveOpen && live.room ? live.room : q.data;
   if (!room) return <ConsoleSkeleton />;
-  return <Ctx.Provider value={{ room, token, live, send, refresh, put }}>{children}</Ctx.Provider>;
+  /* the host's one video connection lives here, above every host page of the room */
+  return (
+    <Ctx.Provider value={{ room, token, live, send, refresh, put }}>
+      <HostVideoRoom room={room} hostToken={token}>
+        {children}
+      </HostVideoRoom>
+    </Ctx.Provider>
+  );
 }
 
 export function ConsoleSkeleton() {

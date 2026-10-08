@@ -318,6 +318,9 @@ export const directorState = z.object({
   queue: z.array(z.object({ id: z.string(), kind: z.string(), label: z.string() })).optional(),
   /** a layout the host forced (null or absent: the director's own) */
   layout: stageLayout.nullable().optional(),
+  /** the round caller's camera stretches (the Quad of faces between the data): false keeps the program on data only.
+   *  Absent: on. It changes what airs, never the video connection or the recording. */
+  cameras: z.boolean().optional(),
 });
 export type DirectorState = z.infer<typeof directorState>;
 
@@ -429,6 +432,63 @@ export const cue = z.discriminatedUnion('kind', [
       ...named,
       line: z.string(),
       kind: z.enum(['trader', 'trade', 'stat', 'market', 'proof', 'caller', 'next']).optional(),
+    }),
+  ),
+  /** The trading floor as the programme draws it (rule 2 in AGENTS.md: programme and host only, `cues` channel):
+   *  battle · every open trade's entry on one price chart · longshort · who is long and who is short, and how much ·
+   *  danger · each trader's drawdown against the loss limit · tape · the latest fills across the room. The cue's seat is
+   *  the camera beside it. */
+  cueOf(
+    'floor',
+    'graphic',
+    z.object({
+      view: z.enum(['battle', 'longshort', 'danger', 'tape']),
+      heat: z.string(),
+      label: z.string(),
+      sym: z.string(),
+      mid: z.number(),
+      /** battle: the market's latest candles (at most 60) */
+      candles: z.array(z.object({ o: z.number(), h: z.number(), l: z.number(), c: z.number() })).max(60),
+      /** one entry per open trade (at most 12) */
+      entries: z
+        .array(
+          z.object({
+            seat: seatCode,
+            name: z.string(),
+            side: z.enum(['long', 'short']),
+            entry: z.number(),
+            lev: z.number(),
+            value: z.number(),
+            pnl: z.number(),
+          }),
+        )
+        .max(12),
+      /** the latest fills of the heat, newest first (at most 8) */
+      tape: z
+        .array(
+          z.object({
+            seat: seatCode,
+            name: z.string(),
+            side: z.enum(['buy', 'sell']),
+            qty: z.number(),
+            px: z.number(),
+            realized: z.number(),
+            at: z.number(),
+          }),
+        )
+        .max(8),
+      /** each trader's drawdown against the loss limit, in per cent of the start */
+      risk: z
+        .array(
+          z.object({
+            seat: seatCode,
+            name: z.string(),
+            drawdownPct: z.number(),
+            lockPct: z.number(),
+            locked: z.boolean(),
+          }),
+        )
+        .max(8),
     }),
   ),
   /** The founder's "window": a trader's own terminal on the programme beside their camera (V7 Split · screen, R270).
@@ -682,6 +742,8 @@ export const liveCommand = z.discriminatedUnion('cmd', [
       z.object({ action: z.literal('clear') }),
       /** take a persistent layer off air, or put it back */
       z.object({ action: z.literal('layer'), layer: z.enum(['bug', 'scorebug', 'ticker']), on: z.boolean() }),
+      /** the camera stretches of the round caller on or off (off: data only) */
+      z.object({ action: z.literal('cameras'), on: z.boolean() }),
       /** hold alerts in the queue (true) or let them air by themselves (false: what waits is dropped) */
       z.object({ action: z.literal('hold'), on: z.boolean() }),
       /** fire or skip one alert waiting in the queue */

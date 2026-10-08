@@ -61,7 +61,11 @@ function race(ctx: Ctx, z: Rect, d: CardData) {
   });
   /* the end labels, nudged apart so two close lines are both readable */
   ends.sort((p, q) => p.y - q.y);
-  for (let i = 1; i < ends.length; i++) if (ends[i]!.y - ends[i - 1]!.y < 40) ends[i]!.y = ends[i - 1]!.y + 40;
+  /* a label is a name and an amount, about 56 px tall: keep them apart, and inside the card */
+  const GAP = 58;
+  for (let i = 1; i < ends.length; i++) if (ends[i]!.y - ends[i - 1]!.y < GAP) ends[i]!.y = ends[i - 1]!.y + GAP;
+  const over = ends.length ? ends[ends.length - 1]!.y - (z.y + z.h - 40) : 0;
+  if (over > 0) for (const e of ends) e.y -= over;
   for (const e of ends) {
     const x = plot.x + plot.w + 24;
     ctx.save();
@@ -219,6 +223,35 @@ export function gapLine(d: CardData, seat: string | null): string | null {
 
 const px = (n: number) => (Math.abs(n) >= 1000 ? n.toFixed(0) : Math.abs(n) >= 10 ? n.toFixed(2) : n.toFixed(4));
 
+/** candles in a plot, scaled to fit them and the lines that matter (a line far off the chart would flatten it: only those
+ *  inside a 25% margin of the candles count). Returns the price scale. */
+function candleChart(ctx: Ctx, plot: Rect, ks: Array<{ o: number; h: number; l: number; c: number }>, lines: number[]) {
+  let lo = Math.min(...ks.map((k) => k.l)),
+    hi = Math.max(...ks.map((k) => k.h));
+  const span = hi - lo || 1;
+  const near = lines.filter((v) => v > lo - span * 0.25 && v < hi + span * 0.25);
+  lo = Math.min(lo, ...near);
+  hi = Math.max(hi, ...near);
+  const pad = (hi - lo) * 0.06 || 1;
+  lo -= pad;
+  hi += pad;
+  const Y = (v: number) => plot.y + plot.h - ((v - lo) / (hi - lo)) * plot.h;
+  const cw = plot.w / ks.length;
+  ks.forEach((k, i) => {
+    const col = k.c >= k.o ? C.long : C.short,
+      x = plot.x + i * cw + cw / 2;
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, Y(k.h));
+    ctx.lineTo(x, Y(k.l));
+    ctx.stroke();
+    ctx.fillRect(x - cw * 0.32, Y(Math.max(k.o, k.c)), cw * 0.64, Math.max(2, Math.abs(Y(k.o) - Y(k.c))));
+  });
+  return { Y, lo, hi };
+}
+
 /** the founder's window: a trader's terminal, drawn from the cue only (rule 2 allows it on the programme) */
 export function terminalCard(ctx: Ctx, z: Rect, d: TerminalData, a: number) {
   ctx.save();
@@ -231,34 +264,8 @@ export function terminalCard(ctx: Ctx, z: Rect, d: TerminalData, a: number) {
 
   /* the chart: candles with each open trade's entry, liquidation, stop and take lines */
   const plot: Rect = { x: z.x + 32, y: z.y + 74, w: 800, h: 410 };
-  const ks = d.candles;
   const lines = d.trades.flatMap((t) => [t.entry, t.liq, ...(t.stop ? [t.stop] : []), ...(t.take ? [t.take] : [])]);
-  let lo = Math.min(...ks.map((k) => k.l)),
-    hi = Math.max(...ks.map((k) => k.h));
-  /* a liquidation line far off the chart would flatten it: keep only lines inside a 25% margin of the candles */
-  const span = hi - lo || 1;
-  const near = lines.filter((v) => v > lo - span * 0.25 && v < hi + span * 0.25);
-  lo = Math.min(lo, ...near);
-  hi = Math.max(hi, ...near);
-  const pad = (hi - lo) * 0.06 || 1;
-  lo -= pad;
-  hi += pad;
-  const Y = (v: number) => plot.y + plot.h - ((v - lo) / (hi - lo)) * plot.h;
-  const cw = plot.w / ks.length;
-  ks.forEach((k, i) => {
-    const up = k.c >= k.o,
-      col = up ? C.long : C.short,
-      x = plot.x + i * cw + cw / 2;
-    ctx.strokeStyle = col;
-    ctx.fillStyle = col;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(x, Y(k.h));
-    ctx.lineTo(x, Y(k.l));
-    ctx.stroke();
-    const top = Y(Math.max(k.o, k.c));
-    ctx.fillRect(x - cw * 0.32, top, cw * 0.64, Math.max(2, Math.abs(Y(k.o) - Y(k.c))));
-  });
+  const { Y, lo, hi } = candleChart(ctx, plot, d.candles, lines);
   const line = (v: number, col: string, label: string, dash: number[]) => {
     if (v < lo || v > hi) return;
     ctx.save();
@@ -393,5 +400,125 @@ export function momentCard(ctx: Ctx, z: Rect, d: MomentData, a: number) {
       max: z.w - 460,
     });
   });
+  ctx.restore();
+}
+
+type FloorData = Extract<Cue, { kind: 'floor' }>['data'];
+
+/** the trading floor (the room's data cards): every entry on the price, who is long and who is short, the danger board and
+ *  the tape. Drawn from the cue only; programme and host only (AGENTS.md rule 2). */
+export function floorCard(ctx: Ctx, z: Rect, d: FloorData, now: number, a: number) {
+  ctx.save();
+  ctx.globalAlpha *= a;
+  fillRR(ctx, z, 14, C.ink900, C.ink700);
+  const TITLE = {
+    battle: `EVERY ENTRY · ${d.sym}-PERP`,
+    longshort: 'LONG OR SHORT · THE FLOOR',
+    danger: 'THE DANGER BOARD · DRAWDOWN AGAINST THE LIMIT',
+    tape: 'THE TAPE · THE LATEST FILLS',
+  } as const;
+  text(ctx, TITLE[d.view], z.x + 40, z.y + 52, 'label', 20, C.signal, { max: z.w - 80 });
+  const seats = [
+    ...new Set([...d.entries.map((e) => e.seat), ...d.tape.map((t) => t.seat), ...d.risk.map((r) => r.seat)]),
+  ];
+  const col = (seat: string) => LINES[Math.max(0, seats.indexOf(seat)) % LINES.length]!;
+
+  if (d.view === 'battle') {
+    const plot: Rect = { x: z.x + 40, y: z.y + 96, w: z.w - 400, h: z.h - 150 };
+    const { Y, lo, hi } = candleChart(ctx, plot, d.candles, [...d.entries.map((e) => e.entry), d.mid]);
+    const mark = (v: number, color: string, w: number, dash: number[]) => {
+      if (v < lo || v > hi) return;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = w;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(plot.x, Y(v));
+      ctx.lineTo(plot.x + plot.w, Y(v));
+      ctx.stroke();
+      ctx.restore();
+    };
+    mark(d.mid, C.ink300, 2, [4, 8]);
+    for (const e of d.entries) mark(e.entry, col(e.seat), 4, []);
+    text(ctx, px(d.mid), plot.x + plot.w + 16, Y(d.mid) + 8, 'label', 16, C.ink300);
+    /* the key: one row per entry, 58 px apart */
+    d.entries.slice(0, 8).forEach((e, i) => {
+      const y = z.y + 130 + i * 62,
+        x = plot.x + plot.w + 90;
+      ctx.fillStyle = col(e.seat);
+      ctx.fillRect(x - 24, y - 20, 14, 14);
+      text(ctx, e.name, x, y - 4, 'name', 22, C.paper, { max: 150 });
+      text(ctx, `${e.side.toUpperCase()} ${e.lev}× · ${money(e.pnl)}`, x, y + 22, 'label', 15, tone(e.pnl), {
+        max: 190,
+      });
+    });
+  } else if (d.view === 'longshort') {
+    const sum = (side: 'long' | 'short') => d.entries.filter((e) => e.side === side).reduce((t, e) => t + e.value, 0);
+    const L = sum('long'),
+      S = sum('short'),
+      tot = L + S || 1;
+    const bar: Rect = { x: z.x + 40, y: z.y + 100, w: z.w - 80, h: 56 };
+    fillRR(ctx, bar, 10, C.ink700);
+    if (L) fillRR(ctx, { ...bar, w: Math.max(12, bar.w * (L / tot)) }, 10, C.long);
+    if (S)
+      fillRR(
+        ctx,
+        { x: bar.x + bar.w * (1 - S / tot) - (L ? 0 : 0), y: bar.y, w: Math.max(12, bar.w * (S / tot)), h: bar.h },
+        10,
+        C.short,
+      );
+    text(ctx, `LONG ${money(L).replace(/^\+/, '')}`, bar.x, bar.y + 96, 'name', 28, C.long);
+    text(ctx, `SHORT ${money(S).replace(/^\+/, '')}`, bar.x + bar.w, bar.y + 96, 'name', 28, C.short, {
+      align: 'right',
+    });
+    d.entries.slice(0, 6).forEach((e, i) => {
+      const y = z.y + 330 + i * 56;
+      ctx.fillStyle = col(e.seat);
+      ctx.fillRect(z.x + 40, y - 24, 12, 12);
+      text(ctx, e.name, z.x + 68, y - 4, 'name', 26, C.paper, { max: 380 });
+      text(ctx, e.side.toUpperCase(), z.x + 480, y - 4, 'label', 20, e.side === 'long' ? C.long : C.short);
+      text(ctx, `${money(e.value).replace(/^\+/, '')} at ${e.lev}×`, z.x + 700, y - 4, 'value', 22, C.ink300, {
+        max: 300,
+      });
+      text(ctx, money(e.pnl), z.x + z.w - 40, y - 4, 'big', 26, tone(e.pnl), { align: 'right' });
+    });
+  } else if (d.view === 'danger') {
+    d.risk.slice(0, 8).forEach((r, i) => {
+      const y = z.y + 130 + i * 72;
+      const used = r.lockPct > 0 ? Math.max(0, Math.min(1, r.drawdownPct / r.lockPct)) : 0;
+      text(ctx, r.name, z.x + 40, y, 'name', 28, r.locked ? C.ink500 : C.paper, { max: 300 });
+      const track: Rect = { x: z.x + 360, y: y - 22, w: z.w - 360 - 280, h: 22 };
+      fillRR(ctx, track, 11, C.ink700);
+      if (used > 0)
+        fillRR(
+          ctx,
+          { ...track, w: Math.max(14, track.w * used) },
+          11,
+          used > 0.75 ? C.short : used > 0.5 ? C.amber : C.long,
+        );
+      text(
+        ctx,
+        r.locked ? 'LOCKED' : `${r.drawdownPct.toFixed(1)}% OF ${r.lockPct}%`,
+        z.x + z.w - 40,
+        y,
+        'label',
+        20,
+        r.locked ? C.short : C.ink300,
+        { align: 'right' },
+      );
+    });
+  } else {
+    d.tape.slice(0, 8).forEach((t, i) => {
+      const y = z.y + 130 + i * 72;
+      const ago = Math.max(0, Math.round((now - t.at) / 1000));
+      text(ctx, ago < 90 ? `${ago}s` : `${Math.round(ago / 60)}m`, z.x + 40, y, 'label', 18, C.ink500);
+      ctx.fillStyle = col(t.seat);
+      ctx.fillRect(z.x + 130, y - 22, 12, 12);
+      text(ctx, t.name, z.x + 156, y, 'name', 26, C.paper, { max: 300 });
+      text(ctx, t.side.toUpperCase(), z.x + 480, y, 'label', 20, t.side === 'buy' ? C.long : C.short);
+      text(ctx, `${Number(t.qty.toPrecision(4))} @ ${px(t.px)}`, z.x + 600, y, 'value', 22, C.ink300, { max: 360 });
+      if (t.realized) text(ctx, money(t.realized), z.x + z.w - 40, y, 'big', 26, tone(t.realized), { align: 'right' });
+    });
+  }
   ctx.restore();
 }

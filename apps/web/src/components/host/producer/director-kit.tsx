@@ -51,6 +51,21 @@ export function LayersBlock({ live, open, busy, act }: Kit) {
             </button>
           );
         })}
+        {/* the camera stretches (the Quad of faces between the data): off keeps the program on data cards only. It changes
+            what airs; it never touches anyone's video connection or the recording. */}
+        <button
+          className="pd-chipbtn"
+          aria-pressed={live.director?.cameras !== false}
+          disabled={!open || busy === 'cameras'}
+          title={
+            live.director?.cameras !== false
+              ? 'The program shows the cameras between the data: click for data only'
+              : 'Data only: click to show the cameras between the data again'
+          }
+          onClick={() => act('cameras', { action: 'cameras', on: live.director?.cameras === false })}
+        >
+          CAMERA VIEWS{live.director?.cameras === false ? ' · OFF' : ''}
+        </button>
       </div>
     </div>
   );

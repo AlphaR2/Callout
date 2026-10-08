@@ -635,6 +635,8 @@ export function soundsForCue(c: Cue): SoundHit[] {
       return [{ id: 'S13' }];
     case 'terminal':
       return [{ id: 'S14', inRound: true }];
+    case 'floor':
+      return [{ id: 'S14', inRound: true }];
     case 'moment':
       return c.data.moment === 'podium'
         ? [{ id: 'S12' }]

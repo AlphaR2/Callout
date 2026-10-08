@@ -3,7 +3,7 @@
 //   Q1 Starting soon · Q2 Lineup · Q3 Bracket, how it works · Q4 Full bracket · then for each table of four:
 //   Q5 the table's lineup · Q6 the table's Quad · Q7 each ready player (their card beside their camera) · Q5 the
 //   bracket with the table lit · and round again, with the colour cues first. Q8 (they have met) needs the ledger of earlier
-//   rooms, which a room does not have yet, so it is skipped and said so in the log; Q9, the bell, is the bell cue itself.
+//   rooms, which a room does not have yet, so it is left out; Q9, the bell, is the bell cue itself.
 // Tables of four are snake-seeded, so every table has a top and a bottom seed. Everything a cue says is the room's:
 // seats, names, tables, who is ready.
 import type { Room } from '@earnduel/contract';
@@ -54,8 +54,6 @@ export class PreShow {
   private i = 0;
   private nextAt = 0;
   private started = false;
-  /** what happened, newest first: for the host's log */
-  readonly log: Array<{ q: PreQ | 'Q8'; at: number; text: string; skipped?: boolean }> = [];
 
   constructor(private readonly d: PreDeps) {}
 
@@ -97,10 +95,7 @@ export class PreShow {
         },
         () => {
           const t = T();
-          if (!t || ready(t).length < 2) {
-            if (t) this.skip('Q6', `Table ${t.id}: fewer than two ready, no quad yet`);
-            return null;
-          }
+          if (!t || ready(t).length < 2) return null;
           return out('Q6', { table: t, label: `Quad · Table ${t.id}` });
         },
       );
@@ -124,11 +119,6 @@ export class PreShow {
     this.steps = steps;
     this.i = 0;
   }
-  private skip(q: PreQ | 'Q8', text: string) {
-    this.log.unshift({ q, at: Date.now(), text, skipped: true });
-    if (this.log.length > 60) this.log.length = 60;
-  }
-
   /** the doors are open and nothing else is on the programme: run the sheet. `free` is false while the host holds. */
   tick(now: number, room: Room, free: boolean) {
     if (!free) return;
@@ -136,7 +126,6 @@ export class PreShow {
       this.started = true;
       this.build(room);
       this.nextAt = now;
-      this.skip('Q8', 'they have met: needs earlier rooms on the ledger, which this room does not have');
     }
     if (now < this.nextAt) return;
     for (let guard = 0; guard < this.steps.length + 1; guard++) {
@@ -148,8 +137,6 @@ export class PreShow {
       const c = this.steps[this.i++]!();
       if (!c) continue;
       this.nextAt = now + c.holdMs + GAP;
-      this.log.unshift({ q: c.q, at: now, text: c.label });
-      if (this.log.length > 60) this.log.length = 60;
       this.d.emit(c);
       return;
     }

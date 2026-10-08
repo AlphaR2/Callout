@@ -1,8 +1,9 @@
 // The round caller: V7's rhythm for a live round (ed-stagegrid.js roundCue, R266–R270), the part that uses only the public
 // board. The home picture is the Quad of the heat's faces. Between stretches of faces the caller visits one trader or one
 // card (the race, the leaderboard, "if the round ended now", hot and cold, the cut-line duel), then goes home again. How
-// many visits a round holds, and how long the faces stay, is planned from the time left: about two fifths of the main part
-// of the round is visits; the last part (the last 30%, at most five minutes) has its own, shorter list.
+// many visits a round holds, and how long the faces stay, is planned from the time left: about four fifths of the main part
+// of the round is data (a visit is two cards, 10 s each) and a fifth is faces; the last part (the last 30%, at most five
+// minutes) has its own, shorter list.
 //
 // Events interrupt the plan, each held and cooled as in V7: the cut line moved (held 5 s, a $5 gap, 30 s into the round,
 // not again within 45 s), the last minute (once), a quiet room (nobody's net moved in 40 s: hot and cold), and a trader on
@@ -12,27 +13,32 @@
 // window (the director's `terminal` cue, AGENTS.md rule 2 as amended); that is the director's call, not the caller's.
 import type { Heat, Room, StandingRow, StandingsState } from '@earnduel/contract';
 
-/** V7's constants (ed-stagegrid.js): home stretch minimum, home in the last part, a card, how long each visit takes */
-const HOME_MIN = 20_000;
-const HOME_LAST = 30_000;
-const CARD = 12_000;
-const DUEL = 16_000;
+/** The rhythm (8 Oct 2026, the founder's note: show data, not four faces): the faces are the short return between data
+ *  visits, about a fifth of the time. V7's own numbers were 20 s of faces between 12 s cards. */
+const HOME_MIN = 5_000;
+const HOME_LAST = 6_000;
+const CARD = 10_000;
+const DUEL = 14_000;
+/** what a step of the plan takes: a focus is two cards (the trader, then where they stand), a mix is two data cards */
 const VISIT: Record<string, number> = {
-  focus: 24_000,
-  focuscut: 24_000,
-  race: 12_000,
-  board: 12_000,
-  ended: 12_000,
+  focus: 2 * CARD,
+  focuscut: 2 * CARD,
+  mixA: 2 * CARD,
+  mixB: 2 * CARD,
+  mixC: 2 * CARD,
+  ended: CARD,
   duel: DUEL,
-  hot: 12_000,
 };
-const MAIN = ['focus', 'race', 'focus', 'board', 'focus', 'ended'] as const;
+/** the data cards the director draws from the floor's trading (desk feed); without it they become the leaderboard */
+export const FLOOR_CARDS = ['battle', 'longshort', 'danger', 'tape'] as const;
+const MAIN = ['focus', 'mixA', 'focus', 'mixB', 'focus', 'mixC', 'ended'] as const;
 const LAST = ['ended', 'duel', 'focuscut'] as const;
 const SAMPLE_MS = 2_000;
 const HIST_KEEP = 600;
 const SERIES_PTS = 90;
 
-export type CardKind = 'focus' | 'gap' | 'race' | 'board' | 'ended' | 'hot' | 'duel';
+export type CardKind =
+  'focus' | 'gap' | 'race' | 'board' | 'ended' | 'hot' | 'duel' | 'battle' | 'longshort' | 'danger' | 'tape';
 export interface CardOut {
   card: CardKind;
   /** the camera the card is about */
@@ -60,6 +66,8 @@ export interface CallerCtx {
   endsAt: number | null;
   /** the caller may air now: auto mode, nothing pinned, no host cut holding, no other graphic up */
   free: boolean;
+  /** the camera stretches are on (default): off keeps the program on data cards, one after another */
+  faces?: boolean;
 }
 
 export interface Plan {
@@ -71,15 +79,12 @@ export interface Plan {
   homeLast: number;
 }
 
-/** how many visits a round holds and which, V7's seqFor */
+/** how many visits a round holds and which: the plan's steps in order, the last of a long list being "if it ended now" */
 export function seqFor(n: number): string[] {
   if (n <= 0) return [];
-  if (n === 1) return ['board'];
-  if (n === 2) return ['race', 'board'];
-  if (n === 3) return ['race', 'board', 'ended'];
   const out: string[] = [];
   for (let i = 0; out.length < n; i++) out.push(MAIN[i % MAIN.length]!);
-  if (!out.includes('ended')) out[out.length - 1] = 'ended';
+  if (n >= 3 && !out.includes('ended')) out[n - 1] = 'ended';
   return out;
 }
 
@@ -89,9 +94,9 @@ export function planOf(now: number, leftMs: number, roundMs: number): Plan {
   const totW = Math.max(leftW, roundMs || leftW);
   const lastW = Math.min(300_000, 0.3 * totW);
   const mainW = Math.max(0, leftW - lastW);
-  const n = Math.max(0, Math.min(14, Math.floor((0.4 * mainW) / 18_000)));
+  const n = Math.max(0, Math.min(24, Math.floor((0.8 * mainW) / 20_000)));
   const seq = seqFor(n);
-  const visitW = seq.reduce((t, x) => t + (VISIT[x] ?? 12_000), 0);
+  const visitW = seq.reduce((t, x) => t + (VISIT[x] ?? CARD), 0);
   const homeW = n ? Math.max(HOME_MIN, (mainW - visitW) / (n + 1)) : mainW;
   return {
     at: now,
@@ -218,7 +223,8 @@ export class Caller {
     return {
       card,
       seat,
-      holdMs: card === 'duel' ? DUEL : CARD,
+      /* with the cameras off the next card replaces this one before it runs out: no flash of faces between them */
+      holdMs: (card === 'duel' ? DUEL : CARD) + (ctx.faces === false ? 1_500 : 0),
       heat: ctx.heat.id,
       label: ctx.heat.name,
       rows: board.rows.slice(0, 8),
@@ -304,7 +310,7 @@ export class Caller {
     }
     const plan = this.plan;
     const lp = now >= plan.lastFrom;
-    const homeFor = lp ? plan.homeLast : plan.homeW;
+    const homeFor = ctx.faces === false ? 0 : lp ? plan.homeLast : plan.homeW;
     if (lp && !this.lpAt) {
       this.lpAt = now;
       this.idx = -1;
@@ -397,11 +403,19 @@ export class Caller {
         if (step === 'focuscut' && k && a.length > k) r = this.focusI++ % 2 ? a[k]! : a[k - 1]!;
         else r = a[this.focusI++ % a.length]!;
         this.visit(now, ['focus', 'gap'], r.seat, ctx, `L14 · focus: ${r.name} on camera, then where they stand`);
-      } else if (step === 'race') {
+      } else if (step === 'mixA') {
         const r = this.mover(now, a, 120_000) ?? a[0]!;
-        this.visit(now, ['race'], r.seat, ctx, `L7 · the P&L race, camera on the biggest mover (${r.name})`);
-      } else if (step === 'board') {
-        this.visit(now, ['board'], a[0]!.seat, ctx, 'L8 · the leaderboard, camera on the leader');
+        this.visit(
+          now,
+          ['battle', 'race'],
+          r.seat,
+          ctx,
+          `data · every entry on the price, then the P&L race (camera: ${r.name})`,
+        );
+      } else if (step === 'mixB') {
+        this.visit(now, ['longshort', 'tape'], a[0]!.seat, ctx, 'data · who is long and who is short, then the tape');
+      } else if (step === 'mixC') {
+        this.visit(now, ['danger', 'board'], a[0]!.seat, ctx, 'data · the danger board, then the leaderboard');
       } else if (step === 'ended') {
         if (k && a.length > k)
           this.visit(

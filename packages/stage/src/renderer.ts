@@ -4,7 +4,17 @@
 // stinger; alerts and lower thirds hold for as long as their cue says. Every move is computed from its start time.
 import type { Cue } from '@earnduel/contract';
 import { Brain } from './brain';
-import { callPlate, colourCard, deskCard, gapLine, momentCard, soloCard, soloStats, terminalCard } from './cards';
+import {
+  callPlate,
+  colourCard,
+  deskCard,
+  floorCard,
+  gapLine,
+  momentCard,
+  soloCard,
+  soloStats,
+  terminalCard,
+} from './cards';
 import { alertWords, onAirNow, type OnAir } from './cues';
 import * as D from './draw';
 import { geometry, lerpRect, W } from './geometry';
@@ -95,6 +105,15 @@ function fromServer(input: StageInput, on: OnAir): Decision | null {
       /* V7 L4 moments: a full card of facts */
       case 'moment':
         return { layout: 'result', seats: [], reason: `V7 L4 · ${g.data.title}` };
+      /* the trading floor's data cards: the left zone of the data layout, with the camera it is about beside it */
+      case 'floor': {
+        const hero = g.seat ?? seats[0] ?? null;
+        return {
+          layout: 'data',
+          seats: hero ? [hero] : [],
+          reason: `data · ${g.data.view === 'battle' ? 'every entry on the price' : g.data.view === 'longshort' ? 'long or short' : g.data.view === 'danger' ? 'the danger board' : 'the tape'}`,
+        };
+      }
       /* the founder's window: the trader's terminal beside their own camera */
       case 'terminal':
         return {
@@ -331,6 +350,7 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
       }
       case 'data':
         if (g?.kind === 'card') colourCard(ctx, geometry('data', 1).zones.C!, g.data, a);
+        if (g?.kind === 'floor') floorCard(ctx, geometry('data', 1).zones.C!, g.data, input.now, a);
         break;
       case 'screen':
         if (g?.kind === 'terminal') terminalCard(ctx, geometry('screen', 1).zones.C!, g.data, a);
@@ -434,7 +454,8 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
 
       /* the persistent graphics: a lower third takes the bottom band from the ticker while it is up */
       const layers = input.director?.layers;
-      if (cur.layout !== 'soon') {
+      /* the GO moment is clean: no scorebug, lower third or ticker over it */
+      if (cur.layout !== 'soon' && cur.layout !== 'bell') {
         if (layers?.scorebug !== false)
           D.scorebug(
             ctx,

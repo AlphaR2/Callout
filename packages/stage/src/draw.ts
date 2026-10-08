@@ -516,20 +516,28 @@ export function bell(ctx: Ctx, input: StageInput, a: number, label: string | nul
   const c = input.clock;
   const go = c?.segment.kind === 'round';
   const left = endsAt != null && !go ? endsAt - input.now : c?.endsAt && !go ? c.endsAt - input.now : 0;
-  const digit = go ? 'TRADE' : String(Math.max(1, Math.ceil(left / 1000)));
-  const beat = go ? since(input.now, c?.startedAt ?? input.now, M.punch + 200) : 1 - (left % 1000) / 1000;
+  const cx = cd.x + cd.w / 2,
+    cy = cd.y + cd.h / 2;
   ctx.save();
   ctx.globalAlpha *= a;
+  /* one word, centred in its ring, the label directly under it (a display face sits about 0.36 of its size below the
+     middle of its capitals) */
+  const word = go ? 'GO' : String(Math.max(1, Math.ceil(left / 1000)));
+  const t = go ? since(input.now, c?.startedAt ?? input.now, 1200) : 1 - (left % 1000) / 1000;
+  const size = (go ? 340 : 300) * (0.86 + 0.14 * easePunch(Math.min(1, t * 1.6)));
+  const colour = go ? C.volt : C.signal;
   ctx.beginPath();
-  ctx.arc(cd.x + cd.w / 2, cd.y + cd.h / 2, 300, 0, Math.PI * 2);
-  ctx.fillStyle = alpha(go ? C.volt : C.signal, 0.08);
+  ctx.arc(cx, cy, 250, 0, Math.PI * 2);
+  ctx.fillStyle = alpha(colour, 0.08);
   ctx.fill();
-  if (label)
-    text(ctx, label.toUpperCase(), cd.x + cd.w / 2, cd.y + 70, 'label', 26, C.signal, { align: 'center', max: cd.w });
-  const s = 0.8 + 0.2 * easePunch(Math.min(1, beat * 1.6));
-  ctx.translate(cd.x + cd.w / 2, cd.y + cd.h / 2);
-  ctx.scale(s, s);
-  text(ctx, digit, 0, go ? 50 : 110, 'display', go ? 150 : 320, go ? C.volt : C.paper, { align: 'center' });
+  /* a ring that opens out and fades, once per beat */
+  ctx.beginPath();
+  ctx.arc(cx, cy, 250 + 90 * easeEnter(t), 0, Math.PI * 2);
+  ctx.strokeStyle = alpha(colour, 0.55 * (1 - t));
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  text(ctx, word, cx, cy + size * 0.36, 'display', size, go ? C.volt : C.paper, { align: 'center' });
+  if (label) text(ctx, label.toUpperCase(), cx, cy + 300, 'label', 26, C.signal, { align: 'center', max: cd.w });
   ctx.restore();
 }
 

@@ -36,8 +36,9 @@ async function signed(
 
 async function setup(
   mute?: (room: string, identity: string, s: Array<'mic' | 'camera'>) => Promise<Array<'mic' | 'camera'>>,
+  extra: Record<string, string> = {},
 ) {
-  const env = { ...LK };
+  const env = { ...LK, ...extra };
   const base = livekitService(env);
   const r = await makeApp({ env, livekit: { ...base, ...(mute ? { mute } : {}) } });
   const made = (await r.call('POST', '/v1/rooms', { name: 'Video Night', size: 4 })).body;
@@ -126,4 +127,19 @@ test('the host mutes a seat; nobody else can', async () => {
   expect(r.body).toEqual({ muted: ['mic'] });
   expect(calls).toEqual([[s.room.id, 'seat:C-02', ['mic']]]);
   expect((await s.call('POST', url, {}, s.H)).status).toBe(400);
+});
+
+test('a connection that comes back inside the grace is not news; one that stays gone is', async () => {
+  const s = await setup(undefined, { ED_VIDEO_GRACE_MS: '300' });
+  await s.post(await signed('participant_joined', s.room.id, 'seat:C-02'));
+  // a page change: it leaves and is back at once
+  await s.post(await signed('participant_left', s.room.id, 'seat:C-02', { disconnectReason: 'CLIENT_INITIATED' }));
+  await s.post(await signed('participant_joined', s.room.id, 'seat:C-02'));
+  await new Promise((r) => setTimeout(r, 450));
+  expect((await s.seat()).media.state).toBe('on');
+  // it leaves and stays gone: said after the grace, not before
+  await s.post(await signed('participant_left', s.room.id, 'seat:C-02', { disconnectReason: 'CLIENT_INITIATED' }));
+  expect((await s.seat()).media.state).toBe('on');
+  await new Promise((r) => setTimeout(r, 450));
+  expect((await s.seat()).media.state).toBe('left');
 });

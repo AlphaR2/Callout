@@ -63,6 +63,9 @@ const schema = z
     ED_NO_LIMITS: flag,
     /** the bell's on-air countdown before round one, in seconds (V7: 15). Default 15, and 0 in tests (they ring now). */
     ED_BELL_COUNTDOWN_SEC: z.coerce.number().int().min(0).max(120).optional(),
+    /** How long a video connection may be gone before it counts as "left" or "dropped", in ms: a page change, a reload or a
+     *  blip that comes back inside it is not news. Default 5000, and 0 in tests (they expect the change at once). */
+    ED_VIDEO_GRACE_MS: z.coerce.number().int().min(0).max(60_000).optional(),
     /** How many proxies sit in front of the server (Render: 1). The caller's address is read past exactly that many hops. */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
 
@@ -102,10 +105,11 @@ const schema = z
       ctx.addIssue({ code: 'custom', path: ['APP_ORIGIN'], message: 'APP_ORIGIN must be https in production' });
   });
 
-export type Env = Omit<z.infer<typeof schema>, 'ED_MAIL_OUTBOX' | 'ED_BELL_COUNTDOWN_SEC'> & {
+export type Env = Omit<z.infer<typeof schema>, 'ED_MAIL_OUTBOX' | 'ED_BELL_COUNTDOWN_SEC' | 'ED_VIDEO_GRACE_MS'> & {
   ROOM_SIGNING_SECRET: string;
   ED_MAIL_OUTBOX: boolean;
   ED_BELL_COUNTDOWN_SEC: number;
+  ED_VIDEO_GRACE_MS: number;
 };
 
 const DEV_SECRET = 'dev-only-room-signing-secret-never-for-deploys-0001';
@@ -121,6 +125,7 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
     ...e,
     ROOM_SIGNING_SECRET: e.ROOM_SIGNING_SECRET ?? DEV_SECRET,
     ED_BELL_COUNTDOWN_SEC: e.ED_BELL_COUNTDOWN_SEC ?? (e.NODE_ENV === 'test' ? 0 : 15),
+    ED_VIDEO_GRACE_MS: e.ED_VIDEO_GRACE_MS ?? (e.NODE_ENV === 'test' ? 0 : 5_000),
     ED_MAIL_OUTBOX: e.ED_MAIL_OUTBOX
       ? e.ED_MAIL_OUTBOX === '1' || e.ED_MAIL_OUTBOX === 'true'
       : e.NODE_ENV === 'development',

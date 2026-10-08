@@ -25,3 +25,6 @@ coverage/
 *.pem
 npm-debug.log*
 .pnpm-debug.log*
+
+# scratch output of local walks
+.tmp/

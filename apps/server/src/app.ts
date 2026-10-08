@@ -706,6 +706,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     DUPLICATE = 2,
     REMOVED = 4,
     ROOM_GONE = [5, 10];
+  const pendingLeft = new Map<string, ReturnType<typeof setTimeout>>();
   async function videoEvent(e: LivekitEvent) {
     /* LiveKit retries a webhook it thinks failed: each event counts once */
     if (e.id) {
@@ -727,12 +728,29 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     if (e.at) lastVideoAt.set(k, e.at);
     switch (e.event) {
       case 'participant_joined':
+        /* back inside the grace: the leave never happened */
+        if (pendingLeft.has(k)) {
+          clearTimeout(pendingLeft.get(k));
+          pendingLeft.delete(k);
+          break;
+        }
         await rooms.media(room.id, code, { state: 'on' });
         break;
-      case 'participant_left':
+      case 'participant_left': {
         if (e.reason === DUPLICATE || ROOM_GONE.includes(e.reason)) return; // reconnected elsewhere, or the room closed
-        await rooms.media(room.id, code, { state: e.reason === LEFT || e.reason === REMOVED ? 'left' : 'dropped' });
+        const state = e.reason === LEFT || e.reason === REMOVED ? 'left' : 'dropped';
+        /* a connection that comes back within the grace (a page change, a reload, a blip) is not news: wait before saying so */
+        if (env.ED_VIDEO_GRACE_MS > 0) {
+          clearTimeout(pendingLeft.get(k));
+          const t = setTimeout(() => {
+            pendingLeft.delete(k);
+            void rooms.media(room.id, code, { state }).catch((err) => app.log.warn({ err: String(err) }, 'video left'));
+          }, env.ED_VIDEO_GRACE_MS);
+          t.unref?.();
+          pendingLeft.set(k, t);
+        } else await rooms.media(room.id, code, { state });
         break;
+      }
       case 'participant_connection_aborted':
         await rooms.media(room.id, code, { state: 'dropped' });
         break;
@@ -772,6 +790,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   });
 
   app.addHook('onClose', async () => {
+    for (const t of pendingLeft.values()) clearTimeout(t);
     await jobs.stop();
   });
   app.decorate('jobs', jobs);

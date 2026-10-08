@@ -44,33 +44,36 @@ function onHostVideoError(e: Error) {
   if (!benignVideoError(e)) console.warn('host video:', e.message);
 }
 
+/** The host's one video connection. It sits above every host page of the room (host-room.tsx), so moving between the
+ *  lobby and the console never disconnects it: two connections under the host's name, one closing as the other opens, was
+ *  a "left the video" and a "back" each time. The connection component is always the same one, so the pages under it are
+ *  not rebuilt when the grant arrives. */
 export function HostVideoRoom({ room, hostToken, children }: { room: Room; hostToken: string; children: ReactNode }) {
-  const grant = useRealtimeGrant(room.id, hostToken);
-  if (!grant.data) {
-    const why = grant.isLoading
+  const over = room.state === 'ended' || room.state === 'closed';
+  const grant = useRealtimeGrant(room.id, over ? null : hostToken);
+  const on = !!grant.data;
+  const why = on
+    ? null
+    : over || grant.isLoading
       ? null
       : videoNotSetUp(grant.error)
         ? 'Video is not set up on this server, so seat cameras do not show here.'
         : 'The seat cameras could not connect. Reload to try again.';
-    return (
-      <VideoCtx.Provider value={{ connected: false, why, roomId: room.id, hostToken }}>{children}</VideoCtx.Provider>
-    );
-  }
   return (
     <LiveKitRoom
-      serverUrl={grant.data.url}
-      token={grant.data.token}
-      connect
+      serverUrl={grant.data?.url}
+      token={grant.data?.token}
+      connect={on}
       video={false}
       audio={false}
       options={HOST_ROOM_OPTIONS}
       onError={onHostVideoError}
       className="contents"
     >
-      <VideoCtx.Provider value={{ connected: true, why: null, roomId: room.id, hostToken }}>
+      <VideoCtx.Provider value={{ connected: on, why, roomId: room.id, hostToken }}>
         {children}
-        <SeatMessages />
-        <RoomAudioRenderer />
+        {on && <SeatMessages />}
+        {on && <RoomAudioRenderer />}
       </VideoCtx.Provider>
     </LiveKitRoom>
   );

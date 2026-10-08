@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { CopyField } from '@/components/ui/copy-field';
 import { Modal } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
-import { HostVideoRoom, useHostVideo } from '@/components/video/seat-grid';
+import { useHostVideo } from '@/components/video/seat-grid';
 import { api, bearer, data, messageOf } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { stageInput } from '@/lib/stage-input';
@@ -38,12 +38,8 @@ import { Timeline } from './timeline';
 import './producer.css';
 
 export function Producer({ onFinished }: { onFinished(): void }) {
-  const { room, token } = useHostRoom();
-  return (
-    <HostVideoRoom room={room} hostToken={token}>
-      <Console onFinished={onFinished} />
-    </HostVideoRoom>
-  );
+  /* the video connection is the room layout's (host-room.tsx): the console only uses it */
+  return <Console onFinished={onFinished} />;
 }
 
 function Console({ onFinished }: { onFinished(): void }) {

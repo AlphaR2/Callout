@@ -10,7 +10,6 @@ import { TextAreaField, TextField } from '@/components/ui/field';
 import { Notice } from '@/components/ui/misc';
 import { Modal, Sheet } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
-import { HostVideoRoom } from '@/components/video/seat-grid';
 import { cn } from '@/lib/cn';
 import { ApiFailure, api, bearer, data, messageOf } from '@/lib/api';
 import { fieldText, formatName, timeIn, until } from '@/lib/format';
@@ -185,18 +184,16 @@ export function PassesStep() {
             Everyone who has said they are ready, with their camera and what they told you about their setup. Let them
             in, send them back with a reason, mute them or remove them. Nothing starts until you ring the bell.
           </p>
-          <HostVideoRoom room={room} hostToken={token}>
-            <SeatsSheet
-              room={room}
-              token={token}
-              rows={[]}
-              book={[]}
-              refresh={refresh}
-              openTerminal={null}
-              focus={null}
-              hidePassesLink
-            />
-          </HostVideoRoom>
+          <SeatsSheet
+            room={room}
+            token={token}
+            rows={[]}
+            book={[]}
+            refresh={refresh}
+            openTerminal={null}
+            focus={null}
+            hidePassesLink
+          />
         </div>
       ) : (
         <div role="tabpanel" id="panel-passes" aria-labelledby="tab-passes" className="flex flex-col gap-8">

@@ -219,7 +219,7 @@ Signature: ed=:<base64 signature>:
 |---|---|
 | Events, envelope, `seq`, pull, windows, folding, the realised cross-check | Built. Tested against this schema. |
 | Launch token claims (as above, 120 s, `jti`) | Built |
-| VCP 1.0 over a `MessageChannel` (`vcp.connect`, the envelope, `vcp.hello` with a fresh token on every load, `vcp.ping`, `session.replaced`) on the guest page and the test venue | **To build.** Today the guest page and the test venue use a smaller postMessage version and put the first token in the frame URL (`#launch=`). The founder's host side is in `work/v5/ed-canvas.js`. |
+| VCP 1.0 over a `MessageChannel` (`vcp.connect`, the envelope, `vcp.hello` with a fresh token on every load, `vcp.ping`, `session.replaced`) | **Built on EarnDuel's side** (`apps/web/src/lib/vcp.ts`, the guest page). The venue side is the venue's: `venues/reference` is the test venue. |
 | Realised-profit ranking on the venue leaderboard | **To build.** Today it ranks by equity. |
 | `account.assign` with `player`; the `seat.out` call | **To build.** Today `flatten` takes `{ seat }`. |
 | RFC 9421 Ed25519 signing both ways; multi-key JWKS with rotation | **To build.** Today: HMAC-SHA256 with `X-ED-Timestamp` and `X-ED-Signature`, one key. |

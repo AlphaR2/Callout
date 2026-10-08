@@ -724,3 +724,42 @@ or `MediaStreamTrackProcessor` (Firefox, Safari) falls back to the MediaRecorder
 (`stage/program.tsx`) also draws from the worker clock while the tab is hidden, so the picture does not freeze.
 New dependency: `mp4-muxer` in `apps/web` (`pnpm --filter @earnduel/web add mp4-muxer`). Not verified: the remote cameras'
 video elements may stop updating in a hidden tab (a browser decision); the picture, the sound and the clock keep going.
+
+## 8 Oct 2026: "Host left the video" when people were admitted
+
+Cause (from the host's report and the LiveKit session log: the host's connection left as CLIENT_INITIATED and joined half a
+second later): the host's lobby page (`passes-step.tsx`) and the console (`producer.tsx`) each made their own LiveKit
+connection under the same name, so going from admitting people to the console closed one just before opening the other. It
+only showed once LiveKit's webhooks started arriving, and the server reads a `host:` connection as the host's own seat, so it
+told the host "Host left the video", then "back".
+
+- **One connection for the host's area** (`host-room.tsx` now holds `HostVideoRoom`; the console and the lobby only use it):
+  moving between host pages no longer disconnects. `HostVideoRoom` always renders the same LiveKit component (it connects
+  when the grant arrives), so the pages under it are not rebuilt when it does, and it makes no grant for an ended room.
+- **A grace period** (`ED_VIDEO_GRACE_MS`, default 5 s, 0 in tests): a video connection that leaves and comes back inside it
+  (a reload, a page change, a blip) changes nothing and tells no one; one that stays gone is reported after it.
+- **No notice about yourself**: the host is no longer told "left the video", "dropped" or "back" about their own seat.
+- **Tests**: `video.test.ts` (back inside the grace is not news; gone is said after it).
+
+## 8 Oct 2026: the founder's feedback: the GO moment, the race chart, more data and fewer faces
+
+- **GO moment** (`stage/draw.ts` `bell`): one word centred in its ring ("GO", the countdown digits before it), the label
+  directly under it, an expanding ring; it airs 1.8 s, not 5 (`HOLD.bell`), and the scorebug, lower third and ticker stay off
+  it (`renderer.ts`). Before, "TRADE" filled the ring edge to edge, its label sat 300 px above, and the scorebug showed over it.
+- **Race chart** (`cards.ts`): labels are 58 px apart (a name and an amount are about 56 px) and kept inside the card. A race
+  where fewer than two traders have moved is not aired (the leaderboard airs instead).
+- **Rhythm** (`engine/caller.ts`): faces about a fifth of a round, data four fifths. A face stretch is 5 s (6 s in the last
+  part), a card 10 s, a visit two cards, then faces again. Visits: focus (the trader, where they stand), mix A (every entry on
+  the price, the P&L race), mix B (long or short, the tape), mix C (the danger board, the leaderboard), "if it ended now".
+  The cut-line, last-minute, quiet and run rules are unchanged.
+- **The trading floor** (cue `floor`, `engine/actor.ts` `floorOf`, `engine/director.ts`, `stage/cards.ts` `floorCard`): four new
+  data cards. Battle: every open trade's entry as a line on the market's candles, one colour per trader. Long or short: the
+  split of open value, and each trade. Danger board: each trader's drawdown against the loss limit. Tape: the latest fills
+  with realised profit. They go on the `cues` channel only (rule 2); a venue room or a room without prices airs the
+  leaderboard in their place. The candle chart is one helper shared with the trader window.
+- **Camera views switch** (`DirectorState.cameras`, command `cameras`, "CAMERA VIEWS" in the director's layers): off keeps
+  the program on data cards, one after another (each card is held 1.5 s past its slot, so no flash of faces). It changes only
+  what airs: nobody's video connection and no recording is touched.
+- **Cleaned**: the pre-show log nothing read; `.tmp/` ignored (`git rm --cached .tmp/t2/venue.json` still to run); the venue
+  spec's status line for VCP over a `MessageChannel` (built on our side).
+- **Tests**: `caller.test.ts` (the new rhythm, the data share, cameras off).
