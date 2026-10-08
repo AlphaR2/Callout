@@ -790,3 +790,18 @@ the path and field changes are the next build.
   (unchanged, as NectarFi's flatten does); Paper ranks by realised profit only, open shown beside it.
 - **NectarFi** (`docs/venues/nectarfi-integration.md`): decisions recorded: the API stays on Render, venue rooms show fees, and
   we adopt NectarFi's shapes everywhere (trigger strings included).
+
+## 8 Oct 2026: the traders' feedback: one-click close, 50× leverage, positions in the tabs
+
+- **Close is one click and always 100%** (`guest/desk/trade-panel.tsx`): the amount field, slider, 25/50/75/Max chips and the
+  confirm step are gone. A trade's Close closes the whole trade; "Close all" (with more than one trade) closes every trade,
+  without a "Yes / Cancel". The server still accepts a part (`frac`); nothing in the desk asks for it.
+- **Leverage cap 50×** (`PAPER_HOUSE.leverage`, `paper/engine.ts` `DEFAULTS.leverage`; was 5×), still never above a market's own
+  maximum. A new `defaultLeverage` (5×) is where the ticket's ruler starts and what an order that names no leverage gets, so
+  nothing opens at 50× by accident. At the cap a trade is liquidated on about a 1.5% move against it, before the 15% lock can
+  fire; the ticket shows the liquidation price live. Paper tests updated (cap tests now refuse 60×).
+- **Positions tab** (`desk-panels.tsx`): the open trades are the first tab, with a count (Positions · Fills · Summary · Standings
+  · Order book), each with its own Close; the separate Open trades card is gone from the ticket column.
+- **In trades and Available to trade** moved from their own card to the end of the market bar (`market-bar.tsx`); the account
+  card now shows only the near-the-limit and locked warnings.
+- **Cleaned**: 14 CSS rules of the old amount-to-close panel, the confirm and the account card.

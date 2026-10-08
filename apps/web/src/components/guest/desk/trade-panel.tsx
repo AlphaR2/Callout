@@ -121,7 +121,7 @@ export function TicketBlock({
   const [busy, setBusy] = useState(false);
 
   const cap = Math.max(1, Math.floor(Math.min(PAPER_HOUSE.leverage, market?.maxLeverage ?? PAPER_HOUSE.leverage)));
-  const lev = Math.min(levIn ?? cap, cap);
+  const lev = Math.min(levIn ?? PAPER_HOUSE.defaultLeverage, cap);
   const mid = market?.mid ?? null;
   const dir = side === 'buy' ? 1 : -1;
   const avail = account ? Math.max(0, account.available) : 0;
@@ -315,25 +315,13 @@ export function TicketBlock({
 }
 
 /* ---------------- the account ---------------- */
+/** the account's warnings (near the loss limit, locked). Its figures, In trades and Available, are in the market bar. */
 export function AccountBlock({ account }: { account: AccountState | null }) {
   if (!account) return null;
   const near = account.drawdownPct >= PAPER_HOUSE.ddLock * 100 * 0.6;
-  const total = Math.max(1, account.used + account.available);
+  if (!(near && !account.locked) && !account.locked) return null;
   return (
     <section className="dk-card dk-acct" aria-label="My account">
-      <div className="dk-ag2">
-        <div>
-          <i className="dk-lbl">In trades</i>
-          <b className="dk-num">{usd0(account.used)}</b>
-        </div>
-        <div>
-          <i className="dk-lbl">Available to trade</i>
-          <b className="dk-num up">{usd0(account.available)}</b>
-        </div>
-      </div>
-      <span className="dk-ubar" aria-hidden>
-        <b style={{ width: `${Math.min(100, Math.max(0, (account.used / total) * 100)).toFixed(1)}%` }} />
-      </span>
       {near && !account.locked && (
         <p className="dk-warn">
           Near the {Math.round(PAPER_HOUSE.ddLock * 100)}% limit · below {usd0(account.lockAt)} the seat closes flat
@@ -349,100 +337,58 @@ export function AccountBlock({ account }: { account: AccountState | null }) {
 }
 
 /* ---------------- the open trades ---------------- */
-export function TradesBlock({ account, send }: { account: AccountState | null; send: LiveHandle['send'] }) {
+/** the open trades, for the desk's Positions tab. Close is one click and always the whole trade: no amount, no percentage and
+ *  no "are you sure" (the traders' feedback, 8 Oct). Closing part of a trade is still possible on the server (`frac`), but
+ *  nothing here asks for it. */
+export function TradesList({ account, send }: { account: AccountState | null; send: LiveHandle['send'] }) {
   const trades = account?.trades ?? [];
-  const [closing, setClosing] = useState<string | null>(null);
-  const [amt, setAmt] = useState(0);
-  const [confirmAll, setConfirmAll] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  async function run(args: { trade?: string; frac?: number }, done: string) {
+  async function run(args: { trade?: string }, done: string) {
     setBusy(true);
     try {
       await send('close', args);
       toast.ok(done);
-      if (args.trade && (args.frac == null || args.frac > 0.999)) setClosing(null);
     } catch (e) {
       toast.error('Could not close', e instanceof Error ? e.message : undefined);
     } finally {
       setBusy(false);
-      setConfirmAll(false);
     }
   }
 
+  if (trades.length === 0)
+    return (
+      <p className="dk-empty">
+        <b>No open positions</b>
+        <span>Place an order and it shows here, with its own Close.</span>
+      </p>
+    );
   return (
-    <section className="dk-card dk-trades" aria-label="Open trades">
+    <div className="dk-trades">
       <div className="dk-row">
-        <b style={{ font: '600 13px var(--ed-font-body)' }}>Open trades ({trades.length})</b>
-        {trades.length > 1 &&
-          (confirmAll ? (
-            <span className="dk-confirm">
-              Close {trades.length} trades?
-              <button type="button" className="dk-yes" disabled={busy} onClick={() => run({}, 'Closing every trade')}>
-                Yes
-              </button>
-              <button type="button" onClick={() => setConfirmAll(false)}>
-                Cancel
-              </button>
-            </span>
-          ) : (
-            <button type="button" className="dk-link" onClick={() => setConfirmAll(true)}>
-              Close all
-            </button>
-          ))}
-      </div>
-      <div className="dk-tl">
-        {trades.length === 0 ? (
-          <p className="dk-empty">
-            <b>No open trades</b>
-            <span>Place an order above.</span>
-          </p>
-        ) : (
-          trades.map((x) => (
-            <TradeRow
-              key={x.id}
-              x={x}
-              open={closing === x.id}
-              amt={Math.min(amt, x.value)}
-              busy={busy}
-              onToggle={() => {
-                setClosing(closing === x.id ? null : x.id);
-                setAmt(x.value);
-              }}
-              onAmt={setAmt}
-              onClose={(fr, what) => run({ trade: x.id, ...(fr < 0.999 ? { frac: fr } : {}) }, what)}
-            />
-          ))
+        <b style={{ font: '600 13px var(--ed-font-body)' }}>
+          {trades.length} open · <span className={tone(account!.open)}>{signedMoney(account!.open)}</span>{' '}
+          <span className="dk-lbl">counts when you close</span>
+        </b>
+        {trades.length > 1 && (
+          <button type="button" className="dk-link" disabled={busy} onClick={() => run({}, 'Closing every trade')}>
+            Close all
+          </button>
         )}
       </div>
-    </section>
+      <div className="dk-tl">
+        {trades.map((x) => (
+          <TradeRow key={x.id} x={x} busy={busy} onClose={() => run({ trade: x.id }, `Closing ${x.sym}`)} />
+        ))}
+      </div>
+    </div>
   );
 }
 
-function TradeRow({
-  x,
-  open,
-  amt,
-  busy,
-  onToggle,
-  onAmt,
-  onClose,
-}: {
-  x: Trade;
-  open: boolean;
-  amt: number;
-  busy: boolean;
-  onToggle(): void;
-  onAmt(n: number): void;
-  onClose(frac: number, done: string): void;
-}) {
-  const fr = x.value > 0 ? Math.min(1, amt / x.value) : 0;
-  const all = fr > 0.999;
-  /* what closing this much would realise: its share of the open profit or loss */
-  const net = x.pnl * fr;
+function TradeRow({ x, busy, onClose }: { x: Trade; busy: boolean; onClose(): void }) {
   const pct = x.margin ? x.pnl / x.margin : 0;
   return (
-    <div className={cn('dk-trow', open && 'open')}>
+    <div className="dk-trow">
       <div className="dk-trh">
         <span className="dk-tid">
           <b>{x.sym}</b>
@@ -458,8 +404,14 @@ function TradeRow({
         <span className="dk-num dk-tmk">
           {price(x.entry)} → {price(x.mark)}
         </span>
-        <button type="button" className="dk-cbtn" aria-expanded={open} onClick={onToggle}>
-          {open ? 'Cancel' : 'Close'}
+        <button
+          type="button"
+          className="dk-cbtn"
+          disabled={busy}
+          aria-label={`Close ${x.sym} ${x.side}: the whole trade, ${signedMoney(x.pnl)}`}
+          onClick={onClose}
+        >
+          Close
         </button>
         <span className="dk-num dk-tbits">
           {[
@@ -471,46 +423,6 @@ function TradeRow({
             .join(' · ')}
         </span>
       </div>
-      {open && (
-        <div className="dk-closer">
-          <div className="dk-row">
-            <i className="dk-lbl">Amount to close</i>
-            <MoneyField
-              className="dk-amt"
-              label="Amount to close in dollars"
-              value={amt}
-              show={usd0(amt)}
-              onCommit={(n) => onAmt(Math.min(x.value, Math.max(0, n)))}
-            />
-          </div>
-          <Thin value={fr} onChange={(p) => onAmt(x.value * p)} label="Amount to close slider" />
-          <div className="dk-pre">
-            {[0.25, 0.5, 0.75, 1].map((f) => (
-              <button
-                key={f}
-                type="button"
-                className="dk-chip"
-                aria-pressed={Math.abs(f - fr) < 0.002}
-                onClick={() => onAmt(x.value * f)}
-              >
-                {f === 1 ? 'Max' : `${f * 100}%`}
-              </button>
-            ))}
-          </div>
-          <span className="dk-res dk-num">
-            Realises <b className={tone(net)}>{signedMoney(net)}</b> ·{' '}
-            {all ? 'the trade fully closes' : `keeps ${usd0(x.value - amt)} open`} · frees {usd0(x.margin * fr)} margin
-          </span>
-          <button
-            type="button"
-            className="dk-cgo"
-            disabled={busy || amt < 1}
-            onClick={() => onClose(fr, all ? `Closing ${x.sym}` : `Closing ${usd0(amt)} of ${x.sym}`)}
-          >
-            {all ? `Close whole trade · ${signedMoney(net)}` : `Close ${usd0(amt)} · ${signedMoney(net)}`}
-          </button>
-        </div>
-      )}
     </div>
   );
 }

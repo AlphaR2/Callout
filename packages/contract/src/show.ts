@@ -137,7 +137,9 @@ export const PAPER_HOUSE = {
   /** paper USD per seat */
   startBalance: 10_000,
   /** the leverage cap (never above the market's own maximum) */
-  leverage: 5,
+  leverage: 50,
+  /** where the ticket's leverage starts, and what an order that names none gets */
+  defaultLeverage: 5,
   /** isolated margin: a trade is liquidated when its loss reaches its margin less this share of its value (V7 R303) */
   maintMargin: 0.005,
   /** a 15% fall from the account's peak, open trades included, locks the seat */

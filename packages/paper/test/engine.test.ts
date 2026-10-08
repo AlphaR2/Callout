@@ -233,6 +233,8 @@ describe('trades', () => {
     const { E } = setup();
     const snap = JSON.parse(JSON.stringify(E.snapshot()));
     snap.v = 1;
+    /* a snapshot from that time was written by a 5× room: its trades keep that leverage, not today's 50× cap */
+    snap.cfg.leverage = 5;
     delete snap.tradeN;
     snap.accounts[0].positions = {
       SOL: { sym: 'SOL', qty: -3, avg: 100, realized: 0, stop: 102, tp: null },
@@ -267,9 +269,9 @@ describe('refusals', () => {
     expect(r).toMatchObject({ ok: false, code: 'depth_cap' });
   });
 
-  test('leverage is capped by the room (5×) and by the market', async () => {
+  test('leverage is capped by the room (50×) and by the market; an order that names none opens at 5×', async () => {
     const { E } = setup();
-    const r = await E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', usd: 2000, leverage: 10 });
+    const r = await E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', usd: 2000, leverage: 60 });
     expect(r).toMatchObject({ ok: false, code: 'leverage' });
     E.ingest({ kind: 'book', sym: 'SOL', ...book(100, 1000) });
     const big = await E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', usd: 50_100 });
@@ -303,7 +305,7 @@ describe('refusals', () => {
     expect(E.accountView('C-02')!.trades[0]).toMatchObject({ lev: 2 });
     expect(E.accountView('C-02')!.used).toBeCloseTo(5_000, -1);
     expect(E.accountView('C-03')!.used).toBeCloseTo(2_500, -1);
-    expect(await E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', usd: 1_000, leverage: 6 })).toMatchObject({
+    expect(await E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', usd: 1_000, leverage: 60 })).toMatchObject({
       code: 'leverage',
     });
     /* at 2× the account can carry 20,000 in all: 10,000 is used, so a further 12,000 does not fit */

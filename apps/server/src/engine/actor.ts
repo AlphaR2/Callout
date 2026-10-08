@@ -14,6 +14,7 @@ import {
   type DirectorState,
   HOST_COMMANDS,
   LIVE_CHANNELS,
+  PAPER_HOUSE,
   type LiveAck,
   type LiveChannel,
   type Heat,
@@ -122,7 +123,7 @@ const WAITING_ACCOUNT = (seat: string, start: number, state: 'waiting' | 'closed
   lockAt: Math.round(start * 0.85 * 100) / 100,
   locked: false,
   lockWhy: null,
-  leverage: 5,
+  leverage: PAPER_HOUSE.leverage,
   trading: { state, why },
   positions: [],
   used: 0,
@@ -330,7 +331,11 @@ export class RoomActor {
     const v = this.engine?.marketView(sym, now, candles);
     if (!v) return null;
     const { name: _n, maxLeverage, ...rest } = v;
-    return { ...rest, venue: 'phoenix', maxLeverage: Number.isFinite(maxLeverage) ? maxLeverage : 5 };
+    return {
+      ...rest,
+      venue: 'phoenix',
+      maxLeverage: Number.isFinite(maxLeverage) ? maxLeverage : PAPER_HOUSE.leverage,
+    };
   }
   /** a seat's terminal for the programme's window: the chart of the market it trades, its open trades, last fills and
    *  risk. Goes out only as a `terminal` cue, on the host and stage channel (AGENTS.md rule 2). */

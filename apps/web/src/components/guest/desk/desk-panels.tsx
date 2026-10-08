@@ -6,6 +6,8 @@ import type { AccountState, MarketState, StandingsState } from '@earnduel/contra
 import { StandingsBoard } from '@/components/show/standings-board';
 import { cn } from '@/lib/cn';
 import { price, signedMoney } from '@/lib/format';
+import type { LiveHandle } from '@/lib/live';
+import { TradesList } from './trade-panel';
 
 const tone = (n: number) => (n > 0.004 ? 'text-long' : n < -0.004 ? 'text-short' : 'text-paper');
 
@@ -14,18 +16,23 @@ export function DeskTabs({
   market,
   standings,
   seat,
+  send,
 }: {
   account: AccountState | null;
   market: MarketState | null;
   standings: StandingsState | null;
   seat: string | null;
+  send: LiveHandle['send'];
 }) {
   const tab =
     'h-10 border-b-2 border-transparent px-1 text-[14px] font-semibold text-ink-500 data-[state=active]:border-paper data-[state=active]:text-paper hover:text-paper';
   return (
-    <Tabs.Root defaultValue="fills" className="flex flex-col rounded-card border border-ink-700 bg-ink-900">
+    <Tabs.Root defaultValue="positions" className="flex flex-col rounded-card border border-ink-700 bg-ink-900">
       <div className="flex items-center justify-between gap-3 border-b border-ink-700 px-4">
         <Tabs.List aria-label="Your trades and the board" className="flex gap-5 overflow-x-auto">
+          <Tabs.Trigger value="positions" className={tab}>
+            Positions{account?.trades.length ? ` (${account.trades.length})` : ''}
+          </Tabs.Trigger>
           <Tabs.Trigger value="fills" className={tab}>
             Fills
           </Tabs.Trigger>
@@ -40,6 +47,9 @@ export function DeskTabs({
           </Tabs.Trigger>
         </Tabs.List>
       </div>
+      <Tabs.Content value="positions" className="px-4 py-3">
+        <TradesList account={account} send={send} />
+      </Tabs.Content>
       <Tabs.Content value="summary" className="px-4 py-3">
         <TradeSummary account={account} />
       </Tabs.Content>

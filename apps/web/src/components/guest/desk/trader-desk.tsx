@@ -22,7 +22,7 @@ import { DeskTabs } from './desk-panels';
 import { ChartToolbar, foldCandles, MarketBar, TIMEFRAMES, type TimeframeId } from './market-bar';
 import { PriceChart } from './price-chart';
 import { ClosingCountdown, ResultModal } from './round-timer';
-import { AccountBlock, BoutBlock, TicketBlock, TradesBlock } from './trade-panel';
+import { AccountBlock, BoutBlock, TicketBlock } from './trade-panel';
 
 type DeskTab = 'terminal' | 'show' | 'activity' | 'seat';
 
@@ -135,7 +135,7 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
   const connecting = live.status === 'closed' || (live.status !== 'open' && !live.account);
   const terminal = isPaper ? (
     <div className="dk min-w-0 gap-4">
-      <MarketBar markets={markets} market={market} onPick={setSym} paper={isPaper} />
+      <MarketBar markets={markets} market={market} onPick={setSym} paper={isPaper} account={live.account} />
       <ChartToolbar tf={tf} onTf={setTf} last={candles.at(-1) ?? null} />
       <div className="h-[340px] overflow-hidden rounded-card border border-ink-700 bg-ink-950 lg:h-[420px]">
         {market ? (
@@ -144,7 +144,7 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
           <Skeleton className="size-full rounded-none" />
         )}
       </div>
-      <DeskTabs account={live.account} market={market} standings={live.standings} seat={seat} />
+      <DeskTabs account={live.account} market={market} standings={live.standings} seat={seat} send={send} />
     </div>
   ) : v.room.play === 'canvas' ? (
     <VenueFrame v={v} token={token} live={live} />
@@ -175,7 +175,6 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
             send={send}
           />
           <AccountBlock account={live.account} />
-          <TradesBlock account={live.account} send={send} />
         </>
       )}
     </div>

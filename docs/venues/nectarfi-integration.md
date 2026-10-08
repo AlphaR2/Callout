@@ -227,6 +227,19 @@ addEventListener('message', (e) => {
 - The VCP 1.0 spec and the event schema (this folder), and test vectors for the signatures (we generate them with the reference
   venue once §4.A is built).
 
+### 7a. Addresses, as checked on 8 Oct 2026 (read-only requests to their public hosts)
+
+| What | Address | Seen |
+|---|---|---|
+| Web app (where `/link` and `/earnduel` will live) | `https://arena.nectarfi.finance` | Next.js behind Cloudflare. `/` answers; **`/link` and `/earnduel` are 404** (not built yet). |
+| API | `https://arena-api.nectarfi.finance` | `GET /health` answers `ok`. `GET /arena/v1/oauth/authorize` answers 400 `invalid_request` (the route is live). `GET /arena/v1/.well-known/arena-jwks.json` answers 403 (partner networks only, as they said). `/arena/v1/venues/earnduel/launch` answers 404 to a GET: confirm that the partner routes are mounted (`partner_enabled`, configured partner) before we test. |
+| Headers on every web page today | | `frame-ancestors 'none'` and `X-Frame-Options: DENY` everywhere, and a script CSP with a nonce and `strict-dynamic`. `/earnduel` needs its own header (§5). `connect-src` already lists the API host, so the widget's calls to it are allowed. No COOP seen (good for the popup). |
+
+What this means for us: our registry entry takes `VENUE_NECTARFI_URL=https://arena-api.nectarfi.finance` (the control API),
+`VENUE_NECTARFI_PUBLIC_URL=https://arena.nectarfi.finance` (the widget's host) and the widget path `/earnduel` (the default).
+**Do not set these on Render yet**: setting them flips the venue to "ready" in our registry, and our side still signs with HMAC
+and links without OAuth, so a real guest could start a link that cannot finish. They are set when Phase 1 (§8) is done.
+
 ## 8. The revised checklist
 
 **Phase 0: agree (before any code)**

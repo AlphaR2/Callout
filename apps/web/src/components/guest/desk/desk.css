@@ -451,29 +451,14 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
-.dk-ag2 {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-}
 .dk-sum3 {
   border-top: 1px dashed var(--ed-ink-800);
   padding-top: 8px;
 }
 .dk-sum3 div,
-.dk-ag2 div {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
 .dk-sum3 b {
   font: 700 13px var(--ed-font-mono);
   font-variant-numeric: tabular-nums;
-}
-.dk-ag2 b {
-  font: 700 18px var(--ed-font-mono);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 .dk-tstate {
   font: 500 10.5px var(--ed-font-mono);
@@ -490,19 +475,6 @@
 .dk-acct {
   display: grid;
   gap: 8px;
-}
-.dk-ubar {
-  display: block;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--ed-ink-800);
-  overflow: hidden;
-}
-.dk-ubar b {
-  display: block;
-  height: 100%;
-  background: var(--ed-event-amber);
-  transition: width 0.3s;
 }
 .dk-warn {
   margin: 0;
@@ -541,9 +513,6 @@
   padding: 8px 10px;
   display: grid;
   gap: 8px;
-}
-.dk-trow.open {
-  border-color: var(--ed-ink-700);
 }
 .dk-trh {
   display: flex;
@@ -604,33 +573,6 @@
 .dk-cbtn:hover {
   border-color: var(--ed-paper);
 }
-.dk-closer {
-  border-top: 1px dashed var(--ed-ink-800);
-  padding-top: 8px;
-  display: grid;
-  gap: 8px;
-}
-.dk-res {
-  font: 500 11px var(--ed-font-mono);
-  color: var(--ed-ink-500);
-}
-.dk-res b {
-  font-weight: 700;
-}
-.dk-cgo {
-  appearance: none;
-  cursor: pointer;
-  border: 0;
-  border-radius: var(--ed-radius-chip, 8px);
-  padding: 8px 14px;
-  font: 700 12px var(--ed-font-mono);
-  background: var(--ed-paper);
-  color: var(--ed-ink-950);
-}
-.dk-cgo:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
 .dk-link {
   appearance: none;
   cursor: pointer;
@@ -644,30 +586,32 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.dk-confirm {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font: 500 12px var(--ed-font-mono);
-  color: var(--ed-ink-300);
-}
-.dk-confirm button {
-  appearance: none;
-  cursor: pointer;
-  border-radius: 8px;
-  padding: 4px 10px;
-  font: 700 12px var(--ed-font-mono);
-  border: 1px solid var(--ed-ink-700);
-  background: transparent;
-  color: var(--ed-paper);
-}
-.dk-confirm .dk-yes {
-  background: var(--ed-market-short);
-  border-color: var(--ed-market-short);
-  color: var(--ed-ink-950);
-}
 
 /* the market bar and the chart toolbar */
+/* the account's figures at the end of the market bar */
+.dk-acctbar {
+  display: flex;
+  gap: 18px;
+  margin-left: auto;
+}
+.dk-acctbar > span {
+  display: grid;
+  gap: 1px;
+  text-align: right;
+}
+.dk-acctbar .dk-lbl {
+  font: 500 10px var(--ed-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ed-ink-500);
+}
+.dk-acctbar .dk-num {
+  font: 700 14px var(--ed-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.dk-acctbar .up {
+  color: var(--ed-market-long);
+}
 .dk-bar {
   display: flex;
   align-items: center;

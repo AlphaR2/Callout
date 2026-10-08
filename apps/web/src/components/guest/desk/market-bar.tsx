@@ -3,8 +3,8 @@
 // session change, where the prices come from (and why a market is paused), then the timeframe chips and the OHLC line
 // of the candle under the cursor's row (the last one).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Candle, MarketState } from '@earnduel/contract';
-import { pct, price } from '@/lib/format';
+import type { AccountState, Candle, MarketState } from '@earnduel/contract';
+import { money, pct, price } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import './desk.css';
 
@@ -46,11 +46,14 @@ export function MarketBar({
   market,
   onPick,
   paper,
+  account,
 }: {
   markets: MarketState[];
   market: MarketState | null;
   onPick(sym: string): void;
   paper: boolean;
+  /** the seat's own account: its In trades and Available figures sit at the end of the bar */
+  account?: AccountState | null;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -89,6 +92,18 @@ export function MarketBar({
         </span>
       )}
       {market?.why && market.status !== 'live' && <span className="dk-why">{market.why}</span>}
+      {account && (
+        <span className="dk-acctbar" aria-label="My account">
+          <span>
+            <i className="dk-lbl">In trades</i>
+            <b className="dk-num">{money(account.used).replace(/\.00$/, '')}</b>
+          </span>
+          <span>
+            <i className="dk-lbl">Available to trade</i>
+            <b className="dk-num up">{money(account.available).replace(/\.00$/, '')}</b>
+          </span>
+        </span>
+      )}
       {open && (
         <div className="dk-pick" role="dialog" aria-label="Choose a market">
           <div className="dk-pick-h">

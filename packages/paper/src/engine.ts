@@ -4,7 +4,7 @@
 //     book when it is due, walking the levels (R208);
 //   · one order may take at most 25% of the visible side (the depth cap);
 //   · the taker fee is the market's own (Phoenix: 3.5 bps unless the market says otherwise);
-//   · leverage is the room's cap (5× by default), never above the market's own maximum;
+//   · leverage is the room's cap (50×), never above the market's own maximum; an order that names none opens at 5×;
 //   · a 15% drawdown from the peak, counting open trades, locks the seat and closes it flat (R110);
 //   · the rank is realised profit after fees (R424); open P&L is shown and never ranks;
 //   · every event is simulated (the `sim` stamp, R210): nothing here is ever counted as real money.
@@ -19,8 +19,10 @@ import { type Book, depth, hash64, type Level, midOf, num, round, side as normSi
 export interface PaperConfig {
   /** paper USD per seat */
   startBalance: number;
-  /** the room's leverage cap (fixed 5× in v1: the 15% lock always fires before a 5× liquidation) */
+  /** the room's leverage cap (50×: a trade at the cap is liquidated on a 1.5% move against it, long before the 15% lock) */
   leverage: number;
+  /** the leverage of an order that does not name one */
+  defaultLeverage: number;
   /** drawdown from the peak that locks a seat */
   ddLock: number;
   /** a market order fills this long after it arrives */
@@ -54,7 +56,8 @@ export interface PaperConfig {
 
 export const DEFAULTS: Readonly<PaperConfig> = Object.freeze({
   startBalance: 10000,
-  leverage: 5,
+  leverage: 50,
+  defaultLeverage: 5,
   ddLock: 0.15,
   latencyMs: 250,
   depthShare: 0.25,
@@ -547,7 +550,7 @@ export function createPaper(opts: PaperOptions) {
   function maxOrder(seat: string, sym: string, lev?: number): number {
     const a = accounts.get(seat);
     if (!a) return 0;
-    const x = Math.max(1, Math.min(lev ?? levCap(sym), levCap(sym)));
+    const x = Math.max(1, Math.min(lev ?? Math.min(cfg.defaultLeverage, levCap(sym)), levCap(sym)));
     return Math.max(0, available(a) - reserved(seat)) / (1 / x + bpsOf(sym) / 1e4);
   }
 
@@ -619,7 +622,7 @@ export function createPaper(opts: PaperOptions) {
       need = 0;
     if (!reduce) {
       const capX = levCap(sym);
-      lev = req.leverage != null ? req.leverage : capX;
+      lev = req.leverage != null ? req.leverage : Math.min(cfg.defaultLeverage, capX);
       if (!(lev >= 1)) return no('leverage', 'The leverage must be at least 1×');
       if (lev > capX + 1e-9) return no('leverage', `At most ${capX}× on ${sym}`);
       const value = qty * mp;
