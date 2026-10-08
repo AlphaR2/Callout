@@ -248,18 +248,25 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
       <main id="main" className="flex flex-1 flex-col gap-4 p-3 pb-28 md:p-4 md:pb-28">
         {tab === 'terminal' && (
           <>
-            <div className="hidden gap-4 md:grid md:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_400px_300px]">
-              {terminal}
-              <div className="flex flex-col gap-4">
-                {showCol}
-                <div className="xl:hidden">{rail}</div>
-              </div>
-              <div className="hidden xl:block">{rail}</div>
-            </div>
-            <div className="flex flex-col gap-4 md:hidden">
-              {showCol}
-              {terminal}
-            </div>
+            {isPaper ? (
+              <>
+                <div className="hidden gap-4 md:grid md:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_400px_300px]">
+                  {terminal}
+                  <div className="flex flex-col gap-4">
+                    {showCol}
+                    <div className="xl:hidden">{rail}</div>
+                  </div>
+                  <div className="hidden xl:block">{rail}</div>
+                </div>
+                <div className="flex flex-col gap-4 md:hidden">
+                  {showCol}
+                  {terminal}
+                </div>
+              </>
+            ) : (
+              /* a venue's own screen gets the whole width: the timer, the standing and the camera sit on the Seat tab */
+              terminal
+            )}
           </>
         )}
         {tab === 'show' && (
@@ -284,7 +291,12 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
             <ActivityPanel v={v} live={live} />
           </div>
         )}
-        {tab === 'seat' && <div className="mx-auto flex w-full max-w-xl flex-col gap-4">{rail}</div>}
+        {tab === 'seat' && (
+          <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+            {!isPaper && showCol}
+            {rail}
+          </div>
+        )}
       </main>
       <nav
         aria-label="Desk"

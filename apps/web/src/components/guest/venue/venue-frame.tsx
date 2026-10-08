@@ -137,7 +137,7 @@ export function VenueFrame({ v, token, live }: { v: InviteView; token: string; l
     );
 
   return (
-    <div className="relative min-h-[520px] overflow-hidden rounded-card border border-ink-700 bg-ink-950 lg:min-h-[640px]">
+    <div className="relative min-h-[520px] overflow-hidden rounded-card border border-ink-700 bg-ink-950 lg:min-h-[calc(100dvh-13rem)]">
       <iframe
         ref={frame}
         src={url}

@@ -855,3 +855,10 @@ side configures, every key and secret, the story step by step, and how to keep i
   pings, shows the token, clock, trading state, account, standings and announcements, and can send intent, refresh, fault and
   "opened elsewhere"). The harness page runs the same iframe attributes and VCP host as the desk against it. It is also the
   reference for NectarFi's team.
+
+## NectarFi screen gets the whole desk (8 Oct 2026)
+- A venue room's Terminal tab now shows only the venue's own screen at full width (and taller on large screens). The bout
+  timer, the standing and the camera moved to the Seat tab; the Show tab keeps the timer and the board.
+  Files: `apps/web/src/components/guest/desk/trader-desk.tsx`, `apps/web/src/components/guest/venue/venue-frame.tsx`.
+- Found in the sandbox: NectarFi's widget calls `/arena/v1/competition/*` with an `authorization` header, which their CORS
+  (`build_cors`) does not allow, so every preflight returns 400. Their side to fix; nothing changed here.
