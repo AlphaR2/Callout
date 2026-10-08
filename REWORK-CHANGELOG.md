@@ -805,3 +805,53 @@ the path and field changes are the next build.
 - **In trades and Available to trade** moved from their own card to the end of the market bar (`market-bar.tsx`); the account
   card now shows only the near-the-limit and locked warnings.
 - **Cleaned**: 14 CSS rules of the old amount-to-close panel, the confirm and the account card.
+
+## 8 Oct 2026: corrections after reading NectarFi's backend source
+
+Read `mobile-server/src/arena` (branch `emmanuel`). Two things in the earlier alignment were wrong, because their audit's prose
+paraphrased their code: the contest body is `startBalance` and `roundMin` on the wire (the Rust fields are snake_case but serde
+renames them to camelCase), and the `position.closed.trigger` words are exactly ours (`player, stop, take_profit, liquidation,
+flatten, seat_out`). Neither needs a change on our side; the doc and `vcp-1.0.md` are corrected. Also found: their signature label
+is `sig1`, the content digest is covered only when there is a body, the signed target address is built from their
+`ARENA_PUBLIC_BASE_URL`, the client assertion's audience is their token endpoint, and our one key serves launch tokens, client
+assertions and control calls (so a second key is optional). `docs/venues/nectarfi-integration.md` gained section 10 (what each
+side configures, every key and secret, the story step by step, and how to keep it running).
+
+## 8 Oct 2026: NectarFi on our side (VCP 1.0 as their arena is built)
+
+- **Signing** (`lib/httpsig.ts`): RFC 9421 with Ed25519 in their exact shape (label `sig1`, covered `@method`, `@target-uri` and,
+  with a body, `content-digest`; a hex nonce; `alg="ed25519"`). Our one key (`EARNDUEL_SIGNING_KEYS`, first key) signs launch tokens,
+  the client assertion and every control call, so it needs no second key. `launch.ts` exposes `signer` and `assertion`.
+- **Control calls** (`integrations/venues.ts` `call`): on `<api>/arena/v1/venues/earnduel/…`, signed, with an `Idempotency-Key`; the
+  contest body stays `startBalance`/`roundMin`; the seat account carries `player`; `seat.out` is its own call (`seatOut`), sent
+  when a seat leaves a live show and when it crosses the 15% drawdown (measured from the account's peak equity, once).
+- **Their events**: checked against their key set (fetched from `VENUE_NECTARFI_JWKS_URL`, kept 10 min, refetched once in 30 s on an
+  unknown key id) at the address they signed for (`ED_PUBLIC_API_URL` + `/v1/venues/nectarfi/events`), with the 5-minute clock rule
+  and a nonce seen once. The test venue keeps its HMAC.
+- **Linking**: `POST /v1/invites/:token/venue/link/start` (the address of their `/link` page with our client id, the exact
+  redirect address, a state tied to the pass, a PKCE S256 challenge) and `POST /v1/venues/:venue/link` (the code and state:
+  the code is traded at `/arena/v1/oauth/token` with an EdDSA client assertion, then the seat's account is made for that
+  player). Web: the pass opens the popup inside the click and waits (it also asks again every 2 s), and `/link/<venue>`
+  hands the code to the server, tells the pass and closes.
+- **Venue room screens**: rules say market orders, at most three positions, ranked after the venue's fees; the host board says
+  "after fees"; the venue board ranks by realised profit and no longer breaks a tie by equity; a seat that is out sorts last and
+  shows as locked in the standings. Every room's rules now say the show is streamed and that trades and risk may be on air; the
+  "a tie goes to the higher account value" line is gone (open P&L never breaks a tie).
+- **Settings**: `VENUE_NECTARFI_CLIENT_ID`, `_JWKS_URL`, `_AUTHORIZE_URL`, `_REDIRECT_URI`, `_MARKETS` and `ED_PUBLIC_API_URL`
+  (see `apps/server/.env.example`). NectarFi shows as ready to hosts only when all of them are set.
+- **Tests**: `httpsig.test.ts` (the format, built again by hand), `venue.test.ts` (a stand-in NectarFi that checks our signatures
+  and assertion independently: the popup link, the signed account, the launch token, signed events accepted and replayed,
+  changed, unsigned, unknown-key and old ones refused, and `seat.out` once at the drawdown).
+
+## 8 Oct 2026: EarnDuel's side of the venue iframe, finished and testable without NectarFi
+
+- **The desk's frame** (`guest/venue/venue-frame.tsx`): it now connects even if the frame loaded before the host existed or the host
+  was made again (the old code connected only on a `load` event it could miss, and was rebuilt whenever the invite object was
+  fetched again); it sends everything VCP 1.0 asks of the host: `overlay.zones` (one full zone: nothing of ours covers their
+  page), `account.update` (this seat's realised profit, open P&L, rank, fills, out, from the board), `focus` (on air), and
+  `announce` (the bell, and being put out), besides the clock, trading state and standings it already sent.
+- **A stand-in venue page and a dev page** (`/dev/vcp-widget` and `/dev/vcp`, 404 in production): the stand-in does what NectarFi's
+  `/earnduel` has to do (accepts `vcp.connect` only from EarnDuel's origin, answers `vcp.hello` with `vcp.ready` at once, answers
+  pings, shows the token, clock, trading state, account, standings and announcements, and can send intent, refresh, fault and
+  "opened elsewhere"). The harness page runs the same iframe attributes and VCP host as the desk against it. It is also the
+  reference for NectarFi's team.

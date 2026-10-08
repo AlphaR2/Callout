@@ -9,11 +9,15 @@
 //             out-of-window fills refused, folded into one state per room
 //   board     ranked by realised profit after fees; open P&L shown, never ranked; a fold that disagrees with the venue's
 //             own snapshot holds that seat's score
-// Ported from server/lib/venues.js (tag v7-final). M6 moves signing to RFC 9421 (Ed25519) per VCP 1.0.
-import { createHmac, timingSafeEqual } from 'node:crypto';
-import type { Pass, Room } from '@earnduel/contract';
+// Ported from server/lib/venues.js (tag v7-final). A partner venue (NectarFi) speaks VCP 1.0 the way its arena is built:
+// every call we make is signed (RFC 9421, Ed25519, lib/httpsig.ts) with an Idempotency-Key, every event it sends is checked
+// against its published keys, and a player links their account once through an OAuth popup (PKCE, a client assertion signed
+// with our key) before their seat's account is made. The test venue keeps its simpler HMAC and session start.
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual, type KeyObject } from 'node:crypto';
+import { PAPER_HOUSE, type Pass, type Room } from '@earnduel/contract';
 import type { Store } from '../db/store';
 import { ApiError } from '../lib/errors';
+import { publicKeyOf, signRequest, verifyRequest, type HttpSigner } from '../lib/httpsig';
 import type { LaunchService } from '../lib/launch';
 import type { RoomService } from '../services/rooms';
 
@@ -28,6 +32,13 @@ export interface VenueSettings {
   VENUE_NECTARFI_PUBLIC_URL?: string | undefined;
   VENUE_NECTARFI_WIDGET_PATH?: string | undefined;
   VENUE_NECTARFI_SECRET?: string | undefined;
+  VENUE_NECTARFI_CLIENT_ID?: string | undefined;
+  VENUE_NECTARFI_JWKS_URL?: string | undefined;
+  VENUE_NECTARFI_AUTHORIZE_URL?: string | undefined;
+  VENUE_NECTARFI_REDIRECT_URI?: string | undefined;
+  VENUE_NECTARFI_MARKETS?: string | undefined;
+  /** this server's own public address: what a venue's signed events are checked against */
+  ED_PUBLIC_API_URL?: string | undefined;
   ED_ALLOW_UNSIGNED_VENUES?: boolean | undefined;
 }
 
@@ -45,7 +56,11 @@ interface VenueDef {
   apiBase: string;
   publicBase: string;
   widgetPath: string;
-  signing: 'hmac' | 'none';
+  signing: 'hmac' | 'none' | 'ed25519';
+  /** where the venue's control API lives under its base address */
+  apiPath: string;
+  /** a partner that links players with OAuth (NectarFi) */
+  oauth?: { clientId: string; jwksUrl: string; authorizeUrl: string; redirectUri: string };
   launch: 'session' | 'token';
   secret: string;
   secretEnv: string;
@@ -58,6 +73,22 @@ interface VenueDef {
 export function venueRegistry(env: VenueSettings): Record<string, VenueDef> {
   const prod = env.NODE_ENV === 'production';
   const refReady = !!env.VENUE_REFERENCE_URL || !prod;
+  const nOauth =
+    env.VENUE_NECTARFI_CLIENT_ID &&
+    env.VENUE_NECTARFI_JWKS_URL &&
+    env.VENUE_NECTARFI_AUTHORIZE_URL &&
+    env.VENUE_NECTARFI_REDIRECT_URI
+      ? {
+          clientId: env.VENUE_NECTARFI_CLIENT_ID,
+          jwksUrl: env.VENUE_NECTARFI_JWKS_URL,
+          authorizeUrl: env.VENUE_NECTARFI_AUTHORIZE_URL,
+          redirectUri: env.VENUE_NECTARFI_REDIRECT_URI,
+        }
+      : null;
+  const nMarkets = (env.VENUE_NECTARFI_MARKETS ?? '')
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean);
   return {
     reference: {
       id: 'reference',
@@ -74,6 +105,7 @@ export function venueRegistry(env: VenueSettings): Record<string, VenueDef> {
       apiBase: env.VENUE_REFERENCE_URL ?? 'http://localhost:4175',
       publicBase: env.VENUE_REFERENCE_PUBLIC_URL ?? 'http://127.0.0.1:4175',
       widgetPath: '/widget',
+      apiPath: '/api/earnduel/v1',
       signing: env.VENUE_REFERENCE_SECRET ? 'hmac' : 'none',
       launch: 'session',
       secret: env.VENUE_REFERENCE_SECRET ?? '',
@@ -96,16 +128,19 @@ export function venueRegistry(env: VenueSettings): Record<string, VenueDef> {
       blurb: 'A crypto and banking app. Players trade inside NectarFi’s own screen with their own account.',
       funds: 'set by NectarFi',
       fundsLine: 'Paper or real funds: NectarFi decides and says so',
-      markets: [],
+      markets: nMarkets,
       startBalance: 10000,
       apiBase: env.VENUE_NECTARFI_URL ?? '',
       publicBase: env.VENUE_NECTARFI_PUBLIC_URL ?? '',
       widgetPath: env.VENUE_NECTARFI_WIDGET_PATH ?? '/earnduel',
-      signing: 'hmac',
+      apiPath: '/arena/v1/venues/earnduel',
+      signing: 'ed25519',
+      ...(nOauth ? { oauth: nOauth } : {}),
       launch: 'token',
-      secret: env.VENUE_NECTARFI_SECRET ?? '',
-      secretEnv: 'VENUE_NECTARFI_SECRET',
-      status: env.VENUE_NECTARFI_URL && env.VENUE_NECTARFI_PUBLIC_URL ? 'ready' : 'awaiting',
+      secret: '',
+      secretEnv: 'EARNDUEL_SIGNING_KEYS',
+      status:
+        env.VENUE_NECTARFI_URL && env.VENUE_NECTARFI_PUBLIC_URL && nOauth && nMarkets.length ? 'ready' : 'awaiting',
       note: 'Waiting for NectarFi’s widget address, keys and sandbox.',
       brand: { color: '#F4C542', letter: 'N' },
       eligibility: 'Set by NectarFi (light verification)',
@@ -149,6 +184,9 @@ interface Account {
   foldRealized: number;
   realized?: number;
   fees?: number;
+  /** the highest equity seen (the 15% drawdown is measured from it) and whether the seat has been put out */
+  peak?: number;
+  out?: boolean;
   widget?: string;
   linkedAt?: number;
   updatedAt?: number;
@@ -162,6 +200,8 @@ interface VenueState {
   trading: { state: TradingState; at: number; reason?: string };
   windows: Array<{ from: number; to: number | null }>;
   accounts: Record<string, Account>;
+  /** link attempts in flight: the OAuth state, the pass it is for, the PKCE verifier */
+  links?: Record<string, { pass: string; verifier: string; at: number }>;
   pending: Record<string, VenueEvent[]>;
   audit: Array<{ at: number; note: string }>;
   counts: { applied: number; duplicates: number; gaps: number; outside: number; pulled: number };
@@ -196,6 +236,7 @@ export function venueService(
   fetchImpl: typeof fetch,
   store: Store,
   clock: () => number = Date.now,
+  deps: { signer?: HttpSigner; launch?: LaunchService } = {},
 ) {
   const REG = venueRegistry(env);
   const prod = env.NODE_ENV === 'production';
@@ -208,11 +249,20 @@ export function venueService(
       t = setTimeout(() => ctl.abort(), 6000);
     try {
       const qs = method === 'GET' && body ? '?' + new URLSearchParams(body as Record<string, string>) : '';
-      const r = await fetchImpl(v.apiBase.replace(/\/$/, '') + '/api/earnduel/v1' + path + qs, {
+      const target = v.apiBase.replace(/\/$/, '') + v.apiPath + path + qs;
+      const payload = method === 'GET' ? undefined : JSON.stringify(body ?? {});
+      /* a partner's server takes only signed calls: the method, the full address and the body's digest, a time and a nonce,
+         with an Idempotency-Key so a repeat of one command does the work once */
+      let signed: Record<string, string> = {};
+      if (v.signing === 'ed25519') {
+        if (!deps.signer) throw err(503, 'venue_not_ready', 'EarnDuel has no signing key to call ' + v.name + ' with');
+        signed = { ...signRequest(deps.signer, method, target, payload, clock()), 'idempotency-key': randomUUID() };
+      }
+      const r = await fetchImpl(target, {
         method,
         signal: ctl.signal,
-        headers: { 'content-type': 'application/json' },
-        ...(method === 'GET' ? {} : { body: JSON.stringify(body ?? {}) }),
+        headers: { 'content-type': 'application/json', ...signed },
+        ...(payload !== undefined ? { body: payload } : {}),
       });
       let b: Record<string, unknown> = {};
       try {
@@ -263,6 +313,8 @@ export function venueService(
       venue: v.id,
       paper: v.paper,
       launch: v.launch === 'token',
+      /** the guest links with a popup on the venue's own site (NectarFi) instead of a button on ours */
+      oauth: !!v.oauth,
       name: v.name,
       funds: v.funds,
       fundsLine: v.fundsLine,
@@ -276,13 +328,20 @@ export function venueService(
     };
   }
 
-  /** a guest's account: made by the venue, then reported back as events */
-  async function link(room: Room, pass: Pass) {
+  /** a guest's account: made by the venue, then reported back as events. A partner that links with OAuth makes it only for a
+   *  player who has linked (`player` is their anonymous id from the link); the test venue makes it on a button. */
+  async function link(room: Room, pass: Pass, player?: string) {
     const v = need(room);
     if (v.status !== 'ready') throw err(409, 'venue_not_ready', v.name + ' is not ready yet');
+    if (v.oauth && !player)
+      throw err(409, 'use_popup', 'link your ' + v.name + ' account from the pass: it opens in a popup');
     const st = await load(room);
     if (!st.registered) await register(room, st);
-    const r = await call(v, 'POST', '/contests/' + room.id + '/accounts', { seat: pass.seat, handle: pass.name });
+    const r = await call(v, 'POST', '/contests/' + room.id + '/accounts', {
+      seat: pass.seat,
+      handle: pass.name,
+      ...(player ? { player } : {}),
+    });
     if (r.status >= 400)
       throw err(502, 'venue_refused', String(r.body.message ?? 'the venue could not make your account'));
     const b = r.body as { account: string; startBalance?: number; widget?: string; session?: string };
@@ -305,6 +364,7 @@ export function venueService(
       pass: pass.id,
       seat: pass.seat,
       handle: pass.name,
+      ...(player ? { player } : {}),
       status: 'funded',
       start,
       widget: b.widget ?? (v.launch === 'token' ? v.widgetPath + '?mode=player' : '/widget?s=' + b.session),
@@ -312,6 +372,94 @@ export function venueService(
     });
     await save(room, st);
     return view(room, a);
+  }
+
+  /* ---------------- linking: the OAuth popup (a partner like NectarFi) ---------------- */
+  const LINK_TTL_MS = 10 * 60_000;
+  /** Where the guest's popup goes: the venue's own /link page, with our client id, our exact redirect address, a state only we can
+   *  match back to this pass, and a PKCE challenge (the verifier stays here). */
+  async function linkStart(room: Room, pass: Pass) {
+    const v = need(room);
+    if (!v.oauth) throw err(400, 'no_oauth', v.name + ' does not link with a popup');
+    if (v.status !== 'ready') throw err(409, 'venue_not_ready', v.name + ' is not ready yet');
+    const st = await load(room);
+    const now = clock();
+    const links = Object.fromEntries(Object.entries(st.links ?? {}).filter(([, l]) => now - l.at < LINK_TTL_MS));
+    const verifier = randomBytes(32).toString('base64url');
+    const state = room.id + '.' + randomBytes(24).toString('base64url');
+    links[state] = { pass: pass.id, verifier, at: now };
+    st.links = links;
+    await save(room, st);
+    const url = new URL(v.oauth.authorizeUrl);
+    url.search = new URLSearchParams({
+      response_type: 'code',
+      client_id: v.oauth.clientId,
+      redirect_uri: v.oauth.redirectUri,
+      state,
+      code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+      code_challenge_method: 'S256',
+      scope: 'vcp.link',
+    }).toString();
+    return { url: url.toString() };
+  }
+
+  /** The popup came back with a code. Trade it, server to server, for the player's anonymous id (we prove who we are with a
+   *  client assertion signed with our key), then make their seat's account. The state is single use and tied to the pass. */
+  async function linkComplete(rooms: RoomService, venueId: string, state: string, code: string) {
+    const v = get(venueId);
+    if (!v?.oauth) throw err(404, 'no_venue', 'no such venue');
+    if (!deps.launch) throw err(503, 'venue_not_ready', 'EarnDuel has no signing key to link with');
+    const roomId = state.split('.')[0] ?? '';
+    let room: Room;
+    try {
+      room = await rooms.get(roomId);
+    } catch {
+      throw err(400, 'bad_state', 'this link attempt is not valid any more: start again from your pass');
+    }
+    if (of(room)?.id !== v.id)
+      throw err(400, 'bad_state', 'this link attempt is not valid any more: start again from your pass');
+    const st = await load(room);
+    const rec = st.links?.[state];
+    if (!rec || clock() - rec.at > LINK_TTL_MS)
+      throw err(400, 'bad_state', 'this link attempt is not valid any more: start again from your pass');
+    delete st.links![state]; // single use, whatever happens next
+    await save(room, st);
+    const pass = room.passes.find((p) => p.id === rec.pass);
+    if (!pass || pass.status === 'revoked' || pass.left) throw err(409, 'gone', 'this pass is no longer in the room');
+    const endpoint = v.apiBase.replace(/\/$/, '') + '/arena/v1/oauth/token';
+    const body = {
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: v.oauth.redirectUri,
+      code_verifier: rec.verifier,
+      client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
+      client_assertion: await deps.launch.assertion({ clientId: v.oauth.clientId, aud: endpoint }),
+    };
+    let r: { status: number; json(): Promise<unknown> };
+    try {
+      r = await fetchImpl(endpoint, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(8000),
+      });
+    } catch {
+      throw err(502, 'venue_unreachable', v.name + ' did not answer');
+    }
+    const out = (await r.json().catch(() => ({}))) as { account_id?: unknown };
+    if (r.status >= 400 || typeof out.account_id !== 'string' || !out.account_id)
+      throw err(502, 'venue_refused', v.name + ' did not accept the link: start again from your pass');
+    await link(room, pass, out.account_id.slice(0, 64));
+    return { status: 'funded' as const };
+  }
+
+  /** a seat is out (the 15% drawdown, it left): the venue closes its positions and refuses further orders */
+  async function seatOut(room: Room, seat: string, reason: 'drawdown' | 'left' | 'cut') {
+    const v = of(room);
+    if (!v) return null;
+    if (v.signing === 'ed25519')
+      return (await call(v, 'POST', '/contests/' + room.id + '/seats/' + seat + '/out', { reason })).body;
+    return flatten(room, seat);
   }
 
   async function forPass(room: Room, pass: Pass, parentOrigin: string) {
@@ -396,7 +544,72 @@ export function venueService(
 
   /* ---------------- events: the venue → EarnDuel ---------------- */
   /** 'hmac': the signature over "<timestamp>.<raw body>" with the venue's shared secret, ±5 minutes. Unsigned only off production. */
-  function authenticate(v: VenueDef, headers: Record<string, unknown>, raw: string): 'signed' | 'unsigned' {
+  /** a partner's published keys (fetched from its JWKS, kept ten minutes, refetched once in 30 s when a key id is unknown) */
+  const theirKeys = new Map<string, { at: number; keys: Map<string, KeyObject> }>();
+  async function theirKey(v: VenueDef, kid: string): Promise<KeyObject | null> {
+    const url = v.oauth?.jwksUrl;
+    if (!url) return null;
+    const c = theirKeys.get(v.id);
+    const fresh = !!c && clock() - c.at < 10 * 60_000;
+    if (c && fresh && c.keys.has(kid)) return c.keys.get(kid)!;
+    if (c && fresh && clock() - c.at < 30_000) return null;
+    try {
+      const r = await fetchImpl(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(6000) });
+      if (r.status !== 200) return c?.keys.get(kid) ?? null;
+      const j = (await r.json()) as { keys?: Array<Record<string, unknown>> };
+      const keys = new Map<string, KeyObject>();
+      for (const k of j.keys ?? []) {
+        const pk = publicKeyOf(k);
+        if (pk && typeof k.kid === 'string') keys.set(k.kid, pk);
+      }
+      theirKeys.set(v.id, { at: clock(), keys });
+      return keys.get(kid) ?? null;
+    } catch {
+      return c?.keys.get(kid) ?? null;
+    }
+  }
+  /** nonces seen in the last quarter hour (a request is refused if its nonce comes twice) */
+  const nonces = new Map<string, number>();
+  async function authenticateSigned(v: VenueDef, headers: Record<string, unknown>, raw: string) {
+    if (!v.oauth?.jwksUrl || !env.ED_PUBLIC_API_URL)
+      throw err(
+        503,
+        'venue_not_configured',
+        v.name + ' is not set up here: its key set and this server’s public address are needed',
+      );
+    const input = String(headers['signature-input'] ?? ''),
+      sig = String(headers['signature'] ?? '');
+    if (!input || !sig) throw err(401, 'bad_signature', 'a partner’s events must be signed (RFC 9421)');
+    const target = env.ED_PUBLIC_API_URL.replace(/\/$/, '') + '/v1/venues/' + v.id + '/events';
+    const r = await verifyRequest({
+      method: 'POST',
+      targetUri: target,
+      body: raw,
+      digestHeader: String(headers['content-digest'] ?? '') || null,
+      signatureInput: input,
+      signature: sig,
+      nowMs: clock(),
+      keyFor: (kid) => theirKey(v, kid),
+    });
+    if (!r.ok)
+      throw err(
+        401,
+        r.reason === 'stale' ? 'stale_signature' : 'bad_signature',
+        'the signature was refused: ' + r.reason,
+      );
+    const now = clock();
+    for (const [k, until] of nonces) if (until < now) nonces.delete(k);
+    const nk = v.id + ':' + r.nonce;
+    if (nonces.has(nk)) throw err(401, 'bad_signature', 'the signature was refused: replayed');
+    nonces.set(nk, now + 15 * 60_000);
+    return 'signed' as const;
+  }
+  async function authenticate(
+    v: VenueDef,
+    headers: Record<string, unknown>,
+    raw: string,
+  ): Promise<'signed' | 'unsigned'> {
+    if (v.signing === 'ed25519') return authenticateSigned(v, headers, raw);
     const sig = String(headers['x-ed-signature'] ?? ''),
       ts = String(headers['x-ed-timestamp'] ?? '');
     if (v.signing === 'hmac' && !v.secret)
@@ -429,6 +642,8 @@ export function venueService(
     applied: number;
     ignored: number;
     fills: Array<{ seat?: string; market: unknown; side: unknown; qty: unknown; price: unknown }>;
+    /** seats that crossed the drawdown limit in this batch */
+    outs: string[];
   }
   function apply(room: Room, st: VenueState, e: VenueEvent, ctx: Ctx) {
     const a = (st.accounts[e.account] ??= {
@@ -497,6 +712,18 @@ export function venueService(
         a.fees = Number(d.fees) || 0;
         a.realized = Number(d.realized) || 0;
         a.updatedAt = e.ts;
+        /* the 15% drawdown, on equity including open P&L, from the account's peak: a partner's seat past it is put out */
+        a.peak = Math.max(a.peak ?? a.start, a.equity);
+        if (
+          of(room)?.signing === 'ed25519' &&
+          !a.out &&
+          a.seat &&
+          a.peak > 0 &&
+          a.equity <= a.peak * (1 - PAPER_HOUSE.ddLock)
+        ) {
+          a.out = true;
+          ctx.outs.push(a.seat);
+        }
         /* our fold of fills against the venue's own books; a disagreement holds this seat's score, not the show */
         const diff = Math.abs((Number(d.realized) || 0) - a.foldRealized);
         a.mismatch =
@@ -526,7 +753,7 @@ export function venueService(
   ) {
     const v = get(venueId);
     if (!v) throw err(404, 'no_venue', 'no such venue');
-    const how = authenticate(v, headers, raw);
+    const how = await authenticate(v, headers, raw);
     const b = (body ?? {}) as { events?: unknown; type?: unknown };
     const list0 = Array.isArray(b.events) ? b.events : b.type ? [b] : [];
     const events = (list0 as VenueEvent[]).filter(
@@ -549,7 +776,7 @@ export function venueService(
         continue;
       }
       const st = await load(room),
-        ctx: Ctx = { applied: 0, ignored: 0, fills: [] };
+        ctx: Ctx = { applied: 0, ignored: 0, fills: [], outs: [] };
       list.sort((x, y) =>
         x.account === y.account ? x.seq - y.seq : String(x.account).localeCompare(String(y.account)),
       );
@@ -602,6 +829,17 @@ export function venueService(
       }
       st.updatedAt = clock();
       await save(room, st);
+      for (const seat of ctx.outs) {
+        try {
+          await seatOut(room, seat, 'drawdown');
+        } catch (e) {
+          st.audit.unshift({
+            at: clock(),
+            note: seat + ' crossed the drawdown limit but the venue did not take seat.out: ' + (e as Error).message,
+          });
+          await save(room, st);
+        }
+      }
       for (const f of ctx.fills.slice(0, 20)) {
         try {
           await rooms.appendVenue(room.id, 'venue.fill', f);
@@ -642,11 +880,12 @@ export function venueService(
         fills: a.fills,
         closed: a.closed,
         held: !!a.mismatch,
+        out: !!a.out,
         mismatch: a.mismatch ?? null,
         updatedAt: a.updatedAt ?? null,
         rank: 0,
       }));
-    rows.sort((x, y) => y.net - x.net || y.equity - x.equity); // realised profit; equity only breaks a tie
+    rows.sort((x, y) => Number(x.out) - Number(y.out) || y.net - x.net || x.account.localeCompare(y.account)); // realised profit ranks; open P&L never breaks a tie; a seat that is out is last
     rows.forEach((r, i) => (r.rank = i + 1));
     return {
       venue: pub(v),
@@ -668,6 +907,9 @@ export function venueService(
     get,
     of,
     link,
+    linkStart,
+    linkComplete,
+    seatOut,
     forPass,
     launchFor,
     linked,

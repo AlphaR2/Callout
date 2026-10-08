@@ -1,7 +1,15 @@
 // Venues on the server: a guest's account, the trading window, and the events a venue sends back (plain for the local test
 // venue, HMAC-signed for a partner), in order, once, with gaps pulled and out-of-window fills refused; launch tokens.
 // Runs against the real reference venue, in process. (Ported from venue.test.mjs and launch.test.mjs at tag v7-final.)
-import { createHmac, createPublicKey, verify } from 'node:crypto';
+import {
+  createHash,
+  createHmac,
+  createPublicKey,
+  generateKeyPairSync,
+  randomBytes,
+  sign as edSign,
+  verify,
+} from 'node:crypto';
 import { createVenue } from '@earnduel/venue-reference/server.mjs';
 import { expect, test } from 'vitest';
 import { launchService } from '../src/lib/launch';
@@ -302,23 +310,114 @@ test('the venue board ranks by realised profit; open P&L is reported separately 
   expect(Math.abs(ada.ret - Math.round((ada.net / ada.start) * 10000) / 100)).toBeLessThan(0.011);
 });
 
-test('a partner that starts from a launch token: link, then a token for this seat; refused before linking; the JWKS is public', async () => {
-  const sent: Array<[string, string]> = [];
-  const fakeVenue = (async (url: string, init: RequestInit) => {
-    const u = new URL(url).pathname;
-    sent.push([String(init.method), u]);
-    if (u.endsWith('/accounts'))
-      return { status: 200, json: async () => ({ account: 'nacc_1', status: 'funded', startBalance: 5000 }) };
+/* ---------- NectarFi: the arena as it is built (RFC 9421 both ways, OAuth link with PKCE, launch tokens) ---------- */
+const N_API = 'https://arena-api.n.test';
+const N_ENV = {
+  VENUE_NECTARFI_URL: N_API,
+  VENUE_NECTARFI_PUBLIC_URL: 'https://arena.n.test',
+  VENUE_NECTARFI_CLIENT_ID: 'earnduel-client',
+  VENUE_NECTARFI_JWKS_URL: N_API + '/arena/v1/.well-known/arena-jwks.json',
+  VENUE_NECTARFI_AUTHORIZE_URL: 'https://arena.n.test/link',
+  VENUE_NECTARFI_REDIRECT_URI: 'https://earnduel.superteam.ng/link/nectarfi',
+  VENUE_NECTARFI_MARKETS: 'SOL-PERP,BTC-PERP',
+  ED_PUBLIC_API_URL: 'https://api.earnduel.test',
+};
+const EVENTS_URL = N_ENV.ED_PUBLIC_API_URL + '/v1/venues/nectarfi/events';
+
+/** a stand-in for NectarFi's arena: it checks what we send the way their code does, by hand, and signs its events the same way */
+async function nectar() {
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+  const theirJwk = { ...(publicKey.export({ format: 'jwk' }) as object), kid: 'nfi_k1', use: 'sig', alg: 'EdDSA' };
+  const got: Array<{ method: string; path: string; query: string; body: any; idem: string | null }> = [];
+  const state: { ours: any[]; challenge: string; refused: string[]; exchanged: any[] } = {
+    ours: [],
+    challenge: '',
+    refused: [],
+    exchanged: [],
+  };
+  const ourKey = () => createPublicKey({ key: state.ours[0], format: 'jwk' });
+  const fetchImpl = (async (url: string, init: RequestInit = {}) => {
+    const u = new URL(url);
+    const method = String(init.method ?? 'GET');
+    const headers = (init.headers ?? {}) as Record<string, string>;
+    if (url === N_ENV.VENUE_NECTARFI_JWKS_URL) return { status: 200, json: async () => ({ keys: [theirJwk] }) };
+    if (u.pathname === '/arena/v1/oauth/token') {
+      const b = JSON.parse(String(init.body));
+      state.exchanged.push(b);
+      /* the client assertion: an EdDSA JWT with iss = sub = our client id, aud = this endpoint, a jti, signed with a key of ours */
+      const [h, p, sg] = String(b.client_assertion).split('.');
+      const head = JSON.parse(Buffer.from(h!, 'base64url').toString()),
+        c = JSON.parse(Buffer.from(p!, 'base64url').toString());
+      const good =
+        head.alg === 'EdDSA' &&
+        head.kid === state.ours[0].kid &&
+        verify(null, Buffer.from(h + '.' + p), ourKey(), Buffer.from(sg!, 'base64url')) &&
+        c.iss === 'earnduel-client' &&
+        c.sub === 'earnduel-client' &&
+        c.aud === N_API + '/arena/v1/oauth/token' &&
+        !!c.jti &&
+        c.exp - c.iat <= 300 &&
+        b.grant_type === 'authorization_code' &&
+        b.client_assertion_type === 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer' &&
+        b.redirect_uri === N_ENV.VENUE_NECTARFI_REDIRECT_URI &&
+        createHash('sha256').update(b.code_verifier).digest('base64url') === state.challenge &&
+        Object.keys(b).sort().join() ===
+          'client_assertion,client_assertion_type,code,code_verifier,grant_type,redirect_uri';
+      if (!good) return { status: 400, json: async () => ({ error: 'invalid_client' }) };
+      return { status: 200, json: async () => ({ account_id: 'player_anon_1', handle: 'tunde', eligibility: 'ok' }) };
+    }
+    /* contest control: signed by us (RFC 9421, Ed25519), with an Idempotency-Key */
+    const input = headers['signature-input'] ?? '',
+      sig = headers['signature'] ?? '';
+    const m = /^sig1=(\((.*?)\);created=(\d+);nonce="([0-9a-f]{16,})";keyid="([^"]+)";alg="ed25519")$/.exec(input);
+    const body = init.body ? String(init.body) : '';
+    let ok = !!m && m[5] === state.ours[0].kid && Math.abs(Date.now() / 1000 - Number(m[3])) < 300;
+    if (ok) {
+      const digest = `sha-256=:${createHash('sha256').update(body).digest('base64')}:`;
+      const covered = m![2]!.includes('content-digest');
+      ok = body ? covered && headers['content-digest'] === digest : !covered;
+      const base =
+        `"@method": ${method}\n"@target-uri": ${url}\n` +
+        (covered ? `"content-digest": ${digest}\n` : '') +
+        `"@signature-params": ${m![1]}`;
+      ok = ok && verify(null, Buffer.from(base), ourKey(), Buffer.from(/^sig1=:(.+):$/.exec(sig)?.[1] ?? '', 'base64'));
+    }
+    if (!ok) {
+      state.refused.push(method + ' ' + u.pathname);
+      return { status: 401, json: async () => ({ error: 'unauthorized' }) };
+    }
+    got.push({
+      method,
+      path: u.pathname,
+      query: u.search,
+      body: body ? JSON.parse(body) : null,
+      idem: headers['idempotency-key'] ?? null,
+    });
+    if (u.pathname.endsWith('/accounts'))
+      return { status: 200, json: async () => ({ account: 'nacc_1', startBalance: 5000 }) };
     return { status: 200, json: async () => ({ ok: true }) };
   }) as unknown as typeof fetch;
-  const { call } = await makeApp({
-    env: {
-      VENUE_NECTARFI_URL: 'http://n.test',
-      VENUE_NECTARFI_PUBLIC_URL: 'https://widget.n.test',
-      VENUE_NECTARFI_SECRET: 's3cret-s3cret-s3cret-s3cret',
-    },
-    fetch: fakeVenue,
-  });
+  /** an event from NectarFi, signed the documented way, by hand */
+  const sign = (body: string, over: { kid?: string; nonce?: string; created?: number } = {}) => {
+    const created = over.created ?? Math.floor(Date.now() / 1000),
+      nonce = over.nonce ?? randomBytes(16).toString('hex');
+    const digest = `sha-256=:${createHash('sha256').update(body).digest('base64')}:`;
+    const params = `("@method" "@target-uri" "content-digest");created=${created};nonce="${nonce}";keyid="${over.kid ?? 'nfi_k1'}";alg="ed25519"`;
+    const base = `"@method": POST\n"@target-uri": ${EVENTS_URL}\n"content-digest": ${digest}\n"@signature-params": ${params}`;
+    return {
+      'content-type': 'application/json',
+      'content-digest': digest,
+      'signature-input': `sig1=${params}`,
+      signature: `sig1=:${edSign(null, Buffer.from(base), privateKey).toString('base64')}:`,
+    };
+  };
+  return { fetchImpl, got, state, sign };
+}
+
+test('NectarFi: link with a popup (OAuth, PKCE, our signed assertion), then a signed seat account for that player, then a launch token', async () => {
+  const n = await nectar();
+  const { call, app } = await makeApp({ env: N_ENV, fetch: n.fetchImpl });
+  n.state.ours = (await call('GET', '/v1/launch/jwks.json')).body.keys;
   const mk = await call('POST', '/v1/rooms', { name: 'N Night', play: 'canvas', size: 2, drum: { venue: 'nectarfi' } });
   expect(mk.status, JSON.stringify(mk.body)).toBe(201);
   const room = mk.body.room,
@@ -326,27 +425,55 @@ test('a partner that starts from a launch token: link, then a token for this sea
   const inv = (await call('POST', `/v1/rooms/${room.id}/invites`, { name: 'Tunde' }, H)).body.pass;
   await call('POST', `/v1/invites/${inv.token}/accept`);
   await call('POST', `/v1/invites/${inv.token}/join`);
+
+  /* the pass: NectarFi links in a popup, not with our old button; nothing launches before it */
+  expect((await call('POST', `/v1/invites/${inv.token}/venue/link`, {})).body.error.code).toBe('use_popup');
   expect((await call('POST', `/v1/invites/${inv.token}/venue/launch`, {})).body.error.code).toBe('venue_not_linked');
-  const l = await call('POST', `/v1/invites/${inv.token}/venue/link`, {}, null, { origin: 'https://app.example' });
-  expect(l.status, JSON.stringify(l.body)).toBe(200);
-  expect([l.body.venue.launch, l.body.venue.start]).toEqual([true, 5000]);
-  expect(l.body.venue.url, 'no token in the URL: it travels in the fragment, minted separately').toBe(
-    'https://widget.n.test/earnduel?mode=player&p=https%3A%2F%2Fapp.example',
-  );
-  const t = (await call('POST', `/v1/invites/${inv.token}/venue/launch`, {})).body;
-  const jwks = await call('GET', '/v1/launch/jwks.json');
-  expect(jwks.headers['cache-control']).toMatch(/max-age=300/);
-  const [h, p, s] = t.token.split('.');
+  const start = await call('POST', `/v1/invites/${inv.token}/venue/link/start`, {});
+  expect(start.status, JSON.stringify(start.body)).toBe(200);
+  const au = new URL(start.body.url);
+  expect(au.origin + au.pathname).toBe('https://arena.n.test/link');
+  const q = Object.fromEntries(au.searchParams);
+  expect([q.response_type, q.client_id, q.redirect_uri, q.code_challenge_method, q.scope]).toEqual([
+    'code',
+    'earnduel-client',
+    'https://earnduel.superteam.ng/link/nectarfi',
+    'S256',
+    'vcp.link',
+  ]);
+  expect(q.state!.startsWith(room.id + '.')).toBe(true);
+  n.state.challenge = q.code_challenge!;
+
+  /* the popup is back with a code: a wrong state does nothing, the right one makes the account, once */
   expect(
-    verify(
-      null,
-      Buffer.from(h + '.' + p),
-      createPublicKey({ key: jwks.body.keys[0], format: 'jwk' }),
-      Buffer.from(s, 'base64url'),
-    ),
-    'verifies with the JWKS',
-  ).toBe(true);
-  const c = JSON.parse(Buffer.from(p, 'base64url').toString());
+    (await call('POST', '/v1/venues/nectarfi/link', { code: 'c0de', state: room.id + '.nope-nope-nope' })).body.error
+      .code,
+  ).toBe('bad_state');
+  const done = await call('POST', '/v1/venues/nectarfi/link', { code: 'c0de', state: q.state });
+  expect(done.status, JSON.stringify(done.body)).toBe(200);
+  expect(done.body.status).toBe('funded');
+  expect(
+    (await call('POST', '/v1/venues/nectarfi/link', { code: 'c0de', state: q.state })).body.error.code,
+    'a state works once',
+  ).toBe('bad_state');
+  expect(n.state.exchanged).toHaveLength(1);
+  expect(n.state.refused, 'every call we made verified').toEqual([]);
+
+  /* what we sent them, signed, on their paths, with their field names */
+  const put = n.got.find((x) => x.method === 'PUT' && x.path === `/arena/v1/venues/earnduel/contests/${room.id}`)!;
+  expect(put.body).toMatchObject({ name: 'N Night', startBalance: 10000, markets: ['SOL-PERP', 'BTC-PERP'] });
+  expect(typeof put.body.roundMin).toBe('number');
+  const acc = n.got.find((x) => x.path === `/arena/v1/venues/earnduel/contests/${room.id}/accounts`)!;
+  expect(acc.body, 'the player is the anonymous id from the link').toEqual({
+    seat: 'C-02',
+    handle: 'Tunde',
+    player: 'player_anon_1',
+  });
+  expect(n.got.every((x) => /^[0-9a-f-]{36}$/.test(x.idem ?? ''))).toBe(true);
+
+  /* the pass now has its account; the launch token is for that account */
+  const t = (await call('POST', `/v1/invites/${inv.token}/venue/launch`, {})).body;
+  const c = JSON.parse(Buffer.from(t.token.split('.')[1], 'base64url').toString());
   expect([c.aud, c.sub, c.contest, c.seat, c.mode, c.iss]).toEqual([
     'nectarfi',
     'nacc_1',
@@ -355,15 +482,82 @@ test('a partner that starts from a launch token: link, then a token for this sea
     'player',
     'earnduel',
   ]);
-  expect(c.jti, 'every token is single-use: a fresh jti').toBeTruthy();
+  expect(c.exp - c.iat).toBeLessThanOrEqual(300);
+  const pass = (await call('GET', `/v1/invites/${inv.token}`)).body;
+  expect([pass.venue.oauth, pass.venue.status, pass.venue.account]).toEqual([true, 'funded', 'nacc_1']);
+  void app;
+});
+
+test('NectarFi: its events are checked against its published keys; replays, changes, strangers and old ones are refused; the 15% drawdown puts a seat out', async () => {
+  const n = await nectar();
+  const { call, app } = await makeApp({ env: N_ENV, fetch: n.fetchImpl });
+  n.state.ours = (await call('GET', '/v1/launch/jwks.json')).body.keys;
+  const mk = await call('POST', '/v1/rooms', { name: 'N Night', play: 'canvas', size: 2, drum: { venue: 'nectarfi' } });
+  const room = mk.body.room,
+    H = mk.body.hostToken;
+  const inv = (await call('POST', `/v1/rooms/${room.id}/invites`, { name: 'Tunde' }, H)).body.pass;
+  await call('POST', `/v1/invites/${inv.token}/accept`);
+  await call('POST', `/v1/invites/${inv.token}/join`);
+  const au = new URL((await call('POST', `/v1/invites/${inv.token}/venue/link/start`, {})).body.url);
+  n.state.challenge = au.searchParams.get('code_challenge')!;
+  await call('POST', '/v1/venues/nectarfi/link', { code: 'c0de', state: au.searchParams.get('state') });
+
+  const ev = (seq: number, type: string, data: object) =>
+    JSON.stringify({
+      id: 'evt_' + seq,
+      type,
+      account: 'nacc_1',
+      contest: room.id,
+      seat: 'C-02',
+      handle: 'Tunde',
+      seq,
+      ts: Date.now(),
+      data,
+    });
+  const post = (body: string, headers: Record<string, string>) =>
+    app.inject({ method: 'POST', url: '/v1/venues/nectarfi/events', payload: body, headers });
+  const snap = (equity: number) => ({
+    start: 5000,
+    equity,
+    balance: equity,
+    unrealized: 0,
+    margin: 0,
+    realized: 0,
+    fees: 0,
+  });
+
+  const b1 = ev(1, 'account.funded', { start: 5000, currency: 'USD', kind: 'paper', player: 'player_anon_1' });
+  const ok = await post(b1, n.sign(b1));
+  expect(ok.statusCode, ok.body).toBe(202);
+  const hdr = n.sign(b1);
+  expect((await post(b1, hdr)).statusCode, 'a repeat of a request with a new nonce is just a duplicate event').toBe(
+    202,
+  );
+  expect((await post(b1, hdr)).statusCode, 'the same nonce twice').toBe(401);
+  expect((await post(b1 + ' ', n.sign(b1))).statusCode, 'a changed body').toBe(401);
+  expect((await post(b1, { 'content-type': 'application/json' })).statusCode, 'unsigned').toBe(401);
+  expect((await post(b1, n.sign(b1, { kid: 'someone_else' }))).statusCode, 'a key that is not in their key set').toBe(
+    401,
+  );
   expect(
-    sent.some((x) => x[0] === 'PUT' && x[1].endsWith('/contests/' + room.id)) &&
-      sent.some((x) => x[1].endsWith('/accounts')),
-  ).toBe(true);
-  expect(
-    (await call('POST', '/v1/venues/nectarfi/events', { events: [] })).status,
-    'a partner’s events must be signed',
+    (await post(b1, n.sign(b1, { created: Math.floor(Date.now() / 1000) - 900 }))).statusCode,
+    'a request from 15 minutes ago',
   ).toBe(401);
+
+  /* the drawdown: 5000 → 4000 is 20% from the peak: the seat goes out, once, with the reason */
+  const b2 = ev(2, 'balance.snapshot', snap(5000));
+  expect((await post(b2, n.sign(b2))).statusCode).toBe(202);
+  const b3 = ev(3, 'balance.snapshot', snap(4000));
+  expect((await post(b3, n.sign(b3))).statusCode).toBe(202);
+  const b4 = ev(4, 'balance.snapshot', snap(3900));
+  expect((await post(b4, n.sign(b4))).statusCode).toBe(202);
+  const outs = n.got.filter((x) => x.path.endsWith('/seats/C-02/out'));
+  expect(outs, 'seat.out is sent once').toHaveLength(1);
+  expect(outs[0]!.method).toBe('POST');
+  expect(outs[0]!.body).toEqual({ reason: 'drawdown' });
+  expect(n.state.refused).toEqual([]);
+  const board = (await call('GET', `/v1/rooms/${room.id}/venue`, undefined, H)).body.board;
+  expect(board.rows[0]).toMatchObject({ seat: 'C-02', out: true });
 });
 
 test('a launch token verifies against the published keys, for its audience only, and expires; keys rotate', async () => {

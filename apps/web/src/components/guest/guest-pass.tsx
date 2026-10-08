@@ -435,7 +435,27 @@ function Over({ v }: { v: InviteView }) {
 
 function VenueStep({ v, token, refetch }: { v: InviteView; token: string; refetch(): void }) {
   const [busy, setBusy] = useState(false);
+  /* a partner that links in a popup on its own site (NectarFi): the popup is open and we wait for the account */
+  const [waiting, setWaiting] = useState(false);
   const venue = v.venue!;
+
+  /* the account is made by our server when the popup comes back; ask for the pass again while it is open (the callback
+     page also tells this page, but a popup that lost its link back to us still gets here) */
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(refetch, 2_000);
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin === window.location.origin && (e.data as { type?: string } | null)?.type === 'earnduel.link')
+        refetch();
+    };
+    window.addEventListener('message', onMsg);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('message', onMsg);
+    };
+  }, [waiting, refetch]);
+
+  /* the old way, for the test venue: a button makes the account */
   async function link() {
     setBusy(true);
     try {
@@ -448,9 +468,35 @@ function VenueStep({ v, token, refetch }: { v: InviteView; token: string; refetc
       setBusy(false);
     }
   }
+  /* the popup must open inside the click, before anything is awaited, or the browser blocks it; it goes to the venue's own
+     /link page once our server has made the address (it carries a state only this pass can use) */
+  async function openPopup() {
+    const w = window.open('', 'earnduel-link', 'popup,width=520,height=760');
+    if (!w) {
+      toast.error(
+        'The popup was blocked',
+        `Allow popups for this site, then try again. ${venue.name} asks you to sign in on its own page.`,
+      );
+      return;
+    }
+    setBusy(true);
+    try {
+      const { url } = await data(api.venueLinkStart({ params: { token }, body: {} }), 200);
+      w.location.href = url;
+      setWaiting(true);
+    } catch (e) {
+      w.close();
+      toast.error(`Could not start linking to ${venue.name}`, messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <>
-      <Title kicker={`Seat ${v.pass.seat} · your venue account`} title={`Make your ${venue.name} account`}>
+      <Title
+        kicker={`Seat ${v.pass.seat} · your venue account`}
+        title={venue.oauth ? `Link your ${venue.name} account` : `Make your ${venue.name} account`}
+      >
         You trade inside {venue.name}’s own screen, on a contest account {venue.name} makes for you. {venue.fundsLine}.
       </Title>
       <Card className="px-5 py-2" label={venue.name}>
@@ -462,9 +508,22 @@ function VenueStep({ v, token, refetch }: { v: InviteView; token: string; refetc
           ]}
         />
       </Card>
-      <Button variant="primary" size="lg" loading={busy} onClick={link}>
-        Make my {venue.name} account
-      </Button>
+      {venue.oauth ? (
+        <>
+          <Button variant="primary" size="lg" loading={busy} onClick={openPopup}>
+            {waiting ? `Open ${venue.name} again` : `Link my ${venue.name} account`}
+          </Button>
+          <p className="text-[14px] text-ink-300" aria-live="polite">
+            {waiting
+              ? `Finish in the ${venue.name} window: sign in and approve. This page moves on by itself.`
+              : `A ${venue.name} window opens where you sign in and approve. EarnDuel receives an anonymous id, your display name, and your paper trades and balance in contests you join. You can undo it any time from Connected apps on ${venue.name}.`}
+          </p>
+        </>
+      ) : (
+        <Button variant="primary" size="lg" loading={busy} onClick={link}>
+          Make my {venue.name} account
+        </Button>
+      )}
     </>
   );
 }

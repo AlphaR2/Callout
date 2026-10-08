@@ -50,6 +50,16 @@ const schema = z
     VENUE_NECTARFI_PUBLIC_URL: optionalUrl,
     VENUE_NECTARFI_WIDGET_PATH: z.string().default('/earnduel'),
     VENUE_NECTARFI_SECRET: z.string().optional(),
+    /** NectarFi's arena (VCP 1.0, RFC 9421 signing, OAuth linking): the id they gave us as a partner, where their key set is,
+     *  where their /link page is, the exact address they send a player back to, and the markets a contest may trade */
+    VENUE_NECTARFI_CLIENT_ID: z.string().optional(),
+    VENUE_NECTARFI_JWKS_URL: optionalUrl,
+    VENUE_NECTARFI_AUTHORIZE_URL: optionalUrl,
+    VENUE_NECTARFI_REDIRECT_URI: optionalUrl,
+    VENUE_NECTARFI_MARKETS: z.string().optional(),
+    /** This server's own public address (https://earnduel-server.onrender.com): a venue's signed events are checked against
+     *  the address they were signed for, built from this and never from a Host header */
+    ED_PUBLIC_API_URL: optionalUrl,
     /** Production refuses unsigned venue events unless this is set. */
     ED_ALLOW_UNSIGNED_VENUES: flag,
 
@@ -100,6 +110,12 @@ const schema = z
         code: 'custom',
         path: ['EARNDUEL_SIGNING_KEYS'],
         message: 'EARNDUEL_SIGNING_KEYS is required in production when NectarFi is configured (its launch tokens)',
+      });
+    if (e.VENUE_NECTARFI_URL && !e.ED_PUBLIC_API_URL)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ED_PUBLIC_API_URL'],
+        message: 'ED_PUBLIC_API_URL is required in production when NectarFi is configured (its signed events)',
       });
     if (!e.APP_ORIGIN.startsWith('https://'))
       ctx.addIssue({ code: 'custom', path: ['APP_ORIGIN'], message: 'APP_ORIGIN must be https in production' });

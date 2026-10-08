@@ -75,6 +75,8 @@ export interface VenueRow {
   open: number;
   fills: number;
   held: boolean;
+  /** a partner's seat put out (the 15% drawdown): last on the board, shown as locked */
+  out?: boolean;
 }
 export interface ActorDeps {
   rooms: RoomService;
@@ -469,8 +471,8 @@ export class RoomActor {
           net: r.net,
           open: r.open,
           fills: r.fills,
-          out: r.held,
-          locked: r.held,
+          out: r.held || !!r.out,
+          locked: r.held || !!r.out,
           onAir: r.seat === this.director.state.onAir,
         }));
       return { heat: heat?.id ?? null, rows, final: this.over, at: now };

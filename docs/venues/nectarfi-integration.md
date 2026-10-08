@@ -66,13 +66,13 @@ Legend: ✅ the same · 🔧 EarnDuel changes to match NectarFi · 📝 the spec
 | 2 | Hand-over of the token | launch token arrives in a "VCP config message", page calls `POST /venues/earnduel/launch` | in `vcp.hello` → `session.token`, fresh on every load/hello | ✅ (their wording; ours is `vcp.hello`) |
 | 3 | iframe `sandbox` | needs `allow-same-origin` | `allow-scripts allow-same-origin allow-popups` | ✅ |
 | 4 | Control API path | `https://<api>/arena/v1/venues/earnduel/…` | `<api>/api/earnduel/v1/…` | 🔧 `venues.ts` `call()`; 📝 spec §4 |
-| 5 | Contest create body | `{ name, start_balance, markets[], round_min }` (snake_case) | `startBalance`, `roundMin` | 🔧 `register()`; 📝 spec §4 |
+| 5 | Contest create body | `{ name, startBalance, markets[], roundMin }` on the wire (their audit wrote snake_case; their code renames the fields to camelCase) | `startBalance`, `roundMin` | ✅ nothing to change (verified in `api/venue.rs`) |
 | 6 | Account assign body | `{ seat, handle?, player }`, answer `{ account, startBalance }` | `{ seat, handle }` | 🔧 add `player` (from the link) |
 | 7 | Trading state | `PUT …/trading { state, effectiveAt?, reason? }` | same | ✅ |
 | 8 | Flatten, seat out, close, announce, pull | same paths and bodies | same (spec) | ✅ (`seat.out` as its own call: 🔧 `lockSeat` must call it) |
-| 9 | Signing, both ways | RFC 9421, Ed25519, `Content-Digest`, `Idempotency-Key`, per-partner IP allow-list | HMAC-SHA256, one shared secret | 🔧 **the big one** (§4.A) |
+| 9 | Signing, both ways | RFC 9421, Ed25519, `Content-Digest` (only when there is a body), `Idempotency-Key`, per-partner IP allow-list. They sign with the label `sig1`, a hex nonce of at least 16 characters, `alg="ed25519"`; the signed target URI is built from their `ARENA_PUBLIC_BASE_URL`, never from the Host header | HMAC-SHA256, one shared secret | 🔧 **the big one** (§4.A, §10) |
 | 10 | Linking | OAuth code + PKCE in a popup on their `/link`; token exchange `POST /arena/v1/oauth/token` with `private_key_jwt`; answer `{ account_id, handle, eligibility }` (top level, no `data`) | "make your account" button, no OAuth | 🔧 **the other big one** (§4.B) |
-| 11 | Events | envelope, `seq` per seat, types and fields as in our schema; one event per request; 24 h retries; pull | same envelope; accepts one or a batch; `order.placed.price` is already optional | ✅; 🔧 `position.closed.trigger`: we adopt NectarFi's strings (they read "close, take profit, stop loss, liquidation, flatten, seat out"; ours were `player, take_profit, stop, flatten, seat_out, liquidation`): the schema and our folding change, theirs does not |
+| 11 | Events | envelope, `seq` per seat, types and fields as in our schema; one event per request; 5 s timeout, no redirects; 24 h retries; pull. `position.closed.trigger` is `player, stop, take_profit, liquidation, flatten, seat_out` (verified in `models/events.rs`) | same envelope; accepts one or a batch; `order.placed.price` is optional; same trigger words | ✅ nothing to change |
 | 12 | Where events and JWKS are | `ARENA_PARTNER_EARNDUEL_EVENTS_URL`, `…_JWKS_URL` | spec said `https://earnduel.superteam.ng/v1/…`, but the API runs on Render and the web app has no `/v1` rewrite | 📝 decision A: the Render address |
 | 13 | Our JWKS | must carry the keys that sign our server calls, not only launch tokens | launch keys only (`/v1/launch/jwks.json`) | 🔧 add a server-signing key with its own `kid` |
 | 14 | Their JWKS | `GET /arena/v1/.well-known/arena-jwks.json`, partner networks only | we hold a shared secret | 🔧 verify events with it (cached) |
@@ -98,9 +98,8 @@ Legend: ✅ the same · 🔧 EarnDuel changes to match NectarFi · 📝 the spec
   so a later change of host is a change on both sides. `docs/venues/vcp-1.0.md` writes it as `<EarnDuel API>`.
 - **B. Fees.** NectarFi's fee (0.10% per fill) is real and stays. A venue room shows "after fees" (the bout card, the rules sheet,
   the board); EarnDuel's own Paper stays fee-free. Ranking in a venue room is `realized − fees` from the latest `balance.snapshot`.
-- **C. Everything else is NectarFi's shape.** Where our spec and their built backend differ (the `position.closed.trigger` values,
-  the paths, the field names), **we adopt theirs**: the exact trigger strings are copied from their code (they send us the list),
-  and `events.schema.json` is changed to match, not the other way round.
+- **C. Everything else is NectarFi's shape.** Where our spec and their built backend differ (the paths, the signature shapes, the linking flow), **we adopt theirs**. Reading their code on 8 Oct showed the `position.closed.trigger`
+  words and the camelCase contest fields were already the same as ours, so those need no change.
 - **D. Scoring.** Realised profit ranks; unrealised P&L is shown and never ranks (§9). See the open scoring question in the
   founder's note of 8 Oct about what happens to trades still open at the bell.
 
@@ -129,9 +128,9 @@ These are the "To build" lines of the spec's status table, now with NectarFi's e
   linked and cannot be accepted.
 
 **C. The rest of the shapes**
-- `call()` base path `/arena/v1/venues/earnduel`; snake_case on the contest create; `player` on assign; `seat.out` as its own call
-  when a seat is locked; the markets list from NectarFi (§7).
-- `events.schema.json`: align the `position.closed.trigger` values with NectarFi's once confirmed. The reference venue keeps working against the same schema.
+- `call()` base path `/arena/v1/venues/earnduel`; `player` on assign; `seat.out` as its own call when a seat is locked; the markets
+  list from NectarFi (§7). The contest body stays camelCase (`startBalance`, `roundMin`), as their code expects.
+- `events.schema.json` needs no change: the trigger words already match NectarFi's.
 - Rules sheet and the bout card for a venue room: after fees, three open positions, market orders only (decision B).
 
 **D. The venue room on air.** The terminal window, the stop and combo alerts and the data cards need an account feed; for a venue
@@ -211,11 +210,11 @@ addEventListener('message', (e) => {
 
 **From NectarFi**
 - The web origin that serves `/link` and `/earnduel` (production and staging) and the widget path (`/earnduel`).
-- The API base, and the market symbols they accept in `markets[]` (Phoenix names, e.g. `SOL-PERP`).
+- The API base, and the market symbols they accept in `markets[]` (Phoenix names, e.g. `SOL-PERP`). (The trigger words are already the same.)
 - The OAuth client id, the authorize address (their `/link`), and confirmation of the exact redirect URI we register
   (proposed: `https://earnduel.superteam.ng/link/nectarfi`, plus a staging one).
 - Their JWKS address (`/arena/v1/.well-known/arena-jwks.json`) and their key rotation plan.
-- The `kid` we should use and confirmation that one JWKS may carry both our launch keys and our server-signing keys.
+- Confirmation that one key set may serve everything we sign: their code verifies our launch tokens, our client assertions and our control calls against the same key set, choosing the key by `kid` (so our one key, `t1Ym7pPEfSQ0jAZf`, is enough to start).
 - A staging contest (a sandbox), and confirmation that `partner_enabled` is off until we test.
 
 **From EarnDuel**
@@ -251,7 +250,7 @@ and links without OAuth, so a real guest could start a link that cannot finish. 
 **Phase 1: EarnDuel server and web (about a week; order matters)**
 - [ ] A. `lib/httpsig.ts`: sign and verify RFC 9421; Ed25519 server-signing key in the JWKS; `Idempotency-Key`; tests against the
       reference venue and fixed vectors.
-- [ ] C. Paths, snake_case, `player`, `seat.out`, markets, schema `price` optional; the reference venue follows the same shapes.
+- [ ] C. Paths, `player`, `seat.out`, markets; the reference venue follows the same shapes.
 - [ ] B. Linking: `venueLinkStart` and `venueLinkCallback` in the contract; OAuth with PKCE and `private_key_jwt`; pass states;
       callback page; the poll; tests (state mismatch, replayed code, revoked link).
 - [ ] Rules sheet and bout card for a venue room (decision B); the seats sheet link status.
@@ -289,3 +288,131 @@ and links without OAuth, so a real guest could start a link that cannot finish. 
 5. **RFC 9421?** Yes, both ways (we build it first, §4.A).
 6. **Prizes?** None for paper contests.
 7. **Region?** On hold, separate.
+
+## 10. Setup, keys and secrets: who configures what
+
+Verified on 8 Oct 2026 against NectarFi's backend source (`mobile-server/src/arena`, branch `emmanuel`). Their web frontend is a
+separate repository that was not read; what is said about it comes from their audit and their live response headers, and is marked.
+
+### 10.1 What their backend does (checked in the code)
+
+- **Everything is off by default.** With `ARENA_ENABLED` not `true`, or the partner not listed in `ARENA_PARTNERS`, or switched
+  off (`ARENA_PARTNER_EARNDUEL_ENABLED=false`, or the runtime flag `partner_enabled`), every partner route answers 404. That is why
+  `/arena/v1/venues/earnduel/launch` answers 404 today.
+- **Linking.** `GET /arena/v1/oauth/authorize` (public, checks the client id and the exact redirect address), `POST
+  /arena/v1/oauth/consent` (the signed-in player says yes or no; the answer is `redirectTo`), `POST /arena/v1/oauth/token`
+  (server to server), `GET /oauth/links` and `POST /oauth/links/revoke` (Connected apps).
+- **The token exchange** needs, from our server: `grant_type=authorization_code`, `code`, `redirect_uri`, `code_verifier` (PKCE
+  S256), `client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer` and `client_assertion`. It refuses unknown
+  fields. The assertion is an EdDSA JWT with `iss` = `sub` = our client id, `aud` = `https://arena-api.nectarfi.finance/arena/v1/oauth/token`,
+  a `jti` (single use), `iat` within 5 minutes and `exp - iat` at most 300 s, signed with a key in our key set (the `kid` in its
+  header). The call must come from one of our allow-listed IP addresses. It answers `{ account_id, handle, eligibility }` at the top level.
+- **Contest control** under `/arena/v1/venues/earnduel/`: `PUT contests/{contest}`, `POST …/accounts`, `PUT …/trading`,
+  `POST …/flatten`, `POST …/seats/{seat}/out`, `POST …/close`, `POST …/announce`, `GET accounts/{account}/events?after=`. Every
+  call must be signed (RFC 9421, Ed25519, label of our choice, covered `@method`, `@target-uri` and, when there is a body,
+  `content-digest`; `created` within 5 minutes; a nonce of 16 to 128 characters used once; `alg="ed25519"`), carry an
+  `Idempotency-Key`, and come from an allow-listed IP. The signed `@target-uri` is **their** public base URL plus the path and
+  query, so our configured API address must be written exactly as theirs (`https://arena-api.nectarfi.finance`, no trailing slash).
+  The first answer to an idempotency key is stored and replayed for a repeat (7 days).
+- **Launch.** The page posts `{ token, proofKey }` to `POST /arena/v1/venues/earnduel/launch`. The launch token is checked as
+  in §3 (issuer `earnduel`, audience `nectarfi`, single-use `jti`, our signature). The answer `{ token, sessionRef, competitionId,
+  seat, idleSecs, refreshAfterSecs }` is a bearer session in the page's memory: idle limit 30 minutes, absolute limit 8 hours,
+  refresh at two thirds of the idle limit. It is never a cookie.
+- **Events to us.** One event per request, signed with their key (label `sig1`), to our configured events address, 5 s timeout,
+  redirects never followed, an unsigned or failed delivery retried for 24 hours. A non-2xx answer counts as a failure.
+- **Safety rules in code, not settings:** partner contests are paper, no money route is reachable, EdDSA and PKCE S256 only.
+
+### 10.2 Their backend settings for EarnDuel (the Fly app `ARENA_*`)
+
+| Setting | Value for us | Secret? | Who sets it |
+|---|---|---|---|
+| `ARENA_ENABLED` | `true` | no | NectarFi |
+| `ARENA_PUBLIC_BASE_URL` | `https://arena-api.nectarfi.finance` | no | NectarFi (we must use the identical string) |
+| `ARENA_ALLOWED_ORIGINS` | includes `https://arena.nectarfi.finance` (the page that serves `/link` and `/earnduel`) | no | NectarFi |
+| `ARENA_ALLOWED_MODES` | includes `paper` | no | NectarFi |
+| `ARENA_SIGNING_KEY_ID`, `ARENA_SIGNING_KEY` | their Ed25519 key (32-byte seed, base64) that signs the events they send us | **yes** | NectarFi |
+| `ARENA_SIGNING_PREVIOUS_KEYS` | `kid:base64` pairs of old public keys, while rotating | no | NectarFi |
+| `ARENA_PARTNERS` | `earnduel` | no | NectarFi |
+| `ARENA_PARTNER_EARNDUEL_CLIENT_ID` | the id they give us (no spaces) | no | NectarFi → told to us |
+| `ARENA_PARTNER_EARNDUEL_REDIRECT_URIS` | `https://earnduel.superteam.ng/link/nectarfi` (exact, https) | no | NectarFi |
+| `ARENA_PARTNER_EARNDUEL_JWKS_URL` | `https://earnduel-server.onrender.com/v1/launch/jwks.json` | no | NectarFi |
+| `ARENA_PARTNER_EARNDUEL_EVENTS_URL` | `https://earnduel-server.onrender.com/v1/venues/nectarfi/events` | no | NectarFi |
+| `ARENA_PARTNER_EARNDUEL_ACCOUNT_SECRET` | 32+ characters; makes the anonymous player ids | **yes** | NectarFi only (never shared; changing it changes every player id) |
+| `ARENA_PARTNER_EARNDUEL_ISSUER`, `_AUDIENCE`, `_SCOPE` | `earnduel`, `nectarfi`, `vcp.link` (the defaults) | no | NectarFi |
+| `ARENA_PARTNER_EARNDUEL_MAX_SEATS`, `_MAX_TOKEN_SECS` | 16 and 300 (the defaults) | no | NectarFi |
+| `ARENA_PARTNER_NETWORKS_EARNDUEL` | our outbound IP addresses or ranges (empty refuses every call) | no | NectarFi ← from us |
+| Admin runtime flags | `partner_enabled` on, `partner_events_paused` off | no | NectarFi |
+
+Their own internal secrets (`ARENA_SESSION_CACHE_KEY`, `ARENA_FEED_ID_SECRET`, `ARENA_EDGE_SECRET`, the Redis address, the captcha
+secret) are theirs and never reach us.
+
+### 10.3 What their frontend does and needs
+
+From their audit and their live headers (their frontend repository was not read):
+- A Next.js app on `https://arena.nectarfi.finance`, behind Cloudflare, with a script policy that uses a nonce and
+  `strict-dynamic`, `connect-src` limited to `https://arena-api.nectarfi.finance`, Privy (`auth.privy.io`) and Cloudflare's
+  challenge host. Every page today sends `frame-ancestors 'none'`.
+- **Public settings** it needs (nothing secret): the API address, the Privy app id, the captcha site key. All three are
+  already in use for their own sign-in.
+- **New for us:** the `/link` page (sign in with Privy, consent, redirect) and the `/earnduel` page (framed by us only, with the
+  VCP handshake, a fresh in-memory P-256 key for `Arena-Proof`, the launch call, trading, session refresh) and "Connected apps".
+  **No private key belongs in the browser**: the P-256 key is made on each load, is not extractable, and is gone on reload.
+
+### 10.4 Every key and secret in one place
+
+| Name | Lives in | Made by | Secret? | Used for | Rotation |
+|---|---|---|---|---|---|
+| EarnDuel signing key (Ed25519), `EARNDUEL_SIGNING_KEYS` | Render (our server) | us (done: key id `t1Ym7pPEfSQ0jAZf`) | private half **yes**, public half published at `/v1/launch/jwks.json` | our launch tokens, our client assertion at the token step, our signed control calls | new key first in the list, old one kept published; announce the date to NectarFi (90 days) |
+| NectarFi signing key, `ARENA_SIGNING_KEY` + id | Fly (their server) | NectarFi | private half **yes**, public half at `/arena/v1/.well-known/arena-jwks.json` | the events they send us | their `ARENA_SIGNING_PREVIOUS_KEYS` |
+| OAuth client id | both sides' settings | NectarFi | no | names EarnDuel as a partner; `iss` and `sub` of our client assertion | stable |
+| Account secret | Fly only | NectarFi | **yes** | the anonymous player id | **do not change** |
+| IP allow-list (our outbound addresses) | their `ARENA_PARTNER_NETWORKS_EARNDUEL` | us → NectarFi | no | every call we make to them and the token exchange | whenever Render's addresses change |
+| Launch token | in transit | us, per seat, per load | single use, 120 s | the seat's session | each load |
+| Seat session and `sessionRef` | in the page's memory | NectarFi | yes, never stored | the widget's trading calls | refreshed at about 20 minutes |
+| `Arena-Proof` key (P-256) | in the page's memory | the NectarFi widget | yes, never stored | signing each write | each page load |
+| Public addresses (their JWKS, our JWKS, our events address, the redirect address) | both sides' settings | us / NectarFi | no | trust and routing | change on both sides together |
+
+### 10.5 EarnDuel's own settings to fill in (Render, nothing on Vercel)
+
+| Setting | Value | Secret? | When |
+|---|---|---|---|
+| `EARNDUEL_SIGNING_KEYS` | the key set already saved | **yes** | done |
+| `VENUE_NECTARFI_URL` | `https://arena-api.nectarfi.finance` (exactly their `ARENA_PUBLIC_BASE_URL`) | no | after the build |
+| `VENUE_NECTARFI_PUBLIC_URL` | `https://arena.nectarfi.finance` | no | after the build |
+| `VENUE_NECTARFI_WIDGET_PATH` | `/earnduel` (the default) | no | after the build |
+| `VENUE_NECTARFI_CLIENT_ID` (new) | the id NectarFi gives us | no | after the build |
+| `VENUE_NECTARFI_JWKS_URL` (new) | `https://arena-api.nectarfi.finance/arena/v1/.well-known/arena-jwks.json` | no | after the build |
+| `VENUE_NECTARFI_AUTHORIZE_URL` (new) | `https://arena.nectarfi.finance/link` | no | after the build |
+| `VENUE_NECTARFI_REDIRECT_URI` (new) | `https://earnduel.superteam.ng/link/nectarfi` | no | after the build |
+| `VENUE_NECTARFI_SECRET` | no longer used for NectarFi (HMAC is replaced by the signatures above) | | |
+| `ED_ONE_SERVER` | `1` | no | now |
+| An always-on instance | not a setting: a plan | | before any contest |
+
+### 10.6 The user story, step by step, with what must be in place
+
+| Story step | What happens | Keys and settings it needs |
+|---|---|---|
+| Invite, then "Link NectarFi account" | our server builds the authorize address | `VENUE_NECTARFI_AUTHORIZE_URL`, `VENUE_NECTARFI_CLIENT_ID`, `VENUE_NECTARFI_REDIRECT_URI` (must equal their registered address) |
+| Popup, sign in, consent | the player is on NectarFi's page, never ours | their `/link`; Privy and captcha public settings; `ARENA_ALLOWED_ORIGINS` |
+| Back to us, code exchanged | our server calls `/oauth/token` | our signing key (client assertion), client id, our IP in their allow-list, their JWKS not needed yet |
+| Seat account made | signed `PUT contests` and `POST accounts` | our signing key, their API address (identical to their base URL), idempotency keys |
+| Doors, ready, let in | EarnDuel's own flow | nothing from NectarFi |
+| The bell | signed `PUT …/trading open` | as above |
+| The iframe loads | VCP handshake, launch | our signing key (launch token), their `/earnduel` page and its headers, `Arena-Proof` key made in the page |
+| Trading | the page talks to their API only | their session settings; their `ARENA_ALLOWED_ORIGINS` |
+| Events arrive | NectarFi's server posts signed events to us | their signing key; our `VENUE_NECTARFI_JWKS_URL`; our events address in their settings; our server awake (5 s timeout) |
+| Leaderboard, stage | our server folds the events | nothing further |
+| End | signed `flatten` and `close`; final events | as above |
+
+### 10.7 Keeping it running
+
+- **Always-on server.** Their delivery gives up after 5 seconds and retries for 24 hours; a sleeping Render instance means late
+  boards and a pile of retries. Use an always-on instance and `ED_ONE_SERVER=1`.
+- **Rotating our key:** add the new key first in `EARNDUEL_SIGNING_KEYS` (it signs; every key stays published), tell NectarFi the
+  date, remove the old one after its tokens have expired (a launch token lives 2 minutes, a client assertion 5). Every 90 days.
+- **Rotating theirs:** they publish the new key, keep the old in `ARENA_SIGNING_PREVIOUS_KEYS` for 7 days; we cache their key set
+  and refetch when we meet an unknown `kid`.
+- **Never change** their `ARENA_PARTNER_EARNDUEL_ACCOUNT_SECRET`, or the player ids change and every link breaks.
+- **Their switches:** `partner_enabled` (off until the sandbox test), `partner_events_paused` (events queue, none are lost).
+- **If a key leaks:** remove it from the list (ours) or rotate it (theirs) at once; a launch token is single use and short, so the
+  window is small.

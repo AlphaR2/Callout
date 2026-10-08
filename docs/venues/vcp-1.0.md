@@ -119,11 +119,11 @@ There is no `account.linked` event (see §1). The widget's intents and faults ar
 
 ## 4 · Contest control (EarnDuel server → venue server)
 
-All calls go to `<api base>/arena/v1/venues/earnduel` and are signed (see *Signing*), from an allow-listed IP. Each carries an `Idempotency-Key` header (a command id), so a retry is safe. Field names are NectarFi's (snake_case on the contest, as built).
+All calls go to `<api base>/arena/v1/venues/earnduel` and are signed (see *Signing*), from an allow-listed IP. Each carries an `Idempotency-Key` header (a command id), so a retry is safe.
 
 | Call | Method and path | Body | The venue |
 |---|---|---|---|
-| `contest.created` | `PUT /contests/{contest}` | `name`, `start_balance`, `markets[]`, `round_min` | records the contest |
+| `contest.created` | `PUT /contests/{contest}` | `name`, `startBalance`, `markets[]`, `roundMin` | records the contest |
 | `account.assign` | `POST /contests/{contest}/accounts` | `seat`, `handle`, `player` | creates and funds the contest account, answers `{ account, startBalance }`, then sends `account.funded` |
 | `trading.open` / `trading.close` | `PUT /contests/{contest}/trading` | `state` (`open`/`locked`/`close_only`/`closed`), `effectiveAt` (ms), `reason` | enforces it on its server by timestamp; `closed` is final |
 | `contest.flatten` | `POST /contests/{contest}/flatten` | `{}` for every seat, or `{ seat }` | closes positions at the live book; sends `position.closed` and final snapshots |
@@ -224,7 +224,7 @@ and the checklist are in [`nectarfi-integration.md`](nectarfi-integration.md).
 | Launch token claims (as above, 120 s, `jti`) | Built |
 | VCP 1.0 over a `MessageChannel` (`vcp.connect`, the envelope, `vcp.hello` with a fresh token on every load, `vcp.ping`, `session.replaced`) | **Built on EarnDuel's side** (`apps/web/src/lib/vcp.ts`, the guest page). The venue side is the venue's: `venues/reference` is the test venue. |
 | Realised-profit ranking on the venue leaderboard (`realized − fees`) | Built on EarnDuel's side |
-| Control paths `/arena/v1/venues/earnduel/…`, snake_case contest body, `player` on `account.assign`, `seat.out` as its own call | **To build** (EarnDuel). Today: `/api/earnduel/v1/…`, camelCase, no `player`. |
+| Control paths `/arena/v1/venues/earnduel/…`, `player` on `account.assign`, `seat.out` as its own call | **To build** (EarnDuel). Today: `/api/earnduel/v1/…`, no `player`. The contest body is already right (camelCase). |
 | RFC 9421 Ed25519 signing both ways; multi-key JWKS with rotation; `Idempotency-Key` | **To build** (EarnDuel). Today: HMAC-SHA256 with `X-ED-Timestamp` and `X-ED-Signature`, one key. |
 | Linking: the OAuth popup, PKCE, `private_key_jwt`, `POST /arena/v1/oauth/token` | **To build** (EarnDuel server, pass page and callback page). NectarFi's backend is built; their `/link` page is not. |
 | The venue's widget page (`/earnduel`) and its VCP client | **To build** (NectarFi frontend) |

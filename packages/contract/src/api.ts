@@ -69,6 +69,8 @@ export const venueForPass = z.object({
   brand: z.object({ color: z.string(), letter: z.string() }),
   eligibility: z.string(),
   status: z.enum(['not_linked', 'linking', 'linked', 'funded']),
+  /** linked with a popup on the venue's own site (NectarFi) rather than a button here */
+  oauth: z.boolean().optional(),
   start: z.number(),
   account: z.string().nullable(),
   url: z.string().nullable(),
@@ -94,6 +96,8 @@ export const boardRow = z.object({
   fills: z.number(),
   closed: z.number(),
   held: z.boolean(),
+  /** a partner's seat that crossed the 15% drawdown and was put out */
+  out: z.boolean().optional(),
   mismatch: z.object({ snapshot: z.number(), fold: z.number() }).nullable(),
   updatedAt: z.number().nullable(),
   rank: z.number(),
@@ -317,6 +321,15 @@ export const contract = c.router(
       pathParams: venueParams,
       body: z.unknown(),
       responses: { 202: ingestResult, 503: apiError, ...errors },
+    },
+    /** The popup came back from the venue's /link page with a code (the link page's redirect address): trade it for the player's
+     *  anonymous id and make their seat's account. The state is the secret: single use, tied to one pass. */
+    venueLinkComplete: {
+      method: 'POST',
+      path: '/v1/venues/:venue/link',
+      pathParams: venueParams,
+      body: z.object({ code: z.string().min(1).max(512), state: z.string().min(10).max(200) }),
+      responses: { 200: z.object({ status: z.literal('funded') }), 502: apiError, 503: apiError, ...errors },
     },
 
     /* the host's room */
@@ -646,6 +659,14 @@ export const contract = c.router(
       headers: z.object({ origin: z.string().optional() }),
       body: empty,
       responses: { 200: z.object({ venue: venueForPass }), 502: apiError, 503: apiError, ...errors },
+    },
+    /** Where the guest's popup goes to link their account on the venue's own site (OAuth, PKCE). */
+    venueLinkStart: {
+      method: 'POST',
+      path: '/v1/invites/:token/venue/link/start',
+      pathParams: tokenParams,
+      body: empty,
+      responses: { 200: z.object({ url: z.string() }), 502: apiError, 503: apiError, ...errors },
     },
     venueLaunch: {
       method: 'POST',

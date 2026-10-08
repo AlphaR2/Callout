@@ -58,7 +58,7 @@ export function VenueBoard({ room, token }: { room: Room; token: string }) {
           <div className="flex flex-col">
             <Eyebrow tone="muted">{b.venue.name} · from the venue’s signed events</Eyebrow>
             <span className="text-[14px] text-ink-300">
-              Ranked by realised profit; open P&amp;L is shown, never ranked.
+              Ranked by realised profit after fees; open P&amp;L is shown, never ranked.
             </span>
           </div>
         </div>
@@ -150,7 +150,7 @@ export function VenueBoard({ room, token }: { room: Room; token: string }) {
             <tr>
               <th className="py-2 font-medium">#</th>
               <th className="py-2 font-medium">Player</th>
-              <th className="py-2 text-right font-medium">Realised</th>
+              <th className="py-2 text-right font-medium">Realised, after fees</th>
               <th className="py-2 text-right font-medium">Open</th>
               <th className="hidden py-2 text-right font-medium sm:table-cell">Equity</th>
               <th className="hidden py-2 text-right font-medium sm:table-cell">Fills</th>

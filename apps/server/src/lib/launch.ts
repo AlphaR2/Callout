@@ -5,12 +5,15 @@
 // be rotated by putting the new one first and dropping the old one once tokens signed with it have expired.
 // Without it a key is made at start-up (local runs: every restart changes it).
 import { randomBytes } from 'node:crypto';
+import { signerOf } from './httpsig';
 import { calculateJwkThumbprint, exportJWK, generateKeyPair, importJWK, jwtVerify, SignJWT, type JWK } from 'jose';
 
 interface SigningKey {
   kid: string;
   privateKey: CryptoKey;
   publicJwk: JWK;
+  /** the private JWK as given: the same key signs the HTTP requests to a venue (lib/httpsig.ts) */
+  privateJwk: JWK;
 }
 
 async function loadKeys(raw: string | undefined): Promise<SigningKey[]> {
@@ -33,6 +36,7 @@ async function loadKeys(raw: string | undefined): Promise<SigningKey[]> {
         kid,
         privateKey: (await importJWK({ ...jwk, alg: 'EdDSA' }, 'EdDSA')) as CryptoKey,
         publicJwk: { kty: pub.kty, crv: pub.crv, x: pub.x, kid, use: 'sig', alg: 'EdDSA' },
+        privateJwk: jwk,
       };
     }),
   );
@@ -42,9 +46,26 @@ export async function launchService(raw: string | undefined, clock: () => number
   const keys = await loadKeys(raw);
   const signer = keys[0]!;
   const jwks = { keys: keys.map((k) => k.publicJwk) };
+  /* the same key signs the HTTP requests EarnDuel sends a venue: its server checks them against this key set */
+  const httpSigner = signerOf(signer.kid, signer.privateJwk as Record<string, unknown>);
   return {
     jwks,
     kid: signer.kid,
+    signer: httpSigner,
+    /** The client assertion that proves who we are at a venue's token endpoint (OAuth `private_key_jwt`): iss and sub are
+     *  our client id, aud is that endpoint's address, a fresh jti, a few minutes long. */
+    async assertion(c: { clientId: string; aud: string; ttlSec?: number }) {
+      const now = Math.floor(clock() / 1000);
+      return new SignJWT({})
+        .setProtectedHeader({ alg: 'EdDSA', typ: 'JWT', kid: signer.kid })
+        .setIssuer(c.clientId)
+        .setSubject(c.clientId)
+        .setAudience(c.aud)
+        .setIssuedAt(now)
+        .setExpirationTime(now + (c.ttlSec ?? 120))
+        .setJti(randomBytes(12).toString('base64url'))
+        .sign(signer.privateKey);
+    },
     async mint(c: { aud: string; sub: string; contest: string; seat: string; mode?: string; ttlSec?: number }) {
       const now = Math.floor(clock() / 1000);
       const claims = { contest: c.contest, seat: c.seat, mode: c.mode ?? 'player' };

@@ -74,7 +74,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   const lk = o.livekit ?? livekitService(env);
   const mailer = o.mail ?? mailService(env);
   const launch = await launchService(env.EARNDUEL_SIGNING_KEYS, clock);
-  const venues = venueService(env, o.fetch ?? globalThis.fetch, store, clock);
+  /* the same key signs launch tokens, the client assertion at a venue's token step, and our signed calls to a partner venue */
+  const venues = venueService(env, o.fetch ?? globalThis.fetch, store, clock, { signer: launch.signer, launch });
   const jobs = o.jobs ?? inlineQueue(app.log);
 
   /* ---------------- plumbing ---------------- */
@@ -246,6 +247,13 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     jwks: async ({ reply }) => {
       void reply.header('cache-control', 'public, max-age=300');
       return { status: 200, body: launch.jwks };
+    },
+    venueLinkComplete: {
+      hooks: { preHandler: limit(env.ED_PASSES_PER_HOUR) },
+      handler: async ({ params, body }) => ({
+        status: 200,
+        body: await venues.linkComplete(rooms, params.venue, body.state, body.code),
+      }),
     },
     venueEvents: async ({ params, request, body }) => ({
       status: 202,
@@ -578,6 +586,15 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       await venues.link(room, pass);
       return { status: 200, body: { venue: (await venues.forPass(room, pass, originOf(request)))! } };
     },
+    venueLinkStart: async ({ params }) => {
+      const { room, pass } = await rooms.byToken(params.token);
+      if (pass.status === 'revoked') fail(410, 'revoked', 'this pass was revoked');
+      if (pass.left) fail(409, 'left', 'you left this room');
+      if (!venues.of(room)) fail(400, 'no_venue', 'this room has no venue');
+      if (!['draft', 'doors'].includes(room.state)) fail(409, 'started', 'seats close at the bell');
+      if (!['joined', 'ready'].includes(pass.status)) fail(409, 'take_your_seat', 'take your seat first');
+      return { status: 200, body: await venues.linkStart(room, pass) };
+    },
     venueLaunch: async ({ params }) => {
       const { room, pass } = await rooms.byToken(params.token);
       if (pass.status === 'revoked') fail(410, 'revoked', 'this pass was revoked');
@@ -785,6 +802,12 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
           if (!r.started && r.why) app.log.info({ room: room.id, why: r.why }, 'broadcast not started');
         })
         .catch((e) => app.log.error({ err: e, room: room.id }, 'broadcast auto-start'));
+    /* a seat that leaves a live show is put out at a partner venue (it closes the seat's positions and refuses more orders) */
+    for (const [t, d] of events)
+      if (t === 'seat.left' && d.live && typeof d.seat === 'string' && venues.of(room))
+        void venues
+          .seatOut(room, d.seat, 'left')
+          .catch((e) => app.log.warn({ err: String(e), room: room.id }, 'seat out'));
     if (events.some(([t]) => t === 'room.ended' || t === 'room.closed'))
       void broadcasts.roomOver(room.id).catch((e) => app.log.error({ err: e, room: room.id }, 'broadcast stop'));
   });

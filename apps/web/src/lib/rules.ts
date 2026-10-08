@@ -66,6 +66,7 @@ export function rulesOf({ room, venue }: RulesFacts): RulesSection[] {
       lines: [
         `You trade inside ${vName}’s own screen, on a contest account ${vName} makes for you${start ? ` with ${money(start)} to start` : ''}. Your main ${vName} account is never touched.`,
         `${vName} fills your orders and reports every fill and balance to EarnDuel; that is what the scoreboard reads.`,
+        `You place market orders, with at most three open positions at a time. ${vName} charges its fee on every fill, and your result is your realised profit after those fees.`,
       ],
     });
   if (floor)
@@ -82,9 +83,16 @@ export function rulesOf({ room, venue }: RulesFacts): RulesSection[] {
       : [
           'By realised profit in dollars: the profit on trades you have closed.',
           'A trade still open shows as open P&L on the scoreboard but does not count until you close it.',
-          'At the end of every round all trades are closed at the market, so the final result is complete. A tie goes to the higher account value.',
+          'At the end of every round all trades are closed at the market, so the final result is complete. Open trades never rank, and never break a tie: players on the same realised profit share the place.',
         ],
   });
+  if (!floor)
+    S.push({
+      title: 'On the programme',
+      lines: [
+        'The show is streamed. Your name, rank and realised profit are on screen, and so may your trades, chart and risk. Other players never see your account.',
+      ],
+    });
   if (!floor) {
     const s = start ?? PAPER_HOUSE.startBalance;
     S.push({
