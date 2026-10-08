@@ -26,7 +26,10 @@ function cardsOf(rounds: ResultRound[], champion: string | null) {
   const by = new Map<string, Entry[]>();
   for (const r of rounds)
     for (const x of r.rows)
-      by.set(x.name, [...(by.get(x.name) ?? []), { heat: r.heat, rank: x.rank, of: r.rows.length, net: x.net, out: x.out, keep: r.keep }]);
+      by.set(x.name, [
+        ...(by.get(x.name) ?? []),
+        { heat: r.heat, rank: x.rank, of: r.rows.length, net: x.net, out: x.out, keep: r.keep },
+      ]);
   return [...by.entries()]
     .map(([name, rs]) => {
       const last = rs[rs.length - 1]!;
@@ -64,7 +67,15 @@ export function TraderCards({
     <ul className={cn('grid gap-3 sm:grid-cols-2', className)} aria-label="The traders">
       {cards.map((c) => {
         const final = c.last.keep === 1;
-        const verdict = c.champion ? 'Champion' : c.last.out ? (final ? 'Did not win' : 'Did not advance') : final ? 'Finalist' : 'Through';
+        const verdict = c.champion
+          ? 'Champion'
+          : c.last.out
+            ? final
+              ? 'Did not win'
+              : 'Did not advance'
+            : final
+              ? 'Finalist'
+              : 'Through';
         const ret = start ? (c.net / start) * 100 : null;
         return (
           <li

@@ -131,15 +131,7 @@ export function MarketBar({
   );
 }
 
-export function ChartToolbar({
-  tf,
-  onTf,
-  last,
-}: {
-  tf: TimeframeId;
-  onTf(t: TimeframeId): void;
-  last: Candle | null;
-}) {
+export function ChartToolbar({ tf, onTf, last }: { tf: TimeframeId; onTf(t: TimeframeId): void; last: Candle | null }) {
   const f = (n: number) => price(n);
   return (
     <div className="dk-tb">

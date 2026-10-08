@@ -38,7 +38,17 @@ export function TraderCard({
   const net = account ? account.net : played.reduce((s, x) => s + x.net, 0);
   const start = account?.start ?? (room.play === 'paper' ? PAPER_HOUSE.startBalance : 0);
   const ret = start ? (net / start) * 100 : null;
-  const verdict = r?.champion ? 'Champion' : r ? (r.final ? (r.through ? 'Finalist' : 'Did not win') : r.through ? 'Through' : 'Out') : null;
+  const verdict = r?.champion
+    ? 'Champion'
+    : r
+      ? r.final
+        ? r.through
+          ? 'Finalist'
+          : 'Did not win'
+        : r.through
+          ? 'Through'
+          : 'Out'
+      : null;
   return (
     <section
       aria-label="Your performance"

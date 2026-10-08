@@ -44,7 +44,10 @@ export function stageInput(
         out: r?.out ?? s.state === 'out',
         locked: r?.locked ?? false,
         /* a host who plays publishes from the console as host:<id>; every other seat is seat:<code> */
-        video: videos.get('seat:' + s.code) ?? (s.role === 'host' && room.host ? videos.get('host:' + room.host) : null) ?? null,
+        video:
+          videos.get('seat:' + s.code) ??
+          (s.role === 'host' && room.host ? videos.get('host:' + room.host) : null) ??
+          null,
         speaking:
           speaking.has('seat:' + s.code) || (s.role === 'host' && !!room.host && speaking.has('host:' + room.host)),
       };

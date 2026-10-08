@@ -18,7 +18,15 @@ const HOME_MIN = 20_000;
 const HOME_LAST = 30_000;
 const CARD = 12_000;
 const DUEL = 16_000;
-const VISIT: Record<string, number> = { focus: 24_000, focuscut: 24_000, race: 12_000, board: 12_000, ended: 12_000, duel: DUEL, hot: 12_000 };
+const VISIT: Record<string, number> = {
+  focus: 24_000,
+  focuscut: 24_000,
+  race: 12_000,
+  board: 12_000,
+  ended: 12_000,
+  duel: DUEL,
+  hot: 12_000,
+};
 const MAIN = ['focus', 'race', 'focus', 'board', 'focus', 'ended'] as const;
 const LAST = ['ended', 'duel', 'focuscut'] as const;
 const SAMPLE_MS = 2_000;
@@ -282,7 +290,9 @@ export class Caller {
     if (!this.plan) {
       this.plan = planOf(now, left, roundMs);
       this.idx = -1;
-      this.say(`PLAN: ${Math.round(left / 1000)} s left · ${this.plan.seq.length} visits (${this.plan.seq.join(', ')})`);
+      this.say(
+        `PLAN: ${Math.round(left / 1000)} s left · ${this.plan.seq.length} visits (${this.plan.seq.join(', ')})`,
+      );
     } else if (now - this.plan.at > 15_000 && Math.abs(this.plan.endW - now - left) > Math.max(8_000, 0.12 * left)) {
       this.plan = planOf(now, left, roundMs);
       this.idx = Math.min(this.idx, this.plan.seq.length - 1);
@@ -319,7 +329,13 @@ export class Caller {
           if (!first && !wide) this.say('not news: the cut line moved by less than $5, or in the first 30 s');
           else if (!first && now - this.cutFired > 45_000 && this.kind === 'home') {
             this.cutFired = now;
-            this.visit(now, ['ended'], a[k]!.seat, ctx, `L6 · the cut line moved (held 5 s): ${this.d.name(a[k]!.seat)} is below it`);
+            this.visit(
+              now,
+              ['ended'],
+              a[k]!.seat,
+              ctx,
+              `L6 · the cut line moved (held 5 s): ${this.d.name(a[k]!.seat)} is below it`,
+            );
             return;
           }
         }
@@ -365,7 +381,13 @@ export class Caller {
     const run = sinceHome >= HOME_MIN && !lp && now - this.runAt > 120_000 ? this.onRun(now, a) : null;
     if (run) {
       this.runAt = now;
-      return this.visit(now, ['focus', 'gap'], run.r.seat, ctx, `L19 · ${run.r.name} is on a run (+$${Math.round(run.d)} in a minute)`);
+      return this.visit(
+        now,
+        ['focus', 'gap'],
+        run.r.seat,
+        ctx,
+        `L19 · ${run.r.name} is on a run (+$${Math.round(run.d)} in a minute)`,
+      );
     }
     if (sinceHome >= homeFor && (lp || plan.seq.length)) {
       const list: readonly string[] = lp ? LAST : plan.seq;
@@ -382,7 +404,14 @@ export class Caller {
       } else if (step === 'board') {
         this.visit(now, ['board'], a[0]!.seat, ctx, 'L8 · the leaderboard, camera on the leader');
       } else if (step === 'ended') {
-        if (k && a.length > k) this.visit(now, ['ended'], a[k]!.seat, ctx, `L9 · if it ended now, camera on the first one out (${a[k]!.name})`);
+        if (k && a.length > k)
+          this.visit(
+            now,
+            ['ended'],
+            a[k]!.seat,
+            ctx,
+            `L9 · if it ended now, camera on the first one out (${a[k]!.name})`,
+          );
         else this.visit(now, ['board'], a[0]!.seat, ctx, 'L8 · the leaderboard (no cut this round)');
       } else if (step === 'duel') {
         if (k && a.length > k) {

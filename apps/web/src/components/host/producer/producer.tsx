@@ -286,9 +286,10 @@ function Console({ onFinished }: { onFinished(): void }) {
             <Monitor canvasRef={canvas} setOnAir={setOnAir} setLog={setLog} />
           </div>
         </div>
-        {live.director && (m.phase === 'live' || m.phase === 'break' || m.phase === 'held' || m.phase === 'countdown') && (
-          <Sources room={room} live={live} send={send} />
-        )}
+        {live.director &&
+          (m.phase === 'live' || m.phase === 'break' || m.phase === 'held' || m.phase === 'countdown') && (
+            <Sources room={room} live={live} send={send} />
+          )}
         <Timeline room={room} m={m} mid={mid} />
         {m.phase === 'standby' || m.phase === 'doors' || m.phase === 'countdown' || m.phase === 'done'
           ? doorsBar(false)

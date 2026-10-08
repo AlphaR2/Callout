@@ -26,7 +26,12 @@ type DirectorArgs =
   | { action: 'cut'; seat: string | null }
   | { action: 'pin'; seat: string }
   | { action: 'unpin' }
-  | { action: 'fire'; graphic: 'title' | 'standings' | 'result' | 'lowerThird' | 'champion'; seat?: string; line?: string }
+  | {
+      action: 'fire';
+      graphic: 'title' | 'standings' | 'result' | 'lowerThird' | 'champion';
+      seat?: string;
+      line?: string;
+    }
   | { action: 'clear' }
   | { action: 'layer'; layer: 'bug' | 'scorebug' | 'ticker'; on: boolean }
   | { action: 'hold'; on: boolean }
@@ -320,9 +325,9 @@ export class Director {
     /* a new leader is news (V7 L5): held 2 s, $5 clear and $10 up or down, or $20 clear; a lead change aired under 45 s ago
        is not; none in the first 20 s. A spotlight for 12 s, then back to the faces. */
     this.caller.sample(now, s);
-    if (top && top.seat !== this.leader) {
-      if (this.leader && (!this.leadPend || this.leadPend.seat !== top.seat)) this.leadPend = { seat: top.seat, at: now };
-      if (!this.leader) this.leader = top.seat;
+    /* a first leader counts too (there is money in the lead), so a tie at $0 is nobody's lead */
+    if (top && top.net !== 0 && top.seat !== this.leader) {
+      if (!this.leadPend || this.leadPend.seat !== top.seat) this.leadPend = { seat: top.seat, at: now };
     }
     if (this.leadPend && now - this.leadPend.at >= 2_000) {
       const p = this.leadPend;
@@ -348,7 +353,7 @@ export class Director {
           });
         }
       }
-    } else if (top && this.leader === null && top.net !== 0) this.leader = top.seat;
+    }
     /* a comeback: two places or more in the last 30 s (a field of four or more) */
     const rank = new Map(s.rows.map((r) => [r.seat, r.rank]));
     this.ranks.push({ at: now, rank });
@@ -446,7 +451,9 @@ export class Director {
         this.waiting = [];
         return void this.cue('clear', 'state', null, null, {});
       case 'layer':
-        return this.setState({ layers: { bug: true, scorebug: true, ticker: true, ...this.state.layers, [a.layer]: a.on } });
+        return this.setState({
+          layers: { bug: true, scorebug: true, ticker: true, ...this.state.layers, [a.layer]: a.on },
+        });
       case 'hold':
         if (!a.on) this.held = [];
         this.setState({ hold: a.on });

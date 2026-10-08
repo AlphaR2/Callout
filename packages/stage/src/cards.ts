@@ -80,7 +80,13 @@ function board(ctx: Ctx, z: Rect, d: CardData) {
   rows.forEach((r, i) => {
     const y = z.y + 100 + i * rh;
     const lead = i === 0;
-    fillRR(ctx, { x: z.x + 32, y, w: z.w - 64, h: rh - 10 }, 14, lead ? alpha(C.volt, 0.1) : C.ink950, lead ? alpha(C.volt, 0.5) : C.ink700);
+    fillRR(
+      ctx,
+      { x: z.x + 32, y, w: z.w - 64, h: rh - 10 },
+      14,
+      lead ? alpha(C.volt, 0.1) : C.ink950,
+      lead ? alpha(C.volt, 0.5) : C.ink700,
+    );
     text(ctx, String(r.rank), z.x + 68, y + rh / 2 + 8, 'big', 30, lead ? C.volt : C.ink300);
     text(ctx, r.name, z.x + 140, y + rh / 2 + 8, 'name', 30, r.out ? C.ink500 : C.paper, { max: 520 });
     if (r.locked) text(ctx, 'LOCKED', z.x + 680, y + rh / 2 + 6, 'label', 16, C.amber);
@@ -98,14 +104,29 @@ function ended(ctx: Ctx, z: Rect, d: CardData) {
   if (keep && rows.length > keep) {
     const gap = Math.abs(rows[keep - 1]!.net - rows[keep]!.net);
     text(ctx, 'THE CUT LINE', z.x + z.w - 40, z.y + 52, 'label', 20, C.amber, { align: 'right' });
-    text(ctx, `${money(gap).replace(/^[+−]/, '')} apart`, z.x + z.w - 40, z.y + (d.big ? 128 : 108), d.big ? 'big' : 'value', d.big ? 56 : 30, C.paper, {
-      align: 'right',
-    });
+    text(
+      ctx,
+      `${money(gap).replace(/^[+−]/, '')} apart`,
+      z.x + z.w - 40,
+      z.y + (d.big ? 128 : 108),
+      d.big ? 'big' : 'value',
+      d.big ? 56 : 30,
+      C.paper,
+      {
+        align: 'right',
+      },
+    );
   }
   rows.forEach((r, i) => {
     const y = z.y + 170 + i * rh;
     const through = !keep || i < keep;
-    fillRR(ctx, { x: z.x + 32, y, w: z.w - 64, h: rh - 10 }, 14, through ? alpha(C.long, 0.08) : alpha(C.short, 0.08), through ? alpha(C.long, 0.45) : alpha(C.short, 0.45));
+    fillRR(
+      ctx,
+      { x: z.x + 32, y, w: z.w - 64, h: rh - 10 },
+      14,
+      through ? alpha(C.long, 0.08) : alpha(C.short, 0.08),
+      through ? alpha(C.long, 0.45) : alpha(C.short, 0.45),
+    );
     text(ctx, String(r.rank), z.x + 68, y + rh / 2 + 8, 'big', 28, through ? C.long : C.short);
     text(ctx, r.name, z.x + 140, y + rh / 2 + 8, 'name', 28, C.paper, { max: 520 });
     text(ctx, through ? 'THROUGH' : 'OUT', z.x + 700, y + rh / 2 + 6, 'label', 16, through ? C.long : C.short);

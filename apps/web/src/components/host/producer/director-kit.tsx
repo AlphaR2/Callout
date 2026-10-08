@@ -82,7 +82,11 @@ export function LowerThirdBlock({ live, open, busy, act, seats }: Kit) {
             </option>
           ))}
         </select>
-        <button className="pd-chipbtn" disabled={!open || !who || busy === 'l3:standing'} onClick={() => fire('l3:standing')}>
+        <button
+          className="pd-chipbtn"
+          disabled={!open || !who || busy === 'l3:standing'}
+          onClick={() => fire('l3:standing')}
+        >
           STANDING
         </button>
         <button
@@ -165,7 +169,9 @@ export function AlertQueueBlock({ live, open, busy, act }: Kit) {
         </button>
       </div>
       {hold && queue.length === 0 && <p className="text-[12px] text-ink-500">Nothing is waiting.</p>}
-      {!hold && <p className="text-[12px] text-ink-500">Alerts air by themselves, one at a time. Hold them to choose.</p>}
+      {!hold && (
+        <p className="text-[12px] text-ink-500">Alerts air by themselves, one at a time. Hold them to choose.</p>
+      )}
       {queue.length > 0 && (
         <ol className="flex flex-col gap-1">
           {queue.map((q) => (

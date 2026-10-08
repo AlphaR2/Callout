@@ -52,7 +52,8 @@ export function BoutBlock({
       : clock?.endsAt != null
         ? Math.max(0, clock.endsAt - now)
         : null;
-  const ledTone = !live || pos.paused ? 'idle' : left != null && left < 10_000 ? 'red' : left != null && left < 60_000 ? 'amber' : '';
+  const ledTone =
+    !live || pos.paused ? 'idle' : left != null && left < 10_000 ? 'red' : left != null && left < 60_000 ? 'amber' : '';
   const label = live
     ? pos.paused
       ? 'PAUSED'
@@ -69,7 +70,8 @@ export function BoutBlock({
       <div className="dk-ct">
         <div>
           <i className="dk-lbl">
-            {me ? `#${me.rank} of ${rows.length}` : ''} · {live ? 'The bout' : pos.kind === 'result' ? 'Final' : pos.label}
+            {me ? `#${me.rank} of ${rows.length}` : ''} ·{' '}
+            {live ? 'The bout' : pos.kind === 'result' ? 'Final' : pos.label}
           </i>
           <b className={cn('dk-pnl', pnl != null && tone(pnl))}>
             {pnl == null ? '—' : signedMoney(pnl)}
@@ -127,7 +129,6 @@ export function TicketBlock({
   const bps = market?.takerBps ?? PAPER_HOUSE.takerBps;
   const fee = bps / 1e4;
   const mid = market?.mid ?? null;
-  const dec = mid != null && mid < 1 ? 5 : 2;
   const dir = side === 'buy' ? 1 : -1;
   const avail = account ? Math.max(0, account.available) : 0;
   const maxV = avail / (1 / lev + fee);
@@ -142,7 +143,9 @@ export function TicketBlock({
   const vp = maxV >= 1 ? value / maxV : 0;
   /* every order opens its own trade: Short while holding a Long here opens a second, opposite trade (it needs its own
      margin and does not close the Long). Closing is each trade's Close. Said before the order, not after. */
-  const against = (account?.trades ?? []).filter((t) => t.sym === market?.sym && t.side !== (side === 'buy' ? 'long' : 'short'));
+  const against = (account?.trades ?? []).filter(
+    (t) => t.sym === market?.sym && t.side !== (side === 'buy' ? 'long' : 'short'),
+  );
 
   const state = account?.locked
     ? 'locked'
@@ -232,14 +235,7 @@ export function TicketBlock({
       </div>
       <div className="dk-seg" role="radiogroup" aria-label="Side">
         {(['buy', 'sell'] as const).map((s) => (
-          <button
-            key={s}
-            type="button"
-            role="radio"
-            data-side={s}
-            aria-checked={side === s}
-            onClick={() => setSide(s)}
-          >
+          <button key={s} type="button" role="radio" data-side={s} aria-checked={side === s} onClick={() => setSide(s)}>
             {s === 'buy' ? 'Long' : 'Short'}
           </button>
         ))}
@@ -296,8 +292,8 @@ export function TicketBlock({
       {against.length > 0 && (
         <p className="dk-warn" role="note">
           You hold {against.length === 1 ? 'a' : against.length} {against[0]!.side}
-          {against.length === 1 ? '' : 's'} on {market?.sym}. This opens a separate {side === 'buy' ? 'long' : 'short'}; to
-          exit, use Close on the trade below.
+          {against.length === 1 ? '' : 's'} on {market?.sym}. This opens a separate {side === 'buy' ? 'long' : 'short'};
+          to exit, use Close on the trade below.
         </p>
       )}
       <button type="button" className="dk-go" data-dir={side} disabled={disabled} onClick={place}>
@@ -345,7 +341,11 @@ export function AccountBlock({ account }: { account: AccountState | null }) {
         </div>
       </div>
       <span className="dk-ubar" aria-hidden>
-        <b style={{ width: `${Math.min(100, Math.max(0, (account.used / Math.max(1, account.equity)) * 100)).toFixed(1)}%` }} />
+        <b
+          style={{
+            width: `${Math.min(100, Math.max(0, (account.used / Math.max(1, account.equity)) * 100)).toFixed(1)}%`,
+          }}
+        />
       </span>
       {near && !account.locked && (
         <p className="dk-warn">
@@ -486,7 +486,11 @@ function TradeRow({
           {open ? 'Cancel' : 'Close'}
         </button>
         <span className="dk-num dk-tbits">
-          {[x.stop != null ? `SL ${price(x.stop)}` : null, x.take != null ? `TP ${price(x.take)}` : null, `Liq ${price(x.liq)}`]
+          {[
+            x.stop != null ? `SL ${price(x.stop)}` : null,
+            x.take != null ? `TP ${price(x.take)}` : null,
+            `Liq ${price(x.liq)}`,
+          ]
             .filter(Boolean)
             .join(' · ')}
         </span>
@@ -525,9 +529,7 @@ function TradeRow({
             type="button"
             className="dk-cgo"
             disabled={busy || amt < 1}
-            onClick={() =>
-              onClose(fr, all ? `Closing ${x.sym}` : `Closing ${usd0(amt)} of ${x.sym}`)
-            }
+            onClick={() => onClose(fr, all ? `Closing ${x.sym}` : `Closing ${usd0(amt)} of ${x.sym}`)}
           >
             {all ? `Close whole trade · ${signedMoney(net)}` : `Close ${usd0(amt)} · ${signedMoney(net)}`}
           </button>

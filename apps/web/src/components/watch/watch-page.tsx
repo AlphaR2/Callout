@@ -149,7 +149,9 @@ export function WatchPage({ roomId }: { roomId: string }) {
                   ? `The champion · ${formatName(room.play).toUpperCase()} · ${fieldText(room.size)}`
                   : `Round 1 of ${plan.rounds[0]!.of} · ${plan.rounds[0]!.seats} → ${plan.rounds[0]!.keep} · ${room.drum.roundMin} min · ${formatName(room.play).toUpperCase()}`
               }
-              tag={room.state === 'live' ? 'LIVE' : room.state === 'ended' || room.state === 'closed' ? 'ENDED' : 'SOON'}
+              tag={
+                room.state === 'live' ? 'LIVE' : room.state === 'ended' || room.state === 'closed' ? 'ENDED' : 'SOON'
+              }
               ended={room.state === 'ended' || room.state === 'closed'}
             />
           </div>

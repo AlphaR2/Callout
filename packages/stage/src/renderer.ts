@@ -72,7 +72,12 @@ function fromServer(input: StageInput, on: OnAir): Decision | null {
             seats: hero ? [hero, ...seats.filter((c) => c !== hero)].slice(0, 4) : seats.slice(0, 4),
             reason: `L14 · the caller: focus on ${named}${g.data.card === 'gap' ? ', where they stand' : ''}`,
           };
-        const WHAT = { race: 'the P&L race', board: 'the leaderboard', ended: 'if the round ended now', hot: 'hot and cold' } as const;
+        const WHAT = {
+          race: 'the P&L race',
+          board: 'the leaderboard',
+          ended: 'if the round ended now',
+          hot: 'hot and cold',
+        } as const;
         return {
           layout: 'data',
           seats: hero ? [hero] : [],

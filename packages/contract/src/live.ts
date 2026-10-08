@@ -380,7 +380,10 @@ export const cue = z.discriminatedUnion('kind', [
         .max(8)
         .optional(),
       /** hot: each seat's change in net over the last two minutes */
-      moves: z.array(z.object({ seat: seatCode, name: z.string(), d: z.number() })).max(8).optional(),
+      moves: z
+        .array(z.object({ seat: seatCode, name: z.string(), d: z.number() }))
+        .max(8)
+        .optional(),
       /** duel: the two at the cut line */
       pair: z.tuple([seatCode, seatCode]).optional(),
       /** a bigger card (the last minute) */

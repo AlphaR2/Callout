@@ -8,7 +8,7 @@ import { connect, server, settle, show } from './live-helpers';
 const cuesOf = (c: Awaited<ReturnType<typeof connect>>) => c.frames('cues').map((f) => f.data as Cue);
 const kinds = (c: Awaited<ReturnType<typeof connect>>) => cuesOf(c).map((x) => x.kind);
 
-test('a heat on the stage: bell, cuts between cameras, a new leader, a big bank, time, the result, the break', async () => {
+test('a heat on the stage: bell, a spotlight on a new leader, a big bank, time, the result, the break', async () => {
   const s = await server();
   const r = await show(s, ['Ada', 'Ben', 'Cy', 'Di', 'Ed', 'Flo', 'Gus', 'Hal'], { size: 8, roundMin: 3, ring: false });
   const stage = await connect(s, r.id, (await s.call('POST', `/v1/rooms/${r.id}/stage-token`, {}, r.H)).body.token);
@@ -18,7 +18,7 @@ test('a heat on the stage: bell, cuts between cameras, a new leader, a big bank,
   await settle();
   const g = Object.fromEntries(r.guests.map((x) => [x.name, x]));
   const ada = await connect(s, r.id, g.Ada!.seatToken);
-  await s.tick(25_000); // the director cuts to a camera after 20 s
+  await s.tick(25_000); // the round has run past 20 s, so a lead that is news can be spotlit
   // Ada takes the lead, banking about $200
   s.price(100);
   const id = ada.cmd('order', { sym: 'SOL', side: 'buy', usd: 20_000, leverage: 5 });
@@ -39,7 +39,11 @@ test('a heat on the stage: bell, cuts between cameras, a new leader, a big bank,
     await s.tick(1000);
   }
   const k = kinds(stage);
-  expect(k.slice(0, 2)).toEqual(['bell', 'cut']);
+  /* the bell opens the heat (the faces are the Quad: no cut is needed), and Ada's lead is news, so the director cuts to her */
+  expect(k[0]).toBe('bell');
+  expect(k).toContain('cut');
+  const cut = cuesOf(stage).find((c) => c.kind === 'cut');
+  expect(cut).toMatchObject({ seat: g.Ada!.seat, data: { why: 'event' } });
   for (const want of ['lastMinute', 'time', 'result', 'break']) expect(k, want).toContain(want);
   const result = cuesOf(stage).find((c) => c.kind === 'result') as Extract<Cue, { kind: 'result' }>;
   expect(result.data.rows[0]).toMatchObject({ name: 'Ada', rank: 1, through: true });
@@ -126,7 +130,12 @@ test('the director kit: layers, a held alert queue (fire and skip), a forced lay
   s.price(100);
   const host = await connect(s, r.id, r.H);
   const ben = r.guests[1]!;
-  const state = () => (cuesOf(host).filter((c) => c.kind === 'director').at(-1) as { data: Record<string, unknown> }).data;
+  const state = () =>
+    (
+      cuesOf(host)
+        .filter((c) => c.kind === 'director')
+        .at(-1) as { data: Record<string, unknown> }
+    ).data;
   const ok = async (args: object) => (await host.ack(host.cmd('director', args))).ok;
 
   /* layers: each can come off air and go back; the others are untouched */
@@ -166,13 +175,18 @@ test('the director kit: layers, a held alert queue (fire and skip), a forced lay
     true,
   );
   await settle();
-  expect(cuesOf(host).at(-1)).toMatchObject({ kind: 'lowerThird', data: { name: 'Ben', line: 'Three heats to the final' } });
+  expect(cuesOf(host).at(-1)).toMatchObject({
+    kind: 'lowerThird',
+    data: { name: 'Ben', line: 'Three heats to the final' },
+  });
   const advice = await host.ack(
     host.cmd('director', { action: 'fire', graphic: 'lowerThird', seat: ben.seat, line: 'You should buy now' }),
   );
   expect(advice).toMatchObject({ ok: false, error: { code: 'not_allowed' } });
   /* the champion moment waits for a finished final */
-  expect((await host.ack(host.cmd('director', { action: 'fire', graphic: 'champion' }))).error?.code).toBe('no_champion');
+  expect((await host.ack(host.cmd('director', { action: 'fire', graphic: 'champion' }))).error?.code).toBe(
+    'no_champion',
+  );
 });
 
 test('the round caller: the faces stay on the Quad (no camera rotation); a visit is a card with the public board, and it gives way to the host', async () => {
@@ -187,7 +201,10 @@ test('the round caller: the faces stay on the Quad (no camera rotation); a visit
   expect(cards.length, 'a visit in the first minute and a half').toBeGreaterThan(0);
   expect(cards.every((c) => c.layer === 'graphic' && c.data.rows.length <= 8)).toBe(true);
   const cuts = cuesOf(host).filter((c) => c.kind === 'cut');
-  expect(cuts.length, 'the old 20 s camera rotation is gone: at most the bell’s cut and a spotlight').toBeLessThanOrEqual(2);
+  expect(
+    cuts.length,
+    'the old 20 s camera rotation is gone: at most the bell’s cut and a spotlight',
+  ).toBeLessThanOrEqual(2);
   expect(JSON.stringify(cards)).not.toMatch(/positions|equity|"fills":\[/);
   /* a pinned seat: no visits while the host holds the program */
   const ben = r.guests[1]!;

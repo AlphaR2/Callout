@@ -62,7 +62,8 @@ export function SevenSeg({ text, tone = '' }: { text: string; tone?: '' | 'amber
       e: vbar(x + 2.2, H / 2 + 1, H - 3),
       c: vbar(x + W - 2.2, H / 2 + 1, H - 3),
     };
-    for (const k of 'abcdefg') out.push(<polygon key={`d${i}${k}`} points={g[k]} className={lit.includes(k) ? 'on' : 'off'} />);
+    for (const k of 'abcdefg')
+      out.push(<polygon key={`d${i}${k}`} points={g[k]} className={lit.includes(k) ? 'on' : 'off'} />);
     x += W + GAP;
   });
   return (
@@ -72,7 +73,8 @@ export function SevenSeg({ text, tone = '' }: { text: string; tone?: '' | 'amber
   );
 }
 
-const frac = (v: number, min: number, max: number) => (max > min ? Math.max(0, Math.min(1, (v - min) / (max - min))) : 0);
+const frac = (v: number, min: number, max: number) =>
+  max > min ? Math.max(0, Math.min(1, (v - min) / (max - min))) : 0;
 
 /** The house slider: ticks, a value pill over the handle, and a native range on top for touch, mouse and keys. */
 export function Ruler({
