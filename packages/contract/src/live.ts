@@ -122,6 +122,11 @@ export const standingRow = z.object({
   out: z.boolean(),
   locked: z.boolean(),
   onAir: z.boolean(),
+  /** a venue seat whose score is held while the venue's books and EarnDuel's count of its fills disagree (still in) */
+  held: z.boolean().optional(),
+  /** the rank before the last change, and when it changed: the board slides the row from there */
+  prev: z.number().int().optional(),
+  movedAt: z.number().optional(),
 });
 export const standingsState = z.object({
   /** the heat these rows are for (null before the first bell) */
@@ -460,6 +465,10 @@ export const cue = z.discriminatedUnion('kind', [
             lev: z.number(),
             value: z.number(),
             pnl: z.number(),
+            /** a venue room trades several markets: the entry's own market, size and mark */
+            sym: z.string().optional(),
+            qty: z.number().optional(),
+            mark: z.number().optional(),
           }),
         )
         .max(12),
@@ -474,6 +483,14 @@ export const cue = z.discriminatedUnion('kind', [
             px: z.number(),
             realized: z.number(),
             at: z.number(),
+            /** a venue fill: its market, the position's side, what it did and what closed it */
+            sym: z.string().optional(),
+            pos: z.enum(['long', 'short']).optional(),
+            action: z.enum(['open', 'add', 'reduce', 'close']).optional(),
+            trigger: z
+              .enum(['player', 'take_profit', 'stop', 'liquidation', 'flatten', 'seat_out'])
+              .nullable()
+              .optional(),
           }),
         )
         .max(8),

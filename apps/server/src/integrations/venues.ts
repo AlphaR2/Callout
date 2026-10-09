@@ -20,7 +20,25 @@ import { ApiError } from '../lib/errors';
 import { publicKeyOf, signRequest, verifyRequest, type HttpSigner } from '../lib/httpsig';
 import type { LaunchService } from '../lib/launch';
 import type { RoomService } from '../services/rooms';
-import { normaliseMarkets } from './venue-fold';
+import {
+  applyFill,
+  effectOf,
+  type Exposure,
+  exposuresFromSnapshot,
+  fillVerdict,
+  normaliseMarket,
+  normaliseMarkets,
+  type PosSide,
+  positionSide,
+  rankRows,
+  remark,
+  TAPE_MAX,
+  type TapeItem,
+  triggerOf,
+  type VenueMoment,
+} from './venue-fold';
+
+export type { VenueMoment } from './venue-fold';
 
 const MARKETS = ['SOL-PERP', 'BTC-PERP', 'JUP/USDC'];
 
@@ -191,6 +209,12 @@ interface Account {
   updatedAt?: number;
   gapOpen?: boolean;
   mismatch?: { snapshot: number; fold: number } | null;
+  /** the open positions as the show draws them: the venue's snapshot, moved by each fill between snapshots */
+  exposure?: Exposure[];
+  /** the leverage of the order a fill is about to fill (order.placed comes just before its order.filled) */
+  placed?: { order: string; lev: number };
+  /** the last position this seat closed (a flip is an open on the other side of the same market soon after) */
+  lastClosed?: { market: string; side: PosSide; at: number };
 }
 type TradingState = 'open' | 'locked' | 'closed' | 'close_only';
 interface VenueState {
@@ -203,9 +227,12 @@ interface VenueState {
   links?: Record<string, { pass: string; verifier: string; at: number }>;
   pending: Record<string, VenueEvent[]>;
   audit: Array<{ at: number; note: string }>;
-  counts: { applied: number; duplicates: number; gaps: number; outside: number; pulled: number };
+  counts: { applied: number; duplicates: number; gaps: number; outside: number; pulled: number; late?: number };
+  /** the latest fills across the room, newest first (at most TAPE_MAX) */
+  tape?: TapeItem[];
   updatedAt?: number;
 }
+
 interface VenueEvent {
   id?: string;
   type: string;
@@ -235,7 +262,12 @@ export function venueService(
   fetchImpl: typeof fetch,
   store: Store,
   clock: () => number = Date.now,
-  deps: { signer?: HttpSigner; launch?: LaunchService } = {},
+  deps: {
+    signer?: HttpSigner;
+    launch?: LaunchService;
+    /** a batch of events changed a room: its notable moments, for the room's actor (never awaited, never throws back) */
+    onActivity?: (roomId: string, moments: VenueMoment[]) => void;
+  } = {},
 ) {
   const REG = venueRegistry(env);
   const prod = env.NODE_ENV === 'production';
@@ -554,21 +586,53 @@ export function venueService(
     if (!v) return null;
     return (await call(v, 'POST', '/contests/' + room.id + '/flatten', seat ? { seat } : {})).body;
   }
-  async function close(room: Room) {
+  /** The event is over. The venue closes the contest and flattens every seat first, while our trading window is still
+   *  open, so its final fills land inside it; then its last events are pulled, and only then is the window ended here.
+   *  (A closing fill that still arrives late is taken anyway: see fillVerdict.) */
+  async function close(room: Room, rooms?: RoomService) {
     const v = of(room);
     if (!v) return null;
-    const at = clock();
+    let told = false;
     try {
-      await call(v, 'POST', '/contests/' + room.id + '/close', {});
+      told = (await call(v, 'POST', '/contests/' + room.id + '/close', {})).status < 400;
     } catch {
       /* the venue is down: the room is closed on our side regardless */
     }
+    if (told && rooms) await pull(rooms, room).catch(() => undefined);
+    const at = clock();
     return mutate(room, (st) => {
       const last = st.windows[st.windows.length - 1];
       if (last && last.to == null) last.to = at;
       st.trading = { state: 'closed', at, reason: 'the event ended' };
+      if (!told) st.audit.unshift({ at, note: 'the venue did not confirm the close: its last fills may come late' });
       return st.trading;
     });
+  }
+
+  /** A round's end for a venue room: every seat is flattened at the venue while trading is still open, the venue's last
+   *  events are pulled so the board holds the closing fills and snapshots, and trading is locked until the next bell. */
+  async function settle(rooms: RoomService, room: Room, reason = 'the round ended') {
+    const v = of(room);
+    if (!v) return null;
+    try {
+      const r = await flatten(room);
+      if (r && typeof r === 'object' && 'error' in r)
+        await mutate(room, (st) => {
+          st.audit.unshift({
+            at: clock(),
+            note: 'the flatten at the round’s end was not complete: ' + String(r.error),
+          });
+        });
+    } catch (e) {
+      await mutate(room, (st) => {
+        st.audit.unshift({
+          at: clock(),
+          note: 'the venue did not flatten at the round’s end: ' + (e as Error).message,
+        });
+      });
+    }
+    await pull(rooms, room).catch(() => undefined);
+    return setTrading(room, 'locked', reason).catch(() => null);
   }
   async function announce(room: Room, text: string, kind: string) {
     const v = of(room);
@@ -680,7 +744,13 @@ export function venueService(
     fills: Array<{ seat?: string; market: unknown; side: unknown; qty: unknown; price: unknown }>;
     /** seats that crossed the drawdown limit in this batch */
     outs: string[];
+    moments: VenueMoment[];
   }
+  const FLIP_MS = 120_000;
+  /** a seat's open P&L follows its exposures until the next balance snapshot says otherwise */
+  const reOpen = (a: Account) => {
+    a.unrealized = Math.round((a.exposure ?? []).reduce((t, x) => t + x.upnl, 0) * 1e6) / 1e6;
+  };
   function apply(room: Room, st: VenueState, e: VenueEvent, ctx: Ctx) {
     const a = (st.accounts[e.account] ??= {
       account: e.account,
@@ -716,16 +786,24 @@ export function venueService(
       case 'account.linked':
         if (a.status === 'linking') a.status = 'linked';
         break;
-      case 'order.filled':
-        if (!inWindow(st, e.ts)) {
+      case 'order.placed':
+        if (typeof d.order === 'string' && Number(d.lev) > 0) a.placed = { order: d.order, lev: Number(d.lev) };
+        break;
+      case 'order.filled': {
+        const effect = effectOf(d.effect);
+        const verdict = fillVerdict(effect, inWindow(st, e.ts));
+        if (verdict === 'refuse') {
           st.counts.outside++;
           st.audit.unshift({
             at: clock(),
-            note: 'a fill outside the trading window was ignored (' + a.seat + ' seq ' + e.seq + ')',
+            note: 'an opening fill outside the trading window was ignored (' + a.seat + ' seq ' + e.seq + ')',
           });
+          if (st.audit.length > 50) st.audit.length = 50;
           ctx.ignored++;
           break;
         }
+        /* a close after the window: the venue's own flatten, a stop, a take profit or a liquidation; it counts */
+        if (verdict === 'late') st.counts.late = (st.counts.late ?? 0) + 1;
         a.fills++;
         a.foldRealized += Number(d.realized) || 0;
         ctx.fills.push({
@@ -735,10 +813,74 @@ export function venueService(
           qty: d.qty,
           price: d.price,
         });
+        const market = normaliseMarket(d.market),
+          side = positionSide(d.side, effect),
+          qty = Number(d.qty),
+          price = Number(d.price);
+        if (!market || !side || !(qty > 0) || !(price > 0)) break;
+        const lev = a.placed && a.placed.order === d.order ? a.placed.lev : null;
+        const { list, action } = applyFill(a.exposure ?? [], { market, side, effect, qty, price, lev });
+        a.exposure = list;
+        reOpen(a);
+        /* a fill is the latest trade price on its market: every other seat's position there moves with it */
+        for (const o of Object.values(st.accounts))
+          if (o !== a && o.exposure?.some((x) => x.market === market)) {
+            o.exposure = remark(o.exposure, market, price);
+            reOpen(o);
+          }
+        const realized = Number(d.realized) || 0,
+          fee = Number(d.fee) || 0;
+        const item: TapeItem = {
+          id: typeof d.fill === 'string' ? d.fill : e.account + ':' + e.seq,
+          account: e.account,
+          ...(a.seat ? { seat: a.seat } : {}),
+          ...(a.handle ? { handle: a.handle } : {}),
+          market,
+          side,
+          action,
+          qty,
+          price,
+          fee,
+          realized,
+          trigger: null,
+          at: e.ts,
+        };
+        st.tape = [item, ...(st.tape ?? [])].slice(0, TAPE_MAX);
+        if (a.seat) {
+          ctx.moments.push({ kind: 'fill', seat: a.seat, market, side, action, qty, price, realized, fee, at: e.ts });
+          const lc = a.lastClosed;
+          if (action === 'open' && lc && lc.market === market && lc.side !== side && e.ts - lc.at <= FLIP_MS)
+            ctx.moments.push({ kind: 'flip', seat: a.seat, market, from: lc.side, to: side, at: e.ts });
+        }
         break;
-      case 'position.closed':
+      }
+      case 'position.closed': {
         a.closed++;
+        const market = normaliseMarket(d.market),
+          side = positionSide(d.side, 'open'),
+          trigger = triggerOf(d.trigger) ?? 'player';
+        if (!market || !side) break;
+        a.lastClosed = { market, side, at: e.ts };
+        /* the position is gone whatever fills we saw; its tape line learns what closed it */
+        a.exposure = (a.exposure ?? []).filter((x) => !(x.market === market && x.side === side));
+        reOpen(a);
+        const line = (st.tape ?? []).find(
+          (t) => t.account === e.account && t.market === market && t.side === side && t.action === 'close',
+        );
+        if (line && line.trigger == null) line.trigger = trigger;
+        if (a.seat)
+          ctx.moments.push({
+            kind: 'closed',
+            seat: a.seat,
+            market,
+            side,
+            exit: Number(d.exit) || 0,
+            realized: Number(d.realized) || 0,
+            trigger,
+            at: e.ts,
+          });
         break;
+      }
       case 'balance.snapshot': {
         a.equity = Number(d.equity);
         a.balance = Number(d.balance);
@@ -759,6 +901,7 @@ export function venueService(
         ) {
           a.out = true;
           ctx.outs.push(a.seat);
+          ctx.moments.push({ kind: 'out', seat: a.seat, at: e.ts });
         }
         /* our fold of fills against the venue's own books; a disagreement holds this seat's score, not the show */
         const diff = Math.abs((Number(d.realized) || 0) - a.foldRealized);
@@ -770,6 +913,7 @@ export function venueService(
       }
       case 'position.snapshot':
         a.positions = Array.isArray(d.positions) ? d.positions.slice(0, 8) : [];
+        a.exposure = exposuresFromSnapshot(d.positions);
         break;
       default:
         break;
@@ -784,7 +928,7 @@ export function venueService(
   async function fold(room: Room, v: VenueDef, list: VenueEvent[]) {
     const tally = { applied: 0, duplicates: 0, gaps: 0, ignored: 0 };
     const ctx = await mutate(room, async (st) => {
-      const ctx: Ctx = { applied: 0, ignored: 0, fills: [], outs: [] };
+      const ctx: Ctx = { applied: 0, ignored: 0, fills: [], outs: [], moments: [] };
       tally.duplicates = tally.gaps = 0;
       const sorted = [...list].sort((x, y) =>
         x.account === y.account ? x.seq - y.seq : String(x.account).localeCompare(String(y.account)),
@@ -851,6 +995,12 @@ export function venueService(
 
   /** what follows a fold: the seats past the drawdown are put out, the fills reach the ledger */
   async function afterFold(rooms: RoomService, room: Room, ctx: Ctx) {
+    if (ctx.moments.length || ctx.applied)
+      try {
+        deps.onActivity?.(room.id, ctx.moments);
+      } catch {
+        /* the show's reaction never blocks the fold */
+      }
     for (const seat of ctx.outs) {
       try {
         await seatOut(room, seat, 'drawdown');
@@ -935,32 +1085,39 @@ export function venueService(
     const r2 = (n: number) => Math.round(n * 100) / 100;
     const rows = Object.values(st.accounts)
       .filter((a) => a.status === 'funded' || a.status === 'linked')
-      .map((a) => ({
-        account: a.account,
-        pass: a.pass ?? null,
-        ...(a.seat ? { seat: a.seat } : {}),
-        ...(a.handle ? { handle: a.handle } : {}),
-        status: a.status,
-        start: a.start,
-        equity: a.equity,
-        balance: a.balance,
-        unrealized: a.unrealized,
-        margin: a.margin,
-        /* the rank: realised profit after fees (VCP 1.0) */
-        net: r2((a.realized ?? 0) - (a.fees ?? 0)),
-        open: r2(a.unrealized ?? 0),
-        ret: a.start ? Math.round((((a.realized ?? 0) - (a.fees ?? 0)) / a.start) * 10000) / 100 : 0,
-        positions: (a.positions ?? []) as Array<Record<string, unknown>>,
-        fills: a.fills,
-        closed: a.closed,
-        held: !!a.mismatch,
-        out: !!a.out,
-        mismatch: a.mismatch ?? null,
-        updatedAt: a.updatedAt ?? null,
-        rank: 0,
-      }));
-    rows.sort((x, y) => Number(x.out) - Number(y.out) || y.net - x.net || x.account.localeCompare(y.account)); // realised profit ranks; open P&L never breaks a tie; a seat that is out is last
-    rows.forEach((r, i) => (r.rank = i + 1));
+      .map((a) => {
+        const peak = Math.max(a.peak ?? a.start, a.equity);
+        return {
+          account: a.account,
+          pass: a.pass ?? null,
+          ...(a.seat ? { seat: a.seat } : {}),
+          ...(a.handle ? { handle: a.handle } : {}),
+          status: a.status,
+          start: a.start,
+          equity: a.equity,
+          balance: a.balance,
+          unrealized: a.unrealized,
+          margin: a.margin,
+          /* the rank: realised profit after fees (VCP 1.0) */
+          net: r2((a.realized ?? 0) - (a.fees ?? 0)),
+          open: r2(a.unrealized ?? 0),
+          ret: a.start ? Math.round((((a.realized ?? 0) - (a.fees ?? 0)) / a.start) * 10000) / 100 : 0,
+          positions: (a.positions ?? []) as Array<Record<string, unknown>>,
+          fills: a.fills,
+          closed: a.closed,
+          held: !!a.mismatch,
+          out: !!a.out,
+          mismatch: a.mismatch ?? null,
+          updatedAt: a.updatedAt ?? null,
+          /* what the seat holds now: side, market, size, leverage, entry, mark and open P&L */
+          exposure: a.exposure ?? exposuresFromSnapshot(a.positions),
+          /* the fall from the peak, against the 15% limit that puts a seat out */
+          drawdownPct: peak > 0 ? Math.max(0, Math.round(((peak - a.equity) / peak) * 10000) / 100) : 0,
+          rank: 0,
+        };
+      });
+    rankRows(rows);
+    rows.sort((x, y) => x.rank - y.rank);
     return {
       venue: pub(v),
       trading: st.trading,
@@ -969,6 +1126,7 @@ export function venueService(
       counts: st.counts,
       audit: st.audit.slice(0, 10),
       rows,
+      tape: (st.tape ?? []).slice(0, 12),
     };
   }
 
@@ -993,6 +1151,7 @@ export function venueService(
     announce,
     ingest,
     pull,
+    settle,
     board,
   };
 }
