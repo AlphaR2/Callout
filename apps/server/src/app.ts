@@ -750,6 +750,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   const feed =
     o.feed ??
     (() => {
+      /* Phoenix is the default (live book). Hyperliquid is opt-in (ED_PAPER_FEED=hyperliquid) and stays in the code until the
+         benchmark has been run from the production host (pnpm bench:feeds) and the primary feed is chosen. */
       const which = env.ED_PAPER_FEED ?? (env.NODE_ENV === 'test' ? 'rehearsal' : 'phoenix');
       if (which === 'rehearsal') return rehearsalOnlyFeed();
       /* a market that loses its live book is logged and noted for the admin page's error list */

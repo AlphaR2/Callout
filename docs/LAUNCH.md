@@ -40,6 +40,10 @@ Deploy, then **done looks like**: `curl https://earnduel-server.onrender.com/v1/
 one `another EarnDuel server holds the database` line in the logs during the overlap is normal; `https://earnduel.superteam.ng/admin`
 signs you in and shows the green/red provider list.
 
+Price feed: leave `ED_PAPER_FEED` unset (Phoenix is the default; the Hyperliquid feed stays in the code, opt-in with
+`ED_PAPER_FEED=hyperliquid`). Phoenix was seen going up to 17 s between book updates, longer than the engine's 15 s stale limit:
+set `ED_PAPER_STALE_MS=30000` until you have run `pnpm bench:feeds` from the Render shell and chosen.
+
 ## 2. Uptime (10 minutes)
 
 Better Stack, alerts by email: `GET /v1/health` and `GET /v1/ready` (expects `"ready":true`) every minute, and the front page.
