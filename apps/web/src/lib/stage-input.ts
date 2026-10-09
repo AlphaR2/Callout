@@ -45,6 +45,8 @@ export function stageInput(
         out: r?.out ?? s.state === 'out',
         locked: r?.locked ?? false,
         ...(r?.held ? { held: true } : {}),
+        ...(r?.openPct != null ? { openPct: r.openPct } : {}),
+        ...(r?.dq ? { dq: true } : {}),
         ...(r?.prev != null && r.movedAt != null ? { prev: r.prev, movedAt: r.movedAt } : {}),
         /* a host who plays publishes from the console as host:<id>; every other seat is seat:<code> */
         video:

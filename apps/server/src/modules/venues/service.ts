@@ -206,7 +206,11 @@ export function venueService(
     );
     if (r.status >= 400) {
       const why = [r.body.error, r.body.code, r.body.message].filter((x) => typeof x === 'string').join(': ');
-      throw err(502, 'venue_refused', `${v.name} refused the contest (HTTP ${r.status}${why ? ', ' + why.slice(0, 120) : ''})`);
+      throw err(
+        502,
+        'venue_refused',
+        `${v.name} refused the contest (HTTP ${r.status}${why ? ', ' + why.slice(0, 120) : ''})`,
+      );
     }
     await mutate(room, (st) => {
       st.registered = true;
@@ -370,7 +374,7 @@ export function venueService(
     return { status: 'funded' as const };
   }
 
-  /** a seat is out (the 15% drawdown, it left): the venue closes its positions and refuses further orders */
+  /** a seat is out (the 25% drawdown, it left): the venue closes its positions and refuses further orders */
   async function seatOut(room: Room, seat: string, reason: 'drawdown' | 'left' | 'cut', retries = 0) {
     const v = of(room);
     if (!v) return null;
@@ -871,7 +875,7 @@ export function venueService(
         a.updatedAt = e.ts;
         /* the venue's own figure replaces what fills moved since the last one */
         a.drift = 0;
-        /* the 15% drawdown, on equity including open P&L, from the account's peak: a partner's seat past it is put out */
+        /* the 25% drawdown, on equity including open P&L, from the account's peak: a partner's seat past it is put out */
         a.peak = Math.max(a.peak ?? a.start, a.equity);
         if (
           of(room)?.signing === 'ed25519' &&
@@ -1100,7 +1104,7 @@ export function venueService(
           updatedAt: a.updatedAt ?? null,
           /* what the seat holds now: side, market, size, leverage, entry, mark and open P&L */
           exposure: a.exposure ?? exposuresFromSnapshot(a.positions),
-          /* the fall from the peak, against the 15% limit that puts a seat out */
+          /* the fall from the peak, against the 25% limit that puts a seat out */
           drawdownPct: peak > 0 ? Math.max(0, Math.round(((peak - a.equity) / peak) * 10000) / 100) : 0,
           rank: 0,
         };

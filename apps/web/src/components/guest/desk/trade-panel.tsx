@@ -154,7 +154,7 @@ export function TicketBlock({
     state === 'open'
       ? `Fills against the live book · ${PAPER_HOUSE.latencyMs} ms`
       : state === 'locked'
-        ? (account?.lockWhy ?? 'Your seat is locked by the 15% loss limit.')
+        ? (account?.lockWhy ?? 'Your seat is locked by the 25% loss limit.')
         : (closedWhy ?? 'Trading is closed right now.');
   const disabled = state !== 'open' || busy || !mid || value < 1;
 
@@ -329,7 +329,7 @@ export function AccountBlock({ account }: { account: AccountState | null }) {
       )}
       {account.locked && (
         <p role="alert" className="dk-warn">
-          {account.lockWhy ?? 'Your seat is locked by the 15% loss limit. Your realised profit stands.'}
+          {account.lockWhy ?? 'Your seat is locked by the 25% loss limit. Your realised profit stands.'}
         </p>
       )}
     </section>

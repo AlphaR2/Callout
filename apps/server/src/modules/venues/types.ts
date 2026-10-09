@@ -21,7 +21,7 @@ export interface Account {
   foldRealized: number;
   realized?: number;
   fees?: number;
-  /** the highest equity seen (the 15% drawdown is measured from it) and whether the seat has been put out */
+  /** the highest equity seen (the 25% drawdown is measured from it) and whether the seat has been put out */
   peak?: number;
   out?: boolean;
   widget?: string;

@@ -6,7 +6,7 @@ import { pct, signedMoney } from '@/lib/format';
 /**
  * The board everyone may see: ranked by realised profit, open P&L shown, never ranked; a venue room (`score` 'pnl')
  * ranks by P&L, equity − start with open positions in it, shown with its per cent of start. A seat that is out
- * (locked by the 15% drawdown, or left) sits below with the reason; a venue score under review stays in, flagged.
+ * (locked by the 25% drawdown, or left) sits below with the reason; a venue score under review stays in, flagged.
  * A row that just changed rank shows which way it moved.
  */
 export function StandingsBoard({
@@ -85,9 +85,16 @@ export function StandingsBoard({
                   <Pill tone="amber">Locked</Pill>
                 ) : r.out ? (
                   <Pill>Out</Pill>
+                ) : r.dq ? (
+                  <Pill tone="amber">Disqualified</Pill>
                 ) : r.held ? (
                   <Pill tone="amber">Under review</Pill>
                 ) : null}
+                {r.openPct != null && (
+                  <span className="shrink-0 font-mono text-[11px] font-normal text-ink-500">
+                    open {Math.round(r.openPct)}%
+                  </span>
+                )}
               </span>
             </td>
             <td

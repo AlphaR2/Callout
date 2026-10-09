@@ -37,7 +37,7 @@ The user is doing a **full production rework**:
              LiveKit tokens, launch tokens + JWKS, venue events (RFC 9421), linking (OAuth PKCE)
    realtime/ WebSocket gateway: auth by room capability token, channels, per-seat privacy (R270)
    engine/   one actor per live room: show clock (authority, wall time), Paper engine
-             (orders, fills, accounts, 15% lock, realised ranking), Phoenix feed, venue board,
+             (orders, fills, accounts, 25% lock, realised ranking), Phoenix feed, venue board,
              standings, director cues; snapshots + event log to Postgres (survives restarts)
    jobs/     pg-boss queue: pass emails, venue retries/pulls, Egress start/stop, cleanups
    integrations/ livekit (tokens, Egress), resend, phoenix, nectarfi
@@ -107,7 +107,7 @@ legacy/            today's work/, home/, outputs/, server/: read-only reference 
 | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `server/http.js`, `server/lib/{rooms,mail,passcard,livekit,launch,venues,crypto,stream}.js`, `server/store/pg.js` | `apps/server/api`, `integrations`              | Port to Fastify + Drizzle; same behaviour                                                  |
 | `contract/schema/*.json` + fixtures                                                                               | `packages/contract`                            | zod schemas; the fixtures stay as test data                                                |
-| `work/v5/ed-paper-core.js`, `ed-paper-feed.js`                                                                    | `packages/paper`                               | Matching, latency, depth, fees, the 15% lock, realised ranking (R424), Phoenix and Jupiter |
+| `work/v5/ed-paper-core.js`, `ed-paper-feed.js`                                                                    | `packages/paper`                               | Matching, latency, depth, fees, the 25% lock, realised ranking (R424), Phoenix and Jupiter |
 | `ed-paperlk.js` per-seat snapshots                                                                                | `apps/server/realtime`                         | The R270 privacy rule: each seat gets only its own account                                 |
 | `ed-clock7.js` / `ed-resume7.js` lessons                                                                          | `apps/server/engine`                           | Wall-clock authority; snapshot and recovery on the server                                  |
 | `ed-stagegrid.js`, `ed-bx2.js`, `ed-comp.js`, `ed-auto.js`, `ed-sound7.js`, `ed-lufs7.js`                         | `packages/stage`                               | Already framework-free canvas; the director is driven by server cues                       |
@@ -147,7 +147,7 @@ legacy/            today's work/, home/, outputs/, server/: read-only reference 
 - **Host:** `goLive`, `ring`, `pause`, `end`, `admit`, director overrides.
 - Every command has an id, so a retry is safe.
 
-**Ranking:** realised profit after fees. Open P&L is shown but doesn't rank. The 15% drawdown (counting open trades) locks a seat; in venue rooms it sends `seat.out`.
+**Ranking:** realised profit after fees. Open P&L is shown but doesn't rank. The 25% drawdown (counting open trades) locks a seat; in venue rooms it sends `seat.out`.
 
 **Live prices:** one shared Phoenix WebSocket per market. Rehearsal prices only before the bell, retried until the bell; a book is stale after 15 s.
 
@@ -228,7 +228,7 @@ legacy/            today's work/, home/, outputs/, server/: read-only reference 
 
 ## Verification
 
-- **Unit (Vitest):** `packages/paper` (fills, fees, depth cap, the 15% lock, realised ranking, snapshot recovery); `packages/contract` (fixtures validate).
+- **Unit (Vitest):** `packages/paper` (fills, fees, depth cap, the 25% lock, realised ranking, snapshot recovery); `packages/contract` (fixtures validate).
 - **API:** the ported contract suites run against Fastify (`inject`) with PGlite in CI.
 - **Engine:** a scripted 16-seat show; a server restart in the middle of a round restores state with no lost fills and the clock right; drift under 100 ms over 30 minutes.
 - **E2E (Playwright, 1440×900 and 390×844):**

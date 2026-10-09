@@ -21,6 +21,20 @@ screen).
 
 ---
 
+## 9 Oct 2026 · Loss limit 25%, and the 75% open-trade rule at the end of a round
+
+- **The drawdown lock moved from 15% to 25%** of the peak, open trades counted (`PAPER_HOUSE.ddLock` in `packages/contract/src/show.ts`
+  and the Paper engine default). Every message, rule sheet, doc and test that named 15% now says 25%. In a NectarFi room it is still
+  EarnDuel that measures it and sends `seat.out`.
+- **The activity rule.** A trader should have a trade open for at least 75% of a round. It never locks anyone and nothing on screen
+  changes during the round. `apps/server/src/modules/engine/activity.ts` counts, while the round's clock runs, whether each seat has a
+  trade open (Paper: the engine; NectarFi: the exposure on the venue board). A host pause and the first two minutes of a round are not
+  counted. At the end of the round a seat under 75% is **disqualified**: it ranks below every seat that met the rule (seats put out
+  stay last), does not go through, and keeps its P&L on the board. The final board, the result card, the recap and the saved round
+  result carry `openPct` and `dq`. The count is saved every 10 s, so a restart mid-round does not lose it.
+- Not built, by the founder's decision: an open-position chart for NectarFi seats on the stage.
+- Open: a market outage while a trader is flat is not excluded from the count (only a host pause is).
+
 ## 9 Oct 2026 · Owner decisions: on-air P&L, one key per purpose, a fixed IP, a paper-only frame
 
 Checked with `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test` (server, stage, web, contract).

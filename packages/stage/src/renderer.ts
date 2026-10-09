@@ -244,6 +244,8 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
                 out: r.out,
                 locked: r.locked,
                 ...(r.held ? { held: true } : {}),
+                ...(r.openPct != null ? { openPct: r.openPct } : {}),
+                ...(r.dq ? { dq: true } : {}),
                 ...(r.prev != null && r.movedAt != null ? { prev: r.prev, movedAt: r.movedAt } : {}),
               }))
             : input.seats
@@ -258,6 +260,8 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
                   out: s.out,
                   locked: s.locked,
                   ...(s.held ? { held: true } : {}),
+                  ...(s.openPct != null ? { openPct: s.openPct } : {}),
+                  ...(s.dq ? { dq: true } : {}),
                   ...(s.prev != null && s.movedAt != null ? { prev: s.prev, movedAt: s.movedAt } : {}),
                 }));
         D.board(
@@ -280,7 +284,14 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
         if (g?.kind === 'result')
           D.board(
             ctx,
-            g.data.rows.map((r) => ({ rank: r.rank, name: r.name, net: r.net, through: r.through })),
+            g.data.rows.map((r) => ({
+              rank: r.rank,
+              name: r.name,
+              net: r.net,
+              through: r.through,
+              ...(r.openPct != null ? { openPct: r.openPct } : {}),
+              ...(r.dq ? { dq: true } : {}),
+            })),
             `${g.data.final ? 'THE FINAL' : g.data.label.toUpperCase()} · RESULT`,
             a,
             true,

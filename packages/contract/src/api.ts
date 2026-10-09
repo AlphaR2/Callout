@@ -157,7 +157,7 @@ export const boardRow = z.object({
   fills: z.number(),
   closed: z.number(),
   held: z.boolean(),
-  /** a partner's seat that crossed the 15% drawdown and was put out */
+  /** a partner's seat that crossed the 25% drawdown and was put out */
   out: z.boolean().optional(),
   mismatch: z.object({ snapshot: z.number(), fold: z.number() }).nullable(),
   updatedAt: z.number().nullable(),
@@ -446,7 +446,15 @@ export const recap = z.object({
       name: z.string(),
       final: z.boolean(),
       rows: z.array(
-        z.object({ rank: z.number().int(), seat: z.string(), name: z.string(), net: z.number(), through: z.boolean() }),
+        z.object({
+          rank: z.number().int(),
+          seat: z.string(),
+          name: z.string(),
+          net: z.number(),
+          through: z.boolean(),
+          openPct: z.number().optional(),
+          dq: z.boolean().optional(),
+        }),
       ),
     }),
   ),

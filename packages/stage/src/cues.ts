@@ -59,7 +59,7 @@ export function alertWords(
     case 'out':
       return {
         title: 'Out',
-        text: `${c.data.name} · ${c.data.why === 'drawdown' ? 'the 15% loss limit' : 'left the show'}`,
+        text: `${c.data.name} · ${c.data.why === 'drawdown' ? 'the 25% loss limit' : 'left the show'}`,
         tone: 'short',
       };
     case 'comeback':

@@ -84,7 +84,7 @@ Run these from the Render shell first: `pnpm env:check` (settings and keys), `pn
 2. Open the doors, ring the bell. **Expect**: the iframe says `vcp.ready` within 2.5 s and the contest exists at NectarFi.
 3. Trade in the widget. **Expect**: the host's venue board moves, the P&L ranks, the stage board shows P&L.
 4. Reload the guest page. **Expect**: the seat reconnects; no duplicate fills.
-5. Push one seat past 15% drawdown. **Expect**: the board marks it out and NectarFi gets `seat.out`.
+5. Push one seat past 25% drawdown. **Expect**: the board marks it out and NectarFi gets `seat.out`.
 6. End the round and the show. **Expect**: every seat flattened, standings final, the recording saved.
 7. A Paper room end to end, with a viewer on the watch page, a second tab on `/w/<room>`, and `/admin` open: watch heap and sockets.
 

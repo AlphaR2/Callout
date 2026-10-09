@@ -590,7 +590,7 @@ test('NectarFi: link with a popup (OAuth, PKCE, our signed assertion), then a si
   void app;
 });
 
-test('NectarFi: its events are checked against its published keys; replays, changes, strangers and old ones are refused; the 15% drawdown puts a seat out', async () => {
+test('NectarFi: its events are checked against its published keys; replays, changes, strangers and old ones are refused; the 25% drawdown puts a seat out', async () => {
   const n = await nectar();
   const { call, app } = await makeApp({ env: N_ENV, fetch: n.fetchImpl });
   n.state.ours = (await call('GET', '/v1/launch/jwks.json')).body.keys;
@@ -646,12 +646,19 @@ test('NectarFi: its events are checked against its published keys; replays, chan
     'a request from 15 minutes ago',
   ).toBe(401);
 
-  /* the drawdown: 5000 → 4000 is 20% from the peak: the seat goes out, once, with the reason */
+  /* the drawdown: 5000 → 4000 is 20% from the peak, inside the 25% limit; 5000 → 3700 is 26%: the seat goes out, once,
+     with the reason */
   const b2 = ev(2, 'balance.snapshot', snap(5000));
   expect((await post(b2, n.sign(b2))).statusCode).toBe(202);
   const b3 = ev(3, 'balance.snapshot', snap(4000));
   expect((await post(b3, n.sign(b3))).statusCode).toBe(202);
-  const b4 = ev(4, 'balance.snapshot', snap(3900));
+  expect(
+    n.got.filter((x) => x.path.endsWith('/seats/C-02/out')),
+    '20% is not out',
+  ).toHaveLength(0);
+  const b3b = ev(4, 'balance.snapshot', snap(3700));
+  expect((await post(b3b, n.sign(b3b))).statusCode).toBe(202);
+  const b4 = ev(5, 'balance.snapshot', snap(3600));
   expect((await post(b4, n.sign(b4))).statusCode).toBe(202);
   const outs = n.got.filter((x) => x.path.endsWith('/seats/C-02/out'));
   expect(outs, 'seat.out is sent once').toHaveLength(1);

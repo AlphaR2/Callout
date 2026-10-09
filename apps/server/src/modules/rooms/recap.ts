@@ -21,6 +21,8 @@ export function recapOf(room: Room): Recap {
             name: name(x.seat),
             net: x.net ?? 0,
             through: through.has(x.seat),
+            ...(x.openPct != null ? { openPct: x.openPct } : {}),
+            ...(x.dq ? { dq: true } : {}),
           })),
       };
     });

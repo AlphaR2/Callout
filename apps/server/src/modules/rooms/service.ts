@@ -287,7 +287,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     room: Room,
     heat: Heat,
     r: Heat['rounds'][number],
-    rows: Array<{ seat: string; net: number; locked?: boolean }>,
+    rows: Array<{ seat: string; net: number; locked?: boolean; openPct?: number; dq?: boolean }>,
     emit: (t: string, d?: Record<string, unknown>) => void,
   ) {
     const gone = new Set(room.passes.filter((p) => p.left || p.status === 'revoked').map((p) => p.seat));
@@ -296,7 +296,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     const ranked = rows.filter((x) => inHeat.has(x.seat));
     for (const code of heat.seats) if (!ranked.some((x) => x.seat === code)) ranked.push({ seat: code, net: 0 });
     const through = ranked
-      .filter((x) => !gone.has(x.seat) && !x.locked)
+      .filter((x) => !gone.has(x.seat) && !x.locked && !x.dq)
       .slice(0, r.keep ?? 1)
       .map((x) => x.seat);
     r.state = 'done';
@@ -305,6 +305,8 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
       seat: x.seat,
       rank: i + 1,
       net: Math.round(x.net * 100) / 100,
+      ...(x.openPct != null ? { openPct: x.openPct } : {}),
+      ...(x.dq ? { dq: true } : {}),
       ...(through.includes(x.seat) ? {} : { out: true }),
     }));
     heat.state = 'done';
@@ -680,7 +682,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     async close(
       roomId: string,
       why: unknown = 'host',
-      rows: Array<{ seat: string; net: number; locked?: boolean }> = [],
+      rows: Array<{ seat: string; net: number; locked?: boolean; openPct?: number; dq?: boolean }> = [],
     ): Promise<Room> {
       const { room } = await change(roomId, (room, emit) => {
         if (ENDED.includes(room.state)) return;
@@ -712,7 +714,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     async endRound(
       roomId: string,
       heatId: string,
-      rows: Array<{ seat: string; net: number; locked?: boolean }>,
+      rows: Array<{ seat: string; net: number; locked?: boolean; openPct?: number; dq?: boolean }>,
     ): Promise<Room> {
       const { room } = await change(roomId, (room, emit) => {
         const heat = room.heats.find((h) => h.id === heatId);

@@ -40,7 +40,7 @@ export interface StageSeat {
   /** a venue room: `net` as a per cent of the seat's start */
   pct?: number;
   fills: number;
-  /** locked by the 15% loss limit, or left */
+  /** locked by the 25% loss limit, or left */
   out: boolean;
   locked: boolean;
   /** the camera picture, when connected */
@@ -48,6 +48,9 @@ export interface StageSeat {
   speaking?: boolean;
   /** a venue seat whose score is held for review (still in the round) */
   held?: boolean;
+  /** the final board: the share of the round a trade was open (per cent), and whether that fell under the 75% rule */
+  openPct?: number;
+  dq?: boolean;
   /** the rank before its last move and when it moved (the board and the ticker show the move) */
   prev?: number;
   movedAt?: number;

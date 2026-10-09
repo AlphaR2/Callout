@@ -101,7 +101,7 @@ Legend: ✅ the same · 🔧 EarnDuel changes to match NectarFi · 📝 the spec
 | 18 | Markets | the contest's list, from `PUT … markets[]` | NectarFi's registry entry has `markets: []` | 🔧 fill from their list (§7) |
 | 19 | Spectator tokens | refused | spec describes them | 📝 not used in v1; removed from the spec |
 | 20 | Region | on hold; eligibility only | spec says region | 📝 region removed |
-| 21 | 15% drawdown | they ask who measures it | EarnDuel does, on equity including open P&L from the account's peak, and sends `seat.out` | ✅ answers their question 2 |
+| 21 | 25% drawdown | they ask who measures it | EarnDuel does, on equity including open P&L from the account's peak, and sends `seat.out` | ✅ answers their question 2 |
 | 22 | Seats per contest | `MAX_SEATS` 16 | 16 | ✅ answers their question 3 (16, one contest at a time at first) |
 | 23 | Event retention | 30 days, snapshots 48 h | spec says 30 days | ✅ |
 | 24 | RFC 9421 for their calls | they assume yes | spec says yes | ✅ |
@@ -222,7 +222,7 @@ addEventListener('message', (e) => {
 - **The host console:** a link status per seat in the seats sheet; "Let in" refused with a plain reason until a seat is linked;
   the venue board (ranked by realised profit after fees, open P&L beside it).
 - **The rules sheet** for a venue room: ranked by realised profit after fees; market orders only; at most three open positions;
-  leverage and the 15% drawdown lock; "your trades and risk may be on the programme".
+  leverage and the 25% drawdown lock; "your trades and risk may be on the programme".
 - **The stage and the watch page** need nothing from NectarFi's page: viewers see our programme.
 
 ## 7. What we need from each other
@@ -286,7 +286,7 @@ and links without OAuth, so a real guest could start a link that cannot finish. 
 - [ ] Reload the iframe and the parent: a fresh launch each time; the old session no longer works; positions untouched.
 - [ ] A deposit, withdraw and real-trade call with the seat token: 403 or 401.
 - [ ] Take our events endpoint down for 10 minutes: retries, then a gap-free pull; the board catches up.
-- [ ] A seat at the 15% drawdown: we send `seat.out`; the seat is flattened and refused further orders.
+- [ ] A seat at the 25% drawdown: we send `seat.out`; the seat is flattened and refused further orders.
 - [ ] `flatten`, `close`: the final events and the final result.
 - [ ] Revoke the link from "Connected apps": the seat session ends and the pass shows not linked.
 - [ ] The terminal window and data cards on air for a venue seat (§4.D).
@@ -300,7 +300,7 @@ and links without OAuth, so a real guest could start a link that cannot finish. 
 
 1. **Rank by realised profit or equity?** Realised profit after fees (`realized − fees` from the latest `balance.snapshot`). Equity
    and open P&L are shown, never ranked.
-2. **The 15% drawdown cap?** Measured by EarnDuel on equity including unrealised P&L, from the account's peak; EarnDuel sends
+2. **The 25% drawdown cap?** Measured by EarnDuel on equity including unrealised P&L, from the account's peak; EarnDuel sends
    `seat.out` when it is hit.
 3. **Seats and contests?** Up to 16 seats; one contest at a time to begin with.
 4. **Retention?** As they propose (30 days; snapshots 48 hours).

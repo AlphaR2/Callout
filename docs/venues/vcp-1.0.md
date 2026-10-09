@@ -113,7 +113,7 @@ There is no `account.linked` event (see §1). The widget's intents and faults ar
 - **The rank is realised profit:** `realized − fees` from the latest `balance.snapshot`. Every seat starts with the same balance, so this gives the same order as realised return.
 - **Open trades never rank.** `unrealized`, `equity` and `position.snapshot` are shown on screen as "open P&L", but they don't change the order.
 - **Cross-check:** EarnDuel adds up `realized` from every `order.filled`. If that sum and the snapshot's `realized` differ by more than $0.50, the seat's score is held at its last agreed value until they agree again.
-- **The 15% drawdown cap** is measured on equity including unrealised P&L, from the account's peak. When a seat hits it, EarnDuel sends `seat.out`.
+- **The 25% drawdown cap** is measured on equity including unrealised P&L, from the account's peak. When a seat hits it, EarnDuel sends `seat.out`.
 
 **Delivery:** any answer other than 2xx is retried with backoff for 24 hours. The venue keeps the log available for pull for 30 days.
 

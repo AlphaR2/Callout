@@ -142,8 +142,8 @@ export const PAPER_HOUSE = {
   defaultLeverage: 5,
   /** isolated margin: a trade is liquidated when its loss reaches its margin less this share of its value (V7 R303) */
   maintMargin: 0.005,
-  /** a 15% fall from the account's peak, open trades included, locks the seat */
-  ddLock: 0.15,
+  /** a 25% fall from the account's peak, open trades included, locks the seat */
+  ddLock: 0.25,
   /** an order fills at the worse of its arrival and arrival + latency */
   latencyMs: 250,
   /** one order may take at most this share of the visible side of the book */

@@ -89,7 +89,7 @@ export function DirectorSheet({
             {live.standings?.score === 'pnl'
               ? 'Ranked by P&L (equity − start, open positions included) during the round; the round’s end closes every position and the final score is realised profit after fees.'
               : 'Ranked by realised profit. Open P&L is shown and never ranks.'}{' '}
-            A 15% drawdown takes a seat out.
+            A 25% drawdown takes a seat out.
           </p>
           <StandingsBoard rows={rows} score={live.standings?.score} />
         </section>

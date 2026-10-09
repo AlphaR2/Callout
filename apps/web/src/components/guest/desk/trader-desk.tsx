@@ -75,7 +75,7 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
   const onAir = !!me?.onAir;
 
   /* what the engine did on its own to this seat's trades (a stop, a take, a liquidation) is said once, as it happens */
-  /* the sounds a trader hears (V7's palette): the closing bell when the round ends, the tapped-out tone when the 15% limit
+  /* the sounds a trader hears (V7's palette): the closing bell when the round ends, the tapped-out tone when the 25% limit
      closes their seat */
   const roundKind = useRef(live.clock?.segment.kind ?? null);
   useEffect(() => {

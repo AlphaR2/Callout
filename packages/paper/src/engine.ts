@@ -5,7 +5,7 @@
 //   · one order may take at most 25% of the visible side (the depth cap);
 //   · the taker fee is the market's own (Phoenix: 3.5 bps unless the market says otherwise);
 //   · leverage is the room's cap (50×), never above the market's own maximum; an order that names none opens at 5×;
-//   · a 15% drawdown from the peak, counting open trades, locks the seat and closes it flat (R110);
+//   · a 25% drawdown from the peak, counting open trades, locks the seat and closes it flat (R110);
 //   · the rank is realised profit after fees (R424); open P&L is shown and never ranks;
 //   · every event is simulated (the `sim` stamp, R210): nothing here is ever counted as real money.
 //
@@ -19,7 +19,7 @@ import { type Book, depth, hash64, type Level, midOf, num, round, side as normSi
 export interface PaperConfig {
   /** paper USD per seat */
   startBalance: number;
-  /** the room's leverage cap (50×: a trade at the cap is liquidated on a 1.5% move against it, long before the 15% lock) */
+  /** the room's leverage cap (50×: a trade at the cap is liquidated on a 1.5% move against it, long before the 25% lock) */
   leverage: number;
   /** the leverage of an order that does not name one */
   defaultLeverage: number;
@@ -59,7 +59,7 @@ export const DEFAULTS: Readonly<PaperConfig> = Object.freeze({
   startBalance: 10000,
   leverage: 50,
   defaultLeverage: 5,
-  ddLock: 0.15,
+  ddLock: 0.25,
   latencyMs: 250,
   depthShare: 0.25,
   takerBps: 0,
@@ -862,7 +862,7 @@ export function createPaper(opts: PaperOptions) {
     for (const x of [...a.trades]) forceCloseTrade(a, x, why === LOCK_WHY ? 'drawdown lock' : why, t);
   }
   const LOCK_WHY = `Locked: ${Math.round(cfg.ddLock * 100)}% drawdown`;
-  /** the drawdown lock: 15% from the peak, counting open trades */
+  /** the drawdown lock: 25% from the peak, counting open trades */
   function risk(a: Account, t: number) {
     const eq = equity(a);
     a.peak = Math.max(a.peak, eq);
@@ -1291,6 +1291,8 @@ export function createPaper(opts: PaperOptions) {
     endBout,
     lockSeat,
     standings,
+    /** whether the seat has a trade open right now (the room's activity rule counts the time it does) */
+    hasOpen: (seat: string) => (accounts.get(seat)?.trades.length ?? 0) > 0,
     tick,
     accountView,
     marketView,

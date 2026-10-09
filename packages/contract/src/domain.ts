@@ -114,6 +114,9 @@ export const round = z
             ed: z.number().optional(),
             net: z.number().optional(),
             out: z.boolean().optional(),
+            /** the share of the round's eligible time the seat had a trade open, in per cent; under 75 the seat is disqualified */
+            openPct: z.number().optional(),
+            dq: z.boolean().optional(),
           })
           .strict(),
       )

@@ -31,7 +31,7 @@ describe('what is on air', () => {
   test('an alert is said only with the cue’s own facts', () => {
     expect(alertWords(cueOf('out', 'alert', { name: 'Ben Ruiz', why: 'drawdown' }))).toEqual({
       title: 'Out',
-      text: 'Ben Ruiz · the 15% loss limit',
+      text: 'Ben Ruiz · the 25% loss limit',
       tone: 'short',
     });
     expect(alertWords(cueOf('cut', 'program', { why: 'auto' }))).toBeNull();

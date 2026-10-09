@@ -121,10 +121,14 @@ export const standingRow = z.object({
   /** a venue room: `net` as a per cent of the seat's start */
   pct: z.number().optional(),
   fills: z.number().int(),
-  /** locked by the 15% drawdown, cut, or left */
+  /** locked by the 25% drawdown, cut, or left */
   out: z.boolean(),
   locked: z.boolean(),
   onAir: z.boolean(),
+  /** the final board only: the share of the round a trade was open (per cent), and whether that fell under the 75% rule
+   *  (disqualified: ranked below every seat that met it). Never sent during the round. */
+  openPct: z.number().optional(),
+  dq: z.boolean().optional(),
   /** a venue seat whose score is held while the venue's books and EarnDuel's count of its fills disagree (still in) */
   held: z.boolean().optional(),
   /** the rank before the last change, and when it changed: the board slides the row from there */
@@ -236,7 +240,7 @@ export const accountState = z.object({
   fees: z.number(),
   open: z.number(),
   drawdownPct: z.number(),
-  /** the equity at which the 15% drawdown lock fires */
+  /** the equity at which the 25% drawdown lock fires */
   lockAt: z.number(),
   locked: z.boolean(),
   lockWhy: z.string().nullable(),
@@ -291,6 +295,9 @@ export const cueResultRow = z.object({
   name: z.string(),
   rank: z.number().int(),
   net: z.number(),
+  /** the share of the round a trade was open (per cent), and whether that fell under the 75% rule */
+  openPct: z.number().optional(),
+  dq: z.boolean().optional(),
   /** went through to the next round (or won the final) */
   through: z.boolean(),
 });
@@ -431,7 +438,7 @@ export const cue = z.discriminatedUnion('kind', [
   ),
   /** V7 C11: three profitable closes in a row */
   cueOf('combo', 'alert', z.object({ ...named, wins: z.number().int(), realized: z.number() })),
-  /** a seat is out of the round: the 15% drawdown lock, or it left */
+  /** a seat is out of the round: the 25% drawdown lock, or it left */
   cueOf('out', 'alert', z.object({ ...named, why: z.enum(['drawdown', 'left']) })),
   /** a seat climbs the board */
   cueOf('comeback', 'alert', z.object({ ...named, from: z.number().int(), to: z.number().int() })),

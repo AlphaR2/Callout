@@ -44,7 +44,7 @@ export function VcpHarness() {
         instruments: [],
         startBalance: 10000,
         maxOpen: 3,
-        ddCap: 0.15,
+        ddCap: 0.25,
         rules: ['Ranked by realised profit after fees.'],
       },
       onState: (s, why) => setState({ s, ...(why ? { why } : {}) }),

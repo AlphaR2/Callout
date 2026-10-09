@@ -344,7 +344,7 @@ function LetIn({ v, bell, offset }: { v: InviteView; bell: ClockState | null; of
       </Card>
       <SeatCamera name={v.pass.name} seat={v.pass.seat} onAir={false} />
       <Notice title="While you wait">
-        Read the rules (top right): how you are ranked, the 15% loss limit, and what happens if your connection drops.
+        Read the rules (top right): how you are ranked, the 25% loss limit, and what happens if your connection drops.
       </Notice>
     </>
   );

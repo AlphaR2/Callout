@@ -5,7 +5,7 @@
 // What it watches, and what it fires (the cue kinds are in packages/contract/src/live.ts):
 //   the doors → title · a bell → bell · the clock → last minute, photo finish · the end of a round → time, result,
 //   then a break or the champion · the standings → a new leader (and a cut to them), a comeback, a big bank · the
-//   engine → a seat out (the 15% lock) · LiveKit → a seat's video dropped or back · the host's pause → hold.
+//   engine → a seat out (the 25% lock) · LiveKit → a seat's video dropped or back · the host's pause → hold.
 // The program is the Quad of the heat's faces; the round caller (caller.ts, V7's rhythm) visits one trader or one colour
 // card now and then, and a new leader that is news gets a spotlight for 12 s.
 // Guards (V7's "traffic"): one alert at a time (4 s apart), a cooldown per kind and seat; the seat out and the photo
@@ -847,6 +847,8 @@ export class Director {
         rank: x.rank,
         net: x.net ?? 0,
         through: through.has(x.seat),
+        ...(x.openPct != null ? { openPct: x.openPct } : {}),
+        ...(x.dq ? { dq: true } : {}),
       })),
     });
   }

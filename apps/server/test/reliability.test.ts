@@ -113,7 +113,7 @@ test('drawdown-locked players are out even when a heat has too few eligible qual
   const r = await show(s, ['A1', 'A2', 'A3', 'A4', 'B1', 'B2', 'B3', 'B4'], { size: 8, roundMin: 5 });
   const actor = s.app.hub.running(r.id)!;
   const locked = r.guests.slice(1, 4).map((g) => g.seat);
-  for (const seat of locked) actor.engine!.lockSeat(seat, 'Locked: 15% drawdown');
+  for (const seat of locked) actor.engine!.lockSeat(seat, 'Locked: 25% drawdown');
   await s.tick(5 * 60_000);
   await s.tick(10);
   expect(actor.room.heats[0]!.through).toEqual([r.guests[0]!.seat]);

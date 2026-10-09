@@ -1,4 +1,4 @@
-// The Paper engine's rules, on a virtual clock: fills, fees, the depth cap, leverage, the 15% lock, brackets,
+// The Paper engine's rules, on a virtual clock: fills, fees, the depth cap, leverage, the 25% lock, brackets,
 // the ranking, and a restart (snapshot + journal) that rebuilds exactly the same accounts.
 import { describe, expect, test } from 'vitest';
 import { createPaper, type Op, type Paper } from '../src';
@@ -349,15 +349,18 @@ describe('refusals', () => {
 });
 
 describe('risk', () => {
-  test('a 15% drawdown counting open trades locks the seat and closes it flat', async () => {
+  test('a 25% drawdown counting open trades locks the seat and closes it flat', async () => {
     const { E, px, step } = setup();
     E.ingest({ kind: 'book', sym: 'SOL', ...book(100, 1000) });
     await filled(E, step, E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', usd: 40_000 })); // ~4×
-    px(96, 1000); // -4% × 4× ≈ -16%
+    px(96, 1000); // -4% × 4× ≈ -16%: past the old 15% line, well inside 25%
+    step(10);
+    expect(E.accountView('C-02')!.locked).toBe(false);
+    px(93, 1000); // -7% × 4× ≈ -28%
     step(10);
     const a = E.accountView('C-02')!;
     expect(a.locked).toBe(true);
-    expect(a.lockWhy).toMatch(/15% drawdown/);
+    expect(a.lockWhy).toMatch(/25% drawdown/);
     expect(a.positions).toHaveLength(0);
     expect(a.fills[0]!.why).toBe('drawdown lock');
     expect(await E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', qty: 1 })).toMatchObject({ code: 'trading_locked' });

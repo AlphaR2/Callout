@@ -44,6 +44,7 @@ import type { FeedItem, MarketFeed } from '../feeds/phoenix';
 import type { Exposure, TapeItem, VenueMoment } from '../venues/fold';
 import { fail, isApiError } from '../../core/errors';
 import type { RoomService } from '../rooms/service';
+import { Activity, applyActivity, type ActivityDoc } from './activity';
 import { clockOf, liveHeat, liveRound } from './clock';
 import { Director, type FloorOut, type TerminalOut } from './director';
 import { journal, type Journal } from './journal';
@@ -89,7 +90,7 @@ export interface VenueRow {
   fills: number;
   /** its score is held (the venue's books and our fold disagree): flagged, still in the show */
   held: boolean;
-  /** a partner's seat put out (the 15% drawdown): last on the board, shown as locked */
+  /** a partner's seat put out (the 25% drawdown): last on the board, shown as locked */
   out?: boolean;
   equity?: number;
   /** the fall from its peak equity, in per cent */
@@ -209,6 +210,9 @@ export class RoomActor {
   private boardApplied = 0;
   /* the board's rank moves: each seat's rank, the rank before its last move, and when it moved */
   private ranks = new Map<string, { rank: number; prev: number; at: number }>();
+  /** the activity rule: the share of the round each seat had a trade open (applied to the final board only) */
+  private readonly activity = new Activity();
+  private lastActivitySaveAt = 0;
   private stopped = false;
   /** M5 · the auto-director: what goes on air */
   readonly director: Director;
@@ -260,6 +264,7 @@ export class RoomActor {
     }
     const a = new RoomActor(d, room, engine);
     a.director.restore(await d.store.getDoc<Partial<DirectorState>>(room.id, 'director'));
+    a.activity.restore(await d.store.getDoc<ActivityDoc>(room.id, 'activity'));
     a.configureEngine(engine, head);
     a.sync();
     return a;
@@ -520,10 +525,11 @@ export class RoomActor {
         locked: r.locked,
         onAir: r.seat === this.director.state.onAir,
       }));
+      const final = this.engine.bout === 'done';
       return {
         heat: this.engine.tag,
-        rows: this.moved(this.engine.tag, rows, now),
-        final: this.engine.bout === 'done',
+        rows: this.moved(this.engine.tag, final ? this.finalRows(rows) : rows, now),
+        final,
         at: now,
       };
     }
@@ -551,13 +557,17 @@ export class RoomActor {
         }));
       return {
         heat: heat?.id ?? null,
-        rows: this.moved(heat?.id ?? null, rows, now),
+        rows: this.moved(heat?.id ?? null, this.over ? this.finalRows(rows) : rows, now),
         final: this.over,
         score: 'pnl',
         at: now,
       };
     }
     return { heat: null, rows: [], final: false, at: now };
+  }
+  /** the final board under the activity rule: seats under 75% open time sit below those that met it, with their share shown */
+  private finalRows(rows: StandingRow[]): StandingRow[] {
+    return applyActivity(rows, this.activity).map((r, i) => ({ ...r, rank: i + 1 }));
   }
   /** the rank moves: a row that changed place in the last 5 s carries where it was and when it moved, so the board can
    *  slide it there (a new heat starts with no moves) */
@@ -740,10 +750,10 @@ export class RoomActor {
         this.notice(
           { to: 'seat', seat: e.seat },
           'locked',
-          'Your seat is locked: a 15% drawdown. Your positions were closed.',
+          'Your seat is locked: a 25% drawdown. Your positions were closed.',
           e.seat,
         );
-        this.notice({ to: 'host' }, 'locked', `${this.seatName(e.seat)} is locked out: a 15% drawdown`, e.seat);
+        this.notice({ to: 'host' }, 'locked', `${this.seatName(e.seat)} is locked out: a 25% drawdown`, e.seat);
         break;
       case 'bout':
         for (const s of this.engine?.seats() ?? []) this.urgent.add(s);
@@ -979,6 +989,7 @@ export class RoomActor {
     if (this.stopped) return;
     this.engine?.tick(now);
     this.director.tick(now);
+    this.trackActivity(now);
     this.checkRound(now);
     this.checkBell(now);
     this.flushMarkets(now);
@@ -991,6 +1002,29 @@ export class RoomActor {
     if (this.engine && (this.snapDirty || this.engine.bout === 'live') && now - this.lastSnapAt >= SNAPSHOT_MS)
       void this.saveSnapshot().catch((e) => this.d.log.error({ err: e, room: this.room.id }, 'engine snapshot'));
     this.readBoard(now);
+  }
+
+  /** count, while a round's clock runs, which seats have a trade open (the activity rule; nothing here reaches a trader) */
+  private trackActivity(now: number) {
+    const heat = liveHeat(this.room),
+      r = liveRound(heat);
+    if (this.room.state !== 'live' || !heat || r?.state !== 'live') return this.activity.idle();
+    const E = this.engine;
+    this.activity.step(
+      now,
+      heat.id + ':' + r.n,
+      heat.seats.map((seat) => ({
+        seat,
+        open: E ? E.hasOpen(seat) : !!this.board.find((x) => x.seat === seat)?.exposure?.length,
+      })),
+    );
+    if (this.activity.dirty && now - this.lastActivitySaveAt >= SNAPSHOT_MS) {
+      this.activity.dirty = false;
+      this.lastActivitySaveAt = now;
+      void this.d.store
+        .putDoc(this.room.id, 'activity', this.activity.toDoc())
+        .catch((e) => this.d.log.error({ err: e, room: this.room.id }, 'activity save'));
+    }
   }
 
   /** the bell's countdown or a break ran out: the next bell rings on its own (V7: the wall countdown is the truth) */
@@ -1025,7 +1059,9 @@ export class RoomActor {
 
   /** Close a round flat: the engine's bout ends (every position closed at the market), its journal and snapshot are
    *  written, and the standings come back, best first. A venue room reads its board instead. */
-  private async closeRound(heat: Heat): Promise<Array<{ seat: string; net: number; locked?: boolean }>> {
+  private async closeRound(
+    heat: Heat,
+  ): Promise<Array<{ seat: string; net: number; locked?: boolean; openPct?: number; dq?: boolean }>> {
     let rows: Array<{ seat: string; net: number; locked?: boolean }> = [];
     if (this.engine) {
       if (this.engine.tag === heat.id) {
@@ -1050,12 +1086,15 @@ export class RoomActor {
       }
       rows = this.board.filter((x) => x.seat).map((x) => ({ seat: x.seat!, net: x.net, locked: !!x.out }));
     }
-    return rows;
+    /* the activity rule, once, at the end: under 75% open time ranks below every seat that met it */
+    return applyActivity(rows, this.activity);
   }
 
   /** The host ends the event: whatever round is on is closed out flat and its standings handed back for the room to
    *  write as the result (empty when nothing is trading). */
-  async closeOutForEnd(): Promise<Array<{ seat: string; net: number; locked?: boolean }>> {
+  async closeOutForEnd(): Promise<
+    Array<{ seat: string; net: number; locked?: boolean; openPct?: number; dq?: boolean }>
+  > {
     const heat = liveHeat(this.room);
     if (!heat || this.ending) return [];
     this.ending = true;
