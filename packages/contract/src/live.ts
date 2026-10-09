@@ -113,10 +113,13 @@ export const standingRow = z.object({
   rank: z.number().int(),
   seat: seatCode,
   name: z.string(),
-  /** realised profit after fees, in USD: what ranks */
+  /** what ranks, in USD. Paper: realised profit after fees. A venue room (`score: 'pnl'`): its P&L, equity − start (open
+   *  positions included) during the round, and realised after fees once the round's end has flattened it (equal then). */
   net: z.number(),
-  /** open P&L, in USD: shown, never ranked */
+  /** open P&L, in USD. Paper: shown, never ranked. A venue room: the part of `net` still open */
   open: z.number(),
+  /** a venue room: `net` as a per cent of the seat's start */
+  pct: z.number().optional(),
   fills: z.number().int(),
   /** locked by the 15% drawdown, cut, or left */
   out: z.boolean(),
@@ -134,6 +137,8 @@ export const standingsState = z.object({
   rows: z.array(standingRow),
   /** true once the heat's round is over: these rows are its result */
   final: z.boolean(),
+  /** what `net` is: realised profit after fees (Paper; absent means this) or P&L, equity − start (a venue room) */
+  score: z.enum(['realized', 'pnl']).optional(),
   at: z.number(),
 });
 /** What the host's HUD band shows of each seat (V7's producer band): its balance, open positions and what they put at
@@ -361,7 +366,16 @@ export const cue = z.discriminatedUnion('kind', [
   /** time: the round is over (its result follows) */
   cueOf('time', 'graphic', z.object({ heat: z.string(), label: z.string() })),
   /** the board: the heat's standings, top first (at most 8 rows) */
-  cueOf('standings', 'graphic', z.object({ heat: z.string(), label: z.string(), rows: z.array(standingRow).max(8) })),
+  cueOf(
+    'standings',
+    'graphic',
+    z.object({
+      heat: z.string(),
+      label: z.string(),
+      rows: z.array(standingRow).max(8),
+      score: z.enum(['realized', 'pnl']).optional(),
+    }),
+  ),
   /** a round's result and the cut */
   cueOf(
     'result',

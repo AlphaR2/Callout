@@ -546,7 +546,15 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         const bd = await venues.board(room),
           row = bd?.rows.find((x) => x.pass === pass.id);
         if (bd && row)
-          me = { net: row.net, trades: row.fills, rank: row.rank, of: bd.rows.length, ret: row.ret, venue: true };
+          /* the figure the seat is ranked by (P&L during the round, the final score once settled) */
+          me = {
+            net: row.pnl,
+            trades: row.fills,
+            rank: row.rank,
+            of: bd.rows.length,
+            ret: row.pnlPct,
+            venue: true,
+          };
       }
       return {
         status: 200,
@@ -691,6 +699,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
               ...(r.seat ? { seat: r.seat } : {}),
               ...(r.handle ? { handle: r.handle } : {}),
               net: r.net,
+              pnl: r.pnl,
+              pnlPct: r.pnlPct,
               open: r.open,
               fills: r.fills,
               held: r.held,

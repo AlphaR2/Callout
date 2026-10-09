@@ -140,11 +140,17 @@ export const boardRow = z.object({
   balance: z.number(),
   unrealized: z.number(),
   margin: z.number(),
-  /** The rank: realised profit after fees. */
+  /** Realised profit after fees: the final score once the round's end has flattened the seat. */
   net: z.number(),
-  /** Open P&L: shown, never ranked. */
+  /** Open P&L. */
   open: z.number(),
   ret: z.number(),
+  /** live P&L, equity − start: the venue's last balance snapshot, moved by fills and marks folded since */
+  live: z.number().optional(),
+  /** The rank: `live` during the round, `net` once settled (`scoring`) */
+  pnl: z.number().optional(),
+  /** `pnl` as a per cent of start */
+  pnlPct: z.number().optional(),
   positions: z.array(position),
   fills: z.number(),
   closed: z.number(),
@@ -179,6 +185,8 @@ export const board = z.object({
     late: z.number().optional(),
   }),
   audit: z.array(z.object({ at: z.number(), note: z.string() })),
+  /** live: ranked by live P&L (a round is trading or paused) · final: ranked by realised after fees (flattened at a round's end) */
+  scoring: z.enum(['live', 'final']).optional(),
   rows: z.array(boardRow),
   /** the latest fills across the room, newest first */
   tape: z.array(venueTapeItem).optional(),

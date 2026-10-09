@@ -146,3 +146,115 @@ test('settle: an incomplete flatten (503, Retry-After) is asked again with the s
   expect(st.trading.state).toBe('locked');
   expect(st.audit).toEqual([]);
 });
+
+/* ---------- on-air P&L: live P&L (equity − start) ranks the round, the final score takes over once settled ---------- */
+test('live P&L ranks the board during the round, moved by fills and marks between snapshots; the settled board keeps the order; a gap is audited', async () => {
+  const r = await rig();
+  const room = r.room;
+  const ev = (account: string, seq: number, type: string, data: Record<string, unknown>) => ({
+    type,
+    account,
+    contest: 'rm_cas',
+    seat: 'C-0' + account.slice(-1),
+    seq,
+    ts: Date.now(),
+    data,
+  });
+  const snap = (equity: number, realized: number, fees: number, unrealized = 0) => ({
+    start: 1000,
+    equity,
+    balance: equity - unrealized,
+    unrealized,
+    margin: 0,
+    realized,
+    fees,
+  });
+  /* what the venue still holds for a pull after the flatten */
+  const later: Record<string, ReturnType<typeof ev>[]> = { a1: [], a2: [] };
+  const fetchImpl = (async (url: string) => {
+    const m = /\/accounts\/(a\d)\/events\?after=(\d+)/.exec(url);
+    const events = m ? later[m[1]!]!.filter((e) => e.seq > Number(m[2])) : [];
+    return { status: 200, headers: new Headers(), json: async () => (m ? { events } : { ok: true }) };
+  }) as unknown as typeof fetch;
+  const v = venueService({ NODE_ENV: 'test' }, fetchImpl, r.store, Date.now);
+  const push = (...events: ReturnType<typeof ev>[]) => v.ingest(r.rooms, 'reference', {}, '', { events });
+  const order = async () => (await v.board(room))!.rows.map((x) => [x.seat, x.pnl, x.rank]);
+
+  await v.setTrading(room, 'open', 'bell');
+  await push(ev('a1', 1, 'account.funded', { start: 1000 }), ev('a2', 1, 'account.funded', { start: 1000 }));
+  /* a1 opens 10 SOL long at 100 (fee 1); a2 opens 1 and closes it at 103 (+3, fees 0.2): the close marks a1's SOL at 103 */
+  await push(
+    ev('a1', 2, 'order.filled', { market: 'SOL', side: 'buy', effect: 'open', qty: 10, price: 100, fee: 1 }),
+    ev('a2', 2, 'order.filled', { market: 'SOL', side: 'buy', effect: 'open', qty: 1, price: 100, fee: 0.1 }),
+  );
+  await push(
+    ev('a2', 3, 'order.filled', {
+      market: 'SOL',
+      side: 'sell',
+      effect: 'close',
+      qty: 1,
+      price: 103,
+      fee: 0.1,
+      realized: 3,
+    }),
+  );
+  let b = (await v.board(room))!;
+  expect(b.scoring).toBe('live');
+  const row = (seat: string) => b.rows.find((x) => x.seat === seat)!;
+  expect([row('C-01').live, row('C-02').live], 'between snapshots: fills and marks move live P&L').toEqual([29, 2.8]);
+  expect([row('C-01').net, row('C-02').net], 'realised after fees waits for the snapshot').toEqual([0, 0]);
+  expect(await order(), 'ranked by live P&L: open positions count').toEqual([
+    ['C-01', 29, 1],
+    ['C-02', 2.8, 2],
+  ]);
+
+  /* the venue's snapshots agree with the fold; a1's realised after fees is −1, yet it leads on P&L */
+  await push(
+    ev('a1', 3, 'balance.snapshot', snap(1029, 0, 1, 30)),
+    ev('a2', 4, 'balance.snapshot', snap(1002.8, 3, 0.2)),
+  );
+  b = (await v.board(room))!;
+  expect([row('C-01').net, row('C-01').pnl, row('C-01').pnlPct]).toEqual([-1, 29, 2.9]);
+  expect(await order()).toEqual([
+    ['C-01', 29, 1],
+    ['C-02', 2.8, 2],
+  ]);
+
+  /* a pause locks trading but is not the round's end: still live */
+  await v.setTrading(room, 'locked', 'pause');
+  expect((await v.board(room))!.scoring).toBe('live');
+  await v.setTrading(room, 'open', 'resume');
+
+  /* the round's end: the flatten closes a1 at 102.9 (+29, fee 1); a2's final snapshot is a dime off its own books */
+  later.a1 = [
+    ev('a1', 4, 'order.filled', {
+      market: 'SOL',
+      side: 'sell',
+      effect: 'close',
+      qty: 10,
+      price: 102.9,
+      fee: 1,
+      realized: 29,
+      trigger: 'flatten',
+    }),
+    ev('a1', 5, 'balance.snapshot', snap(1027, 29, 2)),
+  ];
+  later.a2 = [ev('a2', 5, 'balance.snapshot', snap(1003, 3, 0.2))];
+  const before = await order();
+  await v.settle(r.rooms, room);
+  b = (await v.board(room))!;
+  expect(b.scoring).toBe('final');
+  expect(
+    b.rows.map((x) => [x.seat, x.rank]),
+    'no reshuffle at the round’s end',
+  ).toEqual(before.map((x) => [x[0], x[2]]));
+  expect([row('C-01').pnl, row('C-01').live, row('C-01').net], 'flat: P&L is the final score').toEqual([27, 27, 27]);
+  expect([row('C-02').pnl, row('C-02').live], 'they differ: the final score counts').toEqual([2.8, 3]);
+  expect(b.audit.map((x) => x.note).filter((n) => n.includes('differs'))).toEqual([
+    'C-02: P&L after the flatten (equity − start) $3.00 differs from the final score $2.80; the final score counts',
+  ]);
+
+  /* the next bell: live again */
+  await v.setTrading(room, 'open', 'bell');
+  expect((await v.board(room))!.scoring).toBe('live');
+});

@@ -29,10 +29,12 @@ import {
   fillVerdict,
   normaliseMarket,
   normaliseMarkets,
+  openOf,
   type PosSide,
   positionSide,
   rankRows,
   remark,
+  settleGaps,
   TAPE_MAX,
   type TapeItem,
   triggerOf,
@@ -216,6 +218,9 @@ interface Account {
   placed?: { order: string; lev: number };
   /** the last position this seat closed (a flip is an open on the other side of the same market soon after) */
   lastClosed?: { market: string; side: PosSide; at: number };
+  /** how far the seat's P&L has moved since the venue's last balance snapshot: realised less fees of the fills since, and
+   *  the change in open P&L of its positions as fills mark them (live P&L = equity + drift − start) */
+  drift?: number;
 }
 type TradingState = 'open' | 'locked' | 'closed' | 'close_only';
 interface VenueState {
@@ -231,6 +236,9 @@ interface VenueState {
   counts: { applied: number; duplicates: number; gaps: number; outside: number; pulled: number; late?: number };
   /** the latest fills across the room, newest first (at most TAPE_MAX) */
   tape?: TapeItem[];
+  /** the round's end flattened every seat and its last events are in: the board ranks by the final score until the next
+   *  bell opens trading (then by live P&L again) */
+  settled?: boolean;
   updatedAt?: number;
 }
 
@@ -257,6 +265,12 @@ const emptyState = (venueId: string | null): VenueState => ({
   counts: { applied: 0, duplicates: 0, gaps: 0, outside: 0, pulled: 0 },
 });
 const err = (status: number, code: string, message: string) => new ApiError(status, code, message);
+const r2 = (n: number) => Math.round(n * 100) / 100 || 0;
+const money = (n: number) => (n < 0 ? '−$' : '$') + Math.abs(n).toFixed(2);
+/** realised profit after fees, from the venue's last balance snapshot: the final score */
+const netOf = (a: Account) => r2((a.realized ?? 0) - (a.fees ?? 0));
+/** live P&L: equity − start, the venue's last balance snapshot moved by the fills and marks folded since */
+const liveOf = (a: Account) => r2(a.equity + (a.drift ?? 0) - a.start);
 
 export function venueService(
   env: VenueSettings,
@@ -581,8 +595,10 @@ export function venueService(
       if (state === was || was === 'closed') return { changed: false, trading: st.trading }; // a closed contest stays closed
       const open = (s: string) => s === 'open' || s === 'close_only';
       const last = st.windows[st.windows.length - 1];
-      if (open(state) && !open(was)) st.windows.push({ from: at, to: null });
-      else if (!open(state) && open(was) && last && last.to == null) last.to = at;
+      if (open(state) && !open(was)) {
+        st.windows.push({ from: at, to: null });
+        st.settled = false;
+      } else if (!open(state) && open(was) && last && last.to == null) last.to = at;
       st.trading = { state: state as TradingState, at, reason: reason ?? '' };
       return { changed: true, trading: st.trading };
     });
@@ -634,6 +650,7 @@ export function venueService(
       /* the venue is down: the room is closed on our side regardless */
     }
     if (told && rooms) await pull(rooms, room).catch(() => undefined);
+    await markSettled(room);
     const at = clock();
     return mutate(room, (st) => {
       const last = st.windows[st.windows.length - 1];
@@ -667,7 +684,28 @@ export function venueService(
       });
     }
     await pull(rooms, room).catch(() => undefined);
+    await markSettled(room);
     return setTrading(room, 'locked', reason).catch(() => null);
+  }
+  /** Every seat is flat: the board ranks by the final score (realised after fees) from now until the next bell. Equity −
+   *  start and the final score should agree once flat; a seat where they differ by more than a cent keeps its final score
+   *  and is named in the host's audit. */
+  async function markSettled(room: Room) {
+    const at = clock();
+    await mutate(room, (st) => {
+      st.settled = true;
+      const gaps = settleGaps(
+        Object.values(st.accounts)
+          .filter((a) => a.status === 'funded' || a.status === 'linked')
+          .map((a) => ({ seat: a.seat, account: a.account, live: liveOf(a), net: netOf(a) })),
+      );
+      for (const g of gaps)
+        st.audit.unshift({
+          at,
+          note: `${g.who}: P&L after the flatten (equity − start) ${money(g.live)} differs from the final score ${money(g.net)}; the final score counts`,
+        });
+      if (st.audit.length > 50) st.audit.length = 50;
+    });
   }
   async function announce(room: Room, text: string, kind: string) {
     const v = of(room);
@@ -782,6 +820,7 @@ export function venueService(
     moments: VenueMoment[];
   }
   const FLIP_MS = 120_000;
+  const r6 = (n: number) => Math.round(n * 1e6) / 1e6 || 0;
   /** a seat's open P&L follows its exposures until the next balance snapshot says otherwise */
   const reOpen = (a: Account) => {
     a.unrealized = Math.round((a.exposure ?? []).reduce((t, x) => t + x.upnl, 0) * 1e6) / 1e6;
@@ -855,17 +894,22 @@ export function venueService(
           price = Number(d.price);
         if (!market || !side || !(qty > 0) || !(price > 0)) break;
         const lev = a.placed && a.placed.order === d.order ? a.placed.lev : null;
+        const realized = Number(d.realized) || 0,
+          fee = Number(d.fee) || 0;
+        const before = openOf(a.exposure);
         const { list, action } = applyFill(a.exposure ?? [], { market, side, effect, qty, price, lev });
         a.exposure = list;
         reOpen(a);
+        /* live P&L until the next balance snapshot: what this fill realised less its fee, and how its open P&L moved */
+        a.drift = r6((a.drift ?? 0) + realized - fee + openOf(a.exposure) - before);
         /* a fill is the latest trade price on its market: every other seat's position there moves with it */
         for (const o of Object.values(st.accounts))
           if (o !== a && o.exposure?.some((x) => x.market === market)) {
+            const was = openOf(o.exposure);
             o.exposure = remark(o.exposure, market, price);
             reOpen(o);
+            o.drift = r6((o.drift ?? 0) + openOf(o.exposure) - was);
           }
-        const realized = Number(d.realized) || 0,
-          fee = Number(d.fee) || 0;
         const item: TapeItem = {
           id: typeof d.fill === 'string' ? d.fill : e.account + ':' + e.seq,
           account: e.account,
@@ -941,6 +985,8 @@ export function venueService(
         a.fees = Number(d.fees) || 0;
         a.realized = Number(d.realized) || 0;
         a.updatedAt = e.ts;
+        /* the venue's own figure replaces what fills moved since the last one */
+        a.drift = 0;
         /* the 15% drawdown, on equity including open P&L, from the account's peak: a partner's seat past it is put out */
         a.peak = Math.max(a.peak ?? a.start, a.equity);
         if (
@@ -1133,11 +1179,15 @@ export function venueService(
     const v = of(room);
     if (!v) return null;
     const st = await load(room);
-    const r2 = (n: number) => Math.round(n * 100) / 100;
+    const scoring: 'live' | 'final' = st.settled ? 'final' : 'live';
     const rows = Object.values(st.accounts)
       .filter((a) => a.status === 'funded' || a.status === 'linked')
       .map((a) => {
         const peak = Math.max(a.peak ?? a.start, a.equity);
+        const net = netOf(a),
+          live = liveOf(a);
+        /* the rank: live P&L during the round; the final score once the round's end has flattened every seat */
+        const pnl = scoring === 'final' ? net : live;
         return {
           account: a.account,
           pass: a.pass ?? null,
@@ -1149,10 +1199,13 @@ export function venueService(
           balance: a.balance,
           unrealized: a.unrealized,
           margin: a.margin,
-          /* the rank: realised profit after fees (VCP 1.0) */
-          net: r2((a.realized ?? 0) - (a.fees ?? 0)),
+          /* realised profit after fees (VCP 1.0): the final score */
+          net,
           open: r2(a.unrealized ?? 0),
-          ret: a.start ? Math.round((((a.realized ?? 0) - (a.fees ?? 0)) / a.start) * 10000) / 100 : 0,
+          ret: a.start ? Math.round((net / a.start) * 10000) / 100 : 0,
+          live,
+          pnl,
+          pnlPct: a.start ? Math.round((pnl / a.start) * 10000) / 100 : 0,
           positions: (a.positions ?? []) as Array<Record<string, unknown>>,
           fills: a.fills,
           closed: a.closed,
@@ -1176,6 +1229,7 @@ export function venueService(
       registered: st.registered,
       counts: st.counts,
       audit: st.audit.slice(0, 10),
+      scoring,
       rows,
       tape: (st.tape ?? []).slice(0, 12),
     };

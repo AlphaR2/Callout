@@ -828,6 +828,7 @@ export class Director {
       heat: s.heat!,
       label: heat?.name ?? '',
       rows: s.rows.slice(0, 8),
+      ...(s.score ? { score: s.score } : {}),
     });
   }
   private result(heatId: string) {

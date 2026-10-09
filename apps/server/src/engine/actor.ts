@@ -72,8 +72,12 @@ interface Log {
 export interface VenueRow {
   seat?: string;
   handle?: string;
+  /** realised profit after fees: the final score */
   net: number;
   open: number;
+  /** what ranks: live P&L (equity − start) during the round, the final score once settled; and as a per cent of start */
+  pnl?: number;
+  pnlPct?: number;
   fills: number;
   /** its score is held (the venue's books and our fold disagree): flagged, still in the show */
   held: boolean;
@@ -187,6 +191,9 @@ export class RoomActor {
   private lastBoardAt = 0;
   private boardSoon = false;
   private boardBusy = false;
+  /** board reads are numbered: a slower read never replaces a newer one (the round's end reads the settled board) */
+  private boardSeq = 0;
+  private boardApplied = 0;
   /* the board's rank moves: each seat's rank, the rank before its last move, and when it moved */
   private ranks = new Map<string, { rank: number; prev: number; at: number }>();
   private stopped = false;
@@ -498,22 +505,31 @@ export class RoomActor {
       const heat = liveHeat(this.room);
       const left = (code: string) =>
         ['out', 'left'].includes(this.room.seats.find((s) => s.code === code)?.state ?? '');
-      /* the venue's rank (realised after fees; a seat put out is last). A held score is flagged, never eliminated. */
+      /* the venue's rank: P&L, equity − start with open positions, during the round; realised after fees once the round's
+         end has flattened every seat (the two agree then). A seat put out is last. A held score is flagged, never
+         eliminated. */
       const rows: StandingRow[] = this.board
         .filter((r) => r.seat)
         .map((r, i) => ({
           rank: i + 1,
           seat: r.seat!,
           name: this.seatName(r.seat!),
-          net: r.net,
+          net: r.pnl ?? r.net,
           open: r.open,
+          ...(r.pnlPct != null ? { pct: r.pnlPct } : {}),
           fills: r.fills,
           out: !!r.out || left(r.seat!),
           locked: !!r.out,
           onAir: r.seat === this.director.state.onAir,
           ...(r.held ? { held: true } : {}),
         }));
-      return { heat: heat?.id ?? null, rows: this.moved(heat?.id ?? null, rows, now), final: this.over, at: now };
+      return {
+        heat: heat?.id ?? null,
+        rows: this.moved(heat?.id ?? null, rows, now),
+        final: this.over,
+        score: 'pnl',
+        at: now,
+      };
     }
     return { heat: null, rows: [], final: false, at: now };
   }
@@ -555,10 +571,12 @@ export class RoomActor {
     this.lastBoardAt = now;
     this.boardSoon = false;
     this.boardBusy = true;
+    const seq = ++this.boardSeq;
     void this.d
       .venueBoard(this.room)
       .then((b) => {
-        if (b) {
+        if (b && seq > this.boardApplied) {
+          this.boardApplied = seq;
           this.board = b.rows;
           this.tape = b.tape;
         }
@@ -997,8 +1015,10 @@ export class RoomActor {
         await this.d.venue
           .settle(this.room)
           .catch((e) => this.d.log.warn({ err: String(e), room: this.room.id }, 'venue settle'));
+      const seq = ++this.boardSeq;
       const b = this.d.venueBoard ? await this.d.venueBoard(this.room).catch(() => null) : null;
-      if (b) {
+      if (b && seq > this.boardApplied) {
+        this.boardApplied = seq;
         this.board = b.rows;
         this.tape = b.tape;
       }

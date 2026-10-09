@@ -258,12 +258,30 @@ export type VenueMoment =
   | { kind: 'flip'; seat: string; market: string; from: PosSide; to: PosSide; at: number }
   | { kind: 'out'; seat: string; at: number };
 
+/** the open P&L of a seat's exposures */
+export const openOf = (list: Exposure[] | undefined) => r6((list ?? []).reduce((t, x) => t + x.upnl, 0));
+
 /* ---------------- the ranking ---------------- */
-/** VCP 1.0's rank: realised profit after fees, best first; open P&L never breaks a tie; a seat put out is last */
-export function rankRows<T extends { out: boolean; net: number; account: string; rank: number }>(rows: T[]): T[] {
+/** A venue room's rank: its P&L (`pnl`: equity − start during the round, realised after fees once the round's end has
+ *  flattened it), else realised after fees (`net`), best first; a seat put out is last; a tie stays in seat-account order. */
+export function rankRows<T extends { out: boolean; net: number; pnl?: number; account: string; rank: number }>(
+  rows: T[],
+): T[] {
+  const score = (r: T) => r.pnl ?? r.net;
   const sorted = [...rows].sort(
-    (x, y) => Number(x.out) - Number(y.out) || y.net - x.net || x.account.localeCompare(y.account),
+    (x, y) => Number(x.out) - Number(y.out) || score(y) - score(x) || x.account.localeCompare(y.account),
   );
   sorted.forEach((r, i) => (r.rank = i + 1));
   return sorted;
+}
+
+/** a settled seat whose P&L (equity − start) and final score (realised after fees) differ by more than this is flagged */
+export const SETTLE_TOLERANCE = 0.01;
+/** The seats whose live P&L and final score disagree after the round's end flattened them (the final score counts). */
+export function settleGaps(
+  rows: Array<{ seat?: string | undefined; account: string; live: number; net: number }>,
+): Array<{ who: string; live: number; net: number }> {
+  return rows
+    .filter((r) => Math.abs(r.live - r.net) > SETTLE_TOLERANCE)
+    .map((r) => ({ who: r.seat ?? r.account, live: r.live, net: r.net }));
 }

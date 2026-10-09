@@ -359,7 +359,7 @@ test('the end: flatten closes positions at the venue; close locks the contest; t
   expect(b.rows[0].positions.length).toBe(0);
 });
 
-test('the venue board ranks by realised profit; open P&L is reported separately and never ranks', async () => {
+test('during the round the venue board ranks by live P&L (equity − start, open included); realised after fees is kept beside it', async () => {
   const r = await rig();
   const a = await guest(r, 'Ada'),
     b = await guest(r, 'Ben');
@@ -387,9 +387,12 @@ test('the venue board ranks by realised profit; open P&L is reported separately 
   for (const x of rows)
     expect(Math.abs(x.net - (x.equity - x.start - x.open)), 'net is realised after fees').toBeLessThan(0.05);
   expect(ada.positions.length === 1 && ben.positions.length === 0, 'Ada holds, Ben is flat').toBe(true);
-  const nets = rows.map((x: { net: number }) => x.net);
-  expect(nets).toEqual([...nets].sort((p, q) => q - p));
+  for (const x of rows) expect(Math.abs(x.pnl - (x.equity - x.start)), 'P&L is equity − start').toBeLessThan(0.011);
+  const pnls = rows.map((x: { pnl: number }) => x.pnl);
+  expect(pnls).toEqual([...pnls].sort((p, q) => q - p));
+  expect(rows.map((x: { rank: number }) => x.rank)).toEqual([1, 2]);
   expect(Math.abs(ada.ret - Math.round((ada.net / ada.start) * 10000) / 100)).toBeLessThan(0.011);
+  expect(Math.abs(ada.pnlPct - Math.round((ada.pnl / ada.start) * 10000) / 100)).toBeLessThan(0.011);
 });
 
 /* ---------- NectarFi: the arena as it is built (RFC 9421 both ways, OAuth link with PKCE, launch tokens) ---------- */

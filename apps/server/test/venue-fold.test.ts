@@ -12,6 +12,7 @@ import {
   positionSide,
   rankRows,
   remark,
+  settleGaps,
   tapeLine,
 } from '../src/integrations/venue-fold';
 
@@ -116,6 +117,31 @@ test('the tape in words: opens, closes with their realised profit, and what clos
   expect(tapeLine({ ...base, side: 'long', action: 'close', realized: -5, trigger: 'stop' })).toContain(
     'was stopped out of LONG',
   );
+});
+
+test('the ranking by P&L: a row with `pnl` ranks by it (open included); a seat put out is still last; ties in account order', () => {
+  const rows = rankRows([
+    { account: 'a', net: 10, pnl: 510, out: false, rank: 0 },
+    { account: 'b', net: 40, pnl: -260, out: false, rank: 0 },
+    { account: 'c', net: 90, pnl: 900, out: true, rank: 0 },
+    { account: 'd', net: -5, pnl: 510, out: false, rank: 0 },
+  ]);
+  expect(rows.map((r) => [r.account, r.rank])).toEqual([
+    ['a', 1],
+    ['d', 2],
+    ['b', 3],
+    ['c', 4],
+  ]);
+});
+
+test('settled seats whose P&L and final score differ by more than a cent are named', () => {
+  expect(
+    settleGaps([
+      { seat: 'C-01', account: 'a', live: 27, net: 27 },
+      { seat: 'C-02', account: 'b', live: 3.01, net: 3 },
+      { account: 'c', live: 3.02, net: 3 },
+    ]),
+  ).toEqual([{ who: 'c', live: 3.02, net: 3 }]);
 });
 
 test('the ranking: realised after fees, best first; open P&L never ranks; a seat put out is last', () => {
