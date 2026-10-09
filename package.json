@@ -13,11 +13,18 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "check": "prettier --check . && node tools/check-boundaries.mjs && turbo run lint typecheck test",
+    "boundaries": "node tools/check-boundaries.mjs",
+    "doctor": "pnpm --filter @earnduel/server doctor",
+    "probe": "pnpm --filter @earnduel/server probe",
+    "bench:feeds": "pnpm --filter @earnduel/server bench:feeds --",
+    "loadtest": "pnpm --filter @earnduel/server loadtest --",
+    "gen:module": "node tools/gen-module.mjs"
   },
   "devDependencies": {
     "prettier": "^3.9.9",
     "turbo": "^2.11.7",
-    "typescript": "^5.9.3"
+    "typescript": "^6.0.3"
   }
 }

@@ -8,9 +8,10 @@ tag `v7-final` (read it with `git show v7-final:<path>`, or `git checkout v7-fin
 
 - `apps/web` — Next.js (App Router). The client only: pages and components, no business logic, no database access, no
   secrets. Talks to the server through `packages/contract` (REST) and a WebSocket (`packages/contract/src/live.ts`).
-- `apps/server` — Fastify. The one backend: REST API (`src/app.ts`), services (`src/services`), integrations (LiveKit,
-  Resend, venues), jobs (pg-boss), the room engine and the realtime gateway. Drizzle on Postgres; PGlite locally
-  and in tests.
+- `apps/server` — Fastify. The one backend, one folder per part (`docs/MAP.md` says what each owns): `src/app.ts` composes
+  them; `src/core` (settings, errors, tokens); `src/modules/{rooms,engine,realtime,venues,video,mail,storage,feeds,admin}`,
+  each with a README; `src/db` (Drizzle on Postgres; PGlite locally and in tests); `src/jobs` (pg-boss); `src/tools`
+  (`doctor`, `probe`, `loadtest`). `pnpm boundaries` checks the import rules.
 - `packages/contract` — zod schemas for the room and ledger, and the ts-rest contract for every route. The only coupling.
 - `packages/paper` — the Paper engine (orders, fills, accounts, the drawdown lock, ranking). Only the server runs it.
 - `packages/stage` — the broadcast stage: canvas drawing and the director's cues, for `/stage/[room]` and previews.
@@ -27,6 +28,17 @@ tag `v7-final` (read it with `git show v7-final:<path>`, or `git checkout v7-fin
 5. Secrets live in the environment only (Render's environment, `apps/server/.env` locally). The web app holds none.
 
 ## Commands
+
+```bash
+pnpm check         # format check, import boundaries, lint, typecheck, tests (what to run before you push)
+pnpm boundaries    # the import rules alone
+pnpm doctor        # is the server's environment complete? (never prints a value)
+pnpm probe         # ask every outside service whether it answers (Postgres, LiveKit, R2, Resend, Phoenix, Jupiter, NectarFi, status pages)
+pnpm loadtest -- --url "wss://HOST/v1/rooms/ROOM/live?token=T" --clients 500   # a crowd on a staging server
+pnpm gen:module <name>   # scaffold a server module + test
+```
+
+Original commands:
 
 ```bash
 pnpm install

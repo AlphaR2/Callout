@@ -94,9 +94,41 @@ the LiveKit webhook's origin. Check it: `curl https://<server>/v1/health`.
 Secrets stay on the server. Production CORS permits one web origin; use separate server/database environments for previews.
 
 **Run exactly one server.** The room engine, the rate limits and the webhook de-duplication live in the server's memory,
-and a room's journal has one writer. Two servers on one database would each run the same room. On start-up the server
-takes a Postgres advisory lock and logs an error when another one holds it (set `ED_ONE_SERVER=1` to refuse to start
-instead). Do not raise the instance count above 1 on Render.
+and a room's journal has one writer. Two servers on one database would each run the same room. Do not raise the instance
+count above 1 (Render or Railway).
+
+How a deploy hands over (since 9 Oct): the new server opens its port first (so the host's health check passes and the old
+one can be retired), answers REST requests, and refuses live sockets with a "starting" close, which clients retry on their
+own. It then waits for the Postgres advisory lock the old server holds; the old server releases it when it shuts down. Only
+then does it start the rooms (`engine: running` in `GET /v1/ready`). `ED_LOCK_WAIT_MS` (default 120000) is how long it waits;
+after that it logs an error and runs anyway, unless `ED_ONE_SERVER=1`, which makes it exit instead. **Leave `ED_ONE_SERVER`
+unset on a host that overlaps deploys** (Render, Railway): with it set the new server exits during the overlap and the deploy
+never completes (it did, on Render, on 8 Oct).
+
+**Memory.** Node aborts with exit status 134 when its heap reaches its limit, with no chance to save the rooms. Set the limit
+below the instance's memory, for example on a 1 GB instance `NODE_OPTIONS=--max-old-space-size=768`. The server logs
+`vitals` (heap, rss, rooms, sockets) every minute and, past 90% of the heap limit twice in a row, saves its rooms and exits
+cleanly so the host starts a fresh one; look for `heap nearly full` in the logs. `GET /v1/health` says the process is up;
+`GET /v1/ready` says it can serve a show (database answers, rooms running) and reports heap and socket counts. Point the
+host's health check at `/v1/health` and an uptime monitor at `/v1/ready`.
+
+## Admin area
+
+`https://<your web origin>/admin` is the operator's page: provider health, server vitals and graphs (heap, rss, event-loop
+delay, sockets), rooms, recent errors. It is read-only. It is off until three server settings exist:
+
+```bash
+# 1. the passcode never goes in a command line or a file: read it, hash it
+read -s P; printf %s "$P" | pnpm --filter @earnduel/server admin:hash
+# 2. a signing secret of its own (not the room signing secret)
+openssl rand -base64 48
+```
+
+Set `ADMIN_EMAIL` (the operator's dedicated address), `ADMIN_PASSCODE_HASH` (step 1's output) and `ADMIN_SIGNING_SECRET`
+(step 2) on the server. All three or none. Five failed sign-ins from an address, or against the email, lock both for 15
+minutes; the token lasts 12 hours and lives in the browser tab's session storage. To change the passcode, make a new
+hash and replace `ADMIN_PASSCODE_HASH` (existing sessions end when `ADMIN_SIGNING_SECRET` changes). The graphs are kept in
+the server's memory (about six hours) and start empty after a restart.
 
 ## 4. LiveKit, broadcast and recordings
 
@@ -123,6 +155,25 @@ adds RTMP destinations in the broadcast panel beforehand, if any. The host's con
 restart. Up to three RTMP destinations are supported. Enter
 ingest URLs and keys in the broadcast panel; returned keys are masked. RTMP-only works without R2 if HLS and recording
 are both disabled. The stage's recorder end signal currently waits 30 seconds after the show; keep the server tail at 30.
+
+### Cloudflare Stream for viewers (optional, recommended)
+
+Without it, viewers watch the HLS that LiveKit Egress writes to the R2 bucket: plain 4-second segments, roughly 12-20
+seconds behind live. With it, Egress also sends the programme to a Cloudflare Stream live input made for the show, and viewers
+play Stream's low-latency HLS from Cloudflare's network (a few seconds behind). The bucket's HLS stays as their fallback.
+
+1. In the Cloudflare dashboard, make an API token with the **Stream: Edit** permission (account scope).
+2. Note the account id and the account's **customer code** (Stream → any video or live input → the playback address
+   `https://customer-<code>.cloudflarestream.com/…`).
+3. Set on the server: `CF_STREAM_API_TOKEN`, `CF_STREAM_CUSTOMER_CODE`, and `CF_STREAM_ACCOUNT_ID` (defaults to `R2_ACCOUNT_ID`).
+   `CF_STREAM_LOW_LATENCY=0` turns low-latency HLS off (Cloudflare needs the live recording on for it, which costs stored minutes).
+4. Check `/admin` → Providers → "Cloudflare Stream", or `pnpm probe`.
+
+Costs (Cloudflare's pricing page on 9 Oct 2026; check it): ingest and encoding free; **$1 per 1,000 minutes watched**; stored
+minutes $5 per month per 1,000 (the live recording low-latency HLS needs, deleted after 30 days). A show of 3 hours with 500
+viewers is about 90,000 viewer-minutes, about $90. First time: run a short test show and watch it in a second browser; the
+manifest address and the `protocol=llhls` option follow Cloudflare's documentation, and the watch page falls back to the
+bucket's stream by itself if the first one does not arrive.
 
 ## 5. R2 and HLS playback
 
@@ -154,6 +205,10 @@ HLS lives under **`live/`**; MP4s under **`recordings/`** in the same bucket. Pu
 To preserve host-only recording downloads, use a Cloudflare WAF rule on the custom media hostname blocking paths
 outside `/live/`, including `/recordings/`, and disable the bucket's `r2.dev` public URL. Verify this rule before
 recording private shows. Signed downloads use the R2 S3 API hostname and expire after one hour.
+
+**Clean up old streams.** Every broadcast writes its HLS segments under `live/<room>/<stamp>/` and they are never deleted by
+the app. In the Cloudflare dashboard (R2 → the bucket → Settings → Object lifecycle rules) add a rule that deletes objects
+with the prefix `live/` after 3 days. Do **not** add one for `recordings/`: those are the downloadable MP4s.
 
 Keep `.m3u8` playlists uncached or use a very short TTL. Segments may be cached. Check CORS and appropriate media content
 types on playlists and segments. The watch page calls `GET /v1/watch/:id/stream`; it does not read `broadcast` from the

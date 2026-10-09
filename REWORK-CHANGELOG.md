@@ -55,7 +55,7 @@ trusting any of it** (`pnpm typecheck && pnpm lint && pnpm test`).
   Summary tab (closed trades, wins, best, worst, fees, deepest drawdown).
 - **Load.** A rate limit per socket (a burst of 40, then 20 a second); caps on sockets per address and viewers per room; each
   frame is serialised once however many sockets hear it; finished or draft rooms with nobody connected release their engine;
-  viewer tokens are rate-limited per address; a broadcast stuck in `starting` for 90 s becomes `failed` (and its egress is
+  viewer tokens are rate-limited per address; a broadcast stuck in `starting` for 120 s becomes `failed` (and its egress is
   stopped); a Postgres advisory lock warns when a second server runs on the database (`ED_ONE_SERVER=1` refuses to start).
 - **Web** sends `X-Frame-Options`, `Referrer-Policy: no-referrer`, `nosniff` and a `Permissions-Policy`.
 - **The desk follows the founder's trade panel v2** (his `trade-panel-v2.html` is a design reference only and is not shipped;
@@ -685,7 +685,7 @@ Checked against the first import (`b18c5c2`, V7): `work/v5/ed-stagegrid.js` (`CU
 ## 8 Oct 2026: the broadcast that starts by itself, and the end-of-show wrap-up
 
 What the host's test showed (LiveKit dashboard, Render log, console): the Egress started and joined the room, but its duration
-was 0 s and it recorded nothing; the broadcast stayed "starting" until the server's own 90 s timeout stopped it; and the
+was 0 s and it recorded nothing; the broadcast stayed "starting" until the server's own 120 s timeout stopped it; and the
 server received no LiveKit webhook at all (no `POST /v1/livekit/webhook` in the log, the request ids had no gaps). So there
 were two faults: LiveKit was not delivering webhooks (a LiveKit Cloud setting, not an environment variable), and the stage
 page never told Egress to start recording.
@@ -869,3 +869,172 @@ side configures, every key and secret, the story step by step, and how to keep i
 - A trader reported the chart did not load after switching SOL → ETH. The chart is now rebuilt per market (`key={sym}`), frames
   its price range and time span on the market's first candles, and says "Waiting for this market's prices…" while a market
   has none, instead of staying blank. Files: `guest/desk/trader-desk.tsx`, `guest/desk/price-chart.tsx`.
+
+## Production hardening, phase 1: stop the crashes (9 Oct 2026)
+
+Why: Render showed `Instance failed: exited with status 134` (a V8 heap abort) several times a day on 8 Oct, and every restart
+left players on "Your pass did not load". Plan: `.claude/plans/steady-percolating-squid.md` (phase 1). Nothing here has been
+run yet: the user runs the checks.
+
+- **Memory.** The paper engine kept 512 book snapshots per market with no depth cap; it now keeps at most 128 and none older
+  than 5 s but the one in force at the window's start (`bookHistory`, `bookWindowMs`, `packages/paper/src/engine.ts`), and a
+  side is at most 50 levels and never throws on a malformed feed (`book.ts`). A `hello` carries an hour of candles for seats
+  only (the only roles that draw a chart), shared for a second; viewers and the stage get two (`engine/actor.ts`). The live
+  snapshot is written every 10 s instead of 2 s (the journal still covers every operation after it). `flushAccounts` no
+  longer copies every socket per seat.
+- **Rooms.** A restart reloads only the rooms whose clock runs (`live`, `break`); a room with its doors open is made when
+  someone connects, and let go after 15 min without anyone (`engine/hub.ts`).
+- **Crashes.** Feed listeners are isolated (one room's error no longer stops the others), a malformed Phoenix frame is
+  dropped and logged, the rehearsal timer is guarded, the gateway has a catch on every command and a process-wide socket cap
+  (`ED_MAX_SOCKETS`, default 10000). `index.ts` handles `unhandledRejection` (log, keep serving) and `uncaughtException` (save
+  the rooms, exit), has a 10 s shutdown deadline, and restarts cleanly past 90% of the heap limit instead of aborting (exit
+  134). Jupiter and Phoenix REST calls have timeouts; Jupiter's 429 backoff resets.
+- **Deploys.** The server opens its port first, holds the rooms until it owns the database lock, and waits for the previous
+  server to release it (`ED_LOCK_WAIT_MS`); live sockets get a "starting" close in the meantime (`hub.hold()`, `app.startEngine()`).
+  `ED_ONE_SERVER=1` must stay unset on a host that overlaps deploys (docs/DEPLOY.md).
+- **Probes.** `GET /v1/ready` (contract first): database answers, rooms running, heap/rss/sockets. `vitals` is logged every minute.
+- **Client.** Reconnect jitter grows with the wait (`apps/web/src/lib/live.ts`) so a restart is not a wave of simultaneous hellos.
+- Tests added: `packages/paper/test/book.test.ts`. Existing tests that may need a look: any that expected a viewer's `hello` to
+  carry 720 candles, a `doors` room to be reloaded at boot, or a snapshot within 2 s.
+
+## Production hardening: video quick wins (9 Oct 2026)
+
+Nothing here has been run yet. From the video review in `.claude/plans/steady-percolating-squid.md`.
+
+- **Broadcast load.** The stage page (the page Egress records) joins the video room with `autoSubscribe` off and receives only
+  the seats it needs: the heat on now, the seat the director has on air and any seat a cue is about (`wantedSeats` in
+  `lib/stage-input.ts`, `useTrackVideos` in `components/stage/track-videos.ts`). It used to decode every seat's camera at full
+  quality (up to 16) to draw at most four. A room of four seats or fewer wants everyone. Seats' sound follows the same rule.
+- **Canvas.** The program canvas draws at most every 30 ms (it drew on every animation frame, 60 a second, for a 30 fps encode).
+  The background is not yet cached: that changes the golden draw calls in `packages/stage`, so it waits for a run with goldens.
+- **Seats.** A seat publishes 720p at 30 fps, VP8, with simulcast (`components/video/seat-video.tsx`); a seat can no longer
+  publish a screen share (`integrations/livekit.ts`).
+- **Quality.** The guest sees a line when their own connection is poor; the host's seat tiles say "Weak connection".
+- **Watch player.** Sits two segments behind live, catches up at up to 1.1x, recovers from network and media errors, says
+  "Reconnecting to the broadcast…", offers "Go live" past 12 s behind and "Tap for sound" (`components/watch/watch-page.tsx`).
+- **Broadcast.** A broadcast that fails while live restarts by itself, up to 3 times in 10 minutes (`services/broadcast.ts`).
+  `ED_BROADCAST_START=doors|bell` chooses when it starts on its own (default doors, as before). The video room is no longer
+  deleted at the end of the show until the tail has aired (it cut the recorder off), and the stage page's own end-of-recording
+  is now a 15-minute safety net, so the tail is one setting (`ED_BROADCAST_TAIL_SEC`).
+- Docs: R2 lifecycle rule for `live/` (DEPLOY), 90 s → 120 s in earlier entries.
+- Not done (needs a measurement or a decision): shorter HLS segments (LiveKit's preset keyframe interval decides), host
+  tiles on a low layer (the host's room takes every seat at full quality because the program preview draws from hidden
+  elements), hearing the host in the seats, the viewer-stream provider adapter.
+
+## Production hardening: parts as folders, and tooling (9 Oct 2026)
+
+Nothing here has been run by the assistant except the two read-only scripts named below. The plan is in
+`.claude/plans/steady-percolating-squid.md` (phase 1b).
+
+- **Server restructure (moves only, no behaviour change).** 26 files moved with a script that rewrote every relative import
+  (115 imports in `src` and `test`, all verified to resolve afterwards): `core/` (env, errors, crypto, paths) and
+  `modules/{engine,realtime,rooms,mail,venues,video,storage,feeds}`. `app.ts`, `index.ts`, `db/`, `jobs/`, `sim/` stay.
+  Every module has a README. Old → new: `env.ts`→`core/env.ts`; `lib/{errors,crypto,paths}.ts`→`core/`; `engine/*`→`modules/engine/`;
+  `realtime/gateway.ts`→`modules/realtime/`; `services/rooms.ts`→`modules/rooms/service.ts`; `services/recap.ts`→`modules/rooms/recap.ts`;
+  `integrations/resend.ts` + `lib/pass{card,email,facts}.ts`→`modules/mail/`; `integrations/venues.ts`→`modules/venues/service.ts`;
+  `lib/{httpsig,launch}.ts`→`modules/venues/`; `integrations/{livekit,egress}.ts` + `services/broadcast.ts`→`modules/video/`;
+  `integrations/storage.ts`→`modules/storage/r2.ts`; `integrations/phoenix.ts`→`modules/feeds/phoenix.ts`.
+- **Not moved yet:** the large files are still large (`app.ts`, `actor.ts`, `service.ts` of rooms and venues, `director.ts`,
+  `packages/paper/src/engine.ts`): they split next. The web app is already organised by feature under `components/`; it is
+  mapped in `docs/MAP.md`, not moved.
+- **Tooling.** `pnpm check`, `pnpm boundaries` (`tools/check-boundaries.mjs`: web cannot import server or paper, contract
+  imports nothing, paper and stage import the contract only, core imports no module, no module imports the app; prints who
+  imports whom), `pnpm doctor` (`src/tools/doctor.ts`), `pnpm probe` (`src/tools/probe.ts` on `modules/admin/probes.ts`, which the
+  admin page will reuse), `pnpm loadtest` (`src/tools/loadtest.ts`), `pnpm gen:module` (`tools/gen-module.mjs`). `docs/MAP.md` is the map.
+  Ran by the assistant: the restructure script and `pnpm boundaries` (both read the code, neither runs it).
+- Not added: CI, pre-commit hooks, `knip`, CODEOWNERS (each needs a dependency or names to install or fill in).
+
+## Production hardening: the admin area (9 Oct 2026)
+
+Nothing here has been run by the assistant. Plan: phase 3.
+
+- **Server** (`modules/admin/`): `POST /v1/admin/login` (one operator, email + scrypt-hashed passcode, a token with its own
+  secret and issuer, 12 h; five failures per address or email lock both for 15 min; the passcode is hashed whether or not the
+  email matched), and read-only `GET /v1/admin/{overview,providers,metrics,rooms,errors}`, declared in the contract first.
+  Off (503) unless `ADMIN_EMAIL`, `ADMIN_PASSCODE_HASH` and `ADMIN_SIGNING_SECRET` are all set (`core/env.ts` refuses a partial set in
+  production). `pnpm --filter @earnduel/server admin:hash` makes the hash from standard input. A host's, seat's or viewer's token
+  is not an admin token. Providers are probed from the server at most every 20 s (`modules/admin/probes.ts`, shared with `pnpm probe`).
+  Vitals (heap, rss, event-loop delay, sockets, rooms) are sampled every 15 s into a 6-hour ring buffer; recent errors (request,
+  unhandled rejection, uncaught exception) into another, scrubbed of tokens. `store.recentRooms`/`roomCounts` feed the room views.
+- **Web** (`/admin`, `components/admin/`, `lib/admin.ts`): sign in, then Overview, Providers, Rooms, Performance (graphs with the
+  heap limit marked), Errors. noindex. The token lives in sessionStorage.
+- Tests: `apps/server/test/admin.test.ts` (off by default, login, host token refused, lockout, rooms list, error scrubbing).
+- Not done: admin actions (end a room, evict an engine, resend a pass) and their audit log; metrics that survive a restart (they
+  would need a table: a migration, which `db:generate` makes); a first-party cookie through a web-side proxy instead of
+  sessionStorage; Sentry's own link-out from the page.
+
+## Redux Toolkit and RTK Query replace TanStack Query (9 Oct 2026)
+
+Nothing here has been run. **Run `pnpm install` first** (the web package now depends on `@reduxjs/toolkit` and `react-redux`,
+and no longer on `@tanstack/react-query`; the lockfile changes).
+
+- `apps/web/src/store/`: `api.ts` (one RTK Query API, `rest`, over the typed ts-rest client: `fakeBaseQuery` + `queryFn`, so the
+  contract stays the only definition of routes and response types; errors are plain `Failure` objects; reads retry twice on a lost
+  connection or a 5xx, never on a 4xx, never on 501), `index.ts` (store, typed hooks, focus/reconnect listeners), `hooks.ts`
+  (`useHostRooms`: the start screen's several rooms), `provider.tsx` (`StoreProvider`, in `app/providers.tsx`).
+- 20 endpoints replace 19 `useQuery`/`useQueries` call sites in 15 files: health, venues, invite, inviteCard, watch,
+  watchStream, watchToken, realtimeGrant, hostRoom, hostSeatToken, broadcast, recordings, recap, venueBoard, roomEvents and the
+  five admin reads. Reads of one room share a cache entry whatever token asked. `setQueryData` became `upsertQueryData`;
+  `invalidateQueries` became `invalidateTags` (host room) or `refetch`. Polling that depended on the data (the broadcast every 2 s
+  while starting, the invite every 2.5 s once ready) reads the cached value with `useQueryState` and sets `pollingInterval`.
+- `lib/admin.ts` is now `lib/admin-session.ts` (the sessionStorage token only). `lib/api.ts` gained `statusOf` (works on a thrown
+  `ApiFailure` and on a cached `Failure`); `messageOf` reads both.
+- Left outside Redux on purpose: the live socket's frames (`lib/live.ts`, an external store: prices arrive four times a second) and
+  the browser-kept settings (`lib/host.ts`, `lib/guest.ts`, zustand with persistence).
+- Also fixed: the host console's `useTrackVideos()` call broke when the stage page's version took arguments; they are optional now.
+
+## Price feeds: Hyperliquid adapter and `pnpm bench:feeds` (9 Oct 2026)
+
+Nothing here has been run. Plan: phase F. The user chooses the primary feed from the benchmark's numbers.
+
+- `packages/paper/src/feed.ts`: `parseHyperliquid` (l2Book → book, trades → trade, subscription answers), `parseHyperliquidMeta`
+  (maximum leverage), `hyperliquidCoin` (KPEPE → kPEPE), tested without a network in `test/hyperliquid.test.ts`. Jupiter's perps
+  API is not usable (a work in progress, no book): see the plan.
+- `apps/server/src/modules/feeds/hyperliquid.ts`: `hyperliquidFeed`: one shared socket for every market and room, l2Book + trades per
+  market, ping every 25 s, backoff reconnect, the same rehearsal fallback and stale-after-the-bell rule as the Phoenix feed.
+  `ED_PAPER_FEED=hyperliquid` selects it (default stays phoenix). The engine's market list is still SOL/BTC/ETH: more markets in
+  Paper (and the broader NectarFi symbol list in the engine) is a separate step.
+- `pnpm bench:feeds -- --seconds 30 --symbols nectarfi` measures Phoenix, Hyperliquid (through the adapters) and Pyth (Hermes, as the
+  oracle reference): coverage of the symbols, first-message time, updates per second, spread, depth, the longest silence, how far each
+  is from the others' median, Pyth's publish lag; `--csv file` for rows. Run it on the production host to get the numbers that matter.
+- Unconfirmed: Hyperliquid's exact limits and how builder markets (stocks, gold, oil) are named; the benchmark reports which
+  symbols it can and cannot find.
+
+## Production hardening: provider hardening (9 Oct 2026)
+Nothing here has been run. Plan: phase 2.
+- **`core/retry.ts`** (`isTransient`, `withRetry`, `withTimeout`) and **`core/seal.ts`** (AES-256-GCM, key derived from the server's
+  secret with HKDF and a purpose string). Tests: `apps/server/test/hardening.test.ts`.
+- **Pass emails.** Resend gets an `Idempotency-Key` (one per request to send, not per retry: a retry after a timeout cannot deliver
+  the pass twice). A failure of the network or the service (timeout, 5xx, 429) is marked `retryable`; the job records the failure on
+  the pass and throws, so pg-boss retries it (five times, 10 s doubling); a refusal of the message is not retried. A later success replaces the status.
+- **Egress.** Starting asks LiveKit up to three times (1 s, 2 s) on a transient failure before the broadcast is marked failed; stopping
+  likewise. Every LiveKit server-SDK call (start, stop, list, mute, delete, remove) is bounded (10–15 s), since the SDK takes no abort signal.
+- **Streaming keys** are sealed the moment they arrive and opened only when Egress starts; the stored plan and the restart-on-failure
+  path hold sealed values; values stored before this are still read. Changing `ROOM_SIGNING_SECRET` makes stored keys unreadable
+  (the host enters them again).
+- **NectarFi.** Control calls (`register`, `setTrading`, `flatten`, `close`, `seatOut`) ask again on no answer, 5xx or 429
+  (400 ms doubling), with the same Idempotency-Key on every attempt and a fresh signature each time. A seat-out the venue still
+  does not take is kept in its own document (`venue-outs`, apart from the venue state the event ingest rewrites) and asked again every 5 s
+  while the host's board is read, up to 12 times. `seat.out` for a drawdown and for a seat that left both use it.
+- **Postgres.** `connect_timeout` 15 s and a 30 s `statement_timeout` (no max_lifetime/idle_timeout: the connection holding the
+  one-server lock must live as long as the server).
+- **Price feeds** log, and note for the admin page's error list, when a market loses its live book (rehearsal prices) and when it comes back.
+- **Railway.** `railway.json` (build, start, health check `/v1/health`, restart on failure, one replica). Verify the schema keys in
+  the Railway dashboard; set the deploy overlap and draining seconds as service variables there (not in this file).
+- Not done: `ADMIN`-visible venue audit for retried seat-outs; `Retry` for the Phoenix/Jupiter REST calls (best effort by design);
+  encrypting other stored secrets (there are none: venue keys live in the environment).
+
+## Cloudflare Stream carries the broadcast to viewers (9 Oct 2026)
+Nothing here has been run. Plan: video provider adapter; decided with the user (Cloudflare Stream; LiveKit stays for seat and host video).
+- `modules/video/cloudflare-stream.ts`: creates a live input per broadcast (`POST /accounts/{id}/stream/live_inputs`, recording on only
+  for low-latency HLS, deleted after 30 days), returns its RTMPS address and the playback address
+  (`https://customer-<code>.cloudflarestream.com/<uid>/manifest/video.m3u8[?protocol=llhls]`). Env: `CF_STREAM_API_TOKEN`,
+  `CF_STREAM_CUSTOMER_CODE`, `CF_STREAM_ACCOUNT_ID` (default `R2_ACCOUNT_ID`), `CF_STREAM_LOW_LATENCY` (default on).
+- `modules/video/broadcast.ts`: when Stream is set up, the egress gets one more RTMP output (the live input's) next to the bucket HLS and
+  the MP4. Viewers play Stream's address; `GET /v1/watch/:id/stream` also returns `fallback` (the bucket's HLS). If Stream cannot be
+  reached the broadcast still starts with the bucket stream.
+- Watch page: low-latency mode for `llhls` addresses, and a move to the fallback after the first address's network error (two quick tries).
+- Admin Providers/`pnpm probe` check the token. `docs/DEPLOY.md` has the setup and the cost arithmetic.
+- Unverified: Cloudflare's live-input response fields beyond `uid` and `rtmps`, the `?protocol=llhls` option and the customer-subdomain
+  playback pattern follow their documentation as read on 9 Oct 2026; the first test show is the check. Live inputs are not deleted
+  after a show (Cloudflare keeps the recording for 30 days when it is on).
