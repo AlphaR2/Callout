@@ -85,13 +85,24 @@ test('the mail service says which failures are worth asking about again, and sen
     }) as unknown as typeof fetch;
   const mail = { to: 'a@example.com', subject: 's', html: 'h', text: 't', idempotencyKey: 'pass-r-p-1' };
 
-  const down = await mailService({ RESEND_API_KEY: 're_test', ED_MAIL_FROM: 'EarnDuel <hi@example.com>' }, answer(503)).send(mail);
+  const down = await mailService(
+    { RESEND_API_KEY: 're_test', ED_MAIL_FROM: 'EarnDuel <hi@example.com>' },
+    answer(503),
+  ).send(mail);
   expect(down).toMatchObject({ status: 'failed', retryable: true });
-  const limited = await mailService({ RESEND_API_KEY: 're_test', ED_MAIL_FROM: 'hi@example.com' }, answer(429)).send(mail);
+  const limited = await mailService({ RESEND_API_KEY: 're_test', ED_MAIL_FROM: 'hi@example.com' }, answer(429)).send(
+    mail,
+  );
   expect(limited).toMatchObject({ status: 'failed', retryable: true });
-  const bad = await mailService({ RESEND_API_KEY: 're_test', ED_MAIL_FROM: 'hi@example.com' }, answer(422, { message: 'invalid to' })).send(mail);
+  const bad = await mailService(
+    { RESEND_API_KEY: 're_test', ED_MAIL_FROM: 'hi@example.com' },
+    answer(422, { message: 'invalid to' }),
+  ).send(mail);
   expect(bad).toMatchObject({ status: 'failed', retryable: false });
-  const ok = await mailService({ RESEND_API_KEY: 're_test', ED_MAIL_FROM: 'hi@example.com' }, answer(200, { id: 'e_1' })).send(mail);
+  const ok = await mailService(
+    { RESEND_API_KEY: 're_test', ED_MAIL_FROM: 'hi@example.com' },
+    answer(200, { id: 'e_1' }),
+  ).send(mail);
   expect(ok).toEqual({ status: 'sent', id: 'e_1' });
   expect(seen.every((h) => h['idempotency-key'] === 'pass-r-p-1')).toBe(true);
 });
@@ -100,22 +111,49 @@ test('Cloudflare Stream: a live input gives the ingest address and the playback 
   const { cloudflareStream } = await import('../src/modules/video/cloudflare-stream');
   const calls: Array<{ url: string; body: Record<string, unknown> | null }> = [];
   const f = (async (url: unknown, init?: RequestInit) => {
-    calls.push({ url: String(url), body: init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null });
+    calls.push({
+      url: String(url),
+      body: init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null,
+    });
     return new Response(
-      JSON.stringify({ success: true, result: { uid: 'abc123', rtmps: { url: 'rtmps://live.cloudflare.com:443/live/', streamKey: 'KEY' } } }),
+      JSON.stringify({
+        success: true,
+        result: { uid: 'abc123', rtmps: { url: 'rtmps://live.cloudflare.com:443/live/', streamKey: 'KEY' } },
+      }),
       { status: 200 },
     );
   }) as unknown as typeof fetch;
-  const s = cloudflareStream({ CF_STREAM_API_TOKEN: 't', CF_STREAM_ACCOUNT_ID: 'acct', CF_STREAM_CUSTOMER_CODE: 'customer-xyz.cloudflarestream.com' }, f);
+  const s = cloudflareStream(
+    {
+      CF_STREAM_API_TOKEN: 't',
+      CF_STREAM_ACCOUNT_ID: 'acct',
+      CF_STREAM_CUSTOMER_CODE: 'customer-xyz.cloudflarestream.com',
+    },
+    f,
+  );
   expect(s.ready).toBe(true);
   const input = await s.createInput('rm_1');
   expect(input.rtmp).toBe('rtmps://live.cloudflare.com:443/live/KEY');
   expect(input.hls).toBe('https://customer-xyz.cloudflarestream.com/abc123/manifest/video.m3u8?protocol=llhls');
   expect(calls[0]!.url).toContain('/accounts/acct/stream/live_inputs');
-  expect(calls[0]!.body).toMatchObject({ preferLowLatency: true, recording: { mode: 'automatic' }, deleteRecordingAfterDays: 30 });
+  expect(calls[0]!.body).toMatchObject({
+    preferLowLatency: true,
+    recording: { mode: 'automatic' },
+    deleteRecordingAfterDays: 30,
+  });
 
-  const plain = cloudflareStream({ CF_STREAM_API_TOKEN: 't', CF_STREAM_ACCOUNT_ID: 'a', CF_STREAM_CUSTOMER_CODE: 'xyz', CF_STREAM_LOW_LATENCY: false }, f);
-  expect((await plain.createInput('rm_2')).hls).toBe('https://customer-xyz.cloudflarestream.com/abc123/manifest/video.m3u8');
+  const plain = cloudflareStream(
+    {
+      CF_STREAM_API_TOKEN: 't',
+      CF_STREAM_ACCOUNT_ID: 'a',
+      CF_STREAM_CUSTOMER_CODE: 'xyz',
+      CF_STREAM_LOW_LATENCY: false,
+    },
+    f,
+  );
+  expect((await plain.createInput('rm_2')).hls).toBe(
+    'https://customer-xyz.cloudflarestream.com/abc123/manifest/video.m3u8',
+  );
   expect(calls[1]!.body).toMatchObject({ preferLowLatency: false, recording: { mode: 'off' } });
 
   let n = 0;
@@ -129,4 +167,15 @@ test('Cloudflare Stream: a live input gives the ingest address and the playback 
   await expect(refused.createInput('rm_3')).rejects.toThrow('no permission');
   expect(n).toBe(1);
   expect(cloudflareStream({}).ready).toBe(false);
+});
+
+test('logged request lines carry no token: query credentials and token-shaped path segments are masked, room ids stay', async () => {
+  const { scrubUrl } = await import('../src/core/log');
+  expect(scrubUrl('/v1/rooms/rm_abcdefghij12/live?token=eyJhbGciOi.abc.def&x=1')).toBe(
+    '/v1/rooms/rm_abcdefghij12/live?token=…&x=1',
+  );
+  expect(scrubUrl('/v1/invites/8KEu5FWvHZbKeGofE976ZlsacQLDvVAw/open')).toBe('/v1/invites/[token]/open');
+  expect(scrubUrl('/stage/rm_abcdefghij12?st=abc&o=def')).toBe('/stage/rm_abcdefghij12?st=…&o=…');
+  expect(scrubUrl('/v1/health')).toBe('/v1/health');
+  expect(scrubUrl(undefined)).toBe('');
 });

@@ -246,7 +246,10 @@ export function broadcastService(d: BroadcastDeps) {
           try {
             viaStream = await d.stream.createInput(roomId);
           } catch (e) {
-            d.log.warn({ err: String(e), room: roomId }, 'cloudflare stream: no live input, viewers get the bucket stream');
+            d.log.warn(
+              { err: String(e), room: roomId },
+              'cloudflare stream: no live input, viewers get the bucket stream',
+            );
           }
         const s = await withRetry(
           () =>
@@ -257,7 +260,11 @@ export function broadcastService(d: BroadcastDeps) {
               hls: doc.outputs.hls,
               mp4: doc.outputs.mp4,
             }),
-          { tries: 3, baseMs: 1000, onRetry: (e, n) => d.log.warn({ err: String(e), room: roomId, attempt: n }, 'egress start: retrying') },
+          {
+            tries: 3,
+            baseMs: 1000,
+            onRetry: (e, n) => d.log.warn({ err: String(e), room: roomId, attempt: n }, 'egress start: retrying'),
+          },
         );
         await put(roomId, {
           ...doc,
@@ -427,7 +434,7 @@ export function broadcastService(d: BroadcastDeps) {
       const doc = await refresh(roomId);
       const hls = live(doc);
       /* when Stream carries the show, the bucket's stream is the viewers' fallback */
-      return { live: !!hls, hls, fallback: doc.stream ? bucket(doc) : null };
+      return { live: !!hls, hls, ...(doc.stream ? { fallback: bucket(doc) } : {}) };
     },
 
     async recordings(roomId: string) {

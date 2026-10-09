@@ -115,6 +115,70 @@ cleanly so the host starts a fresh one; look for `heap nearly full` in the logs.
 `GET /v1/ready` says it can serve a show (database answers, rooms running) and reports heap and socket counts. Point the
 host's health check at `/v1/health` and an uptime monitor at `/v1/ready`.
 
+## A static address for NectarFi (the cheap way: a small proxy)
+
+NectarFi accepts our server-to-server calls (control calls, event pulls, the OAuth token exchange, its key set) only from
+one allowlisted /32 that no one else shares. Render's default outbound ranges are shared, and its Dedicated IPs add-on is
+$100 a month on top of the Pro plan. The cheap way is a **small server with a fixed public address of its own (about $4-6 a
+month: Hetzner, DigitalOcean or Vultr, the smallest size, Ubuntu)** running a locked-down forward proxy. Set
+`VENUE_NECTARFI_PROXY_URL` and every call to NectarFi goes through it; nothing else does (LiveKit, Resend, the price feeds
+go out directly). NectarFi then sees the proxy's address, and that is the /32 you give them.
+
+1. Make the server with a public IPv4 and **no public IPv6** (a proxy that reached NectarFi over IPv6 would show NectarFi an address it has not allowlisted). Note its public IPv4: that is the /32 for NectarFi. Open the firewall to SSH only.
+2. On it (as root):
+   ```bash
+   apt update && apt install -y tinyproxy ufw
+   # the only place the proxy may reach
+   printf '^arena-api\\.nectarfi\\.finance$\n' > /etc/tinyproxy/allow.txt
+   cat > /etc/tinyproxy/tinyproxy.conf <<'EOF'
+   User tinyproxy
+   Group tinyproxy
+   Port 3128
+   Listen 0.0.0.0
+   Timeout 30
+   MaxClients 20
+   PidFile "/run/tinyproxy/tinyproxy.pid"
+   LogFile "/var/log/tinyproxy/tinyproxy.log"
+   LogLevel Warning
+   DisableViaHeader Yes
+   BasicAuth earnduel PUT-A-LONG-RANDOM-PASSWORD-HERE
+   ConnectPort 443
+   Filter "/etc/tinyproxy/allow.txt"
+   FilterType ere
+   FilterCaseSensitive Off
+   FilterDefaultDeny Yes
+   EOF
+   systemctl enable --now tinyproxy && systemctl restart tinyproxy
+   ```
+   Make the password with `openssl rand -base64 24`. Then let only Render in: take Render's outbound ranges from the service's
+   Connect menu, **Outbound** tab, and for each: `ufw allow from <range> to any port 3128 proto tcp`; then
+   `ufw allow OpenSSH && ufw enable`.
+3. Check from the server itself: `curl -x http://earnduel:<password>@127.0.0.1:3128 -sI https://arena-api.nectarfi.finance/ | head -1`
+   answers; and `curl -x ... https://example.com` is refused (403).
+4. On Render set `VENUE_NECTARFI_PROXY_URL=http://earnduel:<password>@<the server's IPv4>:3128` and redeploy. In `/admin` →
+   Providers, "NectarFi API" says the key set was read (not "degraded") once NectarFi has allowlisted the address; `pnpm probe`
+   from the Render shell says the same.
+5. Give NectarFi the proxy server's IPv4 as the one /32 to allowlist.
+
+Limits to know: the proxy is one more thing that can fail (put it on the Better Stack monitors: a TCP check on port 3128 is
+not possible from outside once the firewall is on, so watch the NectarFi line in the admin Providers page); the proxy's
+password travels in clear between Render and the proxy (the traffic to NectarFi itself is TLS end to end), so the firewall
+rule to Render's ranges and the single allowed destination are what protect it. Moving to Render Dedicated IPs later is just
+removing the variable and giving NectarFi Render's three addresses.
+
+## Error reporting and uptime
+
+**Server errors:** set `SENTRY_DSN` on the server (releases are tagged with the host's commit). **Browser errors:** set
+`NEXT_PUBLIC_SENTRY_DSN` on Vercel (a build-time variable: redeploy after setting it); optional `NEXT_PUBLIC_RELEASE`.
+Reports carry no tokens: the page address is scrubbed (`apps/web/src/lib/scrub.ts`), and the server's request log masks pass,
+socket and stage tokens in the address and never writes credential headers (`apps/server/src/core/log.ts`). Every response
+carries `x-request-id`, which is also on the matching log lines: ask a user for it.
+
+**Uptime (Better Stack, alerts by email):** make two monitors. (1) `GET https://<server>/v1/health`, every 1 minute,
+expects 200: the process is up. (2) `GET https://<server>/v1/ready`, every 1 minute, expects 200 and the text `"ready":true`:
+the database answers and the rooms are running (a 503 here during a deploy for a minute is normal; alert after 3 failures).
+Add the web app's front page as a third. Render's own health check stays on `/v1/health`.
+
 ## Admin area
 
 `https://<your web origin>/admin` is the operator's page: provider health, server vitals and graphs (heap, rss, event-loop
@@ -238,7 +302,15 @@ three**. Each key id starts with its purpose; NectarFi trusts each key for that 
 | `ED_ASSERT_KEY`  | `assert-…`  | the OAuth client assertion at `/arena/v1/oauth/token` (JWT `kid`) |
 | `ED_CONTROL_KEY` | `control-…` | RFC 9421 signatures on control calls (`Signature-Input` `keyid`)  |
 
-Make each with (a different key id each time, e.g. the quarter as the suffix):
+Make all three at once (with key ids `launch-2026q4`, `assert-2026q4`, `control-2026q4`; the suffix defaults to the current quarter):
+
+```bash
+pnpm keys:gen            # or: pnpm keys:gen --suffix 2026q4
+```
+
+It prints the three `ED_…_KEY=…` lines on standard output (private keys: paste them into Render's environment, never into a
+file, a chat or git) and, separately, the key ids and public halves to send NectarFi. The server's own key loader checks the
+set before anything is printed. The older one-key command is:
 
 ```bash
 node -e "const k=require('crypto').generateKeyPairSync('ed25519').privateKey.export({format:'jwk'});console.log(JSON.stringify({...k,kid:process.argv[1]}))" launch-2026q4

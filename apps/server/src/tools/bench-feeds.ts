@@ -77,8 +77,12 @@ const touch = (s: Stat, now: number) => {
 };
 
 /* ---- the book feeds: the server's own adapters ---- */
-function benchBook(name: string, feed: MarketFeed) {
-  for (const sym of symbols)
+async function benchBook(name: string, feed: MarketFeed) {
+  /* subscribe in small batches: a burst of ninety sockets or requests is rate-limited by the venues and would measure that,
+     not the feed (the server itself subscribes to a handful of markets) */
+  let n = 0;
+  for (const sym of symbols) {
+    if (n++ > 0 && n % 8 === 1) await new Promise((r) => setTimeout(r, 1500));
     feed.subscribe(sym, (m, source) => {
       if (source !== 'live') return; // rehearsal prices are not this provider's
       const s = stat(name, sym);
@@ -97,6 +101,7 @@ function benchBook(name: string, feed: MarketFeed) {
         s.askLevels.push(asks.length);
       } else if (m.kind === 'trade') s.trades++;
     });
+  }
 }
 
 /* ---- Pyth: the oracle reference over Hermes' server-sent events ---- */
@@ -110,8 +115,9 @@ async function benchPyth(signal: AbortSignal) {
         /* the USD pair whose base is exactly this symbol (the crypto feed first, then equity, then commodity) */
         const rank = (a?: Record<string, string>) =>
           a?.asset_type === 'Crypto' ? 0 : a?.asset_type?.startsWith('Equity') ? 1 : 2;
+        /* Hermes names a feed `Crypto.BTC/USD`, `Equity.US.TSLA/USD`, `Metal.XAU/USD`: the symbol before `/USD` is the last part */
         const hit = list
-          .filter((x) => x.attributes?.base === sym && x.attributes?.quote_currency === 'USD')
+          .filter((x) => new RegExp(`(^|\\.)${sym}/USD$`).test(x.attributes?.symbol ?? ''))
           .sort((a, b) => rank(a.attributes) - rank(b.attributes))[0];
         if (hit) ids.set(hit.id.replace(/^0x/, ''), sym);
       } catch {
@@ -122,6 +128,10 @@ async function benchPyth(signal: AbortSignal) {
   if (!ids.size) return;
   const qs = [...ids.keys()].map((i) => `ids[]=${i}`).join('&');
   const res = await fetch(`${PYTH_HERMES}/v2/updates/price/stream?${qs}&parsed=true&allow_unordered=true`, { signal });
+  if (res.status === 401 || res.status === 403) {
+    pythDenied = true; // the public Hermes now needs an API key: say so in the report instead of showing an empty row
+    return;
+  }
   if (!res.body) return;
   const dec = new TextDecoder();
   let buf = '';
@@ -157,17 +167,18 @@ async function benchPyth(signal: AbortSignal) {
   }
 }
 
+let pythDenied = false;
 const abort = new AbortController();
 const feeds: MarketFeed[] = [];
 if (providers.includes('phoenix')) {
   const f = phoenixFeed({ noCheck: true });
   feeds.push(f);
-  benchBook('phoenix', f);
+  void benchBook('phoenix', f);
 }
 if (providers.includes('hyperliquid')) {
   const f = hyperliquidFeed();
   feeds.push(f);
-  benchBook('hyperliquid', f);
+  void benchBook('hyperliquid', f);
 }
 const pyth = providers.includes('pyth') ? benchPyth(abort.signal).catch(() => undefined) : Promise.resolve();
 
@@ -228,6 +239,10 @@ for (const name of providers) {
       ].join(','),
     );
 }
+if (pythDenied)
+  console.log(
+    '\npyth: the public Hermes answered "unauthorized": it now needs an API key (Pyth\'s docs), so it was not measured.',
+  );
 const lag = [...(stats.get('pyth')?.values() ?? [])].flatMap((s) => s.lagMs);
 if (lag.length)
   console.log(`\npyth publish lag (when it reached us, ms): median ${f1(med(lag))}, p95 ${f1(pct(lag, 0.95))}`);

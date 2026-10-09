@@ -17,6 +17,7 @@ import {
   parseHyperliquid,
   parseHyperliquidMeta,
   rehearsalFeed,
+  resolveHyperliquidCoin,
   type Source,
 } from '@earnduel/paper';
 import WebSocket from 'ws';
@@ -28,7 +29,7 @@ const PING_MS = 25_000;
 
 interface Market {
   sym: string;
-  coin: string;
+  coin: string; // resolved once the venue's catalogue is read
   fan: Fanout;
   lastBookAt: number;
   lastMid: number | null;
@@ -118,21 +119,62 @@ export function hyperliquidFeed(o: FeedOptions = {}): MarketFeed {
     retryTimer.unref();
   }
 
-  /** the markets' maximum leverage, once, over REST; best effort */
-  async function meta() {
+  /** the markets' maximum leverage: read once and kept ten minutes, then handed to each market as it is added (one request
+   *  for every market, not one each: a burst of requests is what the venue rate-limits) */
+  let metaCache: { at: number; json: Promise<unknown> } | null = null;
+  async function meta(sym: string) {
     try {
-      const r = await F(HYPERLIQUID_REST, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ type: 'meta' }),
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!r.ok) return;
-      for (const m of parseHyperliquidMeta(await r.json(), alias, now())) markets.get(m.sym)?.fan.send(m, 'live');
+      if (!metaCache || now() - metaCache.at > 600_000)
+        metaCache = {
+          at: now(),
+          json: F(HYPERLIQUID_REST, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ type: 'meta' }),
+            signal: AbortSignal.timeout(8000),
+          }).then((r) => (r.ok ? r.json() : null)),
+        };
+      const json = await metaCache.json;
+      for (const m of parseHyperliquidMeta(json, alias, now()))
+        if (m.sym === sym) markets.get(sym)?.fan.send(m, 'live');
     } catch (e) {
+      metaCache = null;
       o.log?.warn({ err: String(e) }, 'hyperliquid: meta');
     }
   }
+
+  /* every coin the venue lists: the main market's names and the builder markets' `dex:NAME`s, read once and kept for ten
+     minutes. A symbol is resolved against it (the main market first, then the builder markets: stocks and commodities). If it
+     cannot be read the plain name is used, which is right for the crypto majors. */
+  let catalog: { at: number; names: Promise<Set<string>> } | null = null;
+  const names = (): Promise<Set<string>> => {
+    if (catalog && now() - catalog.at < 600_000) return catalog.names;
+    const post = async (body: object) =>
+      (
+        await F(HYPERLIQUID_REST, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(8000),
+        })
+      ).json() as Promise<unknown>;
+    const p = (async () => {
+      const out = new Set<string>();
+      const meta = (await post({ type: 'meta' })) as { universe?: Array<{ name?: string }> };
+      for (const u of meta.universe ?? []) if (u.name) out.add(u.name);
+      const dexes = (await post({ type: 'perpDexs' })) as Array<{
+        assetToStreamingOiCap?: Array<[string, unknown]>;
+      } | null>;
+      for (const d of dexes) for (const [n] of d?.assetToStreamingOiCap ?? []) out.add(n);
+      return out;
+    })().catch((e) => {
+      o.log?.warn({ err: String(e) }, 'hyperliquid: market catalogue unreadable, using plain names');
+      catalog = null;
+      return new Set<string>();
+    });
+    catalog = { at: now(), names: p };
+    return p;
+  };
 
   function add(sym: string): Market {
     const coin = hyperliquidCoin(sym);
@@ -163,8 +205,22 @@ export function hyperliquidFeed(o: FeedOptions = {}): MarketFeed {
     m.pump.unref();
     markets.set(sym, m);
     if (!sock) open();
-    else subscribeCoin(coin);
-    void meta();
+    /* resolve the coin (a stock lives in a builder market) and subscribe to it */
+    void names().then((have) => {
+      if (closed || !markets.has(sym)) return;
+      const resolved = have.size ? resolveHyperliquidCoin(sym, have) : coin;
+      if (!resolved) {
+        o.log?.warn({ sym }, 'hyperliquid: not listed, this market stays on rehearsal prices');
+        return;
+      }
+      if (resolved !== m.coin) {
+        delete alias[m.coin];
+        m.coin = resolved;
+        alias[resolved] = sym;
+      }
+      subscribeCoin(resolved);
+    });
+    void meta(sym);
     return m;
   }
 

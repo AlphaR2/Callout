@@ -1,6 +1,6 @@
 // Hyperliquid's WebSocket messages turned into the engine's, and the engine never throws on what a venue sends.
 import { expect, test } from 'vitest';
-import { createPaper, hyperliquidCoin, parseHyperliquid, parseHyperliquidMeta } from '../src';
+import { createPaper, hyperliquidCoin, parseHyperliquid, parseHyperliquidMeta, resolveHyperliquidCoin } from '../src';
 
 const alias = { BTC: 'BTC', kPEPE: 'KPEPE' };
 
@@ -106,4 +106,26 @@ test('the engine takes a Hyperliquid book and a malformed one alike', () => {
   expect(() =>
     paper.ingest({ kind: 'book', sym: 'BTC', bids: 'x' as never, asks: null as never, recvT: 10_001 }),
   ).not.toThrow();
+});
+
+test('a symbol resolves to the main market first, then a builder market in dex order, with commodity aliases', () => {
+  const have = new Set([
+    'BTC',
+    'kPEPE',
+    'xyz:TSLA',
+    'cash:TSLA',
+    'km:AAPL',
+    'xyz:AAPL',
+    'xyz:GOLD',
+    'cash:WTI',
+    'hyna:BTC',
+  ]);
+  expect(resolveHyperliquidCoin('BTC', have)).toBe('BTC'); // the main market, not hyna:BTC
+  expect(resolveHyperliquidCoin('KPEPE', have)).toBe('kPEPE');
+  expect(resolveHyperliquidCoin('TSLA', have)).toBe('xyz:TSLA'); // xyz before cash
+  expect(resolveHyperliquidCoin('AAPL', have)).toBe('xyz:AAPL');
+  expect(resolveHyperliquidCoin('XAU', have)).toBe('xyz:GOLD');
+  expect(resolveHyperliquidCoin('WTI', have)).toBe('cash:WTI');
+  expect(resolveHyperliquidCoin('SPY', have)).toBeNull(); // an ETF is not the S&P 500 index
+  expect(resolveHyperliquidCoin('NOPE', have)).toBeNull();
 });

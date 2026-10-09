@@ -22,6 +22,8 @@ export interface AdminDeps {
   sockets: () => number;
   engine: () => 'running' | 'starting';
   fetch?: typeof fetch;
+  /** the fetch calls to a venue go out with (through the forward proxy when one is set): the NectarFi probe uses it */
+  venueFetch?: typeof fetch;
   clock?: () => number;
 }
 
@@ -58,6 +60,7 @@ export function createAdminService(d: AdminDeps) {
       probing ??= runProbes(d.env, {
         db: async () => void (await d.database.db.execute(sql`select 1`)),
         ...(d.fetch ? { fetch: d.fetch } : {}),
+        ...(d.venueFetch ? { venueFetch: d.venueFetch } : {}),
       })
         .then((results) => (probed = { at: clock(), results }))
         .finally(() => (probing = null));

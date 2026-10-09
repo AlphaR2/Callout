@@ -22,7 +22,10 @@ export function seal(secret: string, purpose: string, plain: string): string {
 export function unseal(secret: string, purpose: string, stored: string): string | null {
   if (!stored.startsWith(PREFIX)) return stored;
   try {
-    const [iv, tag, ct] = stored.slice(PREFIX.length).split('.').map((s) => Buffer.from(s, 'base64url'));
+    const [iv, tag, ct] = stored
+      .slice(PREFIX.length)
+      .split('.')
+      .map((s) => Buffer.from(s, 'base64url'));
     if (!iv || !tag || !ct) return null;
     const d = createDecipheriv('aes-256-gcm', keyOf(secret, purpose), iv);
     d.setAuthTag(tag);

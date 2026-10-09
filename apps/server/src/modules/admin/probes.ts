@@ -22,6 +22,8 @@ export interface ProbeDeps {
   /** a trivial database query (the server passes its own; the CLI opens a connection when DATABASE_URL is set) */
   db?: () => Promise<void>;
   fetch?: typeof fetch;
+  /** the fetch for calls to NectarFi (through its forward proxy when one is set): its key set answers partner addresses only */
+  venueFetch?: typeof fetch;
   /** per probe, ms (default 6000) */
   timeoutMs?: number;
 }
@@ -120,9 +122,24 @@ export async function runProbes(env: Env, deps: ProbeDeps = {}): Promise<ProbeRe
             await stream.check();
             return { status: 'ok', detail: `token works; ${stream.lowLatency ? 'low-latency HLS' : 'standard HLS'}` };
           })
-        : Promise.resolve(skipped('stream', 'Cloudflare Stream (viewer stream)', 'needs CF_STREAM_ACCOUNT_ID (or R2_ACCOUNT_ID) and CF_STREAM_CUSTOMER_CODE too')),
+        : Promise.resolve(
+            skipped(
+              'stream',
+              'Cloudflare Stream (viewer stream)',
+              'needs CF_STREAM_ACCOUNT_ID (or R2_ACCOUNT_ID) and CF_STREAM_CUSTOMER_CODE too',
+            ),
+          ),
     );
-  } else jobs.push(Promise.resolve(skipped('stream', 'Cloudflare Stream (viewer stream)', 'CF_STREAM_API_TOKEN is not set: viewers watch the R2 stream')));
+  } else
+    jobs.push(
+      Promise.resolve(
+        skipped(
+          'stream',
+          'Cloudflare Stream (viewer stream)',
+          'CF_STREAM_API_TOKEN is not set: viewers watch the R2 stream',
+        ),
+      ),
+    );
 
   /* ---- storage ---- */
   jobs.push(
@@ -209,7 +226,7 @@ export async function runProbes(env: Env, deps: ProbeDeps = {}): Promise<ProbeRe
     if (env.VENUE_NECTARFI_JWKS_URL)
       jobs.push(
         run('nectarfi-api', 'NectarFi API (their key set)', limit, async () => {
-          const r = await get(env.VENUE_NECTARFI_JWKS_URL!);
+          const r = await (deps.venueFetch ?? F)(env.VENUE_NECTARFI_JWKS_URL!, { signal: AbortSignal.timeout(limit) });
           /* their key set answers partner addresses only: from anywhere else a 403 means "up, and we are not allowed" */
           if (r.status === 403)
             return {
@@ -247,10 +264,18 @@ export async function runProbes(env: Env, deps: ProbeDeps = {}): Promise<ProbeRe
       run(id, name, limit, async () => {
         const r = await get(url);
         const j = (await r.json().catch(() => null)) as {
+          page?: { updated_at?: string };
           status?: { indicator?: string; description?: string };
         } | null;
         const ind = j?.status?.indicator;
         if (!r.ok || !ind) return { status: 'degraded', detail: `status page not readable (HTTP ${r.status})` };
+        /* a page that has not updated in days says nothing (one provider's feed was frozen for months): not a signal either way */
+        const updated = Date.parse(j?.page?.updated_at ?? '');
+        if (Number.isFinite(updated) && Date.now() - updated > 3 * 86_400_000)
+          return {
+            status: 'degraded',
+            detail: `their status page last updated ${new Date(updated).toISOString().slice(0, 10)}: not a reliable signal`,
+          };
         return {
           status: ind === 'none' ? 'ok' : ind === 'minor' ? 'degraded' : 'down',
           detail: j?.status?.description ?? ind,

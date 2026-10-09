@@ -138,7 +138,9 @@ export function livekitService(env: LivekitSettings) {
     async remove(roomId: string, identity: string): Promise<void> {
       if (!ready) return;
       const svc = new RoomServiceClient(url!.replace(/^ws/, 'http'), key, secret);
-      await withTimeout(svc.removeParticipant(roomId, identity), CALL_MS, 'removing a participant').catch(() => undefined);
+      await withTimeout(svc.removeParticipant(roomId, identity), CALL_MS, 'removing a participant').catch(
+        () => undefined,
+      );
     },
   };
 }

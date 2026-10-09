@@ -61,31 +61,31 @@ export function egressService(env: LivekitSettings, storage: StorageService): Eg
       const mp4 = o.mp4 ? `recordings/${o.roomId}/${stamp}.mp4` : null;
       const info = await withTimeout(
         client().startRoomCompositeEgress(
-        o.roomId,
-        {
-          ...(o.rtmp.length ? { stream: new StreamOutput({ protocol: StreamProtocol.RTMP, urls: o.rtmp }) } : {}),
-          ...(hls
-            ? {
-                segments: new SegmentedFileOutput({
-                  filenamePrefix: `${base}/seg`,
-                  playlistName: 'index.m3u8',
-                  livePlaylistName: 'live.m3u8',
-                  segmentDuration: 4,
-                  output: { case: 's3', value: s3() },
-                }),
-              }
-            : {}),
-          ...(mp4
-            ? {
-                file: new EncodedFileOutput({
-                  fileType: EncodedFileType.MP4,
-                  filepath: mp4,
-                  output: { case: 's3', value: s3() },
-                }),
-              }
-            : {}),
-        },
-        { customBaseUrl: o.templateUrl, encodingOptions: EncodingOptionsPreset.H264_1080P_30 },
+          o.roomId,
+          {
+            ...(o.rtmp.length ? { stream: new StreamOutput({ protocol: StreamProtocol.RTMP, urls: o.rtmp }) } : {}),
+            ...(hls
+              ? {
+                  segments: new SegmentedFileOutput({
+                    filenamePrefix: `${base}/seg`,
+                    playlistName: 'index.m3u8',
+                    livePlaylistName: 'live.m3u8',
+                    segmentDuration: 4,
+                    output: { case: 's3', value: s3() },
+                  }),
+                }
+              : {}),
+            ...(mp4
+              ? {
+                  file: new EncodedFileOutput({
+                    fileType: EncodedFileType.MP4,
+                    filepath: mp4,
+                    output: { case: 's3', value: s3() },
+                  }),
+                }
+              : {}),
+          },
+          { customBaseUrl: o.templateUrl, encodingOptions: EncodingOptionsPreset.H264_1080P_30 },
         ),
         CALL_MS,
         'starting the egress',

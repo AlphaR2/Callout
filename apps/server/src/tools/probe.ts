@@ -5,6 +5,7 @@
 // Run it from the server's own host (Render shell, Railway shell) to test what the server really sees: NectarFi, for
 // example, answers its key set only to partner addresses, so from a laptop it reports "up, not on their list".
 import { loadEnv } from '../core/env';
+import { proxiedFetch } from '../core/proxy';
 import { runProbes, type ProbeResult } from '../modules/admin/probes';
 
 const env = loadEnv();
@@ -18,7 +19,9 @@ if (env.DATABASE_URL) {
   db = async () => void (await sql`select 1`);
   close = () => sql.end({ timeout: 1 });
 }
-const results = await runProbes(env, db ? { db } : {});
+/* NectarFi is asked the way the server asks it: through its forward proxy when one is set (it answers fixed addresses only) */
+const venueFetch = env.VENUE_NECTARFI_PROXY_URL ? proxiedFetch(env.VENUE_NECTARFI_PROXY_URL) : undefined;
+const results = await runProbes(env, { ...(db ? { db } : {}), ...(venueFetch ? { venueFetch } : {}) });
 await close?.();
 
 if (json) console.log(JSON.stringify(results, null, 2));

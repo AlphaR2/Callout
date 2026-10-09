@@ -70,6 +70,11 @@ const schema = z
     VENUE_NECTARFI_AUTHORIZE_URL: optionalUrl,
     VENUE_NECTARFI_REDIRECT_URI: optionalUrl,
     VENUE_NECTARFI_MARKETS: z.string().optional(),
+    /** An HTTP(S) forward proxy that every call to NectarFi goes through (control calls, event pulls, the OAuth token
+     *  exchange, its key set). NectarFi allowlists one dedicated static address for our server; a small proxy on a server
+     *  with a fixed address of its own is the cheap way to have one (docs/DEPLOY.md: "A static address for NectarFi").
+     *  e.g. http://user:password@203.0.113.7:3128 . Unset: calls go out directly. */
+    VENUE_NECTARFI_PROXY_URL: optionalUrl,
     /** what a NectarFi contest trades with. Its frame (launch tokens, the widget) is for paper contests only: NectarFi refuses a
      *  partner launch for a real-money competition, so `real` takes NectarFi off the list of venues hosts can pick. */
     VENUE_NECTARFI_FUNDS: z.enum(['paper', 'real']).default('paper'),

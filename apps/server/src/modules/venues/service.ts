@@ -332,7 +332,8 @@ export function venueService(
            with an Idempotency-Key so a repeat of one command does the work once */
         let signed: Record<string, string> = {};
         if (v.signing === 'ed25519') {
-          if (!deps.signer) throw err(503, 'venue_not_ready', 'EarnDuel has no signing key to call ' + v.name + ' with');
+          if (!deps.signer)
+            throw err(503, 'venue_not_ready', 'EarnDuel has no signing key to call ' + v.name + ' with');
           signed = { ...signRequest(deps.signer, method, target, payload, clock()), 'idempotency-key': idem };
         }
         const r = await fetchImpl(target, {
@@ -421,12 +422,18 @@ export function venueService(
   async function ensureRegistered(room: Room) {
     if ((await load(room)).registered) return;
     const v = need(room);
-    const r = await call(v, 'PUT', '/contests/' + room.id, {
-      name: room.name,
-      startBalance: v.startBalance,
-      markets: v.markets.length ? v.markets : undefined,
-      roundMin: room.drum.roundMin,
-    }, { retries: 2 });
+    const r = await call(
+      v,
+      'PUT',
+      '/contests/' + room.id,
+      {
+        name: room.name,
+        startBalance: v.startBalance,
+        markets: v.markets.length ? v.markets : undefined,
+        roundMin: room.drum.roundMin,
+      },
+      { retries: 2 },
+    );
     if (r.status >= 400) throw err(502, 'venue_refused', 'the venue refused the contest');
     await mutate(room, (st) => {
       st.registered = true;
@@ -692,7 +699,13 @@ export function venueService(
     });
     if (!r.changed) return r.trading;
     try {
-      await call(v, 'PUT', '/contests/' + room.id + '/trading', { state, effectiveAt: at, reason: reason ?? '' }, { retries: 2 });
+      await call(
+        v,
+        'PUT',
+        '/contests/' + room.id + '/trading',
+        { state, effectiveAt: at, reason: reason ?? '' },
+        { retries: 2 },
+      );
     } catch (e) {
       await mutate(room, (st) => {
         st.audit.unshift({ at, note: 'the venue did not take the trading state: ' + (e as Error).message });

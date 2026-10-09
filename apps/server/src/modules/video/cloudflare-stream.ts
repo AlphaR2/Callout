@@ -47,7 +47,11 @@ export function cloudflareStream(env: StreamSettings, fetchImpl: typeof fetch = 
       ...(body ? { body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(10_000),
     });
-    const j = (await r.json().catch(() => null)) as { success?: boolean; result?: T; errors?: Array<{ message?: string }> } | null;
+    const j = (await r.json().catch(() => null)) as {
+      success?: boolean;
+      result?: T;
+      errors?: Array<{ message?: string }>;
+    } | null;
     if (!r.ok || !j?.success)
       /* `status` makes a 5xx or 429 retryable (core/retry.ts) and a refusal not */
       throw new ApiError(r.status, 'stream_error', j?.errors?.[0]?.message ?? `Cloudflare Stream answered ${r.status}`);

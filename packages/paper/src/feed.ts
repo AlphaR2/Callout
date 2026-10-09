@@ -192,6 +192,26 @@ export function rehearsalFeed(seed: number, symbols: string[]) {
 export const HYPERLIQUID_COIN: Record<string, string> = { KBONK: 'kBONK', KPEPE: 'kPEPE', KSHIB: 'kSHIB' };
 export const hyperliquidCoin = (sym: string) => HYPERLIQUID_COIN[sym] ?? sym;
 
+/** Hyperliquid's builder-deployed markets (stocks, commodities, indices) live in "dexes" of their own and are named
+ *  `dex:NAME` (xyz:TSLA, cash:WTI). Where a symbol exists in several, the first dex in this order wins. */
+export const HYPERLIQUID_DEX_ORDER = ['xyz', 'cash', 'flx', 'km', 'hyna', 'vntl', 'para', 'io', 'mkts', 'abcd'];
+/** Our symbol to a builder market's name where the names differ (gold is GOLD there, copper COPPER). Not aliased on purpose:
+ *  SPY and QQQ, which are ETFs (their SP500 and NASDAQ markets are indices and quote differently). */
+export const HYPERLIQUID_ALIAS: Record<string, string> = { XAU: 'GOLD', XAG: 'SILVER', XCU: 'COPPER' };
+
+/**
+ * The Hyperliquid coin to subscribe for one of our symbols, given every coin name the venue lists (the main market's `meta`
+ * names and the builder markets' `dex:NAME`s). The main market first (BTC, SOL, kPEPE), then the builder markets in dex
+ * order; null when the venue does not list it.
+ */
+export function resolveHyperliquidCoin(sym: string, available: ReadonlySet<string>): string | null {
+  const plain = hyperliquidCoin(sym);
+  if (available.has(plain)) return plain;
+  const name = HYPERLIQUID_ALIAS[sym] ?? sym;
+  for (const dex of HYPERLIQUID_DEX_ORDER) if (available.has(`${dex}:${name}`)) return `${dex}:${name}`;
+  return null;
+}
+
 export interface HyperliquidParsed {
   out: FeedMessage[];
   /** the venue said a subscription is in place (`l2Book`, `trades`) */

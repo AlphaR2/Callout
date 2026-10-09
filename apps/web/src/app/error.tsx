@@ -1,11 +1,17 @@
 'use client';
 // Something on a page broke while drawing: say so plainly and offer to try again (the show itself runs on the server, so
 // nothing about it is lost).
+import * as Sentry from '@sentry/browser';
 import Link from 'next/link';
+import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Mark } from '@/components/ui/misc';
 
-export default function Error({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  /* a screen that broke while drawing is reported (when error reporting is on): this boundary is where it lands */
+  useEffect(() => {
+    Sentry.captureException(error);
+  }, [error]);
   return (
     <main
       id="main"

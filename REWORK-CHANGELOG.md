@@ -1016,7 +1016,7 @@ Nothing here has been run by the assistant except the two read-only scripts name
   mapped in `docs/MAP.md`, not moved.
 - **Tooling.** `pnpm check`, `pnpm boundaries` (`tools/check-boundaries.mjs`: web cannot import server or paper, contract
   imports nothing, paper and stage import the contract only, core imports no module, no module imports the app; prints who
-  imports whom), `pnpm doctor` (`src/tools/doctor.ts`), `pnpm probe` (`src/tools/probe.ts` on `modules/admin/probes.ts`, which the
+  imports whom), `pnpm env:check` (`src/tools/doctor.ts`), `pnpm probe` (`src/tools/probe.ts` on `modules/admin/probes.ts`, which the
   admin page will reuse), `pnpm loadtest` (`src/tools/loadtest.ts`), `pnpm gen:module` (`tools/gen-module.mjs`). `docs/MAP.md` is the map.
   Ran by the assistant: the restructure script and `pnpm boundaries` (both read the code, neither runs it).
 - Not added: CI, pre-commit hooks, `knip`, CODEOWNERS (each needs a dependency or names to install or fill in).
@@ -1078,7 +1078,9 @@ Nothing here has been run. Plan: phase F. The user chooses the primary feed from
   symbols it can and cannot find.
 
 ## Production hardening: provider hardening (9 Oct 2026)
+
 Nothing here has been run. Plan: phase 2.
+
 - **`core/retry.ts`** (`isTransient`, `withRetry`, `withTimeout`) and **`core/seal.ts`** (AES-256-GCM, key derived from the server's
   secret with HKDF and a purpose string). Tests: `apps/server/test/hardening.test.ts`.
 - **Pass emails.** Resend gets an `Idempotency-Key` (one per request to send, not per retry: a retry after a timeout cannot deliver
@@ -1102,7 +1104,9 @@ Nothing here has been run. Plan: phase 2.
   encrypting other stored secrets (there are none: venue keys live in the environment).
 
 ## Cloudflare Stream carries the broadcast to viewers (9 Oct 2026)
+
 Nothing here has been run. Plan: video provider adapter; decided with the user (Cloudflare Stream; LiveKit stays for seat and host video).
+
 - `modules/video/cloudflare-stream.ts`: creates a live input per broadcast (`POST /accounts/{id}/stream/live_inputs`, recording on only
   for low-latency HLS, deleted after 30 days), returns its RTMPS address and the playback address
   (`https://customer-<code>.cloudflarestream.com/<uid>/manifest/video.m3u8[?protocol=llhls]`). Env: `CF_STREAM_API_TOKEN`,
@@ -1115,3 +1119,49 @@ Nothing here has been run. Plan: video provider adapter; decided with the user (
 - Unverified: Cloudflare's live-input response fields beyond `uid` and `rtmps`, the `?protocol=llhls` option and the customer-subdomain
   playback pattern follow their documentation as read on 9 Oct 2026; the first test show is the check. Live inputs are not deleted
   after a show (Cloudflare keeps the recording for 30 days when it is on).
+
+## Production hardening: error reporting and request logs (9 Oct 2026)
+
+Nothing here has been run. Run `pnpm install` (the web package gains `@sentry/browser`).
+
+- **Request logs** (`apps/server/src/core/log.ts`): the request line is scrubbed (query credentials and token-shaped path segments
+  masked, room ids kept), authorization, cookie, host-code, `Arena-Proof` and signature headers are redacted, every request has an id
+  (the caller's `x-request-id` when it is a plain token, else new) returned as `x-request-id` and on the log lines. Test in `hardening.test.ts`.
+- **Browser errors** (`apps/web/src/instrumentation-client.ts`, `app/error.tsx`, `lib/scrub.ts`): Sentry in the browser when
+  `NEXT_PUBLIC_SENTRY_DSN` is set; no tracing, no replay, no personal data, address scrubbed; connection noise ignored. Test: `test/scrub.test.ts`.
+- **Uptime:** the two Better Stack monitors to make are in `docs/DEPLOY.md`.
+- Decision recorded: hosting stays on Render (Dedicated IPs for NectarFi's allowlist); the Railway migration is dropped
+  (`railway.json` is kept but unused).
+
+## NectarFi through a fixed-address forward proxy (9 Oct 2026)
+
+Nothing here has been run. Run `pnpm install` (the server gains `undici`). Why: NectarFi allowlists one dedicated /32; Render's
+default ranges are shared and its Dedicated IPs add-on is $100 a month on top of Pro.
+
+- `VENUE_NECTARFI_PROXY_URL` (`core/env.ts`): when set, every NectarFi call (control calls and event pulls, the OAuth token exchange,
+  its key set) goes through that HTTP(S) forward proxy (`core/proxy.ts`, undici's `ProxyAgent`); nothing else does. The admin
+  Providers page and `pnpm probe` ask NectarFi the same way. `pnpm env:check` lists the variable.
+- `docs/DEPLOY.md` "A static address for NectarFi": a $4-6 a month server with its own address running tinyproxy, locked to
+  NectarFi's host as the only destination and to Render's ranges at the firewall, with the exact commands and checks.
+
+## NectarFi launch readiness tools (9 Oct 2026)
+
+Nothing here has been run.
+
+- `pnpm keys:gen [--suffix 2026q4]` (`apps/server/src/tools/keys-gen.ts`): makes the three Ed25519 signing keys with their key ids,
+  loads them through the server's own loader first, prints the three `ED_*_KEY=` lines on stdout (private) and the key ids and public
+  halves for NectarFi on stderr.
+- `pnpm env:check` loads the three keys the way the server does (a bad JWK, a wrong prefix or one key in two roles is named before a
+  deploy) and shows the forward proxy's address.
+- `docs/DEPLOY.md` points at the generator.
+- Renamed the environment checker from `doctor` to `env:check`: pnpm has a built-in `pnpm doctor` that ran instead (found when the assistant ran its own tools, 9 Oct).
+
+## Run end to end by the assistant (9 Oct 2026)
+Lint, typecheck and all tests pass (server 133, paper 41, contract 39, stage 30, web 11). Also run: `pnpm boundaries`, `pnpm keys:gen`
+(private keys discarded), `admin:hash`, `env:check`, `probe`, `bench:feeds`. Found and fixed while doing so:
+- `pnpm doctor` is pnpm's own command: the checker is now `pnpm env:check`.
+- Hyperliquid stocks and commodities live in builder markets (`xyz:TSLA`, `xyz:GOLD`): the feed now reads the venue's catalogue and
+  resolves each symbol (main market first, then builder markets in dex order); metadata is read once, not per market.
+- Pyth's public Hermes answers "unauthorized" and names feeds `Crypto.BTC/USD` (no `base`): the benchmark matches on that and reports it.
+- A provider status page that has not updated in days (Cloudflare's) is shown as degraded/unreliable, not as an outage.
+- The benchmark subscribes in batches (a burst of 94 sockets was measuring rate limits). `docs/LAUNCH.md` is the user's runbook.

@@ -25,7 +25,7 @@ docs/               DEPLOY.md, REWORK-PLAN.md, venues/ (VCP 1.0 and NectarFi), b
 | Rooms    | `modules/rooms/`     | rooms, passes, doors, bell, rounds, results, recap                                                                | `HOST_ACCESS_CODE`, `ED_*_PER_HOUR`                | `api`, `door`, `audit`                                        |
 | Engine   | `modules/engine/`    | room actor, hub, journal, clock, director, caller, pre-show                                                       | `ED_PAPER_FEED`, `ED_BELL_COUNTDOWN_SEC`           | `live`, `director`, `caller`, `preshow`, `reliability`, `sim` |
 | Realtime | `modules/realtime/`  | WebSocket gateway and its limits                                                                                  | `ED_MAX_*`                                         | `live`                                                        |
-| Venues   | `modules/venues/`    | NectarFi and the reference venue: link, signed events, launch tokens                                              | `VENUE_*`, `ED_*_KEY`                 | `venue`, `httpsig`                                            |
+| Venues   | `modules/venues/`    | NectarFi and the reference venue: link, signed events, launch tokens                                              | `VENUE_*`, `ED_*_KEY`                              | `venue`, `httpsig`                                            |
 | Video    | `modules/video/`     | LiveKit tokens/webhooks, Egress, the broadcast, recordings                                                        | `LIVEKIT_*`, `ED_BROADCAST_*`, `ED_VIDEO_GRACE_MS` | `video`, `broadcast`                                          |
 | Storage  | `modules/storage/`   | R2 public address and signed downloads                                                                            | `R2_*`                                             | via `broadcast`                                               |
 | Feeds    | `modules/feeds/`     | Phoenix, Jupiter, rehearsal prices                                                                                | `ED_PAPER_FEED`, `JUPITER_API_KEY`                 | `packages/paper/test`                                         |
@@ -34,7 +34,7 @@ docs/               DEPLOY.md, REWORK-PLAN.md, venues/ (VCP 1.0 and NectarFi), b
 | Database | `db/`                | Drizzle schema, migrations, store                                                                                 | `DATABASE_URL`                                     | all                                                           |
 | Jobs     | `jobs/`              | pg-boss queue (pass emails, egress start/stop)                                                                    | `DATABASE_URL`                                     | `mail`, `broadcast`                                           |
 | Entry    | `index.ts`, `app.ts` | boot, shutdown, memory guard; the composition of every route                                                      |                                                    | `api`                                                         |
-| Tools    | `tools/`, `sim/`     | `doctor`, `probe`, `loadtest`; the 16-seat simulation                                                             |                                                    | `sim`                                                         |
+| Tools    | `tools/`, `sim/`     | `env:check`, `probe`, `loadtest`; the 16-seat simulation                                                          |                                                    | `sim`                                                         |
 
 Each module folder has a README with its files, dependencies, settings, tests and notes. Who imports whom is printed by
 `pnpm boundaries`.
@@ -63,6 +63,10 @@ Each module folder has a README with its files, dependencies, settings, tests an
 - **NectarFi**: `modules/venues/`, `components/guest/venue/`, `docs/venues/`.
 - **a provider is down**: `pnpm probe`, then the provider's status page.
 
+## Launching
+
+`docs/LAUNCH.md` is the runbook: what to set on Render, what to send NectarFi, the sandbox test, and rollback.
+
 ## Tools
 
-`pnpm check` · `pnpm boundaries` · `pnpm doctor` · `pnpm probe` · `pnpm loadtest -- --url ... --clients 500` · `pnpm gen:module <name>`
+`pnpm check` · `pnpm boundaries` · `pnpm env:check` · `pnpm probe` · `pnpm loadtest -- --url ... --clients 500` · `pnpm gen:module <name>`

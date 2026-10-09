@@ -17,6 +17,8 @@ import { venueService } from './modules/venues/service';
 import { inlineQueue, type JobQueue } from './jobs/queue';
 import { capabilities, safeEqual, type Capability } from './core/crypto';
 import { ApiError, fail, isApiError } from './core/errors';
+import { loggerOptions, requestId } from './core/log';
+import { proxiedFetch } from './core/proxy';
 import { launchService } from './modules/venues/launch';
 import { passEmail } from './modules/mail/passemail';
 import { passPNG, passSVG } from './modules/mail/passcard';
@@ -71,7 +73,10 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   const { env } = o;
   const clock = o.clock ?? Date.now;
   const app = Fastify({
-    logger: o.logger === false ? false : { level: env.LOG_LEVEL },
+    /* request lines are scrubbed of tokens and credential headers are never written (core/log.ts); every request has an id,
+       also sent back as `x-request-id`, so a user's report can be found in the logs */
+    logger: o.logger === false ? false : loggerOptions(env.LOG_LEVEL),
+    genReqId: requestId,
     /* trust only the nearest TRUST_PROXY_HOPS proxies (the host's edge): trusting every hop lets a caller fake their
        address in X-Forwarded-For and walk past the per-address limits. A function because Fastify's types take no
        number (this is what a number does at runtime: hop i is trusted when i < n) */
@@ -79,6 +84,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     bodyLimit: 64 * 1024,
   });
 
+  app.addHook('onSend', async (req, reply) => void reply.header('x-request-id', req.id));
   const store = createStore(o.database.db);
   const rooms = createRoomService(store, clock);
   const caps = capabilities(env.ROOM_SIGNING_SECRET);
@@ -88,7 +94,10 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   /* one key per purpose: launch tokens, the client assertion at a venue's token step, our signed calls to a partner venue */
   /* a venue's events reach the room's actor (the director's cues, a quicker board) once the hub is up */
   let hubRef: Hub | null = null;
-  const venues = venueService(env, o.fetch ?? globalThis.fetch, store, clock, {
+  /* every call to a venue (NectarFi allowlists one fixed address for us) goes through the forward proxy when one is set */
+  const venueFetch =
+    o.fetch ?? (env.VENUE_NECTARFI_PROXY_URL ? proxiedFetch(env.VENUE_NECTARFI_PROXY_URL) : globalThis.fetch);
+  const venues = venueService(env, venueFetch, store, clock, {
     signer: launch.signer,
     launch,
     onActivity: (roomId, moments) => hubRef?.running(roomId)?.venueActivity(moments),
@@ -767,10 +776,15 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       if (which === 'rehearsal') return rehearsalOnlyFeed();
       /* a market that loses its live book is logged and noted for the admin page's error list */
       const onSource = (sym: string, source: string) => {
-        if (source === 'rehearsal') recordError('provider', new Error(`${sym}: no live book, sending rehearsal prices`), 'price feed');
+        if (source === 'rehearsal')
+          recordError('provider', new Error(`${sym}: no live book, sending rehearsal prices`), 'price feed');
       };
       if (which === 'hyperliquid') return hyperliquidFeed({ log: app.log, onSource });
-      return phoenixFeed({ log: app.log, onSource, ...(env.JUPITER_API_KEY ? { jupiterKey: env.JUPITER_API_KEY } : {}) });
+      return phoenixFeed({
+        log: app.log,
+        onSource,
+        ...(env.JUPITER_API_KEY ? { jupiterKey: env.JUPITER_API_KEY } : {}),
+      });
     })();
   const hub = createHub({
     rooms,
@@ -843,6 +857,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     sockets: () => app.websocketServer?.clients.size ?? 0,
     engine: () => (engineStarted ? 'running' : 'starting'),
     ...(o.fetch ? { fetch: o.fetch } : {}),
+    venueFetch,
     clock,
   });
   app.addHook('onReady', async () => vitals.start());

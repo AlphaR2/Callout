@@ -1,4 +1,4 @@
-// `pnpm --filter @earnduel/server doctor`: check the server's settings before it starts (or before a deploy), by
+// `pnpm env:check`: check the server's settings before it starts (or before a deploy), by
 // provider, without ever printing a value. It runs the same validation the server runs at boot (core/env.ts), then lists
 // what each part of the platform still needs. Exit code 1 when the settings are invalid or something required is missing.
 import { loadEnv } from '../core/env';
@@ -72,11 +72,31 @@ if (nf)
     'VENUE_NECTARFI_AUTHORIZE_URL',
     'VENUE_NECTARFI_REDIRECT_URI',
     'VENUE_NECTARFI_MARKETS',
+    'VENUE_NECTARFI_PROXY_URL',
     'ED_LAUNCH_KEY',
     'ED_ASSERT_KEY',
     'ED_CONTROL_KEY',
   ])
     line(set(k), k);
+
+/* the three keys, loaded the way the server loads them: a malformed JWK, a wrong key id prefix or one key in two roles is said here, not at deploy */
+if (nf && set('ED_LAUNCH_KEY') && set('ED_ASSERT_KEY') && set('ED_CONTROL_KEY')) {
+  try {
+    const { launchService } = await import('../modules/venues/launch');
+    const svc = await launchService(process.env as never);
+    line(true, 'the three signing keys load', `kids: ${svc.kids.launch}, ${svc.kids.assert}, ${svc.kids.control}`);
+  } catch (err) {
+    line(false, 'the signing keys do not load', String((err as Error).message));
+  }
+}
+if (set('VENUE_NECTARFI_PROXY_URL')) {
+  const { proxyLabel } = await import('../core/proxy');
+  line(true, 'NectarFi calls go through the forward proxy', proxyLabel(e.VENUE_NECTARFI_PROXY_URL!));
+  console.log('    its address is the one NectarFi must allowlist (curl -x <proxy> https://ifconfig.me shows it)');
+} else if (nf)
+  console.log(
+    "\n(no VENUE_NECTARFI_PROXY_URL: NectarFi sees this server's own address, which must be the one it allowlists)",
+  );
 
 console.log(problems ? `\n${problems} thing(s) to fix` : '\nnothing missing');
 process.exit(problems ? 1 : 0);

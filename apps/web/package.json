@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.5.0",
+    "@sentry/browser": "^10.0.0",
     "@earnduel/contract": "workspace:*",
     "@earnduel/stage": "workspace:*",
     "@earnduel/ui": "workspace:*",
