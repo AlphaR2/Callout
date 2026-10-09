@@ -8,12 +8,12 @@
 import EgressHelper from '@livekit/egress-sdk';
 import { LiveKitRoom, RoomAudioRenderer } from '@livekit/components-react';
 import { bedFor, createSound, soundsForCue, tickFor, type ShowSound, type StageInput } from '@earnduel/stage';
-import { useQuery } from '@tanstack/react-query';
 import { Room } from 'livekit-client';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { api, bearer, data } from '@/lib/api';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { api, bearer } from '@/lib/api';
+import { useWatchQuery } from '@/store/api';
 import { useLive, type LiveState } from '@/lib/live';
-import { stageInput } from '@/lib/stage-input';
+import { stageInput, wantedSeats } from '@/lib/stage-input';
 import { ProgramCanvas } from './program';
 import { useTrackVideos } from './track-videos';
 
@@ -28,6 +28,8 @@ export function StagePage({
   lkUrl: string | null;
   lkToken: string | null;
 }) {
+  /* adaptive stream stays off: the pictures are drawn from tiny hidden elements, which adaptive stream would read as "nobody
+     is looking" and drop to the lowest quality. What the recorder receives is narrowed by seat instead (wantedSeats) */
   const lkRoom = useMemo(() => new Room({ adaptiveStream: false, dynacast: false }), []);
   const egress = !!(lkUrl && lkToken);
   /* tell the server how far this page got (it only matters when Egress is the one looking) */
@@ -65,7 +67,20 @@ export function StagePage({
     }, 12_000);
     return () => clearTimeout(t);
   }, [egress, report, startOnce]);
-  const inner = <Program roomId={roomId} liveToken={liveToken} egress={egress} lkRoom={egress ? lkRoom : null} />;
+  /* the seats this page needs pictures and sound from (the heat on now and what a cue is about), told by the program */
+  const [wanted, setWanted] = useState<readonly string[] | null>(null);
+  const onWanted = useCallback((codes: readonly string[]) => {
+    setWanted((old) => (old && old.length === codes.length && old.every((c, i) => c === codes[i]) ? old : codes));
+  }, []);
+  const inner = (
+    <Program
+      roomId={roomId}
+      liveToken={liveToken}
+      egress={egress}
+      lkRoom={egress ? lkRoom : null}
+      onWanted={onWanted}
+    />
+  );
   return (
     <main className="fixed inset-0 grid cursor-none place-items-center bg-ink-950">
       {egress ? (
@@ -76,6 +91,8 @@ export function StagePage({
           connect
           video={false}
           audio={false}
+          /* nothing is received until the program says which seats it needs (see useTrackVideos) */
+          connectOptions={{ autoSubscribe: false }}
           onConnected={() => {
             EgressHelper.setRoom(lkRoom);
             report('connected');
@@ -85,7 +102,7 @@ export function StagePage({
           onDisconnected={(r) => report('error', 'disconnected from LiveKit' + (r ? ` (${String(r)})` : ''))}
           className="contents"
         >
-          <WithVideo {...{ roomId, liveToken, egress, lkRoom }} />
+          <WithVideo {...{ roomId, liveToken, egress, lkRoom, wanted, onWanted }} />
           <RoomAudioRenderer />
         </LiveKitRoom>
       ) : (
@@ -95,8 +112,15 @@ export function StagePage({
   );
 }
 
-function WithVideo(p: { roomId: string; liveToken: string | null; egress: boolean; lkRoom: Room }) {
-  const { videos, speaking } = useTrackVideos();
+function WithVideo(p: {
+  roomId: string;
+  liveToken: string | null;
+  egress: boolean;
+  lkRoom: Room;
+  wanted: readonly string[] | null;
+  onWanted: (codes: readonly string[]) => void;
+}) {
+  const { videos, speaking } = useTrackVideos(p.lkRoom, p.wanted);
   return (
     <Program
       roomId={p.roomId}
@@ -105,6 +129,7 @@ function WithVideo(p: { roomId: string; liveToken: string | null; egress: boolea
       lkRoom={p.lkRoom}
       videos={videos}
       speaking={speaking}
+      onWanted={p.onWanted}
     />
   );
 }
@@ -118,6 +143,7 @@ function Program({
   egress,
   videos = noVideos,
   speaking = none,
+  onWanted,
 }: {
   roomId: string;
   liveToken: string | null;
@@ -125,15 +151,15 @@ function Program({
   lkRoom: Room | null;
   videos?: () => Map<string, HTMLVideoElement>;
   speaking?: Set<string>;
+  onWanted?: (codes: readonly string[]) => void;
 }) {
   const { live } = useLive(roomId, liveToken);
   /* without the live socket, the room's public facts keep the program honest (starting soon, the name, the format) */
-  const watch = useQuery({
-    queryKey: ['watch', roomId],
-    queryFn: () => data(api.watch({ params: { id: roomId } }), 200),
-    refetchInterval: 10_000,
-    enabled: !live.room,
-  });
+  const watch = useWatchQuery(roomId, { skip: !!live.room, pollingInterval: 10_000 });
+  /* which seats' pictures and sound the broadcast needs: the heat on now and whoever a cue is about */
+  useEffect(() => {
+    if (live.room) onWanted?.(wantedSeats(live.room, live));
+  }, [live, onWanted]);
   const latest = useRef<{ live: LiveState; watch: typeof watch.data; speaking: Set<string> }>({
     live,
     watch: watch.data,
@@ -205,11 +231,13 @@ function Program({
     return () => clearInterval(t);
   }, []);
 
-  /* Egress: finish 30 s after the result is on air (recording starts in StagePage, as soon as LiveKit is connected) */
+  /* Egress: the server ends the broadcast after its tail (ED_BROADCAST_TAIL_SEC, the result and the champion on air) with a
+     stop job; this is only the safety net if that job never runs, so it waits well past the longest tail (the setting
+     goes to 600 s at most, the default is 30 s). Two constants that had to agree were one that could not be changed. */
   const over = (live.room?.state ?? watch.data?.room.state) === 'ended';
   useEffect(() => {
     if (!egress || !over) return;
-    const t = setTimeout(() => EgressHelper.endRecording(), 30_000);
+    const t = setTimeout(() => EgressHelper.endRecording(), 15 * 60_000);
     return () => clearTimeout(t);
   }, [egress, over]);
 

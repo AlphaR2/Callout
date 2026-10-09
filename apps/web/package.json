@@ -12,12 +12,12 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@reduxjs/toolkit": "^2.5.0",
     "@earnduel/contract": "workspace:*",
     "@earnduel/stage": "workspace:*",
     "@earnduel/ui": "workspace:*",
     "@livekit/components-react": "^2.9.24",
     "@livekit/egress-sdk": "^0.2.1",
-    "@tanstack/react-query": "^5.104.1",
     "@ts-rest/core": "^3.52.1",
     "hls.js": "^1.7.3",
     "lightweight-charts": "4.2.3",
@@ -28,6 +28,7 @@
     "qrcode": "^1.5.4",
     "radix-ui": "^1.7.0",
     "react": "19.3.0",
+    "react-redux": "^9.2.0",
     "react-dom": "19.3.0",
     "zod": "^3.25.76",
     "zustand": "^5.0.15"

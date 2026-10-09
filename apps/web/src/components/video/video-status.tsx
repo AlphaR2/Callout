@@ -1,8 +1,8 @@
 'use client';
 // One line about the video connection, shown in place (never a toast per retry: a connection that cannot form retries
 // many times a minute, and each retry used to become a "Video problem" toast).
-import { useConnectionState } from '@livekit/components-react';
-import { ConnectionState } from 'livekit-client';
+import { useConnectionQualityIndicator, useConnectionState, useLocalParticipant } from '@livekit/components-react';
+import { ConnectionQuality, ConnectionState } from 'livekit-client';
 import { cn } from '@/lib/cn';
 
 /** errors that are part of normal use, not problems: switching the camera off while it was still being published */
@@ -12,10 +12,26 @@ export function benignVideoError(e: Error) {
   );
 }
 
-/** Inside a LiveKitRoom: nothing while connected; a short line while connecting, reconnecting or failing. */
+/** The guest's own uplink, as LiveKit measures it (packet loss and round trip): nothing when it is fine; a line when
+ *  it is poor, because a weak line shows up to everyone as a frozen or blocky picture and the guest cannot see it. */
+function UplinkQuality({ className }: { className?: string }) {
+  const { localParticipant } = useLocalParticipant();
+  const { quality } = useConnectionQualityIndicator({ participant: localParticipant });
+  if (quality !== ConnectionQuality.Poor && quality !== ConnectionQuality.Lost) return null;
+  return (
+    <p role="status" className={cn('rounded-lg bg-short/10 px-2.5 py-1.5 text-[12px] text-short', className)}>
+      {quality === ConnectionQuality.Lost
+        ? 'Your connection to the video dropped out.'
+        : 'Your connection is weak, so your picture may freeze for the audience. Switching your camera off keeps trading smooth.'}
+    </p>
+  );
+}
+
+/** Inside a LiveKitRoom: a line about the uplink while connected and weak; a short line while connecting, reconnecting
+ *  or failing. */
 export function VideoStatus({ failed, className }: { failed: string | null; className?: string }) {
   const state = useConnectionState();
-  if (state === ConnectionState.Connected) return null;
+  if (state === ConnectionState.Connected) return <UplinkQuality {...(className ? { className } : {})} />;
   const text =
     state === ConnectionState.Reconnecting || state === ConnectionState.SignalReconnecting
       ? 'Video reconnecting…'

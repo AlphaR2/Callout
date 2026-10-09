@@ -1,11 +1,10 @@
 'use client';
 // What a host sees of a pass: its state in words, its seat on the grid, and the pass itself (link, QR, card, email).
-import { useQuery } from '@tanstack/react-query';
 import type { Pass, Room } from '@earnduel/contract';
 import { CopyField } from '@/components/ui/copy-field';
 import { Facts, Pill, Skeleton, type Tone } from '@/components/ui/misc';
 import { Qr } from '@/components/ui/qr';
-import { api, data } from '@/lib/api';
+import { useInviteCardQuery } from '@/store/api';
 import { cn } from '@/lib/cn';
 
 /** The pass's place in its journey, in words and a tone. */
@@ -110,11 +109,7 @@ export function SeatGrid({ room, onOpen }: { room: Room; onOpen?: (p: Pass) => v
 
 /** The pass as the invitee will see it: the boarding pass the server draws from the room's facts. */
 export function BoardingPass({ token, className }: { token: string; className?: string }) {
-  const q = useQuery({
-    queryKey: ['card', token],
-    queryFn: () => data(api.inviteCard({ params: { token } }), 200),
-    staleTime: 60_000,
-  });
+  const q = useInviteCardQuery(token);
   if (q.isLoading) return <Skeleton className={cn('aspect-[1650/600] w-full', className)} />;
   if (!q.data) return null;
   return (

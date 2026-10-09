@@ -1,7 +1,6 @@
 'use client';
 // The watch link: anyone may open it. It shows only the room's public facts and, once the server streams the show,
 // the broadcast itself. Never a made-up name, format or time.
-import { useQuery } from '@tanstack/react-query';
 import { Share2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { showPlan } from '@earnduel/contract';
@@ -13,33 +12,27 @@ import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Card, Facts, Mark, Pill, Skeleton } from '@/components/ui/misc';
 import { toast } from '@/components/ui/toast';
-import { ApiFailure, api, data } from '@/lib/api';
+import { api, statusOf } from '@/lib/api';
+import { rest, useWatchQuery, useWatchStreamQuery, useWatchTokenQuery } from '@/store/api';
 import { dayIn, fieldText, formatName, signedMoney, timeIn, until } from '@/lib/format';
 import { useLive } from '@/lib/live';
 
 export function WatchPage({ roomId }: { roomId: string }) {
-  const q = useQuery({
-    queryKey: ['watch', roomId],
-    queryFn: () => data(api.watch({ params: { id: roomId } }), 200),
-    refetchInterval: (query) =>
-      query.state.data && ['ended', 'closed'].includes(query.state.data.room.state) ? false : 10_000,
-    retry: (n, e) => !(e instanceof ApiFailure && e.status === 404) && n < 3,
+  /* the room's public facts, asked every 10 s until the show is over */
+  const seen = rest.endpoints.watch.useQueryState(roomId);
+  const q = useWatchQuery(roomId, {
+    pollingInterval: seen.data && ['ended', 'closed'].includes(seen.data.room.state) ? 0 : 10_000,
   });
   const [rules, setRules] = useState(false);
   /* the broadcast, while it is live */
-  const stream = useQuery({
-    queryKey: ['watch-stream', roomId],
-    queryFn: () => data(api.watchStream({ params: { id: roomId } }), 200),
-    refetchInterval: (query) => (query.state.data?.live ? 15_000 : 5_000),
-    enabled: !!q.data && !['ended', 'closed'].includes(q.data.room.state),
+  const seenStream = rest.endpoints.watchStream.useQueryState(roomId);
+  const stream = useWatchStreamQuery(roomId, {
+    skip: !q.data || ['ended', 'closed'].includes(q.data.room.state),
+    pollingInterval: seenStream.data?.live ? 15_000 : 5_000,
   });
   /* the live standings: a viewer's token for the live socket (anyone with the watch link) */
-  const viewer = useQuery({
-    queryKey: ['watch-token', roomId],
-    queryFn: () => data(api.watchToken({ params: { id: roomId }, body: {} }), 200),
-    enabled: !!q.data && ['doors', 'live', 'break'].includes(q.data.room.state),
-    staleTime: 30 * 60_000,
-    retry: 1,
+  const viewer = useWatchTokenQuery(roomId, {
+    skip: !q.data || !['doors', 'live', 'break'].includes(q.data.room.state),
   });
   const { live } = useLive(roomId, viewer.data?.token ?? null);
 
@@ -72,9 +65,7 @@ export function WatchPage({ roomId }: { roomId: string }) {
       >
         <Mark size={56} />
         <h1 className="ed-display-l text-[30px]">
-          {q.error instanceof ApiFailure && q.error.status === 404
-            ? 'This show does not exist'
-            : 'The show did not load'}
+          {statusOf(q.error) === 404 ? 'This show does not exist' : 'The show did not load'}
         </h1>
         <p className="text-ink-300">Check the link, or try again in a moment.</p>
       </main>
@@ -138,7 +129,7 @@ export function WatchPage({ roomId }: { roomId: string }) {
       </header>
       <main id="main" className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6">
         {hls ? (
-          <Player src={hls} title={room.name} />
+          <Player key={hls} src={hls} fallback={stream.data?.fallback ?? null} title={room.name} />
         ) : (
           <div className="relative">
             <TitleCard
@@ -265,35 +256,116 @@ export function WatchPage({ roomId }: { roomId: string }) {
   );
 }
 
-/** HLS playback: native on Safari, hls.js elsewhere (loaded only when there is a stream). */
-function Player({ src, title }: { src: string; title: string }) {
+/** HLS playback: native on Safari, hls.js elsewhere (loaded only when there is a stream).
+ *
+ *  The broadcast is plain HLS (not low-latency HLS) in 4 s segments, so the picture is always several seconds behind the
+ *  live socket's standings. What this player controls: it sits two segments from the live edge instead of hls.js's default
+ *  three, it catches up a little faster than real time when it falls behind, it recovers from network and media errors by
+ *  itself (a stalled picture used to stay frozen until the page was reloaded), it says when it is reconnecting, and it
+ *  offers "Go live" when the viewer is far behind. Autoplay needs the video muted, so there is a button to turn the sound on. */
+function Player({ src, fallback, title }: { src: string; fallback: string | null; title: string }) {
   const video = useRef<HTMLVideoElement>(null);
+  const [state, setState] = useState<'playing' | 'reconnecting'>('playing');
+  const [muted, setMuted] = useState(true);
+  const [behind, setBehind] = useState(0);
+  /* Cloudflare Stream carries the show when it is set up and the bucket's HLS is the fallback: when the first address fails
+     (its network error, after a couple of tries) the player moves to the second (the parent remounts it if the address changes) */
+  const [fell, setFell] = useState(false);
+  const play = fell && fallback ? fallback : src;
+  const jump = useRef<(() => void) | null>(null);
   useEffect(() => {
     const el = video.current;
     if (!el) return;
     if (el.canPlayType('application/vnd.apple.mpegurl')) {
-      el.src = src;
+      el.src = play;
       return;
     }
     let destroy: (() => void) | null = null;
-    void import('hls.js').then(({ default: Hls }) => {
-      if (!Hls.isSupported()) return;
-      const h = new Hls({ lowLatencyMode: true });
-      h.loadSource(src);
+    let gone = false;
+    void import('hls.js').then(({ default: Hls, Events, ErrorTypes }) => {
+      if (gone || !Hls.isSupported()) return;
+      /* low-latency HLS (Cloudflare Stream's `protocol=llhls`) is played by hls.js's low-latency mode, which keeps its own
+         distance from the live edge; plain HLS sits two segments behind */
+      const ll = play.includes('llhls');
+      const quick = !!fallback && !fell;
+      const h = new Hls({
+        lowLatencyMode: ll,
+        ...(ll ? {} : { liveSyncDurationCount: 2 }),
+        liveMaxLatencyDurationCount: 6,
+        maxLiveSyncPlaybackRate: 1.1,
+        backBufferLength: 30,
+        /* with a fallback to move to, give the first address only a couple of tries (about 5 s) before the network error
+           that moves the player over; with nowhere to go, keep trying */
+        manifestLoadingMaxRetry: quick ? 2 : 8,
+        levelLoadingMaxRetry: quick ? 2 : 8,
+        fragLoadingMaxRetry: quick ? 2 : 8,
+      });
+      h.loadSource(play);
       h.attachMedia(el);
-      destroy = () => h.destroy();
+      jump.current = () => {
+        if (h.liveSyncPosition != null) el.currentTime = h.liveSyncPosition;
+        void el.play().catch(() => {});
+      };
+      let retry: ReturnType<typeof setTimeout> | null = null;
+      h.on(Events.ERROR, (_e, d) => {
+        if (!d.fatal) return;
+        setState('reconnecting');
+        if (d.type === ErrorTypes.NETWORK_ERROR && quick) return void setFell(true);
+        if (d.type === ErrorTypes.MEDIA_ERROR) h.recoverMediaError();
+        else if (d.type === ErrorTypes.NETWORK_ERROR) {
+          /* the playlist is not there (the broadcast restarted, or a blip): try again shortly */
+          if (retry) clearTimeout(retry);
+          retry = setTimeout(() => h.startLoad(), 2000);
+        } else {
+          h.destroy();
+        }
+      });
+      h.on(Events.FRAG_LOADED, () => setState('playing'));
+      const poll = setInterval(() => setBehind(Math.round(h.latency ?? 0)), 2000);
+      destroy = () => {
+        clearInterval(poll);
+        if (retry) clearTimeout(retry);
+        jump.current = null;
+        h.destroy();
+      };
     });
-    return () => destroy?.();
-  }, [src]);
+    return () => {
+      gone = true;
+      destroy?.();
+    };
+  }, [play, fallback, fell]);
   return (
-    <video
-      ref={video}
-      controls
-      autoPlay
-      muted
-      playsInline
-      className="aspect-video w-full rounded-xl bg-ink-950"
-      aria-label={`${title}, the broadcast`}
-    />
+    <div className="relative">
+      <video
+        ref={video}
+        controls
+        autoPlay
+        muted={muted}
+        playsInline
+        onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
+        className="aspect-video w-full rounded-xl bg-ink-950"
+        aria-label={`${title}, the broadcast`}
+      />
+      {state === 'reconnecting' && (
+        <div
+          role="status"
+          className="absolute inset-0 grid place-items-center rounded-xl bg-ink-950/70 text-center text-[14px] text-paper"
+        >
+          Reconnecting to the broadcast…
+        </div>
+      )}
+      <div className="absolute left-3 top-3 flex gap-2">
+        {muted && (
+          <Button size="sm" onClick={() => setMuted(false)}>
+            Tap for sound
+          </Button>
+        )}
+        {behind > 12 && (
+          <Button size="sm" onClick={() => jump.current?.()}>
+            Go live
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }

@@ -1,15 +1,16 @@
 'use client';
 // One room, as its host sees it: the host view over REST (polled until the live socket answers), and the live socket.
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, type ReactNode } from 'react';
 import type { Room } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
 import { Mark, Skeleton } from '@/components/ui/misc';
-import { ApiFailure, api, bearer, data } from '@/lib/api';
+import { messageOf, statusOf } from '@/lib/api';
 import { useHost } from '@/lib/host';
 import { useHydrated } from '@/lib/hydrated';
 import { useLive, type LiveHandle, type LiveState } from '@/lib/live';
 import { HostVideoRoom } from '@/components/video/seat-grid';
+import { rest, useHostRoomQuery } from '@/store/api';
+import { useAppDispatch } from '@/store';
 import Link from 'next/link';
 
 interface HostRoomCtx {
@@ -33,20 +34,18 @@ export function useHostRoom() {
 export function HostRoomProvider({ roomId, children }: { roomId: string; children: ReactNode }) {
   const hydrated = useHydrated();
   const token = useHost((s) => s.tokenOf(roomId));
-  const qc = useQueryClient();
+  const dispatch = useAppDispatch();
   const { live, send } = useLive(roomId, hydrated ? token : null);
   const liveOpen = live.status === 'open';
-  const q = useQuery({
-    queryKey: ['host-room', roomId],
-    enabled: hydrated && !!token,
-    queryFn: async () => (await data(api.getRoom({ params: { id: roomId }, extraHeaders: bearer(token) }), 200)).room,
-    // until the live socket carries the room, keep it fresh by asking
-    refetchInterval: liveOpen ? false : 3_000,
-  });
+  // until the live socket carries the room, keep it fresh by asking
+  const q = useHostRoomQuery({ roomId, token }, { skip: !hydrated || !token, pollingInterval: liveOpen ? 0 : 3_000 });
   const refresh = useCallback(async () => {
-    await qc.invalidateQueries({ queryKey: ['host-room', roomId] });
-  }, [qc, roomId]);
-  const put = useCallback((r: Room) => qc.setQueryData(['host-room', roomId], r), [qc, roomId]);
+    await dispatch(rest.endpoints.hostRoom.initiate({ roomId, token }, { forceRefetch: true, subscribe: false }));
+  }, [dispatch, roomId, token]);
+  const put = useCallback(
+    (r: Room) => void dispatch(rest.util.upsertQueryData('hostRoom', { roomId, token }, r)),
+    [dispatch, roomId, token],
+  );
 
   if (!hydrated) return <ConsoleSkeleton />;
   if (!token) return <NotHost />;
@@ -54,8 +53,8 @@ export function HostRoomProvider({ roomId, children }: { roomId: string; childre
     const e = q.error;
     return (
       <RoomProblem
-        title={e instanceof ApiFailure && e.status === 404 ? 'This room does not exist' : 'The room did not load'}
-        body={e instanceof ApiFailure ? e.message : 'Try again in a moment.'}
+        title={statusOf(e) === 404 ? 'This room does not exist' : 'The room did not load'}
+        body={statusOf(e) != null ? messageOf(e) : 'Try again in a moment.'}
         retry={() => q.refetch()}
       />
     );

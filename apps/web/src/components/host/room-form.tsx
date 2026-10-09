@@ -2,7 +2,6 @@
 // Step 1 · The room: New contest, and the same form to edit it before the bell (V7 audit A1, A2).
 // Where it trades comes first; then the show on the drum (venue, field and times; the user's call: the drum stays); who the host is in it;
 // when; the sponsor. The run of show and the on-air title follow every change.
-import { useQuery } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -19,6 +18,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { Modal } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { ApiFailure, api, bearer, data, messageOf } from '@/lib/api';
+import { useHealthQuery, useVenuesQuery } from '@/store/api';
 import { formatName, fieldText, localTz, timeIn, until } from '@/lib/format';
 import { hostHeaders, useHost } from '@/lib/host';
 import { useHydrated } from '@/lib/hydrated';
@@ -165,8 +165,8 @@ function RoomFormBody({ room }: { room?: Room }) {
     if (!editing) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
   }, [d, editing]);
 
-  const health = useQuery({ queryKey: ['health'], queryFn: () => data(api.health(), 200), staleTime: 60_000 });
-  const venues = useQuery({ queryKey: ['venues'], queryFn: () => data(api.venues(), 200), staleTime: 60_000 });
+  const health = useHealthQuery();
+  const venues = useVenuesQuery();
   const needCode = !editing && !!health.data?.hostCode && !storedCode;
   const showDev =
     typeof window !== 'undefined' &&

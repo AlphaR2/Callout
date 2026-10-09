@@ -7,13 +7,14 @@ import {
   RoomAudioRenderer,
   VideoTrack,
   isTrackReference,
+  useConnectionQualityIndicator,
   useDataChannel,
   useIsSpeaking,
   useRemoteParticipants,
   useTracks,
 } from '@livekit/components-react';
 import { CameraOff, MicOff } from 'lucide-react';
-import { Track, type RemoteParticipant } from 'livekit-client';
+import { ConnectionQuality, Track, type RemoteParticipant } from 'livekit-client';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { Room } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
@@ -145,7 +146,16 @@ function SpeakingTile({
   children: ReactNode;
 }) {
   const speaking = useIsSpeaking(participant);
-  return <Tile {...rest} state="connected" speaking={speaking} />;
+  /* the seat's uplink as LiveKit measures it: the host sees a weak line before the audience sees a frozen picture */
+  const { quality } = useConnectionQualityIndicator({ participant });
+  return (
+    <Tile
+      {...rest}
+      state="connected"
+      speaking={speaking}
+      weak={quality === ConnectionQuality.Poor || quality === ConnectionQuality.Lost}
+    />
+  );
 }
 
 function Tile({
@@ -153,6 +163,7 @@ function Tile({
   code,
   state,
   speaking = false,
+  weak = false,
   className,
   children,
 }: {
@@ -160,6 +171,8 @@ function Tile({
   code: string;
   state: 'connected' | 'dropped' | 'off';
   speaking?: boolean;
+  /** the seat's connection is poor: a warning next to the status */
+  weak?: boolean;
   className?: string | undefined;
   children?: ReactNode;
 }) {
@@ -181,8 +194,8 @@ function Tile({
       </span>
       <span className="absolute top-1.5 right-1.5">
         {state === 'connected' ? (
-          <Pill tone="long" dot className="bg-ink-950/80">
-            {speaking ? 'Speaking' : 'Connected'}
+          <Pill tone={weak ? 'short' : 'long'} dot className="bg-ink-950/80">
+            {weak ? 'Weak connection' : speaking ? 'Speaking' : 'Connected'}
           </Pill>
         ) : state === 'dropped' ? (
           <Pill tone="short" dot className="bg-ink-950/80">

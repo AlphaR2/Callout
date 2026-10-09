@@ -1,7 +1,6 @@
 'use client';
 // A venue room's board for the host: what the venue's signed server events say (ranked by realised profit;
 // open P&L shown, never ranked), the trading window the venue enforces, and the host's controls over it.
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { Room } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
@@ -12,17 +11,12 @@ import { toast } from '@/components/ui/toast';
 import { api, bearer, data, messageOf } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { money, signedMoney } from '@/lib/format';
+import { useVenueBoardQuery } from '@/store/api';
 
 const STATE_LABEL = { open: 'Open', locked: 'Locked', close_only: 'Close only', closed: 'Closed' } as const;
 
 export function VenueBoard({ room, token }: { room: Room; token: string }) {
-  const qc = useQueryClient();
-  const q = useQuery({
-    queryKey: ['venue-board', room.id],
-    queryFn: async () =>
-      (await data(api.venueBoard({ params: { id: room.id }, extraHeaders: bearer(token) }), 200)).board,
-    refetchInterval: 3_000,
-  });
+  const q = useVenueBoardQuery({ roomId: room.id, token }, { pollingInterval: 3_000 });
   const [busy, setBusy] = useState<string | null>(null);
   const [line, setLine] = useState('');
   const b = q.data;
@@ -32,7 +26,7 @@ export function VenueBoard({ room, token }: { room: Room; token: string }) {
     try {
       await fn();
       toast.ok(ok);
-      await qc.invalidateQueries({ queryKey: ['venue-board', room.id] });
+      await q.refetch();
     } catch (e) {
       toast.error('The venue did not take it', messageOf(e));
     } finally {

@@ -8,7 +8,7 @@
 // asks the browser for the camera by itself), so after any reconnect the camera and mic came back off even though the
 // guest had turned them on. The guest's last choice is kept here and put back after a reconnect.
 import { LiveKitRoom, useLocalParticipant, useRoomContext } from '@livekit/components-react';
-import { RoomEvent } from 'livekit-client';
+import { RoomEvent, type RoomOptions, VideoPresets } from 'livekit-client';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useGuest } from '@/lib/guest';
 import { useRealtimeGrant, videoNotSetUp } from '@/lib/realtime';
@@ -56,11 +56,21 @@ export const useSeatVideo = () => useContext(Ctx);
 
 /* made once: LiveKit compares these between renders, and a new object each render made it connect again each render.
    `stopMicTrackOnMute`: a muted mic is released, so the browser's recording light goes out ("off" means off) */
-const ROOM_OPTIONS = {
+/* A seat's camera is capped: 720p at 30 fps and about 1.7 Mbps for the top layer, with the two smaller simulcast layers
+   LiveKit adds (the host's tiles and the broadcast's quad take the layer that fits). Without a cap a browser publishes
+   whatever its webcam offers (1080p or more) and a poor uplink quietly degrades everyone's picture. VP8 because every
+   browser can encode it in software when it has no hardware encoder. */
+const ROOM_OPTIONS: RoomOptions = {
   adaptiveStream: true,
   dynacast: true,
-  publishDefaults: { stopMicTrackOnMute: true },
-} as const;
+  videoCaptureDefaults: { resolution: VideoPresets.h720.resolution },
+  publishDefaults: {
+    stopMicTrackOnMute: true,
+    videoCodec: 'vp8',
+    simulcast: true,
+    videoEncoding: VideoPresets.h720.encoding,
+  },
+};
 
 export function SeatVideoProvider({
   roomId,

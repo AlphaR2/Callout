@@ -84,3 +84,30 @@ export function stageInput(
     pin,
   };
 }
+
+/**
+ * The seats whose camera and sound the broadcast needs right now: the heat on now (or about to be), the seat the director
+ * has on air, and any seat a cue on screen is about (a visit, a duel, a pre-show table, a terminal). The recorder
+ * subscribes to these only: decoding every seat's camera at full quality (up to 16) for a picture that shows at most four
+ * was the heaviest load on the Egress runner, and a dropped frame there is a dropped frame in the recording.
+ * A small room (up to four seats) wants everyone.
+ */
+export function wantedSeats(
+  room: Pick<Room, 'size' | 'seats' | 'heats'>,
+  live: Pick<LiveState, 'cues' | 'director'>,
+): string[] {
+  const all = room.seats.map((s) => s.code);
+  if (room.size <= 4) return all;
+  const want = new Set<string>();
+  const heat = room.heats.find((h) => h.state === 'live') ?? room.heats.find((h) => h.state === 'doors');
+  for (const c of heat?.seats ?? []) want.add(c);
+  if (live.director?.onAir) want.add(live.director.onAir);
+  for (const cue of live.cues) {
+    const d = cue.data as { pair?: readonly string[]; table?: { seats?: readonly string[] } } | undefined;
+    if (cue.seat) want.add(cue.seat);
+    for (const c of d?.pair ?? []) want.add(c);
+    for (const c of d?.table?.seats ?? []) want.add(c);
+  }
+  /* nothing known yet (the heat has not been drawn): everyone, as before */
+  return want.size ? all.filter((c) => want.has(c)) : all;
+}

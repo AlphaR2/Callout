@@ -5,7 +5,6 @@
 // and the rail on the right (Show, Watch, Seats, Director, Terminal), each opening a sheet. Go live, the doors, the
 // bell and every round run from here.
 import type { Decision, DirectorLogLine, StageInput } from '@earnduel/stage';
-import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { describe, useRoomEvents } from '@/components/show/activity';
 import { ProgramCanvas } from '@/components/stage/program';
@@ -16,6 +15,8 @@ import { Modal } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { useHostVideo } from '@/components/video/seat-grid';
 import { api, bearer, data, messageOf } from '@/lib/api';
+import { rest } from '@/store/api';
+import { useAppDispatch } from '@/store';
 import { cn } from '@/lib/cn';
 import { stageInput } from '@/lib/stage-input';
 import { BroadcastPanel } from '../broadcast-panel';
@@ -43,7 +44,7 @@ export function Producer({ onFinished }: { onFinished(): void }) {
 }
 
 function Console({ onFinished }: { onFinished(): void }) {
-  const qc = useQueryClient();
+  const dispatch = useAppDispatch();
   const { room, token, live, send, refresh, put } = useHostRoom();
   const wall = useNow(500);
   const m = useMemo(() => model(room, live, wall), [room, live, wall]);
@@ -184,9 +185,9 @@ function Console({ onFinished }: { onFinished(): void }) {
   useEffect(() => {
     if (!leaving || take.recording) return;
     if (take.ready && !take.saved) take.save(room.name);
-    void qc.invalidateQueries({ queryKey: ['host-room'] });
+    dispatch(rest.util.invalidateTags([{ type: 'HostRoom', id: room.id }]));
     onFinished();
-  }, [leaving, take, room.name, onFinished, qc]);
+  }, [leaving, take, room.name, room.id, onFinished, dispatch]);
 
   /* go live starts the host's own copy by itself (the server records the broadcast too): from the doors to the end */
   const autoTake = useRef(false);

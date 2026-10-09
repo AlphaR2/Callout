@@ -61,4 +61,15 @@ export const sentence = (m: string) => (m ? m.charAt(0).toUpperCase() + m.slice(
 export const bearer = (token: string | null | undefined): Record<string, string> =>
   token ? { authorization: 'Bearer ' + token } : {};
 
-export const messageOf = (e: unknown) => (e instanceof ApiFailure ? e.message : 'Something went wrong. Try again.');
+/** the HTTP status of a failure, from a thrown ApiFailure or from a Failure kept in the Redux cache (0: no answer); else null */
+export const statusOf = (e: unknown): number | null =>
+  e && typeof e === 'object' && typeof (e as { status?: unknown }).status === 'number'
+    ? (e as { status: number }).status
+    : null;
+
+export const messageOf = (e: unknown) =>
+  e instanceof ApiFailure
+    ? e.message
+    : statusOf(e) != null && typeof (e as { message?: unknown }).message === 'string'
+      ? (e as { message: string }).message
+      : 'Something went wrong. Try again.';

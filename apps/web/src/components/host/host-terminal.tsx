@@ -3,12 +3,12 @@
 // console a seat capability for that seat only (POST /v1/rooms/:id/host-seat-token), and the host gets the very desk a
 // guest gets: their own account and nobody else's, the same orders, the same ranking.
 import type { Room } from '@earnduel/contract';
-import { useQuery } from '@tanstack/react-query';
 import { TraderDesk } from '@/components/guest/desk/trader-desk';
 import type { InviteView } from '@/components/guest/guest-pass';
 import { Button } from '@/components/ui/button';
 import { Notice, Skeleton } from '@/components/ui/misc';
-import { api, bearer, data, messageOf } from '@/lib/api';
+import { messageOf } from '@/lib/api';
+import { useHostSeatTokenQuery } from '@/store/api';
 
 /** the room as the desk reads it (the shape a guest's invite carries) */
 function asInvite(room: Room, seatToken: string): InviteView {
@@ -45,11 +45,7 @@ function asInvite(room: Room, seatToken: string): InviteView {
 }
 
 export function HostTerminal({ room, token, onBack }: { room: Room; token: string; onBack: () => void }) {
-  const q = useQuery({
-    queryKey: ['host-seat-token', room.id],
-    queryFn: () => data(api.hostSeatToken({ params: { id: room.id }, body: {}, extraHeaders: bearer(token) }), 200),
-    staleTime: 6 * 3600_000,
-  });
+  const q = useHostSeatTokenQuery({ roomId: room.id, token });
   return (
     <div
       className="fixed inset-0 z-[var(--ed-z-sheet)] overflow-auto bg-ink-950"

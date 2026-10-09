@@ -224,12 +224,15 @@ export function connectLive(roomId: string, token: string): LiveHandle {
         // keep trying, slowly: the page works over REST meanwhile and connects as soon as the server answers
         store.setState({ status: 'unavailable' });
         attempts++;
-        retry = setTimeout(open, 20_000);
+        retry = setTimeout(open, 20_000 + Math.random() * 10_000);
         return;
       }
       attempts++;
       store.setState({ status: everOpened ? 'reconnecting' : 'connecting' });
-      const wait = Math.min(15_000, 500 * 2 ** Math.min(attempts, 5)) + Math.random() * 400;
+      /* spread out: after a server restart every viewer comes back at once, and a fixed backoff makes them arrive in
+         waves (each hello is built and sent per socket); the random share grows with the wait */
+      const base = Math.min(15_000, 500 * 2 ** Math.min(attempts, 5));
+      const wait = base + Math.random() * Math.max(400, base * 0.6);
       retry = setTimeout(open, wait);
     };
   }

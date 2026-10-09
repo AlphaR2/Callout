@@ -2,7 +2,6 @@
 // The invitee's page: everything follows their pass as the server sees it. Welcome (their boarding pass) → take the
 // seat → (a venue account) → the seat check → at the door → let in, or sent back with the host's reason → the desk at
 // the bell. Only their own pass and the room's facts reach this page; never anyone else's.
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { DoorOpen, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -16,7 +15,9 @@ import { Countdown } from '@/components/show/countdown';
 import { Card, Facts, Mark, Notice, Pill, Skeleton } from '@/components/ui/misc';
 import { Modal } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
-import { ApiFailure, api, data, messageOf } from '@/lib/api';
+import { api, data, messageOf, statusOf } from '@/lib/api';
+import { rest, useInviteQuery } from '@/store/api';
+import { useAppDispatch } from '@/store';
 import { dayIn, fieldText, formatName, timeIn, until } from '@/lib/format';
 import { useGuest } from '@/lib/guest';
 import { useLive } from '@/lib/live';
@@ -30,21 +31,21 @@ import { TraderCard } from './trader-card';
 export type InviteView = z.infer<typeof inviteView>;
 
 export function GuestPass({ token }: { token: string }) {
-  const qc = useQueryClient();
+  const dispatch = useAppDispatch();
   const setSeat = useGuest((s) => s.setSeat);
-  const q = useQuery({
-    queryKey: ['invite', token],
-    queryFn: () => data(api.openInvite({ params: { token }, headers: {}, query: {} }), 200),
-    refetchInterval: (query) => {
-      const v = query.state.data;
-      if (!v) return 5_000;
-      if (['ended', 'closed'].includes(v.room.state)) return false;
-      return v.pass.status === 'ready' ? 2_500 : 8_000;
-    },
-    /* a hidden tab or a locked phone still hears the bell: the poll is the fallback, the live socket below is the
-       first word */
-    refetchIntervalInBackground: true,
-    retry: (n, e) => !(e instanceof ApiFailure && [404, 410].includes(e.status)) && n < 3,
+  /* asked every 8 s, every 2.5 s once the seat is ready, never once the show is over. A hidden tab or a locked phone still
+     hears the bell (RTK Query polls in the background by default): the poll is the fallback, the live socket below is the
+     first word. A pass that does not exist (404) or was cancelled (410) is not asked again. */
+  const cached = rest.endpoints.invite.useQueryState(token);
+  const v0 = cached.data;
+  const q = useInviteQuery(token, {
+    pollingInterval: !v0
+      ? 5_000
+      : ['ended', 'closed'].includes(v0.room.state)
+        ? 0
+        : v0.pass.status === 'ready'
+          ? 2_500
+          : 8_000,
   });
   /* the server signs a fresh seat token on every poll; keep the first one for the seat (it lasts 12 hours). A new token
      would reconnect the camera and the live socket every few seconds: the camera flickered and could not be turned off */
@@ -56,7 +57,7 @@ export function GuestPass({ token }: { token: string }) {
   useEffect(() => {
     if (seatToken) setSeat(token, seatToken);
   }, [seatToken, setSeat, token]);
-  const put = (v: InviteView) => qc.setQueryData(['invite', token], v);
+  const put = (v: InviteView) => void dispatch(rest.util.upsertQueryData('invite', token, v));
 
   /* the live socket for a seat that is in the room's line (let in, or waiting): the room changes (the doors, the bell, a
      round) and the bell's countdown reach this page the moment they happen, not on the next poll */
@@ -72,14 +73,14 @@ export function GuestPass({ token }: { token: string }) {
   if (q.isLoading) return <PassSkeleton />;
   if (q.isError) {
     const e = q.error;
-    if (e instanceof ApiFailure && e.status === 410)
+    if (statusOf(e) === 410)
       return (
         <Ended
           title="This pass was cancelled"
           body="The host cancelled this pass, so it no longer opens a seat. If you think this is a mistake, ask the host for a new one."
         />
       );
-    if (e instanceof ApiFailure && e.status === 404)
+    if (statusOf(e) === 404)
       return (
         <Ended
           title="This pass does not open"
@@ -531,13 +532,13 @@ function VenueStep({ v, token, refetch }: { v: InviteView; token: string; refetc
 export function LeaveButton({ v, token }: { v: InviteView; token: string }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const qc = useQueryClient();
+  const dispatch = useAppDispatch();
   const before = ['draft', 'doors'].includes(v.room.state);
   async function leave() {
     setBusy(true);
     try {
       const out = await data(api.inviteLeave({ params: { token }, body: {} }), 200);
-      qc.setQueryData(['invite', token], { ...v, room: out.room, pass: out.pass });
+      void dispatch(rest.util.upsertQueryData('invite', token, { ...v, room: out.room, pass: out.pass }));
       setOpen(false);
     } catch (e) {
       toast.error('Could not leave', messageOf(e));

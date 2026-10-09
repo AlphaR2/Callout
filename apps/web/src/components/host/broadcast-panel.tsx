@@ -3,7 +3,6 @@
 // (HLS), to an MP4 recording and to up to three streaming services (RTMP). It starts by itself when the host goes live
 // (the doors open): this panel shows how it is doing, and offers a restart. Stream keys go to the server and never come
 // back whole. Then the recordings, each with a download link that works for an hour.
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Radio, Square, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { Room } from '@earnduel/contract';
@@ -13,7 +12,9 @@ import { inputClass } from '@/components/ui/field';
 import { Card, Notice, Pill } from '@/components/ui/misc';
 import { Modal } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
-import { ApiFailure, api, bearer, data, messageOf } from '@/lib/api';
+import { api, bearer, data, messageOf, statusOf } from '@/lib/api';
+import { rest, useBroadcastQuery, useRecordingsQuery } from '@/store/api';
+import { useAppDispatch } from '@/store';
 import { cn } from '@/lib/cn';
 
 const SERVICES = [
@@ -30,12 +31,12 @@ const STATE = {
 } as const;
 
 export function BroadcastPanel({ room, token }: { room: Room; token: string }) {
-  const qc = useQueryClient();
-  const q = useQuery({
-    queryKey: ['broadcast', room.id],
-    queryFn: async () =>
-      (await data(api.broadcastGet({ params: { id: room.id }, extraHeaders: bearer(token) }), 200)).broadcast,
-    refetchInterval: (query) => (['starting', 'stopping'].includes(query.state.data?.state ?? '') ? 2_000 : 8_000),
+  const dispatch = useAppDispatch();
+  const arg = { roomId: room.id, token };
+  /* asked every 8 s, every 2 s while it is starting or stopping */
+  const cached = rest.endpoints.broadcast.useQueryState(arg);
+  const q = useBroadcastQuery(arg, {
+    pollingInterval: ['starting', 'stopping'].includes(cached.data?.state ?? '') ? 2_000 : 8_000,
   });
   const [setup, setSetup] = useState(false);
   const [stopping, setStopping] = useState(false);
@@ -53,7 +54,7 @@ export function BroadcastPanel({ room, token }: { room: Room; token: string }) {
         api.broadcastStop({ params: { id: room.id }, body: {}, extraHeaders: bearer(token) }),
         202,
       );
-      qc.setQueryData(['broadcast', room.id], out.broadcast);
+      void dispatch(rest.util.upsertQueryData('broadcast', arg, out.broadcast));
       setStopping(false);
       toast.info('The broadcast is stopping', 'The recording is saved when it stops.');
     } catch (e) {
@@ -71,7 +72,7 @@ export function BroadcastPanel({ room, token }: { room: Room; token: string }) {
           {st.label}
         </Pill>
       </div>
-      {q.isError && q.error instanceof ApiFailure && q.error.status === 501 ? (
+      {q.isError && statusOf(q.error) === 501 ? (
         <p className="text-[14px] text-ink-300">Broadcasting is not set up on this server.</p>
       ) : (
         <>
@@ -159,7 +160,7 @@ function StartBroadcast({
   /** start at once (the doors are open); otherwise remember the outputs for when the host goes live */
   now: boolean;
 }) {
-  const qc = useQueryClient();
+  const dispatch = useAppDispatch();
   const [hls, setHls] = useState(true);
   const [record, setRecord] = useState(true);
   const [dests, setDests] = useState<Array<{ url: string; key: string }>>([]);
@@ -180,7 +181,7 @@ function StartBroadcast({
         }),
         202,
       );
-      qc.setQueryData(['broadcast', room.id], out.broadcast);
+      void dispatch(rest.util.upsertQueryData('broadcast', { roomId: room.id, token }, out.broadcast));
       if (now) toast.ok('Going on air', 'The broadcast starts in a few seconds.');
       else toast.ok('Saved', 'They start by themselves when you go live.');
       onOpenChange(false);
@@ -310,13 +311,7 @@ function Check({
 }
 
 export function Recordings({ room, token }: { room: Room; token: string }) {
-  const q = useQuery({
-    queryKey: ['recordings', room.id],
-    queryFn: async () =>
-      (await data(api.recordings({ params: { id: room.id }, extraHeaders: bearer(token) }), 200)).recordings,
-    refetchInterval: 30_000,
-    retry: 0,
-  });
+  const q = useRecordingsQuery({ roomId: room.id, token }, { pollingInterval: 30_000 });
   const list = q.data ?? [];
   if (!list.length) return null;
   const mins = (ms: number) => `${Math.max(1, Math.round(ms / 60000))} min`;

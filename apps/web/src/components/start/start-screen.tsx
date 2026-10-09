@@ -1,7 +1,6 @@
 'use client';
 // The host's landing (V7 audit A6): no console chrome until a room exists. Start a contest, continue the one in
 // progress, reopen a recent room, or open a pass or watch link someone sent.
-import { useQueries } from '@tanstack/react-query';
 import { ArrowRight, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -11,10 +10,10 @@ import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { inputClass } from '@/components/ui/field';
 import { Card, Mark, Pill, Skeleton, type Tone } from '@/components/ui/misc';
-import { api, bearer, data } from '@/lib/api';
 import { fieldText, formatName, greeting, shortWhen } from '@/lib/format';
 import { useHost, type HostRoom } from '@/lib/host';
 import { useHydrated } from '@/lib/hydrated';
+import { useHostRooms } from '@/store/hooks';
 
 const STATE: Record<Room['state'], { label: string; tone: Tone; open: boolean }> = {
   draft: { label: 'Setting up', tone: 'signal', open: true },
@@ -48,23 +47,8 @@ export function StartScreen() {
   const hydrated = useHydrated();
   const rooms = useHost((s) => s.rooms);
   const recent = hydrated ? rooms.slice(0, 8) : [];
-  const states = useQueries({
-    queries: recent.map((r) => ({
-      queryKey: ['host-room', r.id],
-      queryFn: async () => (await data(api.getRoom({ params: { id: r.id }, extraHeaders: bearer(r.token) }), 200)).room,
-      /* the server's word, every time this screen opens or comes back to the front: an event that ended a moment ago must
-         say Ended here, not what this browser last saw */
-      staleTime: 0,
-      refetchOnMount: 'always' as const,
-      refetchOnWindowFocus: true,
-      retry: 0,
-    })),
-  });
-  const withState = recent.map((r, i) => ({
-    r,
-    room: states[i]?.data as Room | undefined,
-    loading: !!states[i]?.isLoading,
-  }));
+  const states = useHostRooms(recent.map((r) => ({ id: r.id, token: r.token })));
+  const withState = recent.map((r, i) => ({ r, room: states[i]?.room, loading: !!states[i]?.loading }));
   const current = withState.find((x) => x.room && STATE[x.room.state].open);
 
   return (

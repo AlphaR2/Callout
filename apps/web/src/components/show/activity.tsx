@@ -1,9 +1,7 @@
 'use client';
 // What happened in the room, in words, from the room's own ledger (the server's events, never guessed).
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
 import type { LedgerEvent, Room } from '@earnduel/contract';
-import { api, bearer, data } from '@/lib/api';
+import { rest, useRoomEventsQuery } from '@/store/api';
 
 export interface ActivityItem {
   seq: number;
@@ -12,29 +10,16 @@ export interface ActivityItem {
   tone: 'info' | 'good' | 'warn';
 }
 
-/** The ledger, polled from the last event seen (the live socket's notices add to it when they arrive). */
+/** The ledger, polled from the last event seen (the live socket's notices add to it when they arrive). The list lives in
+ *  the RTK Query cache, one growing list per room (see `roomEvents` in store/api.ts); this hook only says where to ask from. */
 export function useRoomEvents(roomId: string, token: string | null, every = 3000) {
-  const [events, setEvents] = useState<LedgerEvent[]>([]);
-  const after = useRef(0);
-  const q = useQuery({
-    queryKey: ['events', roomId, !!token],
-    queryFn: async () =>
-      (
-        await data(
-          api.roomEvents({ params: { id: roomId }, query: { after: after.current }, extraHeaders: bearer(token) }),
-          200,
-        )
-      ).events,
-    refetchInterval: every,
-  });
-  useEffect(() => {
-    const fresh = q.data?.filter((e) => e.seq > after.current) ?? [];
-    if (!fresh.length) return;
-    after.current = fresh[fresh.length - 1]!.seq;
-    setEvents((old) => [...old, ...fresh].slice(-300));
-  }, [q.data]);
-  return events;
+  /* the cache entry is the same whatever `after` is, so reading it with after 0 gives the list so far */
+  const have = rest.endpoints.roomEvents.useQueryState({ roomId, token, after: 0 }).data;
+  const after = have?.at(-1)?.seq ?? 0;
+  const q = useRoomEventsQuery({ roomId, token, after }, { pollingInterval: every });
+  return q.data ?? have ?? NONE;
 }
+const NONE: LedgerEvent[] = [];
 
 const nameOf = (room: Room, data: Record<string, unknown>) => {
   const pass = typeof data.pass === 'string' ? room.passes.find((p) => p.id === data.pass) : undefined;

@@ -2,10 +2,31 @@
 // Camera pictures for the canvas: every subscribed camera track attached to a playing <video> the renderer can draw,
 // keyed by the participant's identity ("seat:C-02"). Inside a LiveKitRoom.
 import { useSpeakingParticipants, useTracks } from '@livekit/components-react';
-import { Track } from 'livekit-client';
+import { Track, type Room } from 'livekit-client';
 import { useEffect, useMemo, useRef } from 'react';
 
-export function useTrackVideos() {
+/**
+ * `lkRoom` + `wanted`: for the broadcast page only. `wanted`: the seat codes whose camera and microphone this page should receive (null: everyone, until the show says).
+ * The room is joined with autoSubscribe off, so what is not wanted is never sent to this page at all (no download, no
+ * decode). Anything that is not a seat (the host's camera and mic, a host who plays) is always received.
+ */
+export function useTrackVideos(lkRoom?: Room, wanted?: readonly string[] | null) {
+  const pubs = useTracks([Track.Source.Camera, Track.Source.Microphone], { onlySubscribed: false });
+  const key = wanted ? wanted.join(',') : '*';
+  useEffect(() => {
+    /* no room given (the host console): its connection subscribes to everything by itself, nothing to narrow */
+    if (!lkRoom) return;
+    const set = wanted ? new Set(wanted) : null;
+    for (const p of lkRoom.remoteParticipants.values()) {
+      const id = p.identity;
+      const want = !set || !id.startsWith('seat:') || set.has(id.slice(5));
+      for (const pub of p.trackPublications.values()) {
+        if (pub.isSubscribed !== want) pub.setSubscribed(want);
+      }
+    }
+    // pubs: a track published (or a participant joined) after this ran is decided on the next render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lkRoom, key, pubs]);
   const cams = useTracks([Track.Source.Camera], { onlySubscribed: true });
   const els = useRef(new Map<string, HTMLVideoElement>());
   useEffect(() => {

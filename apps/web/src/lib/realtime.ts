@@ -1,7 +1,7 @@
 'use client';
 // A LiveKit grant for this room: the host's token or a seated pass's token buys one, scoped to this room only.
-import { useQuery } from '@tanstack/react-query';
-import { ApiFailure, api, bearer, data } from './api';
+import { useRealtimeGrantQuery } from '@/store/api';
+import { statusOf } from './api';
 
 /** Messages between the host and the seats over LiveKit data (never scores: those come from the server). */
 export const HOST_TOPIC = 'ed.host';
@@ -18,13 +18,8 @@ export function decode<T>(b: Uint8Array): T | null {
   }
 }
 
+/** the grant for this room, bought with a capability (null: not yet, nothing is asked). Kept for an hour. */
 export function useRealtimeGrant(roomId: string, capability: string | null) {
-  return useQuery({
-    queryKey: ['realtime', roomId, capability],
-    enabled: !!capability,
-    queryFn: () => data(api.realtime({ params: { id: roomId }, body: {}, extraHeaders: bearer(capability) }), 200),
-    staleTime: 60 * 60_000,
-    retry: (n, e) => !(e instanceof ApiFailure && [403, 409, 501].includes(e.status)) && n < 2,
-  });
+  return useRealtimeGrantQuery({ roomId, capability: capability ?? '' }, { skip: !capability });
 }
-export const videoNotSetUp = (e: unknown) => e instanceof ApiFailure && e.status === 501;
+export const videoNotSetUp = (e: unknown) => statusOf(e) === 501;

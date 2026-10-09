@@ -2,12 +2,11 @@
 // The end of the show, for the host: what happened (the champion and every round), and the video. The server's recording
 // (LiveKit Egress, the program as it aired) is ready about a minute after the show ends and downloads from here; the
 // host's own copy (the take, recorded in this browser from the doors) saves from here too. The host leaves with Finish.
-import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import type { Room } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/sheet';
-import { api, bearer, data } from '@/lib/api';
+import { useBroadcastQuery, useRecapQuery, useRecordingsQuery } from '@/store/api';
 import { cn } from '@/lib/cn';
 import { signedMoney } from '@/lib/format';
 import type { Take } from './take';
@@ -30,27 +29,10 @@ export function WrapUp({
   take: Take;
   onDone(): void;
 }) {
-  const H = bearer(token);
-  const recap = useQuery({
-    queryKey: ['recap', room.id],
-    queryFn: async () => (await data(api.recap({ params: { id: room.id }, extraHeaders: H }), 200)).recap,
-    enabled: open,
-    retry: 1,
-  });
-  const bc = useQuery({
-    queryKey: ['broadcast', room.id],
-    queryFn: async () => (await data(api.broadcastGet({ params: { id: room.id }, extraHeaders: H }), 200)).broadcast,
-    enabled: open,
-    refetchInterval: 3_000,
-    retry: 0,
-  });
-  const recs = useQuery({
-    queryKey: ['recordings', room.id],
-    queryFn: async () => (await data(api.recordings({ params: { id: room.id }, extraHeaders: H }), 200)).recordings,
-    enabled: open,
-    refetchInterval: 4_000,
-    retry: 0,
-  });
+  const arg = { roomId: room.id, token };
+  const recap = useRecapQuery(arg, { skip: !open });
+  const bc = useBroadcastQuery(arg, { skip: !open, pollingInterval: 3_000 });
+  const recs = useRecordingsQuery(arg, { skip: !open, pollingInterval: 4_000 });
   const r = recap.data;
   const file = (recs.data ?? []).find((x) => x.url && x.endedAt != null) ?? null;
   const b = bc.data;
