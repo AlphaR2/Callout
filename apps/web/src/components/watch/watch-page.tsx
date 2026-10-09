@@ -242,9 +242,11 @@ export function WatchPage({ roomId }: { roomId: string }) {
               <Eyebrow tone="muted">
                 Standings{live.clock?.segment.label ? ` · ${live.clock.segment.label}` : ''}
               </Eyebrow>
-              <span className="text-[13px] text-ink-500">realised profit</span>
+              <span className="text-[13px] text-ink-500">
+                {live.standings.score === 'pnl' ? 'P&L, open positions included' : 'realised profit'}
+              </span>
             </div>
-            <StandingsBoard rows={live.standings.rows} />
+            <StandingsBoard rows={live.standings.rows} score={live.standings.score} />
           </Card>
         )}
       </main>

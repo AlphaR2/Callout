@@ -82,13 +82,16 @@ export function DirectorSheet({
       {tab === 'room' && (
         <section className="pd-card">
           <header>
-            <b>The room · ranked by realised profit</b>
+            <b>The room · ranked by {live.standings?.score === 'pnl' ? 'P&L' : 'realised profit'}</b>
             <Pill tone="signal">{rows.filter((r) => !r.out).length} seated</Pill>
           </header>
           <p className="text-[12px] text-ink-300">
-            Ranked by realised profit. Open P&amp;L is shown and never ranks. A 15% drawdown takes a seat out.
+            {live.standings?.score === 'pnl'
+              ? 'Ranked by P&L (equity − start, open positions included) during the round; the round’s end closes every position and the final score is realised profit after fees.'
+              : 'Ranked by realised profit. Open P&L is shown and never ranks.'}{' '}
+            A 15% drawdown takes a seat out.
           </p>
-          <StandingsBoard rows={rows} />
+          <StandingsBoard rows={rows} score={live.standings?.score} />
         </section>
       )}
       {tab === 'seats' && <SeatsTab room={room} />}

@@ -11,7 +11,7 @@ import { Card, Notice, Pill } from '@/components/ui/misc';
 import { toast } from '@/components/ui/toast';
 import { api, bearer, data, messageOf } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { money, price, signedMoney } from '@/lib/format';
+import { money, pct, price, signedMoney } from '@/lib/format';
 
 const STATE_LABEL = { open: 'Open', locked: 'Locked', close_only: 'Close only', closed: 'Closed' } as const;
 const qty = (n: number) => String(Number(n.toPrecision(6)));
@@ -128,7 +128,9 @@ export function VenueBoard({ room, token }: { room: Room; token: string }) {
           <div className="flex flex-col">
             <Eyebrow tone="muted">{b.venue.name} · from the venue’s signed events</Eyebrow>
             <span className="text-[14px] text-ink-300">
-              Ranked by realised profit after fees; open P&amp;L is shown, never ranked.
+              {b.scoring === 'final'
+                ? 'Round settled: ranked by the final score, realised profit after fees (P&L once flat).'
+                : 'Ranked by P&L (equity − start, open positions included). The round’s end closes every position; the final score is realised profit after fees.'}
             </span>
           </div>
         </div>
@@ -220,8 +222,9 @@ export function VenueBoard({ room, token }: { room: Room; token: string }) {
             <tr>
               <th className="py-2 font-medium">#</th>
               <th className="py-2 font-medium">Player · holding</th>
+              <th className="py-2 text-right font-medium">P&amp;L</th>
               <th className="py-2 text-right font-medium">Realised, after fees</th>
-              <th className="py-2 text-right font-medium">Open</th>
+              <th className="hidden py-2 text-right font-medium sm:table-cell">Open</th>
               <th className="hidden py-2 text-right font-medium sm:table-cell">Equity</th>
               <th className="hidden py-2 text-right font-medium sm:table-cell">Fills</th>
             </tr>
@@ -249,10 +252,19 @@ export function VenueBoard({ room, token }: { room: Room; token: string }) {
                     <span className="mt-1 block text-[12px] text-ink-500">Flat</span>
                   )}
                 </td>
-                <td className={cn('py-2.5 text-right font-mono tabular-nums', r.net >= 0 ? 'text-long' : 'text-short')}>
-                  {signedMoney(r.net)}
+                <td
+                  className={cn(
+                    'py-2.5 text-right font-mono tabular-nums',
+                    (r.pnl ?? r.net) >= 0 ? 'text-long' : 'text-short',
+                  )}
+                >
+                  {signedMoney(r.pnl ?? r.net)}
+                  {r.pnlPct != null && <span className="block text-[12px] text-ink-500">{pct(r.pnlPct)}</span>}
                 </td>
-                <td className="py-2.5 text-right font-mono text-ink-300 tabular-nums">{signedMoney(r.open)}</td>
+                <td className="py-2.5 text-right font-mono text-ink-300 tabular-nums">{signedMoney(r.net)}</td>
+                <td className="hidden py-2.5 text-right font-mono text-ink-300 tabular-nums sm:table-cell">
+                  {signedMoney(r.open)}
+                </td>
                 <td className="hidden py-2.5 text-right font-mono text-ink-300 tabular-nums sm:table-cell">
                   {money(r.equity)}
                 </td>

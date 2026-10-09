@@ -1,10 +1,11 @@
 import type { StandingRow } from '@earnduel/contract';
 import { Pill } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
-import { signedMoney } from '@/lib/format';
+import { pct, signedMoney } from '@/lib/format';
 
 /**
- * The board everyone may see: ranked by realised profit. Open P&L is shown, never ranked. A seat that is out
+ * The board everyone may see: ranked by realised profit, open P&L shown, never ranked; a venue room (`score` 'pnl')
+ * ranks by P&L, equity − start with open positions in it, shown with its per cent of start. A seat that is out
  * (locked by the 15% drawdown, or left) sits below with the reason; a venue score under review stays in, flagged.
  * A row that just changed rank shows which way it moved.
  */
@@ -12,18 +13,24 @@ export function StandingsBoard({
   rows,
   me,
   compact = false,
+  score = 'realized',
   className,
 }: {
   rows: StandingRow[];
   me?: string | null;
   compact?: boolean;
+  /** what `net` is: realised after fees (Paper) or P&L (a venue room) */
+  score?: 'realized' | 'pnl' | undefined;
   className?: string;
 }) {
+  const pnl = score === 'pnl';
   if (!rows.length)
     return <p className="py-6 text-center text-[14px] text-ink-500">The standings appear at the first bell.</p>;
   return (
     <table className={cn('w-full border-collapse text-left', className)}>
-      <caption className="sr-only">Standings: ranked by realised profit</caption>
+      <caption className="sr-only">
+        {pnl ? 'Standings: ranked by P&L, open positions included' : 'Standings: ranked by realised profit'}
+      </caption>
       <thead>
         <tr className="ed-label-mono text-ink-500">
           <th scope="col" className="w-10 py-2 font-medium">
@@ -33,11 +40,11 @@ export function StandingsBoard({
             Trader
           </th>
           <th scope="col" className="py-2 text-right font-medium">
-            Realised
+            {pnl ? 'P&L' : 'Realised'}
           </th>
           {!compact && (
             <th scope="col" className="py-2 text-right font-medium">
-              Open
+              {pnl ? 'Of which open' : 'Open'}
             </th>
           )}
           {!compact && (
@@ -90,6 +97,7 @@ export function StandingsBoard({
               )}
             >
               {signedMoney(r.net)}
+              {pnl && r.pct != null && <span className="block text-[11px] font-normal text-ink-500">{pct(r.pct)}</span>}
             </td>
             {!compact && (
               <td className="py-2.5 text-right font-mono text-[14px] text-ink-300 tabular-nums">
