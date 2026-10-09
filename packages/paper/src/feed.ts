@@ -1,12 +1,15 @@
 // The market data side of Paper, framework-free: Phoenix's messages turned into the engine's, and rehearsal prices.
 // Ported from the V7 Paper feeds (work/v5/ed-paper-feed.js at v7-final). The socket itself lives in the server
-// (apps/server/src/integrations/phoenix.ts); this file only parses and invents, so it is easy to test.
+// (apps/server/src/modules/feeds/phoenix.ts); this file only parses and invents, so it is easy to test.
 import type { FeedMessage } from './engine';
 import { num, rng } from './book';
 
 export const PHOENIX_WS = 'wss://perp-api.phoenix.trade/v1/ws';
 export const PHOENIX_REST = 'https://perp-api.phoenix.trade';
 export const JUPITER_PRICE = 'https://api.jup.ag/price/v3';
+export const HYPERLIQUID_WS = 'wss://api.hyperliquid.xyz/ws';
+export const HYPERLIQUID_REST = 'https://api.hyperliquid.xyz/info';
+export const PYTH_HERMES = 'https://hermes.pyth.network';
 
 export interface MarketInfo {
   sym: string;
@@ -179,4 +182,79 @@ export function rehearsalFeed(seed: number, symbols: string[]) {
       if (Number.isFinite(px) && px > 0) mids[sym] = px;
     },
   };
+}
+
+/* ---------------- Hyperliquid ---------------- */
+
+/** Our symbol to Hyperliquid's coin name where they differ: the coins quoted in thousands are prefixed with a lower-case k
+ *  there (kPEPE is 1000 PEPE). Anything not listed has the same name. Stocks and commodities live in builder-deployed
+ *  markets whose names carry a prefix (for example `xyz:TSLA`); `pnpm bench:feeds` prints which of ours it can find. */
+export const HYPERLIQUID_COIN: Record<string, string> = { KBONK: 'kBONK', KPEPE: 'kPEPE', KSHIB: 'kSHIB' };
+export const hyperliquidCoin = (sym: string) => HYPERLIQUID_COIN[sym] ?? sym;
+
+export interface HyperliquidParsed {
+  out: FeedMessage[];
+  /** the venue said a subscription is in place (`l2Book`, `trades`) */
+  confirmed?: string;
+}
+
+/**
+ * One Hyperliquid WebSocket message → the engine's messages. `alias` maps a Hyperliquid coin back to ours ("kPEPE" →
+ * "KPEPE"). Hyperliquid's book is `levels: [bids, asks]`, each level `{px, sz, n}` with prices and sizes as strings;
+ * a trade is `{coin, side, px, sz, time}`. Anything else (pings, other channels) is ignored, and a message that does not
+ * parse gives nothing: a feed must never throw.
+ */
+export function parseHyperliquid(raw: unknown, alias: Record<string, string>, recvT: number): HyperliquidParsed {
+  let m: Record<string, unknown>;
+  try {
+    m = typeof raw === 'string' ? (JSON.parse(raw) as Record<string, unknown>) : (raw as Record<string, unknown>);
+  } catch {
+    return { out: [] };
+  }
+  if (!m || typeof m !== 'object') return { out: [] };
+  const d = m.data as Record<string, unknown> | Array<Record<string, unknown>> | undefined;
+  if (m.channel === 'subscriptionResponse') {
+    const sub = (d as { subscription?: { type?: string } } | undefined)?.subscription;
+    return { out: [], ...(sub?.type ? { confirmed: sub.type } : {}) };
+  }
+  const level = (l: unknown): [unknown, unknown] | null =>
+    l && typeof l === 'object' ? [(l as { px?: unknown }).px, (l as { sz?: unknown }).sz] : null;
+  if (m.channel === 'l2Book' && d && !Array.isArray(d)) {
+    const sym = alias[String(d.coin)];
+    const sides = d.levels;
+    if (!sym || !Array.isArray(sides) || sides.length < 2) return { out: [] };
+    const take = (xs: unknown) =>
+      (Array.isArray(xs) ? xs : []).map(level).filter((x): x is [unknown, unknown] => x != null);
+    return { out: [{ kind: 'book', sym, bids: take(sides[0]), asks: take(sides[1]), recvT }] };
+  }
+  if (m.channel === 'trades' && Array.isArray(d)) {
+    const out: FeedMessage[] = [];
+    for (const t of d) {
+      const sym = alias[String(t?.coin)];
+      if (!sym) continue;
+      out.push({
+        kind: 'trade',
+        sym,
+        px: t.px,
+        qty: t.sz,
+        side: t.side === 'B' ? 'buy' : t.side === 'A' ? 'sell' : '',
+        recvT,
+      });
+    }
+    return { out };
+  }
+  return { out: [] };
+}
+
+/** Hyperliquid's `meta` answer (`{universe: [{name, maxLeverage, ...}]}`) → the maximum leverage per market we trade. */
+export function parseHyperliquidMeta(json: unknown, alias: Record<string, string>, recvT: number): FeedMessage[] {
+  const uni = (json as { universe?: unknown } | null)?.universe;
+  if (!Array.isArray(uni)) return [];
+  const out: FeedMessage[] = [];
+  for (const u of uni as Array<Record<string, unknown>>) {
+    const sym = alias[String(u?.name)];
+    if (!sym) continue;
+    out.push({ kind: 'meta', sym, maxLeverage: num(u.maxLeverage) || NaN, name: String(u.name), recvT });
+  }
+  return out;
 }

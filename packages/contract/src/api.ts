@@ -224,6 +224,91 @@ export const health = z.object({
   at: z.number(),
 });
 
+/** Readiness: can this server serve a show right now? (`/v1/health` only says the process is up.) 200 when the database
+ *  answers and the room engine is running; 503 otherwise, with the same body so a person can see which. */
+export const ready = z.object({
+  ready: z.boolean(),
+  /** postgres answered a trivial query within the time allowed */
+  db: z.boolean(),
+  /** running · starting (waiting for the previous server to let go of the database, or restoring rooms) */
+  engine: z.enum(['running', 'starting']),
+  /** rooms with a running engine, and open live sockets */
+  rooms: z.number(),
+  sockets: z.number(),
+  /** process memory in MB: the number to watch (the host kills a process that outgrows its heap) */
+  heapMb: z.number(),
+  rssMb: z.number(),
+  uptimeSec: z.number(),
+  at: z.number(),
+});
+export type Ready = z.infer<typeof ready>;
+
+/* ---------------- the admin area (operators only) ----------------
+ * Everything under /v1/admin except the login needs an admin token (Authorization: Bearer), which only the login gives and
+ * which no host, seat or viewer capability can stand in for. Read-only: the admin area looks, it does not act. */
+export const adminLoginBody = z.object({ email: z.string().email().max(200), passcode: z.string().min(1).max(200) });
+export const adminSession = z.object({ token: z.string(), exp: z.number() });
+export const probeResult = z.object({
+  id: z.string(),
+  name: z.string(),
+  status: z.enum(['ok', 'degraded', 'down', 'skipped']),
+  /** round trip in ms; null when nothing was sent */
+  ms: z.number().nullable(),
+  detail: z.string(),
+});
+export const adminOverview = z.object({
+  now: z.number(),
+  /** the deploy this process runs (the host's commit), when known */
+  release: z.string().nullable(),
+  env: z.string(),
+  node: z.string(),
+  uptimeSec: z.number(),
+  process: z.object({
+    heapMb: z.number(),
+    heapLimitMb: z.number(),
+    rssMb: z.number(),
+    /** event-loop delay since the last sample, ms: how late timers fire (a busy loop shows here first) */
+    loop: z.object({ meanMs: z.number(), p99Ms: z.number(), maxMs: z.number() }),
+  }),
+  live: z.object({ rooms: z.number(), sockets: z.number(), engine: z.enum(['running', 'starting']) }),
+  store: z.enum(['postgres', 'pglite']),
+  jobs: z.enum(['pg-boss', 'inline']),
+  roomsByState: z.record(z.string(), z.number()),
+});
+export const adminSample = z.object({
+  t: z.number(),
+  heapMb: z.number(),
+  rssMb: z.number(),
+  loopP99Ms: z.number(),
+  sockets: z.number(),
+  rooms: z.number(),
+});
+export const adminRoomRow = z.object({
+  id: z.string(),
+  name: z.string(),
+  state: z.string(),
+  play: z.string(),
+  size: z.number(),
+  passes: z.number(),
+  seated: z.number(),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+  /** an engine is running for it on this server */
+  running: z.boolean(),
+  watch: z.string().nullable(),
+});
+export const adminErrorRow = z.object({
+  at: z.number(),
+  kind: z.string(),
+  message: z.string(),
+  where: z.string().nullable(),
+});
+export type AdminOverview = z.infer<typeof adminOverview>;
+export type AdminSample = z.infer<typeof adminSample>;
+export type AdminRoomRow = z.infer<typeof adminRoomRow>;
+export type AdminErrorRow = z.infer<typeof adminErrorRow>;
+export type ProbeResultBody = z.infer<typeof probeResult>;
+
 /** A room capability for the live socket (packages/contract/src/live.ts), with when it expires. */
 export const liveToken = z.object({ token: z.string(), role: z.enum(['viewer', 'stage', 'seat']), exp: z.number() });
 
@@ -307,6 +392,44 @@ export const recording = z.object({
 export const contract = c.router(
   {
     health: { method: 'GET', path: '/v1/health', responses: { 200: health } },
+    ready: { method: 'GET', path: '/v1/ready', responses: { 200: ready, 503: ready } },
+
+    /* the admin area: login, then read-only views (503: admin is not configured on this server) */
+    adminLogin: {
+      method: 'POST',
+      path: '/v1/admin/login',
+      body: adminLoginBody,
+      responses: { 200: adminSession, 400: apiError, 401: apiError, 429: apiError, 503: apiError },
+    },
+    adminOverview: {
+      method: 'GET',
+      path: '/v1/admin/overview',
+      responses: { 200: adminOverview, 401: apiError, 503: apiError },
+    },
+    adminProviders: {
+      method: 'GET',
+      path: '/v1/admin/providers',
+      responses: { 200: z.object({ at: z.number(), results: z.array(probeResult) }), 401: apiError, 503: apiError },
+    },
+    adminMetrics: {
+      method: 'GET',
+      path: '/v1/admin/metrics',
+      responses: {
+        200: z.object({ everyMs: z.number(), samples: z.array(adminSample) }),
+        401: apiError,
+        503: apiError,
+      },
+    },
+    adminRooms: {
+      method: 'GET',
+      path: '/v1/admin/rooms',
+      responses: { 200: z.object({ rooms: z.array(adminRoomRow) }), 401: apiError, 503: apiError },
+    },
+    adminErrors: {
+      method: 'GET',
+      path: '/v1/admin/errors',
+      responses: { 200: z.object({ errors: z.array(adminErrorRow) }), 401: apiError, 503: apiError },
+    },
 
     /* venues and launch keys (public) */
     venues: { method: 'GET', path: '/v1/venues', responses: { 200: z.object({ venues: z.array(venuePublic) }) } },
@@ -558,7 +681,12 @@ export const contract = c.router(
       method: 'GET',
       path: '/v1/watch/:id/stream',
       pathParams: roomParams,
-      responses: { 200: z.object({ live: z.boolean(), hls: z.string().nullable() }), ...errors },
+      /* `hls`: what to play (Cloudflare Stream when it carries the show, else the R2 stream); `fallback`: the R2 stream a
+         player switches to if the first does not arrive */
+      responses: {
+        200: z.object({ live: z.boolean(), hls: z.string().nullable(), fallback: z.string().nullable().optional() }),
+        ...errors,
+      },
     },
     /** The room's recordings, each with a download link that works for an hour (the host). */
     recordings: {

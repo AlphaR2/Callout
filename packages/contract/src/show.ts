@@ -1,5 +1,5 @@
 // The run of show, worked out from a room's own facts. One source for the screens and the passes, and the same bracket
-// the server's room service builds (apps/server/src/services/rooms.ts `bracket`): tables of four, the top two of each
+// the server's room service builds (apps/server/src/modules/rooms/service.ts `bracket`): tables of four, the top two of each
 // heat go through.
 //   1 → a solo session · 2 or 4 → one final · 8 → two heats of four, then the final · 16 → four heats, two semi-finals,
 //   then the final. Each heat is its own round, with a break before the next one; every bell is the host's.

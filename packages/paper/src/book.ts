@@ -40,15 +40,22 @@ export const depth = (levels: Level[]): number => levels.reduce((a, l) => a + l[
 export const midOf = (b: Pick<Book, 'bids' | 'asks'> | null | undefined): number | null =>
   b && b.bids.length && b.asks.length ? (b.bids[0]![0] + b.asks[0]![0]) / 2 : null;
 
-/** Normalise one side of a feed's book: numbers, positive sizes, best first. */
-export function side(levels: ReadonlyArray<readonly [unknown, unknown]>, bids: boolean): Level[] {
+/** Levels kept per side: a taker's walk and the book on screen never need more, and every room keeps a history of books. */
+export const MAX_LEVELS = 50;
+
+/** Normalise one side of a feed's book: numbers, positive sizes, best first, at most MAX_LEVELS. A feed that sends
+ *  something that is not a list of pairs gives an empty side instead of an exception. */
+export function side(levels: ReadonlyArray<readonly [unknown, unknown]> | null | undefined, bids: boolean): Level[] {
   const out: Level[] = [];
+  if (!Array.isArray(levels)) return out;
   for (const l of levels) {
+    if (!Array.isArray(l)) continue;
     const p = num(l[0]),
       q = num(l[1]);
     if (Number.isFinite(p) && q > 0) out.push([p, q]);
   }
-  return out.sort((a, b) => (bids ? b[0] - a[0] : a[0] - b[0]));
+  out.sort((a, b) => (bids ? b[0] - a[0] : a[0] - b[0]));
+  return out.length > MAX_LEVELS ? out.slice(0, MAX_LEVELS) : out;
 }
 
 /** FNV-1a, two seeds: a 64-bit hex fingerprint (the V7 fill chain's hash; portable, no crypto needed). */

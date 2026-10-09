@@ -41,8 +41,9 @@ export interface PaperConfig {
   warnBps: number;
   /** … and pause trading above this */
   freezeBps: number;
-  /** book snapshots kept for the latency rule */
+  /** book snapshots kept for the latency rule (at most this many, and none older than bookWindowMs but the one before it) */
   bookHistory: number;
+  bookWindowMs: number;
   /** candles: 5 s each, at most this many kept */
   candleMs: number;
   maxCandles: number;
@@ -67,7 +68,8 @@ export const DEFAULTS: Readonly<PaperConfig> = Object.freeze({
   oracleMaxAgeMs: 30000,
   warnBps: 50,
   freezeBps: 150,
-  bookHistory: 512,
+  bookHistory: 128,
+  bookWindowMs: 5000,
   candleMs: 5000,
   maxCandles: 1440,
   fillsKept: 50,
@@ -419,6 +421,9 @@ export function createPaper(opts: PaperOptions) {
       M.bookT = t;
       M.hist.push(M.book);
       if (M.hist.length > cfg.bookHistory) M.hist.shift();
+      /* the latency rule reads the book as it stood a few hundred ms ago, never minutes ago: keep the one just before the
+         window (it is the book in force at the window's start) and drop the rest */
+      while (M.hist.length > 2 && M.hist[1]!.t < t - cfg.bookWindowMs) M.hist.shift();
       const mid = midOf(M.book);
       if (mid != null) candle(M, t, mid, 0);
     } else if (m.kind === 'trade') {
