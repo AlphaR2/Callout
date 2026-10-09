@@ -59,6 +59,7 @@ export interface VenueSettings {
   VENUE_NECTARFI_AUTHORIZE_URL?: string | undefined;
   VENUE_NECTARFI_REDIRECT_URI?: string | undefined;
   VENUE_NECTARFI_MARKETS?: string | undefined;
+  VENUE_NECTARFI_FUNDS?: 'paper' | 'real' | undefined;
   /** this server's own public address: what a venue's signed events are checked against */
   ED_PUBLIC_API_URL?: string | undefined;
   ED_ALLOW_UNSIGNED_VENUES?: boolean | undefined;
@@ -69,6 +70,9 @@ interface VenueDef {
   name: string;
   dev: boolean;
   paper: boolean;
+  /** the contest trades real money: its screen is never framed here and no launch token is made for it (a partner frame,
+   *  NectarFi's included, is for paper contests only) */
+  realMoney: boolean;
   kind: string;
   blurb: string;
   funds: string;
@@ -109,12 +113,15 @@ export function venueRegistry(env: VenueSettings): Record<string, VenueDef> {
       : null;
   /* VCP names markets by bare symbol (SOL, BTC); a list written SOL-PERP,BTC-PERP is read the same */
   const nMarkets = normaliseMarkets(env.VENUE_NECTARFI_MARKETS);
+  /* NectarFi launches a partner's frame for paper contests only: a real-money setting is never offered to hosts */
+  const nReal = env.VENUE_NECTARFI_FUNDS === 'real';
   return {
     reference: {
       id: 'reference',
       name: 'Test venue',
       dev: true,
       paper: false,
+      realMoney: false,
       kind: 'perp-dex',
       blurb:
         'A stand-in partner for building venue support (developers only): a venue in its own iframe, with its own accounts, orders and signed events.',
@@ -144,10 +151,13 @@ export function venueRegistry(env: VenueSettings): Record<string, VenueDef> {
       name: 'NectarFi',
       dev: false,
       paper: false,
+      realMoney: nReal,
       kind: 'app',
-      blurb: 'A crypto and banking app. Players trade inside NectarFi’s own screen with their own account.',
-      funds: 'set by NectarFi',
-      fundsLine: 'Paper or real funds: NectarFi decides and says so',
+      blurb: 'A crypto and banking app. Players trade inside NectarFi’s own screen on a contest account.',
+      funds: nReal ? 'real' : 'paper',
+      fundsLine: nReal
+        ? 'Real funds: NectarFi runs these contests only in its own app, never inside EarnDuel'
+        : 'Paper credit per player, made by NectarFi for the contest',
       markets: nMarkets,
       startBalance: 10000,
       apiBase: env.VENUE_NECTARFI_URL ?? '',
@@ -160,8 +170,12 @@ export function venueRegistry(env: VenueSettings): Record<string, VenueDef> {
       secret: '',
       secretEnv: 'ED_CONTROL_KEY',
       status:
-        env.VENUE_NECTARFI_URL && env.VENUE_NECTARFI_PUBLIC_URL && nOauth && nMarkets.length ? 'ready' : 'awaiting',
-      note: 'Waiting for NectarFi’s widget address, keys and sandbox.',
+        !nReal && env.VENUE_NECTARFI_URL && env.VENUE_NECTARFI_PUBLIC_URL && nOauth && nMarkets.length
+          ? 'ready'
+          : 'awaiting',
+      note: nReal
+        ? 'Not offered: NectarFi’s screen is framed here for paper contests only (VENUE_NECTARFI_FUNDS=real).'
+        : 'Waiting for NectarFi’s widget address, keys and sandbox.',
       brand: { color: '#F4C542', letter: 'N' },
       eligibility: 'Set by NectarFi (light verification)',
     },
@@ -418,7 +432,11 @@ export function venueService(
       status: a ? a.status : ('not_linked' as const),
       start: a ? a.start : v.startBalance,
       account: a ? a.account : null,
-      url: a && a.widget ? v.publicBase.replace(/\/$/, '') + a.widget + (a.widget.includes('?') ? '&p=' : '?p=') : null,
+      url:
+        a && a.widget && !v.realMoney
+          ? v.publicBase.replace(/\/$/, '') + a.widget + (a.widget.includes('?') ? '&p=' : '?p=')
+          : null,
+      frame: !v.realMoney,
     };
   }
 
@@ -577,6 +595,8 @@ export function venueService(
   async function launchFor(room: Room, pass: Pass, launch: LaunchService) {
     const v = need(room);
     if (v.launch !== 'token') throw err(400, 'no_launch', v.name + ' does not use launch tokens');
+    if (v.realMoney)
+      throw err(409, 'paper_only', v.name + '’s screen is framed here for paper contests only: trade in its own app');
     const a = accountOfPass(await load(room), pass.id);
     if (!a || a.status !== 'funded') throw err(409, 'venue_not_linked', 'make your account first');
     return launch.mint({ aud: v.id, sub: a.account, contest: room.id, seat: pass.seat ?? '', mode: 'player' });

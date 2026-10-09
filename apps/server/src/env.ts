@@ -68,6 +68,9 @@ const schema = z
     VENUE_NECTARFI_AUTHORIZE_URL: optionalUrl,
     VENUE_NECTARFI_REDIRECT_URI: optionalUrl,
     VENUE_NECTARFI_MARKETS: z.string().optional(),
+    /** what a NectarFi contest trades with. Its frame (launch tokens, the widget) is for paper contests only: NectarFi refuses a
+     *  partner launch for a real-money competition, so `real` takes NectarFi off the list of venues hosts can pick. */
+    VENUE_NECTARFI_FUNDS: z.enum(['paper', 'real']).default('paper'),
     /** This server's own public address (https://earnduel-server.onrender.com): a venue's signed events are checked against
      *  the address they were signed for, built from this and never from a Host header */
     ED_PUBLIC_API_URL: optionalUrl,

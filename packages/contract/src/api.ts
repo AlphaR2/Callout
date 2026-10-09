@@ -74,6 +74,8 @@ export const venueForPass = z.object({
   start: z.number(),
   account: z.string().nullable(),
   url: z.string().nullable(),
+  /** false: this venue's contest is real money, and its screen is never framed here (a partner frame is for paper only) */
+  frame: z.boolean().optional(),
 });
 const position = z.object({}).passthrough();
 /** One open position at a partner venue, as the show draws it (VCP 1.0 `position.snapshot`, moved by fills between

@@ -581,7 +581,12 @@ test('NectarFi: link with a popup (OAuth, PKCE, our signed assertion), then a si
     'launch',
   ]);
   const pass = (await call('GET', `/v1/invites/${inv.token}`)).body;
-  expect([pass.venue.oauth, pass.venue.status, pass.venue.account]).toEqual([true, 'funded', 'nacc_1']);
+  expect([pass.venue.oauth, pass.venue.status, pass.venue.account, pass.venue.frame]).toEqual([
+    true,
+    'funded',
+    'nacc_1',
+    true,
+  ]);
   void app;
 });
 
@@ -984,4 +989,21 @@ test('the signing keys: purpose prefixes are enforced, one key never serves two 
   ).toThrow(
     /ED_LAUNCH_KEY is required in production[\s\S]*EARNDUEL_SIGNING_KEYS is no longer read[\s\S]*ED_ASSERT_KEY[\s\S]*ED_CONTROL_KEY/,
   );
+});
+
+test('NectarFi’s frame is for paper contests only: a real-money setting is never offered to hosts', async () => {
+  const paper = await makeApp({ env: N_ENV, fetch: (await nectar()).fetchImpl });
+  const p = (await paper.call('GET', '/v1/venues')).body.venues.find((v: { id: string }) => v.id === 'nectarfi');
+  expect([p.status, p.funds]).toEqual(['ready', 'paper']);
+  const real = await makeApp({ env: { ...N_ENV, VENUE_NECTARFI_FUNDS: 'real' }, fetch: (await nectar()).fetchImpl });
+  const r = (await real.call('GET', '/v1/venues')).body.venues.find((v: { id: string }) => v.id === 'nectarfi');
+  expect([r.status, r.funds]).toEqual(['awaiting', 'real']);
+  expect(r.note).toMatch(/paper contests only/);
+  const mk = await real.call('POST', '/v1/rooms', {
+    name: 'Real',
+    play: 'canvas',
+    size: 2,
+    drum: { venue: 'nectarfi' },
+  });
+  expect([mk.status, mk.body.error.code]).toEqual([409, 'venue_not_ready']);
 });

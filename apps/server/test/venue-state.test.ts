@@ -1,6 +1,6 @@
 // The venue's state under load: parallel pushes into one room on one server, the same on two servers sharing a database,
 // a versioned write that refuses a stale version, and replay nonces that outlive the process that saw them.
-import type { Room } from '@earnduel/contract';
+import type { Pass, Room } from '@earnduel/contract';
 import { afterEach, expect, test } from 'vitest';
 import { connectPglite, type Database } from '../src/db/client';
 import { createStore, StaleWriteError } from '../src/db/store';
@@ -257,4 +257,18 @@ test('live P&L ranks the board during the round, moved by fills and marks betwee
   /* the next bell: live again */
   await v.setTrading(room, 'open', 'bell');
   expect((await v.board(room))!.scoring).toBe('live');
+});
+
+test('a real-money NectarFi room (made before the setting changed) gets no frame and no launch token', async () => {
+  const r = await rig();
+  const room = { ...r.room, drum: { venue: 'nectarfi', roundMin: 10 } } as unknown as Room;
+  const v = venueService(
+    { NODE_ENV: 'test', VENUE_NECTARFI_URL: 'https://n.test', VENUE_NECTARFI_FUNDS: 'real' },
+    (async () => ({ status: 200, json: async () => ({}) })) as unknown as typeof fetch,
+    r.store,
+  );
+  const pass = { id: 'ps_1', seat: 'C-02', name: 'Tunde' } as unknown as Pass;
+  const view = await v.forPass(room, pass, 'https://app.test');
+  expect([view?.frame, view?.url]).toEqual([false, null]);
+  await expect(v.launchFor(room, pass, await launchService())).rejects.toMatchObject({ code: 'paper_only' });
 });
