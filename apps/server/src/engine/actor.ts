@@ -33,6 +33,7 @@ import {
 import { createPaper, DEFAULT_SYMBOLS, type Op, type Paper, type PaperEvent, type Snapshot } from '@earnduel/paper';
 import type { Store } from '../db/store';
 import type { FeedItem, MarketFeed } from '../integrations/phoenix';
+import type { Exposure, TapeItem, VenueMoment } from '../integrations/venue-fold';
 import { fail, isApiError } from '../lib/errors';
 import type { RoomService } from '../services/rooms';
 import { clockOf, liveHeat, liveRound } from './clock';
@@ -74,9 +75,26 @@ export interface VenueRow {
   net: number;
   open: number;
   fills: number;
+  /** its score is held (the venue's books and our fold disagree): flagged, still in the show */
   held: boolean;
   /** a partner's seat put out (the 15% drawdown): last on the board, shown as locked */
   out?: boolean;
+  equity?: number;
+  /** the fall from its peak equity, in per cent */
+  drawdownPct?: number;
+  /** what it holds now */
+  exposure?: Exposure[];
+}
+/** a venue room's board as the actor reads it: the ranked rows and the room's latest fills */
+export interface VenueBoardOut {
+  rows: VenueRow[];
+  tape: TapeItem[];
+}
+/** what the room's actor asks of the venue: the trading window at the bell, and the round's end */
+export interface VenueControl {
+  trading(room: Room, state: 'open' | 'locked', reason: string): Promise<unknown>;
+  /** flatten every seat while trading is open, pull the venue's last events, then lock */
+  settle(room: Room): Promise<unknown>;
 }
 export interface ActorDeps {
   rooms: RoomService;
@@ -86,7 +104,8 @@ export interface ActorDeps {
   log: Log;
   actions: HostActions;
   /** a venue room's board, ranked (M1's venue service) */
-  venueBoard?: (room: Room) => Promise<VenueRow[] | null>;
+  venueBoard?: (room: Room) => Promise<VenueBoardOut | null>;
+  venue?: VenueControl;
   symbols?: string[];
 }
 
@@ -111,6 +130,10 @@ const STANDINGS_MS = 1000;
 const CLOCK_MS = 5000;
 const SNAPSHOT_MS = 2000;
 const BOARD_MS = 2000;
+/** after a venue's events land, the board is read again this soon (bursts coalesce into one read) */
+const BOARD_SOON_MS = 300;
+/** the venue's drawdown limit (PAPER_HOUSE.ddLock), in per cent */
+const VENUE_LOCK_PCT = Math.round(PAPER_HOUSE.ddLock * 100);
 const OVER = ['ended', 'closed'];
 
 const WAITING_ACCOUNT = (seat: string, start: number, state: 'waiting' | 'closed', why: string): AccountState => ({
@@ -160,7 +183,12 @@ export class RoomActor {
   private saving: Promise<void> | null = null;
   private ending = false;
   private board: VenueRow[] = [];
+  private tape: TapeItem[] = [];
   private lastBoardAt = 0;
+  private boardSoon = false;
+  private boardBusy = false;
+  /* the board's rank moves: each seat's rank, the rank before its last move, and when it moved */
+  private ranks = new Map<string, { rank: number; prev: number; at: number }>();
   private stopped = false;
   /** M5 · the auto-director: what goes on air */
   readonly director: Director;
@@ -367,6 +395,7 @@ export class RoomActor {
   /** the trading floor for the programme's data cards: every open trade of the heat on the first market, the latest fills
    *  and each trader's risk. Goes out only as a `floor` cue (host and stage channel, AGENTS.md rule 2). */
   private floorOf(now = this.d.clock()): FloorOut | null {
+    if (!this.engine && this.room.play === 'canvas') return this.venueFloor();
     const E = this.engine;
     const heat = liveHeat(this.room);
     const sym = this.symbols[0];
@@ -458,10 +487,18 @@ export class RoomActor {
         locked: r.locked,
         onAir: r.seat === this.director.state.onAir,
       }));
-      return { heat: this.engine.tag, rows, final: this.engine.bout === 'done', at: now };
+      return {
+        heat: this.engine.tag,
+        rows: this.moved(this.engine.tag, rows, now),
+        final: this.engine.bout === 'done',
+        at: now,
+      };
     }
     if (this.room.play === 'canvas' && this.board.length) {
       const heat = liveHeat(this.room);
+      const left = (code: string) =>
+        ['out', 'left'].includes(this.room.seats.find((s) => s.code === code)?.state ?? '');
+      /* the venue's rank (realised after fees; a seat put out is last). A held score is flagged, never eliminated. */
       const rows: StandingRow[] = this.board
         .filter((r) => r.seat)
         .map((r, i) => ({
@@ -471,13 +508,134 @@ export class RoomActor {
           net: r.net,
           open: r.open,
           fills: r.fills,
-          out: r.held || !!r.out,
-          locked: r.held || !!r.out,
+          out: !!r.out || left(r.seat!),
+          locked: !!r.out,
           onAir: r.seat === this.director.state.onAir,
+          ...(r.held ? { held: true } : {}),
         }));
-      return { heat: heat?.id ?? null, rows, final: this.over, at: now };
+      return { heat: heat?.id ?? null, rows: this.moved(heat?.id ?? null, rows, now), final: this.over, at: now };
     }
     return { heat: null, rows: [], final: false, at: now };
+  }
+  /** the rank moves: a row that changed place in the last 5 s carries where it was and when it moved, so the board can
+   *  slide it there (a new heat starts with no moves) */
+  private ranksHeat: string | null = null;
+  private moved(heat: string | null, rows: StandingRow[], now: number): StandingRow[] {
+    if (heat !== this.ranksHeat) {
+      this.ranks.clear();
+      this.ranksHeat = heat;
+    }
+    return rows.map((r) => {
+      const m = this.ranks.get(r.seat);
+      if (!m) this.ranks.set(r.seat, { rank: r.rank, prev: r.rank, at: 0 });
+      else if (m.rank !== r.rank) this.ranks.set(r.seat, { rank: r.rank, prev: m.rank, at: now });
+      const k = this.ranks.get(r.seat)!;
+      return k.at && now - k.at < 5_000 ? { ...r, prev: k.prev, movedAt: k.at } : r;
+    });
+  }
+
+  /* ---------------- a venue room ---------------- */
+  /** a batch of the venue's events landed: the director hears its moments, and the board is read again soon (a burst
+   *  of events is one read; nothing here waits on the database) */
+  venueActivity(moments: VenueMoment[]) {
+    if (this.stopped || this.room.play !== 'canvas') return;
+    for (const m of moments.slice(0, 50)) {
+      try {
+        this.director.venue(m);
+      } catch (e) {
+        this.d.log.warn({ err: String(e), room: this.room.id }, 'venue moment');
+      }
+    }
+    this.boardSoon = true;
+  }
+  private readBoard(now: number) {
+    if (this.room.play !== 'canvas' || !this.d.venueBoard || this.over || this.boardBusy) return;
+    const due = now - this.lastBoardAt >= (this.boardSoon ? BOARD_SOON_MS : BOARD_MS);
+    if (!due) return;
+    this.lastBoardAt = now;
+    this.boardSoon = false;
+    this.boardBusy = true;
+    void this.d
+      .venueBoard(this.room)
+      .then((b) => {
+        if (b) {
+          this.board = b.rows;
+          this.tape = b.tape;
+        }
+      })
+      .catch((e) => this.d.log.warn({ err: String(e), room: this.room.id }, 'venue board'))
+      .finally(() => (this.boardBusy = false));
+  }
+  private venueTrading(state: 'open' | 'locked', reason: string) {
+    if (this.room.play !== 'canvas' || !this.d.venue) return;
+    void this.d.venue
+      .trading(this.room, state, reason)
+      .catch((e) => this.d.log.warn({ err: String(e), room: this.room.id, state }, 'venue trading'));
+  }
+  /** the trading floor of a venue room, from its board: each seat's positions (several markets), the room's latest
+   *  fills, each seat's drawdown against the venue's limit. No candles: the battle card does not air for a venue. */
+  private venueFloor(): FloorOut | null {
+    const heat = liveHeat(this.room);
+    if (!heat) return null;
+    const inHeat = new Set(heat.seats);
+    const rows = this.board.filter((r) => r.seat && inHeat.has(r.seat));
+    if (!rows.length) return null;
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+    const entries = rows
+      .flatMap((r) =>
+        (r.exposure ?? []).map((x) => ({
+          seat: r.seat!,
+          name: this.seatName(r.seat!),
+          side: x.side,
+          entry: x.entry,
+          lev: x.lev ?? 1,
+          value: r2(Math.abs(x.qty * x.mark)),
+          pnl: r2(x.upnl),
+          sym: x.market,
+          qty: x.qty,
+          mark: x.mark,
+        })),
+      )
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 12);
+    const tape = this.tape
+      .filter((t) => t.seat && inHeat.has(t.seat))
+      .slice(0, 8)
+      .map((t) => ({
+        seat: t.seat!,
+        name: this.seatName(t.seat!),
+        side: ((t.side === 'long') === (t.action === 'open' || t.action === 'add') ? 'buy' : 'sell') as 'buy' | 'sell',
+        qty: t.qty,
+        px: t.price,
+        realized: t.realized,
+        at: t.at,
+        sym: t.market,
+        pos: t.side,
+        action: t.action,
+        trigger: t.trigger,
+      }));
+    /* the market most of the money is in names the card; its latest price is the mid */
+    const bySym = new Map<string, number>();
+    for (const e of entries) bySym.set(e.sym, (bySym.get(e.sym) ?? 0) + e.value);
+    const sym = [...bySym.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? tape[0]?.sym ?? '';
+    const mid = entries.find((e) => e.sym === sym)?.mark ?? tape.find((t) => t.sym === sym)?.px ?? 0;
+    return {
+      sym,
+      mid,
+      candles: [],
+      entries,
+      tape,
+      risk: rows
+        .map((r) => ({
+          seat: r.seat!,
+          name: this.seatName(r.seat!),
+          drawdownPct: r.drawdownPct ?? 0,
+          lockPct: VENUE_LOCK_PCT,
+          locked: !!r.out,
+        }))
+        .sort((a, b) => b.drawdownPct - a.drawdownPct)
+        .slice(0, 8),
+    };
   }
   /** a seat's own account; a seat not trading in this round gets its waiting (or finished) state */
   account(seat: string, now = this.d.clock()): AccountState | null {
@@ -565,6 +723,12 @@ export class RoomActor {
     this.sync();
     for (const [type, data] of events) this.announce(type, data);
     this.director.roomChanged(room, events);
+    /* a venue room's trading follows the round: open at the bell (and on a resume), locked while it is paused */
+    for (const [type, data] of events)
+      if (type === 'room.bell' || type === 'heat.bell' || type === 'round.start')
+        this.venueTrading('open', data.resumed ? 'the round resumed' : 'the bell');
+      else if (type === 'round.hold') this.venueTrading('locked', 'the round is paused');
+      else if (type === 'round.end') this.venueTrading('locked', 'the round ended');
     if (changedPlay) for (const c of this.conns) c.send(this.hello(c));
     /* a revoked pass's desk closes */
     for (const c of this.conns)
@@ -782,15 +946,7 @@ export class RoomActor {
     }
     if (this.engine && (this.snapDirty || this.engine.bout === 'live') && now - this.lastSnapAt >= SNAPSHOT_MS)
       void this.saveSnapshot().catch((e) => this.d.log.error({ err: e, room: this.room.id }, 'engine snapshot'));
-    if (this.room.play === 'canvas' && this.d.venueBoard && now - this.lastBoardAt >= BOARD_MS && !this.over) {
-      this.lastBoardAt = now;
-      void this.d
-        .venueBoard(this.room)
-        .then((rows) => {
-          if (rows) this.board = rows;
-        })
-        .catch((e) => this.d.log.warn({ err: String(e), room: this.room.id }, 'venue board'));
-    }
+    this.readBoard(now);
   }
 
   /** the bell's countdown or a break ran out: the next bell rings on its own (V7: the wall countdown is the truth) */
@@ -834,8 +990,20 @@ export class RoomActor {
       }
       await this.journal?.flushed();
       await this.saveSnapshot(true);
-    } else if (this.room.play === 'canvas')
-      rows = this.board.filter((x) => x.seat).map((x) => ({ seat: x.seat!, net: x.net, locked: x.held }));
+    } else if (this.room.play === 'canvas') {
+      /* a venue room: flatten at the venue while trading is still open, take its last events, lock; then the board is
+         read fresh. A seat put out is locked; a held score is still in the round. */
+      if (this.d.venue)
+        await this.d.venue
+          .settle(this.room)
+          .catch((e) => this.d.log.warn({ err: String(e), room: this.room.id }, 'venue settle'));
+      const b = this.d.venueBoard ? await this.d.venueBoard(this.room).catch(() => null) : null;
+      if (b) {
+        this.board = b.rows;
+        this.tape = b.tape;
+      }
+      rows = this.board.filter((x) => x.seat).map((x) => ({ seat: x.seat!, net: x.net, locked: !!x.out }));
+    }
     return rows;
   }
 

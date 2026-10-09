@@ -76,7 +76,13 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   const mailer = o.mail ?? mailService(env);
   const launch = await launchService(env.EARNDUEL_SIGNING_KEYS, clock);
   /* the same key signs launch tokens, the client assertion at a venue's token step, and our signed calls to a partner venue */
-  const venues = venueService(env, o.fetch ?? globalThis.fetch, store, clock, { signer: launch.signer, launch });
+  /* a venue's events reach the room's actor (the director's cues, a quicker board) once the hub is up */
+  let hubRef: Hub | null = null;
+  const venues = venueService(env, o.fetch ?? globalThis.fetch, store, clock, {
+    signer: launch.signer,
+    launch,
+    onActivity: (roomId, moments) => hubRef?.running(roomId)?.venueActivity(moments),
+  });
   const jobs = o.jobs ?? inlineQueue(app.log);
 
   /* ---------------- plumbing ---------------- */
@@ -640,7 +646,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         .catch(() => [])) ?? [];
     const closed = await rooms.close(id, why, rows);
     try {
-      if (venues.of(closed)) await venues.close(closed);
+      if (venues.of(closed)) await venues.close(closed, rooms);
     } catch {
       /* the venue is down: the room is closed regardless */
     }
@@ -680,16 +686,29 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     async venueBoard(room) {
       const bd = await venues.board(room);
       return bd
-        ? bd.rows.map((r) => ({
-            ...(r.seat ? { seat: r.seat } : {}),
-            net: r.net,
-            open: r.open,
-            fills: r.fills,
-            held: r.held,
-          }))
+        ? {
+            rows: bd.rows.map((r) => ({
+              ...(r.seat ? { seat: r.seat } : {}),
+              ...(r.handle ? { handle: r.handle } : {}),
+              net: r.net,
+              open: r.open,
+              fills: r.fills,
+              held: r.held,
+              out: r.out,
+              equity: r.equity,
+              drawdownPct: r.drawdownPct,
+              exposure: r.exposure,
+            })),
+            tape: bd.tape,
+          }
         : null;
     },
+    venue: {
+      trading: (room, state, reason) => venues.setTrading(room, state, reason),
+      settle: (room) => venues.settle(rooms, room),
+    },
   });
+  hubRef = hub;
   await registerLive(app, {
     caps,
     rooms,

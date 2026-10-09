@@ -60,6 +60,9 @@ async function rig(env: Record<string, string> = {}) {
     H: mk.body.hostToken as string,
     mk,
     clock,
+    advance: (ms: number) => {
+      t += ms;
+    },
     tick: (n = 1) => {
       for (let i = 0; i < n; i++) {
         t += 500;
@@ -160,6 +163,80 @@ test('trading windows: the venue refuses outside one, fills inside one reach the
     (e: { type: string }) => e.type,
   );
   expect(ev, 'verified fills are in the room ledger').toContain('venue.fill');
+});
+
+test('B2 · the bell opens trading at the venue and the round’s end flattens, settles and locks it; the result is the board', async () => {
+  const r = await rig();
+  const a = await guest(r, 'Ada'),
+    b = await guest(r, 'Ben');
+  const acc = { Ada: await link(r.call, a.token), Ben: await link(r.call, b.token) };
+  for (const g of [a, b]) await r.call('POST', `/v1/invites/${g.token}/ready`, {});
+  const u = `/v1/rooms/${r.room.id}`;
+  await r.call('POST', `${u}/doors`, {}, r.H);
+  await r.call('POST', `${u}/admit-all`, {}, r.H);
+  const rang = await r.call('POST', `${u}/ring`, {}, r.H);
+  expect(rang.status, JSON.stringify(rang.body)).toBe(200);
+  const wait = () => new Promise((res) => setTimeout(res, 30));
+  for (let i = 0; i < 20 && r.venue.contests.get(r.room.id)?.trading.state !== 'open'; i++) await wait();
+  expect(r.venue.contests.get(r.room.id).trading.state, 'the bell opened trading by itself').toBe('open');
+
+  r.tick(2);
+  expect(
+    r.venue.order(session(acc.Ada.url), { market: 'SOL-PERP', side: 'buy', type: 'market', qty: 20, lev: 5 }).status,
+  ).toBe(200);
+  expect(
+    r.venue.order(session(acc.Ben.url), { market: 'BTC-PERP', side: 'sell', type: 'market', qty: 0.1, lev: 3 }).status,
+  ).toBe(200);
+  r.tick(4);
+  await r.venue.deliver();
+  await r.venue.deliver();
+  const actor = r.app.hub.running(r.room.id)!;
+  r.app.hub.tick(r.clock());
+  for (let i = 0; i < 20 && !actor.standings().rows.length; i++) await wait();
+  const live = actor.standings();
+  expect(live.rows.map((x) => x.seat).sort()).toEqual(['C-02', 'C-03']);
+  expect(live.rows.every((x) => !x.held && !x.out)).toBe(true);
+  /* a seat's account (its equity, its positions) never rides the public standings (AGENTS.md rule 2) */
+  expect(JSON.stringify(live)).not.toMatch(/"equity"|"exposure"|"positions"/);
+
+  /* the programme's floor (cues channel only): who is long, who is short, on which market, and the tape */
+  const floor = (actor as unknown as { floorOf(): any }).floorOf();
+  expect(floor.entries.map((e: { name: string; side: string; sym: string }) => [e.name, e.side, e.sym]).sort()).toEqual(
+    [
+      ['Ada', 'long', 'SOL'],
+      ['Ben', 'short', 'BTC'],
+    ],
+  );
+  expect(
+    floor.tape
+      .map((t: { name: string; pos: string; action: string; side: string }) => [t.name, t.pos, t.action, t.side])
+      .sort(),
+  ).toEqual([
+    ['Ada', 'long', 'open', 'buy'],
+    ['Ben', 'short', 'open', 'sell'],
+  ]);
+  expect(floor.risk).toHaveLength(2);
+  expect(floor.candles, 'no candles for a venue: the battle card does not air').toEqual([]);
+
+  /* the round runs out: the actor settles the venue before it scores the round */
+  r.advance(10 * 60_000 + 1_000);
+  r.app.hub.tick(r.clock());
+  let room = (await r.call('GET', `${u}`, undefined, r.H)).body.room;
+  for (let i = 0; i < 40 && !room.heats[0].rounds[0].result; i++) {
+    await wait();
+    room = (await r.call('GET', `${u}`, undefined, r.H)).body.room;
+  }
+  expect(r.venue.contests.get(r.room.id).trading.state, 'locked at the round’s end').toBe('locked');
+  const bd = (await r.call('GET', `${u}/venue`, undefined, r.H)).body.board;
+  expect(
+    bd.rows.every((x: { positions: unknown[]; held: boolean }) => x.positions.length === 0 && !x.held),
+    JSON.stringify(bd.rows),
+  ).toBe(true);
+  expect(bd.tape.filter((t: { action: string }) => t.action === 'close')).toHaveLength(2);
+  const result = room.heats[0].rounds[0].result as Array<{ seat: string; net: number }>;
+  expect(result.map((x) => [x.seat, x.net])).toEqual(
+    bd.rows.map((x: { seat: string; net: number }) => [x.seat, x.net]),
+  );
 });
 
 test('events are applied once and in order: a replay changes nothing; a dropped event is pulled from the venue', async () => {
@@ -558,6 +635,191 @@ test('NectarFi: its events are checked against its published keys; replays, chan
   expect(n.state.refused).toEqual([]);
   const board = (await call('GET', `/v1/rooms/${room.id}/venue`, undefined, H)).body.board;
   expect(board.rows[0]).toMatchObject({ seat: 'C-02', out: true });
+});
+
+/** a NectarFi room with one linked seat (Tunde, C-02, account nacc_1) and a signed poster for its events */
+async function nectarRoom() {
+  const n = await nectar();
+  const { call, app } = await makeApp({ env: N_ENV, fetch: n.fetchImpl });
+  n.state.ours = (await call('GET', '/v1/launch/jwks.json')).body.keys;
+  const mk = await call('POST', '/v1/rooms', { name: 'N Night', play: 'canvas', size: 2, drum: { venue: 'nectarfi' } });
+  const room = mk.body.room,
+    H = mk.body.hostToken as string;
+  const inv = (await call('POST', `/v1/rooms/${room.id}/invites`, { name: 'Tunde' }, H)).body.pass;
+  await call('POST', `/v1/invites/${inv.token}/accept`);
+  await call('POST', `/v1/invites/${inv.token}/join`);
+  const au = new URL((await call('POST', `/v1/invites/${inv.token}/venue/link/start`, {})).body.url);
+  n.state.challenge = au.searchParams.get('code_challenge')!;
+  await call('POST', '/v1/venues/nectarfi/link', { code: 'c0de', state: au.searchParams.get('state') });
+  let seq = 0;
+  /** one VCP 1.0 event, exactly as NectarFi's arena builds it, signed and pushed */
+  const push = async (type: string, data: object, ts = Date.now()) => {
+    const body = JSON.stringify({
+      id: 'evt_' + (seq + 1),
+      type,
+      account: 'nacc_1',
+      contest: room.id,
+      seat: 'C-02',
+      handle: 'Tunde',
+      seq: ++seq,
+      ts,
+      data,
+    });
+    const r = await app.inject({
+      method: 'POST',
+      url: '/v1/venues/nectarfi/events',
+      payload: body,
+      headers: n.sign(body),
+    });
+    expect(r.statusCode, r.body).toBe(202);
+    return r.json();
+  };
+  const board = async () => (await call('GET', `/v1/rooms/${room.id}/venue`, undefined, H)).body.board;
+  return { n, call, app, room, H, push, board };
+}
+
+test('B1 · NectarFi: the end-of-show flatten and a stop after the lock count; a player’s open while locked does not', async () => {
+  const x = await nectarRoom();
+  await x.push('account.funded', { start: 5000, currency: 'USD', kind: 'paper', player: 'player_anon_1' });
+  expect((await x.call('POST', `/v1/rooms/${x.room.id}/venue/trading`, { state: 'open' }, x.H)).status).toBe(200);
+  /* inside the window: a long on SOL and a short on BTC (fills name the trade direction, buy and sell) */
+  await x.push('order.placed', {
+    order: 'ord_1',
+    market: 'SOL',
+    side: 'buy',
+    type: 'market',
+    qty: 2.5,
+    price: null,
+    lev: 5,
+  });
+  await x.push('order.filled', {
+    fill: 'fil_1',
+    order: 'ord_1',
+    market: 'SOL',
+    side: 'buy',
+    qty: 2.5,
+    price: 182.4,
+    fee: 0.25,
+    effect: 'open',
+    realized: 0,
+    balance: 4908,
+  });
+  await x.push('order.placed', {
+    order: 'ord_2',
+    market: 'BTC',
+    side: 'sell',
+    type: 'market',
+    qty: 0.01,
+    price: null,
+    lev: 3,
+  });
+  await x.push('order.filled', {
+    fill: 'fil_2',
+    order: 'ord_2',
+    market: 'BTC',
+    side: 'sell',
+    qty: 0.01,
+    price: 60000,
+    fee: 0.3,
+    effect: 'open',
+    realized: 0,
+    balance: 4708,
+  });
+  let b = await x.board();
+  expect(
+    b.rows[0].exposure.map((e: { market: string; side: string; lev: number }) => [e.market, e.side, e.lev]),
+  ).toEqual([
+    ['SOL', 'long', 5],
+    ['BTC', 'short', 3],
+  ]);
+  expect(b.tape.map((t: { action: string; side: string }) => t.action + ' ' + t.side)).toEqual([
+    'open short',
+    'open long',
+  ]);
+
+  /* the host locks: an open now is refused; the venue's stop on the BTC short still counts */
+  await x.call('POST', `/v1/rooms/${x.room.id}/venue/trading`, { state: 'locked' }, x.H);
+  const later = Date.now() + 5_000;
+  await x.push(
+    'order.filled',
+    {
+      fill: 'fil_3',
+      order: 'ord_3',
+      market: 'ETH',
+      side: 'buy',
+      qty: 1,
+      price: 3000,
+      fee: 0.3,
+      effect: 'open',
+      realized: 0,
+      balance: 4400,
+    },
+    later,
+  );
+  await x.push(
+    'order.filled',
+    {
+      fill: 'fil_4',
+      order: 'ord_4',
+      market: 'BTC',
+      side: 'buy',
+      qty: 0.01,
+      price: 62000,
+      fee: 0.31,
+      effect: 'close',
+      realized: -20,
+      balance: 4788,
+    },
+    later,
+  );
+  await x.push(
+    'position.closed',
+    { market: 'BTC', side: 'short', qty: 0.01, entry: 60000, exit: 62000, realized: -20, at: later, trigger: 'stop' },
+    later,
+  );
+
+  /* the show ends: NectarFi closes the contest and flattens; its fills come after our window, and count */
+  await x.call('POST', `/v1/rooms/${x.room.id}/doors`, {}, x.H);
+  await x.call('POST', `/v1/rooms/${x.room.id}/close`, {}, x.H);
+  expect(x.n.got.some((g) => g.path.endsWith(`/contests/${x.room.id}/close`))).toBe(true);
+  const after = Date.now() + 10_000;
+  await x.push(
+    'order.filled',
+    {
+      fill: 'fil_5',
+      order: 'ord_5',
+      market: 'SOL',
+      side: 'sell',
+      qty: 2.5,
+      price: 186.4,
+      fee: 0.25,
+      effect: 'close',
+      realized: 10,
+      balance: 5254,
+    },
+    after,
+  );
+  await x.push(
+    'position.closed',
+    { market: 'SOL', side: 'long', qty: 2.5, entry: 182.4, exit: 186.4, realized: 10, at: after, trigger: 'flatten' },
+    after,
+  );
+  await x.push(
+    'balance.snapshot',
+    { start: 5000, equity: 4988.89, balance: 4988.89, unrealized: 0, margin: 0, realized: -10, fees: 1.11 },
+    after,
+  );
+  await x.push('position.snapshot', { positions: [] }, after);
+  b = await x.board();
+  const row = b.rows[0];
+  expect(b.trading.state).toBe('closed');
+  expect([row.fills, b.counts.outside, b.counts.late]).toEqual([4, 1, 2]);
+  expect(row.held, 'our fold agrees with the venue: nobody is held at the end').toBe(false);
+  expect(row.net).toBe(-11.11);
+  expect(row.exposure).toEqual([]);
+  expect(b.tape.slice(0, 2).map((t: { trigger: string | null; market: string }) => t.market + ' ' + t.trigger)).toEqual(
+    ['SOL flatten', 'BTC stop'],
+  );
 });
 
 test('a launch token verifies against the published keys, for its audience only, and expires; keys rotate', async () => {
