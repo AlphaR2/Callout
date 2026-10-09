@@ -114,6 +114,10 @@ const schema = z
     /** Paper's prices. phoenix: Phoenix's live book (rehearsal prices only before the bell, while Phoenix can't be
      *  reached) · hyperliquid: Hyperliquid's live book, same rule · rehearsal: rehearsal prices throughout (local runs, demos, the simulation). Default: phoenix, except
      *  in tests (rehearsal). */
+    /** How long a Paper market may go without a book update before trading on it pauses, in ms (default 15000). A quiet market
+     *  on a slow venue can go longer than that between updates (Phoenix was seen going 17 s): raise it, knowing a fill then
+     *  reads a book up to that old. The independent price check still pauses a market whose book has drifted. */
+    ED_PAPER_STALE_MS: z.coerce.number().int().min(5000).max(300000).optional(),
     ED_PAPER_FEED: z.enum(['phoenix', 'hyperliquid', 'rehearsal']).optional(),
     /** Jupiter's price API key for the independent price check (keyless works at a low rate). */
     JUPITER_API_KEY: z.string().optional(),
@@ -138,6 +142,8 @@ const schema = z
       .enum(['0', '1', 'true', 'false'])
       .optional()
       .transform((v) => v === undefined || v === '1' || v === 'true'),
+    /** delete a show's Cloudflare Stream live input when its broadcast stops (off by default: see cloudflare-stream.ts) */
+    CF_STREAM_DELETE_INPUT: flag,
     ED_BROADCAST_START: z.enum(['doors', 'bell']).default('doors'),
     /** how long the broadcast runs after the show ends, so the result and the champion air (seconds) */
     ED_BROADCAST_TAIL_SEC: z.coerce.number().int().min(0).max(600).default(30),

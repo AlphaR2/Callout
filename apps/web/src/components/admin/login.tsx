@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Mark } from '@/components/ui/misc';
-import { api, data, ApiFailure } from '@/lib/api';
+import { ApiFailure } from '@/lib/api';
+import { adminFetch } from '@/lib/admin-api';
 import { adminSession } from '@/lib/admin-session';
 
 export function AdminLogin() {
@@ -20,7 +21,8 @@ export function AdminLogin() {
     setBusy(true);
     setError(null);
     try {
-      adminSession.set(await data(api.adminLogin({ body: { email, passcode } }), 200));
+      /* the proxy puts the token in an httpOnly cookie and tells us only when the session ends */
+      adminSession.set((await adminFetch<{ exp: number }>('login', { method: 'POST', body: { email, passcode } })).exp);
       setPasscode('');
     } catch (err) {
       setError(err instanceof ApiFailure ? err.message : 'Could not sign in.');

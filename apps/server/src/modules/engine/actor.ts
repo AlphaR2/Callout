@@ -30,7 +30,15 @@ import {
   type BookState,
   type StandingsState,
 } from '@earnduel/contract';
-import { createPaper, DEFAULT_SYMBOLS, type Op, type Paper, type PaperEvent, type Snapshot } from '@earnduel/paper';
+import {
+  createPaper,
+  DEFAULT_SYMBOLS,
+  type Op,
+  type Paper,
+  type PaperConfig,
+  type PaperEvent,
+  type Snapshot,
+} from '@earnduel/paper';
 import type { Store } from '../../db/store';
 import type { FeedItem, MarketFeed } from '../feeds/phoenix';
 import type { Exposure, TapeItem, VenueMoment } from '../venues/fold';
@@ -111,6 +119,8 @@ export interface ActorDeps {
   venueBoard?: (room: Room) => Promise<VenueBoardOut | null>;
   venue?: VenueControl;
   symbols?: string[];
+  /** the paper engine's settings that differ from its defaults (for example how long a market may go without a book update) */
+  paper?: Partial<Pick<PaperConfig, 'staleMs'>>;
 }
 
 type Audience = { to: 'all' } | { to: 'host' } | { to: 'seat'; seat: string };
@@ -241,7 +251,7 @@ export class RoomActor {
     let engine: Paper | null = null;
     let head: { n: number; hash: string } | null = null;
     if (room.play === 'paper') {
-      engine = createPaper({ now: d.clock });
+      engine = createPaper({ now: d.clock, ...d.paper });
       const snap = await d.store.getDoc<Snapshot>(room.id, 'engine');
       if (snap) engine.restore(snap);
       for (const row of await d.store.opsAfter(room.id, snap?.opN ?? 0)) engine.apply(row.doc as Op);
@@ -748,7 +758,7 @@ export class RoomActor {
     this.room = room;
     // Format edits are allowed only before the bell, when there are no accounts or engine ops to carry over.
     if (changedPlay) {
-      this.configureEngine(room.play === 'paper' ? createPaper({ now: this.d.clock }) : null);
+      this.configureEngine(room.play === 'paper' ? createPaper({ now: this.d.clock, ...this.d.paper }) : null);
       this.buffer = [];
     }
     this.push('room', { room }, { to: 'all' }, { room: this.d.rooms.view(room, 'viewer') });

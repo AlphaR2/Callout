@@ -20,6 +20,8 @@ export interface StreamSettings {
   CF_STREAM_CUSTOMER_CODE?: string | undefined;
   /** low-latency HLS (needs the live recording on, so a stored-minutes cost); default on */
   CF_STREAM_LOW_LATENCY?: boolean | undefined;
+  /** delete a show's live input when its broadcast stops (default off: see deleteInput) */
+  CF_STREAM_DELETE_INPUT?: boolean | undefined;
   /** the Cloudflare account id the R2 bucket is in: the same account usually holds Stream */
   R2_ACCOUNT_ID?: string | undefined;
 }
@@ -39,6 +41,7 @@ export function cloudflareStream(env: StreamSettings, fetchImpl: typeof fetch = 
   const code = (env.CF_STREAM_CUSTOMER_CODE ?? '').replace(/^customer-/, '').replace(/\.cloudflarestream\.com.*$/, '');
   const ready = !!(account && env.CF_STREAM_API_TOKEN && code);
   const lowLatency = env.CF_STREAM_LOW_LATENCY !== false;
+  const deleteAfter = env.CF_STREAM_DELETE_INPUT === true;
 
   async function api<T>(method: string, path: string, body?: object): Promise<T> {
     const r = await fetchImpl(`${API}/accounts/${account}/stream${path}`, {
@@ -65,6 +68,7 @@ export function cloudflareStream(env: StreamSettings, fetchImpl: typeof fetch = 
   return {
     ready,
     lowLatency,
+    deleteAfter,
     playback,
 
     /** A live input for one show. The recording is on only when low-latency HLS needs it (Stream's rule), and goes after 30 days. */
@@ -82,6 +86,16 @@ export function cloudflareStream(env: StreamSettings, fetchImpl: typeof fetch = 
       if (!r.rtmps?.url || !r.rtmps.streamKey)
         throw new ApiError(502, 'stream_error', 'Cloudflare Stream did not return an ingest address');
       return { uid: r.uid, rtmp: r.rtmps.url.replace(/\/?$/, '/') + r.rtmps.streamKey, hls: playback(r.uid) };
+    },
+
+    /** Delete a show's live input once its broadcast has stopped (each show makes one, and they pile up in the account).
+     *  Cloudflare keeps a live recording as a video of its own, but whether deleting the input also removes it was not verified
+     *  on 9 Oct 2026, so this is opt-in (CF_STREAM_DELETE_INPUT=1): check with a test show before turning it on. */
+    async deleteInput(uid: string): Promise<void> {
+      await withRetry(() => api<unknown>('DELETE', `/live_inputs/${encodeURIComponent(uid)}`), {
+        tries: 2,
+        baseMs: 800,
+      });
     },
 
     /** a cheap read for the provider probes: the token and the account work */

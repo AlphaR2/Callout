@@ -1,22 +1,19 @@
 'use client';
-// The admin area's session on this browser: the token lives in sessionStorage (it goes when the tab closes, 12 h at most)
-// and is sent as a bearer header; nothing else about the operator is kept here. Every call goes through the typed client.
+// Whether this browser tab is signed in to the admin area, and until when. The token itself is NOT here: the admin proxy
+// (app/api/admin) keeps it in an httpOnly cookie that scripts cannot read. This is only "signed in until <time>" in the
+// tab's session storage, so the page knows whether to show the sign-in form; the server and the cookie decide the rest.
 import { useSyncExternalStore } from 'react';
 
 const KEY = 'earnduel.admin';
-interface Session {
-  token: string;
-  exp: number;
-}
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-/** the stored session as text (a stable value for useSyncExternalStore), or null when there is none or it has expired */
+/** the session end as text (a stable value for useSyncExternalStore), or null when signed out or expired */
 function read(): string | null {
   try {
     const raw = sessionStorage.getItem(KEY);
     if (!raw) return null;
-    if ((JSON.parse(raw) as Session).exp <= Date.now()) {
+    if (Number(raw) <= Date.now()) {
       sessionStorage.removeItem(KEY);
       return null;
     }
@@ -27,9 +24,10 @@ function read(): string | null {
 }
 
 export const adminSession = {
-  set(s: Session) {
+  /** signed in until `exp` (ms) */
+  set(exp: number) {
     try {
-      sessionStorage.setItem(KEY, JSON.stringify(s));
+      sessionStorage.setItem(KEY, String(exp));
     } catch {
       /* blocked: the session lasts until the page is reloaded */
     }
@@ -45,14 +43,15 @@ export const adminSession = {
   },
 };
 
-export function useAdminToken(): string | null {
-  const raw = useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb);
-      return () => void listeners.delete(cb);
-    },
-    read,
-    () => null,
+export function useAdminSignedIn(): boolean {
+  return (
+    useSyncExternalStore(
+      (cb) => {
+        listeners.add(cb);
+        return () => void listeners.delete(cb);
+      },
+      read,
+      () => null,
+    ) != null
   );
-  return raw ? (JSON.parse(raw) as Session).token : null;
 }

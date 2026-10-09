@@ -193,9 +193,13 @@ openssl rand -base64 48
 
 Set `ADMIN_EMAIL` (the operator's dedicated address), `ADMIN_PASSCODE_HASH` (step 1's output) and `ADMIN_SIGNING_SECRET`
 (step 2) on the server. All three or none. Five failed sign-ins from an address, or against the email, lock both for 15
-minutes; the token lasts 12 hours and lives in the browser tab's session storage. To change the passcode, make a new
+minutes; the session lasts 12 hours. The sign-in goes through the web app's own `/api/admin` proxy, which keeps the token in an
+httpOnly, Secure, SameSite=Strict cookie that scripts cannot read (the page only knows "signed in until <time>"); state-changing calls
+must come from the site's own pages. Inside: the Rooms tab ends a room, evicts an engine (its sockets reconnect and the engine restarts
+from its saved state) and resends a pass email, each asking twice first; every action is written to the Audit tab with who and when
+(`admin_audit`). To change the passcode, make a new
 hash and replace `ADMIN_PASSCODE_HASH` (existing sessions end when `ADMIN_SIGNING_SECRET` changes). The graphs are kept in
-the server's memory (about six hours) and start empty after a restart.
+the database (`admin_metrics`, seven days), so a restart does not empty them. Migration `0003_admin_audit_metrics` runs at start.
 
 ## 4. LiveKit, broadcast and recordings
 
@@ -234,6 +238,8 @@ play Stream's low-latency HLS from Cloudflare's network (a few seconds behind). 
    `https://customer-<code>.cloudflarestream.com/…`).
 3. Set on the server: `CF_STREAM_API_TOKEN`, `CF_STREAM_CUSTOMER_CODE`, and `CF_STREAM_ACCOUNT_ID` (defaults to `R2_ACCOUNT_ID`).
    `CF_STREAM_LOW_LATENCY=0` turns low-latency HLS off (Cloudflare needs the live recording on for it, which costs stored minutes).
+   `CF_STREAM_DELETE_INPUT=1` deletes each show's live input when its broadcast stops (they otherwise pile up in the account); off by
+   default because whether it also removes the live recording was not verified: try it with a test show first.
 4. Check `/admin` → Providers → "Cloudflare Stream", or `pnpm probe`.
 
 Costs (Cloudflare's pricing page on 9 Oct 2026; check it): ingest and encoding free; **$1 per 1,000 minutes watched**; stored

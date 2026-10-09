@@ -12,6 +12,13 @@ export interface VitalsOptions {
   everyMs?: number;
   keep?: number;
   clock?: () => number;
+  /** keep samples across restarts: `save` is called for each, `load` gives the recent ones back at start */
+  persist?: {
+    save(s: AdminSample): Promise<void>;
+    load(since: number): Promise<AdminSample[]>;
+    /** drop samples older than this (called now and then) */
+    prune(before: number): Promise<void>;
+  };
 }
 
 export function createVitals(o: VitalsOptions) {
@@ -37,12 +44,20 @@ export function createVitals(o: VitalsOptions) {
       rooms: o.rooms(),
     });
     if (ring.length > keep) ring.splice(0, ring.length - keep);
+    const newest = ring[ring.length - 1]!;
+    /* a failed write is not worth a failed server: the graph just misses a point */
+    void o.persist?.save(newest).catch(() => undefined);
+    if (++saved % 240 === 0) void o.persist?.prune(clock() - 7 * 86_400_000).catch(() => undefined);
   }
+  let saved = 0;
   return {
     everyMs,
-    start() {
+    async start() {
       if (timer) return;
       loop.enable();
+      /* the last six hours come back from the database, so a restart does not empty the graphs */
+      const old = await o.persist?.load(clock() - keep * everyMs).catch(() => [] as AdminSample[]);
+      if (old?.length) ring.push(...old.slice(-keep));
       sample();
       timer = setInterval(sample, everyMs);
       timer.unref();

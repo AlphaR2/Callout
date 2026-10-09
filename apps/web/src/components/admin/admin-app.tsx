@@ -1,29 +1,30 @@
 'use client';
-// The admin area: sign in, then five read-only views (overview, providers, rooms, performance, errors). It looks and never
-// acts: no button here changes a room, a provider or a setting. Everything comes from the server's /v1/admin routes, which
-// refuse anything but the operator's token.
+// The admin area: sign in, then six views (overview, providers, rooms, performance, errors, audit). Rooms carry the
+// operator's actions (end a room, evict an engine, resend a pass email), each confirmed and each written to the audit list.
+// Everything goes through this site's /api/admin proxy: the operator's token is an httpOnly cookie the page cannot read.
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Mark, Pill } from '@/components/ui/misc';
-import { adminSession, useAdminToken } from '@/lib/admin-session';
+import { adminFetch } from '@/lib/admin-api';
+import { adminSession, useAdminSignedIn } from '@/lib/admin-session';
 import { cn } from '@/lib/cn';
 import { AdminLogin } from './login';
-import { ErrorsView, OverviewView, PerformanceView, ProvidersView, RoomsView, useOverview } from './views';
+import { AuditView, ErrorsView, OverviewView, PerformanceView, ProvidersView, RoomsView, useOverview } from './views';
 
-const TABS = ['Overview', 'Providers', 'Rooms', 'Performance', 'Errors'] as const;
+const TABS = ['Overview', 'Providers', 'Rooms', 'Performance', 'Errors', 'Audit'] as const;
 type Tab = (typeof TABS)[number];
 
 export function AdminApp() {
-  const token = useAdminToken();
-  if (!token) return <AdminLogin />;
-  return <Shell token={token} />;
+  const signedIn = useAdminSignedIn();
+  if (!signedIn) return <AdminLogin />;
+  return <Shell />;
 }
 
-function Shell({ token }: { token: string }) {
+function Shell() {
   const [tab, setTab] = useState<Tab>('Overview');
   /* the overview is also the header's source: environment, release, and whether the server is up at all */
-  const overview = useOverview(token);
+  const overview = useOverview();
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-5 px-4 py-5">
       <header className="flex flex-wrap items-center gap-3">
@@ -43,7 +44,16 @@ function Shell({ token }: { token: string }) {
             server not answering
           </Pill>
         )}
-        <Button size="sm" className="ml-auto" onClick={() => adminSession.clear()}>
+        <Button
+          size="sm"
+          className="ml-auto"
+          onClick={() => {
+            /* ends the cookie on the proxy, then the tab's own "signed in" note */
+            void adminFetch('logout', { method: 'POST', body: {} })
+              .catch(() => undefined)
+              .finally(() => adminSession.clear());
+          }}
+        >
           Sign out
         </Button>
       </header>
@@ -65,12 +75,11 @@ function Shell({ token }: { token: string }) {
       </nav>
       <main className="flex flex-col gap-5">
         {tab === 'Overview' && <OverviewView query={overview} />}
-        {tab === 'Providers' && <ProvidersView token={token} />}
-        {tab === 'Rooms' && <RoomsView token={token} />}
-        {tab === 'Performance' && (
-          <PerformanceView token={token} heapLimitMb={overview.data?.process.heapLimitMb ?? null} />
-        )}
-        {tab === 'Errors' && <ErrorsView token={token} />}
+        {tab === 'Providers' && <ProvidersView />}
+        {tab === 'Rooms' && <RoomsView />}
+        {tab === 'Performance' && <PerformanceView heapLimitMb={overview.data?.process.heapLimitMb ?? null} />}
+        {tab === 'Errors' && <ErrorsView />}
+        {tab === 'Audit' && <AuditView />}
       </main>
     </div>
   );

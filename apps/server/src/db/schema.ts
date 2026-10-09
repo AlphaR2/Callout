@@ -1,6 +1,6 @@
 // The tables. A room is one JSONB document with a version for optimistic writes; passes are found by token hash only;
 // the ledger is append-only with (room_id, seq) unique, so two writers can never fork the chain.
-import { bigint, index, integer, json, jsonb, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
+import { bigint, index, integer, json, jsonb, pgTable, primaryKey, real, text } from 'drizzle-orm/pg-core';
 import type { LedgerEvent, Room } from '@earnduel/contract';
 
 export const rooms = pgTable('rooms', {
@@ -82,3 +82,27 @@ export const engineOps = pgTable(
   },
   (t) => [primaryKey({ columns: [t.roomId, t.n] })],
 );
+
+/** What an operator did in the admin area (end a room, resend a pass, evict an engine): append-only, who and when. */
+export const adminAudit = pgTable(
+  'admin_audit',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    at: bigint('at', { mode: 'number' }).notNull(),
+    actor: text('actor').notNull(),
+    action: text('action').notNull(),
+    target: text('target').notNull(),
+    detail: jsonb('detail').$type<Record<string, unknown>>().notNull().default({}),
+  },
+  (t) => [index('admin_audit_at').on(t.at)],
+);
+
+/** The server's own numbers, sampled every 15 s for the admin graphs; kept seven days so a restart does not empty them. */
+export const adminMetrics = pgTable('admin_metrics', {
+  t: bigint('t', { mode: 'number' }).primaryKey(),
+  heapMb: integer('heap_mb').notNull(),
+  rssMb: integer('rss_mb').notNull(),
+  loopP99Ms: real('loop_p99_ms').notNull(),
+  sockets: integer('sockets').notNull(),
+  rooms: integer('rooms').notNull(),
+});

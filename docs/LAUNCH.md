@@ -19,17 +19,17 @@ Every step says what "done" looks like. Nothing here needs code: the code is wri
 
 ## 1. Render (20 minutes)
 
-| Setting | Value |
-|---|---|
-| Instance type | `1c-2g` (1 CPU, 2 GB): the current 0.5 CPU / 512 MB plan is what was crashing |
-| Instances | 1. Never more |
-| `NODE_OPTIONS` | `--max-old-space-size=1536` |
-| `NODE_VERSION` | `24` |
-| `ED_ONE_SERVER` | **unset** (set, it blocks deploys that overlap) |
-| Health check path | `/v1/health` |
-| Auto-deploy | off |
-| Branch | `hardening` (or `main` after the merge) |
-| Alerts | email on deploy failed / service failed |
+| Setting           | Value                                                                         |
+| ----------------- | ----------------------------------------------------------------------------- |
+| Instance type     | `1c-2g` (1 CPU, 2 GB): the current 0.5 CPU / 512 MB plan is what was crashing |
+| Instances         | 1. Never more                                                                 |
+| `NODE_OPTIONS`    | `--max-old-space-size=1536`                                                   |
+| `NODE_VERSION`    | `24`                                                                          |
+| `ED_ONE_SERVER`   | **unset** (set, it blocks deploys that overlap)                               |
+| Health check path | `/v1/health`                                                                  |
+| Auto-deploy       | off                                                                           |
+| Branch            | `hardening` (or `main` after the merge)                                       |
+| Alerts            | email on deploy failed / service failed                                       |
 
 New variables to add (existing ones stay): `ED_LAUNCH_KEY`, `ED_ASSERT_KEY`, `ED_CONTROL_KEY` (from `pnpm keys:gen`; the old
 `EARNDUEL_SIGNING_KEYS` is no longer read: remove it); `ADMIN_EMAIL`, `ADMIN_PASSCODE_HASH`, `ADMIN_SIGNING_SECRET`; `SENTRY_DSN`;

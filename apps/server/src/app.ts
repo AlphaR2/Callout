@@ -29,6 +29,7 @@ import { hyperliquidFeed } from './modules/feeds/hyperliquid';
 import { type MarketFeed, phoenixFeed, rehearsalOnlyFeed } from './modules/feeds/phoenix';
 import { registerLive } from './modules/realtime/gateway';
 import { cloudflareStream } from './modules/video/cloudflare-stream';
+import { adminRoutes } from './modules/admin/routes';
 import { createAdminService } from './modules/admin/service';
 import { recordError } from './modules/admin/errors';
 import { createVitals } from './modules/admin/vitals';
@@ -306,31 +307,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         },
       };
     },
-    /* ---- the admin area: login, then read-only views (see modules/admin) ---- */
-    adminLogin: async ({ body, request }) => ({
-      status: 200 as const,
-      body: await admin.auth.login(body.email, body.passcode, request.ip),
-    }),
-    adminOverview: async ({ request }) => {
-      await admin.auth.require(request.headers.authorization);
-      return { status: 200 as const, body: await admin.overview() };
-    },
-    adminProviders: async ({ request }) => {
-      await admin.auth.require(request.headers.authorization);
-      return { status: 200 as const, body: await admin.providers() };
-    },
-    adminMetrics: async ({ request }) => {
-      await admin.auth.require(request.headers.authorization);
-      return { status: 200 as const, body: admin.metrics() };
-    },
-    adminRooms: async ({ request }) => {
-      await admin.auth.require(request.headers.authorization);
-      return { status: 200 as const, body: { rooms: await admin.rooms() } };
-    },
-    adminErrors: async ({ request }) => {
-      await admin.auth.require(request.headers.authorization);
-      return { status: 200 as const, body: { errors: admin.errors() } };
-    },
+    /* ---- the admin area (modules/admin/routes.ts) ---- */
+    ...adminRoutes(() => admin),
     venues: async () => ({ status: 200, body: { venues: venues.list() } }),
     jwks: async ({ reply }) => {
       void reply.header('cache-control', 'public, max-age=300');
@@ -794,6 +772,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     log: app.log,
     actions: hostActions,
     timers: o.liveTimers ?? env.NODE_ENV !== 'test',
+    ...(env.ED_PAPER_STALE_MS ? { paper: { staleMs: env.ED_PAPER_STALE_MS } } : {}),
     async venueBoard(room) {
       const bd = await venues.board(room);
       return bd
@@ -846,8 +825,40 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   app.decorate('startEngine', startEngine);
 
   /* the admin area: the process's numbers sampled into a ring buffer, and the read-only views over them */
-  const vitals = createVitals({ rooms: () => hub.size, sockets: () => app.websocketServer?.clients.size ?? 0 });
+  const vitals = createVitals({
+    rooms: () => hub.size,
+    sockets: () => app.websocketServer?.clients.size ?? 0,
+    persist: {
+      save: (m) => store.putMetric(m),
+      load: async (since) =>
+        (await store.metricsSince(since)).map(({ t, heapMb, rssMb, loopP99Ms, sockets, rooms: r }) => ({
+          t,
+          heapMb,
+          rssMb,
+          loopP99Ms,
+          sockets,
+          rooms: r,
+        })),
+      prune: (before) => store.pruneMetrics(before),
+    },
+  });
+  /* what an operator may do from the admin area; the service audits each one */
+  const adminActions = {
+    endRoom: async (id: string, why: string) => (await endEvent(id, why)).state as string,
+    evict: (id: string) => hub.evict(id),
+    resendPass: async (roomId: string, passId: string) => {
+      const room = await rooms.get(roomId);
+      const pass = room.passes.find((p) => p.id === passId);
+      if (!pass) fail(404, 'no_pass', 'no such pass');
+      if (!pass.contact || !EMAIL_RE.test(pass.contact) || pass.status === 'revoked')
+        fail(409, 'no_email', 'this pass has no address to send to, or it was revoked');
+      await rooms.setPassMail(roomId, passId, { status: 'queued' });
+      await jobs.send(PASS_EMAIL, { roomId, passId, at: clock() });
+      return true;
+    },
+  };
   const admin = createAdminService({
+    actions: adminActions,
     env,
     database: o.database,
     store,

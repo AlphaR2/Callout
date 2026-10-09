@@ -294,6 +294,13 @@ export function broadcastService(d: BroadcastDeps) {
           d.log.warn({ err: String(e), room: roomId }, 'egress stop'); // already ended on LiveKit's side
         }
       await put(roomId, { ...doc, state: 'off' });
+      /* a show's Stream live input is done with (opt-in; see CloudflareStream.deleteInput): never blocks the stop */
+      if (doc.stream && d.stream?.deleteAfter)
+        void d.stream
+          .deleteInput(doc.stream.inputId)
+          .catch((e) =>
+            d.log.warn({ err: String(e), room: roomId }, 'cloudflare stream: could not delete the live input'),
+          );
     }),
   );
 

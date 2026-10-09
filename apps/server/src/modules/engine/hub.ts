@@ -117,6 +117,18 @@ export function createHub(o: HubOptions) {
         }
       }
     },
+    /** Stop a room's engine now, whoever is connected (the admin area's "evict"): its sockets are told the server is
+     *  restarting and reconnect on their own, which starts a fresh engine from the saved snapshot and journal. True when
+     *  there was an engine to stop. */
+    async evict(roomId: string): Promise<boolean> {
+      const a = ready.get(roomId);
+      if (!a) return false;
+      idleSince.delete(roomId);
+      actors.delete(roomId);
+      ready.delete(roomId);
+      await a.stop();
+      return true;
+    },
     /** after a socket closes: let an idle, finished room go */
     detached(a: RoomActor) {
       void release(a);

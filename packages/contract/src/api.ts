@@ -374,6 +374,26 @@ export const adminErrorRow = z.object({
   message: z.string(),
   where: z.string().nullable(),
 });
+export const adminAuditRow = z.object({
+  at: z.number(),
+  actor: z.string(),
+  action: z.string(),
+  target: z.string(),
+  detail: z.record(z.string(), z.unknown()),
+});
+export type AdminAuditRow = z.infer<typeof adminAuditRow>;
+/** One room's passes as the operator sees them: who, where they stand, and whether the pass email went (the address is
+ *  masked: the operator needs to know there is one, not read it). */
+export const adminPassRow = z.object({
+  id: z.string(),
+  name: z.string(),
+  status: z.string(),
+  seat: z.string().nullable(),
+  contact: z.string().nullable(),
+  mail: z.string().nullable(),
+  mailWhy: z.string().nullable(),
+});
+export type AdminPassRow = z.infer<typeof adminPassRow>;
 export type AdminOverview = z.infer<typeof adminOverview>;
 export type AdminSample = z.infer<typeof adminSample>;
 export type AdminRoomRow = z.infer<typeof adminRoomRow>;
@@ -500,6 +520,39 @@ export const contract = c.router(
       method: 'GET',
       path: '/v1/admin/errors',
       responses: { 200: z.object({ errors: z.array(adminErrorRow) }), 401: apiError, 503: apiError },
+    },
+    /* the operator's actions: each is recorded in the audit list with who and when */
+    adminAudit: {
+      method: 'GET',
+      path: '/v1/admin/audit',
+      responses: { 200: z.object({ audit: z.array(adminAuditRow) }), 401: apiError, 503: apiError },
+    },
+    adminRoomDetail: {
+      method: 'GET',
+      path: '/v1/admin/rooms/:id',
+      pathParams: roomParams,
+      responses: { 200: z.object({ passes: z.array(adminPassRow) }), 401: apiError, 404: apiError, 503: apiError },
+    },
+    adminRoomEnd: {
+      method: 'POST',
+      path: '/v1/admin/rooms/:id/end',
+      pathParams: roomParams,
+      body: z.object({ why: z.string().max(140).optional() }).optional(),
+      responses: { 200: z.object({ state: z.string() }), 401: apiError, 404: apiError, 409: apiError, 503: apiError },
+    },
+    adminRoomEvict: {
+      method: 'POST',
+      path: '/v1/admin/rooms/:id/evict',
+      pathParams: roomParams,
+      body: z.object({}).optional(),
+      responses: { 200: z.object({ evicted: z.boolean() }), 401: apiError, 404: apiError, 503: apiError },
+    },
+    adminPassResend: {
+      method: 'POST',
+      path: '/v1/admin/rooms/:id/passes/:pass/resend',
+      pathParams: passParams,
+      body: z.object({}).optional(),
+      responses: { 200: z.object({ queued: z.boolean() }), 401: apiError, 404: apiError, 409: apiError, 503: apiError },
     },
 
     /* venues and launch keys (public) */

@@ -99,8 +99,9 @@ export function adminAuth(env: AdminAuthSettings, clock: () => number = Date.now
       return { token, exp: exp * 1000 };
     },
 
-    /** the Authorization header of a request: throws 503 when admin is off, 401 unless it carries a live admin token */
-    async require(authorization: string | undefined): Promise<void> {
+    /** the Authorization header of a request: throws 503 when admin is off, 401 unless it carries a live admin token;
+     *  returns who the token is for (the operator's email, for the audit list) */
+    async require(authorization: string | undefined): Promise<{ email: string }> {
       if (!enabled || !key) throw off();
       const t = authorization?.startsWith('Bearer ') ? authorization.slice(7) : '';
       try {
@@ -110,6 +111,7 @@ export function adminAuth(env: AdminAuthSettings, clock: () => number = Date.now
           currentDate: new Date(clock()),
         });
         if (payload.role !== 'admin' || payload.sub !== email) throw new Error('not an admin token');
+        return { email };
       } catch {
         throw new ApiError(401, 'admin_only', 'sign in to the admin area first');
       }

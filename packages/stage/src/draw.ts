@@ -137,7 +137,11 @@ export const clockText = (ms: number) => {
 const firstName = (n: string) => n.split(/\s+/)[0] ?? n;
 
 /* ---------------- the background ---------------- */
-export function background(ctx: Ctx) {
+/** The background is the same every frame: a full-frame radial gradient, which the recorder's browser would otherwise shade
+ *  1920 x 1080 pixels of, 30 times a second. Where an OffscreenCanvas exists (every browser) it is painted once per drawing
+ *  context and copied; elsewhere (the tests' canvas) it is painted directly, so the pixels are identical either way. */
+const cachedBackground = new WeakMap<object, CanvasImageSource>();
+function paintBackground(ctx: Ctx) {
   ctx.fillStyle = C.ink950;
   ctx.fillRect(0, 0, W, 1080);
   const g = ctx.createRadialGradient(960, 560, 80, 960, 560, 1100);
@@ -145,6 +149,20 @@ export function background(ctx: Ctx) {
   g.addColorStop(1, alpha(C.ink950, 0));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, 1080);
+}
+export function background(ctx: Ctx) {
+  const copy = cachedBackground.get(ctx);
+  if (copy) return void ctx.drawImage(copy, 0, 0);
+  if (typeof OffscreenCanvas !== 'undefined') {
+    const off = new OffscreenCanvas(W, 1080);
+    const c = off.getContext('2d');
+    if (c) {
+      paintBackground(c as unknown as Ctx);
+      cachedBackground.set(ctx, off);
+      return void ctx.drawImage(off, 0, 0);
+    }
+  }
+  paintBackground(ctx);
 }
 
 /* ---------------- a camera tile ---------------- */

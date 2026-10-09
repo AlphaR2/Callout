@@ -22,6 +22,13 @@
       "when": 1791504214511,
       "tag": "0002_venue_cas",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791529765689,
+      "tag": "0003_admin_audit_metrics",
+      "breakpoints": true
     }
   ]
 }

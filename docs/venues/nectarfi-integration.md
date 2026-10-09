@@ -1,5 +1,24 @@
 # EarnDuel × NectarFi: the iframe trading integration, aligned
 
+> **Current decisions, 9 Oct 2026. These supersede anything below that disagrees.**
+>
+> - **Ranking.** A venue room ranks by live P&L (equity − start, open positions included) while a round trades, and settles to the
+>   final score (realised after fees, which equals P&L once every seat is flat) at the round's end. Paper rooms still rank by
+>   realised profit. Decided by the owner; details in `REWORK-CHANGELOG.md` ("On-air P&L"). Sections that say "realised profit ranks,
+>   unrealised never ranks" describe the earlier rule.
+> - **Keys.** One Ed25519 key per purpose (`ED_LAUNCH_KEY`, `ED_ASSERT_KEY`, `ED_CONTROL_KEY`); make them with `pnpm keys:gen`.
+> - **Our address.** NectarFi allowlists **one dedicated /32**. Render's addresses are shared and do not qualify. We send every call to
+>   NectarFi through a small forward proxy with its own address (`VENUE_NECTARFI_PROXY_URL`; `docs/DEPLOY.md` "A static address for
+>   NectarFi"); the proxy's IPv4 is the address NectarFi allowlists. Wherever this document says "our outbound IPs" or "Render's
+>   addresses", read: the proxy's address.
+> - **Paper only.** NectarFi's frame is for paper contests; a real-money setting is never offered.
+> - **Markets.** We want the full catalogue (about 94 symbols); their per-contest cap is 50 (`MAX_MARKETS` in `admin.rs`, the `len() > 50`
+>   check in `contest_control.rs`) and must be raised. Until then keep `VENUE_NECTARFI_MARKETS` at 50 or fewer.
+> - **Their widget.** It still calls `/arena/v1/competition/*` and `/arena/v1/me`, which a partner session may not (`partner_route_allowed`
+>   allows only `/arena/v1/paper/*`), so it shows "Opens paused". Their fix.
+> - **Runbook.** `docs/LAUNCH.md`.
+
+
 Written 8 Oct 2026 from NectarFi's audit of their code (branch `emmanuel`) and ours. **Where the two differ, EarnDuel moves to
 NectarFi's shape**, because their backend is built and ours is not (§3). This file is the working checklist; the protocol itself
 stays in [`vcp-1.0.md`](vcp-1.0.md) (updated the same day to match) and [`events.schema.json`](events.schema.json).
@@ -366,7 +385,7 @@ From their audit and their live headers (their frontend repository was not read)
 | NectarFi signing key, `ARENA_SIGNING_KEY` + id | Fly (their server) | NectarFi | private half **yes**, public half at `/arena/v1/.well-known/arena-jwks.json` | the events they send us | their `ARENA_SIGNING_PREVIOUS_KEYS` |
 | OAuth client id | both sides' settings | NectarFi | no | names EarnDuel as a partner; `iss` and `sub` of our client assertion | stable |
 | Account secret | Fly only | NectarFi | **yes** | the anonymous player id | **do not change** |
-| IP allow-list (our outbound addresses) | their `ARENA_PARTNER_NETWORKS_EARNDUEL` | us → NectarFi | no | every call we make to them and the token exchange | whenever Render's addresses change |
+| IP allow-list (our outbound addresses) | their `ARENA_PARTNER_NETWORKS_EARNDUEL` | us → NectarFi | no | every call we make to them and the token exchange | whenever the proxy's address changes (it is a fixed server: rarely) |
 | Launch token | in transit | us, per seat, per load | single use, 120 s | the seat's session | each load |
 | Seat session and `sessionRef` | in the page's memory | NectarFi | yes, never stored | the widget's trading calls | refreshed at about 20 minutes |
 | `Arena-Proof` key (P-256) | in the page's memory | the NectarFi widget | yes, never stored | signing each write | each page load |

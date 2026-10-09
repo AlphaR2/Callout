@@ -1,19 +1,27 @@
 'use client';
 // The admin views. Plain tables and numbers, tokens only; each one asks the server on a timer and shows what it says.
+import { useState } from 'react';
 import type { AdminErrorRow, AdminRoomRow, AdminSample, ProbeResultBody } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
 import { Card, Pill, Skeleton, type Tone } from '@/components/ui/misc';
+import { messageOf } from '@/lib/api';
+import { toast } from '@/components/ui/toast';
 import {
+  useAdminAuditQuery,
   useAdminErrorsQuery,
   useAdminMetricsQuery,
   useAdminOverviewQuery,
   useAdminProvidersQuery,
+  useAdminPassResendMutation,
+  useAdminRoomDetailQuery,
+  useAdminRoomEndMutation,
+  useAdminRoomEvictMutation,
   useAdminRoomsQuery,
 } from '@/store/api';
 import { cn } from '@/lib/cn';
 
 /** the admin views poll the server on a timer (RTK Query `pollingInterval`) and show what it last said */
-export const useOverview = (token: string) => useAdminOverviewQuery({ token }, { pollingInterval: 10_000 });
+export const useOverview = () => useAdminOverviewQuery(undefined, { pollingInterval: 10_000 });
 
 const ago = (t: number, now = Date.now()) => {
   const s = Math.max(0, Math.round((now - t) / 1000));
@@ -132,8 +140,8 @@ const TONE: Record<ProbeResultBody['status'], Tone> = {
   skipped: 'neutral',
 };
 
-export function ProvidersView({ token }: { token: string }) {
-  const q = useAdminProvidersQuery({ token }, { pollingInterval: 30_000 });
+export function ProvidersView() {
+  const q = useAdminProvidersQuery(undefined, { pollingInterval: 30_000 });
   if (waiting(q)) return <Loading />;
   if (q.isError || !q.data)
     return (
@@ -179,8 +187,84 @@ export function ProvidersView({ token }: { token: string }) {
 }
 
 /* ---------------- rooms ---------------- */
-export function RoomsView({ token }: { token: string }) {
-  const q = useAdminRoomsQuery({ token }, { pollingInterval: 15_000 });
+/** A destructive button asks twice: the first click arms it for four seconds, the second does it. */
+function ConfirmButton({
+  label,
+  confirm,
+  onConfirm,
+  busy,
+}: {
+  label: string;
+  confirm: string;
+  onConfirm: () => void;
+  busy?: boolean;
+}) {
+  const [armed, setArmed] = useState(false);
+  return (
+    <Button
+      size="sm"
+      variant={armed ? 'danger' : 'secondary'}
+      loading={!!busy}
+      onClick={() => {
+        if (!armed) {
+          setArmed(true);
+          setTimeout(() => setArmed(false), 4000);
+        } else {
+          setArmed(false);
+          onConfirm();
+        }
+      }}
+    >
+      {armed ? confirm : label}
+    </Button>
+  );
+}
+
+function RoomPasses({ roomId }: { roomId: string }) {
+  const q = useAdminRoomDetailQuery(roomId);
+  const [resend, { isLoading }] = useAdminPassResendMutation();
+  if (!q.data) return <p className="p-3 text-[13px] text-ink-500">{q.error ? failed(q) : 'Loading passes…'}</p>;
+  if (!q.data.length) return <p className="p-3 text-[13px] text-ink-500">No passes.</p>;
+  return (
+    <div className="divide-y divide-ink-700">
+      {q.data.map((p) => (
+        <div key={p.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-[13px]">
+          <span className="font-semibold">{p.name}</span>
+          <Pill>{p.status}</Pill>
+          {p.seat && <span className="font-mono text-ink-300">{p.seat}</span>}
+          <span className="font-mono text-ink-500">{p.contact ?? 'no email'}</span>
+          {p.mail && (
+            <Pill tone={p.mail === 'sent' || p.mail === 'outbox' ? 'long' : p.mail === 'failed' ? 'short' : 'neutral'}>
+              {p.mail}
+            </Pill>
+          )}
+          {p.mailWhy && <span className="text-ink-500">{p.mailWhy}</span>}
+          {p.contact && (
+            <Button
+              size="sm"
+              className="ml-auto"
+              loading={isLoading}
+              onClick={() =>
+                void resend({ roomId, passId: p.id })
+                  .unwrap()
+                  .then(() => toast.ok('Pass email queued'))
+                  .catch((e) => toast.error('Could not queue it', messageOf(e)))
+              }
+            >
+              Resend email
+            </Button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function RoomsView() {
+  const q = useAdminRoomsQuery(undefined, { pollingInterval: 15_000 });
+  const [open, setOpen] = useState<string | null>(null);
+  const [end, ending] = useAdminRoomEndMutation();
+  const [evict, evicting] = useAdminRoomEvictMutation();
   if (waiting(q)) return <Loading />;
   if (q.isError || !q.data)
     return (
@@ -190,9 +274,10 @@ export function RoomsView({ token }: { token: string }) {
     );
   const rows: AdminRoomRow[] = q.data;
   if (!rows.length) return <p className="text-ink-300">No rooms yet.</p>;
+  const over = (state: string) => state === 'ended' || state === 'closed';
   return (
     <Card className="overflow-x-auto">
-      <table className="w-full min-w-[640px] text-left text-[14px]">
+      <table className="w-full min-w-[720px] text-left text-[14px]">
         <thead className="ed-label-mono text-ink-500">
           <tr>
             {['Room', 'State', 'Format', 'Passes', 'Seated', 'Engine', 'Updated', ''].map((h) => (
@@ -204,45 +289,127 @@ export function RoomsView({ token }: { token: string }) {
         </thead>
         <tbody className="divide-y divide-ink-700">
           {rows.map((r) => (
-            <tr key={r.id}>
-              <td className="p-3">
-                <span className="font-semibold">{r.name}</span>
-                <span className="block font-mono text-[12px] text-ink-500">{r.id}</span>
-              </td>
-              <td className="p-3">
-                <Pill tone={r.state === 'live' ? 'long' : r.state === 'doors' ? 'signal' : 'neutral'}>{r.state}</Pill>
-              </td>
-              <td className="p-3 text-ink-300">
-                {r.play} · {r.size}
-              </td>
-              <td className="p-3 font-mono tabular-nums">{r.passes}</td>
-              <td className="p-3 font-mono tabular-nums">{r.seated}</td>
-              <td className="p-3">
-                {r.running ? (
-                  <Pill tone="long" dot>
-                    running
-                  </Pill>
-                ) : (
-                  <span className="text-ink-500">idle</span>
-                )}
-              </td>
-              <td className="p-3 text-ink-300">{ago(r.updatedAt)}</td>
-              <td className="p-3">
-                {r.watch && (
-                  <a
-                    className="text-signal underline-offset-2 hover:underline"
-                    href={r.watch}
-                    target="_blank"
-                    rel="noreferrer"
+            <FragmentRow key={r.id}>
+              <tr>
+                <td className="p-3">
+                  <button
+                    type="button"
+                    className="text-left"
+                    onClick={() => setOpen(open === r.id ? null : r.id)}
+                    aria-expanded={open === r.id}
                   >
-                    watch
-                  </a>
-                )}
-              </td>
-            </tr>
+                    <span className="font-semibold">{r.name}</span>
+                    <span className="block font-mono text-[12px] text-ink-500">{r.id}</span>
+                  </button>
+                </td>
+                <td className="p-3">
+                  <Pill tone={r.state === 'live' ? 'long' : r.state === 'doors' ? 'signal' : 'neutral'}>{r.state}</Pill>
+                </td>
+                <td className="p-3 text-ink-300">
+                  {r.play} · {r.size}
+                </td>
+                <td className="p-3 font-mono tabular-nums">{r.passes}</td>
+                <td className="p-3 font-mono tabular-nums">{r.seated}</td>
+                <td className="p-3">
+                  {r.running ? (
+                    <Pill tone="long" dot>
+                      running
+                    </Pill>
+                  ) : (
+                    <span className="text-ink-500">idle</span>
+                  )}
+                </td>
+                <td className="p-3 text-ink-300">{ago(r.updatedAt)}</td>
+                <td className="p-3">
+                  <div className="flex gap-2">
+                    {r.watch && (
+                      <a
+                        className="self-center text-signal underline-offset-2 hover:underline"
+                        href={r.watch}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        watch
+                      </a>
+                    )}
+                    {r.running && (
+                      <ConfirmButton
+                        label="Evict engine"
+                        confirm="Sure? Sockets reconnect"
+                        busy={evicting.isLoading}
+                        onConfirm={() =>
+                          void evict(r.id)
+                            .unwrap()
+                            .then((o) =>
+                              toast.ok(
+                                o.evicted
+                                  ? 'Engine stopped; it restarts when someone connects'
+                                  : 'No engine was running',
+                              ),
+                            )
+                            .catch((e) => toast.error('Could not evict', messageOf(e)))
+                        }
+                      />
+                    )}
+                    {!over(r.state) && (
+                      <ConfirmButton
+                        label="End room"
+                        confirm="Sure? This ends the show"
+                        busy={ending.isLoading}
+                        onConfirm={() =>
+                          void end({ roomId: r.id, why: 'ended by an operator' })
+                            .unwrap()
+                            .then(() => toast.ok('Room ended'))
+                            .catch((e) => toast.error('Could not end it', messageOf(e)))
+                        }
+                      />
+                    )}
+                  </div>
+                </td>
+              </tr>
+              {open === r.id && (
+                <tr>
+                  <td colSpan={8} className="bg-ink-950/40">
+                    <RoomPasses roomId={r.id} />
+                  </td>
+                </tr>
+              )}
+            </FragmentRow>
           ))}
         </tbody>
       </table>
+    </Card>
+  );
+}
+
+/** a row group with its own key (a table body takes rows, not fragments with keys, in one place) */
+function FragmentRow({ children }: { children: React.ReactNode }) {
+  return <>{children}</>;
+}
+
+/* ---------------- audit ---------------- */
+export function AuditView() {
+  const q = useAdminAuditQuery(undefined, { pollingInterval: 15_000 });
+  if (waiting(q)) return <Loading />;
+  if (q.isError || !q.data)
+    return (
+      <p role="alert" className="text-short">
+        {failed(q)}
+      </p>
+    );
+  if (!q.data.length) return <p className="text-ink-300">Nothing has been done from the admin area yet.</p>;
+  return (
+    <Card className="divide-y divide-ink-700">
+      {q.data.map((a, i) => (
+        <div key={`${a.at}-${i}`} className="flex flex-wrap items-center gap-3 p-4 text-[14px]">
+          <Pill tone={a.detail.ok === false ? 'short' : 'long'}>{a.detail.ok === false ? 'failed' : 'done'}</Pill>
+          <span className="font-semibold">{a.action}</span>
+          <span className="font-mono text-[13px] text-ink-300">{a.target}</span>
+          <span className="text-ink-500">by {a.actor}</span>
+          <span className="ml-auto text-[13px] text-ink-500">{ago(a.at)}</span>
+          {typeof a.detail.why === 'string' && <span className="w-full text-[13px] text-ink-300">{a.detail.why}</span>}
+        </div>
+      ))}
     </Card>
   );
 }
@@ -303,8 +470,8 @@ function Chart({
   );
 }
 
-export function PerformanceView({ token, heapLimitMb }: { token: string; heapLimitMb: number | null }) {
-  const q = useAdminMetricsQuery({ token }, { pollingInterval: 15_000 });
+export function PerformanceView({ heapLimitMb }: { heapLimitMb: number | null }) {
+  const q = useAdminMetricsQuery(undefined, { pollingInterval: 15_000 });
   if (waiting(q)) return <Loading />;
   if (q.isError || !q.data)
     return (
@@ -330,8 +497,8 @@ export function PerformanceView({ token, heapLimitMb }: { token: string; heapLim
 }
 
 /* ---------------- errors ---------------- */
-export function ErrorsView({ token }: { token: string }) {
-  const q = useAdminErrorsQuery({ token }, { pollingInterval: 15_000 });
+export function ErrorsView() {
+  const q = useAdminErrorsQuery(undefined, { pollingInterval: 15_000 });
   if (waiting(q)) return <Loading />;
   if (q.isError || !q.data)
     return (

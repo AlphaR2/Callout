@@ -1,8 +1,9 @@
 // What the admin area shows, gathered in one place: the process's vitals, the rooms, the providers' health, recent
 // errors. Read-only by design: nothing here changes a room, a provider or a setting.
 import { sql } from 'drizzle-orm';
-import type { AdminErrorRow, AdminOverview, AdminRoomRow } from '@earnduel/contract';
+import type { AdminErrorRow, AdminOverview, AdminPassRow, AdminRoomRow } from '@earnduel/contract';
 import type { Env } from '../../core/env';
+import { ApiError } from '../../core/errors';
 import type { Database } from '../../db/client';
 import type { Store } from '../../db/store';
 import type { JobQueue } from '../../jobs/queue';
@@ -21,6 +22,12 @@ export interface AdminDeps {
   vitals: Vitals;
   sockets: () => number;
   engine: () => 'running' | 'starting';
+  /** what an operator may do (wired by the app, which owns the room lifecycle): each is audited by the service */
+  actions: {
+    endRoom(roomId: string, why: string): Promise<string>;
+    evict(roomId: string): Promise<boolean>;
+    resendPass(roomId: string, passId: string): Promise<boolean>;
+  };
   fetch?: typeof fetch;
   /** the fetch calls to a venue go out with (through the forward proxy when one is set): the NectarFi probe uses it */
   venueFetch?: typeof fetch;
@@ -36,7 +43,32 @@ export function createAdminService(d: AdminDeps) {
   let probed: { at: number; results: ProbeResult[] } | null = null;
   let probing: Promise<{ at: number; results: ProbeResult[] }> | null = null;
 
-  return {
+  async function act<T>(
+    actor: string,
+    action: string,
+    target: string,
+    detail: Record<string, unknown>,
+    run: () => Promise<T>,
+  ) {
+    try {
+      const out = await run();
+      await d.store.appendAudit({ at: clock(), actor, action, target, detail: { ...detail, ok: true } });
+      return out;
+    } catch (e) {
+      await d.store
+        .appendAudit({
+          at: clock(),
+          actor,
+          action,
+          target,
+          detail: { ...detail, ok: false, why: String((e as Error)?.message ?? e).slice(0, 200) },
+        })
+        .catch(() => undefined);
+      throw e;
+    }
+  }
+
+  const createdService = {
     auth,
 
     async overview(): Promise<AdminOverview> {
@@ -86,6 +118,33 @@ export function createAdminService(d: AdminDeps) {
     },
 
     errors: (): AdminErrorRow[] => recentErrors(),
+
+    /** one room's passes, addresses masked ("a***@example.com") */
+    async roomDetail(roomId: string): Promise<AdminPassRow[]> {
+      const got = await d.store.getRoom(roomId);
+      if (!got) throw new ApiError(404, 'no_room', 'no such room');
+      const mask = (c?: string) => (c ? c.replace(/^(.).*(@.*)$/, '$1***$2') : null);
+      return got.room.passes.map((p) => ({
+        id: p.id,
+        name: p.name,
+        status: p.status,
+        seat: p.seat ?? null,
+        contact: mask(p.contact),
+        mail: p.mail?.status ?? null,
+        mailWhy: p.mail?.why ?? null,
+      }));
+    },
+
+    /* ---- the operator's actions; every one is written to the audit list, who and when, whatever its outcome ---- */
+    auditList: () => d.store.recentAudit(200),
+    endRoom: (actor: string, roomId: string, why?: string) =>
+      act(actor, 'room.end', roomId, { why: why ?? null }, () =>
+        d.actions.endRoom(roomId, why ?? 'ended by an operator'),
+      ),
+    evict: (actor: string, roomId: string) => act(actor, 'engine.evict', roomId, {}, () => d.actions.evict(roomId)),
+    resendPass: (actor: string, roomId: string, passId: string) =>
+      act(actor, 'pass.resend', `${roomId}/${passId}`, {}, () => d.actions.resendPass(roomId, passId)),
   };
+  return createdService;
 }
 export type AdminService = ReturnType<typeof createAdminService>;

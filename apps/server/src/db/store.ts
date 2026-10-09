@@ -1,8 +1,8 @@
 // What the room service persists, over Drizzle. The service holds the rules; the store only reads and writes.
-import { and, asc, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, lt, sql } from 'drizzle-orm';
 import type { LedgerEvent, Room } from '@earnduel/contract';
 import type { Db } from './client';
-import { engineOps, events, passTokens, roomDocs, rooms, venueNonces } from './schema';
+import { adminAudit, adminMetrics, engineOps, events, passTokens, roomDocs, rooms, venueNonces } from './schema';
 
 export interface EngineOpRow {
   n: number;
@@ -179,6 +179,46 @@ export function createStore(db: Db) {
         .groupBy(rooms.state);
       return Object.fromEntries(rows.map((r) => [r.state, Number(r.n)]));
     },
+    /* ---- the admin area ---- */
+    async appendAudit(a: {
+      at: number;
+      actor: string;
+      action: string;
+      target: string;
+      detail?: Record<string, unknown>;
+    }) {
+      await db.insert(adminAudit).values({ ...a, detail: a.detail ?? {} });
+    },
+    async recentAudit(limit = 200) {
+      return db
+        .select({
+          at: adminAudit.at,
+          actor: adminAudit.actor,
+          action: adminAudit.action,
+          target: adminAudit.target,
+          detail: adminAudit.detail,
+        })
+        .from(adminAudit)
+        .orderBy(desc(adminAudit.at), desc(adminAudit.id))
+        .limit(Math.min(limit, 500));
+    },
+    async putMetric(m: {
+      t: number;
+      heapMb: number;
+      rssMb: number;
+      loopP99Ms: number;
+      sockets: number;
+      rooms: number;
+    }) {
+      await db.insert(adminMetrics).values(m).onConflictDoNothing();
+    },
+    async metricsSince(t: number) {
+      return db.select().from(adminMetrics).where(gte(adminMetrics.t, t)).orderBy(asc(adminMetrics.t));
+    },
+    async pruneMetrics(before: number) {
+      await db.delete(adminMetrics).where(lt(adminMetrics.t, before));
+    },
+
     async lastOp(roomId: string): Promise<EngineOpRow | null> {
       const rows = await db
         .select()

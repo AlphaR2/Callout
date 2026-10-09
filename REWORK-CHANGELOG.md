@@ -1157,11 +1157,41 @@ Nothing here has been run.
 - Renamed the environment checker from `doctor` to `env:check`: pnpm has a built-in `pnpm doctor` that ran instead (found when the assistant ran its own tools, 9 Oct).
 
 ## Run end to end by the assistant (9 Oct 2026)
+
 Lint, typecheck and all tests pass (server 133, paper 41, contract 39, stage 30, web 11). Also run: `pnpm boundaries`, `pnpm keys:gen`
 (private keys discarded), `admin:hash`, `env:check`, `probe`, `bench:feeds`. Found and fixed while doing so:
+
 - `pnpm doctor` is pnpm's own command: the checker is now `pnpm env:check`.
 - Hyperliquid stocks and commodities live in builder markets (`xyz:TSLA`, `xyz:GOLD`): the feed now reads the venue's catalogue and
   resolves each symbol (main market first, then builder markets in dex order); metadata is read once, not per market.
 - Pyth's public Hermes answers "unauthorized" and names feeds `Crypto.BTC/USD` (no `base`): the benchmark matches on that and reports it.
 - A provider status page that has not updated in days (Cloudflare's) is shown as degraded/unreliable, not as an outage.
 - The benchmark subscribes in batches (a burst of 94 sockets was measuring rate limits). `docs/LAUNCH.md` is the user's runbook.
+
+## Admin v2 and the rest of the list (9 Oct 2026)
+
+Checked by the assistant with lint, typecheck and the test suites (see the end of this entry).
+
+- **Admin actions and audit.** `POST /v1/admin/rooms/:id/end`, `.../evict`, `.../passes/:pass/resend`, `GET /v1/admin/rooms/:id` (passes, addresses masked)
+  and `GET /v1/admin/audit`, contract first. Each action is audited (who, what, whether it worked, why not) in a new `admin_audit` table;
+  `hub.evict` stops an engine whoever is connected (sockets reconnect, a fresh engine restores from the snapshot and journal). The Rooms tab
+  has the buttons (each asks twice) and a passes drawer; an Audit tab lists them. Handlers moved to `modules/admin/routes.ts`.
+- **Cookie session.** `apps/web/src/app/api/admin/[...path]/route.ts`: a same-origin proxy that keeps the admin token in an httpOnly, Secure,
+  SameSite=Strict cookie; the page knows only "signed in until <time>" (`lib/admin-session.ts`); only the admin paths are forwarded; POSTs must
+  come from the site. The RTK admin endpoints call `/api/admin/*` through `lib/admin-api.ts`.
+- **Graphs survive restarts.** Vitals are written to `admin_metrics` (migration `0003_admin_audit_metrics`), seven days, and the last six hours are
+  loaded at start.
+- **Stale limit.** `ED_PAPER_STALE_MS` (default 15000) sets how long a Paper market may go without a book update before trading pauses; the benchmark
+  saw Phoenix go 17 s. Carried to the engine as `ActorDeps.paper`.
+- **Cloudflare Stream inputs.** `CF_STREAM_DELETE_INPUT=1` deletes a show's live input when its broadcast stops (off by default: whether Cloudflare
+  keeps the recording was not verified).
+- **Canvas background** is painted once per drawing context into an OffscreenCanvas and copied (the radial gradient was shaded 30 times a second);
+  where there is no OffscreenCanvas (the golden tests) it is painted directly, so the pixels are identical.
+- **Venue seat-out bug found by the new test:** a 5xx answer to `seat.out` counted as success, so a refused seat-out was never queued. It now throws
+  (`venue_unavailable`) and is queued; other refusals throw `venue_refused`.
+- **Splits.** `modules/venues/service.ts` 1375 → 1134 lines (`registry.ts`, `types.ts`); the admin handlers left `app.ts`. `actor.ts`, `director.ts`,
+  the rooms service and `packages/paper/src/engine.ts` are still large.
+- **Tests added:** admin actions and audit; venue retries (same Idempotency-Key, fresh signature) and the persisted seat-out queue; the Redux store
+  (ledger merge and cap, cache upserts, refusals as data, 5xx retried); `apps/web/vitest.config.mts` gained the `@` alias.
+- **Docs.** `docs/venues/nectarfi-integration.md` opens with the current decisions (P&L ranking, three keys, the proxy address, paper only, the market cap, their widget).
+- Not done: more symbols in Paper (waits on the feed choice), Pyth (needs a key), browser smoke tests (CI is parked).

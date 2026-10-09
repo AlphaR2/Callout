@@ -15,8 +15,10 @@ import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
 import type { z } from 'zod';
 import type { inviteView } from '@earnduel/contract';
 import type {
+  AdminAuditRow,
   AdminErrorRow,
   AdminOverview,
+  AdminPassRow,
   AdminRoomRow,
   AdminSample,
   LedgerEvent,
@@ -24,7 +26,7 @@ import type {
   Room,
 } from '@earnduel/contract';
 import { ApiFailure, api, bearer, data } from '@/lib/api';
-import { adminSession } from '@/lib/admin-session';
+import { adminFetch } from '@/lib/admin-api';
 
 /** a refusal or a failure, as state */
 export interface Failure {
@@ -71,7 +73,7 @@ export const rest = createApi({
   reducerPath: 'rest',
   baseQuery: fakeBaseQuery<Failure>(),
   /* a room's host view is refetched when something that changes it says so (`invalidateTags`) */
-  tagTypes: ['HostRoom'],
+  tagTypes: ['HostRoom', 'AdminRooms', 'AdminRoom', 'AdminAudit'],
   /* a tab brought to the front or a network that came back asks again (setupListeners, store/index.ts) */
   refetchOnFocus: true,
   refetchOnReconnect: true,
@@ -173,37 +175,62 @@ export const rest = createApi({
       forceRefetch: ({ currentArg, previousArg }) => currentArg?.after !== previousArg?.after,
     }),
 
-    /* ---- the admin area (read-only; a 401 signs the operator out) ---- */
-    adminOverview: b.query<AdminOverview, { token: string }>({
-      queryFn: ({ token }) => admin(() => data(api.adminOverview({ extraHeaders: bearer(token) }), 200)),
-      serializeQueryArgs: ({ endpointName }) => endpointName,
+    /* ---- the admin area: through this site's own proxy (the operator's token is an httpOnly cookie); a 401 signs out ---- */
+    adminOverview: b.query<AdminOverview, void>({ queryFn: () => admin<AdminOverview>('overview') }),
+    adminProviders: b.query<{ at: number; results: ProbeResultBody[] }, void>({
+      queryFn: () => admin<{ at: number; results: ProbeResultBody[] }>('providers'),
     }),
-    adminProviders: b.query<{ at: number; results: ProbeResultBody[] }, { token: string }>({
-      queryFn: ({ token }) => admin(() => data(api.adminProviders({ extraHeaders: bearer(token) }), 200)),
-      serializeQueryArgs: ({ endpointName }) => endpointName,
+    adminMetrics: b.query<{ everyMs: number; samples: AdminSample[] }, void>({
+      queryFn: () => admin<{ everyMs: number; samples: AdminSample[] }>('metrics'),
     }),
-    adminMetrics: b.query<{ everyMs: number; samples: AdminSample[] }, { token: string }>({
-      queryFn: ({ token }) => admin(() => data(api.adminMetrics({ extraHeaders: bearer(token) }), 200)),
-      serializeQueryArgs: ({ endpointName }) => endpointName,
+    adminRooms: b.query<AdminRoomRow[], void>({
+      queryFn: async () => {
+        const r = await admin<{ rooms: AdminRoomRow[] }>('rooms');
+        return 'data' in r ? { data: r.data.rooms } : r;
+      },
+      providesTags: ['AdminRooms'],
     }),
-    adminRooms: b.query<AdminRoomRow[], { token: string }>({
-      queryFn: ({ token }) =>
-        admin(async () => (await data(api.adminRooms({ extraHeaders: bearer(token) }), 200)).rooms),
-      serializeQueryArgs: ({ endpointName }) => endpointName,
+    adminRoomDetail: b.query<AdminPassRow[], string>({
+      queryFn: async (roomId) => {
+        const r = await admin<{ passes: AdminPassRow[] }>(`rooms/${roomId}`);
+        return 'data' in r ? { data: r.data.passes } : r;
+      },
+      providesTags: (_r, _e, id) => [{ type: 'AdminRoom', id }],
     }),
-    adminErrors: b.query<AdminErrorRow[], { token: string }>({
-      queryFn: ({ token }) =>
-        admin(async () => (await data(api.adminErrors({ extraHeaders: bearer(token) }), 200)).errors),
-      serializeQueryArgs: ({ endpointName }) => endpointName,
+    adminErrors: b.query<AdminErrorRow[], void>({
+      queryFn: async () => {
+        const r = await admin<{ errors: AdminErrorRow[] }>('errors');
+        return 'data' in r ? { data: r.data.errors } : r;
+      },
+    }),
+    adminAudit: b.query<AdminAuditRow[], void>({
+      queryFn: async () => {
+        const r = await admin<{ audit: AdminAuditRow[] }>('audit');
+        return 'data' in r ? { data: r.data.audit } : r;
+      },
+      providesTags: ['AdminAudit'],
+    }),
+    /* the operator's actions: each refreshes what it changed, and the audit list */
+    adminRoomEnd: b.mutation<{ state: string }, { roomId: string; why?: string }>({
+      queryFn: ({ roomId, why }) =>
+        admin<{ state: string }>(`rooms/${roomId}/end`, { method: 'POST', body: why ? { why } : {} }),
+      invalidatesTags: ['AdminRooms', 'AdminAudit'],
+    }),
+    adminRoomEvict: b.mutation<{ evicted: boolean }, string>({
+      queryFn: (roomId) => admin<{ evicted: boolean }>(`rooms/${roomId}/evict`, { method: 'POST', body: {} }),
+      invalidatesTags: ['AdminRooms', 'AdminAudit'],
+    }),
+    adminPassResend: b.mutation<{ queued: boolean }, { roomId: string; passId: string }>({
+      queryFn: ({ roomId, passId }) =>
+        admin<{ queued: boolean }>(`rooms/${roomId}/passes/${passId}/resend`, { method: 'POST', body: {} }),
+      invalidatesTags: (_r, _e, a) => [{ type: 'AdminRoom', id: a.roomId }, 'AdminAudit'],
     }),
   }),
 });
 
-/** an admin read: no retries (the page polls), and a 401 ends the session */
-async function admin<T>(fn: () => Promise<T>) {
-  const r = await run(fn, 0);
-  if ('error' in r && r.error.status === 401) adminSession.clear();
-  return r;
+/** a call to the admin proxy: no retries (the page polls), the answer or a Failure; a 401 signs the operator out (adminFetch) */
+async function admin<T>(path: string, init: { method?: 'GET' | 'POST'; body?: unknown } = {}) {
+  return run(() => adminFetch<T>(path, init), 0);
 }
 
 export const {
@@ -227,4 +254,9 @@ export const {
   useAdminMetricsQuery,
   useAdminRoomsQuery,
   useAdminErrorsQuery,
+  useAdminAuditQuery,
+  useAdminRoomDetailQuery,
+  useAdminRoomEndMutation,
+  useAdminRoomEvictMutation,
+  useAdminPassResendMutation,
 } = rest;
