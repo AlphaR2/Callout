@@ -218,6 +218,7 @@ export class Director {
       ...(c.moves ? { moves: c.moves } : {}),
       ...(c.pair ? { pair: c.pair } : {}),
       ...(c.big ? { big: true } : {}),
+      ...(c.score ? { score: c.score } : {}),
     });
   }
   /** the founder's window: one trader's terminal beside their camera. False when there is nothing to show yet. */

@@ -415,6 +415,8 @@ export const cue = z.discriminatedUnion('kind', [
       pair: z.tuple([seatCode, seatCode]).optional(),
       /** a bigger card (the last minute) */
       big: z.boolean().optional(),
+      /** what the rows' `net` is: realised after fees (absent) or P&L, equity − start (a venue room) */
+      score: z.enum(['realized', 'pnl']).optional(),
     }),
   ),
   /** a new leader in the heat */

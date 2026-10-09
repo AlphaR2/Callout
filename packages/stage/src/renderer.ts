@@ -240,6 +240,7 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
                 name: r.name,
                 net: r.net,
                 open: r.open,
+                ...(r.pct != null ? { pct: r.pct } : {}),
                 out: r.out,
                 locked: r.locked,
                 ...(r.held ? { held: true } : {}),
@@ -253,6 +254,7 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
                   name: s.name,
                   net: s.net,
                   open: s.open,
+                  ...(s.pct != null ? { pct: s.pct } : {}),
                   out: s.out,
                   locked: s.locked,
                   ...(s.held ? { held: true } : {}),
@@ -269,6 +271,7 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
           a,
           false,
           input.now,
+          (g?.kind === 'standings' ? g.data.score : undefined) ?? input.score ?? 'realized',
         );
         break;
       }
@@ -383,7 +386,7 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
         const z = geometry('solo', 1).zones;
         const s = input.seats.find((x) => x.code === cur?.seats[0]);
         soloCard(ctx, z.PL!, s, a);
-        soloStats(ctx, z.PR!, s, a);
+        soloStats(ctx, z.PR!, s, a, input.score);
         break;
       }
       case 'desk': {

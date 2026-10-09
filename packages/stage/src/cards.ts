@@ -3,7 +3,7 @@
 // those cards carry the public board's figures only. `terminal` is the founder's window (V7 Split · screen): one
 // trader's chart, trades, fills and risk, which the programme may show (rule 2 in AGENTS.md) and no seat ever receives.
 import type { Cue } from '@earnduel/contract';
-import { fillRR, money, text, type Ctx } from './draw';
+import { fillRR, money, pctText, text, type Ctx } from './draw';
 import type { Rect } from './types';
 import { alpha, C } from './tokens';
 
@@ -87,8 +87,9 @@ function race(ctx: Ctx, z: Rect, d: CardData) {
 /** the leaderboard: ranked by realised profit; open P&L shown, never ranked; the cut line when there is one */
 function board(ctx: Ctx, z: Rect, d: CardData) {
   const rows = d.rows.slice(0, 8);
-  text(ctx, 'OPEN P&L', z.x + z.w - 330, z.y + 84, 'label', 14, C.ink500, { align: 'right' });
-  text(ctx, 'REALISED', z.x + z.w - 56, z.y + 84, 'label', 14, C.ink500, { align: 'right' });
+  const pnl = d.score === 'pnl';
+  text(ctx, pnl ? 'OF WHICH OPEN' : 'OPEN P&L', z.x + z.w - 330, z.y + 84, 'label', 14, C.ink500, { align: 'right' });
+  text(ctx, pnl ? 'P&L' : 'REALISED', z.x + z.w - 56, z.y + 84, 'label', 14, C.ink500, { align: 'right' });
   const rh = Math.min(76, (z.h - 130) / Math.max(1, rows.length));
   rows.forEach((r, i) => {
     const y = z.y + 100 + i * rh;
@@ -106,7 +107,15 @@ function board(ctx: Ctx, z: Rect, d: CardData) {
     text(ctx, money(r.open), z.x + z.w - 330, y + rh / 2 + 8, 'value', 24, C.ink300, { align: 'right' });
     text(ctx, money(r.net), z.x + z.w - 56, y + rh / 2 + 8, 'big', 32, tone(r.net), { align: 'right' });
   });
-  text(ctx, 'REALISED PROFIT · OPEN SHOWN, NEVER RANKED', z.x + 40, z.y + z.h - 24, 'label', 14, C.ink500);
+  text(
+    ctx,
+    pnl ? 'P&L · OPEN POSITIONS INCLUDED' : 'REALISED PROFIT · OPEN SHOWN, NEVER RANKED',
+    z.x + 40,
+    z.y + z.h - 24,
+    'label',
+    14,
+    C.ink500,
+  );
 }
 
 /** "if the round ended now": who goes through and who does not, and how far apart the line is */
@@ -193,12 +202,21 @@ const LEGEND: Record<string, string> = {
   hot: 'Change in each trader’s realised profit over the last two minutes',
 };
 
+/** the same, for a venue room: its figures are P&L, equity − start with open positions in it */
+const LEGEND_PNL: Record<string, string> = {
+  race: 'Each line is one trader’s P&L, open positions included, over the last minutes',
+  board: 'Ranked by P&L · open positions included',
+  ended: 'P&L now · the line is where the top places end',
+  hot: 'Change in each trader’s P&L over the last two minutes',
+};
+
 /** a colour card in the data layout's zone */
 export function colourCard(ctx: Ctx, z: Rect, d: CardData, a: number) {
   ctx.save();
   ctx.globalAlpha *= a;
   frame(ctx, z, `${KICKER[d.card] ?? d.card}${d.label ? ' · ' + d.label : ''}`);
-  if (LEGEND[d.card]) legend(ctx, z, LEGEND[d.card]!);
+  const lg = (d.score === 'pnl' ? LEGEND_PNL : LEGEND)[d.card];
+  if (lg) legend(ctx, z, lg);
   switch (d.card) {
     case 'race':
       race(ctx, z, d);
@@ -341,7 +359,15 @@ export function terminalCard(ctx: Ctx, z: Rect, d: TerminalData, a: number) {
   ctx.restore();
 }
 
-type SeatLine = { name: string; rank: number | null; net: number; open: number; fills: number; out: boolean };
+type SeatLine = {
+  name: string;
+  rank: number | null;
+  net: number;
+  open: number;
+  fills: number;
+  out: boolean;
+  pct?: number | undefined;
+};
 
 /** V7 Solo, left: the winner's name plate (public: the board's) */
 export function soloCard(ctx: Ctx, z: Rect, s: SeatLine | undefined, a: number) {
@@ -363,15 +389,30 @@ export function soloCard(ctx: Ctx, z: Rect, s: SeatLine | undefined, a: number) 
   text(ctx, 'ON TOP OF THE BOARD', z.x + z.w / 2, z.y + z.h - 78, 'label', 28, C.ink950, { align: 'center' });
   ctx.restore();
 }
-/** V7 Solo, right: realised is the big number, open is the line under it */
-export function soloStats(ctx: Ctx, z: Rect, s: SeatLine | undefined, a: number) {
+/** V7 Solo, right: realised is the big number, open is the line under it (a venue room: P&L, open inside it) */
+export function soloStats(
+  ctx: Ctx,
+  z: Rect,
+  s: SeatLine | undefined,
+  a: number,
+  score: 'realized' | 'pnl' = 'realized',
+) {
   if (!s) return;
+  const pnl = score === 'pnl';
   ctx.save();
   ctx.globalAlpha *= a;
   fillRR(ctx, { x: z.x, y: z.y + 40, w: z.w - 20, h: z.h - 80 }, 18, C.ink900, C.ink700);
-  text(ctx, 'REALISED PROFIT', z.x + 40, z.y + 120, 'label', 18, C.ink500);
+  text(
+    ctx,
+    pnl ? 'P&L' + (s.pct != null ? ' · ' + pctText(s.pct) + ' OF START' : '') : 'REALISED PROFIT',
+    z.x + 40,
+    z.y + 120,
+    'label',
+    18,
+    C.ink500,
+  );
   text(ctx, money(s.net), z.x + 40, z.y + 200, 'big', 72, tone(s.net), { max: z.w - 100 });
-  text(ctx, 'OPEN · COUNTS WHEN CLOSED', z.x + 40, z.y + 280, 'label', 18, C.ink500);
+  text(ctx, pnl ? 'OF WHICH OPEN' : 'OPEN · COUNTS WHEN CLOSED', z.x + 40, z.y + 280, 'label', 18, C.ink500);
   text(ctx, money(s.open), z.x + 40, z.y + 340, 'big', 44, tone(s.open), { max: z.w - 100 });
   text(ctx, 'FILLS', z.x + 40, z.y + 430, 'label', 18, C.ink500);
   text(ctx, String(s.fills), z.x + 40, z.y + 490, 'big', 44, C.paper);

@@ -33,10 +33,12 @@ export interface StageSeat {
   name: string;
   /** null until the first standings */
   rank: number | null;
-  /** realised profit: what ranks */
+  /** what ranks: realised profit (Paper), or P&L, equity − start (a venue room: `StageInput.score` is 'pnl') */
   net: number;
-  /** open P&L: shown, never ranked */
+  /** open P&L: shown (Paper: never ranked; a venue room: already inside `net`) */
   open: number;
+  /** a venue room: `net` as a per cent of the seat's start */
+  pct?: number;
   fills: number;
   /** locked by the 15% loss limit, or left */
   out: boolean;
@@ -86,6 +88,8 @@ export interface StageInput {
   cues: Cue[];
   /** the server director's state, when it runs */
   director: DirectorState | null;
+  /** what the seats' `net` is: realised profit after fees (absent, Paper) or P&L, equity − start (a venue room) */
+  score?: 'realized' | 'pnl';
   /** a local override (the host's preview before the server director exists) */
   pin?: { layout: LayoutId; seat?: string | null } | null;
 }

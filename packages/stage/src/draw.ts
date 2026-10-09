@@ -257,7 +257,7 @@ export function bug(ctx: Ctx, input: StageInput) {
   if (input.room.play === 'paper') text(ctx, 'PAPER MONEY', x, 126, 'label', 15, C.amber, { align: 'right' });
 }
 
-/** the standings along the foot during a round: rank, name, realised */
+/** the standings along the foot during a round: rank, name, realised (a venue room: P&L) */
 export function ticker(ctx: Ctx, input: StageInput) {
   const y = 964;
   ctx.fillStyle = alpha(C.ink900, 0.96);
@@ -265,7 +265,7 @@ export function ticker(ctx: Ctx, input: StageInput) {
   ctx.fillStyle = C.signal;
   ctx.fillRect(0, y, W, 4);
   const rows = input.seats.filter((s) => s.rank != null).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
-  text(ctx, 'STANDINGS · REALISED', 64, y + 66, 'label', 16, C.signal);
+  text(ctx, input.score === 'pnl' ? 'STANDINGS · P&L' : 'STANDINGS · REALISED', 64, y + 66, 'label', 16, C.signal);
   if (!rows.length) {
     text(ctx, input.room.name, 380, y + 70, 'name', 28, C.paper, { max: 1400 });
     return;
@@ -468,6 +468,8 @@ export interface BoardRow {
   name: string;
   net: number;
   open?: number;
+  /** a venue room's P&L as a per cent of start */
+  pct?: number;
   through?: boolean;
   out?: boolean;
   locked?: boolean;
@@ -477,6 +479,8 @@ export interface BoardRow {
   prev?: number;
   movedAt?: number;
 }
+/** a per cent of start, signed: +2.90% · −0.40% */
+export const pctText = (p: number) => (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p).toFixed(2) + '%';
 /** a rank move: how long the row slides, and how long its arrow stays */
 const MOVE_MS = 700;
 const ARROW_MS = 5_000;
@@ -497,15 +501,29 @@ export function moveArrow(
   if (now - r.movedAt > ARROW_MS || now < r.movedAt) return null;
   return { up: r.rank < r.prev };
 }
-/** standings or a result: ranked by realised profit; open P&L shown, never ranked */
-export function board(ctx: Ctx, rows: BoardRow[], title: string, a: number, result = false, now?: number) {
+/** standings or a result: ranked by realised profit, open P&L shown, never ranked; a venue room (`score` 'pnl') ranks by
+ *  P&L, equity − start with open positions in it, and shows it as a per cent of start beside it */
+export function board(
+  ctx: Ctx,
+  rows: BoardRow[],
+  title: string,
+  a: number,
+  result = false,
+  now?: number,
+  score: 'realized' | 'pnl' = 'realized',
+) {
+  const pnl = score === 'pnl';
   ctx.save();
   ctx.globalAlpha *= a;
   const z = STAGE;
   text(ctx, title, z.x, z.y + 30, 'label', 22, C.signal, { max: z.w });
   text(
     ctx,
-    result ? 'The cut: who goes through' : 'Ranked by realised profit · open P&L shown, never ranked',
+    result
+      ? 'The cut: who goes through'
+      : pnl
+        ? 'Ranked by P&L · open positions included · % of start'
+        : 'Ranked by realised profit · open P&L shown, never ranked',
     z.x,
     z.y + 70,
     'body',
@@ -534,7 +552,9 @@ export function board(ctx: Ctx, rows: BoardRow[], title: string, a: number, resu
     if (result && s.through) text(ctx, 'THROUGH', z.x + 900, y + rh / 2 + 6, 'label', 18, C.long);
     else if (s.locked) text(ctx, 'LOCKED', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
     else if (s.held && !result) text(ctx, 'UNDER REVIEW', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
-    if (s.open != null && !result)
+    if (pnl && s.pct != null && !result)
+      text(ctx, pctText(s.pct), z.x + z.w - 330, y + rh / 2 + 8, 'value', 26, tone(s.pct), { align: 'right' });
+    else if (s.open != null && !result)
       text(ctx, money(s.open), z.x + z.w - 330, y + rh / 2 + 8, 'value', 26, C.ink300, { align: 'right' });
     text(ctx, money(s.net), z.x + z.w - 36, y + rh / 2 + 8, 'big', 34, tone(s.net), { align: 'right' });
   });
