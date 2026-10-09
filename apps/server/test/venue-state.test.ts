@@ -5,6 +5,7 @@ import { afterEach, expect, test } from 'vitest';
 import { connectPglite, type Database } from '../src/db/client';
 import { createStore, StaleWriteError } from '../src/db/store';
 import { venueService } from '../src/integrations/venues';
+import { launchService } from '../src/lib/launch';
 import type { RoomService } from '../src/services/rooms';
 
 const open: Database[] = [];
@@ -108,4 +109,40 @@ test('a replay nonce is kept in the database until it expires, whoever asks', as
   expect(await r.store.claimNonce('nectarfi:n2', 1_000, 10)).toBe(true);
   expect(await other.claimNonce('nectarfi:n1', 3_000, 2_000), 'taken again once it has expired').toBe(true);
   expect(await r.store.claimNonce('nectarfi:n1', 4_000, 2_500)).toBe(false);
+});
+
+test('settle: an incomplete flatten (503, Retry-After) is asked again with the same key, waits capped, before the lock', async () => {
+  const r = await rig();
+  const room = { ...r.room, id: 'rm_cas', drum: { venue: 'nectarfi', roundMin: 10 } } as unknown as Room;
+  const keys: string[] = [];
+  const waits: number[] = [];
+  let tries = 0;
+  const fetchImpl = (async (url: string, init: RequestInit = {}) => {
+    const h = (init.headers ?? {}) as Record<string, string>;
+    const headers = new Headers();
+    if (url.endsWith('/flatten')) {
+      keys.push(h['idempotency-key']!);
+      tries++;
+      if (tries < 3) {
+        headers.set('retry-after', tries === 1 ? '30' : '2');
+        return { status: 503, headers, json: async () => ({ error: 'flatten_incomplete', open: 1 }) };
+      }
+    }
+    return { status: 200, headers, json: async () => (url.includes('/events') ? { events: [] } : { ok: true }) };
+  }) as unknown as typeof fetch;
+  const v = venueService(
+    { NODE_ENV: 'test', VENUE_NECTARFI_URL: 'https://n.test', VENUE_NECTARFI_MARKETS: 'SOL' },
+    fetchImpl,
+    r.store,
+    Date.now,
+    { signer: (await launchService(undefined)).signer, sleep: async (ms) => void waits.push(ms) },
+  );
+  await v.setTrading(room, 'open', 'bell');
+  await v.settle(r.rooms, room);
+  expect(tries).toBe(3);
+  expect(new Set(keys).size, 'one Idempotency-Key for every try').toBe(1);
+  expect(waits, 'Retry-After honoured, capped at 10 s').toEqual([10_000, 2_000]);
+  const st = (await r.store.getDoc<{ trading: { state: string }; audit: unknown[] }>('rm_cas', 'venue'))!;
+  expect(st.trading.state).toBe('locked');
+  expect(st.audit).toEqual([]);
 });

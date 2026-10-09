@@ -5,6 +5,7 @@ import {
   applyFill,
   effectOf,
   exposuresFromSnapshot,
+  fillPositionSide,
   fillVerdict,
   normaliseMarket,
   normaliseMarkets,
@@ -130,4 +131,26 @@ test('the ranking: realised after fees, best first; open P&L never ranks; a seat
     ['d', 3],
     ['c', 4],
   ]);
+});
+
+test('NectarFi’s posSide and trigger: posSide wins, the inference is the fallback; a venue-caused fill always counts', () => {
+  expect(fillPositionSide({ posSide: 'short', side: 'buy' }, 'open'), 'posSide over side').toBe('short');
+  expect(fillPositionSide({ side: 'sell' }, 'close'), 'no posSide: read from side and effect').toBe('long');
+  expect(fillPositionSide({ posSide: 'sideways', side: 'buy' }, 'open')).toBe('long');
+  expect(fillVerdict('open', false, 'player')).toBe('refuse');
+  expect(fillVerdict('open', false, 'flatten'), 'a venue-caused fill counts whatever its effect').toBe('late');
+  expect(fillVerdict('reduce', false, 'liquidation')).toBe('late');
+  expect(fillVerdict('open', true, 'player')).toBe('in');
+  expect(
+    tapeLine({
+      handle: 'ada',
+      side: 'short',
+      action: 'reduce',
+      qty: 2,
+      market: 'SOL',
+      price: 200,
+      realized: -40,
+      trigger: 'liquidation',
+    }),
+  ).toBe('@ada was liquidated on SHORT 2 SOL @ 200 · −$40.00');
 });

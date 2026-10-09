@@ -796,6 +796,9 @@ test('B1 · NectarFi: the end-of-show flatten and a stop after the lock count; a
       effect: 'close',
       realized: 10,
       balance: 5254,
+      /* NectarFi's additions (mobile-server b4800289); the fills above are the older shape, read by inference */
+      posSide: 'long',
+      trigger: 'flatten',
     },
     after,
   );
@@ -820,6 +823,48 @@ test('B1 · NectarFi: the end-of-show flatten and a stop after the lock count; a
   expect(b.tape.slice(0, 2).map((t: { trigger: string | null; market: string }) => t.market + ' ' + t.trigger)).toEqual(
     ['SOL flatten', 'BTC stop'],
   );
+});
+
+test('NectarFi fills name their position side and trigger: a partial liquidation is labelled on the fill itself', async () => {
+  const x = await nectarRoom();
+  await x.push('account.funded', { start: 5000, currency: 'USD', kind: 'paper' });
+  await x.call('POST', `/v1/rooms/${x.room.id}/venue/trading`, { state: 'open' }, x.H);
+  const fill = (o: object) => ({ fee: 0.1, realized: 0, balance: 4000, order: 'ord_x', ...o });
+  /* posSide wins over any reading of side: a short opened with a sell */
+  await x.push(
+    'order.filled',
+    fill({
+      fill: 'f1',
+      market: 'SOL',
+      side: 'sell',
+      posSide: 'short',
+      qty: 4,
+      price: 180,
+      effect: 'open',
+      trigger: 'player',
+    }),
+  );
+  await x.call('POST', `/v1/rooms/${x.room.id}/venue/trading`, { state: 'locked' }, x.H);
+  /* while locked the venue liquidates half: it counts, and the tape says so before any position.closed */
+  await x.push(
+    'order.filled',
+    fill({
+      fill: 'f2',
+      market: 'SOL',
+      side: 'buy',
+      posSide: 'short',
+      qty: 2,
+      price: 200,
+      effect: 'reduce',
+      realized: -40,
+      trigger: 'liquidation',
+    }),
+    Date.now() + 5_000,
+  );
+  const b = await x.board();
+  expect(b.rows[0].exposure.map((e: { side: string; qty: number }) => [e.side, e.qty])).toEqual([['short', 2]]);
+  expect(b.tape[0]).toMatchObject({ action: 'reduce', side: 'short', trigger: 'liquidation', realized: -40 });
+  expect([b.rows[0].fills, b.counts.late ?? 0, b.counts.outside]).toEqual([2, 1, 0]);
 });
 
 test('a launch token verifies against the published keys, for its audience only, and expires; keys rotate', async () => {

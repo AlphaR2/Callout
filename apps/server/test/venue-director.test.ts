@@ -31,6 +31,7 @@ const fill = (o: Partial<Extract<Parameters<Director['venue']>[0], { kind: 'fill
   price: 182.4,
   realized: 0,
   fee: 0.2,
+  trigger: null,
   at: 0,
   ...o,
 });

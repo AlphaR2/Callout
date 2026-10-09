@@ -57,6 +57,13 @@ Checked with `pnpm typecheck`, `pnpm lint` and `pnpm test` (server, stage, web, 
   `held`, `prev`, `movedAt`; the `floor` cue's entries gain `sym`, `qty`, `mark` and its tape `sym`, `pos`, `action`,
   `trigger` (all optional). A seat's equity is **not** on the public standings (it is an account figure): the broadcast
   shows realised (ranks) and open P&L; the host's venue board shows equity, positions and the tape.
+- **NectarFi's `posSide` and `trigger` on `order.filled`** (their b4800289) are read first: `posSide` is the position's
+  side (the buy/sell + effect reading stays as the fallback for an older venue), and a fill whose `trigger` is the venue's
+  (flatten, seat out, stop, take profit, liquidation) always counts, whatever its effect. A partial stop or liquidation on
+  a reduce is labelled on the tape and alerted at once. Contract: `venueTrigger` and `vcpFillData`.
+- **An incomplete flatten** (`503 flatten_incomplete`, `Retry-After`) at a round's end is asked again with the same
+  Idempotency-Key after the wait it gives (at most 10 s, 3 tries) before the round is scored; if it still is not flat,
+  the venue board's audit says so.
 - **Not done: one key per purpose.** The same Ed25519 key signs launch tokens, the OAuth client assertion and our calls
   to NectarFi (different `typ`/audiences, one `kid`). Splitting needs a key set per purpose in `EARNDUEL_SIGNING_KEYS`
   and NectarFi trusting each `kid` for one use; left for a change agreed with them.

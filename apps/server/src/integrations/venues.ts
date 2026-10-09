@@ -25,6 +25,7 @@ import {
   effectOf,
   type Exposure,
   exposuresFromSnapshot,
+  fillPositionSide,
   fillVerdict,
   normaliseMarket,
   normaliseMarkets,
@@ -267,14 +268,23 @@ export function venueService(
     launch?: LaunchService;
     /** a batch of events changed a room: its notable moments, for the room's actor (never awaited, never throws back) */
     onActivity?: (roomId: string, moments: VenueMoment[]) => void;
+    /** how a wait is taken (tests pass one that does not wait) */
+    sleep?: (ms: number) => Promise<void>;
   } = {},
 ) {
   const REG = venueRegistry(env);
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const prod = env.NODE_ENV === 'production';
   const get = (id: string | null | undefined): VenueDef | null => (id && REG[id]) || null;
 
   /* ---------------- control: EarnDuel → the venue ---------------- */
-  async function call(v: VenueDef, method: string, path: string, body?: Record<string, unknown>) {
+  async function call(
+    v: VenueDef,
+    method: string,
+    path: string,
+    body?: Record<string, unknown>,
+    opts: { idem?: string } = {},
+  ) {
     if (!v.apiBase) throw err(503, 'venue_not_ready', v.name + ' is not connected to this server yet');
     const ctl = new AbortController(),
       t = setTimeout(() => ctl.abort(), 6000);
@@ -287,7 +297,10 @@ export function venueService(
       let signed: Record<string, string> = {};
       if (v.signing === 'ed25519') {
         if (!deps.signer) throw err(503, 'venue_not_ready', 'EarnDuel has no signing key to call ' + v.name + ' with');
-        signed = { ...signRequest(deps.signer, method, target, payload, clock()), 'idempotency-key': randomUUID() };
+        signed = {
+          ...signRequest(deps.signer, method, target, payload, clock()),
+          'idempotency-key': opts.idem ?? randomUUID(),
+        };
       }
       const r = await fetchImpl(target, {
         method,
@@ -301,7 +314,10 @@ export function venueService(
       } catch {
         b = {};
       }
-      return { status: r.status, body: b };
+      const ra = Number(
+        (r as { headers?: { get?: (k: string) => string | null } }).headers?.get?.('retry-after') ?? NaN,
+      );
+      return { status: r.status, body: b, retryAfter: Number.isFinite(ra) && ra >= 0 ? ra : null };
     } catch {
       throw err(502, 'venue_unreachable', v.name + ' did not answer');
     } finally {
@@ -586,6 +602,25 @@ export function venueService(
     if (!v) return null;
     return (await call(v, 'POST', '/contests/' + room.id + '/flatten', seat ? { seat } : {})).body;
   }
+  /** A flatten that must finish before a round is scored. NectarFi answers 503 `flatten_incomplete` (Retry-After) while a
+   *  position has no price yet: it is asked again with the same Idempotency-Key after the wait it gives (at most 10 s a
+   *  time, 3 tries). Answers whether every position closed. */
+  const FLATTEN_TRIES = 3;
+  const FLATTEN_WAIT_MAX_S = 10;
+  async function flattenSettled(room: Room): Promise<{ ok: boolean; why?: string }> {
+    const v = of(room);
+    if (!v) return { ok: true };
+    const idem = randomUUID();
+    let why = '';
+    for (let i = 0; i < FLATTEN_TRIES; i++) {
+      const r = await call(v, 'POST', '/contests/' + room.id + '/flatten', {}, { idem });
+      if (r.status < 400) return { ok: true };
+      why = String(r.body.error ?? 'status ' + r.status);
+      if (!(r.status === 503 && r.body.error === 'flatten_incomplete') || i === FLATTEN_TRIES - 1) break;
+      await sleep(Math.min(r.retryAfter ?? 5, FLATTEN_WAIT_MAX_S) * 1000);
+    }
+    return { ok: false, why };
+  }
   /** The event is over. The venue closes the contest and flattens every seat first, while our trading window is still
    *  open, so its final fills land inside it; then its last events are pulled, and only then is the window ended here.
    *  (A closing fill that still arrives late is taken anyway: see fillVerdict.) */
@@ -615,12 +650,12 @@ export function venueService(
     const v = of(room);
     if (!v) return null;
     try {
-      const r = await flatten(room);
-      if (r && typeof r === 'object' && 'error' in r)
+      const r = await flattenSettled(room);
+      if (!r.ok)
         await mutate(room, (st) => {
           st.audit.unshift({
             at: clock(),
-            note: 'the flatten at the round’s end was not complete: ' + String(r.error),
+            note: 'the flatten at the round’s end was not complete: ' + (r.why ?? ''),
           });
         });
     } catch (e) {
@@ -791,7 +826,8 @@ export function venueService(
         break;
       case 'order.filled': {
         const effect = effectOf(d.effect);
-        const verdict = fillVerdict(effect, inWindow(st, e.ts));
+        const trigger = triggerOf(d.trigger);
+        const verdict = fillVerdict(effect, inWindow(st, e.ts), trigger);
         if (verdict === 'refuse') {
           st.counts.outside++;
           st.audit.unshift({
@@ -802,7 +838,7 @@ export function venueService(
           ctx.ignored++;
           break;
         }
-        /* a close after the window: the venue's own flatten, a stop, a take profit or a liquidation; it counts */
+        /* after the window: the venue's own flatten, a stop, a take profit, a liquidation, or a player's close; it counts */
         if (verdict === 'late') st.counts.late = (st.counts.late ?? 0) + 1;
         a.fills++;
         a.foldRealized += Number(d.realized) || 0;
@@ -814,7 +850,7 @@ export function venueService(
           price: d.price,
         });
         const market = normaliseMarket(d.market),
-          side = positionSide(d.side, effect),
+          side = fillPositionSide(d, effect),
           qty = Number(d.qty),
           price = Number(d.price);
         if (!market || !side || !(qty > 0) || !(price > 0)) break;
@@ -842,12 +878,27 @@ export function venueService(
           price,
           fee,
           realized,
-          trigger: null,
+          trigger,
           at: e.ts,
         };
         st.tape = [item, ...(st.tape ?? [])].slice(0, TAPE_MAX);
         if (a.seat) {
-          ctx.moments.push({ kind: 'fill', seat: a.seat, market, side, action, qty, price, realized, fee, at: e.ts });
+          ctx.moments.push({
+            kind: 'fill',
+            seat: a.seat,
+            market,
+            side,
+            action,
+            qty,
+            price,
+            realized,
+            fee,
+            trigger,
+            at: e.ts,
+          });
+          /* a partial stop, take profit or liquidation is news now: no position.closed follows it */
+          if (action === 'reduce' && (trigger === 'stop' || trigger === 'take_profit' || trigger === 'liquidation'))
+            ctx.moments.push({ kind: 'closed', seat: a.seat, market, side, exit: price, realized, trigger, at: e.ts });
           const lc = a.lastClosed;
           if (action === 'open' && lc && lc.market === market && lc.side !== side && e.ts - lc.at <= FLIP_MS)
             ctx.moments.push({ kind: 'flip', seat: a.seat, market, from: lc.side, to: side, at: e.ts });

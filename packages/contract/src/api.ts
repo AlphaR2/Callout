@@ -91,6 +91,27 @@ export const venueExposure = z.object({
   sl: z.number().nullable(),
 });
 export type VenueExposure = z.infer<typeof venueExposure>;
+/** What closed (or caused) a fill or a position at a partner venue: VCP 1.0 `position.closed.trigger`, and NectarFi's
+ *  `order.filled.trigger` (an open is `player`). */
+export const venueTrigger = z.enum(['player', 'take_profit', 'stop', 'liquidation', 'flatten', 'seat_out']);
+export type VenueTrigger = z.infer<typeof venueTrigger>;
+/** VCP 1.0 `order.filled` data as NectarFi sends it. `side` is the order's (buy/sell); `posSide` and `trigger` are
+ *  NectarFi's additions (absent from an older venue, which is then read from `side` and `effect`). */
+export const vcpFillData = z.object({
+  fill: z.string(),
+  order: z.string(),
+  market: z.string(),
+  side: z.enum(['buy', 'sell']),
+  qty: z.number(),
+  price: z.number(),
+  fee: z.number(),
+  effect: z.enum(['open', 'reduce', 'close']),
+  realized: z.number(),
+  balance: z.number(),
+  posSide: z.enum(['long', 'short']).optional(),
+  trigger: venueTrigger.optional(),
+});
+export type VcpFillData = z.infer<typeof vcpFillData>;
 /** One line of a venue room's trade tape (the host's board; the programme gets it through the `floor` cue). */
 export const venueTapeItem = z.object({
   id: z.string(),
@@ -104,7 +125,7 @@ export const venueTapeItem = z.object({
   price: z.number(),
   fee: z.number(),
   realized: z.number(),
-  trigger: z.enum(['player', 'take_profit', 'stop', 'liquidation', 'flatten', 'seat_out']).nullable(),
+  trigger: venueTrigger.nullable(),
   at: z.number(),
 });
 export type VenueTapeItem = z.infer<typeof venueTapeItem>;

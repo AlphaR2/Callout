@@ -57,13 +57,24 @@ export function positionSide(side: unknown, effect: Effect): PosSide | null {
   return s === 'buy' ? 'short' : 'long';
 }
 
-/** A fill is refused only when it is a player's own open outside every trading window. A fill that reduces or closes is
- *  always taken: it is the venue closing a position (the flatten at the end, a seat put out, a stop, a take profit, a
- *  liquidation) or a player getting out, and its realised profit is in the venue's own totals either way. */
-export function fillVerdict(effect: Effect, inWindow: boolean): 'in' | 'late' | 'refuse' {
+/** the venue acted, not the player: these fills count whenever they come */
+export const SYSTEM_TRIGGERS: readonly Trigger[] = ['take_profit', 'stop', 'liquidation', 'flatten', 'seat_out'];
+/** A fill is refused only when it is a player's own open outside every trading window. A fill the venue caused (its
+ *  `trigger` says so: the flatten, a seat put out, a stop, a take profit, a liquidation) always counts, and so does any
+ *  reduce or close (a player getting out); its realised profit is in the venue's own totals either way. */
+export function fillVerdict(
+  effect: Effect,
+  inWindow: boolean,
+  trigger: Trigger | null = null,
+): 'in' | 'late' | 'refuse' {
   if (inWindow) return 'in';
+  if (trigger && SYSTEM_TRIGGERS.includes(trigger)) return 'late';
   return effect === 'open' ? 'refuse' : 'late';
 }
+
+/** The position side of a fill: NectarFi's `posSide` when it is sent, else read from the order's side and the effect. */
+export const fillPositionSide = (d: { posSide?: unknown; side?: unknown }, effect: Effect): PosSide | null =>
+  (d.posSide === 'long' || d.posSide === 'short' ? d.posSide : null) ?? positionSide(d.side, effect);
 
 /** one open position as the show draws it */
 export interface Exposure {
@@ -230,6 +241,8 @@ export type VenueMoment =
       price: number;
       realized: number;
       fee: number;
+      /** what caused the fill (NectarFi's order.filled.trigger), null when the venue does not say */
+      trigger: Trigger | null;
       at: number;
     }
   | {

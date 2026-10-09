@@ -468,7 +468,7 @@ export class Director {
         this.onFill(
           m.seat,
           { sym: m.market, side, qty: m.qty, px: m.price, realized: m.realized },
-          tapeLine({ ...m, trigger: null, handle: undefined, seat: undefined }).replace(/^@\S+ (\w)/, (_, c: string) =>
+          tapeLine({ ...m, handle: undefined, seat: undefined }).replace(/^@\S+ (\w)/, (_, c: string) =>
             c.toUpperCase(),
           ),
         );
