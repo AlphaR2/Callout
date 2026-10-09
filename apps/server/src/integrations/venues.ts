@@ -15,7 +15,7 @@
 // with our key) before their seat's account is made. The test venue keeps its simpler HMAC and session start.
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual, type KeyObject } from 'node:crypto';
 import { PAPER_HOUSE, type Pass, type Room } from '@earnduel/contract';
-import type { Store } from '../db/store';
+import { StaleWriteError, type Store } from '../db/store';
 import { ApiError } from '../lib/errors';
 import { publicKeyOf, signRequest, verifyRequest, type HttpSigner } from '../lib/httpsig';
 import type { LaunchService } from '../lib/launch';
@@ -276,9 +276,39 @@ export function venueService(
       clearTimeout(t);
     }
   }
+  /* The venue's state is one document per room, changed by pushes, pulls, the host and the room's actor at once. Every
+     change goes through mutate(): one at a time per room on this server (a queue per room), and a versioned write so a
+     change made on another server in between is never lost (the change is run again on what that server wrote). */
   const load = async (room: Room) =>
     (await store.getDoc<VenueState>(room.id, 'venue')) ?? emptyState(room.drum.venue ?? null);
-  const save = (room: Room, st: VenueState) => store.putDoc(room.id, 'venue', st);
+  const queues = new Map<string, Promise<unknown>>();
+  function serial<T>(roomId: string, fn: () => Promise<T>): Promise<T> {
+    const prev = queues.get(roomId) ?? Promise.resolve();
+    const run = prev.then(fn, fn);
+    const tail = run.catch(() => {});
+    queues.set(roomId, tail);
+    void tail.then(() => {
+      if (queues.get(roomId) === tail) queues.delete(roomId);
+    });
+    return run;
+  }
+  async function mutate<T>(room: Room, fn: (st: VenueState) => T | Promise<T>): Promise<T> {
+    return serial(room.id, async () => {
+      for (let attempt = 0; ; attempt++) {
+        const got = await store.getDocVer<VenueState>(room.id, 'venue');
+        const st = got?.doc ?? emptyState(room.drum.venue ?? null);
+        const out = await fn(st);
+        try {
+          await store.putDocVer(room.id, 'venue', st, got?.ver ?? null);
+          return out;
+        } catch (e) {
+          if (!(e instanceof StaleWriteError) || attempt >= 15) throw e;
+          /* another server wrote first: wait a moment (longer each time, jittered) and run the change on its version */
+          await new Promise((r) => setTimeout(r, Math.random() * 10 * (attempt + 1)));
+        }
+      }
+    });
+  }
 
   /** the room's venue, if it is a venue room and the venue is one we know */
   const of = (room: Room | null | undefined) =>
@@ -289,7 +319,9 @@ export function venueService(
       throw err(400, 'no_venue', 'this room has no venue');
     })();
 
-  async function register(room: Room, st: VenueState) {
+  /** the contest at the venue (PUT, so saying it twice is harmless); called before the first account or trading state */
+  async function ensureRegistered(room: Room) {
+    if ((await load(room)).registered) return;
     const v = need(room);
     const r = await call(v, 'PUT', '/contests/' + room.id, {
       name: room.name,
@@ -298,8 +330,9 @@ export function venueService(
       roundMin: room.drum.roundMin,
     });
     if (r.status >= 400) throw err(502, 'venue_refused', 'the venue refused the contest');
-    st.registered = true;
-    return st;
+    await mutate(room, (st) => {
+      st.registered = true;
+    });
   }
 
   const accountOfPass = (st: VenueState, passId: string) =>
@@ -334,8 +367,7 @@ export function venueService(
     if (v.status !== 'ready') throw err(409, 'venue_not_ready', v.name + ' is not ready yet');
     if (v.oauth && !player)
       throw err(409, 'use_popup', 'link your ' + v.name + ' account from the pass: it opens in a popup');
-    const st = await load(room);
-    if (!st.registered) await register(room, st);
+    await ensureRegistered(room);
     const r = await call(v, 'POST', '/contests/' + room.id + '/accounts', {
       seat: pass.seat,
       handle: pass.name,
@@ -345,31 +377,33 @@ export function venueService(
       throw err(502, 'venue_refused', String(r.body.message ?? 'the venue could not make your account'));
     const b = r.body as { account: string; startBalance?: number; widget?: string; session?: string };
     const start = Number(b.startBalance) || v.startBalance;
-    const a = (st.accounts[b.account] ??= {
-      account: b.account,
-      lastSeq: 0,
-      status: 'linking',
-      start,
-      equity: start,
-      balance: start,
-      unrealized: 0,
-      margin: 0,
-      positions: [],
-      fills: 0,
-      closed: 0,
-      foldRealized: 0,
+    const a = await mutate(room, (st) => {
+      const a = (st.accounts[b.account] ??= {
+        account: b.account,
+        lastSeq: 0,
+        status: 'linking',
+        start,
+        equity: start,
+        balance: start,
+        unrealized: 0,
+        margin: 0,
+        positions: [],
+        fills: 0,
+        closed: 0,
+        foldRealized: 0,
+      });
+      Object.assign(a, {
+        pass: pass.id,
+        seat: pass.seat,
+        handle: pass.name,
+        ...(player ? { player } : {}),
+        status: 'funded',
+        start,
+        widget: b.widget ?? (v.launch === 'token' ? v.widgetPath + '?mode=player' : '/widget?s=' + b.session),
+        linkedAt: a.linkedAt ?? clock(),
+      });
+      return { ...a };
     });
-    Object.assign(a, {
-      pass: pass.id,
-      seat: pass.seat,
-      handle: pass.name,
-      ...(player ? { player } : {}),
-      status: 'funded',
-      start,
-      widget: b.widget ?? (v.launch === 'token' ? v.widgetPath + '?mode=player' : '/widget?s=' + b.session),
-      linkedAt: a.linkedAt ?? clock(),
-    });
-    await save(room, st);
     return view(room, a);
   }
 
@@ -381,14 +415,14 @@ export function venueService(
     const v = need(room);
     if (!v.oauth) throw err(400, 'no_oauth', v.name + ' does not link with a popup');
     if (v.status !== 'ready') throw err(409, 'venue_not_ready', v.name + ' is not ready yet');
-    const st = await load(room);
     const now = clock();
-    const links = Object.fromEntries(Object.entries(st.links ?? {}).filter(([, l]) => now - l.at < LINK_TTL_MS));
     const verifier = randomBytes(32).toString('base64url');
     const state = room.id + '.' + randomBytes(24).toString('base64url');
-    links[state] = { pass: pass.id, verifier, at: now };
-    st.links = links;
-    await save(room, st);
+    await mutate(room, (st) => {
+      const links = Object.fromEntries(Object.entries(st.links ?? {}).filter(([, l]) => now - l.at < LINK_TTL_MS));
+      links[state] = { pass: pass.id, verifier, at: now };
+      st.links = links;
+    });
     const url = new URL(v.oauth.authorizeUrl);
     url.search = new URLSearchParams({
       response_type: 'code',
@@ -417,12 +451,14 @@ export function venueService(
     }
     if (of(room)?.id !== v.id)
       throw err(400, 'bad_state', 'this link attempt is not valid any more: start again from your pass');
-    const st = await load(room);
-    const rec = st.links?.[state];
+    /* single use, whatever happens next: taken out of the state in the same write that reads it */
+    const rec = await mutate(room, (st) => {
+      const r = st.links?.[state] ?? null;
+      if (r) delete st.links![state];
+      return r;
+    });
     if (!rec || clock() - rec.at > LINK_TTL_MS)
       throw err(400, 'bad_state', 'this link attempt is not valid any more: start again from your pass');
-    delete st.links![state]; // single use, whatever happens next
-    await save(room, st);
     const pass = room.passes.find((p) => p.id === rec.pass);
     if (!pass || pass.status === 'revoked' || pass.left) throw err(409, 'gone', 'this pass is no longer in the room');
     const endpoint = v.apiBase.replace(/\/$/, '') + '/arena/v1/oauth/token';
@@ -490,25 +526,28 @@ export function venueService(
     if (!v) return null;
     if (!['open', 'locked', 'closed', 'close_only'].includes(state))
       throw err(400, 'bad_state', 'unknown trading state');
-    const st = await load(room);
-    if (!st.registered) await register(room, st);
-    const at = clock(),
-      was = st.trading.state;
-    if (state === was || was === 'closed') return st.trading; // a closed contest stays closed
-    const open = (s: string) => s === 'open' || s === 'close_only';
-    const last = st.windows[st.windows.length - 1];
-    if (open(state) && !open(was)) st.windows.push({ from: at, to: null });
-    else if (!open(state) && open(was) && last && last.to == null) last.to = at;
-    st.trading = { state: state as TradingState, at, reason: reason ?? '' };
-    await save(room, st);
+    await ensureRegistered(room);
+    const at = clock();
+    const r = await mutate(room, (st) => {
+      const was = st.trading.state;
+      if (state === was || was === 'closed') return { changed: false, trading: st.trading }; // a closed contest stays closed
+      const open = (s: string) => s === 'open' || s === 'close_only';
+      const last = st.windows[st.windows.length - 1];
+      if (open(state) && !open(was)) st.windows.push({ from: at, to: null });
+      else if (!open(state) && open(was) && last && last.to == null) last.to = at;
+      st.trading = { state: state as TradingState, at, reason: reason ?? '' };
+      return { changed: true, trading: st.trading };
+    });
+    if (!r.changed) return r.trading;
     try {
       await call(v, 'PUT', '/contests/' + room.id + '/trading', { state, effectiveAt: at, reason: reason ?? '' });
     } catch (e) {
-      st.audit.unshift({ at, note: 'the venue did not take the trading state: ' + (e as Error).message });
-      await save(room, st);
+      await mutate(room, (st) => {
+        st.audit.unshift({ at, note: 'the venue did not take the trading state: ' + (e as Error).message });
+      });
       throw e;
     }
-    return st.trading;
+    return r.trading;
   }
   async function flatten(room: Room, seat?: string) {
     const v = of(room);
@@ -518,18 +557,18 @@ export function venueService(
   async function close(room: Room) {
     const v = of(room);
     if (!v) return null;
-    const st = await load(room),
-      at = clock(),
-      last = st.windows[st.windows.length - 1];
-    if (last && last.to == null) last.to = at;
-    st.trading = { state: 'closed', at, reason: 'the event ended' };
-    await save(room, st);
+    const at = clock();
     try {
       await call(v, 'POST', '/contests/' + room.id + '/close', {});
     } catch {
       /* the venue is down: the room is closed on our side regardless */
     }
-    return st.trading;
+    return mutate(room, (st) => {
+      const last = st.windows[st.windows.length - 1];
+      if (last && last.to == null) last.to = at;
+      st.trading = { state: 'closed', at, reason: 'the event ended' };
+      return st.trading;
+    });
   }
   async function announce(room: Room, text: string, kind: string) {
     const v = of(room);
@@ -567,8 +606,8 @@ export function venueService(
       return c?.keys.get(kid) ?? null;
     }
   }
-  /** nonces seen in the last quarter hour (a request is refused if its nonce comes twice) */
-  const nonces = new Map<string, number>();
+  /** a request is refused if its nonce comes twice in a quarter hour: kept in the database, so a restart or a second server
+   *  cannot reopen a replay */
   async function authenticateSigned(v: VenueDef, headers: Record<string, unknown>, raw: string) {
     if (!v.oauth?.jwksUrl || !env.ED_PUBLIC_API_URL)
       throw err(
@@ -597,10 +636,8 @@ export function venueService(
         'the signature was refused: ' + r.reason,
       );
     const now = clock();
-    for (const [k, until] of nonces) if (until < now) nonces.delete(k);
-    const nk = v.id + ':' + r.nonce;
-    if (nonces.has(nk)) throw err(401, 'bad_signature', 'the signature was refused: replayed');
-    nonces.set(nk, now + 15 * 60_000);
+    if (!(await store.claimNonce(v.id + ':' + r.nonce, now + 15 * 60_000, now)))
+      throw err(401, 'bad_signature', 'the signature was refused: replayed');
     return 'signed' as const;
   }
   async function authenticate(
@@ -742,6 +779,99 @@ export function venueService(
     ctx.applied++;
   }
 
+  /** Fold events into one room's state, in order and once: a gap is pulled from the venue before anything after it
+   *  applies. One write per batch (mutate: serialised per room, versioned across servers). */
+  async function fold(room: Room, v: VenueDef, list: VenueEvent[]) {
+    const tally = { applied: 0, duplicates: 0, gaps: 0, ignored: 0 };
+    const ctx = await mutate(room, async (st) => {
+      const ctx: Ctx = { applied: 0, ignored: 0, fills: [], outs: [] };
+      tally.duplicates = tally.gaps = 0;
+      const sorted = [...list].sort((x, y) =>
+        x.account === y.account ? x.seq - y.seq : String(x.account).localeCompare(String(y.account)),
+      );
+      for (const e of sorted) {
+        const a = st.accounts[e.account],
+          last = a ? a.lastSeq : 0;
+        if (e.seq <= last) {
+          st.counts.duplicates++;
+          tally.duplicates++;
+          continue;
+        }
+        if (e.seq > last + 1) {
+          /* a gap: pull what is missing from the venue, apply it, then this event */
+          st.counts.gaps++;
+          tally.gaps++;
+          if (a) a.gapOpen = true;
+          for (const g of await pullAfter(v, e.account, last)) {
+            const cur = st.accounts[g.account]?.lastSeq ?? 0;
+            if (g.seq === cur + 1) {
+              apply(room, st, g, ctx);
+              st.counts.pulled++;
+            }
+          }
+          if (a) a.gapOpen = false;
+          const now = st.accounts[e.account]?.lastSeq ?? 0;
+          if (e.seq !== now + 1) {
+            const held = (st.pending[e.account] ??= []);
+            if (!held.some((h) => h.seq === e.seq)) held.push(e);
+            if (held.length > 200) held.shift();
+            continue;
+          }
+        }
+        apply(room, st, e, ctx);
+        /* anything held for this account that now fits */
+        const held = st.pending[e.account];
+        if (held?.length) {
+          held.sort((x, y) => x.seq - y.seq);
+          while (held.length && held[0]!.seq <= st.accounts[e.account]!.lastSeq + 1) {
+            const h = held.shift()!;
+            if (h.seq === st.accounts[e.account]!.lastSeq + 1) apply(room, st, h, ctx);
+          }
+        }
+      }
+      st.updatedAt = clock();
+      return ctx;
+    });
+    tally.applied = ctx.applied;
+    tally.ignored = ctx.ignored;
+    return { tally, ctx };
+  }
+
+  /** an account's events after `after`, from the venue (VCP pull); none when the venue does not answer */
+  async function pullAfter(v: VenueDef, account: string, after: number): Promise<VenueEvent[]> {
+    try {
+      const r = await call(v, 'GET', '/accounts/' + account + '/events', { after: String(after) });
+      return ((r.body.events as VenueEvent[] | undefined) ?? [])
+        .filter((x) => x && x.account === account && Number.isInteger(x.seq) && x.seq > after)
+        .sort((x, y) => x.seq - y.seq);
+    } catch {
+      return [];
+    }
+  }
+
+  /** what follows a fold: the seats past the drawdown are put out, the fills reach the ledger */
+  async function afterFold(rooms: RoomService, room: Room, ctx: Ctx) {
+    for (const seat of ctx.outs) {
+      try {
+        await seatOut(room, seat, 'drawdown');
+      } catch (e) {
+        await mutate(room, (st) => {
+          st.audit.unshift({
+            at: clock(),
+            note: seat + ' crossed the drawdown limit but the venue did not take seat.out: ' + (e as Error).message,
+          });
+        });
+      }
+    }
+    for (const f of ctx.fills.slice(0, 20)) {
+      try {
+        await rooms.appendVenue(room.id, 'venue.fill', f);
+      } catch {
+        /* the ledger never blocks a fill */
+      }
+    }
+  }
+
   /** a batch of events from a venue: verified, de-duplicated, in order; a gap is pulled from the venue before anything after it applies */
   async function ingest(
     rooms: RoomService,
@@ -774,82 +904,27 @@ export function venueService(
         total.unknown += list.length;
         continue;
       }
-      const st = await load(room),
-        ctx: Ctx = { applied: 0, ignored: 0, fills: [], outs: [] };
-      list.sort((x, y) =>
-        x.account === y.account ? x.seq - y.seq : String(x.account).localeCompare(String(y.account)),
-      );
-      for (const e of list) {
-        const a = st.accounts[e.account],
-          last = a ? a.lastSeq : 0;
-        if (e.seq <= last) {
-          st.counts.duplicates++;
-          total.duplicates++;
-          continue;
-        }
-        if (e.seq > last + 1) {
-          /* a gap: pull what is missing from the venue, apply it, then this event */
-          st.counts.gaps++;
-          total.gaps++;
-          if (a) a.gapOpen = true;
-          let got: VenueEvent[];
-          try {
-            const r = await call(v, 'GET', '/accounts/' + e.account + '/events', { after: String(last) });
-            got = (r.body.events as VenueEvent[] | undefined) ?? [];
-          } catch {
-            got = [];
-          }
-          for (const g of got.filter((x) => x.seq > last).sort((x, y) => x.seq - y.seq)) {
-            const cur = st.accounts[g.account]?.lastSeq ?? 0;
-            if (g.seq === cur + 1) {
-              apply(room, st, g, ctx);
-              st.counts.pulled++;
-            }
-          }
-          if (a) a.gapOpen = false;
-          const now = st.accounts[e.account]?.lastSeq ?? 0;
-          if (e.seq !== now + 1) {
-            const held = (st.pending[e.account] ??= []);
-            held.push(e);
-            if (held.length > 200) held.shift();
-            continue;
-          }
-        }
-        apply(room, st, e, ctx);
-        /* anything held for this account that now fits */
-        const held = st.pending[e.account];
-        if (held?.length) {
-          held.sort((x, y) => x.seq - y.seq);
-          while (held.length && held[0]!.seq <= st.accounts[e.account]!.lastSeq + 1) {
-            const h = held.shift()!;
-            if (h.seq === st.accounts[e.account]!.lastSeq + 1) apply(room, st, h, ctx);
-          }
-        }
-      }
-      st.updatedAt = clock();
-      await save(room, st);
-      for (const seat of ctx.outs) {
-        try {
-          await seatOut(room, seat, 'drawdown');
-        } catch (e) {
-          st.audit.unshift({
-            at: clock(),
-            note: seat + ' crossed the drawdown limit but the venue did not take seat.out: ' + (e as Error).message,
-          });
-          await save(room, st);
-        }
-      }
-      for (const f of ctx.fills.slice(0, 20)) {
-        try {
-          await rooms.appendVenue(room.id, 'venue.fill', f);
-        } catch {
-          /* the ledger never blocks a fill */
-        }
-      }
-      total.applied += ctx.applied;
-      total.ignored += ctx.ignored;
+      const { tally, ctx } = await fold(room, v, list);
+      await afterFold(rooms, room, ctx);
+      total.applied += tally.applied;
+      total.duplicates += tally.duplicates;
+      total.gaps += tally.gaps;
+      total.ignored += tally.ignored;
     }
     return total;
+  }
+
+  /** Pull every account's events the venue has and we have not (after a flatten or a close, so the last fills and the
+   *  final snapshots are in before the board is read). */
+  async function pull(rooms: RoomService, room: Room) {
+    const v = of(room);
+    if (!v) return;
+    const st = await load(room);
+    const got: VenueEvent[] = [];
+    for (const a of Object.values(st.accounts)) got.push(...(await pullAfter(v, a.account, a.lastSeq)));
+    if (!got.length) return;
+    const { ctx } = await fold(room, v, got);
+    await afterFold(rooms, room, ctx);
   }
 
   /* ---------------- the fold: what the console and the stage read ---------------- */
@@ -917,6 +992,7 @@ export function venueService(
     close,
     announce,
     ingest,
+    pull,
     board,
   };
 }
