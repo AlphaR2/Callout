@@ -21,6 +21,38 @@ screen).
 
 ---
 
+## 9 Oct 2026 · Owner decisions: on-air P&L, one key per purpose, a fixed IP, a paper-only frame
+
+Checked with `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test` (server, stage, web, contract).
+
+- **On-air P&L, and the live board ranks by it** (a venue room). P&L is equity − start, open positions included: the
+  venue's last `balance.snapshot`, moved between snapshots by each fill (its realised less its fee, and the change in
+  open P&L) and by every mark a fill gives the other seats on that market (`Account.drift`, reset by the next snapshot).
+  The board ranks by it while a round trades or is paused (`board.scoring: 'live'`). The round's end flattens every seat,
+  pulls the venue's last events and marks the room settled (`scoring: 'final'`): from then until the next bell the rank is
+  the final score, realised after fees, which equals P&L once flat, so nothing reshuffles. A seat whose two figures still
+  differ by more than a cent keeps its final score and is named in the host's audit. The round's result is the final
+  score, as before. Shown as "P&L" with its per cent of start on the stage board, ticker, data cards and solo stats, the
+  host's venue board (P&L ranks; realised after fees and open beside it) and director sheet, the watch page and the
+  desk's standings; the rules say how it ranks. A slower board read can no longer replace the settled one.
+  This supersedes 8 Oct's "a seat's equity is not on the public standings": its P&L is now, by the owner's decision.
+  **Paper is unchanged** (realised profit ranks, open shown, never ranked); the test venue follows the venue rule.
+  AGENTS.md has no ranking rule, so it is unchanged. Contract: `standingRow.pct`, `standingsState.score`, `score` on the
+  `standings` and `card` cues; `boardRow.live`, `pnl`, `pnlPct`; `board.scoring` (all optional).
+- **One signing key per purpose.** `ED_LAUNCH_KEY` (`launch-…`) signs launch tokens, `ED_ASSERT_KEY` (`assert-…`) the OAuth
+  client assertion, `ED_CONTROL_KEY` (`control-…`) our RFC 9421 control calls; each path uses only its key and sends its
+  kid; all three are published at `/v1/launch/jwks.json`; only a launch key verifies a launch token. A kid without its
+  purpose prefix, or one key in two roles, stops the server; production will not start without all three
+  (`EARNDUEL_SIGNING_KEYS` is no longer read, and the error says so). Local runs derive the three from
+  `ED_DEV_KEY_SEED`. NectarFi enforces it (`ARENA_PARTNER_EARNDUEL_KEY_PURPOSE=strict`). `docs/DEPLOY.md` section 6.
+- **Launch prerequisite: a dedicated static outbound IP.** NectarFi allowlists one /32 for our server and refuses wide
+  shared ranges, so production must send from an address no one else shares (a host or plan with static egress, or a NAT
+  gateway). Render's regional outbound ranges do not qualify. Hosting is unchanged; `docs/DEPLOY.md` section 6.
+- **The venue frame is for paper contests only.** NectarFi refuses a partner launch for a real-money competition. Its
+  venue now says paper funds (it said "paper or real: NectarFi decides"); `VENUE_NECTARFI_FUNDS=real` takes it off the
+  venues hosts can pick, and a room made before gets no frame (`venueForPass.frame: false`, the desk says to trade in
+  NectarFi's app) and no launch token (`409 paper_only`).
+
 ## 8 Oct 2026 · NectarFi as the venue: a real show's trades on the broadcast, and four blockers fixed
 
 Checked with `pnpm typecheck`, `pnpm lint` and `pnpm test` (server, stage, web, contract).
@@ -64,9 +96,7 @@ Checked with `pnpm typecheck`, `pnpm lint` and `pnpm test` (server, stage, web, 
 - **An incomplete flatten** (`503 flatten_incomplete`, `Retry-After`) at a round's end is asked again with the same
   Idempotency-Key after the wait it gives (at most 10 s, 3 tries) before the round is scored; if it still is not flat,
   the venue board's audit says so.
-- **Not done: one key per purpose.** The same Ed25519 key signs launch tokens, the OAuth client assertion and our calls
-  to NectarFi (different `typ`/audiences, one `kid`). Splitting needs a key set per purpose in `EARNDUEL_SIGNING_KEYS`
-  and NectarFi trusting each `kid` for one use; left for a change agreed with them.
+- **Not done: one key per purpose.** Done 9 Oct 2026 (above).
 
 ## 7 Oct 2026 · The audit: trading integrity, privacy, video, load, and the founder's trade panel
 
