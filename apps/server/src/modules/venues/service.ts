@@ -204,7 +204,10 @@ export function venueService(
       },
       { retries: 2 },
     );
-    if (r.status >= 400) throw err(502, 'venue_refused', 'the venue refused the contest');
+    if (r.status >= 400) {
+      const why = [r.body.error, r.body.code, r.body.message].filter((x) => typeof x === 'string').join(': ');
+      throw err(502, 'venue_refused', `${v.name} refused the contest (HTTP ${r.status}${why ? ', ' + why.slice(0, 120) : ''})`);
+    }
     await mutate(room, (st) => {
       st.registered = true;
     });
