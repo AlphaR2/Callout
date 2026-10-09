@@ -16,16 +16,18 @@ const derive = (passcode: string, salt: Buffer, n = N, r = R, p = P) =>
     scrypt(passcode, salt, KEY, { N: n, r, p, maxmem: 128 * n * r * 2 }, (e, k) => (e ? reject(e) : resolve(k))),
   );
 
-/** `scrypt$N$r$p$salt$hash` (base64): what ADMIN_PASSCODE_HASH holds. Used by `pnpm admin:hash`. */
+/** `scrypt:N:r:p:salt:hash` (base64): what ADMIN_PASSCODE_HASH holds. Used by `pnpm admin:hash`. It uses colons, not dollar
+ *  signs, on purpose: some hosts' variable editors expand `$8` and the like inside a value and silently change it.
+ *  A hash made earlier with `$` separators is still read. */
 export async function hashPasscode(passcode: string): Promise<string> {
   const salt = randomBytes(16);
   const key = await derive(passcode, salt);
-  return ['scrypt', N, R, P, salt.toString('base64'), key.toString('base64')].join('$');
+  return ['scrypt', N, R, P, salt.toString('base64'), key.toString('base64')].join(':');
 }
 
 /** true when the passcode is the one the stored hash was made from (constant time; false for a hash it cannot read) */
 export async function checkPasscode(stored: string, passcode: string): Promise<boolean> {
-  const [tag, n, r, p, salt, hash] = stored.split('$');
+  const [tag, n, r, p, salt, hash] = stored.split(/[$:]/);
   if (tag !== 'scrypt' || !n || !r || !p || !salt || !hash) return false;
   try {
     const want = Buffer.from(hash, 'base64');

@@ -99,12 +99,14 @@ const schema = z
      *  ADMIN_PASSCODE_HASH is a scrypt hash made with `pnpm --filter @earnduel/server admin:hash`. All three or none. */
     ADMIN_EMAIL: blankIsUnset(z.string().email()),
     ADMIN_PASSCODE_HASH: blankIsUnset(
-      z
-        .string()
-        .startsWith(
-          'scrypt$',
-          'must be the line `pnpm admin:hash` printed: it starts with scrypt$ (one line, no extra text)',
-        ),
+      z.string().refine(
+        (v) => /^scrypt[$:]/.test(v),
+        /* the first characters of a hash are not secret: showing them says what the host actually stored (a variable editor that
+           expands `$8` turns `scrypt$32768$8…` into something else) */
+        (v) => ({
+          message: `must be the line \`pnpm admin:hash\` printed (it starts with "scrypt:"); this one starts with "${v.slice(0, 8)}"`,
+        }),
+      ),
     ),
     /** signs admin tokens (HS256), at least 32 characters; a different secret from the room tokens' on purpose */
     ADMIN_SIGNING_SECRET: blankIsUnset(z.string().min(32)),
