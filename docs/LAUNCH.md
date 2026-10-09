@@ -17,6 +17,9 @@ Every step says what "done" looks like. Nothing here needs code: the code is wri
    openssl rand -base64 24                                 # the proxy password (step 3)
    ```
 
+> Deploying on **Railway** instead of Render: `docs/DEPLOY.md` "Railway (instead of Render)" has the steps; the settings table below applies
+> to Railway too (the instance size is set by Railway's plan; keep one replica).
+
 ## 1. Render (20 minutes)
 
 | Setting           | Value                                                                         |

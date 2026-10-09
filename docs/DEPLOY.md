@@ -179,6 +179,29 @@ expects 200: the process is up. (2) `GET https://<server>/v1/ready`, every 1 min
 the database answers and the rooms are running (a 503 here during a deploy for a minute is normal; alert after 3 failures).
 Add the web app's front page as a third. Render's own health check stays on `/v1/health`.
 
+## Railway (instead of Render)
+
+The repo is ready to deploy on Railway: `railway.json` (build, start, health check `/v1/health`, restart on failure, one replica)
+and `.node-version` (24). The built bundle was run from the repo root on 9 Oct (`node apps/server/dist/index.js`, port from `PORT`,
+`/v1/health` and `/v1/ready` answer). The server's handover is host-independent: it opens its port first, so the health check passes
+while it waits for the previous deploy to release the database lock, then starts the rooms.
+
+1. New project → Deploy from GitHub repo (`main`), root directory blank, one replica, a region next to Neon. Railway reads `railway.json`.
+2. Variables: the same set as Render (see `docs/LAUNCH.md` section 1) **plus** `NODE_OPTIONS=--max-old-space-size=1536` and
+   `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30` (time to save the rooms between the stop signal and the kill; check the name in Railway's
+   docs). `PORT` is set by Railway. Leave `ED_ONE_SERVER` unset.
+3. `TRUST_PROXY_HOPS` is 1 by default (one proxy in front). After the first deploy, check the logged client address differs per visitor;
+   if every request shows the same address, the count is wrong and the rate limits act on the proxy, not on people.
+4. Domain: a custom domain (for example `api.earnduel.superteam.ng`, a CNAME to Railway) means a later host move never changes a URL.
+   Set `ED_PUBLIC_API_URL` to it. Then change **Vercel** `NEXT_PUBLIC_API_URL` and redeploy the web app, and change the **LiveKit
+   webhook** URL. NectarFi checks our signed events against `ED_PUBLIC_API_URL`: give them the final one.
+5. Cutover: only one server runs the rooms. Deploy Railway while Render is still up: Railway answers `/v1/ready` with
+   `"engine":"starting"` (it waits for the lock). Suspend the Render service; Railway's rooms start. Roll back by resuming Render
+   and restoring the Vercel and LiveKit settings.
+6. NectarFi's fixed address is unchanged: the forward proxy (`VENUE_NECTARFI_PROXY_URL`) is host-independent. Railway's own static
+   outbound IPs (Pro plan) are three addresses that Railway says may be shared, which does not meet NectarFi's rule.
+7. If Railway's builder fails, send the first error: a `Dockerfile` (Node 24, pnpm, the same build command) is the fallback.
+
 ## Admin area
 
 `https://<your web origin>/admin` is the operator's page: provider health, server vitals and graphs (heap, rss, event-loop
