@@ -11,7 +11,12 @@
     "lint": "eslint src test",
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "sim": "tsx --env-file-if-exists=.env src/sim/cli.ts"
+    "sim": "tsx --env-file-if-exists=.env src/sim/cli.ts",
+    "admin:hash": "tsx src/tools/admin-hash.ts",
+    "doctor": "tsx --env-file-if-exists=.env src/tools/doctor.ts",
+    "probe": "tsx --env-file-if-exists=.env src/tools/probe.ts",
+    "bench:feeds": "tsx src/tools/bench-feeds.ts",
+    "loadtest": "tsx src/tools/loadtest.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",

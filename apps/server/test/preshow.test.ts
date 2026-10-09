@@ -1,7 +1,7 @@
 // V7's pre-show cue sheet, the round-by-round moments and the rehearsal traders.
 import type { Cue, Room } from '@earnduel/contract';
 import { expect, test } from 'vitest';
-import { PreShow, tablesOf, type PreOut } from '../src/engine/preshow';
+import { PreShow, tablesOf, type PreOut } from '../src/modules/engine/preshow';
 import { connect, server, show } from './live-helpers';
 
 test('tables of four are snake-seeded, so every table has a top and a bottom seed', () => {

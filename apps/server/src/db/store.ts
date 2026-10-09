@@ -1,5 +1,5 @@
 // What the room service persists, over Drizzle. The service holds the rules; the store only reads and writes.
-import { and, asc, desc, eq, gt, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import type { LedgerEvent, Room } from '@earnduel/contract';
 import type { Db } from './client';
 import { engineOps, events, passTokens, roomDocs, rooms } from './schema';
@@ -114,6 +114,23 @@ export function createStore(db: Db) {
     async roomsIn(states: string[]): Promise<Room[]> {
       const rows = await db.select({ doc: rooms.doc }).from(rooms).where(inArray(rooms.state, states));
       return rows.map((r) => r.doc);
+    },
+    /** the most recently touched rooms (the admin area's list) */
+    async recentRooms(limit = 100): Promise<Array<{ room: Room; updatedAt: number }>> {
+      const rows = await db
+        .select({ doc: rooms.doc, updatedAt: rooms.updatedAt })
+        .from(rooms)
+        .orderBy(desc(rooms.updatedAt))
+        .limit(Math.min(limit, 500));
+      return rows.map((r) => ({ room: r.doc, updatedAt: r.updatedAt }));
+    },
+    /** how many rooms are in each state */
+    async roomCounts(): Promise<Record<string, number>> {
+      const rows = await db
+        .select({ state: rooms.state, n: sql<number>`count(*)::int` })
+        .from(rooms)
+        .groupBy(rooms.state);
+      return Object.fromEntries(rows.map((r) => [r.state, Number(r.n)]));
     },
     async lastOp(roomId: string): Promise<EngineOpRow | null> {
       const rows = await db

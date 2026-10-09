@@ -2,7 +2,7 @@
 import { afterEach } from 'vitest';
 import { buildApp, type AppOptions } from '../src/app';
 import { connectPglite } from '../src/db/client';
-import { loadEnv } from '../src/env';
+import { loadEnv } from '../src/core/env';
 
 export const SECRET = 'test-only-room-signing-secret-0123456789abcdef'; // a test value, never a real secret
 export const APP = 'https://app.example';

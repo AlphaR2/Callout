@@ -2,7 +2,7 @@
 // the order they come in, and that it stands still while the host holds the program.
 import type { Heat, StandingRow, StandingsState } from '@earnduel/contract';
 import { expect, test } from 'vitest';
-import { Caller, planOf, seqFor, type CardOut } from '../src/engine/caller';
+import { Caller, planOf, seqFor, type CardOut } from '../src/modules/engine/caller';
 
 test('the visit list: what a round holds depends on how many visits fit; a long list ends on "if it ended now"', () => {
   expect(seqFor(0)).toEqual([]);

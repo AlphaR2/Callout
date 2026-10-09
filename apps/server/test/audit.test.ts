@@ -1,7 +1,7 @@
 // The audit's fixes at the API: a player's venue fills are not public, a host's token outlasts a show scheduled days
 // ahead, a playing host gets their own seat's video, a watch page can say it is open, and a draft room's engine is let go.
 import { expect, test } from 'vitest';
-import { livekitService } from '../src/integrations/livekit';
+import { livekitService } from '../src/modules/video/livekit';
 import { claims, makeApp } from './helpers';
 
 const LK = {

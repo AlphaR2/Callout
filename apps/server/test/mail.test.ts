@@ -1,8 +1,8 @@
 // Pass emails: a pass whose contact is an email address is emailed through the job queue, against a stand-in for Resend;
 // the pass records what happened; a viewer never sees contacts or delivery. (Ported from mail.test.mjs at tag v7-final.)
 import { expect, test } from 'vitest';
-import { mailService } from '../src/integrations/resend';
-import { passEmail } from '../src/lib/passemail';
+import { mailService } from '../src/modules/mail/resend';
+import { passEmail } from '../src/modules/mail/passemail';
 import { APP, makeApp } from './helpers';
 
 const MAIL = { RESEND_API_KEY: 're_test_key', ED_MAIL_FROM: 'EarnDuel <passes@example.com>' };

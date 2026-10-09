@@ -3,8 +3,8 @@
 import { rehearsalFeed } from '@earnduel/paper';
 import { buildApp } from '../app';
 import { connectPglite } from '../db/client';
-import { loadEnv } from '../env';
-import { manualFeed } from '../integrations/phoenix';
+import { loadEnv } from '../core/env';
+import { manualFeed } from '../modules/feeds/phoenix';
 import { runShow, type SimOptions } from './show';
 
 const flush = async () => {

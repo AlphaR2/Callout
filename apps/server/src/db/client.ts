@@ -2,7 +2,7 @@
 // Migrations (drizzle/) run at start-up; the server runs as one instance.
 import { mkdirSync } from 'node:fs';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
-import { pkgPath } from '../lib/paths';
+import { pkgPath } from '../core/paths';
 import * as schema from './schema';
 
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
@@ -22,7 +22,15 @@ export async function connectPostgres(url: string): Promise<Database> {
   const { default: postgres } = await import('postgres');
   const { drizzle } = await import('drizzle-orm/postgres-js');
   const { migrate } = await import('drizzle-orm/postgres-js/migrator');
-  const sql = postgres(url, { max: 10, onnotice: () => {} });
+  /* A database that does not answer must not hang a request, a job or the boot for ever. `statement_timeout` is the
+     server's own limit on one statement (30 s: far above anything the app runs, below what a user would wait). No
+     max_lifetime or idle_timeout: the connection that holds the one-server lock (see claim) must live as long as the server. */
+  const sql = postgres(url, {
+    max: 10,
+    onnotice: () => {},
+    connect_timeout: 15,
+    connection: { statement_timeout: 30_000 },
+  });
   const db = drizzle(sql, { schema });
   await migrate(db, { migrationsFolder: MIGRATIONS });
   let held: { release(): void } | null = null;

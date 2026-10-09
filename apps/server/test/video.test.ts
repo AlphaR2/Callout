@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { AccessToken } from 'livekit-server-sdk';
 import { expect, test } from 'vitest';
-import { livekitService } from '../src/integrations/livekit';
+import { livekitService } from '../src/modules/video/livekit';
 import { makeApp } from './helpers';
 
 const LK = {

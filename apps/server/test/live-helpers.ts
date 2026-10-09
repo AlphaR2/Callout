@@ -5,8 +5,8 @@ import { afterEach, expect } from 'vitest';
 import type WebSocket from 'ws';
 import { buildApp } from '../src/app';
 import { connectPglite, type Database } from '../src/db/client';
-import { loadEnv } from '../src/env';
-import { manualFeed } from '../src/integrations/phoenix';
+import { loadEnv } from '../src/core/env';
+import { manualFeed } from '../src/modules/feeds/phoenix';
 import { APP, SECRET } from './helpers';
 
 export const T0 = 1_800_000_000_000;

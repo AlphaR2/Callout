@@ -1,0 +1,181 @@
+// The server's settings, checked once at boot. Values come from the environment only (the host's variables in production,
+// apps/server/.env locally); nothing secret is ever sent to a browser.
+import { z } from 'zod';
+
+const flag = z
+  .enum(['0', '1', 'true', 'false'])
+  .optional()
+  .transform((v) => v === '1' || v === 'true');
+const positiveInt = (d: number) => z.coerce.number().int().positive().default(d);
+/** a variable left blank in a host's dashboard counts as unset */
+const blankIsUnset = <T extends z.ZodTypeAny>(t: T) => z.preprocess((v) => (v === '' ? undefined : v), t.optional());
+const optionalUrl = z
+  .string()
+  .url()
+  .optional()
+  .or(z.literal('').transform(() => undefined));
+
+const schema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().default(4000),
+    HOST: z.string().default('0.0.0.0'),
+    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+
+    /** Postgres (Neon). Unset: an embedded PGlite database in PGLITE_DIR (local runs only). */
+    DATABASE_URL: optionalUrl,
+    PGLITE_DIR: z.string().default('.data/pglite'),
+
+    /** Signs room capability tokens (HS256). At least 32 characters. */
+    ROOM_SIGNING_SECRET: z.string().min(32).optional(),
+    /** The code a host types to create a room. Unset: anyone may create rooms (local runs only). */
+    HOST_ACCESS_CODE: z.string().min(6).optional(),
+    /** The web app's origin: CORS, and the base of every pass link. */
+    APP_ORIGIN: z.string().url().default('http://localhost:3000'),
+
+    RESEND_API_KEY: z.string().optional(),
+    ED_MAIL_FROM: z.string().optional(),
+    /** Keep pass emails in memory (GET /dev/outbox) instead of sending them. Default: on in development, off otherwise. */
+    ED_MAIL_OUTBOX: z.enum(['0', '1', 'true', 'false']).optional(),
+
+    LIVEKIT_URL: optionalUrl,
+    LIVEKIT_API_KEY: z.string().optional(),
+    LIVEKIT_API_SECRET: z.string().optional(),
+
+    /** The Ed25519 keys that sign launch tokens, as a JSON Web Key Set of private keys. The first signs; all are published. */
+    EARNDUEL_SIGNING_KEYS: z.string().optional(),
+
+    VENUE_REFERENCE_URL: optionalUrl,
+    VENUE_REFERENCE_PUBLIC_URL: optionalUrl,
+    VENUE_REFERENCE_SECRET: z.string().optional(),
+    VENUE_NECTARFI_URL: optionalUrl,
+    VENUE_NECTARFI_PUBLIC_URL: optionalUrl,
+    VENUE_NECTARFI_WIDGET_PATH: z.string().default('/earnduel'),
+    VENUE_NECTARFI_SECRET: z.string().optional(),
+    /** NectarFi's arena (VCP 1.0, RFC 9421 signing, OAuth linking): the id they gave us as a partner, where their key set is,
+     *  where their /link page is, the exact address they send a player back to, and the markets a contest may trade */
+    VENUE_NECTARFI_CLIENT_ID: z.string().optional(),
+    VENUE_NECTARFI_JWKS_URL: optionalUrl,
+    VENUE_NECTARFI_AUTHORIZE_URL: optionalUrl,
+    VENUE_NECTARFI_REDIRECT_URI: optionalUrl,
+    VENUE_NECTARFI_MARKETS: z.string().optional(),
+    /** This server's own public address (https://earnduel-server.onrender.com): a venue's signed events are checked against
+     *  the address they were signed for, built from this and never from a Host header */
+    ED_PUBLIC_API_URL: optionalUrl,
+    /** Production refuses unsigned venue events unless this is set. */
+    ED_ALLOW_UNSIGNED_VENUES: flag,
+
+    /** The admin area (/admin on the web app): one operator, a dedicated email and a passcode. The passcode is never stored:
+     *  ADMIN_PASSCODE_HASH is a scrypt hash made with `pnpm --filter @earnduel/server admin:hash`. All three or none. */
+    ADMIN_EMAIL: blankIsUnset(z.string().email()),
+    ADMIN_PASSCODE_HASH: blankIsUnset(z.string().startsWith('scrypt$')),
+    /** signs admin tokens (HS256), at least 32 characters; a different secret from the room tokens' on purpose */
+    ADMIN_SIGNING_SECRET: blankIsUnset(z.string().min(32)),
+
+    ED_ROOMS_PER_HOUR: positiveInt(20),
+    ED_PASSES_PER_HOUR: positiveInt(150),
+    /** viewer tokens one address may ask for in an hour (a whole venue can sit behind one address) */
+    ED_WATCH_PER_HOUR: positiveInt(3000),
+    /** viewer sockets one room takes, and sockets one address may hold open */
+    ED_MAX_VIEWERS: positiveInt(5000),
+    ED_MAX_SOCKETS_PER_IP: positiveInt(300),
+    /** live sockets the whole process holds; past it a new one is told to come back (each socket costs heap) */
+    ED_MAX_SOCKETS: positiveInt(10_000),
+    ED_NO_LIMITS: flag,
+    /** the bell's on-air countdown before round one, in seconds (V7: 15). Default 15, and 0 in tests (they ring now). */
+    ED_BELL_COUNTDOWN_SEC: z.coerce.number().int().min(0).max(120).optional(),
+    /** How long a video connection may be gone before it counts as "left" or "dropped", in ms: a page change, a reload or a
+     *  blip that comes back inside it is not news. Default 5000, and 0 in tests (they expect the change at once). */
+    ED_VIDEO_GRACE_MS: z.coerce.number().int().min(0).max(60_000).optional(),
+    /** How many proxies sit in front of the server (Render: 1). The caller's address is read past exactly that many hops. */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
+
+    SENTRY_DSN: optionalUrl,
+
+    /** Paper's prices. phoenix: Phoenix's live book (rehearsal prices only before the bell, while Phoenix can't be
+     *  reached) · hyperliquid: Hyperliquid's live book, same rule · rehearsal: rehearsal prices throughout (local runs, demos, the simulation). Default: phoenix, except
+     *  in tests (rehearsal). */
+    ED_PAPER_FEED: z.enum(['phoenix', 'hyperliquid', 'rehearsal']).optional(),
+    /** Jupiter's price API key for the independent price check (keyless works at a low rate). */
+    JUPITER_API_KEY: z.string().optional(),
+
+    /** Cloudflare R2: where Egress writes the HLS stream and the MP4 recordings. */
+    R2_ACCOUNT_ID: z.string().optional(),
+    R2_ACCESS_KEY: z.string().optional(),
+    R2_SECRET: z.string().optional(),
+    R2_BUCKET: z.string().optional(),
+    /** the bucket's public address (custom domain or r2.dev): the watch page plays the HLS from here */
+    R2_PUBLIC_URL: optionalUrl,
+    /** when the broadcast and recording start by themselves: `doors` (the pre-show is on air, and the egress minutes run
+     *  from the doors to the end) or `bell` (the countdown and the rounds only: fewer billable minutes, no pre-show on air).
+     *  A host can always start or stop it by hand. */
+    /** Cloudflare Stream carries the broadcast to viewers (see modules/video/cloudflare-stream.ts): an API token with the
+     *  Stream:Edit permission, the account id (default: R2_ACCOUNT_ID) and the account's customer code. Unset: viewers watch
+     *  the HLS from the R2 bucket. CF_STREAM_LOW_LATENCY=0 turns low-latency HLS (and the stored recording it needs) off. */
+    CF_STREAM_API_TOKEN: z.string().optional(),
+    CF_STREAM_ACCOUNT_ID: z.string().optional(),
+    CF_STREAM_CUSTOMER_CODE: z.string().optional(),
+    CF_STREAM_LOW_LATENCY: z
+      .enum(['0', '1', 'true', 'false'])
+      .optional()
+      .transform((v) => v === undefined || v === '1' || v === 'true'),
+    ED_BROADCAST_START: z.enum(['doors', 'bell']).default('doors'),
+    /** how long the broadcast runs after the show ends, so the result and the champion air (seconds) */
+    ED_BROADCAST_TAIL_SEC: z.coerce.number().int().min(0).max(600).default(30),
+  })
+  .superRefine((e, ctx) => {
+    if (e.NODE_ENV !== 'production') return;
+    for (const k of ['DATABASE_URL', 'ROOM_SIGNING_SECRET', 'HOST_ACCESS_CODE'] as const)
+      if (!e[k]) ctx.addIssue({ code: 'custom', path: [k], message: `${k} is required in production` });
+    /* launch tokens are signed with these keys and NectarFi checks them against our JWKS: a key made at start-up would
+       change on every restart and every token the venue holds would stop verifying (the test venue starts from a session,
+       not a launch token) */
+    if (e.VENUE_NECTARFI_URL && !e.EARNDUEL_SIGNING_KEYS)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['EARNDUEL_SIGNING_KEYS'],
+        message: 'EARNDUEL_SIGNING_KEYS is required in production when NectarFi is configured (its launch tokens)',
+      });
+    if (e.VENUE_NECTARFI_URL && !e.ED_PUBLIC_API_URL)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ED_PUBLIC_API_URL'],
+        message: 'ED_PUBLIC_API_URL is required in production when NectarFi is configured (its signed events)',
+      });
+    const admin = [e.ADMIN_EMAIL, e.ADMIN_PASSCODE_HASH, e.ADMIN_SIGNING_SECRET].filter(Boolean).length;
+    if (admin && admin < 3)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ADMIN_EMAIL'],
+        message: 'ADMIN_EMAIL, ADMIN_PASSCODE_HASH and ADMIN_SIGNING_SECRET must be set together (or none of them)',
+      });
+    if (!e.APP_ORIGIN.startsWith('https://'))
+      ctx.addIssue({ code: 'custom', path: ['APP_ORIGIN'], message: 'APP_ORIGIN must be https in production' });
+  });
+
+export type Env = Omit<z.infer<typeof schema>, 'ED_MAIL_OUTBOX' | 'ED_BELL_COUNTDOWN_SEC' | 'ED_VIDEO_GRACE_MS'> & {
+  ROOM_SIGNING_SECRET: string;
+  ED_MAIL_OUTBOX: boolean;
+  ED_BELL_COUNTDOWN_SEC: number;
+  ED_VIDEO_GRACE_MS: number;
+};
+
+const DEV_SECRET = 'dev-only-room-signing-secret-never-for-deploys-0001';
+
+export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
+  const parsed = schema.safeParse(source);
+  if (!parsed.success) {
+    const lines = parsed.error.issues.map((i) => `  ${i.path.join('.')}: ${i.message}`).join('\n');
+    throw new Error('The server settings are not valid:\n' + lines);
+  }
+  const e = parsed.data;
+  return {
+    ...e,
+    ROOM_SIGNING_SECRET: e.ROOM_SIGNING_SECRET ?? DEV_SECRET,
+    ED_BELL_COUNTDOWN_SEC: e.ED_BELL_COUNTDOWN_SEC ?? (e.NODE_ENV === 'test' ? 0 : 15),
+    ED_VIDEO_GRACE_MS: e.ED_VIDEO_GRACE_MS ?? (e.NODE_ENV === 'test' ? 0 : 5_000),
+    ED_MAIL_OUTBOX: e.ED_MAIL_OUTBOX
+      ? e.ED_MAIL_OUTBOX === '1' || e.ED_MAIL_OUTBOX === 'true'
+      : e.NODE_ENV === 'development',
+  };
+}

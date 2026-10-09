@@ -1,8 +1,8 @@
 import { expect, test, vi } from 'vitest';
 import { createPaper } from '@earnduel/paper';
 import { createStore, type Store, type EngineOpRow } from '../src/db/store';
-import { RoomActor, type Conn } from '../src/engine/actor';
-import { journal } from '../src/engine/journal';
+import { RoomActor, type Conn } from '../src/modules/engine/actor';
+import { journal } from '../src/modules/engine/journal';
 import { cleanup, connect, server, settle, show } from './live-helpers';
 
 test('failed journal writes reject flushes, retain ops, and recover without a chain gap', async () => {

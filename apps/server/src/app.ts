@@ -4,30 +4,36 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import { initServer } from '@ts-rest/fastify';
+import { sql } from 'drizzle-orm';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { contract, type Pass, type Room } from '@earnduel/contract';
 import type { Database } from './db/client';
 import { createStore } from './db/store';
-import type { Env } from './env';
-import { livekitService, type LivekitService } from './integrations/livekit';
-import { EMAIL_RE, mailService, type MailService } from './integrations/resend';
-import { venueService } from './integrations/venues';
+import type { Env } from './core/env';
+import { livekitService, type LivekitService } from './modules/video/livekit';
+import { EMAIL_RE, mailService, type MailService } from './modules/mail/resend';
+import { venueService } from './modules/venues/service';
 import { inlineQueue, type JobQueue } from './jobs/queue';
-import { capabilities, safeEqual, type Capability } from './lib/crypto';
-import { ApiError, fail, isApiError } from './lib/errors';
-import { launchService } from './lib/launch';
-import { passEmail } from './lib/passemail';
-import { passPNG, passSVG } from './lib/passcard';
-import { createRoomService } from './services/rooms';
-import type { HostActions } from './engine/actor';
-import { createHub, type Hub } from './engine/hub';
-import { type MarketFeed, phoenixFeed, rehearsalOnlyFeed } from './integrations/phoenix';
-import { registerLive } from './realtime/gateway';
-import type { LivekitEvent } from './integrations/livekit';
-import { egressService, type EgressService } from './integrations/egress';
-import { storageService, type StorageService } from './integrations/storage';
-import { broadcastService } from './services/broadcast';
-import { recapOf } from './services/recap';
+import { capabilities, safeEqual, type Capability } from './core/crypto';
+import { ApiError, fail, isApiError } from './core/errors';
+import { launchService } from './modules/venues/launch';
+import { passEmail } from './modules/mail/passemail';
+import { passPNG, passSVG } from './modules/mail/passcard';
+import { createRoomService } from './modules/rooms/service';
+import type { HostActions } from './modules/engine/actor';
+import { createHub, type Hub } from './modules/engine/hub';
+import { hyperliquidFeed } from './modules/feeds/hyperliquid';
+import { type MarketFeed, phoenixFeed, rehearsalOnlyFeed } from './modules/feeds/phoenix';
+import { registerLive } from './modules/realtime/gateway';
+import { cloudflareStream } from './modules/video/cloudflare-stream';
+import { createAdminService } from './modules/admin/service';
+import { recordError } from './modules/admin/errors';
+import { createVitals } from './modules/admin/vitals';
+import type { LivekitEvent } from './modules/video/livekit';
+import { egressService, type EgressService } from './modules/video/egress';
+import { storageService, type StorageService } from './modules/storage/r2';
+import { broadcastService } from './modules/video/broadcast';
+import { recapOf } from './modules/rooms/recap';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -51,6 +57,10 @@ export interface AppOptions {
   liveTimers?: boolean;
   egress?: EgressService;
   storage?: StorageService;
+  /** Build the app with its room engine held back: it answers requests and refuses sockets ("starting") until
+   *  `app.startEngine()` is called. The entry point uses it so a new server can open its port while the previous one
+   *  still owns the database, and only start the rooms once it holds the lock (see index.ts and engine/hub.ts). */
+  deferEngine?: boolean;
 }
 
 const PASS_EMAIL = 'pass-email';
@@ -121,6 +131,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         .status(status)
         .send({ error: { code: status === 413 ? 'too_big' : 'bad_request', message: message ?? 'bad request' } });
     req.log.error({ err: e }, 'unhandled');
+    recordError('request', e, `${req.method} ${req.routeOptions?.url ?? req.url.split('?')[0]}`);
     return reply.status(500).send({ error: { code: 'error', message: 'something went wrong' } });
   });
   app.setNotFoundHandler((_req, reply) =>
@@ -209,7 +220,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   }
 
   /* ---------------- jobs ---------------- */
-  jobs.work<{ roomId: string; passId: string }>(PASS_EMAIL, async ({ roomId, passId }) => {
+  jobs.work<{ roomId: string; passId: string; at?: number }>(PASS_EMAIL, async ({ roomId, passId, at }) => {
     const room = await rooms.get(roomId);
     const pass = room.passes.find((p) => p.id === passId);
     if (!pass?.token || !pass.contact || pass.status === 'revoked') return;
@@ -220,12 +231,21 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     } catch (e) {
       app.log.error({ err: e }, 'pass image');
     }
-    const res = await mailer.send({ to: pass.contact, ...passEmail({ room, pass, link, png }) });
+    /* one key per request to send (not per retry): a retry after a timeout cannot deliver the pass twice */
+    const res = await mailer.send({
+      to: pass.contact,
+      ...passEmail({ room, pass, link, png }),
+      idempotencyKey: `pass-${roomId}-${passId}-${at ?? 0}`,
+    });
     await rooms.setPassMail(roomId, passId, {
       status: res.status,
       ...('id' in res ? { id: res.id } : {}),
       ...('why' in res ? { why: res.why } : {}),
     });
+    /* The pass says "failed" (with why) from here on, and the queue asks again: a failure of the network or the service is
+       thrown, so pg-boss retries it (five times, 10 s then doubling); a refusal of the message itself is not. A later
+       success replaces the status. */
+    if (res.status === 'failed' && res.retryable) throw new Error('pass email: ' + res.why);
   });
 
   /* ---------------- routes ---------------- */
@@ -243,6 +263,58 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         at: Date.now(),
       },
     }),
+    ready: async () => {
+      /* the database answers a trivial query inside 2 s (a hung connection must not hang the probe) */
+      const db = await Promise.race([
+        Promise.resolve(o.database.db.execute(sql`select 1`)).then(
+          () => true,
+          () => false,
+        ),
+        new Promise<boolean>((r) => setTimeout(() => r(false), 2000).unref()),
+      ]);
+      const mem = process.memoryUsage();
+      const engine = engineStarted ? ('running' as const) : ('starting' as const);
+      const ok = db && engine === 'running';
+      return {
+        status: ok ? (200 as const) : (503 as const),
+        body: {
+          ready: ok,
+          db,
+          engine,
+          rooms: hub.size,
+          sockets: app.websocketServer?.clients.size ?? 0,
+          heapMb: Math.round(mem.heapUsed / 1048576),
+          rssMb: Math.round(mem.rss / 1048576),
+          uptimeSec: Math.round(process.uptime()),
+          at: Date.now(),
+        },
+      };
+    },
+    /* ---- the admin area: login, then read-only views (see modules/admin) ---- */
+    adminLogin: async ({ body, request }) => ({
+      status: 200 as const,
+      body: await admin.auth.login(body.email, body.passcode, request.ip),
+    }),
+    adminOverview: async ({ request }) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.overview() };
+    },
+    adminProviders: async ({ request }) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.providers() };
+    },
+    adminMetrics: async ({ request }) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: admin.metrics() };
+    },
+    adminRooms: async ({ request }) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: { rooms: await admin.rooms() } };
+    },
+    adminErrors: async ({ request }) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: { errors: admin.errors() } };
+    },
     venues: async () => ({ status: 200, body: { venues: venues.list() } }),
     jwks: async ({ reply }) => {
       void reply.header('cache-control', 'public, max-age=300');
@@ -309,7 +381,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         let pass = await rooms.invite(params.id, body);
         if (pass.contact && EMAIL_RE.test(pass.contact)) {
           pass = await rooms.setPassMail(params.id, pass.id, { status: 'queued' });
-          await jobs.send(PASS_EMAIL, { roomId: params.id, passId: pass.id });
+          await jobs.send(PASS_EMAIL, { roomId: params.id, passId: pass.id, at: clock() });
         }
         return { status: 201, body: { pass, link: passLink(pass.token!) } };
       },
@@ -643,7 +715,17 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     } catch {
       /* the venue is down: the room is closed regardless */
     }
-    await lk.deleteRoom(id);
+    /* The recorder is a participant of the video room: deleting the room at once cut the broadcast off before the result and
+       the champion had aired. While a broadcast is running the room is deleted after its tail (the stop job is scheduled by
+       roomOver on the same event), plus a few seconds for the egress to finish its files. */
+    const onAir = await broadcasts
+      .get(id)
+      .then((b) => b.state === 'live' || b.state === 'starting')
+      .catch(() => false);
+    if (onAir && env.ED_BROADCAST_TAIL_SEC > 0) {
+      const t = setTimeout(() => void lk.deleteRoom(id).catch(() => undefined), (env.ED_BROADCAST_TAIL_SEC + 8) * 1000);
+      t.unref();
+    } else await lk.deleteRoom(id);
     return closed;
   }
 
@@ -665,9 +747,16 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   };
   const feed =
     o.feed ??
-    ((env.ED_PAPER_FEED ?? (env.NODE_ENV === 'test' ? 'rehearsal' : 'phoenix')) === 'rehearsal'
-      ? rehearsalOnlyFeed()
-      : phoenixFeed({ log: app.log, ...(env.JUPITER_API_KEY ? { jupiterKey: env.JUPITER_API_KEY } : {}) }));
+    (() => {
+      const which = env.ED_PAPER_FEED ?? (env.NODE_ENV === 'test' ? 'rehearsal' : 'phoenix');
+      if (which === 'rehearsal') return rehearsalOnlyFeed();
+      /* a market that loses its live book is logged and noted for the admin page's error list */
+      const onSource = (sym: string, source: string) => {
+        if (source === 'rehearsal') recordError('provider', new Error(`${sym}: no live book, sending rehearsal prices`), 'price feed');
+      };
+      if (which === 'hyperliquid') return hyperliquidFeed({ log: app.log, onSource });
+      return phoenixFeed({ log: app.log, onSource, ...(env.JUPITER_API_KEY ? { jupiterKey: env.JUPITER_API_KEY } : {}) });
+    })();
   const hub = createHub({
     rooms,
     store,
@@ -696,10 +785,38 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     clock,
     maxViewers: env.ED_MAX_VIEWERS,
     maxPerIp: env.ED_MAX_SOCKETS_PER_IP,
+    maxSockets: env.ED_MAX_SOCKETS,
   });
-  app.addHook('onReady', async () => {
+  /* the engine runs from the moment the app is ready, unless the entry point holds it back (deferEngine) until it owns
+     the database; startEngine() is idempotent */
+  let engineStarted = false;
+  const startEngine = async () => {
+    if (engineStarted) return;
+    engineStarted = true;
     await hub.start();
+  };
+  if (o.deferEngine) hub.hold();
+  app.addHook('onReady', async () => {
+    if (!o.deferEngine) await startEngine();
   });
+  app.decorate('startEngine', startEngine);
+
+  /* the admin area: the process's numbers sampled into a ring buffer, and the read-only views over them */
+  const vitals = createVitals({ rooms: () => hub.size, sockets: () => app.websocketServer?.clients.size ?? 0 });
+  const admin = createAdminService({
+    env,
+    database: o.database,
+    store,
+    hub,
+    jobs,
+    vitals,
+    sockets: () => app.websocketServer?.clients.size ?? 0,
+    engine: () => (engineStarted ? 'running' : 'starting'),
+    ...(o.fetch ? { fetch: o.fetch } : {}),
+    clock,
+  });
+  app.addHook('onReady', async () => vitals.start());
+  app.addHook('onClose', async () => vitals.stop());
   app.addHook('onClose', async () => {
     await hub.stop(); // already stopped by the socket plugin's preClose when it ran; stopping twice is harmless
     feed.close();
@@ -781,6 +898,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   /* ---- the broadcast: LiveKit Egress composing the stage page ---- */
   const storage = o.storage ?? storageService(env);
   const broadcasts = broadcastService({
+    stream: cloudflareStream(env),
+    sealSecret: env.ROOM_SIGNING_SECRET,
     store,
     rooms,
     egress: o.egress ?? egressService(env, storage),
@@ -794,8 +913,13 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   });
   /* the show is over: the broadcast runs on for the result and the champion, then stops */
   rooms.onChange((room, events) => {
-    /* Go live: the doors open and the broadcast and recording start by themselves (the bell is the backstop) */
-    if (events.some(([t]) => t === 'room.doors' || t === 'room.bell' || t === 'room.countdown'))
+    /* Go live: the broadcast and recording start by themselves when the doors open (ED_BROADCAST_START=doors, the default)
+       or at the bell's countdown (=bell); the bell is the backstop either way */
+    const startOn =
+      env.ED_BROADCAST_START === 'bell'
+        ? ['room.bell', 'room.countdown']
+        : ['room.doors', 'room.bell', 'room.countdown'];
+    if (events.some(([t]) => startOn.includes(t)))
       void broadcasts
         .autoStart(room.id)
         .then((r) => {
@@ -826,5 +950,7 @@ declare module 'fastify' {
     jobs: JobQueue;
     rooms: ReturnType<typeof createRoomService>;
     hub: Hub;
+    /** start the room engine (only needed when the app was built with deferEngine) */
+    startEngine(): Promise<void>;
   }
 }

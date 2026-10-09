@@ -4,7 +4,7 @@
 // hostrole.test.mjs at tag v7-final.)
 import { jwtVerify } from 'jose';
 import { expect, test } from 'vitest';
-import { livekitService } from '../src/integrations/livekit';
+import { livekitService } from '../src/modules/video/livekit';
 import { claims, makeApp, type Call } from './helpers';
 
 const LK = {

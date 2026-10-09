@@ -12,7 +12,7 @@ import {
 } from 'node:crypto';
 import { createVenue } from '@earnduel/venue-reference/server.mjs';
 import { expect, test } from 'vitest';
-import { launchService } from '../src/lib/launch';
+import { launchService } from '../src/modules/venues/launch';
 import { makeApp, type Call } from './helpers';
 
 async function rig(env: Record<string, string> = {}) {

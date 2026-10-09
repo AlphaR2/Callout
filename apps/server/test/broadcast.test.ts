@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { AccessToken } from 'livekit-server-sdk';
 import { expect, test } from 'vitest';
-import type { EgressService, EgressStart } from '../src/integrations/egress';
+import type { EgressService, EgressStart } from '../src/modules/video/egress';
 import { claims, makeApp } from './helpers';
 
 const LK = {

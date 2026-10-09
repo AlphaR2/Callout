@@ -1,0 +1,69 @@
+// The process's own numbers, sampled on a timer into a ring buffer (about 6 hours at 15 s) for the admin page's graphs:
+// heap and rss, how late timers fire (event-loop delay: a busy loop shows here before anything else breaks), open
+// sockets and running rooms. In memory; a restart empties it.
+import { monitorEventLoopDelay } from 'node:perf_hooks';
+import { getHeapStatistics } from 'node:v8';
+import type { AdminSample } from '@earnduel/contract';
+
+const MB = 1048576;
+export interface VitalsOptions {
+  rooms: () => number;
+  sockets: () => number;
+  everyMs?: number;
+  keep?: number;
+  clock?: () => number;
+}
+
+export function createVitals(o: VitalsOptions) {
+  const everyMs = o.everyMs ?? 15_000;
+  const keep = o.keep ?? 1440;
+  const clock = o.clock ?? Date.now;
+  const loop = monitorEventLoopDelay({ resolution: 20 });
+  const ring: AdminSample[] = [];
+  let last = { meanMs: 0, p99Ms: 0, maxMs: 0 };
+  let timer: NodeJS.Timeout | null = null;
+  const limitMb = Math.round(getHeapStatistics().heap_size_limit / MB);
+
+  function sample() {
+    const m = process.memoryUsage();
+    last = { meanMs: loop.mean / 1e6 || 0, p99Ms: loop.percentile(99) / 1e6 || 0, maxMs: loop.max / 1e6 || 0 };
+    loop.reset();
+    ring.push({
+      t: clock(),
+      heapMb: Math.round(m.heapUsed / MB),
+      rssMb: Math.round(m.rss / MB),
+      loopP99Ms: Math.round(last.p99Ms * 10) / 10,
+      sockets: o.sockets(),
+      rooms: o.rooms(),
+    });
+    if (ring.length > keep) ring.splice(0, ring.length - keep);
+  }
+  return {
+    everyMs,
+    start() {
+      if (timer) return;
+      loop.enable();
+      sample();
+      timer = setInterval(sample, everyMs);
+      timer.unref();
+    },
+    stop() {
+      if (timer) clearInterval(timer);
+      timer = null;
+      loop.disable();
+    },
+    /** one reading now (the loop delay is the last sample's) */
+    now() {
+      const m = process.memoryUsage();
+      const r = (n: number) => Math.round(n * 10) / 10;
+      return {
+        heapMb: Math.round(m.heapUsed / MB),
+        heapLimitMb: limitMb,
+        rssMb: Math.round(m.rss / MB),
+        loop: { meanMs: r(last.meanMs), p99Ms: r(last.p99Ms), maxMs: r(last.maxMs) },
+      };
+    },
+    samples: (): AdminSample[] => [...ring],
+  };
+}
+export type Vitals = ReturnType<typeof createVitals>;

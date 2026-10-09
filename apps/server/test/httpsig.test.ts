@@ -11,7 +11,7 @@ import {
   signerOf,
   signRequest,
   verifyRequest,
-} from '../src/lib/httpsig';
+} from '../src/modules/venues/httpsig';
 
 const pair = () => {
   const { publicKey, privateKey } = generateKeyPairSync('ed25519');
