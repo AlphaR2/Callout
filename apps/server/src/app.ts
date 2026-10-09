@@ -11,6 +11,7 @@ import { createStore } from './db/store';
 import type { Env } from './env';
 import { livekitService, type LivekitService } from './integrations/livekit';
 import { EMAIL_RE, mailService, type MailService } from './integrations/resend';
+import { announceText } from './integrations/venue-fold';
 import { venueService } from './integrations/venues';
 import { inlineQueue, type JobQueue } from './jobs/queue';
 import { capabilities, safeEqual, type Capability } from './lib/crypto';
@@ -401,7 +402,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     },
     venueAnnounce: async ({ params, body, request }) => {
       await host(request, params.id);
-      await venues.announce(await rooms.get(params.id), String(body.text).slice(0, 120), String(body.kind ?? 'info'));
+      await venues.announce(await rooms.get(params.id), announceText(body.text), String(body.kind ?? 'info'));
       return { status: 200, body: { ok: true as const } };
     },
 

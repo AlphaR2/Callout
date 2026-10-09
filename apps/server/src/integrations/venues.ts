@@ -20,6 +20,7 @@ import { ApiError } from '../lib/errors';
 import { publicKeyOf, signRequest, verifyRequest, type HttpSigner } from '../lib/httpsig';
 import type { LaunchService } from '../lib/launch';
 import type { RoomService } from '../services/rooms';
+import { normaliseMarkets } from './venue-fold';
 
 const MARKETS = ['SOL-PERP', 'BTC-PERP', 'JUP/USDC'];
 
@@ -85,10 +86,8 @@ export function venueRegistry(env: VenueSettings): Record<string, VenueDef> {
           redirectUri: env.VENUE_NECTARFI_REDIRECT_URI,
         }
       : null;
-  const nMarkets = (env.VENUE_NECTARFI_MARKETS ?? '')
-    .split(',')
-    .map((m) => m.trim())
-    .filter(Boolean);
+  /* VCP names markets by bare symbol (SOL, BTC); a list written SOL-PERP,BTC-PERP is read the same */
+  const nMarkets = normaliseMarkets(env.VENUE_NECTARFI_MARKETS);
   return {
     reference: {
       id: 'reference',
@@ -534,7 +533,7 @@ export function venueService(
   }
   async function announce(room: Room, text: string, kind: string) {
     const v = of(room);
-    if (!v) return;
+    if (!v || !text) return;
     try {
       await call(v, 'POST', '/contests/' + room.id + '/announce', { text, kind });
     } catch {

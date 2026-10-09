@@ -117,7 +117,7 @@ export function VenueBoard({ room, token }: { room: Room; token: string }) {
               data(
                 api.venueAnnounce({
                   params: { id: room.id },
-                  body: { text: line.trim().slice(0, 120), kind: 'info' },
+                  body: { text: line.trim().slice(0, 100), kind: 'info' },
                   extraHeaders: bearer(token),
                 }),
                 200,
@@ -128,7 +128,7 @@ export function VenueBoard({ room, token }: { room: Room; token: string }) {
       >
         <input
           className={cn(inputClass, 'h-10')}
-          maxLength={120}
+          maxLength={100}
           placeholder="A line for every player’s venue screen"
           aria-label="Announcement"
           value={line}

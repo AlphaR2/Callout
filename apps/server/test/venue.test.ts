@@ -461,7 +461,7 @@ test('NectarFi: link with a popup (OAuth, PKCE, our signed assertion), then a si
 
   /* what we sent them, signed, on their paths, with their field names */
   const put = n.got.find((x) => x.method === 'PUT' && x.path === `/arena/v1/venues/earnduel/contests/${room.id}`)!;
-  expect(put.body).toMatchObject({ name: 'N Night', startBalance: 10000, markets: ['SOL-PERP', 'BTC-PERP'] });
+  expect(put.body).toMatchObject({ name: 'N Night', startBalance: 10000, markets: ['SOL', 'BTC'] });
   expect(typeof put.body.roundMin).toBe('number');
   const acc = n.got.find((x) => x.path === `/arena/v1/venues/earnduel/contests/${room.id}/accounts`)!;
   expect(acc.body, 'the player is the anonymous id from the link').toEqual({
