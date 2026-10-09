@@ -214,7 +214,7 @@ addEventListener('message', (e) => {
 - The OAuth client id, the authorize address (their `/link`), and confirmation of the exact redirect URI we register
   (proposed: `https://earnduel.superteam.ng/link/nectarfi`, plus a staging one).
 - Their JWKS address (`/arena/v1/.well-known/arena-jwks.json`) and their key rotation plan.
-- Confirmation that one key set may serve everything we sign: their code verifies our launch tokens, our client assertions and our control calls against the same key set, choosing the key by `kid` (so our one key, `t1Ym7pPEfSQ0jAZf`, is enough to start).
+- ~~One key for everything~~ superseded 9 Oct 2026: one key per purpose (`launch-…`, `assert-…`, `control-…`), all in our JWKS; NectarFi trusts each for its purpose only (`ARENA_PARTNER_EARNDUEL_KEY_PURPOSE=strict`). See `docs/DEPLOY.md` section 6.
 - A staging contest (a sandbox), and confirmation that `partner_enabled` is off until we test.
 
 **From EarnDuel**
@@ -362,7 +362,7 @@ From their audit and their live headers (their frontend repository was not read)
 
 | Name | Lives in | Made by | Secret? | Used for | Rotation |
 |---|---|---|---|---|---|
-| EarnDuel signing key (Ed25519), `EARNDUEL_SIGNING_KEYS` | Render (our server) | us (done: key id `t1Ym7pPEfSQ0jAZf`) | private half **yes**, public half published at `/v1/launch/jwks.json` | our launch tokens, our client assertion at the token step, our signed control calls | new key first in the list, old one kept published; announce the date to NectarFi (90 days) |
+| EarnDuel signing keys (Ed25519), one per purpose: `ED_LAUNCH_KEY` (`launch-…`), `ED_ASSERT_KEY` (`assert-…`), `ED_CONTROL_KEY` (`control-…`) | our server | us (to make: the old single key `t1Ym7pPEfSQ0jAZf` is retired) | private halves **yes**, public halves published at `/v1/launch/jwks.json` | launch tokens · the client assertion at the token step · signed control calls (each key only its own) | per key: `{"keys":[new,old]}`, the first signs, both published; announce the new key id to NectarFi (90 days) |
 | NectarFi signing key, `ARENA_SIGNING_KEY` + id | Fly (their server) | NectarFi | private half **yes**, public half at `/arena/v1/.well-known/arena-jwks.json` | the events they send us | their `ARENA_SIGNING_PREVIOUS_KEYS` |
 | OAuth client id | both sides' settings | NectarFi | no | names EarnDuel as a partner; `iss` and `sub` of our client assertion | stable |
 | Account secret | Fly only | NectarFi | **yes** | the anonymous player id | **do not change** |
@@ -376,7 +376,7 @@ From their audit and their live headers (their frontend repository was not read)
 
 | Setting | Value | Secret? | When |
 |---|---|---|---|
-| `EARNDUEL_SIGNING_KEYS` | the key set already saved | **yes** | done |
+| `ED_LAUNCH_KEY`, `ED_ASSERT_KEY`, `ED_CONTROL_KEY` | three new keys (replace `EARNDUEL_SIGNING_KEYS`) | **yes** | to do before launch |
 | `VENUE_NECTARFI_URL` | `https://arena-api.nectarfi.finance` (exactly their `ARENA_PUBLIC_BASE_URL`) | no | after the build |
 | `VENUE_NECTARFI_PUBLIC_URL` | `https://arena.nectarfi.finance` | no | after the build |
 | `VENUE_NECTARFI_WIDGET_PATH` | `/earnduel` (the default) | no | after the build |
@@ -408,8 +408,8 @@ From their audit and their live headers (their frontend repository was not read)
 
 - **Always-on server.** Their delivery gives up after 5 seconds and retries for 24 hours; a sleeping Render instance means late
   boards and a pile of retries. Use an always-on instance and `ED_ONE_SERVER=1`.
-- **Rotating our key:** add the new key first in `EARNDUEL_SIGNING_KEYS` (it signs; every key stays published), tell NectarFi the
-  date, remove the old one after its tokens have expired (a launch token lives 2 minutes, a client assertion 5). Every 90 days.
+- **Rotating our keys:** per purpose, set `ED_<PURPOSE>_KEY` to `{"keys":[new,old]}` (the first signs; every key stays published), tell NectarFi the
+  new key id and date, remove the old one after its tokens have expired (a launch token lives 2 minutes, a client assertion 5). Every 90 days.
 - **Rotating theirs:** they publish the new key, keep the old in `ARENA_SIGNING_PREVIOUS_KEYS` for 7 days; we cache their key set
   and refetch when we meet an unknown `kid`.
 - **Never change** their `ARENA_PARTNER_EARNDUEL_ACCOUNT_SECRET`, or the player ids change and every link breaks.

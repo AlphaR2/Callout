@@ -47,7 +47,7 @@ export function signatureBase(method: string, targetUri: string, digest: string 
   return base + `"@signature-params": ${params}`;
 }
 
-/** a signer from an Ed25519 private JWK (the key set in EARNDUEL_SIGNING_KEYS) */
+/** a signer from an Ed25519 private JWK (our control key, ED_CONTROL_KEY) */
 export function signerOf(kid: string, privateJwk: Record<string, unknown>): HttpSigner {
   const key = createPrivateKey({ key: privateJwk as never, format: 'jwk' });
   return { kid, sign: (data) => edSign(null, Buffer.from(data), key) };

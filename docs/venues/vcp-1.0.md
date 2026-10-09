@@ -208,7 +208,7 @@ Signature: ed=:<base64 signature>:
 - the digest against the raw body.
 
 **The two JWKS:**
-- EarnDuel's is `<EarnDuel API>/v1/launch/jwks.json`. One JWKS holds the launch-token keys and the server-signing keys, each with its own `kid`.
+- EarnDuel's is `<EarnDuel API>/v1/launch/jwks.json`. One JWKS holds a key per purpose, its `kid` prefixed by the purpose: `launch-…` (launch tokens), `assert-…` (the OAuth client assertion), `control-…` (RFC 9421 control calls). A venue should accept each key for its own purpose only.
 - The venue's is `<api base>/arena/v1/.well-known/arena-jwks.json` (partner networks only).
 
 **Rotation:** every 90 days. A new key is published at least 7 days before it's used, and the old key stays published for 7 days after it's retired.

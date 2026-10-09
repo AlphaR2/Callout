@@ -74,8 +74,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   const caps = capabilities(env.ROOM_SIGNING_SECRET);
   const lk = o.livekit ?? livekitService(env);
   const mailer = o.mail ?? mailService(env);
-  const launch = await launchService(env.EARNDUEL_SIGNING_KEYS, clock);
-  /* the same key signs launch tokens, the client assertion at a venue's token step, and our signed calls to a partner venue */
+  const launch = await launchService(env, clock);
+  /* one key per purpose: launch tokens, the client assertion at a venue's token step, our signed calls to a partner venue */
   /* a venue's events reach the room's actor (the director's cues, a quicker board) once the hub is up */
   let hubRef: Hub | null = null;
   const venues = venueService(env, o.fetch ?? globalThis.fetch, store, clock, {

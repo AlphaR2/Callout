@@ -12,7 +12,9 @@ import {
 } from 'node:crypto';
 import { createVenue } from '@earnduel/venue-reference/server.mjs';
 import { expect, test } from 'vitest';
+import { loadEnv } from '../src/env';
 import { launchService } from '../src/lib/launch';
+import { signatureBase, signRequest } from '../src/lib/httpsig';
 import { makeApp, type Call } from './helpers';
 
 async function rig(env: Record<string, string> = {}) {
@@ -324,6 +326,9 @@ test('in production an unsigned venue is refused', async () => {
       HOST_ACCESS_CODE: 'code-123456',
       APP_ORIGIN: 'https://app.example',
       VENUE_REFERENCE_URL: 'http://venue.test',
+      ED_LAUNCH_KEY: JSON.stringify(await edJwk()),
+      ED_ASSERT_KEY: JSON.stringify(await edJwk()),
+      ED_CONTROL_KEY: JSON.stringify(await edJwk()),
     },
   });
   expect((await call('POST', '/v1/venues/reference/events', { events: [] })).body.error.code).toBe(
@@ -412,7 +417,11 @@ async function nectar() {
     refused: [],
     exchanged: [],
   };
-  const ourKey = () => createPublicKey({ key: state.ours[0], format: 'jwk' });
+  /* NectarFi trusts each of our keys for one purpose only (ARENA_PARTNER_EARNDUEL_KEY_PURPOSE=strict): the key id names it */
+  const ourKey = (purpose: string, kid: unknown) => {
+    const k = state.ours.find((x) => x.kid === kid);
+    return k && String(kid).startsWith(purpose + '-') ? createPublicKey({ key: k, format: 'jwk' }) : null;
+  };
   const fetchImpl = (async (url: string, init: RequestInit = {}) => {
     const u = new URL(url);
     const method = String(init.method ?? 'GET');
@@ -427,8 +436,8 @@ async function nectar() {
         c = JSON.parse(Buffer.from(p!, 'base64url').toString());
       const good =
         head.alg === 'EdDSA' &&
-        head.kid === state.ours[0].kid &&
-        verify(null, Buffer.from(h + '.' + p), ourKey(), Buffer.from(sg!, 'base64url')) &&
+        !!ourKey('assert', head.kid) &&
+        verify(null, Buffer.from(h + '.' + p), ourKey('assert', head.kid)!, Buffer.from(sg!, 'base64url')) &&
         c.iss === 'earnduel-client' &&
         c.sub === 'earnduel-client' &&
         c.aud === N_API + '/arena/v1/oauth/token' &&
@@ -448,7 +457,8 @@ async function nectar() {
       sig = headers['signature'] ?? '';
     const m = /^sig1=(\((.*?)\);created=(\d+);nonce="([0-9a-f]{16,})";keyid="([^"]+)";alg="ed25519")$/.exec(input);
     const body = init.body ? String(init.body) : '';
-    let ok = !!m && m[5] === state.ours[0].kid && Math.abs(Date.now() / 1000 - Number(m[3])) < 300;
+    const ctlKey = m ? ourKey('control', m[5]) : null;
+    let ok = !!ctlKey && Math.abs(Date.now() / 1000 - Number(m![3])) < 300;
     if (ok) {
       const digest = `sha-256=:${createHash('sha256').update(body).digest('base64')}:`;
       const covered = m![2]!.includes('content-digest');
@@ -457,7 +467,7 @@ async function nectar() {
         `"@method": ${method}\n"@target-uri": ${url}\n` +
         (covered ? `"content-digest": ${digest}\n` : '') +
         `"@signature-params": ${m![1]}`;
-      ok = ok && verify(null, Buffer.from(base), ourKey(), Buffer.from(/^sig1=:(.+):$/.exec(sig)?.[1] ?? '', 'base64'));
+      ok = ok && verify(null, Buffer.from(base), ctlKey!, Buffer.from(/^sig1=:(.+):$/.exec(sig)?.[1] ?? '', 'base64'));
     }
     if (!ok) {
       state.refused.push(method + ' ' + u.pathname);
@@ -560,6 +570,13 @@ test('NectarFi: link with a popup (OAuth, PKCE, our signed assertion), then a si
     'earnduel',
   ]);
   expect(c.exp - c.iat).toBeLessThanOrEqual(300);
+  const th = JSON.parse(Buffer.from(t.token.split('.')[0], 'base64url').toString());
+  expect(th.kid.startsWith('launch-'), 'the launch token names the launch key').toBe(true);
+  expect(n.state.ours.map((k) => k.kid.split('-')[0]).sort(), 'all three purposes are published').toEqual([
+    'assert',
+    'control',
+    'launch',
+  ]);
   const pass = (await call('GET', `/v1/invites/${inv.token}`)).body;
   expect([pass.venue.oauth, pass.venue.status, pass.venue.account]).toEqual([true, 'funded', 'nacc_1']);
   void app;
@@ -867,9 +884,9 @@ test('NectarFi fills name their position side and trigger: a partial liquidation
   expect([b.rows[0].fills, b.counts.late ?? 0, b.counts.outside]).toEqual([2, 1, 0]);
 });
 
-test('a launch token verifies against the published keys, for its audience only, and expires; keys rotate', async () => {
+test('a launch token verifies against the published keys, for its audience only, and expires', async () => {
   let t = 1_800_000_000_000;
-  const L = await launchService(undefined, () => t);
+  const L = await launchService({}, () => t);
   const { token } = await L.mint({ aud: 'nectarfi', sub: 'acc_1', contest: 'rm_x', seat: 'C-02' });
   const a = await L.mint({ aud: 'nectarfi', sub: 'acc_1', contest: 'rm_x', seat: 'C-02' });
   const c = JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString());
@@ -880,21 +897,88 @@ test('a launch token verifies against the published keys, for its audience only,
   expect(await L.verify(token.slice(0, -3) + 'AAA', 'nectarfi'), 'a changed signature').toBeNull();
   t += 121_000;
   expect(await L.verify(token, 'nectarfi'), 'expired').toBeNull();
-  // two keys: the first signs, both are published
+});
+
+/* ---------- one signing key per purpose: launch-, assert-, control- ---------- */
+const edJwk = async (kid?: string) => {
   const { generateKeyPair, exportJWK } = await import('jose');
-  const k1 = await exportJWK((await generateKeyPair('EdDSA', { crv: 'Ed25519', extractable: true })).privateKey);
-  const k2 = await exportJWK((await generateKeyPair('EdDSA', { crv: 'Ed25519', extractable: true })).privateKey);
-  const R = await launchService(JSON.stringify({ keys: [k1, k2] }));
-  expect(R.jwks.keys.length).toBe(2);
-  expect(
-    R.jwks.keys.every((k) => !('d' in k)),
-    'never a private part in the JWKS',
-  ).toBe(true);
-  const head = JSON.parse(
-    Buffer.from(
-      (await R.mint({ aud: 'x', sub: 's', contest: 'c', seat: 'C-02' })).token.split('.')[0]!,
-      'base64url',
-    ).toString(),
+  const k = await exportJWK((await generateKeyPair('EdDSA', { crv: 'Ed25519', extractable: true })).privateKey);
+  return kid ? { ...k, kid } : k;
+};
+const headOf = (jwt: string) => JSON.parse(Buffer.from(jwt.split('.')[0]!, 'base64url').toString());
+
+test('each signing path signs with its own key and sends that key id; all three are published, never a private part', async () => {
+  const [lk, ak, ck] = [await edJwk(), await edJwk('assert-2026q4'), await edJwk()];
+  const L = await launchService({
+    ED_LAUNCH_KEY: JSON.stringify(lk),
+    ED_ASSERT_KEY: JSON.stringify(ak),
+    ED_CONTROL_KEY: JSON.stringify({ keys: [ck, await edJwk('control-old')] }),
+    ED_LAUNCH_KID: 'launch-2026q4',
+    ED_CONTROL_KID: 'control-2026q4',
+  });
+  expect(L.kids).toEqual({ launch: 'launch-2026q4', assert: 'assert-2026q4', control: 'control-2026q4' });
+  expect(L.jwks.keys.map((k) => k.kid)).toEqual(['launch-2026q4', 'assert-2026q4', 'control-2026q4', 'control-old']);
+  expect(L.jwks.keys.every((k) => !('d' in k))).toBe(true);
+  const pubOf = (kid: string) =>
+    createPublicKey({ key: L.jwks.keys.find((k) => k.kid === kid) as never, format: 'jwk' });
+  const verifies = (jwt: string, kid: string) => {
+    const [h, p, s] = jwt.split('.');
+    return verify(null, Buffer.from(h + '.' + p), pubOf(kid), Buffer.from(s!, 'base64url'));
+  };
+
+  const launch = (await L.mint({ aud: 'nectarfi', sub: 's', contest: 'c', seat: 'C-02' })).token;
+  expect(headOf(launch).kid).toBe('launch-2026q4');
+  expect([
+    verifies(launch, 'launch-2026q4'),
+    verifies(launch, 'assert-2026q4'),
+    verifies(launch, 'control-2026q4'),
+  ]).toEqual([true, false, false]);
+
+  const assertion = await L.assertion({ clientId: 'earnduel-client', aud: 'https://x.test/arena/v1/oauth/token' });
+  expect(headOf(assertion).kid).toBe('assert-2026q4');
+  expect([verifies(assertion, 'assert-2026q4'), verifies(assertion, 'launch-2026q4')]).toEqual([true, false]);
+  expect(await L.verify(assertion, 'earnduel-client'), 'an assertion is not a launch token').toBeNull();
+
+  const h = signRequest(L.signer, 'POST', 'https://x.test/arena/v1/venues/earnduel/contests/r/flatten', '{}');
+  expect(/keyid="([^"]+)"/.exec(h['signature-input'])?.[1]).toBe('control-2026q4');
+  const params = /^sig1=(.*)$/.exec(h['signature-input'])![1]!;
+  const base = signatureBase(
+    'POST',
+    'https://x.test/arena/v1/venues/earnduel/contests/r/flatten',
+    h['content-digest']!,
+    params,
   );
-  expect(head.kid).toBe(R.jwks.keys[0]!.kid);
+  const sig = Buffer.from(/^sig1=:(.+):$/.exec(h.signature)![1]!, 'base64');
+  expect([
+    verify(null, Buffer.from(base), pubOf('control-2026q4'), sig),
+    verify(null, Buffer.from(base), pubOf('launch-2026q4'), sig),
+  ]).toEqual([true, false]);
+});
+
+test('the signing keys: purpose prefixes are enforced, one key never serves two purposes, dev derives all three from one seed', async () => {
+  const k = JSON.stringify(await edJwk());
+  await expect(launchService({ ED_LAUNCH_KEY: k, ED_LAUNCH_KID: 'control-1' })).rejects.toThrow(
+    /must start with "launch-"/,
+  );
+  await expect(launchService({ ED_ASSERT_KEY: JSON.stringify(await edJwk('t1Ym7pPEfSQ0jAZf')) })).rejects.toThrow(
+    /must start with "assert-"/,
+  );
+  await expect(launchService({ ED_LAUNCH_KEY: k, ED_CONTROL_KEY: k })).rejects.toThrow(/different keys/);
+  const a = await launchService({ ED_DEV_KEY_SEED: 'seed-1' }),
+    b = await launchService({ ED_DEV_KEY_SEED: 'seed-1' });
+  expect(a.jwks).toEqual(b.jwks);
+  expect(Object.values(a.kids).map((x) => x.split('-')[0])).toEqual(['launch', 'assert', 'control']);
+  expect(new Set(a.jwks.keys.map((x) => x.x)).size).toBe(3);
+  expect(() =>
+    loadEnv({
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgres://x.example/db',
+      ROOM_SIGNING_SECRET: 'x'.repeat(32),
+      HOST_ACCESS_CODE: 'code-123456',
+      APP_ORIGIN: 'https://app.example',
+      EARNDUEL_SIGNING_KEYS: '{}',
+    }),
+  ).toThrow(
+    /ED_LAUNCH_KEY is required in production[\s\S]*EARNDUEL_SIGNING_KEYS is no longer read[\s\S]*ED_ASSERT_KEY[\s\S]*ED_CONTROL_KEY/,
+  );
 });

@@ -156,7 +156,7 @@ export function venueRegistry(env: VenueSettings): Record<string, VenueDef> {
       ...(nOauth ? { oauth: nOauth } : {}),
       launch: 'token',
       secret: '',
-      secretEnv: 'EARNDUEL_SIGNING_KEYS',
+      secretEnv: 'ED_CONTROL_KEY',
       status:
         env.VENUE_NECTARFI_URL && env.VENUE_NECTARFI_PUBLIC_URL && nOauth && nMarkets.length ? 'ready' : 'awaiting',
       note: 'Waiting for NectarFi’s widget address, keys and sandbox.',
