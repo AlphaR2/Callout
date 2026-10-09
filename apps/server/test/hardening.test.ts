@@ -179,3 +179,22 @@ test('logged request lines carry no token: query credentials and token-shaped pa
   expect(scrubUrl('/v1/health')).toBe('/v1/health');
   expect(scrubUrl(undefined)).toBe('');
 });
+
+test('a secret pasted into a dashboard with quotes or spaces around it is read as what it is', async () => {
+  const { loadEnv } = await import('../src/core/env');
+  const base = { NODE_ENV: 'test', ROOM_SIGNING_SECRET: SECRET };
+  const hash = 'scrypt$32768$8$1$c2FsdA==$aGFzaA==';
+  for (const pasted of [hash, `"${hash}"`, `'${hash}'`, `  ${hash}  `, ` "${hash}" `]) {
+    const e = loadEnv({
+      ...base,
+      ADMIN_EMAIL: 'ops@example.com',
+      ADMIN_PASSCODE_HASH: pasted,
+      ADMIN_SIGNING_SECRET: 'x'.repeat(40),
+    });
+    expect(e.ADMIN_PASSCODE_HASH).toBe(hash);
+  }
+  /* something that is not the hash says what it should be */
+  expect(() => loadEnv({ ...base, ADMIN_PASSCODE_HASH: 'hunter2' })).toThrow(/admin:hash/);
+  /* blank is unset */
+  expect(loadEnv({ ...base, ADMIN_PASSCODE_HASH: '  ' }).ADMIN_PASSCODE_HASH).toBeUndefined();
+});

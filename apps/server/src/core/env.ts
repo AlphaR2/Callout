@@ -8,7 +8,18 @@ const flag = z
   .transform((v) => v === '1' || v === 'true');
 const positiveInt = (d: number) => z.coerce.number().int().positive().default(d);
 /** a variable left blank in a host's dashboard counts as unset */
-const blankIsUnset = <T extends z.ZodTypeAny>(t: T) => z.preprocess((v) => (v === '' ? undefined : v), t.optional());
+const blankIsUnset = <T extends z.ZodTypeAny>(t: T) =>
+  z.preprocess((v) => {
+    /* a value pasted into a host's dashboard often arrives with spaces around it or wrapped in quotes: both are removed */
+    const c =
+      typeof v === 'string'
+        ? v
+            .trim()
+            .replace(/^(["'])([\s\S]*)\1$/, '$2')
+            .trim()
+        : v;
+    return c === '' ? undefined : c;
+  }, t.optional());
 const optionalUrl = z
   .string()
   .url()
@@ -87,7 +98,14 @@ const schema = z
     /** The admin area (/admin on the web app): one operator, a dedicated email and a passcode. The passcode is never stored:
      *  ADMIN_PASSCODE_HASH is a scrypt hash made with `pnpm --filter @earnduel/server admin:hash`. All three or none. */
     ADMIN_EMAIL: blankIsUnset(z.string().email()),
-    ADMIN_PASSCODE_HASH: blankIsUnset(z.string().startsWith('scrypt$')),
+    ADMIN_PASSCODE_HASH: blankIsUnset(
+      z
+        .string()
+        .startsWith(
+          'scrypt$',
+          'must be the line `pnpm admin:hash` printed: it starts with scrypt$ (one line, no extra text)',
+        ),
+    ),
     /** signs admin tokens (HS256), at least 32 characters; a different secret from the room tokens' on purpose */
     ADMIN_SIGNING_SECRET: blankIsUnset(z.string().min(32)),
 
