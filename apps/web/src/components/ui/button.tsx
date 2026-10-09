@@ -30,7 +30,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   asChild?: boolean;
   block?: boolean;
 }
-
+// main button
 /** The one button. Primary is set as volt and there is at most one per view. */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
