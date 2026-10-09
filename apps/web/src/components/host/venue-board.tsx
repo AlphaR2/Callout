@@ -3,7 +3,7 @@
 // open P&L shown, never ranked), the trading window the venue enforces, and the host's controls over it.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import type { Room } from '@earnduel/contract';
+import type { Room, VenueExposure, VenueTapeItem } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { inputClass } from '@/components/ui/field';
@@ -11,9 +11,79 @@ import { Card, Notice, Pill } from '@/components/ui/misc';
 import { toast } from '@/components/ui/toast';
 import { api, bearer, data, messageOf } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { money, signedMoney } from '@/lib/format';
+import { money, price, signedMoney } from '@/lib/format';
 
 const STATE_LABEL = { open: 'Open', locked: 'Locked', close_only: 'Close only', closed: 'Closed' } as const;
+const qty = (n: number) => String(Number(n.toPrecision(6)));
+
+/** one open position: side, market, size and leverage, entry against the mark, open P&L */
+function Exposure({ x }: { x: VenueExposure }) {
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[12px] text-ink-300 tabular-nums">
+      <Pill tone={x.side === 'long' ? 'long' : 'short'}>
+        {x.side} {x.market}
+      </Pill>
+      <span>
+        {qty(x.qty)}
+        {x.lev ? ` · ${x.lev}×` : ''}
+      </span>
+      <span>
+        {price(x.entry)} → {price(x.mark)}
+      </span>
+      <span className={x.upnl > 0.004 ? 'text-long' : x.upnl < -0.004 ? 'text-short' : ''}>{signedMoney(x.upnl)}</span>
+    </span>
+  );
+}
+
+const DID: Record<VenueTapeItem['action'], string> = {
+  open: 'opened',
+  add: 'added to',
+  reduce: 'cut',
+  close: 'closed',
+};
+const CLOSED_BY: Partial<
+  Record<NonNullable<VenueTapeItem['trigger']>, { word: string; tone: 'short' | 'amber' | 'long' | 'neutral' }>
+> = {
+  liquidation: { word: 'Liquidated', tone: 'short' },
+  stop: { word: 'Stop', tone: 'amber' },
+  take_profit: { word: 'Take profit', tone: 'long' },
+  flatten: { word: 'Flatten', tone: 'neutral' },
+  seat_out: { word: 'Seat out', tone: 'neutral' },
+};
+
+/** the room's latest fills, newest first: who did what, at what price, and what closed it */
+function Tape({ items }: { items: VenueTapeItem[] }) {
+  if (!items.length) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <Eyebrow tone="muted">The tape · latest fills</Eyebrow>
+      <ul className="flex flex-col gap-1.5 text-[13px]">
+        {items.map((t) => {
+          const by = t.trigger ? CLOSED_BY[t.trigger] : undefined;
+          const closing = t.action === 'close' || t.action === 'reduce';
+          return (
+            <li key={t.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              {by && <Pill tone={by.tone}>{by.word}</Pill>}
+              <span className="font-semibold">@{t.handle ?? t.seat}</span>
+              <span className="text-ink-300">{DID[t.action]}</span>
+              <span className={cn('font-mono uppercase', t.side === 'long' ? 'text-long' : 'text-short')}>
+                {t.side}
+              </span>
+              <span className="font-mono tabular-nums">
+                {qty(t.qty)} {t.market} @ {price(t.price)}
+              </span>
+              {closing && (
+                <span className={cn('font-mono tabular-nums', t.realized >= 0 ? 'text-long' : 'text-short')}>
+                  {signedMoney(t.realized)}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
 export function VenueBoard({ room, token }: { room: Room; token: string }) {
   const qc = useQueryClient();
@@ -21,7 +91,7 @@ export function VenueBoard({ room, token }: { room: Room; token: string }) {
     queryKey: ['venue-board', room.id],
     queryFn: async () =>
       (await data(api.venueBoard({ params: { id: room.id }, extraHeaders: bearer(token) }), 200)).board,
-    refetchInterval: 3_000,
+    refetchInterval: 2_000,
   });
   const [busy, setBusy] = useState<string | null>(null);
   const [line, setLine] = useState('');
@@ -149,7 +219,7 @@ export function VenueBoard({ room, token }: { room: Room; token: string }) {
           <thead className="ed-label-mono text-ink-500">
             <tr>
               <th className="py-2 font-medium">#</th>
-              <th className="py-2 font-medium">Player</th>
+              <th className="py-2 font-medium">Player · holding</th>
               <th className="py-2 text-right font-medium">Realised, after fees</th>
               <th className="py-2 text-right font-medium">Open</th>
               <th className="hidden py-2 text-right font-medium sm:table-cell">Equity</th>
@@ -164,8 +234,20 @@ export function VenueBoard({ room, token }: { room: Room; token: string }) {
                   <span className="flex items-center gap-2">
                     <span className="font-mono text-[12px] text-ink-500">{r.seat}</span>
                     <span className="font-semibold">{r.handle}</span>
-                    {r.held && <Pill tone="amber">Held</Pill>}
+                    {r.out ? <Pill tone="short">Out</Pill> : r.held ? <Pill tone="amber">Under review</Pill> : null}
+                    {r.drawdownPct != null && r.drawdownPct >= 5 && !r.out && (
+                      <Pill tone={r.drawdownPct >= 10 ? 'short' : 'amber'}>DD {r.drawdownPct.toFixed(1)}%</Pill>
+                    )}
                   </span>
+                  {r.exposure && r.exposure.length > 0 ? (
+                    <span className="mt-1.5 flex flex-col gap-1">
+                      {r.exposure.map((x) => (
+                        <Exposure key={x.market + x.side} x={x} />
+                      ))}
+                    </span>
+                  ) : (
+                    <span className="mt-1 block text-[12px] text-ink-500">Flat</span>
+                  )}
                 </td>
                 <td className={cn('py-2.5 text-right font-mono tabular-nums', r.net >= 0 ? 'text-long' : 'text-short')}>
                   {signedMoney(r.net)}
@@ -182,10 +264,11 @@ export function VenueBoard({ room, token }: { room: Room; token: string }) {
           </tbody>
         </table>
       )}
+      <Tape items={b.tape ?? []} />
       {b.rows.some((r) => r.held) && (
-        <Notice tone="warn" title="A score is held">
-          The venue’s own books and EarnDuel’s count of its fills disagree for a seat. Its score stays at the last
-          agreed value until they match again.
+        <Notice tone="warn" title="A score is under review">
+          The venue’s own books and EarnDuel’s count of its fills disagree for a seat. The seat stays in the round; its
+          score is flagged until they match again.
         </Notice>
       )}
       {b.audit.length > 0 && (

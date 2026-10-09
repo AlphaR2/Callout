@@ -5,7 +5,8 @@ import { signedMoney } from '@/lib/format';
 
 /**
  * The board everyone may see: ranked by realised profit. Open P&L is shown, never ranked. A seat that is out
- * (locked by the 15% drawdown, or left) sits below with the reason.
+ * (locked by the 15% drawdown, or left) sits below with the reason; a venue score under review stays in, flagged.
+ * A row that just changed rank shows which way it moved.
  */
 export function StandingsBoard({
   rows,
@@ -53,7 +54,17 @@ export function StandingsBoard({
             className={cn('border-t border-ink-700', r.seat === me && 'bg-signal/[0.07]', r.out && 'text-ink-500')}
             aria-current={r.seat === me ? 'true' : undefined}
           >
-            <td className="py-2.5 font-mono text-[14px] tabular-nums">{r.rank}</td>
+            <td className="py-2.5 font-mono text-[14px] tabular-nums">
+              {r.rank}
+              {r.prev != null && r.prev !== r.rank && (
+                <span
+                  className={cn('ml-1 text-[11px]', r.rank < r.prev ? 'text-long' : 'text-short')}
+                  aria-label={r.rank < r.prev ? `up from ${r.prev}` : `down from ${r.prev}`}
+                >
+                  {r.rank < r.prev ? '▲' : '▼'}
+                </span>
+              )}
+            </td>
             <td className="py-2.5">
               <span className="flex min-w-0 items-center gap-2">
                 <span className="truncate font-semibold">{r.name}</span>
@@ -63,7 +74,13 @@ export function StandingsBoard({
                     On air
                   </Pill>
                 )}
-                {r.locked ? <Pill tone="amber">Locked</Pill> : r.out ? <Pill>Out</Pill> : null}
+                {r.locked ? (
+                  <Pill tone="amber">Locked</Pill>
+                ) : r.out ? (
+                  <Pill>Out</Pill>
+                ) : r.held ? (
+                  <Pill tone="amber">Under review</Pill>
+                ) : null}
               </span>
             </td>
             <td
