@@ -242,11 +242,22 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
                 open: r.open,
                 out: r.out,
                 locked: r.locked,
+                ...(r.held ? { held: true } : {}),
+                ...(r.prev != null && r.movedAt != null ? { prev: r.prev, movedAt: r.movedAt } : {}),
               }))
             : input.seats
                 .filter((s) => s.rank != null)
                 .sort((x, y) => (x.rank ?? 99) - (y.rank ?? 99))
-                .map((s) => ({ rank: s.rank!, name: s.name, net: s.net, open: s.open, out: s.out, locked: s.locked }));
+                .map((s) => ({
+                  rank: s.rank!,
+                  name: s.name,
+                  net: s.net,
+                  open: s.open,
+                  out: s.out,
+                  locked: s.locked,
+                  ...(s.held ? { held: true } : {}),
+                  ...(s.prev != null && s.movedAt != null ? { prev: s.prev, movedAt: s.movedAt } : {}),
+                }));
         D.board(
           ctx,
           rows,
@@ -256,6 +267,8 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
               ? 'THE BREAK · STANDINGS'
               : 'STANDINGS',
           a,
+          false,
+          input.now,
         );
         break;
       }

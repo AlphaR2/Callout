@@ -4,7 +4,7 @@
 import { showPlan } from '@earnduel/contract';
 import { geometry, STAGE, W } from './geometry';
 import { MARK_PATHS } from './mark';
-import { easeEnter, easePunch, since } from './motion';
+import { easeEnter, easePunch, easeStandard, since } from './motion';
 import { alpha, C, F, M } from './tokens';
 import type { Rect, StageInput, StageSeat } from './types';
 
@@ -273,6 +273,8 @@ export function ticker(ctx: Ctx, input: StageInput) {
   let x = 380;
   for (const s of rows.slice(0, 8)) {
     text(ctx, String(s.rank), x, y + 70, 'big', 26, s.rank === 1 ? C.volt : C.ink300);
+    const arrow = moveArrow(s, input.now);
+    if (arrow) text(ctx, arrow.up ? '▲' : '▼', x + 22, y + 44, 'label', 14, arrow.up ? C.long : C.short);
     text(ctx, firstName(s.name), x + 40, y + 70, 'name', 26, s.out ? C.ink500 : C.paper, { max: 150 });
     text(ctx, money(s.net), x + 196, y + 70, 'value', 22, tone(s.net));
     x += 330;
@@ -469,9 +471,34 @@ export interface BoardRow {
   through?: boolean;
   out?: boolean;
   locked?: boolean;
+  /** a score held for review (still in the round) */
+  held?: boolean;
+  /** the rank before the last move and when it moved: the row slides from there */
+  prev?: number;
+  movedAt?: number;
+}
+/** a rank move: how long the row slides, and how long its arrow stays */
+const MOVE_MS = 700;
+const ARROW_MS = 5_000;
+/** how far a row has come from its old rank (0 at the move, 1 once it is home); 1 when it did not move */
+export function moveT(
+  r: { prev?: number | undefined; movedAt?: number | undefined; rank: number | null },
+  now: number,
+) {
+  if (r.prev == null || r.movedAt == null || r.rank == null || r.prev === r.rank) return 1;
+  return easeStandard(since(now, r.movedAt, MOVE_MS));
+}
+/** ▲ or ▼ while a move is fresh, else null */
+export function moveArrow(
+  r: { prev?: number | undefined; movedAt?: number | undefined; rank: number | null },
+  now: number,
+): { up: boolean } | null {
+  if (r.prev == null || r.movedAt == null || r.rank == null || r.prev === r.rank) return null;
+  if (now - r.movedAt > ARROW_MS || now < r.movedAt) return null;
+  return { up: r.rank < r.prev };
 }
 /** standings or a result: ranked by realised profit; open P&L shown, never ranked */
-export function board(ctx: Ctx, rows: BoardRow[], title: string, a: number, result = false) {
+export function board(ctx: Ctx, rows: BoardRow[], title: string, a: number, result = false, now?: number) {
   ctx.save();
   ctx.globalAlpha *= a;
   const z = STAGE;
@@ -488,7 +515,10 @@ export function board(ctx: Ctx, rows: BoardRow[], title: string, a: number, resu
   const list = rows.slice(0, 8);
   const rh = Math.min(76, (z.h - 120) / Math.max(1, list.length));
   list.forEach((s, i) => {
-    const y = z.y + 110 + i * rh;
+    /* a row that changed rank slides from its old place (rows past the eighth come from the foot) */
+    const t = now == null ? 1 : moveT(s, now);
+    const from = s.prev != null ? Math.min(s.prev - 1, list.length) : i;
+    const y = z.y + 110 + (t < 1 ? from + (i - from) * t : i) * rh;
     const hi = result ? !!s.through : i === 0;
     fillRR(
       ctx,
@@ -498,9 +528,12 @@ export function board(ctx: Ctx, rows: BoardRow[], title: string, a: number, resu
       hi ? alpha(result ? C.long : C.volt, 0.5) : C.ink700,
     );
     text(ctx, String(s.rank), z.x + 36, y + rh / 2 + 8, 'big', 32, hi ? (result ? C.long : C.volt) : C.ink300);
+    const arrow = now == null || result ? null : moveArrow(s, now);
+    if (arrow) text(ctx, arrow.up ? '▲' : '▼', z.x + 84, y + rh / 2 + 6, 'label', 18, arrow.up ? C.long : C.short);
     text(ctx, s.name, z.x + 120, y + rh / 2 + 8, 'name', 32, s.out ? C.ink500 : C.paper, { max: 760 });
     if (result && s.through) text(ctx, 'THROUGH', z.x + 900, y + rh / 2 + 6, 'label', 18, C.long);
     else if (s.locked) text(ctx, 'LOCKED', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
+    else if (s.held && !result) text(ctx, 'UNDER REVIEW', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
     if (s.open != null && !result)
       text(ctx, money(s.open), z.x + z.w - 330, y + rh / 2 + 8, 'value', 26, C.ink300, { align: 'right' });
     text(ctx, money(s.net), z.x + z.w - 36, y + rh / 2 + 8, 'big', 34, tone(s.net), { align: 'right' });

@@ -44,6 +44,11 @@ export interface StageSeat {
   /** the camera picture, when connected */
   video: (CanvasImageSource & Frame) | null;
   speaking?: boolean;
+  /** a venue seat whose score is held for review (still in the round) */
+  held?: boolean;
+  /** the rank before its last move and when it moved (the board and the ticker show the move) */
+  prev?: number;
+  movedAt?: number;
 }
 
 /** a heat of the room, as the server keeps it (tables of four: the top two of each go through) */

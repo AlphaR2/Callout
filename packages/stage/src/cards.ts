@@ -420,6 +420,25 @@ export function momentCard(ctx: Ctx, z: Rect, d: MomentData, a: number) {
 
 type FloorData = Extract<Cue, { kind: 'floor' }>['data'];
 
+/** a venue fill on the tape, in a word or two: what it did to the position, and what closed it */
+export function tapeWhat(
+  pos: 'long' | 'short',
+  action: 'open' | 'add' | 'reduce' | 'close',
+  trigger: 'player' | 'take_profit' | 'stop' | 'liquidation' | 'flatten' | 'seat_out' | null,
+): { label: string; tone: string; hot: boolean } {
+  const side = pos.toUpperCase();
+  const sideTone = pos === 'long' ? C.long : C.short;
+  if (trigger === 'liquidation') return { label: `LIQUIDATED ${side}`, tone: C.short, hot: true };
+  if (trigger === 'stop') return { label: `STOPPED ${side}`, tone: C.amber, hot: true };
+  if (trigger === 'take_profit') return { label: `TAKE PROFIT ${side}`, tone: C.long, hot: true };
+  if (trigger === 'flatten' || trigger === 'seat_out')
+    return { label: `FLATTENED ${side}`, tone: C.ink300, hot: false };
+  if (action === 'open') return { label: `OPENED ${side}`, tone: sideTone, hot: false };
+  if (action === 'add') return { label: `ADDED ${side}`, tone: sideTone, hot: false };
+  if (action === 'reduce') return { label: `CUT ${side}`, tone: C.ink300, hot: false };
+  return { label: `CLOSED ${side}`, tone: C.ink300, hot: false };
+}
+
 /** the trading floor (the room's data cards): every entry on the price, who is long and who is short, the danger board and
  *  the tape. Drawn from the cue only; programme and host only (AGENTS.md rule 2). */
 export function floorCard(ctx: Ctx, z: Rect, d: FloorData, now: number, a: number) {
@@ -498,10 +517,30 @@ export function floorCard(ctx: Ctx, z: Rect, d: FloorData, now: number, a: numbe
       ctx.fillStyle = col(e.seat);
       ctx.fillRect(z.x + 40, y - 24, 12, 12);
       text(ctx, e.name, z.x + 68, y - 4, 'name', 26, C.paper, { max: 380 });
-      text(ctx, e.side.toUpperCase(), z.x + 480, y - 4, 'label', 20, e.side === 'long' ? C.long : C.short);
-      text(ctx, `${money(e.value).replace(/^\+/, '')} at ${e.lev}×`, z.x + 700, y - 4, 'value', 22, C.ink300, {
-        max: 300,
-      });
+      /* a venue's entry names its own market (a venue room trades several), its size, and entry against the mark now */
+      const venue = e.sym != null && e.qty != null && e.mark != null;
+      text(
+        ctx,
+        venue ? `${e.side.toUpperCase()} ${e.sym}` : e.side.toUpperCase(),
+        z.x + 480,
+        y - 4,
+        'label',
+        20,
+        e.side === 'long' ? C.long : C.short,
+        venue ? { max: 200 } : undefined,
+      );
+      text(
+        ctx,
+        venue
+          ? `${Number(e.qty!.toPrecision(4))} at ${e.lev}× · ${px(e.entry)} → ${px(e.mark!)}`
+          : `${money(e.value).replace(/^\+/, '')} at ${e.lev}×`,
+        z.x + 700,
+        y - 4,
+        'value',
+        22,
+        C.ink300,
+        { max: venue ? z.w - 700 - 220 : 300 },
+      );
       text(ctx, money(e.pnl), z.x + z.w - 40, y - 4, 'big', 26, tone(e.pnl), { align: 'right' });
     });
   } else if (d.view === 'danger') {
@@ -541,13 +580,27 @@ export function floorCard(ctx: Ctx, z: Rect, d: FloorData, now: number, a: numbe
       text(ctx, s, x, z.y + 92, 'label', 14, C.ink500, { align });
     d.tape.slice(0, 8).forEach((t, i) => {
       const y = z.y + 130 + i * 72;
+      /* a venue's fill says what it did to the position, and a stop, a take profit or a liquidation is lit */
+      const what = t.pos && t.action ? tapeWhat(t.pos, t.action, t.trigger ?? null) : null;
+      if (what?.hot)
+        fillRR(ctx, { x: z.x + 24, y: y - 44, w: z.w - 48, h: 62 }, 10, alpha(what.tone, 0.12), alpha(what.tone, 0.5));
       const ago = Math.max(0, Math.round((now - t.at) / 1000));
       text(ctx, ago < 90 ? `${ago}s` : `${Math.round(ago / 60)}m`, z.x + 40, y, 'label', 18, C.ink500);
       ctx.fillStyle = col(t.seat);
       ctx.fillRect(z.x + 130, y - 22, 12, 12);
       text(ctx, t.name, z.x + 156, y, 'name', 26, C.paper, { max: 300 });
-      text(ctx, t.side.toUpperCase(), z.x + 480, y, 'label', 20, t.side === 'buy' ? C.long : C.short);
-      text(ctx, `${Number(t.qty.toPrecision(4))} @ ${px(t.px)}`, z.x + 600, y, 'value', 22, C.ink300, { max: 360 });
+      if (what) text(ctx, what.label, z.x + 480, y, 'label', 18, what.tone, { max: 200 });
+      else text(ctx, t.side.toUpperCase(), z.x + 480, y, 'label', 20, t.side === 'buy' ? C.long : C.short);
+      text(
+        ctx,
+        `${Number(t.qty.toPrecision(4))}${t.sym ? ' ' + t.sym : ''} @ ${px(t.px)}`,
+        z.x + (what ? 700 : 600),
+        y,
+        'value',
+        22,
+        C.ink300,
+        { max: 360 },
+      );
       if (t.realized) text(ctx, money(t.realized), z.x + z.w - 40, y, 'big', 26, tone(t.realized), { align: 'right' });
     });
   }
