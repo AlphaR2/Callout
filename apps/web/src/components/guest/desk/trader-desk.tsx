@@ -282,7 +282,7 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
               />
             </div>
             <section className="rounded-card border border-ink-700 bg-ink-900 p-4">
-              <StandingsBoard rows={live.standings?.rows ?? []} me={seat} compact />
+              <StandingsBoard rows={live.standings?.rows ?? []} me={seat} score={live.standings?.score} compact />
             </section>
           </div>
         )}

@@ -1,8 +1,8 @@
 // What the room service persists, over Drizzle. The service holds the rules; the store only reads and writes.
-import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
 import type { LedgerEvent, Room } from '@earnduel/contract';
 import type { Db } from './client';
-import { engineOps, events, passTokens, roomDocs, rooms } from './schema';
+import { engineOps, events, passTokens, roomDocs, rooms, venueNonces } from './schema';
 
 export interface EngineOpRow {
   n: number;
@@ -27,6 +27,7 @@ export class StaleWriteError extends Error {
 }
 
 export function createStore(db: Db) {
+  let claims = 0;
   return {
     async getRoom(id: string): Promise<{ room: Room; ver: number } | null> {
       const rows = await db.select({ doc: rooms.doc, ver: rooms.ver }).from(rooms).where(eq(rooms.id, id)).limit(1);
@@ -107,7 +108,53 @@ export function createStore(db: Db) {
       await db
         .insert(roomDocs)
         .values({ roomId, kind, doc, updatedAt: now })
-        .onConflictDoUpdate({ target: [roomDocs.roomId, roomDocs.kind], set: { doc, updatedAt: now } });
+        .onConflictDoUpdate({
+          target: [roomDocs.roomId, roomDocs.kind],
+          set: { doc, ver: sql`${roomDocs.ver} + 1`, updatedAt: now },
+        });
+    },
+
+    /** a side document with its version, for a write that must not lose another's update */
+    async getDocVer<T>(roomId: string, kind: string): Promise<{ doc: T; ver: number } | null> {
+      const rows = await db
+        .select({ doc: roomDocs.doc, ver: roomDocs.ver })
+        .from(roomDocs)
+        .where(and(eq(roomDocs.roomId, roomId), eq(roomDocs.kind, kind)))
+        .limit(1);
+      const r = rows[0];
+      return r ? { doc: r.doc as T, ver: r.ver } : null;
+    },
+
+    /** ver null: the document is new. Otherwise the write lands only if it is still at ver (StaleWriteError if another
+     *  writer got there first). Returns the new version. */
+    async putDocVer(roomId: string, kind: string, doc: unknown, ver: number | null): Promise<number> {
+      const now = Date.now();
+      const rows =
+        ver == null
+          ? await db
+              .insert(roomDocs)
+              .values({ roomId, kind, doc, ver: 1, updatedAt: now })
+              .onConflictDoNothing()
+              .returning({ ver: roomDocs.ver })
+          : await db
+              .update(roomDocs)
+              .set({ doc, ver: ver + 1, updatedAt: now })
+              .where(and(eq(roomDocs.roomId, roomId), eq(roomDocs.kind, kind), eq(roomDocs.ver, ver)))
+              .returning({ ver: roomDocs.ver });
+      if (!rows[0]) throw new StaleWriteError();
+      return rows[0].ver;
+    },
+
+    /** Take a signed request's nonce until `until`: false when it is already taken and not yet expired (a replay).
+     *  Expired nonces are swept as it goes. */
+    async claimNonce(key: string, until: number, now: number): Promise<boolean> {
+      const rows = await db
+        .insert(venueNonces)
+        .values({ key, until })
+        .onConflictDoUpdate({ target: venueNonces.key, set: { until }, setWhere: lt(venueNonces.until, now) })
+        .returning({ key: venueNonces.key });
+      if (++claims % 50 === 0) await db.delete(venueNonces).where(lt(venueNonces.until, now));
+      return rows.length > 0;
     },
 
     /** the rooms in these states (the engine reloads the live ones at start-up) */

@@ -46,9 +46,22 @@ export const roomDocs = pgTable(
       .references(() => rooms.id, { onDelete: 'cascade' }),
     kind: text('kind').notNull(),
     doc: jsonb('doc').notNull(),
+    /** bumped on every write: a versioned write lands only on the version it read (two servers never lose an update) */
+    ver: integer('ver').notNull().default(1),
     updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.roomId, t.kind] })],
+);
+
+/** The nonces of a venue's signed requests, kept until they could no longer be fresh: a replay is refused even after a
+ *  restart or on another server. */
+export const venueNonces = pgTable(
+  'venue_nonces',
+  {
+    key: text('key').primaryKey(),
+    until: bigint('until', { mode: 'number' }).notNull(),
+  },
+  (t) => [index('venue_nonces_until').on(t.until)],
 );
 
 /** The Paper engine's journal: every change to a live room's accounts (fills, brackets, locks, round starts and ends),

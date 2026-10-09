@@ -42,7 +42,18 @@ const schema = z
     LIVEKIT_API_KEY: z.string().optional(),
     LIVEKIT_API_SECRET: z.string().optional(),
 
-    /** The Ed25519 keys that sign launch tokens, as a JSON Web Key Set of private keys. The first signs; all are published. */
+    /** EarnDuel's Ed25519 signing keys, one per purpose (lib/launch.ts): launch tokens, the OAuth client assertion, and the
+     *  RFC 9421 signatures on control calls. Each is a private JWK (or a JWK Set: the first signs, all are published); each
+     *  key id must start with its purpose (launch-, assert-, control-). Required in production. */
+    ED_LAUNCH_KEY: z.string().optional(),
+    ED_ASSERT_KEY: z.string().optional(),
+    ED_CONTROL_KEY: z.string().optional(),
+    ED_LAUNCH_KID: z.string().optional(),
+    ED_ASSERT_KID: z.string().optional(),
+    ED_CONTROL_KID: z.string().optional(),
+    /** off production only: the seed the three keys are derived from when they are not set (unset: a new seed each start) */
+    ED_DEV_KEY_SEED: z.string().optional(),
+    /** replaced by ED_LAUNCH_KEY, ED_ASSERT_KEY and ED_CONTROL_KEY; read only to say so */
     EARNDUEL_SIGNING_KEYS: z.string().optional(),
 
     VENUE_REFERENCE_URL: optionalUrl,
@@ -59,6 +70,9 @@ const schema = z
     VENUE_NECTARFI_AUTHORIZE_URL: optionalUrl,
     VENUE_NECTARFI_REDIRECT_URI: optionalUrl,
     VENUE_NECTARFI_MARKETS: z.string().optional(),
+    /** what a NectarFi contest trades with. Its frame (launch tokens, the widget) is for paper contests only: NectarFi refuses a
+     *  partner launch for a real-money competition, so `real` takes NectarFi off the list of venues hosts can pick. */
+    VENUE_NECTARFI_FUNDS: z.enum(['paper', 'real']).default('paper'),
     /** This server's own public address (https://earnduel-server.onrender.com): a venue's signed events are checked against
      *  the address they were signed for, built from this and never from a Host header */
     ED_PUBLIC_API_URL: optionalUrl,
@@ -127,15 +141,19 @@ const schema = z
     if (e.NODE_ENV !== 'production') return;
     for (const k of ['DATABASE_URL', 'ROOM_SIGNING_SECRET', 'HOST_ACCESS_CODE'] as const)
       if (!e[k]) ctx.addIssue({ code: 'custom', path: [k], message: `${k} is required in production` });
-    /* launch tokens are signed with these keys and NectarFi checks them against our JWKS: a key made at start-up would
-       change on every restart and every token the venue holds would stop verifying (the test venue starts from a session,
-       not a launch token) */
-    if (e.VENUE_NECTARFI_URL && !e.EARNDUEL_SIGNING_KEYS)
-      ctx.addIssue({
-        code: 'custom',
-        path: ['EARNDUEL_SIGNING_KEYS'],
-        message: 'EARNDUEL_SIGNING_KEYS is required in production when NectarFi is configured (its launch tokens)',
-      });
+    /* one key per purpose, stable across restarts: a key made at start-up would change on every restart and every token,
+       assertion and signed call a venue checks against our JWKS would stop verifying */
+    for (const k of ['ED_LAUNCH_KEY', 'ED_ASSERT_KEY', 'ED_CONTROL_KEY'] as const)
+      if (!e[k])
+        ctx.addIssue({
+          code: 'custom',
+          path: [k],
+          message:
+            `${k} is required in production (an Ed25519 private JWK; one key per purpose: launch, assert, control)` +
+            (e.EARNDUEL_SIGNING_KEYS ? '. EARNDUEL_SIGNING_KEYS is no longer read: see docs/DEPLOY.md' : ''),
+        });
+    if (e.ED_DEV_KEY_SEED)
+      ctx.addIssue({ code: 'custom', path: ['ED_DEV_KEY_SEED'], message: 'ED_DEV_KEY_SEED is for local runs only' });
     if (e.VENUE_NECTARFI_URL && !e.ED_PUBLIC_API_URL)
       ctx.addIssue({
         code: 'custom',

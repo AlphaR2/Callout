@@ -66,6 +66,9 @@ local passing build does not test provider credentials.
 | `APP_ORIGIN`          | The web app's HTTPS origin exactly, no trailing slash (CORS allows only this)  |
 | `ED_MAIL_OUTBOX`      | `0` for real email delivery                                                    |
 | `ED_PAPER_FEED`       | `phoenix` for live prices; `rehearsal` only for labelled rehearsals            |
+| `ED_LAUNCH_KEY`       | Ed25519 private JWK, kid `launch-…`: signs launch tokens (section 6)           |
+| `ED_ASSERT_KEY`       | Ed25519 private JWK, kid `assert-…`: signs the OAuth client assertion          |
+| `ED_CONTROL_KEY`      | Ed25519 private JWK, kid `control-…`: signs control calls to a venue           |
 
 Render supplies `PORT`; the app binds `0.0.0.0`. Drizzle migrations run at startup from `apps/server/drizzle/`.
 pg-boss creates queues in the same database. No disk is needed. Back up the database before future schema changes.
@@ -219,10 +222,45 @@ room response.
 Verify a sender domain in Resend and set the server's `RESEND_API_KEY`, `ED_MAIL_FROM=passes@yourdomain.com` and
 `ED_MAIL_OUTBOX=0`. Send a real test pass; confirm its link uses the final web origin.
 
-For a production venue, configure that partner's `VENUE_*` URLs/secrets and a stable `EARNDUEL_SIGNING_KEYS` private
-Ed25519 JWKS on the server. Register the public key/JWKS and signed-event endpoints with the partner. Generated ephemeral
-keys change after a restart. The reference venue is a test fixture; remaining venue-protocol work in
+For a production venue, configure that partner's `VENUE_*` URLs and register our JWKS (`<api>/v1/launch/jwks.json`) and
+signed-event endpoint with the partner. The reference venue is a test fixture; remaining venue-protocol work in
 `docs/REWORK-PLAN.md` is separate from deploying Paper/video/broadcast.
+
+### Signing keys: one per purpose
+
+The server signs with three Ed25519 keys, one per purpose, and **the server refuses to start in production without all
+three**. Each key id starts with its purpose; NectarFi trusts each key for that one use only
+(`ARENA_PARTNER_EARNDUEL_KEY_PURPOSE=strict`), so a key can never be swapped into another role.
+
+| Variable         | Key id      | Signs                                                             |
+| ---------------- | ----------- | ----------------------------------------------------------------- |
+| `ED_LAUNCH_KEY`  | `launch-…`  | launch tokens (JWT header `kid`)                                  |
+| `ED_ASSERT_KEY`  | `assert-…`  | the OAuth client assertion at `/arena/v1/oauth/token` (JWT `kid`) |
+| `ED_CONTROL_KEY` | `control-…` | RFC 9421 signatures on control calls (`Signature-Input` `keyid`)  |
+
+Make each with (a different key id each time, e.g. the quarter as the suffix):
+
+```bash
+node -e "const k=require('crypto').generateKeyPairSync('ed25519').privateKey.export({format:'jwk'});console.log(JSON.stringify({...k,kid:process.argv[1]}))" launch-2026q4
+```
+
+Paste the output as the variable's value (one line). The key id may instead be given in `ED_LAUNCH_KID`, `ED_ASSERT_KID`,
+`ED_CONTROL_KID`; a key id without its purpose prefix, or the same key in two variables, stops the server at start. All
+three public keys are published at `/v1/launch/jwks.json`. **Rotation:** set the variable to a JWK Set,
+`{"keys":[<new>,<old>]}`: the first signs, every key in it stays published; tell NectarFi the new key id, and drop the
+old key once nothing signed with it can still be checked. `EARNDUEL_SIGNING_KEYS` (one key for everything) is no longer
+read. Locally the three keys are derived from `ED_DEV_KEY_SEED` (or a seed made at start-up); never set it in production.
+
+### A dedicated static outbound IP (launch prerequisite for NectarFi)
+
+NectarFi accepts our server-to-server calls (control calls, event pulls, the OAuth token exchange, its key set) only from
+an allowlisted address, and it allowlists **one /32 only**: it refuses wide or shared ranges. Production must therefore
+send its outbound traffic from a **dedicated static IP** that no other customer shares, for example a host or plan with
+static egress, or the server's outbound traffic routed through a NAT gateway (or egress proxy) with its own elastic IP.
+A platform's published regional outbound ranges, used by every service in that region (Render's are, at the time of
+writing), do not qualify. Give NectarFi the /32 before the first real contest and check it from the server
+(`curl https://ifconfig.me` from a shell on the instance). Changing host or gateway changes the address: tell NectarFi
+first, or every call is refused.
 
 ## 7. Test the deployed commit
 

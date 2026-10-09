@@ -74,8 +74,63 @@ export const venueForPass = z.object({
   start: z.number(),
   account: z.string().nullable(),
   url: z.string().nullable(),
+  /** false: this venue's contest is real money, and its screen is never framed here (a partner frame is for paper only) */
+  frame: z.boolean().optional(),
 });
 const position = z.object({}).passthrough();
+/** One open position at a partner venue, as the show draws it (VCP 1.0 `position.snapshot`, moved by fills between
+ *  snapshots). Markets are bare symbols (`SOL`); the side is the position's, never the trade's. */
+export const venueExposure = z.object({
+  market: z.string(),
+  side: z.enum(['long', 'short']),
+  qty: z.number(),
+  entry: z.number(),
+  mark: z.number(),
+  upnl: z.number(),
+  lev: z.number().nullable(),
+  margin: z.number().nullable(),
+  tp: z.number().nullable(),
+  sl: z.number().nullable(),
+});
+export type VenueExposure = z.infer<typeof venueExposure>;
+/** What closed (or caused) a fill or a position at a partner venue: VCP 1.0 `position.closed.trigger`, and NectarFi's
+ *  `order.filled.trigger` (an open is `player`). */
+export const venueTrigger = z.enum(['player', 'take_profit', 'stop', 'liquidation', 'flatten', 'seat_out']);
+export type VenueTrigger = z.infer<typeof venueTrigger>;
+/** VCP 1.0 `order.filled` data as NectarFi sends it. `side` is the order's (buy/sell); `posSide` and `trigger` are
+ *  NectarFi's additions (absent from an older venue, which is then read from `side` and `effect`). */
+export const vcpFillData = z.object({
+  fill: z.string(),
+  order: z.string(),
+  market: z.string(),
+  side: z.enum(['buy', 'sell']),
+  qty: z.number(),
+  price: z.number(),
+  fee: z.number(),
+  effect: z.enum(['open', 'reduce', 'close']),
+  realized: z.number(),
+  balance: z.number(),
+  posSide: z.enum(['long', 'short']).optional(),
+  trigger: venueTrigger.optional(),
+});
+export type VcpFillData = z.infer<typeof vcpFillData>;
+/** One line of a venue room's trade tape (the host's board; the programme gets it through the `floor` cue). */
+export const venueTapeItem = z.object({
+  id: z.string(),
+  account: z.string(),
+  seat: z.string().optional(),
+  handle: z.string().optional(),
+  market: z.string(),
+  side: z.enum(['long', 'short']),
+  action: z.enum(['open', 'add', 'reduce', 'close']),
+  qty: z.number(),
+  price: z.number(),
+  fee: z.number(),
+  realized: z.number(),
+  trigger: venueTrigger.nullable(),
+  at: z.number(),
+});
+export type VenueTapeItem = z.infer<typeof venueTapeItem>;
 export const boardRow = z.object({
   account: z.string(),
   pass: z.string().nullable(),
@@ -87,11 +142,17 @@ export const boardRow = z.object({
   balance: z.number(),
   unrealized: z.number(),
   margin: z.number(),
-  /** The rank: realised profit after fees. */
+  /** Realised profit after fees: the final score once the round's end has flattened the seat. */
   net: z.number(),
-  /** Open P&L: shown, never ranked. */
+  /** Open P&L. */
   open: z.number(),
   ret: z.number(),
+  /** live P&L, equity − start: the venue's last balance snapshot, moved by fills and marks folded since */
+  live: z.number().optional(),
+  /** The rank: `live` during the round, `net` once settled (`scoring`) */
+  pnl: z.number().optional(),
+  /** `pnl` as a per cent of start */
+  pnlPct: z.number().optional(),
   positions: z.array(position),
   fills: z.number(),
   closed: z.number(),
@@ -100,6 +161,10 @@ export const boardRow = z.object({
   out: z.boolean().optional(),
   mismatch: z.object({ snapshot: z.number(), fold: z.number() }).nullable(),
   updatedAt: z.number().nullable(),
+  /** what the seat holds now */
+  exposure: z.array(venueExposure).optional(),
+  /** the fall from the seat's peak equity, in per cent (the venue puts a seat out at 15) */
+  drawdownPct: z.number().optional(),
   rank: z.number(),
 });
 export const trading = z.object({
@@ -118,9 +183,15 @@ export const board = z.object({
     gaps: z.number(),
     outside: z.number(),
     pulled: z.number(),
+    /** closing fills that arrived after the window (the venue's flatten, stops, liquidations): counted */
+    late: z.number().optional(),
   }),
   audit: z.array(z.object({ at: z.number(), note: z.string() })),
+  /** live: ranked by live P&L (a round is trading or paused) · final: ranked by realised after fees (flattened at a round's end) */
+  scoring: z.enum(['live', 'final']).optional(),
   rows: z.array(boardRow),
+  /** the latest fills across the room, newest first */
+  tape: z.array(venueTapeItem).optional(),
 });
 export const ingestResult = z.object({
   how: z.enum(['signed', 'unsigned']),

@@ -40,9 +40,12 @@ export function stageInput(
         rank: r?.rank ?? null,
         net: r?.net ?? 0,
         open: r?.open ?? 0,
+        ...(r?.pct != null ? { pct: r.pct } : {}),
         fills: r?.fills ?? 0,
         out: r?.out ?? s.state === 'out',
         locked: r?.locked ?? false,
+        ...(r?.held ? { held: true } : {}),
+        ...(r?.prev != null && r.movedAt != null ? { prev: r.prev, movedAt: r.movedAt } : {}),
         /* a host who plays publishes from the console as host:<id>; every other seat is seat:<code> */
         video:
           videos.get('seat:' + s.code) ??
@@ -79,6 +82,7 @@ export function stageInput(
     },
     clock: live.clock,
     seats,
+    ...(live.standings?.score ? { score: live.standings.score } : {}),
     cues: live.cues,
     director: live.director,
     pin,

@@ -221,10 +221,10 @@ legacy/            today's work/, home/, outputs/, server/: read-only reference 
 
 ## Environment
 
-| Where                     | Variables                                                                                                                                                                                                                                                                                                 |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Railway (apps/server)** | `DATABASE_URL`, `ROOM_SIGNING_SECRET`, `HOST_ACCESS_CODE`, `RESEND_API_KEY`, `ED_MAIL_FROM`, `APP_ORIGIN` (the web URL, for CORS and pass links), `LIVEKIT_URL/API_KEY/API_SECRET`, `EARNDUEL_SIGNING_KEYS` (Ed25519 key set), `VENUE_NECTARFI_*`, `R2_ACCOUNT_ID/ACCESS_KEY/SECRET/BUCKET`, `SENTRY_DSN` |
-| **Vercel (apps/web)**     | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_WS_URL`, `NEXT_PUBLIC_LIVEKIT_URL`, `NEXT_PUBLIC_SENTRY_DSN`. No secrets: the client holds none.                                                                                                                                                                      |
+| Where                     | Variables                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Railway (apps/server)** | `DATABASE_URL`, `ROOM_SIGNING_SECRET`, `HOST_ACCESS_CODE`, `RESEND_API_KEY`, `ED_MAIL_FROM`, `APP_ORIGIN` (the web URL, for CORS and pass links), `LIVEKIT_URL/API_KEY/API_SECRET`, `ED_LAUNCH_KEY`/`ED_ASSERT_KEY`/`ED_CONTROL_KEY` (Ed25519, one per purpose), `VENUE_NECTARFI_*`, `R2_ACCOUNT_ID/ACCESS_KEY/SECRET/BUCKET`, `SENTRY_DSN` |
+| **Vercel (apps/web)**     | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_WS_URL`, `NEXT_PUBLIC_LIVEKIT_URL`, `NEXT_PUBLIC_SENTRY_DSN`. No secrets: the client holds none.                                                                                                                                                                                                        |
 
 ## Verification
 

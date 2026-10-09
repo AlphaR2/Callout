@@ -91,7 +91,7 @@ export function DeskTabs({
         )}
       </Tabs.Content>
       <Tabs.Content value="standings" className="px-4 py-2">
-        <StandingsBoard rows={standings?.rows ?? []} me={seat} />
+        <StandingsBoard rows={standings?.rows ?? []} me={seat} score={standings?.score} />
       </Tabs.Content>
       <Tabs.Content value="book" className="px-4 py-2">
         <OrderBook market={market} />

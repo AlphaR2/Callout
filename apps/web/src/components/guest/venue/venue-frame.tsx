@@ -49,7 +49,7 @@ export function VenueFrame({ v, token, live }: { v: InviteView; token: string; l
         maxOpen: 3,
         ddCap: PAPER_HOUSE.ddLock,
         rules: [
-          'Ranked by realised profit after fees; open P&L is shown, never ranked.',
+          'Ranked by P&L (open positions included); every position closes at the round’s end and the final score is realised profit after fees.',
           `A ${Math.round(PAPER_HOUSE.ddLock * 100)}% fall from your peak locks your seat.`,
         ],
       },
@@ -129,6 +129,13 @@ export function VenueFrame({ v, token, live }: { v: InviteView; token: string; l
       host.current?.update('announce', { text: 'You are out: the loss limit was reached.', kind: 'out' });
   }, [out]);
 
+  /* a partner's screen is framed here for paper contests only (NectarFi refuses a partner launch for real money) */
+  if (venue?.frame === false)
+    return (
+      <p className="rounded-card border border-ink-700 bg-ink-900 p-6 text-ink-300">
+        This contest trades real funds, so {venue.name}’s screen is not shown here: trade in {venue.name}’s own app.
+      </p>
+    );
   if (!venue || !url)
     return (
       <p className="rounded-card border border-ink-700 bg-ink-900 p-6 text-ink-300">

@@ -72,7 +72,9 @@ if (nf)
     'VENUE_NECTARFI_AUTHORIZE_URL',
     'VENUE_NECTARFI_REDIRECT_URI',
     'VENUE_NECTARFI_MARKETS',
-    'EARNDUEL_SIGNING_KEYS',
+    'ED_LAUNCH_KEY',
+    'ED_ASSERT_KEY',
+    'ED_CONTROL_KEY',
   ])
     line(set(k), k);
 

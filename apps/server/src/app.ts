@@ -12,6 +12,7 @@ import { createStore } from './db/store';
 import type { Env } from './core/env';
 import { livekitService, type LivekitService } from './modules/video/livekit';
 import { EMAIL_RE, mailService, type MailService } from './modules/mail/resend';
+import { announceText } from './modules/venues/fold';
 import { venueService } from './modules/venues/service';
 import { inlineQueue, type JobQueue } from './jobs/queue';
 import { capabilities, safeEqual, type Capability } from './core/crypto';
@@ -83,9 +84,15 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   const caps = capabilities(env.ROOM_SIGNING_SECRET);
   const lk = o.livekit ?? livekitService(env);
   const mailer = o.mail ?? mailService(env);
-  const launch = await launchService(env.EARNDUEL_SIGNING_KEYS, clock);
-  /* the same key signs launch tokens, the client assertion at a venue's token step, and our signed calls to a partner venue */
-  const venues = venueService(env, o.fetch ?? globalThis.fetch, store, clock, { signer: launch.signer, launch });
+  const launch = await launchService(env, clock);
+  /* one key per purpose: launch tokens, the client assertion at a venue's token step, our signed calls to a partner venue */
+  /* a venue's events reach the room's actor (the director's cues, a quicker board) once the hub is up */
+  let hubRef: Hub | null = null;
+  const venues = venueService(env, o.fetch ?? globalThis.fetch, store, clock, {
+    signer: launch.signer,
+    launch,
+    onActivity: (roomId, moments) => hubRef?.running(roomId)?.venueActivity(moments),
+  });
   const jobs = o.jobs ?? inlineQueue(app.log);
 
   /* ---------------- plumbing ---------------- */
@@ -473,7 +480,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     },
     venueAnnounce: async ({ params, body, request }) => {
       await host(request, params.id);
-      await venues.announce(await rooms.get(params.id), String(body.text).slice(0, 120), String(body.kind ?? 'info'));
+      await venues.announce(await rooms.get(params.id), announceText(body.text), String(body.kind ?? 'info'));
       return { status: 200, body: { ok: true as const } };
     },
 
@@ -611,7 +618,15 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         const bd = await venues.board(room),
           row = bd?.rows.find((x) => x.pass === pass.id);
         if (bd && row)
-          me = { net: row.net, trades: row.fills, rank: row.rank, of: bd.rows.length, ret: row.ret, venue: true };
+          /* the figure the seat is ranked by (P&L during the round, the final score once settled) */
+          me = {
+            net: row.pnl,
+            trades: row.fills,
+            rank: row.rank,
+            of: bd.rows.length,
+            ret: row.pnlPct,
+            venue: true,
+          };
       }
       return {
         status: 200,
@@ -711,7 +726,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         .catch(() => [])) ?? [];
     const closed = await rooms.close(id, why, rows);
     try {
-      if (venues.of(closed)) await venues.close(closed);
+      if (venues.of(closed)) await venues.close(closed, rooms);
     } catch {
       /* the venue is down: the room is closed regardless */
     }
@@ -768,16 +783,31 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     async venueBoard(room) {
       const bd = await venues.board(room);
       return bd
-        ? bd.rows.map((r) => ({
-            ...(r.seat ? { seat: r.seat } : {}),
-            net: r.net,
-            open: r.open,
-            fills: r.fills,
-            held: r.held,
-          }))
+        ? {
+            rows: bd.rows.map((r) => ({
+              ...(r.seat ? { seat: r.seat } : {}),
+              ...(r.handle ? { handle: r.handle } : {}),
+              net: r.net,
+              pnl: r.pnl,
+              pnlPct: r.pnlPct,
+              open: r.open,
+              fills: r.fills,
+              held: r.held,
+              out: r.out,
+              equity: r.equity,
+              drawdownPct: r.drawdownPct,
+              exposure: r.exposure,
+            })),
+            tape: bd.tape,
+          }
         : null;
     },
+    venue: {
+      trading: (room, state, reason) => venues.setTrading(room, state, reason),
+      settle: (room) => venues.settle(rooms, room),
+    },
   });
+  hubRef = hub;
   await registerLive(app, {
     caps,
     rooms,

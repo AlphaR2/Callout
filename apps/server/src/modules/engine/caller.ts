@@ -52,6 +52,7 @@ export interface CardOut {
   moves?: Array<{ seat: string; name: string; d: number }>;
   pair?: [string, string];
   big?: boolean;
+  score?: 'realized' | 'pnl';
 }
 export interface CallerDeps {
   clock: () => number;
@@ -230,6 +231,7 @@ export class Caller {
       rows: board.rows.slice(0, 8),
       ...(keep != null ? { keep } : {}),
       ...(this.big ? { big: true } : {}),
+      ...(board.score ? { score: board.score } : {}),
       ...extra,
     };
   }

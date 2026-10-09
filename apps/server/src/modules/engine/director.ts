@@ -16,6 +16,7 @@
 // caller's focus visits and when the host asks. Every other cue is built from the room, the clock and the standings.
 import type { Cue, CueKind, DirectorState, Room, StandingsState } from '@earnduel/contract';
 import type { PaperEvent } from '@earnduel/paper';
+import { tapeLine, type VenueMoment } from '../venues/fold';
 import { fail } from '../../core/errors';
 import { Caller, FLOOR_CARDS, type CardKind, type CardOut } from './caller';
 import { PreShow, type PreOut } from './preshow';
@@ -217,6 +218,7 @@ export class Director {
       ...(c.moves ? { moves: c.moves } : {}),
       ...(c.pair ? { pair: c.pair } : {}),
       ...(c.big ? { big: true } : {}),
+      ...(c.score ? { score: c.score } : {}),
     });
   }
   /** the founder's window: one trader's terminal beside their camera. False when there is nothing to show yet. */
@@ -452,32 +454,102 @@ export class Director {
         e.type === 'liq' ? 20_000 : 60_000,
         e.type === 'liq',
       );
-    if (e.type === 'fill') this.onFill(e);
+    if (e.type === 'fill') this.onFill(e.seat, e.fill);
     if (e.type === 'lock') this.alert('out', e.seat, { name: this.name(e.seat), why: 'drawdown' }, 60_000, true);
-    if (e.type === 'fill' && e.fill.realized >= Math.max(BANK_USD, this.d.startBalance * 0.01))
-      this.alert('bank', e.seat, { name: this.name(e.seat), realized: e.fill.realized }, 20_000);
   }
 
-  /** a fill: V7 C11 (three winning closes in a row) and C8 (a trade alert for the trader on air, with their numbers) */
-  private onFill(e: Extract<PaperEvent, { type: 'fill' }>) {
-    const f = e.fill;
+  /** A partner venue's moments (a venue room has no engine; its signed events say what happened): the same cues as the
+   *  engine's (a stop, a take profit or a liquidation; a bank; a combo; the trade alert for the trader on air; a seat out),
+   *  and two of its own: a big realised loss and a flip from long to short (or back) on one market. */
+  venue(m: VenueMoment) {
+    switch (m.kind) {
+      case 'fill': {
+        const trade = m.action === 'open' || m.action === 'add';
+        const side: 'buy' | 'sell' = (m.side === 'long') === trade ? 'buy' : 'sell';
+        this.onFill(
+          m.seat,
+          { sym: m.market, side, qty: m.qty, px: m.price, realized: m.realized },
+          tapeLine({ ...m, handle: undefined, seat: undefined }).replace(/^@\S+ (\w)/, (_, c: string) =>
+            c.toUpperCase(),
+          ),
+        );
+        const big = Math.max(BANK_USD, this.d.startBalance * 0.01);
+        const now = this.d.clock();
+        if (m.realized <= -big && this.auto && (this.cool.get('loss:' + m.seat) ?? 0) <= now && !this.l3Up(now)) {
+          this.cool.set('loss:' + m.seat, now + 60_000);
+          this.cue('lowerThird', 'l3', m.seat, HOLD.l3, {
+            name: this.name(m.seat),
+            line: `Gives back $${Math.abs(m.realized).toFixed(2)} on ${m.side.toUpperCase()} ${m.market}`,
+            kind: 'trade',
+          });
+        }
+        return;
+      }
+      case 'closed': {
+        const why =
+          m.trigger === 'stop'
+            ? 'stop'
+            : m.trigger === 'take_profit'
+              ? 'take'
+              : m.trigger === 'liquidation'
+                ? 'liq'
+                : null;
+        if (why)
+          this.alert(
+            'stopped',
+            m.seat,
+            { name: this.name(m.seat), sym: m.market, why, px: m.exit },
+            why === 'liq' ? 20_000 : 60_000,
+            why === 'liq',
+          );
+        return;
+      }
+      case 'flip': {
+        const now = this.d.clock();
+        if (!this.auto || (this.cool.get('flip:' + m.seat) ?? 0) > now || this.l3Up(now)) return;
+        this.cool.set('flip:' + m.seat, now + 60_000);
+        this.cue('lowerThird', 'l3', m.seat, HOLD.l3, {
+          name: this.name(m.seat),
+          line: `Flips ${m.from.toUpperCase()} → ${m.to.toUpperCase()} on ${m.market}`,
+          kind: 'trade',
+        });
+        return;
+      }
+      case 'out':
+        this.alert('out', m.seat, { name: this.name(m.seat), why: 'drawdown' }, 60_000, true);
+        return;
+    }
+  }
+
+  /** a fill: V7 C11 (three winning closes in a row), C8 (a trade alert for the trader on air, with their numbers) and a
+   *  big bank */
+  private onFill(
+    seat: string,
+    f: { sym: string; side: 'buy' | 'sell'; qty: number; px: number; realized: number },
+    words?: string,
+  ) {
     if (f.realized > 0 && (!this.bestTrade || f.realized > this.bestTrade.realized))
-      this.bestTrade = { seat: e.seat, sym: f.sym, side: f.side, realized: f.realized, px: f.px };
+      this.bestTrade = { seat, sym: f.sym, side: f.side, realized: f.realized, px: f.px };
     if (f.realized !== 0) {
-      const run = f.realized > 0 ? (this.wins.get(e.seat) ?? 0) + 1 : 0;
-      this.wins.set(e.seat, run);
+      const run = f.realized > 0 ? (this.wins.get(seat) ?? 0) + 1 : 0;
+      this.wins.set(seat, run);
       if (run >= 3) {
-        this.wins.set(e.seat, 0);
-        this.alert('combo', e.seat, { name: this.name(e.seat), wins: run, realized: f.realized }, 90_000);
+        this.wins.set(seat, 0);
+        this.alert('combo', seat, { name: this.name(seat), wins: run, realized: f.realized }, 90_000);
       }
     }
+    if (f.realized >= Math.max(BANK_USD, this.d.startBalance * 0.01))
+      this.alert('bank', seat, { name: this.name(seat), realized: f.realized }, 20_000);
     const now = this.d.clock();
-    if (this.auto && this.state.onAir === e.seat && (this.cool.get('trade:' + e.seat) ?? 0) <= now && !this.l3Up(now)) {
-      this.cool.set('trade:' + e.seat, now + 45_000);
+    if (this.auto && this.state.onAir === seat && (this.cool.get('trade:' + seat) ?? 0) <= now && !this.l3Up(now)) {
+      this.cool.set('trade:' + seat, now + 45_000);
       const q = Number(f.qty.toPrecision(4));
-      this.cue('lowerThird', 'l3', e.seat, HOLD.l3, {
-        name: this.name(e.seat),
-        line: `${f.side === 'buy' ? 'BUY' : 'SELL'} ${q} ${f.sym} @ ${Number(f.px.toPrecision(7))}${f.realized ? ' · ' + (f.realized > 0 ? '+$' : '−$') + Math.abs(f.realized).toFixed(2) : ''}`,
+      this.cue('lowerThird', 'l3', seat, HOLD.l3, {
+        name: this.name(seat),
+        line: (
+          words ??
+          `${f.side === 'buy' ? 'BUY' : 'SELL'} ${q} ${f.sym} @ ${Number(f.px.toPrecision(7))}${f.realized ? ' · ' + (f.realized > 0 ? '+$' : '−$') + Math.abs(f.realized).toFixed(2) : ''}`
+        ).slice(0, 80),
         kind: 'trade',
       });
     }
@@ -757,6 +829,7 @@ export class Director {
       heat: s.heat!,
       label: heat?.name ?? '',
       rows: s.rows.slice(0, 8),
+      ...(s.score ? { score: s.score } : {}),
     });
   }
   private result(heatId: string) {
