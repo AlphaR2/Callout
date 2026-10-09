@@ -1,5 +1,6 @@
 // The database: Postgres (Neon) when DATABASE_URL is set, else an embedded PGlite (local runs and tests).
-// Migrations (drizzle/) run at start-up; the server runs as one instance.
+// Migrations (drizzle/) run at start-up; the server runs as one instance (a venue's state is written with a version
+// check all the same, so a second one never loses an update).
 import { mkdirSync } from 'node:fs';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import { pkgPath } from '../lib/paths';

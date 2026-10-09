@@ -21,6 +21,46 @@ screen).
 
 ---
 
+## 8 Oct 2026 · NectarFi as the venue: a real show's trades on the broadcast, and four blockers fixed
+
+Checked with `pnpm typecheck`, `pnpm lint` and `pnpm test` (server, stage, web, contract).
+
+- **B1 · the last fills of a show were thrown away.** `close()` ended our trading window before asking NectarFi to close,
+  so the venue's flatten fills landed outside it and every seat that held a position ended "held". The venue is now
+  told first and its last events are pulled before the window ends; and, more importantly, a fill is refused only when it
+  is a player's own **open** outside every window. A reduce or a close always counts (the flatten, a seat put out, a stop,
+  a take profit, a liquidation, which NectarFi can fire while trading is locked). `counts.late` says how many came late.
+- **B2 · trading followed the host's button only.** The room's actor now opens trading at the bell (`room.bell`,
+  `heat.bell`, a resume) and locks it on a pause. At the round's end it settles the venue first: flatten while trading is
+  open, pull the venue's last events, lock; the round is scored from that board. The host's buttons stay as overrides.
+- **B3 · lost updates.** A room's venue state is changed through one queue per room on a server and written with a
+  version (`room_docs.ver`, compare-and-set, re-run on a conflict), so parallel pushes, the host and a second server never
+  overwrite each other. Migration `0002_venue_cas`.
+- **B4 · market names.** VCP names markets by bare symbol (`SOL`, `BTC`); `VENUE_NECTARFI_MARKETS` is normalised
+  (`SOL-PERP` reads as `SOL`) and validated, and so is every market in an event.
+- **Replay nonces** of NectarFi's signed events are kept in the database (`venue_nonces`, 15 minutes), so a restart or a
+  second server cannot accept a replay. The key set cache stays in memory (it is a cache, not a guard).
+- **Announcements** are one line of at most 100 characters (NectarFi refuses more); the host's field says so.
+- **A held score is not an elimination.** A seat whose fold disagrees with the venue's books stays in the round, flagged
+  "under review"; only a seat put out (the drawdown, or it left) is out or locked for the cut.
+- **What the broadcast now shows of a venue room.** Fills fold into each seat's exposure between the venue's snapshots
+  (side from NectarFi's buy/sell and effect: an open buy is LONG, a closing sell closes a LONG; size-weighted entry; every
+  position on a market re-marked at its latest fill) and into a room tape (30 lines). The programme's `floor` cue (host
+  and stage only, AGENTS.md rule 2) now airs for a venue: long or short per market with entry → mark and open P&L, the
+  tape (OPENED LONG, STOPPED SHORT, LIQUIDATED LONG lit, TAKE PROFIT), and the danger board from each seat's drawdown.
+  The director hears the venue's moments: a stop, take profit or liquidation (`stopped`, a liquidation goes straight to
+  air), a big win (`bank`), a big loss and a flip from long to short (trade lower thirds), the drawdown (`out`), and the
+  on-air trader's own fill in words. A burst of events is one board read (300 ms), never a wait in the frame loop.
+- **Rank moves.** Standings rows carry `prev` and `movedAt` for 5 s after a change; the stage's board slides the row
+  from its old place and the board and ticker show ▲ or ▼; the web standings show the arrow.
+- **Contract.** `boardRow` gains `exposure` and `drawdownPct`, the board `tape` and `counts.late`; `standingRow` gains
+  `held`, `prev`, `movedAt`; the `floor` cue's entries gain `sym`, `qty`, `mark` and its tape `sym`, `pos`, `action`,
+  `trigger` (all optional). A seat's equity is **not** on the public standings (it is an account figure): the broadcast
+  shows realised (ranks) and open P&L; the host's venue board shows equity, positions and the tape.
+- **Not done: one key per purpose.** The same Ed25519 key signs launch tokens, the OAuth client assertion and our calls
+  to NectarFi (different `typ`/audiences, one `kid`). Splitting needs a key set per purpose in `EARNDUEL_SIGNING_KEYS`
+  and NectarFi trusting each `kid` for one use; left for a change agreed with them.
+
 ## 7 Oct 2026 · The audit: trading integrity, privacy, video, load, and the founder's trade panel
 
 Found by reading the server, the engine and the client end to end. **Written without running the checks; run them before
