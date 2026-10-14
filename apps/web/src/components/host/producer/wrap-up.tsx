@@ -16,6 +16,8 @@ const clockOf = (ms: number) => {
   return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.max(1, m)} min`;
 };
 
+const tone = (n: number) => (n > 0 ? 'text-long' : n < 0 ? 'text-short' : 'text-ink-300');
+
 export function WrapUp({
   open,
   room,
@@ -70,8 +72,15 @@ export function WrapUp({
             <span className="ed-label-mono text-ink-300">Champion</span>
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-[20px] font-semibold text-paper">{r.champion.name}</span>
-              <span className="font-mono text-[18px] font-bold text-long">{signedMoney(r.champion.net)}</span>
+              <span className={cn('font-mono text-[18px] font-bold', tone(r.champion.net))}>
+                {signedMoney(r.champion.net)}
+              </span>
             </div>
+            <p className="mt-1 text-[13px] text-ink-500">
+              {room.play === 'canvas'
+                ? 'Ranked by P&L, account value minus the start. The highest wins.'
+                : 'Ranked by realised profit on closed trades. The highest wins.'}
+            </p>
           </div>
         ) : (
           r && <p className="text-[14px] text-ink-300">No champion: the show ended before a final.</p>
@@ -85,15 +94,13 @@ export function WrapUp({
                   <span className="w-5 font-mono text-ink-500">{x.rank}</span>
                   <span className={cn('min-w-0 flex-1 truncate', x.through ? 'text-paper' : 'text-ink-300')}>
                     {x.name}
-                  </span>
-                  <span
-                    className={cn(
-                      'font-mono tabular-nums',
-                      x.net > 0 ? 'text-long' : x.net < 0 ? 'text-short' : 'text-ink-300',
+                    {x.openPct != null && (
+                      <span className={cn('ml-2 font-mono text-[11px]', x.dq ? 'text-amber' : 'text-ink-500')}>
+                        open {Math.round(x.openPct)}%
+                      </span>
                     )}
-                  >
-                    {signedMoney(x.net)}
                   </span>
+                  <span className={cn('font-mono tabular-nums', tone(x.net))}>{signedMoney(x.net)}</span>
                 </li>
               ))}
             </ol>

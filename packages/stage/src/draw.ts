@@ -569,12 +569,11 @@ export function board(
     text(ctx, String(s.rank), z.x + 36, y + rh / 2 + 8, 'big', 32, hi ? (result ? C.long : C.volt) : C.ink300);
     const arrow = now == null || result ? null : moveArrow(s, now);
     if (arrow) text(ctx, arrow.up ? '▲' : '▼', z.x + 84, y + rh / 2 + 6, 'label', 18, arrow.up ? C.long : C.short);
-    text(ctx, s.name, z.x + 120, y + rh / 2 + 8, 'name', 32, s.out || s.dq ? C.ink500 : C.paper, { max: 760 });
+    text(ctx, s.name, z.x + 120, y + rh / 2 + 8, 'name', 32, s.out ? C.ink500 : C.paper, { max: 760 });
     if (s.openPct != null)
       text(ctx, `OPEN ${Math.round(s.openPct)}%`, z.x + 900, y + rh / 2 + 30, 'label', 14, s.dq ? C.amber : C.ink500);
     if (result && s.through) text(ctx, 'THROUGH', z.x + 900, y + rh / 2 + 6, 'label', 18, C.long);
     else if (s.locked) text(ctx, 'LOCKED', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
-    else if (s.dq) text(ctx, 'DISQUALIFIED', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
     else if (s.held && !result) text(ctx, 'UNDER REVIEW', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
     if (pnl && s.pct != null && !result)
       text(ctx, pctText(s.pct), z.x + z.w - 330, y + rh / 2 + 8, 'value', 26, tone(s.pct), { align: 'right' });

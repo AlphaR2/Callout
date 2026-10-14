@@ -565,7 +565,7 @@ export class RoomActor {
     }
     return { heat: null, rows: [], final: false, at: now };
   }
-  /** the final board under the activity rule: seats under 75% open time sit below those that met it, with their share shown */
+  /** the final board: best result first, the open-time share shown; a seat under 75% is marked and keeps its place */
   private finalRows(rows: StandingRow[]): StandingRow[] {
     return applyActivity(rows, this.activity).map((r, i) => ({ ...r, rank: i + 1 }));
   }
@@ -1086,7 +1086,7 @@ export class RoomActor {
       }
       rows = this.board.filter((x) => x.seat).map((x) => ({ seat: x.seat!, net: x.net, locked: !!x.out }));
     }
-    /* the activity rule, once, at the end: under 75% open time ranks below every seat that met it */
+    /* the activity rule, once, at the end: the open-time share is attached; the place stays the result */
     return applyActivity(rows, this.activity);
   }
 

@@ -85,13 +85,13 @@ export function StandingsBoard({
                   <Pill tone="amber">Locked</Pill>
                 ) : r.out ? (
                   <Pill>Out</Pill>
-                ) : r.dq ? (
-                  <Pill tone="amber">Disqualified</Pill>
                 ) : r.held ? (
                   <Pill tone="amber">Under review</Pill>
                 ) : null}
                 {r.openPct != null && (
-                  <span className="shrink-0 font-mono text-[11px] font-normal text-ink-500">
+                  <span
+                    className={cn('shrink-0 font-mono text-[11px] font-normal', r.dq ? 'text-amber' : 'text-ink-500')}
+                  >
                     open {Math.round(r.openPct)}%
                   </span>
                 )}
