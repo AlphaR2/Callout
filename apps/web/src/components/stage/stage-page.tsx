@@ -2,7 +2,7 @@
 // The broadcast page: 1920×1080, no UI. LiveKit Egress opens it (RoomComposite with a custom template), passing the
 // LiveKit address and a recorder token in the query (url, token); the server adds `st`, a stage capability for the
 // live socket (`st`). It draws the program with packages/stage, plays the room's audio and the show's cues, and tells Egress
-// when to start recording and when the show is over. It starts recording as soon as it is connected to LiveKit (or after
+// when to start recording and when the show is over. It starts recording the moment it is connected to LiveKit (or after
 // a few seconds without it, so the program is recorded anyway), and tells the server how far it got (the beacon), so a
 // broadcast that does not start can say where it stopped.
 import EgressHelper from '@livekit/egress-sdk';
@@ -46,7 +46,7 @@ export function StagePage({
     },
     [egress, liveToken, roomId],
   );
-  /* start recording once: as soon as LiveKit is connected, or after 12 s without it (the program is recorded anyway) */
+  /* start recording once: the moment LiveKit is connected, or after 12 s without it (the program is recorded anyway) */
   const started = useRef(false);
   const startOnce = useCallback(
     (why: string) => {
@@ -96,7 +96,7 @@ export function StagePage({
           onConnected={() => {
             EgressHelper.setRoom(lkRoom);
             report('connected');
-            setTimeout(() => startOnce('connected'), 1_200);
+            startOnce('connected');
           }}
           onError={(e) => report('error', String(e?.message ?? e))}
           onDisconnected={(r) => report('error', 'disconnected from LiveKit' + (r ? ` (${String(r)})` : ''))}
