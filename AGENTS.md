@@ -26,6 +26,8 @@ tag `v7-final` (read it with `git show v7-final:<path>`, or `git checkout v7-fin
 3. **Never put a made-up fact on screen.** Times, rounds, names and places on passes and graphics come from the room.
 4. Every route is declared in `packages/contract` first; the server and the web client both type-check against it.
 5. Secrets live in the environment only (Render's environment, `apps/server/.env` locally). The web app holds none.
+6. **Before any commit, Prettier and CI must pass.** Run `pnpm format`, then `pnpm check` (format check, import boundaries, lint, typecheck, tests). Do not commit or push if either fails.
+7. **The Cursor agent is never a contributor.** Commits are authored and committed as the human in `git config` (`user.name` and `user.email`). Never author a commit as Cursor, Cursor Agent, or any agent identity, and never add a `Co-authored-by` trailer for one. That keeps the agent off the project's contributor list.
 
 ## Commands
 
