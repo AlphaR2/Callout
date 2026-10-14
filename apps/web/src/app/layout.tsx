@@ -18,13 +18,13 @@ const PRELOAD = ['/fonts/Geist-Regular.ttf', '/fonts/Unbounded-Bold.ttf'];
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className="h-full">
+    <html lang="en" className="h-full" suppressHydrationWarning>
       <head>
         {PRELOAD.map((href) => (
           <link key={href} rel="preload" href={href} as="font" type="font/ttf" crossOrigin="anonymous" />
         ))}
       </head>
-      <body className="flex min-h-full flex-col">
+      <body className="flex min-h-full flex-col" suppressHydrationWarning>
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[var(--ed-z-critical)] focus:rounded-lg focus:bg-volt focus:px-4 focus:py-2 focus:text-ink-950"

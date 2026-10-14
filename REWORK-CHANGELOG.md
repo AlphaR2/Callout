@@ -21,6 +21,12 @@ screen).
 
 ---
 
+## 14 Oct 2026 · Hydration warning on the page shell
+
+Grammarly writes `data-gr-ext-installed` onto `<body>` before React hydrates, and Next reported that as a server/client
+mismatch on every page. `<html>` and `<body>` now carry `suppressHydrationWarning`, which only covers those two tags.
+A real mismatch inside a page still reports.
+
 ## 14 Oct 2026 · Chart timeframes, recording start, and the final place
 
 - **1 m and 5 m candles.** The desk chart fitted itself once, on the first 5-second candles, and kept that view. Folding into
