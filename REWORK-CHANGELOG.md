@@ -21,6 +21,23 @@ screen).
 
 ---
 
+## 14 Oct 2026 · Chart timeframes, recording start, and the final place
+
+- **1 m and 5 m candles.** The desk chart fitted itself once, on the first 5-second candles, and kept that view. Folding into
+  1-minute or 5-minute bars left them outside it, so those timeframes looked empty. Each timeframe now frames itself after
+  layout (a readable bar, the latest bars in view). Folding also sorts first, and a bar the chart would reject (a repeated
+  second, a high below a low) is merged instead of blanking the series.
+- **Recording starts with the show.** The host's own copy waited on a 500 ms timer that the console's redraw cleared, so it
+  often started late or not at all. It now starts as soon as the doors are open and the program canvas is up. The broadcast
+  page tells Egress to record the moment LiveKit connects, not 1.2 s later.
+- **The place is the result.** A seat under 75% open time was moved below every seat that met the rule, so a trader at
+  −$205 who kept a position open finished above traders at +$23 and +$22, and the wrap-up never said why (it also painted
+  that loss green). The highest result now wins. Paper ranks by realised profit after the round closes every trade; a venue
+  room ranks by P&L (equity − start). The 75% share is still shown and no longer moves anyone. A seat put out by the 25%
+  loss limit, or who left, is still last. The wrap-up says which figure ranked the show.
+- **Commits.** `AGENTS.md` now requires Prettier and `pnpm check` before a commit, and that a commit is authored as the human in
+  git config. The Cursor agent is not a contributor and is never a `Co-authored-by`.
+
 ## 9 Oct 2026 · Loss limit 25%, and the 75% open-trade rule at the end of a round
 
 - **The drawdown lock moved from 15% to 25%** of the peak, open trades counted (`PAPER_HOUSE.ddLock` in `packages/contract/src/show.ts`
