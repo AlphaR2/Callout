@@ -21,6 +21,13 @@ screen).
 
 ---
 
+## 15 Oct 2026 · Save the show on this computer
+
+A local run has no R2 bucket, so the server recording cannot be stored. The host's copy is the recording: it stays in
+the browser through the show, and the wrap-up offers **Save to this device**, which downloads the file. In development
+React was stopping that copy the instant it started, so the button never appeared. Leaving the console still stops it;
+the development restart does not.
+
 ## 14 Oct 2026 · Hydration warning on the page shell
 
 Grammarly writes `data-gr-ext-installed` onto `<body>` before React hydrates, and Next reported that as a server/client

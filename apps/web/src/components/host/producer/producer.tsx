@@ -310,7 +310,7 @@ function Console({ onFinished }: { onFinished(): void }) {
           {(take.recording || take.ready) && (
             <span className="pd-take">
               THE TAKE · {room.name.toUpperCase()}
-              {take.ready && <button onClick={() => take.save(room.name)}>Save the take</button>}
+              {take.ready && <button onClick={() => take.save(room.name)}>Save to this device</button>}
             </span>
           )}
           {plays && (

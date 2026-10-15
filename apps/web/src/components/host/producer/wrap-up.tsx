@@ -38,18 +38,22 @@ export function WrapUp({
   const r = recap.data;
   const file = (recs.data ?? []).find((x) => x.url && x.endedAt != null) ?? null;
   const b = bc.data;
+  /* R2 is the server's store. Without it the copy on this computer is the recording. */
+  const onThisComputer = b?.state === 'failed' && /storage \(R2\)/i.test(b.error ?? '');
   /* what the server's recording is doing, in words */
   const serverVideo = file
     ? null
-    : !b || b.state === 'off'
-      ? (recs.data?.length ?? 0) > 0
-        ? 'Preparing the file…'
-        : b?.outputs.mp4 === false
-          ? 'This show was not recorded on the server.'
-          : 'No server recording was made for this show.'
-      : b.state === 'failed'
-        ? 'The broadcast failed, so there is no server recording.'
-        : 'The program is finishing: the recording is ready about a minute after the show ends.';
+    : onThisComputer
+      ? 'No server copy. Save the video to this computer.'
+      : !b || b.state === 'off'
+        ? (recs.data?.length ?? 0) > 0
+          ? 'Preparing the file…'
+          : b?.outputs.mp4 === false
+            ? 'This show was not recorded on the server.'
+            : 'No server recording was made for this show.'
+        : b.state === 'failed'
+          ? 'The broadcast failed, so there is no server recording.'
+          : 'The program is finishing: the recording is ready about a minute after the show ends.';
   return (
     <Modal
       open={open}
@@ -61,7 +65,11 @@ export function WrapUp({
           : 'Gathering the result…'
       }
       actions={
-        <Button variant="primary" onClick={onDone} disabled={take.recording}>
+        <Button
+          variant={take.ready && !take.saved ? 'secondary' : 'primary'}
+          onClick={onDone}
+          disabled={take.recording}
+        >
           Finish
         </Button>
       }
@@ -127,12 +135,12 @@ export function WrapUp({
             )}
           </div>
           <div className="flex items-center justify-between gap-3 text-[14px]">
-            <span className="text-ink-300">A copy recorded on this computer</span>
+            <span className="text-ink-300">On this computer</span>
             {take.recording ? (
-              <span className="text-ink-500">Finishing…</span>
+              <span className="text-ink-500">Finishing the copy…</span>
             ) : take.ready ? (
               <Button size="sm" variant={take.saved ? 'ghost' : 'primary'} onClick={() => take.save(room.name)}>
-                <Download className="size-4" aria-hidden /> {take.saved ? 'Save again' : 'Save my copy'}
+                <Download className="size-4" aria-hidden /> {take.saved ? 'Save again' : 'Save to this device'}
               </Button>
             ) : (
               <span className="text-ink-500">
@@ -141,7 +149,8 @@ export function WrapUp({
             )}
           </div>
           <p className="text-[13px] text-ink-500">
-            Keep this window open until you have saved what you want. Finish takes you to the result.
+            Save to this device downloads the video into your Downloads folder. Keep this window open until it has
+            downloaded. Finish takes you to the result.
           </p>
         </div>
       </div>
