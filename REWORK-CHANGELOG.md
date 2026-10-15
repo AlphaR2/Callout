@@ -21,6 +21,10 @@ screen).
 
 ---
 
+## 15 Oct 2026 · Record only when the host asks
+
+The host's copy no longer starts when the doors open. Record on the dock starts it, and Record again stops it.
+
 ## 15 Oct 2026 · Save the show on this computer
 
 A local run has no R2 bucket, so the server recording cannot be stored. The host's copy is the recording: it stays in

@@ -189,29 +189,6 @@ function Console({ onFinished }: { onFinished(): void }) {
     onFinished();
   }, [leaving, take, room.name, room.id, onFinished, dispatch]);
 
-  /* go live starts the host's own copy at once (the server records the broadcast too): from the doors to the end.
-     The console redraws about twice a second; a timer that waited 500 ms was cleared by that redraw and often never fired. */
-  const autoTake = useRef(false);
-  const startTake = take.start;
-  useEffect(() => {
-    if (autoTake.current || !take.supported || take.recording || take.ready) return;
-    if (!['doors', 'live', 'break'].includes(room.state)) return;
-    let stop = false;
-    const begin = () => {
-      if (stop || autoTake.current) return;
-      if (!canvas.current) {
-        requestAnimationFrame(begin);
-        return;
-      }
-      autoTake.current = true;
-      startTake(canvas.current);
-      toast.info('RECORDING', 'A copy of the show is being recorded on this computer.');
-    };
-    begin();
-    return () => {
-      stop = true;
-    };
-  }, [room.state, take.supported, take.recording, take.ready, startTake]);
   /* a recording that is not saved yet must not vanish with a closed tab */
   useEffect(() => {
     if (!take.recording && !(take.ready && !take.saved)) return;
