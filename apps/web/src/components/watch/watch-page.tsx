@@ -7,7 +7,6 @@ import { showPlan } from '@earnduel/contract';
 import { RulesSheet } from '@/components/show/rules-sheet';
 import { StandingsBoard } from '@/components/show/standings-board';
 import { TitleCard } from '@/components/show/title-card';
-import { TraderCards } from '@/components/show/trader-cards';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Card, Facts, Mark, Pill, Skeleton } from '@/components/ui/misc';
@@ -147,60 +146,51 @@ export function WatchPage({ roomId }: { roomId: string }) {
             />
           </div>
         )}
-        <div className="grid gap-6 md:grid-cols-[1fr_320px]">
-          <Card className="flex flex-col gap-2 p-5" label="About this show">
-            <Eyebrow>
-              {room.state === 'ended'
-                ? 'The show is over'
-                : room.state === 'live' || room.state === 'break'
-                  ? 'On now'
-                  : 'Coming up'}
-            </Eyebrow>
-            <h1 className="ed-heading-m">{room.name}</h1>
-            <p className="text-ink-300">
-              {room.state === 'live' || room.state === 'break'
-                ? hls
-                  ? 'Live now.'
-                  : 'The show is live. The broadcast appears here as soon as the stream starts.'
-                : room.state === 'ended'
-                  ? 'This show has finished.'
+        {room.state === 'ended' || room.state === 'closed' ? (
+          <p className="ed-label-mono text-ink-500">
+            {plan.rounds.length === 1 ? '1 round' : `${plan.rounds.length} rounds`} · {room.drum.roundMin} min
+            {plan.rounds.length > 1 ? ' each' : ''}
+          </p>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-[1fr_320px]">
+            <Card className="flex flex-col gap-2 p-5" label="About this show">
+              <Eyebrow>{room.state === 'live' || room.state === 'break' ? 'On now' : 'Coming up'}</Eyebrow>
+              <h1 className="ed-heading-m">{room.name}</h1>
+              <p className="text-ink-300">
+                {room.state === 'live' || room.state === 'break'
+                  ? hls
+                    ? 'Live now.'
+                    : 'The show is live. The broadcast appears here as soon as the stream starts.'
                   : at
                     ? `Doors at ${timeIn(at)} · ${until(at)}.`
                     : 'It starts when the host goes live. Keep this page open.'}
-            </p>
-            {live.clock?.watching != null && live.clock.watching > 0 && (
-              <p className="font-mono text-[13px] text-ink-300" aria-live="polite">
-                {live.clock.watching} watching now
               </p>
-            )}
-          </Card>
-          <Card className="px-5 py-2" label="The show">
-            <Facts
-              rows={[
-                ['Format', `${formatName(room.play)} · ${fieldText(room.size)}`],
-                ['Rounds', `${plan.rounds.length} × ${room.drum.roundMin} min`],
-                ['Running time', `${plan.totalMin} min`],
-                ...(at ? ([['Doors', `${timeIn(at)} · ${dayIn(at)}`]] as Array<[string, string]>) : []),
-              ]}
-            />
-          </Card>
-        </div>
+              {live.clock?.watching != null && live.clock.watching > 0 && (
+                <p className="font-mono text-[13px] text-ink-300" aria-live="polite">
+                  {live.clock.watching} watching now
+                </p>
+              )}
+            </Card>
+            <Card className="px-5 py-2" label="The show">
+              <Facts
+                rows={[
+                  ['Format', `${formatName(room.play)} · ${fieldText(room.size)}`],
+                  ['Rounds', `${plan.rounds.length} × ${room.drum.roundMin} min`],
+                  ['Running time', `${plan.totalMin} min`],
+                  ...(at ? ([['Doors', `${timeIn(at)} · ${dayIn(at)}`]] as Array<[string, string]>) : []),
+                ]}
+              />
+            </Card>
+          </div>
+        )}
         {result && (
           <Card className="flex flex-col gap-4 p-5" label="The result">
             <div className="flex flex-col gap-1">
-              <Eyebrow tone="muted">The result · ranked by realised profit</Eyebrow>
-              <h2 className="ed-heading-m">
-                {result.champion ? (
-                  <>
-                    <span className="text-volt">{result.champion}</span> won the show
-                  </>
-                ) : (
-                  'No winner: every trader was locked out'
-                )}
-              </h2>
+              <Eyebrow tone="muted">
+                {result.rounds.length > 1 ? 'Round by round · ranked by realised profit' : 'Ranked by realised profit'}
+              </Eyebrow>
+              {!result.champion && <h2 className="ed-heading-m">No winner: every trader was locked out</h2>}
             </div>
-            <TraderCards rounds={result.rounds} champion={result.champion} />
-            <Eyebrow tone="muted">Round by round</Eyebrow>
             {result.rounds.map((r) => (
               <div key={r.heat} className="flex flex-col gap-1">
                 <span className="ed-label-mono text-ink-500">{r.heat}</span>
@@ -218,7 +208,13 @@ export function WatchPage({ roomId }: { roomId: string }) {
                         {signedMoney(x.net)}
                       </span>
                       <Pill tone={x.out ? 'neutral' : 'long'}>
-                        {x.out ? 'Did not advance' : r.keep === 1 ? 'Winner' : 'Through'}
+                        {x.out
+                          ? r.keep === 1
+                            ? 'Did not win'
+                            : 'Did not advance'
+                          : r.keep === 1
+                            ? 'Winner'
+                            : 'Through'}
                       </Pill>
                     </li>
                   ))}

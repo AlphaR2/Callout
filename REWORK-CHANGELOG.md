@@ -21,6 +21,13 @@ screen).
 
 ---
 
+## 15 Oct 2026 · The finished watch page says the result once
+
+On a finished show the watch page was repeating the ending: the champion picture, a "show is over" card, the same format
+again, then each trader's card and the same names in a round list. A finished show now keeps the picture, one line for
+how long it was, and the place list: rank, name, result. The trader cards are not repeated under it. A show that
+has not started still has the coming-up cards.
+
 ## 15 Oct 2026 · Toasts sit at the top right
 
 Every page's notices sit at the top right, clear of the controls along the bottom.
