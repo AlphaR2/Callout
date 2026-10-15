@@ -21,6 +21,11 @@ screen).
 
 ---
 
+## 15 Oct 2026 · The host result drops the extra winner line
+
+The result page said who finished first and then the card said they won. The sentence is gone. New contest and Start
+screen sit in the centre of the page.
+
 ## 15 Oct 2026 · The finished watch page says the result once
 
 On a finished show the watch page was repeating the ending: the champion picture, a "show is over" card, the same format
