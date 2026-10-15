@@ -84,6 +84,24 @@ independent price check and `SENTRY_DSN` for server errors. All variables are li
 The server's address, `https://<name>.onrender.com` or a custom domain, is the web app's `NEXT_PUBLIC_API_URL` and
 the LiveKit webhook's origin. Check it: `curl https://<server>/v1/health`.
 
+### Scoring: after the first deploy
+
+The server scores each show when it ends (ratings, season points, badges, the boards at `/leaderboard`). Migration
+`0005_scoring` runs at start-up. Rooms that ended before the engine existed have no results yet: once, from a shell with the
+production `DATABASE_URL`, run `pnpm --filter @earnduel/server scoring:backfill`. It is safe to run again. No new
+variables. Profile pictures are kept in the database (256 px WebP, about 10 KB each) and served by the API with a year-long
+cache, so no storage setup is needed; `sharp` (a native image library) is installed with the server's dependencies. An operator can void a result (`/v1/admin/results/void`, audited), and everything is rebuilt without it.
+
+### Callouts, matches, the ladder (phases 4 to 7)
+
+Migrations `0007_callouts` to `0010_ladder` run at start-up. New optional settings: `ED_SOLO_PER_DAY` (2), `ED_LADDER_PER_WEEK` (5),
+`ED_BLOCKED_WORDS` (words kept out of callouts' trash talk). Notifications are emailed through Resend like pass emails (a
+verified sending domain is needed for anyone but the account's owner). **A sweep runs once a minute in every server instance**:
+callout reminders and expiries, pairing people for matches and starting match rooms, closing a ladder week, and (from 18:00
+UTC) the streak email; each step claims its work with a unique write, so two instances never do it twice. Solo and ladder
+sessions and matches are rooms on the live market: they need the same price feed (`ED_PAPER_FEED`) as a show. Nothing else to
+set up.
+
 ### Sign-in: the server on `api.earnduel.com`
 
 People sign in with an emailed code or Google (`apps/server/src/modules/users`). The session is an httpOnly cookie, so

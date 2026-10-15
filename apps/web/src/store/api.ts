@@ -15,8 +15,30 @@ import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
 import type { z } from 'zod';
 import type { inviteView } from '@earnduel/contract';
 import type {
+  AdminReport,
+  AdminResultRow,
+  Badge,
+  CalloutView,
+  ClubRow,
+  ClubView,
+  CupRow,
+  FeedItem,
+  LadderState,
+  Lesson,
+  LessonSummary,
+  ReferralInfo,
+  RosterRow,
+  SeriesRow,
+  SeriesView,
+  LeaderboardPage,
   Me,
+  MyCallouts,
   MyRoom,
+  PlayState,
+  Notification,
+  PublicProfile,
+  ShowRow,
+  Standing,
   AdminAuditRow,
   AdminErrorRow,
   AdminOverview,
@@ -75,7 +97,23 @@ export const rest = createApi({
   reducerPath: 'rest',
   baseQuery: fakeBaseQuery<Failure>(),
   /* a room's host view is refetched when something that changes it says so (`invalidateTags`) */
-  tagTypes: ['HostRoom', 'AdminRooms', 'AdminRoom', 'AdminAudit', 'Me'],
+  tagTypes: [
+    'HostRoom',
+    'AdminRooms',
+    'AdminRoom',
+    'AdminAudit',
+    'AdminResults',
+    'AdminReports',
+    'Me',
+    'Profile',
+    'Callouts',
+    'Notifications',
+    'Play',
+    'Clubs',
+    'Series',
+    'Ladder',
+    'Learn',
+  ],
   /* a tab brought to the front or a network that came back asks again (setupListeners, store/index.ts) */
   refetchOnFocus: true,
   refetchOnReconnect: true,
@@ -105,6 +143,124 @@ export const rest = createApi({
     myRooms: b.query<MyRoom[], void>({
       queryFn: () => run(async () => (await data(api.myRooms(), 200)).rooms, 1),
       providesTags: ['Me'],
+    }),
+    /** the person's rating, season points, record, badges and recent results */
+    myStanding: b.query<Standing, void>({
+      queryFn: () => run(() => data(api.myStanding(), 200), 1),
+      providesTags: ['Me'],
+    }),
+    /** the boards: public, a page at a time (the signed-in person's own row comes with it) */
+    leaderboard: b.query<
+      LeaderboardPage,
+      {
+        scope: 'global' | 'season' | 'following' | 'tag' | 'club';
+        offset: number;
+        tag?: string;
+        club?: string;
+        by?: 'skill' | 'season';
+        season?: number;
+      }
+    >({
+      queryFn: ({ scope, offset, season, tag, club, by }) =>
+        run(
+          () =>
+            data(
+              api.leaderboard({
+                query: {
+                  scope,
+                  offset,
+                  limit: 25,
+                  ...(season != null ? { season } : {}),
+                  ...(tag ? { tag } : {}),
+                  ...(club ? { club } : {}),
+                  ...(by ? { by } : {}),
+                },
+              }),
+              200,
+            ),
+          1,
+        ),
+      /* who follows whom changes the "following" board */
+      providesTags: (_r, _e, a) => (a.scope === 'following' ? ['Profile'] : []),
+      keepUnusedDataFor: 30,
+    }),
+    /** the feed, a page at a time: `before` is the oldest time of the page before */
+    feed: b.query<{ items: FeedItem[]; next: number | null }, number | undefined>({
+      queryFn: (before) => run(() => data(api.feed({ query: before != null ? { before } : {} }), 200), 1),
+      providesTags: ['Profile'],
+      keepUnusedDataFor: 30,
+    }),
+    ladderState: b.query<LadderState, void>({
+      queryFn: () => run(() => data(api.ladderState(), 200), 1),
+      providesTags: ['Ladder', 'Play'],
+    }),
+    lessons: b.query<{ lessons: LessonSummary[]; done: number; total: number; graduate: boolean }, void>({
+      queryFn: () => run(() => data(api.lessons(), 200), 1),
+      providesTags: ['Learn', 'Me'],
+    }),
+    lesson: b.query<Lesson, string>({
+      queryFn: (id) => run(() => data(api.lesson({ params: { id } }), 200), 1),
+      providesTags: (_r, _e, id) => [{ type: 'Learn', id }, 'Me'],
+    }),
+    clubs: b.query<ClubRow[], string>({
+      queryFn: (q) => run(async () => (await data(api.clubs({ query: q ? { q } : {} }), 200)).clubs, 1),
+      providesTags: ['Clubs'],
+    }),
+    myClubs: b.query<ClubRow[], void>({
+      queryFn: () => run(async () => (await data(api.myClubs(), 200)).clubs, 1),
+      providesTags: ['Clubs', 'Me'],
+    }),
+    club: b.query<ClubView, string>({
+      queryFn: (slug) => run(() => data(api.club({ params: { slug } }), 200), 1),
+      providesTags: (_r, _e, slug) => [{ type: 'Clubs', id: slug }, 'Me'],
+    }),
+    clubRoster: b.query<RosterRow[], string>({
+      queryFn: (slug) => run(async () => (await data(api.clubRoster({ params: { slug } }), 200)).members, 0),
+      providesTags: (_r, _e, slug) => [{ type: 'Clubs', id: slug }],
+    }),
+    cup: b.query<{ season: string; clubs: CupRow[] }, void>({
+      queryFn: () => run(() => data(api.cup(), 200), 1),
+      providesTags: ['Clubs', 'Me'],
+    }),
+    series: b.query<SeriesView, string>({
+      queryFn: (slug) => run(() => data(api.series({ params: { slug } }), 200), 1),
+      providesTags: (_r, _e, slug) => [{ type: 'Series', id: slug }, 'Me'],
+    }),
+    mySeries: b.query<{ owned: SeriesRow[]; following: SeriesRow[] }, void>({
+      queryFn: () => run(() => data(api.mySeries(), 200), 1),
+      providesTags: ['Series', 'Me'],
+    }),
+    referrals: b.query<ReferralInfo, void>({
+      queryFn: () => run(() => data(api.referrals(), 200), 1),
+      providesTags: ['Me'],
+    }),
+    /** solo sessions left today, the match this person is in, their streak */
+    playState: b.query<PlayState, void>({
+      queryFn: () => run(() => data(api.playState(), 200), 1),
+      providesTags: ['Play'],
+    }),
+    /** one callout: public; what the viewer may do comes with it */
+    callout: b.query<CalloutView, string>({
+      queryFn: (id) => run(() => data(api.getCallout({ params: { id } }), 200), 1),
+      providesTags: (_r, _e, id) => [{ type: 'Callouts', id }, 'Me'],
+    }),
+    myCallouts: b.query<MyCallouts, void>({
+      queryFn: () => run(() => data(api.myCallouts(), 200), 1),
+      providesTags: ['Callouts'],
+    }),
+    /** live and upcoming shows people opened to the public (the landing page) */
+    shows: b.query<ShowRow[], void>({
+      queryFn: () => run(async () => (await data(api.shows(), 200)).shows, 1),
+      keepUnusedDataFor: 20,
+    }),
+    notifications: b.query<{ items: Notification[]; unread: number }, void>({
+      queryFn: () => run(() => data(api.notifications(), 200), 1),
+      providesTags: ['Notifications'],
+    }),
+    /** a profile by handle: what the server shows this viewer (a private one is cut down) */
+    profile: b.query<PublicProfile, string>({
+      queryFn: (handle) => run(() => data(api.profile({ params: { handle } }), 200), 1),
+      providesTags: (_r, _e, h) => [{ type: 'Profile', id: h }, 'Me'],
     }),
     handleFree: b.query<Ok<typeof api.handleFree>, string>({
       queryFn: (handle) => run(() => data(api.handleFree({ params: { handle } }), 200), 0),
@@ -228,7 +384,36 @@ export const rest = createApi({
       },
       providesTags: ['AdminAudit'],
     }),
+    adminResults: b.query<AdminResultRow[], { room?: string; flagged?: boolean }>({
+      queryFn: async ({ room, flagged }) => {
+        const q = new URLSearchParams();
+        if (room) q.set('room', room);
+        if (flagged) q.set('flagged', 'true');
+        const r = await admin<{ results: AdminResultRow[] }>('results' + (q.size ? '?' + q : ''));
+        return 'data' in r ? { data: r.data.results } : r;
+      },
+      providesTags: ['AdminResults'],
+    }),
+    adminReports: b.query<AdminReport[], 'open' | 'dismissed' | 'actioned'>({
+      queryFn: async (state) => {
+        const r = await admin<{ reports: AdminReport[] }>('reports?state=' + state);
+        return 'data' in r ? { data: r.data.reports } : r;
+      },
+      providesTags: ['AdminReports'],
+    }),
+    adminReportResolve: b.mutation<AdminReport, { id: number; action: 'dismiss' | 'cancel_callout'; note: string }>({
+      queryFn: ({ id, ...body }) => admin<AdminReport>(`reports/${id}/resolve`, { method: 'POST', body }),
+      invalidatesTags: ['AdminReports', 'AdminAudit', 'Callouts'],
+    }),
     /* the operator's actions: each refreshes what it changed, and the audit list */
+    adminResultVoid: b.mutation<{ changed: number }, { room: string; user?: string; why: string; void: boolean }>({
+      queryFn: (body) => admin<{ changed: number }>('results/void', { method: 'POST', body }),
+      invalidatesTags: ['AdminResults', 'AdminAudit', 'Profile'],
+    }),
+    adminBadge: b.mutation<{ badges: Badge[] }, { handle: string; badge: string; grant: boolean }>({
+      queryFn: (body) => admin<{ badges: Badge[] }>('badges', { method: 'POST', body }),
+      invalidatesTags: ['AdminAudit', 'Profile'],
+    }),
     adminRoomEnd: b.mutation<{ state: string }, { roomId: string; why?: string }>({
       queryFn: ({ roomId, why }) =>
         admin<{ state: string }>(`rooms/${roomId}/end`, { method: 'POST', body: why ? { why } : {} }),
@@ -254,6 +439,32 @@ async function admin<T>(path: string, init: { method?: 'GET' | 'POST'; body?: un
 export const {
   useMeQuery,
   useMyRoomsQuery,
+  useMyStandingQuery,
+  useLeaderboardQuery,
+  useProfileQuery,
+  useCalloutQuery,
+  usePlayStateQuery,
+  useLazyFeedQuery,
+  useFeedQuery,
+  useLadderStateQuery,
+  useLessonsQuery,
+  useLessonQuery,
+  useClubsQuery,
+  useMyClubsQuery,
+  useClubQuery,
+  useClubRosterQuery,
+  useCupQuery,
+  useSeriesQuery,
+  useMySeriesQuery,
+  useReferralsQuery,
+  useMyCalloutsQuery,
+  useShowsQuery,
+  useNotificationsQuery,
+  useAdminReportsQuery,
+  useAdminReportResolveMutation,
+  useAdminResultsQuery,
+  useAdminResultVoidMutation,
+  useAdminBadgeMutation,
   useHandleFreeQuery,
   useHealthQuery,
   useVenuesQuery,

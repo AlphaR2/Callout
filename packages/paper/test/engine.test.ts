@@ -417,6 +417,27 @@ describe('standings', () => {
     expect(rows.map((r) => r.rank)).toEqual([1, 2, 3]);
   });
 
+  test('a round’s standings say how it was traded: return, the deepest fall from the peak, fills that won and lost', async () => {
+    const { E, px, step } = setup({ seats: ['C-02', 'C-03'] });
+    E.ingest({ kind: 'book', sym: 'SOL', ...book(100, 1000) });
+    /* C-02 buys, the price falls (a drawdown on the open trade), recovers past the entry, and it closes in profit */
+    await filled(E, step, E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', usd: 20_000 }));
+    px(98, 1000);
+    step(10);
+    px(103, 1000);
+    step(10);
+    await filled(E, step, E.close('C-02'));
+    const a = E.standings().find((r) => r.seat === 'C-02')!;
+    expect(a.net).toBeGreaterThan(0);
+    expect(a.retPct).toBeCloseTo((a.net / 10_000) * 100, 2);
+    expect(a.maxDdPct).toBeGreaterThan(0);
+    expect(a.maxDdPct).toBeLessThan(25);
+    expect(a.wins).toBe(1);
+    expect(a.losses).toBe(0);
+    /* a seat that never traded has nothing to say */
+    expect(E.standings().find((r) => r.seat === 'C-03')).toMatchObject({ retPct: 0, maxDdPct: 0, wins: 0, losses: 0 });
+  });
+
   test('each round starts level: a new bout opens fresh accounts for its seats only', async () => {
     const { E, step } = setup();
     await filled(E, step, E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', qty: 1 }));

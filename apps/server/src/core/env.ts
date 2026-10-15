@@ -185,6 +185,12 @@ const schema = z
     ED_BROADCAST_START: z.enum(['doors', 'bell']).default('doors'),
     /** how long the broadcast runs after the show ends, so the result and the champion air (seconds) */
     ED_BROADCAST_TAIL_SEC: z.coerce.number().int().min(0).max(600).default(30),
+    /** solo sessions a person may start in a UTC day (10 minutes each, on the live market) */
+    ED_SOLO_PER_DAY: positiveInt(2),
+    /** ladder sessions a person may start in a week (Monday to Sunday, UTC) */
+    ED_LADDER_PER_WEEK: positiveInt(5),
+    /** words and phrases kept out of the trash talk on a callout (comma separated, any case); reports reach the operator for the rest */
+    ED_BLOCKED_WORDS: z.string().optional(),
   })
   .superRefine((e, ctx) => {
     if (e.NODE_ENV !== 'production') return;

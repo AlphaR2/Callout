@@ -1289,3 +1289,138 @@ Checked by the assistant with lint, typecheck and the test suites (see the end o
   server reads and none it does not. Dropped the unused `VENUE_NECTARFI_SECRET` and a duplicated NectarFi block; added what was missing
   (`DATABASE_URL`, `ROOM_SIGNING_SECRET`, `HOST_ACCESS_CODE`, `CF_STREAM_*`, `ED_PAPER_FEED`, rate limits, `PORT`, `HOST`, `SENTRY_RELEASE`).
 - `apps/web/.env.example` lists `NEXT_PUBLIC_API_URL` (the only one needed) and the optional `NEXT_PUBLIC_SENTRY_DSN` / `NEXT_PUBLIC_RELEASE`.
+
+## Users phase 3: the scoring engine and boards (15 Oct 2026)
+
+- **`modules/scoring`** (new, with README): what finished rooms recorded becomes a skill rating (OpenSkill, Plackett-Luce), season points,
+  badges and boards. One `results` row per real person per room (a seat with a linked account, not simulated), read from the room's heats;
+  everything else is derived from those rows and can be rebuilt (`recompute`). Pure engine in `fold.ts`, every number in `rules.ts`.
+- Rating needs 2 or more real people in a room; the board takes people with 5 rated contests, by mean − 3σ (σ grows by idle week), shown as
+  `1000 + 40 × that`, tiers Bronze to Master. Points: mode weight (solo 0.2, ladder 1, match 2, hosted 3, callout 3, final 5) × field factor
+  (1 for two people, +0.25 per doubling, max 2) × strength factor (beating a stronger field earns more) × repeat factor (callouts and matches
+  only) × place points, plus 5 for taking part. Seasons: six weeks from Monday 5 October 2026 (UTC).
+- Badges: first contest, first win, podium, three wins, regular. `user_badges.source` separates engine badges from ones an operator grants.
+- Runs as a job (`score-room`) when a room ends; a guest keeping a result or a host claiming a finished room re-scores it; a deleted account
+  rebuilds the book (`score-rebuild`). A Postgres advisory lock serialises writes. In order and new: applied to the people in the room;
+  otherwise rebuilt. Both paths use `applyRoom`, and a test asserts they give the same book.
+- Anti-gaming: same address or same address and browser in one room is flagged (a signal for the operator, no score change); simulated seats
+  never score; operators void or restore results (`/v1/admin/results`, `/v1/admin/results/void`, audited) and everything is rebuilt.
+- Migration `0005_scoring`: `results`, `ratings`, `seasons`, `season_points`, `user_badges`, `score_events`.
+- Routes (contract `scoring.ts`): `GET /v1/leaderboard` (global or season; a private profile ranks under its handle with no name or
+  record), `GET /v1/me/standing`. Web: `/leaderboard`, a standing card on `/home`, a Leaderboard item in the account menu.
+  `/leaderboard` is not indexed.
+- Tool: `pnpm --filter @earnduel/server scoring:backfill` (score every ended room once after the first deploy).
+- Not done here, by design: boards for people you follow and by tag (they need follows and tags, phase 2; added there); solo, ladder, match
+  and callout modes (their phases write `results` with their own `mode`).
+- Tests: `scoring.test.ts` (19): rules, reading a room, the engine, rooms on the database, applied equals rebuilt, late rooms, a late
+  "keep this result", flags, voids, a deleted account, the live path, the board and its privacy, standing, the operator's routes.
+
+## Users phase 2: profiles (15 Oct 2026)
+
+- **Public profile** `/u/<handle>` (`GET /v1/users/:handle`): a public one shows name, picture, bio, links, interests, member since, followers and
+  following, rating, board place, season points, record, badges and recent results (each linking to the show's watch page); a private one is
+  the handle, picture and tier, nothing else (its owner always sees their own in full and is told it is private). Link previews carry the
+  card (`generateMetadata`); the page is not indexed.
+- **Follows** (`follows`): follow and unfollow (signed in, with a handle, not yourself; 120 an hour); a private profile hides its counts.
+  Boards by circle: `GET /v1/leaderboard?scope=following` (you and the people you follow) and `scope=tag&tag=…` (people who chose an interest).
+  A circle takes anyone with one rated contest and shows a tier only to people on the global board.
+- **Interests** (`user_tags`): up to five from a fixed list (`TAGS` in `packages/contract/src/profiles.ts`), chosen in Settings through
+  `PATCH /v1/me/profile` (`tags`).
+- **Pictures** (`avatars`): the page crops and shrinks to 512 px; the server checks it is a JPEG, PNG or WebP (sharp, 24 megapixel limit),
+  crops square and shrinks to 256 px WebP, and keeps it in the database, served at `/v1/avatars/:id` with an immutable cache (the address
+  carries a version). `users.image` points at it; "Use my initials" removes it. 10 uploads an hour per person.
+  _Plan said R2; the database keeps it working locally and needs no storage setup (see the status file's decisions)._
+- **Share cards**: `GET /v1/users/:handle/card.png?size=wide|story` (1200×630, 1080×1920), drawn with the pass's resvg kit (`mail/passcard.ts` now
+  exports it). Only what a stranger sees; a private profile's card is its handle and tier. The shared link carries the sharer's handle as `?ref=`
+  (counting referrals is phase 6).
+- **Operator badges**: `POST /v1/admin/badges` (verified, verified creator, partner; audited); the engine's rebuild never touches them. Admin
+  gets a **People** tab: flagged results with Void / Put back (asks why) and the badge form. The admin proxy forwards `results`, `results/void`, `badges`.
+- Account export gains interests, who the person follows, follower count and their standing.
+- Migration `0006_profiles`: `avatars`, `user_tags`, `follows`. New dependency: `sharp`.
+- Web: `/u/[handle]`, picture and interests in Settings, Following and Interest boards, names on the board link to profiles, "Your profile" in
+  the account menu.
+- Tests: `profiles.test.ts` (12: public and private, follows, interests, picture checks, cards, circle boards, operator badges, export) and
+  `apps/web/test/profile-links.test.ts`; `test/seed.ts` shares the user and room seeding with `scoring.test.ts`.
+- Not here: the **Call out** button (phase 4 builds callouts), followers and following lists (counts only), avatars on R2.
+
+## Users phase 4: callouts (15 Oct 2026)
+
+- **`modules/social`** (new, with README): a person calls out one to three others (people they follow, who follow them, or who take
+  callouts from anyone: `profiles.callouts` = connections / anyone / off; never a blocker). They accept, decline, or (one to one)
+  suggest up to three other times; the challenger picks one; **the last answer makes the room** (the challenger hosts and plays,
+  each player has a pass linked to their account). The room going on air makes the callout live and tells the players and their
+  followers; it ending writes the winner, no-shows (accepted but never seated) and a result notification with the margin; closing
+  it cancels the callout. Rematch after a result. A page `/x/<id>` for anyone with the link, a share card (wide and story), a
+  calendar file, share to X, WhatsApp and Telegram.
+- Limits: 5 open callouts, 10 an hour, a time 10 minutes to 14 days ahead, trash talk 140 characters with no links, contact details,
+  markup or runs (`ED_BLOCKED_WORDS` adds words); block (also unfollows both ways) and report (callout or profile) to the operator,
+  who dismisses or cancels the callout in the admin People tab (audited).
+- Notifications (`notifications`): in the app (a bell with the unread count, `/notifications`) and, for a person's own events, by
+  email if their "activity" setting allows it. Reminders 15 minutes before a set time, expiry of unanswered callouts and of shows
+  nobody came to, and a retry of room-making all run in one sweep once a minute.
+- Scoring: a callout's room is a `plays` row with mode `callout`, so its results weigh 3 and the repeat factor (same two people
+  within a day: 1, 0.5, 0.25, 0.1) runs on real data; badges Callout king (5 wins) and Undefeated (3 wins, no loss).
+- Migration `0007_callouts`: `callouts`, `callout_players`, `callout_replies`, `notifications`, `blocks`, `reports`, `plays`;
+  `profiles.callouts`. Routes in `packages/contract/src/social.ts`.
+- Web: `/x/new`, `/x/[callout]` (link previews carry the card), `/notifications`, a callouts panel on `/home`, a **Call out** button,
+  Report and Block on profiles, "Who can call you out" in Settings, the live and upcoming list on the landing page. `/x/new` and
+  `/notifications` are behind the front door; none is indexed.
+- Tests: `social.test.ts` (18): the trash talk, who may call whom, the answers, counters, three-way, the sweep, cancel, the live
+  show and result, no-shows, rematch and the repeat factor, lists, calendar, notifications and email, reports and the operator.
+
+## Users phase 5: play every day (15 Oct 2026)
+
+- **`modules/play`** (new, with README). **Solo sessions**: a one-seat paper room, 10 minutes on the live market, started by the
+  server (doors and bell at once); `ED_SOLO_PER_DAY` a UTC day (2); a few season points (5, doubled for a profit), no rating
+  change, no record; a session in progress is resumed. **Find a match**: `match_queue`; the longest waiter is paired with people
+  within a rating window that widens with the wait (100 points, +20 every 10 s); a four-person room goes ahead with two or three
+  after 90 s; the server makes the room (the anchor hosts and plays, a pass for each other player linked to their account, weight
+  2), tells everyone, and **starts it when everyone is ready** (or after 4 minutes with whoever is, or closes an empty one).
+- **Streaks** (`streak_days`, `streakOf`, pure): a day is a UTC day with a room with other people or a solo or ladder session; a
+  missed day breaks it unless a freeze covers it (seven in a row earn one, two kept); a broken streak of 3+ days with at most 2
+  missed can be won back once ever; from 18:00 UTC a person with a streak of 3+ who has not played today is told it ends tonight
+  (in the app and by email, once a day).
+- Scoring: `plays` modes `solo` and `match`; a solo session never moves the rating; any day played is written by the engine and
+  rebuilt with it.
+- Migration `0008_play`: `streak_days`, `streak_mail`, `match_queue`. Routes in `packages/contract/src/play.ts`.
+- Web: `/play` (streak, find a match, call someone out, the ladder, solo), a streak strip on `/home`, Play in the account menu.
+- Tests: `play.test.ts` (12): the streak as a pure function, solo, the streak through the app, the email, matching (near people,
+  the widening window, four-person fallback, auto-start, the 4-minute start or close).
+
+## Users phase 6: social (15 Oct 2026)
+
+- **Feed** (`GET /v1/me/feed`): what the people you follow did in three weeks: results with other people, finished callouts (once
+  each), badges, new series episodes; public profiles only; nothing from blockers or the blocked. **Kudos** ("well played") on a
+  finished result with other people (not your own, not a private profile's); the owner hears about the first five.
+- **Clubs, classes and universities** (`/clubs`, `/c/<slug>`): start one (5 at most), join an open one, join an invite-only one with
+  its code, the owner makes teachers. **A teacher's view**: each member's tier, season points, contests, streak, last played
+  (joining says so). Club boards through `/v1/leaderboard?scope=club` (skill, or the season: the term ladder). **The cup**: clubs
+  ranked by the mean of their best five members' season points.
+- **Series** (`/series`, `/s/<slug>`): a creator's recurring show with followers and episodes (rooms they host); adding an episode
+  tells the followers.
+- **Referrals**: a shared link carries `?ref=<handle>`; kept in the browser a week, sent once after the welcome step, accepted once
+  in a person's first week; Recruiter at 3, Ambassador at 10 (cosmetic `system` badges the scoring rebuild keeps).
+- Migration `0009_community`: `kudos`, `clubs`, `club_members`, `series`, `series_follows`, `series_episodes`, `referrals`;
+  `user_badges.source` gains `system`. Routes in `packages/contract/src/community.ts`.
+- Web: `/feed` (with kudos), `/clubs`, `/c/[slug]`, `/series`, `/s/[slug]`, kudos on a profile's results, an "Invite friends" card in
+  Settings, Feed, Clubs and Series in the account menu.
+- Tests: `community.test.ts` (10).
+
+## Users phase 7: the weekly ladder and learning (15 Oct 2026)
+
+- **Round stats**: the Paper engine's standings carry return on the starting balance, the deepest fall from the peak, wins and losses
+  of closing fills; they travel in the round result and are kept in `results` (`ret_pct`, `dd_pct`, `fills`, `wins`, `losses`,
+  `locked`). **The engine now journals the deepest fall with each fill, so a restart keeps it** (a snapshot test caught that it did
+  not). Used for: the profile's "how they trade" (average return, winning closes, average fall, locks), the ladder, achievements.
+- **Weekly ladder** (`/ladder`): `ED_LADDER_PER_WEEK` ten-minute sessions (5, Monday to Sunday UTC); the first of the week puts the
+  person in a league of about thirty of their rating band; leagues rank by the sum of the best three sessions' risk scores (return ÷
+  deepest fall, at least 2%, nothing for a lock); a session earns 10 to 20 season points (mode `ladder`, weight 1); a finished week
+  is settled once: everyone who played is told their place, the winner is named.
+- **Lessons** (`/learn`): six short lessons true of the engine (what ranks you, stops, the drawdown lock, leverage, sizing, fees and
+  the activity rule), one question each; the answer key stays on the server; all finished earns **Graduate**.
+- **Achievements** (badges from a round): In the green, Steady hands, Comeback.
+- Migration `0010_ladder`: `ladder_leagues`, `ladder_members`, `lesson_progress`; new columns on `results`.
+- Web: `/ladder`, `/learn`, `/learn/[id]`, the stats block on profiles, a ladder card on `/play`, Weekly ladder and Learn in the menu.
+- Not done: "first stop-loss" (the room does not keep stop and bracket data), average risk per trade and favourite markets on the
+  profile (not kept), promotion and relegation between leagues, a copy-trading plan (its own plan, needs rule 2 changed).
+- Tests: `ladder.test.ts` (8) and an engine test for the new standings.

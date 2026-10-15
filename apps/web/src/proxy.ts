@@ -3,7 +3,7 @@
 // person to sign in). The cookie is visible here because the server shares it on the site's domain (earnduel.com;
 // locally, localhost).
 //   - signed in, `/` (the landing page) goes to `/home`
-//   - signed out, the producer's pages go to `/signin`, and back after
+//   - signed out, the producer's pages (and /notifications, /x/new) go to `/signin`, and back after
 // Guests' pages (/pass, /w, /link), the recorder's /stage and /admin are not touched.
 import { NextResponse, type NextRequest } from 'next/server';
 
@@ -20,5 +20,18 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/', '/home', '/new', '/me', '/me/:path*', '/host/:path*', '/welcome'],
+  matcher: [
+    '/',
+    '/home',
+    '/new',
+    '/me',
+    '/me/:path*',
+    '/host/:path*',
+    '/welcome',
+    '/notifications',
+    '/x/new',
+    '/play',
+    '/feed',
+    '/series',
+  ],
 };

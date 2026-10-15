@@ -1,10 +1,10 @@
 'use client';
 // Settings: the profile (name, handle, bio, links), who sees it, which emails come, how you sign in, signing out, and
 // your data (download it, or delete the account). Every change is the server's: the page sends it and shows the answer.
-import { Download, LogOut, Trash2 } from 'lucide-react';
+import { Download, ImagePlus, LogOut, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
-import type { Me, ProfileEdit, SocialLinks } from '@earnduel/contract';
+import { useRef, useState, type ReactNode } from 'react';
+import { MAX_TAGS, TAGS, type Me, type ProfileEdit, type SocialLinks } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { TextAreaField, TextField } from '@/components/ui/field';
@@ -14,8 +14,10 @@ import { Modal } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { here, refreshAccount, signOut } from '@/lib/account';
 import { ApiFailure, api, authApi, data, messageOf } from '@/lib/api';
+import { shrinkPicture } from '@/lib/avatar';
+import { cn } from '@/lib/cn';
 import { useAppDispatch } from '@/store';
-import { rest } from '@/store/api';
+import { rest, useReferralsQuery } from '@/store/api';
 import { AccountShell, Avatar, SignedIn } from './shell';
 import { Tick } from './welcome';
 
@@ -48,6 +50,7 @@ function Body({ me }: { me: Me }) {
     <AccountShell wide kicker="Settings" title="Your account">
       <ProfileSection me={me} />
       <PrivacySection me={me} />
+      <InviteSection me={me} />
       <SignInSection me={me} />
       <SessionSection />
       <DataSection me={me} />
@@ -72,13 +75,15 @@ function ProfileSection({ me }: { me: Me }) {
   const [handle, setHandle] = useState(p.handle ?? '');
   const [bio, setBio] = useState(p.bio);
   const [links, setLinks] = useState<SocialLinks>(p.links);
+  const [tags, setTags] = useState<string[]>(p.tags);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<{ handle?: string; other?: string }>({});
   const dirty =
     name !== p.displayName ||
     handle !== (p.handle ?? '') ||
     bio !== p.bio ||
-    JSON.stringify(links) !== JSON.stringify(p.links);
+    JSON.stringify(links) !== JSON.stringify(p.links) ||
+    JSON.stringify([...tags].sort()) !== JSON.stringify([...p.tags].sort());
 
   async function submit() {
     setErrors({});
@@ -94,6 +99,7 @@ function ProfileSection({ me }: { me: Me }) {
         ...(handle && handle !== p.handle ? { handle } : {}),
         bio: bio.trim(),
         links: clean,
+        tags,
       });
       toast.ok('Profile saved');
     } catch (e) {
@@ -106,13 +112,7 @@ function ProfileSection({ me }: { me: Me }) {
 
   return (
     <Section title="Profile" lead="What other traders see: on the board, the broadcast, and your profile.">
-      <div className="flex items-center gap-4">
-        <Avatar name={name || p.displayName} image={me.user.image} size={56} />
-        <p className="text-[14px] text-ink-500">
-          {me.user.image ? 'Your picture comes from Google.' : 'Your initials stand in for a picture.'} Uploading a
-          picture comes with profiles.
-        </p>
-      </div>
+      <PictureEditor me={me} name={name || p.displayName} />
       <TextField label="Name" maxLength={48} value={name} onChange={(e) => setName(e.target.value)} />
       <TextField
         label="Handle"
@@ -148,11 +148,147 @@ function ProfileSection({ me }: { me: Me }) {
           />
         ))}
       </div>
+      <TagPicker value={tags} onChange={setTags} />
       {errors.other && <Notice tone="error">{errors.other}</Notice>}
       <div>
         <Button variant="primary" onClick={() => void submit()} loading={busy} disabled={!dirty || !name.trim()}>
           Save profile
         </Button>
+      </div>
+    </Section>
+  );
+}
+
+/** the picture: upload one (shrunk here, checked and shrunk again by the server), or go back to initials */
+function PictureEditor({ me, name }: { me: Me; name: string }) {
+  const dispatch = useAppDispatch();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    try {
+      await data(api.uploadAvatar({ body: await shrinkPicture(file) }), 200);
+      refreshAccount(dispatch);
+      toast.ok('Picture saved');
+    } catch (e) {
+      toast.error('Picture not saved', messageOf(e));
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = '';
+    }
+  }
+  async function remove() {
+    setBusy(true);
+    try {
+      await data(api.removeAvatar({ body: {} }), 200);
+      refreshAccount(dispatch);
+    } catch (e) {
+      toast.error('Not removed', messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <Avatar name={name} image={me.user.image} size={64} />
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap gap-2">
+          <input
+            ref={input}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            tabIndex={-1}
+            aria-label="Choose a picture"
+            onChange={(e) => void pick(e.target.files?.[0])}
+          />
+          <Button size="sm" variant="secondary" loading={busy} onClick={() => input.current?.click()}>
+            <ImagePlus className="size-4" aria-hidden /> {me.user.image ? 'Change picture' : 'Upload a picture'}
+          </Button>
+          {me.user.image && (
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => void remove()}>
+              Use my initials
+            </Button>
+          )}
+        </div>
+        <p className="text-[13px] text-ink-500">
+          JPEG, PNG or WebP. It is cropped square from the middle.
+          {me.user.image && !me.user.image.includes('/v1/avatars/') ? ' This one comes from Google.' : ''}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** up to five interests from a short list: they show on the profile and give a board of their own */
+function TagPicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const full = value.length >= MAX_TAGS;
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="text-[14px] font-semibold">
+        Interests{' '}
+        <span className="font-normal text-ink-500">
+          {value.length}/{MAX_TAGS}
+        </span>
+      </legend>
+      <div className="flex flex-wrap gap-2">
+        {TAGS.map((t) => {
+          const on = value.includes(t.id);
+          return (
+            <button
+              key={t.id}
+              type="button"
+              aria-pressed={on}
+              disabled={!on && full}
+              onClick={() => onChange(on ? value.filter((x) => x !== t.id) : [...value, t.id])}
+              className={cn(
+                'h-9 rounded-pill border px-3.5 text-[14px] font-semibold transition-colors disabled:opacity-40',
+                on ? 'border-signal bg-signal/10 text-signal' : 'border-ink-700 text-ink-300 hover:border-ink-500',
+              )}
+            >
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+/** bring people in: your link carries your handle; badges at 3 and 10 people (cosmetic, nothing else changes) */
+function InviteSection({ me }: { me: Me }) {
+  const q = useReferralsQuery();
+  const [copied, setCopied] = useState(false);
+  const handle = me.profile.handle;
+  if (!handle) return null;
+  const link = () => `${window.location.origin}/?ref=${handle}`;
+  return (
+    <Section
+      title="Invite friends"
+      lead="Share your link. When someone signs up through it you get a badge at 3 people and another at 10. Nothing else changes: no points, no money."
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          variant="secondary"
+          onClick={() =>
+            void navigator.clipboard
+              .writeText(link())
+              .then(() => {
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+              })
+              .catch(() => toast.error('Could not copy', 'Copy the address from your profile instead.'))
+          }
+        >
+          {copied ? 'Copied' : 'Copy my link'}
+        </Button>
+        {q.data && (
+          <p className="text-[14px] text-ink-300">
+            {q.data.count} {q.data.count === 1 ? 'person has' : 'people have'} joined through you
+            {q.data.next ? ` · ${q.data.next.at - q.data.count} more for “${q.data.next.label}”` : ''}.
+          </p>
+        )}
       </div>
     </Section>
   );
@@ -189,6 +325,21 @@ function PrivacySection({ me }: { me: Me }) {
             ? 'Public: anyone can see your profile and your results.'
             : 'Private: others see only your handle and your picture. You still appear on boards under your handle.'}{' '}
           During a contest, your account is never shown to the other traders either way.
+        </p>
+      </div>
+      <div className="flex flex-col gap-3" aria-busy={busy || undefined}>
+        <Segmented
+          label="Who can call you out"
+          value={p.callouts}
+          onChange={(v) => void change({ callouts: v })}
+          options={[
+            { value: 'connections', label: 'People I follow or who follow me' },
+            { value: 'anyone', label: 'Anyone' },
+            { value: 'off', label: 'No one' },
+          ]}
+        />
+        <p className="text-[14px] leading-relaxed text-ink-300">
+          A callout is a duel on paper money, answered at its own page. You can block anyone from their profile.
         </p>
       </div>
       <div className="flex flex-col gap-3">

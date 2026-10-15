@@ -8,6 +8,7 @@ import type { createRoomService } from '../rooms/service';
 import type { Auth } from './auth';
 import type { Sessions } from './routes';
 import type { UsersService } from './service';
+import type { ProfilesService } from './profiles';
 
 type Req = { request: FastifyRequest };
 /** the reply, as far as these routes use it */
@@ -17,11 +18,18 @@ const CLAIMABLE = ['draft', 'ended', 'closed'];
 
 export interface PeopleDeps {
   users: UsersService;
+  profiles: ProfilesService;
+  /** the scoring engine's record of a person (their results go in their export) */
+  standing: (userId: string) => Promise<unknown>;
   auth: Auth;
   signedIn: Sessions;
   rooms: ReturnType<typeof createRoomService>;
   caps: Capabilities;
   hostTtl: (room: Pick<Room, 'timing'>) => number;
+  /** a room's people changed after it ended (a guest kept a result, a host claimed a room): its scoring is redone */
+  rescore: (roomId: string) => void;
+  /** an account was deleted: its results leave the book */
+  forgotten: () => void;
 }
 
 export function peopleRoutes(d: PeopleDeps) {
@@ -33,7 +41,12 @@ export function peopleRoutes(d: PeopleDeps) {
     },
     updateProfile: async ({ request, body }: Req & { body: ProfileEdit }) => {
       const p = await signedIn.required(request);
-      return { status: 200 as const, body: users.me(await users.update(p, body)) };
+      let after = await users.update(p, body);
+      if (body.tags) {
+        await d.profiles.setTags(p.user.id, body.tags);
+        after = (await users.person(p.user.id)) ?? after;
+      }
+      return { status: 200 as const, body: users.me(after) };
     },
     handleFree: async ({ params }: { params: { handle: string } }) => ({
       status: 200 as const,
@@ -67,6 +80,7 @@ export function peopleRoutes(d: PeopleDeps) {
           room = await rooms.rehost(id, c.sub, p.user.id);
         }
         await users.linkRoom(id, p.user.id, 'host', room.hostPlays ? 'C-01' : null);
+        if (room.state === 'ended') d.rescore(id);
         out.push({ id, token: await caps.sign({ r: id, role: 'host', sub: p.user.id }, d.hostTtl(room)) });
       }
       return { status: 200 as const, body: { rooms: out } };
@@ -75,7 +89,7 @@ export function peopleRoutes(d: PeopleDeps) {
       const p = await signedIn.required(request);
       void reply.header('cache-control', 'private, no-store');
       void reply.header('content-disposition', `attachment; filename="earnduel-${p.profile.handle ?? 'account'}.json"`);
-      return { status: 200 as const, body: await users.exportOf(p) };
+      return { status: 200 as const, body: { ...(await users.exportOf(p)), standing: await d.standing(p.user.id) } };
     },
     deleteMe: async ({ request, reply, body }: Req & Reply & { body: { confirm: string } }) => {
       const p = await signedIn.required(request);
@@ -90,6 +104,7 @@ export function peopleRoutes(d: PeopleDeps) {
       const headers = new Headers({ cookie: String(request.headers.cookie ?? '') });
       const out = await d.auth.api.signOut({ headers, returnHeaders: true }).catch(() => null);
       await users.remove(p.user.id);
+      d.forgotten();
       const cleared = out?.headers.getSetCookie() ?? [];
       if (cleared.length) void reply.header('set-cookie', cleared);
       return { status: 200 as const, body: { ok: true as const } };
@@ -102,6 +117,7 @@ export function peopleRoutes(d: PeopleDeps) {
         fail(409, 'not_played', 'only a pass that took its seat has a result to keep');
       const linked = await rooms.linkPerson(room.id, pass.id, p.user.id);
       await users.linkRoom(room.id, p.user.id, 'seat', linked.seat ?? null);
+      if (room.state === 'ended') d.rescore(room.id);
       return { status: 200 as const, body: { kept: true as const, handle: p.profile.handle } };
     },
   };

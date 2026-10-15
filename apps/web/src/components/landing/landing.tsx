@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Mark } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
 import { DuelFrame } from './duel';
+import { LiveShows } from './live-shows';
 import './landing.css';
 
 const WORDS = ['The room', 'Your seat', 'The bell', 'Ringside', 'Head-to-head', 'The board', 'The champion'];
@@ -34,6 +35,7 @@ export function Landing() {
       <main id="main" className="relative flex flex-col">
         <Hero />
         <Marquee />
+        <LiveShows />
         <How />
         <Show />
         <Who />

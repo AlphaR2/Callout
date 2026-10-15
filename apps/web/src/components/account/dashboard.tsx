@@ -18,6 +18,9 @@ import { useHost } from '@/lib/host';
 import { useHydrated } from '@/lib/hydrated';
 import { useMyRoomsQuery } from '@/store/api';
 import { OpenLinkForm } from './open-link';
+import { CalloutsPanel } from '@/components/callouts/callouts-panel';
+import { PlayStrip } from '@/components/play/play-strip';
+import { Standing } from './standing';
 import { AccountChip, SignedIn } from './shell';
 
 const STATE: Record<Room['state'], { label: string; tone: Tone; open: boolean }> = {
@@ -102,6 +105,10 @@ function Body({ me }: { me: Me }) {
             </Button>
           )}
         </div>
+
+        <PlayStrip />
+        <Standing />
+        <CalloutsPanel />
 
         {rooms.isLoading ? (
           <div className="flex flex-col gap-3" aria-busy aria-label="Loading your rooms">

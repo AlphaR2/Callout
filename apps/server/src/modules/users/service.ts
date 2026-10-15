@@ -4,7 +4,7 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { Me, MyRoom, ProfileEdit, Room } from '@earnduel/contract';
 import type { Db } from '../../db/client';
-import { accounts, profiles, roomPeople, rooms, sessions, users } from '../../db/schema';
+import { accounts, follows, profiles, roomPeople, rooms, sessions, userTags, users } from '../../db/schema';
 import { fail } from '../../core/errors';
 
 /** handles nobody may take: the site's own words, and ones that pass for staff */
@@ -23,6 +23,8 @@ export interface Person {
   profile: Profile;
   /** Google is one of their ways to sign in */
   google: boolean;
+  /** the interests they show */
+  tags: string[];
 }
 
 export interface UsersDeps {
@@ -60,12 +62,20 @@ export function createUsersService(d: UsersDeps) {
         user: users,
         profile: profiles,
         google: sql<boolean>`exists (select 1 from ${accounts} where ${accounts.userId} = ${users.id} and ${accounts.providerId} = 'google')`,
+        tags: sql<
+          string[]
+        >`coalesce(array(select ${userTags.tag} from ${userTags} where ${userTags.userId} = ${users.id} order by ${userTags.tag}), '{}')`,
       })
       .from(users)
       .leftJoin(profiles, eq(profiles.userId, users.id))
       .where(eq(users.id, userId));
     if (!row) return null;
-    return { user: row.user, profile: row.profile ?? (await ensureProfile(row.user)), google: !!row.google };
+    return {
+      user: row.user,
+      profile: row.profile ?? (await ensureProfile(row.user)),
+      google: !!row.google,
+      tags: row.tags ?? [],
+    };
   }
 
   const ready = (p: Profile) => !!p.handle && !!p.adultAt && !!p.termsAt;
@@ -92,7 +102,9 @@ export function createUsersService(d: UsersDeps) {
         bio: p.profile.bio,
         links: p.profile.links,
         privacy: p.profile.privacy,
+        callouts: p.profile.callouts,
         notify: { activity: n.activity ?? true, news: n.news ?? false },
+        tags: p.tags,
         adult: !!p.profile.adultAt,
         terms: !!p.profile.termsAt,
         ready: ready(p.profile),
@@ -139,6 +151,7 @@ export function createUsersService(d: UsersDeps) {
             .filter(([, v]) => v),
         );
       if (e.privacy !== undefined) set.privacy = e.privacy;
+      if (e.callouts !== undefined) set.callouts = e.callouts;
       if (e.notify !== undefined) set.notify = e.notify;
       if (e.adult && !p.profile.adultAt) set.adultAt = now;
       if (e.terms && !p.profile.termsAt) set.termsAt = now;
@@ -208,6 +221,15 @@ export function createUsersService(d: UsersDeps) {
         .from(sessions)
         .where(eq(sessions.userId, p.user.id));
       const { userId: _u, ...profile } = p.profile;
+      const following = await db
+        .select({ handle: profiles.handle })
+        .from(follows)
+        .innerJoin(profiles, eq(profiles.userId, follows.followee))
+        .where(eq(follows.follower, p.user.id));
+      const [followers] = await db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(follows)
+        .where(eq(follows.followee, p.user.id));
       return {
         exportedAt: new Date(clock()).toISOString(),
         account: {
@@ -218,7 +240,9 @@ export function createUsersService(d: UsersDeps) {
           image: p.user.image,
           createdAt: p.user.createdAt.toISOString(),
         },
-        profile,
+        profile: { ...profile, interests: p.tags },
+        following: following.map((f) => f.handle),
+        followers: followers!.n,
         signIns: signIns.map((s) => ({ provider: s.provider, since: s.createdAt.toISOString() })),
         sessions: devices.map((s) => ({
           ...s,

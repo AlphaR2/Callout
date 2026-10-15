@@ -1,7 +1,7 @@
 # users
 
-People: signing in, sessions, profiles and handles, the rooms a person hosted or played, keeping a result, export and
-delete. A person outlives every room, so this is apart from `rooms`: a room only holds their id (`host`, a pass's
+People: signing in, sessions, profiles and handles, public profiles, follows, interests, pictures, share cards, the rooms
+a person hosted or played, keeping a result, export and delete. A person outlives every room, so this is apart from `rooms`: a room only holds their id (`host`, a pass's
 `person`).
 
 ## Files
@@ -15,13 +15,25 @@ delete. A person outlives every room, so this is apart from `rooms`: a room only
   for every other route.
 - `service.ts`: profiles (made with the user), handles (unique, reserved words refused), a person's rooms
   (`room_people`), export, delete.
+- `profiles.ts`: what others see: the public profile (a private one is cut down to handle, picture and tier; the owner
+  sees all of theirs), follows (120 an hour each), interests (`user_tags`, up to five from `TAGS` in
+  `packages/contract/src/profiles.ts`), the picture, the badges an operator gives.
+  - The picture is checked (`sharp`: JPEG, PNG or WebP, at least 64 px, at most 24 megapixels), turned upright, cropped
+    square, shrunk to 256 px WebP and kept in the `avatars` table (no storage service needed, so it works locally);
+    `users.image` points at `<ED_AUTH_URL>/v1/avatars/<id>?v=<time>`, served immutable.
+  - `card.ts`: the share card (1200×630, 1080×1920) drawn with the pass's kit (`mail/passcard.ts` exports it). Only what
+    the profile shows a stranger.
+- `profile-routes.ts`: `GET /v1/users/:handle`, `POST /v1/users/:handle/follow|unfollow`, `POST /v1/me/avatar`,
+  `POST /v1/me/avatar/remove`, `GET /v1/avatars/:id`, `GET /v1/users/:handle/card.png`. The admin's
+  `POST /v1/admin/badges` is in `modules/admin`.
 - `people.ts`: the people routes (`packages/contract/src/people.ts`): `GET /v1/me`, `PATCH /v1/me/profile`,
   `GET /v1/handles/:handle`, `GET /v1/me/rooms`, `POST /v1/me/rooms/claim`, `GET /v1/me/export`, `POST /v1/me/delete`,
-  `POST /v1/invites/:token/keep`.
+  `POST /v1/invites/:token/keep`. `profiles.callouts` (connections / anyone / off) says who may call a person out.
 
 ## Depends on
 
-`mail` (the sign-in email, `mail/signin-email.ts`), `rooms` (linking a pass, moving a room to its claimer),
+`mail` (the sign-in email, `mail/signin-email.ts`; the card kit), `rooms` (linking a pass, moving a room to its claimer),
+`scoring` (a profile's standing and badges; the board reads follows and interests from these tables),
 `packages/contract`, `better-auth`.
 
 ## Settings
@@ -31,7 +43,7 @@ delete. A person outlives every room, so this is apart from `rooms`: a room only
 
 ## Tests
 
-`apps/server/test/users.test.ts`
+`apps/server/test/users.test.ts`, `apps/server/test/profiles.test.ts`
 
 ## Notes
 
@@ -43,5 +55,6 @@ delete. A person outlives every room, so this is apart from `rooms`: a room only
   anonymous browser host (the simulation); production refuses that setting.
 - A room changes account only by a claim with its host token, and only before the doors or after the end (an open
   console holds the old host token).
-- Deleting an account removes the user, sign-ins, sessions, profile and room links; the rooms keep the id, which leads
+- Deleting an account removes the user, sign-ins, sessions, profile, picture, interests, follows, results and room links
+  (the scores are rebuilt without it); the rooms keep the id, which leads
   nowhere after.

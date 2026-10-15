@@ -42,6 +42,25 @@ import { createAuth } from './modules/users/auth';
 import { createUsersService } from './modules/users/service';
 import { mountAuth, sessions } from './modules/users/routes';
 import { peopleRoutes } from './modules/users/people';
+import { createProfilesService } from './modules/users/profiles';
+import { profileRoutes } from './modules/users/profile-routes';
+import { createScoringService, type ScoringService } from './modules/scoring/service';
+import { createNotifier } from './modules/social/notify';
+import { createCalloutService, type CalloutService } from './modules/social/callouts';
+import { createSafetyService } from './modules/social/safety';
+import { blockedWords } from './modules/social/moderation';
+import { socialRoutes } from './modules/social/routes';
+import { createPlayService, type PlayService } from './modules/play/service';
+import { playRoutes } from './modules/play/routes';
+import { createLadderService, type LadderService } from './modules/play/ladder';
+import { createLearnService } from './modules/learn/service';
+import { learnRoutes } from './modules/learn/routes';
+import { createFeedService } from './modules/social/feed';
+import { createClubService } from './modules/social/clubs';
+import { createSeriesService } from './modules/social/series';
+import { createReferralService } from './modules/social/referrals';
+import { communityRoutes } from './modules/social/community-routes';
+import { scoringRoutes } from './modules/scoring/routes';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -72,6 +91,9 @@ export interface AppOptions {
 }
 
 const PASS_EMAIL = 'pass-email';
+/** score one finished room · rebuild every rating and point total from the results */
+const SCORE_ROOM = 'score-room';
+const SCORE_REBUILD = 'score-rebuild';
 const ENDED = ['ended', 'closed'];
 
 export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
@@ -118,6 +140,59 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     log: app.log,
   });
   const signedIn = sessions(auth, users);
+  /* the scoring engine: ratings, season points and boards, worked out from finished rooms' results */
+  const scoring = createScoringService({ db: o.database.db, clock, log: app.log });
+  const profiles = createProfilesService({
+    db: o.database.db,
+    clock,
+    scoring,
+    authUrl: env.ED_AUTH_URL,
+    appHost: new URL(env.APP_ORIGIN).host,
+    noLimits: env.ED_NO_LIMITS,
+  });
+
+  /* callouts and notifications (modules/social): a person calls others out; accepting makes the room */
+  const notify = createNotifier({ db: o.database.db, clock, mail: mailer, appOrigin: env.APP_ORIGIN, log: app.log });
+  const callouts = createCalloutService({
+    db: o.database.db,
+    clock,
+    rooms,
+    linkRoom: (roomId, userId, role, seat) => users.linkRoom(roomId, userId, role, seat),
+    notify,
+    blocked: blockedWords(env.ED_BLOCKED_WORDS),
+    appOrigin: env.APP_ORIGIN,
+    log: app.log,
+  });
+  const safety = createSafetyService({ db: o.database.db, clock, callouts });
+  /* community: the feed and kudos, clubs, series, referrals (modules/social) */
+  const activity = createFeedService({ db: o.database.db, clock, notify });
+  const clubs = createClubService({ db: o.database.db, clock });
+  const seriesSvc = createSeriesService({ db: o.database.db, clock, notify });
+  const referrals = createReferralService({ db: o.database.db, clock, notify });
+  /* playing every day (modules/play): solo sessions, find a match, the streak */
+  const play = createPlayService({
+    db: o.database.db,
+    clock,
+    rooms,
+    linkRoom: (roomId, userId, role, seat) => users.linkRoom(roomId, userId, role, seat),
+    notify,
+    hostToken: (room, userId) => caps.sign({ r: room.id, role: 'host', sub: userId }, hostTtl(room)),
+    soloPerDay: env.ED_SOLO_PER_DAY,
+    bellMs: env.ED_BELL_COUNTDOWN_SEC * 1000,
+    log: app.log,
+  });
+  const ladder = createLadderService({
+    db: o.database.db,
+    clock,
+    notify,
+    perWeek: env.ED_LADDER_PER_WEEK,
+    play: {
+      startSession: (me, mode) => play.startSession(me, mode),
+      activeSession: (u, m) => play.activeSession(u, m) as never,
+      sessionsSince: (u, m, s) => play.sessionsSince(u, m, s),
+    },
+  });
+  const learn = createLearnService({ db: o.database.db, clock, notify });
 
   /* ---------------- plumbing ---------------- */
   // The raw body is kept: a venue's signature is over the exact bytes it sent.
@@ -268,6 +343,11 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   }
 
   /* ---------------- jobs ---------------- */
+  jobs.work<{ roomId: string }>(SCORE_ROOM, async ({ roomId }) => {
+    const r = await scoring.scoreRoom(roomId);
+    if (r.how !== 'none') app.log.info({ room: roomId, ...r }, 'room scored');
+  });
+  jobs.work<Record<string, never>>(SCORE_REBUILD, async () => scoring.recompute());
   jobs.work<{ roomId: string; passId: string; at?: number }>(PASS_EMAIL, async ({ roomId, passId, at }) => {
     const room = await rooms.get(roomId);
     const pass = room.passes.find((p) => p.id === passId);
@@ -341,11 +421,48 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     /* ---- people: accounts and profiles (modules/users/people.ts) ---- */
     ...peopleRoutes({
       users,
+      profiles,
+      standing: scoring.standing,
       auth,
       signedIn,
       rooms,
       caps,
       hostTtl,
+      rescore: (roomId) =>
+        void jobs.send(SCORE_ROOM, { roomId }).catch((e) => app.log.error({ err: e, roomId }, 'score job')),
+      forgotten: () => void jobs.send(SCORE_REBUILD, {}).catch((e) => app.log.error({ err: e }, 'score job')),
+    }),
+    /* ---- scoring: boards and a person's standing (modules/scoring/routes.ts) ---- */
+    ...scoringRoutes({ scoring, signedIn }),
+    /* ---- profiles: public pages, follows, pictures and share cards (modules/users/profile-routes.ts) ---- */
+    ...profileRoutes({ users, profiles, signedIn }),
+    /* ---- callouts, notifications, blocks and reports (modules/social/routes.ts) ---- */
+    /* ---- playing every day: solo, find a match, the streak (modules/play/routes.ts) ---- */
+    ...playRoutes({
+      play,
+      ladder,
+      signedIn,
+      ready: (p) => users.ready((p as { profile: Parameters<typeof users.ready>[0] }).profile),
+    }),
+    /* ---- community: feed, kudos, clubs, series, referrals (modules/social/community-routes.ts) ---- */
+    ...communityRoutes({
+      feed: activity,
+      clubs,
+      series: seriesSvc,
+      referrals,
+      signedIn,
+      ready: (p) => users.ready((p as { profile: Parameters<typeof users.ready>[0] }).profile),
+    }),
+    /* ---- lessons (modules/learn/routes.ts) ---- */
+    ...learnRoutes({ learn, signedIn }),
+    ...socialRoutes({
+      callouts,
+      notify,
+      safety,
+      signedIn,
+      ready: (p) => users.ready((p as { profile: Parameters<typeof users.ready>[0] }).profile),
+      appOrigin: env.APP_ORIGIN,
+      margin: callouts.margin,
     }),
     /* ---- the admin area (modules/admin/routes.ts) ---- */
     ...adminRoutes(() => admin),
@@ -913,6 +1030,9 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   };
   const admin = createAdminService({
     actions: adminActions,
+    scoring: { results: scoring.adminResults, setVoid: scoring.setVoid },
+    badges: { set: profiles.setBadge },
+    moderation: { reports: safety.reports, resolve: safety.resolve },
     env,
     database: o.database,
     store,
@@ -1042,16 +1162,39 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         void venues
           .seatOut(room, d.seat, 'left')
           .catch((e) => app.log.warn({ err: String(e), room: room.id }, 'seat out'));
+    /* a callout's room going on air, or ending, moves the callout */
+    /* a match room whose people are all ready starts by itself */
+    if (events.some(([t]) => t === 'pass.ready'))
+      void play.autoStart(room.id).catch((e) => app.log.error({ err: e, room: room.id }, 'match auto-start'));
+    void callouts.onRoom(room, events).catch((e) => app.log.error({ err: e, room: room.id }, 'callout room event'));
+    /* a show that ended is scored: each real person's finish, then their rating and points */
+    if (events.some(([t]) => t === 'room.ended'))
+      void jobs
+        .send(SCORE_ROOM, { roomId: room.id })
+        .catch((e) => app.log.error({ err: e, room: room.id }, 'score job'));
     if (events.some(([t]) => t === 'room.ended' || t === 'room.closed'))
       void broadcasts.roomOver(room.id).catch((e) => app.log.error({ err: e, room: room.id }, 'broadcast stop'));
   });
 
+  /* by the clock: callout reminders and expiries, once a minute (the tests call `sweep` themselves) */
+  if (o.liveTimers ?? env.NODE_ENV !== 'test') {
+    const tick = setInterval(() => {
+      void callouts.sweep().catch((e) => app.log.error({ err: e }, 'callout sweep'));
+      void play.sweep().catch((e) => app.log.error({ err: e }, 'play sweep'));
+    }, 60_000);
+    tick.unref();
+    app.addHook('onClose', async () => clearInterval(tick));
+  }
   app.addHook('onClose', async () => {
     for (const t of pendingLeft.values()) clearTimeout(t);
     await jobs.stop();
   });
   app.decorate('jobs', jobs);
   app.decorate('rooms', rooms);
+  app.decorate('scoring', scoring);
+  app.decorate('callouts', callouts);
+  app.decorate('play', play);
+  app.decorate('ladder', ladder);
   return app;
 }
 
@@ -1059,6 +1202,10 @@ declare module 'fastify' {
   interface FastifyInstance {
     jobs: JobQueue;
     rooms: ReturnType<typeof createRoomService>;
+    scoring: ScoringService;
+    callouts: CalloutService;
+    play: PlayService;
+    ladder: LadderService;
     hub: Hub;
     /** start the room engine (only needed when the app was built with deferEngine) */
     startEngine(): Promise<void>;

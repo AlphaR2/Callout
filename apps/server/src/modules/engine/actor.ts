@@ -43,7 +43,7 @@ import type { Store } from '../../db/store';
 import type { FeedItem, MarketFeed } from '../feeds/phoenix';
 import type { Exposure, TapeItem, VenueMoment } from '../venues/fold';
 import { fail, isApiError } from '../../core/errors';
-import type { RoomService } from '../rooms/service';
+import type { RoomService, RoundRow } from '../rooms/service';
 import { Activity, applyActivity, type ActivityDoc } from './activity';
 import { clockOf, liveHeat, liveRound } from './clock';
 import { Director, type FloorOut, type TerminalOut } from './director';
@@ -1059,14 +1059,21 @@ export class RoomActor {
 
   /** Close a round flat: the engine's bout ends (every position closed at the market), its journal and snapshot are
    *  written, and the standings come back, best first. A venue room reads its board instead. */
-  private async closeRound(
-    heat: Heat,
-  ): Promise<Array<{ seat: string; net: number; locked?: boolean; openPct?: number; dq?: boolean }>> {
-    let rows: Array<{ seat: string; net: number; locked?: boolean }> = [];
+  private async closeRound(heat: Heat): Promise<RoundRow[]> {
+    let rows: RoundRow[] = [];
     if (this.engine) {
       if (this.engine.tag === heat.id) {
         this.engine.endBout();
-        rows = this.engine.standings().map((x) => ({ seat: x.seat, net: x.net, locked: x.locked }));
+        rows = this.engine.standings().map((x) => ({
+          seat: x.seat,
+          net: x.net,
+          locked: x.locked,
+          retPct: x.retPct,
+          ddPct: x.maxDdPct,
+          fills: x.fills,
+          wins: x.wins,
+          losses: x.losses,
+        }));
       }
       await this.journal?.flushed();
       await this.saveSnapshot(true);
@@ -1092,9 +1099,7 @@ export class RoomActor {
 
   /** The host ends the event: whatever round is on is closed out flat and its standings handed back for the room to
    *  write as the result (empty when nothing is trading). */
-  async closeOutForEnd(): Promise<
-    Array<{ seat: string; net: number; locked?: boolean; openPct?: number; dq?: boolean }>
-  > {
+  async closeOutForEnd(): Promise<RoundRow[]> {
     const heat = liveHeat(this.room);
     if (!heat || this.ending) return [];
     this.ending = true;

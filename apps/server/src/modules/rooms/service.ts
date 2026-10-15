@@ -64,6 +64,20 @@ function bracket(size: number, roundMin: number): Heat[] {
   return heats;
 }
 
+/** One seat's line in a round's standings, as the engine hands it over: what ranked it, and how it traded. */
+export interface RoundRow {
+  seat: string;
+  net: number;
+  locked?: boolean;
+  openPct?: number;
+  dq?: boolean;
+  retPct?: number;
+  ddPct?: number;
+  fills?: number;
+  wins?: number;
+  losses?: number;
+}
+
 export interface HostIdentity {
   edId: string;
   name: string;
@@ -287,7 +301,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     room: Room,
     heat: Heat,
     r: Heat['rounds'][number],
-    rows: Array<{ seat: string; net: number; locked?: boolean; openPct?: number; dq?: boolean }>,
+    rows: RoundRow[],
     emit: (t: string, d?: Record<string, unknown>) => void,
   ) {
     const gone = new Set(room.passes.filter((p) => p.left || p.status === 'revoked').map((p) => p.seat));
@@ -307,6 +321,12 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
       net: Math.round(x.net * 100) / 100,
       ...(x.openPct != null ? { openPct: x.openPct } : {}),
       ...(x.dq ? { dq: true } : {}),
+      ...(x.retPct != null ? { retPct: x.retPct } : {}),
+      ...(x.ddPct != null ? { ddPct: x.ddPct } : {}),
+      ...(x.fills != null ? { fills: x.fills } : {}),
+      ...(x.wins != null ? { wins: x.wins } : {}),
+      ...(x.losses != null ? { losses: x.losses } : {}),
+      ...(x.locked ? { locked: true } : {}),
       ...(through.includes(x.seat) ? {} : { out: true }),
     }));
     heat.state = 'done';
@@ -711,11 +731,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
 
     /** One close for every end path: ended after the bell, closed before it. Ending mid-round writes that round's result
      *  (`rows`: its standings, flat) so the saved room says what happened, not that a heat is still live. */
-    async close(
-      roomId: string,
-      why: unknown = 'host',
-      rows: Array<{ seat: string; net: number; locked?: boolean; openPct?: number; dq?: boolean }> = [],
-    ): Promise<Room> {
+    async close(roomId: string, why: unknown = 'host', rows: RoundRow[] = []): Promise<Room> {
       const { room } = await change(roomId, (room, emit) => {
         if (ENDED.includes(room.state)) return;
         const wasLive = room.state === 'live' || room.state === 'break';
@@ -743,11 +759,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
 
     /** The round's clock ran out: write its result, decide who goes through, then a break before the next heat (or the
      *  end of the show after the final). `rows` is the round's standings, best first. Idempotent. */
-    async endRound(
-      roomId: string,
-      heatId: string,
-      rows: Array<{ seat: string; net: number; locked?: boolean; openPct?: number; dq?: boolean }>,
-    ): Promise<Room> {
+    async endRound(roomId: string, heatId: string, rows: RoundRow[]): Promise<Room> {
       const { room } = await change(roomId, (room, emit) => {
         const heat = room.heats.find((h) => h.id === heatId);
         const r = heat?.rounds.find((x) => x.state === 'live' || x.state === 'hold');

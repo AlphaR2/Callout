@@ -63,7 +63,7 @@ export async function makeApp(
     }
     return { status: r.statusCode, body: parsed as T, headers: r.headers };
   }
-  return { app, env, call };
+  return { app, env, call, database };
 }
 export type Call = Awaited<ReturnType<typeof makeApp>>['call'];
 

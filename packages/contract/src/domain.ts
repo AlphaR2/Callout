@@ -117,6 +117,14 @@ export const round = z
             /** the share of the round's eligible time the seat had a trade open, in per cent; under 75 the seat is disqualified */
             openPct: z.number().optional(),
             dq: z.boolean().optional(),
+            /** realised profit as a share of the starting balance, in per cent; the deepest fall from the peak, in per cent
+             *  (open trades counted); closing fills made and how many made money after fees; the seat hit the lock */
+            retPct: z.number().optional(),
+            ddPct: z.number().optional(),
+            fills: z.number().int().min(0).optional(),
+            wins: z.number().int().min(0).optional(),
+            losses: z.number().int().min(0).optional(),
+            locked: z.boolean().optional(),
           })
           .strict(),
       )

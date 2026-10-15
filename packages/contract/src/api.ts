@@ -19,6 +19,12 @@ import {
   timing,
 } from './domain';
 import { people } from './people';
+import { adminResultRow, scoring } from './scoring';
+import { profiles } from './profiles';
+import { social } from './social';
+import { daily } from './play';
+import { community } from './community';
+import { ladder } from './ladder';
 
 const c = initContract();
 
@@ -498,6 +504,18 @@ export const contract = c.router(
   {
     /* ---- people: accounts and profiles (people.ts) ---- */
     ...people,
+    /* ---- scoring: ratings, points and boards (scoring.ts) ---- */
+    ...scoring,
+    /* ---- profiles: public pages, follows, pictures, share cards (profiles.ts) ---- */
+    ...profiles,
+    /* ---- callouts, notifications, reports (social.ts) ---- */
+    ...social,
+    /* ---- playing every day: solo, find a match, the streak (play.ts) ---- */
+    ...daily,
+    /* ---- community: feed, kudos, clubs, series, referrals (community.ts) ---- */
+    ...community,
+    /* ---- the weekly ladder and lessons (ladder.ts) ---- */
+    ...ladder,
     health: { method: 'GET', path: '/v1/health', responses: { 200: health } },
     ready: { method: 'GET', path: '/v1/ready', responses: { 200: ready, 503: ready } },
 
@@ -569,6 +587,28 @@ export const contract = c.router(
       pathParams: passParams,
       body: z.object({}).optional(),
       responses: { 200: z.object({ queued: z.boolean() }), 401: apiError, 404: apiError, 409: apiError, 503: apiError },
+    },
+    adminResults: {
+      method: 'GET',
+      path: '/v1/admin/results',
+      query: z.object({ room: z.string().max(40).optional(), flagged: z.coerce.boolean().optional() }),
+      responses: { 200: z.object({ results: z.array(adminResultRow) }), 401: apiError, 503: apiError },
+      summary: 'Scored results: a room’s, or the flagged ones (two people from one device or address).',
+    },
+    adminResultVoid: {
+      method: 'POST',
+      path: '/v1/admin/results/void',
+      body: z.object({
+        room: z.string().max(40),
+        /** one person's result; omitted, every real result in the room */
+        user: z.string().max(40).optional(),
+        why: z.string().min(3).max(200),
+        /** false puts it back */
+        void: z.boolean().default(true),
+      }),
+      responses: { 200: z.object({ changed: z.number().int() }), 401: apiError, 404: apiError, 503: apiError },
+      summary:
+        'Take a result out of the scoring (or put it back). Everything is rebuilt without it; the action is audited.',
     },
 
     /* venues and launch keys (public) */

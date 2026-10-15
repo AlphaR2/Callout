@@ -43,6 +43,8 @@ export const socialLinks = z
 export type SocialLinks = z.infer<typeof socialLinks>;
 
 export const privacy = z.enum(['public', 'private']);
+/** who may call this person out: people they follow or who follow them · anyone · no one */
+export const calloutsSetting = z.enum(['connections', 'anyone', 'off']);
 /** what we email a person about. `activity`: their rooms, results and (later) callouts. `news`: product news, off until
  *  they turn it on (it is never tied to signing in). */
 export const notify = z.object({ activity: z.boolean(), news: z.boolean() }).strict();
@@ -64,6 +66,10 @@ export const me = z.object({
     links: socialLinks,
     privacy,
     notify,
+    /** who may call this person out */
+    callouts: calloutsSetting,
+    /** interests shown on the profile (ids from `TAGS` in profiles.ts) */
+    tags: z.array(z.string()),
     adult: z.boolean(),
     terms: z.boolean(),
     /** onboarding is done (a handle, 18+ and the terms): the person may host and keep results */
@@ -87,6 +93,9 @@ export const profileEdit = z
     links: socialLinks,
     privacy,
     notify,
+    callouts: calloutsSetting,
+    /** up to five interests (ids from `TAGS` in profiles.ts) */
+    tags: z.array(z.string().max(24)).max(5),
     /** said once, at onboarding */
     adult: z.literal(true),
     terms: z.literal(true),

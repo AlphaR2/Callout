@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
 import { Notice } from '@/components/ui/misc';
 import { claimDeviceRooms, refreshAccount, safeNext } from '@/lib/account';
+import { claimReferral } from '@/lib/referral';
 import { ApiFailure, api, data, messageOf } from '@/lib/api';
 import { useAppDispatch } from '@/store';
 import { useHandleFreeQuery } from '@/store/api';
@@ -86,6 +87,7 @@ function WelcomeForm({ me, next }: { me: Me; next: string }) {
       );
       refreshAccount(dispatch);
       await claimDeviceRooms().catch(() => 0);
+      await claimReferral();
       router.replace(next);
     } catch (e) {
       setBusy(false);

@@ -36,6 +36,48 @@
       "when": 1792060327765,
       "tag": "0004_users",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1792066596689,
+      "tag": "0005_scoring",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792067006508,
+      "tag": "0006_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792068328331,
+      "tag": "0007_callouts",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792068964994,
+      "tag": "0008_play",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792069337939,
+      "tag": "0009_community",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792069912306,
+      "tag": "0010_ladder",
+      "breakpoints": true
     }
   ]
 }

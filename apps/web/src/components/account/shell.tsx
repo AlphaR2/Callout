@@ -1,6 +1,19 @@
 'use client';
 // The frame of the account pages (sign-in, welcome, your page, settings): the mark home, the account chip, one column.
-import { LayoutGrid, LogOut, Settings } from 'lucide-react';
+import {
+  Bell,
+  BookOpen,
+  Gamepad2,
+  LayoutGrid,
+  Medal,
+  LogOut,
+  Newspaper,
+  Radio,
+  Settings,
+  Trophy,
+  UserRound,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
 import { DropdownMenu } from 'radix-ui';
 import { useRouter } from 'next/navigation';
@@ -12,7 +25,7 @@ import { signOut } from '@/lib/account';
 import { authApi } from '@/lib/api';
 import { useAppDispatch } from '@/store';
 import { cn } from '@/lib/cn';
-import { useMeQuery } from '@/store/api';
+import { useMeQuery, useNotificationsQuery } from '@/store/api';
 
 export function AccountShell({
   kicker,
@@ -100,6 +113,8 @@ export function AccountChip() {
   const me = useMeQuery();
   const dispatch = useAppDispatch();
   const router = useRouter();
+  /* the bell's count: asked once a minute, only for a signed-in person */
+  const bell = useNotificationsQuery(undefined, { pollingInterval: 60_000, skip: !me.data });
   if (me.isLoading) return <Skeleton className="h-9 w-24" />;
   if (!me.data)
     return (
@@ -113,53 +128,110 @@ export function AccountChip() {
   const p = me.data.profile;
   const item =
     'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[14px] outline-none data-[highlighted]:bg-ink-800';
+  const unread = bell.data?.unread ?? 0;
   return (
-    <DropdownMenu.Root>
-      <DropdownMenu.Trigger
-        className="flex items-center gap-2 rounded-pill py-1 pr-1 pl-3 outline-none hover:bg-ink-900 focus-visible:ring-2 focus-visible:ring-signal data-[state=open]:bg-ink-900"
-        aria-label="Your account"
+    <div className="flex items-center gap-1">
+      <Link
+        href="/notifications"
+        className="relative grid size-9 place-items-center rounded-full text-ink-300 outline-none hover:bg-ink-900 hover:text-paper focus-visible:ring-2 focus-visible:ring-signal"
+        aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
       >
-        <span className="hidden text-[14px] text-ink-300 sm:inline">{p.handle ? '@' + p.handle : p.displayName}</span>
-        <Avatar name={p.displayName} image={me.data.user.image} size={32} />
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          align="end"
-          sideOffset={8}
-          className="ed-fade z-[var(--ed-z-modal)] w-64 rounded-xl border border-ink-700 bg-ink-900 p-1.5 shadow-2xl"
+        <Bell className="size-5" aria-hidden />
+        {unread > 0 && (
+          <span className="absolute top-0.5 right-0.5 grid min-w-4 place-items-center rounded-full bg-signal px-1 text-[10px] leading-4 font-bold text-ink-950">
+            {unread > 9 ? '9+' : unread}
+          </span>
+        )}
+      </Link>
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger
+          className="flex items-center gap-2 rounded-pill py-1 pr-1 pl-3 outline-none hover:bg-ink-900 focus-visible:ring-2 focus-visible:ring-signal data-[state=open]:bg-ink-900"
+          aria-label="Your account"
         >
-          <div className="flex items-center gap-3 px-2.5 py-2.5">
-            <Avatar name={p.displayName} image={me.data.user.image} size={36} />
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate text-[14px] font-semibold">{p.displayName}</span>
-              <span className="truncate text-[12px] text-ink-500">{me.data.user.email}</span>
-            </span>
-          </div>
-          <DropdownMenu.Separator className="my-1 h-px bg-ink-700" />
-          <DropdownMenu.Item asChild>
-            <Link href="/home" className={item}>
-              <LayoutGrid className="size-4 text-ink-300" aria-hidden /> Your contests
-            </Link>
-          </DropdownMenu.Item>
-          <DropdownMenu.Item asChild>
-            <Link href="/me/settings" className={item}>
-              <Settings className="size-4 text-ink-300" aria-hidden /> Settings
-            </Link>
-          </DropdownMenu.Item>
-          <DropdownMenu.Separator className="my-1 h-px bg-ink-700" />
-          <DropdownMenu.Item
-            className={item}
-            onSelect={() =>
-              void signOut(dispatch)
-                .catch(() => undefined)
-                .then(() => router.replace('/'))
-            }
+          <span className="hidden text-[14px] text-ink-300 sm:inline">{p.handle ? '@' + p.handle : p.displayName}</span>
+          <Avatar name={p.displayName} image={me.data.user.image} size={32} />
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content
+            align="end"
+            sideOffset={8}
+            className="ed-fade z-[var(--ed-z-modal)] w-64 rounded-xl border border-ink-700 bg-ink-900 p-1.5 shadow-2xl"
           >
-            <LogOut className="size-4 text-ink-300" aria-hidden /> Sign out
-          </DropdownMenu.Item>
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+            <div className="flex items-center gap-3 px-2.5 py-2.5">
+              <Avatar name={p.displayName} image={me.data.user.image} size={36} />
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-[14px] font-semibold">{p.displayName}</span>
+                <span className="truncate text-[12px] text-ink-500">{me.data.user.email}</span>
+              </span>
+            </div>
+            <DropdownMenu.Separator className="my-1 h-px bg-ink-700" />
+            <DropdownMenu.Item asChild>
+              <Link href="/feed" className={item}>
+                <Newspaper className="size-4 text-ink-300" aria-hidden /> Feed
+              </Link>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item asChild>
+              <Link href="/clubs" className={item}>
+                <Users className="size-4 text-ink-300" aria-hidden /> Clubs
+              </Link>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item asChild>
+              <Link href="/series" className={item}>
+                <Radio className="size-4 text-ink-300" aria-hidden /> Series
+              </Link>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item asChild>
+              <Link href="/play" className={item}>
+                <Gamepad2 className="size-4 text-ink-300" aria-hidden /> Play
+              </Link>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item asChild>
+              <Link href="/ladder" className={item}>
+                <Medal className="size-4 text-ink-300" aria-hidden /> Weekly ladder
+              </Link>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item asChild>
+              <Link href="/learn" className={item}>
+                <BookOpen className="size-4 text-ink-300" aria-hidden /> Learn
+              </Link>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item asChild>
+              <Link href="/home" className={item}>
+                <LayoutGrid className="size-4 text-ink-300" aria-hidden /> Your contests
+              </Link>
+            </DropdownMenu.Item>
+            {p.handle && (
+              <DropdownMenu.Item asChild>
+                <Link href={`/u/${p.handle}`} className={item}>
+                  <UserRound className="size-4 text-ink-300" aria-hidden /> Your profile
+                </Link>
+              </DropdownMenu.Item>
+            )}
+            <DropdownMenu.Item asChild>
+              <Link href="/leaderboard" className={item}>
+                <Trophy className="size-4 text-ink-300" aria-hidden /> Leaderboard
+              </Link>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item asChild>
+              <Link href="/me/settings" className={item}>
+                <Settings className="size-4 text-ink-300" aria-hidden /> Settings
+              </Link>
+            </DropdownMenu.Item>
+            <DropdownMenu.Separator className="my-1 h-px bg-ink-700" />
+            <DropdownMenu.Item
+              className={item}
+              onSelect={() =>
+                void signOut(dispatch)
+                  .catch(() => undefined)
+                  .then(() => router.replace('/'))
+              }
+            >
+              <LogOut className="size-4 text-ink-300" aria-hidden /> Sign out
+            </DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+    </div>
   );
 }
 

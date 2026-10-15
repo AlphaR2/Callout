@@ -9,7 +9,7 @@ single-file app this rework replaces is tag `v7-final` (read it with `git show v
 - `apps/web` — Next.js (App Router). The client only: pages and components, no business logic, no database access, no
   secrets. Talks to the server through `packages/contract` (REST) and a WebSocket (`packages/contract/src/live.ts`).
 - `apps/server` — Fastify. The one backend, one folder per part (`docs/MAP.md` says what each owns): `src/app.ts` composes
-  them; `src/core` (settings, errors, tokens); `src/modules/{rooms,users,engine,realtime,venues,video,mail,storage,feeds,admin}`,
+  them; `src/core` (settings, errors, tokens); `src/modules/{rooms,users,scoring,social,play,learn,engine,realtime,venues,video,mail,storage,feeds,admin}`,
   each with a README; `src/db` (Drizzle on Postgres; PGlite locally and in tests); `src/jobs` (pg-boss); `src/tools`
   (`env:check`, `probe`, `loadtest`). `pnpm boundaries` checks the import rules.
 - `packages/contract` — zod schemas for the room and ledger, and the ts-rest contract for every route. The only coupling.

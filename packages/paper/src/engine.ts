@@ -271,6 +271,8 @@ export type Op =
       tp: number | null;
       /** the account's peak equity right after the fill (the drawdown lock measures from it) */
       peak?: number;
+      /** the account's deepest fall from its peak so far, right after the fill (so a restart keeps it) */
+      maxDD?: number;
       /** false: opens a trade · true: closes (the trade `target`, or the market's opposite side, oldest first) ·
        *  absent: from before trades existed: closes what it can, opens the rest */
       reduce?: boolean;
@@ -338,6 +340,13 @@ export interface Standing {
   /** open positions, and their notional at entry (V7's "AT RISK": size × price, the leverage included) */
   positions: number;
   risk: number;
+  /** closing fills that made money after fees, and that did not */
+  wins: number;
+  losses: number;
+  /** the deepest fall from the account's peak, in per cent, open trades counted */
+  maxDdPct: number;
+  /** realised profit after fees as a share of the starting balance, in per cent */
+  retPct: number;
 }
 
 const SIDE_OF = (qty: number): 'long' | 'short' => (qty > 0 ? 'long' : 'short');
@@ -773,6 +782,7 @@ export function createPaper(opts: PaperOptions) {
     const a = accounts.get(op.seat)!;
     a.peak = Math.max(a.peak, equity(a));
     op.peak = a.peak;
+    op.maxDD = Math.max(a.maxDD, a.peak > 0 ? (a.peak - equity(a)) / a.peak : 0);
     emit({ type: 'op', op });
     emit({ type: 'fill', seat: op.seat, fill: f });
     return f;
@@ -1039,6 +1049,10 @@ export function createPaper(opts: PaperOptions) {
           a.trades.reduce((s, x) => s + x.qty * x.entry, 0),
           2,
         ),
+        wins: a.wins ?? 0,
+        losses: a.losses ?? 0,
+        maxDdPct: round(a.maxDD * 100, 2),
+        retPct: a.start > 0 ? round((n / a.start) * 100, 2) : 0,
       };
     });
     /* the seat out (locked) last; realised profit ranks. Open P&L never ranks and never breaks a tie either (equity holds it),
@@ -1257,6 +1271,7 @@ export function createPaper(opts: PaperOptions) {
       applyFill(op);
       const a = accounts.get(op.seat);
       if (a && op.peak != null) a.peak = op.peak;
+      if (a && op.maxDD != null) a.maxDD = Math.max(a.maxDD, op.maxDD);
     } else if (op.op === 'brackets') applyBrackets(op);
     else if (op.op === 'lock') {
       const a = accounts.get(op.seat);
