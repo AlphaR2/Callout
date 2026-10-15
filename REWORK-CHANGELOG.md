@@ -1209,3 +1209,9 @@ Checked by the assistant with lint, typecheck and the test suites (see the end o
   (ledger merge and cap, cache upserts, refusals as data, 5xx retried); `apps/web/vitest.config.mts` gained the `@` alias.
 - **Docs.** `docs/venues/nectarfi-integration.md` opens with the current decisions (P&L ranking, three keys, the proxy address, paper only, the market cap, their widget).
 - Not done: more symbols in Paper (waits on the feed choice), Pyth (needs a key), browser smoke tests (CI is parked).
+
+## Env files tidied
+- `apps/server/.env.example` rewritten from `src/core/env.ts`: four groups (local run, production-required, features, tuning), every variable the
+  server reads and none it does not. Dropped the unused `VENUE_NECTARFI_SECRET` and a duplicated NectarFi block; added what was missing
+  (`DATABASE_URL`, `ROOM_SIGNING_SECRET`, `HOST_ACCESS_CODE`, `CF_STREAM_*`, `ED_PAPER_FEED`, rate limits, `PORT`, `HOST`, `SENTRY_RELEASE`).
+- `apps/web/.env.example` lists `NEXT_PUBLIC_API_URL` (the only one needed) and the optional `NEXT_PUBLIC_SENTRY_DSN` / `NEXT_PUBLIC_RELEASE`.
