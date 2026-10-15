@@ -31,7 +31,7 @@ const useToasts = create<ToastStore>((set, get) => ({
   drop: (id) => set((s) => ({ items: s.items.filter((x) => x.id !== id) })),
 }));
 
-/** Tell the person something happened. Toasts sit at the top centre, never over the controls at the bottom. */
+/** Tell the person something happened. Toasts sit at the top right, never over the controls at the bottom. */
 export const toast = {
   ok: (title: string, body?: string) => useToasts.getState().push({ kind: 'ok', title, ...(body ? { body } : {}) }),
   info: (title: string, body?: string) => useToasts.getState().push({ kind: 'info', title, ...(body ? { body } : {}) }),
@@ -67,7 +67,7 @@ export function Toaster() {
           </T.Root>
         );
       })}
-      <T.Viewport className="fixed top-3 left-1/2 z-[var(--ed-z-toast)] flex w-[min(420px,calc(100vw-24px))] -translate-x-1/2 flex-col gap-2 outline-none" />
+      <T.Viewport className="fixed top-3 right-3 z-[var(--ed-z-toast)] flex w-[min(420px,calc(100vw-1.5rem))] flex-col gap-2 outline-none" />
     </T.Provider>
   );
 }

@@ -21,6 +21,10 @@ screen).
 
 ---
 
+## 15 Oct 2026 · Toasts sit at the top right
+
+Every page's notices sit at the top right, clear of the controls along the bottom.
+
 ## 15 Oct 2026 · Record only when the host asks
 
 The host's copy no longer starts when the doors open. Record on the dock starts it, and Record again stops it.
