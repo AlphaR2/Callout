@@ -18,6 +18,7 @@ import {
   seatCode,
   timing,
 } from './domain';
+import { people } from './people';
 
 const c = initContract();
 
@@ -230,6 +231,10 @@ export const invitePass = z.object({
   admit: admit.nullable(),
   devices: devices.nullable(),
   left: z.number().nullable(),
+  /** the pass is linked to an account: its result is kept on that person's profile */
+  kept: z.boolean().optional(),
+  /** the pass is linked to the account asking (its session cookie came with the request) */
+  mine: z.boolean().optional(),
 });
 export const inviteView = z.object({
   room: inviteRoom,
@@ -291,7 +296,8 @@ export const health = z.object({
   jobs: z.enum(['pg-boss', 'inline']),
   realtime: z.boolean(),
   mail: z.enum(['resend', 'outbox', 'off']),
-  hostCode: z.boolean(),
+  /** how people sign in on this server (email codes need email set up; Google needs its keys) */
+  signIn: z.object({ email: z.boolean(), google: z.boolean() }),
   at: z.number(),
 });
 
@@ -490,6 +496,8 @@ export const recording = z.object({
 
 export const contract = c.router(
   {
+    /* ---- people: accounts and profiles (people.ts) ---- */
+    ...people,
     health: { method: 'GET', path: '/v1/health', responses: { 200: health } },
     ready: { method: 'GET', path: '/v1/ready', responses: { 200: ready, 503: ready } },
 
@@ -591,10 +599,11 @@ export const contract = c.router(
     createRoom: {
       method: 'POST',
       path: '/v1/rooms',
-      headers: z.object({ 'x-host-code': z.string().optional(), 'x-ed-host': z.string().optional() }),
+      headers: z.object({ 'x-ed-host': z.string().optional() }),
       body: createRoomBody,
       responses: { 201: z.object({ room, hostToken: z.string() }), ...errors },
-      summary: 'Create a room. Needs the host code (HOST_ACCESS_CODE) when the server has one.',
+      summary:
+        'Create a room, hosted by the signed-in person (their session cookie; a handle chosen). Local runs with ED_ANON_HOSTS also take an anonymous browser id (x-ed-host).',
     },
     getRoom: {
       method: 'GET',

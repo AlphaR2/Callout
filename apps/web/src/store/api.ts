@@ -15,6 +15,8 @@ import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
 import type { z } from 'zod';
 import type { inviteView } from '@earnduel/contract';
 import type {
+  Me,
+  MyRoom,
   AdminAuditRow,
   AdminErrorRow,
   AdminOverview,
@@ -73,7 +75,7 @@ export const rest = createApi({
   reducerPath: 'rest',
   baseQuery: fakeBaseQuery<Failure>(),
   /* a room's host view is refetched when something that changes it says so (`invalidateTags`) */
-  tagTypes: ['HostRoom', 'AdminRooms', 'AdminRoom', 'AdminAudit'],
+  tagTypes: ['HostRoom', 'AdminRooms', 'AdminRoom', 'AdminAudit', 'Me'],
   /* a tab brought to the front or a network that came back asks again (setupListeners, store/index.ts) */
   refetchOnFocus: true,
   refetchOnReconnect: true,
@@ -95,10 +97,26 @@ export const rest = createApi({
       queryFn: (roomId) => run(() => data(api.watchToken({ params: { id: roomId }, body: {} }), 200)),
     }),
 
+    /* ---- the signed-in person (the session cookie; a 401 is "signed out", not a failure to retry) ---- */
+    me: b.query<Me, void>({
+      queryFn: () => run(() => data(api.me(), 200), 1),
+      providesTags: ['Me'],
+    }),
+    myRooms: b.query<MyRoom[], void>({
+      queryFn: () => run(async () => (await data(api.myRooms(), 200)).rooms, 1),
+      providesTags: ['Me'],
+    }),
+    handleFree: b.query<Ok<typeof api.handleFree>, string>({
+      queryFn: (handle) => run(() => data(api.handleFree({ params: { handle } }), 200), 0),
+      keepUnusedDataFor: 30,
+    }),
+
     /* ---- a guest's pass ---- */
     invite: b.query<InviteView, string>({
       /* a pass that does not exist (404) or was revoked (410) is final: no retry */
       queryFn: (token) => run(() => data(api.openInvite({ params: { token }, headers: {}, query: {} }), 200)),
+      /* whether the pass is this person's changes when they sign in or keep it */
+      providesTags: ['Me'],
     }),
 
     /* ---- a LiveKit grant: the host's or a seat's capability buys one, scoped to the room ---- */
@@ -234,6 +252,9 @@ async function admin<T>(path: string, init: { method?: 'GET' | 'POST'; body?: un
 }
 
 export const {
+  useMeQuery,
+  useMyRoomsQuery,
+  useHandleFreeQuery,
   useHealthQuery,
   useVenuesQuery,
   useInviteCardQuery,

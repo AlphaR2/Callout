@@ -476,6 +476,38 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
       return out;
     },
 
+    /** A pass becomes someone's: it (and its seat, once there is one) is linked to their account, so the result is kept
+     *  on their profile. Once linked it stays with that account; one account holds one place in a room. */
+    async linkPerson(roomId: string, passId: string, person: string): Promise<Pass> {
+      const { out } = await change(roomId, (room, emit) => {
+        const pass = passIn(room, passId);
+        if (pass.person === person) return pass;
+        if (pass.person) fail(409, 'kept_by_other', 'this pass is already kept by another account');
+        const elsewhere =
+          room.passes.some((p) => p.id !== passId && p.person === person && p.status !== 'revoked') ||
+          (room.hostPlays && room.host === person);
+        if (elsewhere) fail(409, 'already_in_room', 'your account already has a place in this room');
+        pass.person = person;
+        const seat = pass.seat ? room.seats.find((s) => s.code === pass.seat) : undefined;
+        if (seat) seat.person = person;
+        emit('pass.kept', { pass: pass.id });
+        return pass;
+      });
+      return out;
+    },
+
+    /** The room moves to another account (a host who signed in claims the rooms their browser made). */
+    async rehost(roomId: string, from: string, to: string): Promise<Room> {
+      const { room } = await change(roomId, (room, emit) => {
+        if (room.host !== from) fail(403, 'not_host', 'only this room’s host can do that');
+        room.host = to;
+        const own = room.seats.find((s) => s.role === 'host');
+        if (own) own.person = to;
+        emit('room.claimed', {});
+      });
+      return room;
+    },
+
     /** The invitee's page moves their pass forward (opened, accepted, joined). */
     async advance(token: string, to: Step): Promise<{ room: Room; pass: Pass }> {
       const { room: found } = await byToken(token);

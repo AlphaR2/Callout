@@ -1,22 +1,32 @@
 // The typed REST client: every call is checked against packages/contract at compile time.
 import { initClient, tsRestFetchApi } from '@ts-rest/core';
-import { contract } from '@earnduel/contract';
+import { authContract, contract } from '@earnduel/contract';
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace(/\/$/, '');
 
 /** a request that gets no answer is given up after this long (a server waking up can take most of a minute), so a button
  *  never spins for ever */
 const TIMEOUT_MS = 60_000;
-export const api = initClient(contract, {
+/* the session cookie (httpOnly, set by the sign-in routes) goes with every call: the server is on the same site (api. of
+   the same domain; localhost locally), so the browser sends it, and the server's CORS allows exactly this origin */
+const transport = {
   baseUrl: API_URL,
   baseHeaders: {},
   throwOnUnknownStatus: false,
-  api: (args) =>
+  credentials: 'include' as const,
+  api: (args: Parameters<typeof tsRestFetchApi>[0]) =>
     tsRestFetchApi({
       ...args,
-      fetchOptions: { ...args.fetchOptions, signal: args.fetchOptions?.signal ?? AbortSignal.timeout(TIMEOUT_MS) },
+      fetchOptions: {
+        ...args.fetchOptions,
+        credentials: 'include',
+        signal: args.fetchOptions?.signal ?? AbortSignal.timeout(TIMEOUT_MS),
+      },
     }),
-});
+};
+export const api = initClient(contract, transport);
+/** sign-in: Better Auth's routes on the server (packages/contract/src/people.ts `authContract`) */
+export const authApi = initClient(authContract, transport);
 
 /** A refusal from the server, with its code and a message written for people. */
 export class ApiFailure extends Error {

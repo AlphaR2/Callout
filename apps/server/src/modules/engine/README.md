@@ -23,4 +23,4 @@ The room engine: one actor per live room that runs the clock, the paper engine, 
 
 ## Notes
 
-The server decides everything (AGENTS.md rule 1). Memory notes: book history is bounded, a seat's `hello` carries an hour of candles and nobody else's does, a doors room is let go after 15 minutes idle.
+The server decides everything (docs/RULES.md rule 1). Memory notes: book history is bounded, a seat's `hello` carries an hour of candles and nobody else's does, a doors room is let go after 15 minutes idle.

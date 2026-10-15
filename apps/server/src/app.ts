@@ -15,7 +15,7 @@ import { EMAIL_RE, mailService, type MailService } from './modules/mail/resend';
 import { announceText } from './modules/venues/fold';
 import { venueService } from './modules/venues/service';
 import { inlineQueue, type JobQueue } from './jobs/queue';
-import { capabilities, safeEqual, type Capability } from './core/crypto';
+import { capabilities, type Capability } from './core/crypto';
 import { ApiError, fail, isApiError } from './core/errors';
 import { loggerOptions, requestId } from './core/log';
 import { proxiedFetch } from './core/proxy';
@@ -38,6 +38,10 @@ import { egressService, type EgressService } from './modules/video/egress';
 import { storageService, type StorageService } from './modules/storage/r2';
 import { broadcastService } from './modules/video/broadcast';
 import { recapOf } from './modules/rooms/recap';
+import { createAuth } from './modules/users/auth';
+import { createUsersService } from './modules/users/service';
+import { mountAuth, sessions } from './modules/users/routes';
+import { peopleRoutes } from './modules/users/people';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -104,6 +108,16 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     onActivity: (roomId, moments) => hubRef?.running(roomId)?.venueActivity(moments),
   });
   const jobs = o.jobs ?? inlineQueue(app.log);
+  /* people: accounts and profiles (modules/users); the session cookie says who is asking */
+  const users = createUsersService({ db: o.database.db, clock, offers: { google: !!env.GOOGLE_CLIENT_ID } });
+  const auth = createAuth({
+    env,
+    db: o.database.db,
+    mail: mailer,
+    onUserCreated: async (u) => void (await users.ensureProfile(u)),
+    log: app.log,
+  });
+  const signedIn = sessions(auth, users);
 
   /* ---------------- plumbing ---------------- */
   // The raw body is kept: a venue's signature is over the exact bytes it sent.
@@ -122,7 +136,9 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     origin:
       env.NODE_ENV === 'production' ? env.APP_ORIGIN : [env.APP_ORIGIN, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/],
     methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['content-type', 'authorization', 'x-host-code', 'x-ed-host'],
+    allowedHeaders: ['content-type', 'authorization', 'x-ed-host'],
+    /* the session cookie comes along from the web app (one site: www. and api. of the same domain) */
+    credentials: true,
   });
   await app.register(rateLimit, {
     global: false,
@@ -132,6 +148,15 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         'slow_down',
         `too many requests from this address; try again in ${Math.ceil(ctx.ttl / 60000)} min`,
       ),
+  });
+  await mountAuth(app, {
+    auth,
+    users,
+    base: env.ED_AUTH_URL,
+    noLimits: env.ED_NO_LIMITS,
+    signInsPerHour: env.ED_SIGNIN_PER_HOUR,
+    clock,
+    canMail: mailer.mode !== 'off',
   });
   /** a per-address limit for one route (a preHandler), counted per server instance */
   const limit = (max: number) => {
@@ -165,12 +190,15 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     if (!c || c.role !== 'host' || c.r !== roomId) fail(403, 'not_host', 'only this room’s host can do that');
     return c!;
   }
-  /** Hosting needs no account: the host code (handed out by EarnDuel) opens the door; each browser is its own host. */
-  function hostIdentity(req: FastifyRequest) {
-    if (env.HOST_ACCESS_CODE) {
-      const code = String(req.headers['x-host-code'] ?? '');
-      if (!code || !safeEqual(code, env.HOST_ACCESS_CODE)) fail(403, 'bad_host_code', 'that host code is not right');
+  /** Who hosts a new room: the signed-in person, once they have chosen a handle. Local runs with ED_ANON_HOSTS also let
+   *  an anonymous browser host (the simulation, older tests): its id is the one the browser keeps. */
+  async function hostIdentity(req: FastifyRequest) {
+    const p = await signedIn.current(req);
+    if (p) {
+      if (!users.ready(p.profile)) fail(403, 'finish_profile', 'choose your handle first, then you can host');
+      return { edId: p.user.id, name: p.profile.displayName, person: p };
     }
+    if (!env.ED_ANON_HOSTS) fail(401, 'sign_in', 'sign in to host a room');
     const raw = String(req.headers['x-ed-host'] ?? 'anon');
     return {
       edId:
@@ -181,6 +209,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
           .slice(0, 24)
           .padEnd(6, '0'),
       name: 'Host',
+      person: null,
     };
   }
   /** the page a guest's venue frame is told to talk to: an origin only, never a path */
@@ -190,7 +219,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     return /^https?:\/\/[a-z0-9.-]+(:\d{2,5})?$/i.test(v) ? v : '';
   };
   /** how long a host's token lasts: a week, or until a day after a show scheduled further out than that */
-  const hostTtl = (room: Room) => {
+  const hostTtl = (room: Pick<Room, 'timing'>) => {
     const week = 7 * 86400;
     const at = room.timing?.mode === 'at' ? (room.timing.at ?? 0) : 0;
     return Math.min(Math.max(week, Math.ceil((at - clock()) / 1000) + 86400), 400 * 86400);
@@ -218,7 +247,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       realtime: lk.ready,
     };
   };
-  const invitePass = (p: Pass) => ({
+  const invitePass = (p: Pass, viewer?: string | null) => ({
     id: p.id,
     name: p.name,
     seat: p.seat ?? null,
@@ -226,6 +255,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     admit: p.admit ?? null,
     devices: p.devices ?? null,
     left: p.left ?? null,
+    kept: !!p.person,
+    ...(viewer !== undefined ? { mine: !!viewer && p.person === viewer } : {}),
   });
   const seatToken = (room: Room, p: Pass) => caps.sign({ r: room.id, role: 'seat', sub: p.id, seat: p.seat ?? null });
   async function seated(room: Room, pass: Pass) {
@@ -276,7 +307,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         jobs: jobs.kind,
         realtime: lk.ready,
         mail: mailer.mode,
-        hostCode: !!env.HOST_ACCESS_CODE,
+        signIn: { email: mailer.mode !== 'off', google: !!env.GOOGLE_CLIENT_ID },
         at: Date.now(),
       },
     }),
@@ -307,6 +338,15 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         },
       };
     },
+    /* ---- people: accounts and profiles (modules/users/people.ts) ---- */
+    ...peopleRoutes({
+      users,
+      auth,
+      signedIn,
+      rooms,
+      caps,
+      hostTtl,
+    }),
     /* ---- the admin area (modules/admin/routes.ts) ---- */
     ...adminRoutes(() => admin),
     venues: async () => ({ status: 200, body: { venues: venues.list() } }),
@@ -335,7 +375,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     createRoom: {
       hooks: { preHandler: limit(env.ED_ROOMS_PER_HOUR) },
       handler: async ({ body, request }) => {
-        const who = hostIdentity(request);
+        const who = await hostIdentity(request);
         if (body.play === 'canvas') {
           const v = venues.get(body.drum?.venue);
           if (!v) fail(400, 'unknown_venue', 'choose a venue for a Venues contest');
@@ -343,6 +383,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
             fail(409, 'venue_not_ready', v!.name + ' is not ready yet: ' + (v!.note ?? 'waiting for the partner'));
         }
         const room = await rooms.create(who, body);
+        if (who.person) await users.linkRoom(room.id, who.edId, 'host', room.hostPlays ? 'C-01' : null);
         return {
           status: 201,
           body: { room, hostToken: await caps.sign({ r: room.id, role: 'host', sub: who.edId }, hostTtl(room)) },
@@ -599,6 +640,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
 
     openInvite: async ({ params, request }) => {
       const { room, pass } = await rooms.advance(params.token, 'opened');
+      const viewer = (await signedIn.current(request))?.user.id ?? null;
       const venue = venues.of(room) ? await venues.forPass(room, pass, originOf(request)) : null;
       let me: { net: number; trades: number; rank: number; of: number; ret: number; venue: true } | undefined;
       if (venue?.status === 'funded') {
@@ -619,7 +661,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         status: 200,
         body: {
           room: inviteRoom(room),
-          pass: invitePass(pass),
+          pass: invitePass(pass, viewer),
           ...(venue ? { venue } : {}),
           ...(me ? { me } : {}),
           ...(['joined', 'ready'].includes(pass.status) ? { seatToken: await seatToken(room, pass) } : {}),
@@ -636,8 +678,18 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       const { room, pass } = await rooms.advance(params.token, 'accepted');
       return { status: 200, body: await seated(room, pass) };
     },
-    inviteJoin: async ({ params }) => {
-      const { room, pass } = await rooms.advance(params.token, 'joined');
+    inviteJoin: async ({ params, request }) => {
+      let { room, pass } = await rooms.advance(params.token, 'joined');
+      /* a guest who is signed in is theirs from the seat on (unless the pass is someone else's, or they already have a
+         place in this room: then the seat is taken without linking) */
+      const p = await signedIn.current(request);
+      if (p && !pass.person) {
+        const linked = await rooms.linkPerson(room.id, pass.id, p.user.id).catch(() => null);
+        if (linked) {
+          await users.linkRoom(room.id, p.user.id, 'seat', linked.seat ?? null);
+          ({ room, pass } = await rooms.byToken(params.token));
+        }
+      }
       return { status: 200, body: await seated(room, pass) };
     },
     inviteReady: async ({ params, body }) => {

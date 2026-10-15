@@ -18,7 +18,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { Modal } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { ApiFailure, api, bearer, data, messageOf } from '@/lib/api';
-import { useHealthQuery, useVenuesQuery } from '@/store/api';
+import { useVenuesQuery } from '@/store/api';
 import { formatName, fieldText, localTz, timeIn, until } from '@/lib/format';
 import { hostHeaders, useHost } from '@/lib/host';
 import { useHydrated } from '@/lib/hydrated';
@@ -110,7 +110,8 @@ const PLAY_OPTIONS = [
 const minutes = (vals: readonly number[], none?: string) =>
   vals.map((v) => ({ value: String(v), label: v === 0 && none ? none : `${v}m` }));
 
-/** Step 1 (or its edit). Mounts after hydration: it reads this browser's saved draft and host code. */
+/** Step 1 (or its edit). Mounts after hydration: it reads this browser's saved draft. A new room is hosted by the
+ *  signed-in person (the /new page asks them to sign in first). */
 export function RoomForm({ room }: { room?: Room }) {
   const hydrated = useHydrated();
   return hydrated ? <RoomFormBody {...(room ? { room } : {})} /> : <FormSkeleton />;
@@ -137,8 +138,6 @@ function RoomFormBody({ room }: { room?: Room }) {
   const editing = !!room;
   const remember = useHost((s) => s.remember);
   const rename = useHost((s) => s.rename);
-  const storedCode = useHost((s) => s.hostCode);
-  const setHostCode = useHost((s) => s.setHostCode);
   const token = useHost((s) => (room ? s.tokenOf(room.id) : null));
   /* a half-typed New contest survives a refresh (this form mounts only after hydration, so storage is readable) */
   const [d, setD] = useState<Draft>(() => (room ? fromRoom(room) : savedDraft()));
@@ -155,8 +154,6 @@ function RoomFormBody({ room }: { room?: Room }) {
   }, [busy]);
   const [error, setError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
-  const [code, setCode] = useState('');
-  const [codeError, setCodeError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }));
@@ -165,9 +162,7 @@ function RoomFormBody({ room }: { room?: Room }) {
     if (!editing) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
   }, [d, editing]);
 
-  const health = useHealthQuery();
   const venues = useVenuesQuery();
-  const needCode = !editing && !!health.data?.hostCode && !storedCode;
   const showDev =
     typeof window !== 'undefined' &&
     (localStorage.getItem('earnduel.dev') === '1' || process.env.NODE_ENV !== 'production');
@@ -202,10 +197,6 @@ function RoomFormBody({ room }: { room?: Room }) {
       setError('Pick a time that has not passed, or choose Now.');
       return;
     }
-    if (needCode && !code.trim()) {
-      setCodeError('Type the host code EarnDuel gave you.');
-      return;
-    }
     const timing = d.when === 'at' && atMs ? { mode: 'at' as const, at: atMs } : { mode: 'now' as const };
     setBusy(true);
     try {
@@ -228,7 +219,6 @@ function RoomFormBody({ room }: { room?: Room }) {
         toast.ok(`Contest saved · ${out.room.name}`);
         router.replace(`/host/${room.id}/passes`);
       } else {
-        if (needCode) setHostCode(code.trim());
         const out = await data(
           api.createRoom({
             headers: hostHeaders(),
@@ -263,9 +253,13 @@ function RoomFormBody({ room }: { room?: Room }) {
         router.replace(`/host/${out.room.id}/passes`);
       }
     } catch (e) {
-      if (e instanceof ApiFailure && e.code === 'bad_host_code') {
-        setHostCode(null);
-        setCodeError('That host code is not right. Check it and try again.');
+      /* the session ended, or the handle is not chosen yet: the draft is kept, and the person comes back here after */
+      if (e instanceof ApiFailure && e.code === 'sign_in') {
+        router.push('/signin?next=/new');
+        return;
+      } else if (e instanceof ApiFailure && e.code === 'finish_profile') {
+        router.push('/welcome?next=/new');
+        return;
       } else if (e instanceof ApiFailure && e.code === 'bad_name') {
         setNameError(e.message);
       } else setError(messageOf(e));
@@ -293,7 +287,7 @@ function RoomFormBody({ room }: { room?: Room }) {
       kicker={editing ? `Contest settings · ${room!.name}` : 'New contest · 1 of 3 · The room'}
       step="room"
       {...(room ? { roomId: room.id } : {})}
-      exit={editing ? { href: `/host/${room!.id}`, label: 'Console' } : { href: '/', label: 'Start screen' }}
+      exit={editing ? { href: `/host/${room!.id}`, label: 'Console' } : { href: '/home', label: 'Dashboard' }}
       side={
         <>
           <Eyebrow>Preview · the opening title on air</Eyebrow>
@@ -542,20 +536,6 @@ function RoomFormBody({ room }: { room?: Room }) {
           value={d.sponsor}
           onChange={(e) => set('sponsor', e.target.value)}
         />
-
-        {needCode && (
-          <TextField
-            label="Host code"
-            hint="EarnDuel gives hosts a code. You type it once on this device."
-            autoComplete="one-time-code"
-            value={code}
-            error={codeError}
-            onChange={(e) => {
-              setCode(e.target.value);
-              if (codeError) setCodeError(null);
-            }}
-          />
-        )}
 
         {error && (
           <Notice tone="error" title="The room was not saved">

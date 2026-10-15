@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// `pnpm boundaries`: the repository's import rules (AGENTS.md "Layout"), checked without installing anything.
+// `pnpm boundaries`: the repository's import rules (docs/RULES.md "Layout"), checked without installing anything.
 // Exit code 1 when a rule is broken. Also prints which server modules import which, so a new dependency between parts
 // is visible in review (not a failure: parts do depend on each other, but the list should stay short and one-way).
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -20,7 +20,7 @@ const RULES = [
   [
     'apps/web/',
     /^@earnduel\/(server|paper)\b|apps\/server/,
-    'the web app shows state and sends intents: no server or engine code (AGENTS.md rules 1 and 4)',
+    'the web app shows state and sends intents: no server or engine code (docs/RULES.md rules 1 and 4)',
   ],
   ['packages/contract/', /^@earnduel\//, 'the contract is the only coupling and imports nothing of ours'],
   ['packages/paper/', /^@earnduel\/(?!contract\b)/, 'the engine depends on the contract only'],

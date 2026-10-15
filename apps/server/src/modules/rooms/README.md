@@ -13,7 +13,7 @@ Rooms, passes, doors, the bell, rounds and results: the product's state machine,
 
 ## Settings
 
-`HOST_ACCESS_CODE`, `ED_ROOMS_PER_HOUR`, `ED_PASSES_PER_HOUR`.
+`ED_ROOMS_PER_HOUR`, `ED_PASSES_PER_HOUR`. Who may host is `modules/users` (a signed-in person; `ED_ANON_HOSTS` locally).
 
 ## Tests
 

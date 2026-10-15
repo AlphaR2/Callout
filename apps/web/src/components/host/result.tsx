@@ -20,7 +20,7 @@ export function ResultBar({ children }: { children: ReactNode }) {
     <header className="sticky top-0 z-[var(--ed-z-chrome)] border-b border-ink-700 bg-ink-950/90 backdrop-blur">
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
-          <Link href="/" aria-label="Start screen">
+          <Link href="/home" aria-label="Dashboard">
             <Mark size={32} />
           </Link>
           <div className="flex min-w-0 flex-col">
@@ -127,7 +127,7 @@ export function Result() {
             <Link href="/new">New contest</Link>
           </Button>
           <Button asChild size="lg">
-            <Link href="/">Start screen</Link>
+            <Link href="/home">Dashboard</Link>
           </Button>
         </div>
       </main>

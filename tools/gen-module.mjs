@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // `pnpm gen:module <name>`: scaffold a server module: apps/server/src/modules/<name>/{README.md,service.ts} and a test
-// stub apps/server/test/<name>.test.ts. Then declare its routes in packages/contract first (AGENTS.md rule 4) and register
+// stub apps/server/test/<name>.test.ts. Then declare its routes in packages/contract first (docs/RULES.md rule 4) and register
 // them from app.ts. Refuses to overwrite anything.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

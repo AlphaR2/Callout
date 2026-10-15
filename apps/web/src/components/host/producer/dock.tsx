@@ -77,7 +77,7 @@ export function Dock({
             <DropdownMenu.Label className="ed-label-mono px-2.5 py-1.5 text-ink-500">TOOLS</DropdownMenu.Label>
             <DropdownMenu.Item asChild>
               <Link
-                href="/"
+                href="/home"
                 className="block rounded-lg px-2.5 py-2 text-[14px] outline-none data-[highlighted]:bg-ink-800"
               >
                 Contests

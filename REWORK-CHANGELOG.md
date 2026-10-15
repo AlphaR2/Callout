@@ -16,8 +16,81 @@ venue protocol (VCP 1.0), the test venue, the `--ed-*` design tokens and the kit
 
 What the founder's process becomes: the patch build, Figma-first, the valuation and R-numbered rules are not carried
 over. Decisions are logged here instead, each with its reason. The rules that matter on screen are kept as rules in
-`AGENTS.md` (the server decides; a player's chart and account are never shown to another person; no made-up facts on
+`docs/RULES.md` (the server decides; a player's chart and account are never shown to another person; no made-up facts on
 screen).
+
+---
+
+## 15 Oct 2026 · The dashboard (/home), redesigned; signed-in pages answer faster
+
+- **`/home` is a working dashboard**, not a second landing page. The title "Your contests" with **New contest** beside
+  it; the show in progress first, as one card with its one button (Back to the console, Open the console, Continue
+  setting up); then **Hosting · n** and **Played · n** as tabs, each room one row you can press anywhere (running rooms
+  first, then the newest). A first-time host sees how a contest goes in three steps and one button instead of empty
+  lists; "Joining someone's show?" (the pass link field) sits only where it helps: there, and on an empty Played tab.
+  One volt button per view.
+- Removed: the oversized "Start a contest" hero, the second avatar, the separate Settings link, the always-open pass
+  link box. **The account chip is now a menu** on every page: name and email, Your contests, Settings, Sign out.
+- **Faster signed-in requests.** A person and their profile (and whether Google signs them in) are one query; a
+  person's rooms and their host tokens are one query, not one read per room; the session is kept in a signed cookie
+  for a minute (Better Auth's cookie cache), and every route that reads the session now sends the cookies Better Auth
+  sets (which also keeps an active person's session renewed). Signing out elsewhere takes effect within that minute.
+  The dashboard asks for the account and the rooms at once. Locally against Neon: `/v1/me` 2.9 s → 0.26 s,
+  `/v1/me/rooms` 4.2 s → 0.5 s.
+
+---
+
+## 15 Oct 2026 · The front door: a landing page, and the producer behind sign-in (users plan, phase 1b)
+
+- **`/` is a landing page** for everyone who is not signed in (`apps/web/src/components/landing`): what EarnDuel is,
+  **Create an account** and **Sign in** (both open `/signin`, one flow), how it works in three steps, the show, who it
+  is for, and "Got a pass or a watch link?" for guests. It says only what the product does today: no made-up numbers,
+  quotes or logos; the hero's broadcast picture carries no names or prices. Its own title, description and share image
+  (`app/opengraph-image.tsx`); `robots.txt` lets search engines see only `/`, `/terms` and `/privacy`.
+- **The producer is behind sign-in.** The start screen became `/home`, the dashboard, joined with the account's rooms
+  (`/me` now opens `/home`). `src/proxy.ts` (Next.js 16's middleware) looks at whether the session cookie is there
+  before a page draws: signed in, `/` goes to `/home`; signed out, `/home`, `/new`, `/me…`, `/host/…` and `/welcome` go
+  to `/signin` and come back after. The server still decides every call; a cookie it no longer knows is cleared and
+  the person sent to sign in.
+- **A console opens only for the room's signed-in host.** `/host/…` checks the account's rooms; on a device with no
+  host token it takes the one the account gives, and a room this browser made before signing in is claimed first.
+- Guests' pages (`/pass`, `/w`, `/link`), the recorder's `/stage` and `/admin` are unchanged.
+- Decided with the owner: solo play is 2 sessions a day; callouts carry a line of trash talk (short, moderated).
+
+Tests: `apps/web/test/front-door.test.ts`.
+
+---
+
+## 15 Oct 2026 · Accounts: sign in with an email code or Google; any signed-in person hosts (users plan, phase 1)
+
+The users plan was approved by the owner on 15 Oct. Phase 1 is identity: a person exists beyond one room.
+
+- **Sign-in and sign-up are one screen** (`/signin`): an email field (a 6-digit code is emailed, with a button that
+  signs in on the device that opens it) and **Continue with Google** below it. The same address by either way is one
+  account. Better Auth runs inside the server (`apps/server/src/modules/users`), with its tables in our database
+  (`users`, `sessions`, `accounts`, `verifications`; migration `0004_users`). Why Better Auth: the users live in our
+  Postgres next to the rooms and results, the server stays the one place that decides, and there is no per-user bill.
+- **The session is an httpOnly cookie**, SameSite=Lax, Secure in production, shared on `earnduel.com` so `www.` and
+  `api.` both have it. The server moves to `api.earnduel.com` for this (a cookie from `up.railway.app` is third-party and
+  Safari drops it); see `docs/DEPLOY.md`, "Sign-in". Room capability tokens (consoles, seats, the live socket) are
+  unchanged.
+- **The host code is retired.** Any signed-in person who has chosen a handle (and said 18+ and accepted the terms) can
+  create a room; it is theirs (`room.host` is their id) and opens from `/me` on any device. `HOST_ACCESS_CODE` is no
+  longer read. Locally, `ED_ANON_HOSTS=1` lets an anonymous browser host (the simulation); production refuses it.
+- **The rooms a browser made before** move to the account at sign-in (each proven by its host token; not while a show
+  is on).
+- **Guests still need no account.** At the end of a show the pass offers **Keep this result**: signed in, one press
+  links the pass and its seat to the person (`pass.person`, `seat.person`); a guest already signed in is linked when
+  they take the seat. One account, one place in a room; a pass is kept by one account.
+- **Profiles:** a handle (unique, reserved words refused), name, bio, social user names (never links), public or
+  private, which emails come. **Settings:** change email (by a code to the new address), connect Google, sign out,
+  sign out everywhere, download my data, delete my account (results stay in their rooms, tied to no one).
+- **Limits:** codes per address per hour (`ED_SIGNIN_PER_HOUR`) and 5 per email address per hour; each code 10 minutes
+  and 5 tries, stored hashed; sign-in only from the web app's origin.
+- `/terms` and `/privacy` are plain summaries of what the product does today, marked as awaiting legal review.
+- Not in this phase: public profile pages (`/u/<handle>`), avatars upload, scoring, callouts (phases 2–4).
+
+Tests: `apps/server/test/users.test.ts` (16).
 
 ---
 
@@ -51,7 +124,7 @@ Checked with `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test` 
   desk's standings; the rules say how it ranks. A slower board read can no longer replace the settled one.
   This supersedes 8 Oct's "a seat's equity is not on the public standings": its P&L is now, by the owner's decision.
   **Paper is unchanged** (realised profit ranks, open shown, never ranked); the test venue follows the venue rule.
-  AGENTS.md has no ranking rule, so it is unchanged. Contract: `standingRow.pct`, `standingsState.score`, `score` on the
+  docs/RULES.md has no ranking rule, so it is unchanged. Contract: `standingRow.pct`, `standingsState.score`, `score` on the
   `standings` and `card` cues; `boardRow.live`, `pnl`, `pnlPct`; `board.scoring` (all optional).
 - **One signing key per purpose.** `ED_LAUNCH_KEY` (`launch-…`) signs launch tokens, `ED_ASSERT_KEY` (`assert-…`) the OAuth
   client assertion, `ED_CONTROL_KEY` (`control-…`) our RFC 9421 control calls; each path uses only its key and sends its
@@ -92,7 +165,7 @@ Checked with `pnpm typecheck`, `pnpm lint` and `pnpm test` (server, stage, web, 
 - **What the broadcast now shows of a venue room.** Fills fold into each seat's exposure between the venue's snapshots
   (side from NectarFi's buy/sell and effect: an open buy is LONG, a closing sell closes a LONG; size-weighted entry; every
   position on a market re-marked at its latest fill) and into a room tape (30 lines). The programme's `floor` cue (host
-  and stage only, AGENTS.md rule 2) now airs for a venue: long or short per market with entry → mark and open P&L, the
+  and stage only, docs/RULES.md rule 2) now airs for a venue: long or short per market with entry → mark and open P&L, the
   tape (OPENED LONG, STOPPED SHORT, LIQUIDATED LONG lit, TAKE PROFIT), and the danger board from each seat's drawdown.
   The director hears the venue's moments: a stop, take profit or liquidation (`stopped`, a liquidation goes straight to
   air), a big win (`bank`), a big loss and a flip from long to short (trade lower thirds), the drawdown (`out`), and the
@@ -734,7 +807,7 @@ is read from `main` and ported, not copied in. `main` was tagged `v7-final` firs
 ## 8 Oct 2026: the founder's on-air displays (rule 2 amended: programme only)
 
 Decision: a trader's own chart, trades and risk may go on the broadcast programme and the host's console, as in V7
-(`ed-stagegrid.js` Split · screen, R270). Another trader still never sees them. AGENTS.md rule 2 now says exactly that.
+(`ed-stagegrid.js` Split · screen, R270). Another trader still never sees them. docs/RULES.md rule 2 now says exactly that.
 
 - **Contract** (`packages/contract/src/live.ts`): layouts `screen`, `solo`, `desk`; a `terminal` cue (chart candles, open
   trades with entry / liquidation / stop / take, last fills, realised, open, in trades, available, drawdown against the
@@ -1211,6 +1284,7 @@ Checked by the assistant with lint, typecheck and the test suites (see the end o
 - Not done: more symbols in Paper (waits on the feed choice), Pyth (needs a key), browser smoke tests (CI is parked).
 
 ## Env files tidied
+
 - `apps/server/.env.example` rewritten from `src/core/env.ts`: four groups (local run, production-required, features, tuning), every variable the
   server reads and none it does not. Dropped the unused `VENUE_NECTARFI_SECRET` and a duplicated NectarFi block; added what was missing
   (`DATABASE_URL`, `ROOM_SIGNING_SECRET`, `HOST_ACCESS_CODE`, `CF_STREAM_*`, `ED_PAPER_FEED`, rate limits, `PORT`, `HOST`, `SENTRY_RELEASE`).

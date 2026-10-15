@@ -271,7 +271,7 @@ export type Fill = z.infer<typeof fill>;
  * (names, numbers, rounds) from the room and the standings: the stage never works them out or makes them up.
  * Cues are built from the room, the standings and the clock. One kind, `terminal`, also carries a trader's own chart,
  * trades and risk: it is the founder's on-air window, allowed on the programme and the host console only (rule 2 in
- * AGENTS.md), and the `cues` channel never reaches a seat.
+ * docs/RULES.md), and the `cues` channel never reaches a seat.
  *
  * Layers: `program` (whose camera is on air), `graphic` (a full or half-screen card: title, standings, result,
  * champion), `alert` (a short banner over the program: a new leader, a seat out, a photo finish), `l3` (a lower third),
@@ -462,7 +462,7 @@ export const cue = z.discriminatedUnion('kind', [
       kind: z.enum(['trader', 'trade', 'stat', 'market', 'proof', 'caller', 'next']).optional(),
     }),
   ),
-  /** The trading floor as the programme draws it (rule 2 in AGENTS.md: programme and host only, `cues` channel):
+  /** The trading floor as the programme draws it (rule 2 in docs/RULES.md: programme and host only, `cues` channel):
    *  battle · every open trade's entry on one price chart · longshort · who is long and who is short, and how much ·
    *  danger · each trader's drawdown against the loss limit · tape · the latest fills across the room. The cue's seat is
    *  the camera beside it. */
@@ -533,7 +533,7 @@ export const cue = z.discriminatedUnion('kind', [
   ),
   /** The founder's "window": a trader's own terminal on the programme beside their camera (V7 Split · screen, R270).
    *  It carries that seat's chart, trades, fills and risk, so it goes only on the `cues` channel (host and stage), never
-   *  to another seat; AGENTS.md rule 2 allows it on the programme and the host's console and nowhere else. */
+   *  to another seat; docs/RULES.md rule 2 allows it on the programme and the host's console and nowhere else. */
   cueOf(
     'terminal',
     'graphic',

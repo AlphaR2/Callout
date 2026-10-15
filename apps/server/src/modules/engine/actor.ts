@@ -406,7 +406,7 @@ export class RoomActor {
     };
   }
   /** a seat's terminal for the programme's window: the chart of the market it trades, its open trades, last fills and
-   *  risk. Goes out only as a `terminal` cue, on the host and stage channel (AGENTS.md rule 2). */
+   *  risk. Goes out only as a `terminal` cue, on the host and stage channel (docs/RULES.md rule 2). */
   private terminalOf(seat: string, now = this.d.clock()): TerminalOut | null {
     const a = this.engine?.accountView(seat, now);
     if (!a || a.trading.state === 'waiting') return null;
@@ -431,7 +431,7 @@ export class RoomActor {
     };
   }
   /** the trading floor for the programme's data cards: every open trade of the heat on the first market, the latest fills
-   *  and each trader's risk. Goes out only as a `floor` cue (host and stage channel, AGENTS.md rule 2). */
+   *  and each trader's risk. Goes out only as a `floor` cue (host and stage channel, docs/RULES.md rule 2). */
   private floorOf(now = this.d.clock()): FloorOut | null {
     if (!this.engine && this.room.play === 'canvas') return this.venueFloor();
     const E = this.engine;

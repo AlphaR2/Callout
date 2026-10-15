@@ -18,7 +18,7 @@ const PRELOAD = ['/fonts/Geist-Regular.ttf', '/fonts/Unbounded-Bold.ttf'];
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className="h-full">
+    <html lang="en" className="h-full" data-scroll-behavior="smooth">
       <head>
         {PRELOAD.map((href) => (
           <link key={href} rel="preload" href={href} as="font" type="font/ttf" crossOrigin="anonymous" />

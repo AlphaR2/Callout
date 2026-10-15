@@ -57,18 +57,22 @@ local passing build does not test provider credentials.
    Check Path `/v1/health`. One instance, no autoscaling. Auto-Deploy **Off**.
 5. Variables:
 
-| Variable              | Value                                                                          |
-| --------------------- | ------------------------------------------------------------------------------ |
-| `NODE_ENV`            | `production`                                                                   |
-| `DATABASE_URL`        | the Neon direct URL from step 1                                                |
-| `ROOM_SIGNING_SECRET` | Stable secret, at least 32 characters; generate with `openssl rand -base64 48` |
-| `HOST_ACCESS_CODE`    | Host creation code, at least 6 characters                                      |
-| `APP_ORIGIN`          | The web app's HTTPS origin exactly, no trailing slash (CORS allows only this)  |
-| `ED_MAIL_OUTBOX`      | `0` for real email delivery                                                    |
-| `ED_PAPER_FEED`       | `phoenix` for live prices; `rehearsal` only for labelled rehearsals            |
-| `ED_LAUNCH_KEY`       | Ed25519 private JWK, kid `launch-…`: signs launch tokens (section 6)           |
-| `ED_ASSERT_KEY`       | Ed25519 private JWK, kid `assert-…`: signs the OAuth client assertion          |
-| `ED_CONTROL_KEY`      | Ed25519 private JWK, kid `control-…`: signs control calls to a venue           |
+| Variable               | Value                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`             | `production`                                                                                      |
+| `DATABASE_URL`         | the Neon direct URL from step 1                                                                   |
+| `ROOM_SIGNING_SECRET`  | Stable secret, at least 32 characters; generate with `openssl rand -base64 48`                    |
+| `BETTER_AUTH_SECRET`   | Signs sessions and sign-in codes; 32+ characters (`openssl rand -base64 32`), not the local value |
+| `ED_AUTH_URL`          | This server's public address for sign-in: `https://api.earnduel.com` (section "Sign-in")          |
+| `ED_COOKIE_DOMAIN`     | `earnduel.com`: the session cookie is shared by `www.` and `api.`                                 |
+| `GOOGLE_CLIENT_ID`     | Google sign-in (both or neither; unset: email codes only)                                         |
+| `GOOGLE_CLIENT_SECRET` | Google sign-in                                                                                    |
+| `APP_ORIGIN`           | The web app's HTTPS origin exactly, no trailing slash (CORS allows only this)                     |
+| `ED_MAIL_OUTBOX`       | `0` for real email delivery                                                                       |
+| `ED_PAPER_FEED`        | `phoenix` for live prices; `rehearsal` only for labelled rehearsals                               |
+| `ED_LAUNCH_KEY`        | Ed25519 private JWK, kid `launch-…`: signs launch tokens (section 6)                              |
+| `ED_ASSERT_KEY`        | Ed25519 private JWK, kid `assert-…`: signs the OAuth client assertion                             |
+| `ED_CONTROL_KEY`       | Ed25519 private JWK, kid `control-…`: signs control calls to a venue                              |
 
 Render supplies `PORT`; the app binds `0.0.0.0`. Drizzle migrations run at startup from `apps/server/drizzle/`.
 pg-boss creates queues in the same database. No disk is needed. Back up the database before future schema changes.
@@ -79,6 +83,26 @@ independent price check and `SENTRY_DSN` for server errors. All variables are li
 
 The server's address, `https://<name>.onrender.com` or a custom domain, is the web app's `NEXT_PUBLIC_API_URL` and
 the LiveKit webhook's origin. Check it: `curl https://<server>/v1/health`.
+
+### Sign-in: the server on `api.earnduel.com`
+
+People sign in with an emailed code or Google (`apps/server/src/modules/users`). The session is an httpOnly cookie, so
+the web app and the server must be one site: the web app on `www.earnduel.com`, the server on `api.earnduel.com`, and
+`ED_COOKIE_DOMAIN=earnduel.com`. (A cookie from `*.up.railway.app` or `*.onrender.com` is a third-party cookie on `www.earnduel.com`, and
+Safari drops it.)
+
+1. The server's host: on Railway, the service, **Settings → Networking → Custom Domain** (on Render, **Settings → Custom
+   Domains**): add `api.earnduel.com`. At the DNS host, add the record it shows. Wait for the certificate.
+2. The server's variables (Railway: the service's **Variables**): `ED_AUTH_URL=https://api.earnduel.com`, `ED_COOKIE_DOMAIN=earnduel.com`,
+   `APP_ORIGIN=https://www.earnduel.com`, `BETTER_AUTH_SECRET`, and the two Google keys. Remove `HOST_ACCESS_CODE`
+   (no longer read). Keep `ED_PUBLIC_API_URL` as the address NectarFi signs its events for.
+3. Vercel: `NEXT_PUBLIC_API_URL=https://api.earnduel.com`, then redeploy (the address is built into the client).
+   `earnduel.com` redirects to `www.earnduel.com`.
+4. Google Cloud Console, the OAuth client: Authorised JavaScript origins `https://www.earnduel.com` and
+   `http://localhost:3000`; Authorised redirect URIs `https://api.earnduel.com/v1/auth/callback/google` and
+   `http://localhost:4000/v1/auth/callback/google`. Publish the consent screen.
+5. Check: `curl https://api.earnduel.com/v1/health` says `"signIn":{"email":true,"google":true}`; sign in on
+   `www.earnduel.com` in Safari and open `/me`.
 
 ## 3. Vercel web app
 
