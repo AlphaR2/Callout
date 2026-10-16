@@ -325,11 +325,13 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
   ) {
     const gone = new Set(room.passes.filter((p) => p.left || p.status === 'revoked').map((p) => p.seat));
     const inHeat = new Set(heat.seats);
-    /* the standings first, then anyone in the heat the engine did not rank */
+    /* the standings first, then anyone in the heat the engine did not rank. The place is the result (highest net),
+       whatever the 75% mark says; a seat put out stays last and does not go through. */
     const ranked = rows.filter((x) => inHeat.has(x.seat));
     for (const code of heat.seats) if (!ranked.some((x) => x.seat === code)) ranked.push({ seat: code, net: 0 });
+    ranked.sort((a, b) => Number(!!a.locked) - Number(!!b.locked) || b.net - a.net);
     const through = ranked
-      .filter((x) => !gone.has(x.seat) && !x.locked && !x.dq)
+      .filter((x) => !gone.has(x.seat) && !x.locked)
       .slice(0, r.keep ?? 1)
       .map((x) => x.seat);
     r.state = 'done';

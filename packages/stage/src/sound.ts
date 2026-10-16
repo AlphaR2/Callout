@@ -1,6 +1,7 @@
 // The sound of the show: V7's palette (ed-sound7.js, Overlay Sequencing §15, R253–R258), ported whole. One manifest of
-// cues (S0 to S14) and three beds (B1 to B3), synthesised in Web Audio exactly as V7 did (they stand in for the designer's
-// kit: the cue names, timing, pitch and weight are the spec). Nothing outside the manifest plays.
+// cues (S0 to S14, and the crowd's cheer and boo for the champion, S15 and S16) and three beds (B1 to B3), synthesised in
+// Web Audio exactly as V7 did (they stand in for the designer's kit: the cue names, timing, pitch and weight are the
+// spec). Nothing outside the manifest plays.
 //
 //   · The sting budget (R257): one sting at a time, 2 s apart, at most 6 a minute inside a round; the P0 cues (the bell,
 //     the countdown, the closing bell, the reveal ticks, the champion) always play.
@@ -11,6 +12,7 @@
 // Browser only. The /stage page plays it (Egress records the page's audio with the picture); a trader's desk and the host's
 // console play the countdown ticks and the closing bell for the people in the room.
 import type { Cue } from '@earnduel/contract';
+import { CHAMP_REST_MS } from './confetti';
 
 export type SoundId =
   | 'S0'
@@ -32,7 +34,9 @@ export type SoundId =
   | 'S11o'
   | 'S12'
   | 'S13'
-  | 'S14';
+  | 'S14'
+  | 'S15'
+  | 'S16';
 export type BedId = 'B1' | 'B2' | 'B3';
 
 /** the manifest (R254): nothing outside it plays on air */
@@ -57,6 +61,8 @@ export const MANIFEST: Record<SoundId | BedId, string> = {
   S12: 'Champion',
   S13: 'Hold tone',
   S14: 'Caller line',
+  S15: 'Crowd cheer',
+  S16: 'Crowd boo',
   B1: 'Pre-show bed',
   B2: 'Break bed',
   B3: 'Tension layer',
@@ -70,6 +76,8 @@ const P0: Partial<Record<SoundId, true>> = {
   S2go: true,
   S3: true,
   S12: true,
+  S15: true,
+  S16: true,
   S11t: true,
   S11o: true,
 };
@@ -344,6 +352,115 @@ export function createSound(opts: { master?: number; beds?: number } = {}): Show
       o.start(t);
       o.stop(t + dur + 0.1);
     });
+  /* ---- the crowd: a room of voices made from noise (no recordings, like every other cue) ---- */
+  let crowdNoise: AudioBuffer | null = null;
+  const noiseSource = () => {
+    if (!crowdNoise) {
+      const len = A.sampleRate * 2;
+      crowdNoise = A.createBuffer(1, len, A.sampleRate);
+      const d = crowdNoise.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const s = A.createBufferSource();
+    s.buffer = crowdNoise;
+    s.loop = true;
+    s.loopStart = Math.random();
+    return s;
+  };
+  /** a swell of crowd noise in one band: rises, moves about, and dies away */
+  const roar = (t: number, dur: number, f: number, peak: number, q = 1.1) => {
+    const s = noiseSource(),
+      fl = A.createBiquadFilter(),
+      g = A.createGain();
+    fl.type = 'bandpass';
+    fl.frequency.value = f;
+    fl.Q.value = q;
+    const steps = 24,
+      curve = new Float32Array(steps);
+    for (let i = 0; i < steps; i++) {
+      const x = i / (steps - 1);
+      const shape = Math.min(1, x / 0.12) * (x > 0.7 ? Math.pow((1 - x) / 0.3, 1.6) : 1);
+      curve[i] = Math.max(0.0001, peak * shape * (0.72 + Math.random() * 0.28));
+    }
+    /* a curve may not overlap any other automation on the same gain, so the start level is the plain value */
+    g.gain.value = 0.0001;
+    g.gain.setValueCurveAtTime(curve, t, dur);
+    s.connect(fl);
+    fl.connect(g);
+    out(g, true);
+    s.start(t, Math.random());
+    s.stop(t + dur + 0.05);
+  };
+  /** one voice in the crowd: a vowel sung on a glide (up for a "woo", down for a "boo") */
+  const voice = (t: number, dur: number, f0: number, f1: number, formant: number, peak: number) => {
+    const o = A.createOscillator(),
+      vib = A.createOscillator(),
+      vg = A.createGain(),
+      fl = A.createBiquadFilter(),
+      g = A.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    vib.frequency.value = 4.5 + Math.random() * 2;
+    vg.gain.value = f0 * 0.025;
+    vib.connect(vg);
+    vg.connect(o.frequency);
+    fl.type = 'bandpass';
+    fl.frequency.value = formant;
+    fl.Q.value = 3;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + Math.min(0.25, dur * 0.3));
+    g.gain.setValueAtTime(peak, t + dur * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(fl);
+    fl.connect(g);
+    out(g, true);
+    o.start(t);
+    vib.start(t);
+    o.stop(t + dur + 0.05);
+    vib.stop(t + dur + 0.05);
+  };
+  /** one pair of hands */
+  const clap = (t: number, peak: number) => {
+    const s = noiseSource(),
+      fl = A.createBiquadFilter(),
+      g = A.createGain();
+    fl.type = 'bandpass';
+    fl.frequency.value = 1100 + Math.random() * 900;
+    fl.Q.value = 0.8;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    s.connect(fl);
+    fl.connect(g);
+    out(g, false);
+    s.start(t, Math.random());
+    s.stop(t + 0.08);
+  };
+  const cheer = (t: number) => {
+    const dur = 5;
+    [420, 780, 1300, 2100, 3200].forEach((f, i) => roar(t, dur, f, [0.26, 0.32, 0.27, 0.17, 0.09][i]!));
+    for (let i = 0; i < 14; i++) {
+      const at = t + 0.15 + Math.random() * 3.6,
+        base = 260 + Math.random() * 260;
+      voice(at, 0.6 + Math.random() * 0.6, base, base * (1.5 + Math.random() * 0.5), 900 + Math.random() * 700, 0.05);
+    }
+    for (let i = 0; i < 110; i++) {
+      const x = Math.random();
+      clap(t + 0.2 + x * 4.3, 0.18 * (x < 0.8 ? 1 : (1 - x) / 0.2) * (0.5 + Math.random() * 0.5));
+    }
+  };
+  const boo = (t: number) => {
+    const dur = 2.8;
+    roar(t, dur, 320, 0.17, 1.4);
+    roar(t, dur, 600, 0.08, 1.4);
+    for (let i = 0; i < 10; i++) {
+      const at = t + Math.random() * 0.35,
+        base = 105 + Math.random() * 75;
+      voice(at, dur - 0.3 - Math.random() * 0.4, base, base * 0.82, 380 + Math.random() * 120, 0.1);
+    }
+  };
+
   const logo = (t: number, k = 1) => {
     [N.A4, N.D5, N.E5, N.A5].forEach((f, i) => {
       bell(f, t + i * 0.16, 0.16 * k, 0.9);
@@ -441,6 +558,8 @@ export function createSound(opts: { master?: number; beds?: number } = {}): Show
       osc('square', 1200, t, 0.002, 0.06, 0.06, false, bp);
       osc('square', 1600, t + 0.08, 0.002, 0.06, 0.07, false, bp);
     },
+    S15: (t) => cheer(t),
+    S16: (t) => boo(t),
   };
 
   /* ---- the beds: B1 pre-show and walk-in · B2 break · B3 the tension layer ---- */
@@ -599,8 +718,9 @@ export interface SoundHit {
   step?: number;
 }
 
-/** the sound a cue calls for (V7: sounds are cued by what happens, never by numbers) */
-export function soundsForCue(c: Cue): SoundHit[] {
+/** the sound a cue calls for (V7: sounds are cued by what happens, never by numbers). `field`: how many traders played
+ *  the final, so a solo show's champion is cheered and nobody is booed. */
+export function soundsForCue(c: Cue, field = 1): SoundHit[] {
   switch (c.kind) {
     case 'title':
       return [{ id: 'S0' }];
@@ -614,7 +734,8 @@ export function soundsForCue(c: Cue): SoundHit[] {
         .slice(0, 8)
         .map((r, i) => ({ id: r.through ? 'S11t' : 'S11o', delay: 700 + i * 520 }) as SoundHit);
     case 'champion':
-      return [{ id: 'S12' }];
+      /* the fanfare, the crowd on its feet for five seconds, and a boo as the rest of the field comes on the card */
+      return [{ id: 'S12' }, { id: 'S15' }, ...(field > 1 ? [{ id: 'S16', delay: CHAMP_REST_MS } as SoundHit] : [])];
     case 'lead':
       return [{ id: 'S4', inRound: true }];
     case 'bank':

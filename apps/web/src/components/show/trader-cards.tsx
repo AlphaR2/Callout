@@ -101,24 +101,26 @@ export function TraderCards({
               </span>
               <span className="ed-label-mono text-ink-500">realised profit</span>
             </div>
-            <ol className="divide-y divide-ink-700 border-t border-ink-700">
-              {c.rounds.map((r) => (
-                <li key={r.heat} className="flex items-center gap-3 py-1.5 text-[13px]">
-                  <span className="min-w-0 flex-1 truncate text-ink-300">{r.heat}</span>
-                  <span className="font-mono text-ink-500">
-                    #{r.rank}/{r.of}
-                  </span>
-                  <span
-                    className={cn(
-                      'w-20 text-right font-mono tabular-nums',
-                      r.net > 0 ? 'text-long' : r.net < 0 ? 'text-short' : 'text-ink-300',
-                    )}
-                  >
-                    {signedMoney(r.net)}
-                  </span>
-                </li>
-              ))}
-            </ol>
+            {c.rounds.length > 1 && (
+              <ol className="divide-y divide-ink-700 border-t border-ink-700">
+                {c.rounds.map((r) => (
+                  <li key={r.heat} className="flex items-center gap-3 py-1.5 text-[13px]">
+                    <span className="min-w-0 flex-1 truncate text-ink-300">{r.heat}</span>
+                    <span className="font-mono text-ink-500">
+                      #{r.rank}/{r.of}
+                    </span>
+                    <span
+                      className={cn(
+                        'w-20 text-right font-mono tabular-nums',
+                        r.net > 0 ? 'text-long' : r.net < 0 ? 'text-short' : 'text-ink-300',
+                      )}
+                    >
+                      {signedMoney(r.net)}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
           </li>
         );
       })}

@@ -326,13 +326,15 @@ export function PassesStep() {
         title={open?.name ?? ''}
         footer={
           open && open.status !== 'revoked' && !started ? (
-            <Button variant="danger" onClick={() => setRevoking(open)}>
-              Cancel this pass
-            </Button>
+            <div className="flex justify-end">
+              <Button variant="danger" onClick={() => setRevoking(open)}>
+                Cancel this pass
+              </Button>
+            </div>
           ) : undefined
         }
       >
-        {open && <PassDetail pass={open} room={room} />}
+        {open && <PassDetail pass={open} />}
       </Sheet>
 
       <InviteMany open={many} onOpenChange={setMany} places={left} invite={invite} done={refresh} />

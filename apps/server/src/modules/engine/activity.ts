@@ -1,6 +1,6 @@
 // The activity rule: in a round a trader should have a trade open for at least 75% of the time. It never locks anyone
-// or touches their trading; it is counted while the round runs and applied once, to the final board: a seat under 75%
-// is disqualified (ranked below every seat that met the rule, and does not go through; its P&L is still shown).
+// or touches their trading. It is counted while the round runs and attached to the final board: a seat under 75% is
+// marked (`dq`, with its `openPct`). The mark does not change the place. The place is the result, best first.
 //
 // Time counts only while the round's clock runs (a host pause and a break are not counted) and not in the first
 // two minutes of the round (a trader needs time to choose). A round shorter than that has no eligible time: every seat
@@ -73,19 +73,18 @@ export class Activity {
   }
 }
 
-/** The final order: the seats that met the rule first (in the order given), then the disqualified, then the seats put out
- *  (a lock or a departure); each row carries its `openPct` and `dq`. */
-export function applyActivity<T extends { seat: string; locked?: boolean }>(
+/** The final order: best result first (`net`), then a tie stays as it was given. A seat put out (a lock or a departure)
+ *  is last. A seat under 75% keeps its place and is marked (`openPct`, `dq`); the mark never puts a loss above a profit. */
+export function applyActivity<T extends { seat: string; locked?: boolean; net?: number }>(
   rows: T[],
   activity: Activity,
 ): Array<T & { openPct?: number; dq?: boolean }> {
-  const key = (r: { locked?: boolean; dq?: boolean }) => (r.locked ? 2 : r.dq ? 1 : 0);
   return rows
     .map((r) => {
       const a = activity.of(r.seat);
       return { ...r, ...(a.openPct != null ? { openPct: a.openPct } : {}), ...(a.dq ? { dq: true } : {}) };
     })
     .map((r, i) => ({ r, i }))
-    .sort((x, y) => key(x.r) - key(y.r) || x.i - y.i)
+    .sort((x, y) => Number(!!x.r.locked) - Number(!!y.r.locked) || (y.r.net ?? 0) - (x.r.net ?? 0) || x.i - y.i)
     .map(({ r }) => r);
 }

@@ -1,7 +1,7 @@
 'use client';
 // The end of the show, for the host: what happened (the champion and every round), and the video. The server's recording
 // (LiveKit Egress, the program as it aired) is ready about a minute after the show ends and downloads from here; the
-// host's own copy (the take, recorded in this browser from the doors) saves from here too. The host leaves with Finish.
+// host's own copy (the take, only when they press Record) saves from here too. The host leaves with Finish.
 import { Download } from 'lucide-react';
 import type { Room } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,8 @@ const clockOf = (ms: number) => {
   const m = Math.round(ms / 60_000);
   return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.max(1, m)} min`;
 };
+
+const tone = (n: number) => (n > 0 ? 'text-long' : n < 0 ? 'text-short' : 'text-ink-300');
 
 export function WrapUp({
   open,
@@ -36,18 +38,22 @@ export function WrapUp({
   const r = recap.data;
   const file = (recs.data ?? []).find((x) => x.url && x.endedAt != null) ?? null;
   const b = bc.data;
+  /* R2 is the server's store. Without it the copy on this computer is the recording. */
+  const onThisComputer = b?.state === 'failed' && /storage \(R2\)/i.test(b.error ?? '');
   /* what the server's recording is doing, in words */
   const serverVideo = file
     ? null
-    : !b || b.state === 'off'
-      ? (recs.data?.length ?? 0) > 0
-        ? 'Preparing the file…'
-        : b?.outputs.mp4 === false
-          ? 'This show was not recorded on the server.'
-          : 'No server recording was made for this show.'
-      : b.state === 'failed'
-        ? 'The broadcast failed, so there is no server recording.'
-        : 'The program is finishing: the recording is ready about a minute after the show ends.';
+    : onThisComputer
+      ? 'No server copy. Save the video to this computer.'
+      : !b || b.state === 'off'
+        ? (recs.data?.length ?? 0) > 0
+          ? 'Preparing the file…'
+          : b?.outputs.mp4 === false
+            ? 'This show was not recorded on the server.'
+            : 'No server recording was made for this show.'
+        : b.state === 'failed'
+          ? 'The broadcast failed, so there is no server recording.'
+          : 'The program is finishing: the recording is ready about a minute after the show ends.';
   return (
     <Modal
       open={open}
@@ -59,7 +65,11 @@ export function WrapUp({
           : 'Gathering the result…'
       }
       actions={
-        <Button variant="primary" onClick={onDone} disabled={take.recording}>
+        <Button
+          variant={take.ready && !take.saved ? 'secondary' : 'primary'}
+          onClick={onDone}
+          disabled={take.recording}
+        >
           Finish
         </Button>
       }
@@ -70,8 +80,15 @@ export function WrapUp({
             <span className="ed-label-mono text-ink-300">Champion</span>
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-[20px] font-semibold text-paper">{r.champion.name}</span>
-              <span className="font-mono text-[18px] font-bold text-long">{signedMoney(r.champion.net)}</span>
+              <span className={cn('font-mono text-[18px] font-bold', tone(r.champion.net))}>
+                {signedMoney(r.champion.net)}
+              </span>
             </div>
+            <p className="mt-1 text-[13px] text-ink-500">
+              {room.play === 'canvas'
+                ? 'Ranked by P&L, account value minus the start. The highest wins.'
+                : 'Ranked by realised profit on closed trades. The highest wins.'}
+            </p>
           </div>
         ) : (
           r && <p className="text-[14px] text-ink-300">No champion: the show ended before a final.</p>
@@ -85,15 +102,13 @@ export function WrapUp({
                   <span className="w-5 font-mono text-ink-500">{x.rank}</span>
                   <span className={cn('min-w-0 flex-1 truncate', x.through ? 'text-paper' : 'text-ink-300')}>
                     {x.name}
-                  </span>
-                  <span
-                    className={cn(
-                      'font-mono tabular-nums',
-                      x.net > 0 ? 'text-long' : x.net < 0 ? 'text-short' : 'text-ink-300',
+                    {x.openPct != null && (
+                      <span className={cn('ml-2 font-mono text-[11px]', x.dq ? 'text-amber' : 'text-ink-500')}>
+                        open {Math.round(x.openPct)}%
+                      </span>
                     )}
-                  >
-                    {signedMoney(x.net)}
                   </span>
+                  <span className={cn('font-mono tabular-nums', tone(x.net))}>{signedMoney(x.net)}</span>
                 </li>
               ))}
             </ol>
@@ -120,12 +135,12 @@ export function WrapUp({
             )}
           </div>
           <div className="flex items-center justify-between gap-3 text-[14px]">
-            <span className="text-ink-300">A copy recorded on this computer</span>
+            <span className="text-ink-300">On this computer</span>
             {take.recording ? (
-              <span className="text-ink-500">Finishing…</span>
+              <span className="text-ink-500">Finishing the copy…</span>
             ) : take.ready ? (
               <Button size="sm" variant={take.saved ? 'ghost' : 'primary'} onClick={() => take.save(room.name)}>
-                <Download className="size-4" aria-hidden /> {take.saved ? 'Save again' : 'Save my copy'}
+                <Download className="size-4" aria-hidden /> {take.saved ? 'Save again' : 'Save to this device'}
               </Button>
             ) : (
               <span className="text-ink-500">
@@ -134,7 +149,8 @@ export function WrapUp({
             )}
           </div>
           <p className="text-[13px] text-ink-500">
-            Keep this window open until you have saved what you want. Finish takes you to the result.
+            Save to this device downloads the video into your Downloads folder. Keep this window open until it has
+            downloaded. Finish takes you to the result.
           </p>
         </div>
       </div>

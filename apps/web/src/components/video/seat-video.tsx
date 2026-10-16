@@ -7,9 +7,27 @@
 // It also remembers what the guest asked for. LiveKit's own `video`/`audio` props are fixed at "off" (the page never
 // asks the browser for the camera by itself), so after any reconnect the camera and mic came back off even though the
 // guest had turned them on. The guest's last choice is kept here and put back after a reconnect.
-import { LiveKitRoom, useLocalParticipant, useRoomContext } from '@livekit/components-react';
-import { RoomEvent, type RoomOptions, VideoPresets } from 'livekit-client';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+//
+// The table talk: the seat hears the other traders and the host (their microphones only), so the banter is live; the
+// trader opens or mutes their own mic, and may stop hearing the table.
+import {
+  LiveKitRoom,
+  RoomAudioRenderer,
+  useLocalParticipant,
+  useRoomContext,
+  useTracks,
+} from '@livekit/components-react';
+import { RoomEvent, Track, type RoomOptions, VideoPresets } from 'livekit-client';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { useGuest } from '@/lib/guest';
 import { useRealtimeGrant, videoNotSetUp } from '@/lib/realtime';
 import { benignVideoError } from './video-status';
@@ -44,6 +62,9 @@ interface SeatVideo {
   hostIdentity: string;
   /** what the guest last asked for; put back after a reconnect */
   intent: Intent;
+  /** the table talk: whether this trader hears the other traders and the host */
+  hear: boolean;
+  setHear(on: boolean): void;
 }
 const Ctx = createContext<SeatVideo>({
   on: false,
@@ -51,7 +72,35 @@ const Ctx = createContext<SeatVideo>({
   failed: null,
   hostIdentity: '',
   intent: makeIntent(),
+  hear: true,
+  setHear: () => undefined,
 });
+
+/* the table-talk choice, kept in this browser (on unless the trader turned it off), as a tiny store */
+const HEAR_KEY = 'earnduel.table';
+let hearFallback = true;
+const hearListeners = new Set<() => void>();
+const onHearChange = (fn: () => void) => {
+  hearListeners.add(fn);
+  return () => void hearListeners.delete(fn);
+};
+const heardBefore = () => {
+  try {
+    const v = localStorage.getItem(HEAR_KEY);
+    return v == null ? hearFallback : v !== '0';
+  } catch {
+    return hearFallback;
+  }
+};
+const setHear = (v: boolean) => {
+  hearFallback = v;
+  try {
+    localStorage.setItem(HEAR_KEY, v ? '1' : '0');
+  } catch {
+    /* storage may be blocked: the choice lasts until the page closes */
+  }
+  hearListeners.forEach((fn) => fn());
+};
 export const useSeatVideo = () => useContext(Ctx);
 
 /* made once: LiveKit compares these between renders, and a new object each render made it connect again each render.
@@ -72,6 +121,8 @@ const ROOM_OPTIONS: RoomOptions = {
   },
 };
 
+const CONNECT = { autoSubscribe: false };
+
 export function SeatVideoProvider({
   roomId,
   seatToken,
@@ -87,6 +138,7 @@ export function SeatVideoProvider({
   const grant = useRealtimeGrant(roomId, enabled ? seatToken : null);
   const [failed, setFailed] = useState<string | null>(null);
   const [intent] = useState(makeIntent);
+  const hear = useSyncExternalStore(onHearChange, heardBefore, () => true);
   const onError = useCallback((e: Error) => {
     if (!benignVideoError(e)) setFailed(e.message);
   }, []);
@@ -109,16 +161,34 @@ export function SeatVideoProvider({
       video={false}
       audio={false}
       options={ROOM_OPTIONS}
+      /* nothing arrives by itself: TableAudio takes the microphones, and no camera is ever asked for */
+      connectOptions={CONNECT}
       onError={onError}
       onConnected={onConnected}
       className="contents"
     >
-      <Ctx.Provider value={{ on, why, failed, hostIdentity: grant.data?.hostIdentity ?? '', intent }}>
+      <Ctx.Provider value={{ on, why, failed, hostIdentity: grant.data?.hostIdentity ?? '', intent, hear, setHear }}>
         {on && <KeepMedia intent={intent} />}
+        {on && <TableAudio hear={hear} />}
         {children}
       </Ctx.Provider>
     </LiveKitRoom>
   );
+}
+
+/** The table talk: every other trader's and the host's microphone while this trader wants to hear them, played through
+ *  the page. Cameras are never subscribed (the seat's page has no use for another trader's picture). */
+function TableAudio({ hear }: { hear: boolean }) {
+  const room = useRoomContext();
+  const mics = useTracks([Track.Source.Microphone], { onlySubscribed: false });
+  useEffect(() => {
+    for (const p of room.remoteParticipants.values())
+      for (const pub of p.trackPublications.values()) {
+        const want = hear && pub.source === Track.Source.Microphone;
+        if (pub.isSubscribed !== want) pub.setSubscribed(want);
+      }
+  }, [room, hear, mics]);
+  return hear ? <RoomAudioRenderer /> : null;
 }
 
 /** Inside the connection: turns the camera and mic on after a seat check when the browser already allows them (never

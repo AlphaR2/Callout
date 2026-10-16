@@ -147,7 +147,11 @@ test('realtime: a seated pass gets a seat token for this room only; an unseated 
   const sc = claims(t.body.token);
   expect([sc.video.room, sc.sub, sc.name]).toEqual([room.id, 'seat:C-02', 'Ada']);
   expect(sc.video.roomAdmin, 'a seat is not the room’s admin').toBeFalsy();
-  expect(sc.video.canSubscribe, 'a guest receives nobody’s video').toBe(false);
+  expect(sc.video.canSubscribe, 'a seat hears the table (its page takes microphones only)').toBe(true);
+  expect(sc.video.canPublishSources, 'a seat shares its camera and mic, never a screen').toEqual([
+    'camera',
+    'microphone',
+  ]);
   const { payload } = await jwtVerify(t.body.token, new TextEncoder().encode(LK.LIVEKIT_API_SECRET));
   expect(payload.iss, 'signed with the API secret, issued by the API key').toBe('APIkey');
   expect((payload.exp ?? 0) - Date.now() / 1000).toBeLessThanOrEqual(6 * 3600 + 10);

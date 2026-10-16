@@ -11,6 +11,7 @@ export {
   soloStats,
   terminalCard,
 } from './cards';
+export { CHAMP_REST_MS, confetti, CONFETTI_MS } from './confetti';
 export { createStage, type DirectorLogLine, type Stage } from './renderer';
 export {
   bedFor,

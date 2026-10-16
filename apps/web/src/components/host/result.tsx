@@ -60,11 +60,6 @@ export function Result() {
           <h1 className="ed-display-l text-[28px] sm:text-[34px]">
             {ended ? 'The show is over' : 'This room is closed'}
           </h1>
-          {champion && (
-            <p className="text-[17px] text-ink-300">
-              <b className="text-paper">{champion}</b> finished first.
-            </p>
-          )}
           {ended && !scored.length && (
             <p className="text-ink-300">No round was scored: the event ended before any trading.</p>
           )}
@@ -122,7 +117,7 @@ export function Result() {
           </Eyebrow>
           <ActivityFeed items={activity} className="max-h-[360px] overflow-y-auto" />
         </Card>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           <Button asChild variant="primary" size="lg">
             <Link href="/new">New contest</Link>
           </Button>

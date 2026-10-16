@@ -85,13 +85,13 @@ export function rulesOf({ room, venue }: RulesFacts): RulesSection[] {
             `By P&L in dollars: your account's value now less what you started with, so open positions count at their current price. It is shown on the scoreboard and on air, with its per cent of your start.`,
             `At the end of every round ${vName} closes every position at the market; your final score is your realised profit after fees, which is the same figure once you are flat.`,
             'Players on the same score share the place.',
-            'Keep a trade open: a player who had a trade open for less than 75% of the round (after its first two minutes) is disqualified. Nothing stops you trading during the round; it counts at the end and is shown beside your place.',
+            'How long a trade was open is shown on the final board (after the first two minutes of the round). It does not change the place: a higher P&L finishes above a lower one.',
           ]
         : [
-            'By realised profit in dollars: the profit on trades you have closed.',
+            'By realised profit in dollars: the profit on trades you have closed. The highest finishes first.',
             'A trade still open shows as open P&L on the scoreboard but does not count until you close it.',
             'At the end of every round all trades are closed at the market, so the final result is complete. Open trades never rank, and never break a tie: players on the same realised profit share the place.',
-            'Keep a trade open: a player who had a trade open for less than 75% of the round (after its first two minutes) is disqualified. Nothing stops you trading during the round; it counts at the end and is shown beside your place.',
+            'How long a trade was open is shown on the final board (after the first two minutes of the round). It does not change the place: a higher result finishes above a lower one.',
           ],
   });
   if (!floor)

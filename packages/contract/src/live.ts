@@ -125,8 +125,8 @@ export const standingRow = z.object({
   out: z.boolean(),
   locked: z.boolean(),
   onAir: z.boolean(),
-  /** the final board only: the share of the round a trade was open (per cent), and whether that fell under the 75% rule
-   *  (disqualified: ranked below every seat that met it). Never sent during the round. */
+  /** the final board only: the share of the round a trade was open (per cent), and whether that fell under the 75% rule.
+   *  The mark is shown; it does not change the place. Never sent during the round. */
   openPct: z.number().optional(),
   dq: z.boolean().optional(),
   /** a venue seat whose score is held while the venue's books and EarnDuel's count of its fills disagree (still in) */

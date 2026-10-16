@@ -8,6 +8,8 @@ import { money, pct, price } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import './desk.css';
 
+export { foldCandles } from './candles';
+
 /** the server keeps 5-second candles; the chart can show them folded into longer ones */
 export const TIMEFRAMES = [
   { id: '5s', ms: 5_000 },
@@ -16,22 +18,6 @@ export const TIMEFRAMES = [
   { id: '5m', ms: 300_000 },
 ] as const;
 export type TimeframeId = (typeof TIMEFRAMES)[number]['id'];
-
-export function foldCandles(candles: Candle[], ms: number): Candle[] {
-  if (ms <= 5_000) return candles;
-  const out: Candle[] = [];
-  for (const k of candles) {
-    const t = Math.floor(k.t / ms) * ms,
-      last = out[out.length - 1];
-    if (last && last.t === t) {
-      last.h = Math.max(last.h, k.h);
-      last.l = Math.min(last.l, k.l);
-      last.c = k.c;
-      last.v += k.v;
-    } else out.push({ ...k, t });
-  }
-  return out;
-}
 
 const STATUS: Record<MarketState['status'], { text: string; tone: 'live' | 'warn' | 'bad' | '' }> = {
   live: { text: 'LIVE', tone: 'live' },
