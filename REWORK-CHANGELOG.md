@@ -21,6 +21,13 @@ screen).
 
 ---
 
+## 16 Oct 2026 · The table on the trader's camera card
+
+Under the camera and mic switches, a trader now sees the table: everyone else on the call (the other traders and the
+host), whose mic is open, and who is talking (a yellow edge while they speak). "Hearing the table" turns the others'
+voices off and on for this trader only; the choice stays in the browser. The page takes microphones only, never another
+trader's camera. A line says that the broadcast carries the traders playing now, and that headphones stop the echo.
+
 ## 16 Oct 2026 · Traders can hear one another
 
 Only the host could hear the traders. A seat's video pass now lets it receive, so the traders hear each other and the
