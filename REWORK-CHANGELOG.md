@@ -21,6 +21,10 @@ screen).
 
 ---
 
+## 16 Oct 2026 · The page buttons wear the brand's yellow
+
+On the room list, the page button you can press has a yellow border. The one that does nothing keeps the gray border.
+
 ## 16 Oct 2026 · Room list pages four at a time
 
 Your rooms on this device stay in this browser, not the database (the newest 30). The start screen shows four of them at

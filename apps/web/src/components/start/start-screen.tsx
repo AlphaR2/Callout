@@ -113,7 +113,7 @@ export function StartScreen() {
                   <Button
                     variant="secondary"
                     size="sm"
-                    className="min-h-10 focus-visible:ring-2 focus-visible:ring-signal focus-visible:outline-none"
+                    className="min-h-10 border-volt focus-visible:ring-2 focus-visible:ring-signal focus-visible:outline-none enabled:border-volt enabled:hover:border-volt disabled:border-ink-700"
                     disabled={page === 0}
                     onClick={() => setPageIndex(page - 1)}
                   >
@@ -125,7 +125,7 @@ export function StartScreen() {
                   <Button
                     variant="secondary"
                     size="sm"
-                    className="min-h-10 focus-visible:ring-2 focus-visible:ring-signal focus-visible:outline-none"
+                    className="min-h-10 border-volt focus-visible:ring-2 focus-visible:ring-signal focus-visible:outline-none enabled:border-volt enabled:hover:border-volt disabled:border-ink-700"
                     disabled={page >= pageCount - 1}
                     onClick={() => setPageIndex(page + 1)}
                   >
