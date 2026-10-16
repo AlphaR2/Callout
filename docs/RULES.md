@@ -1,8 +1,7 @@
 # EarnDuel: layout, rules and commands
 
 The rules every change follows, and where things live. Code comments cite them by number ("rule 2"). What each server
-part owns is `docs/MAP.md`; what has been done and why is `REWORK-CHANGELOG.md` (log every change there). The V7
-single-file app this rework replaces is tag `v7-final` (read it with `git show v7-final:<path>`).
+part owns is `docs/MAP.md`; what has been done and why is `REWORK-CHANGELOG.md` (log every change there).
 
 ## Layout
 
