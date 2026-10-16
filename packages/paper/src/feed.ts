@@ -11,45 +11,8 @@ export const HYPERLIQUID_WS = 'wss://api.hyperliquid.xyz/ws';
 export const HYPERLIQUID_REST = 'https://api.hyperliquid.xyz/info';
 export const PYTH_HERMES = 'https://hermes.pyth.network';
 
-export interface MarketInfo {
-  sym: string;
-  name: string;
-  /** decimals shown */
-  dec: number;
-  /** a starting price for rehearsal prices only (never shown as a real price) */
-  anchor: number;
-  /** the Solana mint Jupiter prices it by (the independent price check); null: unchecked */
-  mint: string | null;
-  maxLeverage: number;
-}
-/** The markets Paper lists in v1 (crypto perps). */
-export const MARKETS: Record<string, MarketInfo> = {
-  SOL: {
-    sym: 'SOL',
-    name: 'Solana',
-    dec: 2,
-    anchor: 150,
-    mint: 'So11111111111111111111111111111111111111112',
-    maxLeverage: 20,
-  },
-  BTC: {
-    sym: 'BTC',
-    name: 'Bitcoin',
-    dec: 0,
-    anchor: 65000,
-    mint: '3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh',
-    maxLeverage: 20,
-  },
-  ETH: {
-    sym: 'ETH',
-    name: 'Ethereum',
-    dec: 1,
-    anchor: 3000,
-    mint: '7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs',
-    maxLeverage: 20,
-  },
-};
-export const DEFAULT_SYMBOLS = ['SOL', 'BTC', 'ETH'];
+import { MARKETS } from './markets';
+export { DEFAULT_SYMBOLS, MARKETS, type MarketInfo } from './markets';
 
 export interface PhoenixParsed {
   out: FeedMessage[];

@@ -102,7 +102,9 @@ export const marketState = z.object({
   book: z
     .object({ bids: z.array(z.tuple([z.number(), z.number()])), asks: z.array(z.tuple([z.number(), z.number()])) })
     .nullable(),
-  /** the newest 5 s candles: a `hello` carries up to 720 (an hour); a frame carries only the last two, merged by `t` */
+  /** the newest 5 s candles, merged by `t`. The market a trader is watching (`focus`) comes with its hour (720) when they
+   *  pick it, then the last two in each frame. Every other market comes as a short price frame every couple of seconds:
+   *  no candles and no book, so the picker and the positions keep a current price without the whole stream. */
   candles: z.array(candle),
   sessionChangePct: z.number().nullable(),
 });
@@ -648,7 +650,8 @@ export type LiveChannel = LiveFrame['ch'];
 export const LIVE_CHANNELS: Record<LiveChannel, readonly LiveRole[]> = {
   clock: ['host', 'seat', 'viewer', 'stage'],
   room: ['host', 'seat', 'viewer', 'stage'],
-  market: ['host', 'seat', 'viewer', 'stage'],
+  /* only a trader's desk draws prices: the console, the watch page and the broadcast never read them */
+  market: ['seat'],
   standings: ['host', 'seat', 'viewer', 'stage'],
   book: ['host'],
   account: ['seat'],
@@ -812,6 +815,8 @@ export const clientMessage = z.union([
   /** after a reconnect: send every frame after this seq (or a fresh hello if too old) */
   z.object({ t: z.literal('resume'), after: z.number().int() }),
   z.object({ t: z.literal('ping') }),
+  /** a trader's desk says which market it is watching: that market's book and candles come at full speed */
+  z.object({ t: z.literal('focus'), sym: z.string().min(1).max(20) }),
 ]);
 export type ClientMessage = z.infer<typeof clientMessage>;
 

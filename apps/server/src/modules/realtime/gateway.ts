@@ -195,6 +195,7 @@ export async function registerLive(app: FastifyInstance, d: GatewayDeps) {
           const msg = m.data;
           if (msg.t === 'ping') return conn.send({ t: 'pong', now: d.clock() });
           if (msg.t === 'resume') return actor.resume(conn, msg.after);
+          if (msg.t === 'focus') return actor.focus(conn, msg.sym);
           const nowMs = d.clock();
           tokens = Math.min(BURST, tokens + ((nowMs - last) / 1000) * PER_SECOND);
           last = nowMs;

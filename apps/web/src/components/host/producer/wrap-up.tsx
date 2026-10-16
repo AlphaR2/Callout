@@ -1,7 +1,7 @@
 'use client';
 // The end of the show, for the host: what happened (the champion and every round), and the video. The server's recording
 // (LiveKit Egress, the program as it aired) is ready about a minute after the show ends and downloads from here; the
-// host's own copy (the take, only when they press Record) saves from here too. The host leaves with Finish.
+// host's own copy (the take, from Go live; Record stops and restarts it) saves from here too. The host leaves with Finish.
 import { Download } from 'lucide-react';
 import type { Room } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';

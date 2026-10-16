@@ -2,6 +2,7 @@
 // The watch link: anyone may open it. It shows only the room's public facts and, once the server streams the show,
 // the broadcast itself. Never a made-up name, format or time.
 import { Share2 } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { showPlan } from '@earnduel/contract';
 import { Confetti } from '@/components/show/celebration';
@@ -85,12 +86,37 @@ export function WatchPage({ roomId }: { roomId: string }) {
             ? { label: 'Closed', tone: 'neutral' as const }
             : { label: 'Starting soon', tone: 'signal' as const };
 
+  /* the room's sponsor, said the same way before, during and after the show */
+  const sponsor = room.sponsor ? (
+    <p className="text-[13px] text-ink-300">
+      Presented by{' '}
+      {room.sponsor.url ? (
+        <a
+          href={room.sponsor.url}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          className="font-semibold text-paper underline-offset-2 hover:underline"
+        >
+          {room.sponsor.name}
+        </a>
+      ) : (
+        <b className="font-semibold text-paper">{room.sponsor.name}</b>
+      )}
+    </p>
+  ) : null;
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="border-b border-ink-700">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <Mark size={28} />
+            {/* the way out: the front door (a signed-in viewer lands on their dashboard) */}
+            <Link
+              href="/"
+              aria-label="EarnDuel home"
+              className="shrink-0 rounded-lg focus-visible:ring-2 focus-visible:ring-signal"
+            >
+              <Mark size={28} />
+            </Link>
             <span className="flex min-w-0 flex-col">
               <span className="truncate font-semibold">{room.name}</span>
               <span className="ed-label-mono text-ink-500">
@@ -149,10 +175,13 @@ export function WatchPage({ roomId }: { roomId: string }) {
           </div>
         )}
         {room.state === 'ended' || room.state === 'closed' ? (
-          <p className="ed-label-mono text-ink-500">
-            {plan.rounds.length === 1 ? '1 round' : `${plan.rounds.length} rounds`} · {room.drum.roundMin} min
-            {plan.rounds.length > 1 ? ' each' : ''}
-          </p>
+          <div className="flex flex-col gap-1">
+            <p className="ed-label-mono text-ink-500">
+              {plan.rounds.length === 1 ? '1 round' : `${plan.rounds.length} rounds`} · {room.drum.roundMin} min
+              {plan.rounds.length > 1 ? ' each' : ''}
+            </p>
+            {sponsor}
+          </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-[1fr_320px]">
             <Card className="flex flex-col gap-2 p-5" label="About this show">
@@ -167,23 +196,7 @@ export function WatchPage({ roomId }: { roomId: string }) {
                     ? `Doors at ${timeIn(at)} · ${until(at)}.`
                     : 'It starts when the host goes live. Keep this page open.'}
               </p>
-              {room.sponsor && (
-                <p className="text-[13px] text-ink-300">
-                  Presented by{' '}
-                  {room.sponsor.url ? (
-                    <a
-                      href={room.sponsor.url}
-                      target="_blank"
-                      rel="noopener noreferrer nofollow"
-                      className="font-semibold text-paper underline-offset-2 hover:underline"
-                    >
-                      {room.sponsor.name}
-                    </a>
-                  ) : (
-                    <b className="font-semibold text-paper">{room.sponsor.name}</b>
-                  )}
-                </p>
-              )}
+              {sponsor}
               {live.clock?.watching != null && live.clock.watching > 0 && (
                 <p className="font-mono text-[13px] text-ink-300" aria-live="polite">
                   {live.clock.watching} watching now

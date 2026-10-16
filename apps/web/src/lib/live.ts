@@ -2,7 +2,7 @@
 // The live socket (packages/contract/src/live.ts): one per page, per room. The server pushes state on channels; this
 // keeps the latest of each, answers commands with acks, reconnects with backoff and resumes after the last frame.
 // A server that cannot be reached leaves the socket `unavailable`: pages fall back to REST and it keeps trying, slowly.
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { createStore, useStore, type StoreApi } from 'zustand';
 import {
   liveUrl,
@@ -51,6 +51,8 @@ export interface LiveHandle {
   store: StoreApi<LiveState>;
   /** send a command; resolves when the server acknowledges it, rejects with its message when refused */
   send<C extends LiveCommandName>(cmd: C, args: ArgsOf<C>): Promise<void>;
+  /** a desk: the market it is watching (its book and candles come at full speed; the others as a price every 2 s) */
+  focus(sym: string): void;
   close(): void;
 }
 
@@ -95,6 +97,7 @@ export function connectLive(roomId: string, token: string): LiveHandle {
   let everOpened = false;
   let closed = false;
   let retry: ReturnType<typeof setTimeout> | null = null;
+  let focused: string | null = null;
   let ping: ReturnType<typeof setInterval> | null = null;
 
   function open() {
@@ -110,6 +113,8 @@ export function connectLive(roomId: string, token: string): LiveHandle {
       lastAt = Date.now();
       const { seq } = store.getState();
       if (everOpened && seq) ws?.send(JSON.stringify({ t: 'resume', after: seq }));
+      /* the market this desk watches, said again on every new socket (the server forgets it with the old one) */
+      if (focused) ws?.send(JSON.stringify({ t: 'focus', sym: focused }));
       everOpened = true;
       /* commands that were in flight when the line dropped go again, with the same id */
       for (const [, p] of pending) ws?.send(p.wire);
@@ -128,8 +133,10 @@ export function connectLive(roomId: string, token: string): LiveHandle {
       const m = parsed.data;
       const offset = 'now' in m && typeof m.now === 'number' ? m.now - Date.now() : store.getState().offset;
       if (m.t === 'hello') {
+        /* merged with what this page already has, so a reconnect keeps the chart's candles */
+        const had = store.getState().markets;
         const markets: Record<string, MarketState> = {};
-        for (const mk of m.snapshot.markets) markets[mk.sym] = mk;
+        for (const mk of m.snapshot.markets) markets[mk.sym] = mergeCandles(had[mk.sym], mk);
         store.setState({
           status: 'open',
           role: m.role,
@@ -288,6 +295,11 @@ export function connectLive(roomId: string, token: string): LiveHandle {
         if (ws && ws.readyState === WebSocket.OPEN) ws.send(wire);
       });
     },
+    focus(sym) {
+      if (focused === sym) return;
+      focused = sym;
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'focus', sym }));
+    },
     close() {
       closed = true;
       if (retry) clearTimeout(retry);
@@ -349,7 +361,8 @@ export function useLive(roomId: string, token: string | null) {
   const state = useStore(entry?.handle.store ?? fallbackStore);
   const send: LiveHandle['send'] =
     entry?.handle.send ?? (async () => Promise.reject(new Error('Not connected to the show.')));
-  return { live: state, send };
+  const focus = useCallback((sym: string) => entry?.handle.focus(sym), [entry]);
+  return { live: state, send, focus };
 }
 
 /** The server's "now", corrected for this browser's clock. */

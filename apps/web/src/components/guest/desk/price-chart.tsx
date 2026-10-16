@@ -2,7 +2,7 @@
 // The price chart: 5-second candles from the live market (the same chart library as V7's terminal). Colours come from
 // the design tokens, read at runtime, since the canvas cannot read CSS variables itself.
 import { createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from 'lightweight-charts';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { Candle, Trade } from '@earnduel/contract';
 import { chartBars } from './candles';
 import type { TimeframeId } from './market-bar';
@@ -40,6 +40,11 @@ export function PriceChart({
         borderColor: token('--ed-ink-700'),
         timeVisible: true,
         secondsVisible: tf === '5s' || tf === '15s',
+        /* zooming out stops while a candle still reads as a candle (the library's own floor is half a pixel, which
+           thinned the bars to hairlines); a longer timeframe shows more time. The view never scrolls past the first bar. */
+        minBarSpacing: 4,
+        fixLeftEdge: true,
+        rightBarStaysOnScroll: true,
       },
       crosshair: { mode: 0 },
     });
@@ -103,6 +108,85 @@ export function PriceChart({
           Waiting for this market’s prices…
         </span>
       )}
+    </div>
+  );
+}
+
+/* ---------------- the chart's height: the trader drags it up and down ---------------- */
+const CHART_KEY = 'earnduel.chartHeight';
+const CHART_MIN = 240;
+const CHART_MAX = 900;
+const CHART_DEFAULT = 420;
+const clampHeight = (n: number) => Math.round(Math.min(CHART_MAX, Math.max(CHART_MIN, n)));
+
+export interface ChartHeight {
+  height: number;
+  set(n: number): void;
+}
+
+/* the chosen height, kept in this browser (a per-viewer convenience: it comes back empty in a private window), as a
+   tiny store so the server's render and the first client render agree */
+let heightFallback = CHART_DEFAULT;
+const heightListeners = new Set<() => void>();
+const onHeight = (fn: () => void) => {
+  heightListeners.add(fn);
+  return () => void heightListeners.delete(fn);
+};
+const savedHeight = () => {
+  try {
+    const v = Number(localStorage.getItem(CHART_KEY));
+    return v ? clampHeight(v) : heightFallback;
+  } catch {
+    return heightFallback;
+  }
+};
+const saveHeight = (n: number) => {
+  heightFallback = clampHeight(n);
+  try {
+    localStorage.setItem(CHART_KEY, String(heightFallback));
+  } catch {
+    /* storage blocked: the height lasts until the page closes */
+  }
+  heightListeners.forEach((fn) => fn());
+};
+
+/** The chart's height, and a way to change it. */
+export function useChartHeight(): ChartHeight {
+  const height = useSyncExternalStore(onHeight, savedHeight, () => CHART_DEFAULT);
+  return { height, set: saveHeight };
+}
+
+/** The bar under the chart: drag it (mouse or touch) to make the chart taller or shorter; arrow keys move it too. */
+export function ChartHandle({ h }: { h: ChartHeight }) {
+  const drag = useRef<{ y: number; from: number } | null>(null);
+  return (
+    <div
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label="Chart height: drag, or use the arrow keys"
+      aria-valuemin={CHART_MIN}
+      aria-valuemax={CHART_MAX}
+      aria-valuenow={h.height}
+      tabIndex={0}
+      className="group flex h-4 cursor-row-resize touch-none items-center justify-center rounded-b-card border border-t-0 border-ink-700 bg-ink-900 outline-none hover:bg-ink-800 focus-visible:ring-2 focus-visible:ring-signal"
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { y: e.clientY, from: h.height };
+      }}
+      onPointerMove={(e) => {
+        if (drag.current) h.set(drag.current.from + e.clientY - drag.current.y);
+      }}
+      onPointerUp={() => (drag.current = null)}
+      onPointerCancel={() => (drag.current = null)}
+      onDoubleClick={() => h.set(CHART_DEFAULT)}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowDown') h.set(h.height + 40);
+        else if (e.key === 'ArrowUp') h.set(h.height - 40);
+        else return;
+        e.preventDefault();
+      }}
+    >
+      <span aria-hidden className="h-1 w-10 rounded-full bg-ink-500 group-hover:bg-ink-300" />
     </div>
   );
 }

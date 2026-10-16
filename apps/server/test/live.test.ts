@@ -6,6 +6,60 @@ import { connectPglite } from '../src/db/client';
 import { cleanup, connect, server, settle, show } from './live-helpers';
 
 describe('the live socket', () => {
+  test('a desk gets the market it watches whole and every other market as a price; it says which on each socket', async () => {
+    const s = await server();
+    const r = await show(s, ['Ada', 'Ben']);
+    s.price(100);
+    s.price(2000, 'ETH');
+    const [ada, ben] = r.guests as [(typeof r.guests)[0], (typeof r.guests)[0]];
+    const A = await connect(s, r.id, ada.seatToken);
+    const B = await connect(s, r.id, ben.seatToken);
+    type M = { sym: string; book: unknown; candles: unknown[]; mid: number | null };
+    /* the hello: every market with a book (here SOL and ETH), the first one (SOL) whole, the rest without book or candles */
+    const listed = A.hello!.snapshot.markets as M[];
+    expect(listed.map((m) => m.sym)).toEqual(['SOL', 'ETH']);
+    expect(listed[0]).toMatchObject({ sym: 'SOL', book: expect.anything() });
+    expect(listed.slice(1).every((m) => m.book === null && m.candles.length === 0)).toBe(true);
+
+    B.ws.send(JSON.stringify({ t: 'focus', sym: 'ETH' }));
+    await settle();
+    const first = B.frames('market').find((f) => (f.data as M).sym === 'ETH')!.data as M;
+    expect(first).toMatchObject({ sym: 'ETH', book: expect.anything() });
+    for (let i = 0; i < 4; i++) {
+      s.price(100 + i);
+      s.price(2000 + i, 'ETH');
+      await s.tick(250);
+    }
+    s.price(2010, 'ETH');
+    await s.tick(2000);
+    const eth = (c: typeof A) =>
+      c
+        .frames('market')
+        .map((f) => f.data as M)
+        .filter((m) => m.sym === 'ETH');
+    const sol = (c: typeof A) =>
+      c
+        .frames('market')
+        .map((f) => f.data as M)
+        .filter((m) => m.sym === 'SOL');
+    /* Ben watches ETH: its book at full speed; SOL only as a price */
+    expect(eth(B).length).toBeGreaterThan(2);
+    expect(eth(B).every((m) => m.book !== null)).toBe(true);
+    expect(sol(B).every((m) => m.book === null && m.candles.length === 0)).toBe(true);
+    /* Ada watches SOL (the first market, never said): SOL whole, ETH as a price at most every 2 s */
+    expect(sol(A).some((m) => m.book !== null)).toBe(true);
+    expect(eth(A).length).toBeGreaterThan(0);
+    expect(eth(A).length).toBeLessThanOrEqual(2);
+    expect(eth(A).every((m) => m.book === null && m.candles.length === 0 && m.mid != null)).toBe(true);
+    /* a market the room does not list, and a viewer saying it, change nothing */
+    B.ws.send(JSON.stringify({ t: 'focus', sym: 'NOPE' }));
+    const viewer = await connect(s, r.id, (await s.call('POST', `/v1/watch/${r.id}/token`, {})).body.token);
+    viewer.ws.send(JSON.stringify({ t: 'focus', sym: 'ETH' }));
+    await s.tick(300);
+    expect(viewer.frames('market')).toEqual([]);
+    expect(B.closed()).toBeNull();
+  });
+
   test('a token that is not for this room is refused; a viewer token works', async () => {
     const s = await server();
     const r = await show(s, ['Ada'], { ring: false });
@@ -58,7 +112,11 @@ describe('the live socket', () => {
       rows: Array<{ seat: string; open: number; fills: number }>;
     };
     expect(st.rows.find((x) => x.seat === ada.seat)).toMatchObject({ fills: 1 });
-    expect(viewer.frames('market').length).toBeGreaterThan(0);
+    /* prices go to the desks only: the console, the watch page and the broadcast never draw them */
+    expect(A.frames('market').length).toBeGreaterThan(0);
+    expect(viewer.frames('market')).toEqual([]);
+    expect(host.frames('market')).toEqual([]);
+    expect(viewer.hello!.snapshot.markets).toEqual([]);
     /* the host's HUD figures (balance, open positions, notional at risk) are the host's alone: no seat, viewer or stage
        socket receives the book channel, and the standings everyone gets carry no account figures */
     const book = host.frames('book').at(-1)!.data as {
