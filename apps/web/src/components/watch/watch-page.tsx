@@ -4,6 +4,7 @@
 import { Share2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { showPlan } from '@earnduel/contract';
+import { Confetti } from '@/components/show/celebration';
 import { RulesSheet } from '@/components/show/rules-sheet';
 import { StandingsBoard } from '@/components/show/standings-board';
 import { TitleCard } from '@/components/show/title-card';
@@ -131,6 +132,7 @@ export function WatchPage({ roomId }: { roomId: string }) {
           <Player key={hls} src={hls} fallback={stream.data?.fallback ?? null} title={room.name} />
         ) : (
           <div className="relative">
+            <Confetti play={result?.champion && (room.state === 'ended' || room.state === 'closed') ? roomId : null} />
             <TitleCard
               room={room.name}
               round={result?.champion ?? plan.rounds[0]!.name}

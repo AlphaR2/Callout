@@ -15,6 +15,7 @@ import {
   soloStats,
   terminalCard,
 } from './cards';
+import { confetti } from './confetti';
 import { alertWords, onAirNow, type OnAir } from './cues';
 import * as D from './draw';
 import { geometry, lerpRect, W } from './geometry';
@@ -52,6 +53,23 @@ function heatSeats(input: StageInput): string[] {
   const h = input.room.heats.find((x) => x.state === 'live') ?? input.room.heats.find((x) => x.state === 'doors');
   const codes = h?.seats.length ? h.seats : input.seats.map((s) => s.code);
   return codes.filter((c) => input.seats.some((s) => s.code === c));
+}
+
+/** the show's winner: the champion cue when it is on air, else whoever is first on the board */
+function championOf(input: StageInput, g: Cue | null): { seat: string | null; name: string; net: number } | null {
+  if (g?.kind === 'champion') return { seat: g.seat ?? null, name: g.data.name, net: g.data.net };
+  const s = input.seats.find((x) => x.rank === 1);
+  return s ? { seat: s.code, name: s.name, net: s.net } : null;
+}
+
+/** everyone else who played the last heat (the final), best first */
+function restOf(input: StageInput, winner: string | null) {
+  const last = input.room.heats.findLast((h) => h.seats.length > 0);
+  const field = last ? new Set(last.seats) : null;
+  return input.seats
+    .filter((s) => s.rank != null && s.code !== winner && (!field || field.has(s.code)))
+    .sort((x, y) => x.rank! - y.rank!)
+    .map((s) => ({ rank: s.rank!, name: s.name, net: s.net }));
 }
 
 /** what the server's director has on air, as a layout; null when the director has not spoken */
@@ -310,14 +328,8 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
         );
         break;
       case 'champ': {
-        const win =
-          g?.kind === 'champion'
-            ? { name: g.data.name, net: g.data.net }
-            : (() => {
-                const s = input.seats.find((x) => x.rank === 1);
-                return s ? { name: s.name, net: s.net } : null;
-              })();
-        D.champion(ctx, win, a, at, input.now, input.room.state === 'ended');
+        const win = championOf(input, g);
+        D.champion(ctx, win, a, at, input.now, input.room.state === 'ended', win ? restOf(input, win.seat) : []);
         break;
       }
       case 'spot': {
@@ -512,6 +524,8 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
         const w = alertWords(on.alert);
         if (w) D.alert(ctx, { ...w, at: on.alert.at, holdMs: on.alert.holdMs ?? 4_000 }, now);
       }
+      /* the champion comes on: five seconds of confetti over the whole picture */
+      if (cur.layout === 'champ' && layAt !== LONG_AGO && championOf(input, curGraphic)) confetti(ctx, layAt, now);
 
       /* the stinger: a volt sweep across a change of segment */
       const st = since(now, segAt, M.sting);

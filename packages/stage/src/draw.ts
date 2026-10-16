@@ -3,6 +3,7 @@
 // nameplate, tag and state are drawn (V7 R248, R249).
 import { showPlan } from '@earnduel/contract';
 import { geometry, STAGE, W } from './geometry';
+import { CHAMP_REST_MS } from './confetti';
 import { MARK_PATHS } from './mark';
 import { easeEnter, easePunch, easeStandard, since } from './motion';
 import { alpha, C, F, M } from './tokens';
@@ -633,6 +634,7 @@ export function champion(
   at: number,
   now: number,
   ended: boolean,
+  rest: ReadonlyArray<{ rank: number; name: string; net: number }> = [],
 ) {
   const hero = geometry('champ', 1).zones.HERO!;
   ctx.save();
@@ -644,6 +646,29 @@ export function champion(
     text(ctx, win.name, hero.x, hero.y + 340, 'head', 64, C.paper, { max: hero.w });
     text(ctx, money(win.net), hero.x, hero.y + 440, 'big', 72, tone(win.net));
     text(ctx, 'REALISED PROFIT', hero.x, hero.y + 486, 'label', 20, C.ink300);
+    /* the rest of the field, under the champion: rank, name and result from the public board */
+    if (rest.length) {
+      const shown = rest.slice(0, 3);
+      const more = rest.length - shown.length;
+      const base = hero.y + 566;
+      text(ctx, 'THE REST OF THE FIELD', hero.x, base, 'label', 18, C.ink500);
+      shown.forEach((r, i) => {
+        const e = easeEnter(since(now, at + CHAMP_REST_MS + i * M.stagger * 2, M.enter));
+        if (e <= 0) return;
+        ctx.save();
+        ctx.globalAlpha *= e;
+        const y = base + 44 + i * 40 + (1 - e) * 16;
+        text(ctx, `#${r.rank}`, hero.x, y, 'big', 24, C.ink500);
+        text(ctx, r.name, hero.x + 72, y, 'name', 26, C.ink300, { max: hero.w - 420 });
+        text(ctx, money(r.net), hero.x + hero.w - 160, y, 'big', 26, tone(r.net), { align: 'right' });
+        ctx.restore();
+      });
+      if (more > 0) {
+        const e = easeEnter(since(now, at + CHAMP_REST_MS + shown.length * M.stagger * 2, M.enter));
+        if (e > 0)
+          text(ctx, `+${more} MORE`, hero.x + hero.w - 160, base, 'label', 18, alpha(C.ink500, e), { align: 'right' });
+      }
+    }
   } else text(ctx, 'The final standings', hero.x, hero.y + 240, 'head', 64, C.paper);
   ctx.restore();
 }

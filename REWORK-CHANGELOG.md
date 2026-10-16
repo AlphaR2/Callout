@@ -21,6 +21,13 @@ screen).
 
 ---
 
+## 16 Oct 2026 · The champion gets confetti
+
+The champion card on the broadcast (and so the host's preview and the recording) throws five seconds of confetti in the
+kit's colours. About two seconds in, the rest of the field comes in under the champion: rank, name and result, up to
+three, then "+N more". The champion's own desk and a finished show's watch page throw the same confetti. Anyone whose
+system asks for less motion gets no confetti on the web pages.
+
 ## 16 Oct 2026 · The page buttons wear the brand's yellow
 
 On the room list, the page button you can press has a yellow border. The one that does nothing keeps the gray border.
