@@ -21,6 +21,13 @@ screen).
 
 ---
 
+## 16 Oct 2026 · The crowd cheers the champion and boos the rest
+
+When the champion comes on, the fanfare plays and a crowd cheers for five seconds. As the rest of the field comes on the
+card, the crowd boos them. A solo show is cheered and nobody is booed. The crowd is synthesised like every other sound of
+the show (no recordings), and it plays on the broadcast, in the host's console when the host has the show's sound on,
+and on each trader's desk after the final: the champion is cheered, everyone else is booed.
+
 ## 16 Oct 2026 · The champion gets confetti
 
 The champion card on the broadcast (and so the host's preview and the recording) throws five seconds of confetti in the

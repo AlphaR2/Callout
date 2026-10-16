@@ -1,8 +1,20 @@
 import { createCanvas } from '@napi-rs/canvas';
 import { describe, expect, test } from 'vitest';
-import { confetti, CONFETTI_MS } from '../src/confetti';
+import { CHAMP_REST_MS, confetti, CONFETTI_MS } from '../src/confetti';
+import { soundsForCue } from '../src/sound';
+import { cueOf } from './scenes';
+
+const champ = cueOf('champion', 'graphic', { name: 'Ada Okafor', net: 412.5 }, { seat: 'C-02' });
 
 describe('the champion', () => {
+  test('the crowd cheers the champion; the rest of the field is booed as it comes on', () => {
+    expect(soundsForCue(champ, 4)).toEqual([{ id: 'S12' }, { id: 'S15' }, { id: 'S16', delay: CHAMP_REST_MS }]);
+  });
+
+  test('a solo show is cheered and nobody is booed', () => {
+    expect(soundsForCue(champ, 1).map((h) => h.id)).toEqual(['S12', 'S15']);
+  });
+
   test('the confetti lasts five seconds, then the picture is clean', () => {
     const lit = (ms: number) => {
       const c = createCanvas(1920, 1080);

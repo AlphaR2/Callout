@@ -14,6 +14,7 @@ import { api, bearer } from '@/lib/api';
 import { useWatchQuery } from '@/store/api';
 import { useLive, type LiveState } from '@/lib/live';
 import { stageInput, wantedSeats } from '@/lib/stage-input';
+import { finalField } from '@/components/show/celebration';
 import { ProgramCanvas } from './program';
 import { useTrackVideos } from './track-videos';
 
@@ -193,13 +194,14 @@ function Program({
       seen.current = new Set(live.cues.map((c) => c.id));
       return;
     }
+    const field = finalField(live.room);
     for (const c of live.cues) {
       if (seen.current.has(c.id)) continue;
       seen.current.add(c.id);
-      for (const h of soundsForCue(c))
+      for (const h of soundsForCue(c, field))
         setTimeout(() => snd.play(h.id, { ...(h.inRound ? { inRound: true } : {}) }), h.delay ?? 0);
     }
-  }, [live.cues]);
+  }, [live.cues, live.room]);
   const seg = useRef<{ key: string; sec: number | null }>({ key: '', sec: null });
   useEffect(() => {
     const t = setInterval(() => {

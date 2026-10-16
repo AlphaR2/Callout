@@ -5,7 +5,7 @@
 // they go on. Every number is the server's: the round's times and the result come from the room.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AccountState, ClockState, Room } from '@earnduel/contract';
-import { Confetti } from '@/components/show/celebration';
+import { Confetti, cheer } from '@/components/show/celebration';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/sheet';
 import { cn } from '@/lib/cn';
@@ -86,12 +86,15 @@ export function ResultModal({
 }) {
   const r = useSeatResult(room, seat);
   const [seen, setSeen] = useState<string | null>(null);
-  /* the reveal: the champion's fanfare, or a bright tick for going through and a dark one for going out (V7 S12, S11) */
+  /* the reveal: after the final the crowd (the fanfare and a cheer for the champion, a boo for the rest of the field);
+     after an earlier round a bright tick for going through and a dark one for going out (V7 S12, S11) */
   const sounded = useRef<string | null>(null);
   useEffect(() => {
-    if (!r || sounded.current === r.key) return;
+    /* the final's crowd waits for the room to end, which is when the server names the champion */
+    if (!r || sounded.current === r.key || (r.final && !r.ended)) return;
     sounded.current = r.key;
-    playSound('player', r.champion ? 'S12' : r.through ? 'S11t' : 'S11o');
+    if (r.final && r.ended) cheer('player', { champion: r.champion, field: r.of, booed: !r.champion });
+    else playSound('player', r.through ? 'S11t' : 'S11o');
   }, [r]);
   if (!r) return null;
   const why = account?.locked ? account.lockWhy : null;

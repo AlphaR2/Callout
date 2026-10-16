@@ -32,6 +32,7 @@ import { Rail, RailSheet, type RailItem, type RailKey } from './rail';
 import { SeatsSheet } from './seats-sheet';
 import { Sources } from './sources';
 import { BellCountdown } from '@/components/show/bell-countdown';
+import { finalField, useChampionCrowd } from '@/components/show/celebration';
 import { ShowSheet } from './show-sheet';
 import { useTake } from './take';
 import { WrapUp } from './wrap-up';
@@ -83,6 +84,9 @@ function Console({ onFinished }: { onFinished(): void }) {
       else toast.info(n.text);
     }
   }, [live.notices]);
+
+  /* the champion on air: the crowd in the host's ear too (when the host has the show's sound on) */
+  useChampionCrowd(live.cues, finalField(room));
 
   /* the show is over: V7's line, once */
   const saidOver = useRef(false);
