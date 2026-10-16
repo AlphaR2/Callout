@@ -1,6 +1,8 @@
 // LiveKit access tokens: short-lived, scoped to one room and one role, minted only on the server.
 //   host  publishes camera, mic and screen, receives every seat, runs the room
-//   seat  publishes camera, mic and screen to the host; receives nobody's video (data messages still arrive)
+//   seat  publishes camera and mic; may receive, so the traders hear one another (the table talk). The seat's page
+//         subscribes to microphones only: it never asks for another trader's camera, and no chart or account is ever a
+//         track (they travel on the server's sockets, AGENTS.md rule 2)
 // Viewers never join the players' room: the watch page plays the composed broadcast (Egress, M5).
 import { AccessToken, DataPacket_Kind, RoomServiceClient, TrackSource, WebhookReceiver } from 'livekit-server-sdk';
 import { ApiError } from '../../core/errors';
@@ -44,7 +46,7 @@ export function livekitService(env: LivekitSettings) {
         room: o.roomId,
         roomJoin: true,
         canPublish: true,
-        canSubscribe: host,
+        canSubscribe: true,
         canPublishData: true,
         canUpdateOwnMetadata: true,
         ...(host ? { roomAdmin: true } : {}),

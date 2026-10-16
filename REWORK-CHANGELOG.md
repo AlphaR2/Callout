@@ -21,6 +21,12 @@ screen).
 
 ---
 
+## 16 Oct 2026 · Traders can hear one another
+
+Only the host could hear the traders. A seat's video pass now lets it receive, so the traders hear each other and the
+host, and the banter is live. A seat still shares only its camera and mic (never a screen). Charts and accounts are not
+video tracks, so rule 2 is unchanged: they still never reach another trader.
+
 ## 16 Oct 2026 · The crowd cheers the champion and boos the rest
 
 When the champion comes on, the fanfare plays and a crowd cheers for five seconds. As the rest of the field comes on the
