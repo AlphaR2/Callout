@@ -21,6 +21,11 @@ screen).
 
 ---
 
+## 15 Oct 2026 · One code on a pass, not two
+
+A pass in the host's passes page showed a QR code and a line about scanning it, under a boarding pass that already
+carries its own code. The extra QR code and the line are gone; the pass link stays, ready to copy.
+
 ## 16 Oct 2026 · The table on the trader's camera card
 
 Under the camera and mic switches, a trader now sees the table: everyone else on the call (the other traders and the

@@ -1,9 +1,8 @@
 'use client';
-// What a host sees of a pass: its state in words, its seat on the grid, and the pass itself (link, QR, card, email).
+// What a host sees of a pass: its state in words, its seat on the grid, and the pass itself (link, card, email).
 import type { Pass, Room } from '@earnduel/contract';
 import { CopyField } from '@/components/ui/copy-field';
 import { Facts, Pill, Skeleton, type Tone } from '@/components/ui/misc';
-import { Qr } from '@/components/ui/qr';
 import { useInviteCardQuery } from '@/store/api';
 import { cn } from '@/lib/cn';
 
@@ -123,7 +122,7 @@ export function BoardingPass({ token, className }: { token: string; className?: 
   );
 }
 
-export function PassDetail({ pass, room }: { pass: Pass; room: Room }) {
+export function PassDetail({ pass }: { pass: Pass }) {
   const st = passState(pass);
   const link = pass.token ? passLink(pass.token) : null;
   const mail = mailState(pass);
@@ -141,13 +140,6 @@ export function PassDetail({ pass, room }: { pass: Pass; room: Room }) {
         <div className="flex flex-col gap-3">
           <p className="ed-label-mono text-ink-300">The pass link</p>
           <CopyField value={link} label={`Pass link for ${pass.name}`} />
-          <div className="flex items-center gap-4">
-            <Qr value={link} size={132} label={`QR code of ${pass.name}’s pass`} />
-            <p className="text-[14px] text-ink-300">
-              The link is {pass.name.split(' ')[0]}’s alone: it opens their seat at {room.name}. Send it in a private
-              message, or let them scan this.
-            </p>
-          </div>
         </div>
       )}
       <Facts
