@@ -167,23 +167,23 @@ export function WatchPage({ roomId }: { roomId: string }) {
                     ? `Doors at ${timeIn(at)} · ${until(at)}.`
                     : 'It starts when the host goes live. Keep this page open.'}
               </p>
-            {room.sponsor && (
-              <p className="text-[13px] text-ink-300">
-                Presented by{' '}
-                {room.sponsor.url ? (
-                  <a
-                    href={room.sponsor.url}
-                    target="_blank"
-                    rel="noopener noreferrer nofollow"
-                    className="font-semibold text-paper underline-offset-2 hover:underline"
-                  >
-                    {room.sponsor.name}
-                  </a>
-                ) : (
-                  <b className="font-semibold text-paper">{room.sponsor.name}</b>
-                )}
-              </p>
-            )}
+              {room.sponsor && (
+                <p className="text-[13px] text-ink-300">
+                  Presented by{' '}
+                  {room.sponsor.url ? (
+                    <a
+                      href={room.sponsor.url}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                      className="font-semibold text-paper underline-offset-2 hover:underline"
+                    >
+                      {room.sponsor.name}
+                    </a>
+                  ) : (
+                    <b className="font-semibold text-paper">{room.sponsor.name}</b>
+                  )}
+                </p>
+              )}
               {live.clock?.watching != null && live.clock.watching > 0 && (
                 <p className="font-mono text-[13px] text-ink-300" aria-live="polite">
                   {live.clock.watching} watching now
