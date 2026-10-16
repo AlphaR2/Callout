@@ -1,84 +1,60 @@
-"use client";
+'use client';
 // Step 2 · The passes: who is invited and where each one is, sending one pass or many, and each pass itself.
-import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { showPlan, type Pass } from "@earnduel/contract";
-import { TitleCard } from "@/components/show/title-card";
-import { Button } from "@/components/ui/button";
-import { Eyebrow } from "@/components/ui/eyebrow";
-import { TextAreaField, TextField } from "@/components/ui/field";
-import { Notice } from "@/components/ui/misc";
-import { Modal, Sheet } from "@/components/ui/sheet";
-import { toast } from "@/components/ui/toast";
-import { cn } from "@/lib/cn";
-import { ApiFailure, api, bearer, data, messageOf } from "@/lib/api";
-import { fieldText, formatName, timeIn, until } from "@/lib/format";
-import { ContestFrame, Section } from "./contest-frame";
-import { useHostRoom } from "./host-room";
-import {
-  PassDetail,
-  SeatGrid,
-  mailState,
-  passLink,
-  passState,
-} from "./pass-bits";
-import { SeatsSheet } from "./producer/seats-sheet";
+import { useRouter } from 'next/navigation';
+import { useMemo, useState } from 'react';
+import { showPlan, type Pass } from '@earnduel/contract';
+import { TitleCard } from '@/components/show/title-card';
+import { Button } from '@/components/ui/button';
+import { Eyebrow } from '@/components/ui/eyebrow';
+import { TextAreaField, TextField } from '@/components/ui/field';
+import { Notice } from '@/components/ui/misc';
+import { Modal, Sheet } from '@/components/ui/sheet';
+import { toast } from '@/components/ui/toast';
+import { cn } from '@/lib/cn';
+import { ApiFailure, api, bearer, data, messageOf } from '@/lib/api';
+import { fieldText, formatName, timeIn, until } from '@/lib/format';
+import { ContestFrame, Section } from './contest-frame';
+import { useHostRoom } from './host-room';
+import { PassDetail, SeatGrid, mailState, passLink, passState } from './pass-bits';
+import { SeatsSheet } from './producer/seats-sheet';
 
 export function PassesStep() {
   const router = useRouter();
   const { room, token, refresh, put } = useHostRoom();
   /* two views of the same people: the passes (who is invited, their links), and the lobby (who is at the door, with their
      camera and setup, to let in, send back or remove before the bell) */
-  const [tab, setTab] = useState<"passes" | "lobby">("passes");
+  const [tab, setTab] = useState<'passes' | 'lobby'>('passes');
   const [going, setGoing] = useState(false);
-  const [name, setName] = useState("");
-  const [contact, setContact] = useState("");
+  const [name, setName] = useState('');
+  const [contact, setContact] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [many, setMany] = useState(false);
   const [revoking, setRevoking] = useState<Pass | null>(null);
 
-  const live = room.passes.filter((p) => p.status !== "revoked");
+  const live = room.passes.filter((p) => p.status !== 'revoked');
   const places = room.size - (room.hostPlays ? 1 : 0);
   const left = places - live.length;
   const seated =
-    live.filter((p) => ["joined", "ready"].includes(p.status) && !p.left)
-      .length + (room.hostPlays ? 1 : 0);
+    live.filter((p) => ['joined', 'ready'].includes(p.status) && !p.left).length + (room.hostPlays ? 1 : 0);
   const open = room.passes.find((p) => p.id === openId) ?? null;
-  const plan = useMemo(
-    () => showPlan(room.size, room.drum),
-    [room.size, room.drum],
-  );
+  const plan = useMemo(() => showPlan(room.size, room.drum), [room.size, room.drum]);
   const first = plan.rounds[0]!;
-  const started = !["draft", "doors"].includes(room.state);
+  const started = !['draft', 'doors'].includes(room.state);
 
   const atDoor = live.filter(
-    (p) =>
-      p.status === "ready" &&
-      !p.left &&
-      (!p.admit || p.admit.state === "waiting"),
+    (p) => p.status === 'ready' && !p.left && (!p.admit || p.admit.state === 'waiting'),
   ).length;
   /** Go live opens the doors and lands in the console, where the bell is */
   async function goLive() {
-    if (room.state !== "draft") return router.push(`/host/${room.id}`);
+    if (room.state !== 'draft') return router.push(`/host/${room.id}`);
     setGoing(true);
     try {
-      put(
-        (
-          await data(
-            api.doors({
-              params: { id: room.id },
-              body: {},
-              extraHeaders: bearer(token),
-            }),
-            200,
-          )
-        ).room,
-      );
+      put((await data(api.doors({ params: { id: room.id }, body: {}, extraHeaders: bearer(token) }), 200)).room);
       router.push(`/host/${room.id}`);
     } catch (e) {
-      toast.error("Could not go live", messageOf(e));
+      toast.error('Could not go live', messageOf(e));
       setGoing(false);
     }
   }
@@ -95,17 +71,15 @@ export function PassesStep() {
   }
   async function send() {
     setErr(null);
-    if (!name.trim()) return setErr("Type the invitee’s name.");
+    if (!name.trim()) return setErr('Type the invitee’s name.');
     setBusy(true);
     try {
       const out = await invite(name.trim(), contact.trim());
-      setName("");
-      setContact("");
+      setName('');
+      setContact('');
       toast.ok(
         `Pass sent · ${out.pass.name}`,
-        out.pass.mail
-          ? "The email is on its way. The link is also below."
-          : "Copy the link and send it to them.",
+        out.pass.mail ? 'The email is on its way. The link is also below.' : 'Copy the link and send it to them.',
       );
       await refresh();
       setOpenId(out.pass.id);
@@ -118,23 +92,13 @@ export function PassesStep() {
 
   async function revoke(p: Pass) {
     try {
-      await data(
-        api.revoke({
-          params: { id: room.id, pass: p.id },
-          body: {},
-          extraHeaders: bearer(token),
-        }),
-        200,
-      );
-      toast.info(
-        `${p.name}’s pass is cancelled`,
-        "The link no longer opens and the seat is free again.",
-      );
+      await data(api.revoke({ params: { id: room.id, pass: p.id }, body: {}, extraHeaders: bearer(token) }), 200);
+      toast.info(`${p.name}’s pass is cancelled`, 'The link no longer opens and the seat is free again.');
       setRevoking(null);
       setOpenId(null);
       await refresh();
     } catch (e) {
-      toast.error("Could not cancel the pass", messageOf(e));
+      toast.error('Could not cancel the pass', messageOf(e));
     }
   }
 
@@ -143,7 +107,7 @@ export function PassesStep() {
       kicker={`${room.name} · ${formatName(room.play)} · ${fieldText(room.size)}`}
       step="passes"
       roomId={room.id}
-      exit={{ href: `/host/${room.id}`, label: "Console" }}
+      exit={{ href: `/host/${room.id}`, label: 'Console' }}
       side={
         <>
           <Eyebrow>Preview · the opening title on air</Eyebrow>
@@ -154,35 +118,25 @@ export function PassesStep() {
             sponsor={room.sponsor?.name ?? null}
           />
           <p className="ed-label-mono text-ink-300">
-            {room.timing.mode === "at" && room.timing.at
+            {room.timing.mode === 'at' && room.timing.at
               ? `At ${timeIn(room.timing.at, room.tz)} · ${until(room.timing.at)}`
-              : "Now · the doors open when you go live"}
+              : 'Now · the doors open when you go live'}
           </p>
         </>
       }
       actions={
         <>
-          <Button
-            variant="ghost"
-            onClick={() => router.push(`/host/${room.id}/settings`)}
-          >
+          <Button variant="ghost" onClick={() => router.push(`/host/${room.id}/settings`)}>
             Settings
           </Button>
           <div className="flex items-center gap-3">
             <span className="hidden text-[14px] text-ink-500 sm:inline">
               {left > 0
-                ? `${left} seat${left === 1 ? "" : "s"} to fill · open seats never block Go live`
-                : "Every seat has a pass"}
+                ? `${left} seat${left === 1 ? '' : 's'} to fill · open seats never block Go live`
+                : 'Every seat has a pass'}
             </span>
-            <Button
-              variant="primary"
-              size="lg"
-              loading={going}
-              onClick={() => void goLive()}
-            >
-              {room.state === "draft"
-                ? "Go live · open the doors"
-                : "Back to the console"}
+            <Button variant="primary" size="lg" loading={going} onClick={() => void goLive()}>
+              {room.state === 'draft' ? 'Go live · open the doors' : 'Back to the console'}
             </Button>
           </div>
         </>
@@ -194,25 +148,16 @@ export function PassesStep() {
           Joined {seated} of {room.size}
         </h1>
         <p className="text-ink-300">
-          {live.length === 0
-            ? "No passes out yet"
-            : `${live.length} pass${live.length === 1 ? "" : "es"} out`}{" "}
-          ·{" "}
-          {left > 0
-            ? `${left} seat${left === 1 ? "" : "s"} to fill`
-            : "the room is full"}
+          {live.length === 0 ? 'No passes out yet' : `${live.length} pass${live.length === 1 ? '' : 'es'} out`} ·{' '}
+          {left > 0 ? `${left} seat${left === 1 ? '' : 's'} to fill` : 'the room is full'}
         </p>
       </div>
 
-      <div
-        role="tablist"
-        aria-label="The passes"
-        className="flex gap-1 border-b border-ink-700"
-      >
+      <div role="tablist" aria-label="The passes" className="flex gap-1 border-b border-ink-700">
         {(
           [
-            ["passes", "Passes"],
-            ["lobby", atDoor ? `Lobby · ${atDoor} at the door` : "Lobby"],
+            ['passes', 'Passes'],
+            ['lobby', atDoor ? `Lobby · ${atDoor} at the door` : 'Lobby'],
           ] as const
         ).map(([k, label]) => (
           <button
@@ -223,11 +168,9 @@ export function PassesStep() {
             aria-controls={`panel-${k}`}
             onClick={() => setTab(k)}
             className={cn(
-              "-mb-px border-b-2 px-4 py-2.5 text-[15px] font-semibold focus-visible:ring-2 focus-visible:ring-signal focus-visible:outline-none",
-              tab === k
-                ? "border-signal text-paper"
-                : "border-transparent text-ink-300 hover:text-paper",
-              k === "lobby" && atDoor > 0 && tab !== "lobby" && "text-amber",
+              '-mb-px border-b-2 px-4 py-2.5 text-[15px] font-semibold focus-visible:ring-2 focus-visible:ring-signal focus-visible:outline-none',
+              tab === k ? 'border-signal text-paper' : 'border-transparent text-ink-300 hover:text-paper',
+              k === 'lobby' && atDoor > 0 && tab !== 'lobby' && 'text-amber',
             )}
           >
             {label}
@@ -235,18 +178,11 @@ export function PassesStep() {
         ))}
       </div>
 
-      {tab === "lobby" ? (
-        <div
-          role="tabpanel"
-          id="panel-lobby"
-          aria-labelledby="tab-lobby"
-          className="flex flex-col gap-4"
-        >
+      {tab === 'lobby' ? (
+        <div role="tabpanel" id="panel-lobby" aria-labelledby="tab-lobby" className="flex flex-col gap-4">
           <p className="text-[14px] text-ink-300">
-            Everyone who has said they are ready, with their camera and what
-            they told you about their setup. Let them in, send them back with a
-            reason, mute them or remove them. Nothing starts until you ring the
-            bell.
+            Everyone who has said they are ready, with their camera and what they told you about their setup. Let them
+            in, send them back with a reason, mute them or remove them. Nothing starts until you ring the bell.
           </p>
           <SeatsSheet
             room={room}
@@ -260,25 +196,15 @@ export function PassesStep() {
           />
         </div>
       ) : (
-        <div
-          role="tabpanel"
-          id="panel-passes"
-          aria-labelledby="tab-passes"
-          className="flex flex-col gap-8"
-        >
+        <div role="tabpanel" id="panel-passes" aria-labelledby="tab-passes" className="flex flex-col gap-8">
           <SeatGrid room={room} onOpen={(p) => setOpenId(p.id)} />
 
           {started ? (
             <Notice title="The show has started">
-              Nobody new can join now. Passes still open the watch view of the
-              show for those who were not let in.
+              Nobody new can join now. Passes still open the watch view of the show for those who were not let in.
             </Notice>
           ) : left > 0 ? (
-            <Section
-              title="Send a pass"
-              hint="each pass opens one seat; its link is the invitee’s alone"
-              id="send"
-            >
+            <Section title="Send a pass" hint="each pass opens one seat; its link is the invitee’s alone" id="send">
               <form
                 className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
                 onSubmit={(e) => {
@@ -303,12 +229,7 @@ export function PassesStep() {
                   onChange={(e) => setContact(e.target.value)}
                   placeholder="An email gets the pass by email"
                 />
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  loading={busy}
-                >
+                <Button type="submit" variant="primary" size="lg" loading={busy}>
                   Send pass
                 </Button>
               </form>
@@ -336,22 +257,15 @@ export function PassesStep() {
                   const st = passState(p);
                   const mail = mailState(p);
                   return (
-                    <li
-                      key={p.id}
-                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-                    >
+                    <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                       <div className="flex min-w-0 flex-col gap-0.5">
                         <span className="flex items-center gap-2">
-                          <span className="font-mono text-[13px] text-ink-500">
-                            {p.seat}
-                          </span>
-                          <span className="truncate font-semibold text-paper">
-                            {p.name}
-                          </span>
+                          <span className="font-mono text-[13px] text-ink-500">{p.seat}</span>
+                          <span className="truncate font-semibold text-paper">{p.name}</span>
                         </span>
                         <span className="text-[13px] text-ink-500">
                           {st.label}
-                          {mail ? ` · ${mail}` : ""}
+                          {mail ? ` · ${mail}` : ''}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
@@ -372,41 +286,34 @@ export function PassesStep() {
       <Sheet
         open={!!open}
         onOpenChange={(o) => !o && setOpenId(null)}
-        kicker={open?.seat ? `Seat ${open.seat}` : "Pass"}
-        title={open?.name ?? ""}
+        kicker={open?.seat ? `Seat ${open.seat}` : 'Pass'}
+        title={open?.name ?? ''}
         footer={
-          open && open.status !== "revoked" && !started ? (
-            <Button variant="danger" onClick={() => setRevoking(open)}>
-              Cancel this pass
-            </Button>
+          open && open.status !== 'revoked' && !started ? (
+            <div className="flex justify-end">
+              <Button variant="danger" onClick={() => setRevoking(open)}>
+                Cancel this pass
+              </Button>
+            </div>
           ) : undefined
         }
       >
         {open && <PassDetail pass={open} />}
       </Sheet>
 
-      <InviteMany
-        open={many}
-        onOpenChange={setMany}
-        places={left}
-        invite={invite}
-        done={refresh}
-      />
+      <InviteMany open={many} onOpenChange={setMany} places={left} invite={invite} done={refresh} />
 
       <Modal
         open={!!revoking}
         onOpenChange={(o) => !o && setRevoking(null)}
-        title={`Cancel ${revoking?.name ?? ""}’s pass?`}
+        title={`Cancel ${revoking?.name ?? ''}’s pass?`}
         description="Their link stops working and the seat is free again. You can send a new pass to someone else."
         actions={
           <>
             <Button variant="ghost" onClick={() => setRevoking(null)}>
               Keep the pass
             </Button>
-            <Button
-              variant="danger"
-              onClick={() => revoking && revoke(revoking)}
-            >
+            <Button variant="danger" onClick={() => revoking && revoke(revoking)}>
               Cancel the pass
             </Button>
           </>
@@ -416,13 +323,7 @@ export function PassesStep() {
   );
 }
 
-function CopyLinkButton({
-  token,
-  name,
-}: {
-  token?: string | undefined;
-  name: string;
-}) {
+function CopyLinkButton({ token, name }: { token?: string | undefined; name: string }) {
   if (!token) return null;
   return (
     <Button
@@ -433,10 +334,7 @@ function CopyLinkButton({
           await navigator.clipboard.writeText(passLink(token));
           toast.ok(`Link copied · ${name}`);
         } catch {
-          toast.error(
-            "Could not copy",
-            "Open the pass and copy the link from there.",
-          );
+          toast.error('Could not copy', 'Open the pass and copy the link from there.');
         }
       }}
     >
@@ -459,16 +357,16 @@ function InviteMany({
   invite(name: string, contact: string): Promise<unknown>;
   done(): Promise<void>;
 }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState<string[]>([]);
   const rows = text
-    .split("\n")
+    .split('\n')
     .map((l) => l.trim())
     .filter(Boolean)
     .map((l) => {
-      const [n, ...rest] = l.split(",");
-      return { name: (n ?? "").trim(), contact: rest.join(",").trim() };
+      const [n, ...rest] = l.split(',');
+      return { name: (n ?? '').trim(), contact: rest.join(',').trim() };
     })
     .filter((r) => r.name);
   async function go() {
@@ -480,21 +378,17 @@ function InviteMany({
         await invite(r.name, r.contact);
         sent++;
       } catch (e) {
-        out.push(
-          `${r.name}: ${e instanceof ApiFailure ? e.message : "not sent"}`,
-        );
+        out.push(`${r.name}: ${e instanceof ApiFailure ? e.message : 'not sent'}`);
       }
     }
     if (rows.length > places)
-      out.push(
-        `${rows.length - places} not sent: the room has ${places} seat${places === 1 ? "" : "s"} left.`,
-      );
+      out.push(`${rows.length - places} not sent: the room has ${places} seat${places === 1 ? '' : 's'} left.`);
     setReport(out);
     setBusy(false);
     await done();
-    if (sent) toast.ok(`${sent} pass${sent === 1 ? "" : "es"} sent`);
+    if (sent) toast.ok(`${sent} pass${sent === 1 ? '' : 'es'} sent`);
     if (!out.length) {
-      setText("");
+      setText('');
       onOpenChange(false);
     }
   }
@@ -504,18 +398,12 @@ function InviteMany({
       onOpenChange={onOpenChange}
       kicker="Passes"
       title="Send several at once"
-      description={`One invitee per line: a name, then a comma and an email or phone if you have one. ${places} seat${places === 1 ? "" : "s"} left.`}
+      description={`One invitee per line: a name, then a comma and an email or phone if you have one. ${places} seat${places === 1 ? '' : 's'} left.`}
       footer={
-        <Button
-          variant="primary"
-          block
-          loading={busy}
-          disabled={!rows.length}
-          onClick={go}
-        >
+        <Button variant="primary" block loading={busy} disabled={!rows.length} onClick={go}>
           {rows.length
-            ? `Send ${Math.min(rows.length, places)} pass${Math.min(rows.length, places) === 1 ? "" : "es"}`
-            : "Send passes"}
+            ? `Send ${Math.min(rows.length, places)} pass${Math.min(rows.length, places) === 1 ? '' : 'es'}`
+            : 'Send passes'}
         </Button>
       }
     >
@@ -525,9 +413,7 @@ function InviteMany({
           rows={8}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={
-            "Ada Okafor, ada@example.com\nBen Ruiz, +234 801 234 5678\nMaya Chen"
-          }
+          placeholder={'Ada Okafor, ada@example.com\nBen Ruiz, +234 801 234 5678\nMaya Chen'}
         />
         {report.length > 0 && (
           <Notice tone="warn" title="Some passes were not sent">

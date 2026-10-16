@@ -21,6 +21,10 @@ screen).
 
 ---
 
+## 15 Oct 2026 · Cancel this pass sits on the right
+
+The button that cancels a pass, at the bottom of the pass, sits on the right.
+
 ## 15 Oct 2026 · One code on a pass, not two
 
 A pass in the host's passes page showed a QR code and a line about scanning it, under a boarding pass that already
