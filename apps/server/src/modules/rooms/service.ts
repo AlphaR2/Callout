@@ -64,6 +64,20 @@ function bracket(size: number, roundMin: number): Heat[] {
   return heats;
 }
 
+/** One seat's line in a round's standings, as the engine hands it over: what ranked it, and how it traded. */
+export interface RoundRow {
+  seat: string;
+  net: number;
+  locked?: boolean;
+  openPct?: number;
+  dq?: boolean;
+  retPct?: number;
+  ddPct?: number;
+  fills?: number;
+  wins?: number;
+  losses?: number;
+}
+
 export interface HostIdentity {
   edId: string;
   name: string;
@@ -78,6 +92,8 @@ export interface CreateRoomInput {
   tz?: unknown;
   hostPlays?: unknown;
   sponsor?: unknown;
+  /** set by the server only (a callout, a solo session): never from a request body */
+  origin?: { kind: 'callout' | 'solo'; id?: string };
 }
 export interface EditRoomInput {
   name?: unknown;
@@ -88,15 +104,32 @@ export interface EditRoomInput {
   sponsor?: unknown;
 }
 
-/** The sponsor's name, or nothing: plain text, up to 40 characters. */
-const cleanSponsor = (v: unknown): { name: string } | null => {
-  const s = String(v ?? '')
+/** The sponsor, or nothing: a name (plain text, up to 40 characters), and optionally its logo's address (one this server
+ *  made: app.ts checks that before it gets here) and its website (https). A name alone (a string) is still accepted. */
+const cleanSponsor = (v: unknown): { name: string; logo?: string; url?: string } | null => {
+  const o = (typeof v === 'object' && v ? v : { name: v }) as { name?: unknown; logo?: unknown; url?: unknown };
+  const name = String(o.name ?? '')
     .trim()
     .replace(/\s+/g, ' ');
-  if (!s) return null;
-  if (s.length > 40 || /[<>\u0000-\u001f]/.test(s))
+  if (!name) return null;
+  if (name.length > 40 || /[<>\u0000-\u001f]/.test(name))
     fail(400, 'bad_sponsor', 'the sponsor is up to 40 characters with no markup');
-  return { name: s };
+  const out: { name: string; logo?: string; url?: string } = { name };
+  if (o.logo) out.logo = String(o.logo).slice(0, 300);
+  if (o.url) {
+    const url = String(o.url).trim();
+    const ok = (() => {
+      try {
+        const u = new URL(url);
+        return u.protocol === 'https:' && u.hostname.includes('.') && url.length <= 200 && !/[\s<>"]/.test(url);
+      } catch {
+        return false;
+      }
+    })();
+    if (!ok) fail(400, 'bad_sponsor_url', 'the sponsor’s website is an https address, e.g. https://example.com');
+    out.url = url;
+  }
+  return out;
 };
 
 export function createRoomService(store: Store, clock: () => number = Date.now) {
@@ -287,16 +320,18 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     room: Room,
     heat: Heat,
     r: Heat['rounds'][number],
-    rows: Array<{ seat: string; net: number; locked?: boolean; openPct?: number; dq?: boolean }>,
+    rows: RoundRow[],
     emit: (t: string, d?: Record<string, unknown>) => void,
   ) {
     const gone = new Set(room.passes.filter((p) => p.left || p.status === 'revoked').map((p) => p.seat));
     const inHeat = new Set(heat.seats);
-    /* the standings first, then anyone in the heat the engine did not rank */
+    /* the standings first, then anyone in the heat the engine did not rank. The place is the result (highest net),
+       whatever the 75% mark says; a seat put out stays last and does not go through. */
     const ranked = rows.filter((x) => inHeat.has(x.seat));
     for (const code of heat.seats) if (!ranked.some((x) => x.seat === code)) ranked.push({ seat: code, net: 0 });
+    ranked.sort((a, b) => Number(!!a.locked) - Number(!!b.locked) || b.net - a.net);
     const through = ranked
-      .filter((x) => !gone.has(x.seat) && !x.locked && !x.dq)
+      .filter((x) => !gone.has(x.seat) && !x.locked)
       .slice(0, r.keep ?? 1)
       .map((x) => x.seat);
     r.state = 'done';
@@ -307,6 +342,12 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
       net: Math.round(x.net * 100) / 100,
       ...(x.openPct != null ? { openPct: x.openPct } : {}),
       ...(x.dq ? { dq: true } : {}),
+      ...(x.retPct != null ? { retPct: x.retPct } : {}),
+      ...(x.ddPct != null ? { ddPct: x.ddPct } : {}),
+      ...(x.fills != null ? { fills: x.fills } : {}),
+      ...(x.wins != null ? { wins: x.wins } : {}),
+      ...(x.losses != null ? { losses: x.losses } : {}),
+      ...(x.locked ? { locked: true } : {}),
       ...(through.includes(x.seat) ? {} : { out: true }),
     }));
     heat.state = 'done';
@@ -329,6 +370,15 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     /** The host edits the contest before the bell. The field, the venue and the host's seat are fixed once the room exists. */
     async edit(roomId: string, body: EditRoomInput): Promise<Room> {
       const { room } = await change(roomId, (room) => {
+        /* a callout's room keeps what both people agreed to; a solo session is fixed by the server */
+        if (room.origin)
+          fail(
+            409,
+            'fixed_room',
+            room.origin.kind === 'callout'
+              ? 'a callout’s room keeps what was agreed: start a new callout to change it'
+              : 'a solo session’s settings are fixed',
+          );
         if (!OPEN.includes(room.state)) fail(409, 'started', 'The format is fixed once the contest starts');
         if (body.name !== undefined) room.name = cleanName(body.name, 'The room name');
         if (body.play !== undefined) {
@@ -394,6 +444,9 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
         timing,
         ...(place ? { place } : {}),
         ...(sponsor ? { sponsor } : {}),
+        ...(body.origin
+          ? { origin: { kind: body.origin.kind, ...(body.origin.id ? { id: body.origin.id } : {}) } }
+          : {}),
         host: host.edId,
         state: 'draft',
         createdAt: now,
@@ -474,6 +527,44 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
         return pass;
       });
       return out;
+    },
+
+    /** A pass becomes someone's: it (and its seat, once there is one) is linked to their account, so the result is kept
+     *  on their profile. Once linked it stays with that account; one account holds one place in a room. */
+    /** A pass (and its seat) becomes this person's. `name`, when given, is what the show calls them from now on (their
+     *  @handle): the board, the broadcast and the result say who they are on EarnDuel, not what the host typed. */
+    async linkPerson(roomId: string, passId: string, person: string, name?: string): Promise<Pass> {
+      const { out } = await change(roomId, (room, emit) => {
+        const pass = passIn(room, passId);
+        if (pass.person === person) return pass;
+        if (pass.person) fail(409, 'kept_by_other', 'this pass is already kept by another account');
+        const elsewhere =
+          room.passes.some((p) => p.id !== passId && p.person === person && p.status !== 'revoked') ||
+          (room.hostPlays && room.host === person);
+        if (elsewhere) fail(409, 'already_in_room', 'your account already has a place in this room');
+        pass.person = person;
+        const seat = pass.seat ? room.seats.find((s) => s.code === pass.seat) : undefined;
+        if (seat) seat.person = person;
+        if (name) {
+          pass.name = cleanName(name, 'The name');
+          if (seat) seat.name = pass.name;
+        }
+        emit('pass.kept', { pass: pass.id });
+        return pass;
+      });
+      return out;
+    },
+
+    /** The room moves to another account (a host who signed in claims the rooms their browser made). */
+    async rehost(roomId: string, from: string, to: string): Promise<Room> {
+      const { room } = await change(roomId, (room, emit) => {
+        if (room.host !== from) fail(403, 'not_host', 'only this room’s host can do that');
+        room.host = to;
+        const own = room.seats.find((s) => s.role === 'host');
+        if (own) own.person = to;
+        emit('room.claimed', {});
+      });
+      return room;
     },
 
     /** The invitee's page moves their pass forward (opened, accepted, joined). */
@@ -679,11 +770,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
 
     /** One close for every end path: ended after the bell, closed before it. Ending mid-round writes that round's result
      *  (`rows`: its standings, flat) so the saved room says what happened, not that a heat is still live. */
-    async close(
-      roomId: string,
-      why: unknown = 'host',
-      rows: Array<{ seat: string; net: number; locked?: boolean; openPct?: number; dq?: boolean }> = [],
-    ): Promise<Room> {
+    async close(roomId: string, why: unknown = 'host', rows: RoundRow[] = []): Promise<Room> {
       const { room } = await change(roomId, (room, emit) => {
         if (ENDED.includes(room.state)) return;
         const wasLive = room.state === 'live' || room.state === 'break';
@@ -711,11 +798,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
 
     /** The round's clock ran out: write its result, decide who goes through, then a break before the next heat (or the
      *  end of the show after the final). `rows` is the round's standings, best first. Idempotent. */
-    async endRound(
-      roomId: string,
-      heatId: string,
-      rows: Array<{ seat: string; net: number; locked?: boolean; openPct?: number; dq?: boolean }>,
-    ): Promise<Room> {
+    async endRound(roomId: string, heatId: string, rows: RoundRow[]): Promise<Room> {
       const { room } = await change(roomId, (room, emit) => {
         const heat = room.heats.find((h) => h.id === heatId);
         const r = heat?.rounds.find((x) => x.state === 'live' || x.state === 'hold');

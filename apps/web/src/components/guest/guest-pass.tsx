@@ -27,6 +27,7 @@ import { BellCountdown } from '@/components/show/bell-countdown';
 import { DeviceCheck } from './device-check';
 import { TraderDesk } from './desk/trader-desk';
 import { TraderCard } from './trader-card';
+import { KeepResult } from '@/components/account/keep-result';
 
 export type InviteView = z.infer<typeof inviteView>;
 
@@ -128,7 +129,7 @@ function Flow({
       {children}
     </Shell>
   );
-  if (over) return shell(<Over v={v} />);
+  if (over) return shell(<Over v={v} token={token} />);
   if (pass.left) return shell(<Left v={v} token={token} put={put} />);
   if (started && admitted && v.seatToken) return <TraderDesk v={v} token={token} />;
   if (started) return shell(<MissedBell v={v} />);
@@ -190,7 +191,7 @@ function Title({ kicker, title, children }: { kicker: string; title: string; chi
   return (
     <div className="ed-rise flex flex-col gap-2">
       <Eyebrow>{kicker}</Eyebrow>
-      <h1 className="ed-display-l text-[32px] sm:text-[40px]">{title}</h1>
+      <h1 className="ed-display-l text-[26px] sm:text-[30px]">{title}</h1>
       {children && <div className="text-[17px] leading-relaxed text-ink-300">{children}</div>}
     </div>
   );
@@ -404,7 +405,7 @@ function Left({ v, token, put }: { v: InviteView; token: string; put(v: InviteVi
   );
 }
 
-function Over({ v }: { v: InviteView }) {
+function Over({ v, token }: { v: InviteView; token: string }) {
   /* the trader's own card: their account is sent to their own seat only, so it is read here with their seat token */
   const { live } = useLive(v.room.id, v.room.state === 'ended' ? (v.seatToken ?? null) : null);
   return (
@@ -420,7 +421,8 @@ function Over({ v }: { v: InviteView }) {
       {v.room.state === 'ended' && (
         <TraderCard room={live.room} account={live.account} seat={v.pass.seat ?? null} name={v.pass.name} />
       )}
-      <div className="flex flex-wrap gap-2">
+      {v.room.state === 'ended' && <KeepResult v={v} token={token} />}
+      <div className="flex flex-wrap justify-end gap-2">
         {v.room.state === 'ended' && (
           <Button asChild size="lg">
             <Link href={`/w/${v.room.id}`}>See the result</Link>

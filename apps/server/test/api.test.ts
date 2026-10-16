@@ -156,14 +156,11 @@ test('every fixture loads and is served on the contract', async () => {
   }
 });
 
-describe('hosting: open to anyone with the host code, limited per address', () => {
-  test('with a host code set, a room needs it', async () => {
-    const { call } = await makeApp({ env: { HOST_ACCESS_CODE: 'duel-2026' } });
-    expect((await call('GET', '/v1/health')).body.hostCode).toBe(true);
-    const none = await call('POST', '/v1/rooms', { name: 'X' });
-    expect([none.status, none.body.error.code]).toEqual([403, 'bad_host_code']);
-    expect((await call('POST', '/v1/rooms', { name: 'X' }, null, { 'x-host-code': 'duel-2025' })).status).toBe(403);
-    expect((await call('POST', '/v1/rooms', { name: 'X' }, null, { 'x-host-code': 'duel-2026' })).status).toBe(201);
+describe('hosting: anyone signed in (users.test.ts), limited per address', () => {
+  test('without ED_ANON_HOSTS a room needs a signed-in host; the old host code is ignored', async () => {
+    const { call } = await makeApp({ env: { ED_ANON_HOSTS: '0', HOST_ACCESS_CODE: 'duel-2026' } });
+    const none = await call('POST', '/v1/rooms', { name: 'X' }, null, { 'x-host-code': 'duel-2026' });
+    expect([none.status, none.body.error.code]).toEqual([401, 'sign_in']);
   });
 
   test('two browsers are two hosts; another host’s token does nothing; rooms and passes are limited per address', async () => {
@@ -199,13 +196,26 @@ test('the watch link reads the room’s public facts and nothing private', async
 test('health says what this server has', async () => {
   const { call } = await makeApp();
   const h = (await call('GET', '/v1/health')).body;
-  expect(h).toMatchObject({ ok: true, store: 'pglite', jobs: 'inline', realtime: false, mail: 'off', hostCode: false });
+  expect(h).toMatchObject({
+    ok: true,
+    store: 'pglite',
+    jobs: 'inline',
+    realtime: false,
+    mail: 'off',
+    signIn: { email: false, google: false },
+  });
 });
 
 test('the host edits the contest before the bell; the field and a venue stay fixed; nothing changes after the bell', async () => {
   const { call } = await makeApp();
   const { room, hostToken: H } = (
-    await call('POST', '/v1/rooms', { name: 'Thursday Open', play: 'paper', size: 4, sponsor: 'Acme', hostPlays: true })
+    await call('POST', '/v1/rooms', {
+      name: 'Thursday Open',
+      play: 'paper',
+      size: 4,
+      sponsor: { name: 'Acme' },
+      hostPlays: true,
+    })
   ).body;
   expect(room.sponsor).toEqual({ name: 'Acme' });
   expect((await call('PATCH', `/v1/rooms/${room.id}`, { name: 'Friday Open' })).status, 'only the host').toBe(403);
@@ -217,7 +227,7 @@ test('the host edits the contest before the bell; the field and a venue stay fix
       play: 'floor',
       drum: { roundMin: 20, breakMin: 3 },
       place: { venue: 'The Hall', city: 'Paris' },
-      sponsor: '',
+      sponsor: null,
     },
     H,
   );
@@ -230,7 +240,7 @@ test('the host edits the contest before the bell; the field and a venue stay fix
     e.body.room.size,
   ]).toEqual(['Friday Open', 'floor', 20, 3, 4]);
   expect(e.body.room.place).toEqual({ venue: 'The Hall', city: 'Paris' });
-  expect(e.body.room.sponsor, 'an empty sponsor clears it').toBeUndefined();
+  expect(e.body.room.sponsor, 'no sponsor clears it').toBeUndefined();
   expect(
     (await call('PATCH', `/v1/rooms/${room.id}`, { place: null }, H)).body.room.place,
     'null is Online',

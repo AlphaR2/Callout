@@ -114,9 +114,17 @@ export const round = z
             ed: z.number().optional(),
             net: z.number().optional(),
             out: z.boolean().optional(),
-            /** the share of the round's eligible time the seat had a trade open, in per cent; under 75 the seat is disqualified */
+            /** the share of the round's eligible time the seat had a trade open, in per cent; under 75 is marked, and the place is still the result */
             openPct: z.number().optional(),
             dq: z.boolean().optional(),
+            /** realised profit as a share of the starting balance, in per cent; the deepest fall from the peak, in per cent
+             *  (open trades counted); closing fills made and how many made money after fees; the seat hit the lock */
+            retPct: z.number().optional(),
+            ddPct: z.number().optional(),
+            fills: z.number().int().min(0).optional(),
+            wins: z.number().int().min(0).optional(),
+            losses: z.number().int().min(0).optional(),
+            locked: z.boolean().optional(),
           })
           .strict(),
       )
@@ -169,9 +177,16 @@ export const room = z
     drum,
     timing,
     place: place.optional(),
-    /** the sponsor's name on the opening title ("Presented by …") */
+    /** where the room came from when the server made it for people (a callout, a solo session): its settings are what
+     *  was agreed there, and the host cannot change them. A room made on New contest has none. */
+    origin: z
+      .object({ kind: z.enum(['callout', 'solo']), id: z.string().max(40).optional() })
+      .strict()
+      .optional(),
+    /** the sponsor: its name on the opening title ("Presented by …"), its logo there too, and its website on the watch
+     *  page. The logo is one this server keeps (`/v1/logos/…`), never another site's picture. */
     sponsor: z
-      .object({ name: z.string().max(40) })
+      .object({ name: z.string().max(40), logo: z.string().max(300).optional(), url: z.string().max(200).optional() })
       .strict()
       .nullable()
       .optional(),

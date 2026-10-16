@@ -63,20 +63,20 @@ describe('the activity rule', () => {
     expect(b.of('A')).toEqual({ dq: false });
   });
 
-  test('the final order: met the rule, then disqualified, then seats put out; P&L order kept inside each group', () => {
+  test('the final order is the result, best first; under 75% is marked and still keeps that place; a seat put out is last', () => {
     const a = run(10, () => ['A', 'C'], ['A', 'B', 'C', 'D']);
     const rows = applyActivity(
       [
-        { seat: 'B', net: 90 }, // best P&L but never open: disqualified
+        { seat: 'B', net: 90 }, // best result, never open: marked, still first
         { seat: 'A', net: 50 },
         { seat: 'D', net: 40, locked: true },
-        { seat: 'C', net: 10 },
+        { seat: 'C', net: -205 },
       ],
       a,
     );
-    expect(rows.map((r) => r.seat)).toEqual(['A', 'C', 'B', 'D']);
+    expect(rows.map((r) => r.seat)).toEqual(['B', 'A', 'C', 'D']);
     expect(rows.find((r) => r.seat === 'B')).toMatchObject({ dq: true, openPct: 0, net: 90 });
-    expect(rows.find((r) => r.seat === 'A')).toMatchObject({ openPct: 100 });
-    expect(rows.find((r) => r.seat === 'A')).not.toHaveProperty('dq');
+    expect(rows.find((r) => r.seat === 'C')).toMatchObject({ openPct: 100, net: -205 });
+    expect(rows.find((r) => r.seat === 'C')).not.toHaveProperty('dq');
   });
 });

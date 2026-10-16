@@ -9,7 +9,7 @@ const VARIANT: Record<Variant, string> = {
   primary:
     'bg-volt text-ink-950 hover:brightness-105 active:brightness-95 disabled:bg-volt/40 disabled:text-ink-950/70',
   secondary: 'border border-ink-700 bg-ink-900 text-paper hover:border-ink-500 hover:bg-ink-800 disabled:text-ink-500',
-  ghost: 'text-signal hover:bg-signal/10 disabled:text-ink-500',
+  ghost: 'text-ink-300 hover:bg-ink-800 hover:text-paper disabled:text-ink-500',
   signal: 'border border-signal/60 text-signal hover:bg-signal/10 disabled:border-ink-700 disabled:text-ink-500',
   danger: 'border border-short/60 text-short hover:bg-short/10 disabled:border-ink-700 disabled:text-ink-500',
   long: 'bg-long text-ink-950 hover:brightness-105 disabled:bg-long/40',

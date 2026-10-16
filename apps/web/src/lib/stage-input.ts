@@ -27,6 +27,8 @@ export function stageInput(
   live: Pick<LiveState, 'clock' | 'standings' | 'cues' | 'offset' | 'director'>,
   videos: Map<string, HTMLVideoElement>,
   speaking: Set<string>,
+  /** the sponsor's logo, once the page has loaded it */
+  sponsorLogo: HTMLImageElement | null = null,
   pin: StageInput['pin'] = null,
 ): StageInput {
   const rows: StandingsState['rows'] = live.standings?.rows ?? [];
@@ -79,6 +81,7 @@ export function stageInput(
       drum: room.drum,
       state: room.state,
       sponsor: room.sponsor?.name ?? null,
+      sponsorLogo,
       place,
       heats,
     },

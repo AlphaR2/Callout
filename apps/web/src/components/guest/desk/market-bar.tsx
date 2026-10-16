@@ -8,6 +8,8 @@ import { money, pct, price } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import './desk.css';
 
+export { foldCandles } from './candles';
+
 /** the server keeps 5-second candles; the chart can show them folded into longer ones */
 export const TIMEFRAMES = [
   { id: '5s', ms: 5_000 },
@@ -16,22 +18,6 @@ export const TIMEFRAMES = [
   { id: '5m', ms: 300_000 },
 ] as const;
 export type TimeframeId = (typeof TIMEFRAMES)[number]['id'];
-
-export function foldCandles(candles: Candle[], ms: number): Candle[] {
-  if (ms <= 5_000) return candles;
-  const out: Candle[] = [];
-  for (const k of candles) {
-    const t = Math.floor(k.t / ms) * ms,
-      last = out[out.length - 1];
-    if (last && last.t === t) {
-      last.h = Math.max(last.h, k.h);
-      last.l = Math.min(last.l, k.l);
-      last.c = k.c;
-      last.v += k.v;
-    } else out.push({ ...k, t });
-  }
-  return out;
-}
 
 const STATUS: Record<MarketState['status'], { text: string; tone: 'live' | 'warn' | 'bad' | '' }> = {
   live: { text: 'LIVE', tone: 'live' },
@@ -45,17 +31,23 @@ export function MarketBar({
   markets,
   market,
   onPick,
+  onListOpen,
   paper,
   account,
 }: {
   markets: MarketState[];
   market: MarketState | null;
   onPick(sym: string): void;
+  /** the list opened or closed (the desk asks for the other markets' prices only while it is open) */
+  onListOpen?(open: boolean): void;
   paper: boolean;
   /** the seat's own account: its In trades and Available figures sit at the end of the bar */
   account?: AccountState | null;
 }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    onListOpen?.(open);
+  }, [open, onListOpen]);
   const [q, setQ] = useState('');
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -135,8 +127,15 @@ export function MarketBar({
               >
                 <b>{m.sym}-PERP</b>
                 <span>{price(m.mid)}</span>
-                <em>max {m.maxLeverage}×</em>
-                <i>{STATUS[m.status].text}</i>
+                {/* the session's change; a market that is paused says so instead */}
+                {m.status === 'live' || m.status === 'rehearsal' ? (
+                  <i className={m.sessionChangePct == null ? '' : m.sessionChangePct >= 0 ? 'up' : 'dn'}>
+                    {m.sessionChangePct == null ? '—' : pct(m.sessionChangePct)}
+                  </i>
+                ) : (
+                  <i className="off">PAUSED</i>
+                )}
+                <em title="The most leverage this market allows">{m.maxLeverage}×</em>
               </button>
             ))}
           </div>

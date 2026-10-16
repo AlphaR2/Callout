@@ -39,10 +39,28 @@ const schema = z
 
     /** Signs room capability tokens (HS256). At least 32 characters. */
     ROOM_SIGNING_SECRET: z.string().min(32).optional(),
-    /** The code a host types to create a room. Unset: anyone may create rooms (local runs only). */
-    HOST_ACCESS_CODE: z.string().min(6).optional(),
+    /** Replaced by accounts (any signed-in user hosts); read only to say it is no longer used. */
+    HOST_ACCESS_CODE: z.string().optional(),
     /** The web app's origin: CORS, and the base of every pass link. */
     APP_ORIGIN: z.string().url().default('http://localhost:3000'),
+
+    /** Sign-in (modules/users, Better Auth). Signs and encrypts session cookies and sign-in codes: at least 32 characters,
+     *  a different value locally and in production. Changing it signs everyone out once. */
+    BETTER_AUTH_SECRET: blankIsUnset(z.string().min(32)),
+    /** This server's public address as the browser and Google see it (https://api.earnduel.com): Google's return address is
+     *  <ED_AUTH_URL>/v1/auth/callback/google. Default: http://localhost:<PORT>. */
+    ED_AUTH_URL: optionalUrl,
+    /** The domain the session cookie is shared on (earnduel.com, so www. and api. both have it). Unset: the cookie belongs
+     *  to the server's own host only (local runs, where localhost:3000 and localhost:4000 already share it). */
+    ED_COOKIE_DOMAIN: blankIsUnset(z.string().regex(/^[a-z0-9.-]+\.[a-z]{2,}$/i)),
+    /** Google sign-in: both or neither. Unset: the Google button says it is not available. */
+    GOOGLE_CLIENT_ID: blankIsUnset(z.string()),
+    GOOGLE_CLIENT_SECRET: blankIsUnset(z.string()),
+    /** sign-in codes one address may ask for in an hour (each email address is also limited on its own) */
+    ED_SIGNIN_PER_HOUR: positiveInt(30),
+    /** Off production only: create rooms without signing in, as an anonymous browser (the simulation, older tests).
+     *  Default: on in tests, off otherwise. */
+    ED_ANON_HOSTS: z.enum(['0', '1', 'true', 'false']).optional(),
 
     RESEND_API_KEY: z.string().optional(),
     ED_MAIL_FROM: z.string().optional(),
@@ -167,11 +185,17 @@ const schema = z
     ED_BROADCAST_START: z.enum(['doors', 'bell']).default('doors'),
     /** how long the broadcast runs after the show ends, so the result and the champion air (seconds) */
     ED_BROADCAST_TAIL_SEC: z.coerce.number().int().min(0).max(600).default(30),
+    /** solo sessions a person may start in a UTC day (10 minutes each, on the live market) */
+    ED_SOLO_PER_DAY: positiveInt(2),
   })
   .superRefine((e, ctx) => {
     if (e.NODE_ENV !== 'production') return;
-    for (const k of ['DATABASE_URL', 'ROOM_SIGNING_SECRET', 'HOST_ACCESS_CODE'] as const)
+    for (const k of ['DATABASE_URL', 'ROOM_SIGNING_SECRET', 'BETTER_AUTH_SECRET', 'ED_AUTH_URL'] as const)
       if (!e[k]) ctx.addIssue({ code: 'custom', path: [k], message: `${k} is required in production` });
+    if (e.ED_AUTH_URL && !e.ED_AUTH_URL.startsWith('https://'))
+      ctx.addIssue({ code: 'custom', path: ['ED_AUTH_URL'], message: 'ED_AUTH_URL must be https in production' });
+    if (e.ED_ANON_HOSTS === '1' || e.ED_ANON_HOSTS === 'true')
+      ctx.addIssue({ code: 'custom', path: ['ED_ANON_HOSTS'], message: 'ED_ANON_HOSTS is for local runs only' });
     /* one key per purpose, stable across restarts: a key made at start-up would change on every restart and every token,
        assertion and signed call a venue checks against our JWKS would stop verifying */
     for (const k of ['ED_LAUNCH_KEY', 'ED_ASSERT_KEY', 'ED_CONTROL_KEY'] as const)
@@ -200,16 +224,31 @@ const schema = z
       });
     if (!e.APP_ORIGIN.startsWith('https://'))
       ctx.addIssue({ code: 'custom', path: ['APP_ORIGIN'], message: 'APP_ORIGIN must be https in production' });
+  })
+  .superRefine((e, ctx) => {
+    if (!!e.GOOGLE_CLIENT_ID !== !!e.GOOGLE_CLIENT_SECRET)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['GOOGLE_CLIENT_ID'],
+        message: 'GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together (or neither)',
+      });
   });
 
-export type Env = Omit<z.infer<typeof schema>, 'ED_MAIL_OUTBOX' | 'ED_BELL_COUNTDOWN_SEC' | 'ED_VIDEO_GRACE_MS'> & {
+export type Env = Omit<
+  z.infer<typeof schema>,
+  'ED_MAIL_OUTBOX' | 'ED_BELL_COUNTDOWN_SEC' | 'ED_VIDEO_GRACE_MS' | 'ED_ANON_HOSTS'
+> & {
   ROOM_SIGNING_SECRET: string;
+  BETTER_AUTH_SECRET: string;
+  ED_AUTH_URL: string;
   ED_MAIL_OUTBOX: boolean;
   ED_BELL_COUNTDOWN_SEC: number;
   ED_VIDEO_GRACE_MS: number;
+  ED_ANON_HOSTS: boolean;
 };
 
 const DEV_SECRET = 'dev-only-room-signing-secret-never-for-deploys-0001';
+const DEV_AUTH_SECRET = 'dev-only-sign-in-secret-never-for-deploys-000001';
 
 export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
   const parsed = schema.safeParse(source);
@@ -221,6 +260,9 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
   return {
     ...e,
     ROOM_SIGNING_SECRET: e.ROOM_SIGNING_SECRET ?? DEV_SECRET,
+    BETTER_AUTH_SECRET: e.BETTER_AUTH_SECRET ?? DEV_AUTH_SECRET,
+    ED_AUTH_URL: (e.ED_AUTH_URL ?? `http://localhost:${e.PORT}`).replace(/\/$/, ''),
+    ED_ANON_HOSTS: e.ED_ANON_HOSTS ? e.ED_ANON_HOSTS === '1' || e.ED_ANON_HOSTS === 'true' : e.NODE_ENV === 'test',
     ED_BELL_COUNTDOWN_SEC: e.ED_BELL_COUNTDOWN_SEC ?? (e.NODE_ENV === 'test' ? 0 : 15),
     ED_VIDEO_GRACE_MS: e.ED_VIDEO_GRACE_MS ?? (e.NODE_ENV === 'test' ? 0 : 5_000),
     ED_MAIL_OUTBOX: e.ED_MAIL_OUTBOX

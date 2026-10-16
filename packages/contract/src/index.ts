@@ -2,3 +2,8 @@ export * from './domain';
 export * from './api';
 export * from './live';
 export * from './show';
+export * from './people';
+export * from './scoring';
+export * from './profiles';
+export * from './social';
+export * from './play';

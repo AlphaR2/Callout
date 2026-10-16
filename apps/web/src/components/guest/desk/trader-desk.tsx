@@ -7,20 +7,20 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { RulesSheet } from '@/components/show/rules-sheet';
 import { StandingsBoard } from '@/components/show/standings-board';
 import { Button } from '@/components/ui/button';
-import { Facts, Mark, Notice, Pill, Skeleton } from '@/components/ui/misc';
+import { Mark, Notice, Pill, Skeleton } from '@/components/ui/misc';
 import { SeatCamera } from '@/components/video/seat-camera';
 import { cn } from '@/lib/cn';
-import { signedMoney } from '@/lib/format';
 import { toast } from '@/components/ui/toast';
 import { playSound } from '@/lib/sound';
 import { useLive } from '@/lib/live';
+import { useMarketCandlesQuery } from '@/store/api';
 import { invitePosition, showPosition } from '@/lib/show-clock';
 import type { InviteView } from '../guest-pass';
 import { LeaveButton } from '../guest-pass';
 import { VenueFrame } from '../venue/venue-frame';
 import { DeskTabs } from './desk-panels';
 import { ChartToolbar, foldCandles, MarketBar, TIMEFRAMES, type TimeframeId } from './market-bar';
-import { PriceChart } from './price-chart';
+import { ChartHandle, PriceChart, useChartHeight } from './price-chart';
 import { ClosingCountdown, ResultModal } from './round-timer';
 import { AccountBlock, BoutBlock, TicketBlock } from './trade-panel';
 
@@ -29,12 +29,14 @@ type DeskTab = 'terminal' | 'show' | 'activity' | 'seat';
 /** `host`: a host who plays (C-01) trades from their console: no Leave (they run the show) and no seat camera (the console
  *  already publishes theirs); `onBack` returns to the console. */
 export function TraderDesk({ v, token, host }: { v: InviteView; token: string; host?: { onBack: () => void } }) {
-  const { live, send } = useLive(v.room.id, v.seatToken ?? null);
+  const { live, send, focus } = useLive(v.room.id, v.seatToken ?? null);
   const [now, setNow] = useState(() => Date.now());
   const [tab, setTab] = useState<DeskTab>('terminal');
   const [rules, setRules] = useState(false);
   const [sym, setSym] = useState<string | null>(null);
-  const [tf, setTf] = useState<TimeframeId>('5s');
+  /* 1 minute first: it has the recorded history behind it (5 s and 15 s are this session's own) */
+  const [tf, setTf] = useState<TimeframeId>('1m');
+  const chartH = useChartHeight();
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
@@ -48,14 +50,44 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
   );
   const markets = Object.values(live.markets);
   const market = markets.find((m) => m.sym === sym) ?? markets[0] ?? null;
+  /* the server sends the market on screen at full speed, with its hour of candles; the other markets' prices only while
+     the market list is open */
+  const [listOpen, setListOpen] = useState(false);
+  useEffect(() => {
+    if (market?.sym) focus(market.sym, listOpen);
+  }, [market?.sym, listOpen, focus]);
   const trades = useMemo(
     () => (live.account?.trades ?? []).filter((t) => t.sym === market?.sym),
     [live.account, market?.sym],
   );
-  const candles = useMemo(
+  /* the chart: this session's candles, and for 1 m and 5 m the history the server recorded before them. Until the
+     history is in, the chart shows a skeleton (it never draws the session and then jumps when the history comes). */
+  const longTf = tf === '1m' || tf === '5m';
+  const past = useMarketCandlesQuery(
+    { sym: market?.sym ?? '', tf: tf === '5m' ? '5m' : '1m' },
+    { skip: !market?.sym || !longTf },
+  );
+  const session = useMemo(
     () => foldCandles(market?.candles ?? [], TIMEFRAMES.find((t) => t.id === tf)!.ms),
     [market?.candles, tf],
   );
+  const candles = useMemo(() => {
+    if (!longTf) return session;
+    if (past.isLoading) return [];
+    /* the recorded minutes as they are; from the latest one on, the session's own bars (its first minute may have
+       started part-way, so it never replaces a whole recorded one before that) */
+    const hist = past.data ?? [];
+    const from = hist.length ? hist[hist.length - 1]!.t : -Infinity;
+    const live = session.filter((k) => k.t >= from);
+    return live.length ? [...hist.filter((k) => k.t < from), ...live] : hist;
+  }, [longTf, past.isLoading, past.data, session]);
+  /* where the chart's candles start, said over it when only this session is drawn */
+  const since =
+    !longTf || !past.data?.length
+      ? market?.candles[0]
+        ? `This session · since ${new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(market.candles[0].t)}`
+        : null
+      : null;
   /* whether this seat may trade is the server's word (its account's trading state, with the reason) */
   const trading = live.account?.trading ?? null;
   const tradingOpen = trading
@@ -135,14 +167,34 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
   const connecting = live.status === 'closed' || (live.status !== 'open' && !live.account);
   const terminal = isPaper ? (
     <div className="dk min-w-0 gap-4">
-      <MarketBar markets={markets} market={market} onPick={setSym} paper={isPaper} account={live.account} />
+      <MarketBar
+        markets={markets}
+        market={market}
+        onPick={setSym}
+        onListOpen={setListOpen}
+        paper={isPaper}
+        account={live.account}
+      />
       <ChartToolbar tf={tf} onTf={setTf} last={candles.at(-1) ?? null} />
-      <div className="h-[340px] overflow-hidden rounded-card border border-ink-700 bg-ink-950 lg:h-[420px]">
-        {market ? (
-          <PriceChart key={market.sym} candles={candles} trades={trades} label={`${market.sym} price chart`} />
-        ) : (
-          <Skeleton className="size-full rounded-none" />
-        )}
+      <div>
+        <div
+          className="overflow-hidden rounded-t-card border border-ink-700 bg-ink-950"
+          style={{ height: chartH.height }}
+        >
+          {market ? (
+            <PriceChart
+              key={`${market.sym}-${tf}`}
+              candles={candles}
+              trades={trades}
+              tf={tf}
+              label={`${market.sym} price chart`}
+              note={since}
+            />
+          ) : (
+            <Skeleton className="size-full rounded-none" />
+          )}
+        </div>
+        <ChartHandle h={chartH} />
       </div>
       <DeskTabs account={live.account} market={market} standings={live.standings} seat={seat} send={send} />
     </div>
@@ -180,7 +232,9 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
     </div>
   );
 
-  const rail = (
+  /* under the trade controls: whether the director has this trader on air, and their camera (the standing is already in
+     the bout card above, so it is not repeated here) */
+  const media = (
     <div className="flex flex-col gap-4">
       {onAir && (
         <div
@@ -194,36 +248,6 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
           </span>
         </div>
       )}
-      <section
-        aria-label="Your standing"
-        className="flex flex-col gap-2 rounded-card border border-ink-700 bg-ink-900 p-4"
-      >
-        <span className="ed-label-mono text-ink-500">Your standing</span>
-        <div className="flex items-baseline justify-between">
-          <span className="font-mono text-[30px] font-bold">
-            {me ? `#${me.rank}` : '—'}{' '}
-            <span className="text-[14px] font-normal text-ink-500">of {live.standings?.rows.length ?? '—'}</span>
-          </span>
-          <span
-            className={cn(
-              'font-mono text-[22px] font-bold tabular-nums',
-              (me?.net ?? 0) >= 0 ? 'text-long' : 'text-short',
-            )}
-          >
-            {signedMoney(me?.net ?? 0)}
-          </span>
-        </div>
-        <Facts
-          rows={[
-            ['Open P&L', signedMoney(me?.open ?? 0)],
-            ['Fills', String(me?.fills ?? 0)],
-            [
-              'Behind the leader',
-              me && live.standings?.rows[0] ? signedMoney(Math.max(0, live.standings.rows[0].net - me.net)) : '—',
-            ],
-          ]}
-        />
-      </section>
       {!host && <SeatCamera name={v.pass.name} seat={seat} onAir={onAir} />}
     </div>
   );
@@ -244,19 +268,18 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
       )}
       {/* every size has one main screen (the terminal) and a tab bar for the rest (the user, 7 Oct: "a main screen, and a tab
           to see other functionalities as screens"). On a desktop the terminal screen also holds the ticket, the account,
-          and a slim column with only the standing and the camera. */}
+          and, under them, the on-air note and the camera. */}
       <main id="main" className="flex flex-1 flex-col gap-4 p-3 pb-28 md:p-4 md:pb-28">
         {tab === 'terminal' && (
           <>
             {isPaper ? (
               <>
-                <div className="hidden gap-4 md:grid md:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_400px_300px]">
+                <div className="hidden gap-4 md:grid md:grid-cols-[minmax(0,1fr)_400px]">
                   {terminal}
                   <div className="flex flex-col gap-4">
                     {showCol}
-                    <div className="xl:hidden">{rail}</div>
+                    {media}
                   </div>
-                  <div className="hidden xl:block">{rail}</div>
                 </div>
                 <div className="flex flex-col gap-4 md:hidden">
                   {showCol}
@@ -294,7 +317,7 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
         {tab === 'seat' && (
           <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
             {!isPaper && showCol}
-            {rail}
+            {media}
           </div>
         )}
       </main>

@@ -15,6 +15,19 @@ import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
 import type { z } from 'zod';
 import type { inviteView } from '@earnduel/contract';
 import type {
+  AdminReport,
+  AdminResultRow,
+  Badge,
+  CalloutView,
+  LeaderboardPage,
+  Me,
+  MyCallouts,
+  MyRoom,
+  PlayState,
+  Notification,
+  PublicProfile,
+  ShowRow,
+  Standing,
   AdminAuditRow,
   AdminErrorRow,
   AdminOverview,
@@ -73,7 +86,19 @@ export const rest = createApi({
   reducerPath: 'rest',
   baseQuery: fakeBaseQuery<Failure>(),
   /* a room's host view is refetched when something that changes it says so (`invalidateTags`) */
-  tagTypes: ['HostRoom', 'AdminRooms', 'AdminRoom', 'AdminAudit'],
+  tagTypes: [
+    'HostRoom',
+    'AdminRooms',
+    'AdminRoom',
+    'AdminAudit',
+    'AdminResults',
+    'AdminReports',
+    'Me',
+    'Profile',
+    'Callouts',
+    'Notifications',
+    'Play',
+  ],
   /* a tab brought to the front or a network that came back asks again (setupListeners, store/index.ts) */
   refetchOnFocus: true,
   refetchOnReconnect: true,
@@ -95,10 +120,94 @@ export const rest = createApi({
       queryFn: (roomId) => run(() => data(api.watchToken({ params: { id: roomId }, body: {} }), 200)),
     }),
 
+    /* ---- the signed-in person (the session cookie; a 401 is "signed out", not a failure to retry) ---- */
+    me: b.query<Me, void>({
+      queryFn: () => run(() => data(api.me(), 200), 1),
+      providesTags: ['Me'],
+    }),
+    myRooms: b.query<MyRoom[], void>({
+      queryFn: () => run(async () => (await data(api.myRooms(), 200)).rooms, 1),
+      providesTags: ['Me'],
+    }),
+    /** the person's rating, season points, record, badges and recent results */
+    myStanding: b.query<Standing, void>({
+      queryFn: () => run(() => data(api.myStanding(), 200), 1),
+      providesTags: ['Me'],
+    }),
+    /** the boards: public, a page at a time (the signed-in person's own row comes with it) */
+    leaderboard: b.query<LeaderboardPage, { scope: 'global' | 'season'; offset: number; season?: number }>({
+      queryFn: ({ scope, offset, season }) =>
+        run(
+          () =>
+            data(api.leaderboard({ query: { scope, offset, limit: 25, ...(season != null ? { season } : {}) } }), 200),
+          1,
+        ),
+      keepUnusedDataFor: 30,
+    }),
+    /** solo sessions left today, and the streak */
+    playState: b.query<PlayState, void>({
+      queryFn: () => run(() => data(api.playState(), 200), 1),
+      providesTags: ['Play'],
+    }),
+    /** one callout: public; what the viewer may do comes with it */
+    callout: b.query<CalloutView, string>({
+      queryFn: (id) => run(() => data(api.getCallout({ params: { id } }), 200), 1),
+      providesTags: (_r, _e, id) => [{ type: 'Callouts', id }, 'Me'],
+    }),
+    myCallouts: b.query<MyCallouts, void>({
+      queryFn: () => run(() => data(api.myCallouts(), 200), 1),
+      providesTags: ['Callouts'],
+    }),
+    /** live and upcoming shows people opened to the public (the landing page) */
+    shows: b.query<ShowRow[], void>({
+      queryFn: () => run(async () => (await data(api.shows(), 200)).shows, 1),
+      keepUnusedDataFor: 20,
+    }),
+    notifications: b.query<{ items: Notification[]; unread: number }, void>({
+      queryFn: () => run(() => data(api.notifications(), 200), 1),
+      providesTags: ['Notifications'],
+    }),
+    /** a profile by handle: what the server shows this viewer (a private one is cut down) */
+    profile: b.query<PublicProfile, string>({
+      queryFn: (handle) => run(() => data(api.profile({ params: { handle } }), 200), 1),
+      providesTags: (_r, _e, h) => [{ type: 'Profile', id: h }, 'Me'],
+    }),
+    /* can I call this handle out? (the form asks when a person is picked; asked again after a follow) */
+    checkCallout: b.query<Ok<typeof api.checkCallout>, string>({
+      queryFn: (to) => run(() => data(api.checkCallout({ query: { to } }), 200), 0),
+      keepUnusedDataFor: 0,
+    }),
+    /* a market's price history as the server recorded it from the live book (a desk's 1 m and 5 m chart) */
+    marketCandles: b.query<Ok<typeof api.marketCandles>['candles'], { sym: string; tf: '1m' | '5m' }>({
+      queryFn: ({ sym, tf }) =>
+        run(async () => (await data(api.marketCandles({ params: { sym }, query: { tf } }), 200)).candles, 1),
+      keepUnusedDataFor: 60,
+    }),
+    /* can this room send a pass to this @handle (the host's token; nothing is written) */
+    checkInvite: b.query<Ok<typeof api.checkInvite>, { room: string; handle: string; token: string }>({
+      queryFn: ({ room, handle, token }) =>
+        run(
+          () => data(api.checkInvite({ params: { id: room }, query: { handle }, extraHeaders: bearer(token) }), 200),
+          0,
+        ),
+      keepUnusedDataFor: 0,
+    }),
+    /* people by handle or name, as someone types (no retries: the next keystroke asks again) */
+    searchPeople: b.query<Ok<typeof api.searchPeople>['people'], string>({
+      queryFn: (q) => run(async () => (await data(api.searchPeople({ query: { q } }), 200)).people, 0),
+      keepUnusedDataFor: 30,
+    }),
+    handleFree: b.query<Ok<typeof api.handleFree>, string>({
+      queryFn: (handle) => run(() => data(api.handleFree({ params: { handle } }), 200), 0),
+      keepUnusedDataFor: 30,
+    }),
+
     /* ---- a guest's pass ---- */
     invite: b.query<InviteView, string>({
       /* a pass that does not exist (404) or was revoked (410) is final: no retry */
       queryFn: (token) => run(() => data(api.openInvite({ params: { token }, headers: {}, query: {} }), 200)),
+      /* whether the pass is this person's changes when they sign in or keep it */
+      providesTags: ['Me'],
     }),
 
     /* ---- a LiveKit grant: the host's or a seat's capability buys one, scoped to the room ---- */
@@ -210,7 +319,35 @@ export const rest = createApi({
       },
       providesTags: ['AdminAudit'],
     }),
+    adminResults: b.query<AdminResultRow[], { room?: string }>({
+      queryFn: async ({ room }) => {
+        const q = new URLSearchParams();
+        if (room) q.set('room', room);
+        const r = await admin<{ results: AdminResultRow[] }>('results' + (q.size ? '?' + q : ''));
+        return 'data' in r ? { data: r.data.results } : r;
+      },
+      providesTags: ['AdminResults'],
+    }),
+    adminReports: b.query<AdminReport[], 'open' | 'dismissed' | 'actioned'>({
+      queryFn: async (state) => {
+        const r = await admin<{ reports: AdminReport[] }>('reports?state=' + state);
+        return 'data' in r ? { data: r.data.reports } : r;
+      },
+      providesTags: ['AdminReports'],
+    }),
+    adminReportResolve: b.mutation<AdminReport, { id: number; action: 'dismiss' | 'cancel_callout'; note: string }>({
+      queryFn: ({ id, ...body }) => admin<AdminReport>(`reports/${id}/resolve`, { method: 'POST', body }),
+      invalidatesTags: ['AdminReports', 'AdminAudit', 'Callouts'],
+    }),
     /* the operator's actions: each refreshes what it changed, and the audit list */
+    adminResultVoid: b.mutation<{ changed: number }, { room: string; user?: string; why: string; void: boolean }>({
+      queryFn: (body) => admin<{ changed: number }>('results/void', { method: 'POST', body }),
+      invalidatesTags: ['AdminResults', 'AdminAudit', 'Profile'],
+    }),
+    adminBadge: b.mutation<{ badges: Badge[] }, { handle: string; badge: string; grant: boolean }>({
+      queryFn: (body) => admin<{ badges: Badge[] }>('badges', { method: 'POST', body }),
+      invalidatesTags: ['AdminAudit', 'Profile'],
+    }),
     adminRoomEnd: b.mutation<{ state: string }, { roomId: string; why?: string }>({
       queryFn: ({ roomId, why }) =>
         admin<{ state: string }>(`rooms/${roomId}/end`, { method: 'POST', body: why ? { why } : {} }),
@@ -234,6 +371,26 @@ async function admin<T>(path: string, init: { method?: 'GET' | 'POST'; body?: un
 }
 
 export const {
+  useMeQuery,
+  useMyRoomsQuery,
+  useMyStandingQuery,
+  useLeaderboardQuery,
+  useProfileQuery,
+  useCalloutQuery,
+  usePlayStateQuery,
+  useMyCalloutsQuery,
+  useShowsQuery,
+  useNotificationsQuery,
+  useAdminReportsQuery,
+  useAdminReportResolveMutation,
+  useAdminResultsQuery,
+  useAdminResultVoidMutation,
+  useAdminBadgeMutation,
+  useHandleFreeQuery,
+  useSearchPeopleQuery,
+  useCheckCalloutQuery,
+  useCheckInviteQuery,
+  useMarketCandlesQuery,
   useHealthQuery,
   useVenuesQuery,
   useInviteCardQuery,

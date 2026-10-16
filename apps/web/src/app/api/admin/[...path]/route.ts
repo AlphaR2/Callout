@@ -16,6 +16,10 @@ const ALLOWED = [
   /^rooms\/rm_[0-9a-z]{10,32}$/,
   /^rooms\/rm_[0-9a-z]{10,32}\/(end|evict)$/,
   /^rooms\/rm_[0-9a-z]{10,32}\/passes\/ps_[0-9a-z]{8,32}\/resend$/,
+  /^results(\/void)?$/,
+  /^badges$/,
+  /^reports$/,
+  /^reports\/\d{1,9}\/resolve$/,
 ];
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const secure = process.env.NODE_ENV === 'production';
@@ -66,7 +70,7 @@ async function handle(req: Request, ctx: { params: Promise<{ path: string[] }> }
     return json({ error: { code: 'forbidden', message: 'not from this site' } }, 403);
   const token = jar.get(COOKIE)?.value;
   if (!token) return json({ error: { code: 'admin_only', message: 'sign in to the admin area first' } }, 401);
-  const up = await fetch(`${API}/v1/admin/${path}`, {
+  const up = await fetch(`${API}/v1/admin/${path}${new URL(req.url).search}`, {
     method: req.method,
     headers: {
       authorization: `Bearer ${token}`,

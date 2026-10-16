@@ -11,7 +11,7 @@
 // Guards (V7's "traffic"): one alert at a time (4 s apart), a cooldown per kind and seat; the seat out and the photo
 // finish always go through. In manual mode it fires nothing on its own: only the host cuts and fires.
 //
-// The founder's "window" (rule 2 in AGENTS.md, amended): a trader's own chart, trades and risk may go on the programme
+// The founder's "window" (rule 2 in docs/RULES.md, amended): a trader's own chart, trades and risk may go on the programme
 // and the host's console, through the `terminal` cue, which only host and stage sockets receive. It is fired on the
 // caller's focus visits and when the host asks. Every other cue is built from the room, the clock and the standings.
 import type { Cue, CueKind, DirectorState, Room, StandingsState } from '@earnduel/contract';

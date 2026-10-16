@@ -76,6 +76,8 @@ export interface StageRoom {
   drum: Pick<Drum, 'roundMin' | 'breakMin' | 'preshowMin'>;
   state: RoomState;
   sponsor: string | null;
+  /** the sponsor's logo, loaded by the page (drawn above "Presented by"); null until it has loaded, or with none */
+  sponsorLogo?: (CanvasImageSource & { width: number; height: number }) | null;
   place: string | null;
   heats: StageHeat[];
 }

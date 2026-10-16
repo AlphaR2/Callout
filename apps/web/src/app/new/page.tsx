@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { RoomForm } from '@/components/host/room-form';
+import { NewContest } from '@/components/host/new-contest';
 
 export const metadata: Metadata = { title: 'New contest' };
 
 export default function NewContestPage() {
-  return <RoomForm />;
+  return <NewContest />;
 }

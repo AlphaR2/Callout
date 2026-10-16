@@ -2,12 +2,13 @@
 // The watch link: anyone may open it. It shows only the room's public facts and, once the server streams the show,
 // the broadcast itself. Never a made-up name, format or time.
 import { Share2 } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { showPlan } from '@earnduel/contract';
+import { Confetti } from '@/components/show/celebration';
 import { RulesSheet } from '@/components/show/rules-sheet';
 import { StandingsBoard } from '@/components/show/standings-board';
 import { TitleCard } from '@/components/show/title-card';
-import { TraderCards } from '@/components/show/trader-cards';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Card, Facts, Mark, Pill, Skeleton } from '@/components/ui/misc';
@@ -85,12 +86,37 @@ export function WatchPage({ roomId }: { roomId: string }) {
             ? { label: 'Closed', tone: 'neutral' as const }
             : { label: 'Starting soon', tone: 'signal' as const };
 
+  /* the room's sponsor, said the same way before, during and after the show */
+  const sponsor = room.sponsor ? (
+    <p className="text-[13px] text-ink-300">
+      Presented by{' '}
+      {room.sponsor.url ? (
+        <a
+          href={room.sponsor.url}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          className="font-semibold text-paper underline-offset-2 hover:underline"
+        >
+          {room.sponsor.name}
+        </a>
+      ) : (
+        <b className="font-semibold text-paper">{room.sponsor.name}</b>
+      )}
+    </p>
+  ) : null;
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="border-b border-ink-700">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <Mark size={28} />
+            {/* the way out: the front door (a signed-in viewer lands on their dashboard) */}
+            <Link
+              href="/"
+              aria-label="EarnDuel home"
+              className="shrink-0 rounded-lg focus-visible:ring-2 focus-visible:ring-signal"
+            >
+              <Mark size={28} />
+            </Link>
             <span className="flex min-w-0 flex-col">
               <span className="truncate font-semibold">{room.name}</span>
               <span className="ed-label-mono text-ink-500">
@@ -132,6 +158,7 @@ export function WatchPage({ roomId }: { roomId: string }) {
           <Player key={hls} src={hls} fallback={stream.data?.fallback ?? null} title={room.name} />
         ) : (
           <div className="relative">
+            <Confetti play={result?.champion && (room.state === 'ended' || room.state === 'closed') ? roomId : null} />
             <TitleCard
               room={room.name}
               round={result?.champion ?? plan.rounds[0]!.name}
@@ -147,60 +174,55 @@ export function WatchPage({ roomId }: { roomId: string }) {
             />
           </div>
         )}
-        <div className="grid gap-6 md:grid-cols-[1fr_320px]">
-          <Card className="flex flex-col gap-2 p-5" label="About this show">
-            <Eyebrow>
-              {room.state === 'ended'
-                ? 'The show is over'
-                : room.state === 'live' || room.state === 'break'
-                  ? 'On now'
-                  : 'Coming up'}
-            </Eyebrow>
-            <h1 className="ed-heading-m">{room.name}</h1>
-            <p className="text-ink-300">
-              {room.state === 'live' || room.state === 'break'
-                ? hls
-                  ? 'Live now.'
-                  : 'The show is live. The broadcast appears here as soon as the stream starts.'
-                : room.state === 'ended'
-                  ? 'This show has finished.'
+        {room.state === 'ended' || room.state === 'closed' ? (
+          <div className="flex flex-col gap-1">
+            <p className="ed-label-mono text-ink-500">
+              {plan.rounds.length === 1 ? '1 round' : `${plan.rounds.length} rounds`} · {room.drum.roundMin} min
+              {plan.rounds.length > 1 ? ' each' : ''}
+            </p>
+            {sponsor}
+          </div>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-[1fr_320px]">
+            <Card className="flex flex-col gap-2 p-5" label="About this show">
+              <Eyebrow>{room.state === 'live' || room.state === 'break' ? 'On now' : 'Coming up'}</Eyebrow>
+              <h1 className="ed-heading-m">{room.name}</h1>
+              <p className="text-ink-300">
+                {room.state === 'live' || room.state === 'break'
+                  ? hls
+                    ? 'Live now.'
+                    : 'The show is live. The broadcast appears here as soon as the stream starts.'
                   : at
                     ? `Doors at ${timeIn(at)} · ${until(at)}.`
                     : 'It starts when the host goes live. Keep this page open.'}
-            </p>
-            {live.clock?.watching != null && live.clock.watching > 0 && (
-              <p className="font-mono text-[13px] text-ink-300" aria-live="polite">
-                {live.clock.watching} watching now
               </p>
-            )}
-          </Card>
-          <Card className="px-5 py-2" label="The show">
-            <Facts
-              rows={[
-                ['Format', `${formatName(room.play)} · ${fieldText(room.size)}`],
-                ['Rounds', `${plan.rounds.length} × ${room.drum.roundMin} min`],
-                ['Running time', `${plan.totalMin} min`],
-                ...(at ? ([['Doors', `${timeIn(at)} · ${dayIn(at)}`]] as Array<[string, string]>) : []),
-              ]}
-            />
-          </Card>
-        </div>
+              {sponsor}
+              {live.clock?.watching != null && live.clock.watching > 0 && (
+                <p className="font-mono text-[13px] text-ink-300" aria-live="polite">
+                  {live.clock.watching} watching now
+                </p>
+              )}
+            </Card>
+            <Card className="px-5 py-2" label="The show">
+              <Facts
+                rows={[
+                  ['Format', `${formatName(room.play)} · ${fieldText(room.size)}`],
+                  ['Rounds', `${plan.rounds.length} × ${room.drum.roundMin} min`],
+                  ['Running time', `${plan.totalMin} min`],
+                  ...(at ? ([['Doors', `${timeIn(at)} · ${dayIn(at)}`]] as Array<[string, string]>) : []),
+                ]}
+              />
+            </Card>
+          </div>
+        )}
         {result && (
           <Card className="flex flex-col gap-4 p-5" label="The result">
             <div className="flex flex-col gap-1">
-              <Eyebrow tone="muted">The result · ranked by realised profit</Eyebrow>
-              <h2 className="ed-heading-m">
-                {result.champion ? (
-                  <>
-                    <span className="text-volt">{result.champion}</span> won the show
-                  </>
-                ) : (
-                  'No winner: every trader was locked out'
-                )}
-              </h2>
+              <Eyebrow tone="muted">
+                {result.rounds.length > 1 ? 'Round by round · ranked by realised profit' : 'Ranked by realised profit'}
+              </Eyebrow>
+              {!result.champion && <h2 className="ed-heading-m">No winner: every trader was locked out</h2>}
             </div>
-            <TraderCards rounds={result.rounds} champion={result.champion} />
-            <Eyebrow tone="muted">Round by round</Eyebrow>
             {result.rounds.map((r) => (
               <div key={r.heat} className="flex flex-col gap-1">
                 <span className="ed-label-mono text-ink-500">{r.heat}</span>
@@ -218,7 +240,13 @@ export function WatchPage({ roomId }: { roomId: string }) {
                         {signedMoney(x.net)}
                       </span>
                       <Pill tone={x.out ? 'neutral' : 'long'}>
-                        {x.out ? 'Did not advance' : r.keep === 1 ? 'Winner' : 'Through'}
+                        {x.out
+                          ? r.keep === 1
+                            ? 'Did not win'
+                            : 'Did not advance'
+                          : r.keep === 1
+                            ? 'Winner'
+                            : 'Through'}
                       </Pill>
                     </li>
                   ))}

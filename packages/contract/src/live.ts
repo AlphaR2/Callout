@@ -102,7 +102,9 @@ export const marketState = z.object({
   book: z
     .object({ bids: z.array(z.tuple([z.number(), z.number()])), asks: z.array(z.tuple([z.number(), z.number()])) })
     .nullable(),
-  /** the newest 5 s candles: a `hello` carries up to 720 (an hour); a frame carries only the last two, merged by `t` */
+  /** the newest 5 s candles, merged by `t`. The market a trader is watching (`focus`) comes with its hour (720) when they
+   *  pick it, then the last two in each frame. The other markets come only while the desk's market list is open, as a
+   *  short price frame (no candles, no book) every couple of seconds. */
   candles: z.array(candle),
   sessionChangePct: z.number().nullable(),
 });
@@ -125,8 +127,8 @@ export const standingRow = z.object({
   out: z.boolean(),
   locked: z.boolean(),
   onAir: z.boolean(),
-  /** the final board only: the share of the round a trade was open (per cent), and whether that fell under the 75% rule
-   *  (disqualified: ranked below every seat that met it). Never sent during the round. */
+  /** the final board only: the share of the round a trade was open (per cent), and whether that fell under the 75% rule.
+   *  The mark is shown; it does not change the place. Never sent during the round. */
   openPct: z.number().optional(),
   dq: z.boolean().optional(),
   /** a venue seat whose score is held while the venue's books and EarnDuel's count of its fills disagree (still in) */
@@ -271,7 +273,7 @@ export type Fill = z.infer<typeof fill>;
  * (names, numbers, rounds) from the room and the standings: the stage never works them out or makes them up.
  * Cues are built from the room, the standings and the clock. One kind, `terminal`, also carries a trader's own chart,
  * trades and risk: it is the founder's on-air window, allowed on the programme and the host console only (rule 2 in
- * AGENTS.md), and the `cues` channel never reaches a seat.
+ * docs/RULES.md), and the `cues` channel never reaches a seat.
  *
  * Layers: `program` (whose camera is on air), `graphic` (a full or half-screen card: title, standings, result,
  * champion), `alert` (a short banner over the program: a new leader, a seat out, a photo finish), `l3` (a lower third),
@@ -462,7 +464,7 @@ export const cue = z.discriminatedUnion('kind', [
       kind: z.enum(['trader', 'trade', 'stat', 'market', 'proof', 'caller', 'next']).optional(),
     }),
   ),
-  /** The trading floor as the programme draws it (rule 2 in AGENTS.md: programme and host only, `cues` channel):
+  /** The trading floor as the programme draws it (rule 2 in docs/RULES.md: programme and host only, `cues` channel):
    *  battle · every open trade's entry on one price chart · longshort · who is long and who is short, and how much ·
    *  danger · each trader's drawdown against the loss limit · tape · the latest fills across the room. The cue's seat is
    *  the camera beside it. */
@@ -533,7 +535,7 @@ export const cue = z.discriminatedUnion('kind', [
   ),
   /** The founder's "window": a trader's own terminal on the programme beside their camera (V7 Split · screen, R270).
    *  It carries that seat's chart, trades, fills and risk, so it goes only on the `cues` channel (host and stage), never
-   *  to another seat; AGENTS.md rule 2 allows it on the programme and the host's console and nowhere else. */
+   *  to another seat; docs/RULES.md rule 2 allows it on the programme and the host's console and nowhere else. */
   cueOf(
     'terminal',
     'graphic',
@@ -648,7 +650,8 @@ export type LiveChannel = LiveFrame['ch'];
 export const LIVE_CHANNELS: Record<LiveChannel, readonly LiveRole[]> = {
   clock: ['host', 'seat', 'viewer', 'stage'],
   room: ['host', 'seat', 'viewer', 'stage'],
-  market: ['host', 'seat', 'viewer', 'stage'],
+  /* only a trader's desk draws prices: the console, the watch page and the broadcast never read them */
+  market: ['seat'],
   standings: ['host', 'seat', 'viewer', 'stage'],
   book: ['host'],
   account: ['seat'],
@@ -812,6 +815,9 @@ export const clientMessage = z.union([
   /** after a reconnect: send every frame after this seq (or a fresh hello if too old) */
   z.object({ t: z.literal('resume'), after: z.number().int() }),
   z.object({ t: z.literal('ping') }),
+  /** a trader's desk says which market it is watching (its book and candles come at full speed) and whether its market
+   *  list is open (the other markets' prices come only then) */
+  z.object({ t: z.literal('focus'), sym: z.string().min(1).max(20), list: z.boolean().optional() }),
 ]);
 export type ClientMessage = z.infer<typeof clientMessage>;
 

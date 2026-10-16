@@ -10,7 +10,7 @@
 // a run (three rising 20 s stretches: their focus, at most one every two minutes).
 //
 // The caller itself uses only the standings (realised profit, rank, fills). A focus visit may become the trader's own
-// window (the director's `terminal` cue, AGENTS.md rule 2 as amended); that is the director's call, not the caller's.
+// window (the director's `terminal` cue, docs/RULES.md rule 2 as amended); that is the director's call, not the caller's.
 import type { Heat, Room, StandingRow, StandingsState } from '@earnduel/contract';
 
 /** The rhythm (8 Oct 2026, the founder's note: show data, not four faces): the faces are the short return between data

@@ -1,7 +1,15 @@
 // What the admin area shows, gathered in one place: the process's vitals, the rooms, the providers' health, recent
 // errors. Read-only by design: nothing here changes a room, a provider or a setting.
 import { sql } from 'drizzle-orm';
-import type { AdminErrorRow, AdminOverview, AdminPassRow, AdminRoomRow } from '@earnduel/contract';
+import type {
+  AdminErrorRow,
+  AdminReport,
+  AdminResultRow,
+  Badge,
+  AdminOverview,
+  AdminPassRow,
+  AdminRoomRow,
+} from '@earnduel/contract';
 import type { Env } from '../../core/env';
 import { ApiError } from '../../core/errors';
 import type { Database } from '../../db/client';
@@ -28,6 +36,18 @@ export interface AdminDeps {
     evict(roomId: string): Promise<boolean>;
     resendPass(roomId: string, passId: string): Promise<boolean>;
   };
+  /** the scoring engine's side of the admin area: read scored results, take them out of the scoring (or put them back) */
+  scoring: {
+    results(o: { room?: string | undefined }): Promise<AdminResultRow[]>;
+    setVoid(o: { room: string; user?: string | undefined; why: string; void: boolean; actor: string }): Promise<number>;
+  };
+  /** what people reported, and settling it */
+  moderation: {
+    reports(state: 'open' | 'dismissed' | 'actioned'): Promise<AdminReport[]>;
+    resolve(id: number, by: string, action: 'dismiss' | 'cancel_callout', note: string): Promise<AdminReport>;
+  };
+  /** the badges an operator gives (verified, verified creator, partner) */
+  badges: { set(handle: string, badge: string, grant: boolean): Promise<Badge[]> };
   fetch?: typeof fetch;
   /** the fetch calls to a venue go out with (through the forward proxy when one is set): the NectarFi probe uses it */
   venueFetch?: typeof fetch;
@@ -142,6 +162,24 @@ export function createAdminService(d: AdminDeps) {
         d.actions.endRoom(roomId, why ?? 'ended by an operator'),
       ),
     evict: (actor: string, roomId: string) => act(actor, 'engine.evict', roomId, {}, () => d.actions.evict(roomId)),
+    results: (o: { room?: string | undefined }) => d.scoring.results(o),
+    voidResults: (actor: string, o: { room: string; user?: string | undefined; why: string; void: boolean }) =>
+      act(
+        actor,
+        o.void ? 'result.void' : 'result.unvoid',
+        o.user ? `${o.room}/${o.user}` : o.room,
+        { why: o.why },
+        () => d.scoring.setVoid({ ...o, actor }),
+      ),
+    reports: (state: 'open' | 'dismissed' | 'actioned') => d.moderation.reports(state),
+    resolveReport: (actor: string, id: number, o: { action: 'dismiss' | 'cancel_callout'; note: string }) =>
+      act(actor, 'report.' + o.action, `report #${id}`, { note: o.note }, () =>
+        d.moderation.resolve(id, actor, o.action, o.note),
+      ),
+    setBadge: (actor: string, o: { handle: string; badge: string; grant: boolean }) =>
+      act(actor, o.grant ? 'badge.grant' : 'badge.remove', `@${o.handle}`, { badge: o.badge }, () =>
+        d.badges.set(o.handle, o.badge, o.grant),
+      ),
     resendPass: (actor: string, roomId: string, passId: string) =>
       act(actor, 'pass.resend', `${roomId}/${passId}`, {}, () => d.actions.resendPass(roomId, passId)),
   };

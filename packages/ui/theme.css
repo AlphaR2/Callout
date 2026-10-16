@@ -35,14 +35,14 @@
 @utility ed-display-xl {
   font-family: var(--ed-font-display);
   font-weight: 700;
-  font-size: 72px;
+  font-size: 56px;
   letter-spacing: -0.03em;
   line-height: 100%;
 }
 @utility ed-display-l {
   font-family: var(--ed-font-display);
   font-weight: 600;
-  font-size: 40px;
+  font-size: 32px;
   letter-spacing: -0.02em;
   line-height: 110%;
 }

@@ -234,7 +234,7 @@
   min-width: 0;
 }
 .pd-tl .hd .st {
-  color: var(--ed-brand-signal);
+  color: var(--ed-ink-300);
 }
 .pd-tl .track {
   position: relative;
@@ -299,13 +299,13 @@
   color: var(--ed-paper);
 }
 .tseg.round {
-  background: color-mix(in srgb, var(--ed-brand-signal) 30%, transparent);
-  border-color: var(--ed-brand-signal);
+  background: var(--ed-ink-700);
+  border-color: var(--ed-ink-300);
   color: var(--ed-paper);
 }
 .tseg.final {
-  background: color-mix(in srgb, var(--ed-brand-signal) 50%, transparent);
-  border-color: var(--ed-brand-signal);
+  background: color-mix(in srgb, var(--ed-ink-500) 70%, transparent);
+  border-color: var(--ed-ink-300);
   color: var(--ed-paper);
 }
 .tseg.break {
@@ -428,10 +428,10 @@
   color: var(--ed-event-amber);
 }
 .pd-seat[data-ok='1'] i {
-  box-shadow: 0 0 0 2px var(--ed-brand-signal);
+  box-shadow: 0 0 0 2px var(--ed-paper);
 }
 .pd-seat[data-ok='1'] em {
-  color: var(--ed-brand-signal);
+  color: var(--ed-paper);
 }
 .pd-btn {
   font: 600 12px var(--ed-font-mono);
@@ -459,7 +459,7 @@
   cursor: not-allowed;
 }
 .pd-btn:focus-visible {
-  outline: 2px solid var(--ed-brand-signal);
+  outline: 2px solid color-mix(in srgb, var(--ed-paper) 60%, transparent);
   outline-offset: 2px;
 }
 
@@ -562,7 +562,7 @@
   cursor: not-allowed;
 }
 .tbi:focus-visible {
-  outline: 2px solid var(--ed-brand-signal);
+  outline: 2px solid color-mix(in srgb, var(--ed-paper) 60%, transparent);
   outline-offset: 2px;
 }
 .tbi.on {
@@ -642,14 +642,14 @@
   background: var(--ed-paper);
   color: var(--ed-ink-950);
   box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--ed-brand-signal) 35%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--ed-paper) 20%, transparent),
     0 6px 18px color-mix(in srgb, black 38%, transparent);
 }
 .r7-btn:focus-visible {
   outline: none;
 }
 .r7-btn:focus-visible .r7-ic {
-  outline: 2px solid var(--ed-brand-signal);
+  outline: 2px solid color-mix(in srgb, var(--ed-paper) 60%, transparent);
   outline-offset: 3px;
 }
 .r7-st {
@@ -840,8 +840,8 @@
   border-radius: 4px;
   font: 500 10px var(--ed-font-mono);
   letter-spacing: 0.08em;
-  background: var(--ed-signal-a14);
-  color: var(--ed-brand-signal);
+  background: var(--ed-ink-800);
+  color: var(--ed-ink-300);
 }
 .pd-sbadge.live {
   background: var(--ed-market-short);
@@ -862,8 +862,7 @@
   overflow: visible;
 }
 .led7 .on {
-  fill: var(--ed-brand-signal);
-  filter: drop-shadow(0 0 6px var(--ed-signal-a55));
+  fill: var(--ed-paper);
 }
 .led7 .off {
   fill: var(--ed-ink-800);
@@ -1032,7 +1031,7 @@
   cursor: pointer;
 }
 .pd-seg button[aria-pressed='true'] {
-  background: var(--ed-brand-volt);
+  background: var(--ed-paper);
   color: var(--ed-ink-950);
 }
 .pd-wide {
@@ -1046,12 +1045,12 @@
   cursor: pointer;
 }
 .pd-wide:hover:not(:disabled) {
-  border-color: var(--ed-brand-signal);
+  border-color: var(--ed-ink-500);
   color: var(--ed-paper);
 }
 .pd-wide:disabled {
   border-style: solid;
-  color: var(--ed-brand-signal);
+  color: var(--ed-ink-300);
   cursor: default;
 }
 
@@ -1135,7 +1134,7 @@
   cursor: pointer;
 }
 .pd-modes button[aria-pressed='true'] {
-  background: var(--ed-brand-volt);
+  background: var(--ed-paper);
   color: var(--ed-ink-950);
 }
 .pd-modes button:disabled {
@@ -1153,8 +1152,8 @@
   cursor: pointer;
 }
 .pd-chipbtn[aria-pressed='true'] {
-  border-color: var(--ed-brand-signal);
-  color: var(--ed-brand-signal);
+  border-color: var(--ed-paper);
+  color: var(--ed-paper);
 }
 .pd-chipbtn:disabled {
   opacity: 0.45;

@@ -1,9 +1,8 @@
 'use client';
-// What a host sees of a pass: its state in words, its seat on the grid, and the pass itself (link, QR, card, email).
+// What a host sees of a pass: its state in words, its seat on the grid, and the pass itself (link, card, email).
 import type { Pass, Room } from '@earnduel/contract';
 import { CopyField } from '@/components/ui/copy-field';
 import { Facts, Pill, Skeleton, type Tone } from '@/components/ui/misc';
-import { Qr } from '@/components/ui/qr';
 import { useInviteCardQuery } from '@/store/api';
 import { cn } from '@/lib/cn';
 
@@ -64,49 +63,6 @@ export function slotsOf(room: Room): Slot[] {
   return slots;
 }
 
-export function SeatGrid({ room, onOpen }: { room: Room; onOpen?: (p: Pass) => void }) {
-  const slots = slotsOf(room);
-  return (
-    <ul className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-4" aria-label="Seats">
-      {slots.map((s, i) => {
-        const inner = (
-          <>
-            <span className={cn('font-mono text-[13px] font-medium', s.pass || s.host ? 'text-paper' : 'text-ink-500')}>
-              {s.code}
-            </span>
-            <span className="flex min-w-0 flex-col items-start gap-1">
-              <span
-                className={cn(
-                  'max-w-full truncate text-[15px] font-semibold',
-                  s.pass || s.host ? 'text-paper' : 'text-ink-500',
-                )}
-              >
-                {s.who}
-              </span>
-              <Pill tone={s.state.tone}>{s.state.label}</Pill>
-            </span>
-          </>
-        );
-        const cls = cn(
-          'flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left',
-          s.pass || s.host ? 'border-ink-700 bg-ink-900' : 'border-dashed border-ink-700',
-        );
-        return (
-          <li key={i}>
-            {s.pass && onOpen ? (
-              <button type="button" onClick={() => onOpen(s.pass!)} className={cn(cls, 'hover:border-ink-500')}>
-                {inner}
-              </button>
-            ) : (
-              <div className={cls}>{inner}</div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 /** The pass as the invitee will see it: the boarding pass the server draws from the room's facts. */
 export function BoardingPass({ token, className }: { token: string; className?: string }) {
   const q = useInviteCardQuery(token);
@@ -123,7 +79,7 @@ export function BoardingPass({ token, className }: { token: string; className?: 
   );
 }
 
-export function PassDetail({ pass, room }: { pass: Pass; room: Room }) {
+export function PassDetail({ pass }: { pass: Pass }) {
   const st = passState(pass);
   const link = pass.token ? passLink(pass.token) : null;
   const mail = mailState(pass);
@@ -141,13 +97,6 @@ export function PassDetail({ pass, room }: { pass: Pass; room: Room }) {
         <div className="flex flex-col gap-3">
           <p className="ed-label-mono text-ink-300">The pass link</p>
           <CopyField value={link} label={`Pass link for ${pass.name}`} />
-          <div className="flex items-center gap-4">
-            <Qr value={link} size={132} label={`QR code of ${pass.name}’s pass`} />
-            <p className="text-[14px] text-ink-300">
-              The link is {pass.name.split(' ')[0]}’s alone: it opens their seat at {room.name}. Send it in a private
-              message, or let them scan this.
-            </p>
-          </div>
         </div>
       )}
       <Facts

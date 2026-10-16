@@ -23,4 +23,11 @@ The room engine: one actor per live room that runs the clock, the paper engine, 
 
 ## Notes
 
-The server decides everything (AGENTS.md rule 1). Memory notes: book history is bounded, a seat's `hello` carries an hour of candles and nobody else's does, a doors room is let go after 15 minutes idle.
+The server decides everything (docs/RULES.md rule 1). Memory notes: book history is bounded, a doors room is let go
+after 15 minutes idle.
+
+Prices go to the desks only (`LIVE_CHANNELS.market` is `seat`): the console, the watch page and the stage never read them.
+A desk says which market it watches and whether its market list is open (`focus`). The watched market comes whole, at
+most four frames a second, with its hour of candles when it is picked; the other markets come only while the list is
+open, as a price every 2 s (and all at once as it opens). A desk's `hello` carries the first market whole and the
+others as prices.

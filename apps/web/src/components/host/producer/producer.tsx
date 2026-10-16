@@ -32,6 +32,7 @@ import { Rail, RailSheet, type RailItem, type RailKey } from './rail';
 import { SeatsSheet } from './seats-sheet';
 import { Sources } from './sources';
 import { BellCountdown } from '@/components/show/bell-countdown';
+import { finalField, useChampionCrowd } from '@/components/show/celebration';
 import { ShowSheet } from './show-sheet';
 import { useTake } from './take';
 import { WrapUp } from './wrap-up';
@@ -83,6 +84,9 @@ function Console({ onFinished }: { onFinished(): void }) {
       else toast.info(n.text);
     }
   }, [live.notices]);
+
+  /* the champion on air: the crowd in the host's ear too (when the host has the show's sound on) */
+  useChampionCrowd(live.cues, finalField(room));
 
   /* the show is over: V7's line, once */
   const saidOver = useRef(false);
@@ -189,20 +193,30 @@ function Console({ onFinished }: { onFinished(): void }) {
     onFinished();
   }, [leaving, take, room.name, room.id, onFinished, dispatch]);
 
-  /* go live starts the host's own copy by itself (the server records the broadcast too): from the doors to the end */
+  /* Go live starts the host's own copy at once (the server records the broadcast too): from the doors to the end, so the
+     video has everyone arriving. Record on the dock stops it and starts it again. The console redraws about twice a
+     second, so the start waits on animation frames for the program canvas, never on a timer a redraw would clear. */
   const autoTake = useRef(false);
+  const startTake = take.start;
   useEffect(() => {
     if (autoTake.current || !take.supported || take.recording || take.ready) return;
     if (!['doors', 'live', 'break'].includes(room.state)) return;
-    const t = setInterval(() => {
-      if (!canvas.current) return;
+    let stop = false;
+    const begin = () => {
+      if (stop || autoTake.current) return;
+      if (!canvas.current) {
+        requestAnimationFrame(begin);
+        return;
+      }
       autoTake.current = true;
-      take.start(canvas.current);
+      startTake(canvas.current);
       toast.info('RECORDING', 'A copy of the show is being recorded on this computer.');
-      clearInterval(t);
-    }, 500);
-    return () => clearInterval(t);
-  }, [room.state, take]);
+    };
+    begin();
+    return () => {
+      stop = true;
+    };
+  }, [room.state, take.supported, take.recording, take.ready, startTake]);
   /* a recording that is not saved yet must not vanish with a closed tab */
   useEffect(() => {
     if (!take.recording && !(take.ready && !take.saved)) return;
@@ -301,7 +315,7 @@ function Console({ onFinished }: { onFinished(): void }) {
           {(take.recording || take.ready) && (
             <span className="pd-take">
               THE TAKE · {room.name.toUpperCase()}
-              {take.ready && <button onClick={() => take.save(room.name)}>Save the take</button>}
+              {take.ready && <button onClick={() => take.save(room.name)}>Save to this device</button>}
             </span>
           )}
           {plays && (
@@ -325,6 +339,7 @@ function Console({ onFinished }: { onFinished(): void }) {
           : null}
         <Dock
           roomId={room.id}
+          fixed={!!room.origin}
           phase={m.phase}
           take={take}
           record={() => (take.recording ? take.stop() : take.start(canvas.current))}
@@ -388,9 +403,7 @@ function Console({ onFinished }: { onFinished(): void }) {
         <section className="pd-card">
           <header>
             <b>Watch link</b>
-            <span className="pd-k" style={{ color: 'var(--ed-brand-signal)' }}>
-              Instant · starts at your bell
-            </span>
+            <span className="pd-k">Instant · starts at your bell</span>
           </header>
           {watch ? (
             <>

@@ -29,6 +29,48 @@
       "when": 1791529765689,
       "tag": "0003_admin_audit_metrics",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792060327765,
+      "tag": "0004_users",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1792072224303,
+      "tag": "0005_scoring_profiles_callouts",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792095344580,
+      "tag": "0006_callouts_no_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792128168310,
+      "tag": "0007_sponsor_logos",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792130081075,
+      "tag": "0008_one_email_one_handle",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792157105041,
+      "tag": "0009_market_candles",
+      "breakpoints": true
     }
   ]
 }

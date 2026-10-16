@@ -111,7 +111,7 @@ export function SeatsSheet({
             </div>
           </div>
           {openTerminal && (
-            <Button variant="primary" block onClick={openTerminal}>
+            <Button variant="primary" className="self-end" onClick={openTerminal}>
               Open my Paper terminal
             </Button>
           )}
@@ -127,7 +127,10 @@ export function SeatsSheet({
             {inShow.length + (own ? 1 : 0)} in · {waiting.length} waiting
           </span>
           {!hidePassesLink && (
-            <Link href={`/host/${room.id}/passes`} className="text-[13px] font-semibold text-signal hover:underline">
+            <Link
+              href={`/host/${room.id}/passes`}
+              className="text-[13px] font-semibold text-paper underline-offset-2 hover:underline"
+            >
               Passes →
             </Link>
           )}

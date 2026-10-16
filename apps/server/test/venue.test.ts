@@ -198,7 +198,7 @@ test('B2 · the bell opens trading at the venue and the round’s end flattens, 
   const live = actor.standings();
   expect(live.rows.map((x) => x.seat).sort()).toEqual(['C-02', 'C-03']);
   expect(live.rows.every((x) => !x.held && !x.out)).toBe(true);
-  /* a seat's account (its equity, its positions) never rides the public standings (AGENTS.md rule 2) */
+  /* a seat's account (its equity, its positions) never rides the public standings (docs/RULES.md rule 2) */
   expect(JSON.stringify(live)).not.toMatch(/"equity"|"exposure"|"positions"/);
 
   /* the programme's floor (cues channel only): who is long, who is short, on which market, and the tape */
@@ -323,7 +323,8 @@ test('in production an unsigned venue is refused', async () => {
     env: {
       NODE_ENV: 'production',
       DATABASE_URL: 'postgres://unused.example/db',
-      HOST_ACCESS_CODE: 'code-123456',
+      BETTER_AUTH_SECRET: 'test-only-sign-in-secret-0123456789abcdef',
+      ED_AUTH_URL: 'https://api.app.example',
       APP_ORIGIN: 'https://app.example',
       VENUE_REFERENCE_URL: 'http://venue.test',
       ED_LAUNCH_KEY: JSON.stringify(await edJwk()),
@@ -989,7 +990,8 @@ test('the signing keys: purpose prefixes are enforced, one key never serves two 
       NODE_ENV: 'production',
       DATABASE_URL: 'postgres://x.example/db',
       ROOM_SIGNING_SECRET: 'x'.repeat(32),
-      HOST_ACCESS_CODE: 'code-123456',
+      BETTER_AUTH_SECRET: 'y'.repeat(32),
+      ED_AUTH_URL: 'https://api.app.example',
       APP_ORIGIN: 'https://app.example',
       EARNDUEL_SIGNING_KEYS: '{}',
     }),

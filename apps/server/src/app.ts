@@ -6,7 +6,7 @@ import rateLimit from '@fastify/rate-limit';
 import { initServer } from '@ts-rest/fastify';
 import { sql } from 'drizzle-orm';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
-import { contract, type Pass, type Room } from '@earnduel/contract';
+import { contract, type InviteCheck, type Pass, type Room } from '@earnduel/contract';
 import type { Database } from './db/client';
 import { createStore } from './db/store';
 import type { Env } from './core/env';
@@ -15,7 +15,7 @@ import { EMAIL_RE, mailService, type MailService } from './modules/mail/resend';
 import { announceText } from './modules/venues/fold';
 import { venueService } from './modules/venues/service';
 import { inlineQueue, type JobQueue } from './jobs/queue';
-import { capabilities, safeEqual, type Capability } from './core/crypto';
+import { capabilities, type Capability } from './core/crypto';
 import { ApiError, fail, isApiError } from './core/errors';
 import { loggerOptions, requestId } from './core/log';
 import { proxiedFetch } from './core/proxy';
@@ -26,6 +26,8 @@ import { createRoomService } from './modules/rooms/service';
 import type { HostActions } from './modules/engine/actor';
 import { createHub, type Hub } from './modules/engine/hub';
 import { hyperliquidFeed } from './modules/feeds/hyperliquid';
+import { DEFAULT_SYMBOLS } from '@earnduel/paper';
+import { createHistory } from './modules/feeds/history';
 import { type MarketFeed, phoenixFeed, rehearsalOnlyFeed } from './modules/feeds/phoenix';
 import { registerLive } from './modules/realtime/gateway';
 import { cloudflareStream } from './modules/video/cloudflare-stream';
@@ -38,6 +40,21 @@ import { egressService, type EgressService } from './modules/video/egress';
 import { storageService, type StorageService } from './modules/storage/r2';
 import { broadcastService } from './modules/video/broadcast';
 import { recapOf } from './modules/rooms/recap';
+import { createLogoService } from './modules/rooms/logos';
+import { createAuth } from './modules/users/auth';
+import { createUsersService } from './modules/users/service';
+import { mountAuth, sessions } from './modules/users/routes';
+import { peopleRoutes } from './modules/users/people';
+import { createProfilesService } from './modules/users/profiles';
+import { profileRoutes } from './modules/users/profile-routes';
+import { createScoringService, type ScoringService } from './modules/scoring/service';
+import { createNotifier } from './modules/social/notify';
+import { createCalloutService, type CalloutService } from './modules/social/callouts';
+import { createSafetyService } from './modules/social/safety';
+import { socialRoutes } from './modules/social/routes';
+import { createPlayService, type PlayService } from './modules/play/service';
+import { playRoutes } from './modules/play/routes';
+import { scoringRoutes } from './modules/scoring/routes';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -59,6 +76,8 @@ export interface AppOptions {
   feed?: MarketFeed;
   /** run the engine's heartbeat on a timer (default: on, except in tests, which tick it themselves) */
   liveTimers?: boolean;
+  /** record the markets' price history from the live book (default: on with a live feed, off in tests) */
+  history?: boolean;
   egress?: EgressService;
   storage?: StorageService;
   /** Build the app with its room engine held back: it answers requests and refuses sockets ("starting") until
@@ -68,6 +87,9 @@ export interface AppOptions {
 }
 
 const PASS_EMAIL = 'pass-email';
+/** score one finished room · rebuild every rating and point total from the results */
+const SCORE_ROOM = 'score-room';
+const SCORE_REBUILD = 'score-rebuild';
 const ENDED = ['ended', 'closed'];
 
 export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
@@ -86,6 +108,11 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   });
 
   app.addHook('onSend', async (req, reply) => void reply.header('x-request-id', req.id));
+  /* a picture upload (a profile picture, a sponsor logo) is bigger than any other request: only those two routes take up
+     to 3 MB; every other route keeps the 64 KB limit */
+  app.addHook('onRoute', (r) => {
+    if (r.url === '/v1/me/avatar' || r.url === '/v1/logos') r.bodyLimit = 3 * 1024 * 1024;
+  });
   const store = createStore(o.database.db);
   const rooms = createRoomService(store, clock);
   const caps = capabilities(env.ROOM_SIGNING_SECRET);
@@ -104,6 +131,67 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     onActivity: (roomId, moments) => hubRef?.running(roomId)?.venueActivity(moments),
   });
   const jobs = o.jobs ?? inlineQueue(app.log);
+  /* people: accounts and profiles (modules/users); the session cookie says who is asking */
+  const users = createUsersService({ db: o.database.db, clock, offers: { google: !!env.GOOGLE_CLIENT_ID } });
+  const auth = createAuth({
+    env,
+    db: o.database.db,
+    mail: mailer,
+    onUserCreated: async (u) => void (await users.ensureProfile(u)),
+    log: app.log,
+  });
+  const signedIn = sessions(auth, users);
+  /* the scoring engine: ratings, season points and boards, worked out from finished rooms' results */
+  const scoring = createScoringService({ db: o.database.db, clock, log: app.log });
+  const profiles = createProfilesService({
+    db: o.database.db,
+    clock,
+    scoring,
+    authUrl: env.ED_AUTH_URL,
+    appHost: new URL(env.APP_ORIGIN).host,
+    noLimits: env.ED_NO_LIMITS,
+    onFollow: (follower, followee) => followed(follower, followee),
+  });
+
+  /* callouts and notifications (modules/social): a person calls others out; accepting makes the room */
+  const notify = createNotifier({ db: o.database.db, clock, mail: mailer, appOrigin: env.APP_ORIGIN, log: app.log });
+  /* a new follower is told to the person followed, under the bell (never by email), once a day per pair: following and
+     unfollowing again and again does not fill someone's notifications */
+  const toldFollow = new Map<string, number>();
+  async function followed(follower: string, followee: string) {
+    const key = follower + '>' + followee;
+    const now = clock();
+    if ((toldFollow.get(key) ?? 0) > now - 86_400_000) return;
+    toldFollow.set(key, now);
+    if (toldFollow.size > 50_000) toldFollow.delete(toldFollow.keys().next().value!);
+    const who = await users.person(follower);
+    const handle = who?.profile.handle;
+    if (!handle) return;
+    await notify.tell([followee], {
+      kind: 'follow',
+      title: `@${handle} started following you`,
+      href: `/u/${handle}`,
+    });
+  }
+  const callouts = createCalloutService({
+    db: o.database.db,
+    clock,
+    rooms,
+    linkRoom: (roomId, userId, role, seat) => users.linkRoom(roomId, userId, role, seat),
+    notify,
+    appOrigin: env.APP_ORIGIN,
+    log: app.log,
+  });
+  const safety = createSafetyService({ db: o.database.db, clock, callouts });
+  /* playing every day (modules/play): solo sessions and the streak */
+  const play = createPlayService({
+    db: o.database.db,
+    clock,
+    rooms,
+    linkRoom: (roomId, userId, role, seat) => users.linkRoom(roomId, userId, role, seat),
+    hostToken: (room, userId) => caps.sign({ r: room.id, role: 'host', sub: userId }, hostTtl(room)),
+    soloPerDay: env.ED_SOLO_PER_DAY,
+  });
 
   /* ---------------- plumbing ---------------- */
   // The raw body is kept: a venue's signature is over the exact bytes it sent.
@@ -122,7 +210,9 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     origin:
       env.NODE_ENV === 'production' ? env.APP_ORIGIN : [env.APP_ORIGIN, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/],
     methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['content-type', 'authorization', 'x-host-code', 'x-ed-host'],
+    allowedHeaders: ['content-type', 'authorization', 'x-ed-host'],
+    /* the session cookie comes along from the web app (one site: www. and api. of the same domain) */
+    credentials: true,
   });
   await app.register(rateLimit, {
     global: false,
@@ -132,6 +222,15 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         'slow_down',
         `too many requests from this address; try again in ${Math.ceil(ctx.ttl / 60000)} min`,
       ),
+  });
+  await mountAuth(app, {
+    auth,
+    users,
+    base: env.ED_AUTH_URL,
+    noLimits: env.ED_NO_LIMITS,
+    signInsPerHour: env.ED_SIGNIN_PER_HOUR,
+    clock,
+    canMail: mailer.mode !== 'off',
   });
   /** a per-address limit for one route (a preHandler), counted per server instance */
   const limit = (max: number) => {
@@ -165,12 +264,16 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     if (!c || c.role !== 'host' || c.r !== roomId) fail(403, 'not_host', 'only this room’s host can do that');
     return c!;
   }
-  /** Hosting needs no account: the host code (handed out by EarnDuel) opens the door; each browser is its own host. */
-  function hostIdentity(req: FastifyRequest) {
-    if (env.HOST_ACCESS_CODE) {
-      const code = String(req.headers['x-host-code'] ?? '');
-      if (!code || !safeEqual(code, env.HOST_ACCESS_CODE)) fail(403, 'bad_host_code', 'that host code is not right');
+  /** Who hosts a new room: the signed-in person, once they have chosen a handle. Local runs with ED_ANON_HOSTS also let
+   *  an anonymous browser host (the simulation, older tests): its id is the one the browser keeps. */
+  async function hostIdentity(req: FastifyRequest) {
+    const p = await signedIn.current(req);
+    if (p) {
+      if (!users.ready(p.profile)) fail(403, 'finish_profile', 'choose your handle first, then you can host');
+      /* on the show a signed-in host is their @handle (users.ready means they have one) */
+      return { edId: p.user.id, name: '@' + p.profile.handle, person: p };
     }
+    if (!env.ED_ANON_HOSTS) fail(401, 'sign_in', 'sign in to host a room');
     const raw = String(req.headers['x-ed-host'] ?? 'anon');
     return {
       edId:
@@ -181,6 +284,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
           .slice(0, 24)
           .padEnd(6, '0'),
       name: 'Host',
+      person: null,
     };
   }
   /** the page a guest's venue frame is told to talk to: an origin only, never a path */
@@ -190,7 +294,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     return /^https?:\/\/[a-z0-9.-]+(:\d{2,5})?$/i.test(v) ? v : '';
   };
   /** how long a host's token lasts: a week, or until a day after a show scheduled further out than that */
-  const hostTtl = (room: Room) => {
+  const hostTtl = (room: Pick<Room, 'timing'>) => {
     const week = 7 * 86400;
     const at = room.timing?.mode === 'at' ? (room.timing.at ?? 0) : 0;
     return Math.min(Math.max(week, Math.ceil((at - clock()) / 1000) + 86400), 400 * 86400);
@@ -218,7 +322,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       realtime: lk.ready,
     };
   };
-  const invitePass = (p: Pass) => ({
+  const invitePass = (p: Pass, viewer?: string | null) => ({
     id: p.id,
     name: p.name,
     seat: p.seat ?? null,
@@ -226,6 +330,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     admit: p.admit ?? null,
     devices: p.devices ?? null,
     left: p.left ?? null,
+    kept: !!p.person,
+    ...(viewer !== undefined ? { mine: !!viewer && p.person === viewer } : {}),
   });
   const seatToken = (room: Room, p: Pass) => caps.sign({ r: room.id, role: 'seat', sub: p.id, seat: p.seat ?? null });
   async function seated(room: Room, pass: Pass) {
@@ -237,6 +343,11 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   }
 
   /* ---------------- jobs ---------------- */
+  jobs.work<{ roomId: string }>(SCORE_ROOM, async ({ roomId }) => {
+    const r = await scoring.scoreRoom(roomId);
+    if (r.how !== 'none') app.log.info({ room: roomId, ...r }, 'room scored');
+  });
+  jobs.work<Record<string, never>>(SCORE_REBUILD, async () => scoring.recompute());
   jobs.work<{ roomId: string; passId: string; at?: number }>(PASS_EMAIL, async ({ roomId, passId, at }) => {
     const room = await rooms.get(roomId);
     const pass = room.passes.find((p) => p.id === passId);
@@ -266,8 +377,85 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   });
 
   /* ---------------- routes ---------------- */
+  const peopleProfiles = profileRoutes({ users, profiles, signedIn });
+  /* sponsor logos (modules/rooms/logos.ts); a room's logo is only ever one this server keeps */
+  const logoStore = createLogoService({ db: o.database.db, clock, base: env.ED_AUTH_URL });
+  const ourLogo = (logo: string | null | undefined) => {
+    if (logo && !logoStore.isOurLogo(logo)) fail(400, 'bad_logo', 'upload the sponsor’s logo here first');
+  };
+  /** A pass for someone on EarnDuel, by their @handle: it is theirs from the start (linked to their account, their
+   *  result kept), and it reaches them under their bell, and by email when they take email about their rooms. Their
+   *  email address is never put on the pass: the host does not learn it. */
+  /** Whether this room can send a pass to an @handle, by the rules sending one follows (the Passes form asks as the host
+   *  types). Who they are is shown as their profile shows them: a private profile is its handle and picture only. */
+  async function inviteCheck(roomId: string, raw: string): Promise<InviteCheck & { id: string | null }> {
+    const [room, who] = await Promise.all([rooms.get(roomId), users.byHandle(raw)]);
+    const no = (code: string, why: string, person: InviteCheck['person'] = null, id: string | null = null) => ({
+      ok: false,
+      code,
+      why,
+      person,
+      id,
+    });
+    if (!who) return no('no_profile', `no one has the handle @${raw.replace(/^@/, '').toLowerCase()}`);
+    const person = {
+      handle: who.handle,
+      displayName: who.privacy === 'public' ? who.displayName : null,
+      image: who.image ?? null,
+    };
+    if (who.id === room.host) return no('self_invite', 'you host this room', person);
+    if (await users.blocked(room.host, who.id)) return no('not_allowed', `you cannot invite @${who.handle}`, person);
+    if (room.passes.some((p) => p.person === who.id && p.status !== 'revoked'))
+      return no('already_invited', `@${who.handle} already has a pass to this room`, person);
+    return { ok: true, code: null, why: null, person, id: who.id };
+  }
+
+  /** A pass for someone on EarnDuel, by their @handle: it is theirs from the start (linked to their account, their
+   *  result kept), and it reaches them under their bell, and by email when they take email about their rooms. Their
+   *  email address is never put on the pass: the host does not learn it. */
+  async function inviteByHandle(roomId: string, raw: string) {
+    const ck = await inviteCheck(roomId, raw);
+    if (!ck.ok)
+      fail(
+        ck.code === 'no_profile' ? 404 : ck.code === 'not_allowed' ? 403 : ck.code === 'self_invite' ? 400 : 409,
+        ck.code!,
+        ck.why!,
+      );
+    const room = await rooms.get(roomId);
+    const w = { id: ck.id!, handle: ck.person!.handle };
+    const created = await rooms.invite(roomId, { name: '@' + w.handle });
+    const pass = await rooms.linkPerson(roomId, created.id, w.id);
+    await users.linkRoom(roomId, w.id, 'seat', pass.seat ?? null);
+    const host = room.host ? await users.person(room.host) : null;
+    const from = host?.profile.handle ? '@' + host.profile.handle : 'A host';
+    const at = room.timing.mode === 'at' && room.timing.at ? room.timing.at : null;
+    await notify.tell(
+      [w.id],
+      {
+        kind: 'pass',
+        title: `${from} invited you to ${room.name}`,
+        body: at
+          ? `Starts ${new Date(at).toUTCString().replace(/:\d\d GMT$/, ' UTC')}. Your pass is your seat.`
+          : 'Your pass is your seat: open it to take your place.',
+        href: `/pass/${pass.token}`,
+      },
+      { email: true },
+    );
+    return { pass, link: passLink(pass.token!) };
+  }
+
   const s = initServer();
   const router = s.router(contract, {
+    marketCandles: async ({ params, query, reply }) => {
+      if (!DEFAULT_SYMBOLS.includes(params.sym))
+        return { status: 404, body: { error: { code: 'no_market', message: 'no such market: ' + params.sym } } };
+      /* the minute in progress moves: a short public cache */
+      void reply.header('cache-control', 'public, max-age=15');
+      return {
+        status: 200,
+        body: { sym: params.sym, tf: query.tf, candles: await history.candles(params.sym, query.tf) },
+      };
+    },
     health: async () => ({
       status: 200,
       body: {
@@ -276,7 +464,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         jobs: jobs.kind,
         realtime: lk.ready,
         mail: mailer.mode,
-        hostCode: !!env.HOST_ACCESS_CODE,
+        signIn: { email: mailer.mode !== 'off', google: !!env.GOOGLE_CLIENT_ID },
         at: Date.now(),
       },
     }),
@@ -307,6 +495,42 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         },
       };
     },
+    /* ---- people: accounts and profiles (modules/users/people.ts) ---- */
+    ...peopleRoutes({
+      users,
+      profiles,
+      standing: scoring.standing,
+      auth,
+      signedIn,
+      rooms,
+      caps,
+      hostTtl,
+      rescore: (roomId) =>
+        void jobs.send(SCORE_ROOM, { roomId }).catch((e) => app.log.error({ err: e, roomId }, 'score job')),
+      forgotten: () => void jobs.send(SCORE_REBUILD, {}).catch((e) => app.log.error({ err: e }, 'score job')),
+    }),
+    /* ---- scoring: boards and a person's standing (modules/scoring/routes.ts) ---- */
+    ...scoringRoutes({ scoring, signedIn }),
+    /* ---- profiles: public pages, follows, pictures and share cards (modules/users/profile-routes.ts) ---- */
+    ...peopleProfiles,
+    /* a search box asks as people type: generous, but limited per address like the other open routes */
+    searchPeople: { hooks: { preHandler: limit(env.ED_WATCH_PER_HOUR) }, handler: peopleProfiles.searchPeople },
+    /* ---- callouts, notifications, blocks and reports (modules/social/routes.ts) ---- */
+    /* ---- playing every day: solo and the streak (modules/play/routes.ts) ---- */
+    ...playRoutes({
+      play,
+      signedIn,
+      ready: (p) => users.ready((p as { profile: Parameters<typeof users.ready>[0] }).profile),
+    }),
+    ...socialRoutes({
+      callouts,
+      notify,
+      safety,
+      signedIn,
+      ready: (p) => users.ready((p as { profile: Parameters<typeof users.ready>[0] }).profile),
+      appOrigin: env.APP_ORIGIN,
+      margin: callouts.margin,
+    }),
     /* ---- the admin area (modules/admin/routes.ts) ---- */
     ...adminRoutes(() => admin),
     venues: async () => ({ status: 200, body: { venues: venues.list() } }),
@@ -335,14 +559,16 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     createRoom: {
       hooks: { preHandler: limit(env.ED_ROOMS_PER_HOUR) },
       handler: async ({ body, request }) => {
-        const who = hostIdentity(request);
+        const who = await hostIdentity(request);
         if (body.play === 'canvas') {
           const v = venues.get(body.drum?.venue);
           if (!v) fail(400, 'unknown_venue', 'choose a venue for a Venues contest');
           if (v!.status !== 'ready')
             fail(409, 'venue_not_ready', v!.name + ' is not ready yet: ' + (v!.note ?? 'waiting for the partner'));
         }
+        ourLogo(body.sponsor?.logo);
         const room = await rooms.create(who, body);
+        if (who.person) await users.linkRoom(room.id, who.edId, 'host', room.hostPlays ? 'C-01' : null);
         return {
           status: 201,
           body: { room, hostToken: await caps.sign({ r: room.id, role: 'host', sub: who.edId }, hostTtl(room)) },
@@ -368,10 +594,18 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         body: { events: isHost ? events : events.map((e) => (e.type === 'venue.fill' ? { ...e, data: {} } : e)) },
       };
     },
+    checkInvite: async ({ params, query, request, reply }) => {
+      await host(request, params.id);
+      void reply.header('cache-control', 'private, no-store');
+      const { id: _id, ...ck } = await inviteCheck(params.id, query.handle);
+      return { status: 200, body: ck };
+    },
     invite: {
       hooks: { preHandler: limit(env.ED_PASSES_PER_HOUR) },
       handler: async ({ params, body, request }) => {
         await host(request, params.id);
+        if (body.handle) return { status: 201, body: await inviteByHandle(params.id, body.handle) };
+        if (!body.name?.trim()) fail(400, 'bad_name', 'the pass needs a name, or an @handle');
         let pass = await rooms.invite(params.id, body);
         if (pass.contact && EMAIL_RE.test(pass.contact)) {
           pass = await rooms.setPassMail(params.id, pass.id, { status: 'queued' });
@@ -592,6 +826,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
             doorsAt: room.doorsAt ?? null,
             bellAt: room.bellAt ?? null,
             endedAt: room.endedAt ?? null,
+            sponsor: room.sponsor ? { name: room.sponsor.name, url: room.sponsor.url ?? null } : null,
           },
         },
       };
@@ -599,6 +834,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
 
     openInvite: async ({ params, request }) => {
       const { room, pass } = await rooms.advance(params.token, 'opened');
+      const viewer = (await signedIn.current(request))?.user.id ?? null;
       const venue = venues.of(room) ? await venues.forPass(room, pass, originOf(request)) : null;
       let me: { net: number; trades: number; rank: number; of: number; ret: number; venue: true } | undefined;
       if (venue?.status === 'funded') {
@@ -619,7 +855,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         status: 200,
         body: {
           room: inviteRoom(room),
-          pass: invitePass(pass),
+          pass: invitePass(pass, viewer),
           ...(venue ? { venue } : {}),
           ...(me ? { me } : {}),
           ...(['joined', 'ready'].includes(pass.status) ? { seatToken: await seatToken(room, pass) } : {}),
@@ -636,8 +872,20 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       const { room, pass } = await rooms.advance(params.token, 'accepted');
       return { status: 200, body: await seated(room, pass) };
     },
-    inviteJoin: async ({ params }) => {
-      const { room, pass } = await rooms.advance(params.token, 'joined');
+    inviteJoin: async ({ params, request }) => {
+      let { room, pass } = await rooms.advance(params.token, 'joined');
+      /* a guest who is signed in is theirs from the seat on (unless the pass is someone else's, or they already have a
+         place in this room: then the seat is taken without linking) */
+      const p = await signedIn.current(request);
+      if (p && !pass.person) {
+        const linked = await rooms
+          .linkPerson(room.id, pass.id, p.user.id, p.profile.handle ? '@' + p.profile.handle : undefined)
+          .catch(() => null);
+        if (linked) {
+          await users.linkRoom(room.id, p.user.id, 'seat', linked.seat ?? null);
+          ({ room, pass } = await rooms.byToken(params.token));
+        }
+      }
       return { status: 200, body: await seated(room, pass) };
     },
     inviteReady: async ({ params, body }) => {
@@ -680,7 +928,23 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     /* ---- routes the screens need ---- */
     updateRoom: async ({ params, body, request }) => {
       await host(request, params.id);
+      ourLogo(body.sponsor?.logo);
       return { status: 200, body: { room: await rooms.edit(params.id, body) } };
+    },
+
+    /* ---- a sponsor's logo: uploaded by a signed-in host, kept here, shown on air ---- */
+    uploadLogo: async ({ body, request }) => {
+      const p = await signedIn.required(request);
+      return { status: 200, body: { logo: await logoStore.upload(p.user.id, body.image) } };
+    },
+    logo: async ({ params, reply }) => {
+      const l = await logoStore.get(params.id);
+      if (!l) fail(404, 'no_logo', 'no such logo');
+      /* a logo never changes under its address */
+      void reply.header('cache-control', 'public, max-age=31536000, immutable');
+      void reply.header('cross-origin-resource-policy', 'cross-origin');
+      void reply.header('content-type', l!.type);
+      return { status: 200, body: l!.data };
     },
   });
 
@@ -766,6 +1030,12 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         ...(env.JUPITER_API_KEY ? { jupiterKey: env.JUPITER_API_KEY } : {}),
       });
     })();
+  /* the markets' price history, recorded from the live book all the time (a desk's chart opens with hours behind it) */
+  const history = createHistory({ db: o.database.db, feed, clock, symbols: DEFAULT_SYMBOLS, log: app.log });
+  if (o.history ?? (env.NODE_ENV !== 'test' && (feed.kind === 'phoenix' || feed.kind === 'hyperliquid'))) {
+    history.start();
+    app.addHook('onClose', async () => history.stop());
+  }
   const hub = createHub({
     rooms,
     store,
@@ -861,6 +1131,9 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   };
   const admin = createAdminService({
     actions: adminActions,
+    scoring: { results: scoring.adminResults, setVoid: scoring.setVoid },
+    badges: { set: profiles.setBadge },
+    moderation: { reports: safety.reports, resolve: safety.resolve },
     env,
     database: o.database,
     store,
@@ -990,16 +1263,34 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         void venues
           .seatOut(room, d.seat, 'left')
           .catch((e) => app.log.warn({ err: String(e), room: room.id }, 'seat out'));
+    /* a callout's room going on air, or ending, moves the callout */
+    void callouts.onRoom(room, events).catch((e) => app.log.error({ err: e, room: room.id }, 'callout room event'));
+    /* a show that ended is scored: each real person's finish, then their rating and points */
+    if (events.some(([t]) => t === 'room.ended'))
+      void jobs
+        .send(SCORE_ROOM, { roomId: room.id })
+        .catch((e) => app.log.error({ err: e, room: room.id }, 'score job'));
     if (events.some(([t]) => t === 'room.ended' || t === 'room.closed'))
       void broadcasts.roomOver(room.id).catch((e) => app.log.error({ err: e, room: room.id }, 'broadcast stop'));
   });
 
+  /* by the clock: callout reminders and expiries, once a minute (the tests call `sweep` themselves) */
+  if (o.liveTimers ?? env.NODE_ENV !== 'test') {
+    const tick = setInterval(() => {
+      void callouts.sweep().catch((e) => app.log.error({ err: e }, 'callout sweep'));
+    }, 60_000);
+    tick.unref();
+    app.addHook('onClose', async () => clearInterval(tick));
+  }
   app.addHook('onClose', async () => {
     for (const t of pendingLeft.values()) clearTimeout(t);
     await jobs.stop();
   });
   app.decorate('jobs', jobs);
   app.decorate('rooms', rooms);
+  app.decorate('scoring', scoring);
+  app.decorate('callouts', callouts);
+  app.decorate('play', play);
   return app;
 }
 
@@ -1007,6 +1298,9 @@ declare module 'fastify' {
   interface FastifyInstance {
     jobs: JobQueue;
     rooms: ReturnType<typeof createRoomService>;
+    scoring: ScoringService;
+    callouts: CalloutService;
+    play: PlayService;
     hub: Hub;
     /** start the room engine (only needed when the app was built with deferEngine) */
     startEngine(): Promise<void>;

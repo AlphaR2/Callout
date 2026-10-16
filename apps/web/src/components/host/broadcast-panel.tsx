@@ -227,7 +227,7 @@ function StartBroadcast({
                     onClick={() => setDests((x) => x.map((y, j) => (j === i ? { ...y, url: s.url } : y)))}
                     className={cn(
                       'rounded-md border px-2 py-1 text-[12px]',
-                      d.url === s.url && s.url ? 'border-volt text-volt' : 'border-ink-700 text-ink-300',
+                      d.url === s.url && s.url ? 'border-paper text-paper' : 'border-ink-700 text-ink-300',
                     )}
                   >
                     {s.label}
@@ -331,7 +331,7 @@ export function Recordings({ room, token }: { room: Room; token: string }) {
               {r.endedAt == null ? ' · recording' : ''}
             </span>
             {r.url ? (
-              <a href={r.url} className="font-semibold text-signal hover:underline" download>
+              <a href={r.url} className="font-semibold text-paper underline-offset-2 hover:underline" download>
                 Download
               </a>
             ) : (

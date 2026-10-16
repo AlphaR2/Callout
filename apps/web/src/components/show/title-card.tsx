@@ -9,6 +9,7 @@ export function TitleCard({
   round,
   meta,
   sponsor,
+  logo,
   tag = 'PVW',
   ended = false,
   className,
@@ -17,6 +18,8 @@ export function TitleCard({
   round: string;
   meta: string;
   sponsor?: string | null;
+  /** the sponsor's logo (its address), beside "Presented by" */
+  logo?: string | null;
   tag?: string;
   /** the show is over: the corner says so instead of LIVE */
   ended?: boolean;
@@ -25,7 +28,7 @@ export function TitleCard({
   return (
     <div
       className={cn(
-        'relative aspect-video w-full overflow-hidden rounded-xl border-2 border-long/80 bg-ink-950 [container-type:inline-size]',
+        'relative aspect-video w-full overflow-hidden rounded-xl border border-ink-700 bg-ink-950 [container-type:inline-size]',
         className,
       )}
       role="img"
@@ -44,7 +47,7 @@ export function TitleCard({
           <span
             className={cn(
               'mt-[0.4cqw] font-mono text-[1.3cqw] tracking-[0.08em]',
-              ended ? 'text-ink-300' : 'text-long',
+              ended ? 'text-ink-300' : 'text-short',
             )}
           >
             {ended ? '● ENDED' : '● LIVE'}
@@ -57,7 +60,7 @@ export function TitleCard({
         className="absolute inset-x-[7cqw] top-[30%] flex items-center justify-between gap-[3cqw] rounded-[1.6cqw] border border-ink-700 bg-ink-900/90 px-[4cqw] py-[3.4cqw]"
       >
         <div className="flex min-w-0 flex-col gap-[1.2cqw]">
-          <span className="truncate font-mono text-[1.7cqw] tracking-[0.1em] text-signal uppercase">
+          <span className="truncate font-mono text-[1.7cqw] tracking-[0.1em] text-ink-300 uppercase">
             EarnDuel · {room}
           </span>
           <span className="truncate font-display text-[7.4cqw] leading-[0.95] font-bold tracking-[-0.03em] text-paper">
@@ -68,20 +71,24 @@ export function TitleCard({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/mark.svg" alt="" className="size-[13cqw] shrink-0" />
       </div>
-      <div aria-hidden className="absolute inset-x-[7cqw] top-[calc(30%+20cqw)] h-[0.5cqw] rounded-full bg-signal" />
+      <div aria-hidden className="absolute inset-x-[7cqw] top-[calc(30%+20cqw)] h-[0.4cqw] rounded-full bg-volt/70" />
       {sponsor && (
         <span
           aria-hidden
-          className="absolute bottom-[4cqw] left-1/2 -translate-x-1/2 font-mono text-[1.6cqw] tracking-[0.1em] text-ink-300 uppercase"
+          className="absolute bottom-[3.2cqw] left-1/2 flex -translate-x-1/2 items-center gap-[1.4cqw] font-mono text-[1.6cqw] tracking-[0.1em] whitespace-nowrap text-ink-300 uppercase"
         >
           Presented by {sponsor}
+          {logo && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logo} alt="" className="h-[4.4cqw] max-w-[16cqw] object-contain" />
+          )}
         </span>
       )}
       <span
         aria-hidden
         className={cn(
           'absolute bottom-[3cqw] left-[3cqw] rounded-[0.6cqw] px-[1.2cqw] py-[0.4cqw] font-mono text-[1.6cqw] font-bold text-ink-950',
-          ended ? 'bg-ink-300' : 'bg-long',
+          ended ? 'bg-ink-500' : 'bg-ink-300',
         )}
       >
         {tag}

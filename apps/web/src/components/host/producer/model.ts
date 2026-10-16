@@ -103,11 +103,11 @@ export function model(room: Room, live: LiveState, wall: number): Model {
   switch (phase) {
     case 'standby':
       clk = 'NOT STARTED';
-      st = `${plan.totalMin} MIN SHOW · NOT STARTED`;
+      st = `${plan.totalMin} MIN SHOW`;
       break;
     case 'doors':
       clk = 'DOORS OPEN · THE CLOCK WAITS FOR YOUR BELL';
-      st = `${plan.totalMin} MIN SHOW · NOT STARTED`;
+      st = `${plan.totalMin} MIN SHOW`;
       break;
     case 'countdown':
       clk = `THE BELL · ROUND ONE IN ${mmss(left ?? 0)}`;

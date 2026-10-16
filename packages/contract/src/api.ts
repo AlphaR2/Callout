@@ -18,6 +18,12 @@ import {
   seatCode,
   timing,
 } from './domain';
+import { candle } from './live';
+import { people } from './people';
+import { adminResultRow, scoring } from './scoring';
+import { profiles } from './profiles';
+import { social } from './social';
+import { daily } from './play';
 
 const c = initContract();
 
@@ -230,6 +236,10 @@ export const invitePass = z.object({
   admit: admit.nullable(),
   devices: devices.nullable(),
   left: z.number().nullable(),
+  /** the pass is linked to an account: its result is kept on that person's profile */
+  kept: z.boolean().optional(),
+  /** the pass is linked to the account asking (its session cookie came with the request) */
+  mine: z.boolean().optional(),
 });
 export const inviteView = z.object({
   room: inviteRoom,
@@ -258,6 +268,21 @@ export const realtimeGrant = z.object({
 });
 
 /* ---------------- requests ---------------- */
+/** a sponsor as the host sets it: the name (up to 40 characters), a logo uploaded first (`POST /v1/logos`, its address),
+ *  and a website (https) */
+export const sponsorInput = z.object({
+  name: z.string().max(40),
+  logo: z.string().max(300).nullable().optional(),
+  url: z.string().max(200).nullable().optional(),
+});
+export type SponsorInput = z.infer<typeof sponsorInput>;
+
+/** a logo to keep: PNG (transparency kept), JPEG or WebP, base64; the page shrinks it first and the server again */
+export const logoUpload = z.object({
+  type: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+  image: z.string().min(100).max(2_800_000),
+});
+
 export const createRoomBody = z.object({
   name: z.string(),
   play: play.optional(),
@@ -267,12 +292,21 @@ export const createRoomBody = z.object({
   place: place.optional(),
   tz: z.string().optional(),
   hostPlays: z.boolean().optional(),
-  /** "Presented by …" on the opening title, up to 40 characters */
-  sponsor: z.string().optional(),
+  sponsor: sponsorInput.optional(),
 });
 export type CreateRoomBody = z.infer<typeof createRoomBody>;
 
 /** What the host may change before the bell. The field, the venue and "you in this contest" are fixed once the room exists. */
+/** whether a pass can go to an @handle, and who that is (the host's Passes form asks as they type) */
+export const inviteCheck = z.object({
+  ok: z.boolean(),
+  /** why not, as a code (no_profile, self_invite, not_allowed, already_invited) and in words */
+  code: z.string().nullable(),
+  why: z.string().nullable(),
+  person: z.object({ handle: z.string(), displayName: z.string().nullable(), image: z.string().nullable() }).nullable(),
+});
+export type InviteCheck = z.infer<typeof inviteCheck>;
+
 export const updateRoomBody = z.object({
   name: z.string().optional(),
   play: z.enum(['paper', 'floor']).optional(),
@@ -280,8 +314,8 @@ export const updateRoomBody = z.object({
   timing: timing.optional(),
   /** null: Online */
   place: place.nullable().optional(),
-  /** null or "": no sponsor */
-  sponsor: z.string().nullable().optional(),
+  /** null: no sponsor */
+  sponsor: sponsorInput.nullable().optional(),
 });
 export type UpdateRoomBody = z.infer<typeof updateRoomBody>;
 
@@ -291,7 +325,8 @@ export const health = z.object({
   jobs: z.enum(['pg-boss', 'inline']),
   realtime: z.boolean(),
   mail: z.enum(['resend', 'outbox', 'off']),
-  hostCode: z.boolean(),
+  /** how people sign in on this server (email codes need email set up; Google needs its keys) */
+  signIn: z.object({ email: z.boolean(), google: z.boolean() }),
   at: z.number(),
 });
 
@@ -490,6 +525,28 @@ export const recording = z.object({
 
 export const contract = c.router(
   {
+    /* ---- people: accounts and profiles (people.ts) ---- */
+    ...people,
+    /* ---- scoring: ratings, points and boards (scoring.ts) ---- */
+    ...scoring,
+    /* ---- profiles: public pages, follows, pictures, share cards (profiles.ts) ---- */
+    ...profiles,
+    /* ---- callouts, notifications, reports (social.ts) ---- */
+    ...social,
+    /* ---- playing every day: solo and the streak (play.ts) ---- */
+    ...daily,
+    /* a market's price history as this server recorded it from the live book (a desk's chart; anyone may ask) */
+    marketCandles: {
+      method: 'GET',
+      path: '/v1/markets/:sym/candles',
+      pathParams: z.object({ sym: z.string().min(1).max(20) }),
+      query: z.object({ tf: z.enum(['1m', '5m']) }),
+      responses: {
+        200: z.object({ sym: z.string(), tf: z.enum(['1m', '5m']), candles: z.array(candle) }),
+        404: apiError,
+      },
+      summary: '6 hours of 1-minute bars, or 2 days of 5-minute bars, from the live book only (oldest first).',
+    },
     health: { method: 'GET', path: '/v1/health', responses: { 200: health } },
     ready: { method: 'GET', path: '/v1/ready', responses: { 200: ready, 503: ready } },
 
@@ -562,6 +619,28 @@ export const contract = c.router(
       body: z.object({}).optional(),
       responses: { 200: z.object({ queued: z.boolean() }), 401: apiError, 404: apiError, 409: apiError, 503: apiError },
     },
+    adminResults: {
+      method: 'GET',
+      path: '/v1/admin/results',
+      query: z.object({ room: z.string().max(40).optional() }),
+      responses: { 200: z.object({ results: z.array(adminResultRow) }), 401: apiError, 503: apiError },
+      summary: 'Scored results: a room’s, or the latest.',
+    },
+    adminResultVoid: {
+      method: 'POST',
+      path: '/v1/admin/results/void',
+      body: z.object({
+        room: z.string().max(40),
+        /** one person's result; omitted, every real result in the room */
+        user: z.string().max(40).optional(),
+        why: z.string().min(3).max(200),
+        /** false puts it back */
+        void: z.boolean().default(true),
+      }),
+      responses: { 200: z.object({ changed: z.number().int() }), 401: apiError, 404: apiError, 503: apiError },
+      summary:
+        'Take a result out of the scoring (or put it back). Everything is rebuilt without it; the action is audited.',
+    },
 
     /* venues and launch keys (public) */
     venues: { method: 'GET', path: '/v1/venues', responses: { 200: z.object({ venues: z.array(venuePublic) }) } },
@@ -591,10 +670,11 @@ export const contract = c.router(
     createRoom: {
       method: 'POST',
       path: '/v1/rooms',
-      headers: z.object({ 'x-host-code': z.string().optional(), 'x-ed-host': z.string().optional() }),
+      headers: z.object({ 'x-ed-host': z.string().optional() }),
       body: createRoomBody,
       responses: { 201: z.object({ room, hostToken: z.string() }), ...errors },
-      summary: 'Create a room. Needs the host code (HOST_ACCESS_CODE) when the server has one.',
+      summary:
+        'Create a room, hosted by the signed-in person (their session cookie; a handle chosen). Local runs with ED_ANON_HOSTS also take an anonymous browser id (x-ed-host).',
     },
     getRoom: {
       method: 'GET',
@@ -614,8 +694,22 @@ export const contract = c.router(
       method: 'POST',
       path: '/v1/rooms/:id/invites',
       pathParams: roomParams,
-      body: z.object({ name: z.string(), contact: z.string().optional() }),
+      /** a name (and an email or phone), or an EarnDuel @handle: the pass is then that person's, and reaches them under
+       *  their bell (and by email when they take it); their address is never shown to the host */
+      body: z.object({
+        name: z.string().optional(),
+        contact: z.string().optional(),
+        handle: z.string().max(21).optional(),
+      }),
       responses: { 201: z.object({ pass: pass, link: z.string() }), ...errors },
+    },
+    checkInvite: {
+      method: 'GET',
+      path: '/v1/rooms/:id/invites/check',
+      pathParams: roomParams,
+      query: z.object({ handle: z.string().min(1).max(21) }),
+      responses: { 200: inviteCheck, ...errors },
+      summary: 'Can this room send a pass to this @handle? The same rules as sending one; nothing is written.',
     },
     admit: {
       method: 'POST',
@@ -846,6 +940,8 @@ export const contract = c.router(
             doorsAt: z.number().nullable(),
             bellAt: z.number().nullable(),
             endedAt: z.number().nullable(),
+            /** the sponsor's name and website (shown under the show), when the room has one */
+            sponsor: z.object({ name: z.string(), url: z.string().nullable() }).nullable(),
           }),
           /** once the show is over: who won, and how each round finished (the public board, as it stood at the end) */
           result: z
@@ -934,6 +1030,23 @@ export const contract = c.router(
       pathParams: tokenParams,
       body: empty,
       responses: { 200: z.object({ token: z.string(), exp: z.number() }), ...errors },
+    },
+
+    /* ---- a sponsor's logo ---- */
+    uploadLogo: {
+      method: 'POST',
+      path: '/v1/logos',
+      body: logoUpload,
+      responses: { 200: z.object({ logo: z.string() }), ...errors },
+      summary:
+        'Keep a sponsor logo (signed in). Checked, fitted inside 600×240 with its transparency kept; the answer is its address, for a room’s sponsor.',
+    },
+    logo: {
+      method: 'GET',
+      path: '/v1/logos/:id',
+      pathParams: z.object({ id: z.string().regex(/^lg_[0-9a-z]{10,32}$/) }),
+      responses: { 200: c.otherResponse({ contentType: 'image/png', body: c.type<Buffer>() }), 404: apiError },
+      summary: 'A sponsor logo (immutable).',
     },
 
     /* ---- routes the screens need ---- */

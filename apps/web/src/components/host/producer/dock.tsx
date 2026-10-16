@@ -1,9 +1,9 @@
 'use client';
 // V7's dock (#pdDock .tbi): Edit contest while nothing has started; the host's Camera, Mic and Screen; Record (the
-// take); End event while the show runs; Settings. A key that is on is tinted green with a dot; Record is red.
+// take); End event while the show runs; More (your contests, the standings). A key that is on is tinted green with a dot; Record is red.
 // (L1–L4, the manual layers, come with manual mode.)
 import { VideoTrack, useLocalParticipant, useTrackToggle } from '@livekit/components-react';
-import { Camera, CameraOff, Circle, MonitorUp, Mic, Pencil, Settings2, Square } from 'lucide-react';
+import { Camera, CameraOff, Circle, MonitorUp, Mic, MoreHorizontal, Pencil, Square } from 'lucide-react';
 import { Track } from 'livekit-client';
 import { DropdownMenu } from 'radix-ui';
 import Link from 'next/link';
@@ -15,6 +15,7 @@ import type { Take } from './take';
 
 export function Dock({
   roomId,
+  fixed,
   phase,
   take,
   record,
@@ -22,6 +23,8 @@ export function Dock({
   onStandings,
 }: {
   roomId: string;
+  /** a callout's or a solo session's room: its settings are what was agreed, so there is nothing to edit */
+  fixed: boolean;
   phase: Phase;
   take: Take;
   record(): void;
@@ -32,7 +35,7 @@ export function Dock({
   const running = phase === 'live' || phase === 'held' || phase === 'break' || phase === 'countdown';
   return (
     <div className="pd-dock" role="toolbar" aria-label="The dock">
-      {(phase === 'standby' || phase === 'doors') && (
+      {!fixed && (phase === 'standby' || phase === 'doors') && (
         <>
           <Link className="tbi" href={`/host/${roomId}/settings`}>
             <Pencil className="size-[18px]" aria-hidden />
@@ -65,8 +68,8 @@ export function Dock({
       )}
       <DropdownMenu.Root>
         <DropdownMenu.Trigger className="tbi">
-          <Settings2 className="size-[18px]" aria-hidden />
-          <span>Settings</span>
+          <MoreHorizontal className="size-[18px]" aria-hidden />
+          <span>More</span>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content
@@ -74,13 +77,12 @@ export function Dock({
             sideOffset={8}
             className="z-[var(--ed-z-modal)] min-w-48 rounded-xl border border-ink-700 bg-ink-900 p-1.5 shadow-2xl"
           >
-            <DropdownMenu.Label className="ed-label-mono px-2.5 py-1.5 text-ink-500">TOOLS</DropdownMenu.Label>
             <DropdownMenu.Item asChild>
               <Link
-                href="/"
+                href="/home"
                 className="block rounded-lg px-2.5 py-2 text-[14px] outline-none data-[highlighted]:bg-ink-800"
               >
-                Contests
+                Your contests
               </Link>
             </DropdownMenu.Item>
             <DropdownMenu.Item

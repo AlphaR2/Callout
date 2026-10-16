@@ -27,8 +27,9 @@ if (env.SENTRY_DSN)
     /* which deploy an error came from: the host's commit variable (Railway, Render) or an explicit SENTRY_RELEASE */
     release: process.env.SENTRY_RELEASE ?? process.env.RAILWAY_GIT_COMMIT_SHA ?? process.env.RENDER_GIT_COMMIT,
   });
-if (!env.HOST_ACCESS_CODE)
-  log.warn('HOST_ACCESS_CODE is not set: anyone can create rooms on this server (local runs only)');
+if (env.HOST_ACCESS_CODE)
+  log.warn('HOST_ACCESS_CODE is no longer read: hosts sign in instead (it can be removed from the environment)');
+if (env.ED_ANON_HOSTS) log.warn('ED_ANON_HOSTS is on: anyone can create rooms without signing in (local runs only)');
 
 const database = env.DATABASE_URL ? await connectPostgres(env.DATABASE_URL) : await connectPglite(env.PGLITE_DIR);
 const jobs = env.DATABASE_URL ? await pgBossQueue(env.DATABASE_URL, log) : inlineQueue(log);

@@ -197,3 +197,6 @@ export function passPNG(room: PassRoom, pass: PassHolder, link: string, width = 
   });
   return r.render().asPng();
 }
+
+/** the pass's drawing kit, shared by the other cards (a profile's share card: users/card.ts) */
+export { DEFS, FONTS, T, arrow, barcode, clip, hexA, qr, rect, tx, use, X };

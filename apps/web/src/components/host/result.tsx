@@ -8,31 +8,29 @@ import { ActivityFeed, describe, useRoomEvents } from '@/components/show/activit
 import { TraderCards } from '@/components/show/trader-cards';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
-import { Card, Mark, Pill } from '@/components/ui/misc';
+import { Card, Pill } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
 import { fieldText, formatName, signedMoney } from '@/lib/format';
+import { AppHeader } from '@/components/account/shell';
 import { Recordings } from './broadcast-panel';
+import { ContestTrail } from './contest-frame';
 import { useHostRoom } from './host-room';
 
+/** Above a finished room: the app's header, then where it sits (Contests › the room › Result) and its state. */
 export function ResultBar({ children }: { children: ReactNode }) {
   const { room } = useHostRoom();
   return (
-    <header className="sticky top-0 z-[var(--ed-z-chrome)] border-b border-ink-700 bg-ink-950/90 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <Link href="/" aria-label="Start screen">
-            <Mark size={32} />
-          </Link>
-          <div className="flex min-w-0 flex-col">
-            <span className="truncate font-semibold">{room.name}</span>
-            <span className="ed-label-mono text-ink-500">
-              {formatName(room.play)} · {fieldText(room.size)}
-            </span>
-          </div>
+    <>
+      <AppHeader />
+      <div className="border-b border-ink-800">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5 px-4 py-3 sm:px-6">
+          <ContestTrail items={[{ label: 'Contests', href: '/home' }, { label: room.name }]} end={children} />
+          <span className="ed-label-mono text-ink-500">
+            {formatName(room.play)} · {fieldText(room.size)}
+          </span>
         </div>
-        {children}
       </div>
-    </header>
+    </>
   );
 }
 
@@ -50,21 +48,16 @@ export function Result() {
   const champion = room.state === 'ended' && winner ? nameOf(winner.seat) : null;
   const ended = room.state === 'ended';
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="ed-glow flex min-h-dvh flex-col">
       <ResultBar>
         <Pill tone={ended ? 'neutral' : 'amber'}>{ended ? 'Ended' : 'Closed'}</Pill>
       </ResultBar>
       <main id="main" className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
         <div className="flex flex-col gap-2">
           <Eyebrow>{ended ? 'Result' : 'Closed before the bell'}</Eyebrow>
-          <h1 className="ed-display-l text-[36px] sm:text-[44px]">
+          <h1 className="ed-display-l text-[28px] sm:text-[34px]">
             {ended ? 'The show is over' : 'This room is closed'}
           </h1>
-          {champion && (
-            <p className="text-[17px] text-ink-300">
-              <b className="text-paper">{champion}</b> finished first.
-            </p>
-          )}
           {ended && !scored.length && (
             <p className="text-ink-300">No round was scored: the event ended before any trading.</p>
           )}
@@ -122,12 +115,12 @@ export function Result() {
           </Eyebrow>
           <ActivityFeed items={activity} className="max-h-[360px] overflow-y-auto" />
         </Card>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-row-reverse flex-wrap gap-2">
           <Button asChild variant="primary" size="lg">
             <Link href="/new">New contest</Link>
           </Button>
           <Button asChild size="lg">
-            <Link href="/">Start screen</Link>
+            <Link href="/home">Dashboard</Link>
           </Button>
         </div>
       </main>

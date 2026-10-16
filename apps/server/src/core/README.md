@@ -15,7 +15,7 @@ Nothing of ours (the checker enforces it: `pnpm boundaries`).
 
 ## Settings
 
-`ROOM_SIGNING_SECRET`, `DATABASE_URL`, `HOST_ACCESS_CODE`, `APP_ORIGIN`, and the rest of `env.ts`.
+`ROOM_SIGNING_SECRET`, `DATABASE_URL`, `BETTER_AUTH_SECRET`, `ED_AUTH_URL`, `APP_ORIGIN`, and the rest of `env.ts`.
 
 ## Tests
 

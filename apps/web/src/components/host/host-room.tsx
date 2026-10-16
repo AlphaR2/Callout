@@ -1,6 +1,6 @@
 'use client';
 // One room, as its host sees it: the host view over REST (polled until the live socket answers), and the live socket.
-import { createContext, useCallback, useContext, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Room } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
 import { Mark, Skeleton } from '@/components/ui/misc';
@@ -9,7 +9,9 @@ import { useHost } from '@/lib/host';
 import { useHydrated } from '@/lib/hydrated';
 import { useLive, type LiveHandle, type LiveState } from '@/lib/live';
 import { HostVideoRoom } from '@/components/video/seat-grid';
-import { rest, useHostRoomQuery } from '@/store/api';
+import { rest, useHostRoomQuery, useMyRoomsQuery } from '@/store/api';
+import { SignedIn } from '@/components/account/shell';
+import { claimDeviceRooms } from '@/lib/account';
 import { useAppDispatch } from '@/store';
 import Link from 'next/link';
 
@@ -29,6 +31,54 @@ export function useHostRoom() {
   const c = useContext(Ctx);
   if (!c) throw new Error('useHostRoom outside HostRoomProvider');
   return c;
+}
+
+/** The console opens only for the signed-in person who hosts the room. Their account says which rooms are theirs (and
+ *  gives the host token on a device that has none); a room this browser made before signing in is claimed first. */
+export function HostAccess({ roomId, children }: { roomId: string; children: ReactNode }) {
+  /* asked at once, not one after another: the account (SignedIn), the account's rooms (who owns this one) and, when this
+     browser already holds the room's token, the room itself. The pages below read the same cache entries */
+  useMyRoomsQuery();
+  const held = useHost((s) => s.tokenOf(roomId));
+  useHostRoomQuery({ roomId, token: held }, { skip: !held });
+  return (
+    <SignedIn next={`/host/${roomId}`} ready>
+      {() => <Owner roomId={roomId}>{children}</Owner>}
+    </SignedIn>
+  );
+}
+
+function Owner({ roomId, children }: { roomId: string; children: ReactNode }) {
+  const rooms = useMyRoomsQuery();
+  const remember = useHost((s) => s.remember);
+  const local = useHost((s) => s.rooms.find((r) => r.id === roomId) ?? null);
+  const mine = rooms.data?.find((r) => r.id === roomId && r.role === 'host' && r.hostToken);
+  const [claimed, setClaimed] = useState(false);
+  /* the token is kept once: a new one on every fetch of the list would reconnect the console's live socket */
+  useEffect(() => {
+    if (mine && !local)
+      remember({
+        id: mine.id,
+        name: mine.name,
+        token: mine.hostToken!,
+        play: mine.play,
+        size: mine.size,
+        createdAt: mine.at,
+      });
+  }, [mine, local, remember]);
+  /* not on the account, but this browser holds its host token: it was made here before signing in */
+  useEffect(() => {
+    if (rooms.data && !mine && local && !claimed)
+      void claimDeviceRooms()
+        .catch(() => 0)
+        .then(() => rooms.refetch())
+        .finally(() => setClaimed(true));
+  }, [rooms, mine, local, claimed]);
+  if (rooms.isError)
+    return <RoomProblem title="Your rooms did not load" body={messageOf(rooms.error)} retry={() => rooms.refetch()} />;
+  if (!rooms.data || (!mine && local && !claimed)) return <ConsoleSkeleton />;
+  if (!mine) return <NotHost />;
+  return <>{children}</>;
 }
 
 export function HostRoomProvider({ roomId, children }: { roomId: string; children: ReactNode }) {
@@ -104,12 +154,12 @@ function Centered({ children }: { children: ReactNode }) {
 function NotHost() {
   return (
     <Centered>
-      <h1 className="ed-display-l text-[32px]">This browser is not the host</h1>
+      <h1 className="ed-display-l text-[32px]">This room is not on your account</h1>
       <p className="text-ink-300">
-        A room is run from the browser that created it. Open it there, or start a new contest here.
+        A room’s console opens for the account that hosts it. Sign in with that account, or start a new contest here.
       </p>
       <Button asChild variant="primary">
-        <Link href="/">Start screen</Link>
+        <Link href="/home">Dashboard</Link>
       </Button>
     </Centered>
   );
@@ -123,7 +173,7 @@ function RoomProblem({ title, body, retry }: { title: string; body: string; retr
       <div className="flex gap-2">
         <Button onClick={retry}>Try again</Button>
         <Button asChild variant="primary">
-          <Link href="/">Start screen</Link>
+          <Link href="/home">Dashboard</Link>
         </Button>
       </div>
     </Centered>

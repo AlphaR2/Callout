@@ -141,6 +141,19 @@ export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
   const F = o.fetch ?? globalThis.fetch;
   /** no live book for this long: rehearsal prices fill in (a room takes them only before its bell) */
   const FALLBACK_MS = 5000;
+  /* Phoenix's market list (fees, leverage), asked once a minute at most and shared by every market's socket: with fifty
+     markets opening together, each asking on its own was fifty copies of the same request */
+  let list: { at: number; p: Promise<unknown> } | null = null;
+  const marketList = () => {
+    if (!list || now() - list.at > 60_000) {
+      const p = F(PHOENIX_REST + '/v1/view/exchange/markets', { signal: AbortSignal.timeout(8000) }).then((r) =>
+        r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)),
+      );
+      list = { at: now(), p };
+      p.catch(() => (list = null));
+    }
+    return list.p;
+  };
 
   class PhoenixMarket {
     fan = new Fanout();
@@ -249,9 +262,7 @@ export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
     /** fees and maximum leverage over REST; best effort */
     async meta() {
       try {
-        const r = await F(PHOENIX_REST + '/v1/view/exchange/markets', { signal: AbortSignal.timeout(8000) });
-        if (!r.ok) return;
-        for (const m of parsePhoenixMarkets(await r.json(), [this.sym], now())) this.fan.send(m, 'live');
+        for (const m of parsePhoenixMarkets(await marketList(), [this.sym], now())) this.fan.send(m, 'live');
       } catch (e) {
         o.log?.warn({ err: String(e), sym: this.sym }, 'phoenix: market list');
       }

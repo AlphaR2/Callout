@@ -1,7 +1,7 @@
 // The colour cards of V7's round caller, drawn in the data layout's left zone (64,180 · 1280×720) beside the camera the
 // card is about: the P&L race, the leaderboard, "if the round ended now", hot and cold. Every figure is on the cue, and
 // those cards carry the public board's figures only. `terminal` is the founder's window (V7 Split · screen): one
-// trader's chart, trades, fills and risk, which the programme may show (rule 2 in AGENTS.md) and no seat ever receives.
+// trader's chart, trades, fills and risk, which the programme may show (rule 2 in docs/RULES.md) and no seat ever receives.
 import type { Cue } from '@earnduel/contract';
 import { fillRR, money, pctText, text, type Ctx } from './draw';
 import type { Rect } from './types';
@@ -481,7 +481,7 @@ export function tapeWhat(
 }
 
 /** the trading floor (the room's data cards): every entry on the price, who is long and who is short, the danger board and
- *  the tape. Drawn from the cue only; programme and host only (AGENTS.md rule 2). */
+ *  the tape. Drawn from the cue only; programme and host only (docs/RULES.md rule 2). */
 export function floorCard(ctx: Ctx, z: Rect, d: FloorData, now: number, a: number) {
   ctx.save();
   ctx.globalAlpha *= a;

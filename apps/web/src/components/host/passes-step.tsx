@@ -1,21 +1,25 @@
 'use client';
 // Step 2 · The passes: who is invited and where each one is, sending one pass or many, and each pass itself.
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { showPlan, type Pass } from '@earnduel/contract';
+import { HandlePicker } from '@/components/account/handle-picker';
+import { Avatar } from '@/components/account/shell';
 import { TitleCard } from '@/components/show/title-card';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { TextAreaField, TextField } from '@/components/ui/field';
-import { Notice } from '@/components/ui/misc';
+import { Notice, Skeleton } from '@/components/ui/misc';
+import { Segmented } from '@/components/ui/segmented';
 import { Modal, Sheet } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { cn } from '@/lib/cn';
-import { ApiFailure, api, bearer, data, messageOf } from '@/lib/api';
+import { ApiFailure, api, bearer, data, messageOf, sentence } from '@/lib/api';
+import { useCheckInviteQuery } from '@/store/api';
 import { fieldText, formatName, timeIn, until } from '@/lib/format';
 import { ContestFrame, Section } from './contest-frame';
 import { useHostRoom } from './host-room';
-import { PassDetail, SeatGrid, mailState, passLink, passState } from './pass-bits';
+import { PassDetail, mailState, passLink, passState } from './pass-bits';
 import { SeatsSheet } from './producer/seats-sheet';
 
 export function PassesStep() {
@@ -25,6 +29,22 @@ export function PassesStep() {
      camera and setup, to let in, send back or remove before the bell) */
   const [tab, setTab] = useState<'passes' | 'lobby'>('passes');
   const [going, setGoing] = useState(false);
+  /* someone on EarnDuel (by @handle: the pass reaches their bell and inbox), or anyone (by name, with an email) */
+  const [by, setBy] = useState<'handle' | 'name'>('handle');
+  const [handle, setHandle] = useState('');
+  const [sentTo, setSentTo] = useState(0);
+  /* who the handle is and whether they can have a pass, asked a moment after it stops changing (the same rules as
+     sending one) */
+  const [asking, setAsking] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setAsking(handle), 300);
+    return () => clearTimeout(t);
+  }, [handle]);
+  const check = useCheckInviteQuery(
+    { room: room.id, handle: asking, token },
+    { skip: by !== 'handle' || !asking || asking !== handle },
+  );
+  const ck = asking === handle && handle ? check.data : undefined;
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
   const [busy, setBusy] = useState(false);
@@ -71,15 +91,26 @@ export function PassesStep() {
   }
   async function send() {
     setErr(null);
-    if (!name.trim()) return setErr('Type the invitee’s name.');
+    if (by === 'handle' && !handle) return setErr('Type their @handle, or pick them from the list.');
+    if (by === 'handle' && ck && !ck.ok) return setErr(sentence(ck.why ?? 'They cannot have a pass to this room.'));
+    if (by === 'name' && !name.trim()) return setErr('Type the invitee’s name.');
     setBusy(true);
     try {
-      const out = await invite(name.trim(), contact.trim());
+      const out =
+        by === 'handle'
+          ? await data(api.invite({ params: { id: room.id }, body: { handle }, extraHeaders: bearer(token) }), 201)
+          : await invite(name.trim(), contact.trim());
       setName('');
       setContact('');
+      setHandle('');
+      setSentTo((n) => n + 1);
       toast.ok(
-        `Pass sent · ${out.pass.name}`,
-        out.pass.mail ? 'The email is on its way. The link is also below.' : 'Copy the link and send it to them.',
+        by === 'handle' ? `Invite sent · @${handle}` : `Pass sent · ${out.pass.name}`,
+        by === 'handle'
+          ? 'It is under their bell, and in their inbox if they take email about rooms. Their seat is ready when they open it.'
+          : out.pass.mail
+            ? 'The email is on its way. The link is also below.'
+            : 'Copy the link and send it to them.',
       );
       await refresh();
       setOpenId(out.pass.id);
@@ -106,8 +137,8 @@ export function PassesStep() {
     <ContestFrame
       kicker={`${room.name} · ${formatName(room.play)} · ${fieldText(room.size)}`}
       step="passes"
-      roomId={room.id}
-      exit={{ href: `/host/${room.id}`, label: 'Console' }}
+      room={{ id: room.id, name: room.name }}
+      fixed={!!room.origin}
       side={
         <>
           <Eyebrow>Preview · the opening title on air</Eyebrow>
@@ -116,6 +147,7 @@ export function PassesStep() {
             round={first.name}
             meta={`Round 1 of ${first.of} · ${first.seats} → ${first.keep} · ${room.drum.roundMin} min · ${formatName(room.play).toUpperCase()}`}
             sponsor={room.sponsor?.name ?? null}
+            logo={room.sponsor?.logo ?? null}
           />
           <p className="ed-label-mono text-ink-300">
             {room.timing.mode === 'at' && room.timing.at
@@ -126,9 +158,7 @@ export function PassesStep() {
       }
       actions={
         <>
-          <Button variant="ghost" onClick={() => router.push(`/host/${room.id}/settings`)}>
-            Settings
-          </Button>
+          <span />
           <div className="flex items-center gap-3">
             <span className="hidden text-[14px] text-ink-500 sm:inline">
               {left > 0
@@ -143,8 +173,7 @@ export function PassesStep() {
       }
     >
       <div className="flex flex-col gap-2">
-        <Eyebrow>2 of 3 · The passes</Eyebrow>
-        <h1 className="ed-display-l text-[34px] sm:text-[40px]">
+        <h1 className="font-display text-[26px] leading-tight font-bold tracking-tight sm:text-[30px]">
           Joined {seated} of {room.size}
         </h1>
         <p className="text-ink-300">
@@ -168,8 +197,8 @@ export function PassesStep() {
             aria-controls={`panel-${k}`}
             onClick={() => setTab(k)}
             className={cn(
-              '-mb-px border-b-2 px-4 py-2.5 text-[15px] font-semibold focus-visible:ring-2 focus-visible:ring-signal focus-visible:outline-none',
-              tab === k ? 'border-signal text-paper' : 'border-transparent text-ink-300 hover:text-paper',
+              '-mb-px border-b-2 px-4 py-2.5 text-[15px] font-semibold focus-visible:ring-2 focus-visible:ring-paper/50 focus-visible:outline-none',
+              tab === k ? 'border-paper text-paper' : 'border-transparent text-ink-300 hover:text-paper',
               k === 'lobby' && atDoor > 0 && tab !== 'lobby' && 'text-amber',
             )}
           >
@@ -197,42 +226,100 @@ export function PassesStep() {
         </div>
       ) : (
         <div role="tabpanel" id="panel-passes" aria-labelledby="tab-passes" className="flex flex-col gap-8">
-          <SeatGrid room={room} onOpen={(p) => setOpenId(p.id)} />
-
           {started ? (
             <Notice title="The show has started">
               Nobody new can join now. Passes still open the watch view of the show for those who were not let in.
             </Notice>
           ) : left > 0 ? (
             <Section title="Send a pass" hint="each pass opens one seat; its link is the invitee’s alone" id="send">
+              <Segmented
+                label="Send it to"
+                size="sm"
+                className="self-start"
+                value={by}
+                onChange={(v) => {
+                  setBy(v);
+                  setErr(null);
+                }}
+                options={[
+                  { value: 'handle', label: 'Someone on EarnDuel' },
+                  { value: 'name', label: 'By name and email' },
+                ]}
+              />
               <form
-                className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+                className={cn(
+                  'grid gap-3 sm:items-end',
+                  by === 'handle' ? 'sm:grid-cols-[1fr_auto]' : 'sm:grid-cols-[1fr_1fr_auto]',
+                )}
                 onSubmit={(e) => {
                   e.preventDefault();
                   void send();
                 }}
               >
-                <TextField
-                  label="Name"
-                  maxLength={48}
-                  autoComplete="off"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Ada Okafor"
-                />
-                <TextField
-                  label="Email or phone"
-                  aside="optional"
-                  autoComplete="off"
-                  inputMode="email"
-                  value={contact}
-                  onChange={(e) => setContact(e.target.value)}
-                  placeholder="An email gets the pass by email"
-                />
-                <Button type="submit" variant="primary" size="lg" loading={busy}>
-                  Send pass
+                {by === 'handle' ? (
+                  <HandlePicker key={sentTo} id="pass-handle" label="Their handle" value={handle} onPick={setHandle} />
+                ) : (
+                  <>
+                    <TextField
+                      label="Name"
+                      maxLength={48}
+                      autoComplete="off"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="e.g. Ada Okafor"
+                    />
+                    <TextField
+                      label="Email or phone"
+                      aside="optional"
+                      autoComplete="off"
+                      inputMode="email"
+                      value={contact}
+                      onChange={(e) => setContact(e.target.value)}
+                      placeholder="An email gets the pass by email"
+                    />
+                  </>
+                )}
+                <Button
+                  type="submit"
+                  size="lg"
+                  loading={busy}
+                  disabled={by === 'handle' && !!handle && !(ck?.ok ?? false)}
+                >
+                  {by === 'handle' ? 'Send invite' : 'Send pass'}
                 </Button>
               </form>
+              {by === 'handle' &&
+                handle &&
+                (!ck ? (
+                  <Skeleton className="h-16 rounded-xl" />
+                ) : (
+                  <div
+                    className={cn(
+                      'flex items-center gap-3 rounded-xl border px-4 py-3',
+                      ck.ok ? 'border-ink-500 bg-ink-900' : 'border-ink-700 bg-ink-900/60',
+                    )}
+                    aria-live="polite"
+                  >
+                    {ck.person && (
+                      <Avatar name={ck.person.displayName ?? ck.person.handle} image={ck.person.image} size={40} />
+                    )}
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      {ck.person && (
+                        <span className="truncate font-semibold">
+                          {ck.person.displayName ?? '@' + ck.person.handle}
+                          {ck.person.displayName && (
+                            <span className="font-normal text-ink-500"> · @{ck.person.handle}</span>
+                          )}
+                        </span>
+                      )}
+                      <span className={cn('text-[13px]', ck.ok ? 'text-long' : 'text-ink-300')}>
+                        {ck.ok
+                          ? 'The invite goes under their bell, and by email if they take it. Nothing to accept: it opens their seat.'
+                          : sentence(ck.why ?? 'They cannot have a pass to this room.')}
+                      </span>
+                    </span>
+                  </div>
+                ))}
               {err && (
                 <p role="alert" className="text-[14px] text-short">
                   {err}
@@ -296,7 +383,7 @@ export function PassesStep() {
           ) : undefined
         }
       >
-        {open && <PassDetail pass={open} room={room} />}
+        {open && <PassDetail pass={open} />}
       </Sheet>
 
       <InviteMany open={many} onOpenChange={setMany} places={left} invite={invite} done={refresh} />
@@ -398,7 +485,7 @@ function InviteMany({
       title="Send several at once"
       description={`One invitee per line: a name, then a comma and an email or phone if you have one. ${places} seat${places === 1 ? '' : 's'} left.`}
       footer={
-        <Button variant="primary" block loading={busy} disabled={!rows.length} onClick={go}>
+        <Button variant="primary" loading={busy} disabled={!rows.length} onClick={go}>
           {rows.length
             ? `Send ${Math.min(rows.length, places)} pass${Math.min(rows.length, places) === 1 ? '' : 'es'}`
             : 'Send passes'}

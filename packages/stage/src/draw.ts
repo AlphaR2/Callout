@@ -3,6 +3,7 @@
 // nameplate, tag and state are drawn (V7 R248, R249).
 import { showPlan } from '@earnduel/contract';
 import { geometry, STAGE, W } from './geometry';
+import { CHAMP_REST_MS } from './confetti';
 import { MARK_PATHS } from './mark';
 import { easeEnter, easePunch, easeStandard, since } from './motion';
 import { alpha, C, F, M } from './tokens';
@@ -364,8 +365,17 @@ export function soon(ctx: Ctx, input: StageInput, a: number) {
     C.ink300,
     { align: 'center' },
   );
-  if (input.room.sponsor)
+  if (input.room.sponsor) {
+    /* the sponsor's logo, fitted inside 360×120 and centred above its line */
+    const logo = input.room.sponsorLogo;
+    if (logo && logo.width > 0 && logo.height > 0) {
+      const k = Math.min(360 / logo.width, 120 / logo.height);
+      const w = logo.width * k,
+        h = logo.height * k;
+      ctx.drawImage(logo, 960 - w / 2, 845 - h, w, h);
+    }
     text(ctx, `Presented by ${input.room.sponsor}`, 960, 880, 'label', 20, C.ink300, { align: 'center' });
+  }
   ctx.restore();
 }
 
@@ -569,12 +579,11 @@ export function board(
     text(ctx, String(s.rank), z.x + 36, y + rh / 2 + 8, 'big', 32, hi ? (result ? C.long : C.volt) : C.ink300);
     const arrow = now == null || result ? null : moveArrow(s, now);
     if (arrow) text(ctx, arrow.up ? '▲' : '▼', z.x + 84, y + rh / 2 + 6, 'label', 18, arrow.up ? C.long : C.short);
-    text(ctx, s.name, z.x + 120, y + rh / 2 + 8, 'name', 32, s.out || s.dq ? C.ink500 : C.paper, { max: 760 });
+    text(ctx, s.name, z.x + 120, y + rh / 2 + 8, 'name', 32, s.out ? C.ink500 : C.paper, { max: 760 });
     if (s.openPct != null)
       text(ctx, `OPEN ${Math.round(s.openPct)}%`, z.x + 900, y + rh / 2 + 30, 'label', 14, s.dq ? C.amber : C.ink500);
     if (result && s.through) text(ctx, 'THROUGH', z.x + 900, y + rh / 2 + 6, 'label', 18, C.long);
     else if (s.locked) text(ctx, 'LOCKED', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
-    else if (s.dq) text(ctx, 'DISQUALIFIED', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
     else if (s.held && !result) text(ctx, 'UNDER REVIEW', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
     if (pnl && s.pct != null && !result)
       text(ctx, pctText(s.pct), z.x + z.w - 330, y + rh / 2 + 8, 'value', 26, tone(s.pct), { align: 'right' });
@@ -634,6 +643,7 @@ export function champion(
   at: number,
   now: number,
   ended: boolean,
+  rest: ReadonlyArray<{ rank: number; name: string; net: number }> = [],
 ) {
   const hero = geometry('champ', 1).zones.HERO!;
   ctx.save();
@@ -645,6 +655,29 @@ export function champion(
     text(ctx, win.name, hero.x, hero.y + 340, 'head', 64, C.paper, { max: hero.w });
     text(ctx, money(win.net), hero.x, hero.y + 440, 'big', 72, tone(win.net));
     text(ctx, 'REALISED PROFIT', hero.x, hero.y + 486, 'label', 20, C.ink300);
+    /* the rest of the field, under the champion: rank, name and result from the public board */
+    if (rest.length) {
+      const shown = rest.slice(0, 3);
+      const more = rest.length - shown.length;
+      const base = hero.y + 566;
+      text(ctx, 'THE REST OF THE FIELD', hero.x, base, 'label', 18, C.ink500);
+      shown.forEach((r, i) => {
+        const e = easeEnter(since(now, at + CHAMP_REST_MS + i * M.stagger * 2, M.enter));
+        if (e <= 0) return;
+        ctx.save();
+        ctx.globalAlpha *= e;
+        const y = base + 44 + i * 40 + (1 - e) * 16;
+        text(ctx, `#${r.rank}`, hero.x, y, 'big', 24, C.ink500);
+        text(ctx, r.name, hero.x + 72, y, 'name', 26, C.ink300, { max: hero.w - 420 });
+        text(ctx, money(r.net), hero.x + hero.w - 160, y, 'big', 26, tone(r.net), { align: 'right' });
+        ctx.restore();
+      });
+      if (more > 0) {
+        const e = easeEnter(since(now, at + CHAMP_REST_MS + shown.length * M.stagger * 2, M.enter));
+        if (e > 0)
+          text(ctx, `+${more} MORE`, hero.x + hero.w - 160, base, 'label', 18, alpha(C.ink500, e), { align: 'right' });
+      }
+    }
   } else text(ctx, 'The final standings', hero.x, hero.y + 240, 'head', 64, C.paper);
   ctx.restore();
 }

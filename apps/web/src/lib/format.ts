@@ -21,9 +21,11 @@ export const price = (n: number | null | undefined) =>
     ? '—'
     : n >= 1000
       ? n.toLocaleString('en-US', { maximumFractionDigits: 1 })
-      : n >= 1
+      : n >= 10
         ? n.toFixed(2)
-        : n.toPrecision(4);
+        : n >= 1
+          ? n.toFixed(4) // a market near $1 moves in the third and fourth decimal
+          : n.toPrecision(4);
 
 /** 29:49 · 1:02:03 */
 export function clock(ms: number) {

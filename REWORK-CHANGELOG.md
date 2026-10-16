@@ -16,10 +16,454 @@ venue protocol (VCP 1.0), the test venue, the `--ed-*` design tokens and the kit
 
 What the founder's process becomes: the patch build, Figma-first, the valuation and R-numbered rules are not carried
 over. Decisions are logged here instead, each with its reason. The rules that matter on screen are kept as rules in
-`AGENTS.md` (the server decides; a player's chart and account are never shown to another person; no made-up facts on
+`docs/RULES.md` (the server decides; a player's chart and account are never shown to another person; no made-up facts on
 screen).
 
 ---
+
+## 16 Oct 2026 · The chart has history, recorded from Phoenix's own book; no more jumpy loading
+
+- **The server keeps each market's price history**: every market Paper lists is listened to all the time, show or no
+  show, and each minute's mid (open, high, low, close) is a row in `market_candles` (migration `0009_market_candles`,
+  runs at start), kept 7 days (`modules/feeds/history.ts`). Only the live book is recorded, never rehearsal prices.
+  Phoenix has no public candle history, so nothing is backfilled from another venue: the history starts when this runs
+  and fills from there (6 hours for 1 m, 2 days for 5 m).
+- **The desk's chart** asks for it (`GET /v1/markets/:sym/candles?tf=1m|5m`, public, cached 15 s) and opens on 1 m: the
+  recorded minutes, then this session's own bars from the latest one on. 5 s and 15 s are the session's own, with
+  "This session · since 13:18" over the chart.
+- **No jumpy loading**: until the market's first candles (and, on 1 m and 5 m, its history) are in, a skeleton holds
+  the chart's place; the chart is framed once with the newest bars at the right, and once more when a short session
+  becomes a long history. A short session sits at the right and grows leftwards instead of bunching at the left.
+
+Tests: `history.test.ts` (2).
+
+---
+
+## 16 Oct 2026 · Prices on focus; the camera only on a click; ready for production
+
+- **A desk gets only the market it watches**, plus the other markets' prices while its market list is open (all at
+  once as it opens, then every 2 s); with the list closed, nothing else arrives. The desk says both in `focus`
+  (`{ t: 'focus', sym, list }`), which now shares the socket's command budget (past it, it is dropped), so opening and
+  closing the list cannot be used to make the server send frames. The page still gathers market frames and applies
+  them together, which covers the list opening.
+- **The camera and mic come on only when the trader clicks Camera or Mic.** The desk used to turn them on by itself when
+  the browser already allowed them (after a seat check); it no longer does. After a reconnect, what the trader turned
+  on themselves comes back. Nothing on the desk asks the browser for the camera or mic (see the device lists, below).
+- Docs: the feeds, engine and realtime READMEs say how markets are listed and sent; the last lint warning (the host's
+  take, a false positive) is cleared. `pnpm check` and `pnpm build` pass.
+
+---
+
+## 16 Oct 2026 · The desk: prices applied together, a tidy market list, no camera prompt
+
+- **"Maximum update depth exceeded" on a trader's desk** (reported at `lib/live.ts`, the market frame). With 51 markets
+  the server sends every market's price at once every 2 s, and the page stored each frame on its own: about fifty
+  renders of the whole desk in one burst, on top of the watched market four times a second. Market frames are now
+  gathered and put in the store together, at most ten times a second (`connectLive`); a hello drops any still waiting.
+  It could not be made to happen here, so this removes the path rather than a proven cause; it also makes the desk much
+  lighter.
+- **The market list** stays inside its box and scrolls (it spilled over the chart: the list's row could not shrink).
+  Each row: the market, its price, its session change in green or red, its maximum leverage; "paused" only for a market
+  that is paused (it said "rehearsal prices" on every row).
+- **No camera or microphone prompt when the desk opens.** The camera card's device lists used LiveKit's default, which
+  asks the browser for both to read the devices' names; they no longer ask (until the trader allows them, a device is
+  "Camera 1"), so nothing asks for the camera or mic until the person turns them on.
+- The desk names where prices come from by the feed the server runs (Phoenix, Hyperliquid, or practice), not always
+  Phoenix.
+- Local note: "Video could not connect" on a desk is the local LiveKit server not running (`ws://localhost:7880`).
+
+---
+
+## 16 Oct 2026 · The Passes form checks the @handle before sending
+
+- Typing in **Someone on EarnDuel** suggests people (as before); picking one, or typing a whole handle, now shows who
+  it is (picture, name, @handle) and whether the pass can go, by the same rules as sending it: no such handle, the host
+  themselves, someone either of them blocked, someone who already has a pass. **Send pass** waits for a yes. Route
+  `GET /v1/rooms/:id/invites/check?handle=` (the host's token; writes nothing); the rules are one function in `app.ts`
+  (`inviteCheck`), used by the check and by sending. A private profile shows its handle and picture only.
+- In the @handle mode it reads as an invite: **Send invite**, "Invite sent", and the check says there is nothing to
+  accept (the invite opens their seat; **Take my seat** on their pass seats them, as for any pass).
+
+Tests: `social.test.ts` "the form asks first".
+
+---
+
+## 16 Oct 2026 · The contest pages sit inside the app
+
+- **New contest, the room's settings, Passes and the result** now open under the app's own header (Contests · Play ·
+  Leaderboard, with Contests lit), with where you are under it: Contests › the room › the step (the room links to its
+  console). They have the dashboard's background. Their own header, with its separate way out ("Dashboard", "Console"),
+  is gone: the trail is the way back (`host/contest-frame.tsx` `ContestFrame`, `ContestTrail`; `host/result.tsx`).
+- The sign-in pages keep the same background as every other page (the plain one from earlier today is undone, now that
+  the contest pages match the dashboard).
+
+---
+
+## 16 Oct 2026 · @handles on the show; the duel pass; buttons on the right; quicker boards
+
+- **Everyone with an account is their @handle on the show** (the board, the broadcast, the console, the wrap-up and the
+  results): the host's seat, a callout's two seats, a solo session, a pass sent by @handle. A guest who takes their seat
+  signed in, or keeps their result afterwards, becomes their @handle from then on (`rooms.linkPerson` takes the name).
+  A guest with no account keeps the name on the pass. Before this the host's seat was their display name, or "Host"
+  without one, and a pass kept the typed name. Rooms already made keep their names.
+- **The duel pass** (`social/card.ts`): a callout's card is now a ticket in the boarding pass's own artwork (the notched
+  ticket, the holo strip, the mark, a stub with a QR of the callout's page and its code). Before the show it says who
+  called out whom, the format and when; after it, who beat whom and by how much. It sits at the top of the callout page,
+  and it is the picture a shared link shows on X, WhatsApp and Telegram (the page already asked for a large image). The
+  share menu also has **Share the card image**: on a phone, the share sheet with the picture attached (for apps that show
+  no link preview); elsewhere, the picture saved.
+- **Action buttons sit on the right**: the side panels' footers (pass, several passes, rules), and the action rows of
+  settings (email change, your data), the callout page (answer, rematch, share), the callout form, the guest pass's end
+  and the host's result page (which the branch had centred). The main action is the one furthest right. The narrow
+  sign-in and welcome forms keep their full-width button.
+- **Remove picture** (it said "Use my initials").
+- **The sign-in pages are plain dark**, like the contest pages, without the green glow.
+- **Quicker reads**: the leaderboards ask for the page and the count together, and the viewer's place, profile and
+  rating together; "my callouts" asks for the callouts and their players with handles together (one wait each, not
+  three to five). Measured locally, a query to the Neon dev branch takes about 200 ms from here (Frankfurt), so a page
+  is mostly waiting on that distance; in production the server sits next to the database (`docs/DEPLOY.md`).
+
+Tests: `users.test.ts` "a guest with a handle who keeps the result is their @handle on the show", and the host-seat and
+@handle-pass tests now expect @handles.
+
+---
+
+## 16 Oct 2026 · The trading terminal rearranged; 51 Paper markets; recording from Go live
+
+- **The terminal, for traders and the host who plays** (`guest/desk/trader-desk.tsx`). Two columns: the chart and the
+  positions, then the trade controls with the on-air note and the camera under them. The far-right column is gone: its
+  "Your standing" card repeated the bout card (rank, realised profit, open trades, the gap to the leader); fills are on
+  the Fills tab. On a phone nothing moved (the camera is on the Seat tab).
+- **The chart's height is dragged** with the bar under it (mouse, touch, or the arrow keys; double-click resets it), from
+  240 to 900 px, and kept in this browser.
+- **Zooming out no longer thins the candles to hairlines**: it stops at 4 px a bar (the library allowed half a pixel), and
+  the chart does not scroll past its first bar. A longer timeframe shows more time.
+- **51 Paper markets** (`packages/paper/src/markets.ts`): every Phoenix crypto perpetual, all of which trade around the
+  clock (52% of Phoenix's 99; its stocks and commodities keep market hours, and outside them the book stops, so they are
+  not listed). Every market answered on Phoenix's live feed on 16 Oct; leverage is Phoenix's own. 28 have a Solana mint for
+  the independent price check, each kept only where Jupiter's price matched Phoenix's within 1.5%; the other 23 trade
+  marked "unchecked", as the engine already allowed.
+- **Prices reach only the desks, and at the detail each needs** (contract `live.ts`, `engine/actor.ts`): the console, the
+  watch page and the broadcast never read market frames, so they no longer get them. A desk says which market it watches
+  (`focus`): that market's book and candles come at full speed, starting with its hour of candles; every other market comes
+  as its price every 2 s. A desk's hello carries the first market whole and the others as prices. Before this, every
+  market's full frame went to every socket, and a desk's hello carried an hour of candles for every market. Phoenix's
+  market list is fetched once for all the markets' sockets, not once each.
+- Prices from $1 to $10 show four decimals (a market near $1 moves there).
+- **Recording from Go live again.** The host's own copy starts when the doors open (Go live), so the video has everyone
+  arriving; Record on the dock stops it and starts it again. (The branch had made it wait for Record.) The server's
+  recording already started at Go live.
+- **The watch page's logo goes home**: it was the one page with no way out.
+
+Tests: `live.test.ts` "a desk gets the market it watches whole and every other market as a price", and the seat-privacy
+test now also says no viewer or host gets market frames.
+
+---
+
+## 16 Oct 2026 · `fix/charts-recording-winner` merged into `profile`
+
+- The branch's work (the place is the result, recording on Record, chart timeframes, confetti and the crowd, the table
+  talk, the passes and result tidy-ups, toasts at the top right) is in, beside the users work. Its entries follow the
+  users entries below.
+- Kept from `profile` where the two met: the start screen stays removed (`/home` lists your rooms); `docs/RULES.md` keeps
+  its wording (the branch's two agent rules stay out of the repository); the watch page keeps the sponsor, now also on a
+  finished show (the branch had moved it into the card that a finished show no longer shows).
+
+---
+
+## 16 Oct 2026 · A pass by @handle; a callout's room keeps what was agreed
+
+- **Send a pass to someone on EarnDuel by their handle.** The Passes page's form has two ways: **Someone on EarnDuel**
+  (type a name or an @handle and pick from what the search finds) or **By name and email** (as before). A pass by handle
+  is theirs from the start: linked to their account (their result is kept, the room is in their rooms), under their bell
+  ("@ada invited you to Friday duel", opening the pass), and by email when they take email about their rooms (Settings →
+  Privacy now says "…calls me out or sends me a pass"). Their email address is never put on the pass, so the host never
+  learns it. Refused: no such handle, the host themselves, someone either of them blocked, someone who already holds a
+  pass to the room. The pass's name is their display name on a public profile, their @handle on a private one.
+  Contract: the invite body takes `handle` (`name` is needed only without one); `app.ts` `inviteByHandle`; users service
+  `byHandle`, `blocked`.
+- **A callout's room keeps what was agreed, and so does a solo session's.** A room now records where it came from
+  (`room.origin`: `callout` with the callout's id, or `solo`). Its settings are not editable: the server refuses an edit
+  (409 `fixed_room`: "start a new callout to change it"), the console's dock hides **Edit contest**, the contest steps
+  no longer link to the settings, and the settings page sends you to the console. Before this, the challenger could
+  change the round length, the market or the time after the other person had accepted.
+
+Tests: `social.test.ts` "a pass by @handle" (3) and "a callout's room keeps what was agreed".
+
+---
+
+## 16 Oct 2026 · Told when someone follows you; the callout form finds the person and checks first
+
+- **A new follower is told** to the person followed, under the bell: "@ada started following you", leading to the
+  follower's profile. Only a new follow is news (following again changes nothing), once a day per pair (unfollowing and
+  following again cannot fill someone's notifications), and never by email (`app.ts` `followed`, through
+  `modules/users/profiles.ts` `onFollow`).
+- **The callout form's "Who"**: typing a name or a handle lists the people found (the same search as Find people);
+  picking one shows who they are and **checks**, by the same rules as sending, whether they can be called out: you can;
+  or they take callouts from people they follow or who follow them (with **Follow** right there, which checks again); or
+  they take none, blocked, no such person, yourself. Send waits for a yes. Route `GET /v1/callouts/check?to=` (writes
+  nothing); the rules are one function now (`modules/social/callouts.ts` `eligibility`), used by the check and by the
+  callout itself.
+
+Tests: `social.test.ts` "following tells the person followed", "the callout form's check".
+
+---
+
+## 16 Oct 2026 · One email, one account; one handle, one profile, in any letter case
+
+- The database already refused a second account for the same email and a second profile for the same handle, but only as
+  written: `Ada@Example.com` and `ada@example.com`, or `Ada` and `ada`, counted as different. Migration
+  `0008_one_email_one_handle` adds unique indexes on `lower(email)` and `lower(handle)`, so the database refuses a case
+  duplicate whatever writes it. Sign-in now stores every email lower-case when an account is made or its address changes
+  (`modules/users/auth.ts`); handles were already stored lower-case. A profile's key is its account, so one account has
+  one profile. Tests: `users.test.ts` "one email, one account; one handle, one profile".
+
+---
+
+## 16 Oct 2026 · New contest, Passes and the console: tidied; a sponsor's logo and website; quieter colour and type
+
+The owner's direction: remove what is misplaced, does nothing or reads badly; do not redesign the views.
+
+- **New contest (`/new`).** The format (Paper, Open Floor, a venue) is the drum's first column again, with its line under
+  the drum (the three cards are gone). The run of show sits under the on-air preview. "You in this contest" is a switch,
+  **I take a seat**. **Sponsor** is No or Yes; Yes opens the sponsor's **name**, a **logo** upload and a **website**. The
+  footnote "Invite-only. Markets and house rules use the house defaults." is gone.
+- **The sponsor** (`room.sponsor`: name, optional logo and website). A logo is uploaded first (`POST /v1/logos`, signed in;
+  the server checks it, fits it inside 600×240 as PNG, transparency kept; table `logos`, migration `0007_sponsor_logos`)
+  and a room accepts only a logo this server keeps (never another site's picture). It shows on the opening title (the
+  preview) and on the broadcast's "Starting soon" screen above "Presented by". The website must be https and is linked on
+  the watch page.
+- **Passes.** Removed the seat tiles (they listed the same people as the passes list, and the heading already counts the
+  seats), the "2 of 3 · The passes" line and the footer's Settings (both repeated the steps above). Send pass is no longer
+  a second volt button beside Go live.
+- **The console.** The top strip shows the trading numbers (P&L, open, fills, at risk) only once trading has begun, not as
+  dashes before it; "NOT STARTED" appears once on the timeline, not twice; the dock's "Settings" was a menu of Your
+  contests and Standings: it is **More** now.
+- **Colour.** The teal (`signal`) now marks only what means something (live states, verified, the operator's area);
+  labels, links, step pills, borders, the preview card, the run of show and the console's timeline, clock and toggles are
+  neutral. The lime (`volt`) is the one main button, the bell and the champion; selected options, checkboxes, icons and
+  the top-three ranks are neutral. The landing page keeps its brand colour.
+- **Type.** One step smaller across the app: the kit's display styles (72 → 56 px, 40 → 32 px) and every page's big
+  heading; the drum's values; the run of show's total.
+- **Fixes on the way:** a profile picture over 64 KB was refused (the server's body limit): the two upload routes now take
+  up to 3 MB, every other route still 64 KB. A host page now asks for the account, its rooms and the room at once rather
+  than one after another.
+
+---
+
+## 15 Oct 2026 · Find people; whole rows open profiles; no typed text on callouts; a room never changes account
+
+- **Find people** (owner's request): a search in the header (the button, or "/" anywhere). It finds people by handle
+  (anyone, its start) or by name (public profiles only); ten at most, the exact handle first; people who blocked you, or
+  whom you blocked, are not found. Each result opens the person's profile, to follow them or call them out. Route
+  `GET /v1/users?q=` (declared in `packages/contract/src/profiles.ts`), limited per address.
+- **Whole rows open profiles**: a leaderboard row and a callout's player row open that person's profile from anywhere in
+  the row (only the name was a link).
+- **No typed text on callouts** (owner's decision): the "trash talk" line is gone from the form, the page, the share card,
+  the notification and the contract; its moderation code and `ED_BLOCKED_WORDS` are gone; migration `0006_callouts_no_text`
+  drops the column. A callout's words are made from its facts: who, how long and when.
+- **Bug: one account's room showed in another's.** Signing in claims the rooms this browser made, which is meant only for
+  rooms made before accounts. The check let a room hosted by an account move too when the browser still held its host
+  token: two people taking turns on one browser swapped rooms, and the result went with the room. Now a room an account
+  hosts never moves (`modules/users/people.ts`, tested), and signing out (or deleting the account) clears the browser's
+  list of rooms.
+
+---
+
+## 15 Oct 2026 · Beta review: one header, a calmer dashboard, settings in tabs, nothing that does nothing
+
+A review of every signed-in page for the beta, against `docs/RULES.md` (no made-up facts; tokens only) and the house rules
+(one volt button per view; nothing on screen that does nothing).
+
+- **One header on every page** (`components/account/shell.tsx` `AppHeader`): the mark, **Contests · Play · Leaderboard**
+  (a row under it on a phone), the bell and the account menu. The pages had each drawn their own header, and Play and the
+  Leaderboard were only reachable from the avatar menu. The menu is now the person, their profile, settings, sign out.
+- **The dashboard** (`/home`) puts what needs you first: callouts waiting for an answer or coming up, then the show in
+  progress, then the standing (only once there is one), then the rooms, eight at a time with **Show more**. Removed: the
+  streak strip (Play is in the header), the "your rating starts with…" card for people with no contest yet, an empty "No
+  other rooms" box with a third New contest button, and the Hosting/Played tabs when there is nothing to list.
+- **Settings** in three tabs, **Profile · Privacy · Account** (the tab is in the address: `#privacy`, `#account`). Removed:
+  "Email me EarnDuel news" (no such email exists) and the plain Sign out (it is in the account menu; Sign out everywhere
+  stays). The email switch says what it does: "Email me when someone calls me out" (the one notification emailed). Social
+  links fold under "Social links"; every choice has a visible label; card headings that repeated the tab are gone.
+- **Smaller fixes:** a profile's results said the field twice ("of 4 · 4 traders"); the private-profile note promised a
+  tier that is not shown; "Open the share card" (a raw image) left the share menus; a callout accepted reads "Accepted",
+  not "On"; the leaderboard pages are Previous/Next; Play shows the two ways to play before the streak and hides "Best: 0";
+  notifications show twenty at a time with **Show more**; `/u/…` and `/x/…` read their address inside Suspense (Next.js
+  warned it slowed navigation).
+- **Faster pages:** a person's standing, a profile and a callout ask their independent database reads together instead of
+  one after another (locally against Neon: standing 2.2 s → 0.66 s, a callout 1.9 s → 0.84 s).
+- Deleted: `components/play/play-strip.tsx` (no longer used).
+
+---
+
+## 15 Oct 2026 · The dashboard (/home), redesigned; signed-in pages answer faster
+
+- **`/home` is a working dashboard**, not a second landing page. The title "Your contests" with **New contest** beside
+  it; the show in progress first, as one card with its one button (Back to the console, Open the console, Continue
+  setting up); then **Hosting · n** and **Played · n** as tabs, each room one row you can press anywhere (running rooms
+  first, then the newest). A first-time host sees how a contest goes in three steps and one button instead of empty
+  lists; "Joining someone's show?" (the pass link field) sits only where it helps: there, and on an empty Played tab.
+  One volt button per view.
+- Removed: the oversized "Start a contest" hero, the second avatar, the separate Settings link, the always-open pass
+  link box. **The account chip is now a menu** on every page: name and email, Your contests, Settings, Sign out.
+- **Faster signed-in requests.** A person and their profile (and whether Google signs them in) are one query; a
+  person's rooms and their host tokens are one query, not one read per room; the session is kept in a signed cookie
+  for a minute (Better Auth's cookie cache), and every route that reads the session now sends the cookies Better Auth
+  sets (which also keeps an active person's session renewed). Signing out elsewhere takes effect within that minute.
+  The dashboard asks for the account and the rooms at once. Locally against Neon: `/v1/me` 2.9 s → 0.26 s,
+  `/v1/me/rooms` 4.2 s → 0.5 s.
+
+---
+
+## 15 Oct 2026 · The front door: a landing page, and the producer behind sign-in (users plan, phase 1b)
+
+- **`/` is a landing page** for everyone who is not signed in (`apps/web/src/components/landing`): what EarnDuel is,
+  **Create an account** and **Sign in** (both open `/signin`, one flow), how it works in three steps, the show, who it
+  is for, and "Got a pass or a watch link?" for guests. It says only what the product does today: no made-up numbers,
+  quotes or logos; the hero's broadcast picture carries no names or prices. Its own title, description and share image
+  (`app/opengraph-image.tsx`); `robots.txt` lets search engines see only `/`, `/terms` and `/privacy`.
+- **The producer is behind sign-in.** The start screen became `/home`, the dashboard, joined with the account's rooms
+  (`/me` now opens `/home`). `src/proxy.ts` (Next.js 16's middleware) looks at whether the session cookie is there
+  before a page draws: signed in, `/` goes to `/home`; signed out, `/home`, `/new`, `/me…`, `/host/…` and `/welcome` go
+  to `/signin` and come back after. The server still decides every call; a cookie it no longer knows is cleared and
+  the person sent to sign in.
+- **A console opens only for the room's signed-in host.** `/host/…` checks the account's rooms; on a device with no
+  host token it takes the one the account gives, and a room this browser made before signing in is claimed first.
+- Guests' pages (`/pass`, `/w`, `/link`), the recorder's `/stage` and `/admin` are unchanged.
+- Decided with the owner: solo play is 2 sessions a day; callouts carry a line of trash talk (short, moderated).
+
+Tests: `apps/web/test/front-door.test.ts`.
+
+---
+
+## 15 Oct 2026 · Accounts: sign in with an email code or Google; any signed-in person hosts (users plan, phase 1)
+
+The users plan was approved by the owner on 15 Oct. Phase 1 is identity: a person exists beyond one room.
+
+- **Sign-in and sign-up are one screen** (`/signin`): an email field (a 6-digit code is emailed, with a button that
+  signs in on the device that opens it) and **Continue with Google** below it. The same address by either way is one
+  account. Better Auth runs inside the server (`apps/server/src/modules/users`), with its tables in our database
+  (`users`, `sessions`, `accounts`, `verifications`; migration `0004_users`). Why Better Auth: the users live in our
+  Postgres next to the rooms and results, the server stays the one place that decides, and there is no per-user bill.
+- **The session is an httpOnly cookie**, SameSite=Lax, Secure in production, shared on `earnduel.com` so `www.` and
+  `api.` both have it. The server moves to `api.earnduel.com` for this (a cookie from `up.railway.app` is third-party and
+  Safari drops it); see `docs/DEPLOY.md`, "Sign-in". Room capability tokens (consoles, seats, the live socket) are
+  unchanged.
+- **The host code is retired.** Any signed-in person who has chosen a handle (and said 18+ and accepted the terms) can
+  create a room; it is theirs (`room.host` is their id) and opens from `/me` on any device. `HOST_ACCESS_CODE` is no
+  longer read. Locally, `ED_ANON_HOSTS=1` lets an anonymous browser host (the simulation); production refuses it.
+- **The rooms a browser made before** move to the account at sign-in (each proven by its host token; not while a show
+  is on).
+- **Guests still need no account.** At the end of a show the pass offers **Keep this result**: signed in, one press
+  links the pass and its seat to the person (`pass.person`, `seat.person`); a guest already signed in is linked when
+  they take the seat. One account, one place in a room; a pass is kept by one account.
+- **Profiles:** a handle (unique, reserved words refused), name, bio, social user names (never links), public or
+  private, which emails come. **Settings:** change email (by a code to the new address), connect Google, sign out,
+  sign out everywhere, download my data, delete my account (results stay in their rooms, tied to no one).
+- **Limits:** codes per address per hour (`ED_SIGNIN_PER_HOUR`) and 5 per email address per hour; each code 10 minutes
+  and 5 tries, stored hashed; sign-in only from the web app's origin.
+- `/terms` and `/privacy` are plain summaries of what the product does today, marked as awaiting legal review.
+- Not in this phase: public profile pages (`/u/<handle>`), avatars upload, scoring, callouts (phases 2–4).
+
+Tests: `apps/server/test/users.test.ts` (16).
+
+---
+
+## 15 Oct 2026 · Cancel this pass sits on the right
+
+The button that cancels a pass, at the bottom of the pass, sits on the right.
+
+## 15 Oct 2026 · One code on a pass, not two
+
+A pass in the host's passes page showed a QR code and a line about scanning it, under a boarding pass that already
+carries its own code. The extra QR code and the line are gone; the pass link stays, ready to copy.
+
+## 16 Oct 2026 · The table on the trader's camera card
+
+Under the camera and mic switches, a trader now sees the table: everyone else on the call (the other traders and the
+host), whose mic is open, and who is talking (a yellow edge while they speak). "Hearing the table" turns the others'
+voices off and on for this trader only; the choice stays in the browser. The page takes microphones only, never another
+trader's camera. A line says that the broadcast carries the traders playing now, and that headphones stop the echo.
+
+## 16 Oct 2026 · Traders can hear one another
+
+Only the host could hear the traders. A seat's video pass now lets it receive, so the traders hear each other and the
+host, and the banter is live. A seat still shares only its camera and mic (never a screen). Charts and accounts are not
+video tracks, so rule 2 is unchanged: they still never reach another trader.
+
+## 16 Oct 2026 · The crowd cheers the champion and boos the rest
+
+When the champion comes on, the fanfare plays and a crowd cheers for five seconds. As the rest of the field comes on the
+card, the crowd boos them. A solo show is cheered and nobody is booed. The crowd is synthesised like every other sound of
+the show (no recordings), and it plays on the broadcast, in the host's console when the host has the show's sound on,
+and on each trader's desk after the final: the champion is cheered, everyone else is booed.
+
+## 16 Oct 2026 · The champion gets confetti
+
+The champion card on the broadcast (and so the host's preview and the recording) throws five seconds of confetti in the
+kit's colours. About two seconds in, the rest of the field comes in under the champion: rank, name and result, up to
+three, then "+N more". The champion's own desk and a finished show's watch page throw the same confetti. Anyone whose
+system asks for less motion gets no confetti on the web pages.
+
+## 16 Oct 2026 · The page buttons wear the brand's yellow
+
+On the room list, the page button you can press has a yellow border. The one that does nothing keeps the gray border.
+
+## 16 Oct 2026 · Room list pages four at a time
+
+Your rooms on this device stay in this browser, not the database (the newest 30). The start screen shows four of them at
+a time. Previous and Next appear when there are more.
+
+## 15 Oct 2026 · The host result drops the extra winner line
+
+The result page said who finished first and then the card said they won. The sentence is gone. New contest and Start
+screen sit in the centre of the page.
+
+## 15 Oct 2026 · The finished watch page says the result once
+
+On a finished show the watch page was repeating the ending: the champion picture, a "show is over" card, the same format
+again, then each trader's card and the same names in a round list. A finished show now keeps the picture, one line for
+how long it was, and the place list: rank, name, result. The trader cards are not repeated under it. A show that
+has not started still has the coming-up cards.
+
+## 15 Oct 2026 · Toasts sit at the top right
+
+Every page's notices sit at the top right, clear of the controls along the bottom.
+
+## 15 Oct 2026 · Record only when the host asks
+
+The host's copy no longer starts when the doors open. Record on the dock starts it, and Record again stops it.
+
+## 15 Oct 2026 · Save the show on this computer
+
+A local run has no R2 bucket, so the server recording cannot be stored. The host's copy is the recording: it stays in
+the browser through the show, and the wrap-up offers **Save to this device**, which downloads the file. In development
+React was stopping that copy the instant it started, so the button never appeared. Leaving the console still stops it;
+the development restart does not.
+
+## 14 Oct 2026 · Hydration warning on the page shell
+
+Grammarly writes `data-gr-ext-installed` onto `<body>` before React hydrates, and Next reported that as a server/client
+mismatch on every page. `<html>` and `<body>` now carry `suppressHydrationWarning`, which only covers those two tags.
+A real mismatch inside a page still reports.
+
+## 14 Oct 2026 · Chart timeframes, recording start, and the final place
+
+- **1 m and 5 m candles.** The desk chart fitted itself once, on the first 5-second candles, and kept that view. Folding into
+  1-minute or 5-minute bars left them outside it, so those timeframes looked empty. Each timeframe now frames itself after
+  layout (a readable bar, the latest bars in view). Folding also sorts first, and a bar the chart would reject (a repeated
+  second, a high below a low) is merged instead of blanking the series.
+- **Recording starts with the show.** The host's own copy waited on a 500 ms timer that the console's redraw cleared, so it
+  often started late or not at all. It now starts as soon as the doors are open and the program canvas is up. The broadcast
+  page tells Egress to record the moment LiveKit connects, not 1.2 s later.
+- **The place is the result.** A seat under 75% open time was moved below every seat that met the rule, so a trader at
+  −$205 who kept a position open finished above traders at +$23 and +$22, and the wrap-up never said why (it also painted
+  that loss green). The highest result now wins. Paper ranks by realised profit after the round closes every trade; a venue
+  room ranks by P&L (equity − start). The 75% share is still shown and no longer moves anyone. A seat put out by the 25%
+  loss limit, or who left, is still last. The wrap-up says which figure ranked the show.
+- **Commits.** `AGENTS.md` now requires Prettier and `pnpm check` before a commit, and that a commit is authored as the human in
+  git config. The Cursor agent is not a contributor and is never a `Co-authored-by`.
 
 ## 9 Oct 2026 · Loss limit 25%, and the 75% open-trade rule at the end of a round
 
@@ -51,7 +495,7 @@ Checked with `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test` 
   desk's standings; the rules say how it ranks. A slower board read can no longer replace the settled one.
   This supersedes 8 Oct's "a seat's equity is not on the public standings": its P&L is now, by the owner's decision.
   **Paper is unchanged** (realised profit ranks, open shown, never ranked); the test venue follows the venue rule.
-  AGENTS.md has no ranking rule, so it is unchanged. Contract: `standingRow.pct`, `standingsState.score`, `score` on the
+  docs/RULES.md has no ranking rule, so it is unchanged. Contract: `standingRow.pct`, `standingsState.score`, `score` on the
   `standings` and `card` cues; `boardRow.live`, `pnl`, `pnlPct`; `board.scoring` (all optional).
 - **One signing key per purpose.** `ED_LAUNCH_KEY` (`launch-…`) signs launch tokens, `ED_ASSERT_KEY` (`assert-…`) the OAuth
   client assertion, `ED_CONTROL_KEY` (`control-…`) our RFC 9421 control calls; each path uses only its key and sends its
@@ -92,7 +536,7 @@ Checked with `pnpm typecheck`, `pnpm lint` and `pnpm test` (server, stage, web, 
 - **What the broadcast now shows of a venue room.** Fills fold into each seat's exposure between the venue's snapshots
   (side from NectarFi's buy/sell and effect: an open buy is LONG, a closing sell closes a LONG; size-weighted entry; every
   position on a market re-marked at its latest fill) and into a room tape (30 lines). The programme's `floor` cue (host
-  and stage only, AGENTS.md rule 2) now airs for a venue: long or short per market with entry → mark and open P&L, the
+  and stage only, docs/RULES.md rule 2) now airs for a venue: long or short per market with entry → mark and open P&L, the
   tape (OPENED LONG, STOPPED SHORT, LIQUIDATED LONG lit, TAKE PROFIT), and the danger board from each seat's drawdown.
   The director hears the venue's moments: a stop, take profit or liquidation (`stopped`, a liquidation goes straight to
   air), a big win (`bank`), a big loss and a flip from long to short (trade lower thirds), the drawdown (`out`), and the
@@ -734,7 +1178,7 @@ is read from `main` and ported, not copied in. `main` was tagged `v7-final` firs
 ## 8 Oct 2026: the founder's on-air displays (rule 2 amended: programme only)
 
 Decision: a trader's own chart, trades and risk may go on the broadcast programme and the host's console, as in V7
-(`ed-stagegrid.js` Split · screen, R270). Another trader still never sees them. AGENTS.md rule 2 now says exactly that.
+(`ed-stagegrid.js` Split · screen, R270). Another trader still never sees them. docs/RULES.md rule 2 now says exactly that.
 
 - **Contract** (`packages/contract/src/live.ts`): layouts `screen`, `solo`, `desk`; a `terminal` cue (chart candles, open
   trades with entry / liquidation / stop / take, last fills, realised, open, in trades, available, drawdown against the
@@ -1211,7 +1655,164 @@ Checked by the assistant with lint, typecheck and the test suites (see the end o
 - Not done: more symbols in Paper (waits on the feed choice), Pyth (needs a key), browser smoke tests (CI is parked).
 
 ## Env files tidied
+
 - `apps/server/.env.example` rewritten from `src/core/env.ts`: four groups (local run, production-required, features, tuning), every variable the
   server reads and none it does not. Dropped the unused `VENUE_NECTARFI_SECRET` and a duplicated NectarFi block; added what was missing
   (`DATABASE_URL`, `ROOM_SIGNING_SECRET`, `HOST_ACCESS_CODE`, `CF_STREAM_*`, `ED_PAPER_FEED`, rate limits, `PORT`, `HOST`, `SENTRY_RELEASE`).
 - `apps/web/.env.example` lists `NEXT_PUBLIC_API_URL` (the only one needed) and the optional `NEXT_PUBLIC_SENTRY_DSN` / `NEXT_PUBLIC_RELEASE`.
+
+## Users phase 3: the scoring engine and boards (15 Oct 2026)
+
+- **`modules/scoring`** (new, with README): what finished rooms recorded becomes a skill rating (OpenSkill, Plackett-Luce), season points,
+  badges and boards. One `results` row per real person per room (a seat with a linked account, not simulated), read from the room's heats;
+  everything else is derived from those rows and can be rebuilt (`recompute`). Pure engine in `fold.ts`, every number in `rules.ts`.
+- Rating needs 2 or more real people in a room; the board takes people with 5 rated contests, by mean − 3σ (σ grows by idle week), shown as
+  `1000 + 40 × that`, tiers Bronze to Master. Points: mode weight (solo 0.2, ladder 1, match 2, hosted 3, callout 3, final 5) × field factor
+  (1 for two people, +0.25 per doubling, max 2) × strength factor (beating a stronger field earns more) × repeat factor (callouts and matches
+  only) × place points, plus 5 for taking part. Seasons: six weeks from Monday 5 October 2026 (UTC).
+- Badges: first contest, first win, podium, three wins, regular. `user_badges.source` separates engine badges from ones an operator grants.
+- Runs as a job (`score-room`) when a room ends; a guest keeping a result or a host claiming a finished room re-scores it; a deleted account
+  rebuilds the book (`score-rebuild`). A Postgres advisory lock serialises writes. In order and new: applied to the people in the room;
+  otherwise rebuilt. Both paths use `applyRoom`, and a test asserts they give the same book.
+- Anti-gaming: same address or same address and browser in one room is flagged (a signal for the operator, no score change); simulated seats
+  never score; operators void or restore results (`/v1/admin/results`, `/v1/admin/results/void`, audited) and everything is rebuilt.
+- Migration `0005_scoring`: `results`, `ratings`, `seasons`, `season_points`, `user_badges`, `score_events`.
+- Routes (contract `scoring.ts`): `GET /v1/leaderboard` (global or season; a private profile ranks under its handle with no name or
+  record), `GET /v1/me/standing`. Web: `/leaderboard`, a standing card on `/home`, a Leaderboard item in the account menu.
+  `/leaderboard` is not indexed.
+- Tool: `pnpm --filter @earnduel/server scoring:backfill` (score every ended room once after the first deploy).
+- Not done here, by design: boards for people you follow and by tag (they need follows and tags, phase 2; added there); solo, ladder, match
+  and callout modes (their phases write `results` with their own `mode`).
+- Tests: `scoring.test.ts` (19): rules, reading a room, the engine, rooms on the database, applied equals rebuilt, late rooms, a late
+  "keep this result", flags, voids, a deleted account, the live path, the board and its privacy, standing, the operator's routes.
+
+## Users phase 2: profiles (15 Oct 2026)
+
+- **Public profile** `/u/<handle>` (`GET /v1/users/:handle`): a public one shows name, picture, bio, links, interests, member since, followers and
+  following, rating, board place, season points, record, badges and recent results (each linking to the show's watch page); a private one is
+  the handle, picture and tier, nothing else (its owner always sees their own in full and is told it is private). Link previews carry the
+  card (`generateMetadata`); the page is not indexed.
+- **Follows** (`follows`): follow and unfollow (signed in, with a handle, not yourself; 120 an hour); a private profile hides its counts.
+  Boards by circle: `GET /v1/leaderboard?scope=following` (you and the people you follow) and `scope=tag&tag=…` (people who chose an interest).
+  A circle takes anyone with one rated contest and shows a tier only to people on the global board.
+- **Interests** (`user_tags`): up to five from a fixed list (`TAGS` in `packages/contract/src/profiles.ts`), chosen in Settings through
+  `PATCH /v1/me/profile` (`tags`).
+- **Pictures** (`avatars`): the page crops and shrinks to 512 px; the server checks it is a JPEG, PNG or WebP (sharp, 24 megapixel limit),
+  crops square and shrinks to 256 px WebP, and keeps it in the database, served at `/v1/avatars/:id` with an immutable cache (the address
+  carries a version). `users.image` points at it; "Use my initials" removes it. 10 uploads an hour per person.
+  _Plan said R2; the database keeps it working locally and needs no storage setup (see the status file's decisions)._
+- **Share cards**: `GET /v1/users/:handle/card.png?size=wide|story` (1200×630, 1080×1920), drawn with the pass's resvg kit (`mail/passcard.ts` now
+  exports it). Only what a stranger sees; a private profile's card is its handle and tier. The shared link carries the sharer's handle as `?ref=`
+  (counting referrals is phase 6).
+- **Operator badges**: `POST /v1/admin/badges` (verified, verified creator, partner; audited); the engine's rebuild never touches them. Admin
+  gets a **People** tab: flagged results with Void / Put back (asks why) and the badge form. The admin proxy forwards `results`, `results/void`, `badges`.
+- Account export gains interests, who the person follows, follower count and their standing.
+- Migration `0006_profiles`: `avatars`, `user_tags`, `follows`. New dependency: `sharp`.
+- Web: `/u/[handle]`, picture and interests in Settings, Following and Interest boards, names on the board link to profiles, "Your profile" in
+  the account menu.
+- Tests: `profiles.test.ts` (12: public and private, follows, interests, picture checks, cards, circle boards, operator badges, export) and
+  `apps/web/test/profile-links.test.ts`; `test/seed.ts` shares the user and room seeding with `scoring.test.ts`.
+- Not here: the **Call out** button (phase 4 builds callouts), followers and following lists (counts only), avatars on R2.
+
+## Users phase 4: callouts (15 Oct 2026)
+
+- **`modules/social`** (new, with README): a person calls out one to three others (people they follow, who follow them, or who take
+  callouts from anyone: `profiles.callouts` = connections / anyone / off; never a blocker). They accept, decline, or (one to one)
+  suggest up to three other times; the challenger picks one; **the last answer makes the room** (the challenger hosts and plays,
+  each player has a pass linked to their account). The room going on air makes the callout live and tells the players and their
+  followers; it ending writes the winner, no-shows (accepted but never seated) and a result notification with the margin; closing
+  it cancels the callout. Rematch after a result. A page `/x/<id>` for anyone with the link, a share card (wide and story), a
+  calendar file, share to X, WhatsApp and Telegram.
+- Limits: 5 open callouts, 10 an hour, a time 10 minutes to 14 days ahead, trash talk 140 characters with no links, contact details,
+  markup or runs (`ED_BLOCKED_WORDS` adds words); block (also unfollows both ways) and report (callout or profile) to the operator,
+  who dismisses or cancels the callout in the admin People tab (audited).
+- Notifications (`notifications`): in the app (a bell with the unread count, `/notifications`) and, for a person's own events, by
+  email if their "activity" setting allows it. Reminders 15 minutes before a set time, expiry of unanswered callouts and of shows
+  nobody came to, and a retry of room-making all run in one sweep once a minute.
+- Scoring: a callout's room is a `plays` row with mode `callout`, so its results weigh 3 and the repeat factor (same two people
+  within a day: 1, 0.5, 0.25, 0.1) runs on real data; badges Callout king (5 wins) and Undefeated (3 wins, no loss).
+- Migration `0007_callouts`: `callouts`, `callout_players`, `callout_replies`, `notifications`, `blocks`, `reports`, `plays`;
+  `profiles.callouts`. Routes in `packages/contract/src/social.ts`.
+- Web: `/x/new`, `/x/[callout]` (link previews carry the card), `/notifications`, a callouts panel on `/home`, a **Call out** button,
+  Report and Block on profiles, "Who can call you out" in Settings, the live and upcoming list on the landing page. `/x/new` and
+  `/notifications` are behind the front door; none is indexed.
+- Tests: `social.test.ts` (18): the trash talk, who may call whom, the answers, counters, three-way, the sweep, cancel, the live
+  show and result, no-shows, rematch and the repeat factor, lists, calendar, notifications and email, reports and the operator.
+
+## Users phase 5: play every day (15 Oct 2026) — most of it taken out again, see "Trimmed before launch"
+
+- **`modules/play`** (new, with README). **Solo sessions**: a one-seat paper room, 10 minutes on the live market, started by the
+  server (doors and bell at once); `ED_SOLO_PER_DAY` a UTC day (2); a few season points (5, doubled for a profit), no rating
+  change, no record; a session in progress is resumed. **Find a match**: `match_queue`; the longest waiter is paired with people
+  within a rating window that widens with the wait (100 points, +20 every 10 s); a four-person room goes ahead with two or three
+  after 90 s; the server makes the room (the anchor hosts and plays, a pass for each other player linked to their account, weight
+  2), tells everyone, and **starts it when everyone is ready** (or after 4 minutes with whoever is, or closes an empty one).
+- **Streaks** (`streak_days`, `streakOf`, pure): a day is a UTC day with a room with other people or a solo or ladder session; a
+  missed day breaks it unless a freeze covers it (seven in a row earn one, two kept); a broken streak of 3+ days with at most 2
+  missed can be won back once ever; from 18:00 UTC a person with a streak of 3+ who has not played today is told it ends tonight
+  (in the app and by email, once a day).
+- Scoring: `plays` modes `solo` and `match`; a solo session never moves the rating; any day played is written by the engine and
+  rebuilt with it.
+- Migration `0008_play`: `streak_days`, `streak_mail`, `match_queue`. Routes in `packages/contract/src/play.ts`.
+- Web: `/play` (streak, find a match, call someone out, the ladder, solo), a streak strip on `/home`, Play in the account menu.
+- Tests: `play.test.ts` (12): the streak as a pure function, solo, the streak through the app, the email, matching (near people,
+  the widening window, four-person fallback, auto-start, the 4-minute start or close).
+
+## Users phase 6: social (15 Oct 2026) — taken out again, see "Trimmed before launch"
+
+- **Feed** (`GET /v1/me/feed`): what the people you follow did in three weeks: results with other people, finished callouts (once
+  each), badges, new series episodes; public profiles only; nothing from blockers or the blocked. **Kudos** ("well played") on a
+  finished result with other people (not your own, not a private profile's); the owner hears about the first five.
+- **Clubs, classes and universities** (`/clubs`, `/c/<slug>`): start one (5 at most), join an open one, join an invite-only one with
+  its code, the owner makes teachers. **A teacher's view**: each member's tier, season points, contests, streak, last played
+  (joining says so). Club boards through `/v1/leaderboard?scope=club` (skill, or the season: the term ladder). **The cup**: clubs
+  ranked by the mean of their best five members' season points.
+- **Series** (`/series`, `/s/<slug>`): a creator's recurring show with followers and episodes (rooms they host); adding an episode
+  tells the followers.
+- **Referrals**: a shared link carries `?ref=<handle>`; kept in the browser a week, sent once after the welcome step, accepted once
+  in a person's first week; Recruiter at 3, Ambassador at 10 (cosmetic `system` badges the scoring rebuild keeps).
+- Migration `0009_community`: `kudos`, `clubs`, `club_members`, `series`, `series_follows`, `series_episodes`, `referrals`;
+  `user_badges.source` gains `system`. Routes in `packages/contract/src/community.ts`.
+- Web: `/feed` (with kudos), `/clubs`, `/c/[slug]`, `/series`, `/s/[slug]`, kudos on a profile's results, an "Invite friends" card in
+  Settings, Feed, Clubs and Series in the account menu.
+- Tests: `community.test.ts` (10).
+
+## Users phase 7: the weekly ladder and learning (15 Oct 2026) — mostly taken out again, see "Trimmed before launch"
+
+- **Round stats**: the Paper engine's standings carry return on the starting balance, the deepest fall from the peak, wins and losses
+  of closing fills; they travel in the round result and are kept in `results` (`ret_pct`, `dd_pct`, `fills`, `wins`, `losses`,
+  `locked`). **The engine now journals the deepest fall with each fill, so a restart keeps it** (a snapshot test caught that it did
+  not). Used for: the profile's "how they trade" (average return, winning closes, average fall, locks), the ladder, achievements.
+- **Weekly ladder** (`/ladder`): `ED_LADDER_PER_WEEK` ten-minute sessions (5, Monday to Sunday UTC); the first of the week puts the
+  person in a league of about thirty of their rating band; leagues rank by the sum of the best three sessions' risk scores (return ÷
+  deepest fall, at least 2%, nothing for a lock); a session earns 10 to 20 season points (mode `ladder`, weight 1); a finished week
+  is settled once: everyone who played is told their place, the winner is named.
+- **Lessons** (`/learn`): six short lessons true of the engine (what ranks you, stops, the drawdown lock, leverage, sizing, fees and
+  the activity rule), one question each; the answer key stays on the server; all finished earns **Graduate**.
+- **Achievements** (badges from a round): In the green, Steady hands, Comeback.
+- Migration `0010_ladder`: `ladder_leagues`, `ladder_members`, `lesson_progress`; new columns on `results`.
+- Web: `/ladder`, `/learn`, `/learn/[id]`, the stats block on profiles, a ladder card on `/play`, Weekly ladder and Learn in the menu.
+- Not done: "first stop-loss" (the room does not keep stop and bracket data), average risk per trade and favourite markets on the
+  profile (not kept), promotion and relegation between leagues, a copy-trading plan (its own plan, needs rule 2 changed).
+- Tests: `ladder.test.ts` (8) and an engine test for the new standings.
+
+## Trimmed before launch (15 Oct 2026)
+
+Phases 2 to 7 were built in full (commit `3b88673`), then cut back to what a first release needs. The cut features are described in
+`docs/LATER.md` and their code is in that commit.
+
+- **Taken out, to build when there is an audience:** clubs, classes and universities (the teacher's view, the cup); creator series;
+  the weekly ladder and its leagues; referrals and their badges; streak freezes, the revive and the "ends tonight" email; the feed
+  and kudos.
+- **Also taken out:** "Find a match"; three-way callouts, counter-proposals and several proposed times; lessons, the Graduate
+  badge and the achievements; interest tags and the boards by interest and by people you follow; the anti-gaming flags; the
+  story-size card and the calendar file; email for every notification (only a callout invitation is emailed).
+- **Kept:** accounts, handles, public and private profiles, follows, pictures, a share card; the scoring engine (OpenSkill, season
+  points, mode weights, badges); the global and season boards; **one-to-one callouts** (now or at one time, accept or decline,
+  the room made on accept, reminders, result, rematch, block and report); solo sessions and a plain streak; notifications in the
+  app; per-round trade stats on profiles; the engine's journaled max drawdown.
+- Tier labels (Bronze to Master) are no longer shown on the pages (`SHOW_TIERS` in `components/leaderboard/tier.tsx`); the engine
+  still works them out.
+- Migrations: `0005` to `0010` were never run anywhere and are replaced by one, `0005_scoring_profiles_callouts` (16 tables).
+  `ED_LADDER_PER_WEEK` is gone.
+- Tests: server 210, web 21, paper 42 (the new standings), contract 39.

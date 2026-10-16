@@ -59,6 +59,7 @@ export function Hud({
   const known = book.length > 0;
   const risk = book.reduce((a, r) => a + r.risk, 0);
   const alive = rows.length ? rows.filter((r) => !r.out).length : 0;
+  const trading = room.state === 'live' || room.state === 'break' || room.state === 'ended';
   return (
     <div className="pd-hud" aria-label="The room">
       <span className="who">
@@ -67,10 +68,15 @@ export function Hud({
         </i>
         <span>STAGE</span>
       </span>
-      <Cell k="ROOM P&L" v={fills ? signed(net) : '—'} cls={toneOf(net)} />
-      <Cell k="OPEN" v={open ? String(open) : '—'} />
-      <Cell k="FILLS" v={String(fills)} />
-      <Cell k="AT RISK" v={known ? usd(risk) : '—'} />
+      {/* the trading numbers once there is trading to count (from the bell); before it they would only be dashes */}
+      {trading && (
+        <>
+          <Cell k="ROOM P&L" v={fills ? signed(net) : '—'} cls={toneOf(net)} />
+          <Cell k="OPEN" v={open ? String(open) : '—'} />
+          <Cell k="FILLS" v={String(fills)} />
+          <Cell k="AT RISK" v={known ? usd(risk) : '—'} />
+        </>
+      )}
       <Cell k="SEATS IN" v={`${alive} / ${room.size}`} />
       <Cell k="WATCHING" v={watching != null ? String(watching) : '—'} />
     </div>

@@ -43,7 +43,7 @@ import type { Store } from '../../db/store';
 import type { FeedItem, MarketFeed } from '../feeds/phoenix';
 import type { Exposure, TapeItem, VenueMoment } from '../venues/fold';
 import { fail, isApiError } from '../../core/errors';
-import type { RoomService } from '../rooms/service';
+import type { RoomService, RoundRow } from '../rooms/service';
 import { Activity, applyActivity, type ActivityDoc } from './activity';
 import { clockOf, liveHeat, liveRound } from './clock';
 import { Director, type FloorOut, type TerminalOut } from './director';
@@ -124,7 +124,13 @@ export interface ActorDeps {
   paper?: Partial<Pick<PaperConfig, 'staleMs'>>;
 }
 
-type Audience = { to: 'all' } | { to: 'host' } | { to: 'seat'; seat: string };
+type Audience =
+  | { to: 'all' }
+  | { to: 'host' }
+  | { to: 'seat'; seat: string }
+  /* a market's full frame (book and candles) goes to the desks watching it; its short price frame to every other desk */
+  | { to: 'watching'; sym: string }
+  | { to: 'notWatching'; sym: string };
 interface Entry {
   seq: number;
   at: number;
@@ -139,7 +145,8 @@ interface Entry {
 }
 
 const BUFFER = 2000;
-const MARKET_MS = 250; // at most 4 frames a second per market
+const MARKET_MS = 250; // at most 4 frames a second per market, to the desks watching it
+const TICKER_MS = 2000; // a market nobody at a desk is watching: its price every 2 s
 const ACCOUNT_MS = 1000;
 const STANDINGS_MS = 1000;
 const CLOCK_MS = 5000;
@@ -191,6 +198,12 @@ export class RoomActor {
   /* what is waiting to be sent */
   private dirtyMarkets = new Set<string>();
   private lastMarket = new Map<string, { at: number; status: string }>();
+  /** the short price frames: when each market last went to the desks not watching it, and at what price */
+  private lastTicker = new Map<string, { at: number; mid: number | null; status: string }>();
+  /** the market each desk is watching (its `focus`); a desk that has not said watches the first market */
+  private focusOf = new WeakMap<Conn, string>();
+  /** the desks whose market list is open: only they get the other markets' prices */
+  private listing = new WeakSet<Conn>();
   private urgent = new Set<string>();
   private lastAccount = new Map<string, number>();
   private lastStandings = '';
@@ -314,6 +327,32 @@ export class RoomActor {
     this.conns.delete(conn);
   }
 
+  /** A trader's desk picked a market: from now on its book and candles come at full speed to this desk, starting with
+   *  the market's hour of candles (sent to this desk alone, outside the replay buffer: a reconnect says it again). */
+  focus(conn: Conn, sym: string, list = false) {
+    if (conn.role !== 'seat' || !this.symbols.includes(sym) || !this.engine) return;
+    const now = this.d.clock();
+    const frame = (m: MarketState) =>
+      conn.send({ t: 'frame', ch: 'market', seq: this.seq, at: now, data: m } as ServerMessage);
+    if (this.focusOf.get(conn) !== sym) {
+      this.focusOf.set(conn, sym);
+      const m = this.market(sym, now, 720);
+      if (m) frame(m);
+    }
+    /* the list just opened: every other market's price now, then every 2 s while it stays open */
+    if (list && !this.listing.has(conn)) {
+      this.listing.add(conn);
+      for (const s of this.symbols) {
+        if (s === sym) continue;
+        const t = this.ticker(s, now);
+        if (t) frame(t);
+      }
+    } else if (!list) this.listing.delete(conn);
+  }
+  private deskMarket(c: Conn): string {
+    return this.focusOf.get(c) ?? this.symbols[0] ?? '';
+  }
+
   hello(conn: Conn): LiveHello {
     const now = this.d.clock();
     return {
@@ -342,9 +381,14 @@ export class RoomActor {
      serialised for that socket, which is what used to fill the heap. The seats' version is shared for a second. */
   private seatMarkets: { at: number; v: MarketState[] } | null = null;
   private marketsFor(role: LiveRole, now: number): MarketState[] {
-    if (role !== 'seat') return this.markets(now, 2);
+    /* only a desk draws prices (LIVE_CHANNELS.market) */
+    if (role !== 'seat') return [];
     if (this.seatMarkets && now - this.seatMarkets.at < 1000) return this.seatMarkets.v;
-    const v = this.markets(now, 720);
+    /* the first market whole (the desk opens on it); the others as short price frames: the desk asks for the one it
+       picks (`focus`), so a hello stays small however many markets the room lists */
+    const v = this.symbols
+      .map((s, i) => (i === 0 ? this.market(s, now, 720) : this.ticker(s, now)))
+      .filter((m): m is MarketState => !!m);
     this.seatMarkets = { at: now, v };
     return v;
   }
@@ -360,6 +404,8 @@ export class RoomActor {
     if (!LIVE_CHANNELS[e.ch].includes(c.role)) return;
     if (e.aud.to === 'host' && c.role !== 'host') return;
     if (e.aud.to === 'seat' && !(c.role === 'seat' && c.seat === e.aud.seat)) return;
+    if (e.aud.to === 'watching' && this.deskMarket(c) !== e.aud.sym) return;
+    if (e.aud.to === 'notWatching' && (this.deskMarket(c) === e.aud.sym || !this.listing.has(c))) return;
     if (e.ch === 'market' && !c.keepingUp()) return;
     const viewerSide = e.ch === 'room' && c.role !== 'host';
     const frame = (data: unknown) => ({ t: 'frame', ch: e.ch, seq: e.seq, at: e.at, data }) as ServerMessage;
@@ -395,18 +441,25 @@ export class RoomActor {
     if (!this.engine) return [];
     return this.symbols.map((s) => this.market(s, now, candles)).filter((m): m is MarketState => !!m);
   }
+  /** a market's short price frame: its price and state, no book and no candles */
+  private ticker(sym: string, now: number): MarketState | null {
+    const m = this.market(sym, now, 0);
+    return m ? { ...m, book: null, candles: [] } : null;
+  }
   private market(sym: string, now: number, candles = 2): MarketState | null {
     const v = this.engine?.marketView(sym, now, candles);
     if (!v) return null;
     const { name: _n, maxLeverage, ...rest } = v;
     return {
       ...rest,
-      venue: 'phoenix',
+      /* where the prices come from: the feed this server runs (rehearsal prices say so in the status too) */
+      venue:
+        this.d.feed.kind === 'hyperliquid' ? 'hyperliquid' : this.d.feed.kind === 'phoenix' ? 'phoenix' : 'practice',
       maxLeverage: Number.isFinite(maxLeverage) ? maxLeverage : PAPER_HOUSE.leverage,
     };
   }
   /** a seat's terminal for the programme's window: the chart of the market it trades, its open trades, last fills and
-   *  risk. Goes out only as a `terminal` cue, on the host and stage channel (AGENTS.md rule 2). */
+   *  risk. Goes out only as a `terminal` cue, on the host and stage channel (docs/RULES.md rule 2). */
   private terminalOf(seat: string, now = this.d.clock()): TerminalOut | null {
     const a = this.engine?.accountView(seat, now);
     if (!a || a.trading.state === 'waiting') return null;
@@ -431,7 +484,7 @@ export class RoomActor {
     };
   }
   /** the trading floor for the programme's data cards: every open trade of the heat on the first market, the latest fills
-   *  and each trader's risk. Goes out only as a `floor` cue (host and stage channel, AGENTS.md rule 2). */
+   *  and each trader's risk. Goes out only as a `floor` cue (host and stage channel, docs/RULES.md rule 2). */
   private floorOf(now = this.d.clock()): FloorOut | null {
     if (!this.engine && this.room.play === 'canvas') return this.venueFloor();
     const E = this.engine;
@@ -565,7 +618,7 @@ export class RoomActor {
     }
     return { heat: null, rows: [], final: false, at: now };
   }
-  /** the final board under the activity rule: seats under 75% open time sit below those that met it, with their share shown */
+  /** the final board: best result first, the open-time share shown; a seat under 75% is marked and keeps its place */
   private finalRows(rows: StandingRow[]): StandingRow[] {
     return applyActivity(rows, this.activity).map((r, i) => ({ ...r, rank: i + 1 }));
   }
@@ -1059,14 +1112,21 @@ export class RoomActor {
 
   /** Close a round flat: the engine's bout ends (every position closed at the market), its journal and snapshot are
    *  written, and the standings come back, best first. A venue room reads its board instead. */
-  private async closeRound(
-    heat: Heat,
-  ): Promise<Array<{ seat: string; net: number; locked?: boolean; openPct?: number; dq?: boolean }>> {
-    let rows: Array<{ seat: string; net: number; locked?: boolean }> = [];
+  private async closeRound(heat: Heat): Promise<RoundRow[]> {
+    let rows: RoundRow[] = [];
     if (this.engine) {
       if (this.engine.tag === heat.id) {
         this.engine.endBout();
-        rows = this.engine.standings().map((x) => ({ seat: x.seat, net: x.net, locked: x.locked }));
+        rows = this.engine.standings().map((x) => ({
+          seat: x.seat,
+          net: x.net,
+          locked: x.locked,
+          retPct: x.retPct,
+          ddPct: x.maxDdPct,
+          fills: x.fills,
+          wins: x.wins,
+          losses: x.losses,
+        }));
       }
       await this.journal?.flushed();
       await this.saveSnapshot(true);
@@ -1086,15 +1146,13 @@ export class RoomActor {
       }
       rows = this.board.filter((x) => x.seat).map((x) => ({ seat: x.seat!, net: x.net, locked: !!x.out }));
     }
-    /* the activity rule, once, at the end: under 75% open time ranks below every seat that met it */
+    /* the activity rule, once, at the end: the open-time share is attached; the place stays the result */
     return applyActivity(rows, this.activity);
   }
 
   /** The host ends the event: whatever round is on is closed out flat and its standings handed back for the room to
    *  write as the result (empty when nothing is trading). */
-  async closeOutForEnd(): Promise<
-    Array<{ seat: string; net: number; locked?: boolean; openPct?: number; dq?: boolean }>
-  > {
+  async closeOutForEnd(): Promise<RoundRow[]> {
     const heat = liveHeat(this.room);
     if (!heat || this.ending) return [];
     this.ending = true;
@@ -1107,16 +1165,42 @@ export class RoomActor {
 
   private flushMarkets(now: number) {
     if (!this.engine) return;
+    /* which markets some desk is watching, and whether any desk is not watching a given one */
+    const watched = new Map<string, number>();
+    /* the desks with their market list open, and how many of them watch each market */
+    let listing = 0;
+    const listingWatch = new Map<string, number>();
+    for (const c of this.conns)
+      if (c.role === 'seat') {
+        const w = this.deskMarket(c);
+        watched.set(w, (watched.get(w) ?? 0) + 1);
+        if (this.listing.has(c)) {
+          listing++;
+          listingWatch.set(w, (listingWatch.get(w) ?? 0) + 1);
+        }
+      }
     for (const sym of this.symbols) {
-      const last = this.lastMarket.get(sym);
       const status = this.engine.marketView(sym, now, 0)?.status ?? 'nobook';
+      /* the full frame, at most four a second, to the desks watching this market */
+      const last = this.lastMarket.get(sym);
       const changed = this.dirtyMarkets.has(sym) || last?.status !== status;
-      if (!changed || (last && now - last.at < MARKET_MS)) continue;
-      const m = this.market(sym, now);
-      if (!m) continue;
-      this.dirtyMarkets.delete(sym);
-      this.lastMarket.set(sym, { at: now, status });
-      this.push('market', m);
+      if (watched.has(sym) && changed && !(last && now - last.at < MARKET_MS)) {
+        const m = this.market(sym, now);
+        if (m) {
+          this.dirtyMarkets.delete(sym);
+          this.lastMarket.set(sym, { at: now, status });
+          this.push('market', m, { to: 'watching', sym });
+        }
+      }
+      /* the short price frame, every 2 s when the price or the state moved, to the desks with their list open that are
+         not watching it */
+      if (listing - (listingWatch.get(sym) ?? 0) <= 0) continue;
+      const t = this.lastTicker.get(sym);
+      if (t && now - t.at < TICKER_MS) continue;
+      const m = this.ticker(sym, now);
+      if (!m || (t && t.mid === m.mid && t.status === status)) continue;
+      this.lastTicker.set(sym, { at: now, mid: m.mid, status });
+      this.push('market', m, { to: 'notWatching', sym });
     }
   }
 

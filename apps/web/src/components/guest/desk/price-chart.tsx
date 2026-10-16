@@ -1,13 +1,30 @@
 'use client';
-// The price chart: 5-second candles from the live market (the same chart library as V7's terminal). Colours come from
-// the design tokens, read at runtime, since the canvas cannot read CSS variables itself.
+// The price chart: candles from the live market (the same chart library as V7's terminal). Colours come from the design
+// tokens, read at runtime, since the canvas cannot read CSS variables itself. Until the market's first candles are in,
+// a skeleton holds the place (no empty chart that jumps once they come).
 import { createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from 'lightweight-charts';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { Skeleton } from '@/components/ui/misc';
 import type { Candle, Trade } from '@earnduel/contract';
+import { chartBars } from './candles';
+import type { TimeframeId } from './market-bar';
 
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-export function PriceChart({ candles, trades, label }: { candles: Candle[]; trades: Trade[]; label: string }) {
+export function PriceChart({
+  candles,
+  trades,
+  label,
+  tf,
+  note,
+}: {
+  candles: Candle[];
+  trades: Trade[];
+  label: string;
+  tf: TimeframeId;
+  /** a line over the chart's corner (where its candles start) */
+  note?: string | null;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<ISeriesApi<'Candlestick'> | null>(null);
@@ -24,7 +41,15 @@ export function PriceChart({ candles, trades, label }: { candles: Candle[]; trad
       },
       grid: { vertLines: { color: token('--ed-ink-800') }, horzLines: { color: token('--ed-ink-800') } },
       rightPriceScale: { borderColor: token('--ed-ink-700') },
-      timeScale: { borderColor: token('--ed-ink-700'), timeVisible: true, secondsVisible: true },
+      timeScale: {
+        borderColor: token('--ed-ink-700'),
+        timeVisible: true,
+        secondsVisible: tf === '5s' || tf === '15s',
+        /* zooming out stops while a candle still reads as a candle (the library's own floor is half a pixel, which
+           thinned the bars to hairlines); a longer timeframe shows more time. The newest bar stays in view. */
+        minBarSpacing: 4,
+        rightBarStaysOnScroll: true,
+      },
       crosshair: { mode: 0 },
     });
     series.current = c.addCandlestickSeries({
@@ -41,25 +66,29 @@ export function PriceChart({ candles, trades, label }: { candles: Candle[]; trad
       chart.current = null;
       series.current = null;
     };
-  }, []);
+  }, [tf]);
 
-  const fitted = useRef(false);
+  /* framed once per timeframe, and once more when a short session becomes a long history: the newest bars at the right
+     at a readable width. A short session sits at the right with room to its left (it grows leftwards as it fills);
+     a long one cannot be scrolled past its first bar. */
+  const framed = useRef<string | null>(null);
   useEffect(() => {
-    series.current?.setData(
-      candles.map((k) => ({
-        time: Math.floor(k.t / 1000) as UTCTimestamp,
-        open: k.o,
-        high: k.h,
-        low: k.l,
-        close: k.c,
-      })),
-    );
-    /* the first candles of a market frame the chart (its price range and time span are not the last market's) */
-    if (candles.length && !fitted.current) {
-      chart.current?.timeScale().fitContent();
-      fitted.current = true;
-    }
-  }, [candles]);
+    const s = series.current;
+    const c = chart.current;
+    if (!s || !c) return;
+    const data = chartBars(candles);
+    s.setData(data.map((k) => ({ ...k, time: k.time as UTCTimestamp })));
+    const long = data.length >= 90;
+    const key = `${tf}:${long ? 'long' : 'short'}`;
+    if (!data.length || framed.current === key) return;
+    framed.current = key;
+    requestAnimationFrame(() => {
+      const live = chart.current;
+      if (!live) return;
+      live.timeScale().applyOptions({ barSpacing: 9, rightOffset: 6, fixLeftEdge: long });
+      live.timeScale().scrollToRealTime();
+    });
+  }, [candles, tf]);
 
   /* each open trade's entry, stop, take and liquidation price, drawn on the chart */
   useEffect(() => {
@@ -75,16 +104,99 @@ export function PriceChart({ candles, trades, label }: { candles: Candle[]; trad
       if (t.take) line(t.take, token('--ed-market-long'), 2, 'TAKE');
       line(t.liq, token('--ed-event-amber'), 3, 'LIQ');
     }
-  }, [trades]);
+  }, [trades, tf]);
 
   return (
     <div className="relative size-full">
       <div ref={box} role="img" aria-label={label} className="h-full min-h-[260px] w-full" />
-      {!candles.length && (
-        <span className="ed-label-mono pointer-events-none absolute inset-0 grid place-items-center text-ink-500">
-          Waiting for this market’s prices…
-        </span>
+      {!candles.length ? (
+        <Skeleton className="absolute inset-0 rounded-none" />
+      ) : (
+        note && (
+          <span className="ed-label-mono pointer-events-none absolute top-2 left-3 text-[11px] text-ink-500">
+            {note}
+          </span>
+        )
       )}
+    </div>
+  );
+}
+
+/* ---------------- the chart's height: the trader drags it up and down ---------------- */
+const CHART_KEY = 'earnduel.chartHeight';
+const CHART_MIN = 240;
+const CHART_MAX = 900;
+const CHART_DEFAULT = 420;
+const clampHeight = (n: number) => Math.round(Math.min(CHART_MAX, Math.max(CHART_MIN, n)));
+
+export interface ChartHeight {
+  height: number;
+  set(n: number): void;
+}
+
+/* the chosen height, kept in this browser (a per-viewer convenience: it comes back empty in a private window), as a
+   tiny store so the server's render and the first client render agree */
+let heightFallback = CHART_DEFAULT;
+const heightListeners = new Set<() => void>();
+const onHeight = (fn: () => void) => {
+  heightListeners.add(fn);
+  return () => void heightListeners.delete(fn);
+};
+const savedHeight = () => {
+  try {
+    const v = Number(localStorage.getItem(CHART_KEY));
+    return v ? clampHeight(v) : heightFallback;
+  } catch {
+    return heightFallback;
+  }
+};
+const saveHeight = (n: number) => {
+  heightFallback = clampHeight(n);
+  try {
+    localStorage.setItem(CHART_KEY, String(heightFallback));
+  } catch {
+    /* storage blocked: the height lasts until the page closes */
+  }
+  heightListeners.forEach((fn) => fn());
+};
+
+/** The chart's height, and a way to change it. */
+export function useChartHeight(): ChartHeight {
+  const height = useSyncExternalStore(onHeight, savedHeight, () => CHART_DEFAULT);
+  return { height, set: saveHeight };
+}
+
+/** The bar under the chart: drag it (mouse or touch) to make the chart taller or shorter; arrow keys move it too. */
+export function ChartHandle({ h }: { h: ChartHeight }) {
+  const drag = useRef<{ y: number; from: number } | null>(null);
+  return (
+    <div
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label="Chart height: drag, or use the arrow keys"
+      aria-valuemin={CHART_MIN}
+      aria-valuemax={CHART_MAX}
+      aria-valuenow={h.height}
+      tabIndex={0}
+      className="group flex h-4 cursor-row-resize touch-none items-center justify-center rounded-b-card border border-t-0 border-ink-700 bg-ink-900 outline-none hover:bg-ink-800 focus-visible:ring-2 focus-visible:ring-signal"
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { y: e.clientY, from: h.height };
+      }}
+      onPointerMove={(e) => {
+        if (drag.current) h.set(drag.current.from + e.clientY - drag.current.y);
+      }}
+      onPointerUp={() => (drag.current = null)}
+      onPointerCancel={() => (drag.current = null)}
+      onDoubleClick={() => h.set(CHART_DEFAULT)}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowDown') h.set(h.height + 40);
+        else if (e.key === 'ArrowUp') h.set(h.height - 40);
+        else return;
+        e.preventDefault();
+      }}
+    >
+      <span aria-hidden className="h-1 w-10 rounded-full bg-ink-500 group-hover:bg-ink-300" />
     </div>
   );
 }

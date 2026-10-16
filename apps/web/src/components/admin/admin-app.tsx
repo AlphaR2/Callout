@@ -1,5 +1,5 @@
 'use client';
-// The admin area: sign in, then six views (overview, providers, rooms, performance, errors, audit). Rooms carry the
+// The admin area: sign in, then seven views (overview, providers, rooms, people, performance, errors, audit). Rooms carry the
 // operator's actions (end a room, evict an engine, resend a pass email), each confirmed and each written to the audit list.
 // Everything goes through this site's /api/admin proxy: the operator's token is an httpOnly cookie the page cannot read.
 import { useState } from 'react';
@@ -10,9 +10,10 @@ import { adminFetch } from '@/lib/admin-api';
 import { adminSession, useAdminSignedIn } from '@/lib/admin-session';
 import { cn } from '@/lib/cn';
 import { AdminLogin } from './login';
+import { PeopleView } from './people';
 import { AuditView, ErrorsView, OverviewView, PerformanceView, ProvidersView, RoomsView, useOverview } from './views';
 
-const TABS = ['Overview', 'Providers', 'Rooms', 'Performance', 'Errors', 'Audit'] as const;
+const TABS = ['Overview', 'Providers', 'Rooms', 'People', 'Performance', 'Errors', 'Audit'] as const;
 type Tab = (typeof TABS)[number];
 
 export function AdminApp() {
@@ -77,6 +78,7 @@ function Shell() {
         {tab === 'Overview' && <OverviewView query={overview} />}
         {tab === 'Providers' && <ProvidersView />}
         {tab === 'Rooms' && <RoomsView />}
+        {tab === 'People' && <PeopleView />}
         {tab === 'Performance' && <PerformanceView heapLimitMb={overview.data?.process.heapLimitMb ?? null} />}
         {tab === 'Errors' && <ErrorsView />}
         {tab === 'Audit' && <AuditView />}

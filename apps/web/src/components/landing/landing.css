@@ -1,0 +1,274 @@
+/* The landing page's motion and surfaces. Tokens only (packages/ui/tokens.css); under reduced motion every animation here
+   becomes the house's short fade (tokens.css), and the duel's lines are drawn in full. */
+
+/* ---- the backdrop: a ring's light from above, a faint grid, the grain of a broadcast ---- */
+.ld-backdrop {
+  background:
+    radial-gradient(80% 60% at 50% -10%, var(--ed-volt-a08), transparent 60%),
+    radial-gradient(40% 40% at 85% 30%, var(--ed-signal-a14), transparent 70%), var(--ed-ink-950);
+}
+.ld-grid {
+  background-image:
+    linear-gradient(var(--ed-ink700-a55) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ed-ink700-a55) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(70% 60% at 50% 30%, black, transparent 75%);
+}
+
+/* the headline's second line: volt, with a light sweeping across it once */
+.ld-shine {
+  background: linear-gradient(100deg, var(--ed-brand-volt) 40%, var(--ed-paper) 50%, var(--ed-brand-volt) 60%) 0 0 /
+    250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ld-shine calc(2.4s * var(--ed-motion-scale)) var(--ed-ease-standard) 0.6s both;
+}
+@keyframes ld-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* staggered entrances */
+.ld-in {
+  animation: ld-in var(--ed-duration-xl) var(--ed-ease-enter) both;
+  animation-delay: calc(var(--d, 0) * 90ms);
+}
+@keyframes ld-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* the live dot */
+.ld-live {
+  animation: ld-pulse var(--ed-loop-pulse) var(--ed-ease-standard) infinite;
+}
+@keyframes ld-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--ed-short-a50);
+  }
+  60% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+
+/* ---- the duel: two lines drawn across the frame, a head on each, then again ---- */
+.ld-frame {
+  background:
+    linear-gradient(180deg, var(--ed-ink-900), var(--ed-ink-950)) padding-box,
+    linear-gradient(160deg, var(--ed-volt-a50), var(--ed-ink-700) 35%, var(--ed-ink-700) 65%, var(--ed-signal-a55))
+      border-box;
+  border: 1px solid transparent;
+  box-shadow:
+    0 40px 120px -40px var(--ed-volt-a50),
+    0 0 0 1px var(--ed-ink950-a60);
+}
+.ld-line {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ld-draw calc(9s * var(--ed-motion-scale)) var(--ed-ease-linear) infinite;
+}
+.ld-line.a {
+  stroke: var(--ed-brand-volt);
+  filter: drop-shadow(0 0 6px var(--ed-volt-a50));
+}
+.ld-line.b {
+  stroke: var(--ed-brand-signal);
+  filter: drop-shadow(0 0 6px var(--ed-signal-a55));
+}
+@keyframes ld-draw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  78% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  92% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+.ld-area {
+  animation: ld-area calc(9s * var(--ed-motion-scale)) var(--ed-ease-linear) infinite;
+}
+@keyframes ld-area {
+  0%,
+  70% {
+    opacity: 0;
+  }
+  78%,
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.ld-head {
+  offset-rotate: 0deg;
+  animation: ld-run calc(9s * var(--ed-motion-scale)) var(--ed-ease-linear) infinite;
+}
+@keyframes ld-run {
+  0% {
+    offset-distance: 0%;
+    opacity: 1;
+  }
+  78% {
+    offset-distance: 100%;
+    opacity: 1;
+  }
+  92% {
+    offset-distance: 100%;
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+/* the bell swings as each run starts */
+.ld-bell {
+  transform-origin: 50% 10%;
+  animation: ld-ring calc(9s * var(--ed-motion-scale)) var(--ed-ease-standard) infinite;
+}
+@keyframes ld-ring {
+  0%,
+  10%,
+  100% {
+    transform: rotate(0);
+  }
+  2% {
+    transform: rotate(16deg);
+  }
+  4% {
+    transform: rotate(-14deg);
+  }
+  6% {
+    transform: rotate(10deg);
+  }
+  8% {
+    transform: rotate(-6deg);
+  }
+}
+/* the two corners' bars trade the lead */
+.ld-bar {
+  transform-origin: left center;
+  animation: ld-bar calc(9s * var(--ed-motion-scale)) var(--ed-ease-standard) infinite;
+}
+.ld-bar.b {
+  animation-name: ld-bar-b;
+}
+@keyframes ld-bar {
+  0% {
+    transform: scaleX(0.08);
+  }
+  30% {
+    transform: scaleX(0.55);
+  }
+  55% {
+    transform: scaleX(0.42);
+  }
+  78%,
+  100% {
+    transform: scaleX(0.86);
+  }
+}
+@keyframes ld-bar-b {
+  0% {
+    transform: scaleX(0.08);
+  }
+  30% {
+    transform: scaleX(0.62);
+  }
+  55% {
+    transform: scaleX(0.7);
+  }
+  78%,
+  100% {
+    transform: scaleX(0.58);
+  }
+}
+
+/* ---- the words of the ring, rolling ---- */
+.ld-marquee {
+  mask-image: linear-gradient(90deg, transparent, black 10%, black 90%, transparent);
+}
+.ld-marquee-track {
+  animation: ld-roll calc(38s * var(--ed-motion-scale)) linear infinite;
+}
+@keyframes ld-roll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* a card that lifts under the pointer */
+.ld-card {
+  transition:
+    transform var(--ed-duration-m) var(--ed-ease-enter),
+    border-color var(--ed-duration-m) var(--ed-ease-standard);
+}
+.ld-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--ed-ink-500);
+}
+
+/* the boarding pass in step 2: a ticket with its notches */
+.ld-ticket {
+  background: var(--ed-ink-800);
+  mask:
+    radial-gradient(circle 9px at 0 62%, transparent 98%, black) left / 51% 100% no-repeat,
+    radial-gradient(circle 9px at 100% 62%, transparent 98%, black) right / 51% 100% no-repeat;
+}
+.ld-perf {
+  background-image: linear-gradient(90deg, var(--ed-ink-500) 50%, transparent 50%);
+  background-size: 8px 1px;
+}
+
+/* the last call: a ring of light behind it */
+.ld-finale {
+  background:
+    radial-gradient(50% 80% at 50% 120%, var(--ed-volt-a50), transparent 70%),
+    radial-gradient(30% 60% at 50% 110%, var(--ed-signal-a14), transparent 70%), var(--ed-ink-900);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-line {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+  .ld-area,
+  .ld-head,
+  .ld-bell,
+  .ld-bar,
+  .ld-marquee-track,
+  .ld-shine {
+    animation: none;
+  }
+  .ld-head {
+    offset-distance: 100%;
+  }
+  .ld-bar {
+    transform: scaleX(0.7);
+  }
+  .ld-shine {
+    background-position: 0 0;
+  }
+}

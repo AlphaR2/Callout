@@ -44,7 +44,7 @@ export function Sheet({
         >
           <div className="flex items-start justify-between gap-4 border-b border-ink-700 px-5 pt-5 pb-4 sm:px-6">
             <div className="flex min-w-0 flex-col gap-1">
-              {kicker && <p className="ed-label-mono text-signal">{kicker}</p>}
+              {kicker && <p className="ed-label-mono text-ink-300">{kicker}</p>}
               <Dialog.Title className="ed-heading-m text-paper">{title}</Dialog.Title>
               {description ? (
                 <Dialog.Description className="text-[14px] text-ink-300">{description}</Dialog.Description>
@@ -63,7 +63,8 @@ export function Sheet({
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
           {footer && (
-            <div className="border-t border-ink-700 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
+            /* the panel's actions sit on the right, like a dialog's */
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-ink-700 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
               {footer}
             </div>
           )}

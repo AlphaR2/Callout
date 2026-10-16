@@ -58,7 +58,7 @@ export function StandingsBoard({
         {rows.map((r) => (
           <tr
             key={r.seat}
-            className={cn('border-t border-ink-700', r.seat === me && 'bg-signal/[0.07]', r.out && 'text-ink-500')}
+            className={cn('border-t border-ink-700', r.seat === me && 'bg-ink-800', r.out && 'text-ink-500')}
             aria-current={r.seat === me ? 'true' : undefined}
           >
             <td className="py-2.5 font-mono text-[14px] tabular-nums">
@@ -85,13 +85,13 @@ export function StandingsBoard({
                   <Pill tone="amber">Locked</Pill>
                 ) : r.out ? (
                   <Pill>Out</Pill>
-                ) : r.dq ? (
-                  <Pill tone="amber">Disqualified</Pill>
                 ) : r.held ? (
                   <Pill tone="amber">Under review</Pill>
                 ) : null}
                 {r.openPct != null && (
-                  <span className="shrink-0 font-mono text-[11px] font-normal text-ink-500">
+                  <span
+                    className={cn('shrink-0 font-mono text-[11px] font-normal', r.dq ? 'text-amber' : 'text-ink-500')}
+                  >
                     open {Math.round(r.openPct)}%
                   </span>
                 )}

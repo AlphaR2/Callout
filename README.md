@@ -5,10 +5,11 @@ bell; traders join from their own devices; the show is composed and streamed by 
 
 This is the rework of the V7 single-file Producer (tag `v7-final`) into a **Next.js client** and **one backend server**.
 The plan: [`docs/REWORK-PLAN.md`](docs/REWORK-PLAN.md). Progress and every decision: [`REWORK-CHANGELOG.md`](REWORK-CHANGELOG.md).
+**The rules every change follows, the layout and the commands: [`docs/RULES.md`](docs/RULES.md).** Who owns what: [`docs/MAP.md`](docs/MAP.md).
 
 ```
 apps/web            Next.js 16 (App Router), the client only             → Vercel
-apps/server         Fastify 5: API, realtime, room engine, jobs           → Render
+apps/server         Fastify 5: API, realtime, room engine, jobs           → Railway
 packages/contract   zod + ts-rest: the only coupling between the two
 packages/paper      the Paper engine (run by the server)
 packages/stage      the broadcast stage: drawing and the director
@@ -27,7 +28,8 @@ pnpm test         # contract fixtures, the whole API on PGlite, the test venue
 pnpm lint && pnpm typecheck && pnpm build
 ```
 
-No accounts are needed locally: the server keeps its data in an embedded PGlite database (`apps/server/.data`) and,
-with `ED_MAIL_OUTBOX=1`, keeps pass emails at `http://localhost:4000/dev/outbox`.
+Locally the server keeps its data in an embedded PGlite database (`apps/server/.data`), or a Neon branch when
+`DATABASE_URL` is set, and with `ED_MAIL_OUTBOX=1` keeps every email (passes, sign-in codes) at
+`http://localhost:4000/dev/outbox`. Settings: `apps/server/.env.example`.
 
 Deploying: [`docs/DEPLOY.md`](docs/DEPLOY.md).

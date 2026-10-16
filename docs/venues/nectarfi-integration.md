@@ -153,7 +153,7 @@ These are the "To build" lines of the spec's status table, now with NectarFi's e
 - Rules sheet and the bout card for a venue room: after fees, three open positions, market orders only (decision B).
 
 **D. The venue room on air.** The terminal window, the stop and combo alerts and the data cards need an account feed; for a venue
-seat that feed is the folded `balance.snapshot` and `position.snapshot`, with prices from our own Phoenix feed. Rule 2 (AGENTS.md)
+seat that feed is the folded `balance.snapshot` and `position.snapshot`, with prices from our own Phoenix feed. Rule 2 (docs/RULES.md)
 allows it on the programme and the host console; the consent line on NectarFi's popup ("her paper trades and balance in contests
 she joins") already covers it. Built after A to C.
 

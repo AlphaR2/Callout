@@ -329,8 +329,19 @@ export function useTake(): Take {
     setSaved(true);
   }, []);
 
-  /* leaving the console ends the recording (the take stays in memory until the page goes) */
-  useEffect(() => () => stop(), [stop]);
+  /* Leaving the console ends the recording. The stop waits one tick: in development React runs this
+     cleanup and then the effect again immediately, and stopping on that pass threw the file away. */
+  const life = useRef(0);
+  useEffect(() => {
+    /* the same ref object: the cleanup reads its latest value on purpose (a newer run means React is re-running it) */
+    const gen = life;
+    const mine = ++gen.current;
+    return () => {
+      queueMicrotask(() => {
+        if (gen.current === mine) stop();
+      });
+    };
+  }, [stop]);
 
   return { recording, since, ready, saved, supported, start, stop, save };
 }

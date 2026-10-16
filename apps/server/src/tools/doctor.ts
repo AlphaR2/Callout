@@ -34,7 +34,6 @@ line(
   set('DATABASE_URL') ? '' : 'unset: PGlite on disk, local runs only',
 );
 line(set('ROOM_SIGNING_SECRET') && e.ROOM_SIGNING_SECRET!.length >= 32, 'ROOM_SIGNING_SECRET (32+ characters)');
-line(set('HOST_ACCESS_CODE'), 'HOST_ACCESS_CODE', 'unset: anyone can create rooms');
 line(/^https:\/\//.test(e.APP_ORIGIN ?? ''), 'APP_ORIGIN is https', e.APP_ORIGIN ?? 'unset');
 line(set('ED_PUBLIC_API_URL'), 'ED_PUBLIC_API_URL (this server’s public address)');
 line(set('SENTRY_DSN') || null, 'SENTRY_DSN', 'errors are not reported without it');
@@ -48,6 +47,21 @@ line(
   'NODE_OPTIONS sets --max-old-space-size',
   'without it Node picks its own heap limit and aborts (exit 134) when it is reached',
 );
+
+group('Sign-in');
+line(set('BETTER_AUTH_SECRET') && e.BETTER_AUTH_SECRET!.trim().length >= 32, 'BETTER_AUTH_SECRET (32+ characters)');
+line(
+  /^https:\/\//.test(e.ED_AUTH_URL ?? ''),
+  'ED_AUTH_URL is https (this server’s address for sign-in)',
+  e.ED_AUTH_URL ?? 'unset',
+);
+line(set('ED_COOKIE_DOMAIN') || null, 'ED_COOKIE_DOMAIN', 'unset: the session cookie stays on the server’s own host');
+line(
+  set('GOOGLE_CLIENT_ID') && set('GOOGLE_CLIENT_SECRET') ? true : null,
+  'GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET',
+  'unset: Google sign-in is off (email codes still work)',
+);
+if (set('HOST_ACCESS_CODE')) line(null, 'HOST_ACCESS_CODE is no longer read', 'hosts sign in now; remove it');
 
 group('Video and broadcast');
 line(
