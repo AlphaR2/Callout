@@ -311,10 +311,8 @@ function RoomFormBody({ room }: { room?: Room }) {
 
   return (
     <ContestFrame
-      kicker={editing ? `Contest settings · ${room!.name}` : 'New contest · 1 of 3 · The room'}
+      {...(room ? { room: { id: room.id, name: room.name } } : {})}
       step="room"
-      {...(room ? { roomId: room.id } : {})}
-      exit={editing ? { href: `/host/${room!.id}`, label: 'Console' } : { href: '/home', label: 'Dashboard' }}
       side={
         <>
           <Eyebrow>Preview · the opening title on air</Eyebrow>

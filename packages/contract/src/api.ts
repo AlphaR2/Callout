@@ -18,6 +18,7 @@ import {
   seatCode,
   timing,
 } from './domain';
+import { candle } from './live';
 import { people } from './people';
 import { adminResultRow, scoring } from './scoring';
 import { profiles } from './profiles';
@@ -296,6 +297,16 @@ export const createRoomBody = z.object({
 export type CreateRoomBody = z.infer<typeof createRoomBody>;
 
 /** What the host may change before the bell. The field, the venue and "you in this contest" are fixed once the room exists. */
+/** whether a pass can go to an @handle, and who that is (the host's Passes form asks as they type) */
+export const inviteCheck = z.object({
+  ok: z.boolean(),
+  /** why not, as a code (no_profile, self_invite, not_allowed, already_invited) and in words */
+  code: z.string().nullable(),
+  why: z.string().nullable(),
+  person: z.object({ handle: z.string(), displayName: z.string().nullable(), image: z.string().nullable() }).nullable(),
+});
+export type InviteCheck = z.infer<typeof inviteCheck>;
+
 export const updateRoomBody = z.object({
   name: z.string().optional(),
   play: z.enum(['paper', 'floor']).optional(),
@@ -524,6 +535,18 @@ export const contract = c.router(
     ...social,
     /* ---- playing every day: solo and the streak (play.ts) ---- */
     ...daily,
+    /* a market's price history as this server recorded it from the live book (a desk's chart; anyone may ask) */
+    marketCandles: {
+      method: 'GET',
+      path: '/v1/markets/:sym/candles',
+      pathParams: z.object({ sym: z.string().min(1).max(20) }),
+      query: z.object({ tf: z.enum(['1m', '5m']) }),
+      responses: {
+        200: z.object({ sym: z.string(), tf: z.enum(['1m', '5m']), candles: z.array(candle) }),
+        404: apiError,
+      },
+      summary: '6 hours of 1-minute bars, or 2 days of 5-minute bars, from the live book only (oldest first).',
+    },
     health: { method: 'GET', path: '/v1/health', responses: { 200: health } },
     ready: { method: 'GET', path: '/v1/ready', responses: { 200: ready, 503: ready } },
 
@@ -679,6 +702,14 @@ export const contract = c.router(
         handle: z.string().max(21).optional(),
       }),
       responses: { 201: z.object({ pass: pass, link: z.string() }), ...errors },
+    },
+    checkInvite: {
+      method: 'GET',
+      path: '/v1/rooms/:id/invites/check',
+      pathParams: roomParams,
+      query: z.object({ handle: z.string().min(1).max(21) }),
+      responses: { 200: inviteCheck, ...errors },
+      summary: 'Can this room send a pass to this @handle? The same rules as sending one; nothing is written.',
     },
     admit: {
       method: 'POST',

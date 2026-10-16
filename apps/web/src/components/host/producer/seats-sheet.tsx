@@ -111,7 +111,7 @@ export function SeatsSheet({
             </div>
           </div>
           {openTerminal && (
-            <Button variant="primary" block onClick={openTerminal}>
+            <Button variant="primary" className="self-end" onClick={openTerminal}>
               Open my Paper terminal
             </Button>
           )}

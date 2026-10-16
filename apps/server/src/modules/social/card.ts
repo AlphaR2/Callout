@@ -2,7 +2,7 @@
 // brand's fonts and colours, resvg to PNG). Only what the callout page shows: handles, the format, the time, the result.
 import { Resvg } from '@resvg/resvg-js';
 import { CARD, type CalloutView } from '@earnduel/contract';
-import { DEFS, FONTS, T, clip, rect, tx, use } from '../mail/passcard';
+import { DEFS, FONTS, T, barcode, clip, hexA, qr, rect, tx, use } from '../mail/passcard';
 
 const money = (n: number) =>
   '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -41,66 +41,114 @@ export function calloutLines(c: CalloutView, margin: number | null): { head: str
   return { head: `@${chal.handle} called out ${list}`, lines: [time, format] };
 }
 
+const STATE: Record<CalloutView['state'], { pill: string; tone: 'signal' | 'volt' | 'quiet' }> = {
+  open: { pill: 'CALLED OUT', tone: 'signal' },
+  accepted: { pill: 'ACCEPTED', tone: 'signal' },
+  live: { pill: 'ON AIR', tone: 'volt' },
+  done: { pill: 'RESULT', tone: 'volt' },
+  declined: { pill: 'DECLINED', tone: 'quiet' },
+  cancelled: { pill: 'CANCELLED', tone: 'quiet' },
+  expired: { pill: 'EXPIRED', tone: 'quiet' },
+};
+
+/** "17 Oct · 19:00 UTC": the facts row's time */
+const short = (ms: number) =>
+  new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) +
+  ' · ' +
+  new Date(ms).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' }) +
+  ' UTC';
+
+/** a handle at the largest size (up to `max`) that fits `width` in the display face */
+const fit = (text: string, width: number, max: number) =>
+  Math.max(26, Math.min(max, Math.floor(width / (text.length * 0.92))));
+
+/**
+ * The duel pass: the callout as a ticket, in the boarding pass's own artwork (the notched ticket, the holo strip, the
+ * mark, the stub with a QR of the callout's page). Before the show it says who called out whom, the format and when;
+ * after it, who beat whom and by how much. 1200×630: the share card and the picture a shared link shows (X, WhatsApp,
+ * Telegram). Only what the callout page shows.
+ */
 export function calloutCardSVG(c: CalloutView, host: string, margin: number | null): string {
   const { w, h } = CARD;
-  const wide = true;
-  const { head, lines } = calloutLines(c, margin);
-  const done = c.state === 'done';
-  let b = rect(0, 0, w, h, 0, T.i950) + rect(24, 24, w - 48, h - 48, 28, T.i900);
-  b += `<rect x="24" y="24" width="${w - 48}" height="${h - 48}" rx="28" fill="none" stroke="${T.i700}" stroke-width="2"/>`;
-  b += rect(24, wide ? 70 : 150, 14, wide ? 490 : 360, 7, 'url(#holoD)');
-  b += use(wide ? 1020 : 780, wide ? 56 : 90, wide ? 120 : 200, 0.07);
+  const link = `${host}/x/${c.id}`;
+  const st = STATE[c.state];
+  const tone = st.tone === 'volt' ? T.volt : st.tone === 'signal' ? T.signal : T.i500;
+  const chal = c.players.find((p) => p.challenger)!;
+  const others = c.players.filter((p) => !p.challenger);
+  const won = c.state === 'done' && c.result?.winner ? c.players.find((p) => p.handle === c.result!.winner) : null;
+  const beaten = won ? c.players.filter((p) => p.handle !== won.handle) : [];
+  /* left and right of the ticket: the challenger and the called out; after the show, the winner and the others */
+  const left = won ?? chal;
+  const right = won ? beaten : others;
+  const leftH = '@' + left.handle;
+  const rightH = right.length ? right.map((p) => '@' + p.handle).join(', ') : '—';
+  const code = c.id.replace(/^co_/, '').slice(-6).toUpperCase();
+  const whenCell = c.startAt ? short(c.startAt) : c.state === 'open' ? 'On accept' : 'Now';
+
+  /* the ticket: 1152×550, the stub from x 864, notched top and bottom like the boarding pass */
+  const x0 = 24,
+    y0 = 40,
+    x1 = w - 24,
+    y1 = h - 40,
+    sx = 864,
+    nr = 26,
+    r = 32;
+  const notch = `M${x0 + r} ${y0} H${sx - nr} A${nr} ${nr} 0 0 0 ${sx + nr} ${y0} H${x1 - r} A${r} ${r} 0 0 1 ${x1} ${y0 + r} V${y1 - r} A${r} ${r} 0 0 1 ${x1 - r} ${y1} H${sx + nr} A${nr} ${nr} 0 0 0 ${sx - nr} ${y1} H${x0 + r} A${r} ${r} 0 0 1 ${x0} ${y1 - r} V${y0 + r} A${r} ${r} 0 0 1 ${x0 + r} ${y0} Z`;
+  let b =
+    rect(0, 0, w, h, 0, T.i950) +
+    `<path d="${notch}" fill="${T.i900}" stroke="${T.i700}" stroke-width="2"/><clipPath id="stub"><rect x="${sx}" y="0" width="${w - sx}" height="${h}"/></clipPath><path d="${notch}" fill="${hexA(tone, 0.08)}" clip-path="url(#stub)"/>` +
+    rect(48, 92, 28, 446, 8, 'url(#holoD)') +
+    use(470, 96, 420, 0.05) +
+    use(104, 62, 46) +
+    tx(162, 70, 'EARNDUEL', 'HEAD', 26, T.paper) +
+    tx(372, 77, 'Duel pass', 'LABEL', 15, T.i300);
+  const pw = st.pill.length * 10.4 + 26;
+  b += rect(836 - pw, 66, pw, 34, 8, tone) + tx(836 - pw + 13, 73, st.pill, 'LABEL', 15, T.i950);
+
+  /* the two sides */
+  const lsz = fit(leftH, 290, 60),
+    rsz = fit(rightH, 310, 60);
   b +=
-    use(wide ? 72 : 96, wide ? 56 : 96, wide ? 44 : 64) +
-    tx(wide ? 128 : 178, wide ? 62 : 108, 'EarnDuel', 'HEAD', wide ? 28 : 40, T.paper);
-  b += tx(
-    wide ? 72 : 96,
-    wide ? 170 : 420,
-    done ? 'Result' : c.state === 'live' ? 'On air' : 'Callout',
-    'LABEL',
-    wide ? 20 : 30,
-    T.signal,
+    tx(104, 150, won ? 'Winner' : 'Challenger', 'LABEL', 14, T.i500) +
+    tx(100, 172 + (60 - lsz) * 0.84, clip(leftH, 21), 'DISPLAY', lsz, won ? T.volt : T.paper) +
+    tx(104, 250, clip(left.displayName ?? '', 30), 'NAME', 20, T.i300) +
+    tx(452, 186, won ? 'BEAT' : 'VS', 'DISPLAY', won ? 24 : 30, tone, 'middle') +
+    tx(520, 150, won ? 'Beat' : 'Called out', 'LABEL', 14, T.i500) +
+    tx(516, 172 + (60 - rsz) * 0.84, clip(rightH, 21), 'DISPLAY', rsz, won ? T.i300 : T.signal) +
+    tx(520, 250, clip(right.length === 1 ? (right[0]!.displayName ?? '') : '', 30), 'NAME', 20, T.i300);
+
+  /* the facts row */
+  const cells: Array<[string, string, string]> = won
+    ? [
+        ['Margin', margin != null ? money(margin) : '—', T.volt],
+        ['Format', `${c.roundMin} min · Paper`, T.paper],
+        ['Finished', c.result?.endedAt ? short(c.result.endedAt) : '—', T.paper],
+      ]
+    : c.state === 'done'
+      ? [
+          ['Result', 'No winner', T.paper],
+          ['Format', `${c.roundMin} min · Paper`, T.paper],
+        ]
+      : [
+          ['Format', `${c.roundMin} min · Paper`, T.paper],
+          ['When', whenCell, c.state === 'live' ? T.volt : T.paper],
+        ];
+  const cx = [104, 330, 560];
+  cells.forEach(
+    ([label, value, fill], i) =>
+      (b += tx(cx[i]!, 382, label, 'LABEL', 13, T.i500) + tx(cx[i]!, 402, clip(value, 22), 'VALUE', 20, fill)),
   );
-  /* the headline over one or two lines */
-  const words = head.split(' ');
-  const per = wide ? 26 : 20;
-  const rows: string[] = [];
-  let cur = '';
-  for (const wd of words) {
-    if ((cur + ' ' + wd).trim().length > per && cur) {
-      rows.push(cur);
-      cur = wd;
-    } else cur = (cur + ' ' + wd).trim();
-  }
-  if (cur) rows.push(cur);
-  const fs = wide ? 58 : 84;
-  rows
-    .slice(0, 3)
-    .forEach(
-      (r, i) => (b += tx(wide ? 72 : 96, (wide ? 215 : 480) + i * fs * 1.15, clip(r, per + 4), 'HEAD', fs, T.paper)),
-    );
-  const y0 = (wide ? 215 : 480) + Math.min(rows.length, 3) * fs * 1.15 + (wide ? 30 : 60);
-  lines.forEach(
-    (l, i) =>
-      (b += tx(
-        wide ? 72 : 96,
-        y0 + i * (wide ? 44 : 70),
-        clip(l, wide ? 54 : 34),
-        'NAME',
-        wide ? 30 : 46,
-        i === 0 ? T.volt : T.i300,
-      )),
-  );
-  b += tx(wide ? 72 : 96, wide ? 566 : 1740, `${host}/x/${c.id}`, 'VALUE', wide ? 22 : 36, T.signal);
-  b += tx(
-    wide ? w - 72 : w / 2,
-    wide ? 568 : 1810,
-    'Paper money',
-    'LABEL',
-    wide ? 16 : 24,
-    T.i500,
-    wide ? 'end' : 'middle',
-  );
+  b += barcode(104, 470, 0.72, 0.8) + tx(500, 490, clip(link, 34), 'VALUE', 16, T.signal);
+
+  /* the stub: who it admits, the code, and a QR of the callout's page */
+  for (let i = 0; i < 20; i++) b += `<circle cx="${sx}" cy="${y0 + 34 + 24 * i}" r="3" fill="${T.i500}"/>`;
+  b +=
+    tx(898, 70, 'Admit two · Duel', 'LABEL', 14, tone) +
+    tx(898, 96, clip(`@${chal.handle} vs ${others.map((p) => '@' + p.handle).join(', ')}`, 19), 'NAME', 22, T.paper) +
+    tx(898, 144, 'Code', 'LABEL', 13, T.i500) +
+    tx(894, 160, code, 'DISPLAY', 46, tone) +
+    qr(926, 240, 210, link) +
+    tx(898, 560, 'Paper money', 'LABEL', 13, T.i500);
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">` +
     DEFS() +

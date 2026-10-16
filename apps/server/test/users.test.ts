@@ -268,7 +268,8 @@ describe('hosting as a signed-in person', () => {
     const made = await a.call('POST', '/v1/rooms', { name: 'Friday duel', size: 2, hostPlays: true }, null, h);
     expect(made.status).toBe(201);
     expect(made.body.room.host).toBe(me.user.id);
-    expect(made.body.room.seats[0]).toMatchObject({ role: 'host', name: 'Tolu', person: me.user.id });
+    /* on the show a signed-in host is their @handle, not their display name */
+    expect(made.body.room.seats[0]).toMatchObject({ role: 'host', name: '@the_host', person: me.user.id });
 
     /* on any device they sign in on, the console opens: the room comes with a host token */
     const mine = await a.call('GET', '/v1/me/rooms', undefined, null, h);
@@ -297,6 +298,21 @@ describe('keeping a result', () => {
     return token as string;
   }
 
+  test('a guest with a handle who keeps the result is their @handle on the show from then on', async () => {
+    const a = await withMail();
+    const made = await a.call('POST', '/v1/rooms', { name: 'Open night', size: 4 }, null, {
+      'x-ed-host': 'browser-one',
+    });
+    const token = await seatedGuest(a, made.body.hostToken, made.body.room.id);
+    const guest = await signIn(a, 'bola@example.com');
+    await onboard(a, guest.h, 'bola_trades');
+    expect((await a.call('POST', `/v1/invites/${token}/keep`, {}, null, guest.h)).status).toBe(200);
+    const room = (await a.call('GET', `/v1/rooms/${made.body.room.id}`, undefined, made.body.hostToken)).body.room;
+    const pass = room.passes[0];
+    expect(pass.name).toBe('@bola_trades');
+    expect(room.seats.find((s: { code: string }) => s.code === pass.seat).name).toBe('@bola_trades');
+  });
+
   test('a guest with no account plays, then keeps the result by signing in; a pass is kept once', async () => {
     const a = await withMail();
     const made = await a.call('POST', '/v1/rooms', { name: 'Open night', size: 4 }, null, {
@@ -323,6 +339,8 @@ describe('keeping a result', () => {
     const pass = room.passes[0];
     expect(pass.person).toBe(me.body.user.id);
     expect(room.seats.find((s: { code: string }) => s.code === pass.seat).person).toBe(me.body.user.id);
+    /* no handle yet: the show keeps the name on the pass */
+    expect(pass.name).toBe('Bola');
     /* nobody else sees who the person is */
     const viewer = (await a.call('GET', `/v1/rooms/${made.body.room.id}`)).body.room;
     expect(JSON.stringify(viewer)).not.toContain(me.body.user.id);

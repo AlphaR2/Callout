@@ -177,6 +177,21 @@ export const rest = createApi({
       queryFn: (to) => run(() => data(api.checkCallout({ query: { to } }), 200), 0),
       keepUnusedDataFor: 0,
     }),
+    /* a market's price history as the server recorded it from the live book (a desk's 1 m and 5 m chart) */
+    marketCandles: b.query<Ok<typeof api.marketCandles>['candles'], { sym: string; tf: '1m' | '5m' }>({
+      queryFn: ({ sym, tf }) =>
+        run(async () => (await data(api.marketCandles({ params: { sym }, query: { tf } }), 200)).candles, 1),
+      keepUnusedDataFor: 60,
+    }),
+    /* can this room send a pass to this @handle (the host's token; nothing is written) */
+    checkInvite: b.query<Ok<typeof api.checkInvite>, { room: string; handle: string; token: string }>({
+      queryFn: ({ room, handle, token }) =>
+        run(
+          () => data(api.checkInvite({ params: { id: room }, query: { handle }, extraHeaders: bearer(token) }), 200),
+          0,
+        ),
+      keepUnusedDataFor: 0,
+    }),
     /* people by handle or name, as someone types (no retries: the next keystroke asks again) */
     searchPeople: b.query<Ok<typeof api.searchPeople>['people'], string>({
       queryFn: (q) => run(async () => (await data(api.searchPeople({ query: { q } }), 200)).people, 0),
@@ -374,6 +389,8 @@ export const {
   useHandleFreeQuery,
   useSearchPeopleQuery,
   useCheckCalloutQuery,
+  useCheckInviteQuery,
+  useMarketCandlesQuery,
   useHealthQuery,
   useVenuesQuery,
   useInviteCardQuery,

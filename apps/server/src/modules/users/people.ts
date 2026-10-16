@@ -113,7 +113,12 @@ export function peopleRoutes(d: PeopleDeps) {
       if (pass.status === 'revoked') fail(410, 'revoked', 'this pass was revoked');
       if (!pass.seat || !['joined', 'ready'].includes(pass.status))
         fail(409, 'not_played', 'only a pass that took its seat has a result to keep');
-      const linked = await rooms.linkPerson(room.id, pass.id, p.user.id);
+      const linked = await rooms.linkPerson(
+        room.id,
+        pass.id,
+        p.user.id,
+        p.profile.handle ? '@' + p.profile.handle : undefined,
+      );
       await users.linkRoom(room.id, p.user.id, 'seat', linked.seat ?? null);
       if (room.state === 'ended') d.rescore(room.id);
       return { status: 200 as const, body: { kept: true as const, handle: p.profile.handle } };

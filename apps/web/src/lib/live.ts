@@ -51,8 +51,9 @@ export interface LiveHandle {
   store: StoreApi<LiveState>;
   /** send a command; resolves when the server acknowledges it, rejects with its message when refused */
   send<C extends LiveCommandName>(cmd: C, args: ArgsOf<C>): Promise<void>;
-  /** a desk: the market it is watching (its book and candles come at full speed; the others as a price every 2 s) */
-  focus(sym: string): void;
+  /** a desk: the market it is watching (its book and candles come at full speed), and whether its market list is open
+   *  (the other markets' prices come only then) */
+  focus(sym: string, list?: boolean): void;
   close(): void;
 }
 
@@ -98,6 +99,20 @@ export function connectLive(roomId: string, token: string): LiveHandle {
   let closed = false;
   let retry: ReturnType<typeof setTimeout> | null = null;
   let focused: string | null = null;
+  let listing = false;
+  /* market frames waiting to go into the store together */
+  const pendingMarkets = new Map<string, MarketState>();
+  let pendingSeq = 0;
+  let marketTimer: ReturnType<typeof setTimeout> | null = null;
+  function flushMarkets() {
+    marketTimer = null;
+    if (!pendingMarkets.size) return;
+    const s = store.getState();
+    const markets = { ...s.markets };
+    for (const [sym, mk] of pendingMarkets) markets[sym] = mk;
+    pendingMarkets.clear();
+    store.setState({ markets, seq: Math.max(s.seq, pendingSeq) });
+  }
   let ping: ReturnType<typeof setInterval> | null = null;
 
   function open() {
@@ -114,7 +129,7 @@ export function connectLive(roomId: string, token: string): LiveHandle {
       const { seq } = store.getState();
       if (everOpened && seq) ws?.send(JSON.stringify({ t: 'resume', after: seq }));
       /* the market this desk watches, said again on every new socket (the server forgets it with the old one) */
-      if (focused) ws?.send(JSON.stringify({ t: 'focus', sym: focused }));
+      if (focused) ws?.send(JSON.stringify({ t: 'focus', sym: focused, list: listing }));
       everOpened = true;
       /* commands that were in flight when the line dropped go again, with the same id */
       for (const [, p] of pending) ws?.send(p.wire);
@@ -133,7 +148,9 @@ export function connectLive(roomId: string, token: string): LiveHandle {
       const m = parsed.data;
       const offset = 'now' in m && typeof m.now === 'number' ? m.now - Date.now() : store.getState().offset;
       if (m.t === 'hello') {
-        /* merged with what this page already has, so a reconnect keeps the chart's candles */
+        /* merged with what this page already has, so a reconnect keeps the chart's candles; frames still waiting from
+           before this hello are dropped (the hello is newer) */
+        pendingMarkets.clear();
         const had = store.getState().markets;
         const markets: Record<string, MarketState> = {};
         for (const mk of m.snapshot.markets) markets[mk.sym] = mergeCandles(had[mk.sym], mk);
@@ -171,12 +188,15 @@ export function connectLive(roomId: string, token: string): LiveHandle {
           case 'room':
             store.setState({ ...base, room: m.data.room });
             break;
-          case 'market':
-            store.setState({
-              ...base,
-              markets: { ...s.markets, [m.data.sym]: mergeCandles(s.markets[m.data.sym], m.data) },
-            });
+          case 'market': {
+            /* prices arrive in bursts (every listed market's price at once, the watched one four times a second): they are
+               gathered and put in the store together, at most ten times a second, so a burst is one render, not fifty */
+            const sym = m.data.sym;
+            pendingMarkets.set(sym, mergeCandles(pendingMarkets.get(sym) ?? s.markets[sym], m.data));
+            pendingSeq = Math.max(pendingSeq, m.seq);
+            marketTimer ??= setTimeout(flushMarkets, 100);
             break;
+          }
           case 'standings':
             store.setState({ ...base, standings: m.data });
             break;
@@ -295,14 +315,16 @@ export function connectLive(roomId: string, token: string): LiveHandle {
         if (ws && ws.readyState === WebSocket.OPEN) ws.send(wire);
       });
     },
-    focus(sym) {
-      if (focused === sym) return;
+    focus(sym, list = false) {
+      if (focused === sym && listing === list) return;
       focused = sym;
-      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'focus', sym }));
+      listing = list;
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'focus', sym, list }));
     },
     close() {
       closed = true;
       if (retry) clearTimeout(retry);
+      if (marketTimer) clearTimeout(marketTimer);
       if (ping) clearInterval(ping);
       if (watchdog) clearInterval(watchdog);
       if (typeof window !== 'undefined') {
@@ -361,7 +383,7 @@ export function useLive(roomId: string, token: string | null) {
   const state = useStore(entry?.handle.store ?? fallbackStore);
   const send: LiveHandle['send'] =
     entry?.handle.send ?? (async () => Promise.reject(new Error('Not connected to the show.')));
-  const focus = useCallback((sym: string) => entry?.handle.focus(sym), [entry]);
+  const focus = useCallback((sym: string, list?: boolean) => entry?.handle.focus(sym, list), [entry]);
   return { live: state, send, focus };
 }
 

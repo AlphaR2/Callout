@@ -21,6 +21,113 @@ screen).
 
 ---
 
+## 16 Oct 2026 · The chart has history, recorded from Phoenix's own book; no more jumpy loading
+
+- **The server keeps each market's price history**: every market Paper lists is listened to all the time, show or no
+  show, and each minute's mid (open, high, low, close) is a row in `market_candles` (migration `0009_market_candles`,
+  runs at start), kept 7 days (`modules/feeds/history.ts`). Only the live book is recorded, never rehearsal prices.
+  Phoenix has no public candle history, so nothing is backfilled from another venue: the history starts when this runs
+  and fills from there (6 hours for 1 m, 2 days for 5 m).
+- **The desk's chart** asks for it (`GET /v1/markets/:sym/candles?tf=1m|5m`, public, cached 15 s) and opens on 1 m: the
+  recorded minutes, then this session's own bars from the latest one on. 5 s and 15 s are the session's own, with
+  "This session · since 13:18" over the chart.
+- **No jumpy loading**: until the market's first candles (and, on 1 m and 5 m, its history) are in, a skeleton holds
+  the chart's place; the chart is framed once with the newest bars at the right, and once more when a short session
+  becomes a long history. A short session sits at the right and grows leftwards instead of bunching at the left.
+
+Tests: `history.test.ts` (2).
+
+---
+
+## 16 Oct 2026 · Prices on focus; the camera only on a click; ready for production
+
+- **A desk gets only the market it watches**, plus the other markets' prices while its market list is open (all at
+  once as it opens, then every 2 s); with the list closed, nothing else arrives. The desk says both in `focus`
+  (`{ t: 'focus', sym, list }`), which now shares the socket's command budget (past it, it is dropped), so opening and
+  closing the list cannot be used to make the server send frames. The page still gathers market frames and applies
+  them together, which covers the list opening.
+- **The camera and mic come on only when the trader clicks Camera or Mic.** The desk used to turn them on by itself when
+  the browser already allowed them (after a seat check); it no longer does. After a reconnect, what the trader turned
+  on themselves comes back. Nothing on the desk asks the browser for the camera or mic (see the device lists, below).
+- Docs: the feeds, engine and realtime READMEs say how markets are listed and sent; the last lint warning (the host's
+  take, a false positive) is cleared. `pnpm check` and `pnpm build` pass.
+
+---
+
+## 16 Oct 2026 · The desk: prices applied together, a tidy market list, no camera prompt
+
+- **"Maximum update depth exceeded" on a trader's desk** (reported at `lib/live.ts`, the market frame). With 51 markets
+  the server sends every market's price at once every 2 s, and the page stored each frame on its own: about fifty
+  renders of the whole desk in one burst, on top of the watched market four times a second. Market frames are now
+  gathered and put in the store together, at most ten times a second (`connectLive`); a hello drops any still waiting.
+  It could not be made to happen here, so this removes the path rather than a proven cause; it also makes the desk much
+  lighter.
+- **The market list** stays inside its box and scrolls (it spilled over the chart: the list's row could not shrink).
+  Each row: the market, its price, its session change in green or red, its maximum leverage; "paused" only for a market
+  that is paused (it said "rehearsal prices" on every row).
+- **No camera or microphone prompt when the desk opens.** The camera card's device lists used LiveKit's default, which
+  asks the browser for both to read the devices' names; they no longer ask (until the trader allows them, a device is
+  "Camera 1"), so nothing asks for the camera or mic until the person turns them on.
+- The desk names where prices come from by the feed the server runs (Phoenix, Hyperliquid, or practice), not always
+  Phoenix.
+- Local note: "Video could not connect" on a desk is the local LiveKit server not running (`ws://localhost:7880`).
+
+---
+
+## 16 Oct 2026 · The Passes form checks the @handle before sending
+
+- Typing in **Someone on EarnDuel** suggests people (as before); picking one, or typing a whole handle, now shows who
+  it is (picture, name, @handle) and whether the pass can go, by the same rules as sending it: no such handle, the host
+  themselves, someone either of them blocked, someone who already has a pass. **Send pass** waits for a yes. Route
+  `GET /v1/rooms/:id/invites/check?handle=` (the host's token; writes nothing); the rules are one function in `app.ts`
+  (`inviteCheck`), used by the check and by sending. A private profile shows its handle and picture only.
+- In the @handle mode it reads as an invite: **Send invite**, "Invite sent", and the check says there is nothing to
+  accept (the invite opens their seat; **Take my seat** on their pass seats them, as for any pass).
+
+Tests: `social.test.ts` "the form asks first".
+
+---
+
+## 16 Oct 2026 · The contest pages sit inside the app
+
+- **New contest, the room's settings, Passes and the result** now open under the app's own header (Contests · Play ·
+  Leaderboard, with Contests lit), with where you are under it: Contests › the room › the step (the room links to its
+  console). They have the dashboard's background. Their own header, with its separate way out ("Dashboard", "Console"),
+  is gone: the trail is the way back (`host/contest-frame.tsx` `ContestFrame`, `ContestTrail`; `host/result.tsx`).
+- The sign-in pages keep the same background as every other page (the plain one from earlier today is undone, now that
+  the contest pages match the dashboard).
+
+---
+
+## 16 Oct 2026 · @handles on the show; the duel pass; buttons on the right; quicker boards
+
+- **Everyone with an account is their @handle on the show** (the board, the broadcast, the console, the wrap-up and the
+  results): the host's seat, a callout's two seats, a solo session, a pass sent by @handle. A guest who takes their seat
+  signed in, or keeps their result afterwards, becomes their @handle from then on (`rooms.linkPerson` takes the name).
+  A guest with no account keeps the name on the pass. Before this the host's seat was their display name, or "Host"
+  without one, and a pass kept the typed name. Rooms already made keep their names.
+- **The duel pass** (`social/card.ts`): a callout's card is now a ticket in the boarding pass's own artwork (the notched
+  ticket, the holo strip, the mark, a stub with a QR of the callout's page and its code). Before the show it says who
+  called out whom, the format and when; after it, who beat whom and by how much. It sits at the top of the callout page,
+  and it is the picture a shared link shows on X, WhatsApp and Telegram (the page already asked for a large image). The
+  share menu also has **Share the card image**: on a phone, the share sheet with the picture attached (for apps that show
+  no link preview); elsewhere, the picture saved.
+- **Action buttons sit on the right**: the side panels' footers (pass, several passes, rules), and the action rows of
+  settings (email change, your data), the callout page (answer, rematch, share), the callout form, the guest pass's end
+  and the host's result page (which the branch had centred). The main action is the one furthest right. The narrow
+  sign-in and welcome forms keep their full-width button.
+- **Remove picture** (it said "Use my initials").
+- **The sign-in pages are plain dark**, like the contest pages, without the green glow.
+- **Quicker reads**: the leaderboards ask for the page and the count together, and the viewer's place, profile and
+  rating together; "my callouts" asks for the callouts and their players with handles together (one wait each, not
+  three to five). Measured locally, a query to the Neon dev branch takes about 200 ms from here (Frankfurt), so a page
+  is mostly waiting on that distance; in production the server sits next to the database (`docs/DEPLOY.md`).
+
+Tests: `users.test.ts` "a guest with a handle who keeps the result is their @handle on the show", and the host-seat and
+@handle-pass tests now expect @handles.
+
+---
+
 ## 16 Oct 2026 · The trading terminal rearranged; 51 Paper markets; recording from Go live
 
 - **The terminal, for traders and the host who plays** (`guest/desk/trader-desk.tsx`). Two columns: the chart and the

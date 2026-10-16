@@ -51,7 +51,7 @@ interface Log {
 export interface RoomsApi {
   create(host: { edId: string; name: string }, body: Record<string, unknown>): Promise<Room>;
   invite(roomId: string, body: { name?: unknown; contact?: unknown }): Promise<Pass>;
-  linkPerson(roomId: string, passId: string, person: string): Promise<Pass>;
+  linkPerson(roomId: string, passId: string, person: string, name?: string): Promise<Pass>;
   get(roomId: string): Promise<Room>;
   close(roomId: string, why?: unknown): Promise<Room>;
 }
@@ -176,7 +176,7 @@ export function createCalloutService(d: CalloutDeps) {
     const chal = who.get(c.challenger)!;
     const other = who.get(ps.find((p) => p.userId !== c.challenger)!.userId)!;
     const room = await d.rooms.create(
-      { edId: c.challenger, name: chal.displayName ?? chal.handle },
+      { edId: c.challenger, name: '@' + chal.handle },
       {
         name: clip(`${text(chal)} vs ${text(other)}`, 48),
         play: 'paper',
@@ -188,7 +188,8 @@ export function createCalloutService(d: CalloutDeps) {
       },
     );
     await d.linkRoom(room.id, c.challenger, 'host', 'C-01');
-    const pass = await d.rooms.invite(room.id, { name: clip(other.displayName ?? other.handle, 48) });
+    /* on the show, both are their @handles (the callout is between handles) */
+    const pass = await d.rooms.invite(room.id, { name: '@' + other.handle });
     const linked = await d.rooms.linkPerson(room.id, pass.id, other.id);
     await d.linkRoom(room.id, other.id, 'seat', linked.seat ?? null);
     await db
@@ -492,18 +493,27 @@ export function createCalloutService(d: CalloutDeps) {
     },
 
     async mine(userId: string): Promise<MyCallouts> {
-      const rows = await db
-        .select({ c: callouts, me: calloutPlayers })
-        .from(calloutPlayers)
-        .innerJoin(callouts, eq(callouts.id, calloutPlayers.calloutId))
-        .where(eq(calloutPlayers.userId, userId))
-        .orderBy(desc(callouts.createdAt))
-        .limit(100);
-      const ids = rows.map((r) => r.c.id);
-      const all = ids.length
-        ? await db.select().from(calloutPlayers).where(inArray(calloutPlayers.calloutId, ids))
-        : [];
-      const who = await whoById([...new Set(all.map((p) => p.userId))]);
+      /* this person's callouts, and every player of them with their handle, asked together (one wait, not three) */
+      const [rows, all] = await Promise.all([
+        db
+          .select({ c: callouts, me: calloutPlayers })
+          .from(calloutPlayers)
+          .innerJoin(callouts, eq(callouts.id, calloutPlayers.calloutId))
+          .where(eq(calloutPlayers.userId, userId))
+          .orderBy(desc(callouts.createdAt))
+          .limit(100),
+        db
+          .select({ calloutId: calloutPlayers.calloutId, userId: calloutPlayers.userId, handle: profiles.handle })
+          .from(calloutPlayers)
+          .leftJoin(profiles, eq(profiles.userId, calloutPlayers.userId))
+          .where(
+            inArray(
+              calloutPlayers.calloutId,
+              db.select({ id: calloutPlayers.calloutId }).from(calloutPlayers).where(eq(calloutPlayers.userId, userId)),
+            ),
+          ),
+      ]);
+      const who = new Map(all.map((p) => [p.userId, { handle: p.handle }]));
       const row = (r: (typeof rows)[number]) => ({
         id: r.c.id as CalloutView['id'],
         state: r.c.state as CalloutView['state'],

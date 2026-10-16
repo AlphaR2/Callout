@@ -195,10 +195,16 @@ export async function registerLive(app: FastifyInstance, d: GatewayDeps) {
           const msg = m.data;
           if (msg.t === 'ping') return conn.send({ t: 'pong', now: d.clock() });
           if (msg.t === 'resume') return actor.resume(conn, msg.after);
-          if (msg.t === 'focus') return actor.focus(conn, msg.sym);
           const nowMs = d.clock();
           tokens = Math.min(BURST, tokens + ((nowMs - last) / 1000) * PER_SECOND);
           last = nowMs;
+          /* a desk's focus shares the commands' budget (opening the market list sends every market's price): past it,
+             it is dropped quietly, and the next one says it again */
+          if (msg.t === 'focus') {
+            if (tokens < 1) return;
+            tokens -= 1;
+            return actor.focus(conn, msg.sym, msg.list ?? false);
+          }
           if (tokens < 1) {
             if (++strikes >= STRIKES) return shut(LIVE_CLOSE.badMessage, 'too many commands');
             return conn.send({

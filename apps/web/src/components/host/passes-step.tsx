@@ -1,19 +1,21 @@
 'use client';
 // Step 2 · The passes: who is invited and where each one is, sending one pass or many, and each pass itself.
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { showPlan, type Pass } from '@earnduel/contract';
 import { HandlePicker } from '@/components/account/handle-picker';
+import { Avatar } from '@/components/account/shell';
 import { TitleCard } from '@/components/show/title-card';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { TextAreaField, TextField } from '@/components/ui/field';
-import { Notice } from '@/components/ui/misc';
+import { Notice, Skeleton } from '@/components/ui/misc';
 import { Segmented } from '@/components/ui/segmented';
 import { Modal, Sheet } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { cn } from '@/lib/cn';
-import { ApiFailure, api, bearer, data, messageOf } from '@/lib/api';
+import { ApiFailure, api, bearer, data, messageOf, sentence } from '@/lib/api';
+import { useCheckInviteQuery } from '@/store/api';
 import { fieldText, formatName, timeIn, until } from '@/lib/format';
 import { ContestFrame, Section } from './contest-frame';
 import { useHostRoom } from './host-room';
@@ -31,6 +33,18 @@ export function PassesStep() {
   const [by, setBy] = useState<'handle' | 'name'>('handle');
   const [handle, setHandle] = useState('');
   const [sentTo, setSentTo] = useState(0);
+  /* who the handle is and whether they can have a pass, asked a moment after it stops changing (the same rules as
+     sending one) */
+  const [asking, setAsking] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setAsking(handle), 300);
+    return () => clearTimeout(t);
+  }, [handle]);
+  const check = useCheckInviteQuery(
+    { room: room.id, handle: asking, token },
+    { skip: by !== 'handle' || !asking || asking !== handle },
+  );
+  const ck = asking === handle && handle ? check.data : undefined;
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
   const [busy, setBusy] = useState(false);
@@ -78,6 +92,7 @@ export function PassesStep() {
   async function send() {
     setErr(null);
     if (by === 'handle' && !handle) return setErr('Type their @handle, or pick them from the list.');
+    if (by === 'handle' && ck && !ck.ok) return setErr(sentence(ck.why ?? 'They cannot have a pass to this room.'));
     if (by === 'name' && !name.trim()) return setErr('Type the invitee’s name.');
     setBusy(true);
     try {
@@ -90,9 +105,9 @@ export function PassesStep() {
       setHandle('');
       setSentTo((n) => n + 1);
       toast.ok(
-        `Pass sent · ${by === 'handle' ? '@' + handle : out.pass.name}`,
+        by === 'handle' ? `Invite sent · @${handle}` : `Pass sent · ${out.pass.name}`,
         by === 'handle'
-          ? 'It is under their bell, and in their inbox if they take email about rooms.'
+          ? 'It is under their bell, and in their inbox if they take email about rooms. Their seat is ready when they open it.'
           : out.pass.mail
             ? 'The email is on its way. The link is also below.'
             : 'Copy the link and send it to them.',
@@ -122,9 +137,8 @@ export function PassesStep() {
     <ContestFrame
       kicker={`${room.name} · ${formatName(room.play)} · ${fieldText(room.size)}`}
       step="passes"
-      roomId={room.id}
+      room={{ id: room.id, name: room.name }}
       fixed={!!room.origin}
-      exit={{ href: `/host/${room.id}`, label: 'Console' }}
       side={
         <>
           <Eyebrow>Preview · the opening title on air</Eyebrow>
@@ -265,10 +279,47 @@ export function PassesStep() {
                     />
                   </>
                 )}
-                <Button type="submit" size="lg" loading={busy}>
-                  Send pass
+                <Button
+                  type="submit"
+                  size="lg"
+                  loading={busy}
+                  disabled={by === 'handle' && !!handle && !(ck?.ok ?? false)}
+                >
+                  {by === 'handle' ? 'Send invite' : 'Send pass'}
                 </Button>
               </form>
+              {by === 'handle' &&
+                handle &&
+                (!ck ? (
+                  <Skeleton className="h-16 rounded-xl" />
+                ) : (
+                  <div
+                    className={cn(
+                      'flex items-center gap-3 rounded-xl border px-4 py-3',
+                      ck.ok ? 'border-ink-500 bg-ink-900' : 'border-ink-700 bg-ink-900/60',
+                    )}
+                    aria-live="polite"
+                  >
+                    {ck.person && (
+                      <Avatar name={ck.person.displayName ?? ck.person.handle} image={ck.person.image} size={40} />
+                    )}
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      {ck.person && (
+                        <span className="truncate font-semibold">
+                          {ck.person.displayName ?? '@' + ck.person.handle}
+                          {ck.person.displayName && (
+                            <span className="font-normal text-ink-500"> · @{ck.person.handle}</span>
+                          )}
+                        </span>
+                      )}
+                      <span className={cn('text-[13px]', ck.ok ? 'text-long' : 'text-ink-300')}>
+                        {ck.ok
+                          ? 'The invite goes under their bell, and by email if they take it. Nothing to accept: it opens their seat.'
+                          : sentence(ck.why ?? 'They cannot have a pass to this room.')}
+                      </span>
+                    </span>
+                  </div>
+                ))}
               {err && (
                 <p role="alert" className="text-[14px] text-short">
                   {err}
@@ -326,11 +377,9 @@ export function PassesStep() {
         title={open?.name ?? ''}
         footer={
           open && open.status !== 'revoked' && !started ? (
-            <div className="flex justify-end">
-              <Button variant="danger" onClick={() => setRevoking(open)}>
-                Cancel this pass
-              </Button>
-            </div>
+            <Button variant="danger" onClick={() => setRevoking(open)}>
+              Cancel this pass
+            </Button>
           ) : undefined
         }
       >
@@ -436,7 +485,7 @@ function InviteMany({
       title="Send several at once"
       description={`One invitee per line: a name, then a comma and an email or phone if you have one. ${places} seat${places === 1 ? '' : 's'} left.`}
       footer={
-        <Button variant="primary" block loading={busy} disabled={!rows.length} onClick={go}>
+        <Button variant="primary" loading={busy} disabled={!rows.length} onClick={go}>
           {rows.length
             ? `Send ${Math.min(rows.length, places)} pass${Math.min(rows.length, places) === 1 ? '' : 'es'}`
             : 'Send passes'}

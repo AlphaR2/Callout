@@ -1,7 +1,8 @@
 'use client';
-import { ArrowLeft } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { AppHeader } from '@/components/account/shell';
 import { Stepper, type Step } from '@/components/ui/stepper';
 import { cn } from '@/lib/cn';
 
@@ -28,52 +29,77 @@ export function contestSteps(current: ContestStep, roomId?: string, fixed = fals
   });
 }
 
+/** Where a contest page sits: under Contests (the dashboard), then the room, then the step. */
+export function ContestTrail({ items, end }: { items: Array<{ label: string; href?: string }>; end?: ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-center justify-between gap-3">
+      <nav aria-label="Where you are" className="min-w-0">
+        <ol className="flex min-w-0 items-center gap-1.5 text-[14px]">
+          {items.map((it, i) => (
+            <li key={i} className="flex min-w-0 items-center gap-1.5">
+              {i > 0 && <ChevronRight className="size-3.5 shrink-0 text-ink-500" aria-hidden />}
+              {it.href ? (
+                <Link href={it.href} className="truncate text-ink-300 hover:text-paper">
+                  {it.label}
+                </Link>
+              ) : (
+                <span className="truncate font-semibold text-paper" aria-current="page">
+                  {it.label}
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+      {end}
+    </div>
+  );
+}
+
 /**
- * The contest pages (New contest, Passes, Go live): a sticky header with the kicker, the steps and the way out (named
- * for where it goes), the page, and a sticky action bar at the foot (V7 audit A2: the primary action never falls
- * below the fold).
+ * The contest pages (New contest, the room's settings, Passes): inside the app's own header (Contests, Play,
+ * Leaderboard), with where you are (Contests › the room › the step) and the steps, the page, and a sticky action bar at
+ * the foot (V7 audit A2: the primary action never falls below the fold). The dashboard's background.
  */
 export function ContestFrame({
   kicker,
   step,
-  roomId,
+  room,
   fixed,
-  exit,
   children,
   side,
   actions,
   fill = false,
 }: {
-  kicker: ReactNode;
+  /** a line of the room's facts under where you are */
+  kicker?: ReactNode;
   step: ContestStep;
-  roomId?: string;
+  /** the room, once it exists */
+  room?: { id: string; name: string };
   /** the room's settings are fixed (a callout's or a solo session's room) */
   fixed?: boolean;
-  exit: { href: string; label: string };
   children: ReactNode;
   side?: ReactNode;
   actions?: ReactNode;
   /** one screen tall: the page never scrolls; a part that can grow (the lobby) scrolls inside itself */
   fill?: boolean;
 }) {
+  const here = step === 'passes' ? 'Passes' : room ? 'Settings' : 'New contest';
+  const trail = [
+    { label: 'Contests', href: '/home' },
+    ...(room ? [{ label: room.name, href: `/host/${room.id}` }] : []),
+    { label: here },
+  ];
   return (
-    <div className={cn('flex flex-col', fill ? 'h-dvh overflow-hidden' : 'min-h-dvh')}>
-      <header className="sticky top-0 z-[var(--ed-z-sticky)] border-b border-ink-700 bg-ink-950/90 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-6xl items-start justify-between gap-4 px-4 py-3 sm:px-6 sm:py-4">
-          <div className="flex min-w-0 flex-col gap-2.5">
-            <p className="ed-label-mono truncate text-ink-300">{kicker}</p>
-            <Stepper steps={contestSteps(step, roomId, fixed)} label="Contest steps" />
-          </div>
-          <Link
-            href={exit.href}
-            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-ink-700 px-3 text-[14px] font-semibold text-paper hover:border-ink-500"
-          >
-            <ArrowLeft className="size-4" aria-hidden />
-            <span className="hidden sm:inline">{exit.label}</span>
-            <span className="sr-only sm:hidden">{exit.label}</span>
-          </Link>
+    <div className={cn('ed-glow flex flex-col', fill ? 'h-dvh overflow-hidden' : 'min-h-dvh')}>
+      <AppHeader />
+      <div className="border-b border-ink-800">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2.5 px-4 py-3 sm:px-6 sm:py-4">
+          <ContestTrail items={trail} />
+          {kicker && <p className="ed-label-mono truncate text-ink-500">{kicker}</p>}
+          <Stepper steps={contestSteps(step, room?.id, fixed)} label="Contest steps" />
         </div>
-      </header>
+      </div>
       <main
         id="main"
         className={cn(

@@ -531,7 +531,9 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
 
     /** A pass becomes someone's: it (and its seat, once there is one) is linked to their account, so the result is kept
      *  on their profile. Once linked it stays with that account; one account holds one place in a room. */
-    async linkPerson(roomId: string, passId: string, person: string): Promise<Pass> {
+    /** A pass (and its seat) becomes this person's. `name`, when given, is what the show calls them from now on (their
+     *  @handle): the board, the broadcast and the result say who they are on EarnDuel, not what the host typed. */
+    async linkPerson(roomId: string, passId: string, person: string, name?: string): Promise<Pass> {
       const { out } = await change(roomId, (room, emit) => {
         const pass = passIn(room, passId);
         if (pass.person === person) return pass;
@@ -543,6 +545,10 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
         pass.person = person;
         const seat = pass.seat ? room.seats.find((s) => s.code === pass.seat) : undefined;
         if (seat) seat.person = person;
+        if (name) {
+          pass.name = cleanName(name, 'The name');
+          if (seat) seat.name = pass.name;
+        }
         emit('pass.kept', { pass: pass.id });
         return pass;
       });

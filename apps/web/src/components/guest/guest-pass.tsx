@@ -422,7 +422,7 @@ function Over({ v, token }: { v: InviteView; token: string }) {
         <TraderCard room={live.room} account={live.account} seat={v.pass.seat ?? null} name={v.pass.name} />
       )}
       {v.room.state === 'ended' && <KeepResult v={v} token={token} />}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         {v.room.state === 'ended' && (
           <Button asChild size="lg">
             <Link href={`/w/${v.room.id}`}>See the result</Link>

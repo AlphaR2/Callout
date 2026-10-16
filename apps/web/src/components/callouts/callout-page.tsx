@@ -3,7 +3,7 @@
 // out answers here (accept or decline); the challenger opens the console and
 // can cancel; players take their seat with their pass; once it is over the page is the result, with a rematch. Everything
 // shown, and every button, is what the server says this viewer may do (`viewer`); this page only draws it.
-import { Check, Copy, Flag, Share2, Swords, Tv } from 'lucide-react';
+import { Check, Copy, Flag, ImageDown, Share2, Swords, Tv } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DropdownMenu } from 'radix-ui';
@@ -18,7 +18,7 @@ import { TextAreaField } from '@/components/ui/field';
 import { Notice, Pill, Skeleton, type Tone } from '@/components/ui/misc';
 import { Modal } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
-import { api, data, messageOf } from '@/lib/api';
+import { API_URL, api, data, messageOf } from '@/lib/api';
 import { relative, whenText } from '@/lib/when';
 import { useAppDispatch } from '@/store';
 import { rest, useCalloutQuery } from '@/store/api';
@@ -78,6 +78,7 @@ function Callout({ c }: { c: CalloutView }) {
   const time = c.startAt ? whenText(c.startAt) : 'As soon as it is accepted';
   return (
     <>
+      <DuelPass c={c} />
       <section className="flex flex-col gap-4" aria-label="Callout">
         <div className="flex flex-wrap items-center gap-2">
           <Pill tone={st.tone} dot={c.state === 'live'}>
@@ -156,6 +157,29 @@ function Callout({ c }: { c: CalloutView }) {
   );
 }
 
+/** The duel pass: the same picture a shared link shows, drawn by the server from the callout's facts. Asked again when
+ *  the callout's state or result changes, so the page and the shared card always agree. */
+function DuelPass({ c }: { c: CalloutView }) {
+  const v = `${c.state}-${c.result?.winner ?? ''}`;
+  const head =
+    c.state === 'done' && c.result?.winner
+      ? `@${c.result.winner} won the duel`
+      : `@${c.players.find((p) => p.challenger)?.handle} called out ${c.players
+          .filter((p) => !p.challenger)
+          .map((p) => '@' + p.handle)
+          .join(', ')}`;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`${API_URL}/v1/callouts/${encodeURIComponent(c.id)}/card.png?v=${encodeURIComponent(v)}`}
+      alt={`Duel pass: ${head}`}
+      width={1200}
+      height={630}
+      className="ed-rise aspect-[1200/630] h-auto w-full rounded-xl bg-ink-900"
+    />
+  );
+}
+
 /* ---------------- what this viewer may do ---------------- */
 function useRefresh(id: string) {
   const dispatch = useAppDispatch();
@@ -201,7 +225,7 @@ function Actions({ c }: { c: CalloutView }) {
       {v.canReply && c.state === 'open' && (
         <div className="flex flex-col gap-4 rounded-card border border-ink-500 bg-ink-900 p-5">
           <p className="font-semibold">You were called out. Are you in?</p>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-row-reverse flex-wrap gap-3 self-end">
             <Button
               variant="primary"
               size="lg"
@@ -257,7 +281,7 @@ function Actions({ c }: { c: CalloutView }) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-row-reverse flex-wrap items-center gap-3">
         {v.canRematch && (
           <Button
             variant="primary"
@@ -351,10 +375,30 @@ function ShareBar({ c }: { c: CalloutView }) {
       ? `@${c.result.winner} won the duel on EarnDuel`
       : `@${chal.handle} called out ${others.join(', ')} on EarnDuel`;
   const open = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
+  /* the duel pass itself: on a phone, the share sheet with the picture attached (for apps that show no link preview);
+     elsewhere, the picture saved to this device */
+  async function shareImage() {
+    try {
+      const r = await fetch(`${API_URL}/v1/callouts/${encodeURIComponent(c.id)}/card.png`);
+      if (!r.ok) throw new Error();
+      const file = new File([await r.blob()], `earnduel-duel-${c.id}.png`, { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text: text + ' ' + link() });
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file);
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (e) {
+      if ((e as Error)?.name !== 'AbortError') toast.error('Could not share the card', 'Copy the link instead.');
+    }
+  }
   const item =
     'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[14px] outline-none data-[highlighted]:bg-ink-800';
   return (
-    <div className="flex flex-wrap items-center gap-3 border-t border-ink-800 pt-5">
+    <div className="flex flex-wrap items-center justify-end gap-3 border-t border-ink-800 pt-5">
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
           <Button variant="secondary">
@@ -363,7 +407,7 @@ function ShareBar({ c }: { c: CalloutView }) {
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content
-            align="start"
+            align="end"
             sideOffset={8}
             className="ed-fade z-[var(--ed-z-modal)] w-60 rounded-xl border border-ink-700 bg-ink-900 p-1.5 shadow-2xl"
           >
@@ -383,6 +427,9 @@ function ShareBar({ c }: { c: CalloutView }) {
                 <Copy className="size-4 text-ink-300" aria-hidden />
               )}
               {copied ? 'Copied' : 'Copy link'}
+            </DropdownMenu.Item>
+            <DropdownMenu.Item className={item} onSelect={() => void shareImage()}>
+              <ImageDown className="size-4 text-ink-300" aria-hidden /> Share the card image
             </DropdownMenu.Item>
             <DropdownMenu.Item
               className={item}

@@ -13,6 +13,7 @@ import { cn } from '@/lib/cn';
 import { toast } from '@/components/ui/toast';
 import { playSound } from '@/lib/sound';
 import { useLive } from '@/lib/live';
+import { useMarketCandlesQuery } from '@/store/api';
 import { invitePosition, showPosition } from '@/lib/show-clock';
 import type { InviteView } from '../guest-pass';
 import { LeaveButton } from '../guest-pass';
@@ -33,7 +34,8 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
   const [tab, setTab] = useState<DeskTab>('terminal');
   const [rules, setRules] = useState(false);
   const [sym, setSym] = useState<string | null>(null);
-  const [tf, setTf] = useState<TimeframeId>('5s');
+  /* 1 minute first: it has the recorded history behind it (5 s and 15 s are this session's own) */
+  const [tf, setTf] = useState<TimeframeId>('1m');
   const chartH = useChartHeight();
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -48,18 +50,44 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
   );
   const markets = Object.values(live.markets);
   const market = markets.find((m) => m.sym === sym) ?? markets[0] ?? null;
-  /* the server sends the market on screen at full speed, with its hour of candles; the others as a price */
+  /* the server sends the market on screen at full speed, with its hour of candles; the other markets' prices only while
+     the market list is open */
+  const [listOpen, setListOpen] = useState(false);
   useEffect(() => {
-    if (market?.sym) focus(market.sym);
-  }, [market?.sym, focus]);
+    if (market?.sym) focus(market.sym, listOpen);
+  }, [market?.sym, listOpen, focus]);
   const trades = useMemo(
     () => (live.account?.trades ?? []).filter((t) => t.sym === market?.sym),
     [live.account, market?.sym],
   );
-  const candles = useMemo(
+  /* the chart: this session's candles, and for 1 m and 5 m the history the server recorded before them. Until the
+     history is in, the chart shows a skeleton (it never draws the session and then jumps when the history comes). */
+  const longTf = tf === '1m' || tf === '5m';
+  const past = useMarketCandlesQuery(
+    { sym: market?.sym ?? '', tf: tf === '5m' ? '5m' : '1m' },
+    { skip: !market?.sym || !longTf },
+  );
+  const session = useMemo(
     () => foldCandles(market?.candles ?? [], TIMEFRAMES.find((t) => t.id === tf)!.ms),
     [market?.candles, tf],
   );
+  const candles = useMemo(() => {
+    if (!longTf) return session;
+    if (past.isLoading) return [];
+    /* the recorded minutes as they are; from the latest one on, the session's own bars (its first minute may have
+       started part-way, so it never replaces a whole recorded one before that) */
+    const hist = past.data ?? [];
+    const from = hist.length ? hist[hist.length - 1]!.t : -Infinity;
+    const live = session.filter((k) => k.t >= from);
+    return live.length ? [...hist.filter((k) => k.t < from), ...live] : hist;
+  }, [longTf, past.isLoading, past.data, session]);
+  /* where the chart's candles start, said over it when only this session is drawn */
+  const since =
+    !longTf || !past.data?.length
+      ? market?.candles[0]
+        ? `This session · since ${new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(market.candles[0].t)}`
+        : null
+      : null;
   /* whether this seat may trade is the server's word (its account's trading state, with the reason) */
   const trading = live.account?.trading ?? null;
   const tradingOpen = trading
@@ -139,7 +167,14 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
   const connecting = live.status === 'closed' || (live.status !== 'open' && !live.account);
   const terminal = isPaper ? (
     <div className="dk min-w-0 gap-4">
-      <MarketBar markets={markets} market={market} onPick={setSym} paper={isPaper} account={live.account} />
+      <MarketBar
+        markets={markets}
+        market={market}
+        onPick={setSym}
+        onListOpen={setListOpen}
+        paper={isPaper}
+        account={live.account}
+      />
       <ChartToolbar tf={tf} onTf={setTf} last={candles.at(-1) ?? null} />
       <div>
         <div
@@ -153,6 +188,7 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
               trades={trades}
               tf={tf}
               label={`${market.sym} price chart`}
+              note={since}
             />
           ) : (
             <Skeleton className="size-full rounded-none" />

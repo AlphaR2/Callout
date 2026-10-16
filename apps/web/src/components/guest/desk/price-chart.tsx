@@ -1,8 +1,10 @@
 'use client';
-// The price chart: 5-second candles from the live market (the same chart library as V7's terminal). Colours come from
-// the design tokens, read at runtime, since the canvas cannot read CSS variables itself.
+// The price chart: candles from the live market (the same chart library as V7's terminal). Colours come from the design
+// tokens, read at runtime, since the canvas cannot read CSS variables itself. Until the market's first candles are in,
+// a skeleton holds the place (no empty chart that jumps once they come).
 import { createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from 'lightweight-charts';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { Skeleton } from '@/components/ui/misc';
 import type { Candle, Trade } from '@earnduel/contract';
 import { chartBars } from './candles';
 import type { TimeframeId } from './market-bar';
@@ -14,11 +16,14 @@ export function PriceChart({
   trades,
   label,
   tf,
+  note,
 }: {
   candles: Candle[];
   trades: Trade[];
   label: string;
   tf: TimeframeId;
+  /** a line over the chart's corner (where its candles start) */
+  note?: string | null;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
@@ -41,9 +46,8 @@ export function PriceChart({
         timeVisible: true,
         secondsVisible: tf === '5s' || tf === '15s',
         /* zooming out stops while a candle still reads as a candle (the library's own floor is half a pixel, which
-           thinned the bars to hairlines); a longer timeframe shows more time. The view never scrolls past the first bar. */
+           thinned the bars to hairlines); a longer timeframe shows more time. The newest bar stays in view. */
         minBarSpacing: 4,
-        fixLeftEdge: true,
         rightBarStaysOnScroll: true,
       },
       crosshair: { mode: 0 },
@@ -64,22 +68,24 @@ export function PriceChart({
     };
   }, [tf]);
 
-  const framed = useRef<TimeframeId | null>(null);
+  /* framed once per timeframe, and once more when a short session becomes a long history: the newest bars at the right
+     at a readable width. A short session sits at the right with room to its left (it grows leftwards as it fills);
+     a long one cannot be scrolled past its first bar. */
+  const framed = useRef<string | null>(null);
   useEffect(() => {
     const s = series.current;
     const c = chart.current;
     if (!s || !c) return;
     const data = chartBars(candles);
     s.setData(data.map((k) => ({ ...k, time: k.time as UTCTimestamp })));
-    /* frame once per timeframe, after layout: a readable bar and the latest bars in view. Fitting the whole history
-       once, on the first few 5 s candles, left the 1 m and 5 m bars outside the visible range. */
-    if (!data.length || framed.current === tf) return;
-    framed.current = tf;
-    const spacing = data.length < 24 ? 14 : 8;
+    const long = data.length >= 90;
+    const key = `${tf}:${long ? 'long' : 'short'}`;
+    if (!data.length || framed.current === key) return;
+    framed.current = key;
     requestAnimationFrame(() => {
       const live = chart.current;
       if (!live) return;
-      live.timeScale().applyOptions({ barSpacing: spacing, rightOffset: 4 });
+      live.timeScale().applyOptions({ barSpacing: 9, rightOffset: 6, fixLeftEdge: long });
       live.timeScale().scrollToRealTime();
     });
   }, [candles, tf]);
@@ -103,10 +109,14 @@ export function PriceChart({
   return (
     <div className="relative size-full">
       <div ref={box} role="img" aria-label={label} className="h-full min-h-[260px] w-full" />
-      {!candles.length && (
-        <span className="ed-label-mono pointer-events-none absolute inset-0 grid place-items-center text-ink-500">
-          Waiting for this market’s prices…
-        </span>
+      {!candles.length ? (
+        <Skeleton className="absolute inset-0 rounded-none" />
+      ) : (
+        note && (
+          <span className="ed-label-mono pointer-events-none absolute top-2 left-3 text-[11px] text-ink-500">
+            {note}
+          </span>
+        )
       )}
     </div>
   );

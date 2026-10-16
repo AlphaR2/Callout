@@ -140,8 +140,10 @@ function Inside({
   const { localParticipant, cameraTrack } = useLocalParticipant();
   const cam = useTrackToggle({ source: Track.Source.Camera });
   const mic = useTrackToggle({ source: Track.Source.Microphone });
-  const cams = useMediaDeviceSelect({ kind: 'videoinput' });
-  const mics = useMediaDeviceSelect({ kind: 'audioinput' });
+  /* the device lists never ask the browser for the camera or mic (LiveKit's default does, to read the devices' names,
+     which put a permission prompt on screen as the desk opened): until the trader allows them, they read "Camera 1" */
+  const cams = useMediaDeviceSelect({ kind: 'videoinput', requestPermissions: false });
+  const mics = useMediaDeviceSelect({ kind: 'audioinput', requestPermissions: false });
   const setDevices = useGuest((s) => s.setDevices);
   const [devicesOpen, setDevicesOpen] = useState(false);
   const [msgOpen, setMsgOpen] = useState(false);

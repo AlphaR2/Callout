@@ -692,8 +692,11 @@
   background: var(--ed-ink-900);
   padding: 8px;
   display: grid;
+  /* the search on top, the list under it scrolling inside the box (it never spills over the chart) */
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
   gap: 6px;
-  max-height: min(420px, 55vh);
+  max-height: min(440px, 60vh);
   box-shadow: 0 12px 40px color-mix(in srgb, var(--ed-ink-950) 70%, transparent);
 }
 .dk-pick-h {
@@ -721,19 +724,22 @@
   font-size: 18px;
 }
 .dk-pick-l {
-  overflow: auto;
-  display: grid;
-  gap: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   min-height: 0;
 }
 .dk-pick-l button {
   appearance: none;
   display: grid;
-  grid-template-columns: minmax(80px, auto) 1fr auto auto;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto 64px 38px;
+  gap: 12px;
   align-items: baseline;
   text-align: left;
-  padding: 8px 10px;
+  padding: 7px 10px;
+  flex-shrink: 0;
   border-radius: 8px;
   border: 0;
   background: transparent;
@@ -748,18 +754,32 @@
   font: 600 13px var(--ed-font-mono);
 }
 .dk-pick-l span {
-  color: var(--ed-ink-300);
+  color: var(--ed-paper);
   font: 500 12px var(--ed-font-mono);
-}
-.dk-pick-l em {
-  font: 600 11px var(--ed-font-mono);
-  color: var(--ed-brand-volt);
-  font-style: normal;
+  text-align: right;
 }
 .dk-pick-l i {
-  font: 500 10px var(--ed-font-mono);
-  letter-spacing: 0.06em;
+  font: 500 11px var(--ed-font-mono);
+  font-style: normal;
+  text-align: right;
   color: var(--ed-ink-500);
+}
+.dk-pick-l i.up {
+  color: var(--ed-market-long);
+}
+.dk-pick-l i.dn {
+  color: var(--ed-market-short);
+}
+.dk-pick-l i.off {
+  color: var(--ed-event-amber);
+  letter-spacing: 0.06em;
+  font-size: 10px;
+}
+.dk-pick-l em {
+  font: 500 11px var(--ed-font-mono);
+  color: var(--ed-ink-500);
+  font-style: normal;
+  text-align: right;
 }
 .dk-tb {
   display: flex;

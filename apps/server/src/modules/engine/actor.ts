@@ -202,6 +202,8 @@ export class RoomActor {
   private lastTicker = new Map<string, { at: number; mid: number | null; status: string }>();
   /** the market each desk is watching (its `focus`); a desk that has not said watches the first market */
   private focusOf = new WeakMap<Conn, string>();
+  /** the desks whose market list is open: only they get the other markets' prices */
+  private listing = new WeakSet<Conn>();
   private urgent = new Set<string>();
   private lastAccount = new Map<string, number>();
   private lastStandings = '';
@@ -327,11 +329,25 @@ export class RoomActor {
 
   /** A trader's desk picked a market: from now on its book and candles come at full speed to this desk, starting with
    *  the market's hour of candles (sent to this desk alone, outside the replay buffer: a reconnect says it again). */
-  focus(conn: Conn, sym: string) {
+  focus(conn: Conn, sym: string, list = false) {
     if (conn.role !== 'seat' || !this.symbols.includes(sym) || !this.engine) return;
-    this.focusOf.set(conn, sym);
-    const m = this.market(sym, this.d.clock(), 720);
-    if (m) conn.send({ t: 'frame', ch: 'market', seq: this.seq, at: this.d.clock(), data: m } as ServerMessage);
+    const now = this.d.clock();
+    const frame = (m: MarketState) =>
+      conn.send({ t: 'frame', ch: 'market', seq: this.seq, at: now, data: m } as ServerMessage);
+    if (this.focusOf.get(conn) !== sym) {
+      this.focusOf.set(conn, sym);
+      const m = this.market(sym, now, 720);
+      if (m) frame(m);
+    }
+    /* the list just opened: every other market's price now, then every 2 s while it stays open */
+    if (list && !this.listing.has(conn)) {
+      this.listing.add(conn);
+      for (const s of this.symbols) {
+        if (s === sym) continue;
+        const t = this.ticker(s, now);
+        if (t) frame(t);
+      }
+    } else if (!list) this.listing.delete(conn);
   }
   private deskMarket(c: Conn): string {
     return this.focusOf.get(c) ?? this.symbols[0] ?? '';
@@ -389,7 +405,7 @@ export class RoomActor {
     if (e.aud.to === 'host' && c.role !== 'host') return;
     if (e.aud.to === 'seat' && !(c.role === 'seat' && c.seat === e.aud.seat)) return;
     if (e.aud.to === 'watching' && this.deskMarket(c) !== e.aud.sym) return;
-    if (e.aud.to === 'notWatching' && this.deskMarket(c) === e.aud.sym) return;
+    if (e.aud.to === 'notWatching' && (this.deskMarket(c) === e.aud.sym || !this.listing.has(c))) return;
     if (e.ch === 'market' && !c.keepingUp()) return;
     const viewerSide = e.ch === 'room' && c.role !== 'host';
     const frame = (data: unknown) => ({ t: 'frame', ch: e.ch, seq: e.seq, at: e.at, data }) as ServerMessage;
@@ -436,7 +452,9 @@ export class RoomActor {
     const { name: _n, maxLeverage, ...rest } = v;
     return {
       ...rest,
-      venue: 'phoenix',
+      /* where the prices come from: the feed this server runs (rehearsal prices say so in the status too) */
+      venue:
+        this.d.feed.kind === 'hyperliquid' ? 'hyperliquid' : this.d.feed.kind === 'phoenix' ? 'phoenix' : 'practice',
       maxLeverage: Number.isFinite(maxLeverage) ? maxLeverage : PAPER_HOUSE.leverage,
     };
   }
@@ -1149,12 +1167,17 @@ export class RoomActor {
     if (!this.engine) return;
     /* which markets some desk is watching, and whether any desk is not watching a given one */
     const watched = new Map<string, number>();
-    let desks = 0;
+    /* the desks with their market list open, and how many of them watch each market */
+    let listing = 0;
+    const listingWatch = new Map<string, number>();
     for (const c of this.conns)
       if (c.role === 'seat') {
-        desks++;
         const w = this.deskMarket(c);
         watched.set(w, (watched.get(w) ?? 0) + 1);
+        if (this.listing.has(c)) {
+          listing++;
+          listingWatch.set(w, (listingWatch.get(w) ?? 0) + 1);
+        }
       }
     for (const sym of this.symbols) {
       const status = this.engine.marketView(sym, now, 0)?.status ?? 'nobook';
@@ -1169,8 +1192,9 @@ export class RoomActor {
           this.push('market', m, { to: 'watching', sym });
         }
       }
-      /* the short price frame, every 2 s when the price or the state moved, to the desks not watching it */
-      if (desks - (watched.get(sym) ?? 0) <= 0) continue;
+      /* the short price frame, every 2 s when the price or the state moved, to the desks with their list open that are
+         not watching it */
+      if (listing - (listingWatch.get(sym) ?? 0) <= 0) continue;
       const t = this.lastTicker.get(sym);
       if (t && now - t.at < TICKER_MS) continue;
       const m = this.ticker(sym, now);

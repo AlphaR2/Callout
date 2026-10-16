@@ -10,13 +10,7 @@
 //
 // The table talk: the seat hears the other traders and the host (their microphones only), so the banter is live; the
 // trader opens or mutes their own mic, and may stop hearing the table.
-import {
-  LiveKitRoom,
-  RoomAudioRenderer,
-  useLocalParticipant,
-  useRoomContext,
-  useTracks,
-} from '@livekit/components-react';
+import { LiveKitRoom, RoomAudioRenderer, useRoomContext, useTracks } from '@livekit/components-react';
 import { RoomEvent, Track, type RoomOptions, VideoPresets } from 'livekit-client';
 import {
   createContext,
@@ -191,42 +185,18 @@ function TableAudio({ hear }: { hear: boolean }) {
   return hear ? <RoomAudioRenderer /> : null;
 }
 
-/** Inside the connection: turns the camera and mic on after a seat check when the browser already allows them (never
- *  asks by itself), and puts the guest's choice back after any reconnect. */
+/** Inside the connection: puts back, after a reconnect, the camera and mic the guest turned on themselves. Nothing is
+ *  turned on by itself. */
 function KeepMedia({ intent }: { intent: Intent }) {
   const room = useRoomContext();
-  const { localParticipant } = useLocalParticipant();
   const devices = useGuest((s) => s.devices);
-  const first = useRef(true);
   const devs = useRef(devices);
   useEffect(() => {
     devs.current = devices;
   }, [devices]);
 
-  useEffect(() => {
-    if (!first.current) return;
-    first.current = false;
-    const granted = async (name: 'camera' | 'microphone') => {
-      try {
-        return (await navigator.permissions.query({ name: name as PermissionName })).state === 'granted';
-      } catch {
-        return false;
-      }
-    };
-    void (async () => {
-      /* the seat check saved a device only when the guest allowed it and had one */
-      const { camera, mic } = devs.current;
-      if (camera && (await granted('camera'))) {
-        intent.set('camera', true);
-        await localParticipant.setCameraEnabled(true, { deviceId: camera }).catch(() => undefined);
-      }
-      if (mic && (await granted('microphone'))) {
-        intent.set('mic', true);
-        await localParticipant.setMicrophoneEnabled(true, { deviceId: mic }).catch(() => undefined);
-      }
-    })();
-  }, [localParticipant, intent]);
-
+  /* Nothing turns on by itself: the camera and mic start off on the desk, and only the trader's own Camera or Mic button
+     turns them on (a seat check before does not). After a reconnect, what the trader turned on comes back. */
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     /* a moment after the connection is back, so LiveKit's own "off" at connect has gone first */

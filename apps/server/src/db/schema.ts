@@ -5,6 +5,7 @@ import {
   bigint,
   boolean,
   customType,
+  doublePrecision,
   index,
   integer,
   json,
@@ -566,4 +567,21 @@ export const streakDays = pgTable(
     day: integer('day').notNull(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.day] })],
+);
+
+/** The markets' price history as this server saw it on the live book: one row a market a minute (the mid's open, high,
+ *  low and close), kept 7 days. Recorded all the time, show or no show, so a desk's chart has hours behind it (only from
+ *  the live book: rehearsal prices are never recorded). */
+export const marketCandles = pgTable(
+  'market_candles',
+  {
+    sym: text('sym').notNull(),
+    /** the minute's start, ms */
+    t: bigint('t', { mode: 'number' }).notNull(),
+    o: doublePrecision('o').notNull(),
+    h: doublePrecision('h').notNull(),
+    l: doublePrecision('l').notNull(),
+    c: doublePrecision('c').notNull(),
+  },
+  (x) => [primaryKey({ columns: [x.sym, x.t] })],
 );

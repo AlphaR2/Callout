@@ -20,4 +20,6 @@ The WebSocket gateway: checks a token, attaches a connection to its room's actor
 
 ## Notes
 
-An engine that is not running yet closes the socket with `restart`; the client reconnects on its own.
+An engine that is not running yet closes the socket with `restart`; the client reconnects on its own. Besides commands,
+`ping` and `resume`, a desk sends `focus` (the market it watches, and whether its market list is open); it is not a
+command, but it shares the commands' budget (past it, it is dropped).

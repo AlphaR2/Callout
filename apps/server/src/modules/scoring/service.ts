@@ -462,28 +462,31 @@ export function createScoringService(d: ScoringDeps) {
         const min = BOARD_MIN;
         const on = and(isNotNull(profiles.handle), sql`${ratings.rated} >= ${min}`);
         const eff = effScore();
-        const page = await db
-          .select({
-            userId: profiles.userId,
-            handle: profiles.handle,
-            displayName: profiles.displayName,
-            privacy: profiles.privacy,
-            eff,
-            rated: ratings.rated,
-            contests: ratings.contests,
-            wins: ratings.wins,
-          })
-          .from(ratings)
-          .innerJoin(profiles, eq(profiles.userId, ratings.userId))
-          .where(on)
-          .orderBy(desc(eff), asc(ratings.userId))
-          .limit(o.limit)
-          .offset(o.offset);
-        const [total] = await db
-          .select({ n: sql<number>`count(*)::int` })
-          .from(ratings)
-          .innerJoin(profiles, eq(profiles.userId, ratings.userId))
-          .where(on);
+        /* the page and the count do not depend on each other: asked together */
+        const [page, [total]] = await Promise.all([
+          db
+            .select({
+              userId: profiles.userId,
+              handle: profiles.handle,
+              displayName: profiles.displayName,
+              privacy: profiles.privacy,
+              eff,
+              rated: ratings.rated,
+              contests: ratings.contests,
+              wins: ratings.wins,
+            })
+            .from(ratings)
+            .innerJoin(profiles, eq(profiles.userId, ratings.userId))
+            .where(on)
+            .orderBy(desc(eff), asc(ratings.userId))
+            .limit(o.limit)
+            .offset(o.offset),
+          db
+            .select({ n: sql<number>`count(*)::int` })
+            .from(ratings)
+            .innerJoin(profiles, eq(profiles.userId, ratings.userId))
+            .where(on),
+        ]);
         const rowOf = (
           rank: number,
           p: Parameters<typeof row>[1],
@@ -496,10 +499,13 @@ export function createScoringService(d: ScoringDeps) {
         const rows = page.map((p, i) => rowOf(o.offset + i + 1, p, scoreFrom(p.eff), p.rated, p.contests, p.wins));
         let you = rows.find((r) => r.you) ?? null;
         if (!you && o.viewer) {
-          const rank = await globalRank(db, o.viewer);
+          /* the viewer's place, profile and rating together (one wait, not three) */
+          const [rank, [p], [rt]] = await Promise.all([
+            globalRank(db, o.viewer),
+            db.select().from(profiles).where(eq(profiles.userId, o.viewer)),
+            db.select().from(ratings).where(eq(ratings.userId, o.viewer)),
+          ]);
           if (rank) {
-            const [p] = await db.select().from(profiles).where(eq(profiles.userId, o.viewer));
-            const [rt] = await db.select().from(ratings).where(eq(ratings.userId, o.viewer));
             if (p && rt) {
               const score = scoreOf(
                 rt.mu,
@@ -523,32 +529,35 @@ export function createScoringService(d: ScoringDeps) {
         isNotNull(profiles.handle),
         sql`${seasonPoints.points} > 0`,
       );
-      const page = await db
-        .select({
-          userId: profiles.userId,
-          handle: profiles.handle,
-          displayName: profiles.displayName,
-          privacy: profiles.privacy,
-          points: seasonPoints.points,
-          mu: ratings.mu,
-          sigma: ratings.sigma,
-          rated: ratings.rated,
-          lastAt: ratings.lastAt,
-          contests: ratings.contests,
-          wins: ratings.wins,
-        })
-        .from(seasonPoints)
-        .innerJoin(profiles, eq(profiles.userId, seasonPoints.userId))
-        .leftJoin(ratings, eq(ratings.userId, seasonPoints.userId))
-        .where(where)
-        .orderBy(desc(seasonPoints.points), asc(seasonPoints.userId))
-        .limit(o.limit)
-        .offset(o.offset);
-      const [total] = await db
-        .select({ n: sql<number>`count(*)::int` })
-        .from(seasonPoints)
-        .innerJoin(profiles, eq(profiles.userId, seasonPoints.userId))
-        .where(where);
+      /* the page and the count together */
+      const [page, [total]] = await Promise.all([
+        db
+          .select({
+            userId: profiles.userId,
+            handle: profiles.handle,
+            displayName: profiles.displayName,
+            privacy: profiles.privacy,
+            points: seasonPoints.points,
+            mu: ratings.mu,
+            sigma: ratings.sigma,
+            rated: ratings.rated,
+            lastAt: ratings.lastAt,
+            contests: ratings.contests,
+            wins: ratings.wins,
+          })
+          .from(seasonPoints)
+          .innerJoin(profiles, eq(profiles.userId, seasonPoints.userId))
+          .leftJoin(ratings, eq(ratings.userId, seasonPoints.userId))
+          .where(where)
+          .orderBy(desc(seasonPoints.points), asc(seasonPoints.userId))
+          .limit(o.limit)
+          .offset(o.offset),
+        db
+          .select({ n: sql<number>`count(*)::int` })
+          .from(seasonPoints)
+          .innerJoin(profiles, eq(profiles.userId, seasonPoints.userId))
+          .where(where),
+      ]);
       const toRow = (rank: number, p: (typeof page)[number]) => {
         const rated = (p.rated ?? 0) >= BOARD_MIN && p.mu != null && p.sigma != null;
         const score = rated

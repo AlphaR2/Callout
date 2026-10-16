@@ -31,9 +31,7 @@ export function RulesSheet({
       description={facts.room.name}
       footer={
         <Dialog.Close asChild>
-          <Button variant="primary" block>
-            Got it
-          </Button>
+          <Button variant="primary">Got it</Button>
         </Dialog.Close>
       }
     >

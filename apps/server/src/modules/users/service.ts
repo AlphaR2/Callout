@@ -168,8 +168,10 @@ export function createUsersService(d: UsersDeps) {
           handle: profiles.handle,
           displayName: profiles.displayName,
           privacy: profiles.privacy,
+          image: users.image,
         })
         .from(profiles)
+        .innerJoin(users, eq(users.id, profiles.userId))
         .where(eq(profiles.handle, h));
       return r?.handle ? { ...r, handle: r.handle } : null;
     },

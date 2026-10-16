@@ -6,7 +6,7 @@ import rateLimit from '@fastify/rate-limit';
 import { initServer } from '@ts-rest/fastify';
 import { sql } from 'drizzle-orm';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
-import { contract, type Pass, type Room } from '@earnduel/contract';
+import { contract, type InviteCheck, type Pass, type Room } from '@earnduel/contract';
 import type { Database } from './db/client';
 import { createStore } from './db/store';
 import type { Env } from './core/env';
@@ -26,6 +26,8 @@ import { createRoomService } from './modules/rooms/service';
 import type { HostActions } from './modules/engine/actor';
 import { createHub, type Hub } from './modules/engine/hub';
 import { hyperliquidFeed } from './modules/feeds/hyperliquid';
+import { DEFAULT_SYMBOLS } from '@earnduel/paper';
+import { createHistory } from './modules/feeds/history';
 import { type MarketFeed, phoenixFeed, rehearsalOnlyFeed } from './modules/feeds/phoenix';
 import { registerLive } from './modules/realtime/gateway';
 import { cloudflareStream } from './modules/video/cloudflare-stream';
@@ -74,6 +76,8 @@ export interface AppOptions {
   feed?: MarketFeed;
   /** run the engine's heartbeat on a timer (default: on, except in tests, which tick it themselves) */
   liveTimers?: boolean;
+  /** record the markets' price history from the live book (default: on with a live feed, off in tests) */
+  history?: boolean;
   egress?: EgressService;
   storage?: StorageService;
   /** Build the app with its room engine held back: it answers requests and refuses sockets ("starting") until
@@ -266,7 +270,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     const p = await signedIn.current(req);
     if (p) {
       if (!users.ready(p.profile)) fail(403, 'finish_profile', 'choose your handle first, then you can host');
-      return { edId: p.user.id, name: p.profile.displayName, person: p };
+      /* on the show a signed-in host is their @handle (users.ready means they have one) */
+      return { edId: p.user.id, name: '@' + p.profile.handle, person: p };
     }
     if (!env.ED_ANON_HOSTS) fail(401, 'sign_in', 'sign in to host a room');
     const raw = String(req.headers['x-ed-host'] ?? 'anon');
@@ -381,16 +386,44 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   /** A pass for someone on EarnDuel, by their @handle: it is theirs from the start (linked to their account, their
    *  result kept), and it reaches them under their bell, and by email when they take email about their rooms. Their
    *  email address is never put on the pass: the host does not learn it. */
+  /** Whether this room can send a pass to an @handle, by the rules sending one follows (the Passes form asks as the host
+   *  types). Who they are is shown as their profile shows them: a private profile is its handle and picture only. */
+  async function inviteCheck(roomId: string, raw: string): Promise<InviteCheck & { id: string | null }> {
+    const [room, who] = await Promise.all([rooms.get(roomId), users.byHandle(raw)]);
+    const no = (code: string, why: string, person: InviteCheck['person'] = null, id: string | null = null) => ({
+      ok: false,
+      code,
+      why,
+      person,
+      id,
+    });
+    if (!who) return no('no_profile', `no one has the handle @${raw.replace(/^@/, '').toLowerCase()}`);
+    const person = {
+      handle: who.handle,
+      displayName: who.privacy === 'public' ? who.displayName : null,
+      image: who.image ?? null,
+    };
+    if (who.id === room.host) return no('self_invite', 'you host this room', person);
+    if (await users.blocked(room.host, who.id)) return no('not_allowed', `you cannot invite @${who.handle}`, person);
+    if (room.passes.some((p) => p.person === who.id && p.status !== 'revoked'))
+      return no('already_invited', `@${who.handle} already has a pass to this room`, person);
+    return { ok: true, code: null, why: null, person, id: who.id };
+  }
+
+  /** A pass for someone on EarnDuel, by their @handle: it is theirs from the start (linked to their account, their
+   *  result kept), and it reaches them under their bell, and by email when they take email about their rooms. Their
+   *  email address is never put on the pass: the host does not learn it. */
   async function inviteByHandle(roomId: string, raw: string) {
+    const ck = await inviteCheck(roomId, raw);
+    if (!ck.ok)
+      fail(
+        ck.code === 'no_profile' ? 404 : ck.code === 'not_allowed' ? 403 : ck.code === 'self_invite' ? 400 : 409,
+        ck.code!,
+        ck.why!,
+      );
     const room = await rooms.get(roomId);
-    const who = await users.byHandle(raw);
-    if (!who) fail(404, 'no_profile', `no one has the handle @${raw.replace(/^@/, '').toLowerCase()}`);
-    const w = who!;
-    if (w.id === room.host) fail(400, 'self_invite', 'you host this room');
-    if (await users.blocked(room.host, w.id)) fail(403, 'not_allowed', `you cannot invite @${w.handle}`);
-    if (room.passes.some((p) => p.person === w.id && p.status !== 'revoked'))
-      fail(409, 'already_invited', `@${w.handle} already has a pass to this room`);
-    const created = await rooms.invite(roomId, { name: w.privacy === 'public' ? w.displayName : '@' + w.handle });
+    const w = { id: ck.id!, handle: ck.person!.handle };
+    const created = await rooms.invite(roomId, { name: '@' + w.handle });
     const pass = await rooms.linkPerson(roomId, created.id, w.id);
     await users.linkRoom(roomId, w.id, 'seat', pass.seat ?? null);
     const host = room.host ? await users.person(room.host) : null;
@@ -413,6 +446,16 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
 
   const s = initServer();
   const router = s.router(contract, {
+    marketCandles: async ({ params, query, reply }) => {
+      if (!DEFAULT_SYMBOLS.includes(params.sym))
+        return { status: 404, body: { error: { code: 'no_market', message: 'no such market: ' + params.sym } } };
+      /* the minute in progress moves: a short public cache */
+      void reply.header('cache-control', 'public, max-age=15');
+      return {
+        status: 200,
+        body: { sym: params.sym, tf: query.tf, candles: await history.candles(params.sym, query.tf) },
+      };
+    },
     health: async () => ({
       status: 200,
       body: {
@@ -550,6 +593,12 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         status: 200,
         body: { events: isHost ? events : events.map((e) => (e.type === 'venue.fill' ? { ...e, data: {} } : e)) },
       };
+    },
+    checkInvite: async ({ params, query, request, reply }) => {
+      await host(request, params.id);
+      void reply.header('cache-control', 'private, no-store');
+      const { id: _id, ...ck } = await inviteCheck(params.id, query.handle);
+      return { status: 200, body: ck };
     },
     invite: {
       hooks: { preHandler: limit(env.ED_PASSES_PER_HOUR) },
@@ -829,7 +878,9 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
          place in this room: then the seat is taken without linking) */
       const p = await signedIn.current(request);
       if (p && !pass.person) {
-        const linked = await rooms.linkPerson(room.id, pass.id, p.user.id).catch(() => null);
+        const linked = await rooms
+          .linkPerson(room.id, pass.id, p.user.id, p.profile.handle ? '@' + p.profile.handle : undefined)
+          .catch(() => null);
         if (linked) {
           await users.linkRoom(room.id, p.user.id, 'seat', linked.seat ?? null);
           ({ room, pass } = await rooms.byToken(params.token));
@@ -979,6 +1030,12 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         ...(env.JUPITER_API_KEY ? { jupiterKey: env.JUPITER_API_KEY } : {}),
       });
     })();
+  /* the markets' price history, recorded from the live book all the time (a desk's chart opens with hours behind it) */
+  const history = createHistory({ db: o.database.db, feed, clock, symbols: DEFAULT_SYMBOLS, log: app.log });
+  if (o.history ?? (env.NODE_ENV !== 'test' && (feed.kind === 'phoenix' || feed.kind === 'hyperliquid'))) {
+    history.start();
+    app.addHook('onClose', async () => history.stop());
+  }
   const hub = createHub({
     rooms,
     store,

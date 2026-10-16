@@ -113,7 +113,7 @@ function Form() {
       </div>
 
       {error && <Notice tone="error">{error}</Notice>}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-row-reverse flex-wrap items-center gap-3">
         <Button variant="primary" size="lg" loading={busy} disabled={!ready} onClick={() => void send()}>
           Send the callout
         </Button>

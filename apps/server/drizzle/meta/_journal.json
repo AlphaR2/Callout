@@ -64,6 +64,13 @@
       "when": 1792130081075,
       "tag": "0008_one_email_one_handle",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792157105041,
+      "tag": "0009_market_candles",
+      "breakpoints": true
     }
   ]
 }

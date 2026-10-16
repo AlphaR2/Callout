@@ -101,7 +101,7 @@ export function createPlayService(d: PlayDeps) {
           `you have played your ${s.cap} solo session${s.cap === 1 ? '' : 's'} today: call someone out, or come back tomorrow`,
         );
       const room = await d.rooms.create(
-        { edId: me.id, name: me.displayName },
+        { edId: me.id, name: '@' + me.handle },
         {
           name: clip(`@${me.handle} · solo`, 48),
           play: 'paper',

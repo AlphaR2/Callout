@@ -31,17 +31,23 @@ export function MarketBar({
   markets,
   market,
   onPick,
+  onListOpen,
   paper,
   account,
 }: {
   markets: MarketState[];
   market: MarketState | null;
   onPick(sym: string): void;
+  /** the list opened or closed (the desk asks for the other markets' prices only while it is open) */
+  onListOpen?(open: boolean): void;
   paper: boolean;
   /** the seat's own account: its In trades and Available figures sit at the end of the bar */
   account?: AccountState | null;
 }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    onListOpen?.(open);
+  }, [open, onListOpen]);
   const [q, setQ] = useState('');
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -121,8 +127,15 @@ export function MarketBar({
               >
                 <b>{m.sym}-PERP</b>
                 <span>{price(m.mid)}</span>
-                <em>max {m.maxLeverage}×</em>
-                <i>{STATUS[m.status].text}</i>
+                {/* the session's change; a market that is paused says so instead */}
+                {m.status === 'live' || m.status === 'rehearsal' ? (
+                  <i className={m.sessionChangePct == null ? '' : m.sessionChangePct >= 0 ? 'up' : 'dn'}>
+                    {m.sessionChangePct == null ? '—' : pct(m.sessionChangePct)}
+                  </i>
+                ) : (
+                  <i className="off">PAUSED</i>
+                )}
+                <em title="The most leverage this market allows">{m.maxLeverage}×</em>
               </button>
             ))}
           </div>

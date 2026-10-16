@@ -103,8 +103,8 @@ export const marketState = z.object({
     .object({ bids: z.array(z.tuple([z.number(), z.number()])), asks: z.array(z.tuple([z.number(), z.number()])) })
     .nullable(),
   /** the newest 5 s candles, merged by `t`. The market a trader is watching (`focus`) comes with its hour (720) when they
-   *  pick it, then the last two in each frame. Every other market comes as a short price frame every couple of seconds:
-   *  no candles and no book, so the picker and the positions keep a current price without the whole stream. */
+   *  pick it, then the last two in each frame. The other markets come only while the desk's market list is open, as a
+   *  short price frame (no candles, no book) every couple of seconds. */
   candles: z.array(candle),
   sessionChangePct: z.number().nullable(),
 });
@@ -815,8 +815,9 @@ export const clientMessage = z.union([
   /** after a reconnect: send every frame after this seq (or a fresh hello if too old) */
   z.object({ t: z.literal('resume'), after: z.number().int() }),
   z.object({ t: z.literal('ping') }),
-  /** a trader's desk says which market it is watching: that market's book and candles come at full speed */
-  z.object({ t: z.literal('focus'), sym: z.string().min(1).max(20) }),
+  /** a trader's desk says which market it is watching (its book and candles come at full speed) and whether its market
+   *  list is open (the other markets' prices come only then) */
+  z.object({ t: z.literal('focus'), sym: z.string().min(1).max(20), list: z.boolean().optional() }),
 ]);
 export type ClientMessage = z.infer<typeof clientMessage>;
 

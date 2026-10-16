@@ -560,7 +560,7 @@ describe('a pass by @handle', () => {
     a.mail.outbox.length = 0;
     const sent = await a.call('POST', `/v1/rooms/${r.id}/invites`, { handle: '@Bola' }, r.token);
     expect(sent.status, JSON.stringify(sent.body)).toBe(201);
-    expect(sent.body.pass).toMatchObject({ person: bola.id, name: 'Bola Ade' });
+    expect(sent.body.pass).toMatchObject({ person: bola.id, name: '@bola' });
     expect(sent.body.pass.contact).toBeUndefined();
     const token = sent.body.link.split('/pass/')[1];
 
@@ -592,6 +592,31 @@ describe('a pass by @handle', () => {
     expect((await send({ handle: 'cleo' })).body.error.code).toBe('not_allowed');
     expect((await send({})).body.error.code).toBe('bad_name');
     void bola;
+  });
+
+  test('the form asks first: who the handle is, and whether the pass can go, by the same rules; nothing is written', async () => {
+    const { a, ada, bola, cleo } = await world();
+    await a.call('PATCH', '/v1/me/profile', { displayName: 'Bola Ade' }, null, bola.h);
+    const r = await hosted(a, ada);
+    const ask = (handle: string, token = r.token) =>
+      a.call('GET', `/v1/rooms/${r.id}/invites/check?handle=${encodeURIComponent(handle)}`, undefined, token);
+    expect((await ask('bola', 'nope')).status).toBe(403);
+    expect((await ask('@Bola')).body).toMatchObject({
+      ok: true,
+      code: null,
+      person: { handle: 'bola', displayName: 'Bola Ade' },
+    });
+    expect((await ask('nobody')).body).toMatchObject({ ok: false, code: 'no_profile', person: null });
+    expect((await ask('ada')).body).toMatchObject({ ok: false, code: 'self_invite' });
+    await a.call('POST', '/v1/users/ada/block', {}, null, cleo.h);
+    expect((await ask('cleo')).body).toMatchObject({ ok: false, code: 'not_allowed', person: { handle: 'cleo' } });
+    /* nothing was written: the room has no passes yet */
+    expect((await a.call('GET', `/v1/rooms/${r.id}`, undefined, r.token)).body.room.passes).toEqual([]);
+    expect((await a.call('POST', `/v1/rooms/${r.id}/invites`, { handle: 'bola' }, r.token)).status).toBe(201);
+    expect((await ask('bola')).body).toMatchObject({ ok: false, code: 'already_invited' });
+    /* a private profile is its handle and picture only */
+    await a.call('PATCH', '/v1/me/profile', { privacy: 'private' }, null, bola.h);
+    expect((await ask('bola')).body.person).toMatchObject({ handle: 'bola', displayName: null });
   });
 
   test('email only for people who want it; the bell always', async () => {

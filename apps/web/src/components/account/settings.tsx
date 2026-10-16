@@ -209,7 +209,7 @@ function ProfileSection({ me }: { me: Me }) {
   );
 }
 
-/** the picture: upload one (shrunk here, checked and shrunk again by the server), or go back to initials */
+/** the picture: upload one (shrunk here, checked and shrunk again by the server), or remove it (initials show instead) */
 function PictureEditor({ me, name }: { me: Me; name: string }) {
   const dispatch = useAppDispatch();
   const input = useRef<HTMLInputElement>(null);
@@ -258,7 +258,7 @@ function PictureEditor({ me, name }: { me: Me; name: string }) {
           </Button>
           {me.user.image && (
             <Button size="sm" variant="ghost" disabled={busy} onClick={() => void remove()}>
-              Use my initials
+              Remove picture
             </Button>
           )}
         </div>
@@ -408,7 +408,7 @@ function SignInSection({ me }: { me: Me }) {
             />
           )}
           {problem && <Notice tone="error">{problem}</Notice>}
-          <div className="flex gap-2">
+          <div className="flex flex-row-reverse gap-2 self-end">
             <Button type="submit" variant="primary" loading={busy}>
               {step === 'email' ? 'Send a code' : 'Change email'}
             </Button>
@@ -535,7 +535,7 @@ function DataSection({ me }: { me: Me }) {
 
   return (
     <Section title="Your data" label="Your data">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button onClick={() => void download()} loading={busy === 'export'}>
           <Download className="size-4" aria-hidden /> Download my data
         </Button>
