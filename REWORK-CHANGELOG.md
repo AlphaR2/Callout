@@ -21,6 +21,11 @@ screen).
 
 ---
 
+## 16 Oct 2026 · Room list pages four at a time
+
+Your rooms on this device stay in this browser, not the database (the newest 30). The start screen shows four of them at
+a time. Previous and Next appear when there are more.
+
 ## 15 Oct 2026 · The host result drops the extra winner line
 
 The result page said who finished first and then the card said they won. The sentence is gone. New contest and Start

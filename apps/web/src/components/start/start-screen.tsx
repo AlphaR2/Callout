@@ -1,7 +1,7 @@
 'use client';
 // The host's landing (V7 audit A6): no console chrome until a room exists. Start a contest, continue the one in
 // progress, reopen a recent room, or open a pass or watch link someone sent.
-import { ArrowRight, Plus } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -14,6 +14,9 @@ import { fieldText, formatName, greeting, shortWhen } from '@/lib/format';
 import { useHost, type HostRoom } from '@/lib/host';
 import { useHydrated } from '@/lib/hydrated';
 import { useHostRooms } from '@/store/hooks';
+
+/** How many remembered rooms the start screen shows at once. The rest sit on later pages. */
+const PAGE_SIZE = 4;
 
 const STATE: Record<Room['state'], { label: string; tone: Tone; open: boolean }> = {
   draft: { label: 'Setting up', tone: 'signal', open: true },
@@ -46,10 +49,15 @@ export function routeForLink(input: string): string | null {
 export function StartScreen() {
   const hydrated = useHydrated();
   const rooms = useHost((s) => s.rooms);
-  const recent = hydrated ? rooms.slice(0, 8) : [];
-  const states = useHostRooms(recent.map((r) => ({ id: r.id, token: r.token })));
-  const withState = recent.map((r, i) => ({ r, room: states[i]?.room, loading: !!states[i]?.loading }));
+  // This browser's rooms (localStorage, newest first, at most 30). Not a database list.
+  const remembered = hydrated ? rooms : [];
+  const [pageIndex, setPageIndex] = useState(0);
+  const pageCount = Math.max(1, Math.ceil(remembered.length / PAGE_SIZE));
+  const page = Math.min(pageIndex, pageCount - 1);
+  const states = useHostRooms(remembered.map((r) => ({ id: r.id, token: r.token })));
+  const withState = remembered.map((r, i) => ({ r, room: states[i]?.room, loading: !!states[i]?.loading }));
   const current = withState.find((x) => x.room && STATE[x.room.state].open);
+  const visible = withState.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
 
   return (
     <div className="ed-glow flex min-h-dvh flex-col">
@@ -90,16 +98,41 @@ export function StartScreen() {
             <Continue r={current.r} room={current.room!} />
           ) : null}
 
-          {recent.length > 0 && (
+          {remembered.length > 0 && (
             <section aria-labelledby="recent-title" className="flex w-full flex-col gap-3">
               <h2 id="recent-title" className="ed-label-mono text-ink-300">
                 Your rooms on this device
               </h2>
               <ul className="divide-y divide-ink-700 rounded-card border border-ink-700 bg-ink-900/80">
-                {withState.map(({ r, room, loading }) => (
+                {visible.map(({ r, room, loading }) => (
                   <RecentRow key={r.id} r={r} room={room} loading={loading} />
                 ))}
               </ul>
+              {pageCount > 1 && (
+                <nav aria-label="Room pages" className="flex items-center justify-between gap-3">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="min-h-10 focus-visible:ring-2 focus-visible:ring-signal focus-visible:outline-none"
+                    disabled={page === 0}
+                    onClick={() => setPageIndex(page - 1)}
+                  >
+                    <ChevronLeft className="size-4" aria-hidden /> Previous
+                  </Button>
+                  <p className="ed-label-mono text-ink-300">
+                    {page + 1} of {pageCount}
+                  </p>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="min-h-10 focus-visible:ring-2 focus-visible:ring-signal focus-visible:outline-none"
+                    disabled={page >= pageCount - 1}
+                    onClick={() => setPageIndex(page + 1)}
+                  >
+                    Next <ChevronRight className="size-4" aria-hidden />
+                  </Button>
+                </nav>
+              )}
             </section>
           )}
 
