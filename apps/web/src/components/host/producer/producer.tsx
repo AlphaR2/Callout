@@ -325,6 +325,7 @@ function Console({ onFinished }: { onFinished(): void }) {
           : null}
         <Dock
           roomId={room.id}
+          fixed={!!room.origin}
           phase={m.phase}
           take={take}
           record={() => (take.recording ? take.stop() : take.start(canvas.current))}
@@ -388,9 +389,7 @@ function Console({ onFinished }: { onFinished(): void }) {
         <section className="pd-card">
           <header>
             <b>Watch link</b>
-            <span className="pd-k" style={{ color: 'var(--ed-brand-signal)' }}>
-              Instant · starts at your bell
-            </span>
+            <span className="pd-k">Instant · starts at your bell</span>
           </header>
           {watch ? (
             <>

@@ -13,7 +13,7 @@ export function LiveShows() {
   if (!shows.length) return null;
   return (
     <section aria-labelledby="live-title" className="mx-auto w-full max-w-6xl px-5 py-12 sm:px-8">
-      <h2 id="live-title" className="ed-label-mono mb-4 text-signal">
+      <h2 id="live-title" className="ed-label-mono mb-4 text-ink-300">
         Live and upcoming
       </h2>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -30,7 +30,7 @@ export function LiveShows() {
                 <span className="ed-label-mono text-ink-500">{s.roundMin} min · Paper money</span>
               </span>
               <span className="flex items-center gap-2 font-semibold">
-                <Radio className="size-4 text-signal" aria-hidden />
+                <Radio className="size-4 text-ink-300" aria-hidden />
                 {s.players.map((p) => '@' + p.handle).join(' vs ')}
               </span>
               {s.startAt && (

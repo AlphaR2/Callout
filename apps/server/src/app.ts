@@ -38,6 +38,7 @@ import { egressService, type EgressService } from './modules/video/egress';
 import { storageService, type StorageService } from './modules/storage/r2';
 import { broadcastService } from './modules/video/broadcast';
 import { recapOf } from './modules/rooms/recap';
+import { createLogoService } from './modules/rooms/logos';
 import { createAuth } from './modules/users/auth';
 import { createUsersService } from './modules/users/service';
 import { mountAuth, sessions } from './modules/users/routes';
@@ -48,18 +49,9 @@ import { createScoringService, type ScoringService } from './modules/scoring/ser
 import { createNotifier } from './modules/social/notify';
 import { createCalloutService, type CalloutService } from './modules/social/callouts';
 import { createSafetyService } from './modules/social/safety';
-import { blockedWords } from './modules/social/moderation';
 import { socialRoutes } from './modules/social/routes';
 import { createPlayService, type PlayService } from './modules/play/service';
 import { playRoutes } from './modules/play/routes';
-import { createLadderService, type LadderService } from './modules/play/ladder';
-import { createLearnService } from './modules/learn/service';
-import { learnRoutes } from './modules/learn/routes';
-import { createFeedService } from './modules/social/feed';
-import { createClubService } from './modules/social/clubs';
-import { createSeriesService } from './modules/social/series';
-import { createReferralService } from './modules/social/referrals';
-import { communityRoutes } from './modules/social/community-routes';
 import { scoringRoutes } from './modules/scoring/routes';
 
 declare module 'fastify' {
@@ -112,6 +104,11 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   });
 
   app.addHook('onSend', async (req, reply) => void reply.header('x-request-id', req.id));
+  /* a picture upload (a profile picture, a sponsor logo) is bigger than any other request: only those two routes take up
+     to 3 MB; every other route keeps the 64 KB limit */
+  app.addHook('onRoute', (r) => {
+    if (r.url === '/v1/me/avatar' || r.url === '/v1/logos') r.bodyLimit = 3 * 1024 * 1024;
+  });
   const store = createStore(o.database.db);
   const rooms = createRoomService(store, clock);
   const caps = capabilities(env.ROOM_SIGNING_SECRET);
@@ -149,50 +146,48 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     authUrl: env.ED_AUTH_URL,
     appHost: new URL(env.APP_ORIGIN).host,
     noLimits: env.ED_NO_LIMITS,
+    onFollow: (follower, followee) => followed(follower, followee),
   });
 
   /* callouts and notifications (modules/social): a person calls others out; accepting makes the room */
   const notify = createNotifier({ db: o.database.db, clock, mail: mailer, appOrigin: env.APP_ORIGIN, log: app.log });
+  /* a new follower is told to the person followed, under the bell (never by email), once a day per pair: following and
+     unfollowing again and again does not fill someone's notifications */
+  const toldFollow = new Map<string, number>();
+  async function followed(follower: string, followee: string) {
+    const key = follower + '>' + followee;
+    const now = clock();
+    if ((toldFollow.get(key) ?? 0) > now - 86_400_000) return;
+    toldFollow.set(key, now);
+    if (toldFollow.size > 50_000) toldFollow.delete(toldFollow.keys().next().value!);
+    const who = await users.person(follower);
+    const handle = who?.profile.handle;
+    if (!handle) return;
+    await notify.tell([followee], {
+      kind: 'follow',
+      title: `@${handle} started following you`,
+      href: `/u/${handle}`,
+    });
+  }
   const callouts = createCalloutService({
     db: o.database.db,
     clock,
     rooms,
     linkRoom: (roomId, userId, role, seat) => users.linkRoom(roomId, userId, role, seat),
     notify,
-    blocked: blockedWords(env.ED_BLOCKED_WORDS),
     appOrigin: env.APP_ORIGIN,
     log: app.log,
   });
   const safety = createSafetyService({ db: o.database.db, clock, callouts });
-  /* community: the feed and kudos, clubs, series, referrals (modules/social) */
-  const activity = createFeedService({ db: o.database.db, clock, notify });
-  const clubs = createClubService({ db: o.database.db, clock });
-  const seriesSvc = createSeriesService({ db: o.database.db, clock, notify });
-  const referrals = createReferralService({ db: o.database.db, clock, notify });
-  /* playing every day (modules/play): solo sessions, find a match, the streak */
+  /* playing every day (modules/play): solo sessions and the streak */
   const play = createPlayService({
     db: o.database.db,
     clock,
     rooms,
     linkRoom: (roomId, userId, role, seat) => users.linkRoom(roomId, userId, role, seat),
-    notify,
     hostToken: (room, userId) => caps.sign({ r: room.id, role: 'host', sub: userId }, hostTtl(room)),
     soloPerDay: env.ED_SOLO_PER_DAY,
-    bellMs: env.ED_BELL_COUNTDOWN_SEC * 1000,
-    log: app.log,
   });
-  const ladder = createLadderService({
-    db: o.database.db,
-    clock,
-    notify,
-    perWeek: env.ED_LADDER_PER_WEEK,
-    play: {
-      startSession: (me, mode) => play.startSession(me, mode),
-      activeSession: (u, m) => play.activeSession(u, m) as never,
-      sessionsSince: (u, m, s) => play.sessionsSince(u, m, s),
-    },
-  });
-  const learn = createLearnService({ db: o.database.db, clock, notify });
 
   /* ---------------- plumbing ---------------- */
   // The raw body is kept: a venue's signature is over the exact bytes it sent.
@@ -377,6 +372,45 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   });
 
   /* ---------------- routes ---------------- */
+  const peopleProfiles = profileRoutes({ users, profiles, signedIn });
+  /* sponsor logos (modules/rooms/logos.ts); a room's logo is only ever one this server keeps */
+  const logoStore = createLogoService({ db: o.database.db, clock, base: env.ED_AUTH_URL });
+  const ourLogo = (logo: string | null | undefined) => {
+    if (logo && !logoStore.isOurLogo(logo)) fail(400, 'bad_logo', 'upload the sponsor’s logo here first');
+  };
+  /** A pass for someone on EarnDuel, by their @handle: it is theirs from the start (linked to their account, their
+   *  result kept), and it reaches them under their bell, and by email when they take email about their rooms. Their
+   *  email address is never put on the pass: the host does not learn it. */
+  async function inviteByHandle(roomId: string, raw: string) {
+    const room = await rooms.get(roomId);
+    const who = await users.byHandle(raw);
+    if (!who) fail(404, 'no_profile', `no one has the handle @${raw.replace(/^@/, '').toLowerCase()}`);
+    const w = who!;
+    if (w.id === room.host) fail(400, 'self_invite', 'you host this room');
+    if (await users.blocked(room.host, w.id)) fail(403, 'not_allowed', `you cannot invite @${w.handle}`);
+    if (room.passes.some((p) => p.person === w.id && p.status !== 'revoked'))
+      fail(409, 'already_invited', `@${w.handle} already has a pass to this room`);
+    const created = await rooms.invite(roomId, { name: w.privacy === 'public' ? w.displayName : '@' + w.handle });
+    const pass = await rooms.linkPerson(roomId, created.id, w.id);
+    await users.linkRoom(roomId, w.id, 'seat', pass.seat ?? null);
+    const host = room.host ? await users.person(room.host) : null;
+    const from = host?.profile.handle ? '@' + host.profile.handle : 'A host';
+    const at = room.timing.mode === 'at' && room.timing.at ? room.timing.at : null;
+    await notify.tell(
+      [w.id],
+      {
+        kind: 'pass',
+        title: `${from} invited you to ${room.name}`,
+        body: at
+          ? `Starts ${new Date(at).toUTCString().replace(/:\d\d GMT$/, ' UTC')}. Your pass is your seat.`
+          : 'Your pass is your seat: open it to take your place.',
+        href: `/pass/${pass.token}`,
+      },
+      { email: true },
+    );
+    return { pass, link: passLink(pass.token!) };
+  }
+
   const s = initServer();
   const router = s.router(contract, {
     health: async () => ({
@@ -435,26 +469,16 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     /* ---- scoring: boards and a person's standing (modules/scoring/routes.ts) ---- */
     ...scoringRoutes({ scoring, signedIn }),
     /* ---- profiles: public pages, follows, pictures and share cards (modules/users/profile-routes.ts) ---- */
-    ...profileRoutes({ users, profiles, signedIn }),
+    ...peopleProfiles,
+    /* a search box asks as people type: generous, but limited per address like the other open routes */
+    searchPeople: { hooks: { preHandler: limit(env.ED_WATCH_PER_HOUR) }, handler: peopleProfiles.searchPeople },
     /* ---- callouts, notifications, blocks and reports (modules/social/routes.ts) ---- */
-    /* ---- playing every day: solo, find a match, the streak (modules/play/routes.ts) ---- */
+    /* ---- playing every day: solo and the streak (modules/play/routes.ts) ---- */
     ...playRoutes({
       play,
-      ladder,
       signedIn,
       ready: (p) => users.ready((p as { profile: Parameters<typeof users.ready>[0] }).profile),
     }),
-    /* ---- community: feed, kudos, clubs, series, referrals (modules/social/community-routes.ts) ---- */
-    ...communityRoutes({
-      feed: activity,
-      clubs,
-      series: seriesSvc,
-      referrals,
-      signedIn,
-      ready: (p) => users.ready((p as { profile: Parameters<typeof users.ready>[0] }).profile),
-    }),
-    /* ---- lessons (modules/learn/routes.ts) ---- */
-    ...learnRoutes({ learn, signedIn }),
     ...socialRoutes({
       callouts,
       notify,
@@ -499,6 +523,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
           if (v!.status !== 'ready')
             fail(409, 'venue_not_ready', v!.name + ' is not ready yet: ' + (v!.note ?? 'waiting for the partner'));
         }
+        ourLogo(body.sponsor?.logo);
         const room = await rooms.create(who, body);
         if (who.person) await users.linkRoom(room.id, who.edId, 'host', room.hostPlays ? 'C-01' : null);
         return {
@@ -530,6 +555,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       hooks: { preHandler: limit(env.ED_PASSES_PER_HOUR) },
       handler: async ({ params, body, request }) => {
         await host(request, params.id);
+        if (body.handle) return { status: 201, body: await inviteByHandle(params.id, body.handle) };
+        if (!body.name?.trim()) fail(400, 'bad_name', 'the pass needs a name, or an @handle');
         let pass = await rooms.invite(params.id, body);
         if (pass.contact && EMAIL_RE.test(pass.contact)) {
           pass = await rooms.setPassMail(params.id, pass.id, { status: 'queued' });
@@ -750,6 +777,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
             doorsAt: room.doorsAt ?? null,
             bellAt: room.bellAt ?? null,
             endedAt: room.endedAt ?? null,
+            sponsor: room.sponsor ? { name: room.sponsor.name, url: room.sponsor.url ?? null } : null,
           },
         },
       };
@@ -849,7 +877,23 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     /* ---- routes the screens need ---- */
     updateRoom: async ({ params, body, request }) => {
       await host(request, params.id);
+      ourLogo(body.sponsor?.logo);
       return { status: 200, body: { room: await rooms.edit(params.id, body) } };
+    },
+
+    /* ---- a sponsor's logo: uploaded by a signed-in host, kept here, shown on air ---- */
+    uploadLogo: async ({ body, request }) => {
+      const p = await signedIn.required(request);
+      return { status: 200, body: { logo: await logoStore.upload(p.user.id, body.image) } };
+    },
+    logo: async ({ params, reply }) => {
+      const l = await logoStore.get(params.id);
+      if (!l) fail(404, 'no_logo', 'no such logo');
+      /* a logo never changes under its address */
+      void reply.header('cache-control', 'public, max-age=31536000, immutable');
+      void reply.header('cross-origin-resource-policy', 'cross-origin');
+      void reply.header('content-type', l!.type);
+      return { status: 200, body: l!.data };
     },
   });
 
@@ -1163,9 +1207,6 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
           .seatOut(room, d.seat, 'left')
           .catch((e) => app.log.warn({ err: String(e), room: room.id }, 'seat out'));
     /* a callout's room going on air, or ending, moves the callout */
-    /* a match room whose people are all ready starts by itself */
-    if (events.some(([t]) => t === 'pass.ready'))
-      void play.autoStart(room.id).catch((e) => app.log.error({ err: e, room: room.id }, 'match auto-start'));
     void callouts.onRoom(room, events).catch((e) => app.log.error({ err: e, room: room.id }, 'callout room event'));
     /* a show that ended is scored: each real person's finish, then their rating and points */
     if (events.some(([t]) => t === 'room.ended'))
@@ -1180,7 +1221,6 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   if (o.liveTimers ?? env.NODE_ENV !== 'test') {
     const tick = setInterval(() => {
       void callouts.sweep().catch((e) => app.log.error({ err: e }, 'callout sweep'));
-      void play.sweep().catch((e) => app.log.error({ err: e }, 'play sweep'));
     }, 60_000);
     tick.unref();
     app.addHook('onClose', async () => clearInterval(tick));
@@ -1194,7 +1234,6 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   app.decorate('scoring', scoring);
   app.decorate('callouts', callouts);
   app.decorate('play', play);
-  app.decorate('ladder', ladder);
   return app;
 }
 
@@ -1205,7 +1244,6 @@ declare module 'fastify' {
     scoring: ScoringService;
     callouts: CalloutService;
     play: PlayService;
-    ladder: LadderService;
     hub: Hub;
     /** start the room engine (only needed when the app was built with deferEngine) */
     startEngine(): Promise<void>;

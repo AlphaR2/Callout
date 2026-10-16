@@ -1,6 +1,7 @@
 // People: signing in with an emailed code (and Google's door), the session cookie, profiles and handles, hosting as a
 // signed-in person, keeping a result, claiming a browser's rooms, export and delete. The whole app on PGlite.
 import { describe, expect, test } from 'vitest';
+import { profiles, users } from '../src/db/schema';
 import { mailService } from '../src/modules/mail/resend';
 import { APP, makeApp, type Res } from './helpers';
 
@@ -23,7 +24,8 @@ const cookieOf = (r: Res) =>
 
 const ORIGIN = { origin: APP };
 const codeIn = (mail: ReturnType<typeof mailService>, to: string) => {
-  const m = mail.outbox.find((x) => x.to === to);
+  /* the newest email to that address (the server sends to it lower-case) */
+  const m = mail.outbox.find((x) => x.to === to.toLowerCase());
   return /\b(\d{6})\b/.exec(m?.subject ?? '')?.[1] ?? null;
 };
 
@@ -403,6 +405,31 @@ describe('claiming the rooms a browser made before signing in', () => {
     const theirs = await a.call('GET', '/v1/me/rooms', undefined, null, h);
     expect(theirs.body.rooms.map((x: { id: string }) => x.id)).toEqual([one.body.room.id]);
   });
+
+  test('a room an account hosts never moves to another account, even with its host token (one browser, two people)', async () => {
+    const a = await withMail({ ED_ANON_HOSTS: '0' });
+    const first = await signIn(a, 'alphar@example.com');
+    const firstMe = await onboard(a, first.h, 'alphar');
+    const made = await a.call('POST', '/v1/rooms', { name: 'Alphar solo', size: 2 }, null, first.h);
+    expect(made.status).toBe(201);
+
+    /* someone else signs in on the same browser, which still holds the first person's host token */
+    const second = await signIn(a, 'benson@example.com');
+    await onboard(a, second.h, 'benson');
+    const r = await a.call(
+      'POST',
+      '/v1/me/rooms/claim',
+      { rooms: [{ id: made.body.room.id, token: made.body.hostToken }] },
+      null,
+      second.h,
+    );
+    expect(r.status).toBe(200);
+    expect(r.body.rooms).toEqual([]);
+    expect((await a.call('GET', '/v1/me/rooms', undefined, null, second.h)).body.rooms).toEqual([]);
+    const room = (await a.call('GET', `/v1/rooms/${made.body.room.id}`, undefined, made.body.hostToken)).body.room;
+    expect(room.host).toBe(firstMe.user.id);
+    expect((await a.call('GET', '/v1/me/rooms', undefined, null, first.h)).body.rooms).toHaveLength(1);
+  });
 });
 
 describe('export and delete', () => {
@@ -430,5 +457,41 @@ describe('export and delete', () => {
     /* the room stays, under an id that leads nowhere now */
     expect((await a.call('GET', `/v1/rooms/${made.body.room.id}`)).status).toBe(200);
     expect((await a.call('GET', '/v1/handles/leaving')).body.free).toBe(true);
+  });
+});
+
+describe('one email, one account; one handle, one profile', () => {
+  test('an address in any case signs in to the same account, stored lower-case', async () => {
+    const a = await withMail();
+    const first = await signIn(a, 'Ada.Lovelace@Example.COM');
+    const second = await signIn(a, 'ada.lovelace@example.com');
+    const one = (await a.call('GET', '/v1/me', undefined, null, first.h)).body;
+    const two = (await a.call('GET', '/v1/me', undefined, null, second.h)).body;
+    expect(one.user.id).toBe(two.user.id);
+    expect(one.user.email).toBe('ada.lovelace@example.com');
+  });
+
+  test('the database refuses a second account for the same address, or a second profile for a handle, in any case', async () => {
+    const a = await withMail();
+    const { h } = await signIn(a, 'bola@example.com');
+    await onboard(a, h, 'bola');
+    const db = a.database.db;
+    await expect(
+      db.insert(users).values({ id: 'ed_dupe00000001', name: 'Copy', email: 'BOLA@example.com', emailVerified: true }),
+    ).rejects.toThrow();
+    await db
+      .insert(users)
+      .values({ id: 'ed_other0000001', name: 'Other', email: 'other@example.com', emailVerified: true });
+    await expect(
+      db
+        .insert(profiles)
+        .values({ userId: 'ed_other0000001', handle: 'BOLA', displayName: 'Other', createdAt: 1, updatedAt: 1 }),
+    ).rejects.toThrow();
+    /* and through the app: a handle is the same handle in any case */
+    const other = await signIn(a, 'cara@example.com');
+    const taken = await a.call('PATCH', '/v1/me/profile', { handle: 'Bola' }, null, other.h);
+    expect(taken.status).toBe(400); // handles are lower-case letters, digits and _
+    const same = await a.call('PATCH', '/v1/me/profile', { handle: 'bola' }, null, other.h);
+    expect([same.status, same.body.error.code]).toEqual([409, 'handle_taken']);
   });
 });

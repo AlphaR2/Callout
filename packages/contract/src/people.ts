@@ -68,8 +68,6 @@ export const me = z.object({
     notify,
     /** who may call this person out */
     callouts: calloutsSetting,
-    /** interests shown on the profile (ids from `TAGS` in profiles.ts) */
-    tags: z.array(z.string()),
     adult: z.boolean(),
     terms: z.boolean(),
     /** onboarding is done (a handle, 18+ and the terms): the person may host and keep results */
@@ -94,8 +92,6 @@ export const profileEdit = z
     privacy,
     notify,
     callouts: calloutsSetting,
-    /** up to five interests (ids from `TAGS` in profiles.ts) */
-    tags: z.array(z.string().max(24)).max(5),
     /** said once, at onboarding */
     adult: z.literal(true),
     terms: z.literal(true),

@@ -1,8 +1,10 @@
 'use client';
 // Step 1 · The room: New contest, and the same form to edit it before the bell (V7 audit A1, A2).
-// Where it trades comes first; then the show on the drum (venue, field and times; the user's call: the drum stays); who the host is in it;
-// when; the sponsor. The run of show and the on-air title follow every change.
-import { Lock } from 'lucide-react';
+// The name; then the show on the drum (the format first, then the venue for a venue contest, the field and the times; the
+// owner's call: the drum stays and carries the format); whether the host takes a seat (a switch); when; the sponsor (no or
+// yes, then its name, logo and website). Beside it, the opening title as it goes on air and the run of show, following
+// every change.
+import { ImagePlus, Lock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DRUM_VALUES, showPlan, type Room } from '@earnduel/contract';
@@ -12,16 +14,17 @@ import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { FieldShell, TextField, inputClass } from '@/components/ui/field';
 import { Notice, Skeleton } from '@/components/ui/misc';
-import { OptionCards } from '@/components/ui/option-cards';
 import { Drum } from '@/components/ui/drum';
 import { Segmented } from '@/components/ui/segmented';
+import { SwitchRow } from '@/components/ui/switch';
 import { Modal } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { ApiFailure, api, bearer, data, messageOf } from '@/lib/api';
 import { useVenuesQuery } from '@/store/api';
-import { formatName, fieldText, localTz, timeIn, until } from '@/lib/format';
+import { fieldText, localTz, timeIn, until } from '@/lib/format';
 import { hostHeaders, useHost } from '@/lib/host';
 import { useHydrated } from '@/lib/hydrated';
+import { prepareLogo } from '@/lib/logo';
 import { ContestFrame, Section } from './contest-frame';
 
 type Play = 'paper' | 'floor' | 'canvas';
@@ -36,7 +39,11 @@ interface Draft {
   hostPlays: boolean;
   when: 'now' | 'at';
   at: string; // datetime-local, in this browser's zone
+  /** the sponsor: none, or a name with an optional logo (uploaded, its address) and website */
+  sponsorOn: boolean;
   sponsor: string;
+  sponsorLogo: string | null;
+  sponsorUrl: string;
 }
 
 const DRAFT_KEY = 'earnduel.newContest';
@@ -62,7 +69,10 @@ const blank = (): Draft => ({
   hostPlays: false,
   when: 'now',
   at: soon(),
+  sponsorOn: false,
   sponsor: '',
+  sponsorLogo: null,
+  sponsorUrl: '',
 });
 const fromRoom = (r: Room): Draft => ({
   name: r.name,
@@ -75,7 +85,10 @@ const fromRoom = (r: Room): Draft => ({
   hostPlays: !!r.hostPlays,
   when: r.timing.mode,
   at: r.timing.mode === 'at' && r.timing.at ? toLocalInput(r.timing.at) : soon(),
+  sponsorOn: !!r.sponsor,
   sponsor: r.sponsor?.name ?? '',
+  sponsorLogo: r.sponsor?.logo ?? null,
+  sponsorUrl: r.sponsor?.url ?? '',
 });
 
 const savedDraft = (): Draft => {
@@ -89,19 +102,23 @@ const savedDraft = (): Draft => {
 /** a start time more than a minute ago */
 const hasPassed = (ms: number) => ms < Date.now() - 60_000;
 
+/** the formats, as the drum's first column shows them (short) and the line under the drum explains them */
 const PLAY_OPTIONS = [
   {
     value: 'paper' as const,
+    short: 'Paper',
     title: 'Paper',
     body: 'Everyone trades paper money on EarnDuel’s Paper terminal, from their own device. Nothing to link, nothing at stake.',
   },
   {
     value: 'floor' as const,
+    short: 'Floor',
     title: 'Open Floor',
     body: 'Players trade on their own exchange accounts. Only verified fills count.',
   },
   {
     value: 'canvas' as const,
+    short: 'Venue',
     title: 'A venue',
     body: 'A partner’s trading app inside the show. The venue holds the account and the funds.',
   },
@@ -197,7 +214,15 @@ function RoomFormBody({ room }: { room?: Room }) {
       setError('Pick a time that has not passed, or choose Now.');
       return;
     }
+    if (d.sponsorOn && !d.sponsor.trim()) {
+      setError('Name the sponsor, or choose No.');
+      return;
+    }
     const timing = d.when === 'at' && atMs ? { mode: 'at' as const, at: atMs } : { mode: 'now' as const };
+    const sponsor =
+      d.sponsorOn && d.sponsor.trim()
+        ? { name: d.sponsor.trim(), logo: d.sponsorLogo, url: d.sponsorUrl.trim() || null }
+        : null;
     setBusy(true);
     try {
       if (editing && room) {
@@ -209,7 +234,7 @@ function RoomFormBody({ room }: { room?: Room }) {
               ...(room.play !== 'canvas' && d.play !== 'canvas' ? { play: d.play } : {}),
               drum: { roundMin: d.roundMin, breakMin: d.breakMin, preshowMin: d.preshowMin },
               timing,
-              sponsor: d.sponsor.trim() || null,
+              sponsor,
             },
             extraHeaders: bearer(token),
           }),
@@ -235,7 +260,7 @@ function RoomFormBody({ room }: { room?: Room }) {
               },
               timing,
               ...(localTz() ? { tz: localTz()! } : {}),
-              ...(d.sponsor.trim() ? { sponsor: d.sponsor.trim() } : {}),
+              ...(sponsor ? { sponsor } : {}),
             },
           }),
           201,
@@ -260,6 +285,8 @@ function RoomFormBody({ room }: { room?: Room }) {
       } else if (e instanceof ApiFailure && e.code === 'finish_profile') {
         router.push('/welcome?next=/new');
         return;
+      } else if (e instanceof ApiFailure && e.code === 'bad_sponsor_url') {
+        setError('The sponsor’s website is an https address, e.g. https://example.com.');
       } else if (e instanceof ApiFailure && e.code === 'bad_name') {
         setNameError(e.message);
       } else setError(messageOf(e));
@@ -295,9 +322,11 @@ function RoomFormBody({ room }: { room?: Room }) {
             room={d.name.trim() || 'Your contest'}
             round={first.name}
             meta={`Round 1 of ${first.of} · ${first.seats} → ${first.keep} · ${d.roundMin} min · ${marketLine}`}
-            sponsor={d.sponsor.trim() || null}
+            sponsor={d.sponsorOn ? d.sponsor.trim() || null : null}
+            logo={d.sponsorOn ? d.sponsorLogo : null}
           />
           <p className="ed-label-mono text-ink-300">{timingLine}</p>
+          <RunOfShow plan={plan} className="mt-3" />
         </>
       }
       actions={
@@ -356,34 +385,6 @@ function RoomFormBody({ room }: { room?: Room }) {
           }}
         />
 
-        <Section title="Where it trades" hint="the first choice: it decides what players set up" id="where-it-trades">
-          {editing ? (
-            <LockedLine
-              value={room!.play === 'canvas' ? (venue?.name ?? 'A venue') : formatName(d.play)}
-              why={
-                room!.play === 'canvas'
-                  ? 'fixed once the room exists: players’ accounts are made there'
-                  : 'Paper or Open Floor can change until the bell'
-              }
-            />
-          ) : null}
-          {(!editing || room!.play !== 'canvas') && (
-            <OptionCards
-              label="Where it trades"
-              value={d.play}
-              onChange={(v) => set('play', v)}
-              options={PLAY_OPTIONS.filter((o) => !editing || o.value !== 'canvas')}
-              columns={editing ? 2 : 3}
-            />
-          )}
-          {venueRoom && !editing && (
-            <p className="text-[14px] text-ink-300">
-              Choose the venue on the drum below (a partner that is not ready yet is greyed). You host a venue contest
-              and do not trade: each player makes their venue account in their own setup.
-            </p>
-          )}
-        </Section>
-
         <Section
           title="The show"
           hint={
@@ -397,6 +398,24 @@ function RoomFormBody({ room }: { room?: Room }) {
           <Drum
             onRefuse={(why) => toast.info(why)}
             columns={[
+              {
+                key: 'play',
+                label: 'Format',
+                value: d.play,
+                onChange: (v: string) => set('play', v as Play),
+                ...(editing && room!.play === 'canvas'
+                  ? { locked: 'A venue contest stays one once the room exists: players’ accounts are made there' }
+                  : {}),
+                values: PLAY_OPTIONS.map((o) => ({
+                  value: o.value,
+                  label: o.short,
+                  ...(o.value === 'canvas' && editing && room!.play !== 'canvas'
+                    ? { off: 'A Paper or Open Floor room cannot become a venue contest: start a new contest' }
+                    : o.value === 'canvas' && !venueList.some((v) => v.status === 'ready')
+                      ? { off: 'No partner venue is ready yet', tag: 'Soon' }
+                      : {}),
+                })),
+              },
               ...(venueRoom
                 ? [
                     {
@@ -456,11 +475,17 @@ function RoomFormBody({ room }: { room?: Room }) {
               },
             ]}
           />
-          <p className="text-[13px] text-ink-500">
-            Spin a drum, tap a value or use the arrow keys · {fieldText(d.size)} · {rounds} round
+          <p className="text-[14px] text-ink-300">
+            <b className="font-semibold text-paper">{PLAY_OPTIONS.find((o) => o.value === d.play)!.title}.</b>{' '}
+            {PLAY_OPTIONS.find((o) => o.value === d.play)!.body}
+            {venueRoom &&
+              !editing &&
+              ' You host and do not trade: each player makes their venue account in their own setup.'}
+          </p>
+          <p className="text-[12px] text-ink-500">
+            Spin a column, tap a value or use the arrow keys · {fieldText(d.size)} · {rounds} round
             {rounds === 1 ? '' : 's'}
           </p>
-          <RunOfShow plan={plan} />
         </Section>
 
         <Section title="You in this contest" id="you">
@@ -474,22 +499,16 @@ function RoomFormBody({ room }: { room?: Room }) {
               }
             />
           ) : (
-            <>
-              <Segmented
-                label="You in this contest"
-                value={d.hostPlays ? 'play' : 'host'}
-                onChange={(v) => set('hostPlays', v === 'play')}
-                options={[
-                  { value: 'host', label: 'Host only · I run the show' },
-                  { value: 'play', label: 'Play · I take a seat' },
-                ]}
-              />
-              <p className="text-[14px] text-ink-300">
-                {d.hostPlays
+            <SwitchRow
+              checked={d.hostPlays}
+              onChange={(v) => set('hostPlays', v)}
+              label="I take a seat"
+              hint={
+                d.hostPlays
                   ? 'You are seat C-01 and count as one of the field; the others are invitees.'
-                  : 'You have no seat and do not trade: every seat in the field is an invitee.'}
-              </p>
-            </>
+                  : 'Off: you run the show and do not trade. Every seat in the field is an invitee.'
+              }
+            />
           )}
         </Section>
 
@@ -528,21 +547,46 @@ function RoomFormBody({ room }: { room?: Room }) {
           </Section>
         </div>
 
-        <TextField
-          label="Sponsorship"
-          aside="optional"
-          maxLength={40}
-          placeholder="Presented by …"
-          value={d.sponsor}
-          onChange={(e) => set('sponsor', e.target.value)}
-        />
+        <Section title="Sponsor" id="sponsor">
+          <Segmented
+            label="A sponsor"
+            value={d.sponsorOn ? 'yes' : 'no'}
+            onChange={(v) => set('sponsorOn', v === 'yes')}
+            options={[
+              { value: 'no', label: 'No sponsor' },
+              { value: 'yes', label: 'Yes' },
+            ]}
+          />
+          {d.sponsorOn && (
+            <div className="flex flex-col gap-4 rounded-xl border border-ink-700 bg-ink-900/60 p-4">
+              <TextField
+                label="Name"
+                maxLength={40}
+                placeholder="Shown as “Presented by …”"
+                value={d.sponsor}
+                onChange={(e) => set('sponsor', e.target.value)}
+              />
+              <LogoPicker logo={d.sponsorLogo} onChange={(v) => set('sponsorLogo', v)} />
+              <TextField
+                label="Website"
+                aside="optional"
+                type="url"
+                inputMode="url"
+                maxLength={200}
+                placeholder="https://"
+                hint="Linked on the watch page."
+                value={d.sponsorUrl}
+                onChange={(e) => set('sponsorUrl', e.target.value)}
+              />
+            </div>
+          )}
+        </Section>
 
         {error && (
           <Notice tone="error" title="The room was not saved">
             {error}
           </Notice>
         )}
-        <p className="text-[14px] text-ink-500">Invite-only. Markets and house rules use the house defaults.</p>
         <button type="submit" hidden aria-hidden tabIndex={-1} />
       </form>
 
@@ -574,5 +618,57 @@ function LockedLine({ value, why }: { value: string; why: string }) {
       <b className="font-semibold text-paper">{value}</b>
       <span className="text-ink-300">· {why}</span>
     </p>
+  );
+}
+
+/** the sponsor's logo: upload one (fitted and kept by the server), see it, or remove it */
+function LogoPicker({ logo, onChange }: { logo: string | null; onChange: (v: string | null) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const out = await data(api.uploadLogo({ body: await prepareLogo(file) }), 200);
+      onChange(out.logo);
+    } catch (e) {
+      toast.error('Logo not saved', messageOf(e));
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = '';
+    }
+  }
+  return (
+    <FieldShell
+      id="sponsor-logo"
+      label="Logo"
+      aside="optional"
+      hint="PNG with a clear background looks best. Shown on the opening title."
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        {logo && (
+          <span className="grid h-14 w-32 place-items-center rounded-lg border border-ink-700 bg-ink-950 p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={logo} alt="The sponsor’s logo" className="max-h-full max-w-full object-contain" />
+          </span>
+        )}
+        <input
+          ref={input}
+          id="sponsor-logo"
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="sr-only"
+          onChange={(e) => void pick(e.target.files?.[0])}
+        />
+        <Button size="sm" loading={busy} onClick={() => input.current?.click()}>
+          <ImagePlus className="size-4" aria-hidden /> {logo ? 'Change logo' : 'Upload a logo'}
+        </Button>
+        {logo && (
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => onChange(null)}>
+            Remove
+          </Button>
+        )}
+      </div>
+    </FieldShell>
   );
 }

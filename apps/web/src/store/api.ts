@@ -19,17 +19,6 @@ import type {
   AdminResultRow,
   Badge,
   CalloutView,
-  ClubRow,
-  ClubView,
-  CupRow,
-  FeedItem,
-  LadderState,
-  Lesson,
-  LessonSummary,
-  ReferralInfo,
-  RosterRow,
-  SeriesRow,
-  SeriesView,
   LeaderboardPage,
   Me,
   MyCallouts,
@@ -109,10 +98,6 @@ export const rest = createApi({
     'Callouts',
     'Notifications',
     'Play',
-    'Clubs',
-    'Series',
-    'Ladder',
-    'Learn',
   ],
   /* a tab brought to the front or a network that came back asks again (setupListeners, store/index.ts) */
   refetchOnFocus: true,
@@ -150,91 +135,16 @@ export const rest = createApi({
       providesTags: ['Me'],
     }),
     /** the boards: public, a page at a time (the signed-in person's own row comes with it) */
-    leaderboard: b.query<
-      LeaderboardPage,
-      {
-        scope: 'global' | 'season' | 'following' | 'tag' | 'club';
-        offset: number;
-        tag?: string;
-        club?: string;
-        by?: 'skill' | 'season';
-        season?: number;
-      }
-    >({
-      queryFn: ({ scope, offset, season, tag, club, by }) =>
+    leaderboard: b.query<LeaderboardPage, { scope: 'global' | 'season'; offset: number; season?: number }>({
+      queryFn: ({ scope, offset, season }) =>
         run(
           () =>
-            data(
-              api.leaderboard({
-                query: {
-                  scope,
-                  offset,
-                  limit: 25,
-                  ...(season != null ? { season } : {}),
-                  ...(tag ? { tag } : {}),
-                  ...(club ? { club } : {}),
-                  ...(by ? { by } : {}),
-                },
-              }),
-              200,
-            ),
+            data(api.leaderboard({ query: { scope, offset, limit: 25, ...(season != null ? { season } : {}) } }), 200),
           1,
         ),
-      /* who follows whom changes the "following" board */
-      providesTags: (_r, _e, a) => (a.scope === 'following' ? ['Profile'] : []),
       keepUnusedDataFor: 30,
     }),
-    /** the feed, a page at a time: `before` is the oldest time of the page before */
-    feed: b.query<{ items: FeedItem[]; next: number | null }, number | undefined>({
-      queryFn: (before) => run(() => data(api.feed({ query: before != null ? { before } : {} }), 200), 1),
-      providesTags: ['Profile'],
-      keepUnusedDataFor: 30,
-    }),
-    ladderState: b.query<LadderState, void>({
-      queryFn: () => run(() => data(api.ladderState(), 200), 1),
-      providesTags: ['Ladder', 'Play'],
-    }),
-    lessons: b.query<{ lessons: LessonSummary[]; done: number; total: number; graduate: boolean }, void>({
-      queryFn: () => run(() => data(api.lessons(), 200), 1),
-      providesTags: ['Learn', 'Me'],
-    }),
-    lesson: b.query<Lesson, string>({
-      queryFn: (id) => run(() => data(api.lesson({ params: { id } }), 200), 1),
-      providesTags: (_r, _e, id) => [{ type: 'Learn', id }, 'Me'],
-    }),
-    clubs: b.query<ClubRow[], string>({
-      queryFn: (q) => run(async () => (await data(api.clubs({ query: q ? { q } : {} }), 200)).clubs, 1),
-      providesTags: ['Clubs'],
-    }),
-    myClubs: b.query<ClubRow[], void>({
-      queryFn: () => run(async () => (await data(api.myClubs(), 200)).clubs, 1),
-      providesTags: ['Clubs', 'Me'],
-    }),
-    club: b.query<ClubView, string>({
-      queryFn: (slug) => run(() => data(api.club({ params: { slug } }), 200), 1),
-      providesTags: (_r, _e, slug) => [{ type: 'Clubs', id: slug }, 'Me'],
-    }),
-    clubRoster: b.query<RosterRow[], string>({
-      queryFn: (slug) => run(async () => (await data(api.clubRoster({ params: { slug } }), 200)).members, 0),
-      providesTags: (_r, _e, slug) => [{ type: 'Clubs', id: slug }],
-    }),
-    cup: b.query<{ season: string; clubs: CupRow[] }, void>({
-      queryFn: () => run(() => data(api.cup(), 200), 1),
-      providesTags: ['Clubs', 'Me'],
-    }),
-    series: b.query<SeriesView, string>({
-      queryFn: (slug) => run(() => data(api.series({ params: { slug } }), 200), 1),
-      providesTags: (_r, _e, slug) => [{ type: 'Series', id: slug }, 'Me'],
-    }),
-    mySeries: b.query<{ owned: SeriesRow[]; following: SeriesRow[] }, void>({
-      queryFn: () => run(() => data(api.mySeries(), 200), 1),
-      providesTags: ['Series', 'Me'],
-    }),
-    referrals: b.query<ReferralInfo, void>({
-      queryFn: () => run(() => data(api.referrals(), 200), 1),
-      providesTags: ['Me'],
-    }),
-    /** solo sessions left today, the match this person is in, their streak */
+    /** solo sessions left today, and the streak */
     playState: b.query<PlayState, void>({
       queryFn: () => run(() => data(api.playState(), 200), 1),
       providesTags: ['Play'],
@@ -261,6 +171,16 @@ export const rest = createApi({
     profile: b.query<PublicProfile, string>({
       queryFn: (handle) => run(() => data(api.profile({ params: { handle } }), 200), 1),
       providesTags: (_r, _e, h) => [{ type: 'Profile', id: h }, 'Me'],
+    }),
+    /* can I call this handle out? (the form asks when a person is picked; asked again after a follow) */
+    checkCallout: b.query<Ok<typeof api.checkCallout>, string>({
+      queryFn: (to) => run(() => data(api.checkCallout({ query: { to } }), 200), 0),
+      keepUnusedDataFor: 0,
+    }),
+    /* people by handle or name, as someone types (no retries: the next keystroke asks again) */
+    searchPeople: b.query<Ok<typeof api.searchPeople>['people'], string>({
+      queryFn: (q) => run(async () => (await data(api.searchPeople({ query: { q } }), 200)).people, 0),
+      keepUnusedDataFor: 30,
     }),
     handleFree: b.query<Ok<typeof api.handleFree>, string>({
       queryFn: (handle) => run(() => data(api.handleFree({ params: { handle } }), 200), 0),
@@ -384,11 +304,10 @@ export const rest = createApi({
       },
       providesTags: ['AdminAudit'],
     }),
-    adminResults: b.query<AdminResultRow[], { room?: string; flagged?: boolean }>({
-      queryFn: async ({ room, flagged }) => {
+    adminResults: b.query<AdminResultRow[], { room?: string }>({
+      queryFn: async ({ room }) => {
         const q = new URLSearchParams();
         if (room) q.set('room', room);
-        if (flagged) q.set('flagged', 'true');
         const r = await admin<{ results: AdminResultRow[] }>('results' + (q.size ? '?' + q : ''));
         return 'data' in r ? { data: r.data.results } : r;
       },
@@ -444,19 +363,6 @@ export const {
   useProfileQuery,
   useCalloutQuery,
   usePlayStateQuery,
-  useLazyFeedQuery,
-  useFeedQuery,
-  useLadderStateQuery,
-  useLessonsQuery,
-  useLessonQuery,
-  useClubsQuery,
-  useMyClubsQuery,
-  useClubQuery,
-  useClubRosterQuery,
-  useCupQuery,
-  useSeriesQuery,
-  useMySeriesQuery,
-  useReferralsQuery,
   useMyCalloutsQuery,
   useShowsQuery,
   useNotificationsQuery,
@@ -466,6 +372,8 @@ export const {
   useAdminResultVoidMutation,
   useAdminBadgeMutation,
   useHandleFreeQuery,
+  useSearchPeopleQuery,
+  useCheckCalloutQuery,
   useHealthQuery,
   useVenuesQuery,
   useInviteCardQuery,

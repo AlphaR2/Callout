@@ -36,6 +36,11 @@ export function useHostRoom() {
 /** The console opens only for the signed-in person who hosts the room. Their account says which rooms are theirs (and
  *  gives the host token on a device that has none); a room this browser made before signing in is claimed first. */
 export function HostAccess({ roomId, children }: { roomId: string; children: ReactNode }) {
+  /* asked at once, not one after another: the account (SignedIn), the account's rooms (who owns this one) and, when this
+     browser already holds the room's token, the room itself. The pages below read the same cache entries */
+  useMyRoomsQuery();
+  const held = useHost((s) => s.tokenOf(roomId));
+  useHostRoomQuery({ roomId, token: held }, { skip: !held });
   return (
     <SignedIn next={`/host/${roomId}`} ready>
       {() => <Owner roomId={roomId}>{children}</Owner>}

@@ -18,7 +18,7 @@ export function Stepper({ steps, label = 'Steps' }: { steps: Step[]; label?: str
             <span
               className={cn(
                 'inline-flex h-9 items-center gap-2 rounded-pill border pr-3.5 pl-1.5 text-[14px] font-semibold whitespace-nowrap transition-colors',
-                s.state === 'current' && 'border-signal text-paper',
+                s.state === 'current' && 'border-ink-500 bg-ink-900 text-paper',
                 s.state === 'done' && 'border-ink-700 text-ink-300 hover:border-ink-500 hover:text-paper',
                 s.state === 'todo' && 'border-transparent text-ink-500',
               )}
@@ -26,7 +26,7 @@ export function Stepper({ steps, label = 'Steps' }: { steps: Step[]; label?: str
               <span
                 className={cn(
                   'grid size-6 place-items-center rounded-full font-mono text-[12px]',
-                  s.state === 'current' && 'bg-signal text-ink-950',
+                  s.state === 'current' && 'bg-paper text-ink-950',
                   s.state === 'done' && 'bg-ink-700 text-paper',
                   s.state === 'todo' && 'bg-ink-800 text-ink-500',
                 )}

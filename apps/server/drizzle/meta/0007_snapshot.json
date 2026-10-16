@@ -1,6 +1,6 @@
 {
-  "id": "50a601a7-04e4-4e2f-9a67-9a4760e4a044",
-  "prevId": "330f2677-de31-4fe8-924d-85b1c146b3dd",
+  "id": "a7e27415-64f9-4cd3-bf35-d89fdc60833b",
+  "prevId": "c3663a15-b269-4e9e-91cc-6f8263b1e671",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -409,12 +409,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "slot": {
-          "name": "slot",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
         "at": {
           "name": "at",
           "type": "bigint",
@@ -526,13 +520,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "slots": {
-          "name": "slots",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
         "note": {
           "name": "note",
           "type": "text",
@@ -638,25 +625,11 @@
           "primaryKey": false,
           "notNull": true
         },
-        "slots": {
-          "name": "slots",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
         "start_at": {
           "name": "start_at",
           "type": "bigint",
           "primaryKey": false,
           "notNull": false
-        },
-        "trash": {
-          "name": "trash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
         },
         "room_id": {
           "name": "room_id",
@@ -1053,6 +1026,64 @@
           ]
         }
       },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.logos": {
+      "name": "logos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "owner": {
+          "name": "owner",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "data": {
+          "name": "data",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'image/png'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "logos_owner_users_id_fk": {
+          "name": "logos_owner_users_id_fk",
+          "tableFrom": "logos",
+          "tableTo": "users",
+          "columnsFrom": [
+            "owner"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -1702,11 +1733,42 @@
           "notNull": true,
           "default": false
         },
-        "flag": {
-          "name": "flag",
-          "type": "text",
+        "ret_pct": {
+          "name": "ret_pct",
+          "type": "real",
           "primaryKey": false,
           "notNull": false
+        },
+        "dd_pct": {
+          "name": "dd_pct",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fills": {
+          "name": "fills",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wins": {
+          "name": "wins",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "losses": {
+          "name": "losses",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "locked": {
+          "name": "locked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "voided_at": {
           "name": "voided_at",
@@ -2370,6 +2432,53 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.streak_days": {
+      "name": "streak_days",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day": {
+          "name": "day",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "streak_days_user_id_users_id_fk": {
+          "name": "streak_days_user_id_users_id_fk",
+          "tableFrom": "streak_days",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "streak_days_user_id_day_pk": {
+          "name": "streak_days_user_id_day_pk",
+          "columns": [
+            "user_id",
+            "day"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.user_badges": {
       "name": "user_badges",
       "schema": "",
@@ -2428,69 +2537,6 @@
           "columns": [
             "user_id",
             "badge"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.user_tags": {
-      "name": "user_tags",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tag": {
-          "name": "tag",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "user_tags_tag": {
-          "name": "user_tags_tag",
-          "columns": [
-            {
-              "expression": "tag",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "user_tags_user_id_users_id_fk": {
-          "name": "user_tags_user_id_users_id_fk",
-          "tableFrom": "user_tags",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "user_tags_user_id_tag_pk": {
-          "name": "user_tags_user_id_tag_pk",
-          "columns": [
-            "user_id",
-            "tag"
           ]
         }
       },

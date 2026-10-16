@@ -105,7 +105,7 @@ function Hero() {
         </span> */}
         <h1
           id="hero-title"
-          className="ld-in font-display text-[clamp(40px,6.2vw,80px)] leading-[0.98] font-bold tracking-[-0.035em]"
+          className="ld-in font-display text-[clamp(36px,5.2vw,64px)] leading-[0.98] font-bold tracking-[-0.035em]"
           style={{ ['--d' as string]: 1 }}
         >
           Trade <span className="whitespace-nowrap">head&#8209;to&#8209;head.</span>
@@ -134,8 +134,9 @@ function Hero() {
           className="ld-in inline-flex items-center gap-2 text-[15px] text-ink-300 transition-colors hover:text-paper"
           style={{ ['--d' as string]: 4 }}
         >
-          <Ticket className="size-4 text-signal" aria-hidden />
-          Got a pass from a host? <span className="font-semibold text-signal">Go to your seat</span>
+          <Ticket className="size-4 text-ink-300" aria-hidden />
+          Got a pass from a host?{' '}
+          <span className="font-semibold text-paper underline underline-offset-2">Go to your seat</span>
         </a>
         <dl
           className="ld-in mt-2 grid w-full grid-cols-3 gap-px overflow-hidden rounded-card border border-ink-700 bg-ink-700"
@@ -208,10 +209,10 @@ function Section({
     <section id={id} aria-labelledby={id + '-title'} className={cn('scroll-mt-24', className)}>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-5 py-20 sm:px-8 sm:py-28">
         <div className="flex max-w-2xl flex-col gap-4">
-          <span className="ed-label-mono text-signal">{kicker}</span>
+          <span className="ed-label-mono text-ink-300">{kicker}</span>
           <h2
             id={id + '-title'}
-            className="font-display text-[clamp(32px,4.6vw,52px)] leading-[1.04] font-bold tracking-[-0.025em] text-balance"
+            className="font-display text-[clamp(28px,3.6vw,40px)] leading-[1.04] font-bold tracking-[-0.025em] text-balance"
           >
             {title}
           </h2>
@@ -425,7 +426,7 @@ function Tile({
       <h3
         className={cn(
           'relative font-semibold tracking-tight',
-          big ? 'max-w-sm font-display text-[28px] leading-tight sm:text-[34px] md:max-w-[50%]' : 'text-[18px]',
+          big ? 'max-w-sm font-display text-[24px] leading-tight sm:text-[28px] md:max-w-[50%]' : 'text-[18px]',
         )}
       >
         {title}
@@ -503,7 +504,7 @@ function Who() {
 function Persona({ icon, title, body }: { icon: ReactNode; title: string; body: string }) {
   return (
     <div className="ld-card flex flex-col gap-4 rounded-[20px] border border-ink-700 bg-gradient-to-b from-ink-900 to-ink-950 p-7">
-      <span className="grid size-11 place-items-center rounded-xl border border-ink-700 text-signal">{icon}</span>
+      <span className="grid size-11 place-items-center rounded-xl border border-ink-700 text-ink-300">{icon}</span>
       <h3 className="text-[20px] font-semibold tracking-tight">{title}</h3>
       <p className="text-[15px] leading-relaxed text-ink-300">{body}</p>
     </div>
@@ -515,15 +516,15 @@ function Guests() {
   return (
     <section id="guests" aria-labelledby="guests-title" className="scroll-mt-24">
       <div className="mx-auto w-full max-w-6xl px-5 pb-20 sm:px-8 sm:pb-28">
-        <div className="grid items-center gap-8 rounded-[24px] border border-signal/30 bg-signal/[0.05] p-7 sm:p-10 lg:grid-cols-[1fr_1.1fr]">
+        <div className="grid items-center gap-8 rounded-[24px] border border-ink-700 bg-ink-900/60 p-7 sm:p-10 lg:grid-cols-[1fr_1.1fr]">
           <div className="flex flex-col gap-3">
             <span className="flex items-center gap-2">
-              <Ticket className="size-4 text-signal" aria-hidden />
-              <span className="ed-label-mono text-signal">For guests</span>
+              <Ticket className="size-4 text-ink-300" aria-hidden />
+              <span className="ed-label-mono text-ink-300">For guests</span>
             </span>
             <h2
               id="guests-title"
-              className="font-display text-[clamp(26px,3.4vw,38px)] leading-tight font-bold tracking-tight"
+              className="font-display text-[clamp(24px,3vw,32px)] leading-tight font-bold tracking-tight"
             >
               Got a pass or a watch link?
             </h2>
@@ -548,7 +549,7 @@ function Finale() {
         </span>
         <h2
           id="finale-title"
-          className="font-display text-[clamp(38px,6.4vw,76px)] leading-[1] font-bold tracking-[-0.03em] text-balance"
+          className="font-display text-[clamp(32px,5vw,56px)] leading-[1] font-bold tracking-[-0.03em] text-balance"
         >
           Step into the ring.
         </h2>

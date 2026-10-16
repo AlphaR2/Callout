@@ -21,6 +21,132 @@ screen).
 
 ---
 
+## 16 Oct 2026 · A pass by @handle; a callout's room keeps what was agreed
+
+- **Send a pass to someone on EarnDuel by their handle.** The Passes page's form has two ways: **Someone on EarnDuel**
+  (type a name or an @handle and pick from what the search finds) or **By name and email** (as before). A pass by handle
+  is theirs from the start: linked to their account (their result is kept, the room is in their rooms), under their bell
+  ("@ada invited you to Friday duel", opening the pass), and by email when they take email about their rooms (Settings →
+  Privacy now says "…calls me out or sends me a pass"). Their email address is never put on the pass, so the host never
+  learns it. Refused: no such handle, the host themselves, someone either of them blocked, someone who already holds a
+  pass to the room. The pass's name is their display name on a public profile, their @handle on a private one.
+  Contract: the invite body takes `handle` (`name` is needed only without one); `app.ts` `inviteByHandle`; users service
+  `byHandle`, `blocked`.
+- **A callout's room keeps what was agreed, and so does a solo session's.** A room now records where it came from
+  (`room.origin`: `callout` with the callout's id, or `solo`). Its settings are not editable: the server refuses an edit
+  (409 `fixed_room`: "start a new callout to change it"), the console's dock hides **Edit contest**, the contest steps
+  no longer link to the settings, and the settings page sends you to the console. Before this, the challenger could
+  change the round length, the market or the time after the other person had accepted.
+
+Tests: `social.test.ts` "a pass by @handle" (3) and "a callout's room keeps what was agreed".
+
+---
+
+## 16 Oct 2026 · Told when someone follows you; the callout form finds the person and checks first
+
+- **A new follower is told** to the person followed, under the bell: "@ada started following you", leading to the
+  follower's profile. Only a new follow is news (following again changes nothing), once a day per pair (unfollowing and
+  following again cannot fill someone's notifications), and never by email (`app.ts` `followed`, through
+  `modules/users/profiles.ts` `onFollow`).
+- **The callout form's "Who"**: typing a name or a handle lists the people found (the same search as Find people);
+  picking one shows who they are and **checks**, by the same rules as sending, whether they can be called out: you can;
+  or they take callouts from people they follow or who follow them (with **Follow** right there, which checks again); or
+  they take none, blocked, no such person, yourself. Send waits for a yes. Route `GET /v1/callouts/check?to=` (writes
+  nothing); the rules are one function now (`modules/social/callouts.ts` `eligibility`), used by the check and by the
+  callout itself.
+
+Tests: `social.test.ts` "following tells the person followed", "the callout form's check".
+
+---
+
+## 16 Oct 2026 · One email, one account; one handle, one profile, in any letter case
+
+- The database already refused a second account for the same email and a second profile for the same handle, but only as
+  written: `Ada@Example.com` and `ada@example.com`, or `Ada` and `ada`, counted as different. Migration
+  `0008_one_email_one_handle` adds unique indexes on `lower(email)` and `lower(handle)`, so the database refuses a case
+  duplicate whatever writes it. Sign-in now stores every email lower-case when an account is made or its address changes
+  (`modules/users/auth.ts`); handles were already stored lower-case. A profile's key is its account, so one account has
+  one profile. Tests: `users.test.ts` "one email, one account; one handle, one profile".
+
+---
+
+## 16 Oct 2026 · New contest, Passes and the console: tidied; a sponsor's logo and website; quieter colour and type
+
+The owner's direction: remove what is misplaced, does nothing or reads badly; do not redesign the views.
+
+- **New contest (`/new`).** The format (Paper, Open Floor, a venue) is the drum's first column again, with its line under
+  the drum (the three cards are gone). The run of show sits under the on-air preview. "You in this contest" is a switch,
+  **I take a seat**. **Sponsor** is No or Yes; Yes opens the sponsor's **name**, a **logo** upload and a **website**. The
+  footnote "Invite-only. Markets and house rules use the house defaults." is gone.
+- **The sponsor** (`room.sponsor`: name, optional logo and website). A logo is uploaded first (`POST /v1/logos`, signed in;
+  the server checks it, fits it inside 600×240 as PNG, transparency kept; table `logos`, migration `0007_sponsor_logos`)
+  and a room accepts only a logo this server keeps (never another site's picture). It shows on the opening title (the
+  preview) and on the broadcast's "Starting soon" screen above "Presented by". The website must be https and is linked on
+  the watch page.
+- **Passes.** Removed the seat tiles (they listed the same people as the passes list, and the heading already counts the
+  seats), the "2 of 3 · The passes" line and the footer's Settings (both repeated the steps above). Send pass is no longer
+  a second volt button beside Go live.
+- **The console.** The top strip shows the trading numbers (P&L, open, fills, at risk) only once trading has begun, not as
+  dashes before it; "NOT STARTED" appears once on the timeline, not twice; the dock's "Settings" was a menu of Your
+  contests and Standings: it is **More** now.
+- **Colour.** The teal (`signal`) now marks only what means something (live states, verified, the operator's area);
+  labels, links, step pills, borders, the preview card, the run of show and the console's timeline, clock and toggles are
+  neutral. The lime (`volt`) is the one main button, the bell and the champion; selected options, checkboxes, icons and
+  the top-three ranks are neutral. The landing page keeps its brand colour.
+- **Type.** One step smaller across the app: the kit's display styles (72 → 56 px, 40 → 32 px) and every page's big
+  heading; the drum's values; the run of show's total.
+- **Fixes on the way:** a profile picture over 64 KB was refused (the server's body limit): the two upload routes now take
+  up to 3 MB, every other route still 64 KB. A host page now asks for the account, its rooms and the room at once rather
+  than one after another.
+
+---
+
+## 15 Oct 2026 · Find people; whole rows open profiles; no typed text on callouts; a room never changes account
+
+- **Find people** (owner's request): a search in the header (the button, or "/" anywhere). It finds people by handle
+  (anyone, its start) or by name (public profiles only); ten at most, the exact handle first; people who blocked you, or
+  whom you blocked, are not found. Each result opens the person's profile, to follow them or call them out. Route
+  `GET /v1/users?q=` (declared in `packages/contract/src/profiles.ts`), limited per address.
+- **Whole rows open profiles**: a leaderboard row and a callout's player row open that person's profile from anywhere in
+  the row (only the name was a link).
+- **No typed text on callouts** (owner's decision): the "trash talk" line is gone from the form, the page, the share card,
+  the notification and the contract; its moderation code and `ED_BLOCKED_WORDS` are gone; migration `0006_callouts_no_text`
+  drops the column. A callout's words are made from its facts: who, how long and when.
+- **Bug: one account's room showed in another's.** Signing in claims the rooms this browser made, which is meant only for
+  rooms made before accounts. The check let a room hosted by an account move too when the browser still held its host
+  token: two people taking turns on one browser swapped rooms, and the result went with the room. Now a room an account
+  hosts never moves (`modules/users/people.ts`, tested), and signing out (or deleting the account) clears the browser's
+  list of rooms.
+
+---
+
+## 15 Oct 2026 · Beta review: one header, a calmer dashboard, settings in tabs, nothing that does nothing
+
+A review of every signed-in page for the beta, against `docs/RULES.md` (no made-up facts; tokens only) and the house rules
+(one volt button per view; nothing on screen that does nothing).
+
+- **One header on every page** (`components/account/shell.tsx` `AppHeader`): the mark, **Contests · Play · Leaderboard**
+  (a row under it on a phone), the bell and the account menu. The pages had each drawn their own header, and Play and the
+  Leaderboard were only reachable from the avatar menu. The menu is now the person, their profile, settings, sign out.
+- **The dashboard** (`/home`) puts what needs you first: callouts waiting for an answer or coming up, then the show in
+  progress, then the standing (only once there is one), then the rooms, eight at a time with **Show more**. Removed: the
+  streak strip (Play is in the header), the "your rating starts with…" card for people with no contest yet, an empty "No
+  other rooms" box with a third New contest button, and the Hosting/Played tabs when there is nothing to list.
+- **Settings** in three tabs, **Profile · Privacy · Account** (the tab is in the address: `#privacy`, `#account`). Removed:
+  "Email me EarnDuel news" (no such email exists) and the plain Sign out (it is in the account menu; Sign out everywhere
+  stays). The email switch says what it does: "Email me when someone calls me out" (the one notification emailed). Social
+  links fold under "Social links"; every choice has a visible label; card headings that repeated the tab are gone.
+- **Smaller fixes:** a profile's results said the field twice ("of 4 · 4 traders"); the private-profile note promised a
+  tier that is not shown; "Open the share card" (a raw image) left the share menus; a callout accepted reads "Accepted",
+  not "On"; the leaderboard pages are Previous/Next; Play shows the two ways to play before the streak and hides "Best: 0";
+  notifications show twenty at a time with **Show more**; `/u/…` and `/x/…` read their address inside Suspense (Next.js
+  warned it slowed navigation).
+- **Faster pages:** a person's standing, a profile and a callout ask their independent database reads together instead of
+  one after another (locally against Neon: standing 2.2 s → 0.66 s, a callout 1.9 s → 0.84 s).
+- Deleted: `components/play/play-strip.tsx` (no longer used).
+
+---
+
 ## 15 Oct 2026 · The dashboard (/home), redesigned; signed-in pages answer faster
 
 - **`/home` is a working dashboard**, not a second landing page. The title "Your contests" with **New contest** beside
@@ -1368,7 +1494,7 @@ Checked by the assistant with lint, typecheck and the test suites (see the end o
 - Tests: `social.test.ts` (18): the trash talk, who may call whom, the answers, counters, three-way, the sweep, cancel, the live
   show and result, no-shows, rematch and the repeat factor, lists, calendar, notifications and email, reports and the operator.
 
-## Users phase 5: play every day (15 Oct 2026)
+## Users phase 5: play every day (15 Oct 2026) — most of it taken out again, see "Trimmed before launch"
 
 - **`modules/play`** (new, with README). **Solo sessions**: a one-seat paper room, 10 minutes on the live market, started by the
   server (doors and bell at once); `ED_SOLO_PER_DAY` a UTC day (2); a few season points (5, doubled for a profit), no rating
@@ -1387,7 +1513,7 @@ Checked by the assistant with lint, typecheck and the test suites (see the end o
 - Tests: `play.test.ts` (12): the streak as a pure function, solo, the streak through the app, the email, matching (near people,
   the widening window, four-person fallback, auto-start, the 4-minute start or close).
 
-## Users phase 6: social (15 Oct 2026)
+## Users phase 6: social (15 Oct 2026) — taken out again, see "Trimmed before launch"
 
 - **Feed** (`GET /v1/me/feed`): what the people you follow did in three weeks: results with other people, finished callouts (once
   each), badges, new series episodes; public profiles only; nothing from blockers or the blocked. **Kudos** ("well played") on a
@@ -1406,7 +1532,7 @@ Checked by the assistant with lint, typecheck and the test suites (see the end o
   Settings, Feed, Clubs and Series in the account menu.
 - Tests: `community.test.ts` (10).
 
-## Users phase 7: the weekly ladder and learning (15 Oct 2026)
+## Users phase 7: the weekly ladder and learning (15 Oct 2026) — mostly taken out again, see "Trimmed before launch"
 
 - **Round stats**: the Paper engine's standings carry return on the starting balance, the deepest fall from the peak, wins and losses
   of closing fills; they travel in the round result and are kept in `results` (`ret_pct`, `dd_pct`, `fills`, `wins`, `losses`,
@@ -1424,3 +1550,24 @@ Checked by the assistant with lint, typecheck and the test suites (see the end o
 - Not done: "first stop-loss" (the room does not keep stop and bracket data), average risk per trade and favourite markets on the
   profile (not kept), promotion and relegation between leagues, a copy-trading plan (its own plan, needs rule 2 changed).
 - Tests: `ladder.test.ts` (8) and an engine test for the new standings.
+
+## Trimmed before launch (15 Oct 2026)
+
+Phases 2 to 7 were built in full (commit `3b88673`), then cut back to what a first release needs. The cut features are described in
+`docs/LATER.md` and their code is in that commit.
+
+- **Taken out, to build when there is an audience:** clubs, classes and universities (the teacher's view, the cup); creator series;
+  the weekly ladder and its leagues; referrals and their badges; streak freezes, the revive and the "ends tonight" email; the feed
+  and kudos.
+- **Also taken out:** "Find a match"; three-way callouts, counter-proposals and several proposed times; lessons, the Graduate
+  badge and the achievements; interest tags and the boards by interest and by people you follow; the anti-gaming flags; the
+  story-size card and the calendar file; email for every notification (only a callout invitation is emailed).
+- **Kept:** accounts, handles, public and private profiles, follows, pictures, a share card; the scoring engine (OpenSkill, season
+  points, mode weights, badges); the global and season boards; **one-to-one callouts** (now or at one time, accept or decline,
+  the room made on accept, reminders, result, rematch, block and report); solo sessions and a plain streak; notifications in the
+  app; per-round trade stats on profiles; the engine's journaled max drawdown.
+- Tier labels (Bronze to Master) are no longer shown on the pages (`SHOW_TIERS` in `components/leaderboard/tier.tsx`); the engine
+  still works them out.
+- Migrations: `0005` to `0010` were never run anywhere and are replaced by one, `0005_scoring_profiles_callouts` (16 tables).
+  `ED_LADDER_PER_WEEK` is gone.
+- Tests: server 210, web 21, paper 42 (the new standings), contract 39.

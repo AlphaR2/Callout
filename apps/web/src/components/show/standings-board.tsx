@@ -58,7 +58,7 @@ export function StandingsBoard({
         {rows.map((r) => (
           <tr
             key={r.seat}
-            className={cn('border-t border-ink-700', r.seat === me && 'bg-signal/[0.07]', r.out && 'text-ink-500')}
+            className={cn('border-t border-ink-700', r.seat === me && 'bg-ink-800', r.out && 'text-ink-500')}
             aria-current={r.seat === me ? 'true' : undefined}
           >
             <td className="py-2.5 font-mono text-[14px] tabular-nums">

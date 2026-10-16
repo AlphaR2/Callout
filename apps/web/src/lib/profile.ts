@@ -9,6 +9,5 @@ export const NETWORK: Array<{ key: keyof SocialLinks; label: string; url: (name:
   { key: 'telegram', label: 'Telegram', url: (n) => `https://t.me/${n}` },
 ];
 
-/** a profile's shared address: the page, with the sharer's handle as the referral code */
-export const profileLink = (origin: string, handle: string, ref?: string) =>
-  `${origin}/u/${handle}${ref ? `?ref=${encodeURIComponent(ref)}` : ''}`;
+/** a profile's shared address: the page */
+export const profileLink = (origin: string, handle: string) => `${origin}/u/${handle}`;

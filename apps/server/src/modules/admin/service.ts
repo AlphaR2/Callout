@@ -38,7 +38,7 @@ export interface AdminDeps {
   };
   /** the scoring engine's side of the admin area: read scored results, take them out of the scoring (or put them back) */
   scoring: {
-    results(o: { room?: string | undefined; flagged?: boolean | undefined }): Promise<AdminResultRow[]>;
+    results(o: { room?: string | undefined }): Promise<AdminResultRow[]>;
     setVoid(o: { room: string; user?: string | undefined; why: string; void: boolean; actor: string }): Promise<number>;
   };
   /** what people reported, and settling it */
@@ -162,7 +162,7 @@ export function createAdminService(d: AdminDeps) {
         d.actions.endRoom(roomId, why ?? 'ended by an operator'),
       ),
     evict: (actor: string, roomId: string) => act(actor, 'engine.evict', roomId, {}, () => d.actions.evict(roomId)),
-    results: (o: { room?: string | undefined; flagged?: boolean | undefined }) => d.scoring.results(o),
+    results: (o: { room?: string | undefined }) => d.scoring.results(o),
     voidResults: (actor: string, o: { room: string; user?: string | undefined; why: string; void: boolean }) =>
       act(
         actor,

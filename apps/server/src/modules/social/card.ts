@@ -1,7 +1,7 @@
 // A callout as an image to share: the challenge before it is played, the result after. Drawn with the pass's kit (the
 // brand's fonts and colours, resvg to PNG). Only what the callout page shows: handles, the format, the time, the result.
 import { Resvg } from '@resvg/resvg-js';
-import { CARD, type CalloutView, type CardSize } from '@earnduel/contract';
+import { CARD, type CalloutView } from '@earnduel/contract';
 import { DEFS, FONTS, T, clip, rect, tx, use } from '../mail/passcard';
 
 const money = (n: number) =>
@@ -37,19 +37,13 @@ export function calloutLines(c: CalloutView, margin: number | null): { head: str
       };
     return { head: `@${chal.handle} vs ${list}`, lines: ['No winner', format] };
   }
-  const time = c.startAt
-    ? when(c.startAt)
-    : c.slots.length === 1
-      ? when(c.slots[0]!)
-      : c.when === 'now'
-        ? 'Right now'
-        : `${c.slots.length} times offered`;
-  return { head: `@${chal.handle} called out ${list}`, lines: [time, format, ...(c.trash ? [`“${c.trash}”`] : [])] };
+  const time = c.startAt ? when(c.startAt) : 'Right now';
+  return { head: `@${chal.handle} called out ${list}`, lines: [time, format] };
 }
 
-export function calloutCardSVG(c: CalloutView, size: CardSize, host: string, margin: number | null): string {
-  const { w, h } = CARD[size];
-  const wide = size === 'wide';
+export function calloutCardSVG(c: CalloutView, host: string, margin: number | null): string {
+  const { w, h } = CARD;
+  const wide = true;
   const { head, lines } = calloutLines(c, margin);
   const done = c.state === 'done';
   let b = rect(0, 0, w, h, 0, T.i950) + rect(24, 24, w - 48, h - 48, 28, T.i900);
@@ -115,41 +109,11 @@ export function calloutCardSVG(c: CalloutView, size: CardSize, host: string, mar
   );
 }
 
-export function calloutCardPNG(c: CalloutView, size: CardSize, host: string, margin: number | null): Buffer {
-  const r = new Resvg(calloutCardSVG(c, size, host, margin), {
-    fitTo: { mode: 'width', value: CARD[size].w },
+export function calloutCardPNG(c: CalloutView, host: string, margin: number | null): Buffer {
+  const r = new Resvg(calloutCardSVG(c, host, margin), {
+    fitTo: { mode: 'width', value: CARD.w },
     font: { fontFiles: FONTS, loadSystemFonts: false, defaultFontFamily: 'Geist' },
     background: T.i950,
   });
   return r.render().asPng();
-}
-
-/** the callout as a calendar event (RFC 5545), UTC */
-export function calloutICS(c: CalloutView, origin: string): string {
-  const start = c.startAt ?? c.slots[0];
-  if (start == null) return '';
-  const stamp = (ms: number) =>
-    new Date(ms)
-      .toISOString()
-      .replace(/[-:]/g, '')
-      .replace(/\.\d{3}/, '');
-  const { head } = calloutLines(c, null);
-  const esc = (s: string) => s.replace(/[\\;,]/g, (m) => '\\' + m).replace(/\n/g, '\\n');
-  return [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//EarnDuel//Callouts//EN',
-    'CALSCALE:GREGORIAN',
-    'BEGIN:VEVENT',
-    `UID:${c.id}@earnduel`,
-    `DTSTAMP:${stamp(c.createdAt)}`,
-    `DTSTART:${stamp(start)}`,
-    `DTEND:${stamp(start + (c.roundMin + 10) * 60_000)}`,
-    `SUMMARY:${esc(head)}`,
-    `DESCRIPTION:${esc(`${c.roundMin} minutes, paper money. ${origin}/x/${c.id}`)}`,
-    `URL:${origin}/x/${c.id}`,
-    'END:VEVENT',
-    'END:VCALENDAR',
-    '',
-  ].join('\r\n');
 }

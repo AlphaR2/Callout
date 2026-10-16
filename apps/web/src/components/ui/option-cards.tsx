@@ -47,7 +47,7 @@ export function OptionCards<T extends string>({
             className={cn(
               'group relative flex flex-col items-start gap-1.5 rounded-card border p-4 text-left transition-colors duration-150',
               'border-ink-700 bg-ink-900 hover:border-ink-500',
-              'data-[state=checked]:border-volt data-[state=checked]:bg-volt/[0.06]',
+              'data-[state=checked]:border-paper data-[state=checked]:bg-ink-800',
               'disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:border-ink-700',
             )}
           >
@@ -55,9 +55,9 @@ export function OptionCards<T extends string>({
               <span className="text-[16px] font-semibold text-paper">{o.title}</span>
               <span
                 aria-hidden
-                className="grid size-5 shrink-0 place-items-center rounded-full border border-ink-500 group-data-[state=checked]:border-volt"
+                className="grid size-5 shrink-0 place-items-center rounded-full border border-ink-500 group-data-[state=checked]:border-paper"
               >
-                <span className="size-2.5 scale-0 rounded-full bg-volt transition-transform duration-150 group-data-[state=checked]:scale-100" />
+                <span className="size-2.5 scale-0 rounded-full bg-paper transition-transform duration-150 group-data-[state=checked]:scale-100" />
               </span>
             </span>
             {body && <span className="text-[14px] leading-snug text-ink-300">{body}</span>}

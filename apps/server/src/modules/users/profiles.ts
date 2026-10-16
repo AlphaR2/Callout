@@ -1,19 +1,11 @@
 // What others see of a person: the public profile (with a private one cut down to the handle, picture and tier), who
 // follows whom, the interests a person shows, their picture, and the badges an operator grants. The numbers on a profile
 // are the scoring engine's (modules/scoring): this only decides what is shown to whom.
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, ilike, isNotNull, or, sql } from 'drizzle-orm';
 import sharp from 'sharp';
-import {
-  MAX_TAGS,
-  TAGS,
-  tagLabel,
-  type Badge,
-  type CardSize,
-  type FollowState,
-  type PublicProfile,
-} from '@earnduel/contract';
+import { type Badge, type FollowState, type PersonHit, type PublicProfile } from '@earnduel/contract';
 import type { Db } from '../../db/client';
-import { avatars, follows, profiles, userBadges, userTags, users } from '../../db/schema';
+import { avatars, blocks, follows, profiles, userBadges, users } from '../../db/schema';
 import { fail } from '../../core/errors';
 import { BADGES, badgeInfo } from '../scoring/rules';
 import type { ScoringService } from '../scoring/service';
@@ -33,6 +25,8 @@ export interface ProfilesDeps {
   /** the web app's host (www.earnduel.com): printed on a card */
   appHost: string;
   noLimits: boolean;
+  /** someone newly followed someone (app.ts tells the followed person) */
+  onFollow?: (follower: string, followee: string) => Promise<void>;
 }
 
 export function createProfilesService(d: ProfilesDeps) {
@@ -73,10 +67,10 @@ export function createProfilesService(d: ProfilesDeps) {
     if (!row) fail(404, 'no_profile', 'no one has that handle');
     const { profile: p, user } = row!;
     const self = viewer === user.id;
-    const standing = await d.scoring.standing(user.id, viewer);
     const priv = p.privacy === 'private' && !self;
-    const [tags, n, viewerFollows] = await Promise.all([
-      db.select({ tag: userTags.tag }).from(userTags).where(eq(userTags.userId, user.id)).orderBy(asc(userTags.tag)),
+    /* the standing, the counts and whether the viewer follows: asked together */
+    const [standing, n, viewerFollows] = await Promise.all([
+      d.scoring.standing(user.id),
       counts(user.id),
       viewer
         ? db
@@ -95,7 +89,6 @@ export function createProfilesService(d: ProfilesDeps) {
       tier: standing.rating.tier,
       bio: priv ? '' : p.bio,
       links: priv ? {} : (p.links as PublicProfile['links']),
-      tags: priv ? [] : tags.map((t) => ({ id: t.tag, label: tagLabel(t.tag) })),
       memberSince: priv ? null : user.createdAt.getTime(),
       followers: priv ? null : n.followers,
       following: priv ? null : n.following,
@@ -110,27 +103,69 @@ export function createProfilesService(d: ProfilesDeps) {
     return { following: false, followers: p?.privacy === 'private' ? null : n.followers };
   }
 
-  return {
-    profile,
+  /** Find people: by handle (anyone, the start of it), or by name (public profiles only, anywhere in it). Ten at most:
+   *  the exact handle first, then handles that start with it, then names. Nobody who blocked the viewer, or whom they
+   *  blocked, and never someone without a handle yet. */
+  async function search(raw: string, viewer?: string): Promise<PersonHit[]> {
+    const q = raw.trim().replace(/^@/, '').toLowerCase();
+    if (q.length < 2) return [];
+    const like = q.replace(/[\\%_]/g, (c) => '\\' + c);
+    const rows = await db
+      .select({
+        id: users.id,
+        handle: profiles.handle,
+        displayName: profiles.displayName,
+        privacy: profiles.privacy,
+        image: users.image,
+        following: viewer
+          ? sql<boolean>`exists (select 1 from ${follows} f where f.follower = ${viewer} and f.followee = ${users.id})`
+          : sql<boolean>`false`,
+      })
+      .from(profiles)
+      .innerJoin(users, eq(users.id, profiles.userId))
+      .where(
+        and(
+          isNotNull(profiles.handle),
+          or(
+            ilike(profiles.handle, like + '%'),
+            and(eq(profiles.privacy, 'public'), ilike(profiles.displayName, '%' + like + '%')),
+          ),
+          viewer
+            ? sql`not exists (select 1 from ${blocks} b where (b.blocker = ${users.id} and b.blocked = ${viewer}) or (b.blocker = ${viewer} and b.blocked = ${users.id}))`
+            : sql`true`,
+        ),
+      )
+      .orderBy(
+        sql`case when ${profiles.handle} = ${q} then 0 when ${profiles.handle} like ${like + '%'} then 1 else 2 end`,
+        asc(profiles.handle),
+      )
+      .limit(10);
+    return rows.map((r) => ({
+      handle: r.handle!,
+      displayName: r.privacy === 'public' ? r.displayName : null,
+      image: r.image ?? null,
+      private: r.privacy === 'private',
+      following: !!r.following,
+      self: r.id === viewer,
+    }));
+  }
 
-    /** Replace the interests a person shows. Only ids on the list; at most MAX_TAGS; each once. */
-    async setTags(userId: string, tags: string[]): Promise<void> {
-      const ok = new Set(TAGS.map((t) => t.id as string));
-      const clean = [...new Set(tags)];
-      if (clean.some((t) => !ok.has(t))) fail(400, 'bad_tag', 'pick interests from the list');
-      if (clean.length > MAX_TAGS) fail(400, 'too_many_tags', `at most ${MAX_TAGS} interests`);
-      await db.transaction(async (tx) => {
-        await tx.delete(userTags).where(eq(userTags.userId, userId));
-        if (clean.length) await tx.insert(userTags).values(clean.map((tag) => ({ userId, tag })));
-      });
-    },
+  return {
+    search,
+    profile,
 
     async follow(viewer: string, handle: string): Promise<FollowState> {
       const row = await byHandle(handle);
       if (!row) fail(404, 'no_profile', 'no one has that handle');
       if (row!.user.id === viewer) fail(400, 'self_follow', 'you cannot follow yourself');
       if (!allow('follow:' + viewer, 120)) fail(429, 'slow_down', 'too many follows this hour; try again later');
-      await db.insert(follows).values({ follower: viewer, followee: row!.user.id, at: clock() }).onConflictDoNothing();
+      const added = await db
+        .insert(follows)
+        .values({ follower: viewer, followee: row!.user.id, at: clock() })
+        .onConflictDoNothing()
+        .returning({ followee: follows.followee });
+      /* only a new follow is news (following again changes nothing); a failure to tell never fails the follow */
+      if (added.length && d.onFollow) await d.onFollow(viewer, row!.user.id).catch(() => undefined);
       return { ...(await followState(row!.user.id)), following: true };
     },
     async unfollow(viewer: string, handle: string): Promise<FollowState> {
@@ -183,13 +218,13 @@ export function createProfilesService(d: ProfilesDeps) {
     },
 
     /** the profile's share card (what a stranger could see: the same cut-down profile) */
-    async card(handle: string, size: CardSize): Promise<Buffer> {
+    async card(handle: string): Promise<Buffer> {
       const p = await profile(handle);
       const row = await byHandle(handle);
       const stored = row ? await this.avatar(row.user.id) : null;
       /* the card embeds an uploaded picture; a Google one is a link the card cannot fetch, so initials stand in */
       const png = stored ? await sharp(stored.data).png().toBuffer() : null;
-      return profileCardPNG(p, size, d.appHost, png);
+      return profileCardPNG(p, d.appHost, png);
     },
 
     /** Grant or take away a badge an operator gives. Returns the person's badges after. */
@@ -206,15 +241,6 @@ export function createProfilesService(d: ProfilesDeps) {
       else await db.delete(userBadges).where(and(eq(userBadges.userId, id), eq(userBadges.badge, badge)));
       const all = await db.select().from(userBadges).where(eq(userBadges.userId, id)).orderBy(asc(userBadges.at));
       return all.map((b) => badgeInfo(b.badge, b.at));
-    },
-
-    async tagsOf(userId: string): Promise<string[]> {
-      const rows = await db
-        .select({ tag: userTags.tag })
-        .from(userTags)
-        .where(eq(userTags.userId, userId))
-        .orderBy(asc(userTags.tag));
-      return rows.map((r) => r.tag);
     },
   };
 }

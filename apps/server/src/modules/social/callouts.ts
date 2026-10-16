@@ -1,10 +1,10 @@
-// Callouts: one person calls out one to three others to a duel, in public. The others accept, decline or (one to one)
-// suggest other times; the last answer makes the room (the challenger hosts it, each player has a pass linked to their
-// account); a reminder goes out before it starts; the result is the room's, as the scoring engine reads it.
+// Callouts: one person calls out another to a duel, in public. The other accepts or declines; accepting makes the room (the
+// challenger hosts it and plays, the other has a pass linked to their account); a reminder goes out before a set time; the
+// result is the room's, as the scoring engine reads it. (Three-way callouts and counter-proposals were built and taken out:
+// docs/LATER.md.)
 //
-//   open ─ all answered, someone accepted ─► accepted ─ the bell ─► live ─ the show ends ─► done
-//     │  └ one-to-one counter ─► countered ─ the challenger accepts a time ─► accepted
-//     └─ everyone declined ─► declined       cancelled (the challenger, or the room closed) · expired (nobody answered, or nobody came)
+//   open ─ accepted ─► accepted ─ the bell ─► live ─ the show ends ─► done
+//     ├─ declined      cancelled (the challenger, an operator, or the room closed) · expired (nobody answered, or nobody came)
 import { and, asc, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
 import type { Pass, Room } from '@earnduel/contract';
 import {
@@ -32,18 +32,16 @@ import { newId } from '../../core/crypto';
 import { fail } from '../../core/errors';
 import { realFinishes } from '../scoring/results';
 import { BOARD_MIN, scoreOf, sigmaAfterIdle, tierOf } from '../scoring/rules';
-import { moderate } from './moderation';
 import type { Notifier } from './notify';
 
 const MIN = 60_000;
-const OPEN_STATES = ['open', 'countered', 'accepted'] as const;
+const OPEN_STATES = ['open', 'accepted'] as const;
 /** how many of a person's followers hear that a show is live */
 const FOLLOWERS_TOLD = 300;
 const REMIND_BEFORE = 15 * MIN;
 /** an accepted callout whose time came and went with nobody on air ends after this */
 const NO_SHOW_AFTER = 3 * 60 * MIN;
 const NOW_EXPIRES = 24 * 60 * MIN;
-const OPEN_EXPIRES = 7 * 24 * 60 * MIN;
 
 interface Log {
   error(obj: object, msg?: string): void;
@@ -64,8 +62,7 @@ export interface CalloutDeps {
   /** this person was in this room, as host or in a seat (modules/users) */
   linkRoom(roomId: string, userId: string, role: 'host' | 'seat', seat: string | null): Promise<void>;
   notify: Notifier;
-  blocked: readonly string[];
-  /** the web app's host, printed on cards and calendar entries */
+  /** the web app's host, printed on cards */
   appOrigin: string;
   log: Log;
 }
@@ -95,12 +92,11 @@ interface Who {
 
 export function createCalloutService(d: CalloutDeps) {
   const { db, clock } = d;
-  /* a person may start this many callouts an hour: it costs the others a notification each */
+  /* a person may start this many callouts an hour: it costs the other a notification each */
   const started = new Map<string, number[]>();
 
-  async function whoByHandle(handles: string[]): Promise<Who[]> {
-    if (!handles.length) return [];
-    const rows = await db
+  async function whoByHandle(handle: string): Promise<Who | null> {
+    const [r] = await db
       .select({
         id: profiles.userId,
         handle: profiles.handle,
@@ -111,13 +107,8 @@ export function createCalloutService(d: CalloutDeps) {
       })
       .from(profiles)
       .innerJoin(users, eq(users.id, profiles.userId))
-      .where(
-        inArray(
-          profiles.handle,
-          handles.map((h) => h.toLowerCase()),
-        ),
-      );
-    return rows.filter((r) => r.handle) as Who[];
+      .where(eq(profiles.handle, handle.toLowerCase()));
+    return r?.handle ? (r as Who) : null;
   }
   async function whoById(ids: string[]): Promise<Map<string, Who>> {
     if (!ids.length) return new Map();
@@ -166,10 +157,7 @@ export function createCalloutService(d: CalloutDeps) {
       );
     return r!.n > 0;
   };
-
   const text = (w: Who) => '@' + w.handle;
-  const namesOf = (ws: Who[]) =>
-    ws.length <= 2 ? ws.map(text).join(' and ') : ws.slice(0, -1).map(text).join(', ') + ' and ' + text(ws.at(-1)!);
 
   async function rowOf(id: string): Promise<Row> {
     const [r] = await db.select().from(callouts).where(eq(callouts.id, id));
@@ -179,47 +167,30 @@ export function createCalloutService(d: CalloutDeps) {
   const playersOf = (id: string) => db.select().from(calloutPlayers).where(eq(calloutPlayers.calloutId, id));
   const participants = async (id: string) => (await playersOf(id)).map((p) => p.userId);
 
-  function checkSlots(slots: number[], max: number) {
-    const now = clock();
-    const clean = [...new Set(slots)].sort((a, b) => a - b);
-    if (clean.length < 1 || clean.length > max)
-      fail(400, 'bad_times', `offer ${max === 1 ? 'one time' : `one to ${max} times`}`);
-    for (const t of clean) {
-      if (t < now + CALLOUT.minLeadMin * MIN)
-        fail(400, 'bad_times', `a time must be at least ${CALLOUT.minLeadMin} minutes ahead`);
-      if (t > now + CALLOUT.maxLeadDays * 24 * 60 * MIN)
-        fail(400, 'bad_times', `a time must be within ${CALLOUT.maxLeadDays} days`);
-    }
-    return clean;
-  }
-
-  /* ---- making the room, once the last answer is in ---- */
+  /* ---- making the room, once the other person has accepted ---- */
   async function confirm(id: string): Promise<void> {
     const c = await rowOf(id);
     if (c.state !== 'accepted' || c.roomId) return;
     const ps = await playersOf(id);
-    const going = ps.filter((p) => p.state === 'accepted');
-    const who = await whoById(going.map((p) => p.userId));
+    const who = await whoById(ps.map((p) => p.userId));
     const chal = who.get(c.challenger)!;
-    const others = going.filter((p) => p.userId !== c.challenger).map((p) => who.get(p.userId)!);
-    const title = clip(`${text(chal)} vs ${others.map(text).join(', ')}`, 48);
+    const other = who.get(ps.find((p) => p.userId !== c.challenger)!.userId)!;
     const room = await d.rooms.create(
       { edId: c.challenger, name: chal.displayName ?? chal.handle },
       {
-        name: title,
+        name: clip(`${text(chal)} vs ${text(other)}`, 48),
         play: 'paper',
-        size: going.length <= 2 ? 2 : 4,
+        size: 2,
         hostPlays: true,
         drum: { roundMin: c.roundMin, breakMin: 0, preshowMin: 0 },
         timing: c.when === 'at' && c.startAt ? { mode: 'at', at: c.startAt } : { mode: 'now' },
+        origin: { kind: 'callout', id: c.id },
       },
     );
     await d.linkRoom(room.id, c.challenger, 'host', 'C-01');
-    for (const o of others) {
-      const pass = await d.rooms.invite(room.id, { name: clip(o.displayName ?? o.handle, 48) });
-      const linked = await d.rooms.linkPerson(room.id, pass.id, o.id);
-      await d.linkRoom(room.id, o.id, 'seat', linked.seat ?? null);
-    }
+    const pass = await d.rooms.invite(room.id, { name: clip(other.displayName ?? other.handle, 48) });
+    const linked = await d.rooms.linkPerson(room.id, pass.id, other.id);
+    await d.linkRoom(room.id, other.id, 'seat', linked.seat ?? null);
     await db
       .insert(plays)
       .values({ roomId: room.id, userId: c.challenger, mode: 'callout', at: clock() })
@@ -227,67 +198,86 @@ export function createCalloutService(d: CalloutDeps) {
     await db.update(callouts).set({ roomId: room.id, updatedAt: clock() }).where(eq(callouts.id, id));
     const starts = c.when === 'at' && c.startAt ? `Starts ${when(c.startAt)}.` : 'Starting now: take your seat.';
     await d.notify.tell(
-      going.map((p) => p.userId),
+      ps.map((p) => p.userId),
       {
         kind: 'callout.accepted',
-        title: `It’s on: ${text(chal)} vs ${others.map(text).join(', ')}`,
+        title: `It’s on: ${text(chal)} vs ${text(other)}`,
         body: `${starts} ${c.roundMin} minutes, paper money.`,
         href: `/x/${id}`,
       },
-      { email: true },
     );
+  }
+
+  /* ---- who may be called out: the one set of rules, for the form's check and for the callout itself ---- */
+  async function eligibility(
+    me: { id: string; handle: string },
+    raw: string,
+  ): Promise<{ who: Who | null; status: number; code: string | null; why: string | null }> {
+    const handle = raw.toLowerCase().replace(/^@/, '');
+    if (handle === me.handle)
+      return { who: null, status: 400, code: 'self_callout', why: 'you cannot call yourself out' };
+    const w = await whoByHandle(handle);
+    if (!w) return { who: null, status: 404, code: 'no_profile', why: `no one has the handle @${handle}` };
+    if (await isBlocked(me.id, w.id))
+      return { who: w, status: 403, code: 'not_allowed', why: `you cannot call out @${w.handle}` };
+    if (w.callouts === 'off')
+      return { who: w, status: 403, code: 'callouts_off', why: `@${w.handle} is not taking callouts` };
+    if (w.callouts === 'connections' && !(await connected(me.id, w.id)))
+      return {
+        who: w,
+        status: 403,
+        code: 'not_connected',
+        why: `@${w.handle} takes callouts from people they follow or who follow them: follow them first`,
+      };
+    return { who: w, status: 200, code: null, why: null };
   }
 
   /* ---- a view for a page ---- */
   async function view(id: string, viewer?: string): Promise<CalloutView> {
-    const c = await rowOf(id);
-    const ps = await playersOf(id);
-    const who = await whoById(ps.map((p) => p.userId));
-    const tier = await tiers(ps.map((p) => p.userId));
+    /* the callout and its players first (two reads together), then everything that needs the players, together */
+    const [c, ps] = await Promise.all([rowOf(id), playersOf(id)]);
     const mine = viewer ? ps.find((p) => p.userId === viewer) : undefined;
     const role = viewer === c.challenger ? 'challenger' : mine ? 'invitee' : 'viewer';
-    const order = [...ps].sort(
-      (a, b) => Number(b.userId === c.challenger) - Number(a.userId === c.challenger) || a.at - b.at,
-    );
-    const invitees = order.filter((p) => p.userId !== c.challenger);
-    /* wins between the challenger and the first person called out, over finished callouts they were both in */
-    let record: CalloutView['record'] = null;
-    if (invitees[0]) {
-      const a = c.challenger,
-        b = invitees[0].userId;
-      const both = await db
-        .select({ winner: callouts.winner })
-        .from(callouts)
-        .where(
-          and(
-            eq(callouts.state, 'done'),
-            sql`exists (select 1 from ${calloutPlayers} p where p.callout_id = ${callouts.id} and p.user_id = ${a})`,
-            sql`exists (select 1 from ${calloutPlayers} p where p.callout_id = ${callouts.id} and p.user_id = ${b})`,
-          ),
-        );
-      record = {
-        challenger: both.filter((x) => x.winner === a).length,
-        opponent: both.filter((x) => x.winner === b).length,
-      };
-    }
+    const order = [...ps].sort((a, b) => Number(b.userId === c.challenger) - Number(a.userId === c.challenger));
+    const other = order.find((p) => p.userId !== c.challenger);
+    /* wins between the two over finished callouts they were both in */
+    const head = other
+      ? db
+          .select({ winner: callouts.winner })
+          .from(callouts)
+          .where(
+            and(
+              eq(callouts.state, 'done'),
+              sql`exists (select 1 from ${calloutPlayers} p where p.callout_id = ${callouts.id} and p.user_id = ${c.challenger})`,
+              sql`exists (select 1 from ${calloutPlayers} p where p.callout_id = ${callouts.id} and p.user_id = ${other.userId})`,
+            ),
+          )
+      : Promise.resolve(null);
+    const [who, tier, both] = await Promise.all([
+      whoById(ps.map((p) => p.userId)),
+      tiers(ps.map((p) => p.userId)),
+      head,
+    ]);
+    const record: CalloutView['record'] =
+      other && both
+        ? {
+            challenger: both.filter((x) => x.winner === c.challenger).length,
+            opponent: both.filter((x) => x.winner === other.userId).length,
+          }
+        : null;
     let pass: string | null = null;
     if (mine && c.roomId && ['accepted', 'live'].includes(c.state) && viewer !== c.challenger) {
       const room = await d.rooms.get(c.roomId).catch(() => null);
       const p = room?.passes.find((x) => x.person === viewer && x.status !== 'revoked');
       if (p?.token) pass = `/pass/${p.token}`;
     }
-    const canReply =
-      !!viewer &&
-      ((c.state === 'open' && mine?.state === 'invited') || (c.state === 'countered' && viewer === c.challenger));
     const done = c.state === 'done';
     return {
       id: c.id as CalloutView['id'],
       state: c.state as CalloutView['state'],
       roundMin: c.roundMin,
       when: c.when,
-      slots: ['open', 'countered'].includes(c.state) ? c.slots : [],
       startAt: c.startAt,
-      trash: c.trash,
       players: order.map((p) => {
         const w = who.get(p.userId);
         return {
@@ -297,7 +287,6 @@ export function createCalloutService(d: CalloutDeps) {
           tier: tier.get(p.userId) ?? null,
           state: p.state as CalloutView['players'][number]['state'],
           challenger: p.userId === c.challenger,
-          slot: p.slot,
         };
       }),
       room: c.roomId ? { id: c.roomId as NonNullable<CalloutView['room']>['id'], watch: `/w/${c.roomId}` } : null,
@@ -316,9 +305,9 @@ export function createCalloutService(d: CalloutDeps) {
       viewer: {
         role,
         signedIn: !!viewer,
-        canReply,
+        canReply: !!viewer && c.state === 'open' && mine?.state === 'invited',
         canCancel: role === 'challenger' && (OPEN_STATES as readonly string[]).includes(c.state),
-        canRematch: !!mine && done && ps.length > 1,
+        canRematch: !!mine && done && ps.length > 1 && !ps.some((p) => p.state === 'no_show'),
         canReport: !!viewer && role !== 'challenger',
         console: role === 'challenger' && !!c.roomId && ['accepted', 'live'].includes(c.state),
         pass,
@@ -329,21 +318,38 @@ export function createCalloutService(d: CalloutDeps) {
   return {
     view,
 
+    /** Can this person call @handle out? The same rules as creating one (nothing is written). `follow`: following them
+     *  would make it possible (their profile takes callouts from people they follow or who follow them). */
+    async check(me: { id: string; handle: string }, handle: string) {
+      const e = await eligibility(me, handle);
+      const w = e.who;
+      return {
+        ok: !e.code,
+        code: e.code,
+        why: e.why,
+        follow: e.code === 'not_connected',
+        person: w
+          ? { handle: w.handle, displayName: w.privacy === 'public' ? w.displayName : null, image: w.image ?? null }
+          : null,
+      };
+    },
+
     async create(
       me: { id: string; handle: string },
       input: CreateCallout,
       o: { rematchOf?: string } = {},
     ): Promise<CalloutView> {
       const now = clock();
-      const handles = [...new Set(input.to.map((h) => h.toLowerCase().replace(/^@/, '')))];
-      if (handles.includes(me.handle)) fail(400, 'self_callout', 'you cannot call yourself out');
-      if (input.when.mode === 'at' && handles.length > 1 && input.when.slots.length > 1)
-        fail(400, 'one_time', 'a callout to several people takes one time');
-      const slots =
-        input.when.mode === 'at' ? checkSlots(input.when.slots, handles.length > 1 ? 1 : CALLOUT.maxSlots) : [];
-      const t = moderate(input.trash, d.blocked);
-      if (!t.ok) fail(400, 'trash_refused', t.why);
-
+      const handle = input.to.toLowerCase().replace(/^@/, '');
+      if (handle === me.handle) fail(400, 'self_callout', 'you cannot call yourself out');
+      let startAt: number | null = null;
+      if (input.when.mode === 'at') {
+        startAt = input.when.at;
+        if (startAt < now + CALLOUT.minLeadMin * MIN)
+          fail(400, 'bad_times', `a time must be at least ${CALLOUT.minLeadMin} minutes ahead`);
+        if (startAt > now + CALLOUT.maxLeadDays * 24 * 60 * MIN)
+          fail(400, 'bad_times', `a time must be within ${CALLOUT.maxLeadDays} days`);
+      }
       const recent = (started.get(me.id) ?? []).filter((x) => x > now - 3600_000);
       if (recent.length >= 10) fail(429, 'slow_down', 'too many callouts this hour; try again later');
       const [open] = await db
@@ -353,23 +359,11 @@ export function createCalloutService(d: CalloutDeps) {
       if (open!.n >= CALLOUT.maxOpen)
         fail(429, 'too_many_open', `you have ${CALLOUT.maxOpen} callouts open; wait for answers or cancel one`);
 
-      const targets = await whoByHandle(handles);
-      for (const h of handles)
-        if (!targets.some((x) => x.handle === h)) fail(404, 'no_profile', `no one has the handle @${h}`);
-      for (const w of targets) {
-        if (await isBlocked(me.id, w.id)) fail(403, 'not_allowed', `you cannot call out @${w.handle}`);
-        if (w.callouts === 'off') fail(403, 'callouts_off', `@${w.handle} is not taking callouts`);
-        if (w.callouts === 'connections' && !(await connected(me.id, w.id)))
-          fail(
-            403,
-            'not_connected',
-            `@${w.handle} takes callouts from people they follow or who follow them: follow them first`,
-          );
-      }
+      const e = await eligibility(me, handle);
+      if (e.code) fail(e.status, e.code, e.why!);
+      const w = e.who!;
 
       const id = newId('co', 14);
-      const first = slots.at(-1) ?? now;
-      const expiresAt = input.when.mode === 'at' ? first : now + NOW_EXPIRES;
       await db.transaction(async (tx) => {
         await tx.insert(callouts).values({
           id,
@@ -377,37 +371,28 @@ export function createCalloutService(d: CalloutDeps) {
           state: 'open',
           roundMin: input.roundMin,
           when: input.when.mode,
-          slots,
-          startAt: null,
-          trash: t.text,
+          startAt,
           rematchOf: o.rematchOf ?? null,
           createdAt: now,
           updatedAt: now,
-          expiresAt: Math.min(expiresAt, now + OPEN_EXPIRES),
+          expiresAt: startAt ?? now + NOW_EXPIRES,
         });
-        await tx
-          .insert(calloutPlayers)
-          .values([
-            { calloutId: id, userId: me.id, state: 'accepted', slot: null, at: now },
-            ...targets.map((w) => ({ calloutId: id, userId: w.id, state: 'invited', slot: null, at: now })),
-          ]);
+        await tx.insert(calloutPlayers).values([
+          { calloutId: id, userId: me.id, state: 'accepted', at: now },
+          { calloutId: id, userId: w.id, state: 'invited', at: now },
+        ]);
       });
       recent.push(now);
       started.set(me.id, recent);
       if (started.size > 20_000) started.delete(started.keys().next().value!);
 
-      const line =
-        input.when.mode === 'now'
-          ? 'Right now.'
-          : slots.length === 1
-            ? `At ${when(slots[0]!)}.`
-            : `${slots.length} times offered.`;
+      /* the one email callouts send: it is what brings a person back */
       await d.notify.tell(
-        targets.map((w) => w.id),
+        [w.id],
         {
           kind: 'callout.invited',
           title: `@${me.handle} called you out`,
-          body: `${input.roundMin} minutes, paper money. ${line}${t.text ? ` “${t.text}”` : ''}`,
+          body: `${input.roundMin} minutes, paper money. ${startAt ? `At ${when(startAt)}.` : 'Right now.'}`,
           href: `/x/${id}`,
         },
         { email: true },
@@ -424,118 +409,42 @@ export function createCalloutService(d: CalloutDeps) {
         const ps = await tx.select().from(calloutPlayers).where(eq(calloutPlayers.calloutId, id));
         const mine = ps.find((p) => p.userId === me.id);
         if (!mine) fail(403, 'not_in_it', 'you are not in this callout');
-        const chal = me.id === c!.challenger;
-        const invitees = ps.filter((p) => p.userId !== c!.challenger);
-
-        const log = (kind: string, slots: number[] = []) =>
-          tx.insert(calloutReplies).values({ calloutId: id, userId: me.id, kind, slots, note: '', at: now });
-        const confirmWith = async (startAt: number | null) => {
-          await tx
-            .update(callouts)
-            .set({ state: 'accepted', startAt: startAt ?? now, updatedAt: now })
-            .where(eq(callouts.id, id));
-          return 'confirm' as const;
-        };
-
-        /* the challenger answers a counter by choosing one of the new times */
-        if (c!.state === 'countered') {
-          if (!chal) fail(409, 'not_your_turn', 'the challenger is answering the new times');
-          if (r.kind !== 'accept') fail(409, 'not_your_turn', 'accept one of the times, or cancel the callout');
-          if (r.slot == null || !c!.slots.includes(r.slot)) fail(400, 'bad_time', 'choose one of the times offered');
-          await log('accept', [r.slot]);
-          await tx.update(calloutPlayers).set({ slot: r.slot }).where(eq(calloutPlayers.calloutId, id));
-          return confirmWith(r.slot);
-        }
+        if (me.id === c!.challenger)
+          fail(409, 'your_callout', 'you started this callout: wait for the answer, or cancel it');
         if (c!.state !== 'open') fail(409, 'closed', `this callout is ${c!.state}`);
-        if (chal) fail(409, 'your_callout', 'you started this callout: wait for the answers, or cancel it');
-        if (mine.state !== 'invited') fail(409, 'answered', 'you already answered');
+        if (mine!.state !== 'invited') fail(409, 'answered', 'you already answered');
         if (c!.expiresAt < now) fail(409, 'closed', 'this callout has expired');
-
+        await tx.insert(calloutReplies).values({ calloutId: id, userId: me.id, kind: r.kind, at: now });
         if (r.kind === 'decline') {
-          await log('decline');
           await tx
             .update(calloutPlayers)
             .set({ state: 'declined', at: now })
             .where(and(eq(calloutPlayers.calloutId, id), eq(calloutPlayers.userId, me.id)));
-          const left = invitees.filter((p) => p.userId !== me.id && p.state === 'invited').length;
-          const anyYes = invitees.some((p) => p.userId !== me.id && p.state === 'accepted');
-          if (left === 0 && !anyYes) {
-            await tx
-              .update(callouts)
-              .set({ state: 'declined', updatedAt: now, endedAt: now })
-              .where(eq(callouts.id, id));
-            return 'declined' as const;
-          }
-          if (left === 0)
-            return confirmWith(
-              c!.when === 'at' ? (invitees.find((p) => p.state === 'accepted')?.slot ?? c!.slots[0] ?? null) : null,
-            );
-          return 'declined-one' as const;
+          await tx.update(callouts).set({ state: 'declined', updatedAt: now, endedAt: now }).where(eq(callouts.id, id));
+          return 'declined' as const;
         }
-        if (r.kind === 'counter') {
-          if (invitees.length !== 1) fail(400, 'no_counter', 'only a one-to-one callout can be countered');
-          const slots = checkSlots(r.slots, CALLOUT.maxSlots);
-          await log('counter', slots);
-          await tx
-            .update(callouts)
-            .set({
-              state: 'countered',
-              when: 'at',
-              slots,
-              expiresAt: Math.min(slots.at(-1)!, now + OPEN_EXPIRES),
-              updatedAt: now,
-            })
-            .where(eq(callouts.id, id));
-          return 'countered' as const;
-        }
-        /* accept: the time chosen from those on offer, or "now" */
-        let slot: number | null = null;
-        if (c!.when === 'at') {
-          slot = r.slot ?? (c!.slots.length === 1 ? c!.slots[0]! : null);
-          if (slot == null || !c!.slots.includes(slot)) fail(400, 'bad_time', 'choose one of the times offered');
-          if (slot < now) fail(409, 'closed', 'that time has passed');
-        }
-        await log('accept', slot == null ? [] : [slot]);
         await tx
           .update(calloutPlayers)
-          .set({ state: 'accepted', slot, at: now })
+          .set({ state: 'accepted', at: now })
           .where(and(eq(calloutPlayers.calloutId, id), eq(calloutPlayers.userId, me.id)));
-        const left = invitees.filter((p) => p.userId !== me.id && p.state === 'invited').length;
-        if (left === 0) return confirmWith(slot);
-        return 'accepted-one' as const;
+        await tx
+          .update(callouts)
+          .set({ state: 'accepted', startAt: c!.startAt ?? now, updatedAt: now })
+          .where(eq(callouts.id, id));
+        return 'accepted' as const;
       });
 
       const c = await rowOf(id);
-      if (outcome === 'confirm') {
+      if (outcome === 'accepted')
         await confirm(id).catch((e) =>
           d.log.error({ err: e, callout: id }, 'making the callout’s room (the sweep tries again)'),
         );
-      } else if (outcome === 'countered') {
-        await d.notify.tell(
-          [c.challenger],
-          {
-            kind: 'callout.reply',
-            title: `@${me.handle} suggested other times`,
-            body: 'Pick one that suits you.',
-            href: `/x/${id}`,
-          },
-          { email: true },
-        );
-      } else if (outcome === 'declined' || outcome === 'declined-one') {
+      else
         await d.notify.tell([c.challenger], {
           kind: 'callout.reply',
           title: `@${me.handle} declined your callout`,
-          body: outcome === 'declined' ? 'No one is left to play.' : '',
           href: `/x/${id}`,
         });
-      } else if (outcome === 'accepted-one') {
-        await d.notify.tell([c.challenger], {
-          kind: 'callout.reply',
-          title: `@${me.handle} accepted your callout`,
-          body: 'Waiting for the others.',
-          href: `/x/${id}`,
-        });
-      }
       return view(id, me.id);
     },
 
@@ -561,18 +470,18 @@ export function createCalloutService(d: CalloutDeps) {
       return view(id, me.id);
     },
 
-    /** A new callout to the same people, from a finished one, starting now. */
+    /** A new callout to the same person, from a finished one, starting now. */
     async rematch(me: { id: string; handle: string }, id: string): Promise<CalloutView> {
       const c = await rowOf(id);
       const ps = await playersOf(id);
       if (!ps.some((p) => p.userId === me.id)) fail(403, 'not_in_it', 'you were not in this callout');
       if (c.state !== 'done') fail(409, 'not_done', 'a rematch comes after the result');
       const who = await whoById(ps.map((p) => p.userId));
-      const others = ps.filter((p) => p.userId !== me.id && p.state === 'played').map((p) => who.get(p.userId)!.handle);
-      if (!others.length) fail(409, 'no_one', 'no one else played in it');
+      const other = ps.find((p) => p.userId !== me.id && p.state === 'played');
+      if (!other) fail(409, 'no_one', 'no one else played in it');
       return this.create(
         me,
-        { to: others.slice(0, CALLOUT.maxInvitees), roundMin: c.roundMin as 5, when: { mode: 'now' }, trash: '' },
+        { to: who.get(other!.userId)!.handle, roundMin: c.roundMin as 5, when: { mode: 'now' } },
         { rematchOf: id },
       );
     },
@@ -604,11 +513,8 @@ export function createCalloutService(d: CalloutDeps) {
         challenger: who.get(r.c.challenger)?.handle ?? 'unknown',
         roundMin: r.c.roundMin,
         startAt: r.c.startAt,
-        slots: r.c.slots,
         room: r.c.roomId,
-        needsReply:
-          (r.c.state === 'open' && r.me.state === 'invited') ||
-          (r.c.state === 'countered' && r.c.challenger === userId),
+        needsReply: r.c.state === 'open' && r.me.state === 'invited',
         at: r.c.createdAt,
       });
       const out: MyCallouts = { incoming: [], outgoing: [], upcoming: [], past: [] };
@@ -616,15 +522,15 @@ export function createCalloutService(d: CalloutDeps) {
         const v = row(r);
         if (v.needsReply) out.incoming.push(v);
         else if (['accepted', 'live'].includes(r.c.state)) out.upcoming.push(v);
-        else if (['open', 'countered'].includes(r.c.state) && r.c.challenger === userId) out.outgoing.push(v);
-        else if (!['open', 'countered'].includes(r.c.state)) out.past.push(v);
+        else if (r.c.state === 'open' && r.c.challenger === userId) out.outgoing.push(v);
+        else if (r.c.state !== 'open') out.past.push(v);
       }
       out.upcoming.sort((a, b) => (a.startAt ?? 0) - (b.startAt ?? 0));
       out.past = out.past.slice(0, 20);
       return out;
     },
 
-    /** Shows that are on the public list: accepted or live callouts, soonest first (nothing from private profiles but a handle). */
+    /** Shows on the public list: accepted or live callouts, soonest first (nothing from private profiles but a handle). */
     async shows(limit = 12): Promise<ShowRow[]> {
       const now = clock();
       const rows = await db
@@ -673,7 +579,11 @@ export function createCalloutService(d: CalloutDeps) {
       const now = clock();
       const ps = await playersOf(c.id);
       const who = await whoById(ps.map((p) => p.userId));
-      const names = namesOf(ps.map((p) => who.get(p.userId)!).filter(Boolean));
+      const names = ps
+        .map((p) => who.get(p.userId))
+        .filter(Boolean)
+        .map((w) => text(w!))
+        .join(' vs ');
       if (types.includes('room.bell') && c.state === 'accepted') {
         await db
           .update(callouts)
@@ -721,6 +631,7 @@ export function createCalloutService(d: CalloutDeps) {
         const win = winner ? who.get(winner) : null;
         const second = top[1];
         const margin = winner && second ? top[0]!.net - second.net : null;
+        const loser = ps.map((p) => who.get(p.userId)).find((w) => w && w.id !== winner && played.has(w.id));
         const noShows = ps
           .filter((p) => !played.has(p.userId) && p.state === 'accepted')
           .map((p) => who.get(p.userId))
@@ -731,17 +642,10 @@ export function createCalloutService(d: CalloutDeps) {
             kind: 'callout.result',
             title: win ? `${text(win)} won` : 'The duel is over',
             body:
-              (win && margin != null
-                ? `${text(win)} beat ${namesOf(
-                    ps
-                      .filter((p) => p.userId !== winner)
-                      .map((p) => who.get(p.userId)!)
-                      .filter((w) => played.has(w.id)),
-                  )} by ${money(margin)}. `
-                : '') + (noShows.length ? `${namesOf(noShows)} did not play.` : ''),
+              (win && loser && margin != null ? `${text(win)} beat ${text(loser)} by ${money(margin)}. ` : '') +
+              (noShows.length ? `${noShows.map(text).join(', ')} did not play.` : ''),
             href: `/x/${c.id}`,
           },
-          { email: true },
         );
       }
       if (types.includes('room.closed') && !['done', 'cancelled'].includes(c.state)) {
@@ -752,14 +656,14 @@ export function createCalloutService(d: CalloutDeps) {
       }
     },
 
-    /** Everything that happens by the clock: reminders before a start, callouts nobody answered, shows nobody came to, and a
-     *  room that could not be made when the last answer came. Safe to run as often as you like. */
+    /** Everything that happens by the clock: reminders before a set time, callouts nobody answered, shows nobody came to, and
+     *  a room that could not be made when the answer came. Safe to run as often as you like. */
     async sweep(): Promise<{ reminded: number; expired: number; made: number }> {
       const now = clock();
       let reminded = 0,
         expired = 0,
         made = 0;
-      /* a confirmed callout with no room (making it failed): try again */
+      /* an accepted callout with no room (making it failed): try again */
       for (const c of await db
         .select()
         .from(callouts)
@@ -787,45 +691,23 @@ export function createCalloutService(d: CalloutDeps) {
           .where(and(eq(callouts.id, c.id), sql`${callouts.remindedAt} is null`))
           .returning({ id: callouts.id });
         if (!claimed) continue;
-        const ps = (await playersOf(c.id)).filter((p) => p.state === 'accepted');
-        await d.notify.tell(
-          ps.map((p) => p.userId),
-          {
-            kind: 'callout.reminder',
-            title: 'Your duel starts soon',
-            body: c.startAt ? `Starts ${when(c.startAt)}. Take your seat.` : '',
-            href: `/x/${c.id}`,
-          },
-          { email: true },
-        );
+        await d.notify.tell(await participants(c.id), {
+          kind: 'callout.reminder',
+          title: 'Your duel starts soon',
+          body: c.startAt ? `Starts ${when(c.startAt)}. Take your seat.` : '',
+          href: `/x/${c.id}`,
+        });
         reminded++;
       }
       /* nobody answered in time */
       for (const c of await db
         .select()
         .from(callouts)
-        .where(and(inArray(callouts.state, ['open', 'countered']), lt(callouts.expiresAt, now)))) {
-        const ps = await playersOf(c.id);
-        const yes = ps.filter((p) => p.userId !== c.challenger && p.state === 'accepted');
-        if (c.state === 'open' && yes.length) {
-          /* a multi-way callout whose time is near: those who said yes go ahead */
-          await db
-            .update(callouts)
-            .set({
-              state: 'accepted',
-              startAt: yes[0]!.slot ?? c.slots[0] ?? now,
-              updatedAt: now,
-              expiresAt: now + OPEN_EXPIRES,
-            })
-            .where(and(eq(callouts.id, c.id), eq(callouts.state, 'open')));
-          await confirm(c.id).catch((e) => d.log.error({ err: e, callout: c.id }, 'making the callout’s room'));
-          made++;
-          continue;
-        }
+        .where(and(eq(callouts.state, 'open'), lt(callouts.expiresAt, now)))) {
         const [moved] = await db
           .update(callouts)
           .set({ state: 'expired', endedAt: now, updatedAt: now })
-          .where(and(eq(callouts.id, c.id), inArray(callouts.state, ['open', 'countered'])))
+          .where(and(eq(callouts.id, c.id), eq(callouts.state, 'open')))
           .returning({ id: callouts.id });
         if (moved) {
           await d.notify.tell([c.challenger], {
@@ -891,15 +773,6 @@ export function createCalloutService(d: CalloutDeps) {
         body: 'An operator cancelled it.',
         href: `/x/${id}`,
       });
-    },
-    /** callouts a person is in that are still going (for the account's deletion check) */
-    async openFor(userId: string): Promise<number> {
-      const [r] = await db
-        .select({ n: sql<number>`count(*)::int` })
-        .from(calloutPlayers)
-        .innerJoin(callouts, eq(callouts.id, calloutPlayers.calloutId))
-        .where(and(eq(calloutPlayers.userId, userId), inArray(callouts.state, ['live'])));
-      return r!.n;
     },
   };
 }

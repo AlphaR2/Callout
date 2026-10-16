@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn';
 
 export const inputClass =
   'h-12 w-full rounded-xl border border-ink-700 bg-ink-900 px-4 text-[16px] text-paper placeholder:text-ink-500 ' +
-  'transition-colors duration-150 hover:border-ink-500 focus:border-signal focus:outline-none ' +
+  'transition-colors duration-150 hover:border-ink-500 focus:border-ink-300 focus:outline-none ' +
   'aria-[invalid=true]:border-short disabled:opacity-60';
 
 interface FieldShellProps {

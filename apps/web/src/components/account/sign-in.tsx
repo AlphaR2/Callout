@@ -161,7 +161,7 @@ export function SignIn({ next: rawNext, error }: { next: string | null; error: s
           </button>
           <button
             type="button"
-            className="font-semibold text-signal disabled:text-ink-500"
+            className="font-semibold text-paper underline-offset-2 hover:underline disabled:text-ink-500"
             disabled={wait > 0 || busy !== null}
             onClick={() => void send()}
           >
@@ -175,7 +175,7 @@ export function SignIn({ next: rawNext, error }: { next: string | null; error: s
               href={API_URL + '/dev/outbox'}
               target="_blank"
               rel="noreferrer"
-              className="font-semibold text-signal underline"
+              className="font-semibold text-paper underline"
             >
               Open the outbox
             </a>{' '}

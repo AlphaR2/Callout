@@ -1,9 +1,9 @@
 // The social routes (declared in packages/contract/src/social.ts): callouts, notifications, blocks and reports. app.ts
 // spreads these into the router. The signed-in person comes from the session; none of these takes a user id.
 import type { FastifyRequest } from 'fastify';
-import type { CalloutReply, CardSize, CreateCallout } from '@earnduel/contract';
+import type { CalloutReply, CreateCallout } from '@earnduel/contract';
 import { fail } from '../../core/errors';
-import { calloutCardPNG, calloutICS } from './card';
+import { calloutCardPNG } from './card';
 import type { CalloutService } from './callouts';
 import type { Notifier } from './notify';
 import type { SafetyService } from './safety';
@@ -39,6 +39,10 @@ export function socialRoutes(d: SocialRoutesDeps) {
     return { id: p.user.id, handle: p.profile.handle! };
   }
   return {
+    checkCallout: async ({ request, query }: Req & { query: { to: string } }) => ({
+      status: 200 as const,
+      body: await callouts.check(await member(request), query.to),
+    }),
     createCallout: async ({ request, body }: Req & { body: CreateCallout }) => ({
       status: 200 as const,
       body: await callouts.create(await member(request), body),
@@ -65,19 +69,11 @@ export function socialRoutes(d: SocialRoutesDeps) {
       await callouts.report(m, params.id, body.why);
       return { status: 200 as const, body: { ok: true as const } };
     },
-    calloutCalendar: async ({ params, reply }: Reply & { params: { id: string } }) => {
-      const v = await callouts.view(params.id);
-      const ics = calloutICS(v, d.appOrigin);
-      if (!ics) fail(409, 'no_time', 'this callout has no time yet');
-      void reply.header('content-disposition', `attachment; filename="earnduel-${v.id}.ics"`);
-      void reply.header('cache-control', 'private, max-age=60');
-      return { status: 200 as const, body: ics };
-    },
-    calloutCard: async ({ params, query, reply }: Reply & { params: { id: string }; query: { size: CardSize } }) => {
+    calloutCard: async ({ params, reply }: Reply & { params: { id: string } }) => {
       const v = await callouts.view(params.id);
       void reply.header('cache-control', 'public, max-age=120');
       void reply.header('cross-origin-resource-policy', 'cross-origin');
-      return { status: 200 as const, body: calloutCardPNG(v, query.size, host, await d.margin(params.id)) };
+      return { status: 200 as const, body: calloutCardPNG(v, host, await d.margin(params.id)) };
     },
     myCallouts: async ({ request, reply }: Req & Reply) => {
       const p = await signedIn.required(request);

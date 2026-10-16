@@ -55,5 +55,7 @@ export const refreshAccount = (dispatch: AppDispatch) => dispatch(rest.util.inva
 export async function signOut(dispatch: AppDispatch, everywhere = false) {
   if (everywhere) await data(authApi.signOutEverywhere({ body: {} }), 200);
   else await data(authApi.signOut({ body: {} }), 200);
+  /* the rooms this browser held were this person's: the next person to sign in here starts with none */
+  useHost.setState({ rooms: [] });
   dispatch(rest.util.resetApiState());
 }

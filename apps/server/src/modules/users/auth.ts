@@ -83,11 +83,19 @@ export function createAuth(d: AuthDeps) {
     databaseHooks: {
       user: {
         create: {
-          /* an email-code sign-up has no name yet: start with the address's first part (they choose a handle next) */
-          before: async (user) => ({
-            data: { ...user, name: (user.name || user.email.split('@')[0] || 'Trader').slice(0, 48) },
-          }),
+          /* One email, one account: the address is stored lower-case (the database also refuses a second account for the
+             same address in any case: users_email_lower). An email-code sign-up has no name yet: start with the
+             address's first part (they choose a handle next). */
+          before: async (user) => {
+            const email = user.email.trim().toLowerCase();
+            return { data: { ...user, email, name: (user.name || email.split('@')[0] || 'Trader').slice(0, 48) } };
+          },
           after: async (user) => d.onUserCreated(user),
+        },
+        update: {
+          /* a changed address (email change) is stored lower-case too */
+          before: async (data) =>
+            typeof data.email === 'string' ? { data: { ...data, email: data.email.trim().toLowerCase() } } : undefined,
         },
       },
     },

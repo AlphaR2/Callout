@@ -47,7 +47,7 @@ export function KeepResult({ v, token }: { v: z.infer<typeof inviteView>; token:
   };
 
   return (
-    <Card as="div" className="flex flex-col gap-3 border-signal/40 p-4 sm:flex-row sm:items-center sm:justify-between">
+    <Card as="div" className="flex flex-col gap-3 border-ink-500 p-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex flex-col gap-0.5">
         <span className="font-semibold">Keep this result</span>
         <span className="text-[14px] text-ink-300">

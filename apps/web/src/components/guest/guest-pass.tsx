@@ -191,7 +191,7 @@ function Title({ kicker, title, children }: { kicker: string; title: string; chi
   return (
     <div className="ed-rise flex flex-col gap-2">
       <Eyebrow>{kicker}</Eyebrow>
-      <h1 className="ed-display-l text-[32px] sm:text-[40px]">{title}</h1>
+      <h1 className="ed-display-l text-[26px] sm:text-[30px]">{title}</h1>
       {children && <div className="text-[17px] leading-relaxed text-ink-300">{children}</div>}
     </div>
   );

@@ -1,22 +1,10 @@
 'use client';
-// The frame of the account pages (sign-in, welcome, your page, settings): the mark home, the account chip, one column.
-import {
-  Bell,
-  BookOpen,
-  Gamepad2,
-  LayoutGrid,
-  Medal,
-  LogOut,
-  Newspaper,
-  Radio,
-  Settings,
-  Trophy,
-  UserRound,
-  Users,
-} from 'lucide-react';
+// The frame of every signed-in page, and of the public pages a visitor can open (a profile, a callout, the leaderboard):
+// one header (the mark, the three places a person goes, the bell and the account menu), then one column.
+import { Bell, LogOut, Settings, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { DropdownMenu } from 'radix-ui';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import type { Me } from '@earnduel/contract';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -26,6 +14,7 @@ import { authApi } from '@/lib/api';
 import { useAppDispatch } from '@/store';
 import { cn } from '@/lib/cn';
 import { useMeQuery, useNotificationsQuery } from '@/store/api';
+import { FindPeople } from './find-people';
 
 export function AccountShell({
   kicker,
@@ -45,13 +34,7 @@ export function AccountShell({
 }) {
   return (
     <div className="ed-glow flex min-h-dvh flex-col">
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-5 py-5 sm:px-8">
-        <Link href="/" className="flex items-center gap-3 rounded-lg">
-          <Mark size={32} />
-          <span className="font-display text-[17px] font-bold tracking-tight">EarnDuel</span>
-        </Link>
-        {chip && <AccountChip />}
-      </header>
+      <AppHeader chip={chip} />
       <main
         id="main"
         className={cn(
@@ -63,7 +46,7 @@ export function AccountShell({
           <div className="ed-rise flex flex-col gap-3">
             {kicker && <Eyebrow>{kicker}</Eyebrow>}
             {title && (
-              <h1 className="font-display text-[clamp(30px,6vw,44px)] leading-[1.05] font-bold tracking-[-0.02em] text-balance">
+              <h1 className="font-display text-[clamp(26px,4.5vw,34px)] leading-[1.05] font-bold tracking-[-0.02em] text-balance">
                 {title}
               </h1>
             )}
@@ -73,6 +56,65 @@ export function AccountShell({
         {children}
       </main>
     </div>
+  );
+}
+
+/** the places a signed-in person goes, in the header (on a phone, a row under it) */
+const NAV = [
+  { href: '/home', label: 'Contests', on: (p: string) => p === '/home' || p === '/new' || p.startsWith('/host/') },
+  { href: '/play', label: 'Play', on: (p: string) => p === '/play' || p.startsWith('/x/') },
+  { href: '/leaderboard', label: 'Leaderboard', on: (p: string) => p === '/leaderboard' },
+] as const;
+
+/** The one header: the mark (home for a signed-in person, the landing page for a visitor), the three places, the bell
+ *  and the account menu. `chip` off: the sign-in pages, which show the mark only. */
+export function AppHeader({ chip = true }: { chip?: boolean }) {
+  const me = useMeQuery();
+  const path = usePathname() ?? '';
+  const signedIn = chip && !!me.data;
+  const link = (n: (typeof NAV)[number], small = false) => {
+    const on = n.on(path);
+    return (
+      <Link
+        key={n.href}
+        href={n.href}
+        aria-current={on ? 'page' : undefined}
+        className={cn(
+          'rounded-lg font-semibold transition-colors',
+          small ? 'px-3 py-1.5 text-[13px]' : 'px-3 py-2 text-[14px]',
+          on ? 'bg-ink-800 text-paper' : 'text-ink-300 hover:text-paper',
+        )}
+      >
+        {n.label}
+      </Link>
+    );
+  };
+  return (
+    <header className="sticky top-0 z-[var(--ed-z-chrome)] border-b border-ink-800 bg-ink-950/80 backdrop-blur-md">
+      <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-5 py-3 sm:px-8">
+        <Link
+          href={signedIn ? '/home' : '/'}
+          className="flex items-center gap-2.5 rounded-lg"
+          aria-label={signedIn ? 'EarnDuel, your contests' : 'EarnDuel'}
+        >
+          <Mark size={28} />
+          <span className="font-display text-[16px] font-bold tracking-tight">EarnDuel</span>
+        </Link>
+        {signedIn && (
+          <nav aria-label="Main" className="ml-4 hidden items-center gap-1 sm:flex">
+            {NAV.map((n) => link(n))}
+          </nav>
+        )}
+        <span className="flex-1" />
+        {signedIn && <FindPeople />}
+        {chip && <AccountChip />}
+      </div>
+      {signedIn && (
+        <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-4 pb-2 sm:hidden">
+          {NAV.map((n) => link(n, true))}
+        </nav>
+      )}
+    </header>
   );
 }
 
@@ -99,7 +141,7 @@ export function Avatar({ name, image, size = 40 }: { name: string; image?: strin
   ) : (
     <span
       aria-hidden
-      className="grid shrink-0 place-items-center rounded-full border border-ink-700 bg-ink-800 font-display font-bold text-signal"
+      className="grid shrink-0 place-items-center rounded-full border border-ink-700 bg-ink-800 font-display font-bold text-ink-300"
       style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }}
     >
       {initials}
@@ -107,8 +149,8 @@ export function Avatar({ name, image, size = 40 }: { name: string; image?: strin
   );
 }
 
-/** Signed in: their picture, opening a menu (their name and email, the dashboard, settings, sign out). Signed out:
- *  Sign in. */
+/** Signed in: the bell, and their picture opening a menu (their name and email, their profile, settings, sign out).
+ *  Signed out: Sign in. */
 export function AccountChip() {
   const me = useMeQuery();
   const dispatch = useAppDispatch();
@@ -138,7 +180,7 @@ export function AccountChip() {
       >
         <Bell className="size-5" aria-hidden />
         {unread > 0 && (
-          <span className="absolute top-0.5 right-0.5 grid min-w-4 place-items-center rounded-full bg-signal px-1 text-[10px] leading-4 font-bold text-ink-950">
+          <span className="absolute top-0.5 right-0.5 grid min-w-4 place-items-center rounded-full bg-paper px-1 text-[10px] leading-4 font-bold text-ink-950">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -165,41 +207,6 @@ export function AccountChip() {
               </span>
             </div>
             <DropdownMenu.Separator className="my-1 h-px bg-ink-700" />
-            <DropdownMenu.Item asChild>
-              <Link href="/feed" className={item}>
-                <Newspaper className="size-4 text-ink-300" aria-hidden /> Feed
-              </Link>
-            </DropdownMenu.Item>
-            <DropdownMenu.Item asChild>
-              <Link href="/clubs" className={item}>
-                <Users className="size-4 text-ink-300" aria-hidden /> Clubs
-              </Link>
-            </DropdownMenu.Item>
-            <DropdownMenu.Item asChild>
-              <Link href="/series" className={item}>
-                <Radio className="size-4 text-ink-300" aria-hidden /> Series
-              </Link>
-            </DropdownMenu.Item>
-            <DropdownMenu.Item asChild>
-              <Link href="/play" className={item}>
-                <Gamepad2 className="size-4 text-ink-300" aria-hidden /> Play
-              </Link>
-            </DropdownMenu.Item>
-            <DropdownMenu.Item asChild>
-              <Link href="/ladder" className={item}>
-                <Medal className="size-4 text-ink-300" aria-hidden /> Weekly ladder
-              </Link>
-            </DropdownMenu.Item>
-            <DropdownMenu.Item asChild>
-              <Link href="/learn" className={item}>
-                <BookOpen className="size-4 text-ink-300" aria-hidden /> Learn
-              </Link>
-            </DropdownMenu.Item>
-            <DropdownMenu.Item asChild>
-              <Link href="/home" className={item}>
-                <LayoutGrid className="size-4 text-ink-300" aria-hidden /> Your contests
-              </Link>
-            </DropdownMenu.Item>
             {p.handle && (
               <DropdownMenu.Item asChild>
                 <Link href={`/u/${p.handle}`} className={item}>
@@ -207,11 +214,6 @@ export function AccountChip() {
                 </Link>
               </DropdownMenu.Item>
             )}
-            <DropdownMenu.Item asChild>
-              <Link href="/leaderboard" className={item}>
-                <Trophy className="size-4 text-ink-300" aria-hidden /> Leaderboard
-              </Link>
-            </DropdownMenu.Item>
             <DropdownMenu.Item asChild>
               <Link href="/me/settings" className={item}>
                 <Settings className="size-4 text-ink-300" aria-hidden /> Settings

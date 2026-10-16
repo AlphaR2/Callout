@@ -18,7 +18,7 @@ import {
   sigmaAfterIdle,
   tierOf,
 } from '../src/modules/scoring/rules';
-import { ratings, results, scoreEvents, seasonPoints, sessions, userBadges, users } from '../src/db/schema';
+import { ratings, results, scoreEvents, seasonPoints, userBadges, users } from '../src/db/schema';
 import { makeApp } from './helpers';
 import { T0, uid, rid, seedRoom, seedUser, type A } from './seed';
 
@@ -253,8 +253,7 @@ describe('scoring rooms on the database', () => {
       .select()
       .from(scoreEvents)
       .where(eq(scoreEvents.userId, uid(1)));
-    /* first contest, first win, podium, and in the green (a profit) */
-    expect(ev.map((e) => e.kind).sort()).toEqual(['badge', 'badge', 'badge', 'badge', 'points', 'rating']);
+    expect(ev.map((e) => e.kind).sort()).toEqual(['badge', 'badge', 'badge', 'points', 'rating']);
     expect(ev.every((e) => e.roomId === room)).toBe(true);
   });
 
@@ -373,39 +372,6 @@ describe('scoring rooms on the database', () => {
     expect((await a.app.scoring.scoreRoom(bots)).how).toBe('none');
     expect((await a.app.scoring.scoreRoom('rm_doesnotexist')).how).toBe('none');
     expect(await a.database.db.select().from(results)).toHaveLength(0);
-  });
-
-  test('two people from one device are flagged for the operator; the scores do not change', async () => {
-    const a = await makeApp();
-    for (const i of [1, 2, 3]) await seedUser(a, i);
-    const at = new Date(T0);
-    const s = (n: number, user: number, ip: string, ua: string) => ({
-      id: `s${n}`,
-      token: `t${n}`,
-      userId: uid(user),
-      ipAddress: ip,
-      userAgent: ua,
-      expiresAt: new Date(T0 + 1e9),
-      createdAt: at,
-      updatedAt: at,
-    });
-    await a.database.db
-      .insert(sessions)
-      .values([s(1, 1, '1.2.3.4', 'Safari'), s(2, 2, '1.2.3.4', 'Safari'), s(3, 3, '9.9.9.9', 'Safari')]);
-    const id = await seedRoom(
-      a,
-      1,
-      [
-        ['C-01', 3],
-        ['C-02', 2],
-        ['C-03', 1],
-      ],
-      { 'C-01': uid(1), 'C-02': uid(2), 'C-03': uid(3) },
-    );
-    await a.app.scoring.scoreRoom(id);
-    const flags = Object.fromEntries((await a.database.db.select().from(results)).map((r) => [r.userId, r.flag]));
-    expect(flags).toEqual({ [uid(1)]: 'same_device', [uid(2)]: 'same_device', [uid(3)]: null });
-    expect(await a.database.db.select().from(ratings)).toHaveLength(3);
   });
 
   test('a void takes a result out of everything and putting it back restores it; deleting an account closes the gap', async () => {
@@ -573,7 +539,7 @@ describe('the board and a person’s standing', () => {
     expect(st.points.total).toBeGreaterThan(0);
     expect(st.record).toEqual({ contests: 5, wins: 0, podiums: 5 });
     expect(st.season).toMatchObject({ id: 1 });
-    expect(st.badges.map((b) => b.id).sort()).toEqual(['first_contest', 'first_profit', 'podium']);
+    expect(st.badges.map((b) => b.id).sort()).toEqual(['first_contest', 'podium']);
     expect(st.results).toHaveLength(5);
     expect(st.results[0]).toMatchObject({ finish: 2, players: 4, stage: 'final', voided: false });
     expect(st.results[0]!.at).toBeGreaterThan(st.results[4]!.at);
@@ -595,7 +561,7 @@ describe('the board and a person’s standing', () => {
 });
 
 describe('the operator’s part', () => {
-  test('flagged results are listed, a void is audited and needs the operator’s token', async () => {
+  test('an operator lists a room’s results, voids one (audited), and needs the token for it', async () => {
     const hash = await hashPasscode('a long test passcode for the operator');
     const a = await makeApp({
       env: {
@@ -605,19 +571,6 @@ describe('the operator’s part', () => {
       },
     });
     for (const i of [1, 2]) await seedUser(a, i);
-    const at = new Date(T0);
-    await a.database.db.insert(sessions).values(
-      [1, 2].map((n) => ({
-        id: `s${n}`,
-        token: `t${n}`,
-        userId: uid(n),
-        ipAddress: '5.5.5.5',
-        userAgent: 'Chrome',
-        expiresAt: new Date(T0 + 1e9),
-        createdAt: at,
-        updatedAt: at,
-      })),
-    );
     const id = await seedRoom(
       a,
       1,
@@ -629,17 +582,17 @@ describe('the operator’s part', () => {
     );
     await a.app.scoring.scoreRoom(id);
 
-    expect((await a.call('GET', '/v1/admin/results?flagged=true')).status).toBe(401);
+    expect((await a.call('GET', '/v1/admin/results')).status).toBe(401);
     const token = (
       await a.call('POST', '/v1/admin/login', {
         email: 'ops@example.com',
         passcode: 'a long test passcode for the operator',
       })
     ).body.token;
-    const list = await a.call('GET', '/v1/admin/results?flagged=true', undefined, token);
+    const list = await a.call('GET', `/v1/admin/results?room=${id}`, undefined, token);
     expect(list.status, JSON.stringify(list.body)).toBe(200);
     expect(list.body.results).toHaveLength(2);
-    expect(list.body.results[0]).toMatchObject({ room: id, flag: 'same_device', voided: false, roomName: 'Night 1' });
+    expect(list.body.results[0]).toMatchObject({ room: id, voided: false, roomName: 'Night 1' });
 
     expect((await a.call('POST', '/v1/admin/results/void', { room: id, user: uid(1), why: 'x' }, token)).status).toBe(
       400,

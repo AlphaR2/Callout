@@ -41,12 +41,7 @@ export function peopleRoutes(d: PeopleDeps) {
     },
     updateProfile: async ({ request, body }: Req & { body: ProfileEdit }) => {
       const p = await signedIn.required(request);
-      let after = await users.update(p, body);
-      if (body.tags) {
-        await d.profiles.setTags(p.user.id, body.tags);
-        after = (await users.person(p.user.id)) ?? after;
-      }
-      return { status: 200 as const, body: users.me(after) };
+      return { status: 200 as const, body: users.me(await users.update(p, body)) };
     },
     handleFree: async ({ params }: { params: { handle: string } }) => ({
       status: 200 as const,
@@ -75,8 +70,11 @@ export function peopleRoutes(d: PeopleDeps) {
         let room = await rooms.get(id).catch(() => null);
         if (!room) continue;
         if (room.host !== p.user.id) {
-          /* the token proves this browser hosted the room; a room already in another account stays there */
+          /* The token proves this browser hosted the room, which is enough only for a room made before accounts (its host
+             is an anonymous browser id). A room an account hosts stays with that account, whoever holds its token: two
+             people taking turns on one browser must never swap rooms. */
           if (room.host !== c.sub || !CLAIMABLE.includes(room.state)) continue;
+          if (await users.person(room.host)) continue;
           room = await rooms.rehost(id, c.sub, p.user.id);
         }
         await users.linkRoom(id, p.user.id, 'host', room.hostPlays ? 'C-01' : null);

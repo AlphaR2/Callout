@@ -4,6 +4,7 @@
 import { Bell } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { AccountShell, SignedIn } from '@/components/account/shell';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/misc';
@@ -26,8 +27,11 @@ export function Notifications() {
   );
 }
 
+const PAGE = 20;
+
 function List() {
   const q = useNotificationsQuery(undefined, { pollingInterval: 30_000 });
+  const [shown, setShown] = useState(PAGE);
   const dispatch = useAppDispatch();
   const router = useRouter();
   const read = (ids?: number[]) =>
@@ -72,7 +76,7 @@ function List() {
         )}
       </div>
       <ul className="overflow-hidden rounded-card border border-ink-700 bg-ink-900/70">
-        {items.map((n) => (
+        {items.slice(0, shown).map((n) => (
           <li key={n.id} className="border-b border-ink-800 last:border-b-0">
             <Link
               href={n.href}
@@ -82,11 +86,11 @@ function List() {
               }}
               className={cn(
                 'flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-ink-800/60 sm:px-5',
-                !n.read && 'bg-signal/[0.05]',
+                !n.read && 'bg-ink-800/50',
               )}
             >
               <span
-                className={cn('mt-2 size-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-signal')}
+                className={cn('mt-2 size-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-paper')}
                 aria-label={n.read ? undefined : 'Unread'}
               />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -98,6 +102,16 @@ function List() {
           </li>
         ))}
       </ul>
+      {items.length > shown && (
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[13px] text-ink-500">
+            {shown} of {items.length}
+          </span>
+          <Button size="sm" onClick={() => setShown(shown + PAGE)}>
+            Show more
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -13,8 +13,7 @@ describe('profile links', () => {
     expect(NETWORK.map((n) => n.key)).toEqual(['x', 'instagram', 'tiktok', 'linkedin', 'telegram']);
   });
 
-  test('a shared profile carries the sharer as its referral code', () => {
+  test('a shared profile is its page', () => {
     expect(profileLink('https://www.earnduel.com', 'ada')).toBe('https://www.earnduel.com/u/ada');
-    expect(profileLink('https://www.earnduel.com', 'ada', 'bola')).toBe('https://www.earnduel.com/u/ada?ref=bola');
   });
 });

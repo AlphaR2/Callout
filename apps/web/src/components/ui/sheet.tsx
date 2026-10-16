@@ -44,7 +44,7 @@ export function Sheet({
         >
           <div className="flex items-start justify-between gap-4 border-b border-ink-700 px-5 pt-5 pb-4 sm:px-6">
             <div className="flex min-w-0 flex-col gap-1">
-              {kicker && <p className="ed-label-mono text-signal">{kicker}</p>}
+              {kicker && <p className="ed-label-mono text-ink-300">{kicker}</p>}
               <Dialog.Title className="ed-heading-m text-paper">{title}</Dialog.Title>
               {description ? (
                 <Dialog.Description className="text-[14px] text-ink-300">{description}</Dialog.Description>

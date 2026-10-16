@@ -1,7 +1,6 @@
 // The profile routes (declared in packages/contract/src/profiles.ts): a profile by handle, follow and unfollow, the
 // picture, and the share card. app.ts spreads these into the router.
 import type { FastifyRequest } from 'fastify';
-import type { CardSize } from '@earnduel/contract';
 import { fail } from '../../core/errors';
 import type { ProfilesService } from './profiles';
 import type { Sessions } from './routes';
@@ -14,6 +13,10 @@ const handleOf = ({ params }: { params: { handle: string } }) => params.handle.t
 export function profileRoutes(d: { users: UsersService; profiles: ProfilesService; signedIn: Sessions }) {
   const { users, profiles, signedIn } = d;
   return {
+    searchPeople: async ({ request, query }: Req & { query: { q: string } }) => {
+      const viewer = (await signedIn.current(request))?.user.id;
+      return { status: 200 as const, body: { people: await profiles.search(query.q, viewer) } };
+    },
     profile: async ({ request, reply, params }: Req & Reply & { params: { handle: string } }) => {
       const viewer = (await signedIn.current(request))?.user.id;
       /* it differs by who asks (a viewer's own follow, a person's own private profile) */
@@ -48,14 +51,10 @@ export function profileRoutes(d: { users: UsersService; profiles: ProfilesServic
       void reply.header('cross-origin-resource-policy', 'cross-origin');
       return { status: 200 as const, body: a!.data };
     },
-    profileCard: async ({
-      params,
-      query,
-      reply,
-    }: Reply & { params: { handle: string }; query: { size: CardSize } }) => {
+    profileCard: async ({ params, reply }: Reply & { params: { handle: string } }) => {
       void reply.header('cache-control', 'public, max-age=300');
       void reply.header('cross-origin-resource-policy', 'cross-origin');
-      return { status: 200 as const, body: await profiles.card(handleOf({ params }), query.size) };
+      return { status: 200 as const, body: await profiles.card(handleOf({ params })) };
     },
   };
 }

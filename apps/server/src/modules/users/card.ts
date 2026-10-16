@@ -2,7 +2,7 @@
 // (the brand's fonts and colours, resvg to PNG). Every fact comes from the profile as the server would show it to a
 // stranger: a private profile's card is its handle, picture and tier, and nothing more.
 import { Resvg } from '@resvg/resvg-js';
-import { CARD, type CardSize, type PublicProfile } from '@earnduel/contract';
+import { CARD, type PublicProfile } from '@earnduel/contract';
 import { DEFS, FONTS, T, clip, rect, tx, use } from '../mail/passcard';
 
 const TIER = {
@@ -56,56 +56,32 @@ function face(cx: number, cy: number, r: number, label: string, png: Buffer | nu
         tx(cx, cy - r * 0.4, initials(label), 'DISPLAY', r * 0.8, T.volt, 'middle');
 }
 
-export function profileCardSVG(p: PublicProfile, size: CardSize, host: string, avatar: Buffer | null): string {
-  const { w, h } = CARD[size];
+export function profileCardSVG(p: PublicProfile, host: string, avatar: Buffer | null): string {
+  const { w, h } = CARD;
   const tiles = tilesOf(p);
   const name = p.displayName ?? '@' + p.handle;
   const tier = p.tier ? TIER[p.tier] : null;
-  const wide = size === 'wide';
-  let b = rect(0, 0, w, h, wide ? 0 : 0, T.i950) + rect(24, 24, w - 48, h - 48, 28, T.i900);
+  let b = rect(0, 0, w, h, 0, T.i950) + rect(24, 24, w - 48, h - 48, 28, T.i900);
   b += `<rect x="24" y="24" width="${w - 48}" height="${h - 48}" rx="28" fill="none" stroke="${T.i700}" stroke-width="2"/>`;
-  b += rect(24, wide ? 70 : 150, 14, wide ? 490 : 360, 7, 'url(#holoD)');
-  b += use(wide ? 1020 : 780, wide ? 56 : 90, wide ? 120 : 200, 0.07);
-  b +=
-    use(wide ? 72 : 96, wide ? 56 : 96, wide ? 44 : 64) +
-    tx(wide ? 128 : 178, wide ? 62 : 108, 'EarnDuel', 'HEAD', wide ? 28 : 40, T.paper);
-
-  if (wide) {
-    b += face(172, 250, 84, name, avatar);
-    b += tx(290, 190, clip(name, 22), 'HEAD', 58, T.paper);
-    b += tx(290, 262, '@' + p.handle, 'NAME', 30, T.i300);
-    if (tier) b += tx(290, 312, tier + ' tier', 'LABEL', 20, T.signal);
-    else if (p.private) b += tx(290, 312, 'Private profile', 'LABEL', 20, T.i500);
-    tiles.forEach((t, i) => {
-      const x = 72 + i * 264;
-      b +=
-        rect(x, 400, 244, 130, 16, T.i950) +
-        `<rect x="${x}" y="400" width="244" height="130" rx="16" fill="none" stroke="${T.i700}" stroke-width="2"/>` +
-        tx(x + 24, 420, t.label, 'LABEL', 16, T.i500) +
-        tx(x + 24, 462, clip(t.value, 14), 'DISPLAY', 38, T.paper);
-    });
-    if (!tiles.length) b += tx(72, 420, 'Live paper-money trading contests', 'NAME', 30, T.i300);
-    b += tx(72, 566, `${host}/u/${p.handle}`, 'VALUE', 22, T.signal);
-    b += tx(w - 72, 568, 'Paper money', 'LABEL', 16, T.i500, 'end');
-  } else {
-    b += face(w / 2, 560, 170, name, avatar);
-    b += tx(w / 2, 790, clip(name, 18), 'HEAD', 84, T.paper, 'middle');
-    b += tx(w / 2, 900, '@' + p.handle, 'NAME', 44, T.i300, 'middle');
-    if (tier) b += tx(w / 2, 980, tier + ' tier', 'LABEL', 30, T.signal, 'middle');
-    else if (p.private) b += tx(w / 2, 980, 'Private profile', 'LABEL', 30, T.i500, 'middle');
-    tiles.forEach((t, i) => {
-      const x = 96 + (i % 2) * 456,
-        y = 1100 + Math.floor(i / 2) * 250;
-      b +=
-        rect(x, y, 432, 220, 24, T.i950) +
-        `<rect x="${x}" y="${y}" width="432" height="220" rx="24" fill="none" stroke="${T.i700}" stroke-width="2"/>` +
-        tx(x + 36, y + 36, t.label, 'LABEL', 24, T.i500) +
-        tx(x + 36, y + 96, clip(t.value, 12), 'DISPLAY', 58, T.paper);
-    });
-    if (!tiles.length) b += tx(w / 2, 1180, 'Live paper-money trading contests', 'NAME', 40, T.i300, 'middle');
-    b += tx(w / 2, 1740, `${host}/u/${p.handle}`, 'VALUE', 36, T.signal, 'middle');
-    b += tx(w / 2, 1810, 'Paper money', 'LABEL', 24, T.i500, 'middle');
-  }
+  b += rect(24, 70, 14, 490, 7, 'url(#holoD)');
+  b += use(1020, 56, 120, 0.07);
+  b += use(72, 56, 44) + tx(128, 62, 'EarnDuel', 'HEAD', 28, T.paper);
+  b += face(172, 250, 84, name, avatar);
+  b += tx(290, 190, clip(name, 22), 'HEAD', 58, T.paper);
+  b += tx(290, 262, '@' + p.handle, 'NAME', 30, T.i300);
+  if (tier) b += tx(290, 312, tier + ' tier', 'LABEL', 20, T.signal);
+  else if (p.private) b += tx(290, 312, 'Private profile', 'LABEL', 20, T.i500);
+  tiles.forEach((t, i) => {
+    const x = 72 + i * 264;
+    b +=
+      rect(x, 400, 244, 130, 16, T.i950) +
+      `<rect x="${x}" y="400" width="244" height="130" rx="16" fill="none" stroke="${T.i700}" stroke-width="2"/>` +
+      tx(x + 24, 420, t.label, 'LABEL', 16, T.i500) +
+      tx(x + 24, 462, clip(t.value, 14), 'DISPLAY', 38, T.paper);
+  });
+  if (!tiles.length) b += tx(72, 420, 'Live paper-money trading contests', 'NAME', 30, T.i300);
+  b += tx(72, 566, `${host}/u/${p.handle}`, 'VALUE', 22, T.signal);
+  b += tx(w - 72, 568, 'Paper money', 'LABEL', 16, T.i500, 'end');
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">` +
     DEFS() +
@@ -114,9 +90,9 @@ export function profileCardSVG(p: PublicProfile, size: CardSize, host: string, a
   );
 }
 
-export function profileCardPNG(p: PublicProfile, size: CardSize, host: string, avatar: Buffer | null): Buffer {
-  const r = new Resvg(profileCardSVG(p, size, host, avatar), {
-    fitTo: { mode: 'width', value: CARD[size].w },
+export function profileCardPNG(p: PublicProfile, host: string, avatar: Buffer | null): Buffer {
+  const r = new Resvg(profileCardSVG(p, host, avatar), {
+    fitTo: { mode: 'width', value: CARD.w },
     font: { fontFiles: FONTS, loadSystemFonts: false, defaultFontFamily: 'Geist' },
     background: T.i950,
   });

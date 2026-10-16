@@ -66,7 +66,7 @@ export function WrapUp({
     >
       <div className="flex flex-col gap-4">
         {r?.champion ? (
-          <div className="rounded-card border border-volt/60 p-3">
+          <div className="rounded-card border border-ink-500 p-3">
             <span className="ed-label-mono text-ink-300">Champion</span>
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-[20px] font-semibold text-paper">{r.champion.name}</span>
@@ -111,7 +111,7 @@ export function WrapUp({
               <a
                 href={file.url!}
                 download
-                className="inline-flex items-center gap-1.5 font-semibold text-signal hover:underline"
+                className="inline-flex items-center gap-1.5 font-semibold text-paper underline-offset-2 hover:underline"
               >
                 <Download className="size-4" aria-hidden /> Save the video
               </a>

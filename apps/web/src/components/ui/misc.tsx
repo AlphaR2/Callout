@@ -96,7 +96,7 @@ export function Notice({
   className?: string;
 }) {
   const t = {
-    info: 'border-signal/40 bg-signal/[0.06]',
+    info: 'border-ink-700 bg-ink-900',
     warn: 'border-amber/50 bg-amber/[0.08]',
     error: 'border-short/50 bg-short/[0.08]',
     ok: 'border-long/40 bg-long/[0.06]',

@@ -1,5 +1,6 @@
 // The tables. A room is one JSONB document with a version for optimistic writes; passes are found by token hash only;
 // the ledger is append-only with (room_id, seq) unique, so two writers can never fork the chain.
+import { sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
@@ -13,6 +14,7 @@ import {
   real,
   text,
   timestamp,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import type { LedgerEvent, Room } from '@earnduel/contract';
 
@@ -131,15 +133,21 @@ export const adminMetrics = pgTable('admin_metrics', {
 // Better Auth's four tables, in its own shape (its Drizzle adapter reads and writes them). A user's id is an EarnDuel id
 // (ed_…, made by modules/users/auth.ts), so it fills a room's `host` and a pass's `person` as it is.
 
-export const users = pgTable('users', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull(),
-  email: text('email').notNull().unique(),
-  emailVerified: boolean('email_verified').notNull().default(false),
-  image: text('image'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-});
+/** One email address, one account: unique as written and unique whatever its case (Ada@x.com is ada@x.com). Emails are
+ *  stored lower-case (modules/users/auth.ts); the database refuses a second account for the same address regardless. */
+export const users = pgTable(
+  'users',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    email: text('email').notNull().unique(),
+    emailVerified: boolean('email_verified').notNull().default(false),
+    image: text('image'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('users_email_lower').on(sql`lower(${t.email})`)],
+);
 
 export const sessions = pgTable(
   'sessions',
@@ -197,25 +205,30 @@ export const verifications = pgTable(
 );
 
 /** What a user shows of themselves. Made with the user; `handle` is null until they choose one (first sign-in). */
-export const profiles = pgTable('profiles', {
-  userId: text('user_id')
-    .primaryKey()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  /** lower-case, unique, the address of their profile (/u/<handle>) */
-  handle: text('handle').unique(),
-  displayName: text('display_name').notNull(),
-  bio: text('bio').notNull().default(''),
-  links: jsonb('links').$type<Record<string, string>>().notNull().default({}),
-  privacy: text('privacy').$type<'public' | 'private'>().notNull().default('public'),
-  /** who may call this person out: people they follow or who follow them · anyone · no one */
-  callouts: text('callouts').$type<'connections' | 'anyone' | 'off'>().notNull().default('connections'),
-  notify: jsonb('notify').$type<Record<string, boolean>>().notNull().default({}),
-  /** when they said they are 18 or over, and accepted the terms (ms); null until onboarding is done */
-  adultAt: bigint('adult_at', { mode: 'number' }),
-  termsAt: bigint('terms_at', { mode: 'number' }),
-  createdAt: bigint('created_at', { mode: 'number' }).notNull(),
-  updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
-});
+export const profiles = pgTable(
+  'profiles',
+  {
+    userId: text('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** lower-case, unique, the address of their profile (/u/<handle>) */
+    handle: text('handle').unique(),
+    displayName: text('display_name').notNull(),
+    bio: text('bio').notNull().default(''),
+    links: jsonb('links').$type<Record<string, string>>().notNull().default({}),
+    privacy: text('privacy').$type<'public' | 'private'>().notNull().default('public'),
+    /** who may call this person out: people they follow or who follow them · anyone · no one */
+    callouts: text('callouts').$type<'connections' | 'anyone' | 'off'>().notNull().default('connections'),
+    notify: jsonb('notify').$type<Record<string, boolean>>().notNull().default({}),
+    /** when they said they are 18 or over, and accepted the terms (ms); null until onboarding is done */
+    adultAt: bigint('adult_at', { mode: 'number' }),
+    termsAt: bigint('terms_at', { mode: 'number' }),
+    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+    updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
+  },
+  /* one handle, one profile, whatever its case (handles are stored lower-case by modules/users) */
+  (t) => [uniqueIndex('profiles_handle_lower').on(sql`lower(${t.handle})`)],
+);
 
 /** Who was in which room: the host, and every seat whose pass is linked to a user. Rooms are documents; this is how a
  *  person's rooms are found without reading every one. Deleting a user removes their rows (the room keeps an id that no
@@ -255,7 +268,7 @@ export const results = pgTable(
     roomName: text('room_name').notNull(),
     /** when the room ended (ms): the order results are replayed in */
     at: bigint('at', { mode: 'number' }).notNull(),
-    /** hosted · callout · match · ladder · solo (only hosted exists yet) */
+    /** hosted · callout · solo */
     mode: text('mode').notNull().default('hosted'),
     /** the seat's place among every player in the room, simulated seats included (1 = champion) */
     finish: integer('finish').notNull(),
@@ -275,9 +288,6 @@ export const results = pgTable(
     wins: integer('wins'),
     losses: integer('losses'),
     locked: boolean('locked').notNull().default(false),
-    /** same_device or same_address: another person in this room signed in from the same place. Only a signal for the
-     *  admin; it changes no score. */
-    flag: text('flag'),
     voidedAt: bigint('voided_at', { mode: 'number' }),
     voidedBy: text('voided_by'),
     voidWhy: text('void_why'),
@@ -337,7 +347,7 @@ export const userBadges = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     badge: text('badge').notNull(),
-    source: text('source').$type<'score' | 'admin' | 'system'>().notNull().default('score'),
+    source: text('source').$type<'score' | 'admin'>().notNull().default('score'),
     roomId: text('room_id'),
     at: bigint('at', { mode: 'number' }).notNull(),
   },
@@ -374,17 +384,15 @@ export const avatars = pgTable('avatars', {
   updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
 });
 
-/** the interests a person chose to show (a short fixed list: packages/contract/src/profiles.ts `TAGS`) */
-export const userTags = pgTable(
-  'user_tags',
-  {
-    userId: text('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    tag: text('tag').notNull(),
-  },
-  (t) => [primaryKey({ columns: [t.userId, t.tag] }), index('user_tags_tag').on(t.tag)],
-);
+/** Sponsor logos a host uploaded (a room's sponsor points at one by its address). Fitted inside 600×240 as PNG, so a
+ *  transparent logo stays transparent on air. Kept when the uploader's account goes: rooms still show them. */
+export const logos = pgTable('logos', {
+  id: text('id').primaryKey(),
+  owner: text('owner').references(() => users.id, { onDelete: 'set null' }),
+  data: bytea('data').notNull(),
+  type: text('type').notNull().default('image/png'),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+});
 
 /** who follows whom. A person never follows themselves (the service refuses it). */
 export const follows = pgTable(
@@ -403,7 +411,7 @@ export const follows = pgTable(
 
 /* ---------------- callouts, notifications, play (modules/social, modules/play) ---------------- */
 
-/** Which kind of play a room was, when it was not a plain hosted show. Scoring reads it (`results.mode`). */
+/** Which kind of play a room was, when it was not a plain hosted show (a callout, a solo session). Scoring reads it (`results.mode`). */
 export const plays = pgTable(
   'plays',
   {
@@ -414,14 +422,14 @@ export const plays = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    /** callout · match · solo · ladder */
+    /** callout · solo */
     mode: text('mode').notNull(),
     at: bigint('at', { mode: 'number' }).notNull(),
   },
   (t) => [index('plays_user').on(t.userId, t.mode, t.at)],
 );
 
-/** One person challenges one to three others to a duel. The room is made when they accept. */
+/** One person challenges another to a duel. The room is made when they accept. */
 export const callouts = pgTable(
   'callouts',
   {
@@ -429,15 +437,13 @@ export const callouts = pgTable(
     challenger: text('challenger')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    /** open · countered · accepted · live · done · declined · cancelled · expired */
+    /** open · accepted · live · done · declined · cancelled · expired */
     state: text('state').notNull(),
     roundMin: integer('round_min').notNull(),
-    /** now: as soon as it is accepted · at: at one of the `slots` */
+    /** now: as soon as it is accepted · at: at `startAt` */
     when: text('when').$type<'now' | 'at'>().notNull(),
-    slots: jsonb('slots').$type<number[]>().notNull().default([]),
-    /** when it is set to start (ms): the accepted slot, or the moment it was accepted for "now" */
+    /** when it starts (ms): the time proposed, or the moment it was accepted for "now" */
     startAt: bigint('start_at', { mode: 'number' }),
-    trash: text('trash').notNull().default(''),
     roomId: text('room_id').references(() => rooms.id, { onDelete: 'set null' }),
     rematchOf: text('rematch_of'),
     /** the person who won (a user id), once it is done */
@@ -469,13 +475,12 @@ export const calloutPlayers = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     /** invited · accepted · declined · played · no_show */
     state: text('state').notNull(),
-    slot: bigint('slot', { mode: 'number' }),
     at: bigint('at', { mode: 'number' }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.calloutId, t.userId] }), index('callout_players_user').on(t.userId, t.state)],
 );
 
-/** What was answered, in order: accept, decline, counter (with the new times). */
+/** What was answered, in order: accept or decline. */
 export const calloutReplies = pgTable(
   'callout_replies',
   {
@@ -487,7 +492,6 @@ export const calloutReplies = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     kind: text('kind').notNull(),
-    slots: jsonb('slots').$type<number[]>().notNull().default([]),
     note: text('note').notNull().default(''),
     at: bigint('at', { mode: 'number' }).notNull(),
   },
@@ -549,10 +553,10 @@ export const reports = pgTable(
   (t) => [index('reports_state').on(t.state, t.at)],
 );
 
-/* ---------------- play every day (modules/play) ---------------- */
+/* ---------------- the streak (modules/play) ---------------- */
 
-/** A day (UTC, counted from 1970) on which a person played: any room with other people, or a solo session. The engine
- *  writes `play` rows from the results (a rebuild writes them again); `revive` rows are the one-time bridge over a missed day. */
+/** A day (UTC, counted from 1970) on which a person played: any room with other people, or a solo session. The scoring
+ *  engine writes these from the results (a rebuild writes them again). */
 export const streakDays = pgTable(
   'streak_days',
   {
@@ -560,193 +564,6 @@ export const streakDays = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     day: integer('day').notNull(),
-    source: text('source').$type<'play' | 'revive'>().notNull().default('play'),
   },
   (t) => [primaryKey({ columns: [t.userId, t.day] })],
-);
-
-/** The streak email goes out once a person a day. */
-export const streakMail = pgTable(
-  'streak_mail',
-  {
-    userId: text('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    day: integer('day').notNull(),
-  },
-  (t) => [primaryKey({ columns: [t.userId, t.day] })],
-);
-
-/** "Find a match": who is waiting for a room with people near their rating, and who has been given one. */
-export const matchQueue = pgTable(
-  'match_queue',
-  {
-    userId: text('user_id')
-      .primaryKey()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    /** the room they want: 2 or 4 players */
-    size: integer('size').notNull(),
-    /** their rating's score when they joined (1000 for a new person) */
-    score: integer('score').notNull(),
-    joinedAt: bigint('joined_at', { mode: 'number' }).notNull(),
-    /** waiting · matched */
-    state: text('state').notNull().default('waiting'),
-    roomId: text('room_id').references(() => rooms.id, { onDelete: 'set null' }),
-    /** the one whose room it is (the longest waiter) */
-    host: boolean('host').notNull().default(false),
-  },
-  (t) => [index('match_queue_state').on(t.state, t.size, t.joinedAt)],
-);
-
-/* ---------------- community: kudos, clubs, series, referrals (modules/social) ---------------- */
-
-/** A "well played" on someone's finished result. Never on an open position, never on your own. */
-export const kudos = pgTable(
-  'kudos',
-  {
-    roomId: text('room_id')
-      .notNull()
-      .references(() => rooms.id, { onDelete: 'cascade' }),
-    /** whose result */
-    owner: text('owner')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    giver: text('giver')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    at: bigint('at', { mode: 'number' }).notNull(),
-  },
-  (t) => [primaryKey({ columns: [t.roomId, t.owner, t.giver] }), index('kudos_owner').on(t.owner, t.at)],
-);
-
-/** A club, a class or a university's trading society. A teacher or owner sees how their members are doing. */
-export const clubs = pgTable('clubs', {
-  id: text('id').primaryKey(),
-  /** the address: /c/<slug> */
-  slug: text('slug').notNull().unique(),
-  name: text('name').notNull(),
-  /** club · university · class */
-  kind: text('kind').notNull(),
-  description: text('description').notNull().default(''),
-  /** set: only people with this code can join; null: anyone can */
-  joinCode: text('join_code'),
-  createdBy: text('created_by')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  createdAt: bigint('created_at', { mode: 'number' }).notNull(),
-});
-
-export const clubMembers = pgTable(
-  'club_members',
-  {
-    clubId: text('club_id')
-      .notNull()
-      .references(() => clubs.id, { onDelete: 'cascade' }),
-    userId: text('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    /** owner · teacher · member */
-    role: text('role').notNull(),
-    joinedAt: bigint('joined_at', { mode: 'number' }).notNull(),
-  },
-  (t) => [primaryKey({ columns: [t.clubId, t.userId] }), index('club_members_user').on(t.userId)],
-);
-
-/** A creator's recurring show. Followers hear when an episode is announced. */
-export const series = pgTable('series', {
-  id: text('id').primaryKey(),
-  slug: text('slug').notNull().unique(),
-  owner: text('owner')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  name: text('name').notNull(),
-  description: text('description').notNull().default(''),
-  createdAt: bigint('created_at', { mode: 'number' }).notNull(),
-});
-export const seriesFollows = pgTable(
-  'series_follows',
-  {
-    seriesId: text('series_id')
-      .notNull()
-      .references(() => series.id, { onDelete: 'cascade' }),
-    userId: text('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    at: bigint('at', { mode: 'number' }).notNull(),
-  },
-  (t) => [primaryKey({ columns: [t.seriesId, t.userId] }), index('series_follows_user').on(t.userId)],
-);
-export const seriesEpisodes = pgTable(
-  'series_episodes',
-  {
-    roomId: text('room_id')
-      .primaryKey()
-      .references(() => rooms.id, { onDelete: 'cascade' }),
-    seriesId: text('series_id')
-      .notNull()
-      .references(() => series.id, { onDelete: 'cascade' }),
-    at: bigint('at', { mode: 'number' }).notNull(),
-  },
-  (t) => [index('series_episodes_series').on(t.seriesId, t.at)],
-);
-
-/** Who brought whom: the code is the referrer's handle. Cosmetic rewards only (badges). */
-export const referrals = pgTable(
-  'referrals',
-  {
-    referred: text('referred')
-      .primaryKey()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    referrer: text('referrer')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    at: bigint('at', { mode: 'number' }).notNull(),
-  },
-  (t) => [index('referrals_referrer').on(t.referrer)],
-);
-
-/* ---------------- the weekly ladder and learning (modules/play) ---------------- */
-
-/** A league of about thirty people for one week, ranked by risk-adjusted return over their ladder sessions. */
-export const ladderLeagues = pgTable(
-  'ladder_leagues',
-  {
-    id: text('id').primaryKey(),
-    /** the week, counted from Monday 5 October 2026 (UTC) */
-    week: integer('week').notNull(),
-    /** the rating tier its people were in when they joined (or `new`) */
-    band: text('band').notNull(),
-    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
-    /** set when the week was settled: everyone told their place */
-    closedAt: bigint('closed_at', { mode: 'number' }),
-    winner: text('winner'),
-  },
-  (t) => [index('ladder_leagues_week').on(t.week, t.band)],
-);
-export const ladderMembers = pgTable(
-  'ladder_members',
-  {
-    week: integer('week').notNull(),
-    userId: text('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    leagueId: text('league_id')
-      .notNull()
-      .references(() => ladderLeagues.id, { onDelete: 'cascade' }),
-    joinedAt: bigint('joined_at', { mode: 'number' }).notNull(),
-  },
-  (t) => [primaryKey({ columns: [t.week, t.userId] }), index('ladder_members_league').on(t.leagueId)],
-);
-
-/** Lessons a person finished (the quiz answered right). */
-export const lessonProgress = pgTable(
-  'lesson_progress',
-  {
-    userId: text('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    lesson: text('lesson').notNull(),
-    at: bigint('at', { mode: 'number' }).notNull(),
-  },
-  (t) => [primaryKey({ columns: [t.userId, t.lesson] })],
 );

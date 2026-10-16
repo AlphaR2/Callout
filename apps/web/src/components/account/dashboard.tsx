@@ -1,8 +1,9 @@
 'use client';
-// /home, the producer's dashboard (signed in). One job above the fold: get to the room that matters. The show in
-// progress first (with Resume), New contest beside the title, then every room on the account, hosted or played, on any
-// device. A first-time host sees how a contest goes instead of empty lists. A hosted room opens its console (the server
-// hands back its host token); a played room opens its watch page and result.
+// /home, the dashboard (signed in). One job above the fold: get to what needs you. Callouts waiting for an answer or coming
+// up first, then the show in progress (with its one button), New contest beside the title, the standing once there is one,
+// then every room on the account, hosted or played, on any device, a page at a time. A first-time host sees how a contest
+// goes instead of empty lists. A hosted room opens its console (the server hands back its host token); a played room opens
+// its watch page and result.
 import { ArrowRight, Bell, ChevronRight, Plus, Radio, Ticket, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -10,7 +11,7 @@ import { useState, type ReactNode } from 'react';
 import type { Me, MyRoom, Room } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
-import { Mark, Pill, Skeleton, type Tone } from '@/components/ui/misc';
+import { Pill, Skeleton, type Tone } from '@/components/ui/misc';
 import { Segmented } from '@/components/ui/segmented';
 import { cn } from '@/lib/cn';
 import { fieldText, formatName, greeting, shortWhen } from '@/lib/format';
@@ -19,9 +20,8 @@ import { useHydrated } from '@/lib/hydrated';
 import { useMyRoomsQuery } from '@/store/api';
 import { OpenLinkForm } from './open-link';
 import { CalloutsPanel } from '@/components/callouts/callouts-panel';
-import { PlayStrip } from '@/components/play/play-strip';
 import { Standing } from './standing';
-import { AccountChip, SignedIn } from './shell';
+import { AppHeader, SignedIn } from './shell';
 
 const STATE: Record<Room['state'], { label: string; tone: Tone; open: boolean }> = {
   live: { label: 'Live', tone: 'short', open: true },
@@ -72,19 +72,7 @@ function Body({ me }: { me: Me }) {
 
   return (
     <div className="ed-glow flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-[var(--ed-z-chrome)] border-b border-ink-800 bg-ink-950/80 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-5 py-3 sm:px-8">
-          <Link
-            href="/home"
-            className="flex flex-1 items-center gap-2.5 rounded-lg"
-            aria-label="EarnDuel, your contests"
-          >
-            <Mark size={28} />
-            <span className="font-display text-[16px] font-bold tracking-tight">EarnDuel</span>
-          </Link>
-          <AccountChip />
-        </div>
-      </header>
+      <AppHeader />
 
       <main id="main" className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-5 pt-8 pb-16 sm:px-8 sm:pt-12">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
@@ -92,7 +80,7 @@ function Body({ me }: { me: Me }) {
             <Eyebrow>
               {hydrated ? greeting() : 'Welcome'}, {first}
             </Eyebrow>
-            <h1 className="font-display text-[clamp(30px,5vw,44px)] leading-[1.05] font-bold tracking-[-0.025em]">
+            <h1 className="font-display text-[clamp(26px,4vw,34px)] leading-[1.05] font-bold tracking-[-0.025em]">
               Your contests
             </h1>
           </div>
@@ -106,8 +94,6 @@ function Body({ me }: { me: Me }) {
           )}
         </div>
 
-        <PlayStrip />
-        <Standing />
         <CalloutsPanel />
 
         {rooms.isLoading ? (
@@ -128,47 +114,43 @@ function Body({ me }: { me: Me }) {
         ) : (
           <>
             {current && <InProgress r={current} />}
-            <section aria-label="Your rooms" className="flex flex-col gap-4">
-              <div className="flex items-center justify-between gap-3">
-                <Segmented
-                  label="Which rooms"
-                  size="sm"
-                  value={tab}
-                  onChange={setTab}
-                  options={[
-                    { value: 'host', label: `Hosting · ${hosted.length}` },
-                    { value: 'seat', label: `Played · ${played.length}` },
-                  ]}
-                />
-              </div>
-              {list.length ? (
-                <ul className="overflow-hidden rounded-card border border-ink-700 bg-ink-900/70">
-                  {list.map((r) => (
-                    <Row key={r.id + r.role} r={r} />
-                  ))}
-                </ul>
-              ) : tab === 'host' ? (
-                <Empty
-                  icon={<Radio className="size-5" />}
-                  title={hosted.length ? 'No other rooms' : 'You have not hosted yet'}
-                  body="The rooms you create show here, on every device you sign in on."
-                  action={
-                    <Button asChild size="sm">
-                      <Link href="/new">
-                        <Plus className="size-4" aria-hidden /> New contest
-                      </Link>
-                    </Button>
-                  }
-                />
-              ) : (
-                <Empty
-                  icon={<Ticket className="size-5" />}
-                  title="No rooms played yet"
-                  body="Take a seat while signed in, or keep your result at the end of a show, and the room shows here. Got a pass link?"
-                  action={<OpenLinkForm size="md" />}
-                />
-              )}
-            </section>
+            <Standing />
+            {/* the tabs only when there is a room beyond the one in progress */}
+            {(hosted.some((r) => r.id !== current?.id) || played.length > 0) && (
+              <section aria-label="Your rooms" className="flex flex-col gap-4">
+                <div className="flex items-center justify-between gap-3">
+                  <Segmented
+                    label="Which rooms"
+                    size="sm"
+                    value={tab}
+                    onChange={setTab}
+                    options={[
+                      { value: 'host', label: `Hosting · ${hosted.length}` },
+                      { value: 'seat', label: `Played · ${played.length}` },
+                    ]}
+                  />
+                </div>
+                {list.length ? (
+                  <RoomList key={tab} rooms={list} />
+                ) : tab === 'host' ? (
+                  /* every hosted room is the one in progress above: nothing more to list */
+                  hosted.length ? null : (
+                    <Empty
+                      icon={<Radio className="size-5" />}
+                      title="You have not hosted yet"
+                      body="The rooms you create show here, on every device you sign in on. New contest is at the top."
+                    />
+                  )
+                ) : (
+                  <Empty
+                    icon={<Ticket className="size-5" />}
+                    title="No rooms played yet"
+                    body="Take a seat while signed in, or keep your result at the end of a show, and the room shows here. Got a pass link?"
+                    action={<OpenLinkForm size="md" />}
+                  />
+                )}
+              </section>
+            )}
           </>
         )}
       </main>
@@ -186,7 +168,7 @@ function InProgress({ r }: { r: MyRoom }) {
       aria-label="Your show in progress"
       className={cn(
         'relative flex flex-col gap-5 overflow-hidden rounded-[20px] border p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7',
-        onAir ? 'border-short/50 bg-short/[0.06]' : 'border-signal/40 bg-signal/[0.05]',
+        onAir ? 'border-short/50 bg-short/[0.06]' : 'border-ink-700 bg-ink-900/70',
       )}
     >
       <div className="flex min-w-0 flex-col gap-2">
@@ -196,7 +178,7 @@ function InProgress({ r }: { r: MyRoom }) {
           </Pill>
           <span className="ed-label-mono text-ink-500">{onAir ? 'On air now' : 'Your next show'}</span>
         </span>
-        <h2 className="line-clamp-2 font-display text-[24px] leading-tight font-bold tracking-tight break-words sm:text-[28px]">
+        <h2 className="line-clamp-2 font-display text-[20px] leading-tight font-bold tracking-tight break-words sm:text-[24px]">
           {r.name}
         </h2>
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-ink-300">
@@ -214,6 +196,31 @@ function InProgress({ r }: { r: MyRoom }) {
   );
 }
 
+const PAGE = 8;
+/** the rooms, a page at a time: the newest and the running ones first, then "Show more" */
+function RoomList({ rooms }: { rooms: MyRoom[] }) {
+  const [shown, setShown] = useState(PAGE);
+  return (
+    <div className="flex flex-col gap-3">
+      <ul className="overflow-hidden rounded-card border border-ink-700 bg-ink-900/70">
+        {rooms.slice(0, shown).map((r) => (
+          <Row key={r.id + r.role} r={r} />
+        ))}
+      </ul>
+      {rooms.length > shown && (
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[13px] text-ink-500">
+            {shown} of {rooms.length}
+          </span>
+          <Button size="sm" onClick={() => setShown(shown + PAGE)}>
+            Show more
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Row({ r }: { r: MyRoom }) {
   const open = useOpenRoom();
   const st = STATE[r.state];
@@ -228,7 +235,7 @@ function Row({ r }: { r: MyRoom }) {
         <span
           className={cn(
             'grid size-10 shrink-0 place-items-center rounded-xl border',
-            st.open ? 'border-signal/40 text-signal' : 'border-ink-700 text-ink-500',
+            st.open ? 'border-ink-500 text-paper' : 'border-ink-700 text-ink-500',
           )}
           aria-hidden
         >
@@ -238,7 +245,7 @@ function Row({ r }: { r: MyRoom }) {
           <span className="truncate font-semibold">{r.name}</span>
           <span className="truncate text-[13px] text-ink-500">
             {/* on a phone the state rides in this line, so the name keeps the width */}
-            <span className={cn('sm:hidden', st.open ? 'text-signal' : 'text-ink-300')}>{st.label} · </span>
+            <span className={cn('sm:hidden', st.open ? 'text-paper' : 'text-ink-300')}>{st.label} · </span>
             {formatName(r.play)} · {fieldText(r.size)} · {shortWhen(r.at)}
           </span>
         </span>
@@ -305,7 +312,7 @@ function FirstContest() {
           {steps.map((s, i) => (
             <li key={s.title} className="flex flex-col gap-3 rounded-xl border border-ink-800 bg-ink-950/50 p-4">
               <span className="flex items-center justify-between">
-                <span className="grid size-9 place-items-center rounded-lg bg-volt/10 text-volt" aria-hidden>
+                <span className="grid size-9 place-items-center rounded-lg bg-ink-800 text-ink-300" aria-hidden>
                   {s.icon}
                 </span>
                 <span className="font-display text-[13px] font-bold text-ink-500">0{i + 1}</span>

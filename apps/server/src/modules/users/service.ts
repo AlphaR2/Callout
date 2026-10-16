@@ -1,10 +1,10 @@
 // users: a person's account and profile, and the rooms they were in. Separate from rooms because a person outlives every
 // room: their handle, privacy and history are theirs, and a room only holds their id (a room's `host`, a pass's `person`).
 // Signing in itself is auth.ts (Better Auth); this is what a signed-in person is and owns.
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, or, sql } from 'drizzle-orm';
 import type { Me, MyRoom, ProfileEdit, Room } from '@earnduel/contract';
 import type { Db } from '../../db/client';
-import { accounts, follows, profiles, roomPeople, rooms, sessions, userTags, users } from '../../db/schema';
+import { accounts, blocks, follows, profiles, roomPeople, rooms, sessions, users } from '../../db/schema';
 import { fail } from '../../core/errors';
 
 /** handles nobody may take: the site's own words, and ones that pass for staff */
@@ -23,8 +23,6 @@ export interface Person {
   profile: Profile;
   /** Google is one of their ways to sign in */
   google: boolean;
-  /** the interests they show */
-  tags: string[];
 }
 
 export interface UsersDeps {
@@ -62,9 +60,6 @@ export function createUsersService(d: UsersDeps) {
         user: users,
         profile: profiles,
         google: sql<boolean>`exists (select 1 from ${accounts} where ${accounts.userId} = ${users.id} and ${accounts.providerId} = 'google')`,
-        tags: sql<
-          string[]
-        >`coalesce(array(select ${userTags.tag} from ${userTags} where ${userTags.userId} = ${users.id} order by ${userTags.tag}), '{}')`,
       })
       .from(users)
       .leftJoin(profiles, eq(profiles.userId, users.id))
@@ -74,7 +69,6 @@ export function createUsersService(d: UsersDeps) {
       user: row.user,
       profile: row.profile ?? (await ensureProfile(row.user)),
       google: !!row.google,
-      tags: row.tags ?? [],
     };
   }
 
@@ -104,7 +98,6 @@ export function createUsersService(d: UsersDeps) {
         privacy: p.profile.privacy,
         callouts: p.profile.callouts,
         notify: { activity: n.activity ?? true, news: n.news ?? false },
-        tags: p.tags,
         adult: !!p.profile.adultAt,
         terms: !!p.profile.termsAt,
         ready: ready(p.profile),
@@ -164,6 +157,32 @@ export function createUsersService(d: UsersDeps) {
         throw err;
       }
       return (await person(p.user.id))!;
+    },
+
+    /** someone by their handle (any case): who they are and what they show */
+    async byHandle(raw: string) {
+      const h = raw.trim().toLowerCase().replace(/^@/, '');
+      const [r] = await db
+        .select({
+          id: profiles.userId,
+          handle: profiles.handle,
+          displayName: profiles.displayName,
+          privacy: profiles.privacy,
+        })
+        .from(profiles)
+        .where(eq(profiles.handle, h));
+      return r?.handle ? { ...r, handle: r.handle } : null;
+    },
+
+    /** one of the two blocked the other */
+    async blocked(a: string, b: string): Promise<boolean> {
+      const [r] = await db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(blocks)
+        .where(
+          or(and(eq(blocks.blocker, a), eq(blocks.blocked, b)), and(eq(blocks.blocker, b), eq(blocks.blocked, a))),
+        );
+      return (r?.n ?? 0) > 0;
     },
 
     /** this person was in this room (as its host, or in a seat) */
@@ -240,7 +259,7 @@ export function createUsersService(d: UsersDeps) {
           image: p.user.image,
           createdAt: p.user.createdAt.toISOString(),
         },
-        profile: { ...profile, interests: p.tags },
+        profile,
         following: following.map((f) => f.handle),
         followers: followers!.n,
         signIns: signIns.map((s) => ({ provider: s.provider, since: s.createdAt.toISOString() })),

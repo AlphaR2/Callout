@@ -20,11 +20,8 @@ export function scoringRoutes(d: { scoring: ScoringService; signedIn: Who }) {
     }: Req &
       Reply & {
         query: {
-          scope: 'global' | 'season' | 'following' | 'tag' | 'club';
+          scope: 'global' | 'season';
           season?: number | undefined;
-          tag?: string | undefined;
-          club?: string | undefined;
-          by?: 'skill' | 'season' | undefined;
           limit: number;
           offset: number;
         };

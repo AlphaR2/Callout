@@ -36,7 +36,7 @@ export const tierOf = (score: number): Tier => {
 
 /* ---- season points ---- */
 /** how much a contest is worth by how it was played: a show someone hosts, a callout, a rated match... */
-export const MODE_WEIGHT = { solo: 0.2, ladder: 1, match: 2, hosted: 3, callout: 3, final: 5 } as const;
+export const MODE_WEIGHT = { solo: 0.2, hosted: 3, callout: 3, final: 5 } as const;
 /** a solo session: a few points for finishing, a few more for a profit; it never moves the rating */
 export const soloPoints = (net: number) => MODE_WEIGHT.solo * 25 * (net > 0 ? 2 : 1);
 /** a flat amount for finishing a contest against other people (none when disqualified) */
@@ -72,42 +72,18 @@ export function seasonSpan(id: number) {
       };
 }
 
-/* ---- badges the engine awards (admin-granted ones are listed too, so a profile can show them) ---- */
-/** how well a round was traded for the risk taken: return on the starting balance over the deepest fall from the peak (at
- *  least 2 per cent, so a calm round does not look perfect), nothing if the seat hit the lock; between −3 and 5 */
-export const riskScore = (retPct: number | null | undefined, ddPct: number | null | undefined, locked: boolean) =>
-  locked || retPct == null ? 0 : Math.max(-3, Math.min(5, retPct / Math.max(ddPct ?? 0, 2)));
-/** a ladder session: a few points, more for a better risk-adjusted round (never for a lock) */
-export const ladderPoints = (score: number) => MODE_WEIGHT.ladder * (10 + (10 * Math.max(0, Math.min(3, score))) / 3);
-/** the week a time falls in: Monday 5 October 2026 (UTC) is week 0 */
-export const WEEK_EPOCH = SEASON_EPOCH;
-export const weekOf = (at: number) => Math.floor((at - WEEK_EPOCH) / WEEK);
-export const weekSpan = (week: number) => ({
-  week,
-  startsAt: WEEK_EPOCH + week * WEEK,
-  endsAt: WEEK_EPOCH + (week + 1) * WEEK,
-});
-
+/** a UTC day, counted from 1970 */
 export const dayOf = (ms: number) => Math.floor(ms / 86_400_000);
 
-export const BADGES: Record<string, { label: string; blurb: string; by: 'score' | 'admin' | 'system' }> = {
+/* ---- badges the engine awards (admin-granted ones are listed too, so a profile can show them) ---- */
+export const BADGES: Record<string, { label: string; blurb: string; by: 'score' | 'admin' }> = {
   first_contest: { label: 'First contest', blurb: 'Played a contest against other people', by: 'score' },
   first_win: { label: 'First win', blurb: 'Won a contest against other people', by: 'score' },
   podium: { label: 'On the podium', blurb: 'Finished in the top three of a field of four or more', by: 'score' },
   three_wins: { label: 'Three wins', blurb: 'Won three contests', by: 'score' },
   regular: { label: 'Regular', blurb: 'Played ten rated contests', by: 'score' },
-  first_profit: { label: 'In the green', blurb: 'Finished a round with a profit', by: 'score' },
-  steady_hands: {
-    label: 'Steady hands',
-    blurb: 'A profitable round that never fell more than 5% from its peak',
-    by: 'score',
-  },
-  comeback: { label: 'Comeback', blurb: 'Fell 10% or more from the peak and still finished in profit', by: 'score' },
-  graduate: { label: 'Graduate', blurb: 'Finished every lesson', by: 'system' },
   callout_king: { label: 'Callout king', blurb: 'Won five callouts', by: 'score' },
   undefeated: { label: 'Undefeated', blurb: 'Won three callouts and lost none', by: 'score' },
-  recruiter: { label: 'Recruiter', blurb: 'Three people joined through your link', by: 'system' },
-  ambassador: { label: 'Ambassador', blurb: 'Ten people joined through your link', by: 'system' },
   verified: { label: 'Verified', blurb: 'Confirmed by EarnDuel', by: 'admin' },
   verified_creator: { label: 'Verified creator', blurb: 'A creator EarnDuel has confirmed', by: 'admin' },
   partner: { label: 'Partner', blurb: 'An EarnDuel partner', by: 'admin' },

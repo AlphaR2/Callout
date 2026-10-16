@@ -22,7 +22,7 @@ export function RunOfShow({
       {!compact && (
         <figcaption className="flex items-baseline justify-between gap-4">
           <span className="ed-label-mono text-ink-300">Run of show</span>
-          <span className="font-mono text-[20px] font-bold text-paper tabular-nums">{plan.totalMin} min</span>
+          <span className="font-mono text-[15px] font-semibold text-paper tabular-nums">{plan.totalMin} min</span>
         </figcaption>
       )}
       <div className="rounded-xl border border-ink-700 bg-ink-950 p-2">
@@ -49,7 +49,7 @@ export function RunOfShow({
                   'relative flex h-[22px] min-w-[10px] items-center overflow-hidden rounded-[3px] border-l-2 px-1.5',
                   s.kind === 'pre' && 'border-violet bg-violet/30 text-paper',
                   s.kind === 'round' &&
-                    (isFinal ? 'border-signal bg-signal/50 text-paper' : 'border-signal bg-signal/30 text-paper'),
+                    (isFinal ? 'border-ink-300 bg-ink-500/70 text-paper' : 'border-ink-300 bg-ink-700 text-paper'),
                   s.kind === 'break' && 'border-ink-700 bg-ink-800 text-ink-500',
                   s.kind === 'result' && 'border-amber bg-amber/85 text-ink-950',
                   done && 'opacity-45',

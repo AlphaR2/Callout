@@ -22,7 +22,7 @@ export function CalloutsPanel() {
       r,
       tag: (
         <Pill tone={r.state === 'live' ? 'short' : 'signal'} dot={r.state === 'live'}>
-          {r.state === 'live' ? 'On air' : 'On'}
+          {r.state === 'live' ? 'On air' : 'Accepted'}
         </Pill>
       ),
       line: `vs ${r.with.map((h) => '@' + h).join(', ')}${r.startAt ? ` · ${whenText(r.startAt)} (${relative(r.startAt)})` : ''}`,
@@ -46,7 +46,7 @@ export function CalloutsPanel() {
               className="group flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-ink-800/60 sm:px-5"
             >
               <span
-                className="grid size-10 shrink-0 place-items-center rounded-xl border border-signal/40 text-signal"
+                className="grid size-10 shrink-0 place-items-center rounded-xl border border-ink-700 text-ink-300"
                 aria-hidden
               >
                 <Swords className="size-4" />

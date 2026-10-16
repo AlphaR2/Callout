@@ -42,7 +42,7 @@ export function RulesSheet({
           <li key={s.title} className="flex gap-4">
             <span
               aria-hidden
-              className="grid size-7 shrink-0 place-items-center rounded-full bg-signal/15 font-mono text-[13px] font-bold text-signal"
+              className="grid size-7 shrink-0 place-items-center rounded-full bg-ink-800 font-mono text-[13px] font-bold text-paper"
             >
               {i + 1}
             </span>

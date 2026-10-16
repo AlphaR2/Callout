@@ -11,8 +11,8 @@ const errors = { 400: apiError, 401: apiError, 403: apiError, 404: apiError, 409
 export const tier = z.enum(['bronze', 'silver', 'gold', 'platinum', 'diamond', 'master']);
 export type Tier = z.infer<typeof tier>;
 
-/** hosted: a show a host runs · callout, match, ladder and solo come with their own phases */
-export const scoreMode = z.enum(['hosted', 'callout', 'match', 'ladder', 'solo']);
+/** hosted: a show a host runs · callout: a duel one person called another to · solo: a one-seat session */
+export const scoreMode = z.enum(['hosted', 'callout', 'solo']);
 export type ScoreMode = z.infer<typeof scoreMode>;
 
 export const badge = z.object({
@@ -48,8 +48,6 @@ export const scoredResult = z.object({
   /** an operator took this result out of the scoring */
   voided: z.boolean(),
   watch: z.string(),
-  /** "well played" from other people (and whether the viewer gave one) */
-  kudos: z.object({ count: z.number().int(), gave: z.boolean() }),
 });
 export type ScoredResult = z.infer<typeof scoredResult>;
 
@@ -88,8 +86,8 @@ export const standing = z.object({
 });
 export type Standing = z.infer<typeof standing>;
 
-/** global: everyone on the board · season: this season's points · following: people you follow, and you · tag: people who chose an interest */
-export const leaderboardScope = z.enum(['global', 'season', 'following', 'tag', 'club']);
+/** global: everyone on the board, by skill rating · season: this season's points */
+export const leaderboardScope = z.enum(['global', 'season']);
 export const leaderboardRow = z.object({
   rank: z.number().int(),
   handle: z.string(),
@@ -110,10 +108,6 @@ export const leaderboardPage = z.object({
   season: seasonInfo,
   /** contests it takes to be on the global board */
   needed: z.number().int(),
-  /** the interest, on a tag board */
-  tag: z.string().nullable(),
-  /** the club, on a club board */
-  club: z.string().nullable(),
   rows: z.array(leaderboardRow),
   total: z.number().int(),
   /** the signed-in person's own row, when they are on this board (it may be beyond the page) */
@@ -121,7 +115,7 @@ export const leaderboardPage = z.object({
 });
 export type LeaderboardPage = z.infer<typeof leaderboardPage>;
 
-/* ---- the operator's side: flags and voids ---- */
+/* ---- the operator's side: voids ---- */
 export const adminResultRow = z.object({
   room: roomId,
   roomName: z.string(),
@@ -131,7 +125,6 @@ export const adminResultRow = z.object({
   finish: z.number().int(),
   players: z.number().int(),
   net: z.number(),
-  flag: z.string().nullable(),
   voided: z.boolean(),
   voidWhy: z.string().nullable(),
 });
@@ -144,11 +137,6 @@ export const scoring = c.router({
     query: z.object({
       scope: leaderboardScope.default('global'),
       season: z.coerce.number().int().min(0).optional(),
-      /** with scope=tag: an id from `TAGS` (profiles.ts) */
-      tag: z.string().max(24).optional(),
-      /** with scope=club: a club's slug; `by=season` ranks its members by this season's points */
-      club: z.string().max(60).optional(),
-      by: z.enum(['skill', 'season']).default('skill'),
       limit: z.coerce.number().int().min(1).max(100).default(50),
       offset: z.coerce.number().int().min(0).max(100000).default(0),
     }),

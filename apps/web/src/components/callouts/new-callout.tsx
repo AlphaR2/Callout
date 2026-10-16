@@ -1,17 +1,21 @@
 'use client';
-// /x/new: call someone out. Who (one to three handles), how long, when (now, or a time they can accept; one to one can offer
-// up to three), and a line of trash talk. The server decides who may be called out and says why not; this page sends it.
-import { X } from 'lucide-react';
+// /x/new: call someone out. Who (a handle), how long, and when (now, or one time they can accept). The callout's words
+// are made from those facts. The server decides who may be called out and says why not; this page sends it.
+import { UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CALLOUT } from '@earnduel/contract';
-import { AccountShell, SignedIn } from '@/components/account/shell';
+import { AccountShell, Avatar, SignedIn } from '@/components/account/shell';
 import { Button } from '@/components/ui/button';
-import { TextAreaField, TextField } from '@/components/ui/field';
-import { Notice } from '@/components/ui/misc';
+import { FieldShell, TextField, inputClass } from '@/components/ui/field';
+import { Notice, Skeleton } from '@/components/ui/misc';
+import { toast } from '@/components/ui/toast';
 import { Segmented } from '@/components/ui/segmented';
-import { api, data, messageOf } from '@/lib/api';
+import { api, data, messageOf, sentence } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { useAppDispatch } from '@/store';
+import { rest, useCheckCalloutQuery, useSearchPeopleQuery } from '@/store/api';
 import { fromLocalInput, localInputAhead } from '@/lib/when';
 
 export function NewCallout() {
@@ -36,45 +40,30 @@ const HANDLE = /^[a-z0-9_]{3,20}$/;
 function Form() {
   const router = useRouter();
   const params = useSearchParams();
-  const first = (params.get('to') ?? '').toLowerCase().replace(/^@/, '');
-  const [to, setTo] = useState<string[]>(HANDLE.test(first) ? [first] : []);
-  const [draft, setDraft] = useState('');
+  /* the person picked: from ?to= (a profile's Call out button), or from the suggestions as they type */
+  const [to, setTo] = useState((params.get('to') ?? '').toLowerCase().replace(/^@/, ''));
   const [roundMin, setRoundMin] = useState<number>(10);
   const [mode, setMode] = useState<'now' | 'at'>('now');
-  const [times, setTimes] = useState<string[]>([localInputAhead(2), '', '']);
-  const [trash, setTrash] = useState('');
+  const [time, setTime] = useState(localInputAhead(2));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const several = to.length > 1;
-  const slots = times.map(fromLocalInput).filter((t): t is number => t != null);
-  const add = () => {
-    const h = draft.trim().toLowerCase().replace(/^@/, '');
-    if (!h) return;
-    if (!HANDLE.test(h)) return setError('A handle is 3 to 20 lower-case letters, digits or _.');
-    if (to.includes(h)) return setDraft('');
-    if (to.length >= CALLOUT.maxInvitees) return setError(`At most ${CALLOUT.maxInvitees} people.`);
-    setError(null);
-    setTo([...to, h]);
-    setDraft('');
-  };
-  const ready = to.length > 0 && (mode === 'now' || (several ? slots.length >= 1 : slots.length >= 1));
+  const at = fromLocalInput(time);
+  const handle = to.trim().toLowerCase().replace(/^@/, '');
+  /* the same rules as sending, asked when a person is picked; Send waits for a yes */
+  const check = useCheckCalloutQuery(handle, { skip: !HANDLE.test(handle) });
+  const ready = HANDLE.test(handle) && !!check.data?.ok && (mode === 'now' || at != null);
 
   async function send() {
     setError(null);
     setBusy(true);
     try {
-      const handles =
-        draft.trim() && HANDLE.test(draft.trim().toLowerCase().replace(/^@/, ''))
-          ? [...to, draft.trim().toLowerCase().replace(/^@/, '')]
-          : to;
       const out = await data(
         api.createCallout({
           body: {
-            to: handles,
+            to: handle,
             roundMin,
-            when: mode === 'now' ? { mode: 'now' } : { mode: 'at', slots: several ? slots.slice(0, 1) : slots },
-            ...(trash.trim() ? { trash: trash.trim() } : {}),
+            when: mode === 'now' ? { mode: 'now' } : { mode: 'at', at: at! },
           },
         }),
         200,
@@ -88,45 +77,7 @@ function Form() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <TextField
-          label="Who"
-          aside={`up to ${CALLOUT.maxInvitees}`}
-          placeholder="@handle"
-          autoCapitalize="none"
-          spellCheck={false}
-          value={draft}
-          hint="People you follow, who follow you, or who take callouts from anyone."
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ',' || e.key === ' ') {
-              e.preventDefault();
-              add();
-            }
-          }}
-          onBlur={add}
-        />
-        {to.length > 0 && (
-          <ul className="flex flex-wrap gap-2" aria-label="People you are calling out">
-            {to.map((h) => (
-              <li
-                key={h}
-                className="inline-flex h-9 items-center gap-1.5 rounded-pill border border-ink-700 pr-1 pl-3.5 text-[14px] font-semibold"
-              >
-                @{h}
-                <button
-                  type="button"
-                  aria-label={`Remove @${h}`}
-                  onClick={() => setTo(to.filter((x) => x !== h))}
-                  className="grid size-7 place-items-center rounded-full text-ink-300 hover:bg-ink-800 hover:text-paper"
-                >
-                  <X className="size-4" aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <PersonPicker value={handle} onPick={setTo} check={check} />
 
       <div className="flex flex-col gap-2">
         <span className="ed-label-mono text-ink-300">Round</span>
@@ -150,54 +101,163 @@ function Form() {
           ]}
         />
         {mode === 'at' && (
-          <div className="flex flex-col gap-3">
-            {(several ? times.slice(0, 1) : times).map((t, i) => (
-              <TextField
-                key={i}
-                type="datetime-local"
-                label={several ? 'Time' : `Time ${i + 1}`}
-                aside={i ? 'optional' : undefined}
-                value={t}
-                min={localInputAhead(0.25)}
-                hint={
-                  i === 0
-                    ? several
-                      ? 'A callout to several people takes one time. In your own time zone.'
-                      : 'In your own time zone. Offer more than one and they pick.'
-                    : undefined
-                }
-                onChange={(e) => setTimes(times.map((x, j) => (j === i ? e.target.value : x)))}
-              />
-            ))}
-          </div>
+          <TextField
+            type="datetime-local"
+            label="Time"
+            value={time}
+            min={localInputAhead(0.25)}
+            hint="In your own time zone."
+            onChange={(e) => setTime(e.target.value)}
+          />
         )}
       </div>
 
-      <TextAreaField
-        label="Trash talk"
-        aside={`${trash.length}/${CALLOUT.trashMax} · optional`}
-        maxLength={CALLOUT.trashMax}
-        rows={2}
-        placeholder="Keep it friendly. No links or contact details."
-        value={trash}
-        onChange={(e) => setTrash(e.target.value)}
-      />
-
       {error && <Notice tone="error">{error}</Notice>}
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          variant="primary"
-          size="lg"
-          loading={busy}
-          disabled={!ready && !draft.trim()}
-          onClick={() => void send()}
-        >
+        <Button variant="primary" size="lg" loading={busy} disabled={!ready} onClick={() => void send()}>
           Send the callout
         </Button>
         <Button asChild variant="ghost" size="lg">
           <Link href="/home">Back</Link>
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** Who: type a name or a handle and pick from the people found; then who they are, and whether they can be called out
+ *  (the server's check). When following them would make it possible, the Follow button is right there. */
+function PersonPicker({
+  value,
+  onPick,
+  check,
+}: {
+  value: string;
+  onPick: (handle: string) => void;
+  check: ReturnType<typeof useCheckCalloutQuery>;
+}) {
+  const dispatch = useAppDispatch();
+  const [text, setText] = useState(value ? '@' + value : '');
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const [following, setFollowing] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setQ(text.trim()), 250);
+    return () => clearTimeout(t);
+  }, [text]);
+  const picked = !!value && text === '@' + value;
+  const short = q.replace(/^@/, '').length < 2;
+  const found = useSearchPeopleQuery(q, { skip: short || picked || !open });
+  const people = (found.data ?? []).filter((p) => !p.self);
+  const c = check.data;
+
+  const pick = (handle: string) => {
+    onPick(handle);
+    setText('@' + handle);
+    setOpen(false);
+  };
+  async function follow() {
+    if (!c?.person) return;
+    setFollowing(true);
+    try {
+      await data(api.follow({ params: { handle: c.person.handle }, body: {} }), 200);
+      dispatch(rest.util.invalidateTags(['Profile']));
+      await check.refetch();
+    } catch (e) {
+      toast.error('Not followed', messageOf(e));
+    } finally {
+      setFollowing(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <FieldShell
+        id="callout-who"
+        label="Who"
+        hint="Someone you follow, who follows you, or who takes callouts from anyone."
+      >
+        <div className="relative">
+          <input
+            id="callout-who"
+            className={inputClass}
+            placeholder="A name or @handle"
+            autoCapitalize="none"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={40}
+            role="combobox"
+            aria-expanded={open && people.length > 0}
+            aria-controls="callout-who-list"
+            value={text}
+            onFocus={() => setOpen(true)}
+            onBlur={() => setTimeout(() => setOpen(false), 150)}
+            onChange={(e) => {
+              setText(e.target.value);
+              setOpen(true);
+              /* a typed handle is checked as it is; a picked one stays picked until the text changes */
+              const h = e.target.value.trim().toLowerCase().replace(/^@/, '');
+              onPick(/^[a-z0-9_]{3,20}$/.test(h) ? h : '');
+            }}
+          />
+          {open && !picked && !short && people.length > 0 && (
+            <ul
+              id="callout-who-list"
+              role="listbox"
+              className="absolute inset-x-0 top-[calc(100%+6px)] z-[var(--ed-z-raised)] overflow-hidden rounded-xl border border-ink-700 bg-ink-900 p-1 shadow-2xl"
+            >
+              {people.map((p) => (
+                <li key={p.handle} role="option" aria-selected={false}>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => pick(p.handle)}
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-ink-800 focus-visible:bg-ink-800 focus-visible:outline-none"
+                  >
+                    <Avatar name={p.displayName ?? p.handle} image={p.image} size={32} />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-[14px] font-semibold">{p.displayName ?? '@' + p.handle}</span>
+                      <span className="truncate text-[12px] text-ink-500">@{p.handle}</span>
+                    </span>
+                    {p.following && <span className="text-[12px] text-ink-500">Following</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </FieldShell>
+
+      {value &&
+        (check.isFetching && !c ? (
+          <Skeleton className="h-16 rounded-xl" />
+        ) : c ? (
+          <div
+            className={cn(
+              'flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3',
+              c.ok ? 'border-ink-500 bg-ink-900' : 'border-ink-700 bg-ink-900/60',
+            )}
+            aria-live="polite"
+          >
+            {c.person && <Avatar name={c.person.displayName ?? c.person.handle} image={c.person.image} size={40} />}
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              {c.person && (
+                <span className="truncate font-semibold">
+                  {c.person.displayName ?? '@' + c.person.handle}
+                  {c.person.displayName && <span className="font-normal text-ink-500"> · @{c.person.handle}</span>}
+                </span>
+              )}
+              <span className={cn('text-[13px]', c.ok ? 'text-long' : 'text-ink-300')}>
+                {c.ok ? 'You can call them out.' : sentence(c.why ?? 'You cannot call them out.')}
+              </span>
+            </span>
+            {c.follow && (
+              <Button size="sm" loading={following} onClick={() => void follow()}>
+                <UserPlus className="size-4" aria-hidden /> Follow
+              </Button>
+            )}
+          </div>
+        ) : null)}
     </div>
   );
 }

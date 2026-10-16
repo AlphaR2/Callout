@@ -1,10 +1,12 @@
 'use client';
-// Settings: the profile (name, handle, bio, links), who sees it, which emails come, how you sign in, signing out, and
-// your data (download it, or delete the account). Every change is the server's: the page sends it and shows the answer.
-import { Download, ImagePlus, LogOut, Trash2 } from 'lucide-react';
+// Settings, in three tabs: Profile (picture, name, handle, bio, links), Privacy (who sees the profile, who can call you
+// out, the one email), Account (how you sign in, signing out everywhere, your data: download it, or delete the account).
+// Every change is the server's: the page sends it and shows the answer. The tab is in the address (#privacy), so a link
+// can open it.
+import { ChevronRight, Download, ImagePlus, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type ReactNode } from 'react';
-import { MAX_TAGS, TAGS, type Me, type ProfileEdit, type SocialLinks } from '@earnduel/contract';
+import type { Me, ProfileEdit, SocialLinks } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { TextAreaField, TextField } from '@/components/ui/field';
@@ -15,9 +17,9 @@ import { toast } from '@/components/ui/toast';
 import { here, refreshAccount, signOut } from '@/lib/account';
 import { ApiFailure, api, authApi, data, messageOf } from '@/lib/api';
 import { shrinkPicture } from '@/lib/avatar';
-import { cn } from '@/lib/cn';
+import { useHost } from '@/lib/host';
 import { useAppDispatch } from '@/store';
-import { rest, useReferralsQuery } from '@/store/api';
+import { rest } from '@/store/api';
 import { AccountShell, Avatar, SignedIn } from './shell';
 import { Tick } from './welcome';
 
@@ -33,29 +35,72 @@ export function Settings() {
   return <SignedIn next="/me/settings">{(me) => <Body me={me} />}</SignedIn>;
 }
 
-function Section({ title, children, lead }: { title: string; lead?: ReactNode; children: ReactNode }) {
+/** a card in a tab. `title` only when the tab holds more than one card (else the tab already names it) */
+function Section({
+  title,
+  label,
+  children,
+  lead,
+}: {
+  title?: string;
+  label: string;
+  lead?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <Card className="flex flex-col gap-5 p-5 sm:p-6" label={title}>
-      <div className="flex flex-col gap-1">
-        <Eyebrow as="h2">{title}</Eyebrow>
-        {lead && <p className="text-[14px] leading-relaxed text-ink-300">{lead}</p>}
-      </div>
+    <Card className="flex flex-col gap-5 p-5 sm:p-6" label={label}>
+      {(title || lead) && (
+        <div className="flex flex-col gap-1">
+          {title && <Eyebrow as="h2">{title}</Eyebrow>}
+          {lead && <p className="text-[14px] leading-relaxed text-ink-300">{lead}</p>}
+        </div>
+      )}
       {children}
     </Card>
   );
 }
 
+type Tab = 'profile' | 'privacy' | 'account';
+const TABS: Tab[] = ['profile', 'privacy', 'account'];
+
 function Body({ me }: { me: Me }) {
+  /* the tab named in the address (#privacy). This renders only in the browser (after the account loads), so the address
+     is there to read on the first render */
+  const [tab, setTab] = useState<Tab>(() => {
+    const h = window.location.hash.slice(1) as Tab;
+    return TABS.includes(h) ? h : 'profile';
+  });
+  const pick = (t: Tab) => {
+    setTab(t);
+    history.replaceState(null, '', t === 'profile' ? window.location.pathname : '#' + t);
+  };
   return (
-    <AccountShell wide kicker="Settings" title="Your account">
-      <ProfileSection me={me} />
-      <PrivacySection me={me} />
-      <InviteSection me={me} />
-      <SignInSection me={me} />
-      <SessionSection />
-      <DataSection me={me} />
+    <AccountShell wide title="Settings">
+      <Segmented
+        label="Settings"
+        value={tab}
+        onChange={pick}
+        options={[
+          { value: 'profile', label: 'Profile' },
+          { value: 'privacy', label: 'Privacy' },
+          { value: 'account', label: 'Account' },
+        ]}
+      />
+      {tab === 'profile' && <ProfileSection me={me} />}
+      {tab === 'privacy' && <PrivacySection me={me} />}
+      {tab === 'account' && (
+        <>
+          <SignInSection me={me} />
+          <DataSection me={me} />
+        </>
+      )}
     </AccountShell>
   );
+}
+
+/** a choice's name, above it */
+function Label({ children }: { children: ReactNode }) {
+  return <span className="ed-label-mono text-ink-300">{children}</span>;
 }
 
 /** send a change; the account is read again from the answer */
@@ -75,15 +120,13 @@ function ProfileSection({ me }: { me: Me }) {
   const [handle, setHandle] = useState(p.handle ?? '');
   const [bio, setBio] = useState(p.bio);
   const [links, setLinks] = useState<SocialLinks>(p.links);
-  const [tags, setTags] = useState<string[]>(p.tags);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<{ handle?: string; other?: string }>({});
   const dirty =
     name !== p.displayName ||
     handle !== (p.handle ?? '') ||
     bio !== p.bio ||
-    JSON.stringify(links) !== JSON.stringify(p.links) ||
-    JSON.stringify([...tags].sort()) !== JSON.stringify([...p.tags].sort());
+    JSON.stringify(links) !== JSON.stringify(p.links);
 
   async function submit() {
     setErrors({});
@@ -99,7 +142,6 @@ function ProfileSection({ me }: { me: Me }) {
         ...(handle && handle !== p.handle ? { handle } : {}),
         bio: bio.trim(),
         links: clean,
-        tags,
       });
       toast.ok('Profile saved');
     } catch (e) {
@@ -111,7 +153,7 @@ function ProfileSection({ me }: { me: Me }) {
   }
 
   return (
-    <Section title="Profile" lead="What other traders see: on the board, the broadcast, and your profile.">
+    <Section label="Profile" lead="What other traders see: on the board, the broadcast, and your profile.">
       <PictureEditor me={me} name={name || p.displayName} />
       <TextField label="Name" maxLength={48} value={name} onChange={(e) => setName(e.target.value)} />
       <TextField
@@ -133,22 +175,30 @@ function ProfileSection({ me }: { me: Me }) {
         value={bio}
         onChange={(e) => setBio(e.target.value)}
       />
-      <div className="grid gap-4 sm:grid-cols-2">
-        {NETWORKS.map((n) => (
-          <TextField
-            key={n.key}
-            label={n.label}
-            aside="user name"
-            autoCapitalize="none"
-            spellCheck={false}
-            maxLength={40}
-            placeholder="@name"
-            value={links[n.key] ?? ''}
-            onChange={(e) => setLinks((l) => ({ ...l, [n.key]: e.target.value.trim() }))}
-          />
-        ))}
-      </div>
-      <TagPicker value={tags} onChange={setTags} />
+      <details className="group rounded-xl border border-ink-700" open={Object.values(p.links).some(Boolean)}>
+        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[14px] font-semibold [&::-webkit-details-marker]:hidden">
+          Social links
+          <span className="flex items-center gap-2 text-[13px] font-normal text-ink-500">
+            optional, shown on your profile
+            <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
+          </span>
+        </summary>
+        <div className="grid gap-4 px-4 pb-4 sm:grid-cols-2">
+          {NETWORKS.map((n) => (
+            <TextField
+              key={n.key}
+              label={n.label}
+              aside="user name"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={40}
+              placeholder="@name"
+              value={links[n.key] ?? ''}
+              onChange={(e) => setLinks((l) => ({ ...l, [n.key]: e.target.value.trim() }))}
+            />
+          ))}
+        </div>
+      </details>
       {errors.other && <Notice tone="error">{errors.other}</Notice>}
       <div>
         <Button variant="primary" onClick={() => void submit()} loading={busy} disabled={!dirty || !name.trim()}>
@@ -221,79 +271,6 @@ function PictureEditor({ me, name }: { me: Me; name: string }) {
   );
 }
 
-/** up to five interests from a short list: they show on the profile and give a board of their own */
-function TagPicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
-  const full = value.length >= MAX_TAGS;
-  return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="text-[14px] font-semibold">
-        Interests{' '}
-        <span className="font-normal text-ink-500">
-          {value.length}/{MAX_TAGS}
-        </span>
-      </legend>
-      <div className="flex flex-wrap gap-2">
-        {TAGS.map((t) => {
-          const on = value.includes(t.id);
-          return (
-            <button
-              key={t.id}
-              type="button"
-              aria-pressed={on}
-              disabled={!on && full}
-              onClick={() => onChange(on ? value.filter((x) => x !== t.id) : [...value, t.id])}
-              className={cn(
-                'h-9 rounded-pill border px-3.5 text-[14px] font-semibold transition-colors disabled:opacity-40',
-                on ? 'border-signal bg-signal/10 text-signal' : 'border-ink-700 text-ink-300 hover:border-ink-500',
-              )}
-            >
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
-    </fieldset>
-  );
-}
-
-/** bring people in: your link carries your handle; badges at 3 and 10 people (cosmetic, nothing else changes) */
-function InviteSection({ me }: { me: Me }) {
-  const q = useReferralsQuery();
-  const [copied, setCopied] = useState(false);
-  const handle = me.profile.handle;
-  if (!handle) return null;
-  const link = () => `${window.location.origin}/?ref=${handle}`;
-  return (
-    <Section
-      title="Invite friends"
-      lead="Share your link. When someone signs up through it you get a badge at 3 people and another at 10. Nothing else changes: no points, no money."
-    >
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          variant="secondary"
-          onClick={() =>
-            void navigator.clipboard
-              .writeText(link())
-              .then(() => {
-                setCopied(true);
-                setTimeout(() => setCopied(false), 2000);
-              })
-              .catch(() => toast.error('Could not copy', 'Copy the address from your profile instead.'))
-          }
-        >
-          {copied ? 'Copied' : 'Copy my link'}
-        </Button>
-        {q.data && (
-          <p className="text-[14px] text-ink-300">
-            {q.data.count} {q.data.count === 1 ? 'person has' : 'people have'} joined through you
-            {q.data.next ? ` · ${q.data.next.at - q.data.count} more for “${q.data.next.label}”` : ''}.
-          </p>
-        )}
-      </div>
-    </Section>
-  );
-}
-
 function PrivacySection({ me }: { me: Me }) {
   const save = useSave();
   const p = me.profile;
@@ -309,8 +286,9 @@ function PrivacySection({ me }: { me: Me }) {
     }
   };
   return (
-    <Section title="Privacy and email">
+    <Section label="Privacy">
       <div className="flex flex-col gap-3" aria-busy={busy || undefined}>
+        <Label>Who sees your profile</Label>
         <Segmented
           label="Who sees your profile"
           value={p.privacy}
@@ -327,7 +305,8 @@ function PrivacySection({ me }: { me: Me }) {
           During a contest, your account is never shown to the other traders either way.
         </p>
       </div>
-      <div className="flex flex-col gap-3" aria-busy={busy || undefined}>
+      <div className="flex flex-col gap-3 border-t border-ink-700 pt-5" aria-busy={busy || undefined}>
+        <Label>Who can call you out</Label>
         <Segmented
           label="Who can call you out"
           value={p.callouts}
@@ -338,18 +317,14 @@ function PrivacySection({ me }: { me: Me }) {
             { value: 'off', label: 'No one' },
           ]}
         />
-        <p className="text-[14px] leading-relaxed text-ink-300">
-          A callout is a duel on paper money, answered at its own page. You can block anyone from their profile.
-        </p>
+        <p className="text-[14px] leading-relaxed text-ink-300">You can block anyone from their profile.</p>
       </div>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 border-t border-ink-700 pt-5">
+        <Label>Email</Label>
         <Tick checked={p.notify.activity} onChange={(v) => void change({ notify: { ...p.notify, activity: v } })}>
-          Email me about my rooms and results.
+          Email me when someone calls me out or sends me a pass.
         </Tick>
-        <Tick checked={p.notify.news} onChange={(v) => void change({ notify: { ...p.notify, news: v } })}>
-          Email me EarnDuel news (a few a month at most).
-        </Tick>
-        <p className="text-[13px] text-ink-500">Sign-in codes always come, whatever you choose here.</p>
+        <p className="text-[13px] text-ink-500">Everything else shows under the bell. Sign-in codes always come.</p>
       </div>
     </Section>
   );
@@ -397,7 +372,7 @@ function SignInSection({ me }: { me: Me }) {
   }
 
   return (
-    <Section title="Signing in">
+    <Section title="Signing in" label="Signing in">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col">
           <span className="font-semibold">Email code</span>
@@ -475,35 +450,38 @@ function SignInSection({ me }: { me: Me }) {
           <Pill>Not available yet</Pill>
         )}
       </div>
+      <SignOutEverywhere />
     </Section>
   );
 }
 
-function SessionSection() {
+/** every session of this account ends, on every device, this one too (signing out here alone is in the account menu) */
+function SignOutEverywhere() {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const [busy, setBusy] = useState<null | 'one' | 'all'>(null);
-  const out = async (everywhere: boolean) => {
-    setBusy(everywhere ? 'all' : 'one');
-    try {
-      await signOut(dispatch, everywhere);
-      router.replace('/');
-    } catch (e) {
-      toast.error('Could not sign out', messageOf(e));
-      setBusy(null);
-    }
-  };
+  const [busy, setBusy] = useState(false);
   return (
-    <Section title="Signing out" lead="Sign out everywhere ends your sessions on every device, this one too.">
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={() => void out(false)} loading={busy === 'one'}>
-          <LogOut className="size-4" aria-hidden /> Sign out
-        </Button>
-        <Button variant="danger" onClick={() => void out(true)} loading={busy === 'all'}>
-          Sign out everywhere
-        </Button>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-700 pt-5">
+      <div className="flex flex-col">
+        <span className="font-semibold">Every device</span>
+        <span className="text-[14px] text-ink-300">Signs you out on every device you used, this one too.</span>
       </div>
-    </Section>
+      <Button
+        variant="danger"
+        loading={busy}
+        onClick={() => {
+          setBusy(true);
+          void signOut(dispatch, true)
+            .then(() => router.replace('/'))
+            .catch((e) => {
+              toast.error('Could not sign out', messageOf(e));
+              setBusy(false);
+            });
+        }}
+      >
+        Sign out everywhere
+      </Button>
+    </div>
   );
 }
 
@@ -545,6 +523,7 @@ function DataSection({ me }: { me: Me }) {
     setBusy('delete');
     try {
       await data(api.deleteMe({ body: { confirm } }), 200);
+      useHost.setState({ rooms: [] });
       dispatch(rest.util.resetApiState());
       toast.info('Your account is deleted');
       router.replace('/');
@@ -555,7 +534,7 @@ function DataSection({ me }: { me: Me }) {
   }
 
   return (
-    <Section title="Your data">
+    <Section title="Your data" label="Your data">
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => void download()} loading={busy === 'export'}>
           <Download className="size-4" aria-hidden /> Download my data

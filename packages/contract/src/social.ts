@@ -3,7 +3,6 @@
 // person blocks, and what people report. Every number and name comes from the callout and the room it made.
 import { initContract } from '@ts-rest/core';
 import { z } from 'zod';
-import { cardSize } from './profiles';
 import { roomId } from './domain';
 import { tier } from './scoring';
 
@@ -12,24 +11,12 @@ const apiError = z.object({ error: z.object({ code: z.string(), message: z.strin
 const errors = { 400: apiError, 401: apiError, 403: apiError, 404: apiError, 409: apiError, 429: apiError } as const;
 
 export const calloutId = z.string().regex(/^co_[0-9a-z]{10,32}$/, 'a callout id');
-export const calloutState = z.enum([
-  'open',
-  'countered',
-  'accepted',
-  'live',
-  'done',
-  'declined',
-  'cancelled',
-  'expired',
-]);
+export const calloutState = z.enum(['open', 'accepted', 'live', 'done', 'declined', 'cancelled', 'expired']);
 export type CalloutState = z.infer<typeof calloutState>;
 export const calloutPlayerState = z.enum(['invited', 'accepted', 'declined', 'played', 'no_show']);
 
 /** the limits the page needs to draw its form */
 export const CALLOUT = {
-  maxInvitees: 3,
-  maxSlots: 3,
-  trashMax: 140,
   roundMin: [5, 10, 15, 30] as const,
   /** a time must be at least this far ahead, and at most this far */
   minLeadMin: 10,
@@ -37,30 +24,26 @@ export const CALLOUT = {
   maxOpen: 5,
 } as const;
 
-/** a time or "now"; a multi-way callout takes one time */
+/** now, or at one time (ms) */
 export const calloutWhen = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('now') }),
-  z.object({ mode: z.literal('at'), slots: z.array(z.number().int()).min(1).max(CALLOUT.maxSlots) }),
+  z.object({ mode: z.literal('at'), at: z.number().int() }),
 ]);
 
 export const createCallout = z.object({
-  /** handles: one to three people */
-  to: z.array(z.string().min(3).max(20)).min(1).max(CALLOUT.maxInvitees),
+  /** the handle of the person called out */
+  to: z.string().min(3).max(20),
   roundMin: z
     .number()
     .int()
     .refine((n) => (CALLOUT.roundMin as readonly number[]).includes(n), 'a round of 5, 10, 15 or 30 minutes'),
   when: calloutWhen,
-  trash: z.string().max(CALLOUT.trashMax).optional(),
 });
 export type CreateCallout = z.infer<typeof createCallout>;
 
 export const calloutReply = z.discriminatedUnion('kind', [
-  /** `slot`: the time chosen when several were offered (omitted for "now" or a single time) */
-  z.object({ kind: z.literal('accept'), slot: z.number().int().optional() }),
+  z.object({ kind: z.literal('accept') }),
   z.object({ kind: z.literal('decline') }),
-  /** one-to-one only: other times (1 to 3) */
-  z.object({ kind: z.literal('counter'), slots: z.array(z.number().int()).min(1).max(CALLOUT.maxSlots) }),
 ]);
 export type CalloutReply = z.infer<typeof calloutReply>;
 
@@ -72,8 +55,6 @@ export const calloutPerson = z.object({
   tier: tier.nullable(),
   state: calloutPlayerState,
   challenger: z.boolean(),
-  /** the time this person picked */
-  slot: z.number().nullable(),
 });
 
 export const calloutView = z.object({
@@ -81,11 +62,8 @@ export const calloutView = z.object({
   state: calloutState,
   roundMin: z.number().int(),
   when: z.enum(['now', 'at']),
-  /** the times on offer while it is open or countered */
-  slots: z.array(z.number()),
   /** when it starts, once accepted (ms) */
   startAt: z.number().nullable(),
-  trash: z.string(),
   players: z.array(calloutPerson),
   /** the room it made, once accepted: its watch page */
   room: z.object({ id: roomId, watch: z.string() }).nullable(),
@@ -120,7 +98,6 @@ export const calloutRow = z.object({
   challenger: z.string(),
   roundMin: z.number().int(),
   startAt: z.number().nullable(),
-  slots: z.array(z.number()),
   room: roomId.nullable(),
   /** needs this person's answer */
   needsReply: z.boolean(),
@@ -175,14 +152,33 @@ export type AdminReport = z.infer<typeof adminReport>;
 const idParams = z.object({ id: calloutId });
 const handleParams = z.object({ handle: z.string().min(3).max(20) });
 
+/** whether the signed-in person can call someone out, and who that is (the form shows it as they pick) */
+export const calloutCheck = z.object({
+  ok: z.boolean(),
+  /** why not, as a code (self_callout, no_profile, not_allowed, callouts_off, not_connected) and in words */
+  code: z.string().nullable(),
+  why: z.string().nullable(),
+  /** following them would make it possible */
+  follow: z.boolean(),
+  person: z.object({ handle: z.string(), displayName: z.string().nullable(), image: z.string().nullable() }).nullable(),
+});
+export type CalloutCheck = z.infer<typeof calloutCheck>;
+
 export const social = c.router({
+  checkCallout: {
+    method: 'GET',
+    path: '/v1/callouts/check',
+    query: z.object({ to: z.string().min(1).max(21) }),
+    responses: { 200: calloutCheck, ...errors },
+    summary: 'Can I call this handle out? The same rules as sending one; nothing is written.',
+  },
   createCallout: {
     method: 'POST',
     path: '/v1/callouts',
     body: createCallout,
     responses: { 200: calloutView, ...errors },
     summary:
-      'Call out one to three people you follow, who follow you, or who take callouts from anyone. 5 open at a time; the line of trash talk is moderated.',
+      'Call out someone you follow, who follows you, or who takes callouts from anyone. 5 open at a time; they answer at the callout’s page.',
   },
   getCallout: {
     method: 'GET',
@@ -197,8 +193,7 @@ export const social = c.router({
     pathParams: idParams,
     body: calloutReply,
     responses: { 200: calloutView, ...errors },
-    summary:
-      'The person called out accepts, declines, or (one to one) counters with other times; the challenger answers a counter by accepting a time. The last answer makes the room.',
+    summary: 'The person called out accepts or declines. Accepting makes the room.',
   },
   cancelCallout: {
     method: 'POST',
@@ -214,7 +209,7 @@ export const social = c.router({
     pathParams: idParams,
     body: z.object({}).passthrough().optional(),
     responses: { 200: calloutView, ...errors },
-    summary: 'A new callout to the same people, starting now, from a finished one this person was in.',
+    summary: 'A new callout to the same person, starting now, from a finished one this person was in.',
   },
   reportCallout: {
     method: 'POST',
@@ -222,26 +217,14 @@ export const social = c.router({
     pathParams: idParams,
     body: reportBody,
     responses: { 200: z.object({ ok: z.literal(true) }), ...errors },
-    summary: 'Report a callout (abuse in the trash talk, a name, harassment) to the operator.',
-  },
-  calloutCalendar: {
-    method: 'GET',
-    path: '/v1/callouts/:id/calendar.ics',
-    pathParams: idParams,
-    responses: {
-      200: c.otherResponse({ contentType: 'text/calendar', body: c.type<string>() }),
-      404: apiError,
-      409: apiError,
-    },
-    summary: 'The callout as a calendar event, once it has a time.',
+    summary: 'Report a callout (a name, harassment) to the operator.',
   },
   calloutCard: {
     method: 'GET',
     path: '/v1/callouts/:id/card.png',
     pathParams: idParams,
-    query: z.object({ size: cardSize.default('wide') }),
     responses: { 200: c.otherResponse({ contentType: 'image/png', body: c.type<Buffer>() }), 404: apiError },
-    summary: 'The callout’s share card; once finished, the result card.',
+    summary: 'The callout’s share card (1200×630); once finished, the result card.',
   },
   myCallouts: {
     method: 'GET',

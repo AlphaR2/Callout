@@ -364,8 +364,17 @@ export function soon(ctx: Ctx, input: StageInput, a: number) {
     C.ink300,
     { align: 'center' },
   );
-  if (input.room.sponsor)
+  if (input.room.sponsor) {
+    /* the sponsor's logo, fitted inside 360×120 and centred above its line */
+    const logo = input.room.sponsorLogo;
+    if (logo && logo.width > 0 && logo.height > 0) {
+      const k = Math.min(360 / logo.width, 120 / logo.height);
+      const w = logo.width * k,
+        h = logo.height * k;
+      ctx.drawImage(logo, 960 - w / 2, 845 - h, w, h);
+    }
     text(ctx, `Presented by ${input.room.sponsor}`, 960, 880, 'label', 20, C.ink300, { align: 'center' });
+  }
   ctx.restore();
 }
 

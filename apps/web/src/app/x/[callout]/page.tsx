@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import type { CalloutView } from '@earnduel/contract';
 import { CalloutPage } from '@/components/callouts/callout-page';
 import { API_URL } from '@/lib/api';
@@ -24,9 +25,7 @@ export async function generateMetadata({ params }: PageProps<'/x/[callout]'>): P
       : chal
         ? `@${chal.handle} called out ${others.join(', ')}`
         : 'A callout on EarnDuel';
-  const description = c
-    ? `${c.roundMin} minutes, paper money.${c.trash ? ` “${c.trash}”` : ''}`
-    : 'Live paper-money trading contests on EarnDuel.';
+  const description = c ? `${c.roundMin} minutes, paper money.` : 'Live paper-money trading contests on EarnDuel.';
   const image = `${API_URL}/v1/callouts/${encodeURIComponent(callout)}/card.png`;
   return {
     title,
@@ -38,5 +37,11 @@ export async function generateMetadata({ params }: PageProps<'/x/[callout]'>): P
 }
 
 export default function CalloutRoute({ params }: PageProps<'/x/[callout]'>) {
-  return params.then(({ callout }) => <CalloutPage id={callout} />);
+  return (
+    <Suspense fallback={<main className="flex-1 bg-ink-950" />}>
+      {params.then(({ callout }) => (
+        <CalloutPage id={callout} />
+      ))}
+    </Suspense>
+  );
 }

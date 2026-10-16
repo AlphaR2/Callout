@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
 import { Notice } from '@/components/ui/misc';
 import { claimDeviceRooms, refreshAccount, safeNext } from '@/lib/account';
-import { claimReferral } from '@/lib/referral';
 import { ApiFailure, api, data, messageOf } from '@/lib/api';
 import { useAppDispatch } from '@/store';
 import { useHandleFreeQuery } from '@/store/api';
@@ -87,7 +86,6 @@ function WelcomeForm({ me, next }: { me: Me; next: string }) {
       );
       refreshAccount(dispatch);
       await claimDeviceRooms().catch(() => 0);
-      await claimReferral();
       router.replace(next);
     } catch (e) {
       setBusy(false);
@@ -170,7 +168,7 @@ export function Tick({
       <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span
         aria-hidden
-        className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border border-ink-500 bg-ink-900 text-ink-950 peer-checked:border-volt peer-checked:bg-volt peer-focus-visible:ring-2 peer-focus-visible:ring-signal"
+        className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border border-ink-500 bg-ink-900 text-ink-950 peer-checked:border-paper peer-checked:bg-paper peer-focus-visible:ring-2 peer-focus-visible:ring-paper/50"
       >
         {checked && <Check className="size-3.5" strokeWidth={3} />}
       </span>

@@ -1,13 +1,9 @@
 // Scoring, on the database: write each finished room's results, run the engine over them, and read the boards.
 // The tables other than `results` are a product of the engine and can be thrown away and rebuilt (`recompute`).
-import { and, asc, desc, eq, gt, inArray, isNotNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
 import type { AdminResultRow, LeaderboardPage, LeaderboardRow, ScoredResult, Standing, Tier } from '@earnduel/contract';
 import type { Db } from '../../db/client';
 import {
-  clubMembers,
-  clubs,
-  follows,
-  kudos,
   plays,
   profiles,
   ratings,
@@ -16,10 +12,8 @@ import {
   scoreEvents,
   seasonPoints,
   seasons,
-  sessions,
   streakDays,
   userBadges,
-  userTags,
 } from '../../db/schema';
 import { fail } from '../../core/errors';
 import { Book, applyRoom, needsHistory, type BadgeRow, type ResultRow } from './fold';
@@ -68,9 +62,6 @@ const toResultRow = (r: typeof results.$inferSelect): ResultRow => ({
   players: r.players,
   net: r.net,
   dq: r.dq,
-  retPct: r.retPct,
-  ddPct: r.ddPct,
-  locked: r.locked,
   voided: r.voidedAt != null,
 });
 
@@ -130,17 +121,17 @@ export function createScoringService(d: ScoringDeps) {
     for (const part of chunks(book.events)) await q.insert(scoreEvents).values(part);
     const days = [...book.days].map((k) => {
       const [userId, day] = k.split(':') as [string, string];
-      return { userId, day: Number(day), source: 'play' as const };
+      return { userId, day: Number(day) };
     });
     for (const part of chunks(days)) await q.insert(streakDays).values(part).onConflictDoNothing();
   }
-  /** badges the engine does not own (an operator's, a referral's): never written back by a rebuild */
+  /** badges the engine does not own (an operator's): never written back by a rebuild */
   const isAdminBadge = (id: string) => BADGES[id]?.by !== 'score';
 
   /** Replay every result in order into an empty book and write it all again. Operators' badges are kept. */
   async function rebuild(q: Q) {
     const book = new Book();
-    /* badges an operator gave, or earned off the scoreboard (a referral): a rebuild keeps them and never awards a second copy */
+    /* badges an operator gave: a rebuild keeps them and never awards a second copy */
     const admin = await q.select().from(userBadges).where(ne(userBadges.source, 'score'));
     for (const b of admin)
       book.badges.set(`${b.userId}:${b.badge}`, { userId: b.userId, badge: b.badge, roomId: b.roomId ?? '', at: b.at });
@@ -158,31 +149,8 @@ export function createScoringService(d: ScoringDeps) {
     await q.delete(seasonPoints);
     await q.delete(ratings);
     await q.delete(userBadges).where(eq(userBadges.source, 'score'));
-    await q.delete(streakDays).where(eq(streakDays.source, 'play'));
+    await q.delete(streakDays);
     await persist(q, book, true);
-  }
-
-  /** the people in a room who share a device (same address and browser) or an address with someone else in it */
-  async function flagsFor(q: Q, users: string[]): Promise<Map<string, 'same_device' | 'same_address'>> {
-    const out = new Map<string, 'same_device' | 'same_address'>();
-    if (users.length < 2) return out;
-    const rows = await q
-      .select({ user: sessions.userId, ip: sessions.ipAddress, ua: sessions.userAgent })
-      .from(sessions)
-      .where(and(inArray(sessions.userId, users), isNotNull(sessions.ipAddress)));
-    const byIp = new Map<string, Set<string>>();
-    const byDevice = new Map<string, Set<string>>();
-    for (const r of rows) {
-      const ip = r.ip!;
-      (byIp.get(ip) ?? byIp.set(ip, new Set()).get(ip)!).add(r.user);
-      if (r.ua) {
-        const k = `${ip}|${r.ua}`;
-        (byDevice.get(k) ?? byDevice.set(k, new Set()).get(k)!).add(r.user);
-      }
-    }
-    for (const s of byIp.values()) if (s.size > 1) for (const u of s) out.set(u, 'same_address');
-    for (const s of byDevice.values()) if (s.size > 1) for (const u of s) out.set(u, 'same_device');
-    return out;
   }
 
   /* ---- the effective rating, as SQL: sigma grows with idle weeks, so the board needs it where it sorts ---- */
@@ -194,9 +162,9 @@ export function createScoringService(d: ScoringDeps) {
   const effScore = () => sql<number>`(${ratings.mu}::float8 - 3 * ${effSigma()})`;
   const scoreFrom = (eff: number) => Math.round(SCORE_BASE + SCORE_SCALE * eff);
 
-  /** place on the rating board: among everyone on it, or (a circle) among the people the filter keeps */
-  async function globalRank(q: Q, userId: string, min = BOARD_MIN, circle?: SQL): Promise<number | null> {
-    const on = and(isNotNull(profiles.handle), sql`${ratings.rated} >= ${min}`, circle);
+  /** place on the rating board, among everyone on it */
+  async function globalRank(q: Q, userId: string): Promise<number | null> {
+    const on = and(isNotNull(profiles.handle), sql`${ratings.rated} >= ${BOARD_MIN}`);
     const [me] = await q
       .select({ eff: effScore() })
       .from(ratings)
@@ -215,12 +183,12 @@ export function createScoringService(d: ScoringDeps) {
       );
     return c!.n + 1;
   }
-  async function seasonRank(q: Q, season: number, userId: string, circle?: SQL): Promise<number | null> {
+  async function seasonRank(q: Q, season: number, userId: string): Promise<number | null> {
     const [me] = await q
       .select({ points: seasonPoints.points })
       .from(seasonPoints)
       .innerJoin(profiles, eq(profiles.userId, seasonPoints.userId))
-      .where(and(eq(seasonPoints.season, season), eq(seasonPoints.userId, userId), circle));
+      .where(and(eq(seasonPoints.season, season), eq(seasonPoints.userId, userId)));
     if (!me || me.points <= 0) return null;
     const [c] = await q
       .select({ n: sql<number>`count(*)::int` })
@@ -230,7 +198,6 @@ export function createScoringService(d: ScoringDeps) {
         and(
           eq(seasonPoints.season, season),
           isNotNull(profiles.handle),
-          circle,
           or(
             gt(seasonPoints.points, me.points),
             and(eq(seasonPoints.points, me.points), sql`${seasonPoints.userId} < ${userId}`),
@@ -254,10 +221,6 @@ export function createScoringService(d: ScoringDeps) {
         await tx.execute(sql`select pg_advisory_xact_lock(${LOCK})`);
         const had = await tx.select().from(results).where(eq(results.roomId, roomId));
         if (!real.length && !had.length) return { how: 'none' as const, people: 0 };
-        const flags = await flagsFor(
-          tx,
-          real.map((r) => r.user),
-        );
         const keep = new Map(had.map((h) => [h.userId, h]));
         /* how the room was played: a callout, a match, a solo session; anything else is a hosted show */
         const [kind] = await tx.select({ mode: plays.mode }).from(plays).where(eq(plays.roomId, roomId));
@@ -281,7 +244,6 @@ export function createScoringService(d: ScoringDeps) {
           wins: r.wins,
           losses: r.losses,
           locked: r.locked,
-          flag: flags.get(r.user) ?? null,
           /* an operator's void survives the room being scored again */
           voidedAt: keep.get(r.user)?.voidedAt ?? null,
           voidedBy: keep.get(r.user)?.voidedBy ?? null,
@@ -371,12 +333,12 @@ export function createScoringService(d: ScoringDeps) {
       });
     },
 
-    async adminResults(o: { room?: string | undefined; flagged?: boolean | undefined }): Promise<AdminResultRow[]> {
+    async adminResults(o: { room?: string | undefined }): Promise<AdminResultRow[]> {
       const rows = await db
         .select({ r: results, handle: profiles.handle })
         .from(results)
         .leftJoin(profiles, eq(profiles.userId, results.userId))
-        .where(and(o.room ? eq(results.roomId, o.room) : undefined, o.flagged ? isNotNull(results.flag) : undefined))
+        .where(o.room ? eq(results.roomId, o.room) : undefined)
         .orderBy(desc(results.at), asc(results.finish))
         .limit(200);
       return rows.map(({ r, handle }) => ({
@@ -388,63 +350,37 @@ export function createScoringService(d: ScoringDeps) {
         finish: r.finish,
         players: r.players,
         net: r.net,
-        flag: r.flag,
         voided: r.voidedAt != null,
         voidWhy: r.voidWhy,
       }));
     },
 
     /** One person's record: the same for their own page and, when public, their profile. */
-    async standing(userId: string, viewer?: string): Promise<Standing> {
+    async standing(userId: string): Promise<Standing> {
       const season = seasonOf(clock());
-      const [rt] = await db.select().from(ratings).where(eq(ratings.userId, userId));
-      const [pts] = await db
-        .select()
-        .from(seasonPoints)
-        .where(and(eq(seasonPoints.season, season.id), eq(seasonPoints.userId, userId)));
-      const badges = await db
-        .select()
-        .from(userBadges)
-        .where(eq(userBadges.userId, userId))
-        .orderBy(asc(userBadges.at));
-      const recent = await db
-        .select()
-        .from(results)
-        .where(eq(results.userId, userId))
-        .orderBy(desc(results.at))
-        .limit(20);
-      /* how they trade, from the rounds where it was kept */
-      const [st] = await db
-        .select({
-          rounds: sql<number>`count(*)::int`,
-          ret: sql<number>`coalesce(avg(${results.retPct}), 0)::float8`,
-          wins: sql<number>`coalesce(sum(${results.wins}), 0)::int`,
-          losses: sql<number>`coalesce(sum(${results.losses}), 0)::int`,
-          locks: sql<number>`count(*) filter (where ${results.locked})::int`,
-          dd: sql<number>`coalesce(avg(${results.ddPct}), 0)::float8`,
-        })
-        .from(results)
-        .where(and(eq(results.userId, userId), sql`${results.voidedAt} is null`, isNotNull(results.retPct)));
-      /* "well played" on these results, and whether the viewer gave one */
-      const kudosOf = new Map<string, { count: number; gave: boolean }>();
-      if (recent.length)
-        for (const k of await db
+      /* the reads do not depend on one another: asked together (one round trip's wait, not seven) */
+      const [[rt], [pts], badges, recent, [st], seasonPlace] = await Promise.all([
+        db.select().from(ratings).where(eq(ratings.userId, userId)),
+        db
           .select()
-          .from(kudos)
-          .where(
-            and(
-              eq(kudos.owner, userId),
-              inArray(
-                kudos.roomId,
-                recent.map((r) => r.roomId),
-              ),
-            ),
-          )) {
-          const cur = kudosOf.get(k.roomId) ?? { count: 0, gave: false };
-          cur.count++;
-          if (viewer && k.giver === viewer) cur.gave = true;
-          kudosOf.set(k.roomId, cur);
-        }
+          .from(seasonPoints)
+          .where(and(eq(seasonPoints.season, season.id), eq(seasonPoints.userId, userId))),
+        db.select().from(userBadges).where(eq(userBadges.userId, userId)).orderBy(asc(userBadges.at)),
+        db.select().from(results).where(eq(results.userId, userId)).orderBy(desc(results.at)).limit(20),
+        /* how they trade, from the rounds where it was kept */
+        db
+          .select({
+            rounds: sql<number>`count(*)::int`,
+            ret: sql<number>`coalesce(avg(${results.retPct}), 0)::float8`,
+            wins: sql<number>`coalesce(sum(${results.wins}), 0)::int`,
+            losses: sql<number>`coalesce(sum(${results.losses}), 0)::int`,
+            locks: sql<number>`count(*) filter (where ${results.locked})::int`,
+            dd: sql<number>`coalesce(avg(${results.ddPct}), 0)::float8`,
+          })
+          .from(results)
+          .where(and(eq(results.userId, userId), sql`${results.voidedAt} is null`, isNotNull(results.retPct))),
+        seasonRank(db, season.id, userId),
+      ]);
       const rated = rt?.rated ?? 0;
       const sigma = rt ? (rt.lastAt == null ? rt.sigma : sigmaAfterIdle(rt.sigma, clock() - rt.lastAt)) : null;
       const score = rt && rated > 0 ? scoreOf(rt.mu, sigma!) : null;
@@ -461,7 +397,7 @@ export function createScoringService(d: ScoringDeps) {
         season,
         points: {
           total: pts?.points ?? 0,
-          rank: await seasonRank(db, season.id, userId),
+          rank: seasonPlace,
           contests: pts?.contests ?? 0,
         },
         record: { contests: rt?.contests ?? 0, wins: rt?.wins ?? 0, podiums: rt?.podiums ?? 0 },
@@ -477,7 +413,6 @@ export function createScoringService(d: ScoringDeps) {
             : null,
         badges: badges.map((b) => badgeInfo(b.badge, b.at)),
         results: recent.map((r): ScoredResult => ({
-          kudos: { count: kudosOf.get(r.roomId)?.count ?? 0, gave: kudosOf.get(r.roomId)?.gave ?? false },
           room: r.roomId as ScoredResult['room'],
           name: r.roomName,
           at: r.at,
@@ -495,30 +430,14 @@ export function createScoringService(d: ScoringDeps) {
 
     /** The board. A private profile ranks under its handle and shows nothing else about itself. */
     async board(o: {
-      scope: 'global' | 'season' | 'following' | 'tag' | 'club';
-      tag?: string | undefined;
-      club?: string | undefined;
-      by?: 'skill' | 'season' | undefined;
+      scope: 'global' | 'season';
       season?: number | undefined;
       limit: number;
       offset: number;
       viewer?: string | undefined;
     }): Promise<LeaderboardPage> {
       const season = o.season != null ? seasonSpan(o.season) : seasonOf(clock());
-      /* a club's members, as a filter on profiles */
-      let clubCircle: SQL | undefined;
-      if (o.scope === 'club') {
-        if (!o.club) fail(400, 'no_club', 'say which club');
-        clubCircle = inArray(
-          profiles.userId,
-          db
-            .select({ id: clubMembers.userId })
-            .from(clubMembers)
-            .innerJoin(clubs, eq(clubs.id, clubMembers.clubId))
-            .where(eq(clubs.slug, o.club!)),
-        );
-      }
-      const bySeason = o.scope === 'season' || (o.scope === 'club' && o.by === 'season');
+      const bySeason = o.scope === 'season';
       const row = (
         rank: number,
         p: { userId: string; handle: string | null; displayName: string; privacy: string },
@@ -539,29 +458,9 @@ export function createScoringService(d: ScoringDeps) {
         };
       };
       if (!bySeason) {
-        /* the global board takes people with BOARD_MIN rated contests; a circle (the people you follow, an interest) takes
-           anyone with one, since a small group would otherwise be empty, and shows a tier only to those on the global board */
-        const min = o.scope === 'global' ? BOARD_MIN : 1;
-        let circle: SQL | undefined;
-        if (o.scope === 'following') {
-          if (!o.viewer) fail(401, 'sign_in', 'sign in to see the people you follow');
-          circle = or(
-            eq(profiles.userId, o.viewer!),
-            inArray(
-              profiles.userId,
-              db.select({ id: follows.followee }).from(follows).where(eq(follows.follower, o.viewer!)),
-            ),
-          );
-        } else if (o.scope === 'club') {
-          circle = clubCircle;
-        } else if (o.scope === 'tag') {
-          if (!o.tag) fail(400, 'no_tag', 'say which interest');
-          circle = inArray(
-            profiles.userId,
-            db.select({ id: userTags.userId }).from(userTags).where(eq(userTags.tag, o.tag!)),
-          );
-        }
-        const on = and(isNotNull(profiles.handle), sql`${ratings.rated} >= ${min}`, circle);
+        /* the global board takes people with BOARD_MIN rated contests */
+        const min = BOARD_MIN;
+        const on = and(isNotNull(profiles.handle), sql`${ratings.rated} >= ${min}`);
         const eff = effScore();
         const page = await db
           .select({
@@ -597,7 +496,7 @@ export function createScoringService(d: ScoringDeps) {
         const rows = page.map((p, i) => rowOf(o.offset + i + 1, p, scoreFrom(p.eff), p.rated, p.contests, p.wins));
         let you = rows.find((r) => r.you) ?? null;
         if (!you && o.viewer) {
-          const rank = await globalRank(db, o.viewer, min, circle);
+          const rank = await globalRank(db, o.viewer);
           if (rank) {
             const [p] = await db.select().from(profiles).where(eq(profiles.userId, o.viewer));
             const [rt] = await db.select().from(ratings).where(eq(ratings.userId, o.viewer));
@@ -614,8 +513,6 @@ export function createScoringService(d: ScoringDeps) {
           scope: o.scope,
           season,
           needed: BOARD_MIN,
-          tag: o.tag ?? null,
-          club: o.club ?? null,
           rows,
           total: total!.n,
           you,
@@ -625,7 +522,6 @@ export function createScoringService(d: ScoringDeps) {
         eq(seasonPoints.season, season.id),
         isNotNull(profiles.handle),
         sql`${seasonPoints.points} > 0`,
-        clubCircle,
       );
       const page = await db
         .select({
@@ -669,7 +565,7 @@ export function createScoringService(d: ScoringDeps) {
       const rows = page.map((p, i) => toRow(o.offset + i + 1, p));
       let you = rows.find((r) => r.you) ?? null;
       if (!you && o.viewer) {
-        const rank = await seasonRank(db, season.id, o.viewer, clubCircle);
+        const rank = await seasonRank(db, season.id, o.viewer);
         if (rank) {
           const [mine] = await db
             .select({
@@ -693,11 +589,9 @@ export function createScoringService(d: ScoringDeps) {
         }
       }
       return {
-        scope: o.scope === 'club' ? 'club' : 'season',
+        scope: 'season',
         season,
         needed: BOARD_MIN,
-        tag: null,
-        club: o.club ?? null,
         rows,
         total: total!.n,
         you,

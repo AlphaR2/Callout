@@ -169,9 +169,26 @@ function Program({
     latest.current = { live, watch: watch.data, speaking };
   });
 
+  /* the sponsor's logo, loaded once per address (it is one this server keeps, sent with CORS) and drawn when ready */
+  const logoAddress = live.room?.sponsor?.logo ?? null;
+  const logo = useRef<HTMLImageElement | null>(null);
+  useEffect(() => {
+    logo.current = null;
+    if (!logoAddress) return;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      logo.current = img;
+    };
+    img.src = logoAddress;
+    return () => {
+      img.onload = null;
+    };
+  }, [logoAddress]);
+
   const input = useCallback((): StageInput | null => {
     const { live: l, watch: w, speaking: sp } = latest.current;
-    if (l.room) return stageInput(l.room, l, videos(), sp);
+    if (l.room) return stageInput(l.room, l, videos(), sp, logo.current);
     if (w) return stageInput({ ...w.room, sponsor: null, seats: [], heats: [] }, l, videos(), sp);
     return null;
   }, [videos]);

@@ -1,6 +1,7 @@
-// Profiles: the public page and what a private one keeps back, follows, interests, the picture (checked and shrunk on
+// Profiles: the public page and what a private one keeps back, follows, the picture (checked and shrunk on
 // the server), the share cards, the boards by circle, and the badges an operator grants. The whole app on PGlite.
 import { eq } from 'drizzle-orm';
+import { randomBytes } from 'node:crypto';
 import sharp from 'sharp';
 import { describe, expect, test } from 'vitest';
 import { hashPasscode } from '../src/modules/admin/auth';
@@ -77,7 +78,6 @@ describe('the public profile', () => {
       displayName: null,
       bio: '',
       links: {},
-      tags: [],
       memberSince: null,
       followers: null,
       following: null,
@@ -152,30 +152,6 @@ describe('follows', () => {
   });
 });
 
-describe('interests', () => {
-  test('a person picks up to five from the list; they show on the profile and come back in the account', async () => {
-    const a = await withMail();
-    const ada = await person(a, 'ada@example.com', 'ada');
-    const set = await a.call('PATCH', '/v1/me/profile', { tags: ['sol', 'scalper', 'sol'] }, null, ada.h);
-    expect(set.status, JSON.stringify(set.body)).toBe(200);
-    expect(set.body.profile.tags).toEqual(['scalper', 'sol']);
-    expect((await a.call('GET', '/v1/users/ada')).body.tags).toEqual([
-      { id: 'scalper', label: 'Scalper' },
-      { id: 'sol', label: 'SOL' },
-    ]);
-    expect((await a.call('PATCH', '/v1/me/profile', { tags: ['not_a_tag'] }, null, ada.h)).body.error.code).toBe(
-      'bad_tag',
-    );
-    expect(
-      (await a.call('PATCH', '/v1/me/profile', { tags: ['sol', 'btc', 'eth', 'perps', 'quant', 'macro'] }, null, ada.h))
-        .status,
-    ).toBe(400);
-    expect((await a.call('PATCH', '/v1/me/profile', { tags: [] }, null, ada.h)).body.profile.tags).toEqual([]);
-    /* the other fields are left alone */
-    expect((await a.call('PATCH', '/v1/me/profile', { bio: 'hi' }, null, ada.h)).body.profile.tags).toEqual([]);
-  });
-});
-
 describe('the picture', () => {
   test('a picture is checked, cropped square and shrunk; it is served with a long cache; removing it goes back to initials', async () => {
     const a = await withMail();
@@ -229,7 +205,7 @@ describe('the picture', () => {
 });
 
 describe('share cards', () => {
-  test('a card is a PNG at the size asked for; a private profile gets a plain one; an unknown handle is 404', async () => {
+  test('a card is a 1200×630 PNG; a private profile gets a plain one; an unknown handle is 404', async () => {
     const a = await makeApp();
     await played(a);
     const wide = await a.app.inject({ method: 'GET', url: '/v1/users/trader1/card.png' });
@@ -237,14 +213,9 @@ describe('share cards', () => {
     expect(wide.headers['content-type']).toBe('image/png');
     const m = await sharp(wide.rawPayload).metadata();
     expect([m.format, m.width, m.height]).toEqual(['png', 1200, 630]);
-    const story = await sharp(
-      (await a.app.inject({ method: 'GET', url: '/v1/users/trader1/card.png?size=story' })).rawPayload,
-    ).metadata();
-    expect([story.width, story.height]).toEqual([1080, 1920]);
     const priv = await a.app.inject({ method: 'GET', url: '/v1/users/trader3/card.png' });
     expect(priv.statusCode).toBe(200);
     expect((await a.app.inject({ method: 'GET', url: '/v1/users/nobody/card.png' })).statusCode).toBe(404);
-    expect((await a.app.inject({ method: 'GET', url: '/v1/users/trader1/card.png?size=huge' })).statusCode).toBe(400);
   });
 
   test('the card says only what the profile says', async () => {
@@ -253,50 +224,14 @@ describe('share cards', () => {
     await played(a);
     const pub = (await a.call('GET', '/v1/users/trader1')).body;
     expect(tilesOf(pub).map((t) => t.label)).toEqual(['Rating', 'Board place', 'Season 1', 'Record']);
-    const svg = profileCardSVG(pub, 'wide', 'www.earnduel.com', null);
+    const svg = profileCardSVG(pub, 'www.earnduel.com', null);
     expect(svg).toContain('www.earnduel.com/u/trader1');
     expect(svg).toContain('Trader 1');
     const priv = (await a.call('GET', '/v1/users/trader3')).body;
     expect(tilesOf(priv)).toEqual([]);
-    const psvg = profileCardSVG(priv, 'wide', 'www.earnduel.com', null);
+    const psvg = profileCardSVG(priv, 'www.earnduel.com', null);
     expect(psvg).toContain('@trader3');
     expect(psvg).not.toContain('Trader 3');
-  });
-});
-
-describe('boards by circle', () => {
-  test('the people you follow (and you), and the people who chose an interest', async () => {
-    const a = await withMail();
-    await played(a);
-    const me = await person(a, 'ada@example.com', 'ada');
-    expect((await a.call('GET', '/v1/leaderboard?scope=following')).status).toBe(401);
-    expect((await a.call('GET', '/v1/leaderboard?scope=following', undefined, null, me.h)).body).toMatchObject({
-      total: 0,
-      rows: [],
-    });
-
-    await a.call('POST', '/v1/users/trader2/follow', {}, null, me.h);
-    await a.call('POST', '/v1/users/trader4/follow', {}, null, me.h);
-    const f = await a.call('GET', '/v1/leaderboard?scope=following', undefined, null, me.h);
-    expect(f.body.scope).toBe('following');
-    expect(f.body.rows.map((r: { handle: string; rank: number }) => [r.handle, r.rank])).toEqual([
-      ['trader2', 1],
-      ['trader4', 2],
-    ]);
-    /* a circle shows a tier only to people on the global board: these four are */
-    expect(f.body.rows[0].tier).toBeTruthy();
-
-    await a.database.db.insert((await import('../src/db/schema')).userTags).values([
-      { userId: uid(1), tag: 'scalper' },
-      { userId: uid(3), tag: 'scalper' },
-      { userId: uid(2), tag: 'sol' },
-    ]);
-    const t = await a.call('GET', '/v1/leaderboard?scope=tag&tag=scalper');
-    expect(t.body).toMatchObject({ scope: 'tag', tag: 'scalper', total: 2 });
-    expect(t.body.rows.map((r: { handle: string }) => r.handle)).toEqual(['trader1', 'trader3']);
-    expect(t.body.rows[1]).toMatchObject({ private: true, displayName: null });
-    expect((await a.call('GET', '/v1/leaderboard?scope=tag')).status).toBe(400);
-    expect((await a.call('GET', '/v1/leaderboard?scope=tag&tag=nothing')).body.rows).toEqual([]);
   });
 });
 
@@ -346,19 +281,114 @@ describe('badges an operator gives', () => {
 });
 
 describe('the account export', () => {
-  test('carries the interests, who the person follows and their standing', async () => {
+  test('carries who the person follows and their standing', async () => {
     const a = await withMail();
     await played(a);
     const ada = await person(a, 'ada@example.com', 'ada');
-    await a.call('PATCH', '/v1/me/profile', { tags: ['sol'] }, null, ada.h);
     await a.call('POST', '/v1/users/trader1/follow', {}, null, ada.h);
     const out = await a.call('GET', '/v1/me/export', undefined, null, ada.h);
     expect(out.status).toBe(200);
-    expect(out.body.profile.interests).toEqual(['sol']);
     expect(out.body.following).toEqual(['trader1']);
     expect(out.body.followers).toBe(0);
     expect(out.body.standing.record).toEqual({ contests: 0, wins: 0, podiums: 0 });
     expect(JSON.stringify(out.body)).not.toContain('trader3');
     void users;
+  });
+});
+
+describe('finding people', () => {
+  test('by handle (anyone) or by name (public only); exact handle first; follows marked; blocks hide', async () => {
+    const a = await withMail();
+    const ada = await person(a, 'ada@example.com', 'ada_l');
+    const adam = await person(a, 'adam@example.com', 'adam');
+    const priv = await person(a, 'zed@example.com', 'adaeze');
+    await a.call('PATCH', '/v1/me/profile', { displayName: 'Zed Private', privacy: 'private' }, null, priv.h);
+    await a.call('PATCH', '/v1/me/profile', { displayName: 'Bola Adams' }, null, adam.h);
+    const bola = await person(a, 'bola@example.com', 'bola');
+    await a.call('POST', '/v1/users/adam/follow', {}, null, bola.h);
+
+    const find = (q: string, h?: Record<string, string>) =>
+      a.call('GET', `/v1/users?q=${encodeURIComponent(q)}`, undefined, null, h ?? {});
+    expect((await find('a')).body.people).toEqual([]); // two characters at least
+    const hits = (await find('ada', bola.h)).body.people;
+    expect(hits.map((p: { handle: string }) => p.handle)).toEqual(['ada_l', 'adaeze', 'adam']);
+    expect(hits.find((p: { handle: string }) => p.handle === 'adam')).toMatchObject({
+      displayName: 'Bola Adams',
+      following: true,
+      private: false,
+    });
+    /* a private profile: found by its handle, never by its name, and its name never shown */
+    expect(hits.find((p: { handle: string }) => p.handle === 'adaeze')).toMatchObject({
+      displayName: null,
+      private: true,
+    });
+    expect((await find('zed')).body.people).toEqual([]);
+    /* a public name anywhere in it */
+    expect((await find('adams')).body.people.map((p: { handle: string }) => p.handle)).toEqual(['adam']);
+    /* the exact handle first; @ is fine; wildcards are letters */
+    expect((await find('@ADAM')).body.people[0].handle).toBe('adam');
+    expect((await find('a%')).body.people).toEqual([]);
+    /* someone who blocked you is not found */
+    await a.call('POST', '/v1/users/bola/block', {}, null, ada.h);
+    expect((await find('ada_l', bola.h)).body.people).toEqual([]);
+  });
+});
+
+describe('a sponsor’s logo and website', () => {
+  test('a logo is uploaded, fitted and kept; a room takes only our own logo and an https website', async () => {
+    const a = await withMail({ ED_ANON_HOSTS: '0' });
+    const host = await person(a, 'host@example.com', 'the_host');
+    /* a wide logo with transparency, bigger than the 64 KB every other route allows */
+    const noise = randomBytes(800 * 300 * 4);
+    const big = await sharp(noise, { raw: { width: 800, height: 300, channels: 4 } })
+      .png()
+      .toBuffer();
+    expect(big.length).toBeGreaterThan(64 * 1024);
+    expect((await a.call('POST', '/v1/logos', { type: 'image/png', image: big.toString('base64') })).status).toBe(401);
+    const up = await a.call('POST', '/v1/logos', { type: 'image/png', image: big.toString('base64') }, null, host.h);
+    expect(up.status, JSON.stringify(up.body)).toBe(200);
+    expect(up.body.logo).toMatch(/^http:\/\/localhost:4000\/v1\/logos\/lg_[0-9a-z]+$/);
+    const got = await a.app.inject({ method: 'GET', url: new URL(up.body.logo).pathname });
+    expect(got.statusCode).toBe(200);
+    expect(got.headers['cache-control']).toContain('immutable');
+    const meta = await sharp(got.rawPayload).metadata();
+    expect([meta.format, meta.width, meta.height, meta.hasAlpha]).toEqual(['png', 600, 225, true]);
+
+    const made = await a.call(
+      'POST',
+      '/v1/rooms',
+      { name: 'Sponsored', size: 2, sponsor: { name: 'Acme', logo: up.body.logo, url: 'https://acme.example' } },
+      null,
+      host.h,
+    );
+    expect(made.status, JSON.stringify(made.body)).toBe(201);
+    expect(made.body.room.sponsor).toEqual({ name: 'Acme', logo: up.body.logo, url: 'https://acme.example' });
+
+    /* another site's picture, or a website that is not https, is refused */
+    const theirs = await a.call(
+      'POST',
+      '/v1/rooms',
+      { name: 'X', size: 2, sponsor: { name: 'Acme', logo: 'https://tracker.example/x.png' } },
+      null,
+      host.h,
+    );
+    expect([theirs.status, theirs.body.error.code]).toEqual([400, 'bad_logo']);
+    const http = await a.call(
+      'POST',
+      '/v1/rooms',
+      { name: 'X', size: 2, sponsor: { name: 'Acme', url: 'http://acme.example' } },
+      null,
+      host.h,
+    );
+    expect([http.status, http.body.error.code]).toEqual([400, 'bad_sponsor_url']);
+    /* something that is not a picture */
+    const junk = await a.call(
+      'POST',
+      '/v1/logos',
+      { type: 'image/png', image: Buffer.from('x'.repeat(500)).toString('base64') },
+      null,
+      host.h,
+    );
+    expect([junk.status, junk.body.error.code]).toEqual([400, 'bad_image']);
   });
 });

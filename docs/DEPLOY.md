@@ -92,15 +92,15 @@ production `DATABASE_URL`, run `pnpm --filter @earnduel/server scoring:backfill`
 variables. Profile pictures are kept in the database (256 px WebP, about 10 KB each) and served by the API with a year-long
 cache, so no storage setup is needed; `sharp` (a native image library) is installed with the server's dependencies. An operator can void a result (`/v1/admin/results/void`, audited), and everything is rebuilt without it.
 
-### Callouts, matches, the ladder (phases 4 to 7)
+### Callouts and solo sessions
 
-Migrations `0007_callouts` to `0010_ladder` run at start-up. New optional settings: `ED_SOLO_PER_DAY` (2), `ED_LADDER_PER_WEEK` (5),
-`ED_BLOCKED_WORDS` (words kept out of callouts' trash talk). Notifications are emailed through Resend like pass emails (a
-verified sending domain is needed for anyone but the account's owner). **A sweep runs once a minute in every server instance**:
-callout reminders and expiries, pairing people for matches and starting match rooms, closing a ladder week, and (from 18:00
-UTC) the streak email; each step claims its work with a unique write, so two instances never do it twice. Solo and ladder
-sessions and matches are rooms on the live market: they need the same price feed (`ED_PAPER_FEED`) as a show. Nothing else to
-set up.
+Migrations `0005_scoring_profiles_callouts` and `0006_callouts_no_text` run at start-up (they create the scoring, profile,
+callout, notification and play tables). New optional setting: `ED_SOLO_PER_DAY` (2). The
+invitation to a callout is the one email notifications send (Resend, like pass emails; a verified sending domain is needed for
+anyone but the account's owner); everything else is in the app. **A sweep runs once a minute in every server instance**:
+callout reminders and expiries, and making a room that could not be made earlier; each step claims its work with a conditional
+write, so two instances never do it twice. A solo session is a room on the live market: it needs the same price feed
+(`ED_PAPER_FEED`) as a show. Nothing else to set up. Features left out for launch: `docs/LATER.md`.
 
 ### Sign-in: the server on `api.earnduel.com`
 

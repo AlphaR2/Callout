@@ -209,7 +209,13 @@ test('health says what this server has', async () => {
 test('the host edits the contest before the bell; the field and a venue stay fixed; nothing changes after the bell', async () => {
   const { call } = await makeApp();
   const { room, hostToken: H } = (
-    await call('POST', '/v1/rooms', { name: 'Thursday Open', play: 'paper', size: 4, sponsor: 'Acme', hostPlays: true })
+    await call('POST', '/v1/rooms', {
+      name: 'Thursday Open',
+      play: 'paper',
+      size: 4,
+      sponsor: { name: 'Acme' },
+      hostPlays: true,
+    })
   ).body;
   expect(room.sponsor).toEqual({ name: 'Acme' });
   expect((await call('PATCH', `/v1/rooms/${room.id}`, { name: 'Friday Open' })).status, 'only the host').toBe(403);
@@ -221,7 +227,7 @@ test('the host edits the contest before the bell; the field and a venue stay fix
       play: 'floor',
       drum: { roundMin: 20, breakMin: 3 },
       place: { venue: 'The Hall', city: 'Paris' },
-      sponsor: '',
+      sponsor: null,
     },
     H,
   );
@@ -234,7 +240,7 @@ test('the host edits the contest before the bell; the field and a venue stay fix
     e.body.room.size,
   ]).toEqual(['Friday Open', 'floor', 20, 3, 4]);
   expect(e.body.room.place).toEqual({ venue: 'The Hall', city: 'Paris' });
-  expect(e.body.room.sponsor, 'an empty sponsor clears it').toBeUndefined();
+  expect(e.body.room.sponsor, 'no sponsor clears it').toBeUndefined();
   expect(
     (await call('PATCH', `/v1/rooms/${room.id}`, { place: null }, H)).body.room.place,
     'null is Online',

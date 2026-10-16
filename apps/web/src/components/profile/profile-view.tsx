@@ -20,16 +20,15 @@ import { useRouter } from 'next/navigation';
 import { DropdownMenu } from 'radix-ui';
 import { useState } from 'react';
 import type { PublicProfile } from '@earnduel/contract';
-import { AccountChip, Avatar } from '@/components/account/shell';
-import { KudosButton } from '@/components/community/kudos-button';
+import { AppHeader, Avatar } from '@/components/account/shell';
 import { TierPill } from '@/components/leaderboard/tier';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { TextAreaField } from '@/components/ui/field';
-import { Mark, Pill, Skeleton } from '@/components/ui/misc';
+import { Skeleton } from '@/components/ui/misc';
 import { Modal } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
-import { API_URL, api, data, messageOf } from '@/lib/api';
+import { api, data, messageOf } from '@/lib/api';
 import { fieldText, shortWhen, signedMoney } from '@/lib/format';
 import { NETWORK, profileLink } from '@/lib/profile';
 import { useAppDispatch } from '@/store';
@@ -42,13 +41,7 @@ export function ProfileView({ handle }: { handle: string }) {
   const q = useProfileQuery(handle);
   return (
     <div className="ed-glow flex min-h-dvh flex-col">
-      <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-5 py-5 sm:px-8">
-        <Link href="/" className="flex items-center gap-3 rounded-lg">
-          <Mark size={28} />
-          <span className="font-display text-[16px] font-bold tracking-tight">EarnDuel</span>
-        </Link>
-        <AccountChip />
-      </header>
+      <AppHeader />
       <main id="main" className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-5 pt-4 pb-16 sm:px-8">
         {q.isLoading ? (
           <div className="flex flex-col gap-4" aria-busy aria-label="Loading the profile">
@@ -106,7 +99,7 @@ function Profile({ p }: { p: PublicProfile }) {
           <Avatar name={name} image={p.image} size={96} />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <Eyebrow>{p.self ? 'Your profile' : p.private ? 'Private profile' : 'Trader'}</Eyebrow>
-            <h1 className="flex flex-wrap items-center gap-x-2 font-display text-[clamp(28px,5vw,40px)] leading-[1.05] font-bold tracking-[-0.02em] break-words">
+            <h1 className="flex flex-wrap items-center gap-x-2 font-display text-[clamp(24px,4vw,32px)] leading-[1.05] font-bold tracking-[-0.02em] break-words">
               {name}
               {verified.map((b) => (
                 <span key={b.id} title={b.label} className="text-signal">
@@ -129,9 +122,9 @@ function Profile({ p }: { p: PublicProfile }) {
 
         {p.self && p.private && (
           <p className="rounded-card border border-ink-700 bg-ink-900/70 p-4 text-[14px] text-ink-300">
-            Your profile is private: this is what only you see. Others see your handle, picture and tier. You can change
-            that in{' '}
-            <Link href="/me/settings" className="text-signal underline-offset-2 hover:underline">
+            Your profile is private: this is what only you see. Others see your handle and picture. You can change that
+            in{' '}
+            <Link href="/me/settings" className="text-paper underline underline-offset-2">
               settings
             </Link>
             .
@@ -139,15 +132,6 @@ function Profile({ p }: { p: PublicProfile }) {
         )}
         {p.bio && <p className="max-w-xl text-[16px] leading-relaxed">{p.bio}</p>}
         <Links p={p} />
-        {p.tags.length > 0 && (
-          <ul className="flex flex-wrap gap-2" aria-label="Interests">
-            {p.tags.map((t) => (
-              <li key={t.id}>
-                <Pill>{t.label}</Pill>
-              </li>
-            ))}
-          </ul>
-        )}
         <div className="flex flex-wrap items-center gap-3">
           {p.self ? (
             <Button asChild variant="secondary" size="md">
@@ -242,9 +226,8 @@ function FollowButton({ p }: { p: PublicProfile }) {
 }
 
 function ShareMenu({ p }: { p: PublicProfile }) {
-  const me = useMeQuery();
   const [copied, setCopied] = useState(false);
-  const link = () => profileLink(window.location.origin, p.handle, me.data?.profile.handle ?? undefined);
+  const link = () => profileLink(window.location.origin, p.handle);
   const text = `${p.displayName ?? '@' + p.handle} on EarnDuel`;
   const item =
     'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[14px] outline-none data-[highlighted]:bg-ink-800';
@@ -302,19 +285,6 @@ function ShareMenu({ p }: { p: PublicProfile }) {
             }
           >
             Share on Telegram
-          </DropdownMenu.Item>
-          <DropdownMenu.Separator className="my-1 h-px bg-ink-700" />
-          <DropdownMenu.Item
-            className={item}
-            onSelect={() => open(`${API_URL}/v1/users/${p.handle}/card.png?size=wide`)}
-          >
-            Open the card (link size)
-          </DropdownMenu.Item>
-          <DropdownMenu.Item
-            className={item}
-            onSelect={() => open(`${API_URL}/v1/users/${p.handle}/card.png?size=story`)}
-          >
-            Open the card (story size)
           </DropdownMenu.Item>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
@@ -483,7 +453,7 @@ function Stats({ p }: { p: PublicProfile }) {
                 title={b.blurb}
                 className="inline-flex items-center gap-2 rounded-xl border border-ink-700 bg-ink-900/70 px-3 py-2 text-[14px] font-semibold"
               >
-                <Trophy className="size-4 text-volt" aria-hidden /> {b.label}
+                <Trophy className="size-4 text-ink-300" aria-hidden /> {b.label}
               </li>
             ))}
           </ul>
@@ -508,7 +478,7 @@ function Stats({ p }: { p: PublicProfile }) {
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate font-semibold">{r.name}</span>
                     <span className="truncate text-[13px] text-ink-500">
-                      of {r.players} · {fieldText(r.players)} · {shortWhen(r.at)}
+                      {fieldText(r.players)} · {shortWhen(r.at)}
                       {r.voided && ' · removed from the scoring'}
                     </span>
                   </span>
@@ -516,15 +486,6 @@ function Stats({ p }: { p: PublicProfile }) {
                     {signedMoney(r.net)}
                   </span>
                 </Link>
-                {r.mode !== 'solo' && r.players > 1 && !r.voided && (
-                  <KudosButton
-                    room={r.room}
-                    handle={p.handle}
-                    count={r.kudos.count}
-                    gave={r.kudos.gave}
-                    can={!p.self && !r.dq}
-                  />
-                )}
               </li>
             ))}
           </ul>

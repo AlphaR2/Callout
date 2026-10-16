@@ -55,10 +55,7 @@ export function adminRoutes(get: () => AdminService) {
       const who = await admin.auth.require(request.headers.authorization);
       return { status: 200 as const, body: { queued: await admin.resendPass(who.email, params.id, params.pass) } };
     },
-    adminResults: async ({
-      query,
-      request,
-    }: { query: { room?: string | undefined; flagged?: boolean | undefined } } & Req) => {
+    adminResults: async ({ query, request }: { query: { room?: string | undefined } } & Req) => {
       await admin.auth.require(request.headers.authorization);
       return { status: 200 as const, body: { results: await admin.results(query) } };
     },

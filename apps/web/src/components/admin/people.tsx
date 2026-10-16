@@ -1,6 +1,5 @@
 'use client';
-// The admin's People tab: scored results the engine flagged (two people from one device or address) with a way to take
-// one out of the scoring (and put it back), and the badges an operator gives. Every action is confirmed, asks why, and
+// The admin's People tab: scored results (a room's, or the latest) with a way to take one out of the scoring (and put it back), and the badges an operator gives. Every action is confirmed, asks why, and
 // lands in the audit list; the server rebuilds the ratings and points without the voided result.
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -22,16 +21,16 @@ export function PeopleView() {
   return (
     <>
       <Reports />
-      <FlaggedResults />
+      <Results />
       <Badges />
     </>
   );
 }
 
-function FlaggedResults() {
+function Results() {
   const [room, setRoom] = useState('');
   const [why, setWhy] = useState('');
-  const q = useAdminResultsQuery(room.trim() ? { room: room.trim() } : { flagged: true });
+  const q = useAdminResultsQuery(room.trim() ? { room: room.trim() } : {});
   const [change, { isLoading }] = useAdminResultVoidMutation();
   const rows = q.data ?? [];
   const act = (r: { room: string; user: string; voided: boolean }) => {
@@ -48,13 +47,13 @@ function FlaggedResults() {
         <p className="text-[13px] text-ink-500">
           {room.trim()
             ? 'Every scored result in that room.'
-            : 'Flagged: two people in one room who signed in from the same address (or the same address and browser). A flag changes no score; voiding a result removes it and everything is rebuilt.'}
+            : 'The latest scored results. Voiding a result removes it from the scoring, and everything is rebuilt without it.'}
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField
           label="Room id"
-          aside="empty: flagged ones"
+          aside="empty: the latest"
           placeholder="rm_…"
           value={room}
           onChange={(e) => setRoom(e.target.value)}
@@ -74,14 +73,14 @@ function FlaggedResults() {
         </p>
       ) : !rows.length ? (
         <p className="text-[14px] text-ink-300">
-          {room.trim() ? 'No scored results in that room.' : 'Nothing flagged.'}
+          {room.trim() ? 'No scored results in that room.' : 'No results scored yet.'}
         </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-[14px]">
             <thead className="ed-label-mono text-ink-500">
               <tr>
-                {['Room', 'Person', 'Finish', 'Flag', 'State', ''].map((h) => (
+                {['Room', 'Person', 'Finish', 'State', ''].map((h) => (
                   <th key={h} className="p-2 font-normal">
                     {h}
                   </th>
@@ -103,13 +102,6 @@ function FlaggedResults() {
                   </td>
                   <td className="p-2 font-mono tabular-nums">
                     {r.finish}/{r.players}
-                  </td>
-                  <td className="p-2">
-                    {r.flag ? (
-                      <Pill tone="amber">{r.flag.replace('_', ' ')}</Pill>
-                    ) : (
-                      <span className="text-ink-500">–</span>
-                    )}
                   </td>
                   <td className="p-2">
                     {r.voided ? (
@@ -224,9 +216,7 @@ function Reports() {
     <Card className="flex flex-col gap-4 p-4" label="Reports">
       <div className="flex flex-col gap-1">
         <h2 className="font-semibold">Reports {rows.length > 0 && <Pill tone="amber">{rows.length} open</Pill>}</h2>
-        <p className="text-[13px] text-ink-500">
-          What people reported: callouts (abuse in the trash talk, names) and profiles.
-        </p>
+        <p className="text-[13px] text-ink-500">What people reported: callouts (names, harassment) and profiles.</p>
       </div>
       <TextField
         label="Why (for the audit list)"

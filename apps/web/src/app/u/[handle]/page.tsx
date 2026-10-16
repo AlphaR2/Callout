@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import type { PublicProfile } from '@earnduel/contract';
 import { ProfileView } from '@/components/profile/profile-view';
 import { API_URL } from '@/lib/api';
@@ -38,5 +39,11 @@ export async function generateMetadata({ params }: PageProps<'/u/[handle]'>): Pr
 }
 
 export default function UserPage({ params }: PageProps<'/u/[handle]'>) {
-  return params.then(({ handle }) => <ProfileView handle={handle.toLowerCase()} />);
+  return (
+    <Suspense fallback={<main className="flex-1 bg-ink-950" />}>
+      {params.then(({ handle }) => (
+        <ProfileView handle={handle.toLowerCase()} />
+      ))}
+    </Suspense>
+  );
 }

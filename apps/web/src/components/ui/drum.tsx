@@ -109,7 +109,7 @@ function Column({ c, onRefuse }: { c: DrumColumn; onRefuse?: (why: string) => vo
       title={c.locked}
       className={cn(
         'relative min-w-0 flex-1 cursor-grab touch-none select-none outline-none active:cursor-grabbing',
-        'focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-inset',
+        'focus-visible:ring-2 focus-visible:ring-paper/50 focus-visible:ring-inset',
         c.child && 'border-r border-dashed border-ink-700',
         c.locked && 'cursor-not-allowed',
       )}
@@ -195,10 +195,10 @@ function Column({ c, onRefuse }: { c: DrumColumn; onRefuse?: (why: string) => vo
                 className={cn(
                   'flex items-center gap-2 truncate px-3 font-display font-semibold whitespace-nowrap',
                   d === 0
-                    ? 'text-[20px] text-paper'
+                    ? 'text-[17px] text-paper'
                     : d === 1
-                      ? 'text-[16px] text-ink-300'
-                      : 'text-[14px] text-ink-500',
+                      ? 'text-[14px] text-ink-300'
+                      : 'text-[13px] text-ink-500',
                   d >= 3 && 'opacity-40',
                   v.off && 'opacity-40',
                 )}
@@ -224,7 +224,7 @@ export function Drum({ columns, onRefuse }: { columns: DrumColumn[]; onRefuse?: 
     <div className="relative flex overflow-hidden rounded-card border border-ink-700 bg-ink-900">
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-2 rounded-lg border border-signal/60 bg-ink-800/70"
+        className="pointer-events-none absolute inset-x-2 rounded-lg border border-ink-500 bg-ink-800/70"
         style={{ top: 30 + ROW * Math.floor(VISIBLE / 2), height: ROW }}
       />
       {columns.map((c, i) => (

@@ -6,8 +6,6 @@ import { finite } from './num';
 import {
   MODE_WEIGHT,
   dayOf,
-  ladderPoints,
-  riskScore,
   soloPoints,
   PARTICIPATION,
   PLACE_POINTS,
@@ -30,10 +28,6 @@ export interface ResultRow {
   players: number;
   net: number;
   dq: boolean;
-  /** how it was traded (null when the round was scored before these were kept) */
-  retPct?: number | null;
-  ddPct?: number | null;
-  locked?: boolean;
   /** an operator took it out of the scoring */
   voided: boolean;
 }
@@ -73,7 +67,7 @@ export class Book {
   ratings = new Map<string, UserState>();
   points = new Map<string, PointsRow>();
   badges = new Map<string, BadgeRow>();
-  /** the times pairs of people last met in a callout or match (for the repeat limit) */
+  /** the times pairs of people last met in a callout (for the repeat limit) */
   meetings = new Map<string, number[]>();
   /** callout wins and losses so far (callouts always rebuild the book, so it is whole) */
   callouts = new Map<string, { won: number; lost: number }>();
@@ -101,17 +95,8 @@ function giveBadge(book: Book, userId: string, badge: string, roomId: string, at
   book.events.push({ at, userId, roomId, kind: 'badge', detail: { badge } });
 }
 
-/** what one round says about how it was traded (any mode): a profit, a steady one, one won back from a deep fall */
-function achievements(book: Book, r: ResultRow, roomId: string, at: number) {
-  if (r.dq || r.net <= 0) return;
-  giveBadge(book, r.userId, 'first_profit', roomId, at);
-  if (r.ddPct != null && r.retPct != null && r.retPct > 0 && r.ddPct < 5)
-    giveBadge(book, r.userId, 'steady_hands', roomId, at);
-  if (r.ddPct != null && r.ddPct >= 10) giveBadge(book, r.userId, 'comeback', roomId, at);
-}
-
-/** modes whose results depend on who met whom lately: an incremental run does not carry that history, so it rebuilds */
-export const needsHistory = (mode: string) => mode === 'callout' || mode === 'match';
+/** modes whose results depend on who met whom lately (callouts): an incremental run does not carry that history, so it rebuilds */
+export const needsHistory = (mode: string) => mode === 'callout';
 
 /** Apply one room's results (every person with a result in it, voided ones included: they are skipped here). */
 export function applyRoom(book: Book, all: ResultRow[]): void {
@@ -125,10 +110,10 @@ export function applyRoom(book: Book, all: ResultRow[]): void {
   const { at, mode, roomId } = rows[0]!;
   const season = seasonOf(at);
   const place = new Map(rows.map((r, i) => [r.userId, i + 1]));
-  /* a solo or ladder session: a few season points, a day played; the rating and the record are left alone */
-  if (mode === 'solo' || mode === 'ladder') {
+  /* a solo session: a few season points, a day played; the rating and the record are left alone */
+  if (mode === 'solo') {
     for (const r of rows) {
-      const gain = r1(mode === 'solo' ? soloPoints(r.net) : ladderPoints(riskScore(r.retPct, r.ddPct, !!r.locked)));
+      const gain = r1(soloPoints(r.net));
       const key = `${season.id}:${r.userId}`;
       const row = book.points.get(key) ?? { season: season.id, userId: r.userId, points: 0, contests: 0 };
       row.points = r1(row.points + gain);
@@ -141,9 +126,8 @@ export function applyRoom(book: Book, all: ResultRow[]): void {
         userId: r.userId,
         roomId,
         kind: 'points',
-        detail: { season: season.id, gain, total: row.points, mode, weight: MODE_WEIGHT[mode] },
+        detail: { season: season.id, gain, total: row.points, mode, weight: MODE_WEIGHT.solo },
       });
-      achievements(book, r, roomId, at);
     }
     return;
   }
@@ -170,7 +154,7 @@ export function applyRoom(book: Book, all: ResultRow[]): void {
     { rank: ranks },
   );
 
-  /* who has met whom lately (callouts and matches) */
+  /* who has met whom lately (callouts) */
   const metBefore = new Map<string, number>();
   if (needsHistory(mode))
     for (const a of rows)
@@ -240,7 +224,6 @@ export function applyRoom(book: Book, all: ResultRow[]): void {
 
     /* badges */
     const give = (badge: string) => giveBadge(book, r.userId, badge, roomId, at);
-    achievements(book, r, roomId, at);
     give('first_contest');
     if (p === 1 && !r.dq) give('first_win');
     if (p <= 3 && n >= 4 && !r.dq) give('podium');

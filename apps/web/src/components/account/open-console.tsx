@@ -12,7 +12,7 @@ export function OpenConsole({ roomId, title, body }: { roomId: string; title: st
   const remember = useHost((s) => s.remember);
   const mine = rooms.data?.find((r) => r.id === roomId);
   return (
-    <div className="flex flex-col gap-2 rounded-card border border-signal/40 bg-signal/[0.05] p-5">
+    <div className="flex flex-col gap-2 rounded-card border border-ink-700 bg-ink-900/70 p-5">
       <p className="font-semibold">{title}</p>
       <p className="text-[14px] text-ink-300">
         {body ?? 'Open the console to let people in, open the doors and ring the bell.'}

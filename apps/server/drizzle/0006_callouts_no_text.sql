@@ -1,0 +1,1 @@
+ALTER TABLE "callouts" DROP COLUMN "trash";

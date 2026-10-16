@@ -40,7 +40,7 @@ export const toast = {
 };
 
 const ICON = { ok: CheckCircle2, info: Info, error: TriangleAlert };
-const TONE = { ok: 'text-long', info: 'text-signal', error: 'text-short' };
+const TONE = { ok: 'text-long', info: 'text-paper', error: 'text-short' };
 
 export function Toaster() {
   const { items, drop } = useToasts();

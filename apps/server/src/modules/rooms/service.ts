@@ -92,6 +92,8 @@ export interface CreateRoomInput {
   tz?: unknown;
   hostPlays?: unknown;
   sponsor?: unknown;
+  /** set by the server only (a callout, a solo session): never from a request body */
+  origin?: { kind: 'callout' | 'solo'; id?: string };
 }
 export interface EditRoomInput {
   name?: unknown;
@@ -102,15 +104,32 @@ export interface EditRoomInput {
   sponsor?: unknown;
 }
 
-/** The sponsor's name, or nothing: plain text, up to 40 characters. */
-const cleanSponsor = (v: unknown): { name: string } | null => {
-  const s = String(v ?? '')
+/** The sponsor, or nothing: a name (plain text, up to 40 characters), and optionally its logo's address (one this server
+ *  made: app.ts checks that before it gets here) and its website (https). A name alone (a string) is still accepted. */
+const cleanSponsor = (v: unknown): { name: string; logo?: string; url?: string } | null => {
+  const o = (typeof v === 'object' && v ? v : { name: v }) as { name?: unknown; logo?: unknown; url?: unknown };
+  const name = String(o.name ?? '')
     .trim()
     .replace(/\s+/g, ' ');
-  if (!s) return null;
-  if (s.length > 40 || /[<>\u0000-\u001f]/.test(s))
+  if (!name) return null;
+  if (name.length > 40 || /[<>\u0000-\u001f]/.test(name))
     fail(400, 'bad_sponsor', 'the sponsor is up to 40 characters with no markup');
-  return { name: s };
+  const out: { name: string; logo?: string; url?: string } = { name };
+  if (o.logo) out.logo = String(o.logo).slice(0, 300);
+  if (o.url) {
+    const url = String(o.url).trim();
+    const ok = (() => {
+      try {
+        const u = new URL(url);
+        return u.protocol === 'https:' && u.hostname.includes('.') && url.length <= 200 && !/[\s<>"]/.test(url);
+      } catch {
+        return false;
+      }
+    })();
+    if (!ok) fail(400, 'bad_sponsor_url', 'the sponsor’s website is an https address, e.g. https://example.com');
+    out.url = url;
+  }
+  return out;
 };
 
 export function createRoomService(store: Store, clock: () => number = Date.now) {
@@ -349,6 +368,15 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     /** The host edits the contest before the bell. The field, the venue and the host's seat are fixed once the room exists. */
     async edit(roomId: string, body: EditRoomInput): Promise<Room> {
       const { room } = await change(roomId, (room) => {
+        /* a callout's room keeps what both people agreed to; a solo session is fixed by the server */
+        if (room.origin)
+          fail(
+            409,
+            'fixed_room',
+            room.origin.kind === 'callout'
+              ? 'a callout’s room keeps what was agreed: start a new callout to change it'
+              : 'a solo session’s settings are fixed',
+          );
         if (!OPEN.includes(room.state)) fail(409, 'started', 'The format is fixed once the contest starts');
         if (body.name !== undefined) room.name = cleanName(body.name, 'The room name');
         if (body.play !== undefined) {
@@ -414,6 +442,9 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
         timing,
         ...(place ? { place } : {}),
         ...(sponsor ? { sponsor } : {}),
+        ...(body.origin
+          ? { origin: { kind: body.origin.kind, ...(body.origin.id ? { id: body.origin.id } : {}) } }
+          : {}),
         host: host.edId,
         state: 'draft',
         createdAt: now,

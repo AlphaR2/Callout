@@ -8,11 +8,12 @@ import { cn } from '@/lib/cn';
 export type ContestStep = 'room' | 'passes' | 'golive';
 
 /** The steps of a contest, and where each one lives once the room exists. */
-export function contestSteps(current: ContestStep, roomId?: string): Step[] {
+export function contestSteps(current: ContestStep, roomId?: string, fixed = false): Step[] {
   const order: ContestStep[] = ['room', 'passes', 'golive'];
   const labels: Record<ContestStep, string> = { room: 'The room', passes: 'Passes', golive: 'Go live' };
   const href: Record<ContestStep, string | undefined> = {
-    room: roomId ? `/host/${roomId}/settings` : '/new',
+    /* a callout's or a solo session's room keeps what was agreed: its settings are not a page to go back to */
+    room: fixed ? undefined : roomId ? `/host/${roomId}/settings` : '/new',
     passes: roomId ? `/host/${roomId}/passes` : undefined,
     golive: roomId ? `/host/${roomId}` : undefined,
   };
@@ -36,6 +37,7 @@ export function ContestFrame({
   kicker,
   step,
   roomId,
+  fixed,
   exit,
   children,
   side,
@@ -45,6 +47,8 @@ export function ContestFrame({
   kicker: ReactNode;
   step: ContestStep;
   roomId?: string;
+  /** the room's settings are fixed (a callout's or a solo session's room) */
+  fixed?: boolean;
   exit: { href: string; label: string };
   children: ReactNode;
   side?: ReactNode;
@@ -57,8 +61,8 @@ export function ContestFrame({
       <header className="sticky top-0 z-[var(--ed-z-sticky)] border-b border-ink-700 bg-ink-950/90 backdrop-blur">
         <div className="mx-auto flex w-full max-w-6xl items-start justify-between gap-4 px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex min-w-0 flex-col gap-2.5">
-            <p className="ed-label-mono truncate text-signal">{kicker}</p>
-            <Stepper steps={contestSteps(step, roomId)} label="Contest steps" />
+            <p className="ed-label-mono truncate text-ink-300">{kicker}</p>
+            <Stepper steps={contestSteps(step, roomId, fixed)} label="Contest steps" />
           </div>
           <Link
             href={exit.href}

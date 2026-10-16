@@ -3,11 +3,13 @@
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { showPlan, type Pass } from '@earnduel/contract';
+import { HandlePicker } from '@/components/account/handle-picker';
 import { TitleCard } from '@/components/show/title-card';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { TextAreaField, TextField } from '@/components/ui/field';
 import { Notice } from '@/components/ui/misc';
+import { Segmented } from '@/components/ui/segmented';
 import { Modal, Sheet } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { cn } from '@/lib/cn';
@@ -15,7 +17,7 @@ import { ApiFailure, api, bearer, data, messageOf } from '@/lib/api';
 import { fieldText, formatName, timeIn, until } from '@/lib/format';
 import { ContestFrame, Section } from './contest-frame';
 import { useHostRoom } from './host-room';
-import { PassDetail, SeatGrid, mailState, passLink, passState } from './pass-bits';
+import { PassDetail, mailState, passLink, passState } from './pass-bits';
 import { SeatsSheet } from './producer/seats-sheet';
 
 export function PassesStep() {
@@ -25,6 +27,10 @@ export function PassesStep() {
      camera and setup, to let in, send back or remove before the bell) */
   const [tab, setTab] = useState<'passes' | 'lobby'>('passes');
   const [going, setGoing] = useState(false);
+  /* someone on EarnDuel (by @handle: the pass reaches their bell and inbox), or anyone (by name, with an email) */
+  const [by, setBy] = useState<'handle' | 'name'>('handle');
+  const [handle, setHandle] = useState('');
+  const [sentTo, setSentTo] = useState(0);
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
   const [busy, setBusy] = useState(false);
@@ -71,15 +77,25 @@ export function PassesStep() {
   }
   async function send() {
     setErr(null);
-    if (!name.trim()) return setErr('Type the invitee’s name.');
+    if (by === 'handle' && !handle) return setErr('Type their @handle, or pick them from the list.');
+    if (by === 'name' && !name.trim()) return setErr('Type the invitee’s name.');
     setBusy(true);
     try {
-      const out = await invite(name.trim(), contact.trim());
+      const out =
+        by === 'handle'
+          ? await data(api.invite({ params: { id: room.id }, body: { handle }, extraHeaders: bearer(token) }), 201)
+          : await invite(name.trim(), contact.trim());
       setName('');
       setContact('');
+      setHandle('');
+      setSentTo((n) => n + 1);
       toast.ok(
-        `Pass sent · ${out.pass.name}`,
-        out.pass.mail ? 'The email is on its way. The link is also below.' : 'Copy the link and send it to them.',
+        `Pass sent · ${by === 'handle' ? '@' + handle : out.pass.name}`,
+        by === 'handle'
+          ? 'It is under their bell, and in their inbox if they take email about rooms.'
+          : out.pass.mail
+            ? 'The email is on its way. The link is also below.'
+            : 'Copy the link and send it to them.',
       );
       await refresh();
       setOpenId(out.pass.id);
@@ -107,6 +123,7 @@ export function PassesStep() {
       kicker={`${room.name} · ${formatName(room.play)} · ${fieldText(room.size)}`}
       step="passes"
       roomId={room.id}
+      fixed={!!room.origin}
       exit={{ href: `/host/${room.id}`, label: 'Console' }}
       side={
         <>
@@ -116,6 +133,7 @@ export function PassesStep() {
             round={first.name}
             meta={`Round 1 of ${first.of} · ${first.seats} → ${first.keep} · ${room.drum.roundMin} min · ${formatName(room.play).toUpperCase()}`}
             sponsor={room.sponsor?.name ?? null}
+            logo={room.sponsor?.logo ?? null}
           />
           <p className="ed-label-mono text-ink-300">
             {room.timing.mode === 'at' && room.timing.at
@@ -126,9 +144,7 @@ export function PassesStep() {
       }
       actions={
         <>
-          <Button variant="ghost" onClick={() => router.push(`/host/${room.id}/settings`)}>
-            Settings
-          </Button>
+          <span />
           <div className="flex items-center gap-3">
             <span className="hidden text-[14px] text-ink-500 sm:inline">
               {left > 0
@@ -143,8 +159,7 @@ export function PassesStep() {
       }
     >
       <div className="flex flex-col gap-2">
-        <Eyebrow>2 of 3 · The passes</Eyebrow>
-        <h1 className="ed-display-l text-[34px] sm:text-[40px]">
+        <h1 className="font-display text-[26px] leading-tight font-bold tracking-tight sm:text-[30px]">
           Joined {seated} of {room.size}
         </h1>
         <p className="text-ink-300">
@@ -168,8 +183,8 @@ export function PassesStep() {
             aria-controls={`panel-${k}`}
             onClick={() => setTab(k)}
             className={cn(
-              '-mb-px border-b-2 px-4 py-2.5 text-[15px] font-semibold focus-visible:ring-2 focus-visible:ring-signal focus-visible:outline-none',
-              tab === k ? 'border-signal text-paper' : 'border-transparent text-ink-300 hover:text-paper',
+              '-mb-px border-b-2 px-4 py-2.5 text-[15px] font-semibold focus-visible:ring-2 focus-visible:ring-paper/50 focus-visible:outline-none',
+              tab === k ? 'border-paper text-paper' : 'border-transparent text-ink-300 hover:text-paper',
               k === 'lobby' && atDoor > 0 && tab !== 'lobby' && 'text-amber',
             )}
           >
@@ -197,39 +212,60 @@ export function PassesStep() {
         </div>
       ) : (
         <div role="tabpanel" id="panel-passes" aria-labelledby="tab-passes" className="flex flex-col gap-8">
-          <SeatGrid room={room} onOpen={(p) => setOpenId(p.id)} />
-
           {started ? (
             <Notice title="The show has started">
               Nobody new can join now. Passes still open the watch view of the show for those who were not let in.
             </Notice>
           ) : left > 0 ? (
             <Section title="Send a pass" hint="each pass opens one seat; its link is the invitee’s alone" id="send">
+              <Segmented
+                label="Send it to"
+                size="sm"
+                className="self-start"
+                value={by}
+                onChange={(v) => {
+                  setBy(v);
+                  setErr(null);
+                }}
+                options={[
+                  { value: 'handle', label: 'Someone on EarnDuel' },
+                  { value: 'name', label: 'By name and email' },
+                ]}
+              />
               <form
-                className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+                className={cn(
+                  'grid gap-3 sm:items-end',
+                  by === 'handle' ? 'sm:grid-cols-[1fr_auto]' : 'sm:grid-cols-[1fr_1fr_auto]',
+                )}
                 onSubmit={(e) => {
                   e.preventDefault();
                   void send();
                 }}
               >
-                <TextField
-                  label="Name"
-                  maxLength={48}
-                  autoComplete="off"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Ada Okafor"
-                />
-                <TextField
-                  label="Email or phone"
-                  aside="optional"
-                  autoComplete="off"
-                  inputMode="email"
-                  value={contact}
-                  onChange={(e) => setContact(e.target.value)}
-                  placeholder="An email gets the pass by email"
-                />
-                <Button type="submit" variant="primary" size="lg" loading={busy}>
+                {by === 'handle' ? (
+                  <HandlePicker key={sentTo} id="pass-handle" label="Their handle" value={handle} onPick={setHandle} />
+                ) : (
+                  <>
+                    <TextField
+                      label="Name"
+                      maxLength={48}
+                      autoComplete="off"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="e.g. Ada Okafor"
+                    />
+                    <TextField
+                      label="Email or phone"
+                      aside="optional"
+                      autoComplete="off"
+                      inputMode="email"
+                      value={contact}
+                      onChange={(e) => setContact(e.target.value)}
+                      placeholder="An email gets the pass by email"
+                    />
+                  </>
+                )}
+                <Button type="submit" size="lg" loading={busy}>
                   Send pass
                 </Button>
               </form>

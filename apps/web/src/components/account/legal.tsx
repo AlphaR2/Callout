@@ -16,7 +16,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
       </header>
       <main id="main" className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-5 pt-4 pb-16 sm:px-8">
         <Eyebrow>A plain summary · the full text follows legal review</Eyebrow>
-        <h1 className="font-display text-[36px] leading-tight font-bold tracking-tight">{title}</h1>
+        <h1 className="font-display text-[28px] leading-tight font-bold tracking-tight">{title}</h1>
         <div className="flex flex-col gap-4 text-[16px] leading-relaxed text-ink-300 [&_h2]:mt-4 [&_h2]:font-semibold [&_h2]:text-paper [&_li]:ml-5 [&_li]:list-disc">
           {children}
         </div>

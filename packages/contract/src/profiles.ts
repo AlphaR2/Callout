@@ -9,32 +9,8 @@ const c = initContract();
 const apiError = z.object({ error: z.object({ code: z.string(), message: z.string() }) });
 const errors = { 400: apiError, 401: apiError, 403: apiError, 404: apiError, 409: apiError, 429: apiError } as const;
 
-/** The interests a person can show: a short list, so a board "by tag" means something and nobody types a slur. */
-export const TAGS = [
-  { id: 'scalper', label: 'Scalper' },
-  { id: 'day_trader', label: 'Day trader' },
-  { id: 'swing', label: 'Swing trader' },
-  { id: 'quant', label: 'Quant' },
-  { id: 'macro', label: 'Macro' },
-  { id: 'technicals', label: 'Technicals' },
-  { id: 'sol', label: 'SOL' },
-  { id: 'btc', label: 'BTC' },
-  { id: 'eth', label: 'ETH' },
-  { id: 'memecoins', label: 'Memecoins' },
-  { id: 'perps', label: 'Perps' },
-  { id: 'beginner', label: 'Beginner' },
-  { id: 'student', label: 'Student' },
-  { id: 'creator', label: 'Creator' },
-  { id: 'streamer', label: 'Streamer' },
-] as const;
-export const tagId = z.enum(TAGS.map((t) => t.id) as [string, ...string[]]);
-export const MAX_TAGS = 5;
-export const tagLabel = (id: string) => TAGS.find((t) => t.id === id)?.label ?? id;
-
-export const cardSize = z.enum(['wide', 'story']);
-export type CardSize = z.infer<typeof cardSize>;
-/** the share cards: 1200×630 (links, feeds) and 1080×1920 (stories) */
-export const CARD = { wide: { w: 1200, h: 630 }, story: { w: 1080, h: 1920 } } as const;
+/** the share card: 1200×630 (links and feeds) */
+export const CARD = { w: 1200, h: 630 } as const;
 
 /** A profile as another person may see it. A private one is the handle, the picture and the tier, nothing else (the
  *  person themselves always sees all of their own). */
@@ -49,7 +25,6 @@ export const publicProfile = z.object({
   tier: tier.nullable(),
   bio: z.string(),
   links: socialLinks,
-  tags: z.array(z.object({ id: z.string(), label: z.string() })),
   memberSince: z.number().nullable(),
   /** null on a private profile */
   followers: z.number().int().nullable(),
@@ -62,6 +37,20 @@ export const publicProfile = z.object({
 export type PublicProfile = z.infer<typeof publicProfile>;
 
 export const followState = z.object({ following: z.boolean(), followers: z.number().int().nullable() });
+
+/** one person in a search: what anyone may know (a private profile gives its handle and picture only) */
+export const personHit = z.object({
+  handle: z.string(),
+  /** null for a private profile */
+  displayName: z.string().nullable(),
+  image: z.string().nullable(),
+  private: z.boolean(),
+  /** the person searching follows them */
+  following: z.boolean(),
+  /** the person searching */
+  self: z.boolean(),
+});
+export type PersonHit = z.infer<typeof personHit>;
 export type FollowState = z.infer<typeof followState>;
 
 export const avatarUpload = z.object({
@@ -80,6 +69,14 @@ export const adminBadgeGrant = z.object({
 const params = z.object({ handle: z.string().min(3).max(20) });
 
 export const profiles = c.router({
+  searchPeople: {
+    method: 'GET',
+    path: '/v1/users',
+    query: z.object({ q: z.string().max(40) }),
+    responses: { 200: z.object({ people: z.array(personHit) }), ...errors },
+    summary:
+      'Find people by handle (anyone) or by name (public profiles only): ten at most, exact handles first. Two characters or more.',
+  },
   profile: {
     method: 'GET',
     path: '/v1/users/:handle',
@@ -127,7 +124,6 @@ export const profiles = c.router({
     method: 'GET',
     path: '/v1/users/:handle/card.png',
     pathParams: z.object({ handle: z.string().min(3).max(20) }),
-    query: z.object({ size: cardSize.default('wide') }),
     responses: { 200: c.otherResponse({ contentType: 'image/png', body: c.type<Buffer>() }), 404: apiError },
     summary:
       'The profile’s share card as an image, 1200×630 or (size=story) 1080×1920. Private profiles get a plain one.',

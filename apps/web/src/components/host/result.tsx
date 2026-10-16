@@ -57,7 +57,7 @@ export function Result() {
       <main id="main" className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
         <div className="flex flex-col gap-2">
           <Eyebrow>{ended ? 'Result' : 'Closed before the bell'}</Eyebrow>
-          <h1 className="ed-display-l text-[36px] sm:text-[44px]">
+          <h1 className="ed-display-l text-[28px] sm:text-[34px]">
             {ended ? 'The show is over' : 'This room is closed'}
           </h1>
           {champion && (
