@@ -93,7 +93,7 @@ function Console({ onFinished }: { onFinished(): void }) {
   useEffect(() => {
     if (m.phase === 'done' && !saidOver.current) {
       saidOver.current = true;
-      toast.info('THE SHOW IS OVER', 'End it from the session card. The take is saved when you do.');
+      toast.info('THE SHOW IS OVER', 'End it from the session card, then save the video from the wrap-up.');
     }
   }, [m.phase]);
 
@@ -149,8 +149,8 @@ function Console({ onFinished }: { onFinished(): void }) {
       ),
   };
   /* Ending the event is the server's act (it closes the round flat, writes the result, ends the room and closes the video
-     room); this page only asks, then shows what the server says. Then the host leaves: the take is finished and saved,
-     the camera, mic and screen stop (the producer unmounts), and the result page opens from the saved room. */
+     room); this page only asks, then shows what the server says. Then the wrap-up: the take is finished and waits for
+     Save to this device; Finish leaves (the camera, mic and screen stop, the producer unmounts) for the result page. */
   async function endEvent() {
     setBusy('end');
     try {
@@ -180,7 +180,8 @@ function Console({ onFinished }: { onFinished(): void }) {
     if (take.recording) take.stop();
     setWrap(true);
   }
-  /* leave: finish and save the take (if one was running or is waiting), then hand over to the result page */
+  /* leave: finish the take if it still runs, then hand over to the result page. Nothing downloads by itself: the video is
+     saved only with Save to this device (the wrap-up asks before leaving one unsaved) */
   const [leaving, setLeaving] = useState(false);
   function leave() {
     setLeaving(true);
@@ -188,10 +189,9 @@ function Console({ onFinished }: { onFinished(): void }) {
   }
   useEffect(() => {
     if (!leaving || take.recording) return;
-    if (take.ready && !take.saved) take.save(room.name);
     dispatch(rest.util.invalidateTags([{ type: 'HostRoom', id: room.id }]));
     onFinished();
-  }, [leaving, take, room.name, room.id, onFinished, dispatch]);
+  }, [leaving, take.recording, room.id, onFinished, dispatch]);
 
   /* One copy a show, from Go live: the take starts when this console sees the room go on air (draft to the doors), so the
      video has everyone arriving, and runs to the end (Record never stops it, so a show is one file). A console opened on

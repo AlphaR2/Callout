@@ -1,8 +1,10 @@
 'use client';
 // The end of the show, for the host: what happened (the champion and every round), and the video. The server's recording
 // (LiveKit Egress, the program as it aired) is ready about a minute after the show ends and downloads from here; the
-// host's own copy (the take, from Go live; Record stops and restarts it) saves from here too. The host leaves with Finish.
+// host's own copy (the take, one file from Go live to the end) saves from here too, only when the host asks: nothing
+// downloads by itself. The host leaves with Finish, which asks first when the copy was never saved.
 import { Download } from 'lucide-react';
+import { useState } from 'react';
 import type { Room } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/sheet';
@@ -36,6 +38,9 @@ export function WrapUp({
   const bc = useBroadcastQuery(arg, { skip: !open, pollingInterval: 3_000 });
   const recs = useRecordingsQuery(arg, { skip: !open, pollingInterval: 4_000 });
   const r = recap.data;
+  /* Finish with a copy never saved: the first press says so, the second leaves without it */
+  const [sure, setSure] = useState(false);
+  const unsaved = take.ready && !take.saved;
   const file = (recs.data ?? []).find((x) => x.url && x.endedAt != null) ?? null;
   const b = bc.data;
   /* R2 is the server's store. Without it the copy on this computer is the recording. */
@@ -66,11 +71,11 @@ export function WrapUp({
       }
       actions={
         <Button
-          variant={take.ready && !take.saved ? 'secondary' : 'primary'}
-          onClick={onDone}
+          variant={unsaved ? (sure ? 'danger' : 'secondary') : 'primary'}
+          onClick={() => (unsaved && !sure ? setSure(true) : onDone())}
           disabled={take.recording}
         >
-          Finish
+          {unsaved && sure ? 'Leave without saving' : 'Finish'}
         </Button>
       }
     >
@@ -148,10 +153,16 @@ export function WrapUp({
               </span>
             )}
           </div>
-          <p className="text-[13px] text-ink-500">
-            Save to this device downloads the video into your Downloads folder. Keep this window open until it has
-            downloaded. Finish takes you to the result.
-          </p>
+          {unsaved && sure ? (
+            <p className="text-[13px] text-amber" role="alert">
+              Your copy is not saved. It is gone once you leave: save it first, or leave without it.
+            </p>
+          ) : (
+            <p className="text-[13px] text-ink-500">
+              Nothing downloads by itself. Save to this device puts the video in your Downloads folder; keep this window
+              open until it has downloaded. Finish takes you to the result.
+            </p>
+          )}
         </div>
       </div>
     </Modal>
