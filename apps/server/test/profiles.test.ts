@@ -182,6 +182,25 @@ describe('the picture', () => {
     expect(await a.database.db.select().from(avatars)).toHaveLength(0);
   });
 
+  test('the show gets a seat’s picture by room and seat, never whose account it is', async () => {
+    const a = await withMail();
+    const ada = await person(a, 'ada@example.com', 'ada');
+    const made = await a.call('POST', '/v1/rooms', { name: 'Faces', size: 2, hostPlays: true }, null, ada.h);
+    expect(made.status).toBe(201);
+    const id = made.body.room.id as string;
+    expect((await a.call('GET', `/v1/rooms/${id}/faces`)).body).toEqual({ faces: {} });
+    await a.call('POST', '/v1/me/avatar', { type: 'image/png', image: (await png()).toString('base64') }, null, ada.h);
+    const list = await a.call('GET', `/v1/rooms/${id}/faces`);
+    expect(Object.keys(list.body.faces)).toEqual(['C-01']);
+    expect(list.body.faces['C-01']).toMatch(new RegExp(`/v1/rooms/${id}/faces/C-01\\?v=\\d+$`));
+    expect(JSON.stringify(list.body)).not.toContain(ada.id);
+    const got = await a.app.inject({ method: 'GET', url: `/v1/rooms/${id}/faces/C-01`, headers: ORIGIN });
+    expect(got.statusCode).toBe(200);
+    expect(got.headers['content-type']).toBe('image/webp');
+    expect(got.headers['access-control-allow-origin'], 'the show draws it on a canvas').toBe(APP);
+    expect((await a.app.inject({ method: 'GET', url: `/v1/rooms/${id}/faces/C-02` })).statusCode).toBe(404);
+  });
+
   test('something that is not a picture, a tiny one, a huge one and a signed-out upload are refused', async () => {
     const a = await withMail();
     const ada = await person(a, 'ada@example.com', 'ada');

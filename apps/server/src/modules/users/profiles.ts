@@ -1,7 +1,7 @@
 // What others see of a person: the public profile (with a private one cut down to the handle, picture and tier), who
 // follows whom, the interests a person shows, their picture, and the badges an operator grants. The numbers on a profile
 // are the scoring engine's (modules/scoring): this only decides what is shown to whom.
-import { and, asc, eq, ilike, isNotNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, ilike, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import sharp from 'sharp';
 import { type Badge, type FollowState, type PersonHit, type PublicProfile } from '@earnduel/contract';
 import type { Db } from '../../db/client';
@@ -215,6 +215,21 @@ export function createProfilesService(d: ProfilesDeps) {
     async avatar(userId: string) {
       const [a] = await db.select().from(avatars).where(eq(avatars.userId, userId));
       return a ?? null;
+    },
+    /** The picture each of these people uploaded here, by version (when it last changed). People without one are left out. */
+    async faceVersions(userIds: string[]): Promise<Map<string, string>> {
+      const out = new Map<string, string>();
+      if (!userIds.length) return out;
+      const kept = await db
+        .select({ userId: avatars.userId, at: avatars.updatedAt })
+        .from(avatars)
+        .where(inArray(avatars.userId, userIds));
+      for (const r of kept) out.set(r.userId, String(r.at));
+      return out;
+    },
+    /** that picture's bytes */
+    async face(userId: string): Promise<{ data: Buffer; type: string } | null> {
+      return this.avatar(userId);
     },
 
     /** the profile's share card (what a stranger could see: the same cut-down profile) */

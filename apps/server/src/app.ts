@@ -987,6 +987,33 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       void reply.header('content-type', l!.type);
       return { status: 200, body: l!.data };
     },
+
+    /* ---- the seats' profile pictures: by room and seat, so whose account sits there never leaves the server ---- */
+    seatFaces: async ({ params, reply }) => {
+      const room = await rooms.get(params.id);
+      const seats = room.seats.filter((s) => s.person && (s.role === 'player' || room.hostPlays));
+      /* the picture each person uploaded here */
+      const versions = await profiles.faceVersions([...new Set(seats.map((s) => s.person!))]);
+      const base = env.ED_AUTH_URL.replace(/\/$/, '');
+      const faces: Record<string, string> = {};
+      for (const s of seats) {
+        const v = versions.get(s.person!);
+        if (v != null) faces[s.code] = `${base}/v1/rooms/${room.id}/faces/${s.code}?v=${v}`;
+      }
+      void reply.header('cache-control', 'public, max-age=30');
+      return { status: 200, body: { faces } };
+    },
+    seatFace: async ({ params, reply }) => {
+      const room = await rooms.get(params.id);
+      const seat = room.seats.find((s) => s.code === params.seat && (s.role === 'player' || room.hostPlays));
+      const a = seat?.person ? await profiles.face(seat.person) : null;
+      if (!a) fail(404, 'no_face', 'this seat has no picture');
+      /* the address carries the picture's version; the seat could change hands, so not for ever */
+      void reply.header('cache-control', 'public, max-age=3600');
+      void reply.header('cross-origin-resource-policy', 'cross-origin');
+      void reply.header('content-type', a!.type);
+      return { status: 200, body: a!.data };
+    },
   });
 
   /* registered on the app itself, not in a plugin scope: a scope copies the body parsers when it is made, and the webhook
