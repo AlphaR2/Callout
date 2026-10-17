@@ -1075,6 +1075,23 @@ export const contract = c.router(
       summary: 'A sponsor logo (immutable).',
     },
 
+    /* ---- the seats' profile pictures, for a camera that is off (the show, the console) ---- */
+    seatFaces: {
+      method: 'GET',
+      path: '/v1/rooms/:id/faces',
+      pathParams: roomParams,
+      responses: { 200: z.object({ faces: z.record(seatCode, z.string()) }), ...errors },
+      summary:
+        'The seats whose person has a profile picture kept here, with its address (by room and seat: never whose account it is). Anyone may ask: the show already names the seat.',
+    },
+    seatFace: {
+      method: 'GET',
+      path: '/v1/rooms/:id/faces/:seat',
+      pathParams: z.object({ id: roomId, seat: seatCode }),
+      responses: { 200: c.otherResponse({ contentType: 'image/webp', body: c.type<Buffer>() }), 404: apiError },
+      summary: 'A seat’s profile picture (sent with CORS, so the show can draw it).',
+    },
+
     /* ---- routes the screens need ---- */
     updateRoom: {
       method: 'PATCH',
