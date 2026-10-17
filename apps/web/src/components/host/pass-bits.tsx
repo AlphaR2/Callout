@@ -1,8 +1,11 @@
 'use client';
-// What a host sees of a pass: its state in words, its seat on the grid, and the pass itself (link, card, email).
+// What a host sees of a pass: its state in words, its seat on the grid, and the pass itself (card, email, a link to copy).
+// The pass never prints its web address: the code on it carries the link.
+import { Copy } from 'lucide-react';
 import type { Pass, Room } from '@earnduel/contract';
-import { CopyField } from '@/components/ui/copy-field';
+import { Button } from '@/components/ui/button';
 import { Facts, Pill, Skeleton, type Tone } from '@/components/ui/misc';
+import { toast } from '@/components/ui/toast';
 import { useInviteCardQuery } from '@/store/api';
 import { cn } from '@/lib/cn';
 
@@ -94,9 +97,21 @@ export function PassDetail({ pass }: { pass: Pass }) {
       {st.detail && <p className="text-[14px] text-ink-300">You told them: “{st.detail}”</p>}
       {pass.token && <BoardingPass token={pass.token} />}
       {link && (
-        <div className="flex flex-col gap-3">
-          <p className="ed-label-mono text-ink-300">The pass link</p>
-          <CopyField value={link} label={`Pass link for ${pass.name}`} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[13px] text-ink-500">The code on the pass opens their seat. To send it as a message:</p>
+          <Button
+            size="sm"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(link);
+                toast.ok(`Link copied · ${pass.name}`);
+              } catch {
+                toast.error('Could not copy', 'Your browser did not allow it. Try again.');
+              }
+            }}
+          >
+            <Copy className="size-4" aria-hidden /> Copy link
+          </Button>
         </div>
       )}
       <Facts
