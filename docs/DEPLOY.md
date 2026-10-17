@@ -102,6 +102,13 @@ callout reminders and expiries, and making a room that could not be made earlier
 write, so two instances never do it twice. A solo session is a room on the live market: it needs the same price feed
 (`ED_PAPER_FEED`) as a show. Nothing else to set up. Features left out for launch: `docs/LATER.md`.
 
+### Quick duels
+
+Anyone can start a 1-on-1 Paper duel from the landing page without an account (`modules/rooms/duels.ts`). Practice only:
+never scored, no video, no broadcast or recording. No setup; optional limits `ED_DUELS_PER_HOUR` (starts per address an
+hour, 6) and `ED_DUELS_OPEN` (open at once on the server, 200; past it a start answers 503). A duel not started within
+30 minutes is closed by the minute sweep.
+
 ### Sign-in: the server on `api.earnduel.com`
 
 People sign in with an emailed code or Google (`apps/server/src/modules/users`). The session is an httpOnly cookie, so

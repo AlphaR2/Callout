@@ -84,6 +84,8 @@ export function finishesOf(room: Room): Finish[] {
 /** The people who count: a seat with a linked account that is not simulated. */
 export function realFinishes(room: Room): Array<Finish & { user: string }> {
   const out: Array<Finish & { user: string }> = [];
+  /* a quick duel (no accounts) is practice: it never scores */
+  if (room.origin?.kind === 'quick') return out;
   for (const f of finishesOf(room)) {
     const seat = room.seats.find((s) => s.code === f.seat);
     if (seat?.person && !seat.sim) out.push({ ...f, user: seat.person });

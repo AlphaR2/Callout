@@ -6,7 +6,12 @@ const flag = z
   .enum(['0', '1', 'true', 'false'])
   .optional()
   .transform((v) => v === '1' || v === 'true');
-const positiveInt = (d: number) => z.coerce.number().int().positive().default(d);
+/** a whole number above 0 with a default; left blank (a host's dashboard, a copied .env.example) it is the default */
+const positiveInt = (d: number) =>
+  z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.coerce.number().int().positive().default(d),
+  );
 /** a variable left blank in a host's dashboard counts as unset */
 const blankIsUnset = <T extends z.ZodTypeAny>(t: T) =>
   z.preprocess((v) => {
@@ -130,6 +135,9 @@ const schema = z
     ADMIN_SIGNING_SECRET: blankIsUnset(z.string().min(32)),
 
     ED_ROOMS_PER_HOUR: positiveInt(20),
+    /** quick duels (no account) one address may start in an hour, and how many may be open at once on this server */
+    ED_DUELS_PER_HOUR: positiveInt(6),
+    ED_DUELS_OPEN: positiveInt(200),
     ED_PASSES_PER_HOUR: positiveInt(150),
     /** viewer tokens one address may ask for in an hour (a whole venue can sit behind one address) */
     ED_WATCH_PER_HOUR: positiveInt(3000),

@@ -93,7 +93,7 @@ export interface CreateRoomInput {
   hostPlays?: unknown;
   sponsor?: unknown;
   /** set by the server only (a callout, a solo session): never from a request body */
-  origin?: { kind: 'callout' | 'solo'; id?: string };
+  origin?: { kind: 'callout' | 'solo' | 'quick'; id?: string };
 }
 export interface EditRoomInput {
   name?: unknown;
@@ -250,7 +250,15 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
         emit('seat.ready', { seat: s.code });
       }
       if (!pass.admit) pass.admit = { state: 'waiting', at: clock() };
+      autoAdmit(room, pass, emit);
     }
+  }
+  /** a quick duel has no host at the door: a player who says ready is in */
+  function autoAdmit(room: Room, pass: Pass, emit: (t: string, d?: Record<string, unknown>) => void) {
+    if (room.origin?.kind !== 'quick' || room.state !== 'doors' || pass.left) return;
+    if (pass.admit?.state === 'admitted') return;
+    pass.admit = { state: 'admitted', at: clock() };
+    emit('pass.admitted', { pass: pass.id, seat: pass.seat, quick: true });
   }
 
   /** Online when empty: never a default city. */
@@ -377,7 +385,9 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
             'fixed_room',
             room.origin.kind === 'callout'
               ? 'a callout’s room keeps what was agreed: start a new callout to change it'
-              : 'a solo session’s settings are fixed',
+              : room.origin.kind === 'quick'
+                ? 'a quick duel’s settings are fixed'
+                : 'a solo session’s settings are fixed',
           );
         if (!OPEN.includes(room.state)) fail(409, 'started', 'The format is fixed once the contest starts');
         if (body.name !== undefined) room.name = cleanName(body.name, 'The room name');
@@ -536,6 +546,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     async linkPerson(roomId: string, passId: string, person: string, name?: string): Promise<Pass> {
       const { out } = await change(roomId, (room, emit) => {
         const pass = passIn(room, passId);
+        if (room.origin?.kind === 'quick') fail(409, 'practice_only', 'a quick duel is practice only: it is not kept');
         if (pass.person === person) return pass;
         if (pass.person) fail(409, 'kept_by_other', 'this pass is already kept by another account');
         const elsewhere =
@@ -599,6 +610,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
         }
         const s = room.seats.find((x) => x.code === pass.seat);
         if (s && s.state === 'joined') s.state = 'ready';
+        autoAdmit(room, pass, emit);
         return pass;
       });
       return { room, pass: out };
@@ -620,6 +632,26 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
         return pass;
       });
       return { room, pass: out };
+    },
+
+    /** A quick duel remembers which pass started it (the page shows that player the opponent's link). */
+    async markDuelStarter(roomId: string, passId: string): Promise<void> {
+      await change(roomId, (room) => {
+        if (room.origin?.kind === 'quick') room.origin.id = passId;
+      });
+    },
+
+    /** A quick duel's opponent says who they are as they take the seat (before the bell; the pass and the seat take it). */
+    async nameDuelist(token: string, name: unknown): Promise<void> {
+      const { room: found } = await byToken(token);
+      if (found.origin?.kind !== 'quick') return;
+      await change(found.id, (room) => {
+        if (!OPEN.includes(room.state)) return;
+        const pass = passOf(room, token);
+        pass.name = cleanName(name, 'Your name');
+        const seat = room.seats.find((s) => s.pass === pass.id);
+        if (seat) seat.name = pass.name;
+      });
     },
 
     /** The host lets a waiting invitee in. */

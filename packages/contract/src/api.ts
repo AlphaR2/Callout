@@ -258,6 +258,15 @@ export const inviteView = z.object({
     .optional(),
   /** The seat's capability token, once the seat is taken. */
   seatToken: z.string().optional(),
+  /** A quick duel (no accounts, practice only): whether this pass is the one who started it, the link to send the
+   *  opponent (to the starter only, while the other seat is empty), and the opponent's name once they are in. */
+  duel: z.object({ starter: z.boolean(), invite: z.string().nullable(), opponent: z.string().nullable() }).optional(),
+});
+
+/** A quick duel: a name and a round of 5 or 10 minutes. No account. */
+export const createDuelBody = z.object({
+  name: z.string().min(1).max(40),
+  roundMin: z.union([z.literal(5), z.literal(10)]),
 });
 
 export const realtimeGrant = z.object({
@@ -667,6 +676,19 @@ export const contract = c.router(
     },
 
     /* the host's room */
+    createDuel: {
+      method: 'POST',
+      path: '/v1/duels',
+      body: createDuelBody,
+      responses: {
+        201: z.object({ room: roomId, pass: z.string(), invite: z.string(), watch: z.string() }),
+        ...errors,
+        /** too many duels open on this server right now (ED_DUELS_OPEN) */
+        503: apiError,
+      },
+      summary:
+        'Start a quick duel with no account: a 1-on-1 Paper room the server runs itself. The starter is seated (their pass), the opponent gets the other pass (invite); practice only, never scored.',
+    },
     createRoom: {
       method: 'POST',
       path: '/v1/rooms',
@@ -990,7 +1012,11 @@ export const contract = c.router(
       method: 'POST',
       path: '/v1/invites/:token/join',
       pathParams: tokenParams,
-      body: empty,
+      /** `name`: in a quick duel, the opponent says who they are as they take the seat */
+      body: z
+        .object({ name: z.string().max(40).optional() })
+        .passthrough()
+        .optional(),
       responses: { 200: inviteView.required({ seatToken: true }), ...errors },
       summary: 'Take the seat the pass reserved.',
     },

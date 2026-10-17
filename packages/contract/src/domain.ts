@@ -180,7 +180,8 @@ export const room = z
     /** where the room came from when the server made it for people (a callout, a solo session): its settings are what
      *  was agreed there, and the host cannot change them. A room made on New contest has none. */
     origin: z
-      .object({ kind: z.enum(['callout', 'solo']), id: z.string().max(40).optional() })
+      /* quick: a duel anyone starts without an account (practice: never scored) */
+      .object({ kind: z.enum(['callout', 'solo', 'quick']), id: z.string().max(40).optional() })
       .strict()
       .optional(),
     /** the sponsor: its name on the opening title ("Presented by …"), its logo there too, and its website on the watch

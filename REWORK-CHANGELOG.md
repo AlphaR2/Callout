@@ -21,6 +21,54 @@ screen).
 
 ---
 
+## 17 Oct 2026 · Quick duels (no account)
+
+Anyone can start a 1-on-1 Paper duel from the landing page with a name and a round of 5 or 10 minutes, send one link, and
+play it. Practice only: it never scores (`scoring/results.ts` `realFinishes`), keeping a result is refused, and it is
+not listed anywhere public.
+
+- Contract: `POST /v1/duels` (`createDuel`), `duel` on the invite view, an optional `name` on `inviteJoin`, room origin `quick`.
+- Server: `modules/rooms/duels.ts`. The server owns the room (nobody hosts it): 2 seats, no breaks, the doors open at once.
+  A player who says ready is let in; the bell rings by itself (the usual countdown) when both are in; a duel nobody finishes
+  joining closes after 30 minutes (the minute sweep). No broadcast or recording, and no video: the server refuses a duel
+  seat's video pass (`no_video`) and the pass view says `realtime: false`. Limits per address `ED_DUELS_PER_HOUR` (6)
+  and open at once `ED_DUELS_OPEN` (200; past it `createDuel` answers 503, declared in the contract).
+- Web: the landing box (`landing/quick-duel.tsx`), and in the pass page the opponent's name field, "I'm ready" instead of
+  the camera check, the link to send (copy, share, WhatsApp, X), the wait screen, no camera card on the desk, Rematch at the end.
+- The end of a duel says the result is final and was practice (no replay is promised: a duel is not recorded); a duel
+  that closed unstarted says why (no host closed it).
+- A number setting left blank (a host's dashboard, a copied `.env.example`) now counts as unset and takes its default;
+  before, a blank limit stopped the server at start.
+- Tests: `apps/server/test/duels.test.ts` (3, with "a duel has no video").
+
+---
+
+## 16 Oct 2026 · One way in: Get started
+
+- The landing page offered **Create an account** and **Sign in** side by side (in the header, the first screen and the
+  closing section), which lead to the same place: one email code or Google, new or returning. Each pair is now one
+  button, **Get started** (`landing/landing.tsx`).
+
+---
+
+## 16 Oct 2026 · Phoenix: a quiet market is no longer taken for a missing one
+
+- **The flapping in production's logs** ("no live book, sending rehearsal prices" / "live book is back", over and over):
+  Phoenix sends a market's order book only when it changes, and a quiet market's went up to 14.6 s without one
+  (measured), so after 5 s the feed took it for missing and sent rehearsal prices until the next change. Its `market`
+  channel, though, speaks for every market about every second. Now a market is live while Phoenix is heard from on any
+  channel, and its last book, still its book, is said again when it has been quiet for 2 s (so it never goes stale
+  either). Rehearsal prices come only when nothing is heard about a market for 5 s (its socket down, or no book ever),
+  and a new market has those 5 s to hear first.
+- **One socket per market was more than Phoenix allowed one address** (one of 51 kept failing, "socket error" every
+  30 s): markets now share sockets, 20 to a socket (3 for 51), each subscribing its markets again when it reconnects.
+  Checked against Phoenix for 60 s with all 51 markets: every market live with a book, no switch to rehearsal, no
+  socket error.
+- The log says which market switched, and a sign-in email that was not sent says why in the line itself
+  (`sign-in email not sent: <why>`).
+
+---
+
 ## 16 Oct 2026 · The chart has history, recorded from Phoenix's own book; no more jumpy loading
 
 - **The server keeps each market's price history**: every market Paper lists is listened to all the time, show or no

@@ -22,6 +22,7 @@ import { proxiedFetch } from './core/proxy';
 import { launchService } from './modules/venues/launch';
 import { passEmail } from './modules/mail/passemail';
 import { passPNG, passSVG } from './modules/mail/passcard';
+import { createDuelService, type DuelService } from './modules/rooms/duels';
 import { createRoomService } from './modules/rooms/service';
 import type { HostActions } from './modules/engine/actor';
 import { createHub, type Hub } from './modules/engine/hub';
@@ -300,6 +301,16 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     return Math.min(Math.max(week, Math.ceil((at - clock()) / 1000) + 86400), 400 * 86400);
   };
   const passLink = (token: string) => env.APP_ORIGIN.replace(/\/$/, '') + '/pass/' + encodeURIComponent(token);
+  /* quick duels (no account): modules/rooms/duels.ts */
+  const duels = createDuelService({
+    rooms,
+    clock,
+    countdownMs: env.ED_BELL_COUNTDOWN_SEC * 1000,
+    maxOpen: env.ED_DUELS_OPEN,
+    passLink,
+    watchLink: (id) => env.APP_ORIGIN.replace(/\/$/, '') + '/w/' + id,
+    close: (id, why) => endEvent(id, why),
+  });
 
   /* ---------------- what an invitee's page may know ---------------- */
   const inviteRoom = (room: Room) => {
@@ -319,7 +330,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       bellAt: room.bellAt ?? null,
       endedAt: room.endedAt ?? null,
       round: r1?.from ? { name: r1.name, from: r1.from, ...(r1.to ? { to: r1.to } : {}) } : null,
-      realtime: lk.ready,
+      realtime: lk.ready && room.origin?.kind !== 'quick',
     };
   };
   const invitePass = (p: Pass, viewer?: string | null) => ({
@@ -333,9 +344,28 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     kept: !!p.person,
     ...(viewer !== undefined ? { mine: !!viewer && p.person === viewer } : {}),
   });
+  /** a quick duel's part of a pass view: the starter sees the opponent's link until they take their seat */
+  const duelOf = (room: Room, pass: Pass) => {
+    if (room.origin?.kind !== 'quick') return undefined;
+    const starter = room.origin.id === pass.id;
+    const other = room.passes.find((p) => p.id !== pass.id && p.status !== 'revoked');
+    const taken = !!other && ['joined', 'ready'].includes(other.status) && !other.left;
+    return {
+      duel: {
+        starter,
+        invite: starter && other && !taken && other.token ? passLink(other.token) : null,
+        opponent: taken ? other!.name : null,
+      },
+    };
+  };
   const seatToken = (room: Room, p: Pass) => caps.sign({ r: room.id, role: 'seat', sub: p.id, seat: p.seat ?? null });
   async function seated(room: Room, pass: Pass) {
-    return { room: inviteRoom(room), pass: invitePass(pass), seatToken: await seatToken(room, pass) };
+    return {
+      room: inviteRoom(room),
+      pass: invitePass(pass),
+      seatToken: await seatToken(room, pass),
+      ...duelOf(room, pass),
+    };
   }
   async function needLinked(room: Room, pass: Pass, msg: string) {
     const v = venues.of(room);
@@ -556,6 +586,11 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       ),
     }),
 
+    /* a quick duel: no account, practice only; a few an hour per address, and a cap on how many are open */
+    createDuel: {
+      hooks: { preHandler: limit(env.ED_DUELS_PER_HOUR) },
+      handler: async ({ body }) => ({ status: 201, body: await duels.start(body.name, body.roundMin) }),
+    },
     createRoom: {
       hooks: { preHandler: limit(env.ED_ROOMS_PER_HOUR) },
       handler: async ({ body, request }) => {
@@ -662,6 +697,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         fail(403, 'not_in_room', 'only the host or a seated pass joins the room');
       const room = await rooms.get(params.id);
       if (ENDED.includes(room.state)) fail(409, 'room_over', 'this room has ended');
+      /* a quick duel has no video: no camera, no mic, no LiveKit room (the page never asks; this is the server's word) */
+      if (room.origin?.kind === 'quick') fail(409, 'no_video', 'a quick duel has no video');
       let identity: string, name: string;
       if (c!.role === 'host') {
         identity = 'host:' + c!.sub;
@@ -858,6 +895,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
           pass: invitePass(pass, viewer),
           ...(venue ? { venue } : {}),
           ...(me ? { me } : {}),
+          ...duelOf(room, pass),
           ...(['joined', 'ready'].includes(pass.status) ? { seatToken: await seatToken(room, pass) } : {}),
         },
       };
@@ -872,7 +910,10 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       const { room, pass } = await rooms.advance(params.token, 'accepted');
       return { status: 200, body: await seated(room, pass) };
     },
-    inviteJoin: async ({ params, request }) => {
+    inviteJoin: async ({ params, body, request }) => {
+      /* in a quick duel the opponent says who they are as they take the seat */
+      const said = typeof body?.name === 'string' ? body.name.trim() : '';
+      if (said) await rooms.nameDuelist(params.token, said);
       let { room, pass } = await rooms.advance(params.token, 'joined');
       /* a guest who is signed in is theirs from the seat on (unless the pass is someone else's, or they already have a
          place in this room: then the seat is taken without linking) */
@@ -1250,7 +1291,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       env.ED_BROADCAST_START === 'bell'
         ? ['room.bell', 'room.countdown']
         : ['room.doors', 'room.bell', 'room.countdown'];
-    if (events.some(([t]) => startOn.includes(t)))
+    /* a quick duel has no cameras and no broadcast */
+    if (room.origin?.kind !== 'quick' && events.some(([t]) => startOn.includes(t)))
       void broadcasts
         .autoStart(room.id)
         .then((r) => {
@@ -1263,6 +1305,9 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         void venues
           .seatOut(room, d.seat, 'left')
           .catch((e) => app.log.warn({ err: String(e), room: room.id }, 'seat out'));
+    /* a quick duel's bell rings by itself once both players are in */
+    if (room.origin?.kind === 'quick')
+      void duels.onChange(room).catch((e) => app.log.error({ err: e, room: room.id }, 'duel bell'));
     /* a callout's room going on air, or ending, moves the callout */
     void callouts.onRoom(room, events).catch((e) => app.log.error({ err: e, room: room.id }, 'callout room event'));
     /* a show that ended is scored: each real person's finish, then their rating and points */
@@ -1278,6 +1323,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   if (o.liveTimers ?? env.NODE_ENV !== 'test') {
     const tick = setInterval(() => {
       void callouts.sweep().catch((e) => app.log.error({ err: e }, 'callout sweep'));
+      void duels.sweep().catch((e) => app.log.error({ err: e }, 'duel sweep'));
     }, 60_000);
     tick.unref();
     app.addHook('onClose', async () => clearInterval(tick));
@@ -1291,6 +1337,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   app.decorate('scoring', scoring);
   app.decorate('callouts', callouts);
   app.decorate('play', play);
+  app.decorate('duels', duels);
   return app;
 }
 
@@ -1301,6 +1348,7 @@ declare module 'fastify' {
     scoring: ScoringService;
     callouts: CalloutService;
     play: PlayService;
+    duels: DuelService;
     hub: Hub;
     /** start the room engine (only needed when the app was built with deferEngine) */
     startEngine(): Promise<void>;

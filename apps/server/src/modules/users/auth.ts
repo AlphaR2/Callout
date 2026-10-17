@@ -117,7 +117,7 @@ export function createAuth(d: AuthDeps) {
           /* Better Auth runs this as a background task and drops what it throws: a failure is logged, and the sign-in page
              says to ask again or use Google when no email arrives (a server with no email at all refuses up front) */
           if (res.status === 'failed' || res.status === 'not_configured')
-            d.log.warn({ why: res.why, kind: type }, 'sign-in email not sent');
+            d.log.warn({ why: res.why, kind: type }, `sign-in email not sent: ${res.why}`);
         },
       }),
     ],

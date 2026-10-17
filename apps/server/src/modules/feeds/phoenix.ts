@@ -1,4 +1,4 @@
-// Market data for Paper rooms: Phoenix's public order book (one shared socket per market, for every room trading it),
+// Market data for Paper rooms: Phoenix's public order book (markets share a few sockets, for every room trading them),
 // the Jupiter price as the independent check, and rehearsal prices. Ported from the V7 feeds (ed-paper-feed.js).
 //
 // The rule (M2 brief, and V7's R424): Paper trades on Phoenix's live book. While Phoenix can't be reached the feed sends
@@ -133,16 +133,23 @@ export function rehearsalOnlyFeed(o: FeedOptions = {}): MarketFeed {
   };
 }
 
-/** Phoenix's live book, one socket per market, with rehearsal prices while it can't be reached. */
+/** Phoenix's live book, markets sharing a few sockets, with rehearsal prices while it can't be reached. */
 export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
   const now = o.now ?? Date.now;
   const url = o.url ?? PHOENIX_WS;
   const every = o.everyMs ?? 250;
   const F = o.fetch ?? globalThis.fetch;
-  /** no live book for this long: rehearsal prices fill in (a room takes them only before its bell) */
+  /** a market that has had no word from Phoenix this long (its socket down, or no book ever): rehearsal prices fill in
+   *  (a room takes them only before its bell) */
   const FALLBACK_MS = 5000;
-  /* Phoenix's market list (fees, leverage), asked once a minute at most and shared by every market's socket: with fifty
-     markets opening together, each asking on its own was fifty copies of the same request */
+  /** Phoenix sends a market's price on its `market` channel about every second, but its order book only when the book
+   *  changes (a quiet market's went 14.6 s without one). While the market is heard from, its last book is still its book:
+   *  it is said again when it has been this quiet, so a quiet market is never taken for a missing one, nor goes stale. */
+  const QUIET_MS = 2000;
+  /** markets per socket: one socket for each of 51 markets was more than Phoenix let one address open */
+  const PER_SOCKET = 20;
+  /* Phoenix's market list (fees, leverage), asked once a minute at most and shared by every market: with fifty markets
+     opening together, each asking on its own was fifty copies of the same request */
   let list: { at: number; p: Promise<unknown> } | null = null;
   const marketList = () => {
     if (!list || now() - list.at > 60_000) {
@@ -155,51 +162,31 @@ export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
     return list.p;
   };
 
-  class PhoenixMarket {
-    fan = new Fanout();
+  /** one socket to Phoenix, carrying up to PER_SOCKET markets' subscriptions; it reconnects and subscribes them again */
+  class Conn {
     sock: WebSocket | null = null;
     retries = 0;
-    lastBookAt = 0;
-    lastMid: number | null = null;
-    /** rehearsal prices are being sent because the live book is missing */
-    onRehearsal = false;
     closed = false;
-    venueSym: string;
     timer: NodeJS.Timeout | null = null;
-    rehearsal: ReturnType<typeof rehearsalFeed>;
-    pump: NodeJS.Timeout;
-    constructor(readonly sym: string) {
-      this.venueSym = sym;
-      this.rehearsal = rehearsalFeed(seedOf(sym), [sym]);
+    markets = new Set<PhoenixMarket>();
+    constructor() {
       this.open();
-      void this.meta();
-      /* the rehearsal pump: runs only while the live book is missing */
-      this.pump = setInterval(() => {
-        const t = now();
-        if (t - this.lastBookAt < FALLBACK_MS) return;
-        if (!this.onRehearsal) {
-          this.onRehearsal = true;
-          o.log?.warn({ sym: this.sym }, 'phoenix: no live book, sending rehearsal prices');
-          o.onSource?.(this.sym, 'rehearsal');
-        }
-        if (this.lastMid != null) this.rehearsal.anchor(this.sym, this.lastMid);
-        this.lastMid = null;
-        for (const m of this.rehearsal.step(t)) this.fan.send(m, 'rehearsal');
-      }, every);
-      this.pump.unref();
     }
-    alias(): Record<string, string> {
-      return { [this.venueSym]: this.sym };
+    get ready() {
+      return this.sock?.readyState === WebSocket.OPEN;
     }
     sub(channel: string, sym: string) {
       const p: Record<string, string> = { channel };
       if (channel === 'fills') p.marketSymbol = sym;
       else p.symbol = sym;
       try {
-        this.sock?.send(JSON.stringify({ type: 'subscribe', subscription: p }));
+        if (this.ready) this.sock!.send(JSON.stringify({ type: 'subscribe', subscription: p }));
       } catch {
         /* the socket closed under us: the reconnect subscribes again */
       }
+    }
+    subscribe(m: PhoenixMarket) {
+      for (const ch of ['orderbook', 'market', 'fills']) this.sub(ch, m.venueSym);
     }
     open() {
       if (this.closed) return;
@@ -207,50 +194,40 @@ export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
       try {
         sock = new WebSocket(url);
       } catch (e) {
-        o.log?.warn({ err: e, sym: this.sym }, 'phoenix: cannot open');
+        o.log?.warn({ err: e }, 'phoenix: cannot open');
         return this.again();
       }
       this.sock = sock;
       sock.on('open', () => {
         this.retries = 0;
-        for (const ch of ['orderbook', 'market', 'fills']) this.sub(ch, this.venueSym);
+        for (const m of this.markets) this.subscribe(m);
       });
       sock.on('message', (data) => {
         /* a frame we cannot read is dropped and logged: nothing a venue sends may throw out of this handler */
         try {
           const t = now();
-          const r = parsePhoenix(String(data), this.alias(), t);
-          if (r.error) this.retrySymbol(r.error);
-          for (const m of r.out) {
-            if (m.kind === 'book') {
-              this.lastBookAt = t;
-              if (this.onRehearsal) {
-                this.onRehearsal = false;
-                o.log?.info({ sym: this.sym }, 'phoenix: live book is back');
-                o.onSource?.(this.sym, 'live');
-              }
-              const b = Number(m.bids?.[0]?.[0]),
-                a = Number(m.asks?.[0]?.[0]);
-              if (b > 0 && a > 0) this.lastMid = (a + b) / 2;
-            }
-            this.fan.send(m, 'live', (e) => o.log?.error?.({ err: e, sym: this.sym }, 'phoenix: listener'));
+          const alias: Record<string, string> = {};
+          const bySym = new Map<string, PhoenixMarket>();
+          for (const m of this.markets) {
+            alias[m.venueSym] = m.sym;
+            bySym.set(m.sym, m);
           }
+          const r = parsePhoenix(String(data), alias, t);
+          if (r.error) {
+            const v = r.error.subscription?.symbol;
+            const m = [...this.markets].find((x) => x.venueSym === v);
+            m?.retrySymbol(r.error);
+          }
+          for (const msg of r.out) bySym.get(msg.sym)?.live(msg, t);
         } catch (e) {
-          o.log?.warn({ err: String(e), sym: this.sym }, 'phoenix: bad frame');
+          o.log?.warn({ err: String(e) }, 'phoenix: bad frame');
         }
       });
-      sock.on('error', (e) => o.log?.warn({ err: e.message, sym: this.sym }, 'phoenix: socket error'));
+      sock.on('error', (e) => o.log?.warn({ err: e.message }, 'phoenix: socket error'));
       sock.on('close', () => {
         this.sock = null;
         this.again();
       });
-    }
-    /** Phoenix's examples use "SOL"; if the order book is refused for a short name, try "SOL-PERP" once */
-    retrySymbol(err: { subscription?: { channel?: string; symbol?: string } }) {
-      const sp = err.subscription;
-      if (sp?.channel !== 'orderbook' || this.venueSym !== this.sym || /-PERP$/.test(this.sym)) return;
-      this.venueSym = this.sym + '-PERP';
-      for (const ch of ['orderbook', 'market', 'fills']) this.sub(ch, this.venueSym);
     }
     again() {
       if (this.closed) return;
@@ -258,6 +235,101 @@ export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
       const wait = Math.min(30000, 1000 * 2 ** Math.min(5, this.retries - 1));
       this.timer = setTimeout(() => this.open(), wait);
       this.timer.unref();
+    }
+    close() {
+      this.closed = true;
+      if (this.timer) clearTimeout(this.timer);
+      try {
+        this.sock?.close();
+      } catch {
+        /* already gone */
+      }
+    }
+  }
+  const conns: Conn[] = [];
+  const connFor = () => {
+    let c = conns.find((x) => x.markets.size < PER_SOCKET);
+    if (!c) conns.push((c = new Conn()));
+    return c;
+  };
+
+  class PhoenixMarket {
+    fan = new Fanout();
+    /** when Phoenix last said anything about this market (any channel), and when its book was last passed on */
+    heardAt = 0;
+    lastBookAt = 0;
+    lastBook: Extract<FeedMessage, { kind: 'book' }> | null = null;
+    lastMid: number | null = null;
+    /** rehearsal prices are being sent because the live book is missing */
+    onRehearsal = false;
+    venueSym: string;
+    rehearsal: ReturnType<typeof rehearsalFeed>;
+    pump: NodeJS.Timeout;
+    conn: Conn;
+    constructor(readonly sym: string) {
+      this.venueSym = sym;
+      this.rehearsal = rehearsalFeed(seedOf(sym), [sym]);
+      /* a new market has FALLBACK_MS to hear from Phoenix before rehearsal prices fill in (the socket is still opening) */
+      this.heardAt = now();
+      this.conn = connFor();
+      this.conn.markets.add(this);
+      this.conn.subscribe(this);
+      void this.meta();
+      this.pump = setInterval(() => this.tick(), every);
+      this.pump.unref();
+    }
+    get retries() {
+      return this.conn.retries;
+    }
+    /** a message from Phoenix about this market */
+    live(m: FeedMessage, t: number) {
+      this.heardAt = t;
+      if (m.kind === 'book') {
+        this.lastBook = m;
+        this.lastBookAt = t;
+        const b = Number(m.bids?.[0]?.[0]),
+          a = Number(m.asks?.[0]?.[0]);
+        if (b > 0 && a > 0) this.lastMid = (a + b) / 2;
+        this.back();
+      }
+      this.fan.send(m, 'live', (e) => o.log?.error?.({ err: e, sym: this.sym }, 'phoenix: listener'));
+    }
+    back() {
+      if (!this.onRehearsal) return;
+      this.onRehearsal = false;
+      o.log?.info({ sym: this.sym }, `phoenix: ${this.sym} live book is back`);
+      o.onSource?.(this.sym, 'live');
+    }
+    tick() {
+      const t = now();
+      /* heard from lately and has a book: the book stands (said again when quiet) */
+      if (this.lastBook && t - this.heardAt < FALLBACK_MS) {
+        this.back();
+        if (t - this.lastBookAt >= QUIET_MS) {
+          this.lastBookAt = t;
+          this.fan.send({ ...this.lastBook, recvT: t }, 'live', (e) =>
+            o.log?.error?.({ err: e, sym: this.sym }, 'phoenix: listener'),
+          );
+        }
+        return;
+      }
+      if (t - Math.max(this.heardAt, this.lastBookAt) < FALLBACK_MS) return;
+      /* nothing from Phoenix about this market: rehearsal prices, labelled so */
+      if (!this.onRehearsal) {
+        this.onRehearsal = true;
+        o.log?.warn({ sym: this.sym }, `phoenix: ${this.sym} no live book, sending rehearsal prices`);
+        o.onSource?.(this.sym, 'rehearsal');
+      }
+      if (this.lastMid != null) this.rehearsal.anchor(this.sym, this.lastMid);
+      this.lastMid = null;
+      for (const m of this.rehearsal.step(t)) this.fan.send(m, 'rehearsal');
+    }
+    /** Phoenix's examples use "SOL"; if the order book is refused for a short name, try "SOL-PERP" once */
+    retrySymbol(err: { subscription?: { channel?: string; symbol?: string } }) {
+      const sp = err.subscription;
+      if (sp?.channel !== 'orderbook' || this.venueSym !== this.sym || /-PERP$/.test(this.sym)) return;
+      this.venueSym = this.sym + '-PERP';
+      this.conn.subscribe(this);
     }
     /** fees and maximum leverage over REST; best effort */
     async meta() {
@@ -268,13 +340,12 @@ export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
       }
     }
     close() {
-      this.closed = true;
       clearInterval(this.pump);
-      if (this.timer) clearTimeout(this.timer);
-      try {
-        this.sock?.close();
-      } catch {
-        /* already gone */
+      this.conn.markets.delete(this);
+      /* a socket with no markets left is closed (its subscriptions go with it) */
+      if (!this.conn.markets.size) {
+        this.conn.close();
+        conns.splice(conns.indexOf(this.conn), 1);
       }
     }
   }
@@ -344,6 +415,7 @@ export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
       if (checkTimer) clearTimeout(checkTimer);
       for (const m of markets.values()) m.close();
       markets.clear();
+      for (const c of conns.splice(0)) c.close();
     },
   };
 }

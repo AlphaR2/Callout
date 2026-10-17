@@ -248,7 +248,7 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
           </span>
         </div>
       )}
-      {!host && <SeatCamera name={v.pass.name} seat={seat} onAir={onAir} />}
+      {!host && !v.duel && <SeatCamera name={v.pass.name} seat={seat} onAir={onAir} />}
     </div>
   );
 

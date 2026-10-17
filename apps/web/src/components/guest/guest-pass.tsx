@@ -28,6 +28,10 @@ import { DeviceCheck } from './device-check';
 import { TraderDesk } from './desk/trader-desk';
 import { TraderCard } from './trader-card';
 import { KeepResult } from '@/components/account/keep-result';
+import { CopyField } from '@/components/ui/copy-field';
+import { TextField } from '@/components/ui/field';
+import { rememberName, rememberedName, startDuel } from '@/components/landing/quick-duel';
+import { useRouter } from 'next/navigation';
 
 export type InviteView = z.infer<typeof inviteView>;
 
@@ -95,7 +99,7 @@ export function GuestPass({ token }: { token: string }) {
   const holdsSeat =
     ['joined', 'ready'].includes(v.pass.status) && !v.pass.left && !['ended', 'closed'].includes(v.room.state);
   return (
-    <SeatVideoProvider roomId={v.room.id} seatToken={seatToken} enabled={holdsSeat}>
+    <SeatVideoProvider roomId={v.room.id} seatToken={seatToken} enabled={holdsSeat && !v.duel}>
       <BellCountdown clock={live.clock} offset={live.offset} who="player" />
       <Flow v={v} token={token} put={put} refetch={() => void q.refetch()} bell={live.clock} offset={live.offset} />
     </SeatVideoProvider>
@@ -134,6 +138,9 @@ function Flow({
   if (started && admitted && v.seatToken) return <TraderDesk v={v} token={token} />;
   if (started) return shell(<MissedBell v={v} />);
   if (!seated) return shell(<Welcome v={v} token={token} put={put} />);
+  /* a quick duel has no host, no camera and no door: say ready, wait for the other, the bell rings by itself */
+  if (v.duel && pass.status !== 'ready') return shell(<DuelReady v={v} token={token} put={put} />, true);
+  if (v.duel) return shell(<DuelWait v={v} bell={bell} offset={offset} />, true);
   if (room.play === 'canvas' && v.venue && v.venue.status !== 'funded')
     return shell(<VenueStep v={v} token={token} refetch={refetch} />, true);
   if (pass.status !== 'ready' || pass.admit?.state === 'sentback')
@@ -217,11 +224,16 @@ function roomFacts(v: InviteView): Array<[string, string]> {
 /* ---------------- the steps ---------------- */
 function Welcome({ v, token, put }: { v: InviteView; token: string; put(v: InviteView): void }) {
   const [busy, setBusy] = useState(false);
+  /* a quick duel's opponent says who they are as they take the seat */
+  const asks = !!v.duel && !v.duel.starter;
+  const [name, setName] = useState(rememberedName);
   async function take() {
+    if (asks && !name.trim()) return toast.error('Your name', 'Type the name your opponent will see.');
     setBusy(true);
     try {
       await data(api.inviteAccept({ params: { token }, body: {} }), 200);
-      const out = await data(api.inviteJoin({ params: { token }, body: {} }), 200);
+      if (asks) rememberName(name.trim());
+      const out = await data(api.inviteJoin({ params: { token }, body: asks ? { name: name.trim() } : {} }), 200);
       put(out);
       toast.ok(`Seat ${out.pass.seat} is yours`);
     } catch (e) {
@@ -230,6 +242,30 @@ function Welcome({ v, token, put }: { v: InviteView; token: string; put(v: Invit
       setBusy(false);
     }
   }
+  if (v.duel)
+    return (
+      <>
+        <Title
+          kicker="Quick duel · EarnDuel"
+          title={asks ? `${v.duel.opponent ?? 'Someone'} challenged you.` : 'Your duel is ready.'}
+        >
+          A 1-on-1 on the live market with paper money, {v.room.drum.roundMin} minutes. Practice only: it does not count
+          on the leaderboard.
+        </Title>
+        {asks && (
+          <TextField
+            label="Your name"
+            value={name}
+            maxLength={40}
+            autoComplete="nickname"
+            onChange={(e) => setName(e.target.value)}
+          />
+        )}
+        <Button variant="primary" size="lg" block loading={busy} onClick={take}>
+          {asks ? 'Take my seat' : 'Take my seat and get the link'}
+        </Button>
+      </>
+    );
   return (
     <>
       <Title kicker="Boarding pass · EarnDuel" title={`You’re invited, ${first(v.pass.name)}.`}>
@@ -275,6 +311,104 @@ function SeatCheck({ v, token, put }: { v: InviteView; token: string; put(v: Inv
         </Title>
       )}
       <DeviceCheck onReady={ready} busy={busy} again={sentBack} />
+    </>
+  );
+}
+
+/* ---------------- a quick duel ---------------- */
+function DuelLink({ v }: { v: InviteView }) {
+  if (!v.duel?.starter || !v.duel.invite) return null;
+  const text = `Duel me on EarnDuel: ${v.room.drum.roundMin} minutes, paper money.`;
+  return (
+    <Card className="flex flex-col gap-3 p-5" label="Send this link">
+      <Eyebrow tone="signal">Send this to your opponent</Eyebrow>
+      <CopyField value={v.duel.invite} label="The opponent’s link" />
+      <div className="flex flex-wrap gap-2">
+        {typeof navigator !== 'undefined' && 'share' in navigator && (
+          <Button size="sm" onClick={() => void navigator.share({ title: 'EarnDuel', text, url: v.duel!.invite! })}>
+            Share…
+          </Button>
+        )}
+        <Button asChild size="sm">
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(text + ' ' + v.duel.invite)}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            WhatsApp
+          </a>
+        </Button>
+        <Button asChild size="sm">
+          <a
+            href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(v.duel.invite)}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            X
+          </a>
+        </Button>
+      </div>
+      <p className="text-[14px] text-ink-300">
+        One link, one opponent. A duel nobody joins closes after about 30 minutes.
+      </p>
+    </Card>
+  );
+}
+
+function DuelReady({ v, token, put }: { v: InviteView; token: string; put(v: InviteView): void }) {
+  const [busy, setBusy] = useState(false);
+  async function ready() {
+    setBusy(true);
+    try {
+      put(await data(api.inviteReady({ params: { token }, body: { camera: false, mic: false } }), 200));
+    } catch (e) {
+      toast.error('Could not say you are ready', messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Title kicker={`Seat ${v.pass.seat} · quick duel`} title="Ready when you are">
+        When you and your opponent are both ready, a short countdown starts and the {v.room.drum.roundMin}-minute round
+        begins. No camera, no mic.
+      </Title>
+      <DuelLink v={v} />
+      <Button variant="primary" size="lg" block loading={busy} onClick={ready}>
+        I’m ready
+      </Button>
+    </>
+  );
+}
+
+function DuelWait({ v, bell, offset }: { v: InviteView; bell: ClockState | null; offset: number }) {
+  const counting = !!bell && bell.segment.kind === 'pre' && bell.endsAt != null;
+  const them = v.duel?.opponent;
+  return (
+    <>
+      <Title
+        kicker={`Seat ${v.pass.seat} · you’re ready`}
+        title={counting ? 'Here we go' : them ? `Waiting for ${them} to be ready` : 'Waiting for your opponent'}
+      >
+        {them
+          ? 'The bell rings by itself the moment you are both ready. Keep this page open.'
+          : 'Send them the link below. Keep this page open: the duel starts by itself when they are ready.'}
+      </Title>
+      {counting && (
+        <Card className="flex flex-col gap-2 p-5" label="Until the bell">
+          <Eyebrow tone="signal">The bell</Eyebrow>
+          <p className="text-[17px]" role="status">
+            Round one in{' '}
+            <Countdown
+              to={bell!.endsAt}
+              offset={offset}
+              className="text-[28px] font-semibold text-signal"
+              label="The bell rings in"
+            />
+          </p>
+        </Card>
+      )}
+      <DuelLink v={v} />
     </>
   );
 }
@@ -412,16 +546,23 @@ function Over({ v, token }: { v: InviteView; token: string }) {
     <>
       <Title
         kicker="The show is over"
-        title={v.room.state === 'ended' ? 'Thanks for playing' : 'This contest was closed'}
+        title={
+          v.room.state === 'ended' ? 'Thanks for playing' : v.duel ? 'This duel closed' : 'This contest was closed'
+        }
       >
         {v.room.state === 'ended'
-          ? 'The standings are final. You can watch the replay from the watch page.'
-          : 'The host closed this contest before it started.'}
+          ? v.duel
+            ? 'The result is final. It was practice: it does not count on the leaderboard.'
+            : 'The standings are final. You can watch the replay from the watch page.'
+          : v.duel
+            ? 'Both players were not ready within 30 minutes, so the duel closed. Start another from the main page.'
+            : 'The host closed this contest before it started.'}
       </Title>
       {v.room.state === 'ended' && (
         <TraderCard room={live.room} account={live.account} seat={v.pass.seat ?? null} name={v.pass.name} />
       )}
-      {v.room.state === 'ended' && <KeepResult v={v} token={token} />}
+      {v.room.state === 'ended' && !v.duel && <KeepResult v={v} token={token} />}
+      {v.duel && <Rematch v={v} />}
       <div className="flex flex-wrap justify-end gap-2">
         {v.room.state === 'ended' && (
           <Button asChild size="lg">
@@ -433,6 +574,30 @@ function Over({ v, token }: { v: InviteView; token: string }) {
         </Button>
       </div>
     </>
+  );
+}
+
+/** a new duel with the same name and round; the opponent gets the new link from the starter */
+function Rematch({ v }: { v: InviteView }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  async function again() {
+    setBusy(true);
+    try {
+      router.push(await startDuel(v.pass.name, v.room.drum.roundMin === 10 ? 10 : 5));
+    } catch (e) {
+      toast.error('Could not start another duel', messageOf(e));
+      setBusy(false);
+    }
+  }
+  return (
+    <Card className="flex flex-col gap-3 p-5" label="Rematch">
+      <Eyebrow>Again?</Eyebrow>
+      <p className="text-[15px] text-ink-300">A new duel, same length. You get a new link to send.</p>
+      <Button variant="primary" loading={busy} onClick={again}>
+        Rematch
+      </Button>
+    </Card>
   );
 }
 

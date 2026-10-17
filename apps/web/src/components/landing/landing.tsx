@@ -1,4 +1,4 @@
-// The landing page (/): what EarnDuel is, and the two ways in, Create an account and Sign in (one flow at /signin).
+// The landing page (/): what EarnDuel is, and one way in, Get started (signing in and creating an account are one flow at /signin).
 // A guest with a pass or watch link gets to their seat from here too. Signed-in people never see it: the front door
 // (proxy.ts) sends them to /home. Everything said here is a fact about the product today: no made-up numbers, quotes
 // or logos.
@@ -23,10 +23,10 @@ import { Mark } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
 import { DuelFrame } from './duel';
 import { LiveShows } from './live-shows';
+import { QuickDuel } from './quick-duel';
 import './landing.css';
 
 const WORDS = ['The room', 'Your seat', 'The bell', 'Ringside', 'Head-to-head', 'The board', 'The champion'];
-
 export function Landing() {
   return (
     <div className="ld-backdrop relative flex min-h-dvh flex-col overflow-x-clip">
@@ -34,6 +34,7 @@ export function Landing() {
       <Nav />
       <main id="main" className="relative flex flex-col">
         <Hero />
+        <QuickDuel />
         <Marquee />
         <LiveShows />
         <How />
@@ -72,15 +73,10 @@ function Nav() {
             </a>
           ))}
         </nav>
+        {/* one way in: signing in and creating an account are the same step (an email code or Google) */}
         <div className="flex items-center gap-2 md:ml-4">
-          <Link
-            href="/signin"
-            className="hidden h-9 items-center rounded-lg px-3 text-[14px] font-semibold text-paper hover:bg-ink-900 sm:inline-flex"
-          >
-            Sign in
-          </Link>
           <Button asChild variant="primary" size="sm">
-            <Link href="/signin">Create an account</Link>
+            <Link href="/signin">Get started</Link>
           </Button>
         </div>
       </div>
@@ -122,11 +118,8 @@ function Hero() {
         <div className="ld-in flex w-full flex-col gap-3 sm:w-auto sm:flex-row" style={{ ['--d' as string]: 3 }}>
           <Button asChild variant="primary" size="lg">
             <Link href="/signin">
-              Create an account <ArrowRight className="size-5" aria-hidden />
+              Get started <ArrowRight className="size-5" aria-hidden />
             </Link>
-          </Button>
-          <Button asChild size="lg">
-            <Link href="/signin">Sign in</Link>
           </Button>
         </div>
         <a
@@ -559,11 +552,8 @@ function Finale() {
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button asChild variant="primary" size="lg">
             <Link href="/signin">
-              Create an account <ArrowRight className="size-5" aria-hidden />
+              Get started <ArrowRight className="size-5" aria-hidden />
             </Link>
-          </Button>
-          <Button asChild size="lg">
-            <Link href="/signin">Sign in</Link>
           </Button>
         </div>
       </div>
