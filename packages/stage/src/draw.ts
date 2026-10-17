@@ -175,8 +175,27 @@ export function tile(ctx: Ctx, seat: StageSeat, r: Rect, o: { big?: boolean; sho
   rr(ctx, r, 18);
   ctx.clip();
   const drew = cover(ctx, seat.video, r);
-  if (!drew) {
-    // no picture: the initials on the kit's tile, never a stand-in face
+  /* no camera picture: the person's own profile picture in the kit's circle, else their initials; never a stand-in face */
+  const cx = r.x + r.w / 2,
+    cy = r.y + r.h * 0.42;
+  let faced = false;
+  if (!drew && seat.face) {
+    const rad = Math.min(r.w, r.h) * 0.22;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+    ctx.clip();
+    faced = cover(ctx, seat.face, { x: cx - rad, y: cy - rad, w: rad * 2, h: rad * 2 });
+    ctx.restore();
+    if (faced) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.strokeStyle = alpha(C.ink700, 0.9);
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+  }
+  if (!drew && !faced) {
     const init = seat.name
       .split(/\s+/)
       .map((w) => w[0] ?? '')
@@ -184,7 +203,7 @@ export function tile(ctx: Ctx, seat: StageSeat, r: Rect, o: { big?: boolean; sho
       .slice(0, 2)
       .toUpperCase();
     ctx.beginPath();
-    ctx.arc(r.x + r.w / 2, r.y + r.h * 0.42, Math.min(r.w, r.h) * 0.16, 0, Math.PI * 2);
+    ctx.arc(cx, cy, Math.min(r.w, r.h) * 0.16, 0, Math.PI * 2);
     ctx.fillStyle = C.ink800;
     ctx.fill();
     text(

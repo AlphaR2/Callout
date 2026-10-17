@@ -43,8 +43,10 @@ export interface StageSeat {
   /** locked by the 25% loss limit, or left */
   out: boolean;
   locked: boolean;
-  /** the camera picture, when connected */
+  /** the camera picture, when connected and on */
   video: (CanvasImageSource & Frame) | null;
+  /** the person's profile picture, loaded by the page: drawn when there is no camera picture (else their initials) */
+  face?: (CanvasImageSource & Frame) | null;
   speaking?: boolean;
   /** a venue seat whose score is held for review (still in the round) */
   held?: boolean;
