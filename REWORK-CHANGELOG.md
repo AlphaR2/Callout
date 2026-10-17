@@ -33,7 +33,7 @@ not listed anywhere public.
   joining closes after 30 minutes (the minute sweep). No broadcast or recording, and no video: the server refuses a duel
   seat's video pass (`no_video`) and the pass view says `realtime: false`. Limits per address `ED_DUELS_PER_HOUR` (6)
   and open at once `ED_DUELS_OPEN` (200; past it `createDuel` answers 503, declared in the contract).
-- Web: the landing box (`landing/quick-duel.tsx`), and in the pass page the opponent's name field, "I'm ready" instead of
+- Web: the landing box (`landing/quick-duel.tsx`: the guest box's twin, the same card under it in For guests), and in the pass page the opponent's name field, "I'm ready" instead of
   the camera check, the link to send (copy, share, WhatsApp, X), the wait screen, no camera card on the desk, Rematch at the end.
 - The end of a duel says the result is final and was practice (no replay is promised: a duel is not recorded); a duel
   that closed unstarted says why (no host closed it).

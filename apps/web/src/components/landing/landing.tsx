@@ -34,7 +34,6 @@ export function Landing() {
       <Nav />
       <main id="main" className="relative flex flex-col">
         <Hero />
-        <QuickDuel />
         <Marquee />
         <LiveShows />
         <How />
@@ -508,7 +507,7 @@ function Persona({ icon, title, body }: { icon: ReactNode; title: string; body: 
 function Guests() {
   return (
     <section id="guests" aria-labelledby="guests-title" className="scroll-mt-24">
-      <div className="mx-auto w-full max-w-6xl px-5 pb-20 sm:px-8 sm:pb-28">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 pb-20 sm:px-8 sm:pb-28">
         <div className="grid items-center gap-8 rounded-[24px] border border-ink-700 bg-ink-900/60 p-7 sm:p-10 lg:grid-cols-[1fr_1.1fr]">
           <div className="flex flex-col gap-3">
             <span className="flex items-center gap-2">
@@ -527,6 +526,8 @@ function Guests() {
           </div>
           <OpenLinkForm />
         </div>
+        {/* the other way in without an account: start a duel and send the link */}
+        <QuickDuel />
       </div>
     </section>
   );

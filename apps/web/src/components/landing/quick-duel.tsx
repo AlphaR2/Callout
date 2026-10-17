@@ -50,30 +50,34 @@ export function QuickDuel() {
       setBusy(false);
     }
   }
+  /* the guest box's twin (landing.tsx, For guests): the same card, the words on the left and the form on the right */
   return (
-    <section aria-labelledby="quick-duel" className="mx-auto w-full max-w-3xl px-5 pb-10 sm:px-8">
-      <form
-        onSubmit={go}
-        className="flex flex-col gap-4 rounded-2xl border border-ink-700 bg-ink-900/70 p-5 backdrop-blur sm:p-6"
-      >
-        <div className="flex flex-col gap-1">
-          <span className="ed-label-mono flex items-center gap-2 text-signal">
-            <Swords className="size-4" aria-hidden /> Quick duel · no account needed
-          </span>
-          <h2 id="quick-duel" className="font-display text-[22px] font-bold">
-            Challenge anyone to a 1-on-1.
-          </h2>
-          <p className="text-[15px] text-ink-300">
-            Send the link, trade the live market with paper money, see who wins. Practice only: it does not count on the
-            leaderboard.
-          </p>
-        </div>
+    <form
+      onSubmit={go}
+      aria-labelledby="quick-duel"
+      className="grid items-center gap-8 rounded-[24px] border border-ink-700 bg-ink-900/60 p-7 sm:p-10 lg:grid-cols-[1fr_1.1fr]"
+    >
+      <div className="flex flex-col gap-3">
+        <span className="flex items-center gap-2">
+          <Swords className="size-4 text-ink-300" aria-hidden />
+          <span className="ed-label-mono text-ink-300">Quick duel · no account needed</span>
+        </span>
+        <h2 id="quick-duel" className="font-display text-[clamp(24px,3vw,32px)] leading-tight font-bold tracking-tight">
+          Challenge anyone to a 1-on-1.
+        </h2>
+        <p className="text-[16px] leading-relaxed text-ink-300">
+          Send the link, trade the live market with paper money, see who wins. Practice only: it does not count on the
+          leaderboard.
+        </p>
+      </div>
+      <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <TextField
             label="Your name"
             value={name}
             maxLength={40}
             autoComplete="nickname"
+            placeholder="The name your opponent sees"
             onChange={(e) => setName(e.target.value)}
             fieldClassName="sm:flex-1"
           />
@@ -89,11 +93,11 @@ export function QuickDuel() {
               ]}
             />
           </div>
-          <Button type="submit" variant="primary" size="lg" loading={busy}>
-            Start a duel
-          </Button>
         </div>
-      </form>
-    </section>
+        <Button type="submit" variant="primary" size="lg" loading={busy} className="sm:self-end">
+          Start a duel
+        </Button>
+      </div>
+    </form>
   );
 }
