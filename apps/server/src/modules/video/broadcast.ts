@@ -351,8 +351,10 @@ export function broadcastService(d: BroadcastDeps) {
       return begin(roomId, plan).then(async () => view(await get(roomId)));
     },
 
-    /** The doors opened (or the bell rang): go on air at once with the chosen outputs, or the defaults (the watch page
-     *  and a recording). Nothing happens when LiveKit is not set up, or the host stopped it on purpose. */
+    /** The doors opened (or, with ED_BROADCAST_START=bell, the bell's countdown began): go on air at once with the chosen
+     *  outputs, or the defaults (the watch page and a recording). Once a show: one that already started (and ended, or
+     *  failed) is not started again by itself, so a show has one recording. Nothing happens when LiveKit is not set up,
+     *  or the host stopped it on purpose. */
     async autoStart(roomId: string): Promise<{ started: boolean; why: string | null }> {
       if (!d.egress.ready) return { started: false, why: 'LiveKit is not set up on this server' };
       const room = await d.rooms.get(roomId);
@@ -360,6 +362,7 @@ export function broadcastService(d: BroadcastDeps) {
       const doc = await get(roomId);
       if (['starting', 'live', 'stopping'].includes(doc.state) || doc.manualStop)
         return { started: false, why: doc.manualStop ? 'the host stopped the broadcast' : 'already on' };
+      if (doc.askedAt) return { started: false, why: 'this show’s broadcast already started once' };
       const p = doc.plan ?? { rtmp: [], hls: true, mp4: true };
       const hls = p.hls && d.storage.ready,
         mp4 = p.mp4 && d.storage.ready;

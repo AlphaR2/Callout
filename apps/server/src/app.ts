@@ -1286,11 +1286,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   /* the show is over: the broadcast runs on for the result and the champion, then stops */
   rooms.onChange((room, events) => {
     /* Go live: the broadcast and recording start by themselves when the doors open (ED_BROADCAST_START=doors, the default)
-       or at the bell's countdown (=bell); the bell is the backstop either way */
-    const startOn =
-      env.ED_BROADCAST_START === 'bell'
-        ? ['room.bell', 'room.countdown']
-        : ['room.doors', 'room.bell', 'room.countdown'];
+       or at the bell's countdown (=bell), once a show: a later bell never starts a second recording */
+    const startOn = env.ED_BROADCAST_START === 'bell' ? ['room.countdown', 'room.bell'] : ['room.doors'];
     /* a quick duel has no cameras and no broadcast */
     if (room.origin?.kind !== 'quick' && events.some(([t]) => startOn.includes(t)))
       void broadcasts
