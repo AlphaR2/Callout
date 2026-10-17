@@ -119,6 +119,10 @@ export const rest = createApi({
     watchToken: b.query<Ok<typeof api.watchToken>, string>({
       queryFn: (roomId) => run(() => data(api.watchToken({ params: { id: roomId }, body: {} }), 200)),
     }),
+    /** the seats' profile pictures (by seat), for a camera that is off */
+    seatFaces: b.query<Ok<typeof api.seatFaces>, string>({
+      queryFn: (roomId) => run(() => data(api.seatFaces({ params: { id: roomId } }), 200)),
+    }),
 
     /* ---- the signed-in person (the session cookie; a 401 is "signed out", not a failure to retry) ---- */
     me: b.query<Me, void>({
@@ -397,6 +401,7 @@ export const {
   useWatchQuery,
   useWatchStreamQuery,
   useWatchTokenQuery,
+  useSeatFacesQuery,
   useInviteQuery,
   useRealtimeGrantQuery,
   useHostRoomQuery,

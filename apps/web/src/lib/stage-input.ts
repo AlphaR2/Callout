@@ -1,6 +1,6 @@
 // Building the stage's input from what a page has: the room (live or REST), the live clock, standings, the director's
-// cues and state, and the camera pictures. Only the room's facts: a seat without a standing has no rank, a seat
-// without a picture has none.
+// cues and state, the camera pictures and the seats' profile pictures. Only the room's facts: a seat without a standing
+// has no rank, a seat without a picture has none.
 import type { Room, StandingsState } from '@earnduel/contract';
 import type { StageHeat, StageInput, StageSeat } from '@earnduel/stage';
 import type { LiveState } from './live';
@@ -30,6 +30,8 @@ export function stageInput(
   /** the sponsor's logo, once the page has loaded it */
   sponsorLogo: HTMLImageElement | null = null,
   pin: StageInput['pin'] = null,
+  /** the seats' profile pictures by seat code, once loaded: shown when a camera is off */
+  faces: Map<string, HTMLImageElement> | null = null,
 ): StageInput {
   const rows: StandingsState['rows'] = live.standings?.rows ?? [];
   const seats: StageSeat[] = room.seats
@@ -55,6 +57,7 @@ export function stageInput(
           videos.get('seat:' + s.code) ??
           (s.role === 'host' && room.host ? videos.get('host:' + room.host) : null) ??
           null,
+        face: faces?.get(s.code) ?? null,
         speaking:
           speaking.has('seat:' + s.code) || (s.role === 'host' && !!room.host && speaking.has('host:' + room.host)),
       };

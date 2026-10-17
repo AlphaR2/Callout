@@ -8,6 +8,7 @@ import type { Decision, DirectorLogLine, StageInput } from '@earnduel/stage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { describe, useRoomEvents } from '@/components/show/activity';
 import { ProgramCanvas } from '@/components/stage/program';
+import { useSeatFaces } from '@/components/stage/seat-faces';
 import { useTrackVideos } from '@/components/stage/track-videos';
 import { Button } from '@/components/ui/button';
 import { CopyField } from '@/components/ui/copy-field';
@@ -532,14 +533,15 @@ function Program({
   speaking: Set<string>;
 }) {
   const { room, live } = useHostRoom();
+  const faces = useSeatFaces(room.id);
   const latest = useRef({ room, live, speaking });
   useEffect(() => {
     latest.current = { room, live, speaking };
   });
   const input = useCallback((): StageInput => {
     const l = latest.current;
-    return stageInput(l.room, l.live, videos(), l.speaking);
-  }, [videos]);
+    return stageInput(l.room, l.live, videos(), l.speaking, null, null, faces());
+  }, [videos, faces]);
   const last = useRef<{ layout: string; reason: string; n: number }>({ layout: '', reason: '', n: 0 });
   return (
     <ProgramCanvas
