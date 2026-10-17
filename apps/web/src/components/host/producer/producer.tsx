@@ -193,14 +193,16 @@ function Console({ onFinished }: { onFinished(): void }) {
     onFinished();
   }, [leaving, take, room.name, room.id, onFinished, dispatch]);
 
-  /* Go live starts the host's own copy at once (the server records the broadcast too): from the doors to the end, so the
-     video has everyone arriving. Record on the dock stops it and starts it again. The console redraws about twice a
-     second, so the start waits on animation frames for the program canvas, never on a timer a redraw would clear. */
+  /* One copy a show, from Go live: the take starts when this console sees the room go on air (draft to the doors), so the
+     video has everyone arriving, and runs to the end (Record never stops it, so a show is one file). A console opened on
+     a show already running does not start one by itself: Record does, once. The console redraws about twice a second,
+     so the start waits on animation frames for the program canvas, never on a timer a redraw would clear. */
   const autoTake = useRef(false);
+  const [openedAt] = useState(room.state);
   const startTake = take.start;
   useEffect(() => {
     if (autoTake.current || !take.supported || take.recording || take.ready) return;
-    if (!['doors', 'live', 'break'].includes(room.state)) return;
+    if (openedAt !== 'draft' || !['doors', 'live', 'break'].includes(room.state)) return;
     let stop = false;
     const begin = () => {
       if (stop || autoTake.current) return;
@@ -216,7 +218,7 @@ function Console({ onFinished }: { onFinished(): void }) {
     return () => {
       stop = true;
     };
-  }, [room.state, take.supported, take.recording, take.ready, startTake]);
+  }, [openedAt, room.state, take.supported, take.recording, take.ready, startTake]);
   /* a recording that is not saved yet must not vanish with a closed tab */
   useEffect(() => {
     if (!take.recording && !(take.ready && !take.saved)) return;
@@ -342,7 +344,11 @@ function Console({ onFinished }: { onFinished(): void }) {
           fixed={!!room.origin}
           phase={m.phase}
           take={take}
-          record={() => (take.recording ? take.stop() : take.start(canvas.current))}
+          record={() => {
+            if (take.recording || take.ready) return;
+            autoTake.current = true;
+            take.start(canvas.current);
+          }}
           onEnd={() => setEnding(true)}
           onStandings={() => {
             setTab('room');

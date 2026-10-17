@@ -1,6 +1,7 @@
 'use client';
 // V7's dock (#pdDock .tbi): Edit contest while nothing has started; the host's Camera, Mic and Screen; Record (the
-// take); End event while the show runs; More (your contests, the standings). A key that is on is tinted green with a dot; Record is red.
+// take: it starts at Go live and runs to the end, so it only starts one when none is running); End event while the show
+// runs; More (your contests, the standings). A key that is on is tinted green with a dot; Record is red.
 // (L1–L4, the manual layers, come with manual mode.)
 import { VideoTrack, useLocalParticipant, useTrackToggle } from '@livekit/components-react';
 import { Camera, CameraOff, Circle, MonitorUp, Mic, MoreHorizontal, Pencil, Square } from 'lucide-react';
@@ -49,16 +50,20 @@ export function Dock({
       <button
         className={cn('tbi rec', take.recording && 'on')}
         aria-pressed={take.recording}
-        disabled={!take.supported}
-        title={take.supported ? 'Record the program in this browser' : 'This browser cannot record'}
+        disabled={!take.supported || take.recording || take.ready}
+        title={
+          !take.supported
+            ? 'This browser cannot record'
+            : take.recording
+              ? 'Recording the program from Go live to the end of the show: one file'
+              : take.ready
+                ? 'Recorded: save it from the wrap-up'
+                : 'Record the program in this browser, from now to the end of the show'
+        }
         onClick={record}
       >
-        {take.recording ? (
-          <Square className="size-[18px]" aria-hidden />
-        ) : (
-          <Circle className="size-[18px]" aria-hidden />
-        )}
-        <span>{take.recording ? 'Recording' : 'Record'}</span>
+        <Circle className={cn('size-[18px]', take.recording && 'fill-current')} aria-hidden />
+        <span>{take.recording ? 'Recording' : take.ready ? 'Recorded' : 'Record'}</span>
       </button>
       {running && (
         <button className="tbi end" onClick={onEnd}>
