@@ -46,6 +46,10 @@ export function describe(e: LedgerEvent, room: Room): ActivityItem | null {
           : null;
     case 'pass.opened':
       return t(`${who()} opened their pass`);
+    case 'pass.kept':
+      return t(`${who()} is linked to their account`);
+    case 'room.claimed':
+      return t('The room is on your account');
     case 'pass.joined':
       return t(`${who()} took their seat`);
     case 'pass.ready':

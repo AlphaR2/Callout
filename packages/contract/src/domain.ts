@@ -214,7 +214,7 @@ export const room = z
   .strict();
 
 const EVENT_TYPE =
-  /^(room\.(created|doors|countdown|offair|bell|break|ended|closed)|desk\.snapshot|seat\.(joined|ready|live|hold|out|through|left|media)|heat\.(doors|bell|done)|round\.(start|hold|end)|order\.(placed|cancelled|rejected)|fill\.(paper|verified|unverified)|pass\.(sent|opened|accepted|joined|ready|revoked|mailed|admitted|sentback)|venue\.(fill|trading)|pot\.settled|sponsor\.paid)$/;
+  /^(room\.(created|claimed|doors|countdown|offair|bell|break|ended|closed)|desk\.snapshot|seat\.(joined|ready|live|hold|out|through|left|media)|heat\.(doors|bell|done)|round\.(start|hold|end)|order\.(placed|cancelled|rejected)|fill\.(paper|verified|unverified)|pass\.(sent|opened|accepted|joined|ready|revoked|mailed|admitted|sentback|kept)|venue\.(fill|trading)|pot\.settled|sponsor\.paid)$/;
 
 /** One entry in the room's append-only, hash-chained ledger. hash = SHA-256(prev|seq|at|type|room|JSON(data)). */
 export const ledgerEvent = z
