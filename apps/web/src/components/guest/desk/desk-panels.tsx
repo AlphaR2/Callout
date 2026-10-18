@@ -107,8 +107,8 @@ export function TradeSummary({ account }: { account: AccountState | null }) {
   const st = account.stats;
   const rate = st.closed ? Math.round((st.wins / st.closed) * 100) : null;
   const rows: Array<[string, string, string]> = [
-    ['Realised profit', signedMoney(account.net), tone(account.net)],
-    ['Open trades now', signedMoney(account.open), tone(account.open)],
+    ['Realised', signedMoney(account.net), tone(account.net)],
+    ['Unrealised', signedMoney(account.open), tone(account.open)],
     ['Trades closed', String(st.closed), 'text-paper'],
     ['Won · lost', `${st.wins} · ${st.losses}`, 'text-paper'],
     ['Win rate', rate == null ? '—' : `${rate}%`, 'text-paper'],

@@ -92,7 +92,7 @@ ${
 }
 <tr><td style="padding:18px 24px 6px;color:${C.volt};font:500 11px/1.4 ${F_MONO};letter-spacing:.08em;text-transform:uppercase">What happens next</td></tr>
 <tr><td style="padding:0 24px 18px">${steps.map((x, i) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0"><tr><td style="width:28px;height:28px;border-radius:14px;background:${C.signalDeep};color:${C.signal};font:700 13px/28px ${F_MONO};text-align:center;vertical-align:top">${i + 1}</td><td style="padding:4px 0 0 12px;color:${C.paper};font:400 15px/1.45 ${F_BODY}">${esc(x)}</td></tr></table>`).join('')}</td></tr>
-<tr><td style="padding:16px 24px 22px;background:${C.i950};color:${C.i500};font:400 12px/1.5 ${F_BODY}">You’re getting this because the host of ${esc(room.name)} invited you. The link is yours alone; keep it to yourself. If the button does not work, paste this into your browser:<br><span style="color:${C.i300};word-break:break-all">${esc(link)}</span></td></tr>
+<tr><td style="padding:16px 24px 22px;background:${C.i950};color:${C.i500};font:400 12px/1.5 ${F_BODY}">You’re getting this because the host of ${esc(room.name)} invited you. The pass is yours alone; keep it to yourself.${png ? ' If the button does not work, scan the code on your pass with your phone’s camera.' : ''}</td></tr>
 </table></body></html>`;
   const attachments = png
     ? [{ filename: 'boarding-pass.png', content: png.toString('base64'), content_id: 'edpass' }]

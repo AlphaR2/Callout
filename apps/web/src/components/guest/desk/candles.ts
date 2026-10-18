@@ -21,6 +21,17 @@ export function foldCandles(candles: Candle[], ms: number): Candle[] {
   return out;
 }
 
+/**
+ * 1 m and 5 m continue the recorded live book with this session's own bars. Rehearsal prices are a different series
+ * (a practice walk, not that book), so they are never drawn on the end of it: the chart shows the session alone.
+ */
+export function withHistory(session: Candle[], history: Candle[], rehearsal: boolean): Candle[] {
+  if (rehearsal || history.length === 0) return session;
+  const from = history[history.length - 1]!.t;
+  const live = session.filter((k) => k.t >= from);
+  return live.length ? [...history.filter((k) => k.t < from), ...live] : history;
+}
+
 type Bar = { time: number; open: number; high: number; low: number; close: number };
 /** a time with no bar: the chart leaves its place empty */
 type Gap = { time: number };

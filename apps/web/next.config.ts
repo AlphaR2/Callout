@@ -18,8 +18,6 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      /* the development stand-in for a venue's page is framed by our own harness (it answers 404 in production) */
-      { source: '/dev/vcp-widget', headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }] },
     ];
   },
   // the shared contract and tokens are TypeScript/CSS source, compiled here

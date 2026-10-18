@@ -138,17 +138,18 @@ export function calloutCardSVG(c: CalloutView, host: string, margin: number | nu
     ([label, value, fill], i) =>
       (b += tx(cx[i]!, 382, label, 'LABEL', 13, T.i500) + tx(cx[i]!, 402, clip(value, 22), 'VALUE', 20, fill)),
   );
-  b += barcode(104, 470, 0.72, 0.8) + tx(500, 490, clip(link, 34), 'VALUE', 16, T.signal);
+  /* the address lives in the QR only: the ticket never prints it, and "Duel pass" already says what this is */
+  b += barcode(104, 470, 0.72, 0.8);
 
-  /* the stub: who it admits, the code, and a QR of the callout's page */
+  /* the stub is the code and a QR of the page, filling that column. Who is duelling is already on the ticket. */
+  const stubMid = (sx + x1) / 2;
+  const qrSize = 272;
   for (let i = 0; i < 20; i++) b += `<circle cx="${sx}" cy="${y0 + 34 + 24 * i}" r="3" fill="${T.i500}"/>`;
   b +=
-    tx(898, 70, 'Admit two · Duel', 'LABEL', 14, tone) +
-    tx(898, 96, clip(`@${chal.handle} vs ${others.map((p) => '@' + p.handle).join(', ')}`, 19), 'NAME', 22, T.paper) +
-    tx(898, 144, 'Code', 'LABEL', 13, T.i500) +
-    tx(894, 160, code, 'DISPLAY', 46, tone) +
-    qr(926, 240, 210, link) +
-    tx(898, 560, 'Paper money', 'LABEL', 13, T.i500);
+    tx(stubMid, 70, 'Code', 'LABEL', 15, T.i500, 'middle') +
+    tx(stubMid, 108, code, 'DISPLAY', 48, tone, 'middle') +
+    qr(stubMid - qrSize / 2, 196, qrSize, link) +
+    tx(stubMid, 488, 'Paper money', 'LABEL', 14, T.i500, 'middle');
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">` +
     DEFS() +

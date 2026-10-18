@@ -202,7 +202,7 @@ function ProfileSection({ me }: { me: Me }) {
         </div>
       </details>
       {errors.other && <Notice tone="error">{errors.other}</Notice>}
-      <div>
+      <div className="flex justify-end">
         <Button variant="primary" onClick={() => void submit()} loading={busy} disabled={!dirty || !name.trim()}>
           Save profile
         </Button>

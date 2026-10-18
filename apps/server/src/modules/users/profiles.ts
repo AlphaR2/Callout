@@ -1,7 +1,8 @@
 // What others see of a person: the public profile (with a private one cut down to the handle, picture and tier), who
 // follows whom, the interests a person shows, their picture, and the badges an operator grants. The numbers on a profile
 // are the scoring engine's (modules/scoring): this only decides what is shown to whom.
-import { and, asc, eq, ilike, isNotNull, or, sql } from 'drizzle-orm';
+import { createHash } from 'node:crypto';
+import { and, asc, eq, ilike, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import sharp from 'sharp';
 import { type Badge, type FollowState, type PersonHit, type PublicProfile } from '@earnduel/contract';
 import type { Db } from '../../db/client';
@@ -27,6 +28,45 @@ export interface ProfilesDeps {
   noLimits: boolean;
   /** someone newly followed someone (app.ts tells the followed person) */
   onFollow?: (follower: string, followee: string) => Promise<void>;
+}
+
+/** a Google account picture's address (the only other address a person's picture can have; this server fetches nothing else) */
+function fromGoogle(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return (
+      u.protocol === 'https:' &&
+      (u.hostname === 'googleusercontent.com' || u.hostname.endsWith('.googleusercontent.com'))
+    );
+  } catch {
+    return false;
+  }
+}
+/* Google pictures fetched and shrunk, by address (an address changes when the picture does); one that could not be
+   fetched is tried again after 10 minutes, not on every request */
+const googleFaces = new Map<string, { at: number; face: { data: Buffer; type: string } | null }>();
+async function googleFace(url: string, now: number) {
+  const hit = googleFaces.get(url);
+  if (hit && (hit.face || now - hit.at < 600_000)) return hit.face;
+  let face: { data: Buffer; type: string } | null = null;
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(5_000), redirect: 'error' });
+    const raw = Buffer.from(await r.arrayBuffer());
+    if (r.ok && raw.length > 64 && raw.length <= 2_000_000)
+      face = {
+        data: await sharp(raw, { limitInputPixels: MAX_PIXELS })
+          .rotate()
+          .resize(SIDE, SIDE, { fit: 'cover' })
+          .webp({ quality: 82 })
+          .toBuffer(),
+        type: 'image/webp',
+      };
+  } catch {
+    face = null;
+  }
+  if (googleFaces.size >= 500) googleFaces.delete(googleFaces.keys().next().value!);
+  googleFaces.set(url, { at: now, face });
+  return face;
 }
 
 export function createProfilesService(d: ProfilesDeps) {
@@ -215,6 +255,34 @@ export function createProfilesService(d: ProfilesDeps) {
     async avatar(userId: string) {
       const [a] = await db.select().from(avatars).where(eq(avatars.userId, userId));
       return a ?? null;
+    },
+    /** The picture each of these people shows on EarnDuel, by version: the one uploaded here, else their Google one.
+     *  People with neither are left out. */
+    async faceVersions(userIds: string[]): Promise<Map<string, string>> {
+      const out = new Map<string, string>();
+      if (!userIds.length) return out;
+      const kept = await db
+        .select({ userId: avatars.userId, at: avatars.updatedAt })
+        .from(avatars)
+        .where(inArray(avatars.userId, userIds));
+      for (const r of kept) out.set(r.userId, String(r.at));
+      const people = await db
+        .select({ id: users.id, image: users.image })
+        .from(users)
+        .where(inArray(users.id, userIds));
+      for (const p of people)
+        if (!out.has(p.id) && p.image && fromGoogle(p.image))
+          out.set(p.id, 'g' + createHash('sha256').update(p.image).digest('hex').slice(0, 12));
+      return out;
+    },
+    /** That picture's bytes. A Google one is fetched by this server and shrunk like an upload: the show draws it on a
+     *  canvas, which a picture from Google's address (no CORS) would taint, and the recording would stop. */
+    async face(userId: string): Promise<{ data: Buffer; type: string } | null> {
+      const kept = await this.avatar(userId);
+      if (kept) return kept;
+      const [p] = await db.select({ image: users.image }).from(users).where(eq(users.id, userId));
+      if (!p?.image || !fromGoogle(p.image)) return null;
+      return googleFace(p.image, clock());
     },
 
     /** the profile's share card (what a stranger could see: the same cut-down profile) */

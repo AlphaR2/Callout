@@ -132,7 +132,7 @@ function Profile({ p }: { p: PublicProfile }) {
         )}
         {p.bio && <p className="max-w-xl text-[16px] leading-relaxed">{p.bio}</p>}
         <Links p={p} />
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-3">
           {p.self ? (
             <Button asChild variant="secondary" size="md">
               <Link href="/me/settings">Edit profile</Link>
@@ -482,7 +482,9 @@ function Stats({ p }: { p: PublicProfile }) {
                       {r.voided && ' · removed from the scoring'}
                     </span>
                   </span>
-                  <span className={`font-mono text-[14px] tabular-nums ${r.net < 0 ? 'text-short' : 'text-long'}`}>
+                  <span
+                    className={`font-mono text-[14px] tabular-nums ${r.net > 0.004 ? 'text-long' : r.net < -0.004 ? 'text-short' : 'text-ink-300'}`}
+                  >
                     {signedMoney(r.net)}
                   </span>
                 </Link>

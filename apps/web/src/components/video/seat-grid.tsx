@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/ui/misc';
 import { toast } from '@/components/ui/toast';
 import { api, bearer, data, messageOf } from '@/lib/api';
+import { useSeatFacesQuery } from '@/store/api';
 import { cn } from '@/lib/cn';
 import { SEAT_TOPIC, decode, useRealtimeGrant, videoNotSetUp, type SeatMessage } from '@/lib/realtime';
 import { benignVideoError } from './video-status';
@@ -104,36 +105,46 @@ export function SeatVideo({
   media: Media;
   className?: string;
 }) {
-  const { connected } = useHostVideo();
+  const { connected, roomId } = useHostVideo();
+  const face = useSeatFacesQuery(roomId, { skip: !roomId, pollingInterval: 30_000 }).data?.faces[code] ?? null;
   if (!connected)
-    return <Tile name={name} code={code} state={media === 'dropped' ? 'dropped' : 'off'} className={className} />;
-  return <LiveSeatVideo code={code} name={name} media={media} className={className} />;
+    return (
+      <Tile name={name} code={code} face={face} state={media === 'dropped' ? 'dropped' : 'off'} className={className} />
+    );
+  return <LiveSeatVideo code={code} name={name} face={face} media={media} className={className} />;
 }
 
 function LiveSeatVideo({
   code,
   name,
+  face,
   media,
   className,
 }: {
   code: string;
   name: string;
+  face: string | null;
   media: Media;
   className?: string;
 }) {
   const id = 'seat:' + code;
   const p = useRemoteParticipants().find((x) => x.identity === id);
   const cam = useTracks([Track.Source.Camera], { onlySubscribed: true }).find((t) => t.participant.identity === id);
+  /* a camera switched off is no picture: the tile shows the person's own picture (or the camera-off mark) */
   const picture =
-    cam && isTrackReference(cam) ? <VideoTrack trackRef={cam} className="size-full object-cover" /> : null;
+    cam && isTrackReference(cam) && !cam.publication.isMuted ? (
+      <VideoTrack trackRef={cam} className="size-full object-cover" />
+    ) : null;
   /* useIsSpeaking needs a participant: only a connected seat has one (a seat not yet on the video crashed the page) */
   if (p)
     return (
-      <SpeakingTile participant={p} name={name} code={code} className={className}>
+      <SpeakingTile participant={p} name={name} code={code} face={face} className={className}>
         {picture}
       </SpeakingTile>
     );
-  return <Tile name={name} code={code} state={media === 'dropped' ? 'dropped' : 'off'} className={className} />;
+  return (
+    <Tile name={name} code={code} face={face} state={media === 'dropped' ? 'dropped' : 'off'} className={className} />
+  );
 }
 
 function SpeakingTile({
@@ -143,6 +154,7 @@ function SpeakingTile({
   participant: RemoteParticipant;
   name: string;
   code: string;
+  face: string | null;
   className?: string | undefined;
   children: ReactNode;
 }) {
@@ -162,6 +174,7 @@ function SpeakingTile({
 function Tile({
   name,
   code,
+  face = null,
   state,
   speaking = false,
   weak = false,
@@ -170,6 +183,8 @@ function Tile({
 }: {
   name: string;
   code: string;
+  /** the person's profile picture, shown when there is no camera picture */
+  face?: string | null;
   state: 'connected' | 'dropped' | 'off';
   speaking?: boolean;
   /** the seat's connection is poor: a warning next to the status */
@@ -187,7 +202,12 @@ function Tile({
     >
       {children ?? (
         <div className="grid size-full place-items-center">
-          <CameraOff className="size-6 text-ink-500" aria-hidden />
+          {face ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={face} alt="" className="aspect-square h-1/2 rounded-full border border-ink-700 object-cover" />
+          ) : (
+            <CameraOff className="size-6 text-ink-500" aria-hidden />
+          )}
         </div>
       )}
       <span className="absolute bottom-1.5 left-1.5 rounded-md bg-ink-950/80 px-1.5 py-0.5 text-[12px] font-semibold">

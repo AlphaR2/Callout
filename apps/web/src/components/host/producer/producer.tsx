@@ -8,6 +8,7 @@ import type { Decision, DirectorLogLine, StageInput } from '@earnduel/stage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { describe, useRoomEvents } from '@/components/show/activity';
 import { ProgramCanvas } from '@/components/stage/program';
+import { useSeatFaces } from '@/components/stage/seat-faces';
 import { useTrackVideos } from '@/components/stage/track-videos';
 import { Button } from '@/components/ui/button';
 import { CopyField } from '@/components/ui/copy-field';
@@ -94,7 +95,7 @@ function Console({ onFinished }: { onFinished(): void }) {
   useEffect(() => {
     if (m.phase === 'done' && !saidOver.current) {
       saidOver.current = true;
-      toast.info('THE SHOW IS OVER', 'End it from the session card. The take is saved when you do.');
+      toast.info('THE SHOW IS OVER', 'End it from the session card, then save the video from the wrap-up.');
     }
   }, [m.phase]);
 
@@ -150,8 +151,8 @@ function Console({ onFinished }: { onFinished(): void }) {
       ),
   };
   /* Ending the event is the server's act (it closes the round flat, writes the result, ends the room and closes the video
-     room); this page only asks, then shows what the server says. Then the host leaves: the take is finished and saved,
-     the camera, mic and screen stop (the producer unmounts), and the result page opens from the saved room. */
+     room); this page only asks, then shows what the server says. Then the wrap-up: the take is finished and waits for
+     Save to this device; Finish leaves (the camera, mic and screen stop, the producer unmounts) for the result page. */
   async function endEvent() {
     setBusy('end');
     try {
@@ -181,8 +182,8 @@ function Console({ onFinished }: { onFinished(): void }) {
     if (take.recording) take.stop();
     setWrap(true);
   }
-  /* leave: finish the take (if one was running), then hand over to the result page. Nothing downloads on its own: the video
-     is downloaded from the wrap-up's one button */
+  /* leave: finish the take if it still runs, then hand over to the result page. Nothing downloads by itself: the video is
+     saved only with Save to this device (the wrap-up asks before leaving one unsaved) */
   const [leaving, setLeaving] = useState(false);
   function leave() {
     setLeaving(true);
@@ -192,16 +193,18 @@ function Console({ onFinished }: { onFinished(): void }) {
     if (!leaving || take.recording) return;
     dispatch(rest.util.invalidateTags([{ type: 'HostRoom', id: room.id }]));
     onFinished();
-  }, [leaving, take, room.name, room.id, onFinished, dispatch]);
+  }, [leaving, take.recording, room.id, onFinished, dispatch]);
 
-  /* Go live starts the host's own copy at once (the server records the broadcast too): from the doors to the end, so the
-     video has everyone arriving. Record on the dock stops it and starts it again. The console redraws about twice a
-     second, so the start waits on animation frames for the program canvas, never on a timer a redraw would clear. */
+  /* One copy a show, from Go live: the take starts when this console sees the room go on air (draft to the doors), so the
+     video has everyone arriving, and runs to the end (Record never stops it, so a show is one file). A console opened on
+     a show already running does not start one by itself: Record does, once. The console redraws about twice a second,
+     so the start waits on animation frames for the program canvas, never on a timer a redraw would clear. */
   const autoTake = useRef(false);
+  const [openedAt] = useState(room.state);
   const startTake = take.start;
   useEffect(() => {
     if (autoTake.current || !take.supported || take.recording || take.ready) return;
-    if (!['doors', 'live', 'break'].includes(room.state)) return;
+    if (openedAt !== 'draft' || !['doors', 'live', 'break'].includes(room.state)) return;
     let stop = false;
     const begin = () => {
       if (stop || autoTake.current) return;
@@ -217,7 +220,7 @@ function Console({ onFinished }: { onFinished(): void }) {
     return () => {
       stop = true;
     };
-  }, [room.state, take.supported, take.recording, take.ready, startTake]);
+  }, [openedAt, room.state, take.supported, take.recording, take.ready, startTake]);
   /* a recording that is not saved yet must not vanish with a closed tab */
   useEffect(() => {
     if (!take.recording && !(take.ready && !take.saved)) return;
@@ -348,7 +351,11 @@ function Console({ onFinished }: { onFinished(): void }) {
           fixed={!!room.origin}
           phase={m.phase}
           take={take}
-          record={() => (take.recording ? take.stop() : take.start(canvas.current))}
+          record={() => {
+            if (take.recording || take.ready) return;
+            autoTake.current = true;
+            take.start(canvas.current);
+          }}
           onEnd={() => setEnding(true)}
           onStandings={() => {
             setTab('room');
@@ -549,14 +556,15 @@ function Program({
   speaking: Set<string>;
 }) {
   const { room, live } = useHostRoom();
+  const faces = useSeatFaces(room.id);
   const latest = useRef({ room, live, speaking });
   useEffect(() => {
     latest.current = { room, live, speaking };
   });
   const input = useCallback((): StageInput => {
     const l = latest.current;
-    return stageInput(l.room, l.live, videos(), l.speaking);
-  }, [videos]);
+    return stageInput(l.room, l.live, videos(), l.speaking, null, null, faces());
+  }, [videos, faces]);
   const last = useRef<{ layout: string; reason: string; n: number }>({ layout: '', reason: '', n: 0 });
   return (
     <ProgramCanvas

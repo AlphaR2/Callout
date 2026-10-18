@@ -169,7 +169,7 @@ function Column({ c, onRefuse }: { c: DrumColumn; onRefuse?: (why: string) => vo
         setPos(idx);
       }}
     >
-      <span className="ed-label-mono flex h-[30px] items-end px-3 pb-1 text-[11px] text-ink-500">
+      <span className="ed-label-mono flex h-[30px] items-end px-2 pb-1 text-[11px] whitespace-nowrap text-ink-500">
         {c.child ? '↳ ' : ''}
         {c.label}
       </span>
@@ -193,7 +193,7 @@ function Column({ c, onRefuse }: { c: DrumColumn; onRefuse?: (why: string) => vo
                 data-i={i}
                 title={v.off}
                 className={cn(
-                  'flex items-center gap-2 truncate px-3 font-display font-semibold whitespace-nowrap',
+                  'flex items-center gap-2 truncate px-2 font-display font-semibold whitespace-nowrap',
                   d === 0
                     ? 'text-[17px] text-paper'
                     : d === 1
@@ -218,20 +218,23 @@ function Column({ c, onRefuse }: { c: DrumColumn; onRefuse?: (why: string) => vo
   );
 }
 
-/** The drum: its columns side by side, the chosen values in one band across the middle. */
+/** The drum: its columns side by side, the chosen values in one band across the middle. On a phone the columns keep a
+ *  readable width and the row scrolls, instead of crushing each value down to a few letters. */
 export function Drum({ columns, onRefuse }: { columns: DrumColumn[]; onRefuse?: (why: string) => void }) {
   return (
-    <div className="relative flex overflow-hidden rounded-card border border-ink-700 bg-ink-900">
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-2 rounded-lg border border-ink-500 bg-ink-800/70"
-        style={{ top: 30 + ROW * Math.floor(VISIBLE / 2), height: ROW }}
-      />
-      {columns.map((c, i) => (
-        <div key={c.key} className={cn('relative flex min-w-0 flex-1', i > 0 && 'border-l border-ink-800')}>
-          <Column c={c} {...(onRefuse ? { onRefuse } : {})} />
-        </div>
-      ))}
+    <div className="overflow-x-auto rounded-card border border-ink-700 bg-ink-900">
+      <div className="relative flex min-w-full">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-2 rounded-lg border border-ink-500 bg-ink-800/70"
+          style={{ top: 30 + ROW * Math.floor(VISIBLE / 2), height: ROW }}
+        />
+        {columns.map((c, i) => (
+          <div key={c.key} className={cn('relative flex min-w-[5.25rem] flex-1', i > 0 && 'border-l border-ink-800')}>
+            <Column c={c} {...(onRefuse ? { onRefuse } : {})} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

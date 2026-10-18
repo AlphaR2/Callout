@@ -19,6 +19,9 @@ export interface HostRoom {
 interface HostState {
   hostId: string;
   rooms: HostRoom[];
+  /** the camera and mic the host chose in the console's Devices */
+  devices: { camera: string | null; mic: string | null };
+  setDevices(d: { camera?: string | null; mic?: string | null }): void;
   remember(room: HostRoom): void;
   rename(id: string, name: string): void;
   forget(id: string): void;
@@ -32,6 +35,8 @@ export const useHost = create<HostState>()(
     (set, get) => ({
       hostId: randomId(),
       rooms: [],
+      devices: { camera: null, mic: null },
+      setDevices: (d) => set((s) => ({ devices: { ...s.devices, ...d } })),
       remember: (room) => set((s) => ({ rooms: [room, ...s.rooms.filter((r) => r.id !== room.id)].slice(0, 30) })),
       rename: (id, name) => set((s) => ({ rooms: s.rooms.map((r) => (r.id === id ? { ...r, name } : r)) })),
       forget: (id) => set((s) => ({ rooms: s.rooms.filter((r) => r.id !== id) })),

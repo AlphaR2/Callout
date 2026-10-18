@@ -34,7 +34,8 @@ export function useTrackVideos(lkRoom?: Room, wanted?: readonly string[] | null)
     for (const ref of cams) {
       const id = ref.participant.identity,
         track = ref.publication?.track;
-      if (!track) continue;
+      /* a camera switched off is no picture (it would draw its last frame, or black): the tile shows the person instead */
+      if (!track || ref.publication?.isMuted) continue;
       keep.add(id);
       if (!els.current.has(id)) {
         const v = track.attach() as HTMLVideoElement;

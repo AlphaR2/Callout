@@ -17,7 +17,7 @@ export function Stepper({ steps, label = 'Steps' }: { steps: Step[]; label?: str
           const inner = (
             <span
               className={cn(
-                'inline-flex h-9 items-center gap-2 rounded-pill border pr-3.5 pl-1.5 text-[14px] font-semibold whitespace-nowrap transition-colors',
+                'inline-flex h-9 items-center gap-1.5 rounded-pill border pr-2.5 pl-1 text-[13px] font-semibold whitespace-nowrap transition-colors sm:gap-2 sm:pr-3.5 sm:pl-1.5 sm:text-[14px]',
                 s.state === 'current' && 'border-ink-500 bg-ink-900 text-paper',
                 s.state === 'done' && 'border-ink-700 text-ink-300 hover:border-ink-500 hover:text-paper',
                 s.state === 'todo' && 'border-transparent text-ink-500',
@@ -42,7 +42,7 @@ export function Stepper({ steps, label = 'Steps' }: { steps: Step[]; label?: str
               className="flex items-center gap-2"
               aria-current={s.state === 'current' ? 'step' : undefined}
             >
-              {i > 0 && <span aria-hidden className="h-px w-4 bg-ink-700 sm:w-8" />}
+              {i > 0 && <span aria-hidden className="h-px w-2 bg-ink-700 sm:w-8" />}
               {s.state === 'done' && s.href ? (
                 <Link href={s.href} className="rounded-pill">
                   {inner}

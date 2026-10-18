@@ -44,6 +44,9 @@ export function WrapUp({
   const bc = useBroadcastQuery(arg, { skip: !open, pollingInterval: 3_000 });
   const recs = useRecordingsQuery(arg, { skip: !open, pollingInterval: 4_000 });
   const r = recap.data;
+  /* Finish with the only video unsaved (no server recording, and the copy on this computer never downloaded): the first
+     press says so, the second leaves without it */
+  const [sure, setSure] = useState(false);
   const file = (recs.data ?? []).find((x) => x.url && x.endedAt != null) ?? null;
   const b = bc.data;
   /* the server's recording is on its way: the broadcast is still running or stopping, or the file is being written */
@@ -56,6 +59,7 @@ export function WrapUp({
       (b.state === 'off' && (recs.data?.length ?? 0) > 0));
   /* no server recording will come: the host's own copy is the video */
   const local = !file && !pending && take.ready;
+  const unsaved = local && !take.saved;
   return (
     <Modal
       open={open}
@@ -68,11 +72,11 @@ export function WrapUp({
       }
       actions={
         <Button
-          variant={(local && !take.saved) || file ? 'secondary' : 'primary'}
-          onClick={onDone}
+          variant={unsaved ? (sure ? 'danger' : 'secondary') : file ? 'secondary' : 'primary'}
+          onClick={() => (unsaved && !sure ? setSure(true) : onDone())}
           disabled={take.recording}
         >
-          Finish
+          {unsaved && sure ? 'Leave without saving' : 'Finish'}
         </Button>
       }
     >
@@ -145,10 +149,17 @@ export function WrapUp({
               </span>
             )}
           </div>
-          <p className="text-[13px] text-ink-500">
-            Nothing downloads until you click. Finish takes you to the result
-            {local && !take.saved ? '; this video is only on this computer, so download it first' : ''}.
-          </p>
+          {unsaved && sure ? (
+            <p className="text-[13px] text-amber" role="alert">
+              This video is only on this computer and is not saved. It is gone once you leave: download it first, or
+              leave without it.
+            </p>
+          ) : (
+            <p className="text-[13px] text-ink-500">
+              Nothing downloads until you click. Finish takes you to the result
+              {unsaved ? '; this video is only on this computer, so download it first' : ''}.
+            </p>
+          )}
         </div>
       </div>
     </Modal>

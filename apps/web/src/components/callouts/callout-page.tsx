@@ -176,7 +176,7 @@ function DuelPass({ c }: { c: CalloutView }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={`${API_URL}/v1/callouts/${encodeURIComponent(c.id)}/card.png?v=${encodeURIComponent(v)}`}
+      src={`${API_URL}/v1/callouts/${encodeURIComponent(c.id)}/card.png?v=${encodeURIComponent(v)}&art=2`}
       alt={`Duel pass: ${head}`}
       width={1200}
       height={630}

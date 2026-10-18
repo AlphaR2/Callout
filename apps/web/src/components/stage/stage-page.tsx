@@ -16,6 +16,7 @@ import { useLive, type LiveState } from '@/lib/live';
 import { stageInput, wantedSeats } from '@/lib/stage-input';
 import { finalField } from '@/components/show/celebration';
 import { ProgramCanvas } from './program';
+import { useSeatFaces } from './seat-faces';
 import { useTrackVideos } from './track-videos';
 
 export function StagePage({
@@ -187,12 +188,13 @@ function Program({
     };
   }, [logoAddress]);
 
+  const faces = useSeatFaces(roomId);
   const input = useCallback((): StageInput | null => {
     const { live: l, watch: w, speaking: sp } = latest.current;
-    if (l.room) return stageInput(l.room, l, videos(), sp, logo.current);
+    if (l.room) return stageInput(l.room, l, videos(), sp, logo.current, null, faces());
     if (w) return stageInput({ ...w.room, sponsor: null, seats: [], heats: [] }, l, videos(), sp);
     return null;
-  }, [videos]);
+  }, [videos, faces]);
 
   /* the show's sounds (V7's palette): cued by what happens, never by numbers. The page's audio is what Egress records, so
      the broadcast carries them. Cues first (a bell, a lead, a result's reveal ticks, the champion), then the countdown's

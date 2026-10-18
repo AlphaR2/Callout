@@ -111,11 +111,13 @@ function Body({ me }: { me: Me }) {
             <Skeleton className="h-16 rounded-card" />
           </div>
         ) : rooms.isError ? (
-          <div className="flex flex-col items-start gap-3 rounded-card border border-short/40 bg-short/[0.06] p-5">
+          <div className="flex flex-col gap-3 rounded-card border border-short/40 bg-short/[0.06] p-5">
             <p className="text-[15px]">Your rooms did not load.</p>
-            <Button size="sm" onClick={() => void rooms.refetch()}>
-              Try again
-            </Button>
+            <div className="flex justify-end">
+              <Button size="sm" onClick={() => void rooms.refetch()}>
+                Try again
+              </Button>
+            </div>
           </div>
         ) : !all.length ? (
           <FirstContest />

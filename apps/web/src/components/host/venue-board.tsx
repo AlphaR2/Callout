@@ -17,6 +17,9 @@ const STATE_LABEL = { open: 'Open', locked: 'Locked', close_only: 'Close only', 
 const qty = (n: number) => String(Number(n.toPrecision(6)));
 
 /** one open position: side, market, size and leverage, entry against the mark, open P&L */
+/** a profit green, a loss red, nothing (what reads as $0.00) neither */
+const toneOf = (n: number) => (n > 0.004 ? 'text-long' : n < -0.004 ? 'text-short' : '');
+
 function Exposure({ x }: { x: VenueExposure }) {
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[12px] text-ink-300 tabular-nums">
@@ -30,7 +33,7 @@ function Exposure({ x }: { x: VenueExposure }) {
       <span>
         {price(x.entry)} → {price(x.mark)}
       </span>
-      <span className={x.upnl > 0.004 ? 'text-long' : x.upnl < -0.004 ? 'text-short' : ''}>{signedMoney(x.upnl)}</span>
+      <span className={toneOf(x.upnl)}>{signedMoney(x.upnl)}</span>
     </span>
   );
 }
@@ -73,9 +76,7 @@ function Tape({ items }: { items: VenueTapeItem[] }) {
                 {qty(t.qty)} {t.market} @ {price(t.price)}
               </span>
               {closing && (
-                <span className={cn('font-mono tabular-nums', t.realized >= 0 ? 'text-long' : 'text-short')}>
-                  {signedMoney(t.realized)}
-                </span>
+                <span className={cn('font-mono tabular-nums', toneOf(t.realized))}>{signedMoney(t.realized)}</span>
               )}
             </li>
           );
@@ -246,12 +247,7 @@ export function VenueBoard({ room, token }: { room: Room; token: string }) {
                     <span className="mt-1 block text-[12px] text-ink-500">Flat</span>
                   )}
                 </td>
-                <td
-                  className={cn(
-                    'py-2.5 text-right font-mono tabular-nums',
-                    (r.pnl ?? r.net) >= 0 ? 'text-long' : 'text-short',
-                  )}
-                >
+                <td className={cn('py-2.5 text-right font-mono tabular-nums', toneOf(r.pnl ?? r.net))}>
                   {signedMoney(r.pnl ?? r.net)}
                   {r.pnlPct != null && <span className="block text-[12px] text-ink-500">{pct(r.pnlPct)}</span>}
                 </td>

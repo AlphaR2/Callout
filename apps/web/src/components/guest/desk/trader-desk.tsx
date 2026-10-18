@@ -4,6 +4,7 @@
 // Connected with the seat's own token: the server sends this seat its own account and nobody else's.
 import { Activity, BookOpen, CandlestickChart, Trophy, UserRound } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { HostDeskCamera } from '@/components/host/desk-camera';
 import { RulesSheet } from '@/components/show/rules-sheet';
 import { StandingsBoard } from '@/components/show/standings-board';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,7 @@ import { invitePosition, showPosition } from '@/lib/show-clock';
 import type { InviteView } from '../guest-pass';
 import { LeaveButton } from '../guest-pass';
 import { VenueFrame } from '../venue/venue-frame';
+import { withHistory } from './candles';
 import { DeskTabs } from './desk-panels';
 import { ChartToolbar, foldCandles, MarketBar, TIMEFRAMES, type TimeframeId } from './market-bar';
 import { ChartHandle, PriceChart, useChartHeight } from './price-chart';
@@ -26,8 +28,8 @@ import { AccountBlock, BoutBlock, TicketBlock } from './trade-panel';
 
 type DeskTab = 'terminal' | 'show' | 'activity' | 'seat';
 
-/** `host`: a host who plays (C-01) trades from their console: no Leave (they run the show) and no seat camera (the console
- *  already publishes theirs); `onBack` returns to the console. */
+/** `host`: a host who plays (C-01) trades from their console: no Leave (they run the show). Their camera is the console's
+ *  own, shown on the desk because the terminal covers the dock. `onBack` returns to the console. */
 export function TraderDesk({ v, token, host }: { v: InviteView; token: string; host?: { onBack: () => void } }) {
   const { live, send, focus } = useLive(v.room.id, v.seatToken ?? null);
   const [now, setNow] = useState(() => Date.now());
@@ -63,29 +65,28 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
   /* the chart: this session's candles, and for 1 m and 5 m the history the server recorded before them. Until the
      history is in, the chart shows a skeleton (it never draws the session and then jumps when the history comes). */
   const longTf = tf === '1m' || tf === '5m';
+  /* rehearsal prices are not the live book, so the recorded book is not this chart */
+  const rehearsal = market?.status === 'rehearsal';
   const past = useMarketCandlesQuery(
     { sym: market?.sym ?? '', tf: tf === '5m' ? '5m' : '1m' },
     /* read again every minute: the session keeps only its latest hour, so a history read once would leave a hole between
        the two on a desk left open longer, and the chart (which draws no gaps in time) would join them as a false jump */
-    { skip: !market?.sym || !longTf, pollingInterval: 60_000 },
+    { skip: !market?.sym || !longTf || rehearsal, pollingInterval: 60_000 },
   );
   const session = useMemo(
     () => foldCandles(market?.candles ?? [], TIMEFRAMES.find((t) => t.id === tf)!.ms),
     [market?.candles, tf],
   );
   const candles = useMemo(() => {
-    if (!longTf) return session;
+    if (!longTf || rehearsal) return session;
     if (past.isLoading) return [];
     /* the recorded minutes as they are; from the latest one on, the session's own bars (its first minute may have
        started part-way, so it never replaces a whole recorded one before that) */
-    const hist = past.data ?? [];
-    const from = hist.length ? hist[hist.length - 1]!.t : -Infinity;
-    const live = session.filter((k) => k.t >= from);
-    return live.length ? [...hist.filter((k) => k.t < from), ...live] : hist;
-  }, [longTf, past.isLoading, past.data, session]);
+    return withHistory(session, past.data ?? [], false);
+  }, [longTf, rehearsal, past.isLoading, past.data, session]);
   /* where the chart's candles start, said over it when only this session is drawn */
   const since =
-    !longTf || !past.data?.length
+    !longTf || rehearsal || !past.data?.length
       ? market?.candles[0]
         ? `This session · since ${new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(market.candles[0].t)}`
         : null
@@ -148,7 +149,7 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
           <span className="hidden font-display text-[15px] font-bold sm:inline">EARNDUEL</span>
           <span className="ed-label-mono truncate text-ink-300">{v.room.name}</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
           <ConnectionPill status={live.status} />
           {seat && <Pill tone="signal">Seat {seat}</Pill>}
           <Button size="sm" className="hidden sm:inline-flex" onClick={() => setRules(true)}>
@@ -248,7 +249,11 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
           </span>
         </div>
       )}
-      {!host && !v.duel && <SeatCamera name={v.pass.name} seat={seat} onAir={onAir} />}
+      {host ? (
+        <HostDeskCamera name={v.pass.name} seat={seat} onAir={onAir} />
+      ) : (
+        !v.duel && <SeatCamera name={v.pass.name} seat={seat} onAir={onAir} />
+      )}
     </div>
   );
 

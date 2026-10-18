@@ -190,6 +190,27 @@ test('Go live starts the broadcast by itself; the stage page says how far it got
   expect(s.eg.started).toHaveLength(1);
 }, 20_000);
 
+test('one recording a show: it starts at Go live, and the bell never starts another', async () => {
+  const s = await setup();
+  /* a host who plays: the bell can ring with nobody else in */
+  const made = (await s.call('POST', '/v1/rooms', { name: 'One take', size: 4, hostPlays: true })).body;
+  const id = made.room.id as string;
+  const H = made.hostToken as string;
+  const u = `/v1/rooms/${id}`;
+  await s.call('POST', `${u}/doors`, {}, H);
+  await new Promise((r) => setTimeout(r, 20));
+  await s.app.jobs.drain();
+  expect(s.eg.started).toHaveLength(1);
+  /* the first one ends early (LiveKit closed it): the bell still does not start a second file */
+  await s.hook(await egressHook('EGRESS_ACTIVE', id, 'EG_1'));
+  await s.hook(await egressHook('EGRESS_COMPLETE', id, 'EG_1'));
+  const bell = await s.call('POST', `${u}/ring`, {}, H);
+  expect(bell.status, JSON.stringify(bell.body)).toBe(200);
+  await new Promise((r) => setTimeout(r, 20));
+  await s.app.jobs.drain();
+  expect(s.eg.started).toHaveLength(1);
+});
+
 test('the recap names the champion and every round, for the host only', async () => {
   const s = await setup();
   expect((await s.call('GET', `/v1/rooms/${s.room.id}/recap`)).status).toBe(403);

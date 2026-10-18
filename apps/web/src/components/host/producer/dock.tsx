@@ -1,15 +1,29 @@
 'use client';
-// V7's dock (#pdDock .tbi): Edit contest while nothing has started; the host's Camera, Mic and Screen; Record (the
-// take); End event while the show runs; More (your contests, the standings). A key that is on is tinted green with a dot; Record is red.
+// V7's dock (#pdDock .tbi): Edit contest while nothing has started; the host's Camera, Mic and Screen, and Devices (which
+// camera and mic); Record (the take: it starts at Go live and runs to the end, so it only starts one when none is running);
+// End event while the show runs; More (your contests, the standings). A key that is on is tinted green with a dot; Record is red.
 // (L1–L4, the manual layers, come with manual mode.)
-import { VideoTrack, useLocalParticipant, useTrackToggle } from '@livekit/components-react';
-import { Camera, CameraOff, Circle, MonitorUp, Mic, MoreHorizontal, Pencil, Square } from 'lucide-react';
+import { VideoTrack, useLocalParticipant, useMediaDeviceSelect, useTrackToggle } from '@livekit/components-react';
+import {
+  Camera,
+  CameraOff,
+  Circle,
+  MonitorUp,
+  Mic,
+  MoreHorizontal,
+  Pencil,
+  SlidersHorizontal,
+  Square,
+} from 'lucide-react';
 import { Track } from 'livekit-client';
 import { DropdownMenu } from 'radix-ui';
 import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { Sheet } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { useHostVideo } from '@/components/video/seat-grid';
 import { cn } from '@/lib/cn';
+import { useHost } from '@/lib/host';
 import type { Phase } from './model';
 import type { Take } from './take';
 
@@ -49,16 +63,20 @@ export function Dock({
       <button
         className={cn('tbi rec', take.recording && 'on')}
         aria-pressed={take.recording}
-        disabled={!take.supported}
-        title={take.supported ? 'Record the program in this browser' : 'This browser cannot record'}
+        disabled={!take.supported || take.recording || take.ready}
+        title={
+          !take.supported
+            ? 'This browser cannot record'
+            : take.recording
+              ? 'Recording the program from Go live to the end of the show: one file'
+              : take.ready
+                ? 'Recorded: save it from the wrap-up'
+                : 'Record the program in this browser, from now to the end of the show'
+        }
         onClick={record}
       >
-        {take.recording ? (
-          <Square className="size-[18px]" aria-hidden />
-        ) : (
-          <Circle className="size-[18px]" aria-hidden />
-        )}
-        <span>{take.recording ? 'Recording' : 'Record'}</span>
+        <Circle className={cn('size-[18px]', take.recording && 'fill-current')} aria-hidden />
+        <span>{take.recording ? 'Recording' : take.ready ? 'Recorded' : 'Record'}</span>
       </button>
       {running && (
         <button className="tbi end" onClick={onEnd}>
@@ -128,6 +146,84 @@ function MediaKeys() {
         <MonitorUp className="size-[18px]" aria-hidden />
         <span>Screen</span>
       </button>
+      <Devices />
+    </>
+  );
+}
+
+/** Which camera and mic the host uses: chosen here, switched live (a camera that is on changes at once), and kept in this
+ *  browser for the next show. The lists never ask the browser for the camera or mic themselves: until the host has
+ *  allowed them once, a device has no name ("Camera 1"). */
+function Devices() {
+  const [open, setOpen] = useState(false);
+  const cams = useMediaDeviceSelect({ kind: 'videoinput', requestPermissions: false });
+  const mics = useMediaDeviceSelect({ kind: 'audioinput', requestPermissions: false });
+  const saved = useHost((s) => s.devices);
+  const setDevices = useHost((s) => s.setDevices);
+  /* the devices chosen last time, once each, when this browser still has them */
+  const applied = useRef({ camera: false, mic: false });
+  const camIds = cams.devices.map((d) => d.deviceId).join(',');
+  const micIds = mics.devices.map((d) => d.deviceId).join(',');
+  const setCam = cams.setActiveMediaDevice;
+  const setMic = mics.setActiveMediaDevice;
+  useEffect(() => {
+    const ids = camIds.split(',');
+    if (applied.current.camera || !saved.camera || !ids.includes(saved.camera)) return;
+    applied.current.camera = true;
+    void setCam(saved.camera).catch(() => undefined);
+  }, [camIds, saved.camera, setCam]);
+  useEffect(() => {
+    const ids = micIds.split(',');
+    if (applied.current.mic || !saved.mic || !ids.includes(saved.mic)) return;
+    applied.current.mic = true;
+    void setMic(saved.mic).catch(() => undefined);
+  }, [micIds, saved.mic, setMic]);
+  const unnamed = [...cams.devices, ...mics.devices].some((d) => !d.label);
+  return (
+    <>
+      <button className="tbi" onClick={() => setOpen(true)} title="Choose your camera and microphone">
+        <SlidersHorizontal className="size-[18px]" aria-hidden />
+        <span>Devices</span>
+      </button>
+      <Sheet open={open} onOpenChange={setOpen} kicker="You host" title="Camera and microphone">
+        <div className="flex flex-col gap-4">
+          {(
+            [
+              ['Camera', cams, 'camera'],
+              ['Microphone', mics, 'mic'],
+            ] as const
+          ).map(([label, sel, key]) => (
+            <label key={label} className="flex flex-col gap-2">
+              <span className="ed-label-mono text-ink-300">{label}</span>
+              {sel.devices.length ? (
+                <select
+                  className="h-12 rounded-xl border border-ink-700 bg-ink-900 px-3 text-paper"
+                  value={sel.activeDeviceId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setDevices({ [key]: id });
+                    void sel
+                      .setActiveMediaDevice(id)
+                      .catch(() => toast.error(`That ${label.toLowerCase()} could not start`, 'Pick another one.'));
+                  }}
+                >
+                  {sel.devices.map((d, i) => (
+                    <option key={d.deviceId || i} value={d.deviceId}>
+                      {d.label || `${label} ${i + 1}`}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="text-[14px] text-ink-500">No {label.toLowerCase()} found on this computer.</span>
+              )}
+            </label>
+          ))}
+          <p className="text-[13px] text-ink-500">
+            {unnamed ? 'Turn your camera or mic on once and allow it in the browser, and their names show here. ' : ''}A
+            camera that is on switches at once. Your choice is kept in this browser for your next show.
+          </p>
+        </div>
+      </Sheet>
     </>
   );
 }
@@ -142,6 +238,7 @@ function OffKeys() {
         [Camera, 'Camera'],
         [Mic, 'Mic'],
         [MonitorUp, 'Screen'],
+        [SlidersHorizontal, 'Devices'],
       ].map(([Icon, label]) => {
         const I = Icon as typeof Camera;
         return (

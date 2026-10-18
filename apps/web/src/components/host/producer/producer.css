@@ -586,6 +586,11 @@
 .tbi.on.rec::after {
   background: var(--ed-market-short);
 }
+/* a running take cannot be pressed (it runs to the end), and still reads as on air, not as switched off */
+.tbi.on.rec:disabled {
+  opacity: 1;
+  cursor: default;
+}
 .tbi.end {
   color: var(--ed-market-short);
 }

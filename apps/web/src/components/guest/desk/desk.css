@@ -64,6 +64,28 @@
   font-variant-numeric: tabular-nums;
   margin-top: 2px;
 }
+/* realised | unrealised: the pair under the place */
+.dk-pl {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  margin-top: 6px;
+}
+.dk-pl > span {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.dk-pl > span + span {
+  padding-left: 18px;
+  border-left: 1px solid var(--ed-ink-800);
+}
+.dk-pl .dk-upnl {
+  display: block;
+  font: 700 18px var(--ed-font-mono);
+  font-variant-numeric: tabular-nums;
+  padding-bottom: 4px;
+}
 .dk-ct b.dk-pnl small {
   font: 700 13px var(--ed-font-mono);
   margin-left: 6px;
@@ -131,6 +153,9 @@
 }
 .dk-chase .lead {
   color: var(--ed-brand-volt);
+}
+.dk-chase b {
+  font-weight: 600;
 }
 
 /* a Hard contest: the share of the round with a trade open, against the share needed (the marker) */

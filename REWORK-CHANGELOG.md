@@ -21,6 +21,72 @@ screen).
 
 ---
 
+## 19 Oct 2026 · Real prices, the host's camera, actions on the right, phones
+
+- **Practice prices are off on this machine.** The local server was set to rehearsal, a made-up walk, so a desk could
+  show prices that were not the live book. It now asks Phoenix for the book (`ED_PAPER_FEED=phoenix`). Rehearsal stays
+  in the code for tests and for a machine with no internet; it is not what this server uses.
+- **The stand-in venue page is gone.** `/dev/vcp` and `/dev/vcp-widget` drew a made-up session and a fake venue widget.
+  A real contest uses the venue's own page. The protocol client that talks to that page stays.
+- **The host sees their camera on the desk.** A host who plays had the camera switches on the console dock, and the
+  trading desk covered that dock, so they could not see or turn on their camera while the other trader could. The desk
+  now shows their picture, with camera, mic and device choice, on the same connection the console already publishes.
+- **The action sits on the right.** Save profile was already there. The same row is used for a new callout, a solo
+  session, keeping a result, a rematch, taking a seat back, linking a venue, the broadcast, a profile's Edit and Share,
+  and Try again when rooms do not load.
+- **A phone can set up a contest.** The three steps stay on one line on a normal phone. The show drum keeps each column
+  wide enough to read (Paper, 30 min) and scrolls sideways on a very narrow screen, instead of cutting the values down
+  to a few letters. The desk's top row wraps instead of pushing the page sideways.
+
+## 18 Oct 2026 · Beta feedback: one recording, the host's devices, faces for cameras that are off, Realised / Unrealised
+
+- **Nothing downloads by itself.** Finishing the show used to download the host's copy on its own. Now it waits for
+  **Save to this device** in the wrap-up. Finish with a copy never saved first says it will be lost
+  (**Leave without saving**), and leaves on the second press.
+- **One recording a show, from Go live.** A show could end with two files (1 min and 16 min): the server started its
+  broadcast again at the bell whenever the first had ended or failed, and the host's copy could be stopped and started
+  again from the dock. Now the server's broadcast starts by itself once a show, when the doors open
+  (`ED_BROADCAST_START=bell`: at the bell's countdown), and is never started again by itself (`broadcast.autoStart`).
+  The host's copy starts when the console sees the room go from draft to on air and runs to the end. **Record** no
+  longer stops it; it only starts one when none is running (a console opened on a show already under way). A broadcast
+  that crashes mid-show and comes back by itself still makes a second file: that is the restart that keeps viewers
+  watching.
+- **The host chooses their camera and mic**: **Devices** on the dock, switched live (a camera that is on changes at
+  once), kept in this browser (`earnduel.host` `devices`). Like the trader's, the lists never ask for the camera or mic
+  themselves; a device has a name once the host has allowed it.
+- **A pass shows no web address.** The host's pass sheet had the link in a box; it is a **Copy link** button now, and
+  the code on the pass carries the link. The pass email no longer prints the address in its footer (the button and the
+  code on the pass open it; the plain-text email keeps the link, as it has no button).
+- **A camera that is off shows the person's profile picture** on the broadcast (and so the host's program and the
+  recording, callouts included) and on the host's seat tiles, instead of initials or a frozen frame. A camera switched
+  off now counts as no picture (it drew its last frame). The pictures come by room and seat, so whose account sits in a
+  seat still never leaves the server: `GET /v1/rooms/:id/faces` (the seats with a picture) and
+  `GET /v1/rooms/:id/faces/:seat` (the picture, with CORS so the canvas can still be recorded). It is the picture the
+  person shows everywhere on EarnDuel: the one they uploaded, else their Google one. A Google picture is fetched by this
+  server (Google's addresses only), shrunk like an upload and kept in memory, because the canvas cannot draw a picture
+  from Google's address without tainting the recording. A seat with neither keeps its initials.
+- **Realised / Unrealised** on the trader's bout card, side by side, in place of "Realised profit: this is what ranks"
+  and "Open trades … · counts when you close" (the meaning is in each figure's tooltip). The round summary says the same.
+- **A callout’s console opens.** A room kept with an old difficulty (`easy` or `hard`) was refused by the strict room
+  response, so the host page said the room did not load. That field is dropped when the room is read. Linking a pass
+  writes `pass.kept`, and claiming a room writes `room.claimed`; the ledger now accepts both, so the console’s activity
+  can load.
+- **Save profile sits on the right** of the profile card in Settings.
+- **A duel pass prints no web address, and no “Admit two · Duel”.** The page and the ticket already say it is a duel
+  between those two. The stub is the code and the QR code, filling that side; the address stays in the QR.
+- **The desk chart on rehearsal prices is that series alone.** 1 m and 5 m used to continue the recorded live book,
+  then draw this session’s bars on the end. With rehearsal prices (a practice walk, not that book) the join was a
+  spike, the scale blew out, and a gap in the recorded book showed as a hole. Rehearsal now draws this session only.
+- **A loss is red, a profit green, everywhere.** The bout card's leader line was always the brand's yellow-green, so a
+  leader at −$20 read as a gain; each figure there is now coloured by its own sign. Available to trade is no longer
+  green (it is a balance, red only when below zero). A $0.00 result is neither (the round result, a profile's results
+  and the venue board treated zero as a profit).
+
+Tests: `broadcast.test.ts` "one recording a show", `profiles.test.ts` "the show gets a seat’s picture by room and
+seat", `packages/stage/test/face.test.ts`.
+
+---
+
 ## 18 Oct 2026 · The Predictions tab, the market pass, and no half-made markets
 
 - **No "Being made" for a market only quoted.** Someone who got Panta's quote and stopped (not enough USDC, changed their
