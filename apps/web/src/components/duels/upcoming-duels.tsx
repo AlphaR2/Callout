@@ -150,7 +150,7 @@ function DuelTile({
             {live ? 'On air' : 'Upcoming'}
           </Pill>
           <span className="ed-label-mono text-ink-500">
-            {d.roundMin} min · {PLAY_LABEL[d.play]}
+            {d.roundMin} min · {PLAY_LABEL[d.play]} · {d.mode === 'hard' ? 'Hard' : 'Easy'}
             {d.size > 2 ? ` · ${d.size} seats` : ''}
           </span>
         </span>

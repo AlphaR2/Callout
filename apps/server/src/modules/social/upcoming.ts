@@ -3,7 +3,7 @@
 // sees is what a public profile shows of each person (a handle and a picture; a private profile shows no name), the time,
 // the format and the number of seats. People with no account are counted, never named. Every fact comes from the room.
 import { sql } from 'drizzle-orm';
-import type { Room, ShowView, UpcomingRow } from '@earnduel/contract';
+import { modeOf, type Room, type ShowView, type UpcomingRow } from '@earnduel/contract';
 import type { Db } from '../../db/client';
 import { rooms } from '../../db/schema';
 import { fail } from '../../core/errors';
@@ -83,6 +83,7 @@ export function createUpcoming(d: UpcomingDeps) {
           state: LIVE.includes(room.state) ? ('live' as const) : ('upcoming' as const),
           startAt: startOf(room),
           roundMin: room.drum.roundMin,
+          mode: modeOf(room),
           size: room.size,
           play: room.play,
           players: w.players,
@@ -104,6 +105,7 @@ export function createUpcoming(d: UpcomingDeps) {
         state: room.state === 'ended' || room.state === 'closed' ? 'ended' : live ? 'live' : 'upcoming',
         startAt: startOf(room),
         roundMin: room.drum.roundMin,
+        mode: modeOf(room),
         size: room.size,
         play: room.play,
         host: known.get(room.host) ?? null,

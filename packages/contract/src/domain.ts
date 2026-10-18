@@ -164,6 +164,14 @@ export const timing = z.object({ mode: z.enum(['now', 'at']), at: ms.optional() 
 export const place = z.object({ venue: z.string().max(40).optional(), city: z.string().max(40).optional() }).strict();
 
 export const roomState = z.enum(['draft', 'doors', 'live', 'break', 'ended', 'closed']);
+/** How strict a contest is, chosen by the host. Easy: no time rule. Hard: in each round a trader must have a trade open for at
+ *  least HARD_OPEN_PCT of the time (counted after the round's first two minutes); a trader under it is out of the ranking:
+ *  listed below everyone with no place, never goes through, never wins. */
+export const roomMode = z.enum(['easy', 'hard']);
+export type RoomMode = z.infer<typeof roomMode>;
+export const HARD_OPEN_PCT = 75;
+/** a room with no mode (every room made before modes existed) is Easy */
+export const modeOf = (r: { mode?: RoomMode | undefined }): RoomMode => r.mode ?? 'easy';
 export const room = z
   .object({
     id: roomId,
@@ -173,6 +181,8 @@ export const room = z
     tz: z.string().max(64).optional(),
     /** true when the host takes seat C-01 and counts as one of the field. */
     hostPlays: z.boolean().optional(),
+    /** Easy or Hard (see roomMode); absent: Easy. Fixed once the doors open. */
+    mode: roomMode.optional(),
     size: fieldSize,
     drum,
     timing,

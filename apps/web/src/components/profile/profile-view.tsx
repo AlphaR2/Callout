@@ -473,7 +473,7 @@ function Stats({ p }: { p: PublicProfile }) {
                   className="flex min-w-0 flex-1 items-center gap-4 px-4 py-3 transition-colors hover:bg-ink-800/60 sm:px-5"
                 >
                   <span className="w-12 shrink-0 font-mono text-[15px] font-semibold tabular-nums">
-                    {r.dq ? 'DQ' : ordinal(r.finish)}
+                    {r.dq ? 'Out' : ordinal(r.finish)}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate font-semibold">{r.name}</span>

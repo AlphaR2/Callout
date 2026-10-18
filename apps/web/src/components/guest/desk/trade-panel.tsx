@@ -95,7 +95,27 @@ export function BoutBlock({
               : ''}
         </span>
       </div>
+      {account?.activity && <OpenTime {...account.activity} />}
     </section>
+  );
+}
+
+/** A Hard contest: how much of the round this trader has had a trade open, against what they need. Only they see it. */
+function OpenTime({ openPct, needPct }: { openPct: number | null; needPct: number }) {
+  const ok = openPct == null || openPct >= needPct;
+  return (
+    <div className="dk-meter" data-ok={ok} role="status" aria-label="Open time, Hard mode">
+      <div className="dk-meter-row">
+        <span>
+          Open time <b>{openPct == null ? '—' : `${Math.round(openPct)}%`}</b> · need {needPct}%
+        </span>
+        <span>{openPct == null ? 'counts from minute 2' : ok ? 'On track' : 'Under: open a trade'}</span>
+      </div>
+      <div className="dk-meter-bar" aria-hidden>
+        <div className="dk-meter-fill" style={{ width: `${Math.min(100, openPct ?? 0)}%` }} />
+        <span className="dk-meter-need" style={{ left: `${needPct}%` }} />
+      </div>
+    </div>
   );
 }
 

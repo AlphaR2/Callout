@@ -21,6 +21,62 @@ screen).
 
 ---
 
+## 18 Oct 2026 · The podium's colours, and one video button
+
+- **The podium** coloured the winner's line green for being first, so a winner who finished down read "−$2.10" in green.
+  Each line's colour is now its money's: a profit green, a loss red, nothing for even. A trader out under a Hard contest's
+  time rule reads "Out" in place of a place.
+- **No video downloads by itself.** Finish used to download the host's own copy on the way out; it no longer does.
+- **One video, one button.** The wrap-up offered two (the server's recording and "on this computer"), and the console's
+  top bar had a third. Now there is one, **Download the video**: the server's recording, the program as it aired with
+  every graphic and the sound. Only when the server made none (no broadcast, or it failed) does the same button download
+  the host's own copy, and the wrap-up says to download it before Finish. While the server is still writing the file it
+  says so.
+
+---
+
+## 18 Oct 2026 · The desk's chart: holes, decimals and width
+
+- **Hanging candles.** The recorded history had a 56-minute hole (the server was not running), and the chart library
+  draws no gaps in time: it put the bars after the hole right next to the bars before it, so the price seemed to jump and
+  the new candles hung above the old ones. On 1 m and 5 m a missing minute is now an empty place: a hole looks like a hole
+  (up to 240 places; a longer hole is drawn that wide). Test: `apps/web/test/candles.test.ts`.
+- **Decimals.** The axis and the price tag were rounded to two decimals, so JTO at 0.4485 read "0.45" twice on the axis.
+  They now use the same decimals as the price over the chart (`priceDecimals`, next to `price` in `lib/format.ts`).
+- **Width.** A history shorter than the chart's width at a readable bar width was pinned to its first bar and filled only
+  the left part. It is now spread across the width.
+- **History refreshed every minute** while the desk is open. It was read once, and the session keeps only its latest hour,
+  so a desk left open longer would have had a hole between the two.
+
+---
+
+## 18 Oct 2026 · Easy and Hard modes replace the 75% mark
+
+Every contest used to count how long each trader had a trade open, mark anyone under 75% on the final board and keep their
+place, while the leaderboard put the same people last. The two did not agree. Now the host picks a mode (decided with the
+owner, 18 Oct):
+
+- **Easy** (the default): no time rule. Nothing is counted or shown; the best realised profit after fees wins.
+- **Hard**: in each round a trader must have a trade open for at least 75% of the time (counted after the first two
+  minutes). Under that they are **out of the ranking**: listed after everyone still in, with no place, never go through and
+  never win. In a duel where the trader with more profit is out, the other wins; if everyone is out, nobody wins. Points are
+  the same in both modes (an out trader gets no place points, as before).
+- **Live meter (Hard):** the trader's desk shows "Open time 82% · need 75%", amber when under. It travels in the trader's
+  own account frame, and in the host's book (the HUD's OPEN TIME cell); nobody else sees it (rule 2).
+- **Where it is chosen:** the room form ("Mode", Easy preselected; editable until the doors open) and the callout form.
+  Quick duels and solo sessions are always Easy. **Open Floor is always Easy**: its trades are on each trader's own
+  exchange, so open time cannot be counted (the server refuses Hard there, `floor_is_easy`).
+- **Where it shows:** the boarding pass, the rules sheet, the callout page, the show page and the duel cards; on the final
+  board, the broadcast, the wrap-up and the result page an out trader shows "Out" and no place.
+- **Prediction markets:** `RESULT_RULE` became `resultRule(mode)`; a market's rule names the mode and, in Hard, how an out
+  trader counts for each question. The public result carries `mode`; an out trader's `place` is `null`; the winner is the
+  best trader still in. Results published before modes keep their marks and places as they were.
+- **Data:** `room.mode` (absent = Easy, so every existing room is Easy); `callouts.mode` (migration `0012_callout_mode`).
+- Tests: `activity.test.ts` (Hard and Easy order), `api.test.ts` (defaults, Open Floor, fixed at the doors; who goes
+  through), `results.test.ts` (Hard result, everyone out), `predictions.test.ts` (a Hard market's rule).
+
+---
+
 ## 18 Oct 2026 · The trader's ticket above the camera
 
 - On a desktop the trader's right column was the timer, the camera, then the ticket: the ticket sat below the fold. It is now

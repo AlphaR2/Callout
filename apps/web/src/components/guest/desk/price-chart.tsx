@@ -5,9 +5,10 @@
 import { createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from 'lightweight-charts';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { Skeleton } from '@/components/ui/misc';
+import { priceDecimals } from '@/lib/format';
 import type { Candle, Trade } from '@earnduel/contract';
-import { chartBars } from './candles';
-import type { TimeframeId } from './market-bar';
+import { chartBars, isBar } from './candles';
+import { TIMEFRAMES, type TimeframeId } from './market-bar';
 
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -72,11 +73,23 @@ export function PriceChart({
      at a readable width. A short session sits at the right with room to its left (it grows leftwards as it fills);
      a long one cannot be scrolled past its first bar. */
   const framed = useRef<string | null>(null);
+  /* the decimals the series was given, per timeframe (a new timeframe is a new chart, which starts at two) */
+  const decimals = useRef<string | null>(null);
   useEffect(() => {
     const s = series.current;
     const c = chart.current;
     if (!s || !c) return;
-    const data = chartBars(candles);
+    /* 1 m and 5 m include the recorded history, which has holes where nothing was recorded: those are drawn as holes */
+    const data = chartBars(candles, tf === '1m' || tf === '5m' ? TIMEFRAMES.find((x) => x.id === tf)!.ms : undefined);
+    /* the axis and the price tag in the same decimals as the price over the chart (0.4485, not 0.45) */
+    const last = data.filter(isBar).at(-1)?.close;
+    if (last) {
+      const precision = priceDecimals(last);
+      if (`${tf}:${precision}` !== decimals.current) {
+        decimals.current = `${tf}:${precision}`;
+        s.applyOptions({ priceFormat: { type: 'price', precision, minMove: 10 ** -precision } });
+      }
+    }
     s.setData(data.map((k) => ({ ...k, time: k.time as UTCTimestamp })));
     const long = data.length >= 90;
     const key = `${tf}:${long ? 'long' : 'short'}`;
@@ -85,8 +98,17 @@ export function PriceChart({
     requestAnimationFrame(() => {
       const live = chart.current;
       if (!live) return;
-      live.timeScale().applyOptions({ barSpacing: 9, rightOffset: 6, fixLeftEdge: long });
-      live.timeScale().scrollToRealTime();
+      const ts = live.timeScale();
+      /* a history too short to fill the width at a readable bar width is spread across it: pinned to its first bar at
+         that width, it filled only the left part and left the right side empty */
+      const width = box.current?.clientWidth ?? 0;
+      if (long && width && (data.length + 6) * 9 < width) {
+        ts.applyOptions({ rightOffset: 6, fixLeftEdge: true });
+        ts.fitContent();
+        return;
+      }
+      ts.applyOptions({ barSpacing: 9, rightOffset: 6, fixLeftEdge: long });
+      ts.scrollToRealTime();
     });
   }, [candles, tf]);
 

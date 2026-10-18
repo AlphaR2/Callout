@@ -68,7 +68,8 @@ export function ShowPage({ roomId }: { roomId: string }) {
                   {STATE[v.state].label}
                 </Pill>
                 <span className="ed-label-mono text-ink-500">
-                  {v.roundMin} min · {PLAY_LABEL[v.play]} · {v.size} {v.size === 1 ? 'seat' : 'seats'}
+                  {v.roundMin} min · {PLAY_LABEL[v.play]} · {v.mode === 'hard' ? 'Hard' : 'Easy'} · {v.size}{' '}
+                  {v.size === 1 ? 'seat' : 'seats'}
                 </span>
               </div>
               {v.startAt && (

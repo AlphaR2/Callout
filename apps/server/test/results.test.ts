@@ -58,7 +58,7 @@ describe('the public result of a show', () => {
     expect(again.body).toEqual(r.body);
   });
 
-  test('equal profit is a tie, with no winner; the 75% mark is shown but does not move a place', async () => {
+  test('equal profit is a tie, with no winner; a room from before modes shows the 75% mark without moving a place', async () => {
     const a = await makeApp();
     const ada = await seedUser(a, 1);
     const ben = await seedUser(a, 2);
@@ -90,6 +90,45 @@ describe('the public result of a show', () => {
     const d = (await a.call('GET', `/v1/results/rooms/${dq}`)).body.result;
     expect(d.winner).toBe('C-01');
     expect(d.rows.find((x: { seat: string }) => x.seat === 'C-01')).toMatchObject({ dq: true, openPct: 40, place: 1 });
+  });
+
+  test('Hard: a trader under the time rule is out of the ranking (no place, after everyone); the best trader still in wins', async () => {
+    const a = await makeApp();
+    const ada = await seedUser(a, 1);
+    const ben = await seedUser(a, 2);
+    /* mark seats as under the rule in a Hard room, written straight into the database as the engine would leave it */
+    const hardRoom = async (n: number, out: string[]) => {
+      const id = await seedRoom(
+        a,
+        n,
+        [
+          ['C-01', 90],
+          ['C-02', 10],
+        ],
+        { 'C-01': ada, 'C-02': ben },
+      );
+      const doc = (await a.database.db.select().from(rooms).where(eq(rooms.id, id)))[0]!.doc as Room;
+      doc.mode = 'hard';
+      doc.heats[0]!.rounds[0]!.result = doc.heats[0]!.rounds[0]!.result!.map((x) =>
+        out.includes(x.seat) ? { ...x, dq: true, openPct: 40 } : { ...x, openPct: 90 },
+      );
+      await a.database.db.update(rooms).set({ doc }).where(eq(rooms.id, id));
+      return (await a.call('GET', `/v1/results/rooms/${id}`)).body.result;
+    };
+    const one = await hardRoom(1, ['C-01']);
+    expect(one).toMatchObject({
+      mode: 'hard',
+      winner: 'C-02',
+      tie: false,
+      rows: [
+        { place: 1, seat: 'C-02', net: 10, dq: false },
+        { place: null, seat: 'C-01', net: 90, dq: true, openPct: 40 },
+      ],
+    });
+    /* everyone out: no winner */
+    const both = await hardRoom(2, ['C-01', 'C-02']);
+    expect(both).toMatchObject({ winner: null, tie: false });
+    expect(both.rows.map((x: { place: number | null }) => x.place)).toEqual([null, null]);
   });
 
   test('a show that is still on, one that closed before the bell, and one that does not exist', async () => {

@@ -3,7 +3,7 @@
 // person blocks, and what people report. Every number and name comes from the callout and the room it made.
 import { initContract } from '@ts-rest/core';
 import { z } from 'zod';
-import { roomId } from './domain';
+import { roomId, roomMode } from './domain';
 import { tier } from './scoring';
 
 const c = initContract();
@@ -38,6 +38,8 @@ export const createCallout = z.object({
     .int()
     .refine((n) => (CALLOUT.roundMin as readonly number[]).includes(n), 'a round of 5, 10, 15 or 30 minutes'),
   when: calloutWhen,
+  /** Easy (the default) or Hard */
+  mode: roomMode.optional(),
 });
 export type CreateCallout = z.infer<typeof createCallout>;
 
@@ -61,6 +63,7 @@ export const calloutView = z.object({
   id: calloutId,
   state: calloutState,
   roundMin: z.number().int(),
+  mode: roomMode,
   when: z.enum(['now', 'at']),
   /** when it starts, once accepted (ms) */
   startAt: z.number().nullable(),
@@ -144,6 +147,7 @@ export const upcomingRow = z.object({
   /** when it starts (ms): the scheduled time; null for a duel already on air that was started at once */
   startAt: z.number().nullable(),
   roundMin: z.number().int(),
+  mode: roomMode,
   /** how many seats the field has */
   size: z.number().int(),
   play: z.enum(['paper', 'floor', 'canvas']),
@@ -162,6 +166,7 @@ export const showView = z.object({
   state: z.enum(['upcoming', 'live', 'ended']),
   startAt: z.number().nullable(),
   roundMin: z.number().int(),
+  mode: roomMode,
   size: z.number().int(),
   play: z.enum(['paper', 'floor', 'canvas']),
   host: duelPlayer.nullable(),

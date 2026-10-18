@@ -3,7 +3,7 @@
 // and served at a stable address (GET /v1/results/rooms/:id, and the page /r/<room>). A later void of a score changes the
 // leaderboard, never this: a market that has been bet on must settle from the result the bettors could read.
 import { eq } from 'drizzle-orm';
-import type { PublishedResult, Room, RoomResult } from '@earnduel/contract';
+import { modeOf, type PublishedResult, type Room, type RoomResult } from '@earnduel/contract';
 import type { Db } from '../../db/client';
 import { roomResults } from '../../db/schema';
 import { finishesOf } from '../scoring/results';
@@ -12,11 +12,13 @@ import { finishesOf } from '../scoring/results';
 export function resultOf(room: Room, now: number): RoomResult | null {
   if (room.state !== 'ended' && room.state !== 'closed') return null;
   const names = new Map(room.seats.map((s) => [s.code, s.name]));
+  const hard = modeOf(room) === 'hard';
+  /* the order the broadcast announced. In a Hard contest a trader under the time rule is out of the ranking: after everyone
+     still in, with no place. (A room from before modes carries the mark on a seat that kept its place.) */
   const rows =
     room.state === 'ended'
-      ? finishesOf(room, false).map((f, i) => ({
-          /* the places the broadcast announced: the 75% open-time mark is shown but does not move a seat down */
-          place: i + 1,
+      ? finishesOf(room, hard).map((f, i) => ({
+          place: hard && f.dq ? null : i + 1,
           seat: f.seat,
           name: names.get(f.seat) ?? f.seat,
           net: f.net,
@@ -24,9 +26,10 @@ export function resultOf(room: Room, now: number): RoomResult | null {
           dq: f.dq,
         }))
       : [];
-  /* the winner is the seat the broadcast crowned: the highest realised profit; equal profit is a tie, so no winner */
-  const top = rows[0];
-  const tie = !!top && !!rows[1] && rows[1].net === top.net;
+  /* the winner: the highest realised profit among those still in; equal profit is a tie, so no winner */
+  const ranked = rows.filter((r) => r.place != null);
+  const top = ranked[0];
+  const tie = !!top && !!ranked[1] && ranked[1].net === top.net;
   return {
     version: 1,
     room: room.id,
@@ -34,6 +37,7 @@ export function resultOf(room: Room, now: number): RoomResult | null {
     status: room.state,
     roundMin: room.drum.roundMin,
     size: room.size,
+    mode: modeOf(room),
     scheduledStart: room.timing.mode === 'at' && room.timing.at ? room.timing.at : null,
     startedAt: room.bellAt ?? null,
     endedAt: room.endedAt ?? now,

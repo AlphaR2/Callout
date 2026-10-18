@@ -1,10 +1,11 @@
 // What a market asks, made from a show's own facts and nothing typed. A spectator picks a template, a trader (and a second
 // one, or a number, where the template needs it); the question, the rule that settles it, the sources and the times come from
 // here. Panta's markets are binary and have no void, so every case has to end as a YES or a NO: the rule says so, in the same
-// words as the public result page (RESULT_RULE).
+// words as the public result page (resultRule).
 import {
   PREDICT,
-  RESULT_RULE,
+  modeOf,
+  resultRule,
   type MarketAsk,
   type MarketSeat,
   type MarketTemplate,
@@ -177,6 +178,7 @@ export function make(
   const show = `the EarnDuel trading contest "${room.name}"`;
   const name = `EarnDuel's "${room.name}"`;
   const when = utc(s.startTime);
+  const hard = modeOf(room) === 'hard';
   const t: Record<MarketTemplate, { q: string; title: string; cover: string; yes: string }> = {
     win: {
       q: `Will ${A} win ${show} on ${when}?`,
@@ -188,31 +190,32 @@ export function make(
       q: `Will ${A} finish above ${B} in ${show} on ${when}?`,
       title: `${A} beats ${B} in ${name}`,
       cover: `${A} beats ${B}`,
-      yes: `both ${A} (seat ${ca}) and ${B} (seat ${cb}) are in the final result and ${A}'s place is a lower number than ${B}'s`,
+      yes: `${A} (seat ${ca}) is listed above ${B} (seat ${cb}) in the final result${hard ? ' (a trader still in the ranking is above one who is out)' : ''}`,
     },
     top: {
       q: `Will ${A} finish in the top ${n} of ${show} on ${when}?`,
       title: `${A} top ${n} in ${name}`,
       cover: `${A} top ${n}`,
-      yes: `${A} (seat ${ca}) is in the final result with place ${n} or better (place 1 is the winner)`,
+      yes: `${A} (seat ${ca}) is in the final result with place ${n} or better (place 1 is the winner${hard ? '; a trader out of the ranking has no place' : ''})`,
     },
     profit: {
       q: `Will ${A} finish ${show} on ${when} with a realised profit above $0?`,
       title: `${A} ends in profit in ${name}`,
       cover: `${A} ends in profit`,
-      yes: `${A} (seat ${ca}) is in the final result with a realised profit above $0.00`,
+      yes: `${A} (seat ${ca}) is in the final result with a realised profit above $0.00${hard ? ' (whether or not they are out of the ranking)' : ''}`,
     },
     margin: {
       q: `Will ${A} win ${show} on ${when} by more than $${n}?`,
       title: `${A} wins ${name} by more than $${n}`,
       cover: `${A} wins by more than $${n}`,
-      yes: `${A} (seat ${ca}) is the winner and the winner's realised profit is more than $${n} above the second place's`,
+      /* only on a two-seat duel, so "the other trader" is one person, in or out */
+      yes: `${A} (seat ${ca}) is the winner and their realised profit is more than $${n} above the other trader's`,
     },
   };
   const x = t[ask.template];
   const rule =
-    `About ${show}, played with paper money (${room.size} ${room.size === 1 ? 'seat' : 'seats'}, ${room.drum.roundMin}-minute rounds), scheduled to start at ${when}. ` +
-    `Resolves YES if ${x.yes}. Otherwise it resolves NO. ${RESULT_RULE} ` +
+    `About ${show}, played with paper money (${hard ? 'Hard' : 'Easy'} mode, ${room.size} ${room.size === 1 ? 'seat' : 'seats'}, ${room.drum.roundMin}-minute rounds), scheduled to start at ${when}. ` +
+    `Resolves YES if ${x.yes}. Otherwise it resolves NO. ${resultRule(modeOf(room))} ` +
     `Source of truth: the contest's final result at ${urls.page} (the same data as signed JSON: ${urls.json}), which is fixed when first published. ` +
     `The resolution time is ${utc(s.resolutionTime)}. All times are UTC.`;
   return {

@@ -441,6 +441,8 @@ export const callouts = pgTable(
     /** open · accepted · live · done · declined · cancelled · expired */
     state: text('state').notNull(),
     roundMin: integer('round_min').notNull(),
+    /** Easy or Hard (see roomMode in the contract): the room it makes plays by it */
+    mode: text('mode').$type<'easy' | 'hard'>().notNull().default('easy'),
     /** now: as soon as it is accepted · at: at `startAt` */
     when: text('when').$type<'now' | 'at'>().notNull(),
     /** when it starts (ms): the time proposed, or the moment it was accepted for "now" */

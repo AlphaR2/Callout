@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { ledgerEvent, room as roomSchema, type LedgerEvent, type Room } from '@earnduel/contract';
 import { chainIntact } from '@earnduel/contract/ledger';
+import { eq } from 'drizzle-orm';
+import { rooms } from '../src/db/schema';
 import { APP, makeApp } from './helpers';
 
 const FIX = join(import.meta.dirname, '../../../packages/contract/fixtures');
@@ -252,4 +254,59 @@ test('the host edits the contest before the bell; the field and a venue stay fix
     (await call('PATCH', `/v1/rooms/${room.id}`, { name: 'Late' }, H)).body.error.code,
     'fixed once the contest starts',
   ).toBe('started');
+});
+
+test('Easy or Hard: Easy by default; Hard on Paper, never on Open Floor; fixed once the doors open', async () => {
+  const { call, app } = await makeApp();
+  const made = async (body: Record<string, unknown>) => call('POST', '/v1/rooms', { name: 'Mode', size: 4, ...body });
+  expect((await made({})).body.room.mode).toBe('easy');
+  expect((await made({ play: 'floor', mode: 'hard' })).body.error.code).toBe('floor_is_easy');
+  expect((await made({ mode: 'medium' })).status).toBe(400);
+  const { room, hostToken: H } = (await made({ mode: 'hard', hostPlays: true })).body;
+  expect(room.mode).toBe('hard');
+  /* the invitee's page says it, so a trader knows before they take the seat */
+  const inv = (await call('POST', `/v1/rooms/${room.id}/invites`, { name: 'Maya Chen' }, H)).body;
+  expect((await call('GET', `/v1/invites/${inv.pass.token}`)).body.room.mode).toBe('hard');
+  /* before the doors the host may change it; a Hard room cannot become Open Floor */
+  expect((await call('PATCH', `/v1/rooms/${room.id}`, { play: 'floor' }, H)).body.error.code).toBe('floor_is_easy');
+  expect((await call('PATCH', `/v1/rooms/${room.id}`, { mode: 'easy' }, H)).body.room.mode).toBe('easy');
+  expect((await call('PATCH', `/v1/rooms/${room.id}`, { mode: 'hard' }, H)).body.room.mode).toBe('hard');
+  await call('POST', `/v1/rooms/${room.id}/doors`, {}, H);
+  expect((await call('PATCH', `/v1/rooms/${room.id}`, { mode: 'easy' }, H)).body.error.code).toBe('mode_fixed');
+  expect((await call('PATCH', `/v1/rooms/${room.id}`, { mode: 'hard', name: 'Mode 2' }, H)).status).toBe(200);
+  expect((await app.rooms.get(room.id)).mode).toBe('hard');
+});
+
+test('Hard: a seat under the time rule is out of the ranking and does not go through; Easy ranks by result alone', async () => {
+  const { call, app, database } = await makeApp();
+  const round = async (mode: 'easy' | 'hard') => {
+    const { room, hostToken: H } = (await call('POST', '/v1/rooms', { name: 'Final', size: 2, hostPlays: true, mode }))
+      .body;
+    await call('POST', `/v1/rooms/${room.id}/invites`, { name: 'Maya Chen' }, H);
+    await call('POST', `/v1/rooms/${room.id}/doors`, {}, H);
+    await call('POST', `/v1/rooms/${room.id}/ring`, {}, H);
+    /* the invitee is seated as if they had been let in at the door */
+    const live = await app.rooms.get(room.id);
+    const heat = live.heats.find((h) => h.state === 'live')!;
+    heat.seats = ['C-01', 'C-02'];
+    await database.db.update(rooms).set({ doc: live }).where(eq(rooms.id, room.id));
+    /* the engine's rows: the host's seat had the best profit but a trade open only 40% of the round */
+    const ended = await app.rooms.endRound(room.id, heat.id, [
+      { seat: 'C-01', net: 90, openPct: 40, ...(mode === 'hard' ? { dq: true } : {}) },
+      { seat: 'C-02', net: 10, openPct: 90 },
+    ]);
+    return ended.heats.find((h) => h.id === heat.id)!;
+  };
+  const hard = await round('hard');
+  expect(hard.through).toEqual(['C-02']);
+  expect(hard.rounds[0]!.result!.map((x) => [x.seat, x.rank, !!x.dq])).toEqual([
+    ['C-02', 1, false],
+    ['C-01', 2, true],
+  ]);
+  const easy = await round('easy');
+  expect(easy.through).toEqual(['C-01']);
+  expect(easy.rounds[0]!.result!.map((x) => [x.seat, x.rank, !!x.dq])).toEqual([
+    ['C-01', 1, false],
+    ['C-02', 2, false],
+  ]);
 });

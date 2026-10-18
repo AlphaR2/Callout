@@ -198,6 +198,7 @@ export function createCalloutService(d: CalloutDeps) {
         play: 'paper',
         size: 2,
         hostPlays: true,
+        mode: c.mode,
         drum: { roundMin: c.roundMin, breakMin: 0, preshowMin: 0 },
         timing: c.when === 'at' && c.startAt ? { mode: 'at', at: c.startAt } : { mode: 'now' },
         origin: { kind: 'callout', id: c.id },
@@ -293,6 +294,7 @@ export function createCalloutService(d: CalloutDeps) {
       id: c.id as CalloutView['id'],
       state: c.state as CalloutView['state'],
       roundMin: c.roundMin,
+      mode: c.mode,
       when: c.when,
       startAt: c.startAt,
       players: order.map((p) => {
@@ -387,6 +389,7 @@ export function createCalloutService(d: CalloutDeps) {
           challenger: me.id,
           state: 'open',
           roundMin: input.roundMin,
+          mode: input.mode ?? 'easy',
           when: input.when.mode,
           startAt,
           rematchOf: o.rematchOf ?? null,
@@ -498,7 +501,7 @@ export function createCalloutService(d: CalloutDeps) {
       if (!other) fail(409, 'no_one', 'no one else played in it');
       return this.create(
         me,
-        { to: who.get(other!.userId)!.handle, roundMin: c.roundMin as 5, when: { mode: 'now' } },
+        { to: who.get(other!.userId)!.handle, roundMin: c.roundMin as 5, when: { mode: 'now' }, mode: c.mode },
         { rematchOf: id },
       );
     },

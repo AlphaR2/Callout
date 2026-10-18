@@ -21,15 +21,19 @@ export function foldCandles(candles: Candle[], ms: number): Candle[] {
   return out;
 }
 
-/** one bar per second, oldest first, high above low: what the chart can draw without rejecting the series */
-export function chartBars(candles: Candle[]): Array<{
-  time: number;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-}> {
-  const rows: Array<{ time: number; open: number; high: number; low: number; close: number }> = [];
+type Bar = { time: number; open: number; high: number; low: number; close: number };
+/** a time with no bar: the chart leaves its place empty */
+type Gap = { time: number };
+/** at most this many empty places are put in one gap (a longer hole is drawn this wide, then the bars carry on) */
+const MAX_GAP = 240;
+
+/** one bar per second, oldest first, high above low: what the chart can draw without rejecting the series. With `stepMs`,
+ *  a stretch with no bars (the server was not recording, the feed was quiet) is filled with empty places, so the chart
+ *  shows the hole instead of joining the bars on either side as if no time had passed. */
+export function chartBars(candles: Candle[]): Bar[];
+export function chartBars(candles: Candle[], stepMs: number | undefined): Array<Bar | Gap>;
+export function chartBars(candles: Candle[], stepMs?: number): Array<Bar | Gap> {
+  const rows: Bar[] = [];
   for (const k of candles) {
     if (![k.t, k.o, k.h, k.l, k.c].every((n) => Number.isFinite(n))) continue;
     const time = Math.floor(k.t / 1000);
@@ -44,5 +48,19 @@ export function chartBars(candles: Candle[]): Array<{
       rows.push({ time, open: k.o, high, low, close: k.c });
     }
   }
-  return rows;
+  const step = stepMs ? Math.round(stepMs / 1000) : 0;
+  if (step <= 0) return rows;
+  const out: Array<Bar | Gap> = [];
+  for (const r of rows) {
+    const prev = out[out.length - 1];
+    if (prev) {
+      const missing = Math.round((r.time - prev.time) / step) - 1;
+      for (let i = 1; i <= Math.min(missing, MAX_GAP); i++) out.push({ time: prev.time + i * step });
+    }
+    out.push(r);
+  }
+  return out;
 }
+
+/** whether a chart row is a bar (not an empty place) */
+export const isBar = (r: Bar | Gap): r is Bar => 'close' in r;

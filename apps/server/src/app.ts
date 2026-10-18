@@ -7,7 +7,7 @@ import { initServer } from '@ts-rest/fastify';
 import { sql } from 'drizzle-orm';
 import { rooms as roomsTable } from './db/schema';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
-import { contract, type InviteCheck, type Pass, type Room } from '@earnduel/contract';
+import { contract, modeOf, type InviteCheck, type Pass, type Room } from '@earnduel/contract';
 import type { Database } from './db/client';
 import { createStore } from './db/store';
 import type { Env } from './core/env';
@@ -393,6 +393,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       play: room.play,
       size: room.size,
       hostPlays: !!room.hostPlays,
+      mode: modeOf(room),
       state: room.state,
       timing: room.timing,
       place: room.place ?? null,
@@ -969,6 +970,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
             drum: room.drum,
             timing: room.timing ?? null,
             hostPlays: !!room.hostPlays,
+            mode: modeOf(room),
             state: room.state,
             doorsAt: room.doorsAt ?? null,
             bellAt: room.bellAt ?? null,

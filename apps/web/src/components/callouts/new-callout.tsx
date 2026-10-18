@@ -5,7 +5,7 @@ import { UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { CALLOUT } from '@earnduel/contract';
+import { CALLOUT, HARD_OPEN_PCT, type RoomMode } from '@earnduel/contract';
 import { AccountShell, Avatar, SignedIn } from '@/components/account/shell';
 import { Button } from '@/components/ui/button';
 import { FieldShell, TextField, inputClass } from '@/components/ui/field';
@@ -43,6 +43,7 @@ function Form() {
   /* the person picked: from ?to= (a profile's Call out button), or from the suggestions as they type */
   const [to, setTo] = useState((params.get('to') ?? '').toLowerCase().replace(/^@/, ''));
   const [roundMin, setRoundMin] = useState<number>(10);
+  const [level, setLevel] = useState<RoomMode>('easy');
   const [mode, setMode] = useState<'now' | 'at'>('now');
   const [time, setTime] = useState(localInputAhead(2));
   const [busy, setBusy] = useState(false);
@@ -63,6 +64,7 @@ function Form() {
           body: {
             to: handle,
             roundMin,
+            mode: level,
             when: mode === 'now' ? { mode: 'now' } : { mode: 'at', at: at! },
           },
         }),
@@ -87,6 +89,24 @@ function Form() {
           onChange={(v) => setRoundMin(Number(v))}
           options={CALLOUT.roundMin.map((m) => ({ value: String(m), label: `${m} min` }))}
         />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <span className="ed-label-mono text-ink-300">Mode</span>
+        <Segmented
+          label="Mode"
+          value={level}
+          onChange={setLevel}
+          options={[
+            { value: 'easy', label: 'Easy', hint: 'No time rule' },
+            { value: 'hard', label: 'Hard', hint: `A trade open ${HARD_OPEN_PCT}% of the time` },
+          ]}
+        />
+        <p className="text-[13px] text-ink-300">
+          {level === 'hard'
+            ? `Each of you must have a trade open for at least ${HARD_OPEN_PCT}% of the round (after its first two minutes). Under that, you are out and cannot win.`
+            : 'Trade when you like; the best profit after fees wins.'}
+        </p>
       </div>
 
       <div className="flex flex-col gap-3">

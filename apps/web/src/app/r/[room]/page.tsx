@@ -2,7 +2,7 @@
 // drawn on the server with no script: the same facts as GET /v1/results/rooms/:id (signed JSON), in the same words as the
 // market's rule. Times are in UTC so the page says the same thing wherever it is read.
 import type { Metadata } from 'next';
-import { RESULT_RULE, type PublishedResult } from '@earnduel/contract';
+import { resultRule, type PublishedResult } from '@earnduel/contract';
 import { API_URL } from '@/lib/api';
 
 async function result(room: string): Promise<PublishedResult | null> {
@@ -58,7 +58,9 @@ export default async function Result({ params }: PageProps<'/r/[room]'>) {
               ? 'The top two finished level on realised profit. A tie has no winner.'
               : winner
                 ? `Winner: ${winner.name} (${money(winner.net)} realised profit).`
-                : 'No winner.'}
+                : r.rows.length && r.rows.every((x) => x.place == null)
+                  ? 'Every trader was out under the Hard time rule, so there is no winner.'
+                  : 'No winner.'}
         </p>
       </header>
 
@@ -77,14 +79,14 @@ export default async function Result({ params }: PageProps<'/r/[room]'>) {
                 Realised profit
               </th>
               <th scope="col" className="py-2 font-semibold">
-                Open-time mark
+                Open time
               </th>
             </tr>
           </thead>
           <tbody>
             {r.rows.map((x) => (
               <tr key={x.seat} className="border-b border-ink-800">
-                <td className="py-2 pr-3 tabular-nums">{x.place}</td>
+                <td className="py-2 pr-3 tabular-nums">{x.place ?? '—'}</td>
                 <td className="py-2 pr-3 font-semibold">
                   {x.name} <span className="font-normal text-ink-500">{x.seat}</span>
                 </td>
@@ -92,7 +94,12 @@ export default async function Result({ params }: PageProps<'/r/[room]'>) {
                   {money(x.net)}
                 </td>
                 <td className="py-2 text-ink-300">
-                  {x.dq ? `Marked out${x.openPct != null ? ` (open ${x.openPct}%)` : ''}` : '—'}
+                  {/* Hard: out of the ranking. A result from before modes: a mark that kept the place */}
+                  {x.dq
+                    ? `${r.mode === 'hard' ? 'Out' : 'Marked'}${x.openPct != null ? ` (open ${x.openPct}%)` : ''}`
+                    : x.openPct != null
+                      ? `${x.openPct}%`
+                      : '—'}
                 </td>
               </tr>
             ))}
@@ -136,7 +143,7 @@ export default async function Result({ params }: PageProps<'/r/[room]'>) {
         <h2 id="rule" className="text-[15px] font-semibold">
           How the winner is decided
         </h2>
-        <p className="text-[14px] text-ink-300">{RESULT_RULE}</p>
+        <p className="text-[14px] text-ink-300">{resultRule(r.mode ?? 'easy')}</p>
         <p className="text-[13px] text-ink-500">
           The same result as signed data:{' '}
           <a className="underline" href={`${API_URL}/v1/results/rooms/${r.room}`}>

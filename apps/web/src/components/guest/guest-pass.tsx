@@ -5,7 +5,7 @@
 import { DoorOpen, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
-import { showPlan, type ClockState, type inviteView } from '@earnduel/contract';
+import { HARD_OPEN_PCT, showPlan, type ClockState, type inviteView } from '@earnduel/contract';
 import type { z } from 'zod';
 import { BackToDashboard } from '@/components/account/back-to-dashboard';
 import { BoardingPass } from '@/components/host/pass-bits';
@@ -243,6 +243,12 @@ function roomFacts(v: InviteView): Array<[string, string]> {
   return [
     ['Contest', room.name],
     ['Format', `${formatName(room.play)} · ${fieldText(room.size)}`],
+    [
+      'Mode',
+      room.mode === 'hard'
+        ? `Hard · keep a trade open ${HARD_OPEN_PCT}% of each round, or you are out`
+        : 'Easy · no time rule',
+    ],
     ...(pass.seat ? ([['Your seat', pass.seat]] as Array<[string, string]>) : []),
     ['Doors', at ? `${timeIn(at)} · ${dayIn(at)}` : 'When the host goes live'],
     ['First round', `${plan.rounds[0]!.title} · ${room.drum.roundMin} min`],

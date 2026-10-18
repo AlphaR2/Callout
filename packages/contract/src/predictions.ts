@@ -2,7 +2,7 @@
 // are binary YES/NO on Solana in real USDC, so this whole area is walled off from the paper game and switched on by the
 // operator (`ED_PREDICTIONS`). Every question, rule and time is made from the room's own facts; nothing is typed.
 import { z } from 'zod';
-import { roomId } from './domain';
+import { HARD_OPEN_PCT, roomId, roomMode, type RoomMode } from './domain';
 
 const apiError = z.object({ error: z.object({ code: z.string(), message: z.string() }) });
 const errors = { 400: apiError, 401: apiError, 403: apiError, 404: apiError, 409: apiError, 429: apiError } as const;
@@ -11,15 +11,15 @@ const errors = { 400: apiError, 401: apiError, 403: apiError, 404: apiError, 409
 
 /** One seat in the final standing. */
 export const resultRow = z.object({
-  /** 1 = first; a disqualified seat is last */
-  place: z.number().int(),
+  /** 1 = first; null for a trader out of the ranking (a Hard contest's time rule), listed after everyone with a place */
+  place: z.number().int().nullable(),
   seat: z.string(),
   /** the seat's name on the show: an account holder's @handle, a guest's typed name */
   name: z.string(),
   /** realised profit after fees, in dollars (what ranks) */
   net: z.number(),
-  /** the share of the round a trade was open (per cent), and whether that fell under the 75% rule (`dq`: a mark that is
-   *  shown; it does not change the place) */
+  /** the share of the round a trade was open (per cent), and whether it fell under the rule. In a Hard contest `dq` is out of
+   *  the ranking (no place). Results published before modes existed carry it as a mark that kept the place. */
   openPct: z.number().nullable(),
   dq: z.boolean(),
 });
@@ -38,12 +38,15 @@ export const roomResult = z.object({
   status: z.enum(['ended', 'closed']),
   roundMin: z.number().int(),
   size: z.number().int(),
+  /** Easy or Hard; absent on results published before modes existed */
+  mode: roomMode.optional(),
   /** the scheduled start (ms), when the host set one */
   scheduledStart: z.number().nullable(),
   /** when the bell rang, and when the show ended (ms) */
   startedAt: z.number().nullable(),
   endedAt: z.number(),
-  /** the one seat with the highest realised profit, as the broadcast crowned it; null for a tie or when nothing was played */
+  /** the one seat with the highest realised profit among those still in the ranking; null for a tie, when nothing was played
+   *  or when every trader is out */
   winner: z.string().nullable(),
   tie: z.boolean(),
   rows: z.array(resultRow),
@@ -65,10 +68,17 @@ export type PublishedResult = z.infer<typeof publishedResult>;
  * differ). Panta has no void: every case has to end as a YES or a NO, so a tie, a show that did not start and a show that
  * did not end in time all have no winner.
  */
-export const RESULT_RULE =
-  'The winner is the trader with the highest realised profit, after fees, when the contest ends. ' +
-  'A trader who had a trade open for less than 75% of a round is marked on the result and keeps their place. ' +
-  'Equal profit at the top is a tie, and a tie has no winner. A contest that does not start, or has not ended by the resolution time, has no winner.';
+/** How a contest's winner is decided, in the words a market's rule and the result page use. */
+export function resultRule(mode: RoomMode): string {
+  const tie =
+    'Equal profit at the top is a tie, and a tie has no winner. A contest that does not start, or has not ended by the resolution time, has no winner.';
+  return mode === 'hard'
+    ? 'This is a Hard contest: in each round a trader must have a trade open for at least ' +
+        `${HARD_OPEN_PCT}% of the time (counted after the round's first two minutes). A trader under that is out of the ranking: ` +
+        'listed after everyone, with no place. The winner is the trader still in the ranking with the highest realised profit, ' +
+        `after fees, when the contest ends; if every trader is out, there is no winner. ${tie}`
+    : `The winner is the trader with the highest realised profit, after fees, when the contest ends. ${tie}`;
+}
 
 /* ---------------- Solana and Panta, pinned ---------------- */
 

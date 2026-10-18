@@ -2,7 +2,7 @@
 // A host who plays (they chose "Play · I take a seat") trades their own seat, C-01, from the console. The server gives the
 // console a seat capability for that seat only (POST /v1/rooms/:id/host-seat-token), and the host gets the very desk a
 // guest gets: their own account and nobody else's, the same orders, the same ranking.
-import type { Room } from '@earnduel/contract';
+import { modeOf, type Room } from '@earnduel/contract';
 import { TraderDesk } from '@/components/guest/desk/trader-desk';
 import type { InviteView } from '@/components/guest/guest-pass';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,7 @@ function asInvite(room: Room, seatToken: string): InviteView {
       play: room.play,
       size: room.size,
       hostPlays: !!room.hostPlays,
+      mode: modeOf(room),
       state: room.state,
       timing: room.timing,
       place: room.place ?? null,

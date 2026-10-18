@@ -279,6 +279,7 @@ export function WatchPage({ roomId }: { roomId: string }) {
             size: room.size,
             drum: room.drum,
             timing: room.timing ?? { mode: 'now' },
+            mode: room.mode,
           },
         }}
       />

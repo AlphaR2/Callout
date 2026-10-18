@@ -1,12 +1,15 @@
-// The activity rule: in a round a trader should have a trade open for at least 75% of the time. It never locks anyone
-// or touches their trading. It is counted while the round runs and attached to the final board: a seat under 75% is
-// marked (`dq`, with its `openPct`). The mark does not change the place. The place is the result, best first.
+// The activity rule of a Hard contest: in a round a trader must have a trade open for at least 75% of the time. It never
+// locks anyone or touches their trading. It is counted while the round runs (the trader sees their own share on the desk)
+// and applied to the final board: a seat under 75% is out of the ranking (`dq`, with its `openPct`), after everyone still
+// in. An Easy contest has no such rule: nothing is counted or shown.
 //
 // Time counts only while the round's clock runs (a host pause and a break are not counted) and not in the first
 // two minutes of the round (a trader needs time to choose). A round shorter than that has no eligible time: every seat
 // qualifies, and `openPct` stays absent.
 
-export const ACTIVITY_MIN_PCT = 75;
+import { HARD_OPEN_PCT, type RoomMode } from '@earnduel/contract';
+
+export const ACTIVITY_MIN_PCT = HARD_OPEN_PCT;
 export const ACTIVITY_GRACE_MS = 120_000;
 /** one step of the count is at most this long, so a stalled event loop or a restart never books a long gap as open or shut */
 const MAX_STEP_MS = 5_000;
@@ -74,17 +77,27 @@ export class Activity {
 }
 
 /** The final order: best result first (`net`), then a tie stays as it was given. A seat put out (a lock or a departure)
- *  is last. A seat under 75% keeps its place and is marked (`openPct`, `dq`); the mark never puts a loss above a profit. */
+ *  is last. In a Hard contest a seat under 75% is out of the ranking: marked (`openPct`, `dq`) and placed after everyone
+ *  still in. An Easy contest is ranked by result alone, with no marks. */
 export function applyActivity<T extends { seat: string; locked?: boolean; net?: number }>(
   rows: T[],
   activity: Activity,
+  mode: RoomMode,
 ): Array<T & { openPct?: number; dq?: boolean }> {
+  const hard = mode === 'hard';
   return rows
     .map((r) => {
+      if (!hard) return r as T & { openPct?: number; dq?: boolean };
       const a = activity.of(r.seat);
       return { ...r, ...(a.openPct != null ? { openPct: a.openPct } : {}), ...(a.dq ? { dq: true } : {}) };
     })
     .map((r, i) => ({ r, i }))
-    .sort((x, y) => Number(!!x.r.locked) - Number(!!y.r.locked) || (y.r.net ?? 0) - (x.r.net ?? 0) || x.i - y.i)
+    .sort(
+      (x, y) =>
+        Number(!!x.r.locked) - Number(!!y.r.locked) ||
+        Number(!!x.r.dq) - Number(!!y.r.dq) ||
+        (y.r.net ?? 0) - (x.r.net ?? 0) ||
+        x.i - y.i,
+    )
     .map(({ r }) => r);
 }

@@ -1,7 +1,15 @@
 // The room service: every rule about a room lives here, once. Routes call it; the store only persists.
 // Ported from server/lib/rooms.js (tag v7-final). Changes to one room run one at a time (a lock per room), and each write
 // carries the version it read, so a second server could never silently overwrite the first.
-import type { Heat, LedgerEvent, MailStatus, Pass, Room } from '@earnduel/contract';
+import {
+  modeOf,
+  type Heat,
+  type LedgerEvent,
+  type MailStatus,
+  type Pass,
+  type Room,
+  type RoomMode,
+} from '@earnduel/contract';
 import { chainHash, ZERO_HASH } from '@earnduel/contract/ledger';
 import type { PassLink, Store } from '../../db/store';
 import { newId, newToken, tokenHash } from '../../core/crypto';
@@ -91,6 +99,7 @@ export interface CreateRoomInput {
   place?: { venue?: unknown; city?: unknown } | null;
   tz?: unknown;
   hostPlays?: unknown;
+  mode?: unknown;
   sponsor?: unknown;
   listed?: unknown;
   /** set by the server only (a callout, a solo session): never from a request body */
@@ -104,6 +113,23 @@ export interface EditRoomInput {
   place?: { venue?: unknown; city?: unknown } | null;
   sponsor?: unknown;
   listed?: unknown;
+  mode?: unknown;
+}
+
+/** Easy or Hard from a request (absent: Easy) */
+function cleanMode(v: unknown): RoomMode {
+  if (v == null) return 'easy';
+  if (v !== 'easy' && v !== 'hard') fail(400, 'bad_mode', 'the mode is Easy or Hard');
+  return v as RoomMode;
+}
+
+/** Easy or Hard for a format: Open Floor is always Easy, since its trades are on the traders' own exchanges and the server
+ *  cannot see when a trade is open */
+function modeFor(play: unknown, v: unknown): RoomMode {
+  const mode = cleanMode(v);
+  if (mode === 'hard' && play === 'floor')
+    fail(400, 'floor_is_easy', 'Open Floor contests are Easy: Hard needs Paper or a venue');
+  return mode;
 }
 
 /** A show set for a time cannot go live or start before it: the doors (Go live) and the first bell both wait for the time the
@@ -355,13 +381,15 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
   ) {
     const gone = new Set(room.passes.filter((p) => p.left || p.status === 'revoked').map((p) => p.seat));
     const inHeat = new Set(heat.seats);
-    /* the standings first, then anyone in the heat the engine did not rank. The place is the result (highest net),
-       whatever the 75% mark says; a seat put out stays last and does not go through. */
-    const ranked = rows.filter((x) => inHeat.has(x.seat));
+    /* the standings first, then anyone in the heat the engine did not rank. The place is the result (highest net). A seat put
+       out (locked) is last; in a Hard contest a seat under the time rule (dq) is out of the ranking, after everyone still in.
+       Neither goes through. */
+    const hard = modeOf(room) === 'hard';
+    const ranked = rows.filter((x) => inHeat.has(x.seat)).map((x) => (hard ? x : { ...x, dq: false }));
     for (const code of heat.seats) if (!ranked.some((x) => x.seat === code)) ranked.push({ seat: code, net: 0 });
-    ranked.sort((a, b) => Number(!!a.locked) - Number(!!b.locked) || b.net - a.net);
+    ranked.sort((a, b) => Number(!!a.locked) - Number(!!b.locked) || Number(!!a.dq) - Number(!!b.dq) || b.net - a.net);
     const through = ranked
-      .filter((x) => !gone.has(x.seat) && !x.locked)
+      .filter((x) => !gone.has(x.seat) && !x.locked && !x.dq)
       .slice(0, r.keep ?? 1)
       .map((x) => x.seat);
     r.state = 'done';
@@ -429,6 +457,14 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
           for (const h of room.heats) for (const r of h.rounds) if (r.state === 'waiting') r.min = room.drum.roundMin;
         }
         if (body.timing !== undefined) room.timing = cleanTiming(body.timing);
+        if (body.mode !== undefined) {
+          /* the traders take their seats knowing the mode: it is fixed once the doors open */
+          if (room.state !== 'draft' && cleanMode(body.mode) !== modeOf(room))
+            fail(409, 'mode_fixed', 'Easy or Hard is fixed once the doors open');
+          room.mode = cleanMode(body.mode);
+        }
+        if (room.play === 'floor' && modeOf(room) === 'hard')
+          fail(400, 'floor_is_easy', 'Open Floor contests are Easy: Hard needs Paper or a venue');
         if (body.place !== undefined) {
           const place = cleanPlace(body.place);
           if (place) room.place = place;
@@ -479,6 +515,8 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
         play,
         size: size as Room['size'],
         hostPlays: body.hostPlays === true,
+        /* a quick duel and a solo session are practice: always Easy */
+        mode: body.origin?.kind === 'quick' || body.origin?.kind === 'solo' ? 'easy' : modeFor(play, body.mode),
         ...(validTz(body.tz) ? { tz: body.tz as string } : {}),
         drum,
         timing,

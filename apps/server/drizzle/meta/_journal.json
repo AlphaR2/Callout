@@ -85,6 +85,13 @@
       "when": 1792305904727,
       "tag": "0011_market_signature",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792315914982,
+      "tag": "0012_callout_mode",
+      "breakpoints": true
     }
   ]
 }

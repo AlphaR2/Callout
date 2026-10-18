@@ -90,7 +90,7 @@ function Callout({ c }: { c: CalloutView }) {
             {st.label}
           </Pill>
           <Eyebrow tone="muted">
-            {c.roundMin} min · Paper money{c.rematchOf && ' · rematch'}
+            {c.roundMin} min · {c.mode === 'hard' ? 'Hard' : 'Easy'} · Paper money{c.rematchOf && ' · rematch'}
           </Eyebrow>
         </div>
         <h1 className="font-display text-[clamp(24px,4vw,32px)] leading-[1.08] font-bold tracking-[-0.02em] break-words">

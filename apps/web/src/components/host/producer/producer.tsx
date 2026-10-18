@@ -181,7 +181,8 @@ function Console({ onFinished }: { onFinished(): void }) {
     if (take.recording) take.stop();
     setWrap(true);
   }
-  /* leave: finish and save the take (if one was running or is waiting), then hand over to the result page */
+  /* leave: finish the take (if one was running), then hand over to the result page. Nothing downloads on its own: the video
+     is downloaded from the wrap-up's one button */
   const [leaving, setLeaving] = useState(false);
   function leave() {
     setLeaving(true);
@@ -189,7 +190,6 @@ function Console({ onFinished }: { onFinished(): void }) {
   }
   useEffect(() => {
     if (!leaving || take.recording) return;
-    if (take.ready && !take.saved) take.save(room.name);
     dispatch(rest.util.invalidateTags([{ type: 'HostRoom', id: room.id }]));
     onFinished();
   }, [leaving, take, room.name, room.id, onFinished, dispatch]);
@@ -323,12 +323,7 @@ function Console({ onFinished }: { onFinished(): void }) {
             </span>
           )}
           <span className="pd-spec">1920×1080 · 30 fps{take.since ? ` · ${mmss(wall - take.since)}` : ''}</span>
-          {(take.recording || take.ready) && (
-            <span className="pd-take">
-              THE TAKE · {room.name.toUpperCase()}
-              {take.ready && <button onClick={() => take.save(room.name)}>Save to this device</button>}
-            </span>
-          )}
+          {(take.recording || take.ready) && <span className="pd-take">THE TAKE · {room.name.toUpperCase()}</span>}
           {plays && (
             <button className="pd-desk" onClick={() => setTerminal(true)} title="Your own Paper desk: only you see it">
               <b>PAPER DESK</b> HOST ONLY · NOT ON AIR

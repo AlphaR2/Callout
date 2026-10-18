@@ -3,7 +3,7 @@
 // every transaction is checked before it is passed on, and nothing happens unless the operator turned it on. The whole app on
 // PGlite with real sign-in.
 import { generateKeyPairSync, sign } from 'node:crypto';
-import { PREDICT, RESULT_RULE } from '@earnduel/contract';
+import { PREDICT, resultRule } from '@earnduel/contract';
 import { PROGRAMS, compileV0, encode, parseTx } from '@earnduel/solana';
 import { eq } from 'drizzle-orm';
 import { describe, expect, test } from 'vitest';
@@ -215,6 +215,15 @@ describe('making a market', () => {
     expect(fake.calls).toEqual([]);
   });
 
+  test('a Hard show: the rule says so, and that a trader under the time rule is out of the ranking', async () => {
+    const { a, ada, cleo } = await world();
+    const id = await show(a, ada, { mode: 'hard' });
+    await link(a, cleo);
+    const p = (await a.call('POST', `/v1/shows/${id}/markets/preview`, ask, null, cleo.h)).body;
+    expect(p.rule, JSON.stringify(p)).toContain(resultRule('hard'));
+    expect(p.rule).toContain('Hard mode');
+  });
+
   test('the preview is made from the show’s facts; Panta’s fee and an unsigned, checked transaction come back; it opens when confirmed', async () => {
     const { a, fake, ada, cleo } = await world();
     const id = await show(a, ada);
@@ -231,7 +240,8 @@ describe('making a market', () => {
     expect(p.question, JSON.stringify(p)).toMatch(
       /^Will @bola finish above @ada in the EarnDuel trading contest "Friday duel" on /,
     );
-    expect(p.rule).toContain(RESULT_RULE);
+    expect(p.rule).toContain(resultRule('easy'));
+    expect(p.rule).toContain('Easy mode');
     expect(p.rule).toMatch(/seat C-02/);
     expect(p.marketType).toBe('breaking');
     expect(p.sources).toEqual([expect.stringMatching(/\/r\/rm_/), expect.stringMatching(/\/v1\/results\/rooms\/rm_/)]);

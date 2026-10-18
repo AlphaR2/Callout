@@ -127,8 +127,8 @@ export const standingRow = z.object({
   out: z.boolean(),
   locked: z.boolean(),
   onAir: z.boolean(),
-  /** the final board only: the share of the round a trade was open (per cent), and whether that fell under the 75% rule.
-   *  The mark is shown; it does not change the place. Never sent during the round. */
+  /** the final board of a Hard contest only: the share of the round a trade was open (per cent), and whether it fell under
+   *  the rule (`dq`: out of the ranking, listed below everyone). Never sent during the round. */
   openPct: z.number().optional(),
   dq: z.boolean().optional(),
   /** a venue seat whose score is held while the venue's books and EarnDuel's count of its fills disagree (still in) */
@@ -156,6 +156,8 @@ export const bookRow = z.object({
   positions: z.number().int(),
   /** the open positions' notional at entry */
   risk: z.number(),
+  /** a Hard contest: the seat's share of the round with a trade open so far (absent before it counts) */
+  openPct: z.number().optional(),
 });
 export const bookState = z.object({ heat: z.string().nullable(), rows: z.array(bookRow), at: z.number() });
 export type BookRow = z.infer<typeof bookRow>;
@@ -258,6 +260,9 @@ export const accountState = z.object({
   available: z.number(),
   trades: z.array(trade),
   stats: accountStats,
+  /** a Hard contest, while the round runs: this seat's share of the round with a trade open so far (null in the first two
+   *  minutes, before it counts) and the share it needs. Absent in an Easy contest. */
+  activity: z.object({ openPct: z.number().nullable(), needPct: z.number() }).optional(),
   orders: z.array(workingOrder),
   /** the newest 50 fills, newest first */
   fills: z.array(fill),
@@ -341,7 +346,7 @@ export const cueResultRow = z.object({
   name: z.string(),
   rank: z.number().int(),
   net: z.number(),
-  /** the share of the round a trade was open (per cent), and whether that fell under the 75% rule */
+  /** a Hard contest: the share of the round a trade was open (per cent), and whether it fell under the rule (out) */
   openPct: z.number().optional(),
   dq: z.boolean().optional(),
   /** went through to the next round (or won the final) */

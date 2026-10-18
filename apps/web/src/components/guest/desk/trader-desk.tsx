@@ -65,7 +65,9 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
   const longTf = tf === '1m' || tf === '5m';
   const past = useMarketCandlesQuery(
     { sym: market?.sym ?? '', tf: tf === '5m' ? '5m' : '1m' },
-    { skip: !market?.sym || !longTf },
+    /* read again every minute: the session keeps only its latest hour, so a history read once would leave a hole between
+       the two on a desk left open longer, and the chart (which draws no gaps in time) would join them as a false jump */
+    { skip: !market?.sym || !longTf, pollingInterval: 60_000 },
   );
   const session = useMemo(
     () => foldCandles(market?.candles ?? [], TIMEFRAMES.find((t) => t.id === tf)!.ms),

@@ -924,11 +924,16 @@ export class Director {
       lines: [...res]
         .sort((a, b) => a.rank - b.rank)
         .slice(0, 3)
-        .map((x) => ({
-          k: `#${x.rank}`,
-          v: `${this.name(x.seat)} · ${(x.net ?? 0) >= 0 ? '+$' : '−$'}${Math.abs(x.net ?? 0).toFixed(2)}`,
-          ...(x.rank === 1 ? { tone: 'long' as const } : {}),
-        })),
+        .map((x) => {
+          const net = x.net ?? 0;
+          /* the colour is the money's: a profit green, a loss red (a winner can finish down) */
+          const tone = net > 0.004 ? ('long' as const) : net < -0.004 ? ('short' as const) : null;
+          return {
+            k: x.dq ? 'Out' : `#${x.rank}`,
+            v: `${this.name(x.seat)} · ${net >= 0 ? '+$' : '−$'}${Math.abs(net).toFixed(2)}`,
+            ...(tone ? { tone } : {}),
+          };
+        }),
     });
   }
   /** V7 C21: the recap, round by round, from the room's own results */

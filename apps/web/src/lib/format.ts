@@ -27,6 +27,10 @@ export const price = (n: number | null | undefined) =>
           ? n.toFixed(4) // a market near $1 moves in the third and fourth decimal
           : n.toPrecision(4);
 
+/** the decimals `price` shows for a price this size (a chart's axis uses the same, so the two always agree) */
+export const priceDecimals = (n: number) =>
+  n >= 1000 ? 1 : n >= 10 ? 2 : n >= 1 ? 4 : Math.min(8, Math.max(4, 3 - Math.floor(Math.log10(Math.max(n, 1e-8)))));
+
 /** 29:49 · 1:02:03 */
 export function clock(ms: number) {
   const t = Math.max(0, Math.round(ms / 1000));

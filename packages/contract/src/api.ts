@@ -14,6 +14,7 @@ import {
   play,
   room,
   roomId,
+  roomMode,
   roomState,
   seatCode,
   timing,
@@ -217,6 +218,7 @@ export const inviteRoom = z.object({
   play,
   size: fieldSize,
   hostPlays: z.boolean(),
+  mode: roomMode,
   state: roomState,
   timing,
   place: place.nullable(),
@@ -304,6 +306,8 @@ export const createRoomBody = z.object({
   place: place.optional(),
   tz: z.string().optional(),
   hostPlays: z.boolean().optional(),
+  /** Easy (the default) or Hard */
+  mode: roomMode.optional(),
   sponsor: sponsorInput.optional(),
   /** list the show publicly (needs a set time) */
   listed: z.boolean().optional(),
@@ -331,6 +335,8 @@ export const updateRoomBody = z.object({
   /** null: no sponsor */
   sponsor: sponsorInput.nullable().optional(),
   listed: z.boolean().optional(),
+  /** until the doors open */
+  mode: roomMode.optional(),
 });
 export type UpdateRoomBody = z.infer<typeof updateRoomBody>;
 
@@ -977,6 +983,7 @@ export const contract = c.router(
             drum,
             timing: timing.nullable(),
             hostPlays: z.boolean(),
+            mode: roomMode,
             state: roomState,
             doorsAt: z.number().nullable(),
             bellAt: z.number().nullable(),

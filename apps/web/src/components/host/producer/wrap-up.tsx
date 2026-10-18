@@ -1,7 +1,8 @@
 'use client';
-// The end of the show, for the host: what happened (the champion and every round), and the video. The server's recording
-// (LiveKit Egress, the program as it aired) is ready about a minute after the show ends and downloads from here; the
-// host's own copy (the take, from Go live; Record stops and restarts it) saves from here too. The host leaves with Finish.
+// The end of the show, for the host: what happened (the champion and every round), and the video. There is one video and
+// one button: the server's recording (LiveKit Egress, the program as it aired, with every graphic and the sound), ready
+// about a minute after the show ends. Only when the server made none is it the host's own copy (the take). Nothing
+// downloads until the host clicks. The host leaves with Finish.
 import { useIsSpeaking, useLocalParticipant, useRemoteParticipants } from '@livekit/components-react';
 import { Download, Mic, MicOff } from 'lucide-react';
 import type { RemoteParticipant } from 'livekit-client';
@@ -45,22 +46,16 @@ export function WrapUp({
   const r = recap.data;
   const file = (recs.data ?? []).find((x) => x.url && x.endedAt != null) ?? null;
   const b = bc.data;
-  /* R2 is the server's store. Without it the copy on this computer is the recording. */
-  const onThisComputer = b?.state === 'failed' && /storage \(R2\)/i.test(b.error ?? '');
-  /* what the server's recording is doing, in words */
-  const serverVideo = file
-    ? null
-    : onThisComputer
-      ? 'No server copy. Save the video to this computer.'
-      : !b || b.state === 'off'
-        ? (recs.data?.length ?? 0) > 0
-          ? 'Preparing the file…'
-          : b?.outputs.mp4 === false
-            ? 'This show was not recorded on the server.'
-            : 'No server recording was made for this show.'
-        : b.state === 'failed'
-          ? 'The broadcast failed, so there is no server recording.'
-          : 'The program is finishing: the recording is ready about a minute after the show ends.';
+  /* the server's recording is on its way: the broadcast is still running or stopping, or the file is being written */
+  const pending =
+    !file &&
+    !!b &&
+    (b.state === 'starting' ||
+      b.state === 'live' ||
+      b.state === 'stopping' ||
+      (b.state === 'off' && (recs.data?.length ?? 0) > 0));
+  /* no server recording will come: the host's own copy is the video */
+  const local = !file && !pending && take.ready;
   return (
     <Modal
       open={open}
@@ -73,7 +68,7 @@ export function WrapUp({
       }
       actions={
         <Button
-          variant={take.ready && !take.saved ? 'secondary' : 'primary'}
+          variant={(local && !take.saved) || file ? 'secondary' : 'primary'}
           onClick={onDone}
           disabled={take.recording}
         >
@@ -107,7 +102,7 @@ export function WrapUp({
             <ol className="flex flex-col divide-y divide-ink-700 rounded-xl border border-ink-700 text-[14px]">
               {rd.rows.map((x) => (
                 <li key={x.seat} className="flex items-center gap-3 px-3 py-1.5">
-                  <span className="w-5 font-mono text-ink-500">{x.rank}</span>
+                  <span className="w-5 font-mono text-ink-500">{x.dq ? '—' : x.rank}</span>
                   <span className={cn('min-w-0 flex-1 truncate', x.through ? 'text-paper' : 'text-ink-300')}>
                     {x.name}
                     {x.openPct != null && (
@@ -127,38 +122,32 @@ export function WrapUp({
           <span className="ed-label-mono text-ink-300">The video</span>
           <div className="flex items-center justify-between gap-3 text-[14px]">
             <span className="text-ink-300">
-              The show as it aired
+              The show as it aired, with every graphic
               {file ? ` · ${clockOf(file.durationMs || 60_000)}` : ''}
             </span>
             {file ? (
-              <a
-                href={file.url!}
-                download
-                className="inline-flex items-center gap-1.5 font-semibold text-paper underline-offset-2 hover:underline"
-              >
-                <Download className="size-4" aria-hidden /> Save the video
-              </a>
-            ) : (
-              <span className="text-right text-ink-500">{serverVideo}</span>
-            )}
-          </div>
-          <div className="flex items-center justify-between gap-3 text-[14px]">
-            <span className="text-ink-300">On this computer</span>
-            {take.recording ? (
-              <span className="text-ink-500">Finishing the copy…</span>
-            ) : take.ready ? (
-              <Button size="sm" variant={take.saved ? 'ghost' : 'primary'} onClick={() => take.save(room.name)}>
-                <Download className="size-4" aria-hidden /> {take.saved ? 'Save again' : 'Save to this device'}
+              <Button asChild size="sm" variant="primary">
+                <a href={file.url!} download>
+                  <Download className="size-4" aria-hidden /> Download the video
+                </a>
+              </Button>
+            ) : local ? (
+              <Button size="sm" variant="primary" onClick={() => take.save(room.name)}>
+                <Download className="size-4" aria-hidden /> Download the video
               </Button>
             ) : (
-              <span className="text-ink-500">
-                {take.supported ? 'No copy was recorded.' : 'This browser cannot record.'}
+              <span className="text-right text-ink-500">
+                {pending
+                  ? 'Preparing: ready about a minute after the show ends.'
+                  : take.recording
+                    ? 'Finishing the video…'
+                    : 'No video was recorded for this show.'}
               </span>
             )}
           </div>
           <p className="text-[13px] text-ink-500">
-            Save to this device downloads the video into your Downloads folder. Keep this window open until it has
-            downloaded. Finish takes you to the result.
+            Nothing downloads until you click. Finish takes you to the result
+            {local && !take.saved ? '; this video is only on this computer, so download it first' : ''}.
           </p>
         </div>
       </div>
