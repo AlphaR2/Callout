@@ -140,7 +140,12 @@ export function ResultModal({
           </div>
           <div>
             <dt className="ed-label-mono text-ink-500">Realised profit</dt>
-            <dd className={cn('font-mono text-[24px] font-bold tabular-nums', r.net >= 0 ? 'text-long' : 'text-short')}>
+            <dd
+              className={cn(
+                'font-mono text-[24px] font-bold tabular-nums',
+                r.net > 0.004 ? 'text-long' : r.net < -0.004 ? 'text-short' : 'text-paper',
+              )}
+            >
               {signedMoney(r.net)}
             </dd>
           </div>

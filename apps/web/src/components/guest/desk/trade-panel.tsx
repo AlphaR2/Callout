@@ -90,15 +90,29 @@ export function BoutBlock({
           <SevenSeg text={left == null ? '--:--' : mmss(left)} tone={ledTone} />
         </div>
       </div>
+      {/* each figure in its own colour: a loss is red even when it leads */}
       <div className="dk-chase">
-        <span className="lead">Leader {leader ? `${name(leader)} ${signedMoney(leader.net)}` : '—'}</span>
         <span>
-          {above
-            ? `Chasing ${name(above)} ${signedMoney(above.net)}`
-            : below
-              ? `Chased by ${name(below)} ${signedMoney(below.net)}`
-              : ''}
+          <span className="lead">Leader</span>{' '}
+          {leader ? (
+            <>
+              {name(leader)} <b className={tone(leader.net)}>{signedMoney(leader.net)}</b>
+            </>
+          ) : (
+            '—'
+          )}
         </span>
+        {above ? (
+          <span>
+            Chasing {name(above)} <b className={tone(above.net)}>{signedMoney(above.net)}</b>
+          </span>
+        ) : below ? (
+          <span>
+            Chased by {name(below)} <b className={tone(below.net)}>{signedMoney(below.net)}</b>
+          </span>
+        ) : (
+          <span />
+        )}
       </div>
     </section>
   );

@@ -92,7 +92,9 @@ export function MarketBar({
           </span>
           <span>
             <i className="dk-lbl">Available to trade</i>
-            <b className="dk-num up">{money(account.available).replace(/\.00$/, '')}</b>
+            <b className={cn('dk-num', account.available < 0 && 'dn')}>
+              {money(account.available).replace(/\.00$/, '')}
+            </b>
           </span>
         </span>
       )}

@@ -154,6 +154,9 @@
 .dk-chase .lead {
   color: var(--ed-brand-volt);
 }
+.dk-chase b {
+  font-weight: 600;
+}
 
 /* the ticket */
 .dk-ticket {
