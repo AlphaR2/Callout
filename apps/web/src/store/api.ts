@@ -191,6 +191,15 @@ export const rest = createApi({
       queryFn: (id) => run(() => data(api.showMarkets({ params: { id } }), 200)),
       providesTags: (_r, _e, id) => [{ type: 'Markets', id }, 'Me', 'Wallet'],
     }),
+    /* the Predictions tab: every open market across the duels, and the latest on them */
+    openMarkets: b.query<Ok<typeof api.openMarkets>, void>({
+      queryFn: () => run(() => data(api.openMarkets(), 200), 1),
+      providesTags: ['Markets', 'Me', 'Wallet'],
+    }),
+    marketActivity: b.query<Ok<typeof api.marketActivity>['items'], void>({
+      queryFn: () => run(async () => (await data(api.marketActivity(), 200)).items, 1),
+      providesTags: ['Markets'],
+    }),
     myPredictions: b.query<Ok<typeof api.myPredictions>, void>({
       queryFn: () => run(() => data(api.myPredictions(), 200), 1),
       providesTags: ['Markets', 'Wallet'],
@@ -449,6 +458,8 @@ export const {
   useMyWalletQuery,
   useShowMarketsQuery,
   useMyPredictionsQuery,
+  useOpenMarketsQuery,
+  useMarketActivityQuery,
   useShowViewQuery,
   useBroadcastQuery,
   useRecordingsQuery,

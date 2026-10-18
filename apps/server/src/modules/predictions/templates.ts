@@ -142,8 +142,6 @@ const utcShort = (sec: number) => {
 export interface Made {
   key: string;
   title: string;
-  /** the title without the contest's name, for the cover (which names it underneath) */
-  cover: string;
   question: string;
   rule: string;
   sources: string[];
@@ -180,31 +178,26 @@ export function make(
   /* the day only: the market shows its own start and end times */
   const day = utcShort(s.startTime).replace(/ \d\d:\d\d UTC$/, '');
   const hard = modeOf(room) === 'hard';
-  const t: Record<MarketTemplate, { q: string; title: string; cover: string }> = {
+  const t: Record<MarketTemplate, { q: string; title: string }> = {
     win: {
       q: `Will ${A} win ${show} on ${day}?`,
       title: `${A} wins ${name}`,
-      cover: `${A} wins`,
     },
     beat: {
       q: `Will ${A} finish above ${B} in ${show} on ${day}?`,
       title: `${A} beats ${B} in ${name}`,
-      cover: `${A} beats ${B}`,
     },
     top: {
       q: `Will ${A} finish top ${n} in ${show} on ${day}?`,
       title: `${A} top ${n} in ${name}`,
-      cover: `${A} top ${n}`,
     },
     profit: {
       q: `Will ${A} end ${show} on ${day} in profit?`,
       title: `${A} ends in profit in ${name}`,
-      cover: `${A} ends in profit`,
     },
     margin: {
       q: `Will ${A} win ${show} on ${day} by over $${n}?`,
       title: `${A} wins ${name} by more than $${n}`,
-      cover: `${A} wins by more than $${n}`,
     },
   };
   const x = t[ask.template];
@@ -221,7 +214,6 @@ export function make(
   return {
     key: [room.id, ask.template, ca, cb, n ?? ''].join('|'),
     title: x.title.slice(0, 80),
-    cover: x.cover,
     question: x.q.slice(0, 500),
     rule,
     sources: [urls.page, urls.json],

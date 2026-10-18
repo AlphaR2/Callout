@@ -21,6 +21,27 @@ screen).
 
 ---
 
+## 18 Oct 2026 · The Predictions tab, the market pass, and no half-made markets
+
+- **No "Being made" for a market only quoted.** Someone who got Panta's quote and stopped (not enough USDC, changed their
+  mind) saw a card they could not open. A market is now shown only once its transaction was sent (then "Finishing", to its
+  maker, while Panta registers it). They can start again at once. An unsigned quote holds the market from other makers for
+  3 minutes (its transaction's blockhash lasts about one), a sent one for 10; a maker whose own sent transaction is still
+  being registered cannot start a second (it would pay twice).
+- **The cover is a market pass:** the boarding pass's artwork (the notched ticket, the holo strip, the mark, a stub with a
+  QR of the duel's page) with the traders' pictures (their uploaded ones; initials otherwise), "VS" or "against the field",
+  the question, and the contest, time and mode on the stub. **Fallback:** if it cannot be uploaded, a plain EarnDuel
+  market pass is, uploaded once and its address kept (`app_settings`); only if both fail is the market held up. The
+  cover's address is kept on the market (`prediction_markets.image_url`, migration `0013_market_covers`) and shown on the
+  cards.
+- **Play has two tabs: Duels and Predictions** (`/play?tab=predictions`). Predictions shows the open markets across every
+  upcoming duel, soonest to close first, with YES / NO right on the card (the bet sheet opens in place) and a link to the
+  duel; the upcoming duels to make a market on; and the activity: "@ebuka made a market", "@dina made a bet",
+  "Resolved YES", with how long ago. A bet names who, never how much or which side. "My predictions" links /predict.
+  New routes: `GET /v1/predictions/markets`, `GET /v1/predictions/activity`. Tests: `predictions.test.ts`.
+
+---
+
 ## 18 Oct 2026 · Making a market: only what Panta needs, and the checks Nectar makes
 
 - **Panta gets only what it needs:** the question, the short rule, one source (the result page, which links the signed

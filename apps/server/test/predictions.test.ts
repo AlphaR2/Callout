@@ -55,9 +55,18 @@ function wallet() {
 }
 
 /** the stand-in for the image host and for Solana's RPC */
+/** uploads the image host refuses next (a test sets it), and how many it has taken */
+let refuseUploads = 0;
+let uploads = 0;
 const stubFetch: typeof fetch = async (input, init) => {
   const url = String(input);
-  if (url === 'https://images.test/upload') return Response.json({ secure_url: 'https://images.test/cover.png' });
+  if (url === 'https://images.test/upload') {
+    if (refuseUploads > 0) {
+      refuseUploads--;
+      return Response.json({ error: { message: 'busy' } }, { status: 500 });
+    }
+    return Response.json({ secure_url: `https://images.test/cover-${++uploads}.png` });
+  }
   if (url.includes('solana.com'))
     return Response.json({ jsonrpc: '2.0', id: JSON.parse(String(init?.body)).id, result: { value: 1 } });
   return new Response('not here', { status: 404 });
@@ -303,7 +312,7 @@ describe('making a market', () => {
       resolutionTime: number;
       sourcesOfTruth: string[];
     };
-    expect(sent.imageUrl).toBe('https://images.test/cover.png');
+    expect(sent.imageUrl).toMatch(/^https:\/\/images\.test\/cover-\d+\.png$/);
     expect(sent.endTime).toBeGreaterThan(sent.startTime + 15 * 60);
     expect(sent.resolutionTime).toBe(sent.endTime + PREDICT.resolutionGraceMs / 1000);
     /* the transaction the browser gets: unsigned, the wallet pays, USDC out is bounded by the fee */
@@ -399,6 +408,46 @@ describe('making a market', () => {
     expect(sent).not.toHaveProperty('description');
   });
 
+  test('the cover is the market pass; if it cannot be uploaded, the plain one is, uploaded once and kept', async () => {
+    const { a, ada, cleo } = await world();
+    const id = await show(a, ada);
+    await link(a, cleo);
+    const first = await a.call('POST', `/v1/shows/${id}/markets`, ask, null, cleo.h);
+    expect(first.body.market.image).toMatch(/^https:\/\/images\.test\/cover-\d+\.png$/);
+    /* the image host refuses the market pass: the plain one goes up instead */
+    refuseUploads = 1;
+    const second = await a.call('POST', `/v1/shows/${id}/markets`, { template: 'win', subject: 'C-01' }, null, cleo.h);
+    expect(second.status, JSON.stringify(second.body)).toBe(201);
+    const plain = second.body.market.image as string;
+    expect(plain).not.toBe(first.body.market.image);
+    /* refused again: the plain one's kept address, nothing uploaded */
+    refuseUploads = 1;
+    const before = uploads;
+    const third = await a.call(
+      'POST',
+      `/v1/shows/${id}/markets`,
+      { template: 'profit', subject: 'C-02' },
+      null,
+      cleo.h,
+    );
+    expect(third.status, JSON.stringify(third.body)).toBe(201);
+    expect(third.body.market.image).toBe(plain);
+    expect(uploads).toBe(before);
+  });
+
+  test('a market only quoted (never signed) is not shown, and its maker can start again', async () => {
+    const { a, ada, cleo } = await world();
+    const id = await show(a, ada);
+    await link(a, cleo);
+    const first = await a.call('POST', `/v1/shows/${id}/markets`, ask, null, cleo.h);
+    expect(first.status, JSON.stringify(first.body)).toBe(201);
+    /* they stopped there (not enough USDC, or changed their mind): nothing is listed, to them or anyone */
+    expect((await a.call('GET', `/v1/shows/${id}/markets`, undefined, null, cleo.h)).body.markets).toEqual([]);
+    expect((await a.call('GET', `/v1/markets/${first.body.market.id}`, undefined, null, cleo.h)).status).toBe(404);
+    const again = await a.call('POST', `/v1/shows/${id}/markets`, ask, null, cleo.h);
+    expect(again.status, JSON.stringify(again.body)).toBe(201);
+  });
+
   test('refused: too late, a show with no set time, an unlisted show, a callout in the past, Panta’s own refusal', async () => {
     const { a, fake, ada, cleo } = await world();
     await link(a, cleo);
@@ -466,6 +515,36 @@ describe('betting and claiming', () => {
     expect((await a.call('GET', `/v1/orders/${o.body.order}`, undefined, null, dina.h)).body.status).toBe('confirmed');
     /* an order is its buyer's */
     expect((await a.call('GET', `/v1/orders/${o.body.order}`, undefined, null, cleo.h)).status).toBe(404);
+  });
+
+  test('the Predictions tab: open markets across the duels, and the activity (who bet, never how much or which side)', async () => {
+    const { a, fake, ada, dina, market, id } = await open();
+    /* anyone sees the open market, with the duel it is about; the people in the duel may not bet on it */
+    const pub = (await a.call('GET', '/v1/predictions/markets')).body;
+    expect(pub.enabled).toBe(true);
+    expect(pub.markets).toHaveLength(1);
+    expect(pub.markets[0]).toMatchObject({
+      market: { id: market.id, state: 'open' },
+      show: { id, name: 'Friday duel', href: `/s/${id}` },
+      canBet: false,
+    });
+    expect((await a.call('GET', '/v1/predictions/markets', undefined, null, dina.h)).body.markets[0].canBet).toBe(true);
+    expect((await a.call('GET', '/v1/predictions/markets', undefined, null, ada.h)).body.markets[0]).toMatchObject({
+      canBet: false,
+      betWhy: expect.stringMatching(/in this show/),
+    });
+    /* a bet: the activity names who, and says nothing of the amount or the side */
+    await link(a, dina, wallet());
+    const o = await a.call('POST', `/v1/markets/${market.id}/orders`, { side: 'yes', amountUsd: 7 }, null, dina.h);
+    await a.call('POST', `/v1/orders/${o.body.order}/confirm`, { signature: 'sig_buy' }, null, dina.h);
+    fake.confirmAll();
+    const items = (await a.call('GET', '/v1/predictions/activity')).body.items;
+    expect(items.map((x: { kind: string; handle: string | null }) => [x.kind, x.handle])).toEqual([
+      ['bet', 'dina'],
+      ['market', 'cleo'],
+    ]);
+    expect(JSON.stringify(items)).not.toMatch(/"yes"|7\.00|amount/i);
+    expect(items[0].market).toMatchObject({ id: market.id, href: `/s/${id}` });
   });
 
   test('when Panta resolves it the bettors and the maker are told; the winner claims; the maker claims fees', async () => {

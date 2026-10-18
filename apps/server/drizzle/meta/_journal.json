@@ -92,6 +92,13 @@
       "when": 1792315914982,
       "tag": "0012_callout_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1792322800241,
+      "tag": "0013_market_covers",
+      "breakpoints": true
     }
   ]
 }

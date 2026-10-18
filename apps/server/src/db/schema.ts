@@ -647,6 +647,8 @@ export const predictionMarkets = pgTable(
     question: text('question').notNull(),
     rule: text('rule').notNull(),
     sources: jsonb('sources').$type<string[]>().notNull(),
+    /** the cover's public address on Panta's image host (the market pass, or the plain one when that could not be uploaded) */
+    imageUrl: text('image_url'),
     marketType: text('market_type').notNull(),
     startTime: bigint('start_time', { mode: 'number' }).notNull(),
     endTime: bigint('end_time', { mode: 'number' }).notNull(),
@@ -676,6 +678,13 @@ export const predictionMarkets = pgTable(
     index('prediction_markets_room_idx').on(t.roomId),
   ],
 );
+
+/** Small values the server keeps for itself, by name (the plain market cover's address, uploaded once). */
+export const appSettings = pgTable('app_settings', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
+});
 
 /** A buy on a market, from the quote to Panta's confirmation. */
 export const predictionOrders = pgTable(

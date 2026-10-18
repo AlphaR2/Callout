@@ -135,6 +135,17 @@ export function predictionRoutes(d: PredictionRoutesDeps) {
       return { status: 200 as const, body: await predictions.market(params.id, await viewerOf(request)) };
     },
 
+    /* ---- the Predictions tab ---- */
+    openMarkets: async ({ request, reply }: Req & Reply) => {
+      void reply.header('cache-control', 'private, no-store');
+      if (!allowedHere(request)) return { status: 200 as const, body: { enabled: false, markets: [], wallet: null } };
+      return { status: 200 as const, body: await predictions.openMarkets(await viewerOf(request)) };
+    },
+    marketActivity: async ({ reply }: Reply) => {
+      void reply.header('cache-control', 'public, max-age=15');
+      return { status: 200 as const, body: { items: await predictions.activity() } };
+    },
+
     /* ---- bets ---- */
     orderMarket: async ({
       request,

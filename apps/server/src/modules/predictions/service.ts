@@ -9,24 +9,28 @@
 // Phases of a market on Panta: `primary` (a bonding curve; the only phase EarnDuel can buy in), `secondary` (traded on
 // panta.market, which the API does not reach), `resolved` or `cancelled`. EarnDuel stops offering a buy when the primary
 // phase ends or the show's scheduled start, whichever is first.
-import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import {
   PREDICT,
   SOLANA,
+  modeOf,
+  type MarketActivity,
   type MarketAsk,
   type MarketSeat,
   type MarketView,
+  type OpenMarkets,
   type Room,
   type ShowMarkets,
 } from '@earnduel/contract';
 import { COMMON_PROGRAMS, TxError, checkTx, compileV0, parseTx, type Instruction } from '@earnduel/solana';
 import type { Db } from '../../db/client';
-import { blocks, predictionMarkets, predictionOrders } from '../../db/schema';
+import sharp from 'sharp';
+import { appSettings, avatars, blocks, predictionMarkets, predictionOrders } from '../../db/schema';
 import { newId } from '../../core/crypto';
 import { fail } from '../../core/errors';
 import { involved, listable } from '../rooms/involved';
 import { publicPeople, type PublicPerson } from '../social/people';
-import { coverPNG, uploadCover } from './cover';
+import { coverPNG, plainCoverPNG, uploadCover, type CoverPerson } from './cover';
 import { PantaError, outcomeOf, type Panta, type PantaMarket } from './panta';
 import { fieldOf, make, optionsOf, scheduleOf, type Made } from './templates';
 import type { Wallets } from './wallets';
@@ -113,6 +117,64 @@ export function createPredictions(d: PredictionsDeps) {
     });
   }
 
+  /* ---------- the cover ---------- */
+  /** a trader on the cover: their handle, and their uploaded picture as PNG (a Google picture is a link, so initials) */
+  async function coverPerson(room: Room, seat: MarketSeat): Promise<CoverPerson> {
+    const person = fieldOf(room).find((x) => x.code === seat.seat)?.person;
+    const [a] = person ? await db.select().from(avatars).where(eq(avatars.userId, person)) : [];
+    const png = a
+      ? await sharp(a.data)
+          .resize(256, 256)
+          .png()
+          .toBuffer()
+          .catch(() => null)
+      : null;
+    return { handle: seat.handle ? '@' + seat.handle : seat.name, png };
+  }
+  const FALLBACK_KEY = 'panta.plainCover';
+  /** the plain market pass's address: uploaded the first time it is needed, then kept */
+  async function fallbackCover(p: Panta): Promise<string> {
+    const [have] = await db.select().from(appSettings).where(eq(appSettings.key, FALLBACK_KEY));
+    if (have) return have.value;
+    const url = await uploadCover(p, plainCoverPNG(), d.fetch);
+    await db
+      .insert(appSettings)
+      .values({ key: FALLBACK_KEY, value: url, updatedAt: clock() })
+      .onConflictDoUpdate({ target: appSettings.key, set: { value: url, updatedAt: clock() } });
+    return url;
+  }
+  /** The market pass for this market, uploaded; if that fails, the plain one. Only when both fail is the market held up. */
+  async function coverFor(p: Panta, room: Room, made: Made, s: { startTime: number }): Promise<string> {
+    try {
+      const seats = await seatsOf(room);
+      /* the other face: the second trader of a "beats" question, or the opponent in a two-seat duel; else the field */
+      const other =
+        made.other ?? (fieldOf(room).length === 2 ? (seats.find((x) => x.seat !== made.subject.seat) ?? null) : null);
+      const at = new Date(s.startTime * 1000);
+      const png = coverPNG({
+        question: made.question,
+        contest: room.name,
+        when:
+          at.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) +
+          ' · ' +
+          at.toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' }) +
+          ' UTC',
+        mode: modeOf(room),
+        roundMin: room.drum.roundMin,
+        link: made.sources[0]!.replace('/r/', '/s/'),
+        subject: await coverPerson(room, made.subject),
+        other: other ? await coverPerson(room, other) : null,
+      });
+      return await uploadCover(p, png, d.fetch);
+    } catch (e) {
+      d.log.warn({ err: String(e) }, 'market cover: using the plain one');
+      return fallbackCover(p).catch((e2: Error) => {
+        d.log.error({ err: e2.message }, 'market cover');
+        return fail(502, 'cover_failed', 'The market’s picture could not be uploaded: try again in a moment.');
+      });
+    }
+  }
+
   /* ---------- the view of a market ---------- */
   function viewOf(
     row: Row,
@@ -155,6 +217,7 @@ export function createPredictions(d: PredictionsDeps) {
       creator: creator ? { handle: creator.handle, image: creator.image } : null,
       mine: !!viewer && row.creatorId === viewer,
       sources: row.sources,
+      image: row.imageUrl ?? null,
     };
   }
   async function viewsOf(rows: Row[], viewer: string | null): Promise<MarketView[]> {
@@ -421,7 +484,10 @@ export function createPredictions(d: PredictionsDeps) {
         .where(eq(predictionMarkets.roomId, room.id))
         .orderBy(asc(predictionMarkets.createdAt));
       const visible = rows.filter(
-        (r) => r.state === 'registered' || (!!viewer && r.creatorId === viewer.id && r.state === 'built'),
+        /* a market someone only got a quote for (never signed) is nothing yet: it is not shown, and they can start again.
+           One whose transaction was sent is shown to its maker while Panta finishes it. */
+        (r) =>
+          r.state === 'registered' || (!!viewer && r.creatorId === viewer.id && r.state === 'built' && !!r.signature),
       );
       const refreshed = await Promise.all(visible.map(fresh));
       const why = d.enabled ? await whyNotCreate(room, viewer, now) : 'Prediction markets are not on yet.';
@@ -438,6 +504,106 @@ export function createPredictions(d: PredictionsDeps) {
         markets: await viewsOf(refreshed, viewer?.id ?? null),
         wallet: viewer ? await d.wallets.of(viewer.id) : null,
       };
+    },
+
+    /** Every market open to bets, across the upcoming duels, the soonest to close first (the Predictions tab). */
+    async openMarkets(viewer: Viewer | null): Promise<OpenMarkets> {
+      const now = clock();
+      if (!d.enabled) return { enabled: false, markets: [], wallet: null };
+      const rows = await db
+        .select()
+        .from(predictionMarkets)
+        .where(
+          and(
+            eq(predictionMarkets.state, 'registered'),
+            isNull(predictionMarkets.outcome),
+            gt(predictionMarkets.startTime, Math.floor((now - 6 * 3600_000) / 1000)),
+          ),
+        )
+        .orderBy(asc(predictionMarkets.startTime))
+        .limit(100);
+      const views = await viewsOf(await Promise.all(rows.map(fresh)), viewer?.id ?? null);
+      const out: OpenMarkets['markets'] = [];
+      const why = new Map<string, string | null>();
+      for (const m of views) {
+        if (m.state !== 'open' || m.buyUntil == null || m.buyUntil <= now) continue;
+        const room = await d.room(m.room).catch(() => null);
+        if (!room || !listable(room)) continue;
+        if (!why.has(room.id)) why.set(room.id, await whyNotYou(room, viewer));
+        const callout = room.origin?.kind === 'callout' ? room.origin.id : null;
+        out.push({
+          market: m,
+          show: {
+            id: room.id,
+            name: room.name,
+            href: callout ? `/x/${callout}` : `/s/${room.id}`,
+            startAt: room.timing.mode === 'at' ? (room.timing.at ?? null) : null,
+          },
+          canBet: why.get(room.id) === null,
+          betWhy: why.get(room.id) ?? null,
+        });
+      }
+      out.sort((a, b) => a.market.buyUntil! - b.market.buyUntil!);
+      return { enabled: true, markets: out.slice(0, 50), wallet: viewer ? await d.wallets.of(viewer.id) : null };
+    },
+
+    /** The latest on the markets: made, bet on (who, never how much or which side), resolved. Newest first. */
+    async activity(): Promise<MarketActivity[]> {
+      const markets = await db
+        .select()
+        .from(predictionMarkets)
+        .where(eq(predictionMarkets.state, 'registered'))
+        .orderBy(desc(predictionMarkets.updatedAt))
+        .limit(40);
+      const bets = await db
+        .select({
+          userId: predictionOrders.userId,
+          marketId: predictionOrders.marketId,
+          at: predictionOrders.createdAt,
+        })
+        .from(predictionOrders)
+        .where(inArray(predictionOrders.status, ['submitted', 'confirmed']))
+        .orderBy(desc(predictionOrders.createdAt))
+        .limit(40);
+      const byId = new Map(markets.map((m) => [m.id, m]));
+      for (const id of new Set(bets.map((b) => b.marketId).filter((id) => !byId.has(id)))) {
+        const [m] = await db.select().from(predictionMarkets).where(eq(predictionMarkets.id, id));
+        if (m) byId.set(m.id, m);
+      }
+      const people = await publicPeople(db, [
+        ...new Set([...markets.map((m) => m.creatorId ?? ''), ...bets.map((b) => b.userId)].filter(Boolean)),
+      ]);
+      const hrefs = new Map<string, string | null>();
+      const href = async (roomId: string) => {
+        if (!hrefs.has(roomId)) {
+          const room = await d.room(roomId).catch(() => null);
+          const callout = room?.origin?.kind === 'callout' ? room.origin.id : null;
+          hrefs.set(roomId, !room || !listable(room) ? null : callout ? `/x/${callout}` : `/s/${room.id}`);
+        }
+        return hrefs.get(roomId)!;
+      };
+      const items: MarketActivity[] = [];
+      const add = async (m: Row, kind: MarketActivity['kind'], at: number, handle: string | null) => {
+        const h = await href(m.roomId);
+        if (h)
+          items.push({
+            kind,
+            at,
+            handle,
+            outcome: kind === 'resolved' ? ((m.outcome as MarketActivity['outcome']) ?? null) : null,
+            market: { id: m.id, question: m.question, href: h },
+          });
+      };
+      for (const m of markets) {
+        await add(m, 'market', m.createdAt, m.creatorId ? (people.get(m.creatorId)?.handle ?? null) : null);
+        if (m.outcome) await add(m, 'resolved', m.updatedAt, null);
+      }
+      for (const b of bets) {
+        const m = byId.get(b.marketId);
+        const who = people.get(b.userId)?.handle;
+        if (m && who) await add(m, 'bet', b.at, who);
+      }
+      return items.sort((a, b) => b.at - a.at).slice(0, 40);
     },
 
     /** the question, rule and times an ask would have: from the show's facts only, nothing asked of Panta */
@@ -476,20 +642,17 @@ export function createPredictions(d: PredictionsDeps) {
       publicSources(made.sources);
       const [have] = await db.select().from(predictionMarkets).where(eq(predictionMarkets.key, made.key));
       if (have?.state === 'registered') fail(409, 'exists', 'someone already made this market: bet on it');
-      if (have && have.creatorId !== viewer.id && now - have.updatedAt < 10 * 60_000)
+      /* someone else is making it: hold it while their transaction could still land (a sent one: until Panta registers it
+         or the sweep gives up; an unsigned one: its blockhash lasts about a minute) */
+      if (have && have.creatorId !== viewer.id && now - have.updatedAt < (have.signature ? 10 : 3) * 60_000)
         fail(409, 'being_made', 'someone is making this market right now: try again in a few minutes');
+      /* the maker's own earlier transaction was sent and is still being registered: a second one would pay twice */
+      if (have?.signature && have.state === 'built' && now - have.updatedAt < 10 * 60_000)
+        fail(409, 'being_made', 'your market is still being registered: give it a minute');
 
       let created;
       try {
-        const png = coverPNG(
-          made.cover,
-          room.name,
-          new Date(s.startTime * 1000).toUTCString().replace(/:\d\d GMT$/, ' UTC'),
-        );
-        const imageUrl = await uploadCover(p, png, d.fetch).catch((e: Error) => {
-          d.log.error({ err: e.message }, 'market cover');
-          return fail(502, 'cover_failed', 'The market’s picture could not be uploaded: try again in a moment.');
-        });
+        const imageUrl = await coverFor(p, room, made, s);
         const quote = await p.createQuote({
           wallet,
           question: made.question,
@@ -519,7 +682,7 @@ export function createPredictions(d: PredictionsDeps) {
           fee + fee / 50n + 50_000n,
           'create',
         );
-        created = { quote, unsigned, fee };
+        created = { quote, unsigned, fee, imageUrl };
       } catch (e) {
         if (e instanceof PantaError) pantaFail(e, 'create');
         throw e;
@@ -541,7 +704,10 @@ export function createPredictions(d: PredictionsDeps) {
         startTime: s.startTime,
         endTime: s.endTime,
         resolutionTime: s.resolutionTime,
+        imageUrl: created.imageUrl,
         state: 'built',
+        /* a fresh start: an earlier attempt's signature (if any) is not this one's */
+        signature: null,
         pantaCreateId: created.quote.createId,
         feeUsdc: created.quote.paymentUsdc,
         updatedAt: now,
@@ -580,7 +746,8 @@ export function createPredictions(d: PredictionsDeps) {
 
     async market(id: string, viewer: Viewer | null): Promise<MarketView> {
       const row = await fresh(await rowById(id));
-      if (row.state !== 'registered' && row.creatorId !== viewer?.id) fail(404, 'no_market', 'no such market');
+      if (row.state !== 'registered' && (row.creatorId !== viewer?.id || !row.signature))
+        fail(404, 'no_market', 'no such market');
       return (await viewsOf([row], viewer?.id ?? null))[0]!;
     },
 

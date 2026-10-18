@@ -125,13 +125,16 @@ function Inner({ roomId }: { roomId: string }) {
   );
 }
 
-function MarketCard({
+/** One market: its cover, the question, the prices, and YES / NO when this viewer may buy. `show` links the duel it is
+ *  about (the Predictions tab lists markets from every duel). */
+export function MarketCard({
   market: x,
   canBet,
   betWhy,
   signedIn,
   now,
   onBet,
+  show,
 }: {
   market: MarketView;
   canBet: boolean;
@@ -139,78 +142,96 @@ function MarketCard({
   signedIn: boolean;
   now: number;
   onBet: (side: 'yes' | 'no') => void;
+  show?: { name: string; href: string } | undefined;
 }) {
   const buying = x.state === 'open' && x.phase === 'primary' && x.buyUntil !== null && now < x.buyUntil;
   return (
-    <article className="flex flex-col gap-3 rounded-card border border-ink-700 bg-ink-900/70 p-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <Pill tone={x.state === 'open' ? 'signal' : x.state === 'pending' ? 'amber' : 'neutral'}>
-          {x.state === 'open'
-            ? x.phase === 'secondary'
-              ? 'Trading on Panta'
-              : 'Open'
-            : x.state === 'resolved'
-              ? `Resolved ${x.outcome?.toUpperCase()}`
-              : x.state === 'cancelled'
-                ? 'Cancelled'
-                : 'Being made'}
-        </Pill>
-        {x.mine && <Pill tone="neutral">Yours</Pill>}
-        {x.creator && <span className="text-[13px] text-ink-500">by @{x.creator.handle}</span>}
-      </div>
-      <b className="text-[16px] leading-snug">{x.question}</b>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px]">
-        <span>
-          <span className="text-ink-500">YES </span>
-          <b className="text-long tabular-nums">{cents(x.yesPrice)}</b>
-        </span>
-        <span>
-          <span className="text-ink-500">NO </span>
-          <b className="text-short tabular-nums">{cents(x.noPrice)}</b>
-        </span>
-        {x.volumeUsd && (
-          <span className="text-ink-300">
-            Volume <span className="tabular-nums">{dollars(x.volumeUsd)}</span>
-          </span>
+    <article className="flex gap-4 rounded-card border border-ink-700 bg-ink-900/70 p-5">
+      {x.image && (
+        // eslint-disable-next-line @next/next/no-img-element -- the cover lives on Panta's image host
+        <img
+          src={x.image}
+          alt=""
+          width={72}
+          height={72}
+          className="hidden size-[72px] shrink-0 rounded-xl border border-ink-700 object-cover sm:block"
+        />
+      )}
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Pill tone={x.state === 'open' ? 'signal' : x.state === 'pending' ? 'amber' : 'neutral'}>
+            {x.state === 'open'
+              ? x.phase === 'secondary'
+                ? 'Trading on Panta'
+                : 'Open'
+              : x.state === 'resolved'
+                ? `Resolved ${x.outcome?.toUpperCase()}`
+                : x.state === 'cancelled'
+                  ? 'Cancelled'
+                  : 'Finishing'}
+          </Pill>
+          {x.mine && <Pill tone="neutral">Yours</Pill>}
+          {x.creator && <span className="text-[13px] text-ink-500">by @{x.creator.handle}</span>}
+        </div>
+        <b className="text-[16px] leading-snug">{x.question}</b>
+        {show && (
+          <Link href={show.href} className="-mt-2 text-[13px] text-ink-300 underline-offset-2 hover:underline">
+            On {show.name}
+          </Link>
         )}
-        <span className="text-ink-500">Contest starts {whenText(x.startsAt)}</span>
-      </div>
-      {x.state === 'open' &&
-        (buying && canBet ? (
-          <div className="flex flex-row-reverse flex-wrap gap-3">
-            <Button variant="short" onClick={() => onBet('no')}>
-              Bet NO · {cents(x.noPrice)}
-            </Button>
-            <Button variant="long" onClick={() => onBet('yes')}>
-              Bet YES · {cents(x.yesPrice)}
-            </Button>
-          </div>
-        ) : buying ? (
-          <p className="text-[13px] text-ink-500">{signedIn ? betWhy : 'Sign in to bet.'}</p>
-        ) : (
-          <p className="text-[13px] text-ink-300">
-            Buying through EarnDuel has closed for this market. It continues on{' '}
-            <a className="underline" href="https://panta.market" target="_blank" rel="noreferrer noopener">
-              panta.market
-            </a>
-            .
-          </p>
-        ))}
-      {x.state === 'resolved' || x.state === 'cancelled' ? (
-        <p className="text-[13px] text-ink-300">
-          {signedIn ? (
-            <>
-              Holders claim from{' '}
-              <Link className="underline" href="/predict">
-                Predictions
-              </Link>
-              .
-            </>
-          ) : (
-            'Holders can claim now.'
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px]">
+          <span>
+            <span className="text-ink-500">YES </span>
+            <b className="text-long tabular-nums">{cents(x.yesPrice)}</b>
+          </span>
+          <span>
+            <span className="text-ink-500">NO </span>
+            <b className="text-short tabular-nums">{cents(x.noPrice)}</b>
+          </span>
+          {x.volumeUsd && (
+            <span className="text-ink-300">
+              Volume <span className="tabular-nums">{dollars(x.volumeUsd)}</span>
+            </span>
           )}
-        </p>
-      ) : null}
+          <span className="text-ink-500">Contest starts {whenText(x.startsAt)}</span>
+        </div>
+        {x.state === 'open' &&
+          (buying && canBet ? (
+            <div className="flex flex-row-reverse flex-wrap gap-3">
+              <Button variant="short" onClick={() => onBet('no')}>
+                Bet NO · {cents(x.noPrice)}
+              </Button>
+              <Button variant="long" onClick={() => onBet('yes')}>
+                Bet YES · {cents(x.yesPrice)}
+              </Button>
+            </div>
+          ) : buying ? (
+            <p className="text-[13px] text-ink-500">{signedIn ? betWhy : 'Sign in to bet.'}</p>
+          ) : (
+            <p className="text-[13px] text-ink-300">
+              Buying through EarnDuel has closed for this market. It continues on{' '}
+              <a className="underline" href="https://panta.market" target="_blank" rel="noreferrer noopener">
+                panta.market
+              </a>
+              .
+            </p>
+          ))}
+        {x.state === 'resolved' || x.state === 'cancelled' ? (
+          <p className="text-[13px] text-ink-300">
+            {signedIn ? (
+              <>
+                Holders claim from{' '}
+                <Link className="underline" href="/predict">
+                  Predictions
+                </Link>
+                .
+              </>
+            ) : (
+              'Holders can claim now.'
+            )}
+          </p>
+        ) : null}
+      </div>
     </article>
   );
 }

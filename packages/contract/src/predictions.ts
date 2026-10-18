@@ -147,6 +147,8 @@ export const marketView = z.object({
   mine: z.boolean(),
   /** the public result it settles from */
   sources: z.array(z.string()),
+  /** the market's cover (the market pass), on Panta's image host */
+  image: z.string().nullable(),
 });
 export type MarketView = z.infer<typeof marketView>;
 
@@ -179,6 +181,36 @@ export const showMarkets = z.object({
   wallet: z.string().nullable(),
 });
 export type ShowMarkets = z.infer<typeof showMarkets>;
+
+/** An open market on the Predictions tab, with the duel it is about and whether this viewer may bet on it. */
+export const openMarket = z.object({
+  market: marketView,
+  show: z.object({ id: roomId, name: z.string(), href: z.string(), startAt: z.number().nullable() }),
+  canBet: z.boolean(),
+  betWhy: z.string().nullable(),
+});
+export type OpenMarket = z.infer<typeof openMarket>;
+export const openMarkets = z.object({
+  /** prediction markets are on, and allowed where this viewer is */
+  enabled: z.boolean(),
+  /** open to bets, the soonest to close first */
+  markets: z.array(openMarket),
+  /** the viewer's registered wallet */
+  wallet: z.string().nullable(),
+});
+export type OpenMarkets = z.infer<typeof openMarkets>;
+
+/** Something that happened on the markets: a market made, a bet, a result. A bet names who made it, never how much or which
+ *  side. */
+export const marketActivity = z.object({
+  kind: z.enum(['market', 'bet', 'resolved']),
+  at: z.number(),
+  /** who made the market or the bet (an @handle without the @); null for a result */
+  handle: z.string().nullable(),
+  outcome: z.enum(['yes', 'no', 'cancelled']).nullable(),
+  market: z.object({ id: z.string(), question: z.string(), href: z.string() }),
+});
+export type MarketActivity = z.infer<typeof marketActivity>;
 
 export const marketAsk = z.object({
   template: marketTemplate,
@@ -399,6 +431,18 @@ export const predictions = {
     pathParams: z.object({ id: z.string() }),
     responses: { 200: orderStatus, ...errors },
     summary: 'Where a buy stands.',
+  },
+  openMarkets: {
+    method: 'GET',
+    path: '/v1/predictions/markets',
+    responses: { 200: openMarkets },
+    summary: 'Every market open to bets on an upcoming duel, the soonest to close first. Public.',
+  },
+  marketActivity: {
+    method: 'GET',
+    path: '/v1/predictions/activity',
+    responses: { 200: z.object({ items: z.array(marketActivity) }) },
+    summary: 'The latest on the markets: made, bet on (who, never how much or which side), resolved. Public.',
   },
   myPredictions: {
     method: 'GET',
