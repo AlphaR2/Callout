@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Candle } from '@earnduel/contract';
-import { chartBars, foldCandles } from '../src/components/guest/desk/candles';
+import { chartBars, foldCandles, withHistory } from '../src/components/guest/desk/candles';
 
 /** ten minutes of 5-second candles, one dollar of range each */
 function session(): Candle[] {
@@ -39,6 +39,24 @@ test('a fold still lines up when a candle arrives out of order', () => {
   expect(folded).toHaveLength(1);
   expect(folded[0]!.o).toBe(a!.o);
   expect(folded[0]!.c).toBe(c!.c);
+});
+
+test('rehearsal prices are not drawn on the end of the live book', () => {
+  const history: Candle[] = [
+    { t: 60_000, o: 104, h: 104.2, l: 103.9, c: 104.1, v: 0 },
+    { t: 120_000, o: 104.1, h: 104.2, l: 104, c: 104.15, v: 0 },
+  ];
+  const session: Candle[] = [
+    { t: 60_000, o: 106.2, h: 106.4, l: 105.8, c: 106, v: 1 },
+    { t: 120_000, o: 105.6, h: 105.8, l: 104.4, c: 105.7, v: 4 },
+  ];
+  const joined = withHistory(session, history, true);
+  expect(joined).toEqual(session);
+  expect(joined.some((k) => k.c < 105)).toBe(false);
+  const live = withHistory(session, history, false);
+  expect(live.map((k) => k.t)).toEqual([60_000, 120_000]);
+  expect(live[0]!.c).toBe(104.1);
+  expect(live[1]!.c).toBe(105.7);
 });
 
 test('chart bars are strictly increasing seconds, so 1 m and 5 m can be drawn', () => {

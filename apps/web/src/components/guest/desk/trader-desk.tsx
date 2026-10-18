@@ -18,6 +18,7 @@ import { invitePosition, showPosition } from '@/lib/show-clock';
 import type { InviteView } from '../guest-pass';
 import { LeaveButton } from '../guest-pass';
 import { VenueFrame } from '../venue/venue-frame';
+import { withHistory } from './candles';
 import { DeskTabs } from './desk-panels';
 import { ChartToolbar, foldCandles, MarketBar, TIMEFRAMES, type TimeframeId } from './market-bar';
 import { ChartHandle, PriceChart, useChartHeight } from './price-chart';
@@ -63,27 +64,26 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
   /* the chart: this session's candles, and for 1 m and 5 m the history the server recorded before them. Until the
      history is in, the chart shows a skeleton (it never draws the session and then jumps when the history comes). */
   const longTf = tf === '1m' || tf === '5m';
+  /* rehearsal prices are not the live book, so the recorded book is not this chart */
+  const rehearsal = market?.status === 'rehearsal';
   const past = useMarketCandlesQuery(
     { sym: market?.sym ?? '', tf: tf === '5m' ? '5m' : '1m' },
-    { skip: !market?.sym || !longTf },
+    { skip: !market?.sym || !longTf || rehearsal },
   );
   const session = useMemo(
     () => foldCandles(market?.candles ?? [], TIMEFRAMES.find((t) => t.id === tf)!.ms),
     [market?.candles, tf],
   );
   const candles = useMemo(() => {
-    if (!longTf) return session;
+    if (!longTf || rehearsal) return session;
     if (past.isLoading) return [];
     /* the recorded minutes as they are; from the latest one on, the session's own bars (its first minute may have
        started part-way, so it never replaces a whole recorded one before that) */
-    const hist = past.data ?? [];
-    const from = hist.length ? hist[hist.length - 1]!.t : -Infinity;
-    const live = session.filter((k) => k.t >= from);
-    return live.length ? [...hist.filter((k) => k.t < from), ...live] : hist;
-  }, [longTf, past.isLoading, past.data, session]);
+    return withHistory(session, past.data ?? [], false);
+  }, [longTf, rehearsal, past.isLoading, past.data, session]);
   /* where the chart's candles start, said over it when only this session is drawn */
   const since =
-    !longTf || !past.data?.length
+    !longTf || rehearsal || !past.data?.length
       ? market?.candles[0]
         ? `This session · since ${new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(market.candles[0].t)}`
         : null

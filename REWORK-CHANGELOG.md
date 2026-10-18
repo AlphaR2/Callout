@@ -50,6 +50,16 @@ screen).
   from Google's address without tainting the recording. A seat with neither keeps its initials.
 - **Realised / Unrealised** on the trader's bout card, side by side, in place of "Realised profit: this is what ranks"
   and "Open trades … · counts when you close" (the meaning is in each figure's tooltip). The round summary says the same.
+- **A callout’s console opens.** A room kept with an old difficulty (`easy` or `hard`) was refused by the strict room
+  response, so the host page said the room did not load. That field is dropped when the room is read. Linking a pass
+  writes `pass.kept`, and claiming a room writes `room.claimed`; the ledger now accepts both, so the console’s activity
+  can load.
+- **Save profile sits on the right** of the profile card in Settings.
+- **A duel pass prints no web address, and no “Admit two · Duel”.** The page and the ticket already say it is a duel
+  between those two. The stub is the code and the QR code, filling that side; the address stays in the QR.
+- **The desk chart on rehearsal prices is that series alone.** 1 m and 5 m used to continue the recorded live book,
+  then draw this session’s bars on the end. With rehearsal prices (a practice walk, not that book) the join was a
+  spike, the scale blew out, and a gap in the recorded book showed as a hole. Rehearsal now draws this session only.
 - **A loss is red, a profit green, everywhere.** The bout card's leader line was always the brand's yellow-green, so a
   leader at −$20 read as a gain; each figure there is now coloured by its own sign. Available to trade is no longer
   green (it is a balance, red only when below zero). A $0.00 result is neither (the round result, a profile's results
