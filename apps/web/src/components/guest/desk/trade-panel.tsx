@@ -71,14 +71,19 @@ export function BoutBlock({
             {me ? `#${me.rank} of ${rows.length}` : ''} ·{' '}
             {live ? 'The bout' : pos.kind === 'result' ? 'Final' : pos.label}
           </i>
-          {/* the one number: what the trader has realised by closing trades. It is what ranks. */}
-          <b className={cn('dk-pnl', account && tone(account.net))}>{account ? signedMoney(account.net) : '—'}</b>
-          <span className="dk-split dk-num">Realised profit: this is what ranks</span>
-          {account && account.trades.length > 0 && (
-            <span className="dk-split dk-num">
-              Open trades <b className={tone(account.open)}>{signedMoney(account.open)}</b> · counts when you close
+          {/* realised (closed trades: what ranks) beside unrealised (open trades: it counts once closed) */}
+          <div className="dk-pl">
+            <span title="Closed trades. This is what ranks.">
+              <i className="dk-lbl">Realised</i>
+              <b className={cn('dk-pnl', account && tone(account.net))}>{account ? signedMoney(account.net) : '—'}</b>
             </span>
-          )}
+            <span title="Open trades. It counts once you close them.">
+              <i className="dk-lbl">Unrealised</i>
+              <b className={cn('dk-upnl dk-num', account && tone(account.open))}>
+                {account ? signedMoney(account.open) : '—'}
+              </b>
+            </span>
+          </div>
         </div>
         <div className="dk-clock">
           <i className="dk-lbl">{label}</i>
