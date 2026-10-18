@@ -38,7 +38,7 @@ export function useHostRoom() {
 export function HostAccess({ roomId, children }: { roomId: string; children: ReactNode }) {
   /* asked at once, not one after another: the account (SignedIn), the account's rooms (who owns this one) and, when this
      browser already holds the room's token, the room itself. The pages below read the same cache entries */
-  useMyRoomsQuery();
+  useMyRoomsQuery(undefined, { refetchOnMountOrArgChange: true });
   const held = useHost((s) => s.tokenOf(roomId));
   useHostRoomQuery({ roomId, token: held }, { skip: !held });
   return (
@@ -76,7 +76,7 @@ function Owner({ roomId, children }: { roomId: string; children: ReactNode }) {
   }, [rooms, mine, local, claimed]);
   if (rooms.isError)
     return <RoomProblem title="Your rooms did not load" body={messageOf(rooms.error)} retry={() => rooms.refetch()} />;
-  if (!rooms.data || (!mine && local && !claimed)) return <ConsoleSkeleton />;
+  if (!rooms.data || (!mine && rooms.isFetching) || (!mine && local && !claimed)) return <ConsoleSkeleton />;
   if (!mine) return <NotHost />;
   return <>{children}</>;
 }

@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { PlayState } from '@earnduel/contract';
 import { AccountShell, SignedIn } from '@/components/account/shell';
+import { DuelCarousel } from '@/components/duels/upcoming-duels';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Notice, Skeleton } from '@/components/ui/misc';
@@ -48,7 +49,8 @@ function Body() {
   const s = q.data;
   return (
     <div className="flex flex-col gap-6">
-      {/* the two ways to play first; the streak they keep comes after */}
+      {/* the duels coming up first (to watch, or to make a market on), then the two ways to play, then the streak they keep */}
+      <DuelCarousel audience="member" />
       <div className="grid gap-6 lg:grid-cols-2">
         <CalloutCard />
         <SoloCard s={s.solo} />

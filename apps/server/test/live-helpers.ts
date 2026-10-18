@@ -49,7 +49,7 @@ export async function server(database?: Database, extra: Record<string, string> 
     await close();
     if (!database) await db.close();
   });
-  async function call(method: 'GET' | 'POST', url: string, body?: unknown, token?: string) {
+  async function call(method: 'GET' | 'POST' | 'PATCH', url: string, body?: unknown, token?: string) {
     const r = await app.inject({
       method,
       url,

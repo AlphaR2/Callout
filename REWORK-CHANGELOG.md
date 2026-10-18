@@ -21,6 +21,200 @@ screen).
 
 ---
 
+## 18 Oct 2026 · The trader's ticket above the camera
+
+- On a desktop the trader's right column was the timer, the camera, then the ticket: the ticket sat below the fold. It is now
+  the timer, the ticket and account, then the on-air note and the camera. A phone is unchanged (the camera is on the Seat tab).
+
+## 18 Oct 2026 · Markets say they are about an EarnDuel contest
+
+- **The question** names the contest: `Will @alphar win the EarnDuel trading contest "Panta Test" on Sun, 18 Oct 2026, 13:30 UTC?`.
+  A market lives on panta.market, away from our pages, so it has to read on its own. The title says `@alphar wins EarnDuel's
+"Panta Test"`; the cover keeps the short title, because it names the contest underneath.
+- **The rule** (`RESULT_RULE`, also on the public result page) is written for someone outside EarnDuel who settles it: "trader"
+  and "contest" in place of "seat" and "show", the 75% rule said in words ("had a trade open for less than 75% of a round"),
+  no "as the broadcast crowns it", and the "not ended by" sentence said once.
+- **`pnpm keys:gen --only result`** prints `ED_RESULT_KEY` alone, for a server that already runs with the other three keys.
+- **The create sheet and market cards** say "EarnDuel contest starts …" in place of "event …".
+- **No real market with private sources.** A market made from a local server named `http://localhost` pages as its source of
+  truth: nobody outside can open them, so Panta could never settle it. Preview and create now refuse (409
+  `private_sources`) unless the sources are public https addresses. A fake Panta (tests) or a `pk_test_` key may still use
+  local addresses. Test: `predictions.test.ts`.
+
+## 18 Oct 2026 · UI fixes from a review at phone width
+
+- **Pass header on a phone:** the back-to-dashboard button and the seat pill pushed the show name off the bar. The button
+  is an arrow only below `sm` (its label stays for screen readers), the seat pill shows from `sm`, and the name takes the
+  room that is left.
+- **Closing buttons on the pass** ("See the result", "Back to the main page") fill the width on a phone instead of
+  hanging off to the right.
+- **One upcoming duel** in the carousel was drawn at 86% of the width, as if more were hidden. A lone card is full width
+  (up to 520 px).
+- **The show page** (`/s/[room]`) says whether the host trades in it ("Hosted by @x, who trades in it too") and lists the
+  traders ("Traders · 1 of 2", the host marked). `showView.hostPlays` carries it.
+- **Callouts panel:** an accepted callout set for a time was listed twice on /home (in the panel and in the "starts in"
+  banner). The banner keeps it.
+
+## 18 Oct 2026 · A trader's duels on their own /home
+
+- An invited trader saw nothing on /home for a duel they play in. Their dashboard now shows it the way a host's does: "You're
+  playing · starts in 5 h 29 min", then "Doors open: take your seat", "On air: back to my desk", each leading to **their own pass**
+  (their side of the show). The room list (`GET /v1/me/rooms`, `MyRoom.pass`) carries the address of the person's own pass in a
+  room they play in (never anyone else's). Up to three duels, the most urgent first. Test: `upcoming.test.ts`.
+
+---
+
+## 18 Oct 2026 · The lobby after the show; a Dashboard button on every page before the console
+
+- **The lobby after the round.** When the final round's clock runs out, the result is final and the show ends exactly as before
+  (scoring, the public result, the broadcast's tail), but the **call stays open**: everyone who held a seat, and the host, can
+  stay and talk until the host ends the show, or until `ED_LOBBY_MIN` minutes pass (default 30; 0 turns the lobby off). The room
+  carries `lobbyUntil` while it is open. A host who ends the show mid-round, and a quick duel (no call), get none. Video access
+  (`POST /v1/rooms/:id/realtime`) is allowed for a seat or the host while the lobby is open; the host's `close` (End the show)
+  closes the lobby and deletes the call; a minute sweep closes forgotten ones (`closeDueLobbies`). Migration: none (a field on the
+  room's document). Tests: `lobby.test.ts` (4).
+- **Invitee**: a lobby screen (`guest-pass.tsx` `Lobby`) in place of "thanks for playing": their result card, the camera/mic and
+  table-talk card, "See the result", and **Leave · back to dashboard**. It keeps asking the server while the lobby is open, so the
+  end is heard. **Host**: inside the console's "The show is over" panel, a lobby block: who is on the call (and who is speaking),
+  a mic to talk, and **End the show for everyone**. (The console's layout is otherwise untouched.)
+- **A Dashboard button** (`account/back-to-dashboard.tsx`: Dashboard when signed in, Main page for a guest) on every page before the
+  console: the contest pages (New contest, the room's settings, Passes and its Lobby tab; in the trail's end), the invitee's pass
+  (in its header, every step), a callout's page, and a listed show's page. Not the console, the trader's desk or the result page.
+
+---
+
+## 18 Oct 2026 · Upcoming duels as a carousel (landing and Play); a real lobby; the invitee's upcoming screen
+
+- **Upcoming duels** are one full-width card of duel tiles with arrows (and swipe on a phone): `DuelCarousel`
+  (`components/duels/upcoming-duels.tsx`). On the **landing page** it sits right under the hero, read-only for guests ("Sign in
+  to make a market"). On the **Play** page it is the first thing, for signed-in people: the duels they are not in, each with
+  "Make a market · earn fees" where markets are on. It is gone from /home (the nav's Play tab is where signed-in people see them).
+- **/home** no longer shows a "Continue setting up" card for a duel set for a time that has not gone live (it led to the console,
+  which waits for the time); the scheduled notice with its countdown stays.
+- **The host's Lobby tab** (Passes step) is a new panel (`host/lobby-panel.tsx`): a seat meter, then one card per seat (the host's
+  own seat, then each pass) with where the person stands and, once the doors are open, Let in / Send back / Remove. The old tab
+  reused the console's Seats sheet, which depends on console-only styles, so it was unstyled on this page.
+- **The invitee's pass for a duel set for a time**: an upcoming screen (`guest-pass.tsx` `Upcoming`): the duel, a countdown to the
+  doors, the seat (claim it, that is all), the facts, and **Back to dashboard** (Back to EarnDuel for a guest). No camera, video or
+  door before the time; at the time the usual steps take over.
+
+---
+
+## 18 Oct 2026 · A scheduled duel cannot go live before its time; a countdown on the passes page; a notice on /home
+
+- **Go live waits for the set time.** For a duel set for a time, the server refuses to open the doors earlier (`POST …/doors`
+  answers 409 `too_early`), as it already did for the first bell. Before, only the bell waited, so a host could go live and land
+  in the console hours early. The doors open at the set time, then the bell rings when the host is ready.
+- **The passes page** (`/host/<room>/passes`): the Go live button is off until the time and reads "Goes live in 1 h 20 min"
+  (a live countdown), with a notice saying when it unlocks; passes can still be sent meanwhile. The console's own controls (the
+  slider and the doors bar) wait the same way, so opening the console directly does not get around it.
+- **/home** shows a notice for each of your scheduled duels that has not gone live (the next two): "goes live in …", then "Time to
+  go live" when it comes, leading to the passes page. The room list now carries `startAt` (`MyRoom`).
+- Tests: `live.test.ts` "a show set for a time" (rewritten; doors and bell both wait) and "the bell is still refused if the host
+  moves the start later".
+
+---
+
+## 18 Oct 2026 · Prediction markets on Panta (real USDC; off by default)
+
+The spectator redesign (the plan: `~/.claude/plans/so-this-is-like-starry-pillow.md`). A spectator who is not in a duel can make
+a market on it from a template and others can bet; Panta holds the money and settles from the duel's public result. It is
+walled off from the paper game and does nothing unless `ED_PREDICTIONS=1`. Details: `modules/predictions/README.md`.
+
+- **The public result** (`GET /v1/results/rooms/:id`, signed JSON; the plain page `/r/<room>`): frozen when first published,
+  the places as the broadcast announced them (the 75% open-time mark shown, never moving a place), a tie or no show = no
+  winner. Signed with a new `ED_RESULT_KEY` (kid `result-…`), published at `GET /v1/results/jwks.json` so the three keys
+  NectarFi reads are unchanged. `keys:gen` makes it too.
+- **A wallet registered to the account** (Settings → Account, and as a step when making a market or betting; sign-in is
+  untouched and never needs a wallet): connect with ConnectorKit (`@solana/connector` 0.3.0, as in Metis) and sign one free
+  message (or, for a wallet that cannot, a transaction that is never sent) to prove the address. One wallet, one account;
+  replace or remove it any time.
+- **Markets** (`modules/predictions`): templates (wins · beats · top N · ends in profit · wins by more than $N), made from the
+  room's facts; one market per question; Panta's quote and unsigned create transaction; buy YES/NO while Panta's first phase
+  lasts and before the duel starts; claim winnings and creator fees; a minute sweep reads the markets and tells holders and the
+  maker when one resolves. Only for scheduled, listed duels and callouts; the people in the duel and blocked people are
+  refused. Region block (`ED_PREDICT_BLOCKED_REGIONS`).
+- **`packages/solana`** (new, no dependencies): base58 and the v0 transaction format written by hand, byte for byte the same as
+  `@solana/web3.js` (golden test); the static checks a transaction must pass. The server builds with it and the browser checks
+  with it. The browser also simulates every transaction and compares the wallet's accounts before and after
+  (`apps/web/src/lib/solana`). `POST /v1/solana/rpc` is the only way to Solana (a few methods; a send only from the person's
+  own wallet).
+- **Web**: Markets on `/s/<room>` and a callout's page; Predictions (`/predict`: bets, claims, markets made, creator fees);
+  "Make a market · earn fees" on upcoming cards; a Wallet card in Settings; terms gain a real-money section.
+- A create whose browser closed before Panta was told is finished by the minute sweep (the transaction's signature is kept as
+  soon as it is reported; migration `0011_market_signature`). Markets are read from Panta by id only, never by listing its catalogue.
+- Migration `0010_predictions`. Tests: `predictions.test.ts` (12), `panta-client.test.ts` (5), `results.test.ts` (3),
+  `packages/solana` (13), `solana-check.test.ts` (8).
+
+---
+
+## 18 Oct 2026 · A show set for a time cannot start before it
+
+- The owner's rule: if a duel is scheduled, the bell cannot ring until the time the host set. The doors may open earlier
+  (the pre-show); the first bell (`ring`, and the countdown that ends in one) is refused with 409 `too_early` until then. A
+  show set to "now" has no wait. The doors bar shows "The bell can ring from 20:00" and keeps the bell off until then; New
+  contest says so under the start time (it used to say a scheduled time only reminds the host).
+  `rooms/service.ts` `tooEarly` (it now covers Go live too: see the next entry up). Test: `live.test.ts` "a show set for a time".
+
+---
+
+## 18 Oct 2026 · Upcoming duels (Panta, phase 1: no money yet)
+
+The first step of the spectator redesign (the plan: `~/.claude/plans/so-this-is-like-starry-pillow.md`): a list of duels
+coming up, a page for a listed show, and a switch for hosts. Nothing here touches money or Panta yet.
+
+- **`GET /v1/upcoming`** (public): live and upcoming duels, on air first then by start time: accepted callouts' rooms and
+  shows their hosts listed. Signed in, the person's own duels are left out. **`GET /v1/shows/:id`** (public): one listed
+  show's page. Contract first (`contract/src/social.ts`, `upcomingRow`, `showView`).
+- **Listing a show**: `room.listed`, set on New contest ("List this show publicly", under When, only with a set time) or in
+  the room's settings; the server refuses it without a time (400 `list_needs_time`) and unlists a show moved to "now". A
+  callout's room is listed by being a callout.
+- **What a stranger sees**: handles and pictures (a private profile shows no name), the time, the format, the seats. Guests
+  with no account are counted, never named. `social/upcoming.ts`; `rooms/involved.ts` is the one "is this person in this
+  duel?" check (the host, a seat, a pass), which prediction markets will use to refuse anyone involved.
+- **Web**: an **Upcoming duels** section on `/home` (below the callouts), the same list read-only on the landing page for
+  guests (it replaces the callout-only list), and **`/s/<room>`** (a callout's room sends the visitor to `/x/<callout>`).
+  `/s/` is kept out of search engines like `/x/`.
+- Tests: `upcoming.test.ts` (6).
+
+---
+
+## 18 Oct 2026 · The trader's camera under the timer; each trader's chart in the console; the programme airs it on a new trade
+
+- **The trader's screen (desktop).** The right column is now: the timer, then the on-air note and the camera, then the trade
+  ticket and the account (the camera was under the account). A phone is unchanged (the camera is on the Seat tab).
+  `guest/desk/trader-desk.tsx` (`bout`, `controls`, `media`).
+- **The console has Charts** (a rail item and sheet, Paper shows only): one tile per trader with the market they are on,
+  its candles, and their open trades as lines (entry, liquidation, stop, take-profit; a line far outside the candles is
+  pinned to the edge with an arrow so it does not flatten them), and **Realised profit / Unrealised profit** beneath,
+  green and red. `host/producer/trader-charts.tsx`, polled every 2 s while the sheet is open.
+- **Route `GET /v1/rooms/:id/seats/:seat/chart`** (`seatChart`, contract first): the trader's terminal, for the room's host
+  only (a seat's, a viewer's or no token is refused 403). It is the same facts the programme's `terminal` cue carries, now
+  one schema (`terminalFacts` in `contract/src/live.ts`) used by both. Never on the live socket's seat channels, so rule 2
+  holds: the host's console is the founder's exception (8 Oct 2026). `engine/actor.ts` `chartOf`.
+- **The programme airs a trader's chart when they open a trade** (auto director only): cut to their camera, their window
+  held 12 s, once a minute for each trader and once every 30 s for the show, replacing a rotating card but never a title,
+  result or champion, and not while the host has pinned the director. `engine/director.ts` `onFill`.
+- Tests: `live.test.ts` "a trader's chart is the host's alone", `director.test.ts` "a trader opening a trade airs their own
+  chart", web `trader-chart.test.ts` (3).
+
+---
+
+## 17 Oct 2026 · A callout's margin when the opponent was marked out; the challenger can always open the console
+
+- **The duel pass showed Margin "—".** The margin was the winner's profit over second place, but second place was taken
+  only from seats not marked out (the 75% open-time mark), so a marked-out opponent left nobody to compare with. The
+  margin now compares the winner (the best finish not marked out) with the best profit among the others, marked out or
+  not; when the winner made no more than that, there is no figure (never a negative one). One function
+  (`social/callouts.ts` `marginOf`) serves the result notification and the card. Test: `margin.test.ts`.
+- **The challenger could not open the console** of a callout's room. The room is made when the other person accepts, but
+  the account's room list (which carries the host key) was fetched once and never again, so a page opened before the
+  accept had no such room and "Open the console" stayed disabled. `OpenConsole` now asks again on arrival and every 2 s
+  while the room is missing; the console's gate (`HostAccess`) refreshes the list on arrival and waits for it instead of
+  flashing "not the host".
+
+---
+
 ## 17 Oct 2026 · Quick duels (no account)
 
 Anyone can start a 1-on-1 Paper duel from the landing page with a name and a round of 5 or 10 minutes, send one link, and

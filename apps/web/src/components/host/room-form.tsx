@@ -39,6 +39,8 @@ interface Draft {
   hostPlays: boolean;
   when: 'now' | 'at';
   at: string; // datetime-local, in this browser's zone
+  /** list the show publicly (only with a set time) */
+  listed: boolean;
   /** the sponsor: none, or a name with an optional logo (uploaded, its address) and website */
   sponsorOn: boolean;
   sponsor: string;
@@ -69,6 +71,7 @@ const blank = (): Draft => ({
   hostPlays: false,
   when: 'now',
   at: soon(),
+  listed: false,
   sponsorOn: false,
   sponsor: '',
   sponsorLogo: null,
@@ -85,6 +88,7 @@ const fromRoom = (r: Room): Draft => ({
   hostPlays: !!r.hostPlays,
   when: r.timing.mode,
   at: r.timing.mode === 'at' && r.timing.at ? toLocalInput(r.timing.at) : soon(),
+  listed: !!r.listed,
   sponsorOn: !!r.sponsor,
   sponsor: r.sponsor?.name ?? '',
   sponsorLogo: r.sponsor?.logo ?? null,
@@ -235,6 +239,7 @@ function RoomFormBody({ room }: { room?: Room }) {
               drum: { roundMin: d.roundMin, breakMin: d.breakMin, preshowMin: d.preshowMin },
               timing,
               sponsor,
+              listed: d.when === 'at' && d.listed,
             },
             extraHeaders: bearer(token),
           }),
@@ -259,6 +264,7 @@ function RoomFormBody({ room }: { room?: Room }) {
                 ...(d.play === 'canvas' ? { venue: venue?.id ?? null } : {}),
               },
               timing,
+              ...(d.when === 'at' && d.listed ? { listed: true } : {}),
               ...(localTz() ? { tz: localTz()! } : {}),
               ...(sponsor ? { sponsor } : {}),
             },
@@ -525,7 +531,7 @@ function RoomFormBody({ room }: { room?: Room }) {
               <FieldShell
                 id="start-time"
                 label="Start time"
-                hint={`In your time zone (${localTz() ?? 'this device'}). Guests see it in theirs.`}
+                hint={`In your time zone (${localTz() ?? 'this device'}). Guests see it in theirs. The doors can open earlier; the bell cannot ring before this time.`}
               >
                 <input
                   id="start-time"
@@ -538,9 +544,16 @@ function RoomFormBody({ room }: { room?: Room }) {
               </FieldShell>
             ) : (
               <p className="text-[14px] text-ink-300">
-                The doors open when you go live. A scheduled time only reminds you: you open the doors and ring every
-                bell yourself.
+                The doors open when you go live, and you ring the bell when you are ready.
               </p>
+            )}
+            {d.when === 'at' && (
+              <SwitchRow
+                checked={d.listed}
+                onChange={(v) => set('listed', v)}
+                label="List this show publicly"
+                hint="It joins the upcoming list and gets its own page, where anyone can see the time and who is in it. Guests who are not on EarnDuel are only counted."
+              />
             )}
           </Section>
         </div>

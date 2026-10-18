@@ -3,7 +3,7 @@
 // with every bell the host's, and a retried command is answered without acting twice.
 import { describe, expect, test } from 'vitest';
 import { connectPglite } from '../src/db/client';
-import { cleanup, connect, server, settle, show } from './live-helpers';
+import { T0, cleanup, connect, server, settle, show } from './live-helpers';
 
 describe('the live socket', () => {
   test('a desk gets the market it watches whole, and the other markets only while its market list is open', async () => {
@@ -150,6 +150,45 @@ describe('the live socket', () => {
     expect(A.frames('cues')).toEqual([]);
     expect(viewer.frames('cues')).toEqual([]);
     expect(JSON.stringify(host.frames('cues'))).not.toMatch(/positions|"qty"|equity/);
+  });
+
+  test("a trader's chart is the host's alone: their market, candles and trades with entry, liquidation and stops", async () => {
+    const s = await server();
+    const r = await show(s, ['Ada', 'Ben']);
+    s.price(100);
+    const [ada, ben] = r.guests as [(typeof r.guests)[0], (typeof r.guests)[0]];
+    const A = await connect(s, r.id, ada.seatToken);
+    const id = A.cmd('order', { sym: 'SOL', side: 'buy', usd: 5000, leverage: 5, stopPct: 2, takePct: 4 });
+    await settle();
+    await s.tick(300);
+    expect((await A.ack(id, s)).ok).toBe(true);
+    /* candles are 5 s bars: run past two of them, with the price moving */
+    for (let i = 0; i < 40; i++) {
+      if (i % 8 === 0) s.price(100 + i / 10);
+      await s.tick(250);
+    }
+
+    const asHost = await s.call('GET', `/v1/rooms/${r.id}/seats/${ada.seat}/chart`, undefined, r.H);
+    expect(asHost.status).toBe(200);
+    const chart = asHost.body.chart as { sym: string; candles: unknown[]; trades: Array<Record<string, unknown>> };
+    expect(chart.sym).toBe('SOL');
+    expect(chart.candles.length).toBeGreaterThanOrEqual(2);
+    expect(chart.trades).toHaveLength(1);
+    expect(chart.trades[0]).toMatchObject({ side: 'long', entry: expect.any(Number), liq: expect.any(Number) });
+    expect(chart.trades[0]!.stop).not.toBeNull();
+    expect(chart.trades[0]!.take).not.toBeNull();
+    /* a seat that has not traded has a market but no trades; a seat's own token, another seat's and a viewer's are refused */
+    const quiet = await s.call('GET', `/v1/rooms/${r.id}/seats/${ben.seat}/chart`, undefined, r.H);
+    expect(quiet.status).toBe(200);
+    expect(quiet.body.chart?.trades ?? []).toEqual([]);
+    for (const token of [
+      ada.seatToken,
+      ben.seatToken,
+      (await s.call('POST', `/v1/watch/${r.id}/token`, {})).body.token,
+    ])
+      expect((await s.call('GET', `/v1/rooms/${r.id}/seats/${ada.seat}/chart`, undefined, token)).status).toBe(403);
+    expect((await s.call('GET', `/v1/rooms/${r.id}/seats/${ada.seat}/chart`)).status).toBe(403);
+    expect((await s.call('GET', `/v1/rooms/${r.id}/seats/C-99/chart`, undefined, r.H)).status).toBe(404);
   });
 
   test('a retried command is answered, not repeated; a seat cannot ring the bell', async () => {
@@ -373,6 +412,65 @@ describe('the bell (V7, R215)', () => {
     const empty = await s.call('POST', `/v1/rooms/${r2.id}/ring`, {}, r2.H);
     expect(empty.body.error.code, 'a host-only room with nobody let in').toBe('empty_field');
     expect((await s.call('POST', `/v1/rooms/${r2.id}/close-doors`, {}, r2.H)).body.room.state).toBe('draft');
+  });
+});
+
+describe('a show set for a time', () => {
+  test('Go live and the first bell both wait for the time the host chose', async () => {
+    const s = await server();
+    const at = T0 + 10 * 60_000;
+    const made = await s.call('POST', '/v1/rooms', {
+      name: 'Friday duel',
+      play: 'paper',
+      size: 2,
+      drum: { roundMin: 5, breakMin: 0, preshowMin: 0 },
+      timing: { mode: 'at', at },
+    });
+    const id = made.body.room.id as string;
+    const H = made.body.hostToken as string;
+    const inv = (await s.call('POST', `/v1/rooms/${id}/invites`, { name: 'Ada' }, H)).body;
+    const tok = inv.link.split('/pass/')[1];
+    await s.call('POST', `/v1/invites/${tok}/join`);
+    await s.call('POST', `/v1/invites/${tok}/ready`, { camera: true, mic: true });
+    /* too early: the doors stay shut and nothing starts */
+    const early = await s.call('POST', `/v1/rooms/${id}/doors`, {}, H);
+    expect(early.status).toBe(409);
+    expect(early.body.error.code).toBe('too_early');
+    expect(early.body.error.message).toMatch(/go live from then/);
+    expect((await s.call('GET', `/v1/rooms/${id}`, undefined, H)).body.room.state).toBe('draft');
+    const ring = await s.call('POST', `/v1/rooms/${id}/ring`, {}, H);
+    expect(ring.status).toBe(409);
+    /* at the time it goes live, and rings */
+    await s.tick(10 * 60_000);
+    s.price(100);
+    expect((await s.call('POST', `/v1/rooms/${id}/doors`, {}, H)).status).toBe(200);
+    await s.call('POST', `/v1/rooms/${id}/admit-all`, {}, H);
+    expect((await s.call('POST', `/v1/rooms/${id}/ring`, {}, H)).status).toBe(200);
+    expect((await s.call('GET', `/v1/rooms/${id}`, undefined, H)).body.room.state).toBe('live');
+  });
+
+  test('the bell is still refused if the host moves the start later after opening the doors', async () => {
+    const s = await server();
+    const made = await s.call('POST', '/v1/rooms', {
+      name: 'Friday duel',
+      play: 'paper',
+      size: 2,
+      drum: { roundMin: 5, breakMin: 0, preshowMin: 0 },
+      timing: { mode: 'at', at: T0 + 60_000 },
+    });
+    const id = made.body.room.id as string;
+    const H = made.body.hostToken as string;
+    const inv = (await s.call('POST', `/v1/rooms/${id}/invites`, { name: 'Ada' }, H)).body;
+    const tok = inv.link.split('/pass/')[1];
+    await s.call('POST', `/v1/invites/${tok}/join`);
+    await s.call('POST', `/v1/invites/${tok}/ready`, { camera: true, mic: true });
+    await s.tick(60_000);
+    expect((await s.call('POST', `/v1/rooms/${id}/doors`, {}, H)).status).toBe(200);
+    await s.call('POST', `/v1/rooms/${id}/admit-all`, {}, H);
+    await s.call('PATCH', `/v1/rooms/${id}`, { timing: { mode: 'at', at: T0 + 3_600_000 } }, H);
+    const r = await s.call('POST', `/v1/rooms/${id}/ring`, {}, H);
+    expect(r.status).toBe(409);
+    expect(r.body.error.code).toBe('too_early');
   });
 });
 

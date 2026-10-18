@@ -92,6 +92,47 @@ test("the founder's window: a trader's terminal goes to the stage and the host, 
   expect(JSON.stringify(ben.got)).not.toContain('"terminal"');
 });
 
+test('a trader opening a trade airs their own chart by itself, but not twice in 30 seconds', async () => {
+  const s = await server();
+  const r = await show(s, ['Ada', 'Ben'], { roundMin: 10 });
+  const stage = await connect(s, r.id, (await s.call('POST', `/v1/rooms/${r.id}/stage-token`, {}, r.H)).body.token);
+  s.price(100);
+  await s.call('POST', `/v1/rooms/${r.id}/ring`, {}, r.H);
+  await settle();
+  const g = Object.fromEntries(r.guests.map((x) => [x.name, x]));
+  const ada = await connect(s, r.id, g.Ada!.seatToken);
+  const ben = await connect(s, r.id, g.Ben!.seatToken);
+  /* run on, with the price moving, past a minute: the caller's cards have run their course and there are candles */
+  for (let i = 0; i < 70; i++) {
+    s.price(100 + (i % 3));
+    await s.tick(1000);
+  }
+  const terminals = () =>
+    cuesOf(stage).filter((c) => c.kind === 'terminal') as Array<Extract<Cue, { kind: 'terminal' }>>;
+  const clear = terminals().length;
+  const open = async (who: typeof ada) => {
+    s.price(101);
+    const id = who.cmd('order', { sym: 'SOL', side: 'buy', usd: 2000, leverage: 5, stopPct: 5 });
+    await settle();
+    await s.tick(300);
+    expect((await who.ack(id, s)).ok).toBe(true);
+  };
+  await open(ada);
+  const aired = terminals().slice(clear);
+  /* it aired Ada's market with her trade, held 12 s */
+  expect(aired).toHaveLength(1);
+  expect(aired[0]).toMatchObject({ seat: g.Ada!.seat, holdMs: 12_000, data: { name: 'Ada', sym: 'SOL' } });
+  expect(aired[0]!.data.trades).toHaveLength(1);
+  /* the cut went to her camera */
+  expect(cuesOf(stage).filter((c) => c.kind === 'cut' && c.seat === g.Ada!.seat).length).toBeGreaterThan(0);
+  /* a second trader within 30 s does not replace it */
+  await open(ben);
+  expect(terminals().slice(clear)).toHaveLength(1);
+  /* never to a seat */
+  expect(ada.frames('cues')).toHaveLength(0);
+  expect(ben.frames('cues')).toHaveLength(0);
+});
+
 test("the host's controls: pin a seat, fire a lower third, clear, manual mode", async () => {
   const s = await server();
   const r = await show(s, ['Ada', 'Ben'], { roundMin: 10 });

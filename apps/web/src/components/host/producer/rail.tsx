@@ -1,13 +1,13 @@
 'use client';
-// V7's rail (ed-rail.js R231): the right column's contents behind four icons (Show, Watch, Seats, Director, and the
+// V7's rail (ed-rail.js R231): the right column's contents behind four icons (Show, Watch, Seats, Charts, Director, and the
 // Terminal when the host plays Paper), each with its status line, each opening a sheet: a centred modal on a desktop
 // (800 px for the Director), a bottom sheet on a phone. The Show icon pulses amber while the doors are open.
-import { Clapperboard, Link2, Radio, TrendingUp, Users, X } from 'lucide-react';
+import { CandlestickChart, Clapperboard, Link2, Radio, TrendingUp, Users, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
-export type RailKey = 'show' | 'watch' | 'seats' | 'director';
+export type RailKey = 'show' | 'watch' | 'seats' | 'charts' | 'director';
 
 export interface RailItem {
   k: RailKey | 'term';
@@ -18,7 +18,14 @@ export interface RailItem {
   on?: boolean;
 }
 
-const ICON = { show: Radio, watch: Link2, seats: Users, director: Clapperboard, term: TrendingUp };
+const ICON = {
+  show: Radio,
+  watch: Link2,
+  seats: Users,
+  charts: CandlestickChart,
+  director: Clapperboard,
+  term: TrendingUp,
+};
 
 export function Rail({ items, onOpen }: { items: RailItem[]; onOpen(k: RailItem['k']): void }) {
   return (

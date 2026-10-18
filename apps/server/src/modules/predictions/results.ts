@@ -1,0 +1,84 @@
+// The public result of a show: what a prediction market on it settles from. It is worked out from the room alone (who
+// finished where, with what realised profit), frozen the first time it is published, signed with the server's result key,
+// and served at a stable address (GET /v1/results/rooms/:id, and the page /r/<room>). A later void of a score changes the
+// leaderboard, never this: a market that has been bet on must settle from the result the bettors could read.
+import { eq } from 'drizzle-orm';
+import type { PublishedResult, Room, RoomResult } from '@earnduel/contract';
+import type { Db } from '../../db/client';
+import { roomResults } from '../../db/schema';
+import { finishesOf } from '../scoring/results';
+
+/** The result of a room that has ended or closed; null while it is still on. Pure: a Room in, a result out. */
+export function resultOf(room: Room, now: number): RoomResult | null {
+  if (room.state !== 'ended' && room.state !== 'closed') return null;
+  const names = new Map(room.seats.map((s) => [s.code, s.name]));
+  const rows =
+    room.state === 'ended'
+      ? finishesOf(room, false).map((f, i) => ({
+          /* the places the broadcast announced: the 75% open-time mark is shown but does not move a seat down */
+          place: i + 1,
+          seat: f.seat,
+          name: names.get(f.seat) ?? f.seat,
+          net: f.net,
+          openPct: f.openPct,
+          dq: f.dq,
+        }))
+      : [];
+  /* the winner is the seat the broadcast crowned: the highest realised profit; equal profit is a tie, so no winner */
+  const top = rows[0];
+  const tie = !!top && !!rows[1] && rows[1].net === top.net;
+  return {
+    version: 1,
+    room: room.id,
+    name: room.name,
+    status: room.state,
+    roundMin: room.drum.roundMin,
+    size: room.size,
+    scheduledStart: room.timing.mode === 'at' && room.timing.at ? room.timing.at : null,
+    startedAt: room.bellAt ?? null,
+    endedAt: room.endedAt ?? now,
+    winner: top && !tie ? top.seat : null,
+    tie,
+    rows,
+  };
+}
+
+export interface ResultsDeps {
+  db: Db;
+  clock: () => number;
+  /** signs the result's JSON (null without a result key) */
+  sign: (json: string) => Promise<{ jws: string; kid: string } | null>;
+}
+
+export function createResults(d: ResultsDeps) {
+  const { db, clock } = d;
+  async function read(roomId: string): Promise<PublishedResult | null> {
+    const [r] = await db.select().from(roomResults).where(eq(roomResults.roomId, roomId));
+    return r ? { result: r.doc, jws: r.jws, kid: r.kid, publishedAt: r.publishedAt } : null;
+  }
+  return {
+    read,
+    /** Publish a room's result if it has ended and none is published yet; the first one stands. Null while it is on. */
+    async publish(room: Room): Promise<PublishedResult | null> {
+      const have = await read(room.id);
+      if (have) return have;
+      const now = clock();
+      const result = resultOf(room, now);
+      if (!result) return null;
+      const json = JSON.stringify(result);
+      const signed = await d.sign(json);
+      await db
+        .insert(roomResults)
+        .values({
+          roomId: room.id,
+          doc: JSON.parse(json) as RoomResult,
+          jws: signed?.jws ?? null,
+          kid: signed?.kid ?? null,
+          publishedAt: now,
+        })
+        .onConflictDoNothing();
+      return (await read(room.id))!;
+    },
+  };
+}
+export type Results = ReturnType<typeof createResults>;

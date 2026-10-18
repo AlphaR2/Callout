@@ -21,6 +21,7 @@
     "loadtest": "tsx src/tools/loadtest.ts"
   },
   "dependencies": {
+    "@earnduel/solana": "workspace:*",
     "@electric-sql/pglite": "^0.5.8",
     "@fastify/cors": "^11.3.0",
     "@fastify/helmet": "^13.1.1",

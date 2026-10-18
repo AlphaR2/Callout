@@ -5,6 +5,7 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import { initServer } from '@ts-rest/fastify';
 import { sql } from 'drizzle-orm';
+import { rooms as roomsTable } from './db/schema';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { contract, type InviteCheck, type Pass, type Room } from '@earnduel/contract';
 import type { Database } from './db/client';
@@ -53,6 +54,13 @@ import { createNotifier } from './modules/social/notify';
 import { createCalloutService, type CalloutService } from './modules/social/callouts';
 import { createSafetyService } from './modules/social/safety';
 import { socialRoutes } from './modules/social/routes';
+import { createUpcoming } from './modules/social/upcoming';
+import { createResults } from './modules/predictions/results';
+import { createPanta, type Panta } from './modules/predictions/panta';
+import { createPredictions, type Predictions } from './modules/predictions/service';
+import { createRpc } from './modules/predictions/rpc';
+import { createWallets } from './modules/predictions/wallets';
+import { predictionRoutes } from './modules/predictions/routes';
 import { createPlayService, type PlayService } from './modules/play/service';
 import { playRoutes } from './modules/play/routes';
 import { scoringRoutes } from './modules/scoring/routes';
@@ -85,6 +93,10 @@ export interface AppOptions {
    *  `app.startEngine()` is called. The entry point uses it so a new server can open its port while the previous one
    *  still owns the database, and only start the rooms once it holds the lock (see index.ts and engine/hub.ts). */
   deferEngine?: boolean;
+  /** Panta's client (tests hand in one that talks to a fake); default: built from PANTA_API_KEY, or none */
+  panta?: Panta | null;
+  /** whether a market may name sources the public cannot open; default: with a fake Panta or a Panta test key */
+  privateSources?: boolean;
 }
 
 const PASS_EMAIL = 'pass-email';
@@ -115,7 +127,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     if (r.url === '/v1/me/avatar' || r.url === '/v1/logos') r.bodyLimit = 3 * 1024 * 1024;
   });
   const store = createStore(o.database.db);
-  const rooms = createRoomService(store, clock);
+  const rooms = createRoomService(store, clock, { lobbyMs: env.ED_LOBBY_MIN * 60_000 });
   const caps = capabilities(env.ROOM_SIGNING_SECRET);
   const lk = o.livekit ?? livekitService(env);
   const mailer = o.mail ?? mailService(env);
@@ -174,6 +186,46 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       href: `/u/${handle}`,
     });
   }
+  const upcoming = createUpcoming({ db: o.database.db, clock });
+  /* the public result of a finished show: what a prediction market settles from (frozen when first published) */
+  const results = createResults({ db: o.database.db, clock, sign: (json) => launch.signResult(json) });
+  /* prediction markets on Panta: a wallet registered to the account, the markets made on listed duels, bets and claims */
+  const wallets = createWallets({ db: o.database.db, clock });
+  const panta =
+    o.panta !== undefined
+      ? o.panta
+      : env.PANTA_API_KEY
+        ? createPanta({
+            apiKey: env.PANTA_API_KEY,
+            baseUrl: env.PANTA_BASE_URL ?? 'https://live-api.panta.market/api/v1',
+            ...(o.fetch ? { fetch: o.fetch } : {}),
+            log: app.log,
+          })
+        : null;
+  const apiOrigin = (env.ED_PUBLIC_API_URL ?? env.ED_AUTH_URL ?? 'http://localhost:4000').replace(/\/$/, '');
+  const predictions = createPredictions({
+    db: o.database.db,
+    clock,
+    panta,
+    enabled: env.ED_PREDICTIONS && !!panta,
+    wallets,
+    room: (id) => rooms.get(id),
+    notify,
+    urls: {
+      page: (id) => `${env.APP_ORIGIN.replace(/\/$/, '')}/r/${id}`,
+      json: (id) => `${apiOrigin}/v1/results/rooms/${id}`,
+    },
+    /* a fake Panta (tests) or a test key: nothing real is at stake, so local addresses are fine */
+    privateSources: o.privateSources ?? (o.panta !== undefined || !!env.PANTA_API_KEY?.startsWith('pk_test_')),
+    ...(o.fetch ? { fetch: o.fetch } : {}),
+    log: app.log,
+  });
+  const rpc = createRpc({
+    urls: [env.SOLANA_RPC_URL ?? 'https://api.mainnet-beta.solana.com', env.SOLANA_RPC_URL_FALLBACK].filter(
+      (u): u is string => !!u,
+    ),
+    ...(o.fetch ? { fetch: o.fetch } : {}),
+  });
   const callouts = createCalloutService({
     db: o.database.db,
     clock,
@@ -312,6 +364,26 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     close: (id, why) => endEvent(id, why),
   });
 
+  /** Lobbies whose time has passed (and the host never ended them): close each, and the call with it. Once a minute. */
+  async function closeDueLobbies(): Promise<number> {
+    const due = await o.database.db
+      .select({ id: roomsTable.id })
+      .from(roomsTable)
+      .where(
+        sql`${roomsTable.state} = 'ended' and ${roomsTable.doc}->>'lobbyUntil' is not null and (${roomsTable.doc}->>'lobbyUntil')::bigint < ${clock()}`,
+      )
+      .limit(50);
+    for (const r of due) {
+      await rooms.closeLobby(r.id);
+      await lk.deleteRoom(r.id).catch(() => undefined);
+    }
+    return due.length;
+  }
+  app.decorate('closeDueLobbies', closeDueLobbies);
+
+  /** the show is over and its lobby is still open: everyone's call stays up until the host ends it, or its time passes */
+  const lobbyOpen = (room: Room) => room.state === 'ended' && !!room.lobbyUntil && clock() < room.lobbyUntil;
+
   /* ---------------- what an invitee's page may know ---------------- */
   const inviteRoom = (room: Room) => {
     const r1 = room.heats[0]?.rounds[0];
@@ -329,6 +401,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       doorsAt: room.doorsAt ?? null,
       bellAt: room.bellAt ?? null,
       endedAt: room.endedAt ?? null,
+      lobbyUntil: lobbyOpen(room) ? room.lobbyUntil! : null,
       round: r1?.from ? { name: r1.name, from: r1.from, ...(r1.to ? { to: r1.to } : {}) } : null,
       realtime: lk.ready && room.origin?.kind !== 'quick',
     };
@@ -476,6 +549,19 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
 
   const s = initServer();
   const router = s.router(contract, {
+    resultKeys: async ({ reply }) => {
+      void reply.header('cache-control', 'public, max-age=300');
+      return { status: 200, body: launch.resultJwks };
+    },
+    roomResult: async ({ params, reply }) => {
+      const room = await rooms.get(params.id).catch(() => null);
+      if (!room || room.origin?.kind === 'quick') fail(404, 'no_result', 'no such show');
+      const published = await results.publish(room!);
+      if (!published) fail(404, 'not_ended', 'this show has not ended: its result is published when it does');
+      /* once published it never changes */
+      void reply.header('cache-control', 'public, max-age=300');
+      return { status: 200, body: published! };
+    },
     marketCandles: async ({ params, query, reply }) => {
       if (!DEFAULT_SYMBOLS.includes(params.sym))
         return { status: 404, body: { error: { code: 'no_market', message: 'no such market: ' + params.sym } } };
@@ -554,12 +640,28 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     }),
     ...socialRoutes({
       callouts,
+      upcoming,
+      room: (id) => rooms.get(id),
       notify,
       safety,
       signedIn,
       ready: (p) => users.ready((p as { profile: Parameters<typeof users.ready>[0] }).profile),
       appOrigin: env.APP_ORIGIN,
       margin: callouts.margin,
+    }),
+    ...predictionRoutes({
+      predictions,
+      wallets,
+      rpc,
+      signedIn,
+      ready: (p) => users.ready((p as { profile: Parameters<typeof users.ready>[0] }).profile),
+      enabled: env.ED_PREDICTIONS && !!panta,
+      blocked: (env.ED_PREDICT_BLOCKED_REGIONS ?? '')
+        .split(',')
+        .map((c) => c.trim().toUpperCase())
+        .filter(Boolean),
+      countryHeader: env.ED_COUNTRY_HEADER ?? 'cf-ipcountry',
+      room: (id) => rooms.get(id),
     }),
     /* ---- the admin area (modules/admin/routes.ts) ---- */
     ...adminRoutes(() => admin),
@@ -696,7 +798,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       if (!c || c.r !== params.id || !['host', 'seat'].includes(c.role))
         fail(403, 'not_in_room', 'only the host or a seated pass joins the room');
       const room = await rooms.get(params.id);
-      if (ENDED.includes(room.state)) fail(409, 'room_over', 'this room has ended');
+      if (ENDED.includes(room.state) && !lobbyOpen(room)) fail(409, 'room_over', 'this room has ended');
       /* a quick duel has no video: no camera, no mic, no LiveKit room (the page never asks; this is the server's word) */
       if (room.origin?.kind === 'quick') fail(409, 'no_video', 'a quick duel has no video');
       let identity: string, name: string;
@@ -775,6 +877,14 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       const ttl = 12 * 3600;
       const token = await caps.sign({ r: params.id, role: 'seat', sub: 'host:' + c.sub, seat: own!.code }, ttl);
       return { status: 200, body: { token, role: 'seat' as const, exp: clock() + ttl * 1000 } };
+    },
+
+    seatChart: async ({ params, request, reply }) => {
+      await host(request, params.id);
+      const room = await rooms.get(params.id);
+      if (!room.seats.some((s) => s.code === params.seat)) fail(404, 'no_seat', 'no such seat');
+      void reply.header('cache-control', 'private, no-store');
+      return { status: 200, body: { chart: hub.running(params.id)?.chartOf(params.seat) ?? null } };
     },
 
     /* ---- video ---- */
@@ -1017,6 +1127,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         ?.closeOutForEnd()
         .catch(() => [])) ?? [];
     const closed = await rooms.close(id, why, rows);
+    /* the host ending an ended show's lobby (or any end) closes it: the call below is deleted and everyone drops out */
+    await rooms.closeLobby(id).catch(() => undefined);
     try {
       if (venues.of(closed)) await venues.close(closed, rooms);
     } catch {
@@ -1033,7 +1145,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       const t = setTimeout(() => void lk.deleteRoom(id).catch(() => undefined), (env.ED_BROADCAST_TAIL_SEC + 8) * 1000);
       t.unref();
     } else await lk.deleteRoom(id);
-    return closed;
+    /* read again: the lobby was closed after the room was */
+    return (await rooms.get(id).catch(() => null)) ?? closed;
   }
 
   /* ---- the engine and the live socket ---- */
@@ -1315,6 +1428,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       void jobs
         .send(SCORE_ROOM, { roomId: room.id })
         .catch((e) => app.log.error({ err: e, room: room.id }, 'score job'));
+    if (room.origin?.kind !== 'quick' && events.some(([t]) => t === 'room.ended' || t === 'room.closed'))
+      void results.publish(room).catch((e) => app.log.error({ err: e, room: room.id }, 'publish result'));
     if (events.some(([t]) => t === 'room.ended' || t === 'room.closed'))
       void broadcasts.roomOver(room.id).catch((e) => app.log.error({ err: e, room: room.id }, 'broadcast stop'));
   });
@@ -1324,6 +1439,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     const tick = setInterval(() => {
       void callouts.sweep().catch((e) => app.log.error({ err: e }, 'callout sweep'));
       void duels.sweep().catch((e) => app.log.error({ err: e }, 'duel sweep'));
+      void predictions.sweep().catch((e) => app.log.error({ err: e }, 'prediction sweep'));
+      void closeDueLobbies().catch((e) => app.log.error({ err: e }, 'lobby sweep'));
     }, 60_000);
     tick.unref();
     app.addHook('onClose', async () => clearInterval(tick));
@@ -1338,6 +1455,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   app.decorate('callouts', callouts);
   app.decorate('play', play);
   app.decorate('duels', duels);
+  app.decorate('predictions', predictions);
   return app;
 }
 
@@ -1349,6 +1467,8 @@ declare module 'fastify' {
     callouts: CalloutService;
     play: PlayService;
     duels: DuelService;
+    predictions: Predictions;
+    closeDueLobbies: () => Promise<number>;
     hub: Hub;
     /** start the room engine (only needed when the app was built with deferEngine) */
     startEngine(): Promise<void>;

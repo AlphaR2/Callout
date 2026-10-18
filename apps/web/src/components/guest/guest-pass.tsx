@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { showPlan, type ClockState, type inviteView } from '@earnduel/contract';
 import type { z } from 'zod';
+import { BackToDashboard } from '@/components/account/back-to-dashboard';
 import { BoardingPass } from '@/components/host/pass-bits';
 import { RulesSheet } from '@/components/show/rules-sheet';
 import { Button } from '@/components/ui/button';
@@ -16,7 +17,8 @@ import { Card, Facts, Mark, Notice, Pill, Skeleton } from '@/components/ui/misc'
 import { Modal } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { api, data, messageOf, statusOf } from '@/lib/api';
-import { rest, useInviteQuery } from '@/store/api';
+import { rest, useInviteQuery, useMeQuery } from '@/store/api';
+import { countdown, useStart } from '@/lib/start-countdown';
 import { useAppDispatch } from '@/store';
 import { dayIn, fieldText, formatName, timeIn, until } from '@/lib/format';
 import { useGuest } from '@/lib/guest';
@@ -38,7 +40,7 @@ export type InviteView = z.infer<typeof inviteView>;
 export function GuestPass({ token }: { token: string }) {
   const dispatch = useAppDispatch();
   const setSeat = useGuest((s) => s.setSeat);
-  /* asked every 8 s, every 2.5 s once the seat is ready, never once the show is over. A hidden tab or a locked phone still
+  /* asked every 8 s, every 2.5 s once the seat is ready, never once the show is over (the lobby after it is asked, so its end is heard). A hidden tab or a locked phone still
      hears the bell (RTK Query polls in the background by default): the poll is the fallback, the live socket below is the
      first word. A pass that does not exist (404) or was cancelled (410) is not asked again. */
   const cached = rest.endpoints.invite.useQueryState(token);
@@ -46,7 +48,7 @@ export function GuestPass({ token }: { token: string }) {
   const q = useInviteQuery(token, {
     pollingInterval: !v0
       ? 5_000
-      : ['ended', 'closed'].includes(v0.room.state)
+      : ['ended', 'closed'].includes(v0.room.state) && v0.room.lobbyUntil === null
         ? 0
         : v0.pass.status === 'ready'
           ? 2_500
@@ -75,6 +77,10 @@ export function GuestPass({ token }: { token: string }) {
     if (liveState) void refetchInvite();
   }, [liveState, livePhase, refetchInvite]);
 
+  /* a duel set for a time, before its time: the invitee may claim the seat, and that is all; no camera, no video, no door */
+  const wait = useStart(q.data?.room.timing);
+  const upcoming = !!q.data && !q.data.duel && q.data.room.state === 'draft' && wait.early;
+
   if (q.isLoading) return <PassSkeleton />;
   if (q.isError) {
     const e = q.error;
@@ -96,12 +102,23 @@ export function GuestPass({ token }: { token: string }) {
   }
   const v: InviteView = seatToken ? { ...q.data!, seatToken } : q.data!;
   /* one video connection for every screen of the page (the camera card only shows it) */
+  const lobby = v.room.state === 'ended' && v.room.lobbyUntil !== null;
   const holdsSeat =
-    ['joined', 'ready'].includes(v.pass.status) && !v.pass.left && !['ended', 'closed'].includes(v.room.state);
+    ['joined', 'ready'].includes(v.pass.status) &&
+    !v.pass.left &&
+    (!['ended', 'closed'].includes(v.room.state) || lobby);
   return (
-    <SeatVideoProvider roomId={v.room.id} seatToken={seatToken} enabled={holdsSeat && !v.duel}>
+    <SeatVideoProvider roomId={v.room.id} seatToken={seatToken} enabled={holdsSeat && !v.duel && !upcoming}>
       <BellCountdown clock={live.clock} offset={live.offset} who="player" />
-      <Flow v={v} token={token} put={put} refetch={() => void q.refetch()} bell={live.clock} offset={live.offset} />
+      <Flow
+        v={v}
+        token={token}
+        put={put}
+        refetch={() => void q.refetch()}
+        bell={live.clock}
+        offset={live.offset}
+        upcomingLeft={upcoming ? wait.left : null}
+      />
     </SeatVideoProvider>
   );
 }
@@ -113,6 +130,7 @@ function Flow({
   refetch,
   bell,
   offset,
+  upcomingLeft,
 }: {
   v: InviteView;
   token: string;
@@ -121,6 +139,8 @@ function Flow({
   /** the live clock, when the socket is up: carries the bell's countdown */
   bell: ClockState | null;
   offset: number;
+  /** ms until the doors, for a duel set for a time that is still ahead; null otherwise */
+  upcomingLeft: number | null;
 }) {
   const { room, pass } = v;
   const started = ['live', 'break'].includes(room.state);
@@ -133,8 +153,12 @@ function Flow({
       {children}
     </Shell>
   );
+  /* the show is over but the host keeps the call open: everyone who held a seat stays and talks until it is ended */
+  if (room.state === 'ended' && room.lobbyUntil !== null && seated && !pass.left && !v.duel)
+    return shell(<Lobby v={v} token={token} />);
   if (over) return shell(<Over v={v} token={token} />);
   if (pass.left) return shell(<Left v={v} token={token} put={put} />);
+  if (upcomingLeft !== null) return shell(<Upcoming v={v} token={token} put={put} left={upcomingLeft} />, seated);
   if (started && admitted && v.seatToken) return <TraderDesk v={v} token={token} />;
   if (started) return shell(<MissedBell v={v} />);
   if (!seated) return shell(<Welcome v={v} token={token} put={put} />);
@@ -166,15 +190,20 @@ function Shell({
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-[var(--ed-z-chrome)] border-b border-ink-700 bg-ink-950/90 backdrop-blur">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <Mark size={28} />
             <span className="flex min-w-0 flex-col">
               <span className="font-display text-[14px] font-bold">EarnDuel</span>
               <span className="truncate text-[13px] text-ink-300">{v.room.name}</span>
             </span>
           </div>
-          <div className="flex items-center gap-2">
-            {v.pass.seat && <Pill tone="signal">Seat {v.pass.seat}</Pill>}
+          <div className="flex shrink-0 items-center gap-2">
+            <BackToDashboard variant="ghost" compact />
+            {v.pass.seat && (
+              <span className="hidden sm:inline-flex">
+                <Pill tone="signal">Seat {v.pass.seat}</Pill>
+              </span>
+            )}
             <Button size="sm" onClick={() => setRules(true)}>
               Rules
             </Button>
@@ -279,6 +308,90 @@ function Welcome({ v, token, put }: { v: InviteView; token: string; put(v: Invit
       <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-ink-950 via-ink-950 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:bg-none sm:p-0">
         <Button variant="primary" size="lg" block loading={busy} onClick={take}>
           Take my seat
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/** A duel set for a time, before its time: what the invitee knows and can do. They can claim the seat; the doors, the camera check
+ *  and the desk all come at the set time. */
+function Upcoming({ v, token, put, left }: { v: InviteView; token: string; put(v: InviteView): void; left: number }) {
+  const me = useMeQuery();
+  const [busy, setBusy] = useState(false);
+  const { room, pass } = v;
+  const seated = pass.status === 'joined' || pass.status === 'ready';
+  const at = room.timing.mode === 'at' && room.timing.at ? room.timing.at : null;
+  async function claim() {
+    setBusy(true);
+    try {
+      await data(api.inviteAccept({ params: { token }, body: {} }), 200);
+      const out = await data(api.inviteJoin({ params: { token }, body: {} }), 200);
+      put(out);
+      toast.ok(`Seat ${out.pass.seat} is yours`);
+    } catch (e) {
+      toast.error('Could not claim the seat', messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Title kicker="Upcoming duel · EarnDuel" title={room.name}>
+        {seated ? (
+          <>Your seat is claimed, {first(pass.name)}. There is nothing more to do until the doors open.</>
+        ) : (
+          <>
+            You have a seat at this duel, {first(pass.name)}. Claim it now so it is yours; the show is not until its set
+            time.
+          </>
+        )}
+      </Title>
+
+      <Card className="flex flex-col gap-1 px-5 py-5" label="Doors open in">
+        <span className="ed-label-mono text-ink-500">Doors open in</span>
+        <b className="font-display text-[34px] leading-none font-bold tracking-tight sm:text-[40px]">
+          {countdown(left)}
+        </b>
+        {at && (
+          <span className="text-[14px] text-ink-300">
+            {timeIn(at)} · {dayIn(at)}
+          </span>
+        )}
+      </Card>
+
+      <Card className="flex items-center gap-4 px-5 py-4" label="Your seat">
+        <span className="grid size-12 shrink-0 place-items-center rounded-xl border border-ink-700 bg-ink-900 font-mono text-[15px] font-bold">
+          {pass.seat}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <b>{seated ? 'Your seat is claimed' : 'Your seat is waiting'}</b>
+          <span className="text-[13px] text-ink-300">
+            {seated
+              ? 'Come back when the doors open. This page updates by itself.'
+              : 'Claiming holds the seat for you. You do not need your camera yet.'}
+          </span>
+        </span>
+        {seated && <Pill tone="long">Claimed</Pill>}
+      </Card>
+
+      <Card className="px-5 py-2" label="The duel">
+        <Facts rows={roomFacts(v)} />
+      </Card>
+
+      <p className="text-[14px] text-ink-300">
+        When the doors open you check your camera and microphone, and the host lets you in. Nothing is asked of you
+        before then.
+      </p>
+
+      <div className="flex flex-col gap-3 sm:flex-row-reverse">
+        {!seated && (
+          <Button variant="primary" size="lg" loading={busy} onClick={claim} className="sm:min-w-52">
+            Claim my seat
+          </Button>
+        )}
+        <Button asChild variant="secondary" size="lg">
+          <Link href={me.data ? '/home' : '/'}>{me.data ? 'Back to dashboard' : 'Back to EarnDuel'}</Link>
         </Button>
       </div>
     </>
@@ -539,6 +652,35 @@ function Left({ v, token, put }: { v: InviteView; token: string; put(v: InviteVi
   );
 }
 
+/** After the show: the result is final and the call stays open. Everyone who held a seat, the host too, can stay and talk until the
+ *  host ends the show (or its time passes, then this turns into the usual "thanks for playing" page). */
+function Lobby({ v, token }: { v: InviteView; token: string }) {
+  const me = useMeQuery();
+  const { live } = useLive(v.room.id, v.seatToken ?? null);
+  return (
+    <>
+      <Title kicker="The show is over · the lobby" title="Stay and talk.">
+        The standings are final. The host keeps the call open, so you can stay and talk with everyone until they end the
+        show
+        {v.room.lobbyUntil ? `, or at ${timeIn(v.room.lobbyUntil, v.room.tz ?? undefined)} at the latest` : ''}.
+      </Title>
+      <TraderCard room={live.room} account={live.account} seat={v.pass.seat ?? null} name={v.pass.name} />
+      <SeatCamera name={v.pass.name} seat={v.pass.seat} onAir={false} />
+      {!v.duel && <KeepResult v={v} token={token} />}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button asChild size="lg">
+          <Link href={`/w/${v.room.id}`}>See the result</Link>
+        </Button>
+        <Button asChild size="lg" variant="primary">
+          <Link href={me.data ? '/home' : '/'}>
+            {me.data ? 'Leave · back to dashboard' : 'Leave · back to the main page'}
+          </Link>
+        </Button>
+      </div>
+    </>
+  );
+}
+
 function Over({ v, token }: { v: InviteView; token: string }) {
   /* the trader's own card: their account is sent to their own seat only, so it is read here with their seat token */
   const { live } = useLive(v.room.id, v.room.state === 'ended' ? (v.seatToken ?? null) : null);
@@ -563,7 +705,7 @@ function Over({ v, token }: { v: InviteView; token: string }) {
       )}
       {v.room.state === 'ended' && !v.duel && <KeepResult v={v} token={token} />}
       {v.duel && <Rematch v={v} />}
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2 *:flex-1 sm:*:flex-none">
         {v.room.state === 'ended' && (
           <Button asChild size="lg">
             <Link href={`/w/${v.room.id}`}>See the result</Link>
