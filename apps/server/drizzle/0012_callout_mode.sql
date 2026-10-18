@@ -1,0 +1,1 @@
+ALTER TABLE "callouts" ADD COLUMN "mode" text DEFAULT 'easy' NOT NULL;

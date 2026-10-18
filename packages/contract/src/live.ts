@@ -127,8 +127,8 @@ export const standingRow = z.object({
   out: z.boolean(),
   locked: z.boolean(),
   onAir: z.boolean(),
-  /** the final board only: the share of the round a trade was open (per cent), and whether that fell under the 75% rule.
-   *  The mark is shown; it does not change the place. Never sent during the round. */
+  /** the final board of a Hard contest only: the share of the round a trade was open (per cent), and whether it fell under
+   *  the rule (`dq`: out of the ranking, listed below everyone). Never sent during the round. */
   openPct: z.number().optional(),
   dq: z.boolean().optional(),
   /** a venue seat whose score is held while the venue's books and EarnDuel's count of its fills disagree (still in) */
@@ -156,6 +156,8 @@ export const bookRow = z.object({
   positions: z.number().int(),
   /** the open positions' notional at entry */
   risk: z.number(),
+  /** a Hard contest: the seat's share of the round with a trade open so far (absent before it counts) */
+  openPct: z.number().optional(),
 });
 export const bookState = z.object({ heat: z.string().nullable(), rows: z.array(bookRow), at: z.number() });
 export type BookRow = z.infer<typeof bookRow>;
@@ -258,6 +260,9 @@ export const accountState = z.object({
   available: z.number(),
   trades: z.array(trade),
   stats: accountStats,
+  /** a Hard contest, while the round runs: this seat's share of the round with a trade open so far (null in the first two
+   *  minutes, before it counts) and the share it needs. Absent in an Easy contest. */
+  activity: z.object({ openPct: z.number().nullable(), needPct: z.number() }).optional(),
   orders: z.array(workingOrder),
   /** the newest 50 fills, newest first */
   fills: z.array(fill),
@@ -279,6 +284,50 @@ export type Fill = z.infer<typeof fill>;
  * champion), `alert` (a short banner over the program: a new leader, a seat out, a photo finish), `l3` (a lower third),
  * `state` (the director's own state, for the host's controls). A graphic, alert or l3 stays `holdMs`, then goes; null
  * means until the next cue on its layer, or a `clear`. */
+/** One trader's terminal: the market they are on, its latest candles, their open trades and fills, and their risk. It
+ *  shows a trader's chart and account, so it goes only to the host's console (a route the host's token opens) and the
+ *  programme (the `terminal` cue); never to another seat (docs/RULES.md rule 2). */
+export const terminalFacts = z.object({
+  sym: z.string(),
+  mid: z.number(),
+  /** the latest candles of that seat's market, oldest first (at most 60) */
+  candles: z.array(z.object({ o: z.number(), h: z.number(), l: z.number(), c: z.number() })).max(60),
+  /** its open trades (at most 6): the entry and liquidation lines on the chart */
+  trades: z
+    .array(
+      z.object({
+        side: z.enum(['long', 'short']),
+        entry: z.number(),
+        lev: z.number(),
+        liq: z.number(),
+        stop: z.number().nullable(),
+        take: z.number().nullable(),
+        pnl: z.number(),
+      }),
+    )
+    .max(6),
+  /** its last fills (at most 6), newest first */
+  fills: z
+    .array(
+      z.object({
+        side: z.enum(['buy', 'sell']),
+        qty: z.number(),
+        px: z.number(),
+        realized: z.number(),
+        at: z.number(),
+      }),
+    )
+    .max(6),
+  /** realised profit (ranks), open P&L (shown), margin in trades, available */
+  realized: z.number(),
+  open: z.number(),
+  used: z.number(),
+  available: z.number(),
+  /** the drawdown against the lock, in per cent of the start (0 to the lock) */
+  drawdownPct: z.number(),
+  lockPct: z.number(),
+});
+export type TerminalFacts = z.infer<typeof terminalFacts>;
 const cueOf = <K extends string, D extends z.ZodTypeAny>(kind: K, layer: CueLayer, data: D) =>
   z.object({
     id: z.string(),
@@ -297,7 +346,7 @@ export const cueResultRow = z.object({
   name: z.string(),
   rank: z.number().int(),
   net: z.number(),
-  /** the share of the round a trade was open (per cent), and whether that fell under the 75% rule */
+  /** a Hard contest: the share of the round a trade was open (per cent), and whether it fell under the rule (out) */
   openPct: z.number().optional(),
   dq: z.boolean().optional(),
   /** went through to the next round (or won the final) */
@@ -536,53 +585,7 @@ export const cue = z.discriminatedUnion('kind', [
   /** The founder's "window": a trader's own terminal on the programme beside their camera (V7 Split · screen, R270).
    *  It carries that seat's chart, trades, fills and risk, so it goes only on the `cues` channel (host and stage), never
    *  to another seat; docs/RULES.md rule 2 allows it on the programme and the host's console and nowhere else. */
-  cueOf(
-    'terminal',
-    'graphic',
-    z.object({
-      ...named,
-      heat: z.string(),
-      label: z.string(),
-      sym: z.string(),
-      mid: z.number(),
-      /** the latest candles of that seat's market, oldest first (at most 60) */
-      candles: z.array(z.object({ o: z.number(), h: z.number(), l: z.number(), c: z.number() })).max(60),
-      /** its open trades (at most 6): the entry and liquidation lines on the chart */
-      trades: z
-        .array(
-          z.object({
-            side: z.enum(['long', 'short']),
-            entry: z.number(),
-            lev: z.number(),
-            liq: z.number(),
-            stop: z.number().nullable(),
-            take: z.number().nullable(),
-            pnl: z.number(),
-          }),
-        )
-        .max(6),
-      /** its last fills (at most 6), newest first */
-      fills: z
-        .array(
-          z.object({
-            side: z.enum(['buy', 'sell']),
-            qty: z.number(),
-            px: z.number(),
-            realized: z.number(),
-            at: z.number(),
-          }),
-        )
-        .max(6),
-      /** realised profit (ranks), open P&L (shown), margin in trades, available */
-      realized: z.number(),
-      open: z.number(),
-      used: z.number(),
-      available: z.number(),
-      /** the drawdown against the lock, in per cent of the start (0 to the lock) */
-      drawdownPct: z.number(),
-      lockPct: z.number(),
-    }),
-  ),
+  cueOf('terminal', 'graphic', terminalFacts.extend({ ...named, heat: z.string(), label: z.string() })),
   /** V7's pre-show cue sheet (Q1 to Q7) while the doors are open; `view` picks the table's lineup or the lit bracket */
   cueOf(
     'preshow',

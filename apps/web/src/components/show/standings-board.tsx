@@ -62,7 +62,7 @@ export function StandingsBoard({
             aria-current={r.seat === me ? 'true' : undefined}
           >
             <td className="py-2.5 font-mono text-[14px] tabular-nums">
-              {r.rank}
+              {r.dq ? '—' : r.rank}
               {r.prev != null && r.prev !== r.rank && (
                 <span
                   className={cn('ml-1 text-[11px]', r.rank < r.prev ? 'text-long' : 'text-short')}
@@ -83,6 +83,8 @@ export function StandingsBoard({
                 )}
                 {r.locked ? (
                   <Pill tone="amber">Locked</Pill>
+                ) : r.dq ? (
+                  <Pill tone="amber">Out · time rule</Pill>
                 ) : r.out ? (
                   <Pill>Out</Pill>
                 ) : r.held ? (

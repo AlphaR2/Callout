@@ -15,6 +15,8 @@ import { Pill, Skeleton, type Tone } from '@/components/ui/misc';
 import { Segmented } from '@/components/ui/segmented';
 import { cn } from '@/lib/cn';
 import { fieldText, formatName, greeting, shortWhen } from '@/lib/format';
+import { countdown, useStart } from '@/lib/start-countdown';
+import { whenText } from '@/lib/when';
 import { useHost } from '@/lib/host';
 import { useHydrated } from '@/lib/hydrated';
 import { useMyRoomsQuery } from '@/store/api';
@@ -62,7 +64,11 @@ function Body({ me }: { me: Me }) {
   const all = rooms.data ?? [];
   const hosted = all.filter((r) => r.role === 'host');
   const played = all.filter((r) => r.role === 'seat');
-  const current = URGENCY.map((s) => hosted.find((r) => r.state === s)).find(Boolean) ?? null;
+  /* a duel set for a time that has not gone live is the notice above (its countdown); it has no "continue" card, because that
+     leads to the console, which waits for the time */
+  const current =
+    URGENCY.map((s) => hosted.find((r) => r.state === s && !(s === 'draft' && r.startAt !== null))).find(Boolean) ??
+    null;
   const [tab, setTab] = useState<'host' | 'seat'>('host');
   /* rooms still running first, then the newest */
   const list = (tab === 'host' ? hosted : played)
@@ -93,6 +99,8 @@ function Body({ me }: { me: Me }) {
             </Button>
           )}
         </div>
+
+        <StartsSoon rooms={all} />
 
         <CalloutsPanel />
 
@@ -161,6 +169,99 @@ function Body({ me }: { me: Me }) {
 }
 
 /** the show to go back to: on air, at the door, or being set up */
+/** Your duels that are coming up, as host or as a trader: how long is left, and what to do when it is time. A host's leads to the
+ *  passes page (Go live unlocks at the set time; the server refuses it before); a trader's to their own pass (their side of the
+ *  show), and stays here while the doors are open or the show is on air, so they can always get back to their seat. */
+function StartsSoon({ rooms }: { rooms: MyRoom[] }) {
+  const URGENT: Record<string, number> = { live: 0, break: 0, doors: 1, draft: 2 };
+  const seen = new Set<string>();
+  const next = [...rooms]
+    /* a host who plays is listed as the host: their side is the console */
+    .sort((a, b) => (a.role === 'host' ? -1 : 0) - (b.role === 'host' ? -1 : 0))
+    .filter((r) => {
+      if (seen.has(r.id)) return false;
+      const wanted =
+        r.role === 'host'
+          ? r.state === 'draft' && r.startAt !== null
+          : !!r.pass && ((r.state === 'draft' && r.startAt !== null) || ['doors', 'live', 'break'].includes(r.state));
+      if (wanted) seen.add(r.id);
+      return wanted;
+    })
+    .sort((a, b) => (URGENT[a.state] ?? 3) - (URGENT[b.state] ?? 3) || (a.startAt ?? 0) - (b.startAt ?? 0))
+    .slice(0, 3);
+  if (!next.length) return null;
+  return (
+    <section aria-label="Your duels coming up" className="flex flex-col gap-3">
+      {next.map((r) => (
+        <StartsAt key={r.id + r.role} r={r} />
+      ))}
+    </section>
+  );
+}
+
+function StartsAt({ r }: { r: MyRoom }) {
+  const w = useStart(r.startAt !== null ? { mode: 'at', at: r.startAt } : null);
+  const trader = r.role === 'seat';
+  const onAir = r.state === 'live' || r.state === 'break';
+  const doors = r.state === 'doors';
+  const pill: { label: string; tone: Tone } = trader
+    ? onAir
+      ? { label: 'On air', tone: 'short' }
+      : doors
+        ? { label: 'Doors open', tone: 'long' }
+        : w.early
+          ? { label: 'You’re playing', tone: 'amber' }
+          : { label: 'Starting soon', tone: 'long' }
+    : w.early
+      ? { label: 'Scheduled', tone: 'amber' }
+      : { label: 'Time to go live', tone: 'long' };
+  const line = trader
+    ? onAir
+      ? ': on air now'
+      : doors
+        ? ': the doors are open, take your seat'
+        : w.early
+          ? ` starts in ${countdown(w.left)}`
+          : ': waiting for the host to go live'
+    : w.early
+      ? ` goes live in ${countdown(w.left)}`
+      : ' is ready: go live now';
+  const calm = pill.tone === 'amber';
+  return (
+    <div
+      role="status"
+      className={cn(
+        'flex flex-col gap-3 rounded-card border p-5 sm:flex-row sm:items-center sm:justify-between',
+        calm
+          ? 'border-amber/40 bg-amber/[0.06]'
+          : onAir
+            ? 'border-short/50 bg-short/[0.06]'
+            : 'border-long/50 bg-long/[0.07]',
+      )}
+    >
+      <div className="flex min-w-0 flex-col gap-1">
+        <span className="flex items-center gap-2">
+          <Pill tone={pill.tone} dot>
+            {pill.label}
+          </Pill>
+          {r.startAt !== null && <span className="ed-label-mono text-ink-500">{whenText(r.startAt)}</span>}
+        </span>
+        <b className="line-clamp-2 break-words">
+          {r.name}
+          <span className="font-normal text-ink-300">{line}</span>
+        </b>
+      </div>
+      <Button asChild variant="secondary" className="w-full sm:w-auto">
+        {trader ? (
+          <Link href={r.pass!}>{onAir ? 'Back to my desk' : doors ? 'Take my seat' : 'Open my pass'}</Link>
+        ) : (
+          <Link href={`/host/${r.id}/passes`}>{w.early ? 'Open passes' : 'Go live'}</Link>
+        )}
+      </Button>
+    </div>
+  );
+}
+
 function InProgress({ r }: { r: MyRoom }) {
   const open = useOpenRoom();
   const st = STATE[r.state];

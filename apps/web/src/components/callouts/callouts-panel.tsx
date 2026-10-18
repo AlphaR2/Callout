@@ -10,7 +10,10 @@ import { useMyCalloutsQuery } from '@/store/api';
 
 export function CalloutsPanel() {
   const q = useMyCalloutsQuery(undefined, { pollingInterval: 30_000 });
-  const c = q.data;
+  const c0 = q.data;
+  /* a callout accepted for a set time is the duel notice above (its countdown and the way to the seat or the passes): not
+     listed here twice */
+  const c = c0 && { ...c0, upcoming: c0.upcoming.filter((r) => !(r.state === 'accepted' && r.startAt)) };
   if (!c || (!c.incoming.length && !c.upcoming.length && !c.outgoing.length)) return null;
   const rows = [
     ...c.incoming.map((r) => ({

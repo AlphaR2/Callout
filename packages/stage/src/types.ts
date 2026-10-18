@@ -50,7 +50,8 @@ export interface StageSeat {
   speaking?: boolean;
   /** a venue seat whose score is held for review (still in the round) */
   held?: boolean;
-  /** the final board: the share of the round a trade was open (per cent), and whether that fell under the 75% rule */
+  /** the final board of a Hard contest: the share of the round a trade was open (per cent), and whether it fell under the
+   *  rule (out of the ranking) */
   openPct?: number;
   dq?: boolean;
   /** the rank before its last move and when it moved (the board and the ticker show the move) */

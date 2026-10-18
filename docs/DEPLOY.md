@@ -1,7 +1,5 @@
 # Deploying EarnDuel
 
-Deploy both apps from the **same commit on `main`**. The V7 single-file app is kept in tag `v7-final`.
-
 ## What goes where
 
 | Part               | Destination                       | Purpose                                                                      |
@@ -108,6 +106,31 @@ Anyone can start a 1-on-1 Paper duel from the landing page without an account (`
 never scored, no video, no broadcast or recording. No setup; optional limits `ED_DUELS_PER_HOUR` (starts per address an
 hour, 6) and `ED_DUELS_OPEN` (open at once on the server, 200; past it a start answers 503). A duel not started within
 30 minutes is closed by the minute sweep.
+
+### Prediction markets on Panta (real money; off by default)
+
+Spectators can make and bet on markets about upcoming duels (`modules/predictions`, `apps/server/src/modules/predictions/README.md`).
+It moves **real USDC on Solana mainnet**, so it stays off until the operator turns it on and counsel has read the terms.
+
+| Variable                                    | What                                                                                                                                                                                                                                               |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ED_PREDICTIONS`                            | `1` turns it on. Unset: no market can be made or bought, the pages show nothing, the routes answer 404                                                                                                                                             |
+| `PANTA_API_KEY`                             | a `pk_live_…` key from Panta (`POST /auth/register/`, then `POST /account/keys/`). A secret: the server's environment only                                                                                                                         |
+| `PANTA_BASE_URL`                            | default `https://live-api.panta.market/api/v1`                                                                                                                                                                                                     |
+| `SOLANA_RPC_URL`, `SOLANA_RPC_URL_FALLBACK` | a Solana **mainnet** RPC (a provider's key, not the public endpoint); the browser reaches it only through `POST /v1/solana/rpc`                                                                                                                    |
+| `ED_PREDICT_BLOCKED_REGIONS`                | ISO country codes (comma separated) where markets are off                                                                                                                                                                                          |
+| `ED_COUNTRY_HEADER`                         | the header the edge sets with the visitor's country (default `cf-ipcountry`; behind Vercel or another edge, name its header). If the API is reached directly (Railway sets none), put a CDN in front or the block does nothing                     |
+| `ED_RESULT_KEY`                             | an Ed25519 private JWK, kid `result-…` (`pnpm --filter @earnduel/server keys:gen` prints it with the other three). Signs each show's public result; public half at `/v1/results/jwks.json`. **Required in production when `ED_PREDICTIONS` is on** |
+
+With it on in production the server also needs `ED_PUBLIC_API_URL` (the address a market names as its source of truth).
+Its sources must be public https addresses: the server refuses to make a market that names a `localhost` page (409
+`private_sources`), except with a `pk_test_` key. Migrations `0010_predictions` and `0011_market_signature` run at start.
+The web app needs nothing new. Panta asks that "Powered by Panta" is shown near
+the feature (it is), and that actions are described accurately.
+
+**Before turning it on:** the resolution proof (one small breaking market on a scheduled test duel naming
+`<web>/r/<room>` as its source; see whether Panta resolves it correctly, or ask Panta to add EarnDuel as a source), the terms
+read by counsel (`/terms` has a plain summary marked awaiting review), and a real-money test with small amounts.
 
 ### Sign-in: the server on `api.earnduel.com`
 

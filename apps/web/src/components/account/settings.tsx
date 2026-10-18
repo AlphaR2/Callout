@@ -20,6 +20,7 @@ import { shrinkPicture } from '@/lib/avatar';
 import { useHost } from '@/lib/host';
 import { useAppDispatch } from '@/store';
 import { rest } from '@/store/api';
+import { WalletSection } from '@/components/wallet/wallet-card';
 import { AccountShell, Avatar, SignedIn } from './shell';
 import { Tick } from './welcome';
 
@@ -91,6 +92,7 @@ function Body({ me }: { me: Me }) {
       {tab === 'account' && (
         <>
           <SignInSection me={me} />
+          <WalletSection />
           <DataSection me={me} />
         </>
       )}

@@ -63,6 +63,8 @@ function cleanLine(raw: string): string {
 const HOLD = { title: 8000, bell: 1800, alert: 4000, time: 3000, result: 10000, standings: 8000, l3: 6000 };
 const ALERT_GAP = 4000;
 const HOST_CUT_HOLD = 30_000;
+/** how long a trader's chart stays on air after they open a trade */
+const TERMINAL_HOLD = 12_000;
 const STANDINGS_EVERY = 120_000;
 /** a realised profit this large (or 1% of the start) is a "bank" */
 const BANK_USD = 100;
@@ -540,6 +542,25 @@ export class Director {
     }
     if (f.realized >= Math.max(BANK_USD, this.d.startBalance * 0.01))
       this.alert('bank', seat, { name: this.name(seat), realized: f.realized }, 20_000);
+    const at = this.d.clock();
+    /* a trader opening a trade airs their own chart for 12 s (the founder's window: the market they are on, with the trade's
+       entry, liquidation and stops, beside their camera): once a minute for each trader and once every 30 s for the show,
+       it replaces a rotating card but never a title, result or champion, and not while the host has pinned the director */
+    if (
+      this.auto &&
+      f.realized === 0 &&
+      this.room.state === 'live' &&
+      !this.state.pinned &&
+      (this.cool.get('chart:' + seat) ?? 0) <= at &&
+      (this.cool.get('chart') ?? 0) <= at &&
+      !this.otherGraphicUp(at) &&
+      this.d.terminal?.(seat)
+    ) {
+      this.cool.set('chart:' + seat, at + 60_000);
+      this.cool.set('chart', at + 30_000);
+      this.cut(seat, 'event');
+      this.terminalCue(seat, TERMINAL_HOLD);
+    }
     const now = this.d.clock();
     if (this.auto && this.state.onAir === seat && (this.cool.get('trade:' + seat) ?? 0) <= now && !this.l3Up(now)) {
       this.cool.set('trade:' + seat, now + 45_000);
@@ -903,11 +924,16 @@ export class Director {
       lines: [...res]
         .sort((a, b) => a.rank - b.rank)
         .slice(0, 3)
-        .map((x) => ({
-          k: `#${x.rank}`,
-          v: `${this.name(x.seat)} · ${(x.net ?? 0) >= 0 ? '+$' : '−$'}${Math.abs(x.net ?? 0).toFixed(2)}`,
-          ...(x.rank === 1 ? { tone: 'long' as const } : {}),
-        })),
+        .map((x) => {
+          const net = x.net ?? 0;
+          /* the colour is the money's: a profit green, a loss red (a winner can finish down) */
+          const tone = net > 0.004 ? ('long' as const) : net < -0.004 ? ('short' as const) : null;
+          return {
+            k: x.dq ? 'Out' : `#${x.rank}`,
+            v: `${this.name(x.seat)} · ${net >= 0 ? '+$' : '−$'}${Math.abs(net).toFixed(2)}`,
+            ...(tone ? { tone } : {}),
+          };
+        }),
     });
   }
   /** V7 C21: the recap, round by round, from the room's own results */

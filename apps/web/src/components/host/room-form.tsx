@@ -7,7 +7,7 @@
 import { ImagePlus, Lock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DRUM_VALUES, showPlan, type Room } from '@earnduel/contract';
+import { DRUM_VALUES, HARD_OPEN_PCT, modeOf, showPlan, type Room, type RoomMode } from '@earnduel/contract';
 import { RunOfShow } from '@/components/show/run-of-show';
 import { TitleCard } from '@/components/show/title-card';
 import { Button } from '@/components/ui/button';
@@ -37,8 +37,11 @@ interface Draft {
   roundMin: number;
   breakMin: number;
   hostPlays: boolean;
+  mode: RoomMode;
   when: 'now' | 'at';
   at: string; // datetime-local, in this browser's zone
+  /** list the show publicly (only with a set time) */
+  listed: boolean;
   /** the sponsor: none, or a name with an optional logo (uploaded, its address) and website */
   sponsorOn: boolean;
   sponsor: string;
@@ -67,8 +70,10 @@ const blank = (): Draft => ({
   roundMin: 30,
   breakMin: 5,
   hostPlays: false,
+  mode: 'easy',
   when: 'now',
   at: soon(),
+  listed: false,
   sponsorOn: false,
   sponsor: '',
   sponsorLogo: null,
@@ -83,8 +88,10 @@ const fromRoom = (r: Room): Draft => ({
   roundMin: r.drum.roundMin,
   breakMin: r.drum.breakMin,
   hostPlays: !!r.hostPlays,
+  mode: modeOf(r),
   when: r.timing.mode,
   at: r.timing.mode === 'at' && r.timing.at ? toLocalInput(r.timing.at) : soon(),
+  listed: !!r.listed,
   sponsorOn: !!r.sponsor,
   sponsor: r.sponsor?.name ?? '',
   sponsorLogo: r.sponsor?.logo ?? null,
@@ -234,7 +241,9 @@ function RoomFormBody({ room }: { room?: Room }) {
               ...(room.play !== 'canvas' && d.play !== 'canvas' ? { play: d.play } : {}),
               drum: { roundMin: d.roundMin, breakMin: d.breakMin, preshowMin: d.preshowMin },
               timing,
+              mode: d.play === 'floor' ? 'easy' : d.mode,
               sponsor,
+              listed: d.when === 'at' && d.listed,
             },
             extraHeaders: bearer(token),
           }),
@@ -252,6 +261,7 @@ function RoomFormBody({ room }: { room?: Room }) {
               play: d.play,
               size: d.size,
               hostPlays: d.play === 'canvas' ? false : d.hostPlays,
+              mode: d.play === 'floor' ? 'easy' : d.mode,
               drum: {
                 roundMin: d.roundMin,
                 breakMin: d.breakMin,
@@ -259,6 +269,7 @@ function RoomFormBody({ room }: { room?: Room }) {
                 ...(d.play === 'canvas' ? { venue: venue?.id ?? null } : {}),
               },
               timing,
+              ...(d.when === 'at' && d.listed ? { listed: true } : {}),
               ...(localTz() ? { tz: localTz()! } : {}),
               ...(sponsor ? { sponsor } : {}),
             },
@@ -510,6 +521,34 @@ function RoomFormBody({ room }: { room?: Room }) {
           )}
         </Section>
 
+        <Section title="Mode" id="mode">
+          {d.play === 'floor' ? (
+            <LockedLine
+              value="Easy"
+              why="Open Floor trades are on each trader’s own exchange, so open time cannot be counted"
+            />
+          ) : editing && room && room.state !== 'draft' ? (
+            <LockedLine value={d.mode === 'hard' ? 'Hard' : 'Easy'} why="fixed once the doors open" />
+          ) : (
+            <>
+              <Segmented
+                label="Mode"
+                value={d.mode}
+                onChange={(v) => set('mode', v)}
+                options={[
+                  { value: 'easy', label: 'Easy' },
+                  { value: 'hard', label: 'Hard' },
+                ]}
+              />
+              <p className="text-[14px] text-ink-300">
+                {d.mode === 'hard'
+                  ? `Hard: in each round a trader must have a trade open for at least ${HARD_OPEN_PCT}% of the time (counted after the first two minutes). Under that, they are out of the ranking and cannot win. Traders see their share live.`
+                  : 'Easy: no time rule. Trade when you like; the best profit after fees wins.'}
+              </p>
+            </>
+          )}
+        </Section>
+
         <div className="grid gap-8">
           <Section title="When" id="when">
             <Segmented
@@ -525,7 +564,7 @@ function RoomFormBody({ room }: { room?: Room }) {
               <FieldShell
                 id="start-time"
                 label="Start time"
-                hint={`In your time zone (${localTz() ?? 'this device'}). Guests see it in theirs.`}
+                hint={`In your time zone (${localTz() ?? 'this device'}). Guests see it in theirs. The doors can open earlier; the bell cannot ring before this time.`}
               >
                 <input
                   id="start-time"
@@ -538,9 +577,16 @@ function RoomFormBody({ room }: { room?: Room }) {
               </FieldShell>
             ) : (
               <p className="text-[14px] text-ink-300">
-                The doors open when you go live. A scheduled time only reminds you: you open the doors and ring every
-                bell yourself.
+                The doors open when you go live, and you ring the bell when you are ready.
               </p>
+            )}
+            {d.when === 'at' && (
+              <SwitchRow
+                checked={d.listed}
+                onChange={(v) => set('listed', v)}
+                label="List this show publicly"
+                hint="It joins the upcoming list and gets its own page, where anyone can see the time and who is in it. Guests who are not on EarnDuel are only counted."
+              />
             )}
           </Section>
         </div>

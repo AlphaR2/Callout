@@ -522,7 +522,8 @@ export interface BoardRow {
   locked?: boolean;
   /** a score held for review (still in the round) */
   held?: boolean;
-  /** the final board: the share of the round a trade was open (per cent), and whether that fell under the 75% rule */
+  /** the final board of a Hard contest: the share of the round a trade was open (per cent), and whether it fell under the
+   *  rule (out of the ranking) */
   openPct?: number;
   dq?: boolean;
   /** the rank before the last move and when it moved: the row slides from there */
@@ -595,13 +596,23 @@ export function board(
       hi ? alpha(result ? C.long : C.volt, 0.1) : C.ink900,
       hi ? alpha(result ? C.long : C.volt, 0.5) : C.ink700,
     );
-    text(ctx, String(s.rank), z.x + 36, y + rh / 2 + 8, 'big', 32, hi ? (result ? C.long : C.volt) : C.ink300);
+    /* a Hard contest's trader under the time rule is out of the ranking: no place */
+    text(
+      ctx,
+      s.dq ? '—' : String(s.rank),
+      z.x + 36,
+      y + rh / 2 + 8,
+      'big',
+      32,
+      hi ? (result ? C.long : C.volt) : C.ink300,
+    );
     const arrow = now == null || result ? null : moveArrow(s, now);
     if (arrow) text(ctx, arrow.up ? '▲' : '▼', z.x + 84, y + rh / 2 + 6, 'label', 18, arrow.up ? C.long : C.short);
     text(ctx, s.name, z.x + 120, y + rh / 2 + 8, 'name', 32, s.out ? C.ink500 : C.paper, { max: 760 });
     if (s.openPct != null)
       text(ctx, `OPEN ${Math.round(s.openPct)}%`, z.x + 900, y + rh / 2 + 30, 'label', 14, s.dq ? C.amber : C.ink500);
     if (result && s.through) text(ctx, 'THROUGH', z.x + 900, y + rh / 2 + 6, 'label', 18, C.long);
+    else if (s.dq) text(ctx, 'OUT', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
     else if (s.locked) text(ctx, 'LOCKED', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
     else if (s.held && !result) text(ctx, 'UNDER REVIEW', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
     if (pnl && s.pct != null && !result)

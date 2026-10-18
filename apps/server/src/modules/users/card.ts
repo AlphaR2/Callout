@@ -46,8 +46,7 @@ const initials = (name: string) =>
     .join('') || '?';
 
 /** a round picture (or initials) centred at cx, cy */
-function face(cx: number, cy: number, r: number, label: string, png: Buffer | null) {
-  const id = `face${r}`;
+export function face(cx: number, cy: number, r: number, label: string, png: Buffer | null, id = `face${r}`) {
   return png
     ? `<clipPath id="${id}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>` +
         `<image href="data:image/png;base64,${png.toString('base64')}" x="${cx - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" clip-path="url(#${id})"/>` +

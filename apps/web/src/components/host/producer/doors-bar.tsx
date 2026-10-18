@@ -8,9 +8,10 @@ import { SlideToConfirm } from '@/components/ui/slide';
 import { toast } from '@/components/ui/toast';
 import { api, bearer, data, messageOf } from '@/lib/api';
 import { timeIn, until } from '@/lib/format';
+import { countdown, useStart } from '@/lib/start-countdown';
 import { cn } from '@/lib/cn';
 import { mmss } from './led7';
-import { initials, type Model } from './model';
+import { initials, useNow, type Model } from './model';
 
 export interface Chip {
   key: string;
@@ -63,6 +64,8 @@ export function DoorsBar({
   inRail?: boolean;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
+  const now = useNow(1000);
+  const wait = useStart(room.timing);
   async function act(key: string, fn: () => Promise<unknown>, ok?: string) {
     setBusy(key);
     try {
@@ -88,11 +91,15 @@ export function DoorsBar({
       <div className={cn('pd-doors pre', inRail && 'inrail')} role="region" aria-label="Doors and the bell">
         <div className="row">
           <span className="k">THE BELL</span>
-          <span className="sub">Go live first: it opens the doors. The bell is here once you are on air.</span>
+          <span className="sub">
+            {wait.early
+              ? `Set for ${timeIn(wait.at!, room.tz)}. Go live unlocks then.`
+              : 'Go live first: it opens the doors. The bell is here once you are on air.'}
+          </span>
         </div>
         <div className="act">
-          <button className="pd-btn bell" onClick={goLive}>
-            Go live · open the doors
+          <button className="pd-btn bell" disabled={wait.early} onClick={goLive}>
+            {wait.early ? `Goes live in ${countdown(wait.left)}` : 'Go live · open the doors'}
           </button>
         </div>
       </div>
@@ -139,6 +146,8 @@ export function DoorsBar({
   ).length;
   const allOk = notIn.length === 0 && ready > 0;
   const at = room.timing.mode === 'at' && room.timing.at ? room.timing.at : null;
+  /* a show set for a time cannot start before it (the server refuses the bell); the doors may be open earlier */
+  const early = !!at && now < at;
   return (
     <div
       className={cn('pd-doors', inRail && 'inrail')}
@@ -162,7 +171,7 @@ export function DoorsBar({
         </span>
         {at && (
           <span className="sub">
-            First bell {timeIn(at, room.tz)} ({until(at)})
+            {early ? 'The bell can ring from' : 'First bell'} {timeIn(at, room.tz)} ({until(at)})
           </span>
         )}
       </div>
@@ -199,14 +208,14 @@ export function DoorsBar({
           </button>
         )}
         {!allOk && (
-          <button className="pd-btn ghost" disabled={busy === 'ring'} onClick={ring}>
+          <button className="pd-btn ghost" disabled={busy === 'ring' || early} onClick={ring}>
             Ring anyway
           </button>
         )}
         <SlideToConfirm
           label="Slide to ring the bell"
           doneLabel="The bell rings"
-          disabled={busy === 'ring'}
+          disabled={busy === 'ring' || early}
           busy={busy === 'ring'}
           onConfirm={async () => {
             if (!allOk) {

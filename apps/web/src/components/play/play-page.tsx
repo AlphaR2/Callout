@@ -4,10 +4,13 @@
 // streak is); this page draws it and asks.
 import { Flame, Swords, Timer } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
 import type { PlayState } from '@earnduel/contract';
 import { AccountShell, SignedIn } from '@/components/account/shell';
+import { DuelCarousel } from '@/components/duels/upcoming-duels';
+import { PredictionsTab } from '@/components/markets/predictions-tab';
+import { Segmented } from '@/components/ui/segmented';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Notice, Skeleton } from '@/components/ui/misc';
@@ -26,10 +29,35 @@ export function PlayPage() {
           title="Play today"
           lead="People first: call someone out. A solo session keeps your streak alive when nobody is around."
         >
-          <Body />
+          {/* the tab is read from the address, which a static page only knows in the browser */}
+          <Suspense fallback={<Skeleton className="h-64 rounded-card" />}>
+            <Tabs />
+          </Suspense>
         </AccountShell>
       )}
     </SignedIn>
+  );
+}
+
+/** two tabs: the duels (calling out, solo, the streak) and the prediction markets on them; the tab is in the address */
+function Tabs() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const path = usePathname();
+  const tab = params.get('tab') === 'predictions' ? 'predictions' : 'duels';
+  return (
+    <div className="flex flex-col gap-6">
+      <Segmented
+        label="Play"
+        value={tab}
+        onChange={(v) => router.replace(v === 'duels' ? path : `${path}?tab=${v}`, { scroll: false })}
+        options={[
+          { value: 'duels', label: 'Duels' },
+          { value: 'predictions', label: 'Predictions' },
+        ]}
+      />
+      {tab === 'predictions' ? <PredictionsTab /> : <Body />}
+    </div>
   );
 }
 
@@ -48,7 +76,8 @@ function Body() {
   const s = q.data;
   return (
     <div className="flex flex-col gap-6">
-      {/* the two ways to play first; the streak they keep comes after */}
+      {/* the duels coming up first (to watch, or to make a market on), then the two ways to play, then the streak they keep */}
+      <DuelCarousel audience="member" />
       <div className="grid gap-6 lg:grid-cols-2">
         <CalloutCard />
         <SoloCard s={s.solo} />

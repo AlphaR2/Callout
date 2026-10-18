@@ -1,4 +1,5 @@
-// The activity rule: 75% of the round with a trade open, counted after a two-minute grace, applied only to the final board.
+// The activity rule of a Hard contest: 75% of the round with a trade open, counted after a two-minute grace, applied only to
+// the final board. An Easy contest has no such rule.
 import { describe, expect, test } from 'vitest';
 import { ACTIVITY_GRACE_MS, Activity, applyActivity } from '../src/modules/engine/activity';
 
@@ -63,20 +64,40 @@ describe('the activity rule', () => {
     expect(b.of('A')).toEqual({ dq: false });
   });
 
-  test('the final order is the result, best first; under 75% is marked and still keeps that place; a seat put out is last', () => {
+  test('Hard: the final order is the result, best first; under 75% is out of the ranking, after everyone still in; a seat put out is last', () => {
     const a = run(10, () => ['A', 'C'], ['A', 'B', 'C', 'D']);
     const rows = applyActivity(
       [
-        { seat: 'B', net: 90 }, // best result, never open: marked, still first
+        { seat: 'B', net: 90 }, // best result, never open: out, after everyone still in
         { seat: 'A', net: 50 },
         { seat: 'D', net: 40, locked: true },
         { seat: 'C', net: -205 },
       ],
       a,
+      'hard',
     );
-    expect(rows.map((r) => r.seat)).toEqual(['B', 'A', 'C', 'D']);
+    expect(rows.map((r) => r.seat)).toEqual(['A', 'C', 'B', 'D']);
     expect(rows.find((r) => r.seat === 'B')).toMatchObject({ dq: true, openPct: 0, net: 90 });
     expect(rows.find((r) => r.seat === 'C')).toMatchObject({ openPct: 100, net: -205 });
     expect(rows.find((r) => r.seat === 'C')).not.toHaveProperty('dq');
+  });
+
+  test('Easy: the result alone, best first, with no marks; a seat put out is last', () => {
+    const a = run(10, () => ['A', 'C'], ['A', 'B', 'C', 'D']);
+    const rows = applyActivity(
+      [
+        { seat: 'B', net: 90 },
+        { seat: 'A', net: 50 },
+        { seat: 'D', net: 40, locked: true },
+        { seat: 'C', net: -205 },
+      ],
+      a,
+      'easy',
+    );
+    expect(rows.map((r) => r.seat)).toEqual(['B', 'A', 'C', 'D']);
+    for (const r of rows) {
+      expect(r).not.toHaveProperty('dq');
+      expect(r).not.toHaveProperty('openPct');
+    }
   });
 });

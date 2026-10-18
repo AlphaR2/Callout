@@ -21,8 +21,12 @@ const nextConfig: NextConfig = {
     ];
   },
   // the shared contract and tokens are TypeScript/CSS source, compiled here
-  transpilePackages: ['@earnduel/contract', '@earnduel/ui', '@earnduel/stage'],
+  transpilePackages: ['@earnduel/contract', '@earnduel/ui', '@earnduel/stage', '@earnduel/solana'],
   turbopack: {
+    // ConnectorKit lazily imports the legacy @solana/web3.js, only to hand back a web3.js transaction object when the caller
+    // passed one in. This app passes and expects raw bytes, so that path never runs: the import is pointed at a stub that
+    // fails loudly, which keeps a large SDK out of a wallet-facing bundle.
+    resolveAlias: { '@solana/web3.js': './src/lib/solana/web3js-stub.ts' },
     rules: {
       '*.css': {
         loaders: ['@tailwindcss/turbopack'],

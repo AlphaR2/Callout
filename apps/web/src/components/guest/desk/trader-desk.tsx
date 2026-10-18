@@ -69,7 +69,9 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
   const rehearsal = market?.status === 'rehearsal';
   const past = useMarketCandlesQuery(
     { sym: market?.sym ?? '', tf: tf === '5m' ? '5m' : '1m' },
-    { skip: !market?.sym || !longTf || rehearsal },
+    /* read again every minute: the session keeps only its latest hour, so a history read once would leave a hole between
+       the two on a desk left open longer, and the chart (which draws no gaps in time) would join them as a false jump */
+    { skip: !market?.sym || !longTf || rehearsal, pollingInterval: 60_000 },
   );
   const session = useMemo(
     () => foldCandles(market?.candles ?? [], TIMEFRAMES.find((t) => t.id === tf)!.ms),
@@ -208,33 +210,31 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
     </Notice>
   );
 
+  const bout = (
+    <BoutBlock
+      pos={pos}
+      clock={live.clock}
+      offset={live.offset}
+      account={live.account}
+      standings={live.standings}
+      seat={seat}
+    />
+  );
+  const controls = isPaper && (
+    <>
+      <TicketBlock market={market} account={live.account} tradingOpen={tradingOpen} closedWhy={closedWhy} send={send} />
+      <AccountBlock account={live.account} />
+    </>
+  );
   const showCol = (
     <div className="dk">
-      <BoutBlock
-        pos={pos}
-        clock={live.clock}
-        offset={live.offset}
-        account={live.account}
-        standings={live.standings}
-        seat={seat}
-      />
-      {isPaper && (
-        <>
-          <TicketBlock
-            market={market}
-            account={live.account}
-            tradingOpen={tradingOpen}
-            closedWhy={closedWhy}
-            send={send}
-          />
-          <AccountBlock account={live.account} />
-        </>
-      )}
+      {bout}
+      {controls}
     </div>
   );
 
-  /* under the trade controls: whether the director has this trader on air, and their camera (the standing is already in
-     the bout card above, so it is not repeated here) */
+  /* whether the director has this trader on air, and their camera. On a desktop they sit under the ticket and the account
+     (trading comes first; the user, 18 Oct); on a phone they are on the Seat tab (the standing is already in the bout card, so it is not repeated here) */
   const media = (
     <div className="flex flex-col gap-4">
       {onAir && (
@@ -272,8 +272,8 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
         </div>
       )}
       {/* every size has one main screen (the terminal) and a tab bar for the rest (the user, 7 Oct: "a main screen, and a tab
-          to see other functionalities as screens"). On a desktop the terminal screen also holds the ticket, the account,
-          and, under them, the on-air note and the camera. */}
+          to see other functionalities as screens"). On a desktop the terminal screen also holds the timer, then the
+          ticket and the account, then the on-air note and the camera. */}
       <main id="main" className="flex flex-1 flex-col gap-4 p-3 pb-28 md:p-4 md:pb-28">
         {tab === 'terminal' && (
           <>
@@ -282,7 +282,8 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
                 <div className="hidden gap-4 md:grid md:grid-cols-[minmax(0,1fr)_400px]">
                   {terminal}
                   <div className="flex flex-col gap-4">
-                    {showCol}
+                    <div className="dk">{bout}</div>
+                    <div className="dk">{controls}</div>
                     {media}
                   </div>
                 </div>

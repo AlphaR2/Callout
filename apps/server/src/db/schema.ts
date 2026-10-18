@@ -17,7 +17,7 @@ import {
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import type { LedgerEvent, Room } from '@earnduel/contract';
+import type { LedgerEvent, Room, RoomResult } from '@earnduel/contract';
 
 /** raw bytes (postgres-js hands back a Buffer, PGlite a Uint8Array) */
 const bytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
@@ -441,6 +441,8 @@ export const callouts = pgTable(
     /** open · accepted · live · done · declined · cancelled · expired */
     state: text('state').notNull(),
     roundMin: integer('round_min').notNull(),
+    /** Easy or Hard (see roomMode in the contract): the room it makes plays by it */
+    mode: text('mode').$type<'easy' | 'hard'>().notNull().default('easy'),
     /** now: as soon as it is accepted · at: at `startAt` */
     when: text('when').$type<'now' | 'at'>().notNull(),
     /** when it starts (ms): the time proposed, or the moment it was accepted for "now" */
@@ -584,4 +586,128 @@ export const marketCandles = pgTable(
     c: doublePrecision('c').notNull(),
   },
   (x) => [primaryKey({ columns: [x.sym, x.t] })],
+);
+
+/** A show's final result, frozen when it is first published (modules/predictions/results.ts): the page and the JSON that a
+ *  prediction market names as its source of truth. A later void of a score never changes it. */
+export const roomResults = pgTable('room_results', {
+  roomId: text('room_id')
+    .primaryKey()
+    .references(() => rooms.id, { onDelete: 'cascade' }),
+  doc: jsonb('doc').$type<RoomResult>().notNull(),
+  /** the result as a compact JWS, when the server has a result key */
+  jws: text('jws'),
+  kid: text('kid'),
+  publishedAt: bigint('published_at', { mode: 'number' }).notNull(),
+});
+
+/** A Solana wallet linked to an account by signing a message with it: one wallet belongs to one account, and an account
+ *  has one wallet. Prediction markets build transactions for a linked wallet only. */
+export const wallets = pgTable(
+  'wallets',
+  {
+    address: text('address').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    linkedAt: bigint('linked_at', { mode: 'number' }).notNull(),
+  },
+  (t) => [uniqueIndex('wallets_user_idx').on(t.userId)],
+);
+
+/** A message a person was asked to sign to link a wallet: used once, expires in minutes. */
+export const walletChallenges = pgTable('wallet_challenges', {
+  nonce: text('nonce').primaryKey(),
+  userId: text('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  address: text('address').notNull(),
+  message: text('message').notNull(),
+  expiresAt: bigint('expires_at', { mode: 'number' }).notNull(),
+});
+
+/** A prediction market on a duel, on Panta. One per question (`key`): the first spectator to ask it creates and pays for it,
+ *  everyone else bets on it. Times are Unix seconds, as Panta takes them; money is USDC base units (6 decimals) as text. */
+export const predictionMarkets = pgTable(
+  'prediction_markets',
+  {
+    id: text('id').primaryKey(),
+    roomId: text('room_id')
+      .notNull()
+      .references(() => rooms.id, { onDelete: 'cascade' }),
+    /** room|template|subject|other|n: the question, so it is asked once */
+    key: text('key').notNull(),
+    template: text('template').notNull(),
+    subject: text('subject').notNull(),
+    other: text('other'),
+    n: integer('n'),
+    creatorId: text('creator_id').references(() => users.id, { onDelete: 'set null' }),
+    creatorWallet: text('creator_wallet').notNull(),
+    title: text('title').notNull(),
+    question: text('question').notNull(),
+    rule: text('rule').notNull(),
+    sources: jsonb('sources').$type<string[]>().notNull(),
+    /** the cover's public address on Panta's image host (the market pass, or the plain one when that could not be uploaded) */
+    imageUrl: text('image_url'),
+    marketType: text('market_type').notNull(),
+    startTime: bigint('start_time', { mode: 'number' }).notNull(),
+    endTime: bigint('end_time', { mode: 'number' }).notNull(),
+    resolutionTime: bigint('resolution_time', { mode: 'number' }).notNull(),
+    /** quoted → built → registered (on Panta), or failed */
+    state: text('state').notNull(),
+    pantaCreateId: text('panta_create_id'),
+    /** the signature of the create transaction, kept as soon as the browser reports it: if the tab closes before Panta is
+     *  told, the minute sweep tells it (Panta's create session lasts about 5 minutes) */
+    signature: text('signature'),
+    pantaId: text('panta_id'),
+    feeUsdc: text('fee_usdc'),
+    /** read from Panta by the sync job */
+    phase: text('phase'),
+    yesPrice: text('yes_price'),
+    noPrice: text('no_price'),
+    volumeUsdc: text('volume_usdc'),
+    primaryEndsAt: bigint('primary_ends_at', { mode: 'number' }),
+    outcome: text('outcome'),
+    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+    updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
+    syncedAt: bigint('synced_at', { mode: 'number' }),
+  },
+  (t) => [
+    uniqueIndex('prediction_markets_key_idx').on(t.key),
+    uniqueIndex('prediction_markets_panta_idx').on(t.pantaId),
+    index('prediction_markets_room_idx').on(t.roomId),
+  ],
+);
+
+/** Small values the server keeps for itself, by name (the plain market cover's address, uploaded once). */
+export const appSettings = pgTable('app_settings', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
+});
+
+/** A buy on a market, from the quote to Panta's confirmation. */
+export const predictionOrders = pgTable(
+  'prediction_orders',
+  {
+    id: text('id').primaryKey(),
+    marketId: text('market_id')
+      .notNull()
+      .references(() => predictionMarkets.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    wallet: text('wallet').notNull(),
+    side: text('side').notNull(),
+    amountUsdc: text('amount_usdc').notNull(),
+    pantaOrderId: text('panta_order_id'),
+    expectedShares: text('expected_shares'),
+    feeUsdc: text('fee_usdc'),
+    signature: text('signature'),
+    /** built → submitted → confirmed, or failed or expired */
+    status: text('status').notNull(),
+    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+    updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
+  },
+  (t) => [index('prediction_orders_user_idx').on(t.userId)],
 );

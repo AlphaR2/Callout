@@ -3,7 +3,7 @@
 // own book while a seat is. Every number is the standings channel's: realised P&L (what ranks), open, fills, and the
 // open notional (AT RISK). A seat's chart is never shown here (R270): only its numbers, as V7's band did.
 import { Monitor } from 'lucide-react';
-import type { BookRow, Room, StandingRow } from '@earnduel/contract';
+import { HARD_OPEN_PCT, modeOf, type BookRow, type Room, type StandingRow } from '@earnduel/contract';
 import { initials, signed, toneOf, usd } from './model';
 
 function Cell({ k, v, cls }: { k: string; v: string; cls?: string }) {
@@ -50,6 +50,13 @@ export function Hud({
         <Cell k="FILLS" v={String(seat.fills)} />
         <Cell k="AT RISK" v={bk ? usd(bk.risk) : '—'} />
         <Cell k="REALISED / RISK" v={ret != null ? `${(ret * 100).toFixed(1)}%` : '—'} cls={ret ? toneOf(ret) : ''} />
+        {modeOf(room) === 'hard' && (
+          <Cell
+            k={`OPEN TIME · NEED ${HARD_OPEN_PCT}%`}
+            v={bk?.openPct != null ? `${Math.round(bk.openPct)}%` : '—'}
+            cls={bk?.openPct != null ? toneOf(bk.openPct - HARD_OPEN_PCT) : ''}
+          />
+        )}
       </div>
     );
   }

@@ -34,8 +34,8 @@ export function Landing() {
       <Nav />
       <main id="main" className="relative flex flex-col">
         <Hero />
-        <Marquee />
         <LiveShows />
+        <Marquee />
         <How />
         <Show />
         <Who />

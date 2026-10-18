@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AppHeader } from '@/components/account/shell';
+import { BackToDashboard } from '@/components/account/back-to-dashboard';
 import { Stepper, type Step } from '@/components/ui/stepper';
 import { cn } from '@/lib/cn';
 
@@ -95,7 +96,7 @@ export function ContestFrame({
       <AppHeader />
       <div className="border-b border-ink-800">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2.5 px-4 py-3 sm:px-6 sm:py-4">
-          <ContestTrail items={trail} />
+          <ContestTrail items={trail} end={<BackToDashboard />} />
           {kicker && <p className="ed-label-mono truncate text-ink-500">{kicker}</p>}
           <Stepper steps={contestSteps(step, room?.id, fixed)} label="Contest steps" />
         </div>

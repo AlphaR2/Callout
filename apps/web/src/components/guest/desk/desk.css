@@ -158,6 +158,45 @@
   font-weight: 600;
 }
 
+/* a Hard contest: the share of the round with a trade open, against the share needed (the marker) */
+.dk-meter {
+  display: grid;
+  gap: 5px;
+  font: 500 10.5px var(--ed-font-mono);
+  letter-spacing: 0.06em;
+  color: var(--ed-ink-300);
+  text-transform: uppercase;
+}
+.dk-meter-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dk-meter[data-ok='false'] b {
+  color: var(--ed-event-amber);
+}
+.dk-meter-bar {
+  position: relative;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ed-ink-800);
+  overflow: hidden;
+}
+.dk-meter-fill {
+  height: 100%;
+  background: var(--ed-brand-volt);
+}
+.dk-meter[data-ok='false'] .dk-meter-fill {
+  background: var(--ed-event-amber);
+}
+.dk-meter-need {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ed-paper);
+}
+
 /* the ticket */
 .dk-ticket {
   display: grid;

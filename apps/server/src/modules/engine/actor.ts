@@ -12,8 +12,10 @@ import {
   type AccountState,
   type ClockState,
   type DirectorState,
+  HARD_OPEN_PCT,
   HOST_COMMANDS,
   LIVE_CHANNELS,
+  modeOf,
   PAPER_HOUSE,
   type LiveAck,
   type LiveChannel,
@@ -460,6 +462,10 @@ export class RoomActor {
   }
   /** a seat's terminal for the programme's window: the chart of the market it trades, its open trades, last fills and
    *  risk. Goes out only as a `terminal` cue, on the host and stage channel (docs/RULES.md rule 2). */
+  /** One trader's terminal for the host's console route (`seatChart`). Never sent to a seat (rule 2). */
+  chartOf(seat: string): TerminalOut | null {
+    return this.terminalOf(seat);
+  }
   private terminalOf(seat: string, now = this.d.clock()): TerminalOut | null {
     const a = this.engine?.accountView(seat, now);
     if (!a || a.trading.state === 'waiting') return null;
@@ -559,7 +565,16 @@ export class RoomActor {
   /** the host's HUD figures per seat (Paper: from the engine; a venue keeps its own accounts, so none) */
   book(now = this.d.clock()): BookState {
     const rows: BookState['rows'] = this.engine?.tag
-      ? this.engine.standings().map((r) => ({ seat: r.seat, equity: r.equity, positions: r.positions, risk: r.risk }))
+      ? this.engine.standings().map((r) => {
+          const openPct = this.openShare(r.seat);
+          return {
+            seat: r.seat,
+            equity: r.equity,
+            positions: r.positions,
+            risk: r.risk,
+            ...(openPct != null ? { openPct } : {}),
+          };
+        })
       : [];
     return { heat: this.engine?.tag ?? null, rows, at: now };
   }
@@ -618,9 +633,10 @@ export class RoomActor {
     }
     return { heat: null, rows: [], final: false, at: now };
   }
-  /** the final board: best result first, the open-time share shown; a seat under 75% is marked and keeps its place */
+  /** the final board: best result first; in a Hard contest the open-time share is shown and a seat under 75% is out of the
+   *  ranking, after everyone still in */
   private finalRows(rows: StandingRow[]): StandingRow[] {
-    return applyActivity(rows, this.activity).map((r, i) => ({ ...r, rank: i + 1 }));
+    return applyActivity(rows, this.activity, modeOf(this.room)).map((r, i) => ({ ...r, rank: i + 1 }));
   }
   /** the rank moves: a row that changed place in the last 5 s carries where it was and when it moved, so the board can
    *  slide it there (a new heat starts with no moves) */
@@ -748,13 +764,26 @@ export class RoomActor {
   account(seat: string, now = this.d.clock()): AccountState | null {
     if (!this.engine) return null;
     const v = this.engine.accountView(seat, now);
-    if (v) return v;
+    if (v) {
+      const openPct = this.openShare(seat);
+      return openPct === undefined ? v : { ...v, activity: { openPct, needPct: HARD_OPEN_PCT } };
+    }
     const s = this.room.seats.find((x) => x.code === seat);
     const start = this.engine.cfg.startBalance;
     if (this.over) return WAITING_ACCOUNT(seat, start, 'closed', 'The show is over');
     if (s?.state === 'out') return WAITING_ACCOUNT(seat, start, 'closed', 'Out of the show');
     if (s?.state === 'left') return WAITING_ACCOUNT(seat, start, 'closed', 'You left the room');
     return WAITING_ACCOUNT(seat, start, 'waiting', 'Trading opens at your round’s bell');
+  }
+
+  /** A Hard contest, while the seat's round runs: its share of the round with a trade open so far (null in the first two
+   *  minutes, before it counts). Undefined when there is nothing to show (an Easy contest, or the seat is not trading now). */
+  private openShare(seat: string): number | null | undefined {
+    if (modeOf(this.room) !== 'hard') return undefined;
+    const heat = liveHeat(this.room);
+    if (this.room.state !== 'live' || !heat?.seats.includes(seat) || liveRound(heat)?.state !== 'live')
+      return undefined;
+    return this.activity.of(seat).openPct ?? null;
   }
 
   /* ---------------- inputs ---------------- */
@@ -1057,11 +1086,13 @@ export class RoomActor {
     this.readBoard(now);
   }
 
-  /** count, while a round's clock runs, which seats have a trade open (the activity rule; nothing here reaches a trader) */
+  /** count, while a round's clock runs, which seats have a trade open (a Hard contest's activity rule; an Easy one counts
+   *  nothing). Each trader sees only their own share, in their account. */
   private trackActivity(now: number) {
     const heat = liveHeat(this.room),
       r = liveRound(heat);
-    if (this.room.state !== 'live' || !heat || r?.state !== 'live') return this.activity.idle();
+    if (modeOf(this.room) !== 'hard' || this.room.state !== 'live' || !heat || r?.state !== 'live')
+      return this.activity.idle();
     const E = this.engine;
     this.activity.step(
       now,
@@ -1146,8 +1177,8 @@ export class RoomActor {
       }
       rows = this.board.filter((x) => x.seat).map((x) => ({ seat: x.seat!, net: x.net, locked: !!x.out }));
     }
-    /* the activity rule, once, at the end: the open-time share is attached; the place stays the result */
-    return applyActivity(rows, this.activity);
+    /* the activity rule (a Hard contest), once, at the end: the open-time share is attached and a seat under it is out */
+    return applyActivity(rows, this.activity, modeOf(this.room));
   }
 
   /** The host ends the event: whatever round is on is closed out flat and its standings handed back for the room to
@@ -1208,10 +1239,12 @@ export class RoomActor {
     if (!this.engine) return;
     const seats = new Set(this.urgent);
     this.urgent.clear();
-    /* open positions move with the price: their accounts go out every second */
+    /* open positions move with the price: their accounts go out every second. So does every account in a Hard contest's
+       running round: the share of time with a trade open moves even while the seat is flat. */
     for (const s of this.engine.seats()) {
       const a = this.engine.account(s);
-      if (a && a.trades.length && now - (this.lastAccount.get(s) ?? 0) >= ACCOUNT_MS) seats.add(s);
+      const moving = !!a?.trades.length || this.openShare(s) !== undefined;
+      if (a && moving && now - (this.lastAccount.get(s) ?? 0) >= ACCOUNT_MS) seats.add(s);
     }
     /* the seats somebody is connected as, found once (not a copy of every socket per seat: with thousands of viewers
        that copy was the cost) */

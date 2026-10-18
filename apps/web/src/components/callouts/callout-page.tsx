@@ -10,7 +10,9 @@ import { DropdownMenu } from 'radix-ui';
 import { useState } from 'react';
 import type { CalloutView } from '@earnduel/contract';
 import { AppHeader, Avatar } from '@/components/account/shell';
+import { BackToDashboard } from '@/components/account/back-to-dashboard';
 import { OpenConsole } from '@/components/account/open-console';
+import { ShowMarkets } from '@/components/markets/show-markets';
 import { TierPill } from '@/components/leaderboard/tier';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -46,6 +48,9 @@ export function CalloutPage({ id }: { id: string }) {
     <div className="ed-glow flex min-h-dvh flex-col">
       <AppHeader />
       <main id="main" className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-5 pt-4 pb-16 sm:px-8">
+        <div>
+          <BackToDashboard />
+        </div>
         {q.isLoading ? (
           <div className="flex flex-col gap-4" aria-busy aria-label="Loading the callout">
             <Skeleton className="h-10 w-72" />
@@ -85,7 +90,7 @@ function Callout({ c }: { c: CalloutView }) {
             {st.label}
           </Pill>
           <Eyebrow tone="muted">
-            {c.roundMin} min · Paper money{c.rematchOf && ' · rematch'}
+            {c.roundMin} min · {c.mode === 'hard' ? 'Hard' : 'Easy'} · Paper money{c.rematchOf && ' · rematch'}
           </Eyebrow>
         </div>
         <h1 className="font-display text-[clamp(24px,4vw,32px)] leading-[1.08] font-bold tracking-[-0.02em] break-words">
@@ -280,6 +285,7 @@ function Actions({ c }: { c: CalloutView }) {
           </Button>
         </div>
       )}
+      {c.room && ['accepted', 'live'].includes(c.state) && <ShowMarkets roomId={c.room.id} />}
 
       <div className="flex flex-row-reverse flex-wrap items-center gap-3">
         {v.canRematch && (

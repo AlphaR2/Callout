@@ -27,6 +27,8 @@ import type {
   Notification,
   PublicProfile,
   ShowRow,
+  ShowView,
+  UpcomingRow,
   Standing,
   AdminAuditRow,
   AdminErrorRow,
@@ -98,6 +100,8 @@ export const rest = createApi({
     'Callouts',
     'Notifications',
     'Play',
+    'Wallet',
+    'Markets',
   ],
   /* a tab brought to the front or a network that came back asks again (setupListeners, store/index.ts) */
   refetchOnFocus: true,
@@ -167,6 +171,43 @@ export const rest = createApi({
       queryFn: () => run(async () => (await data(api.shows(), 200)).shows, 1),
       keepUnusedDataFor: 20,
     }),
+    /** live and upcoming duels (callouts and listed shows); signed in, a person's own duels are left out */
+    upcoming: b.query<UpcomingRow[], void>({
+      queryFn: () => run(async () => (await data(api.upcoming(), 200)).duels, 1),
+      providesTags: ['Me'],
+      keepUnusedDataFor: 20,
+    }),
+    /** one listed show's public page */
+    showView: b.query<ShowView, string>({
+      queryFn: (id) => run(() => data(api.showView({ params: { id } }), 200)),
+      providesTags: ['Me'],
+    }),
+    /* ---- prediction markets ---- */
+    predictionsStatus: b.query<Ok<typeof api.predictionsStatus>, void>({
+      queryFn: () => run(() => data(api.predictionsStatus(), 200)),
+      keepUnusedDataFor: 120,
+    }),
+    myWallet: b.query<Ok<typeof api.myWallet>, void>({
+      queryFn: () => run(() => data(api.myWallet(), 200), 1),
+      providesTags: ['Wallet'],
+    }),
+    showMarkets: b.query<Ok<typeof api.showMarkets>, string>({
+      queryFn: (id) => run(() => data(api.showMarkets({ params: { id } }), 200)),
+      providesTags: (_r, _e, id) => [{ type: 'Markets', id }, 'Me', 'Wallet'],
+    }),
+    /* the Predictions tab: every open market across the duels, and the latest on them */
+    openMarkets: b.query<Ok<typeof api.openMarkets>, void>({
+      queryFn: () => run(() => data(api.openMarkets(), 200), 1),
+      providesTags: ['Markets', 'Me', 'Wallet'],
+    }),
+    marketActivity: b.query<Ok<typeof api.marketActivity>['items'], void>({
+      queryFn: () => run(async () => (await data(api.marketActivity(), 200)).items, 1),
+      providesTags: ['Markets'],
+    }),
+    myPredictions: b.query<Ok<typeof api.myPredictions>, void>({
+      queryFn: () => run(() => data(api.myPredictions(), 200), 1),
+      providesTags: ['Markets', 'Wallet'],
+    }),
     notifications: b.query<{ items: Notification[]; unread: number }, void>({
       queryFn: () => run(() => data(api.notifications(), 200), 1),
       providesTags: ['Notifications'],
@@ -235,6 +276,16 @@ export const rest = createApi({
         run(() => data(api.hostSeatToken({ params: { id: roomId }, body: {}, extraHeaders: bearer(token) }), 200)),
       serializeQueryArgs: byRoom,
       keepUnusedDataFor: 3600,
+    }),
+    /** a trader's terminal for the host's console (never asked by a seat): polled while the charts sheet is open */
+    seatChart: b.query<Ok<typeof api.seatChart>['chart'], RoomArg & { seat: string }>({
+      queryFn: ({ roomId, token, seat }) =>
+        run(
+          async () =>
+            (await data(api.seatChart({ params: { id: roomId, seat }, extraHeaders: bearer(token) }), 200)).chart,
+        ),
+      serializeQueryArgs: ({ endpointName, queryArgs }) => `${endpointName}:${queryArgs.roomId}:${queryArgs.seat}`,
+      keepUnusedDataFor: 10,
     }),
     broadcast: b.query<Ok<typeof api.broadcastGet>['broadcast'], RoomArg>({
       queryFn: ({ roomId, token }) =>
@@ -406,6 +457,15 @@ export const {
   useRealtimeGrantQuery,
   useHostRoomQuery,
   useHostSeatTokenQuery,
+  useSeatChartQuery,
+  useUpcomingQuery,
+  usePredictionsStatusQuery,
+  useMyWalletQuery,
+  useShowMarketsQuery,
+  useMyPredictionsQuery,
+  useOpenMarketsQuery,
+  useMarketActivityQuery,
+  useShowViewQuery,
   useBroadcastQuery,
   useRecordingsQuery,
   useRecapQuery,

@@ -1,14 +1,20 @@
 'use client';
-// The end of the show, for the host: what happened (the champion and every round), and the video. The server's recording
-// (LiveKit Egress, the program as it aired) is ready about a minute after the show ends and downloads from here; the
-// host's own copy (the take, one file from Go live to the end) saves from here too, only when the host asks: nothing
-// downloads by itself. The host leaves with Finish, which asks first when the copy was never saved.
-import { Download } from 'lucide-react';
+// The end of the show, for the host: what happened (the champion and every round), and the video. There is one video and
+// one button: the server's recording (LiveKit Egress, the program as it aired, with every graphic and the sound), ready
+// about a minute after the show ends. Only when the server made none is it the host's own copy (the take). Nothing
+// downloads until the host clicks. The host leaves with Finish.
+import { useIsSpeaking, useLocalParticipant, useRemoteParticipants } from '@livekit/components-react';
+import { Download, Mic, MicOff } from 'lucide-react';
+import type { RemoteParticipant } from 'livekit-client';
 import { useState } from 'react';
 import type { Room } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/sheet';
-import { useBroadcastQuery, useRecapQuery, useRecordingsQuery } from '@/store/api';
+import { toast } from '@/components/ui/toast';
+import { api, bearer, data, messageOf } from '@/lib/api';
+import { timeIn } from '@/lib/format';
+import { useAppDispatch } from '@/store';
+import { rest, useBroadcastQuery, useRecapQuery, useRecordingsQuery } from '@/store/api';
 import { cn } from '@/lib/cn';
 import { signedMoney } from '@/lib/format';
 import type { Take } from './take';
@@ -38,27 +44,22 @@ export function WrapUp({
   const bc = useBroadcastQuery(arg, { skip: !open, pollingInterval: 3_000 });
   const recs = useRecordingsQuery(arg, { skip: !open, pollingInterval: 4_000 });
   const r = recap.data;
-  /* Finish with a copy never saved: the first press says so, the second leaves without it */
+  /* Finish with the only video unsaved (no server recording, and the copy on this computer never downloaded): the first
+     press says so, the second leaves without it */
   const [sure, setSure] = useState(false);
-  const unsaved = take.ready && !take.saved;
   const file = (recs.data ?? []).find((x) => x.url && x.endedAt != null) ?? null;
   const b = bc.data;
-  /* R2 is the server's store. Without it the copy on this computer is the recording. */
-  const onThisComputer = b?.state === 'failed' && /storage \(R2\)/i.test(b.error ?? '');
-  /* what the server's recording is doing, in words */
-  const serverVideo = file
-    ? null
-    : onThisComputer
-      ? 'No server copy. Save the video to this computer.'
-      : !b || b.state === 'off'
-        ? (recs.data?.length ?? 0) > 0
-          ? 'Preparing the file…'
-          : b?.outputs.mp4 === false
-            ? 'This show was not recorded on the server.'
-            : 'No server recording was made for this show.'
-        : b.state === 'failed'
-          ? 'The broadcast failed, so there is no server recording.'
-          : 'The program is finishing: the recording is ready about a minute after the show ends.';
+  /* the server's recording is on its way: the broadcast is still running or stopping, or the file is being written */
+  const pending =
+    !file &&
+    !!b &&
+    (b.state === 'starting' ||
+      b.state === 'live' ||
+      b.state === 'stopping' ||
+      (b.state === 'off' && (recs.data?.length ?? 0) > 0));
+  /* no server recording will come: the host's own copy is the video */
+  const local = !file && !pending && take.ready;
+  const unsaved = local && !take.saved;
   return (
     <Modal
       open={open}
@@ -71,7 +72,7 @@ export function WrapUp({
       }
       actions={
         <Button
-          variant={unsaved ? (sure ? 'danger' : 'secondary') : 'primary'}
+          variant={unsaved ? (sure ? 'danger' : 'secondary') : file ? 'secondary' : 'primary'}
           onClick={() => (unsaved && !sure ? setSure(true) : onDone())}
           disabled={take.recording}
         >
@@ -80,6 +81,7 @@ export function WrapUp({
       }
     >
       <div className="flex flex-col gap-4">
+        {room.lobbyUntil && <LobbyBlock room={room} token={token} />}
         {r?.champion ? (
           <div className="rounded-card border border-ink-500 p-3">
             <span className="ed-label-mono text-ink-300">Champion</span>
@@ -104,7 +106,7 @@ export function WrapUp({
             <ol className="flex flex-col divide-y divide-ink-700 rounded-xl border border-ink-700 text-[14px]">
               {rd.rows.map((x) => (
                 <li key={x.seat} className="flex items-center gap-3 px-3 py-1.5">
-                  <span className="w-5 font-mono text-ink-500">{x.rank}</span>
+                  <span className="w-5 font-mono text-ink-500">{x.dq ? '—' : x.rank}</span>
                   <span className={cn('min-w-0 flex-1 truncate', x.through ? 'text-paper' : 'text-ink-300')}>
                     {x.name}
                     {x.openPct != null && (
@@ -124,47 +126,115 @@ export function WrapUp({
           <span className="ed-label-mono text-ink-300">The video</span>
           <div className="flex items-center justify-between gap-3 text-[14px]">
             <span className="text-ink-300">
-              The show as it aired
+              The show as it aired, with every graphic
               {file ? ` · ${clockOf(file.durationMs || 60_000)}` : ''}
             </span>
             {file ? (
-              <a
-                href={file.url!}
-                download
-                className="inline-flex items-center gap-1.5 font-semibold text-paper underline-offset-2 hover:underline"
-              >
-                <Download className="size-4" aria-hidden /> Save the video
-              </a>
-            ) : (
-              <span className="text-right text-ink-500">{serverVideo}</span>
-            )}
-          </div>
-          <div className="flex items-center justify-between gap-3 text-[14px]">
-            <span className="text-ink-300">On this computer</span>
-            {take.recording ? (
-              <span className="text-ink-500">Finishing the copy…</span>
-            ) : take.ready ? (
-              <Button size="sm" variant={take.saved ? 'ghost' : 'primary'} onClick={() => take.save(room.name)}>
-                <Download className="size-4" aria-hidden /> {take.saved ? 'Save again' : 'Save to this device'}
+              <Button asChild size="sm" variant="primary">
+                <a href={file.url!} download>
+                  <Download className="size-4" aria-hidden /> Download the video
+                </a>
+              </Button>
+            ) : local ? (
+              <Button size="sm" variant="primary" onClick={() => take.save(room.name)}>
+                <Download className="size-4" aria-hidden /> Download the video
               </Button>
             ) : (
-              <span className="text-ink-500">
-                {take.supported ? 'No copy was recorded.' : 'This browser cannot record.'}
+              <span className="text-right text-ink-500">
+                {pending
+                  ? 'Preparing: ready about a minute after the show ends.'
+                  : take.recording
+                    ? 'Finishing the video…'
+                    : 'No video was recorded for this show.'}
               </span>
             )}
           </div>
           {unsaved && sure ? (
             <p className="text-[13px] text-amber" role="alert">
-              Your copy is not saved. It is gone once you leave: save it first, or leave without it.
+              This video is only on this computer and is not saved. It is gone once you leave: download it first, or
+              leave without it.
             </p>
           ) : (
             <p className="text-[13px] text-ink-500">
-              Nothing downloads by itself. Save to this device puts the video in your Downloads folder; keep this window
-              open until it has downloaded. Finish takes you to the result.
+              Nothing downloads until you click. Finish takes you to the result
+              {unsaved ? '; this video is only on this computer, so download it first' : ''}.
             </p>
           )}
         </div>
       </div>
     </Modal>
+  );
+}
+
+/** The lobby after the show: everyone who played is still on the call and can talk until the host ends the show. The host sees who
+ *  is there and who is speaking, can talk, and ends the show for everyone (the call closes). It closes by itself at its time. */
+function LobbyBlock({ room, token }: { room: Room; token: string }) {
+  const dispatch = useAppDispatch();
+  const here = useRemoteParticipants();
+  const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
+  const [busy, setBusy] = useState(false);
+  async function end() {
+    setBusy(true);
+    try {
+      await data(api.close({ params: { id: room.id }, body: { why: 'host' }, extraHeaders: bearer(token) }), 200);
+      dispatch(rest.util.invalidateTags([{ type: 'HostRoom', id: room.id }]));
+      toast.ok('The show is ended', 'The lobby is closed for everyone.');
+    } catch (e) {
+      toast.error('Could not end the show', messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section
+      aria-label="The lobby"
+      className="flex flex-col gap-3 rounded-card border border-long/40 bg-long/[0.05] p-4"
+    >
+      <div className="flex flex-col gap-1">
+        <b>The lobby is open</b>
+        <p className="text-[13px] text-ink-300">
+          Everyone who played can stay and talk. It closes by itself at {timeIn(room.lobbyUntil!, room.tz)}, or when you
+          end the show.
+        </p>
+      </div>
+      {here.length === 0 ? (
+        <p className="text-[13px] text-ink-500">Nobody is on the call right now.</p>
+      ) : (
+        <ul className="flex flex-wrap gap-2">
+          {here.map((p) => (
+            <Here key={p.identity} p={p} />
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button
+          size="sm"
+          variant={isMicrophoneEnabled ? 'secondary' : 'ghost'}
+          aria-pressed={isMicrophoneEnabled}
+          onClick={() => void localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled).catch(() => undefined)}
+        >
+          {isMicrophoneEnabled ? <Mic className="size-4" aria-hidden /> : <MicOff className="size-4" aria-hidden />}
+          {isMicrophoneEnabled ? 'Mic on' : 'Talk to the lobby'}
+        </Button>
+        <Button size="sm" variant="danger" loading={busy} onClick={() => void end()}>
+          End the show for everyone
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+function Here({ p }: { p: RemoteParticipant }) {
+  const speaking = useIsSpeaking(p);
+  return (
+    <li
+      className={cn(
+        'flex items-center gap-2 rounded-pill border px-3 py-1 text-[13px]',
+        speaking ? 'border-long text-paper' : 'border-ink-700 text-ink-300',
+      )}
+    >
+      <span aria-hidden className={cn('size-2 rounded-full', speaking ? 'bg-long' : 'bg-ink-500')} />
+      {p.name || p.identity}
+    </li>
   );
 }

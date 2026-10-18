@@ -31,6 +31,7 @@ import { mmss } from './led7';
 import { model, useNow } from './model';
 import { Rail, RailSheet, type RailItem, type RailKey } from './rail';
 import { SeatsSheet } from './seats-sheet';
+import { TraderCharts } from './trader-charts';
 import { Sources } from './sources';
 import { BellCountdown } from '@/components/show/bell-countdown';
 import { finalField, useChampionCrowd } from '@/components/show/celebration';
@@ -261,6 +262,16 @@ function Console({ onFinished }: { onFinished(): void }) {
       ...(waiting ? { badge: 'doors' as const } : {}),
       on: sheet === 'seats',
     },
+    ...(room.play === 'paper'
+      ? [
+          {
+            k: 'charts' as const,
+            label: 'Charts',
+            status: m.phase === 'live' || m.phase === 'break' || m.phase === 'held' ? 'Live' : 'Traders',
+            on: sheet === 'charts',
+          },
+        ]
+      : []),
     {
       k: 'director',
       label: 'Director',
@@ -315,12 +326,7 @@ function Console({ onFinished }: { onFinished(): void }) {
             </span>
           )}
           <span className="pd-spec">1920×1080 · 30 fps{take.since ? ` · ${mmss(wall - take.since)}` : ''}</span>
-          {(take.recording || take.ready) && (
-            <span className="pd-take">
-              THE TAKE · {room.name.toUpperCase()}
-              {take.ready && <button onClick={() => take.save(room.name)}>Save to this device</button>}
-            </span>
-          )}
+          {(take.recording || take.ready) && <span className="pd-take">THE TAKE · {room.name.toUpperCase()}</span>}
           {plays && (
             <button className="pd-desk" onClick={() => setTerminal(true)} title="Your own Paper desk: only you see it">
               <b>PAPER DESK</b> HOST ONLY · NOT ON AIR
@@ -444,6 +450,23 @@ function Console({ onFinished }: { onFinished(): void }) {
           refresh={refresh}
           openTerminal={plays ? () => setTerminal(true) : null}
           focus={focus}
+        />
+      </RailSheet>
+
+      <RailSheet
+        open={sheet === 'charts'}
+        onClose={() => setSheet(null)}
+        k="charts"
+        title="Charts"
+        sub="Each trader’s market · open trades · realised and unrealised profit"
+      >
+        <TraderCharts
+          roomId={room.id}
+          token={token}
+          seats={room.seats.filter((s) => s.role !== 'host' || room.hostPlays)}
+          rows={m.rows}
+          onAir={live.director?.onAir ?? null}
+          play={room.play}
         />
       </RailSheet>
 

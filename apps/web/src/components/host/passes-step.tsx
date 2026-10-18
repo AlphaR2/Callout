@@ -17,10 +17,11 @@ import { cn } from '@/lib/cn';
 import { ApiFailure, api, bearer, data, messageOf, sentence } from '@/lib/api';
 import { useCheckInviteQuery } from '@/store/api';
 import { fieldText, formatName, timeIn, until } from '@/lib/format';
+import { countdown, useStart } from '@/lib/start-countdown';
 import { ContestFrame, Section } from './contest-frame';
 import { useHostRoom } from './host-room';
 import { PassDetail, mailState, passLink, passState } from './pass-bits';
-import { SeatsSheet } from './producer/seats-sheet';
+import { LobbyPanel } from './lobby-panel';
 
 export function PassesStep() {
   const router = useRouter();
@@ -62,12 +63,16 @@ export function PassesStep() {
   const plan = useMemo(() => showPlan(room.size, room.drum), [room.size, room.drum]);
   const first = plan.rounds[0]!;
   const started = !['draft', 'doors'].includes(room.state);
+  /* a duel set for a time cannot go live before it: the button waits, and says for how long */
+  const wait = useStart(room.timing);
+  const locked = room.state === 'draft' && wait.early;
 
   const atDoor = live.filter(
     (p) => p.status === 'ready' && !p.left && (!p.admit || p.admit.state === 'waiting'),
   ).length;
   /** Go live opens the doors and lands in the console, where the bell is */
   async function goLive() {
+    if (locked) return;
     if (room.state !== 'draft') return router.push(`/host/${room.id}`);
     setGoing(true);
     try {
@@ -165,13 +170,23 @@ export function PassesStep() {
                 ? `${left} seat${left === 1 ? '' : 's'} to fill · open seats never block Go live`
                 : 'Every seat has a pass'}
             </span>
-            <Button variant="primary" size="lg" loading={going} onClick={() => void goLive()}>
-              {room.state === 'draft' ? 'Go live · open the doors' : 'Back to the console'}
+            <Button variant="primary" size="lg" loading={going} disabled={locked} onClick={() => void goLive()}>
+              {locked
+                ? `Goes live in ${countdown(wait.left)}`
+                : room.state === 'draft'
+                  ? 'Go live · open the doors'
+                  : 'Back to the console'}
             </Button>
           </div>
         </>
       }
     >
+      {locked && wait.at && (
+        <Notice tone="info" title={`Goes live in ${countdown(wait.left)}`}>
+          This duel is set for {timeIn(wait.at, room.tz)}. Go live opens the doors, and it unlocks then. Until then you
+          can send passes and set everything up.
+        </Notice>
+      )}
       <div className="flex flex-col gap-2">
         <h1 className="font-display text-[26px] leading-tight font-bold tracking-tight sm:text-[30px]">
           Joined {seated} of {room.size}
@@ -208,21 +223,8 @@ export function PassesStep() {
       </div>
 
       {tab === 'lobby' ? (
-        <div role="tabpanel" id="panel-lobby" aria-labelledby="tab-lobby" className="flex flex-col gap-4">
-          <p className="text-[14px] text-ink-300">
-            Everyone who has said they are ready, with their camera and what they told you about their setup. Let them
-            in, send them back with a reason, mute them or remove them. Nothing starts until you ring the bell.
-          </p>
-          <SeatsSheet
-            room={room}
-            token={token}
-            rows={[]}
-            book={[]}
-            refresh={refresh}
-            openTerminal={null}
-            focus={null}
-            hidePassesLink
-          />
+        <div role="tabpanel" id="panel-lobby" aria-labelledby="tab-lobby">
+          <LobbyPanel room={room} token={token} refresh={refresh} />
         </div>
       ) : (
         <div role="tabpanel" id="panel-passes" aria-labelledby="tab-passes" className="flex flex-col gap-8">

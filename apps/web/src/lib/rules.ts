@@ -1,6 +1,6 @@
 // "How this contest works", built only from the room (never a made-up fact): the same text for every player, the
 // host and anyone watching. Ported from V7's rules (work/v5/ed-rules7.js at v7-final, R425).
-import { PAPER_HOUSE, showPlan, type Room } from '@earnduel/contract';
+import { HARD_OPEN_PCT, PAPER_HOUSE, modeOf, showPlan, type Room, type RoomMode } from '@earnduel/contract';
 import { money, timeIn } from './format';
 
 export interface RulesSection {
@@ -8,7 +8,10 @@ export interface RulesSection {
   lines: string[];
 }
 export interface RulesFacts {
-  room: Pick<Room, 'name' | 'play' | 'size' | 'drum' | 'timing'> & { tz?: string | null | undefined };
+  room: Pick<Room, 'name' | 'play' | 'size' | 'drum' | 'timing'> & {
+    tz?: string | null | undefined;
+    mode?: RoomMode | undefined;
+  };
   /** a venue room: the venue's name and start balance */
   venue?: { name: string; startBalance?: number | null } | null;
 }
@@ -19,6 +22,14 @@ export function rulesOf({ room, venue }: RulesFacts): RulesSection[] {
     floor = room.play === 'floor',
     solo = room.size === 1;
   const plan = showPlan(room.size, room.drum);
+  /* Easy or Hard (an Open Floor contest is always Easy) */
+  const hard = !floor && modeOf(room) === 'hard';
+  const timeRule = hard
+    ? [
+        `Hard mode: in each round you must have a trade open for at least ${HARD_OPEN_PCT}% of the time, counted after the round’s first two minutes. Your desk shows your share as you go.`,
+        `Under ${HARD_OPEN_PCT}% you are out of the ranking: listed after everyone still in, with no place. You cannot win or go through, whatever your profit.`,
+      ]
+    : ['Easy mode: no time rule. Trade when you like; how long your trades are open does not matter.'];
   const rounds = plan.rounds;
   const vName = isVenue ? (venue?.name ?? 'the venue') : '';
   const start = isVenue ? (venue?.startBalance ?? null) : PAPER_HOUSE.startBalance;
@@ -85,13 +96,13 @@ export function rulesOf({ room, venue }: RulesFacts): RulesSection[] {
             `By P&L in dollars: your account's value now less what you started with, so open positions count at their current price. It is shown on the scoreboard and on air, with its per cent of your start.`,
             `At the end of every round ${vName} closes every position at the market; your final score is your realised profit after fees, which is the same figure once you are flat.`,
             'Players on the same score share the place.',
-            'How long a trade was open is shown on the final board (after the first two minutes of the round). It does not change the place: a higher P&L finishes above a lower one.',
+            ...timeRule,
           ]
         : [
             'By realised profit in dollars: the profit on trades you have closed. The highest finishes first.',
             'A trade still open shows as open P&L on the scoreboard but does not count until you close it.',
             'At the end of every round all trades are closed at the market, so the final result is complete. Open trades never rank, and never break a tie: players on the same realised profit share the place.',
-            'How long a trade was open is shown on the final board (after the first two minutes of the round). It does not change the place: a higher result finishes above a lower one.',
+            ...timeRule,
           ],
   });
   if (!floor)

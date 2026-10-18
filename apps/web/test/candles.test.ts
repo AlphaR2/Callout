@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Candle } from '@earnduel/contract';
-import { chartBars, foldCandles, withHistory } from '../src/components/guest/desk/candles';
+import { chartBars, foldCandles, isBar, withHistory } from '../src/components/guest/desk/candles';
 
 /** ten minutes of 5-second candles, one dollar of range each */
 function session(): Candle[] {
@@ -70,4 +70,15 @@ test('chart bars are strictly increasing seconds, so 1 m and 5 m can be drawn', 
       expect(k.low).toBeLessThanOrEqual(k.close);
     }
   }
+});
+
+test('a hole in the history is drawn as a hole: empty places for the missing minutes, not two bars joined', () => {
+  const at = (min: number, c: number) => ({ t: 1_700_000_040_000 + min * 60_000, o: c, h: c, l: c, c, v: 0 });
+  /* recorded up to minute 2, nothing for 56 minutes (the server was down), then again from minute 59 */
+  const rows = chartBars([at(0, 0.444), at(1, 0.4445), at(2, 0.4452), at(59, 0.449), at(60, 0.4488)], 60_000);
+  expect(rows.map((r) => r.time - rows[0]!.time)).toEqual(Array.from({ length: 61 }, (_, i) => i * 60));
+  expect(rows.filter(isBar)).toHaveLength(5);
+  expect(rows.slice(3, 59).some(isBar)).toBe(false);
+  /* without a step (5 s and 15 s) nothing is added */
+  expect(chartBars([at(0, 1), at(9, 2)])).toHaveLength(2);
 });

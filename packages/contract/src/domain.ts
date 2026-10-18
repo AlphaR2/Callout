@@ -164,6 +164,14 @@ export const timing = z.object({ mode: z.enum(['now', 'at']), at: ms.optional() 
 export const place = z.object({ venue: z.string().max(40).optional(), city: z.string().max(40).optional() }).strict();
 
 export const roomState = z.enum(['draft', 'doors', 'live', 'break', 'ended', 'closed']);
+/** How strict a contest is, chosen by the host. Easy: no time rule. Hard: in each round a trader must have a trade open for at
+ *  least HARD_OPEN_PCT of the time (counted after the round's first two minutes); a trader under it is out of the ranking:
+ *  listed below everyone with no place, never goes through, never wins. */
+export const roomMode = z.enum(['easy', 'hard']);
+export type RoomMode = z.infer<typeof roomMode>;
+export const HARD_OPEN_PCT = 75;
+/** a room with no mode (every room made before modes existed) is Easy */
+export const modeOf = (r: { mode?: RoomMode | undefined }): RoomMode => r.mode ?? 'easy';
 export const room = z
   .object({
     id: roomId,
@@ -173,6 +181,8 @@ export const room = z
     tz: z.string().max(64).optional(),
     /** true when the host takes seat C-01 and counts as one of the field. */
     hostPlays: z.boolean().optional(),
+    /** Easy or Hard (see roomMode); absent: Easy. Fixed once the doors open. */
+    mode: roomMode.optional(),
     size: fieldSize,
     drum,
     timing,
@@ -184,6 +194,12 @@ export const room = z
       .object({ kind: z.enum(['callout', 'solo', 'quick']), id: z.string().max(40).optional() })
       .strict()
       .optional(),
+    /** while the lobby after the show is open: until when (ms). The show has ended and its result is final; the call (voice and
+     *  video) stays open so everyone can talk until the host ends it, or this time passes. Absent once it is closed. */
+    lobbyUntil: ms.optional(),
+    /** true when the host chose to list this show publicly (on the upcoming list and its own page). Only a show with a set
+     *  time can be listed. A callout's room is listed by being a callout. */
+    listed: z.boolean().optional(),
     /** the sponsor: its name on the opening title ("Presented by …"), its logo there too, and its website on the watch
      *  page. The logo is one this server keeps (`/v1/logos/…`), never another site's picture. */
     sponsor: z
