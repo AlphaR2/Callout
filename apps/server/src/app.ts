@@ -992,7 +992,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     seatFaces: async ({ params, reply }) => {
       const room = await rooms.get(params.id);
       const seats = room.seats.filter((s) => s.person && (s.role === 'player' || room.hostPlays));
-      /* the picture each person uploaded here */
+      /* the picture each person shows on EarnDuel: uploaded here, else their Google one */
       const versions = await profiles.faceVersions([...new Set(seats.map((s) => s.person!))]);
       const base = env.ED_AUTH_URL.replace(/\/$/, '');
       const faces: Record<string, string> = {};

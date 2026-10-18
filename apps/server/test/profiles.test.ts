@@ -3,7 +3,7 @@
 import { eq } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import sharp from 'sharp';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { hashPasscode } from '../src/modules/admin/auth';
 import { avatars, follows, profiles, userBadges, users } from '../src/db/schema';
 import { APP, makeApp } from './helpers';
@@ -199,6 +199,38 @@ describe('the picture', () => {
     expect(got.headers['content-type']).toBe('image/webp');
     expect(got.headers['access-control-allow-origin'], 'the show draws it on a canvas').toBe(APP);
     expect((await a.app.inject({ method: 'GET', url: `/v1/rooms/${id}/faces/C-02` })).statusCode).toBe(404);
+  });
+
+  test('someone who signed in with Google and never uploaded a picture shows their Google picture, through this server', async () => {
+    const a = await withMail();
+    const ada = await person(a, 'ada@example.com', 'ada');
+    const google = 'https://lh3.googleusercontent.com/a/ada-photo=s96-c';
+    await a.database.db.update(users).set({ image: google }).where(eq(users.id, ada.id));
+    const id = (await a.call('POST', '/v1/rooms', { name: 'Faces', size: 2, hostPlays: true }, null, ada.h)).body.room
+      .id as string;
+    const pic = await png(96, 96);
+    const real = globalThis.fetch;
+    const asked: string[] = [];
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (u, init) => {
+      if (String(u) !== google) return real(u, init);
+      asked.push(String(u));
+      return new Response(new Uint8Array(pic), { status: 200, headers: { 'content-type': 'image/png' } });
+    });
+    try {
+      const list = (await a.call('GET', `/v1/rooms/${id}/faces`)).body.faces;
+      expect(list['C-01']).toMatch(/faces\/C-01\?v=g[0-9a-f]{12}$/);
+      const got = await a.app.inject({ method: 'GET', url: `/v1/rooms/${id}/faces/C-01` });
+      expect(got.statusCode).toBe(200);
+      expect(got.headers['content-type']).toBe('image/webp');
+      expect((await sharp(got.rawPayload).metadata()).width).toBe(256);
+      await a.app.inject({ method: 'GET', url: `/v1/rooms/${id}/faces/C-01` });
+      expect(asked, 'fetched from Google once, then kept').toHaveLength(1);
+    } finally {
+      spy.mockRestore();
+    }
+    /* any other address is never fetched */
+    await a.database.db.update(users).set({ image: 'https://evil.example/x.png' }).where(eq(users.id, ada.id));
+    expect((await a.call('GET', `/v1/rooms/${id}/faces`)).body.faces).toEqual({});
   });
 
   test('something that is not a picture, a tiny one, a huge one and a signed-out upload are refused', async () => {
