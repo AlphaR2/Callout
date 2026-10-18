@@ -21,6 +21,45 @@ screen).
 
 ---
 
+## 18 Oct 2026 · Beta feedback: one recording, the host's devices, faces for cameras that are off, Realised / Unrealised
+
+- **Nothing downloads by itself.** Finishing the show used to download the host's copy on its own. Now it waits for
+  **Save to this device** in the wrap-up. Finish with a copy never saved first says it will be lost
+  (**Leave without saving**), and leaves on the second press.
+- **One recording a show, from Go live.** A show could end with two files (1 min and 16 min): the server started its
+  broadcast again at the bell whenever the first had ended or failed, and the host's copy could be stopped and started
+  again from the dock. Now the server's broadcast starts by itself once a show, when the doors open
+  (`ED_BROADCAST_START=bell`: at the bell's countdown), and is never started again by itself (`broadcast.autoStart`).
+  The host's copy starts when the console sees the room go from draft to on air and runs to the end. **Record** no
+  longer stops it; it only starts one when none is running (a console opened on a show already under way). A broadcast
+  that crashes mid-show and comes back by itself still makes a second file: that is the restart that keeps viewers
+  watching.
+- **The host chooses their camera and mic**: **Devices** on the dock, switched live (a camera that is on changes at
+  once), kept in this browser (`earnduel.host` `devices`). Like the trader's, the lists never ask for the camera or mic
+  themselves; a device has a name once the host has allowed it.
+- **A pass shows no web address.** The host's pass sheet had the link in a box; it is a **Copy link** button now, and
+  the code on the pass carries the link. The pass email no longer prints the address in its footer (the button and the
+  code on the pass open it; the plain-text email keeps the link, as it has no button).
+- **A camera that is off shows the person's profile picture** on the broadcast (and so the host's program and the
+  recording, callouts included) and on the host's seat tiles, instead of initials or a frozen frame. A camera switched
+  off now counts as no picture (it drew its last frame). The pictures come by room and seat, so whose account sits in a
+  seat still never leaves the server: `GET /v1/rooms/:id/faces` (the seats with a picture) and
+  `GET /v1/rooms/:id/faces/:seat` (the picture, with CORS so the canvas can still be recorded). It is the picture the
+  person shows everywhere on EarnDuel: the one they uploaded, else their Google one. A Google picture is fetched by this
+  server (Google's addresses only), shrunk like an upload and kept in memory, because the canvas cannot draw a picture
+  from Google's address without tainting the recording. A seat with neither keeps its initials.
+- **Realised / Unrealised** on the trader's bout card, side by side, in place of "Realised profit: this is what ranks"
+  and "Open trades … · counts when you close" (the meaning is in each figure's tooltip). The round summary says the same.
+- **A loss is red, a profit green, everywhere.** The bout card's leader line was always the brand's yellow-green, so a
+  leader at −$20 read as a gain; each figure there is now coloured by its own sign. Available to trade is no longer
+  green (it is a balance, red only when below zero). A $0.00 result is neither (the round result, a profile's results
+  and the venue board treated zero as a profit).
+
+Tests: `broadcast.test.ts` "one recording a show", `profiles.test.ts` "the show gets a seat’s picture by room and
+seat", `packages/stage/test/face.test.ts`.
+
+---
+
 ## 17 Oct 2026 · Quick duels (no account)
 
 Anyone can start a 1-on-1 Paper duel from the landing page with a name and a round of 5 or 10 minutes, send one link, and
