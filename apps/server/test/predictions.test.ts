@@ -3,7 +3,8 @@
 // every transaction is checked before it is passed on, and nothing happens unless the operator turned it on. The whole app on
 // PGlite with real sign-in.
 import { generateKeyPairSync, sign } from 'node:crypto';
-import { PREDICT, resultRule } from '@earnduel/contract';
+import { PREDICT } from '@earnduel/contract';
+import { TEXT_MAX, make, scheduleOf } from '../src/modules/predictions/templates';
 import { PROGRAMS, compileV0, encode, parseTx } from '@earnduel/solana';
 import { eq } from 'drizzle-orm';
 import { describe, expect, test } from 'vitest';
@@ -220,8 +221,37 @@ describe('making a market', () => {
     const id = await show(a, ada, { mode: 'hard' });
     await link(a, cleo);
     const p = (await a.call('POST', `/v1/shows/${id}/markets/preview`, ask, null, cleo.h)).body;
-    expect(p.rule, JSON.stringify(p)).toContain(resultRule('hard'));
-    expect(p.rule).toContain('Hard mode');
+    expect(p.rule, JSON.stringify(p)).toContain('Hard mode, under 75% of a round with a trade open is out');
+    expect(Buffer.byteLength(p.question) + Buffer.byteLength(p.rule)).toBeLessThanOrEqual(TEXT_MAX);
+  });
+
+  test('names too long to fit on chain are refused before anything is asked of Panta', () => {
+    const at = Date.now() + 5 * HOUR;
+    const long = '@' + 'x'.repeat(20);
+    const room = {
+      id: 'rm_abcdefghijklmn',
+      name: 'N'.repeat(48),
+      size: 2,
+      hostPlays: true,
+      mode: 'hard',
+      drum: { roundMin: 10, breakMin: 0, preshowMin: 0 },
+      timing: { mode: 'at', at },
+      heats: [],
+      seats: [
+        { code: 'C-01', name: long, role: 'host' },
+        { code: 'C-02', name: long + 'y', role: 'player' },
+      ],
+      passes: [],
+      state: 'draft',
+    } as never;
+    const seats = [
+      { seat: 'C-01', name: long },
+      { seat: 'C-02', name: long + 'y' },
+    ] as never;
+    const urls = { page: 'https://earnduel.com/r/rm_abcdefghijklmn', json: 'https://api.earnduel.com/x' };
+    expect(() =>
+      make(room, { template: 'beat', subject: 'C-01', other: 'C-02' }, seats, scheduleOf(room, Date.now()), urls),
+    ).toThrow(/too long/);
   });
 
   test('the preview is made from the show’s facts; Panta’s fee and an unsigned, checked transaction come back; it opens when confirmed', async () => {
@@ -238,11 +268,12 @@ describe('making a market', () => {
     expect(pr.status, JSON.stringify(pr.body)).toBe(200);
     const p = pr.body;
     expect(p.question, JSON.stringify(p)).toMatch(
-      /^Will @bola finish above @ada in the EarnDuel trading contest "Friday duel" on /,
+      /^Will @bola finish above @ada in EarnDuel's "Friday duel" on \d+ \w+ \d{4}\?$/,
     );
-    expect(p.rule).toContain(resultRule('easy'));
-    expect(p.rule).toContain('Easy mode');
-    expect(p.rule).toMatch(/seat C-02/);
+    /* the rule is stored on chain, in a transaction of at most 1,232 bytes: it is short, and names the result page */
+    expect(p.rule).toMatch(/^Per the result at [^ ]+\/r\/rm_[^:]+: best realised profit after fees wins\. /);
+    expect(p.rule).not.toContain('Hard mode');
+    expect(Buffer.byteLength(p.question) + Buffer.byteLength(p.rule)).toBeLessThanOrEqual(TEXT_MAX);
     expect(p.marketType).toBe('breaking');
     expect(p.sources).toEqual([expect.stringMatching(/\/r\/rm_/), expect.stringMatching(/\/v1\/results\/rooms\/rm_/)]);
     expect(p.existing).toBeNull();
@@ -351,6 +382,21 @@ describe('making a market', () => {
     /* nothing to sign came with it */
     expect(r.body.tx).toBeUndefined();
     expect(r.body.transaction).toBeUndefined();
+  });
+
+  test('a create transaction for another market than the one quoted is never passed on; Panta gets only what it needs', async () => {
+    const { a, fake, ada, cleo } = await world();
+    const id = await show(a, ada);
+    await link(a, cleo);
+    fake.state.otherMarket = true;
+    const r = await a.call('POST', `/v1/shows/${id}/markets`, ask, null, cleo.h);
+    expect(r.status).toBe(502);
+    expect(r.body.error.message).toMatch(/does not name the quoted market/);
+    /* what was sent: the question, the rule and one source (the result page); no title or description */
+    const sent = fake.calls.find((c) => c.name === 'createQuote')!.arg as Record<string, unknown>;
+    expect(sent.sourcesOfTruth).toEqual([expect.stringMatching(/\/r\/rm_/)]);
+    expect(sent).not.toHaveProperty('title');
+    expect(sent).not.toHaveProperty('description');
   });
 
   test('refused: too late, a show with no set time, an unlisted show, a callout in the past, Panta’s own refusal', async () => {

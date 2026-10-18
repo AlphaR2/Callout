@@ -21,6 +21,39 @@ screen).
 
 ---
 
+## 18 Oct 2026 · Making a market: only what Panta needs, and the checks Nectar makes
+
+- **Panta gets only what it needs:** the question, the short rule, one source (the result page, which links the signed
+  JSON), the times, the picture, the type and the region. No title and no description are sent (Panta writes text into
+  the create transaction, which has 1,232 bytes in all). The unused description is gone from the template.
+- **The create transaction is held to what was quoted** (as the Nectar mobile server does): the build must name the same
+  market address and the same fee as the quote, and the transaction must have exactly one Panta instruction, which names
+  that market and is signed by the person's wallet. Anything else is refused before the wallet sees it. Test:
+  `predictions.test.ts`.
+
+---
+
+## 18 Oct 2026 · A market's text fits on chain
+
+- **Making a market failed:** "Panta's transaction was not passed on: it is 1735 bytes; the limit is 1232". The log
+  (now with the transaction's makeup) showed Panta's instruction carrying 1,060 bytes: Panta writes the question and the
+  rule into the create transaction. Ours were about 880 bytes together (the rule alone 788, or 1,080 in Hard), so the
+  transaction could never have been sent: a v0 transaction is still capped at 1,232 bytes (only the new v1 format may be
+  4,096, since 15 Sep 2026). Our check was right to refuse it.
+- **The question** is shorter: `Will @alphar win EarnDuel's "Panta Test" on 18 Oct 2026?` (the market shows its own
+  times).
+- **The rule** no longer repeats the question. It says how the contest is decided and names the result page, which has
+  the rules in full and the result:
+  `Per the result at earnduel.com/r/rm_…: best realised profit after fees wins[; Hard mode, under 75% of a round with a
+trade open is out]. A tie at the top has no winner. Not ended by 18 Oct 2026 15:03 UTC: NO.`
+- **A budget:** question and rule together are at most 340 bytes (`TEXT_MAX`), measured from the refused transaction (the
+  rest of it takes about 860). Every question fits with ordinary names in both modes; names too long to fit (a 48-character
+  contest name with 21-character handles) are refused before Panta is asked (`text_too_long`).
+- **The log** of a refused transaction now has its makeup (`shape`: format, size, signers, accounts, each instruction's
+  program and data size).
+
+---
+
 ## 18 Oct 2026 · The podium's colours, and one video button
 
 - **The podium** coloured the winner's line green for being first, so a winner who finished down read "−$2.10" in green.

@@ -30,10 +30,14 @@ export function fakePanta() {
     failQuote: null as string | null,
     /** a create transaction signed `not-landed` has not reached the chain until the test says it has */
     landed: false,
+    /** the build names a different market from the one the quote promised */
+    otherMarket: false,
   };
 
   /** a transaction: one Panta-program instruction and a USDC transfer out of the wallet for `fee` base units */
-  const txFor = (wallet: string, fee: bigint, evil = false) =>
+  /** the market a quote promises (Panta's expectedEventPda) */
+  const MARKET = key(72);
+  const txFor = (wallet: string, fee: bigint, evil = false, market = MARKET) =>
     compileV0({
       payer: wallet,
       blockhash: BLOCKHASH,
@@ -52,7 +56,7 @@ export function fakePanta() {
           programId: SOLANA.pantaProgram,
           accounts: [
             { pubkey: wallet, isSigner: true, isWritable: true },
-            { pubkey: key(72), isSigner: false, isWritable: true },
+            { pubkey: market, isSigner: false, isWritable: true },
           ],
           data: Uint8Array.from([1, 2, 3]),
         },
@@ -82,7 +86,7 @@ export function fakePanta() {
       const createId = 'cr_' + ++n;
       const fee = body.marketType === 'breaking' ? 20_000_000n : 50_000_000n;
       creates.set(createId, { wallet: body.wallet, fee });
-      return { createId, paymentUsdc: String(fee), marketType: body.marketType };
+      return { createId, expectedEventPda: MARKET, paymentUsdc: String(fee), marketType: body.marketType };
     },
     async createBuild(b) {
       calls.push({ name: 'createBuild', arg: b });
@@ -90,7 +94,9 @@ export function fakePanta() {
       if (!c) throw new PantaError(409, 'CREATE_EXPIRED', 'no such session');
       return {
         createId: b.createId,
-        transaction: Buffer.from(txFor(c.wallet, c.fee, state.evilCreate)).toString('base64'),
+        transaction: Buffer.from(
+          txFor(c.wallet, c.fee, state.evilCreate, state.otherMarket ? key(73) : MARKET),
+        ).toString('base64'),
         recentBlockhash: BLOCKHASH,
         paymentUsdc: String(c.fee),
       };

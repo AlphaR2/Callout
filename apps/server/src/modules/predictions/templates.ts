@@ -1,11 +1,11 @@
 // What a market asks, made from a show's own facts and nothing typed. A spectator picks a template, a trader (and a second
 // one, or a number, where the template needs it); the question, the rule that settles it, the sources and the times come from
 // here. Panta's markets are binary and have no void, so every case has to end as a YES or a NO: the rule says so, in the same
-// words as the public result page (resultRule).
+// words as the public result page (resultRule), shortened to fit on chain.
 import {
   PREDICT,
+  HARD_OPEN_PCT,
   modeOf,
-  resultRule,
   type MarketAsk,
   type MarketSeat,
   type MarketTemplate,
@@ -18,6 +18,10 @@ import { fail } from '../../core/errors';
 type TemplateOption = z.infer<typeof templateOption>;
 
 const DOLLARS = [100, 250, 500, 1000, 2500];
+/** the most bytes a market's question and rule may have together. Panta writes both into the create transaction, which must
+ *  fit in 1,232 bytes; the rest of it (17 accounts, the signature, the picture's address, times) takes about 860, so 340
+ *  leaves room to spare. Measured from a refused 1,735-byte transaction (an ~880-byte question and rule). */
+export const TEXT_MAX = 340;
 
 /** A trader a market can be about: a seat in the field, or a pass that holds one (a pass reserves its seat code when it is sent,
  *  long before the person takes the seat). */
@@ -127,16 +131,13 @@ export function scheduleOf(room: Room, now: number): Schedule {
   };
 }
 
-const utc = (sec: number) =>
-  new Date(sec * 1000).toLocaleString('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'UTC',
-  }) + ' UTC';
+/** 18 Oct 2026 13:30 UTC: a time short enough for text stored on chain */
+const utcShort = (sec: number) => {
+  const d = new Date(sec * 1000);
+  const p = (n: number) => String(n).padStart(2, '0');
+  const mon = d.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' });
+  return `${d.getUTCDate()} ${mon} ${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())} UTC`;
+};
 
 export interface Made {
   key: string;
@@ -145,7 +146,6 @@ export interface Made {
   cover: string;
   question: string;
   rule: string;
-  description: string;
   sources: string[];
   subject: MarketSeat;
   other: MarketSeat | null;
@@ -175,60 +175,55 @@ export function make(
     ca = subject!.seat,
     cb = other?.seat ?? '';
   /* the question names the contest as EarnDuel's, so it reads on its own on Panta, away from our pages */
-  const show = `the EarnDuel trading contest "${room.name}"`;
-  const name = `EarnDuel's "${room.name}"`;
-  const when = utc(s.startTime);
+  const show = `EarnDuel's "${room.name}"`;
+  const name = show;
+  /* the day only: the market shows its own start and end times */
+  const day = utcShort(s.startTime).replace(/ \d\d:\d\d UTC$/, '');
   const hard = modeOf(room) === 'hard';
-  const t: Record<MarketTemplate, { q: string; title: string; cover: string; yes: string }> = {
+  const t: Record<MarketTemplate, { q: string; title: string; cover: string }> = {
     win: {
-      q: `Will ${A} win ${show} on ${when}?`,
+      q: `Will ${A} win ${show} on ${day}?`,
       title: `${A} wins ${name}`,
       cover: `${A} wins`,
-      yes: `${A} (seat ${ca}) is the winner in the final result`,
     },
     beat: {
-      q: `Will ${A} finish above ${B} in ${show} on ${when}?`,
+      q: `Will ${A} finish above ${B} in ${show} on ${day}?`,
       title: `${A} beats ${B} in ${name}`,
       cover: `${A} beats ${B}`,
-      yes: `${A} (seat ${ca}) is listed above ${B} (seat ${cb}) in the final result${hard ? ' (a trader still in the ranking is above one who is out)' : ''}`,
     },
     top: {
-      q: `Will ${A} finish in the top ${n} of ${show} on ${when}?`,
+      q: `Will ${A} finish top ${n} in ${show} on ${day}?`,
       title: `${A} top ${n} in ${name}`,
       cover: `${A} top ${n}`,
-      yes: `${A} (seat ${ca}) is in the final result with place ${n} or better (place 1 is the winner${hard ? '; a trader out of the ranking has no place' : ''})`,
     },
     profit: {
-      q: `Will ${A} finish ${show} on ${when} with a realised profit above $0?`,
+      q: `Will ${A} end ${show} on ${day} in profit?`,
       title: `${A} ends in profit in ${name}`,
       cover: `${A} ends in profit`,
-      yes: `${A} (seat ${ca}) is in the final result with a realised profit above $0.00${hard ? ' (whether or not they are out of the ranking)' : ''}`,
     },
     margin: {
-      q: `Will ${A} win ${show} on ${when} by more than $${n}?`,
+      q: `Will ${A} win ${show} on ${day} by over $${n}?`,
       title: `${A} wins ${name} by more than $${n}`,
       cover: `${A} wins by more than $${n}`,
-      /* only on a two-seat duel, so "the other trader" is one person, in or out */
-      yes: `${A} (seat ${ca}) is the winner and their realised profit is more than $${n} above the other trader's`,
     },
   };
   const x = t[ask.template];
+  /* Panta writes the question and the rule on chain, in the create transaction, and a transaction has 1,232 bytes in all:
+     the two have about 340 of them (an ~880-byte pair made a 1,735-byte transaction that could never be sent). So the rule
+     does not repeat the question: it says how the contest is decided and names the result page, which has the rules in
+     full (resultRule) and the result itself. */
   const rule =
-    `About ${show}, played with paper money (${hard ? 'Hard' : 'Easy'} mode, ${room.size} ${room.size === 1 ? 'seat' : 'seats'}, ${room.drum.roundMin}-minute rounds), scheduled to start at ${when}. ` +
-    `Resolves YES if ${x.yes}. Otherwise it resolves NO. ${resultRule(modeOf(room))} ` +
-    `Source of truth: the contest's final result at ${urls.page} (the same data as signed JSON: ${urls.json}), which is fixed when first published. ` +
-    `The resolution time is ${utc(s.resolutionTime)}. All times are UTC.`;
+    `Per the result at ${urls.page.replace(/^https?:\/\//, '')}: best realised profit after fees wins` +
+    (hard ? `; Hard mode, under ${HARD_OPEN_PCT}% of a round with a trade open is out` : '') +
+    `. A tie at the top has no winner. Not ended by ${utcShort(s.resolutionTime)}: NO.`;
+  if (Buffer.byteLength(x.q) + Buffer.byteLength(rule) > TEXT_MAX)
+    fail(400, 'text_too_long', 'the names here are too long to fit in a market: pick another question or trader');
   return {
     key: [room.id, ask.template, ca, cb, n ?? ''].join('|'),
     title: x.title.slice(0, 80),
     cover: x.cover,
     question: x.q.slice(0, 500),
-    rule: rule.slice(0, 2000),
-    description:
-      `A prediction market on an EarnDuel trading contest: traders compete with paper money, live. EarnDuel publishes the result it settles from at ${urls.page}.`.slice(
-        0,
-        500,
-      ),
+    rule,
     sources: [urls.page, urls.json],
     subject: subject!,
     other,

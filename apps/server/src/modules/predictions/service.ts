@@ -293,6 +293,25 @@ export function createPredictions(d: PredictionsDeps) {
     }
     return finish(wallet, bytes, maxTokenOut, label);
   }
+  /** A create transaction does one thing: one Panta instruction, which names the market the quote promised and the person's
+   *  wallet (as the Nectar server checks it). Anything else is refused before the wallet sees it. */
+  function bindsMarket(bytes: Uint8Array, wallet: string, market: string | undefined) {
+    const tx = parseTx(bytes);
+    const ours = tx.instructions.filter((i) => i.programId === SOLANA.pantaProgram);
+    const why =
+      ours.length !== 1
+        ? `it has ${ours.length} Panta instructions`
+        : market && !ours[0]!.accounts.some((a) => a.pubkey === market)
+          ? 'its Panta instruction does not name the quoted market'
+          : !ours[0]!.accounts.some((a) => a.pubkey === wallet && a.isSigner)
+            ? 'its Panta instruction is not signed by your wallet'
+            : null;
+    if (why) {
+      d.log.error({ why }, 'panta create transaction refused');
+      fail(502, 'unsafe_tx', `Panta’s transaction was not passed on: ${why}`);
+    }
+  }
+
   /** check finished bytes (ours, or a create transaction Panta built whole) and wrap them for the browser */
   function finish(wallet: string, bytes: Uint8Array, maxTokenOut: bigint | null, label: string) {
     const { problems } = checkTx(bytes, {
@@ -475,19 +494,24 @@ export function createPredictions(d: PredictionsDeps) {
           wallet,
           question: made.question,
           resolutionRule: made.rule,
-          sourcesOfTruth: made.sources,
+          /* the result page: it carries the rules, the result and a link to the same data as signed JSON */
+          sourcesOfTruth: made.sources.slice(0, 1),
           category: 'finance',
           startTime: s.startTime,
           endTime: s.endTime,
           resolutionTime: s.resolutionTime,
           imageUrl,
           marketType: s.marketType,
-          title: made.title,
-          description: made.description,
           region: 'Global',
         });
         const built = await p.createBuild({ createId: quote.createId, wallet });
         const fee = BigInt(quote.paymentUsdc);
+        /* the build is the quote the person saw: the same market and the same price */
+        if (built.expectedEventPda && quote.expectedEventPda && built.expectedEventPda !== quote.expectedEventPda)
+          fail(502, 'unsafe_tx', 'Panta changed the market’s address between the quote and the transaction');
+        if (built.paymentUsdc && BigInt(built.paymentUsdc) !== fee)
+          fail(502, 'unsafe_tx', 'Panta changed the creation fee between the quote and the transaction');
+        bindsMarket(Uint8Array.from(Buffer.from(built.transaction, 'base64')), wallet, quote.expectedEventPda);
         /* a create transaction is built whole by Panta: it is read back and held to the same rules as one of ours */
         const unsigned = finish(
           wallet,
