@@ -2,11 +2,18 @@
 // The end of the show, for the host: what happened (the champion and every round), and the video. The server's recording
 // (LiveKit Egress, the program as it aired) is ready about a minute after the show ends and downloads from here; the
 // host's own copy (the take, from Go live; Record stops and restarts it) saves from here too. The host leaves with Finish.
-import { Download } from 'lucide-react';
+import { useIsSpeaking, useLocalParticipant, useRemoteParticipants } from '@livekit/components-react';
+import { Download, Mic, MicOff } from 'lucide-react';
+import type { RemoteParticipant } from 'livekit-client';
+import { useState } from 'react';
 import type { Room } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/sheet';
-import { useBroadcastQuery, useRecapQuery, useRecordingsQuery } from '@/store/api';
+import { toast } from '@/components/ui/toast';
+import { api, bearer, data, messageOf } from '@/lib/api';
+import { timeIn } from '@/lib/format';
+import { useAppDispatch } from '@/store';
+import { rest, useBroadcastQuery, useRecapQuery, useRecordingsQuery } from '@/store/api';
 import { cn } from '@/lib/cn';
 import { signedMoney } from '@/lib/format';
 import type { Take } from './take';
@@ -75,6 +82,7 @@ export function WrapUp({
       }
     >
       <div className="flex flex-col gap-4">
+        {room.lobbyUntil && <LobbyBlock room={room} token={token} />}
         {r?.champion ? (
           <div className="rounded-card border border-ink-500 p-3">
             <span className="ed-label-mono text-ink-300">Champion</span>
@@ -155,5 +163,78 @@ export function WrapUp({
         </div>
       </div>
     </Modal>
+  );
+}
+
+/** The lobby after the show: everyone who played is still on the call and can talk until the host ends the show. The host sees who
+ *  is there and who is speaking, can talk, and ends the show for everyone (the call closes). It closes by itself at its time. */
+function LobbyBlock({ room, token }: { room: Room; token: string }) {
+  const dispatch = useAppDispatch();
+  const here = useRemoteParticipants();
+  const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
+  const [busy, setBusy] = useState(false);
+  async function end() {
+    setBusy(true);
+    try {
+      await data(api.close({ params: { id: room.id }, body: { why: 'host' }, extraHeaders: bearer(token) }), 200);
+      dispatch(rest.util.invalidateTags([{ type: 'HostRoom', id: room.id }]));
+      toast.ok('The show is ended', 'The lobby is closed for everyone.');
+    } catch (e) {
+      toast.error('Could not end the show', messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section
+      aria-label="The lobby"
+      className="flex flex-col gap-3 rounded-card border border-long/40 bg-long/[0.05] p-4"
+    >
+      <div className="flex flex-col gap-1">
+        <b>The lobby is open</b>
+        <p className="text-[13px] text-ink-300">
+          Everyone who played can stay and talk. It closes by itself at {timeIn(room.lobbyUntil!, room.tz)}, or when you
+          end the show.
+        </p>
+      </div>
+      {here.length === 0 ? (
+        <p className="text-[13px] text-ink-500">Nobody is on the call right now.</p>
+      ) : (
+        <ul className="flex flex-wrap gap-2">
+          {here.map((p) => (
+            <Here key={p.identity} p={p} />
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button
+          size="sm"
+          variant={isMicrophoneEnabled ? 'secondary' : 'ghost'}
+          aria-pressed={isMicrophoneEnabled}
+          onClick={() => void localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled).catch(() => undefined)}
+        >
+          {isMicrophoneEnabled ? <Mic className="size-4" aria-hidden /> : <MicOff className="size-4" aria-hidden />}
+          {isMicrophoneEnabled ? 'Mic on' : 'Talk to the lobby'}
+        </Button>
+        <Button size="sm" variant="danger" loading={busy} onClick={() => void end()}>
+          End the show for everyone
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+function Here({ p }: { p: RemoteParticipant }) {
+  const speaking = useIsSpeaking(p);
+  return (
+    <li
+      className={cn(
+        'flex items-center gap-2 rounded-pill border px-3 py-1 text-[13px]',
+        speaking ? 'border-long text-paper' : 'border-ink-700 text-ink-300',
+      )}
+    >
+      <span aria-hidden className={cn('size-2 rounded-full', speaking ? 'bg-long' : 'bg-ink-500')} />
+      {p.name || p.identity}
+    </li>
   );
 }

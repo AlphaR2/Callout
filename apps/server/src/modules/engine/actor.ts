@@ -460,6 +460,10 @@ export class RoomActor {
   }
   /** a seat's terminal for the programme's window: the chart of the market it trades, its open trades, last fills and
    *  risk. Goes out only as a `terminal` cue, on the host and stage channel (docs/RULES.md rule 2). */
+  /** One trader's terminal for the host's console route (`seatChart`). Never sent to a seat (rule 2). */
+  chartOf(seat: string): TerminalOut | null {
+    return this.terminalOf(seat);
+  }
   private terminalOf(seat: string, now = this.d.clock()): TerminalOut | null {
     const a = this.engine?.accountView(seat, now);
     if (!a || a.trading.state === 'waiting') return null;

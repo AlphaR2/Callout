@@ -50,7 +50,8 @@ function onHostVideoError(e: Error) {
  *  a "left the video" and a "back" each time. The connection component is always the same one, so the pages under it are
  *  not rebuilt when the grant arrives. */
 export function HostVideoRoom({ room, hostToken, children }: { room: Room; hostToken: string; children: ReactNode }) {
-  const over = room.state === 'ended' || room.state === 'closed';
+  /* a show that has ended keeps the host on the call while its lobby is open (everyone talks until the host ends it) */
+  const over = room.state === 'closed' || (room.state === 'ended' && !room.lobbyUntil);
   const grant = useRealtimeGrant(room.id, over ? null : hostToken);
   const on = !!grant.data;
   const why = on

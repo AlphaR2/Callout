@@ -1,10 +1,11 @@
 // The social routes (declared in packages/contract/src/social.ts): callouts, notifications, blocks and reports. app.ts
 // spreads these into the router. The signed-in person comes from the session; none of these takes a user id.
 import type { FastifyRequest } from 'fastify';
-import type { CalloutReply, CreateCallout } from '@earnduel/contract';
+import type { CalloutReply, CreateCallout, Room } from '@earnduel/contract';
 import { fail } from '../../core/errors';
 import { calloutCardPNG } from './card';
 import type { CalloutService } from './callouts';
+import type { UpcomingService } from './upcoming';
 import type { Notifier } from './notify';
 import type { SafetyService } from './safety';
 
@@ -19,6 +20,9 @@ interface Sessions {
 
 export interface SocialRoutesDeps {
   callouts: CalloutService;
+  upcoming: UpcomingService;
+  /** a room by id (throws when there is none) */
+  room: (id: string) => Promise<Room>;
   notify: Notifier;
   safety: SafetyService;
   signedIn: Sessions;
@@ -83,6 +87,19 @@ export function socialRoutes(d: SocialRoutesDeps) {
     shows: async ({ reply }: Reply) => {
       void reply.header('cache-control', 'public, max-age=20');
       return { status: 200 as const, body: { shows: await callouts.shows() } };
+    },
+    upcoming: async ({ request, reply }: Req & Reply) => {
+      const viewer = (await signedIn.current(request))?.user.id ?? null;
+      /* the same for everyone who is signed out; for a person it leaves out their own duels */
+      void reply.header('cache-control', viewer ? 'private, no-store' : 'public, max-age=20');
+      return { status: 200 as const, body: { duels: await d.upcoming.list(viewer) } };
+    },
+    showView: async ({ request, reply, params }: Req & Reply & { params: { id: string } }) => {
+      const viewer = (await signedIn.current(request))?.user.id ?? null;
+      void reply.header('cache-control', 'private, no-store');
+      const room = await d.room(params.id).catch(() => null);
+      if (!room) fail(404, 'no_show', 'no such show');
+      return { status: 200 as const, body: await d.upcoming.view(room!, viewer) };
     },
     notifications: async ({ request, reply }: Req & Reply) => {
       const p = await signedIn.required(request);

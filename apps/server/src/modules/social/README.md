@@ -5,6 +5,15 @@ for a callout invitation), blocks and reports.
 
 (The feed and kudos, clubs, series and referrals were built and taken out before launch: `docs/LATER.md`.)
 
+## Upcoming duels
+
+`upcoming.ts` is the public list of duels coming up or on air (`GET /v1/upcoming`) and the public page of one
+(`GET /v1/shows/:id`, the web page `/s/<room>`). A duel is listed when it is a callout's room, or a show its host listed
+(`room.listed`, set on New contest or in the room's settings; only a show with a set time can be listed, and moving it to
+"now" unlists it). Signed in, a person's own duels are left out of their list (`rooms/involved.ts`, the one answer to "is this
+person in this duel?"). A stranger sees what a public profile shows of each person (a handle and a picture; a private profile
+shows no name), the time, the format and the number of seats; guests with no account are counted, never named.
+
 ## A callout
 
 One person (the challenger) calls out one other. Who may be called out: people the challenger follows or who follow them;

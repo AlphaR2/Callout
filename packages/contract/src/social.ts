@@ -125,6 +125,59 @@ export const showRow = z.object({
 });
 export type ShowRow = z.infer<typeof showRow>;
 
+/** One person on an upcoming duel: an account holder (a handle and a picture, as a public profile shows them). Guests with
+ *  no account are not named; they are counted in `guests`. */
+export const duelPlayer = z.object({
+  handle: z.string(),
+  /** null on a private profile */
+  displayName: z.string().nullable(),
+  image: z.string().nullable(),
+});
+/** A duel on the public list: an accepted callout's room, or a hosted show its host chose to list. */
+export const upcomingRow = z.object({
+  /** the room: the watch page is /w/<room> */
+  room: roomId,
+  /** a callout, or a show a host listed */
+  kind: z.enum(['callout', 'show']),
+  name: z.string(),
+  state: z.enum(['upcoming', 'live']),
+  /** when it starts (ms): the scheduled time; null for a duel already on air that was started at once */
+  startAt: z.number().nullable(),
+  roundMin: z.number().int(),
+  /** how many seats the field has */
+  size: z.number().int(),
+  play: z.enum(['paper', 'floor', 'canvas']),
+  players: z.array(duelPlayer),
+  /** seats held by people with no account */
+  guests: z.number().int(),
+  /** the duel's page: /x/<callout> for a callout, /s/<room> for a listed show */
+  href: z.string(),
+});
+export type UpcomingRow = z.infer<typeof upcomingRow>;
+
+/** The public page of a listed show (/s/<room>): what a stranger may know about it before it starts. */
+export const showView = z.object({
+  room: roomId,
+  name: z.string(),
+  state: z.enum(['upcoming', 'live', 'ended']),
+  startAt: z.number().nullable(),
+  roundMin: z.number().int(),
+  size: z.number().int(),
+  play: z.enum(['paper', 'floor', 'canvas']),
+  host: duelPlayer.nullable(),
+  /** the host takes a seat and trades too */
+  hostPlays: z.boolean(),
+  players: z.array(duelPlayer),
+  guests: z.number().int(),
+  sponsor: z.object({ name: z.string(), logo: z.string().nullable(), url: z.string().nullable() }).nullable(),
+  /** set when the room belongs to a callout: its own page is /x/<callout> */
+  callout: calloutId.nullable(),
+  watch: z.string(),
+  /** whether the signed-in viewer is in this duel (the host, or holds a seat) */
+  involved: z.boolean(),
+});
+export type ShowView = z.infer<typeof showView>;
+
 export const notification = z.object({
   id: z.number().int(),
   kind: z.string(),
@@ -237,6 +290,20 @@ export const social = c.router({
     path: '/v1/shows',
     responses: { 200: z.object({ shows: z.array(showRow) }) },
     summary: 'Live and upcoming shows people have opened to the public (accepted callouts), soonest first.',
+  },
+  upcoming: {
+    method: 'GET',
+    path: '/v1/upcoming',
+    responses: { 200: z.object({ duels: z.array(upcomingRow) }) },
+    summary:
+      'Live and upcoming duels, soonest first: accepted callouts and shows their hosts listed. Signed in, the duels this person is in are left out.',
+  },
+  showView: {
+    method: 'GET',
+    path: '/v1/shows/:id',
+    pathParams: z.object({ id: roomId }),
+    responses: { 200: showView, 404: apiError },
+    summary: 'The public page of a listed show or callout room.',
   },
   notifications: {
     method: 'GET',

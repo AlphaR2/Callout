@@ -90,6 +90,23 @@ const schema = z
     /** replaced by ED_LAUNCH_KEY, ED_ASSERT_KEY and ED_CONTROL_KEY; read only to say so */
     EARNDUEL_SIGNING_KEYS: z.string().optional(),
 
+    /** Prediction markets on Panta (real USDC on Solana mainnet). Off unless ED_PREDICTIONS is 1. Panta's key is a secret
+     *  and lives in the environment only. */
+    ED_PREDICTIONS: flag,
+    PANTA_API_KEY: blankIsUnset(z.string().min(8)),
+    PANTA_BASE_URL: blankIsUnset(z.string().url()),
+    /** the Solana mainnet RPC the server reaches for the browser's wallet (it never reaches the browser), and a second one */
+    SOLANA_RPC_URL: blankIsUnset(z.string().url()),
+    SOLANA_RPC_URL_FALLBACK: blankIsUnset(z.string().url()),
+    /** countries (ISO codes, comma separated) where prediction markets are off, read from the edge's country header */
+    ED_PREDICT_BLOCKED_REGIONS: blankIsUnset(z.string()),
+    /** the request header the edge puts the visitor's country in (Cloudflare: cf-ipcountry; Vercel: x-vercel-ip-country) */
+    ED_COUNTRY_HEADER: blankIsUnset(z.string()),
+    /** signs each show's public result: an Ed25519 private JWK whose key id starts with result- (pnpm keys:gen). Without
+     *  it a result is published unsigned. */
+    ED_RESULT_KEY: z.string().optional(),
+    ED_RESULT_KID: z.string().optional(),
+
     VENUE_REFERENCE_URL: optionalUrl,
     VENUE_REFERENCE_PUBLIC_URL: optionalUrl,
     VENUE_REFERENCE_SECRET: z.string().optional(),
@@ -149,6 +166,11 @@ const schema = z
     ED_NO_LIMITS: flag,
     /** the bell's on-air countdown before round one, in seconds (V7: 15). Default 15, and 0 in tests (they ring now). */
     ED_BELL_COUNTDOWN_SEC: z.coerce.number().int().min(0).max(120).optional(),
+    /** minutes the lobby after a show stays open (everyone talks until the host ends it); 0: no lobby, the call ends with the show */
+    ED_LOBBY_MIN: z.preprocess(
+      (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+      z.coerce.number().int().min(0).max(240).default(30),
+    ),
     /** How long a video connection may be gone before it counts as "left" or "dropped", in ms: a page change, a reload or a
      *  blip that comes back inside it is not news. Default 5000, and 0 in tests (they expect the change at once). */
     ED_VIDEO_GRACE_MS: z.coerce.number().int().min(0).max(60_000).optional(),
@@ -215,6 +237,14 @@ const schema = z
             `${k} is required in production (an Ed25519 private JWK; one key per purpose: launch, assert, control)` +
             (e.EARNDUEL_SIGNING_KEYS ? '. EARNDUEL_SIGNING_KEYS is no longer read: see docs/DEPLOY.md' : ''),
         });
+    if (e.ED_PREDICTIONS)
+      for (const k of ['PANTA_API_KEY', 'ED_RESULT_KEY', 'SOLANA_RPC_URL'] as const)
+        if (!e[k])
+          ctx.addIssue({
+            code: 'custom',
+            path: [k],
+            message: `${k} is required in production when ED_PREDICTIONS is on`,
+          });
     if (e.ED_DEV_KEY_SEED)
       ctx.addIssue({ code: 'custom', path: ['ED_DEV_KEY_SEED'], message: 'ED_DEV_KEY_SEED is for local runs only' });
     if (e.VENUE_NECTARFI_URL && !e.ED_PUBLIC_API_URL)

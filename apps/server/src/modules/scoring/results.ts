@@ -31,8 +31,9 @@ export function endedAt(room: Room): number | null {
   return Math.max(room.createdAt, ...ends);
 }
 
-/** Every seat that played, ordered: the deepest stage first, then rank in its round, then profit; disqualified last. */
-export function finishesOf(room: Room): Finish[] {
+/** Every seat that played, ordered: the deepest stage first, then rank in its round, then profit; disqualified last (unless
+ *  `dqLast` is off: the order the broadcast announces, where the 75% open-time mark does not change a place). */
+export function finishesOf(room: Room, dqLast = true): Finish[] {
   const best = new Map<
     string,
     {
@@ -58,7 +59,7 @@ export function finishesOf(room: Room): Finish[] {
   const rows = [...best].map(([seat, b]) => ({ seat, ...b }));
   rows.sort(
     (a, b) =>
-      Number(a.dq) - Number(b.dq) ||
+      (dqLast ? Number(a.dq) - Number(b.dq) : 0) ||
       b.depth - a.depth ||
       a.rank - b.rank ||
       b.net - a.net ||

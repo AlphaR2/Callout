@@ -8,6 +8,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import type { Room } from '@earnduel/contract';
 import { toast } from '@/components/ui/toast';
 import { cn } from '@/lib/cn';
+import { countdown, useStart } from '@/lib/start-countdown';
 import { Led7, mmss } from './led7';
 import type { Model } from './model';
 
@@ -67,7 +68,7 @@ export function ShowSheet({
           <div className="cap">{m.led.cap}</div>
         </div>
       </div>
-      <AirSwitch m={m} rec={rec} goLive={goLive} ring={ring} offAir={offAir} hold={hold} />
+      <AirSwitch m={m} rec={rec} goLive={goLive} ring={ring} offAir={offAir} hold={hold} timing={room.timing} />
       {doorsBar}
       {face}
     </div>
@@ -81,6 +82,7 @@ function AirSwitch({
   ring,
   offAir,
   hold,
+  timing,
 }: {
   m: Model;
   rec: string | null;
@@ -88,7 +90,10 @@ function AirSwitch({
   ring(): void;
   offAir(): void;
   hold: { can: boolean; held: boolean; toggle(): void };
+  timing: Room['timing'];
 }) {
+  /* a duel set for a time cannot go live before it: the slider waits and says for how long */
+  const wait = useStart(timing);
   /* two slides, then the show runs: slide right to go live (the doors open); slide right again to ring the bell; the
      knob then sits at the right while the show is on air, and sliding back ends it (or closes the doors, before the
      bell). The bar and the buttons do the same, for anyone who would rather click. */
@@ -97,7 +102,9 @@ function AirSwitch({
   const state = m.phase === 'done' ? 'done' : m.phase === 'held' ? 'held' : onAir ? 'live' : doors ? 'doors' : 'idle';
   const label =
     m.phase === 'standby'
-      ? 'Slide to go live'
+      ? wait.early
+        ? `Goes live in ${countdown(wait.left)}`
+        : 'Slide to go live'
       : doors
         ? 'Doors open · slide to ring the bell'
         : m.phase === 'countdown'
@@ -112,8 +119,9 @@ function AirSwitch({
   const [p, setP] = useState<number | null>(null);
   const base = onAir || m.phase === 'countdown' ? 1 : 0;
 
+  const locked = m.phase === 'standby' && wait.early;
   function act() {
-    if (m.phase === 'done') return;
+    if (m.phase === 'done' || locked) return;
     if (onAir || m.phase === 'countdown') offAir();
     else if (doors) ring();
     else goLive();
@@ -143,7 +151,7 @@ function AirSwitch({
               ? 'Slide to ring the bell'
               : 'Slide to go live'
         }
-        disabled={m.phase === 'done'}
+        disabled={m.phase === 'done' || locked}
         style={{ '--p': p ?? base } as React.CSSProperties}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {

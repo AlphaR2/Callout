@@ -28,6 +28,7 @@ function asInvite(room: Room, seatToken: string): InviteView {
       doorsAt: room.doorsAt ?? null,
       bellAt: room.bellAt ?? null,
       endedAt: room.endedAt ?? null,
+      lobbyUntil: room.lobbyUntil ?? null,
       round: null,
       realtime: true,
     },

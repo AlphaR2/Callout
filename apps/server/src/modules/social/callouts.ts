@@ -90,6 +90,22 @@ interface Who {
   callouts: 'connections' | 'anyone' | 'off';
 }
 
+/**
+ * The winner's profit over the best of the others, from the people of one callout. The winner is the best finish that
+ * is not out; an opponent who is out (the 75% open-time mark) still played, so their profit still counts. No margin when
+ * the winner's profit is not above it (an opponent who was out with the higher profit): the card then shows no figure
+ * instead of a negative one.
+ */
+export function marginOf(fin: Array<{ user: string; net: number; dq: boolean; finish: number }>): number | null {
+  const sorted = [...fin].sort((a, b) => a.finish - b.finish);
+  const win = sorted.find((f) => !f.dq);
+  if (!win) return null;
+  const rest = sorted.filter((f) => f !== win);
+  if (!rest.length) return null;
+  const best = Math.max(...rest.map((f) => f.net));
+  return win.net >= best ? Math.round((win.net - best) * 100) / 100 : null;
+}
+
 export function createCalloutService(d: CalloutDeps) {
   const { db, clock } = d;
   /* a person may start this many callouts an hour: it costs the other a notification each */
@@ -639,8 +655,7 @@ export function createCalloutService(d: CalloutDeps) {
               .where(and(eq(calloutPlayers.calloutId, c.id), eq(calloutPlayers.userId, p.userId)));
         });
         const win = winner ? who.get(winner) : null;
-        const second = top[1];
-        const margin = winner && second ? top[0]!.net - second.net : null;
+        const margin = marginOf(fin);
         const loser = ps.map((p) => who.get(p.userId)).find((w) => w && w.id !== winner && played.has(w.id));
         const noShows = ps
           .filter((p) => !played.has(p.userId) && p.state === 'accepted')
@@ -760,10 +775,7 @@ export function createCalloutService(d: CalloutDeps) {
       const room = await d.rooms.get(c.roomId).catch(() => null);
       if (!room) return null;
       const ps = new Set(await participants(id));
-      const top = realFinishes(room)
-        .filter((f) => ps.has(f.user) && !f.dq)
-        .sort((a, b) => a.finish - b.finish);
-      return top.length > 1 ? top[0]!.net - top[1]!.net : null;
+      return marginOf(realFinishes(room).filter((f) => ps.has(f.user)));
     },
     /** the callout a room belongs to, if it has one */
     async ofRoom(roomId: string) {

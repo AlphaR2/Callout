@@ -184,6 +184,12 @@ export const room = z
       .object({ kind: z.enum(['callout', 'solo', 'quick']), id: z.string().max(40).optional() })
       .strict()
       .optional(),
+    /** while the lobby after the show is open: until when (ms). The show has ended and its result is final; the call (voice and
+     *  video) stays open so everyone can talk until the host ends it, or this time passes. Absent once it is closed. */
+    lobbyUntil: ms.optional(),
+    /** true when the host chose to list this show publicly (on the upcoming list and its own page). Only a show with a set
+     *  time can be listed. A callout's room is listed by being a callout. */
+    listed: z.boolean().optional(),
     /** the sponsor: its name on the opening title ("Presented by …"), its logo there too, and its website on the watch
      *  page. The logo is one this server keeps (`/v1/logos/…`), never another site's picture. */
     sponsor: z

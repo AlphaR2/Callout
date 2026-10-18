@@ -18,11 +18,12 @@ import {
   seatCode,
   timing,
 } from './domain';
-import { candle } from './live';
+import { candle, terminalFacts } from './live';
 import { people } from './people';
 import { adminResultRow, scoring } from './scoring';
 import { profiles } from './profiles';
 import { social } from './social';
+import { predictions } from './predictions';
 import { daily } from './play';
 
 const c = initContract();
@@ -224,6 +225,8 @@ export const inviteRoom = z.object({
   doorsAt: z.number().nullable(),
   bellAt: z.number().nullable(),
   endedAt: z.number().nullable(),
+  /** the show is over but the lobby is open: until when (ms); null when there is none */
+  lobbyUntil: z.number().nullable(),
   round: z.object({ name: z.string(), from: z.number(), to: z.number().optional() }).nullable(),
   realtime: z.boolean(),
 });
@@ -302,6 +305,8 @@ export const createRoomBody = z.object({
   tz: z.string().optional(),
   hostPlays: z.boolean().optional(),
   sponsor: sponsorInput.optional(),
+  /** list the show publicly (needs a set time) */
+  listed: z.boolean().optional(),
 });
 export type CreateRoomBody = z.infer<typeof createRoomBody>;
 
@@ -325,6 +330,7 @@ export const updateRoomBody = z.object({
   place: place.nullable().optional(),
   /** null: no sponsor */
   sponsor: sponsorInput.nullable().optional(),
+  listed: z.boolean().optional(),
 });
 export type UpdateRoomBody = z.infer<typeof updateRoomBody>;
 
@@ -544,6 +550,8 @@ export const contract = c.router(
     ...social,
     /* ---- playing every day: solo and the streak (play.ts) ---- */
     ...daily,
+    /* ---- prediction markets and the public result (predictions.ts) ---- */
+    ...predictions,
     /* a market's price history as this server recorded it from the live book (a desk's chart; anyone may ask) */
     marketCandles: {
       method: 'GET',
@@ -863,6 +871,17 @@ export const contract = c.router(
       pathParams: roomParams,
       body: empty,
       responses: { 200: liveToken, ...errors },
+    },
+
+    /** A trader's terminal for the host's console: the market they are on, its candles, their open trades with entry,
+     *  liquidation, stop and take-profit prices, and their risk. Only the room's host (their token) may ask, and the answer
+     *  is never sent to a seat: a trader's chart and account are not shown to another trader (docs/RULES.md rule 2; the
+     *  host's console is the exception the founder decided on 8 Oct 2026). `chart` is null until the seat has traded. */
+    seatChart: {
+      method: 'GET',
+      path: '/v1/rooms/:id/seats/:seat/chart',
+      pathParams: z.object({ id: roomId, seat: seatCode }),
+      responses: { 200: z.object({ chart: terminalFacts.nullable() }), ...errors },
     },
 
     /* ---- video ---- */

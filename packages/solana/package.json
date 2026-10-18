@@ -1,0 +1,21 @@
+{
+  "name": "@earnduel/solana",
+  "private": true,
+  "type": "module",
+  "description": "Solana transactions, read and written by hand and checked before a wallet sees them: base58, compiling a venue's instructions into one unsigned v0 transaction, and the static rules a transaction must pass. No dependencies; the server builds with it and the browser checks with it.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src test",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@earnduel/eslint-config": "workspace:*",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.12.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.0.3"
+  }
+}

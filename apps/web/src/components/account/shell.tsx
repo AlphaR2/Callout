@@ -1,7 +1,7 @@
 'use client';
 // The frame of every signed-in page, and of the public pages a visitor can open (a profile, a callout, the leaderboard):
 // one header (the mark, the three places a person goes, the bell and the account menu), then one column.
-import { Bell, LogOut, Settings, UserRound } from 'lucide-react';
+import { Bell, CandlestickChart, LogOut, Settings, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { DropdownMenu } from 'radix-ui';
 import { usePathname, useRouter } from 'next/navigation';
@@ -13,7 +13,7 @@ import { signOut } from '@/lib/account';
 import { authApi } from '@/lib/api';
 import { useAppDispatch } from '@/store';
 import { cn } from '@/lib/cn';
-import { useMeQuery, useNotificationsQuery } from '@/store/api';
+import { useMeQuery, useNotificationsQuery, usePredictionsStatusQuery } from '@/store/api';
 import { FindPeople } from './find-people';
 
 export function AccountShell({
@@ -154,6 +154,7 @@ export function Avatar({ name, image, size = 40 }: { name: string; image?: strin
  *  Signed out: Sign in. */
 export function AccountChip() {
   const me = useMeQuery();
+  const predictions = usePredictionsStatusQuery();
   const dispatch = useAppDispatch();
   const router = useRouter();
   /* the bell's count: asked once a minute, only for a signed-in person */
@@ -212,6 +213,13 @@ export function AccountChip() {
               <DropdownMenu.Item asChild>
                 <Link href={`/u/${p.handle}`} className={item}>
                   <UserRound className="size-4 text-ink-300" aria-hidden /> Your profile
+                </Link>
+              </DropdownMenu.Item>
+            )}
+            {predictions.data?.enabled && predictions.data.allowedHere && (
+              <DropdownMenu.Item asChild>
+                <Link href="/predict" className={item}>
+                  <CandlestickChart className="size-4 text-ink-300" aria-hidden /> Predictions
                 </Link>
               </DropdownMenu.Item>
             )}

@@ -26,6 +26,7 @@ const RULES = [
   ['packages/paper/', /^@earnduel\/(?!contract\b)/, 'the engine depends on the contract only'],
   ['packages/stage/', /^@earnduel\/(?!contract\b)/, 'the broadcast stage depends on the contract only'],
   ['packages/ui/', /^@earnduel\//, 'design tokens import nothing of ours'],
+  ['packages/solana/', /^@earnduel\//, 'the transaction library imports nothing of ours'],
   [
     'apps/server/src/core/',
     /(^|\/)(modules|db|jobs|sim|tools)\/|\/app$|\/index$/,

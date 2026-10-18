@@ -108,10 +108,14 @@ export const myRoom = z.object({
   state: roomState,
   role: z.enum(['host', 'seat']),
   at: z.number(),
+  /** when it is set to start (ms), for a room with a set time; null for one that starts when the host goes live */
+  startAt: z.number().nullable(),
   /** the room's host token, for a room this person hosts (opens the console on any device they sign in on) */
   hostToken: z.string().optional(),
   /** where a seat's result is shown */
   watch: z.string(),
+  /** a room this person plays in: the address of their own pass (their side of the show); absent for a room they host */
+  pass: z.string().nullable().optional(),
 });
 export type MyRoom = z.infer<typeof myRoom>;
 

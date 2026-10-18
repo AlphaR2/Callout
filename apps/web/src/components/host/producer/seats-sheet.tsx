@@ -317,7 +317,7 @@ function Devices({ pass }: { pass: Pass }) {
 }
 
 /** Send an invitee back with a reason they will read on their screen. */
-function SendBack({
+export function SendBack({
   pass,
   close,
   roomId,

@@ -217,13 +217,22 @@ export function createUsersService(d: UsersDeps) {
           host: sql<string>`${rooms.doc}->>'host'`,
           timing: sql<Room['timing'] | null>`${rooms.doc}->'timing'`,
           state: rooms.state,
+          /* this person's own pass in the room (their side of the show), when they hold one */
+          passToken: sql<string | null>`(select p->>'token' from jsonb_array_elements(${rooms.doc}->'passes') as p
+            where p->>'person' = ${userId} and p->>'status' <> 'revoked' limit 1)`,
         })
         .from(roomPeople)
         .innerJoin(rooms, eq(rooms.id, roomPeople.roomId))
         .where(eq(roomPeople.userId, userId))
         .orderBy(desc(roomPeople.at))
         .limit(limit);
-      return rows.map((r) => ({ ...r, state: r.state as MyRoom['state'], watch: '/w/' + r.id }));
+      return rows.map(({ passToken, ...r }) => ({
+        ...r,
+        state: r.state as MyRoom['state'],
+        watch: '/w/' + r.id,
+        pass: r.role === 'seat' && passToken ? '/pass/' + passToken : null,
+        startAt: r.timing?.mode === 'at' && r.timing.at ? r.timing.at : null,
+      }));
     },
 
     /** everything kept about this person (never another person's data, never a secret or a token) */

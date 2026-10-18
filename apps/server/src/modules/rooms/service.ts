@@ -92,6 +92,7 @@ export interface CreateRoomInput {
   tz?: unknown;
   hostPlays?: unknown;
   sponsor?: unknown;
+  listed?: unknown;
   /** set by the server only (a callout, a solo session): never from a request body */
   origin?: { kind: 'callout' | 'solo' | 'quick'; id?: string };
 }
@@ -102,6 +103,27 @@ export interface EditRoomInput {
   timing?: { mode?: unknown; at?: unknown } | null;
   place?: { venue?: unknown; city?: unknown } | null;
   sponsor?: unknown;
+  listed?: unknown;
+}
+
+/** A show set for a time cannot go live or start before it: the doors (Go live) and the first bell both wait for the time the
+ *  host chose. Shows set to "now" have no wait. */
+function tooEarly(room: Pick<Room, 'timing'>, now: number, what: 'go live' | 'ring the bell'): void {
+  const at = room.timing.mode === 'at' ? room.timing.at : undefined;
+  if (at && now < at)
+    fail(
+      409,
+      'too_early',
+      `this show is set for ${new Date(at).toUTCString().replace(/:\d\d GMT$/, ' UTC')}: you can ${what} from then`,
+    );
+}
+
+/** Whether a room is listed publicly: only a show with a set time can be (an upcoming list needs a time to sort by). */
+function cleanListed(listed: unknown, timing: Room['timing']): boolean {
+  if (listed !== true) return false;
+  if (timing.mode !== 'at' || !timing.at)
+    fail(400, 'list_needs_time', 'a show is listed with a set start time: choose the time first');
+  return true;
 }
 
 /** The sponsor, or nothing: a name (plain text, up to 40 characters), and optionally its logo's address (one this server
@@ -132,7 +154,7 @@ const cleanSponsor = (v: unknown): { name: string; logo?: string; url?: string }
   return out;
 };
 
-export function createRoomService(store: Store, clock: () => number = Date.now) {
+export function createRoomService(store: Store, clock: () => number = Date.now, opts: { lobbyMs?: number } = {}) {
   /* one change at a time per room */
   const locks = new Map<string, Promise<unknown>>();
   function locked<T>(roomId: string, fn: () => Promise<T>): Promise<T> {
@@ -417,6 +439,13 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
           if (sponsor) room.sponsor = sponsor;
           else delete room.sponsor;
         }
+        /* a show moved to "now" is no longer listed; listing asks for a set time */
+        const listed =
+          body.listed !== undefined
+            ? cleanListed(body.listed, room.timing)
+            : !!room.listed && room.timing.mode === 'at';
+        if (listed) room.listed = true;
+        else delete room.listed;
       });
       return room;
     },
@@ -441,6 +470,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
       const timing = cleanTiming(body.timing);
       const place = cleanPlace(body.place);
       const sponsor = cleanSponsor(body.sponsor);
+      const listed = !body.origin && cleanListed(body.listed, timing);
       const now = clock();
       const id = newId('rm', 14);
       const room: Room = {
@@ -454,6 +484,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
         timing,
         ...(place ? { place } : {}),
         ...(sponsor ? { sponsor } : {}),
+        ...(listed ? { listed: true as const } : {}),
         ...(body.origin
           ? { origin: { kind: body.origin.kind, ...(body.origin.id ? { id: body.origin.id } : {}) } }
           : {}),
@@ -722,6 +753,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
     async doors(roomId: string): Promise<Room> {
       const { room } = await change(roomId, (room, emit) => {
         if (room.state !== 'draft') return;
+        tooEarly(room, clock(), 'go live');
         room.state = 'doors';
         room.doorsAt = clock();
         emit('room.doors', { play: room.play });
@@ -749,6 +781,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
       if (cur.state === 'break') return this.ring(roomId);
       if (cur.state === 'draft') fail(409, 'not_live', 'go live first: the doors open, then the bell');
       if (cur.state !== 'doors') return cur;
+      tooEarly(cur, clock(), 'ring the bell');
       const inn = cur.passes.filter((p) => p.status !== 'revoked' && p.admit?.state === 'admitted').length;
       if (!cur.hostPlays && inn === 0)
         fail(409, 'empty_field', 'let someone in first: nobody is seated yet, so the bell would start an empty show');
@@ -767,6 +800,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
         if (room.state === 'draft') fail(409, 'not_live', 'go live first: the doors open, then the bell');
         if (room.state === 'break') return bellNext(room, emit); // the next heat, after a break
         if (room.state !== 'doors') return;
+        tooEarly(room, clock(), 'ring the bell');
         const inn = new Set(
           room.passes.filter((p) => p.status !== 'revoked' && p.admit?.state === 'admitted').map((p) => p.id),
         );
@@ -817,6 +851,17 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
       return room;
     },
 
+    /** The lobby after the show is over: closed (the host ended it, or its time passed). Idempotent; true when it was open. */
+    async closeLobby(roomId: string): Promise<boolean> {
+      let was = false;
+      await change(roomId, (room) => {
+        if (!room.lobbyUntil) return;
+        was = true;
+        delete room.lobbyUntil;
+      });
+      return was;
+    },
+
     /* ---- the show: rounds, heats and breaks (the engine calls these; nothing starts on its own) ---- */
 
     /** Hear every change to every room once it is written (the engine's room actors). */
@@ -841,6 +886,8 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
         if (!next) {
           room.state = 'ended';
           room.endedAt = now;
+          /* the result is final, but the call stays open so everyone can talk until the host ends it (a quick duel has no call) */
+          if ((opts.lobbyMs ?? 0) > 0 && room.origin?.kind !== 'quick') room.lobbyUntil = now + opts.lobbyMs!;
           emit('room.ended', { why: 'result' });
           return;
         }
