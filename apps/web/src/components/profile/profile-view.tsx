@@ -482,7 +482,9 @@ function Stats({ p }: { p: PublicProfile }) {
                       {r.voided && ' · removed from the scoring'}
                     </span>
                   </span>
-                  <span className={`font-mono text-[14px] tabular-nums ${r.net < 0 ? 'text-short' : 'text-long'}`}>
+                  <span
+                    className={`font-mono text-[14px] tabular-nums ${r.net > 0.004 ? 'text-long' : r.net < -0.004 ? 'text-short' : 'text-ink-300'}`}
+                  >
                     {signedMoney(r.net)}
                   </span>
                 </Link>
