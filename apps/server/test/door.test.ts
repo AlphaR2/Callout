@@ -2,6 +2,7 @@
 // lets them in (one, or all at once) or sends them back with a reason; the bell starts with whoever was let in.
 // The invitee's page reads only its own pass; realtime tokens go to seated passes only. (Ported from door.test.mjs and
 // hostrole.test.mjs at tag v7-final.)
+import { sql } from 'drizzle-orm';
 import { jwtVerify } from 'jose';
 import { expect, test } from 'vitest';
 import { livekitService } from '../src/modules/video/livekit';
@@ -220,6 +221,18 @@ test('the host’s role: a host who plays takes one of the field; a host who onl
   const hosts = await fill({ name: 'Host four', size: 4, hostPlays: false });
   expect([hosts.room.hostPlays, hosts.n]).toEqual([false, 4]);
   expect((await fill({ name: 'Default', size: 2 })).n, 'absent means the host does not take a seat').toBe(2);
+});
+
+test('a room that still carries an old difficulty opens for the host', async () => {
+  const { call, database } = await makeApp();
+  const { room, hostToken } = (
+    await call('POST', '/v1/rooms', { name: 'Duel', play: 'paper', size: 2, hostPlays: true })
+  ).body;
+  await database.db.execute(sql`update rooms set doc = doc || '{"mode":"easy"}'::jsonb where id = ${room.id}`);
+  const got = await call('GET', `/v1/rooms/${room.id}`, undefined, hostToken);
+  expect(got.status, JSON.stringify(got.body)).toBe(200);
+  expect(got.body.room.name).toBe('Duel');
+  expect('mode' in got.body.room).toBe(false);
 });
 
 test('the invitee’s boarding pass is drawn from the room’s facts', async () => {

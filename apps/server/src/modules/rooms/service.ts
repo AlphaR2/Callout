@@ -149,6 +149,9 @@ export function createRoomService(store: Store, clock: () => number = Date.now) 
   async function load(id: string): Promise<{ room: Room; ver: number }> {
     const r = await store.getRoom(id);
     if (!r) return fail(404, 'no_room', 'no such room');
+    /* an older server stored a difficulty on the room (`easy`, `hard`). The contract has no such field, and the
+       response is strict, so leaving it on refused the whole room and the console could not open. */
+    if ('mode' in r.room) delete (r.room as { mode?: unknown }).mode;
     return r;
   }
   const get = async (id: string) => (await load(id)).room;
