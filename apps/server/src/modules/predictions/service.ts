@@ -19,7 +19,7 @@ import {
   type Room,
   type ShowMarkets,
 } from '@earnduel/contract';
-import { COMMON_PROGRAMS, TxError, checkTx, compileV0, type Instruction } from '@earnduel/solana';
+import { COMMON_PROGRAMS, TxError, checkTx, compileV0, parseTx, type Instruction } from '@earnduel/solana';
 import type { Db } from '../../db/client';
 import { blocks, predictionMarkets, predictionOrders } from '../../db/schema';
 import { newId } from '../../core/crypto';
@@ -302,7 +302,27 @@ export function createPredictions(d: PredictionsDeps) {
       ...(maxTokenOut !== null ? { maxTokenOut } : {}),
     });
     if (problems.length) {
-      d.log.error({ label, problems }, 'panta transaction failed the checks');
+      /* what the transaction is made of (no secrets: a transaction is public once sent), so a refusal can be understood
+         from the log alone: its format, signers, accounts, and each instruction's program and size */
+      let shape: unknown;
+      try {
+        const t = parseTx(bytes);
+        shape = {
+          version: t.version,
+          size: t.size,
+          signers: t.numRequiredSignatures,
+          accounts: t.accountKeys.length,
+          lookups: t.lookups,
+          instructions: t.instructions.map((i) => ({
+            program: i.programId,
+            accounts: i.accounts.length,
+            data: i.data.length,
+          })),
+        };
+      } catch (e) {
+        shape = { unreadable: (e as Error).message, size: bytes.length, first: bytes[0] };
+      }
+      d.log.error({ label, problems, shape }, 'panta transaction failed the checks');
       fail(502, 'unsafe_tx', `Panta’s transaction was not passed on: ${problems[0]}`);
     }
     return {
