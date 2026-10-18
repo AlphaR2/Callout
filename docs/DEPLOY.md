@@ -1,7 +1,5 @@
 # Deploying EarnDuel
 
-Deploy both apps from the **same commit on `main`**. The V7 single-file app is kept in tag `v7-final`.
-
 ## What goes where
 
 | Part               | Destination                       | Purpose                                                                      |
