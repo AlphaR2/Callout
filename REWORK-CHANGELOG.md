@@ -21,6 +21,23 @@ screen).
 
 ---
 
+## 19 Oct 2026 · Real prices, the host's camera, actions on the right, phones
+
+- **Practice prices are off on this machine.** The local server was set to rehearsal, a made-up walk, so a desk could
+  show prices that were not the live book. It now asks Phoenix for the book (`ED_PAPER_FEED=phoenix`). Rehearsal stays
+  in the code for tests and for a machine with no internet; it is not what this server uses.
+- **The stand-in venue page is gone.** `/dev/vcp` and `/dev/vcp-widget` drew a made-up session and a fake venue widget.
+  A real contest uses the venue's own page. The protocol client that talks to that page stays.
+- **The host sees their camera on the desk.** A host who plays had the camera switches on the console dock, and the
+  trading desk covered that dock, so they could not see or turn on their camera while the other trader could. The desk
+  now shows their picture, with camera, mic and device choice, on the same connection the console already publishes.
+- **The action sits on the right.** Save profile was already there. The same row is used for a new callout, a solo
+  session, keeping a result, a rematch, taking a seat back, linking a venue, the broadcast, a profile's Edit and Share,
+  and Try again when rooms do not load.
+- **A phone can set up a contest.** The three steps stay on one line on a normal phone. The show drum keeps each column
+  wide enough to read (Paper, 30 min) and scrolls sideways on a very narrow screen, instead of cutting the values down
+  to a few letters. The desk's top row wraps instead of pushing the page sideways.
+
 ## 18 Oct 2026 · Beta feedback: one recording, the host's devices, faces for cameras that are off, Realised / Unrealised
 
 - **Nothing downloads by itself.** Finishing the show used to download the host's copy on its own. Now it waits for
