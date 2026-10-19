@@ -132,7 +132,7 @@ function Profile({ p }: { p: PublicProfile }) {
         )}
         {p.bio && <p className="max-w-xl text-[16px] leading-relaxed">{p.bio}</p>}
         <Links p={p} />
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-3">
           {p.self ? (
             <Button asChild variant="secondary" size="md">
               <Link href="/me/settings">Edit profile</Link>

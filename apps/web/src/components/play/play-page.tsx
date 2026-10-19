@@ -105,7 +105,7 @@ function CalloutCard() {
           </p>
         </div>
       </div>
-      <div>
+      <div className="flex justify-end">
         <Button asChild variant="primary">
           <Link href="/x/new">New callout</Link>
         </Button>
@@ -160,13 +160,13 @@ function SoloCard({ s }: { s: PlayState['solo'] }) {
         {s.used} of {s.cap} today
       </p>
       {s.active ? (
-        <div>
+        <div className="flex justify-end">
           <Button variant="primary" loading={busy} onClick={() => void start()}>
             Back to my session
           </Button>
         </div>
       ) : s.left > 0 ? (
-        <div>
+        <div className="flex justify-end">
           <Button variant="secondary" loading={busy} onClick={() => void start()}>
             Start a solo session
           </Button>

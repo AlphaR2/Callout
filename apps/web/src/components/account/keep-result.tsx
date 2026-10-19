@@ -56,15 +56,17 @@ export function KeepResult({ v, token }: { v: z.infer<typeof inviteView>; token:
             : 'Sign in or create an account to keep it, and every result after it.'}
         </span>
       </div>
-      {me.data ? (
-        <Button variant="primary" onClick={() => void keep()} loading={busy}>
-          Keep it
-        </Button>
-      ) : (
-        <Button asChild variant="primary">
-          <Link href={'/signin?next=' + encodeURIComponent('/pass/' + token)}>Sign in to keep it</Link>
-        </Button>
-      )}
+      <div className="flex justify-end">
+        {me.data ? (
+          <Button variant="primary" onClick={() => void keep()} loading={busy}>
+            Keep it
+          </Button>
+        ) : (
+          <Button asChild variant="primary">
+            <Link href={'/signin?next=' + encodeURIComponent('/pass/' + token)}>Sign in to keep it</Link>
+          </Button>
+        )}
+      </div>
     </Card>
   );
 }

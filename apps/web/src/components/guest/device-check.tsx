@@ -198,7 +198,7 @@ export function DeviceCheck({
         </Notice>
       )}
 
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-wrap justify-end gap-2">
         {phase !== 'on' ? (
           <>
             <Button variant="primary" size="lg" loading={phase === 'asking'} onClick={() => void start()}>

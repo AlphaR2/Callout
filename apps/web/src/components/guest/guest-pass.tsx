@@ -491,9 +491,11 @@ function MissedBell({ v }: { v: InviteView }) {
       <Title kicker="The show has started" title="The show started without you">
         The host rang the bell before letting you in, so you do not play in this one. You can still watch it.
       </Title>
-      <Button asChild variant="primary" size="lg">
-        <Link href={`/w/${v.room.id}`}>Watch the show</Link>
-      </Button>
+      <div className="flex justify-end">
+        <Button asChild variant="primary" size="lg">
+          <Link href={`/w/${v.room.id}`}>Watch the show</Link>
+        </Button>
+      </div>
     </>
   );
 }
@@ -526,15 +528,17 @@ function Left({ v, token, put }: { v: InviteView; token: string; put(v: InviteVi
           ? 'Your seat is kept until the first bell. Come back through this link before then.'
           : 'Your realised profit stands. You cannot come back in after the bell, but you can watch.'}
       </Title>
-      {before ? (
-        <Button variant="primary" size="lg" loading={busy} onClick={back}>
-          Take my seat again
-        </Button>
-      ) : (
-        <Button asChild variant="primary" size="lg">
-          <Link href={`/w/${v.room.id}`}>Watch the show</Link>
-        </Button>
-      )}
+      <div className="flex justify-end">
+        {before ? (
+          <Button variant="primary" size="lg" loading={busy} onClick={back}>
+            Take my seat again
+          </Button>
+        ) : (
+          <Button asChild variant="primary" size="lg">
+            <Link href={`/w/${v.room.id}`}>Watch the show</Link>
+          </Button>
+        )}
+      </div>
     </>
   );
 }
@@ -594,9 +598,11 @@ function Rematch({ v }: { v: InviteView }) {
     <Card className="flex flex-col gap-3 p-5" label="Rematch">
       <Eyebrow>Again?</Eyebrow>
       <p className="text-[15px] text-ink-300">A new duel, same length. You get a new link to send.</p>
-      <Button variant="primary" loading={busy} onClick={again}>
-        Rematch
-      </Button>
+      <div className="flex justify-end">
+        <Button variant="primary" loading={busy} onClick={again}>
+          Rematch
+        </Button>
+      </div>
     </Card>
   );
 }
@@ -678,9 +684,11 @@ function VenueStep({ v, token, refetch }: { v: InviteView; token: string; refetc
       </Card>
       {venue.oauth ? (
         <>
-          <Button variant="primary" size="lg" loading={busy} onClick={openPopup}>
-            {waiting ? `Open ${venue.name} again` : `Link my ${venue.name} account`}
-          </Button>
+          <div className="flex justify-end">
+            <Button variant="primary" size="lg" loading={busy} onClick={openPopup}>
+              {waiting ? `Open ${venue.name} again` : `Link my ${venue.name} account`}
+            </Button>
+          </div>
           <p className="text-[14px] text-ink-300" aria-live="polite">
             {waiting
               ? `Finish in the ${venue.name} window: sign in and approve. This page moves on by itself.`
@@ -688,9 +696,11 @@ function VenueStep({ v, token, refetch }: { v: InviteView; token: string; refetc
           </p>
         </>
       ) : (
-        <Button variant="primary" size="lg" loading={busy} onClick={link}>
-          Make my {venue.name} account
-        </Button>
+        <div className="flex justify-end">
+          <Button variant="primary" size="lg" loading={busy} onClick={link}>
+            Make my {venue.name} account
+          </Button>
+        </div>
       )}
     </>
   );

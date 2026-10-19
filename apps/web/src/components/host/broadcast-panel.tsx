@@ -105,11 +105,13 @@ export function BroadcastPanel({ room, token }: { room: Room; token: string }) {
             </Notice>
           )}
           {on ? (
-            <Button variant="danger" onClick={() => setStopping(true)}>
-              <Square className="size-4" aria-hidden /> Stop the broadcast
-            </Button>
+            <div className="flex justify-end">
+              <Button variant="danger" onClick={() => setStopping(true)}>
+                <Square className="size-4" aria-hidden /> Stop the broadcast
+              </Button>
+            </div>
           ) : (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               {canStart && (
                 <Button variant="primary" onClick={() => setSetup(true)} disabled={b?.state === 'stopping'}>
                   <Radio className="size-4" aria-hidden /> {b?.state === 'failed' ? 'Try again' : 'Start the broadcast'}
