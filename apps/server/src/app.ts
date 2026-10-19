@@ -262,7 +262,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   await app.register(cors, {
     origin:
       env.NODE_ENV === 'production' ? env.APP_ORIGIN : [env.APP_ORIGIN, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/],
-    methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['content-type', 'authorization', 'x-ed-host'],
     /* the session cookie comes along from the web app (one site: www. and api. of the same domain) */
     credentials: true,
@@ -765,10 +765,26 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     },
     revoke: async ({ params, request }) => {
       await host(request, params.id);
-      const before = (await rooms.get(params.id)).passes.find((p) => p.id === params.pass);
+      const room = await rooms.get(params.id);
+      const before = room.passes.find((p) => p.id === params.pass);
       const pass = await rooms.revoke(params.id, params.pass);
       /* removed: off the video too (their seat token still verifies, but the server refuses them a new video token) */
       if (before?.seat) await lk.remove(params.id, 'seat:' + before.seat);
+      /* someone on EarnDuel was told about the invite: they are told it was cancelled, the same way */
+      if (before?.person) {
+        const hostWho = room.host ? await users.person(room.host) : null;
+        const from = hostWho?.profile.handle ? '@' + hostWho.profile.handle : 'The host';
+        await notify.tell(
+          [before.person],
+          {
+            kind: 'pass.cancelled',
+            title: `${from} cancelled your pass to ${room.name}`,
+            body: 'The link no longer opens.',
+            href: '/home',
+          },
+          { email: true },
+        );
+      }
       return { status: 200, body: { pass } };
     },
     admitAll: async ({ params, request }) => {
@@ -793,6 +809,17 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     close: async ({ params, body, request }) => {
       await host(request, params.id);
       return { status: 200, body: { room: await endEvent(params.id, body?.why ?? 'host') } };
+    },
+    deleteRoom: async ({ params, request }) => {
+      await host(request, params.id);
+      const room = await rooms.get(params.id);
+      if (room.state !== 'draft' && room.state !== 'doors')
+        fail(409, 'started', 'A contest that has gone on air stays. End it instead.');
+      await callouts.roomDeleted(params.id);
+      await hub.evict(params.id);
+      await rooms.remove(params.id);
+      await lk.deleteRoom(params.id).catch(() => undefined);
+      return { status: 200 as const, body: { ok: true as const } };
     },
     realtime: async ({ params, request }) => {
       const c = await bearer(request);

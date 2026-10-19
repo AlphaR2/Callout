@@ -129,7 +129,7 @@ export function SeatsSheet({
           {!hidePassesLink && (
             <Link
               href={`/host/${room.id}/passes`}
-              className="text-[13px] font-semibold text-paper underline-offset-2 hover:underline"
+              className="inline-flex h-10 items-center rounded-lg border border-volt px-3 text-[13px] font-semibold text-volt hover:bg-volt/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-volt"
             >
               Passes →
             </Link>

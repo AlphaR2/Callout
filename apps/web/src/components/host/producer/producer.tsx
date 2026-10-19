@@ -1,11 +1,14 @@
 'use client';
 // The founder's live console (V7 at tag v7-final: ed-producer.js PED.build, reshaped by ed-rail R231 and ed-minimal
 // R225), on the rework's server. One screen, no page scroll:
-//   the HUD band · PROGRAM with its badge and the take · the 1920×1080 program · the timeline · the bell bar · the dock
+//   the HUD band · Back, and the take when one is running · the 1920×1080 program · the timeline · the bell bar · the dock
 // and the rail on the right (Show, Watch, Seats, Director, Terminal), each opening a sheet. Go live, the doors, the
 // bell and every round run from here.
 import type { Decision, DirectorLogLine, StageInput } from '@earnduel/stage';
+import { ArrowLeft } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { describe, useRoomEvents } from '@/components/show/activity';
 import { ProgramCanvas } from '@/components/stage/program';
 import { useSeatFaces } from '@/components/stage/seat-faces';
@@ -15,6 +18,7 @@ import { CopyField } from '@/components/ui/copy-field';
 import { Modal } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { useHostVideo } from '@/components/video/seat-grid';
+import { useHost } from '@/lib/host';
 import { api, bearer, data, messageOf } from '@/lib/api';
 import { rest } from '@/store/api';
 import { useAppDispatch } from '@/store';
@@ -49,6 +53,8 @@ export function Producer({ onFinished }: { onFinished(): void }) {
 function Console({ onFinished }: { onFinished(): void }) {
   const dispatch = useAppDispatch();
   const { room, token, live, send, refresh, put } = useHostRoom();
+  const router = useRouter();
+  const forget = useHost((s) => s.forget);
   const wall = useNow(500);
   const m = useMemo(() => model(room, live, wall), [room, live, wall]);
   const take = useTake();
@@ -58,6 +64,7 @@ function Console({ onFinished }: { onFinished(): void }) {
   const [focus, setFocus] = useState<string | null>(null);
   const [terminal, setTerminal] = useState(false);
   const [ending, setEnding] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   /* the wrap-up after the show: the result, and the video to save */
   const [wrap, setWrap] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -176,6 +183,19 @@ function Console({ onFinished }: { onFinished(): void }) {
     }
     setBusy(null);
     finishShow();
+  }
+  /* a duel that has not gone on air can be thrown away: the server refuses once it has started */
+  async function deleteDuel() {
+    setBusy('delete');
+    try {
+      await data(api.deleteRoom({ params: { id: room.id }, body: {}, extraHeaders: H }), 200);
+      forget(room.id);
+      dispatch(rest.util.invalidateTags(['Me']));
+      router.push('/home');
+    } catch (e) {
+      toast.error('Could not delete the duel', messageOf(e));
+      setBusy(null);
+    }
   }
   /* the show is over: stop this browser's copy (so it can be saved) and show the wrap-up; the host leaves with Finish */
   function finishShow() {
@@ -309,23 +329,10 @@ function Console({ onFinished }: { onFinished(): void }) {
           watching={live.clock?.watching}
         />
         <div className="pd-pgmh">
-          <b>PROGRAM</b>
-          {take.recording ? (
-            <span className="pd-badge live">
-              <i />
-              REC
-            </span>
-          ) : m.phase === 'standby' ? (
-            <span className="pd-badge">STANDBY</span>
-          ) : m.phase === 'done' ? (
-            <span className="pd-badge">OFF AIR</span>
-          ) : (
-            <span className="pd-badge live">
-              <i />
-              ON AIR
-            </span>
-          )}
-          <span className="pd-spec">1920×1080 · 30 fps{take.since ? ` · ${mmss(wall - take.since)}` : ''}</span>
+          <Link href="/home" className="pd-back" aria-label="Back to your contests">
+            <ArrowLeft className="size-4" aria-hidden />
+            <span>Back</span>
+          </Link>
           {(take.recording || take.ready) && <span className="pd-take">THE TAKE · {room.name.toUpperCase()}</span>}
           {plays && (
             <button className="pd-desk" onClick={() => setTerminal(true)} title="Your own Paper desk: only you see it">
@@ -361,6 +368,11 @@ function Console({ onFinished }: { onFinished(): void }) {
             setTab('room');
             setSheet('director');
           }}
+          onDelete={
+            m.phase === 'standby' || m.phase === 'doors' || m.phase === 'countdown'
+              ? () => setDeleting(true)
+              : undefined
+          }
         />
       </main>
 
@@ -502,6 +514,23 @@ function Console({ onFinished }: { onFinished(): void }) {
             </Button>
             <Button variant="danger" loading={busy === 'end'} onClick={endEvent}>
               End event
+            </Button>
+          </>
+        }
+      />
+
+      <Modal
+        open={deleting}
+        onOpenChange={setDeleting}
+        title="Delete this duel?"
+        description="The passes stop working and it leaves your contests. This cannot be undone."
+        actions={
+          <>
+            <Button variant="ghost" onClick={() => setDeleting(false)}>
+              Keep it
+            </Button>
+            <Button variant="danger" loading={busy === 'delete'} onClick={() => void deleteDuel()}>
+              Delete duel
             </Button>
           </>
         }

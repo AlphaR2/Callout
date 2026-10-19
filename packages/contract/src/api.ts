@@ -808,6 +808,15 @@ export const contract = c.router(
       responses: { 200: z.object({ room }), ...errors },
       summary: 'End event (ended after the bell, closed before it).',
     },
+    deleteRoom: {
+      method: 'DELETE',
+      path: '/v1/rooms/:id',
+      pathParams: roomParams,
+      body: empty,
+      responses: { 200: z.object({ ok: z.literal(true) }), ...errors },
+      summary:
+        'Delete a duel that has not gone on air (still being set up, or at the door). The host only. Passes stop working. A contest that has started stays.',
+    },
     realtime: {
       method: 'POST',
       path: '/v1/rooms/:id/realtime',

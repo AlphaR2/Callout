@@ -323,6 +323,21 @@ export const social = c.router({
     responses: { 200: z.object({ unread: z.number().int() }), ...errors },
     summary: 'Mark some (or all, with no ids) as read.',
   },
+  deleteNotification: {
+    method: 'DELETE',
+    path: '/v1/me/notifications/:id',
+    pathParams: z.object({ id: z.coerce.number().int().positive() }),
+    body: z.object({}).optional(),
+    responses: { 200: z.object({ unread: z.number().int() }), ...errors },
+    summary: 'Delete one of your notifications. Someone else’s stays.',
+  },
+  clearNotifications: {
+    method: 'DELETE',
+    path: '/v1/me/notifications',
+    body: z.object({}).optional(),
+    responses: { 200: z.object({ unread: z.number().int() }), ...errors },
+    summary: 'Delete all of your notifications.',
+  },
   block: {
     method: 'POST',
     path: '/v1/users/:handle/block',

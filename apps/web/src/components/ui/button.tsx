@@ -2,13 +2,14 @@ import { Slot } from 'radix-ui';
 import { forwardRef, type ButtonHTMLAttributes } from 'react';
 import { cn } from '@/lib/cn';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'long' | 'short' | 'signal';
+type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'long' | 'short' | 'signal';
 type Size = 'sm' | 'md' | 'lg';
 
 const VARIANT: Record<Variant, string> = {
   primary:
     'bg-volt text-ink-950 hover:brightness-105 active:brightness-95 disabled:bg-volt/40 disabled:text-ink-950/70',
   secondary: 'border border-ink-700 bg-ink-900 text-paper hover:border-ink-500 hover:bg-ink-800 disabled:text-ink-500',
+  outline: 'border border-volt text-volt hover:bg-volt/10 disabled:border-ink-700 disabled:text-ink-500',
   ghost: 'text-ink-300 hover:bg-ink-800 hover:text-paper disabled:text-ink-500',
   signal: 'border border-signal/60 text-signal hover:bg-signal/10 disabled:border-ink-700 disabled:text-ink-500',
   danger: 'border border-short/60 text-short hover:bg-short/10 disabled:border-ink-700 disabled:text-ink-500',
