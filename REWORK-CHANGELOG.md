@@ -23,6 +23,14 @@ screen).
 
 ## 19 Oct 2026 · Real prices, the host's camera, actions on the right, phones
 
+- **The table panel is off the camera.** A trader's camera showed who else was on the call and a switch to stop
+  hearing them. The mic already sends their own voice, so that panel is gone on the pass and on the desk. They still
+  hear the host and the other traders. Message the host is gone from that card too. The host can still mute the
+  seat.
+- **Long lists are six at a time.** Notifications, recent results, the Hosting and Played lists, callouts, prediction
+  lists, and the admin tables share one page control (Previous, the count, Next). A list of six or fewer shows no
+  control. The leaderboard keeps its own page of 25, with the same control.
+
 - **Practice prices are off on this machine.** The local server was set to rehearsal, a made-up walk, so a desk could
   show prices that were not the live book. It now asks Phoenix for the book (`ED_PAPER_FEED=phoenix`). Rehearsal stays
   in the code for tests and for a machine with no internet; it is not what this server uses.
