@@ -1,22 +1,18 @@
 'use client';
 // The seat's camera in the desk: published to the room (the host receives it; other seats never do), with camera and
-// mic switches, a device choice, the host's mute, a short message to the host, and the table (who else is on the call,
-// who is talking, and whether this trader hears them).
+// mic switches and a device choice. The host can still mute this seat. Hearing the other people stays on; the mic is
+// only this trader's own voice.
 import {
   VideoTrack,
   useDataChannel,
-  useIsSpeaking,
   useLocalParticipant,
   useMediaDeviceSelect,
-  useRemoteParticipants,
-  useSpeakingParticipants,
   useTrackToggle,
 } from '@livekit/components-react';
-import { Camera, CameraOff, MessageSquare, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
+import { Camera, CameraOff, Mic, MicOff } from 'lucide-react';
 import { Track } from 'livekit-client';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { TextAreaField } from '@/components/ui/field';
 import { Pill } from '@/components/ui/misc';
 import { Sheet } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
@@ -24,7 +20,7 @@ import { cn } from '@/lib/cn';
 import { useGuest } from '@/lib/guest';
 import { VideoStatus } from './video-status';
 import { useSeatVideo, type Intent } from './seat-video';
-import { HOST_TOPIC, SEAT_TOPIC, decode, encode, type HostMessage } from '@/lib/realtime';
+import { HOST_TOPIC, decode, type HostMessage } from '@/lib/realtime';
 
 /** The camera card. The connection itself is made once for the page (SeatVideoProvider); this only shows it. */
 export function SeatCamera({ name, seat, onAir }: { name: string; seat: string | null; onAir: boolean }) {
@@ -52,91 +48,12 @@ export function SeatCamera({ name, seat, onAir }: { name: string; seat: string |
   return frame(
     <>
       <VideoStatus failed={v.failed} />
-      <Inside hostIdentity={v.hostIdentity} name={name} seat={seat} onAir={onAir} intent={v.intent} />
-      <TableTalk hear={v.hear} setHear={v.setHear} />
+      <Inside name={name} seat={seat} onAir={onAir} intent={v.intent} />
     </>,
   );
 }
 
-/** The table: everyone else on the call (the other traders and the host), who is talking and whose mic is open, and
- *  whether this trader hears them. Names only: nobody's camera, chart or account. */
-function TableTalk({ hear, setHear }: { hear: boolean; setHear(on: boolean): void }) {
-  const people = useRemoteParticipants().filter((p) => /^(seat|host):/.test(p.identity));
-  const talking = new Set(useSpeakingParticipants().map((p) => p.identity));
-  const meTalking = useIsSpeaking(useLocalParticipant().localParticipant);
-  return (
-    <div className="flex flex-col gap-2 border-t border-ink-700 pt-3" aria-label="The table">
-      <div className="flex items-center justify-between gap-2">
-        <span className="ed-label-mono flex items-center gap-2 text-ink-300">
-          The table
-          {meTalking && (
-            <span className="text-volt" aria-live="polite">
-              · you’re talking
-            </span>
-          )}
-        </span>
-        <Button
-          size="sm"
-          variant={hear ? 'secondary' : 'danger'}
-          className={cn('min-h-10', hear && 'border-volt')}
-          aria-pressed={hear}
-          onClick={() => setHear(!hear)}
-        >
-          {hear ? <Volume2 className="size-4" aria-hidden /> : <VolumeX className="size-4" aria-hidden />}
-          {hear ? 'Hearing the table' : 'Table muted'}
-        </Button>
-      </div>
-      {people.length ? (
-        <ul className="flex flex-wrap gap-2">
-          {people.map((p) => {
-            const on = talking.has(p.identity);
-            const host = p.identity.startsWith('host:');
-            return (
-              <li
-                key={p.identity}
-                className={cn(
-                  'flex items-center gap-1.5 rounded-pill border px-3 py-1.5 text-[13px] transition-[border-color,background-color] duration-150',
-                  on ? 'border-volt bg-volt/10 text-paper' : 'border-ink-700 bg-ink-950 text-ink-300',
-                )}
-              >
-                {p.isMicrophoneEnabled ? (
-                  <Mic className={cn('size-3.5', on ? 'text-volt' : 'text-ink-500')} aria-hidden />
-                ) : (
-                  <MicOff className="size-3.5 text-ink-500" aria-hidden />
-                )}
-                <span className="max-w-[10rem] truncate font-semibold">
-                  {p.name || (host ? 'Host' : p.identity.slice(5))}
-                </span>
-                {host && <span className="ed-label-mono text-signal">Host</span>}
-                <span className="sr-only">{on ? ', talking' : p.isMicrophoneEnabled ? ', mic open' : ', mic off'}</span>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p className="text-[13px] text-ink-500">Nobody else is on the call yet.</p>
-      )}
-      <p className="text-[12px] text-ink-500">
-        Open your mic to talk to the table. Everyone at the table hears you, and the broadcast carries the traders
-        playing now. Headphones stop the echo.
-      </p>
-    </div>
-  );
-}
-
-function Inside({
-  hostIdentity,
-  name,
-  seat,
-  onAir,
-  intent,
-}: {
-  hostIdentity: string;
-  name: string;
-  seat: string | null;
-  onAir: boolean;
-  intent: Intent;
-}) {
+function Inside({ name, seat, onAir, intent }: { name: string; seat: string | null; onAir: boolean; intent: Intent }) {
   const { localParticipant, cameraTrack } = useLocalParticipant();
   const cam = useTrackToggle({ source: Track.Source.Camera });
   const mic = useTrackToggle({ source: Track.Source.Microphone });
@@ -146,9 +63,6 @@ function Inside({
   const mics = useMediaDeviceSelect({ kind: 'audioinput', requestPermissions: false });
   const setDevices = useGuest((s) => s.setDevices);
   const [devicesOpen, setDevicesOpen] = useState(false);
-  const [msgOpen, setMsgOpen] = useState(false);
-  const [msg, setMsg] = useState('');
-  const { send } = useDataChannel(SEAT_TOPIC);
   useDataChannel(HOST_TOPIC, (m) => {
     const h = decode<HostMessage>(m.payload);
     if (h?.kind === 'mute') {
@@ -223,11 +137,8 @@ function Inside({
           {mic.enabled ? <Mic className="size-4" aria-hidden /> : <MicOff className="size-4" aria-hidden />}
           {mic.enabled ? 'Mic on' : 'Mic off'}
         </Button>
-        <Button size="sm" onClick={() => setDevicesOpen(true)}>
+        <Button size="sm" className="col-span-2" onClick={() => setDevicesOpen(true)}>
           Devices
-        </Button>
-        <Button size="sm" onClick={() => setMsgOpen(true)}>
-          <MessageSquare className="size-4" aria-hidden /> Message the host
         </Button>
       </div>
 
@@ -258,40 +169,6 @@ function Inside({
             </label>
           ))}
         </div>
-      </Sheet>
-
-      <Sheet
-        open={msgOpen}
-        onOpenChange={setMsgOpen}
-        kicker="To the host only"
-        title="Message the host"
-        footer={
-          <Button
-            variant="primary"
-            block
-            disabled={!msg.trim()}
-            onClick={async () => {
-              await send(encode({ kind: 'message', text: msg.trim().slice(0, 280) }), {
-                reliable: true,
-                destinationIdentities: [hostIdentity],
-              });
-              toast.ok('Sent to the host');
-              setMsg('');
-              setMsgOpen(false);
-            }}
-          >
-            Send
-          </Button>
-        }
-      >
-        <TextAreaField
-          label="Message"
-          maxLength={280}
-          rows={4}
-          value={msg}
-          onChange={(e) => setMsg(e.target.value)}
-          hint="Only the host reads this. It never goes on air."
-        />
       </Sheet>
     </>
   );

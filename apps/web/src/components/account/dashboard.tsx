@@ -12,6 +12,7 @@ import type { Me, MyRoom, Room } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Pill, Skeleton, type Tone } from '@/components/ui/misc';
+import { Pager, usePage } from '@/components/ui/pager';
 import { Segmented } from '@/components/ui/segmented';
 import { cn } from '@/lib/cn';
 import { fieldText, formatName, greeting, shortWhen } from '@/lib/format';
@@ -299,27 +300,17 @@ function InProgress({ r }: { r: MyRoom }) {
   );
 }
 
-const PAGE = 8;
-/** the rooms, a page at a time: the newest and the running ones first, then "Show more" */
+/** the rooms, six at a time: the newest and the running ones first */
 function RoomList({ rooms }: { rooms: MyRoom[] }) {
-  const [shown, setShown] = useState(PAGE);
+  const page = usePage(rooms);
   return (
     <div className="flex flex-col gap-3">
       <ul className="overflow-hidden rounded-card border border-ink-700 bg-ink-900/70">
-        {rooms.slice(0, shown).map((r) => (
+        {page.items.map((r) => (
           <Row key={r.id + r.role} r={r} />
         ))}
       </ul>
-      {rooms.length > shown && (
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[13px] text-ink-500">
-            {shown} of {rooms.length}
-          </span>
-          <Button size="sm" onClick={() => setShown(shown + PAGE)}>
-            Show more
-          </Button>
-        </div>
-      )}
+      <Pager {...page.pager} label={rooms[0]?.role === 'host' ? 'Hosting' : 'Played'} />
     </div>
   );
 }

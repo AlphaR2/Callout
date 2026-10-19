@@ -9,6 +9,7 @@ import { AppHeader, SignedIn } from '@/components/account/shell';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Notice, Pill, Skeleton } from '@/components/ui/misc';
+import { Pager, usePage } from '@/components/ui/pager';
 import { toast } from '@/components/ui/toast';
 import { WalletScope } from '@/components/wallet/wallet-scope';
 import { shortAddress } from '@/components/wallet/wallet-modal';
@@ -64,13 +65,38 @@ function Body() {
           </Link>
         </Notice>
       )}
-      <section aria-label="Your bets" className="flex flex-col gap-3">
-        <h2 className="ed-label-mono text-ink-300">Your bets{wallet ? ` · ${shortAddress(wallet)}` : ''}</h2>
-        {positions.length === 0 ? (
-          <p className="text-[14px] text-ink-300">You have no bets yet. Open an upcoming duel to find markets.</p>
-        ) : (
-          positions.map((p) => (
-            <Row key={p.market.id + p.side} market={p.market} ensureWallet={gate.ensure}>
+      <Bets positions={positions} ensure={gate.ensure} wallet={wallet} />
+      <Made created={created} ensure={gate.ensure} />
+      {gate.modal}
+    </>
+  );
+}
+
+function Bets({
+  positions,
+  wallet,
+  ensure,
+}: {
+  positions: Array<{
+    market: MarketView;
+    side: 'yes' | 'no';
+    shares: string;
+    claimable: boolean;
+    claimed: boolean;
+  }>;
+  wallet: string | null;
+  ensure: () => Promise<boolean>;
+}) {
+  const page = usePage(positions);
+  return (
+    <section aria-label="Your bets" className="flex flex-col gap-3">
+      <h2 className="ed-label-mono text-ink-300">Your bets{wallet ? ` · ${shortAddress(wallet)}` : ''}</h2>
+      {positions.length === 0 ? (
+        <p className="text-[14px] text-ink-300">You have no bets yet. Open an upcoming duel to find markets.</p>
+      ) : (
+        <>
+          {page.items.map((p) => (
+            <Row key={p.market.id + p.side} market={p.market} ensureWallet={ensure}>
               <span className="text-[14px]">
                 <b className={p.side === 'yes' ? 'text-long' : 'text-short'}>{p.side.toUpperCase()}</b> · {p.shares}{' '}
                 shares
@@ -78,7 +104,7 @@ function Body() {
               {p.claimed ? (
                 <Pill tone="neutral">Claimed</Pill>
               ) : p.claimable ? (
-                <ClaimButton market={p.market} kind="winnings" ensureWallet={gate.ensure} />
+                <ClaimButton market={p.market} kind="winnings" ensureWallet={ensure} />
               ) : (
                 <span className="text-[13px] text-ink-500">
                   {p.market.state === 'open'
@@ -87,26 +113,35 @@ function Body() {
                 </span>
               )}
             </Row>
-          ))
-        )}
-      </section>
-      <section aria-label="Markets you made" className="flex flex-col gap-3">
-        <h2 className="ed-label-mono text-ink-300">Markets you made</h2>
-        {created.length === 0 ? (
-          <p className="text-[14px] text-ink-300">
-            You have not made a market. You earn a share of the fees on the ones you make.
-          </p>
-        ) : (
-          created.map(({ market }) => (
-            <Row key={market.id} market={market} ensureWallet={gate.ensure}>
+          ))}
+          <Pager {...page.pager} label="Your bets" />
+        </>
+      )}
+    </section>
+  );
+}
+
+function Made({ created, ensure }: { created: Array<{ market: MarketView }>; ensure: () => Promise<boolean> }) {
+  const page = usePage(created);
+  return (
+    <section aria-label="Markets you made" className="flex flex-col gap-3">
+      <h2 className="ed-label-mono text-ink-300">Markets you made</h2>
+      {created.length === 0 ? (
+        <p className="text-[14px] text-ink-300">
+          You have not made a market. You earn a share of the fees on the ones you make.
+        </p>
+      ) : (
+        <>
+          {page.items.map(({ market }) => (
+            <Row key={market.id} market={market} ensureWallet={ensure}>
               <span className="text-[13px] text-ink-300">Volume {dollars(market.volumeUsd)}</span>
-              <ClaimButton market={market} kind="fees" ensureWallet={gate.ensure} />
+              <ClaimButton market={market} kind="fees" ensureWallet={ensure} />
             </Row>
-          ))
-        )}
-      </section>
-      {gate.modal}
-    </>
+          ))}
+          <Pager {...page.pager} label="Markets you made" />
+        </>
+      )}
+    </section>
   );
 }
 

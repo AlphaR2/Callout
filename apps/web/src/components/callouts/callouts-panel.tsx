@@ -5,6 +5,7 @@ import { ChevronRight, Swords } from 'lucide-react';
 import Link from 'next/link';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Pill } from '@/components/ui/misc';
+import { Pager, usePage } from '@/components/ui/pager';
 import { relative, whenText } from '@/lib/when';
 import { useMyCalloutsQuery } from '@/store/api';
 
@@ -14,35 +15,39 @@ export function CalloutsPanel() {
   /* a callout accepted for a set time is the duel notice above (its countdown and the way to the seat or the passes): not
      listed here twice */
   const c = c0 && { ...c0, upcoming: c0.upcoming.filter((r) => !(r.state === 'accepted' && r.startAt)) };
-  if (!c || (!c.incoming.length && !c.upcoming.length && !c.outgoing.length)) return null;
-  const rows = [
-    ...c.incoming.map((r) => ({
-      r,
-      tag: <Pill tone="amber">Your answer</Pill>,
-      line: `@${r.challenger} called you out`,
-    })),
-    ...c.upcoming.map((r) => ({
-      r,
-      tag: (
-        <Pill tone={r.state === 'live' ? 'short' : 'signal'} dot={r.state === 'live'}>
-          {r.state === 'live' ? 'On air' : 'Accepted'}
-        </Pill>
-      ),
-      line: `vs ${r.with.map((h) => '@' + h).join(', ')}${r.startAt ? ` · ${whenText(r.startAt)} (${relative(r.startAt)})` : ''}`,
-    })),
-    ...c.outgoing.map((r) => ({
-      r,
-      tag: <Pill>Waiting</Pill>,
-      line: `You called out ${r.with.map((h) => '@' + h).join(', ')}`,
-    })),
-  ];
+  const rows =
+    !c || (!c.incoming.length && !c.upcoming.length && !c.outgoing.length)
+      ? []
+      : [
+          ...c.incoming.map((r) => ({
+            r,
+            tag: <Pill tone="amber">Your answer</Pill>,
+            line: `@${r.challenger} called you out`,
+          })),
+          ...c.upcoming.map((r) => ({
+            r,
+            tag: (
+              <Pill tone={r.state === 'live' ? 'short' : 'signal'} dot={r.state === 'live'}>
+                {r.state === 'live' ? 'On air' : 'Accepted'}
+              </Pill>
+            ),
+            line: `vs ${r.with.map((h) => '@' + h).join(', ')}${r.startAt ? ` · ${whenText(r.startAt)} (${relative(r.startAt)})` : ''}`,
+          })),
+          ...c.outgoing.map((r) => ({
+            r,
+            tag: <Pill>Waiting</Pill>,
+            line: `You called out ${r.with.map((h) => '@' + h).join(', ')}`,
+          })),
+        ];
+  const page = usePage(rows);
+  if (!page.total) return null;
   return (
     <section aria-label="Your callouts" className="flex flex-col gap-3">
       <Eyebrow as="h2" tone="muted">
         Callouts
       </Eyebrow>
       <ul className="overflow-hidden rounded-card border border-ink-700 bg-ink-900/70">
-        {rows.map(({ r, tag, line }) => (
+        {page.items.map(({ r, tag, line }) => (
           <li key={r.id} className="border-b border-ink-800 last:border-b-0">
             <Link
               href={`/x/${r.id}`}
@@ -64,6 +69,7 @@ export function CalloutsPanel() {
           </li>
         ))}
       </ul>
+      <Pager {...page.pager} label="Callouts" />
     </section>
   );
 }
