@@ -1,9 +1,10 @@
 'use client';
 // The admin views. Plain tables and numbers, tokens only; each one asks the server on a timer and shows what it says.
 import { useState } from 'react';
-import type { AdminErrorRow, AdminRoomRow, AdminSample, ProbeResultBody } from '@earnduel/contract';
+import type { AdminErrorRow, AdminSample, ProbeResultBody } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
 import { Card, Pill, Skeleton, type Tone } from '@/components/ui/misc';
+import { Pager, usePage } from '@/components/ui/pager';
 import { messageOf } from '@/lib/api';
 import { toast } from '@/components/ui/toast';
 import {
@@ -262,6 +263,8 @@ function RoomPasses({ roomId }: { roomId: string }) {
 
 export function RoomsView() {
   const q = useAdminRoomsQuery(undefined, { pollingInterval: 15_000 });
+  const rows = q.data ?? [];
+  const page = usePage(rows);
   const [open, setOpen] = useState<string | null>(null);
   const [end, ending] = useAdminRoomEndMutation();
   const [evict, evicting] = useAdminRoomEvictMutation();
@@ -272,113 +275,117 @@ export function RoomsView() {
         {failed(q)}
       </p>
     );
-  const rows: AdminRoomRow[] = q.data;
   if (!rows.length) return <p className="text-ink-300">No rooms yet.</p>;
   const over = (state: string) => state === 'ended' || state === 'closed';
   return (
-    <Card className="overflow-x-auto">
-      <table className="w-full min-w-[720px] text-left text-[14px]">
-        <thead className="ed-label-mono text-ink-500">
-          <tr>
-            {['Room', 'State', 'Format', 'Passes', 'Seated', 'Engine', 'Updated', ''].map((h) => (
-              <th key={h} className="p-3 font-normal">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-ink-700">
-          {rows.map((r) => (
-            <FragmentRow key={r.id}>
-              <tr>
-                <td className="p-3">
-                  <button
-                    type="button"
-                    className="text-left"
-                    onClick={() => setOpen(open === r.id ? null : r.id)}
-                    aria-expanded={open === r.id}
-                  >
-                    <span className="font-semibold">{r.name}</span>
-                    <span className="block font-mono text-[12px] text-ink-500">{r.id}</span>
-                  </button>
-                </td>
-                <td className="p-3">
-                  <Pill tone={r.state === 'live' ? 'long' : r.state === 'doors' ? 'signal' : 'neutral'}>{r.state}</Pill>
-                </td>
-                <td className="p-3 text-ink-300">
-                  {r.play} · {r.size}
-                </td>
-                <td className="p-3 font-mono tabular-nums">{r.passes}</td>
-                <td className="p-3 font-mono tabular-nums">{r.seated}</td>
-                <td className="p-3">
-                  {r.running ? (
-                    <Pill tone="long" dot>
-                      running
-                    </Pill>
-                  ) : (
-                    <span className="text-ink-500">idle</span>
-                  )}
-                </td>
-                <td className="p-3 text-ink-300">{ago(r.updatedAt)}</td>
-                <td className="p-3">
-                  <div className="flex gap-2">
-                    {r.watch && (
-                      <a
-                        className="self-center text-signal underline-offset-2 hover:underline"
-                        href={r.watch}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        watch
-                      </a>
-                    )}
-                    {r.running && (
-                      <ConfirmButton
-                        label="Evict engine"
-                        confirm="Sure? Sockets reconnect"
-                        busy={evicting.isLoading}
-                        onConfirm={() =>
-                          void evict(r.id)
-                            .unwrap()
-                            .then((o) =>
-                              toast.ok(
-                                o.evicted
-                                  ? 'Engine stopped; it restarts when someone connects'
-                                  : 'No engine was running',
-                              ),
-                            )
-                            .catch((e) => toast.error('Could not evict', messageOf(e)))
-                        }
-                      />
-                    )}
-                    {!over(r.state) && (
-                      <ConfirmButton
-                        label="End room"
-                        confirm="Sure? This ends the show"
-                        busy={ending.isLoading}
-                        onConfirm={() =>
-                          void end({ roomId: r.id, why: 'ended by an operator' })
-                            .unwrap()
-                            .then(() => toast.ok('Room ended'))
-                            .catch((e) => toast.error('Could not end it', messageOf(e)))
-                        }
-                      />
-                    )}
-                  </div>
-                </td>
-              </tr>
-              {open === r.id && (
+    <div className="flex flex-col gap-3">
+      <Card className="overflow-x-auto">
+        <table className="w-full min-w-[720px] text-left text-[14px]">
+          <thead className="ed-label-mono text-ink-500">
+            <tr>
+              {['Room', 'State', 'Format', 'Passes', 'Seated', 'Engine', 'Updated', ''].map((h) => (
+                <th key={h} className="p-3 font-normal">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-ink-700">
+            {page.items.map((r) => (
+              <FragmentRow key={r.id}>
                 <tr>
-                  <td colSpan={8} className="bg-ink-950/40">
-                    <RoomPasses roomId={r.id} />
+                  <td className="p-3">
+                    <button
+                      type="button"
+                      className="text-left"
+                      onClick={() => setOpen(open === r.id ? null : r.id)}
+                      aria-expanded={open === r.id}
+                    >
+                      <span className="font-semibold">{r.name}</span>
+                      <span className="block font-mono text-[12px] text-ink-500">{r.id}</span>
+                    </button>
+                  </td>
+                  <td className="p-3">
+                    <Pill tone={r.state === 'live' ? 'long' : r.state === 'doors' ? 'signal' : 'neutral'}>
+                      {r.state}
+                    </Pill>
+                  </td>
+                  <td className="p-3 text-ink-300">
+                    {r.play} · {r.size}
+                  </td>
+                  <td className="p-3 font-mono tabular-nums">{r.passes}</td>
+                  <td className="p-3 font-mono tabular-nums">{r.seated}</td>
+                  <td className="p-3">
+                    {r.running ? (
+                      <Pill tone="long" dot>
+                        running
+                      </Pill>
+                    ) : (
+                      <span className="text-ink-500">idle</span>
+                    )}
+                  </td>
+                  <td className="p-3 text-ink-300">{ago(r.updatedAt)}</td>
+                  <td className="p-3">
+                    <div className="flex gap-2">
+                      {r.watch && (
+                        <a
+                          className="self-center text-signal underline-offset-2 hover:underline"
+                          href={r.watch}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          watch
+                        </a>
+                      )}
+                      {r.running && (
+                        <ConfirmButton
+                          label="Evict engine"
+                          confirm="Sure? Sockets reconnect"
+                          busy={evicting.isLoading}
+                          onConfirm={() =>
+                            void evict(r.id)
+                              .unwrap()
+                              .then((o) =>
+                                toast.ok(
+                                  o.evicted
+                                    ? 'Engine stopped; it restarts when someone connects'
+                                    : 'No engine was running',
+                                ),
+                              )
+                              .catch((e) => toast.error('Could not evict', messageOf(e)))
+                          }
+                        />
+                      )}
+                      {!over(r.state) && (
+                        <ConfirmButton
+                          label="End room"
+                          confirm="Sure? This ends the show"
+                          busy={ending.isLoading}
+                          onConfirm={() =>
+                            void end({ roomId: r.id, why: 'ended by an operator' })
+                              .unwrap()
+                              .then(() => toast.ok('Room ended'))
+                              .catch((e) => toast.error('Could not end it', messageOf(e)))
+                          }
+                        />
+                      )}
+                    </div>
                   </td>
                 </tr>
-              )}
-            </FragmentRow>
-          ))}
-        </tbody>
-      </table>
-    </Card>
+                {open === r.id && (
+                  <tr>
+                    <td colSpan={8} className="bg-ink-950/40">
+                      <RoomPasses roomId={r.id} />
+                    </td>
+                  </tr>
+                )}
+              </FragmentRow>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+      <Pager {...page.pager} label="Rooms" />
+    </div>
   );
 }
 
@@ -390,6 +397,8 @@ function FragmentRow({ children }: { children: React.ReactNode }) {
 /* ---------------- audit ---------------- */
 export function AuditView() {
   const q = useAdminAuditQuery(undefined, { pollingInterval: 15_000 });
+  const rows = q.data ?? [];
+  const page = usePage(rows);
   if (waiting(q)) return <Loading />;
   if (q.isError || !q.data)
     return (
@@ -397,20 +406,25 @@ export function AuditView() {
         {failed(q)}
       </p>
     );
-  if (!q.data.length) return <p className="text-ink-300">Nothing has been done from the admin area yet.</p>;
+  if (!rows.length) return <p className="text-ink-300">Nothing has been done from the admin area yet.</p>;
   return (
-    <Card className="divide-y divide-ink-700">
-      {q.data.map((a, i) => (
-        <div key={`${a.at}-${i}`} className="flex flex-wrap items-center gap-3 p-4 text-[14px]">
-          <Pill tone={a.detail.ok === false ? 'short' : 'long'}>{a.detail.ok === false ? 'failed' : 'done'}</Pill>
-          <span className="font-semibold">{a.action}</span>
-          <span className="font-mono text-[13px] text-ink-300">{a.target}</span>
-          <span className="text-ink-500">by {a.actor}</span>
-          <span className="ml-auto text-[13px] text-ink-500">{ago(a.at)}</span>
-          {typeof a.detail.why === 'string' && <span className="w-full text-[13px] text-ink-300">{a.detail.why}</span>}
-        </div>
-      ))}
-    </Card>
+    <div className="flex flex-col gap-3">
+      <Card className="divide-y divide-ink-700">
+        {page.items.map((a, i) => (
+          <div key={`${a.at}-${i}`} className="flex flex-wrap items-center gap-3 p-4 text-[14px]">
+            <Pill tone={a.detail.ok === false ? 'short' : 'long'}>{a.detail.ok === false ? 'failed' : 'done'}</Pill>
+            <span className="font-semibold">{a.action}</span>
+            <span className="font-mono text-[13px] text-ink-300">{a.target}</span>
+            <span className="text-ink-500">by {a.actor}</span>
+            <span className="ml-auto text-[13px] text-ink-500">{ago(a.at)}</span>
+            {typeof a.detail.why === 'string' && (
+              <span className="w-full text-[13px] text-ink-300">{a.detail.why}</span>
+            )}
+          </div>
+        ))}
+      </Card>
+      <Pager {...page.pager} label="Audit" />
+    </div>
   );
 }
 
@@ -499,6 +513,8 @@ export function PerformanceView({ heapLimitMb }: { heapLimitMb: number | null })
 /* ---------------- errors ---------------- */
 export function ErrorsView() {
   const q = useAdminErrorsQuery(undefined, { pollingInterval: 15_000 });
+  const rows: AdminErrorRow[] = q.data ?? [];
+  const page = usePage(rows);
   if (waiting(q)) return <Loading />;
   if (q.isError || !q.data)
     return (
@@ -506,20 +522,22 @@ export function ErrorsView() {
         {failed(q)}
       </p>
     );
-  const rows: AdminErrorRow[] = q.data;
   if (!rows.length) return <p className="text-ink-300">Nothing has gone wrong since this server started.</p>;
   return (
-    <Card className="divide-y divide-ink-700">
-      {rows.map((e, i) => (
-        <div key={`${e.at}-${i}`} className="flex flex-col gap-1 p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Pill tone="short">{e.kind}</Pill>
-            <span className="text-[13px] text-ink-500">{ago(e.at)}</span>
-            {e.where && <span className="font-mono text-[12px] text-ink-300">{e.where}</span>}
+    <div className="flex flex-col gap-3">
+      <Card className="divide-y divide-ink-700">
+        {page.items.map((e, i) => (
+          <div key={`${e.at}-${i}`} className="flex flex-col gap-1 p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Pill tone="short">{e.kind}</Pill>
+              <span className="text-[13px] text-ink-500">{ago(e.at)}</span>
+              {e.where && <span className="font-mono text-[12px] text-ink-300">{e.where}</span>}
+            </div>
+            <p className="font-mono text-[13px] break-words text-paper">{e.message}</p>
           </div>
-          <p className="font-mono text-[13px] break-words text-paper">{e.message}</p>
-        </div>
-      ))}
-    </Card>
+        ))}
+      </Card>
+      <Pager {...page.pager} label="Errors" />
+    </div>
   );
 }

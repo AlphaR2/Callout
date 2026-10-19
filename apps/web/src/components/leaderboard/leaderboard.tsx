@@ -2,7 +2,7 @@
 // /leaderboard: the global board (skill rating) and the season's points. Public: a signed-out visitor reads it too; a
 // signed-in one sees their own row marked, even when it is beyond the page. A private profile ranks under its handle and
 // shows nothing else (the server leaves its name and record out; this page only draws what arrives).
-import { ChevronLeft, ChevronRight, Trophy } from 'lucide-react';
+import { ChevronRight, Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import type { LeaderboardRow } from '@earnduel/contract';
@@ -10,6 +10,7 @@ import { AppHeader } from '@/components/account/shell';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Skeleton } from '@/components/ui/misc';
+import { Pager } from '@/components/ui/pager';
 import { Segmented } from '@/components/ui/segmented';
 import { cn } from '@/lib/cn';
 import { useLeaderboardQuery } from '@/store/api';
@@ -95,27 +96,14 @@ export function Leaderboard() {
               </div>
             )}
             {b.total > PAGE && (
-              <nav aria-label="Pages" className="flex items-center justify-between gap-3">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={offset === 0}
-                  onClick={() => setOffset(Math.max(0, offset - PAGE))}
-                >
-                  <ChevronLeft className="size-4" aria-hidden /> Previous
-                </Button>
-                <span className="text-[13px] text-ink-500">
-                  {offset + 1}–{Math.min(b.total, offset + b.rows.length)} of {b.total}
-                </span>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={offset + PAGE >= b.total}
-                  onClick={() => setOffset(offset + PAGE)}
-                >
-                  Next <ChevronRight className="size-4" aria-hidden />
-                </Button>
-              </nav>
+              <Pager
+                page={offset / PAGE}
+                pages={Math.ceil(b.total / PAGE)}
+                total={b.total}
+                size={PAGE}
+                onPage={(p) => setOffset(p * PAGE)}
+                label="Leaderboard"
+              />
             )}
           </>
         )}
