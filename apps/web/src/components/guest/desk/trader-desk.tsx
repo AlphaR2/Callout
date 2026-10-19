@@ -4,6 +4,7 @@
 // Connected with the seat's own token: the server sends this seat its own account and nobody else's.
 import { Activity, BookOpen, CandlestickChart, Trophy, UserRound } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { HostDeskCamera } from '@/components/host/desk-camera';
 import { RulesSheet } from '@/components/show/rules-sheet';
 import { StandingsBoard } from '@/components/show/standings-board';
 import { Button } from '@/components/ui/button';
@@ -27,8 +28,8 @@ import { AccountBlock, BoutBlock, TicketBlock } from './trade-panel';
 
 type DeskTab = 'terminal' | 'show' | 'activity' | 'seat';
 
-/** `host`: a host who plays (C-01) trades from their console: no Leave (they run the show) and no seat camera (the console
- *  already publishes theirs); `onBack` returns to the console. */
+/** `host`: a host who plays (C-01) trades from their console: no Leave (they run the show). Their camera is the console's
+ *  own, shown on the desk because the terminal covers the dock. `onBack` returns to the console. */
 export function TraderDesk({ v, token, host }: { v: InviteView; token: string; host?: { onBack: () => void } }) {
   const { live, send, focus } = useLive(v.room.id, v.seatToken ?? null);
   const [now, setNow] = useState(() => Date.now());
@@ -146,7 +147,7 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
           <span className="hidden font-display text-[15px] font-bold sm:inline">EARNDUEL</span>
           <span className="ed-label-mono truncate text-ink-300">{v.room.name}</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
           <ConnectionPill status={live.status} />
           {seat && <Pill tone="signal">Seat {seat}</Pill>}
           <Button size="sm" className="hidden sm:inline-flex" onClick={() => setRules(true)}>
@@ -248,7 +249,11 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
           </span>
         </div>
       )}
-      {!host && !v.duel && <SeatCamera name={v.pass.name} seat={seat} onAir={onAir} />}
+      {host ? (
+        <HostDeskCamera name={v.pass.name} seat={seat} onAir={onAir} />
+      ) : (
+        !v.duel && <SeatCamera name={v.pass.name} seat={seat} onAir={onAir} />
+      )}
     </div>
   );
 
