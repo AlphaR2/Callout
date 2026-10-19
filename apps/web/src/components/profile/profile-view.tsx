@@ -24,6 +24,7 @@ import { AppHeader, Avatar } from '@/components/account/shell';
 import { TierPill } from '@/components/leaderboard/tier';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
+import { Pager, usePage } from '@/components/ui/pager';
 import { TextAreaField } from '@/components/ui/field';
 import { Skeleton } from '@/components/ui/misc';
 import { Modal } from '@/components/ui/sheet';
@@ -460,40 +461,46 @@ function Stats({ p }: { p: PublicProfile }) {
         </section>
       )}
 
-      {s.results.length > 0 && (
-        <section aria-label="Results" className="flex flex-col gap-3">
-          <Eyebrow as="h2" tone="muted">
-            Recent results
-          </Eyebrow>
-          <ul className="overflow-hidden rounded-card border border-ink-700 bg-ink-900/70">
-            {s.results.map((r) => (
-              <li key={r.room} className="flex items-center gap-2 border-b border-ink-800 pr-3 last:border-b-0 sm:pr-5">
-                <Link
-                  href={r.watch}
-                  className="flex min-w-0 flex-1 items-center gap-4 px-4 py-3 transition-colors hover:bg-ink-800/60 sm:px-5"
-                >
-                  <span className="w-12 shrink-0 font-mono text-[15px] font-semibold tabular-nums">
-                    {r.dq ? 'Out' : ordinal(r.finish)}
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate font-semibold">{r.name}</span>
-                    <span className="truncate text-[13px] text-ink-500">
-                      {fieldText(r.players)} · {shortWhen(r.at)}
-                      {r.voided && ' · removed from the scoring'}
-                    </span>
-                  </span>
-                  <span
-                    className={`font-mono text-[14px] tabular-nums ${r.net > 0.004 ? 'text-long' : r.net < -0.004 ? 'text-short' : 'text-ink-300'}`}
-                  >
-                    {signedMoney(r.net)}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {s.results.length > 0 && <RecentResults results={s.results} />}
     </>
+  );
+}
+
+function RecentResults({ results }: { results: NonNullable<PublicProfile['standing']>['results'] }) {
+  const page = usePage(results);
+  return (
+    <section aria-label="Results" className="flex flex-col gap-3">
+      <Eyebrow as="h2" tone="muted">
+        Recent results
+      </Eyebrow>
+      <ul className="overflow-hidden rounded-card border border-ink-700 bg-ink-900/70">
+        {page.items.map((r) => (
+          <li key={r.room} className="flex items-center gap-2 border-b border-ink-800 pr-3 last:border-b-0 sm:pr-5">
+            <Link
+              href={r.watch}
+              className="flex min-w-0 flex-1 items-center gap-4 px-4 py-3 transition-colors hover:bg-ink-800/60 sm:px-5"
+            >
+              <span className="w-12 shrink-0 font-mono text-[15px] font-semibold tabular-nums">
+                {r.dq ? 'Out' : ordinal(r.finish)}
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate font-semibold">{r.name}</span>
+                <span className="truncate text-[13px] text-ink-500">
+                  {fieldText(r.players)} · {shortWhen(r.at)}
+                  {r.voided && ' · removed from the scoring'}
+                </span>
+              </span>
+              <span
+                className={`font-mono text-[14px] tabular-nums ${r.net > 0.004 ? 'text-long' : r.net < -0.004 ? 'text-short' : 'text-ink-300'}`}
+              >
+                {signedMoney(r.net)}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <Pager {...page.pager} label="Recent results" />
+    </section>
   );
 }
 

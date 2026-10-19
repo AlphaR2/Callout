@@ -4,10 +4,11 @@
 import { Bell } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import type { Notification } from '@earnduel/contract';
 import { AccountShell, SignedIn } from '@/components/account/shell';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/misc';
+import { Pager, usePage } from '@/components/ui/pager';
 import { toast } from '@/components/ui/toast';
 import { api, data, messageOf } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -27,13 +28,9 @@ export function Notifications() {
   );
 }
 
-const PAGE = 20;
-
 function List() {
   const q = useNotificationsQuery(undefined, { pollingInterval: 30_000 });
-  const [shown, setShown] = useState(PAGE);
   const dispatch = useAppDispatch();
-  const router = useRouter();
   const read = (ids?: number[]) =>
     data(api.readNotifications({ body: ids ? { ids } : {} }), 200).then(() =>
       dispatch(rest.util.invalidateTags(['Notifications'])),
@@ -49,6 +46,20 @@ function List() {
       </div>
     );
   const { items, unread } = q.data;
+  return <Loaded items={items} unread={unread} read={read} />;
+}
+
+function Loaded({
+  items,
+  unread,
+  read,
+}: {
+  items: Notification[];
+  unread: number;
+  read: (ids?: number[]) => Promise<unknown>;
+}) {
+  const page = usePage(items);
+  const router = useRouter();
   if (!items.length)
     return (
       <div className="flex flex-col gap-3 rounded-card border border-dashed border-ink-700 p-6">
@@ -76,7 +87,7 @@ function List() {
         )}
       </div>
       <ul className="overflow-hidden rounded-card border border-ink-700 bg-ink-900/70">
-        {items.slice(0, shown).map((n) => (
+        {page.items.map((n) => (
           <li key={n.id} className="border-b border-ink-800 last:border-b-0">
             <Link
               href={n.href}
@@ -102,16 +113,7 @@ function List() {
           </li>
         ))}
       </ul>
-      {items.length > shown && (
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[13px] text-ink-500">
-            {shown} of {items.length}
-          </span>
-          <Button size="sm" onClick={() => setShown(shown + PAGE)}>
-            Show more
-          </Button>
-        </div>
-      )}
+      <Pager {...page.pager} label="Notifications" />
     </div>
   );
 }
