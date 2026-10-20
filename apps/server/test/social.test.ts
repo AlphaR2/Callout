@@ -409,6 +409,26 @@ describe('notifications', () => {
     expect((await a.call('GET', '/v1/me/notifications')).status).toBe(401);
   });
 
+  test('delete one, or all; only yours', async () => {
+    const { a, ada, bola } = await world();
+    await call(a, ada, 'bola');
+    await call(a, ada, 'bola');
+    const n = (await a.call('GET', '/v1/me/notifications', undefined, null, bola.h)).body;
+    const [first, second] = n.items;
+    expect((await a.call('DELETE', `/v1/me/notifications/${first.id}`, {}, null, ada.h)).body.error.code).toBe(
+      'no_notification',
+    );
+    expect((await a.call('DELETE', `/v1/me/notifications/${first.id}`, {}, null, bola.h)).body.unread).toBe(1);
+    expect(
+      (await a.call('GET', '/v1/me/notifications', undefined, null, bola.h)).body.items.map(
+        (x: { id: number }) => x.id,
+      ),
+    ).toEqual([second.id]);
+    expect((await a.call('DELETE', '/v1/me/notifications', {}, null, bola.h)).body.unread).toBe(0);
+    expect((await a.call('GET', '/v1/me/notifications', undefined, null, bola.h)).body.items).toEqual([]);
+    expect((await a.call('DELETE', '/v1/me/notifications')).status).toBe(401);
+  });
+
   test('email only for people who want it', async () => {
     const { a, ada, bola } = await world();
     await a.call('PATCH', '/v1/me/profile', { notify: { activity: false, news: false } }, null, bola.h);

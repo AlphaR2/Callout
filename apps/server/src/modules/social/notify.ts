@@ -84,6 +84,18 @@ export function createNotifier(d: NotifyDeps) {
         .where(and(eq(notifications.userId, userId), isNull(notifications.readAt)));
       return r!.n;
     },
+    /** delete one of this person's notifications; false when it is not theirs */
+    async remove(userId: string, id: number): Promise<boolean> {
+      const gone = await db
+        .delete(notifications)
+        .where(and(eq(notifications.userId, userId), eq(notifications.id, id)))
+        .returning({ id: notifications.id });
+      return gone.length > 0;
+    },
+    /** delete every notification this person has */
+    async clear(userId: string): Promise<void> {
+      await db.delete(notifications).where(eq(notifications.userId, userId));
+    },
     async markRead(userId: string, ids?: number[]): Promise<number> {
       await db
         .update(notifications)
