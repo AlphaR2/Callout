@@ -794,6 +794,17 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       await host(request, params.id);
       return { status: 200, body: { room: await endEvent(params.id, body?.why ?? 'host') } };
     },
+    deleteRoom: async ({ params, request }) => {
+      await host(request, params.id);
+      const room = await rooms.get(params.id);
+      if (room.state !== 'draft' && room.state !== 'doors')
+        fail(409, 'started', 'A contest that has gone on air stays. End it instead.');
+      await callouts.roomDeleted(params.id);
+      await hub.evict(params.id);
+      await rooms.remove(params.id);
+      await lk.deleteRoom(params.id).catch(() => undefined);
+      return { status: 200 as const, body: { ok: true as const } };
+    },
     realtime: async ({ params, request }) => {
       const c = await bearer(request);
       if (!c || c.r !== params.id || !['host', 'seat'].includes(c.role))
