@@ -11,7 +11,7 @@ export function BackToDashboard({
   compact = false,
   className,
 }: {
-  variant?: 'secondary' | 'ghost';
+  variant?: 'secondary' | 'outline' | 'ghost';
   /** in a tight header: only the arrow on a phone, the word from a small screen up */
   compact?: boolean;
   className?: string;
