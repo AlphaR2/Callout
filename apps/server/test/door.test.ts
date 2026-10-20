@@ -230,3 +230,17 @@ test('the invitee’s boarding pass is drawn from the room’s facts', async () 
   expect(r.body.svg).toContain('C-02');
   expect(r.body.svg).toContain('Ada');
 });
+
+test('the host deletes a duel that has not started; a pass for it no longer opens, and a closed one stays', async () => {
+  const { call, room, H, passes } = await setup();
+  expect((await call('DELETE', `/v1/rooms/${room.id}`)).body.error.code).toBe('not_host');
+  expect((await call('DELETE', `/v1/rooms/${room.id}`, {}, H)).status).toBe(200);
+  expect((await call('GET', `/v1/rooms/${room.id}`, undefined, H)).status).toBe(404);
+  expect((await call('GET', `/v1/invites/${passes[0].token}`)).status).not.toBe(200);
+
+  const again = await setup();
+  await again.call('POST', `/v1/rooms/${again.room.id}/close`, { why: 'host' }, again.H);
+  const kept = await again.call('DELETE', `/v1/rooms/${again.room.id}`, {}, again.H);
+  expect(kept.status).toBe(409);
+  expect(kept.body.error.code).toBe('started');
+});

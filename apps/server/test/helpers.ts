@@ -39,7 +39,7 @@ export async function makeApp(
   });
 
   async function call<T = any>(
-    method: 'GET' | 'POST' | 'PUT' | 'PATCH',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     url: string,
     body?: unknown,
     token?: string | null,

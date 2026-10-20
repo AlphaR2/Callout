@@ -35,6 +35,12 @@ export function createStore(db: Db) {
       return r ? { room: r.doc, ver: r.ver } : null;
     },
 
+    /** the room and everything that hangs off it (passes, the ledger, results). True when a row was there. */
+    async deleteRoom(id: string): Promise<boolean> {
+      const rows = await db.delete(rooms).where(eq(rooms.id, id)).returning({ id: rooms.id });
+      return rows.length > 0;
+    },
+
     /** ver null: a new room. Otherwise the write lands only if the row is still at ver. Returns the new version. */
     async putRoom(room: Room, ver: number | null, links: PassLink[] = []): Promise<number> {
       const now = Date.now();

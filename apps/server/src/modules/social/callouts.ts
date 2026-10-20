@@ -780,6 +780,19 @@ export function createCalloutService(d: CalloutDeps) {
       const ps = new Set(await participants(id));
       return marginOf(realFinishes(room).filter((f) => ps.has(f.user)));
     },
+    /** the host deleted the room before it went on air: the callout is cancelled and the other people are told */
+    async roomDeleted(roomId: string): Promise<void> {
+      const [c] = await db.select().from(callouts).where(eq(callouts.roomId, roomId));
+      if (!c || !(OPEN_STATES as readonly string[]).includes(c.state)) return;
+      const now = clock();
+      await db.update(callouts).set({ state: 'cancelled', endedAt: now, updatedAt: now }).where(eq(callouts.id, c.id));
+      const others = (await participants(c.id)).filter((u) => u !== c.challenger);
+      await d.notify.tell(others, {
+        kind: 'callout.cancelled',
+        title: 'The duel was deleted',
+        href: `/x/${c.id}`,
+      });
+    },
     /** the callout a room belongs to, if it has one */
     async ofRoom(roomId: string) {
       const [c] = await db.select().from(callouts).where(eq(callouts.roomId, roomId));

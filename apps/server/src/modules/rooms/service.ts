@@ -874,6 +874,17 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
 
     /** One close for every end path: ended after the bell, closed before it. Ending mid-round writes that round's result
      *  (`rows`: its standings, flat) so the saved room says what happened, not that a heat is still live. */
+    /** Throw the duel away. Only before it goes on air: still being set up, or at the door. A show that started, or one
+     *  with a result, stays. */
+    async remove(roomId: string): Promise<void> {
+      await locked(roomId, async () => {
+        const { room } = await load(roomId);
+        if (room.state !== 'draft' && room.state !== 'doors')
+          fail(409, 'started', 'A contest that has gone on air stays. End it instead.');
+        if (!(await store.deleteRoom(room.id))) fail(404, 'no_room', 'no such room');
+      });
+    },
+
     async close(roomId: string, why: unknown = 'host', rows: RoundRow[] = []): Promise<Room> {
       const { room } = await change(roomId, (room, emit) => {
         if (ENDED.includes(room.state)) return;
