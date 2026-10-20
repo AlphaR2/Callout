@@ -175,7 +175,7 @@ export function LobbyPanel({ room, token, refresh }: { room: Room; token: string
       </ul>
 
       {passes.length === 0 && !own && (
-        <Notice tone="info">No passes yet. Send one from the Passes tab and the person appears here.</Notice>
+        <Notice tone="info">No passes yet. Send one from the Passes step and the person appears here.</Notice>
       )}
 
       <Modal

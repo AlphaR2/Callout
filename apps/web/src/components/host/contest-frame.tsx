@@ -7,17 +7,17 @@ import { BackToDashboard } from '@/components/account/back-to-dashboard';
 import { Stepper, type Step } from '@/components/ui/stepper';
 import { cn } from '@/lib/cn';
 
-export type ContestStep = 'room' | 'passes' | 'golive';
+export type ContestStep = 'room' | 'passes' | 'lobby';
 
 /** The steps of a contest, and where each one lives once the room exists. */
 export function contestSteps(current: ContestStep, roomId?: string, fixed = false): Step[] {
-  const order: ContestStep[] = ['room', 'passes', 'golive'];
-  const labels: Record<ContestStep, string> = { room: 'The room', passes: 'Passes', golive: 'Go live' };
+  const order: ContestStep[] = ['room', 'passes', 'lobby'];
+  const labels: Record<ContestStep, string> = { room: 'The room', passes: 'Passes', lobby: 'Lobby' };
   const href: Record<ContestStep, string | undefined> = {
     /* a callout's or a solo session's room keeps what was agreed: its settings are not a page to go back to */
     room: fixed ? undefined : roomId ? `/host/${roomId}/settings` : '/new',
     passes: roomId ? `/host/${roomId}/passes` : undefined,
-    golive: roomId ? `/host/${roomId}` : undefined,
+    lobby: roomId ? `/host/${roomId}/lobby` : undefined,
   };
   const at = order.indexOf(current);
   return order.map((k, i) => {
@@ -25,7 +25,7 @@ export function contestSteps(current: ContestStep, roomId?: string, fixed = fals
     return {
       label: labels[k],
       ...(h ? { href: h } : {}),
-      state: i === at ? 'current' : roomId ? 'done' : i < at ? 'done' : 'todo',
+      state: i === at ? 'current' : i < at ? 'done' : 'todo',
     };
   });
 }
@@ -85,7 +85,7 @@ export function ContestFrame({
   /** one screen tall: the page never scrolls; a part that can grow (the lobby) scrolls inside itself */
   fill?: boolean;
 }) {
-  const here = step === 'passes' ? 'Passes' : room ? 'Settings' : 'New contest';
+  const here = step === 'passes' ? 'Passes' : step === 'lobby' ? 'Lobby' : room ? 'Settings' : 'New contest';
   const trail = [
     { label: 'Contests', href: '/home' },
     ...(room ? [{ label: room.name, href: `/host/${room.id}` }] : []),
@@ -96,7 +96,7 @@ export function ContestFrame({
       <AppHeader />
       <div className="border-b border-ink-800">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2.5 px-4 py-3 sm:px-6 sm:py-4">
-          <ContestTrail items={trail} end={<BackToDashboard />} />
+          <ContestTrail items={trail} end={<BackToDashboard variant="outline" />} />
           {kicker && <p className="ed-label-mono truncate text-ink-500">{kicker}</p>}
           <Stepper steps={contestSteps(step, room?.id, fixed)} label="Contest steps" />
         </div>

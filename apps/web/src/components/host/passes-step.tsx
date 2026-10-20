@@ -1,58 +1,40 @@
 'use client';
-// Step 2 · The passes: who is invited and where each one is, sending one pass or many, and each pass itself.
-import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+// Steps 2 and 3 of a contest · Passes: who gets a seat (several people on EarnDuel at once, or anyone by name), and each
+// pass itself. Lobby: who is coming and who is at the door, to let in, send back or remove. Continue moves on: Passes to
+// the Lobby, the Lobby to the console, where the show starts.
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
 import { showPlan, type Pass } from '@earnduel/contract';
-import { HandlePicker } from '@/components/account/handle-picker';
-import { Avatar } from '@/components/account/shell';
 import { TitleCard } from '@/components/show/title-card';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { TextAreaField, TextField } from '@/components/ui/field';
-import { Notice, Skeleton } from '@/components/ui/misc';
+import { Notice } from '@/components/ui/misc';
 import { Segmented } from '@/components/ui/segmented';
 import { Modal, Sheet } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
-import { cn } from '@/lib/cn';
-import { ApiFailure, api, bearer, data, messageOf, sentence } from '@/lib/api';
-import { useCheckInviteQuery } from '@/store/api';
+import { ApiFailure, api, bearer, data, messageOf } from '@/lib/api';
 import { fieldText, formatName, timeIn, until } from '@/lib/format';
-import { countdown, useStart } from '@/lib/start-countdown';
 import { ContestFrame, Section } from './contest-frame';
+import { HandlesField, handlesOf } from './handles-field';
 import { useHostRoom } from './host-room';
 import { PassDetail, mailState, passLink, passState } from './pass-bits';
 import { LobbyPanel } from './lobby-panel';
 
-export function PassesStep() {
-  const router = useRouter();
-  const { room, token, refresh, put } = useHostRoom();
-  /* two views of the same people: the passes (who is invited, their links), and the lobby (who is at the door, with their
-     camera and setup, to let in, send back or remove before the bell) */
-  const [tab, setTab] = useState<'passes' | 'lobby'>('passes');
-  const [going, setGoing] = useState(false);
+export function PassesStep({ view = 'passes' }: { view?: 'passes' | 'lobby' }) {
+  const { room, token, refresh } = useHostRoom();
   /* someone on EarnDuel (by @handle: the pass reaches their bell and inbox), or anyone (by name, with an email) */
   const [by, setBy] = useState<'handle' | 'name'>('handle');
-  const [handle, setHandle] = useState('');
-  const [sentTo, setSentTo] = useState(0);
-  /* who the handle is and whether they can have a pass, asked a moment after it stops changing (the same rules as
-     sending one) */
-  const [asking, setAsking] = useState('');
-  useEffect(() => {
-    const t = setTimeout(() => setAsking(handle), 300);
-    return () => clearTimeout(t);
-  }, [handle]);
-  const check = useCheckInviteQuery(
-    { room: room.id, handle: asking, token },
-    { skip: by !== 'handle' || !asking || asking !== handle },
-  );
-  const ck = asking === handle && handle ? check.data : undefined;
+  const [handles, setHandles] = useState('');
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [errs, setErrs] = useState<string[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [many, setMany] = useState(false);
   const [revoking, setRevoking] = useState<Pass | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
   const live = room.passes.filter((p) => p.status !== 'revoked');
   const places = room.size - (room.hostPlays ? 1 : 0);
@@ -63,26 +45,10 @@ export function PassesStep() {
   const plan = useMemo(() => showPlan(room.size, room.drum), [room.size, room.drum]);
   const first = plan.rounds[0]!;
   const started = !['draft', 'doors'].includes(room.state);
-  /* a duel set for a time cannot go live before it: the button waits, and says for how long */
-  const wait = useStart(room.timing);
-  const locked = room.state === 'draft' && wait.early;
-
   const atDoor = live.filter(
     (p) => p.status === 'ready' && !p.left && (!p.admit || p.admit.state === 'waiting'),
   ).length;
-  /** Go live opens the doors and lands in the console, where the bell is */
-  async function goLive() {
-    if (locked) return;
-    if (room.state !== 'draft') return router.push(`/host/${room.id}`);
-    setGoing(true);
-    try {
-      put((await data(api.doors({ params: { id: room.id }, body: {}, extraHeaders: bearer(token) }), 200)).room);
-      router.push(`/host/${room.id}`);
-    } catch (e) {
-      toast.error('Could not go live', messageOf(e));
-      setGoing(false);
-    }
-  }
+  const list = handlesOf(handles);
 
   async function invite(n: string, c: string) {
     return data(
@@ -94,39 +60,55 @@ export function PassesStep() {
       201,
     );
   }
-  async function send() {
-    setErr(null);
-    if (by === 'handle' && !handle) return setErr('Type their @handle, or pick them from the list.');
-    if (by === 'handle' && ck && !ck.ok) return setErr(sentence(ck.why ?? 'They cannot have a pass to this room.'));
-    if (by === 'name' && !name.trim()) return setErr('Type the invitee’s name.');
+  /* one invite a handle: each person gets their own pass, under their bell and by email, as for one. The ones the server
+     refuses stay in the box with its reason */
+  async function sendHandles() {
+    if (!list.length) return setErrs(['Type their @handles, or pick them from the list.']);
+    if (list.length > left)
+      return setErrs([
+        `The room has ${left} seat${left === 1 ? '' : 's'} left. Remove ${list.length - left} of the handles.`,
+      ]);
+    setBusy(true);
+    const sent: string[] = [];
+    const kept: string[] = [];
+    const why: string[] = [];
+    for (const h of list) {
+      try {
+        await data(api.invite({ params: { id: room.id }, body: { handle: h }, extraHeaders: bearer(token) }), 201);
+        sent.push(h);
+      } catch (e) {
+        kept.push(h);
+        why.push(`@${h} · ${messageOf(e)}`);
+      }
+    }
+    setHandles(kept.length ? kept.map((h) => '@' + h).join(', ') + ', ' : '');
+    setErrs(why);
+    if (sent.length) toast.ok(sent.length === 1 ? `Invite sent · @${sent[0]}` : `${sent.length} invites sent`);
+    await refresh();
+    setBusy(false);
+  }
+  async function sendName() {
+    if (!name.trim()) return setErrs(['Type the invitee’s name.']);
     setBusy(true);
     try {
-      const out =
-        by === 'handle'
-          ? await data(api.invite({ params: { id: room.id }, body: { handle }, extraHeaders: bearer(token) }), 201)
-          : await invite(name.trim(), contact.trim());
+      const out = await invite(name.trim(), contact.trim());
       setName('');
       setContact('');
-      setHandle('');
-      setSentTo((n) => n + 1);
       toast.ok(
-        by === 'handle' ? `Invite sent · @${handle}` : `Pass sent · ${out.pass.name}`,
-        by === 'handle'
-          ? 'It is under their bell, and in their inbox if they take email about rooms. Their seat is ready when they open it.'
-          : out.pass.mail
-            ? 'The email is on its way. The link is also below.'
-            : 'Copy the link and send it to them.',
+        `Pass sent · ${out.pass.name}`,
+        out.pass.mail ? 'The email is on its way. The link is also below.' : 'Copy the link and send it to them.',
       );
       await refresh();
       setOpenId(out.pass.id);
     } catch (e) {
-      setErr(messageOf(e));
+      setErrs([messageOf(e)]);
     } finally {
       setBusy(false);
     }
   }
 
   async function revoke(p: Pass) {
+    setCancelling(true);
     try {
       await data(api.revoke({ params: { id: room.id, pass: p.id }, body: {}, extraHeaders: bearer(token) }), 200);
       toast.info(`${p.name}’s pass is cancelled`, 'The link no longer opens and the seat is free again.');
@@ -135,13 +117,16 @@ export function PassesStep() {
       await refresh();
     } catch (e) {
       toast.error('Could not cancel the pass', messageOf(e));
+    } finally {
+      setCancelling(false);
     }
   }
 
+  const lobby = view === 'lobby';
   return (
     <ContestFrame
       kicker={`${room.name} · ${formatName(room.play)} · ${fieldText(room.size)}`}
-      step="passes"
+      step={view}
       room={{ id: room.id, name: room.name }}
       fixed={!!room.origin}
       side={
@@ -163,71 +148,47 @@ export function PassesStep() {
       }
       actions={
         <>
-          <span />
-          <div className="flex items-center gap-3">
-            <span className="hidden text-[14px] text-ink-500 sm:inline">
-              {left > 0
-                ? `${left} seat${left === 1 ? '' : 's'} to fill · open seats never block Go live`
-                : 'Every seat has a pass'}
-            </span>
-            <Button variant="primary" size="lg" loading={going} disabled={locked} onClick={() => void goLive()}>
-              {locked
-                ? `Goes live in ${countdown(wait.left)}`
-                : room.state === 'draft'
-                  ? 'Go live · open the doors'
-                  : 'Back to the console'}
+          {lobby || !room.origin ? (
+            <Button asChild variant="outline" size="lg">
+              <Link href={lobby ? `/host/${room.id}/passes` : `/host/${room.id}/settings`}>
+                <ArrowLeft className="size-5" aria-hidden />
+                Back
+              </Link>
             </Button>
-          </div>
+          ) : (
+            <span />
+          )}
+          <Button asChild variant="primary" size="lg">
+            <Link href={lobby ? `/host/${room.id}` : `/host/${room.id}/lobby`}>
+              Continue
+              <ArrowRight className="size-5" aria-hidden />
+            </Link>
+          </Button>
         </>
       }
     >
-      {locked && wait.at && (
-        <Notice tone="info" title={`Goes live in ${countdown(wait.left)}`}>
-          This duel is set for {timeIn(wait.at, room.tz)}. Go live opens the doors, and it unlocks then. Until then you
-          can send passes and set everything up.
-        </Notice>
-      )}
       <div className="flex flex-col gap-2">
         <h1 className="font-display text-[26px] leading-tight font-bold tracking-tight sm:text-[30px]">
-          Joined {seated} of {room.size}
+          {lobby ? 'The lobby' : `Joined ${seated} of ${room.size}`}
         </h1>
         <p className="text-ink-300">
-          {live.length === 0 ? 'No passes out yet' : `${live.length} pass${live.length === 1 ? '' : 'es'} out`} ·{' '}
-          {left > 0 ? `${left} seat${left === 1 ? '' : 's'} to fill` : 'the room is full'}
+          {lobby
+            ? 'Who is coming, and who is at the door. You go live and start the show from the console.'
+            : `${live.length === 0 ? 'No passes out yet' : `${live.length} pass${live.length === 1 ? '' : 'es'} out`} · ${
+                left > 0 ? `${left} seat${left === 1 ? '' : 's'} to fill` : 'the room is full'
+              }`}
         </p>
       </div>
 
-      <div role="tablist" aria-label="The passes" className="flex gap-1 border-b border-ink-700">
-        {(
-          [
-            ['passes', 'Passes'],
-            ['lobby', atDoor ? `Lobby · ${atDoor} at the door` : 'Lobby'],
-          ] as const
-        ).map(([k, label]) => (
-          <button
-            key={k}
-            role="tab"
-            id={`tab-${k}`}
-            aria-selected={tab === k}
-            aria-controls={`panel-${k}`}
-            onClick={() => setTab(k)}
-            className={cn(
-              '-mb-px border-b-2 px-4 py-2.5 text-[15px] font-semibold focus-visible:ring-2 focus-visible:ring-paper/50 focus-visible:outline-none',
-              tab === k ? 'border-paper text-paper' : 'border-transparent text-ink-300 hover:text-paper',
-              k === 'lobby' && atDoor > 0 && tab !== 'lobby' && 'text-amber',
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'lobby' ? (
-        <div role="tabpanel" id="panel-lobby" aria-labelledby="tab-lobby">
-          <LobbyPanel room={room} token={token} refresh={refresh} />
-        </div>
+      {lobby ? (
+        <LobbyPanel room={room} token={token} refresh={refresh} />
       ) : (
-        <div role="tabpanel" id="panel-passes" aria-labelledby="tab-passes" className="flex flex-col gap-8">
+        <div className="flex flex-col gap-8">
+          {atDoor > 0 && (
+            <Notice tone="warn" title={`${atDoor} at the door`}>
+              Continue to the lobby to let them in.
+            </Notice>
+          )}
           {started ? (
             <Notice title="The show has started">
               Nobody new can join now. Passes still open the watch view of the show for those who were not let in.
@@ -241,7 +202,7 @@ export function PassesStep() {
                 value={by}
                 onChange={(v) => {
                   setBy(v);
-                  setErr(null);
+                  setErrs([]);
                 }}
                 options={[
                   { value: 'handle', label: 'Someone on EarnDuel' },
@@ -249,19 +210,35 @@ export function PassesStep() {
                 ]}
               />
               <form
-                className={cn(
-                  'grid gap-3 sm:items-end',
-                  by === 'handle' ? 'sm:grid-cols-[1fr_auto]' : 'sm:grid-cols-[1fr_1fr_auto]',
-                )}
+                className="flex flex-col gap-3"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  void send();
+                  setErrs([]);
+                  void (by === 'handle' ? sendHandles() : sendName());
                 }}
               >
                 {by === 'handle' ? (
-                  <HandlePicker key={sentTo} id="pass-handle" label="Their handle" value={handle} onPick={setHandle} />
+                  <HandlesField
+                    id="pass-handles"
+                    room={room.id}
+                    token={token}
+                    seats={left}
+                    value={handles}
+                    onChange={setHandles}
+                    action={
+                      <Button
+                        type="submit"
+                        variant="outline"
+                        size="lg"
+                        loading={busy}
+                        disabled={!list.length || list.length > left}
+                      >
+                        {list.length > 1 ? `Send ${list.length} invites` : 'Send invite'}
+                      </Button>
+                    }
+                  />
                 ) : (
-                  <>
+                  <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                     <TextField
                       label="Name"
                       maxLength={48}
@@ -279,59 +256,26 @@ export function PassesStep() {
                       onChange={(e) => setContact(e.target.value)}
                       placeholder="An email gets the pass by email"
                     />
-                  </>
-                )}
-                <Button
-                  type="submit"
-                  size="lg"
-                  loading={busy}
-                  disabled={by === 'handle' && !!handle && !(ck?.ok ?? false)}
-                >
-                  {by === 'handle' ? 'Send invite' : 'Send pass'}
-                </Button>
-              </form>
-              {by === 'handle' &&
-                handle &&
-                (!ck ? (
-                  <Skeleton className="h-16 rounded-xl" />
-                ) : (
-                  <div
-                    className={cn(
-                      'flex items-center gap-3 rounded-xl border px-4 py-3',
-                      ck.ok ? 'border-ink-500 bg-ink-900' : 'border-ink-700 bg-ink-900/60',
-                    )}
-                    aria-live="polite"
-                  >
-                    {ck.person && (
-                      <Avatar name={ck.person.displayName ?? ck.person.handle} image={ck.person.image} size={40} />
-                    )}
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      {ck.person && (
-                        <span className="truncate font-semibold">
-                          {ck.person.displayName ?? '@' + ck.person.handle}
-                          {ck.person.displayName && (
-                            <span className="font-normal text-ink-500"> · @{ck.person.handle}</span>
-                          )}
-                        </span>
-                      )}
-                      <span className={cn('text-[13px]', ck.ok ? 'text-long' : 'text-ink-300')}>
-                        {ck.ok
-                          ? 'The invite goes under their bell, and by email if they take it. Nothing to accept: it opens their seat.'
-                          : sentence(ck.why ?? 'They cannot have a pass to this room.')}
-                      </span>
-                    </span>
+                    <Button type="submit" variant="outline" size="lg" loading={busy}>
+                      Send pass
+                    </Button>
                   </div>
-                ))}
-              {err && (
-                <p role="alert" className="text-[14px] text-short">
-                  {err}
-                </p>
+                )}
+              </form>
+              {errs.length > 0 && (
+                <ul role="alert" className="flex flex-col gap-1 text-[14px] text-short">
+                  {errs.map((e) => (
+                    <li key={e}>{e}</li>
+                  ))}
+                </ul>
               )}
-              <div>
-                <Button variant="ghost" size="sm" onClick={() => setMany(true)}>
-                  Send several at once
-                </Button>
-              </div>
+              {by === 'name' && (
+                <div>
+                  <Button variant="ghost" size="sm" onClick={() => setMany(true)}>
+                    Send several at once
+                  </Button>
+                </div>
+              )}
             </Section>
           ) : (
             <Notice tone="ok" title="Every seat has a pass">
@@ -362,6 +306,11 @@ export function PassesStep() {
                         <Button size="sm" onClick={() => setOpenId(p.id)}>
                           Open
                         </Button>
+                        {!started && (
+                          <Button size="sm" variant="danger" onClick={() => setRevoking(p)}>
+                            Cancel
+                          </Button>
+                        )}
                       </div>
                     </li>
                   );
@@ -400,7 +349,7 @@ export function PassesStep() {
             <Button variant="ghost" onClick={() => setRevoking(null)}>
               Keep the pass
             </Button>
-            <Button variant="danger" onClick={() => revoking && revoke(revoking)}>
+            <Button variant="danger" loading={cancelling} onClick={() => revoking && revoke(revoking)}>
               Cancel the pass
             </Button>
           </>
