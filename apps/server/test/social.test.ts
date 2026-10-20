@@ -580,6 +580,24 @@ describe('a pass by @handle', () => {
     expect(JSON.stringify(room)).not.toContain('bola@example.com');
   });
 
+  test('cancelling the pass tells them, under their bell and by email', async () => {
+    const { a, ada, bola } = await world();
+    const r = await hosted(a, ada);
+    const sent = await a.call('POST', `/v1/rooms/${r.id}/invites`, { handle: 'bola' }, r.token);
+    expect(sent.status).toBe(201);
+    a.mail.outbox.length = 0;
+    const gone = await a.call('POST', `/v1/rooms/${r.id}/passes/${sent.body.pass.id}/revoke`, {}, r.token);
+    expect(gone.status, JSON.stringify(gone.body)).toBe(200);
+    const bell = (await a.call('GET', '/v1/me/notifications', undefined, null, bola.h)).body;
+    expect(bell.items[0]).toMatchObject({
+      kind: 'pass.cancelled',
+      title: '@ada cancelled your pass to Friday duel',
+      body: 'The link no longer opens.',
+      href: '/home',
+    });
+    expect(a.mail.outbox.filter((m) => m.to === 'bola@example.com')).toHaveLength(1);
+  });
+
   test('refused: no such handle, the host, twice, someone blocked; a pass by name still needs a name', async () => {
     const { a, ada, bola, cleo } = await world();
     const r = await hosted(a, ada);
