@@ -110,6 +110,16 @@ export function socialRoutes(d: SocialRoutesDeps) {
       const p = await signedIn.required(request);
       return { status: 200 as const, body: { unread: await notify.markRead(p.user.id, body.ids) } };
     },
+    deleteNotification: async ({ request, params }: Req & { params: { id: number } }) => {
+      const p = await signedIn.required(request);
+      if (!(await notify.remove(p.user.id, params.id))) fail(404, 'no_notification', 'no such notification');
+      return { status: 200 as const, body: { unread: await notify.unread(p.user.id) } };
+    },
+    clearNotifications: async ({ request }: Req) => {
+      const p = await signedIn.required(request);
+      await notify.clear(p.user.id);
+      return { status: 200 as const, body: { unread: 0 } };
+    },
     block: async ({ request, params }: Req & { params: { handle: string } }) => {
       const p = await signedIn.required(request);
       await safety.block(p.user.id, params.handle);
