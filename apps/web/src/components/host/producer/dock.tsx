@@ -1,7 +1,7 @@
 'use client';
 // V7's dock (#pdDock .tbi): Edit contest while nothing has started; the host's Camera, Mic and Screen, and Devices (which
 // camera and mic); Record (the take: it starts at Go live and runs to the end, so it only starts one when none is running);
-// End event while the show runs; More (your contests, the standings). A key that is on is tinted green with a dot; Record is red.
+// End event while the show runs; More (your contests, the standings, and delete while nothing has gone on air). A key that is on is tinted green with a dot; Record is red.
 // (L1–L4, the manual layers, come with manual mode.)
 import { VideoTrack, useLocalParticipant, useMediaDeviceSelect, useTrackToggle } from '@livekit/components-react';
 import {
@@ -35,6 +35,7 @@ export function Dock({
   record,
   onEnd,
   onStandings,
+  onDelete,
 }: {
   roomId: string;
   /** a callout's or a solo session's room: its settings are what was agreed, so there is nothing to edit */
@@ -44,6 +45,8 @@ export function Dock({
   record(): void;
   onEnd(): void;
   onStandings(): void;
+  /** set while the duel has not gone on air: the host can throw it away */
+  onDelete?: () => void;
 }) {
   const { connected } = useHostVideo();
   const running = phase === 'live' || phase === 'held' || phase === 'break' || phase === 'countdown';
@@ -109,6 +112,14 @@ export function Dock({
             >
               Standings
             </DropdownMenu.Item>
+            {onDelete && (
+              <DropdownMenu.Item
+                onSelect={onDelete}
+                className="cursor-pointer rounded-lg px-2.5 py-2 text-[14px] text-short outline-none data-[highlighted]:bg-ink-800"
+              >
+                Delete duel
+              </DropdownMenu.Item>
+            )}
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
