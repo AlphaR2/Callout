@@ -262,7 +262,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   await app.register(cors, {
     origin:
       env.NODE_ENV === 'production' ? env.APP_ORIGIN : [env.APP_ORIGIN, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/],
-    methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['content-type', 'authorization', 'x-ed-host'],
     /* the session cookie comes along from the web app (one site: www. and api. of the same domain) */
     credentials: true,
