@@ -6,6 +6,7 @@
 // bell and every round run from here.
 import type { Decision, DirectorLogLine, StageInput } from '@earnduel/stage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { describe, useRoomEvents } from '@/components/show/activity';
 import { ProgramCanvas } from '@/components/stage/program';
 import { useSeatFaces } from '@/components/stage/seat-faces';
@@ -15,6 +16,7 @@ import { CopyField } from '@/components/ui/copy-field';
 import { Modal } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { useHostVideo } from '@/components/video/seat-grid';
+import { useHost } from '@/lib/host';
 import { api, bearer, data, messageOf } from '@/lib/api';
 import { rest } from '@/store/api';
 import { useAppDispatch } from '@/store';
@@ -49,6 +51,8 @@ export function Producer({ onFinished }: { onFinished(): void }) {
 function Console({ onFinished }: { onFinished(): void }) {
   const dispatch = useAppDispatch();
   const { room, token, live, send, refresh, put } = useHostRoom();
+  const router = useRouter();
+  const forget = useHost((s) => s.forget);
   const wall = useNow(500);
   const m = useMemo(() => model(room, live, wall), [room, live, wall]);
   const take = useTake();
@@ -58,6 +62,7 @@ function Console({ onFinished }: { onFinished(): void }) {
   const [focus, setFocus] = useState<string | null>(null);
   const [terminal, setTerminal] = useState(false);
   const [ending, setEnding] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   /* the wrap-up after the show: the result, and the video to save */
   const [wrap, setWrap] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -176,6 +181,19 @@ function Console({ onFinished }: { onFinished(): void }) {
     }
     setBusy(null);
     finishShow();
+  }
+  /* a duel that has not gone on air can be thrown away: the server refuses once it has started */
+  async function deleteDuel() {
+    setBusy('delete');
+    try {
+      await data(api.deleteRoom({ params: { id: room.id }, body: {}, extraHeaders: H }), 200);
+      forget(room.id);
+      dispatch(rest.util.invalidateTags(['Me']));
+      router.push('/home');
+    } catch (e) {
+      toast.error('Could not delete the duel', messageOf(e));
+      setBusy(null);
+    }
   }
   /* the show is over: stop this browser's copy (so it can be saved) and show the wrap-up; the host leaves with Finish */
   function finishShow() {
@@ -361,6 +379,11 @@ function Console({ onFinished }: { onFinished(): void }) {
             setTab('room');
             setSheet('director');
           }}
+          onDelete={
+            m.phase === 'standby' || m.phase === 'doors' || m.phase === 'countdown'
+              ? () => setDeleting(true)
+              : undefined
+          }
         />
       </main>
 
@@ -502,6 +525,23 @@ function Console({ onFinished }: { onFinished(): void }) {
             </Button>
             <Button variant="danger" loading={busy === 'end'} onClick={endEvent}>
               End event
+            </Button>
+          </>
+        }
+      />
+
+      <Modal
+        open={deleting}
+        onOpenChange={setDeleting}
+        title="Delete this duel?"
+        description="The passes stop working and it leaves your contests. This cannot be undone."
+        actions={
+          <>
+            <Button variant="ghost" onClick={() => setDeleting(false)}>
+              Keep it
+            </Button>
+            <Button variant="danger" loading={busy === 'delete'} onClick={() => void deleteDuel()}>
+              Delete duel
             </Button>
           </>
         }
