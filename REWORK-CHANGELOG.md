@@ -23,6 +23,31 @@ screen).
 
 ## 19 Oct 2026 · Real prices, the host's camera, actions on the right, phones
 
+- **Notifications can be deleted.** Each one has a delete control, and Clear all removes the list after a confirm. Only
+  your own are removed. The bell count follows.
+- **Cancelling a pass tells the person.** Someone invited by @handle gets the same bell and email as the invite:
+  the host cancelled their pass, and the link no longer opens. A pass sent only by name has no account to tell.
+- **A pass list matches the seats.** The handle box takes at most as many people as the contest has seats left, and
+  says so. Send sits on the same line as the box. Each sent pass has Cancel: the link stops and that seat is free again.
+- **Passes and the Lobby are steps now.** The steps read The room, Passes, Lobby (Go live left the stepper: it is in
+  the console). The step you are on is volt; the ones after it are plain until you reach them. Continue moves Passes to
+  the Lobby, and the Lobby to the console, where the show starts. Back, on the left, goes a step back (the Lobby to
+  Passes, Passes to the room's settings when the room has them). The Passes and Lobby tabs, the
+  "seats to fill · open seats never block Go live" line, and Back to the console are gone. Dashboard is outlined in
+  volt.
+- **Several people on EarnDuel in one go.** The handle box takes `@donatus, @ral`: each handle shows who it is and
+  whether they can have a pass, and Send invites them one by one, so each gets the same bell and email as a single
+  invite. Any the server refuses stay in the box with the reason. Send several at once is only on By name and email.
+- **Passes in the Seats sheet is outlined in the primary color.** The arrow sits on the right of the lobby
+  count and uses the same volt border as Back, so it reads as the way to the passes.
+- **Back on the console is outlined in the primary color.** The border and the label use the same volt, so the way out
+  is the marked control in that bar.
+- **The program bar no longer names the picture.** PROGRAM, STANDBY (and ON AIR, OFF AIR, REC), and
+  1920×1080 · 30 fps are gone. Back stays. The dock still shows when a recording is running.
+- **The console has a Back control.** It sits in the program bar and returns to your contests, so leaving does not
+  depend on the browser's arrow. On a phone it is the arrow alone.
+- **A duel can be deleted before it goes on air.** More, under Standings, on the host console. The passes stop
+  working and it leaves your contests. A show that has started stays; end that one instead.
 - **The table panel is off the camera.** A trader's camera showed who else was on the call and a switch to stop
   hearing them. The mic already sends their own voice, so that panel is gone on the pass and on the desk. They still
   hear the host and the other traders. Message the host is gone from that card too. The host can still mute the
