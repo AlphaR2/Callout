@@ -765,10 +765,26 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     },
     revoke: async ({ params, request }) => {
       await host(request, params.id);
-      const before = (await rooms.get(params.id)).passes.find((p) => p.id === params.pass);
+      const room = await rooms.get(params.id);
+      const before = room.passes.find((p) => p.id === params.pass);
       const pass = await rooms.revoke(params.id, params.pass);
       /* removed: off the video too (their seat token still verifies, but the server refuses them a new video token) */
       if (before?.seat) await lk.remove(params.id, 'seat:' + before.seat);
+      /* someone on EarnDuel was told about the invite: they are told it was cancelled, the same way */
+      if (before?.person) {
+        const hostWho = room.host ? await users.person(room.host) : null;
+        const from = hostWho?.profile.handle ? '@' + hostWho.profile.handle : 'The host';
+        await notify.tell(
+          [before.person],
+          {
+            kind: 'pass.cancelled',
+            title: `${from} cancelled your pass to ${room.name}`,
+            body: 'The link no longer opens.',
+            href: '/home',
+          },
+          { email: true },
+        );
+      }
       return { status: 200, body: { pass } };
     },
     admitAll: async ({ params, request }) => {
