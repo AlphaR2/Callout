@@ -94,11 +94,19 @@ export function AppHeader({ chip = true }: { chip?: boolean }) {
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-5 py-3 sm:px-8">
         <Link
           href={signedIn ? '/home' : '/'}
-          className="flex items-center gap-2.5 rounded-lg"
+          className="flex shrink-0 items-center gap-2.5 rounded-lg"
           aria-label={signedIn ? 'EarnDuel, your contests' : 'EarnDuel'}
         >
           <Mark size={28} />
-          <span className="font-display text-[16px] font-bold tracking-tight">EarnDuel</span>
+          {/* the mark alone until there is room beside the menu and the account controls */}
+          <span
+            className={cn(
+              'hidden font-display text-[16px] font-bold tracking-tight',
+              signedIn ? 'xl:inline' : 'sm:inline',
+            )}
+          >
+            EarnDuel
+          </span>
         </Link>
         <div className="flex items-center gap-2">
           {signedIn && (
