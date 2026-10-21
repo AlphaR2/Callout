@@ -124,6 +124,8 @@ export interface ActorDeps {
   symbols?: string[];
   /** the paper engine's settings that differ from its defaults (for example how long a market may go without a book update) */
   paper?: Partial<Pick<PaperConfig, 'staleMs'>>;
+  /** the recorded one-minute bars of a market (the same history a desk's chart opens with). Absent in tests. */
+  chartBars?: (sym: string) => Promise<Array<{ t: number; o: number; h: number; l: number; c: number }>>;
 }
 
 type Audience =
@@ -147,6 +149,33 @@ interface Entry {
 }
 
 const BUFFER = 2000;
+
+type MinuteBar = { t: number; o: number; h: number; l: number; c: number };
+
+/** five-second candles folded to the minute they fall in, oldest first */
+function foldMinutes(ks: Array<{ t: number; o: number; h: number; l: number; c: number }>): MinuteBar[] {
+  const out: MinuteBar[] = [];
+  for (const k of ks) {
+    if (![k.t, k.o, k.h, k.l, k.c].every((n) => Number.isFinite(n))) continue;
+    const t = Math.floor(k.t / 60_000) * 60_000;
+    const last = out[out.length - 1];
+    if (last && last.t === t) {
+      last.h = Math.max(last.h, k.h);
+      last.l = Math.min(last.l, k.l);
+      last.c = k.c;
+    } else out.push({ t, o: k.o, h: k.h, l: k.l, c: k.c });
+  }
+  return out;
+}
+
+/** the recorded hour, then this session from the minute the recording already reached */
+function mergeMinutes(hist: MinuteBar[], session: MinuteBar[]): MinuteBar[] {
+  if (!hist.length) return session;
+  if (!session.length) return hist;
+  const from = hist[hist.length - 1]!.t;
+  const live = session.filter((k) => k.t >= from);
+  return live.length ? [...hist.filter((k) => k.t < (live[0]?.t ?? from)), ...live] : hist;
+}
 const MARKET_MS = 250; // at most 4 frames a second per market, to the desks watching it
 const TICKER_MS = 2000; // a market nobody at a desk is watching: its price every 2 s
 const ACCOUNT_MS = 1000;
@@ -214,6 +243,9 @@ export class RoomActor {
   private lastClockAt = 0;
   private lastScreenAt = 0;
   private screenOn = false;
+  /** the recorded hour of each market, refreshed every 15 s so the on-air chart is not only this session's bars */
+  private chartCache = new Map<string, { at: number; bars: MinuteBar[] }>();
+  private chartInflight = new Set<string>();
   private snapDirty = false;
   private lastSnapAt = 0;
   private saving: Promise<void> | null = null;
@@ -250,7 +282,6 @@ export class RoomActor {
       terminal: (seat) => this.terminalOf(seat),
       floor: () => this.floorOf(),
       regime: () => this.regimeOf(),
-      watching: () => this.screenOn,
       onCut: (seat) => {
         if (seat) this.notice({ to: 'seat', seat }, 'onAir', 'You’re on air: the director has cut to you', seat);
         this.lastStandings = ''; // the board's on-air mark changes
@@ -464,22 +495,48 @@ export class RoomActor {
       maxLeverage: Number.isFinite(maxLeverage) ? maxLeverage : PAPER_HOUSE.leverage,
     };
   }
-  /** a seat's terminal for the programme's window: the chart of the market it trades, its open trades, last fills and
-   *  risk. Goes out only as a `terminal` cue, on the host and stage channel (docs/RULES.md rule 2). */
+  /** the last hour a chart draws: recorded one-minute bars, with this session's own bars on the end (the open minute
+   *  is the session's, which has seen every print). Under a minute of prices, the five-second bars themselves. */
+  private hourBars(
+    sym: string,
+    live: Array<{ t: number; o: number; h: number; l: number; c: number }>,
+    now: number,
+    rehearsal = false,
+  ): MinuteBar[] {
+    const hit = this.chartCache.get(sym);
+    /* rehearsal prices are a different series from the recorded book, so they are never drawn on the end of it */
+    if (!rehearsal && this.d.chartBars && !this.chartInflight.has(sym) && (!hit || now - hit.at > 15_000)) {
+      this.chartInflight.add(sym);
+      void this.d
+        .chartBars(sym)
+        .then(
+          (bars) => this.chartCache.set(sym, { at: this.d.clock(), bars: bars.slice(-60) }),
+          () => this.chartCache.set(sym, { at: this.d.clock(), bars: hit?.bars ?? [] }),
+        )
+        .finally(() => this.chartInflight.delete(sym));
+    }
+    const session = foldMinutes(live);
+    const prior = rehearsal ? [] : (this.chartCache.get(sym)?.bars ?? []);
+    const merged = mergeMinutes(prior, session);
+    const bars = (merged.length >= 2 ? merged : live).slice(-60);
+    return bars.map((k) => ({ t: k.t, o: k.o, h: k.h, l: k.l, c: k.c }));
+  }
   /** One trader's terminal for the host's console route (`seatChart`). Never sent to a seat (rule 2). */
   chartOf(seat: string): TerminalOut | null {
     return this.terminalOf(seat);
   }
+  /** a seat's terminal: the chart of the market it trades, its open trades, last fills and risk. The programme and the
+   *  host only (docs/RULES.md rule 2). */
   private terminalOf(seat: string, now = this.d.clock()): TerminalOut | null {
     const a = this.engine?.accountView(seat, now);
     if (!a || a.trading.state === 'waiting') return null;
     const sym = a.trades[0]?.sym ?? a.fills[0]?.sym ?? this.symbols[0];
-    const m = sym ? this.market(sym, now, 60) : null;
+    const m = sym ? this.market(sym, now, 720) : null;
     if (!m || m.candles.length < 2 || m.mid == null) return null;
     return {
       sym: m.sym,
       mid: m.mid,
-      candles: m.candles.slice(-60).map((k) => ({ o: k.o, h: k.h, l: k.l, c: k.c })),
+      candles: this.hourBars(m.sym, m.candles, now, m.status === 'rehearsal'),
       trades: a.trades
         .filter((t) => t.sym === m.sym)
         .slice(0, 6)
@@ -526,7 +583,7 @@ export class RoomActor {
     const heat = liveHeat(this.room);
     const sym = this.symbols[0];
     if (!E || !heat || !sym) return null;
-    const m = this.market(sym, now, 60);
+    const m = this.market(sym, now, 720);
     if (!m || m.mid == null || m.candles.length < 2) return null;
     const accts = heat.seats
       .map((code) => ({ code, a: E.accountView(code, now) }))
@@ -536,7 +593,7 @@ export class RoomActor {
     return {
       sym: m.sym,
       mid: m.mid,
-      candles: m.candles.slice(-60).map((k) => ({ o: k.o, h: k.h, l: k.l, c: k.c })),
+      candles: this.hourBars(m.sym, m.candles, now, m.status === 'rehearsal'),
       entries: accts
         .flatMap(({ code, a }) =>
           a.trades

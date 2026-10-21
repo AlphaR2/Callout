@@ -261,7 +261,7 @@ export const px = (n: number) => (Math.abs(n) >= 1000 ? n.toFixed(0) : Math.abs(
 export function candleChart(
   ctx: Ctx,
   plot: Rect,
-  ks: Array<{ o: number; h: number; l: number; c: number }>,
+  ks: Array<{ t?: number; o: number; h: number; l: number; c: number }>,
   lines: number[],
 ) {
   let lo = Math.min(...ks.map((k) => k.l)),
@@ -274,10 +274,26 @@ export function candleChart(
   lo -= pad;
   hi += pad;
   const Y = (v: number) => plot.y + plot.h - ((v - lo) / (hi - lo)) * plot.h;
-  const cw = plot.w / ks.length;
+  /* a bar with a time sits on its own minute (or its own 5 s, when that is all there is). An hour fills the plot;
+     a shorter run sits on the right at the same bar width, and a minute with no print is left empty. Bars with no
+     time fill the plot in order, as the golden frames do. */
+  const times = ks.map((k) => k.t);
+  const timed = times.every((t): t is number => typeof t === 'number' && Number.isFinite(t));
+  const gaps: number[] = [];
+  if (timed)
+    for (let n = 1; n < times.length; n++) {
+      const d = times[n]! - times[n - 1]!;
+      if (d > 0) gaps.push(d);
+    }
+  gaps.sort((a, b) => a - b);
+  const step = (gaps[Math.floor(gaps.length / 2)] ?? 60_000) > 30_000 ? 60_000 : 5_000;
+  const t1 = timed ? times[times.length - 1]! : 0;
+  const slot = plot.w / Math.max(timed ? 60 : ks.length, 1);
+  const axis = timed ? (Math.max(step, t1 - times[0]!) / step) * slot : plot.w;
+  const w = axis > plot.w ? (plot.w / axis) * slot : slot;
   ks.forEach((k, i) => {
-    const col = k.c >= k.o ? C.long : C.short,
-      x = plot.x + i * cw + cw / 2;
+    const col = k.c >= k.o ? C.long : C.short;
+    const x = timed ? plot.x + plot.w - w / 2 - ((t1 - times[i]!) / step) * w : plot.x + i * w + w / 2;
     ctx.strokeStyle = col;
     ctx.fillStyle = col;
     ctx.lineWidth = 2;
@@ -285,7 +301,7 @@ export function candleChart(
     ctx.moveTo(x, Y(k.h));
     ctx.lineTo(x, Y(k.l));
     ctx.stroke();
-    ctx.fillRect(x - cw * 0.32, Y(Math.max(k.o, k.c)), cw * 0.64, Math.max(2, Math.abs(Y(k.o) - Y(k.c))));
+    ctx.fillRect(x - w * 0.32, Y(Math.max(k.o, k.c)), w * 0.64, Math.max(2, Math.abs(Y(k.o) - Y(k.c))));
   });
   return { Y, lo, hi };
 }

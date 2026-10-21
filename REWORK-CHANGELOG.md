@@ -21,11 +21,20 @@ screen).
 
 ---
 
+## 21 Oct 2026 · The round switches again, and the chart is the hour
+
+- **The caller is back during a round.** The watch view stays the picture between visits. A visit, a duel, the two-minute
+  standings and a trader opening a trade (their chart, held 12 seconds) air again. Holding the screen for the whole
+  round left the programme on one chart, which is not how the show ran before.
+- **The on-air chart is the desk's chart.** It draws the last hour of one-minute bars from the recorded live book, with
+  this session's bars on the end. A minute with no print is left empty. The tag says 1m. The last five minutes of
+  five-second bars, packed edge to edge, read as a staircase and stopped whenever the book went quiet.
+
 ## 21 Oct 2026 · The watch view on the broadcast
 
 - **A Paper round airs the trader's own screen.** The founder's watch view (Watch view v5) replaces the four tall
-  cameras during a round. The main picture is one trader's chart, full frame: their market's last five minutes of
-  candles, their open trade's entry, liquidation, stop and take lines, and the last price. A tag above it says whose
+  cameras during a round. The main picture is one trader's chart, full frame: the last hour of one-minute bars, their
+  open trade's entry, liquidation, stop and take lines, and the last price. A tag above it says whose
   screen it is. Their camera, name, position and banked profit sit bottom left.
 - **Every camera rides a tape across the top.** The heat's cameras sit in 16:9 cells, best first by realised profit
   (the ranking stays the same; the watch view's EarnDuel Score is not used). Each cell shows the trader's banked and
@@ -46,10 +55,8 @@ screen).
   in a ring, their name, and a bar of their result against the biggest on the board. Their banked figure sits beside
   it, with open P&L (or a venue's per cent) under it. A volt LEADER or green THROUGH pill marks the row. Rows still
   slide when a rank moves.
-- **The screen stays the picture for the whole round.** While the watch view is on, the director's caller no longer
-  fills the round with data cards. A visit to a trader cuts the screen to them, and a trader opening a trade does the
-  same (without the old split card beside their camera). The race airs once after each lead change. The two-minute
-  standings card is dropped, because the standings air at the bell. A venue round keeps the caller as before.
+- **Between visits the screen is the picture.** The watch view is what airs when no card is up. A visit, a duel, the
+  standings and a trader opening a trade still take the programme, then it comes back to the screen.
 - **The bell's moments keep the furniture.** In a Paper room, the time, the standings, the result and the champion
   keep the camera tape, the bug and the rules bar around them. The clock reads the round that ended, OVER, at 00:00
   in volt.

@@ -1255,6 +1255,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     actions: hostActions,
     timers: o.liveTimers ?? env.NODE_ENV !== 'test',
     ...(env.ED_PAPER_STALE_MS ? { paper: { staleMs: env.ED_PAPER_STALE_MS } } : {}),
+    chartBars: (sym) =>
+      history.candles(sym, '1m').then((rows) => rows.slice(-60).map(({ t, o, h, l, c }) => ({ t, o, h, l, c }))),
     async venueBoard(room) {
       const bd = await venues.board(room);
       return bd

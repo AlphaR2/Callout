@@ -109,7 +109,7 @@ export function screenZone(ctx: Ctx, input: StageInput, a: number) {
   const pct = `${chg > 0.005 ? '+' : chg < -0.005 ? '−' : ''}${Math.abs(chg).toFixed(2)}%`;
   text(ctx, pct, x, 179, 'value', 16, chg > 0.005 ? C.long : chg < -0.005 ? C.short : C.ink300);
   x += measure(ctx, pct, 'value', 16) + 10;
-  text(ctx, '· 5 MIN · PAPER MONEY', x, 179, 'value', 16, C.ink300);
+  text(ctx, '· 1m · PAPER MONEY', x, 179, 'value', 16, C.ink300);
 
   nameplate(ctx, input, s);
   ctx.restore();
