@@ -290,8 +290,11 @@ export type Fill = z.infer<typeof fill>;
 export const terminalFacts = z.object({
   sym: z.string(),
   mid: z.number(),
-  /** the latest candles of that seat's market, oldest first (at most 60) */
-  candles: z.array(z.object({ o: z.number(), h: z.number(), l: z.number(), c: z.number() })).max(60),
+  /** the last hour of that seat's market, one bar a minute, oldest first (at most 60). `t` is the minute, so a quiet
+   *  stretch is left empty instead of joining the bars on either side */
+  candles: z
+    .array(z.object({ t: z.number().optional(), o: z.number(), h: z.number(), l: z.number(), c: z.number() }))
+    .max(60),
   /** its open trades (at most 6): the entry and liquidation lines on the chart */
   trades: z
     .array(
@@ -532,8 +535,10 @@ export const cue = z.discriminatedUnion('kind', [
       label: z.string(),
       sym: z.string(),
       mid: z.number(),
-      /** battle: the market's latest candles (at most 60) */
-      candles: z.array(z.object({ o: z.number(), h: z.number(), l: z.number(), c: z.number() })).max(60),
+      /** battle: the market's last hour, one bar a minute (at most 60). `t` is the minute */
+      candles: z
+        .array(z.object({ t: z.number().optional(), o: z.number(), h: z.number(), l: z.number(), c: z.number() }))
+        .max(60),
       /** one entry per open trade (at most 12) */
       entries: z
         .array(
