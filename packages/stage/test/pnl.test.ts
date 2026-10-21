@@ -29,11 +29,12 @@ const rows = [
 test('a venue room’s board says P&L and shows the per cent of start; Paper’s says realised and shows open', () => {
   const v = recorder();
   board(v.ctx, rows, 'STANDINGS', 1, false, 0, 'pnl');
-  expect(v.said).toContain('Ranked by P&L · open positions included · % of start');
+  expect(v.said).toEqual(expect.arrayContaining(['RANKED BY P&L', 'OPEN POSITIONS INCLUDED · % OF START']));
   expect(v.said).toEqual(expect.arrayContaining(['+2.90%', '−0.40%', '+$29.00']));
   const p = recorder();
   board(p.ctx, rows, 'STANDINGS', 1, false, 0);
-  expect(p.said).toContain('Ranked by realised profit · open P&L shown, never ranked');
+  expect(p.said).toEqual(expect.arrayContaining(['RANKED BY REALISED PROFIT', 'OPEN P&L SHOWN, NEVER RANKED']));
+  expect(p.said).toContain('OPEN +$30.00');
   expect(p.said).not.toContain('+2.90%');
 });
 
