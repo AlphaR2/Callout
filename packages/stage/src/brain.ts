@@ -63,7 +63,9 @@ export class Brain {
       );
     }
 
-    /* a live round */
+    /* a live round with the screen of the trader on program: the watch view */
+    if (input.screen && seats.some((s) => s.code === input.screen!.seat))
+      return this.withSeats('tape', input, null, `the round is live: ${first(input.screen.name)}’s screen`);
     const a = alive(seats);
     const top = a[0] ?? null;
     if (top && top.code !== this.leader) {
@@ -151,6 +153,10 @@ export class Brain {
       }
       case 'desk':
         ids = (r.length ? r : seats).slice(0, 3).map((s) => s.code);
+        break;
+      /* every camera best first; the unranked after them */
+      case 'tape':
+        ids = [...r, ...seats.filter((s) => s.rank == null)].slice(0, 4).map((s) => s.code);
         break;
       default:
         ids = seats.slice(0, 4).map((s) => s.code);

@@ -423,6 +423,8 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
         callPlate(ctx, z.CALL!, 'AT THE DESK', next ? `${next} is next` : 'The break', a);
         break;
       }
+      case 'tape':
+        break;
       case 'quad':
         break;
     }

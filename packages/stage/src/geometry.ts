@@ -46,7 +46,7 @@ export function geometry(lay: LayoutId, n0: number): Geometry {
     case 'result':
       return { tiles: [], zones: { F: STAGE } };
     case 'champ':
-      return { tiles: [R(64, 180, 560, 720)], zones: { HERO: R(656, 180, 1200, 720) } };
+      return { tiles: [], zones: { HERO: R(360, 150, 1200, 830) } };
     /* V7's data layout: a colour card on the left, the camera it is about on the right */
     case 'data':
       return { tiles: [R(1376, 180, 480, 720)], zones: { C: R(64, 180, 1280, 720) } };
@@ -64,6 +64,21 @@ export function geometry(lay: LayoutId, n0: number): Geometry {
       };
     case 'soon':
       return { tiles: [], zones: { L4: R(0, 0, W, 964) } };
+    /* the watch view: the trader's own screen fills the frame; the cameras ride a tape across the top, 16:9 in 290-wide
+       cells, best first */
+    case 'tape': {
+      const k = Math.min(4, n);
+      return {
+        tiles: centred(k, 290, 10, 24, 104, 318, 1228).map((c) => R(c.x + 8, c.y + 7, 160, 90)),
+        zones: {
+          TAPE: R(318, 16, 1228, 120),
+          CLOCK: R(1580, 24, 300, 100),
+          PLOT: R(40, 232, 1730, 600),
+          PLATE: R(40, 862, 720, 104),
+          BAR: R(0, 990, W, 90),
+        },
+      };
+    }
   }
 }
 
