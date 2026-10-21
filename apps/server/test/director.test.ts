@@ -92,7 +92,7 @@ test("the founder's window: a trader's terminal goes to the stage and the host, 
   expect(JSON.stringify(ben.got)).not.toContain('"terminal"');
 });
 
-test('the watch view: a trader opening a trade cuts the screen to them, without the split card', async () => {
+test('a trader opening a trade airs their chart, and the screen follows the cut', async () => {
   const s = await server();
   const r = await show(s, ['Ada', 'Ben'], { roundMin: 10 });
   const stage = await connect(s, r.id, (await s.call('POST', `/v1/rooms/${r.id}/stage-token`, {}, r.H)).body.token);
@@ -118,20 +118,26 @@ test('the watch view: a trader opening a trade cuts the screen to them, without 
     expect((await who.ack(id, s)).ok).toBe(true);
   };
   await open(ada);
-  /* the cut went to her, and the programme's main picture follows: her own screen, with her trade on it */
-  expect(
-    cuesOf(stage)
-      .filter((c) => c.kind === 'cut')
-      .at(-1),
-  ).toMatchObject({ seat: g.Ada!.seat });
+  const aired = terminals().slice(clear);
+  expect(aired).toHaveLength(1);
+  expect(aired[0]).toMatchObject({ seat: g.Ada!.seat, holdMs: 12_000, data: { name: 'Ada', sym: 'SOL' } });
+  expect(aired[0]!.data.trades).toHaveLength(1);
+  expect(cuesOf(stage).filter((c) => c.kind === 'cut' && c.seat === g.Ada!.seat).length).toBeGreaterThan(0);
+  /* the programme's picture between cards is her screen, and its candles are the minute, not each five seconds */
   await s.tick(1000);
-  const shown = stage.frames('screen').at(-1)?.data as { seat: string; name: string; trades: unknown[] } | null;
+  const shown = stage.frames('screen').at(-1)?.data as {
+    seat: string;
+    name: string;
+    trades: unknown[];
+    candles: Array<{ t?: number }>;
+  } | null;
   expect(shown).toMatchObject({ seat: g.Ada!.seat, name: 'Ada', sym: 'SOL' });
   expect(shown!.trades).toHaveLength(1);
-  /* the screen is the picture: no split card beside the camera, and no mid-round standings */
+  expect(shown!.candles.length).toBeGreaterThanOrEqual(2);
+  expect(shown!.candles.every((k) => k.t != null && k.t % 60_000 === 0)).toBe(true);
+  /* once a trade has aired, the next one inside half a minute does not air a second chart */
   await open(ben);
-  expect(terminals().slice(clear)).toHaveLength(0);
-  expect(cuesOf(stage).filter((c) => c.kind === 'standings')).toHaveLength(0);
+  expect(terminals().slice(clear)).toHaveLength(1);
   /* never to a seat */
   expect(ada.frames('cues')).toHaveLength(0);
   expect(ben.frames('cues')).toHaveLength(0);
