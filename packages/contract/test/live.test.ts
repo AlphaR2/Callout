@@ -76,6 +76,8 @@ test('commands carry an id; an order is a market order by default', () => {
 test("a seat's account goes to seats only (each to its own); cues never reach a seat", () => {
   expect(LIVE_CHANNELS.account).toEqual(['seat']);
   expect(LIVE_CHANNELS.cues).not.toContain('seat');
+  /* a trader's own chart on the programme: never to another seat or a viewer (rule 2) */
+  expect(LIVE_CHANNELS.screen).toEqual(['host', 'stage']);
 });
 
 test('the socket address', () => {
