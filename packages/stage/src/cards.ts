@@ -254,11 +254,16 @@ export function gapLine(d: CardData, seat: string | null): string | null {
   return bit + cut;
 }
 
-const px = (n: number) => (Math.abs(n) >= 1000 ? n.toFixed(0) : Math.abs(n) >= 10 ? n.toFixed(2) : n.toFixed(4));
+export const px = (n: number) => (Math.abs(n) >= 1000 ? n.toFixed(0) : Math.abs(n) >= 10 ? n.toFixed(2) : n.toFixed(4));
 
 /** candles in a plot, scaled to fit them and the lines that matter (a line far off the chart would flatten it: only those
  *  inside a 25% margin of the candles count). Returns the price scale. */
-function candleChart(ctx: Ctx, plot: Rect, ks: Array<{ o: number; h: number; l: number; c: number }>, lines: number[]) {
+export function candleChart(
+  ctx: Ctx,
+  plot: Rect,
+  ks: Array<{ o: number; h: number; l: number; c: number }>,
+  lines: number[],
+) {
   let lo = Math.min(...ks.map((k) => k.l)),
     hi = Math.max(...ks.map((k) => k.h));
   const span = hi - lo || 1;
