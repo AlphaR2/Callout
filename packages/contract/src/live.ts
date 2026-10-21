@@ -328,6 +328,10 @@ export const terminalFacts = z.object({
   lockPct: z.number(),
 });
 export type TerminalFacts = z.infer<typeof terminalFacts>;
+/** The programme's main picture during a Paper round: the terminal of the trader on program (the director's cut, else
+ *  the leader), once a second. Host and stage only (rule 2); null when there is none (no round, no prices yet). */
+export const screenState = terminalFacts.extend({ seat: seatCode, name: z.string() });
+export type ScreenState = z.infer<typeof screenState>;
 const cueOf = <K extends string, D extends z.ZodTypeAny>(kind: K, layer: CueLayer, data: D) =>
   z.object({
     id: z.string(),
@@ -371,6 +375,8 @@ export const stageLayout = z.enum([
   'screen',
   'solo',
   'desk',
+  /* the watch view: the trader on program's own screen, the cameras on a tape across the top */
+  'tape',
 ]);
 export const directorState = z.object({
   /** auto: the director cuts and fires graphics · manual: only the host does */
@@ -644,6 +650,7 @@ export const liveFrame = z.discriminatedUnion('ch', [
   frameOf('book', bookState),
   frameOf('account', accountState),
   frameOf('cues', cue),
+  frameOf('screen', screenState.nullable()),
   frameOf('notice', notice),
 ]);
 export type LiveFrame = z.infer<typeof liveFrame>;
@@ -659,6 +666,7 @@ export const LIVE_CHANNELS: Record<LiveChannel, readonly LiveRole[]> = {
   book: ['host'],
   account: ['seat'],
   cues: ['host', 'stage'],
+  screen: ['host', 'stage'],
   notice: ['host', 'seat'],
 };
 
