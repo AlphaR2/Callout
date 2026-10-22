@@ -608,7 +608,7 @@ export function hostBeside(ctx: Ctx, input: StageInput) {
   ctx.beginPath();
   ctx.arc(r.x + 32, r.y + 32, 30, 0, Math.PI * 2);
   ctx.clip();
-  const drew = cover(ctx, host.video, r);
+  const drew = cover(ctx, host.video, r) || (host.face ? cover(ctx, host.face, r) : false);
   if (!drew) {
     ctx.fillStyle = C.ink900;
     ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -648,7 +648,7 @@ function lobbyPeople(input: StageInput, talk: Talk) {
     people.unshift({
       name: host.name,
       video: host.video,
-      face: null,
+      face: host.face ?? null,
       speaking: !!host.speaking,
       winner: false,
       rank: null,

@@ -285,9 +285,9 @@ export class RoomActor {
       terminal: (seat) => this.terminalOf(seat),
       floor: () => this.floorOf(),
       regime: () => this.regimeOf(),
-      onCut: (seat) => {
-        if (seat) this.notice({ to: 'seat', seat }, 'onAir', 'You’re on air: the director has cut to you', seat);
-        this.lastStandings = ''; // the board's on-air mark changes
+      onCut: () => {
+        /* the camera already carries the on-air mark, so the desk is not told again */
+        this.lastStandings = '';
       },
       onState: (st) =>
         void d.store

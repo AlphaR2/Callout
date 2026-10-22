@@ -199,6 +199,14 @@ describe('the picture', () => {
     expect(got.headers['content-type']).toBe('image/webp');
     expect(got.headers['access-control-allow-origin'], 'the show draws it on a canvas').toBe(APP);
     expect((await a.app.inject({ method: 'GET', url: `/v1/rooms/${id}/faces/C-02` })).statusCode).toBe(404);
+
+    const hosted = await a.call('POST', '/v1/rooms', { name: 'Host only', size: 2 }, null, ada.h);
+    const hid = hosted.body.room.id as string;
+    const hostFaces = (await a.call('GET', `/v1/rooms/${hid}/faces`)).body.faces;
+    expect(Object.keys(hostFaces), 'a host who is not playing still has a picture').toEqual(['C-01']);
+    expect(
+      (await a.app.inject({ method: 'GET', url: `/v1/rooms/${hid}/faces/C-01`, headers: ORIGIN })).statusCode,
+    ).toBe(200);
   });
 
   test('someone who signed in with Google and never uploaded a picture shows their Google picture, through this server', async () => {

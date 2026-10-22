@@ -101,8 +101,8 @@ export interface StageInput {
   score?: 'realized' | 'pnl';
   /** the terminal of the trader on program (the server's `screen` channel, Paper rounds): the round's main picture */
   screen?: ScreenState | null;
-  /** the host's own camera, for the chair after the bell. Absent when the page has not seen them. */
-  host?: { name: string; video: StageSeat['video']; speaking?: boolean } | null;
+  /** the host's camera and profile picture, for the chair after the bell. Absent when the page has not seen them. */
+  host?: { name: string; video: StageSeat['video']; face?: StageSeat['face']; speaking?: boolean } | null;
   /** a local override (the host's preview before the server director exists) */
   pin?: { layout: LayoutId; seat?: string | null } | null;
 }
