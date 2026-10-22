@@ -3,7 +3,7 @@
 // those cards carry the public board's figures only. `terminal` is the founder's window (V7 Split · screen): one
 // trader's chart, trades, fills and risk, which the programme may show (rule 2 in docs/RULES.md) and no seat ever receives.
 import type { Cue } from '@earnduel/contract';
-import { fillRR, money, pctText, text, type Ctx } from './draw';
+import { atHandle, fillRR, money, pctText, text, type Ctx } from './draw';
 import type { Rect } from './types';
 import { alpha, C } from './tokens';
 
@@ -13,22 +13,23 @@ type TerminalData = Extract<Cue, { kind: 'terminal' }>['data'];
 const tone = (n: number) => (n > 0.004 ? C.long : n < -0.004 ? C.short : C.paper);
 const LINES = [C.volt, C.signal, C.amber, C.violet, C.long, C.short, C.ink300, C.paper];
 
-function frame(ctx: Ctx, z: Rect, kicker: string) {
-  fillRR(ctx, z, 14, C.ink900, C.ink700);
-  text(ctx, kicker, z.x + 40, z.y + 52, 'label', 20, C.signal, { max: z.w - 80 });
+function frame(ctx: Ctx, z: Rect, kicker: string, title?: string) {
+  fillRR(ctx, z, 22, alpha(C.ink900, 0.97), C.ink700, 1.5);
+  text(ctx, kicker, z.x + 40, z.y + 50, 'label', 15, C.volt, { max: z.w * 0.55 });
+  if (title) text(ctx, title, z.x + 40, z.y + 98, 'head', 36, C.paper, { max: z.w * 0.62 });
 }
 
-/** the line under a card's title that says what the numbers are, so a viewer who joins now can read the table */
+/** the line at the top right of a card that says what the numbers are, so a viewer who joins now can read the table */
 function legend(ctx: Ctx, z: Rect, s: string) {
-  text(ctx, s, z.x + 40, z.y + 84, 'label', 15, C.ink500, { max: 720 });
+  text(ctx, s, z.x + z.w - 40, z.y + 56, 'label', 14, C.ink300, { align: 'right', max: 420 });
 }
 
 /** the P&L race: every trader's net over the last minutes, one line each, named at the line's end */
 function race(ctx: Ctx, z: Rect, d: CardData) {
   const series = (d.series ?? []).filter((s) => s.pts.length > 1);
-  const plot: Rect = { x: z.x + 40, y: z.y + 100, w: z.w - 360, h: z.h - 160 };
+  const plot: Rect = { x: z.x + 40, y: z.y + 130, w: z.w - 360, h: z.h - 190 };
   if (!series.length) {
-    text(ctx, 'The race starts as the first trades are made.', z.x + 40, z.y + 160, 'body', 28, C.ink500);
+    text(ctx, 'The race starts as the first trades are made.', z.x + 40, z.y + 180, 'body', 28, C.ink500);
     return;
   }
   const all = series.flatMap((s) => s.pts).concat(0);
@@ -51,7 +52,8 @@ function race(ctx: Ctx, z: Rect, d: CardData) {
   ctx.stroke();
   ctx.restore();
   text(ctx, '$0', plot.x, Y(0) - 8, 'label', 14, C.ink500);
-  const ends: Array<{ y: number; name: string; net: number; c: string }> = [];
+  const openOf = new Map(d.rows.map((r) => [r.seat, r.open]));
+  const ends: Array<{ y: number; name: string; net: number; open: number | null; c: string }> = [];
   series.forEach((s, k) => {
     const col = LINES[k % LINES.length]!;
     ctx.save();
@@ -62,12 +64,18 @@ function race(ctx: Ctx, z: Rect, d: CardData) {
     s.pts.forEach((v, i) => (i ? ctx.lineTo(X(i, s.pts.length), Y(v)) : ctx.moveTo(X(i, s.pts.length), Y(v))));
     ctx.stroke();
     ctx.restore();
-    ends.push({ y: Y(s.pts[s.pts.length - 1]!), name: s.name, net: s.net, c: col });
+    ends.push({
+      y: Y(s.pts[s.pts.length - 1]!),
+      name: s.name,
+      net: s.net,
+      open: d.score === 'pnl' ? null : (openOf.get(s.seat) ?? null),
+      c: col,
+    });
   });
   /* the end labels, nudged apart so two close lines are both readable */
   ends.sort((p, q) => p.y - q.y);
   /* a label is a name and an amount, about 56 px tall: keep them apart, and inside the card */
-  const GAP = 58;
+  const GAP = ends.some((e) => e.open != null) ? 78 : 58;
   for (let i = 1; i < ends.length; i++) if (ends[i]!.y - ends[i - 1]!.y < GAP) ends[i]!.y = ends[i - 1]!.y + GAP;
   const over = ends.length ? ends[ends.length - 1]!.y - (z.y + z.h - 40) : 0;
   if (over > 0) for (const e of ends) e.y -= over;
@@ -79,8 +87,10 @@ function race(ctx: Ctx, z: Rect, d: CardData) {
     ctx.arc(x, e.y - 8, 7, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-    text(ctx, e.name, x + 18, e.y - 2, 'name', 24, C.paper, { max: 190 });
+    const handle = atHandle(e.name);
+    text(ctx, handle, x + 18, e.y - 2, 'name', 22, C.paper, { max: 190 });
     text(ctx, money(e.net), x + 18, e.y + 26, 'value', 20, tone(e.net), { max: 190 });
+    if (e.open != null) text(ctx, `OPEN ${money(e.open)}`, x + 18, e.y + 48, 'label', 14, C.ink300, { max: 190 });
   }
 }
 
@@ -88,11 +98,13 @@ function race(ctx: Ctx, z: Rect, d: CardData) {
 function board(ctx: Ctx, z: Rect, d: CardData) {
   const rows = d.rows.slice(0, 8);
   const pnl = d.score === 'pnl';
-  text(ctx, pnl ? 'OF WHICH OPEN' : 'OPEN P&L', z.x + z.w - 330, z.y + 84, 'label', 14, C.ink500, { align: 'right' });
-  text(ctx, pnl ? 'P&L' : 'REALISED', z.x + z.w - 56, z.y + 84, 'label', 14, C.ink500, { align: 'right' });
-  const rh = Math.min(76, (z.h - 130) / Math.max(1, rows.length));
+  const rh = Math.min(72, (z.h - 180) / Math.max(1, rows.length));
+  if (!pnl) {
+    text(ctx, 'OPEN', z.x + z.w - 330, z.y + 124, 'label', 12, C.ink500, { align: 'right' });
+    text(ctx, 'REALISED', z.x + z.w - 56, z.y + 124, 'label', 12, C.ink500, { align: 'right' });
+  }
   rows.forEach((r, i) => {
-    const y = z.y + 100 + i * rh;
+    const y = z.y + 140 + i * rh;
     const lead = i === 0;
     fillRR(
       ctx,
@@ -102,7 +114,7 @@ function board(ctx: Ctx, z: Rect, d: CardData) {
       lead ? alpha(C.volt, 0.5) : C.ink700,
     );
     text(ctx, String(r.rank), z.x + 68, y + rh / 2 + 8, 'big', 30, lead ? C.volt : C.ink300);
-    text(ctx, r.name, z.x + 140, y + rh / 2 + 8, 'name', 30, r.out ? C.ink500 : C.paper, { max: 520 });
+    text(ctx, atHandle(r.name), z.x + 140, y + rh / 2 + 8, 'name', 28, r.out ? C.ink500 : C.paper, { max: 420 });
     if (r.locked) text(ctx, 'LOCKED', z.x + 680, y + rh / 2 + 6, 'label', 16, C.amber);
     text(ctx, money(r.open), z.x + z.w - 330, y + rh / 2 + 8, 'value', 24, C.ink300, { align: 'right' });
     text(ctx, money(r.net), z.x + z.w - 56, y + rh / 2 + 8, 'big', 32, tone(r.net), { align: 'right' });
@@ -125,7 +137,7 @@ function ended(ctx: Ctx, z: Rect, d: CardData) {
   const rh = Math.min(72, (z.h - 190) / Math.max(1, rows.length));
   if (keep && rows.length > keep) {
     const gap = Math.abs(rows[keep - 1]!.net - rows[keep]!.net);
-    text(ctx, 'THE CUT LINE', z.x + z.w - 40, z.y + 52, 'label', 20, C.amber, { align: 'right' });
+    text(ctx, 'THE CUT LINE', z.x + z.w - 40, z.y + 124, 'label', 16, C.amber, { align: 'right' });
     text(
       ctx,
       `${money(gap).replace(/^[+−]/, '')} apart`,
@@ -140,7 +152,7 @@ function ended(ctx: Ctx, z: Rect, d: CardData) {
     );
   }
   rows.forEach((r, i) => {
-    const y = z.y + 170 + i * rh;
+    const y = z.y + 200 + i * rh;
     const through = !keep || i < keep;
     fillRR(
       ctx,
@@ -152,7 +164,9 @@ function ended(ctx: Ctx, z: Rect, d: CardData) {
     text(ctx, String(r.rank), z.x + 68, y + rh / 2 + 8, 'big', 28, through ? C.long : C.short);
     text(ctx, r.name, z.x + 140, y + rh / 2 + 8, 'name', 28, C.paper, { max: 520 });
     text(ctx, through ? 'THROUGH' : 'OUT', z.x + 700, y + rh / 2 + 6, 'label', 16, through ? C.long : C.short);
-    text(ctx, money(r.net), z.x + z.w - 56, y + rh / 2 + 8, 'big', 30, tone(r.net), { align: 'right' });
+    text(ctx, money(r.net), z.x + z.w - 56, y + rh / 2 - 4, 'big', 28, tone(r.net), { align: 'right' });
+    if (d.score !== 'pnl')
+      text(ctx, `OPEN ${money(r.open)}`, z.x + z.w - 56, y + rh / 2 + 20, 'label', 13, C.ink300, { align: 'right' });
   });
 }
 
@@ -165,17 +179,17 @@ function hot(ctx: Ctx, z: Rect, d: CardData) {
   }
   const mid = z.x + z.w * 0.56;
   const reach = Math.max(1, ...moves.map((m) => Math.abs(m.d)));
-  const rh = Math.min(76, (z.h - 150) / moves.length);
+  const rh = Math.min(72, (z.h - 190) / moves.length);
   ctx.save();
   ctx.strokeStyle = C.ink700;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(mid, z.y + 96);
+  ctx.moveTo(mid, z.y + 140);
   ctx.lineTo(mid, z.y + z.h - 40);
   ctx.stroke();
   ctx.restore();
   moves.forEach((m, i) => {
-    const y = z.y + 110 + i * rh;
+    const y = z.y + 150 + i * rh;
     const w = (Math.abs(m.d) / reach) * (z.w * 0.3);
     text(ctx, m.name, z.x + 40, y + rh / 2 + 6, 'name', 28, C.paper, { max: 300 });
     const hotter = m.d >= 0;
@@ -189,14 +203,20 @@ function hot(ctx: Ctx, z: Rect, d: CardData) {
 }
 
 const KICKER: Record<string, string> = {
-  race: 'THE P&L RACE',
-  board: 'THE LEADERBOARD',
-  ended: 'IF THE ROUND ENDED NOW',
-  hot: 'HOT AND COLD · THE LAST 2 MINUTES',
+  race: 'THE LEADERBOARD · LIVE',
+  board: 'THE LEADERBOARD · LIVE',
+  ended: 'THE LEADERBOARD · LIVE',
+  hot: 'THE LEADERBOARD · LIVE',
+};
+const TITLE: Record<string, string> = {
+  race: 'The race',
+  board: 'The leaderboard',
+  ended: 'If it ended now',
+  hot: 'Hot and cold',
 };
 /** what each card's numbers are (the founder's note: label the tables for the viewer) */
 const LEGEND: Record<string, string> = {
-  race: 'Each line is one trader’s realised profit, over the last minutes',
+  race: 'REALISED PROFIT · OPEN P&L BESIDE IT, NEVER RANKED',
   board: 'Ranked by realised profit · open P&L is shown, never ranked',
   ended: 'Realised profit now · the line is where the top places end',
   hot: 'Change in each trader’s realised profit over the last two minutes',
@@ -214,7 +234,8 @@ const LEGEND_PNL: Record<string, string> = {
 export function colourCard(ctx: Ctx, z: Rect, d: CardData, a: number) {
   ctx.save();
   ctx.globalAlpha *= a;
-  frame(ctx, z, `${KICKER[d.card] ?? d.card}${d.label ? ' · ' + d.label : ''}`);
+  const heading = TITLE[d.card];
+  frame(ctx, z, KICKER[d.card] ?? d.card, heading && d.label ? `${heading}, ${d.label}` : heading);
   const lg = (d.score === 'pnl' ? LEGEND_PNL : LEGEND)[d.card];
   if (lg) legend(ctx, z, lg);
   switch (d.card) {
@@ -254,11 +275,16 @@ export function gapLine(d: CardData, seat: string | null): string | null {
   return bit + cut;
 }
 
-const px = (n: number) => (Math.abs(n) >= 1000 ? n.toFixed(0) : Math.abs(n) >= 10 ? n.toFixed(2) : n.toFixed(4));
+export const px = (n: number) => (Math.abs(n) >= 1000 ? n.toFixed(0) : Math.abs(n) >= 10 ? n.toFixed(2) : n.toFixed(4));
 
 /** candles in a plot, scaled to fit them and the lines that matter (a line far off the chart would flatten it: only those
  *  inside a 25% margin of the candles count). Returns the price scale. */
-function candleChart(ctx: Ctx, plot: Rect, ks: Array<{ o: number; h: number; l: number; c: number }>, lines: number[]) {
+export function candleChart(
+  ctx: Ctx,
+  plot: Rect,
+  ks: Array<{ t?: number; o: number; h: number; l: number; c: number }>,
+  lines: number[],
+) {
   let lo = Math.min(...ks.map((k) => k.l)),
     hi = Math.max(...ks.map((k) => k.h));
   const span = hi - lo || 1;
@@ -269,10 +295,26 @@ function candleChart(ctx: Ctx, plot: Rect, ks: Array<{ o: number; h: number; l: 
   lo -= pad;
   hi += pad;
   const Y = (v: number) => plot.y + plot.h - ((v - lo) / (hi - lo)) * plot.h;
-  const cw = plot.w / ks.length;
+  /* a bar with a time sits on its own minute (or its own 5 s, when that is all there is). An hour fills the plot;
+     a shorter run sits on the right at the same bar width, and a minute with no print is left empty. Bars with no
+     time fill the plot in order, as the golden frames do. */
+  const times = ks.map((k) => k.t);
+  const timed = times.every((t): t is number => typeof t === 'number' && Number.isFinite(t));
+  const gaps: number[] = [];
+  if (timed)
+    for (let n = 1; n < times.length; n++) {
+      const d = times[n]! - times[n - 1]!;
+      if (d > 0) gaps.push(d);
+    }
+  gaps.sort((a, b) => a - b);
+  const step = (gaps[Math.floor(gaps.length / 2)] ?? 60_000) > 30_000 ? 60_000 : 5_000;
+  const t1 = timed ? times[times.length - 1]! : 0;
+  const slot = plot.w / Math.max(timed ? 60 : ks.length, 1);
+  const axis = timed ? (Math.max(step, t1 - times[0]!) / step) * slot : plot.w;
+  const w = axis > plot.w ? (plot.w / axis) * slot : slot;
   ks.forEach((k, i) => {
-    const col = k.c >= k.o ? C.long : C.short,
-      x = plot.x + i * cw + cw / 2;
+    const col = k.c >= k.o ? C.long : C.short;
+    const x = timed ? plot.x + plot.w - w / 2 - ((t1 - times[i]!) / step) * w : plot.x + i * w + w / 2;
     ctx.strokeStyle = col;
     ctx.fillStyle = col;
     ctx.lineWidth = 2;
@@ -280,7 +322,7 @@ function candleChart(ctx: Ctx, plot: Rect, ks: Array<{ o: number; h: number; l: 
     ctx.moveTo(x, Y(k.h));
     ctx.lineTo(x, Y(k.l));
     ctx.stroke();
-    ctx.fillRect(x - cw * 0.32, Y(Math.max(k.o, k.c)), cw * 0.64, Math.max(2, Math.abs(Y(k.o) - Y(k.c))));
+    ctx.fillRect(x - w * 0.32, Y(Math.max(k.o, k.c)), w * 0.64, Math.max(2, Math.abs(Y(k.o) - Y(k.c))));
   });
   return { Y, lo, hi };
 }

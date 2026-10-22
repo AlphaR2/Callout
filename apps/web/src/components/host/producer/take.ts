@@ -10,7 +10,7 @@
 // The file is built in pieces (a Blob of chunks), so a long show does not sit in one huge array in memory. The server's
 // broadcast recording (the program composed by LiveKit Egress) is separate and keeps working on its own.
 import { useMaybeRoomContext } from '@livekit/components-react';
-import { RoomEvent, Track, type Room, type RemoteTrack } from 'livekit-client';
+import { RoomEvent, Track, type Room } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { workerTicker } from '@/lib/ticker';
 
@@ -37,6 +37,27 @@ const AUDIO_BPS = 128_000;
 const H264 = ['avc1.640028', 'avc1.4d0028', 'avc1.42e028'];
 const TYPES = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
 
+/** this tab was recording: a refresh keeps the mark, so the new page starts the copy again */
+export const takeKey = (roomId: string) => `ed-take:${roomId}`;
+
+const ON_AIR = ['doors', 'countdown', 'live', 'break', 'held'];
+
+/** whether the console should start the take by itself. A refresh during the show resumes it. Opening the console on a
+ *  show that was already running does not, until Record is pressed. */
+export function shouldAutoTake(o: {
+  openedAt: string;
+  state: string;
+  supported: boolean;
+  recording: boolean;
+  ready: boolean;
+  started: boolean;
+  resume: boolean;
+}) {
+  if (o.started || !o.supported || o.recording || o.ready) return false;
+  if (o.openedAt === 'draft' && (o.state === 'doors' || o.state === 'live' || o.state === 'break')) return true;
+  return o.resume && ON_AIR.includes(o.state);
+}
+
 /** a running recording: `done` resolves with the finished file (null when nothing was recorded) */
 interface Active {
   stop(): Promise<{ blob: Blob; ext: 'mp4' | 'webm' } | null>;
@@ -49,30 +70,94 @@ interface TrackProcessor {
 const trackProcessor = (): TrackProcessor | null =>
   (globalThis as unknown as { MediaStreamTrackProcessor?: TrackProcessor }).MediaStreamTrackProcessor ?? null;
 
-/** the room's sound mixed into one track: everyone the host hears now, the host's own mic, and anyone who talks later */
+/** audio captures that are still producing sound. A reconnect replaces the track, so the id is the capture's own. */
+export function mixPlan(
+  prev: readonly string[],
+  next: ReadonlyArray<{ id: string; kind: string; readyState: string }>,
+) {
+  const live = next.filter((t) => t.kind === 'audio' && t.readyState === 'live');
+  const ids = new Set(live.map((t) => t.id));
+  return {
+    drop: prev.filter((id) => !ids.has(id)),
+    add: live.filter((t) => !prev.includes(t.id)).map((t) => t.id),
+  };
+}
+
+/** every mic the recording should hear right now: the seats, the host, and a screen share's sound */
+function liveAudio(room: Room): MediaStreamTrack[] {
+  const out: MediaStreamTrack[] = [];
+  const push = (t: MediaStreamTrack | undefined) => {
+    if (t) out.push(t);
+  };
+  for (const p of room.remoteParticipants.values())
+    for (const pub of p.audioTrackPublications.values()) push(pub.track?.mediaStreamTrack);
+  const local = room.localParticipant;
+  push(local.getTrackPublication(Track.Source.Microphone)?.track?.mediaStreamTrack);
+  push(local.getTrackPublication(Track.Source.ScreenShareAudio)?.track?.mediaStreamTrack);
+  return out;
+}
+
+/** the room's sound mixed into one track. Tracks that appear, get replaced, or die after the start are picked up:
+ *  a reconnect publishes a new capture, and the one the recording started with has ended. */
 function mixRoom(room: Room | undefined) {
   const ctx = new AudioContext({ sampleRate: 48_000 });
   const dest = ctx.createMediaStreamDestination();
-  const add = (t: MediaStreamTrack | undefined) => {
-    if (!t || t.kind !== 'audio') return;
-    try {
-      ctx.createMediaStreamSource(new MediaStream([t])).connect(dest);
-    } catch {
-      /* a track that ended: nothing to mix */
+  const wired = new Map<string, { track: MediaStreamTrack; node: MediaStreamAudioSourceNode }>();
+  const sync = () => {
+    if (ctx.state === 'suspended') void ctx.resume();
+    const tracks = room ? liveAudio(room) : [];
+    const plan = mixPlan([...wired.keys()], tracks);
+    for (const id of plan.drop) {
+      const w = wired.get(id);
+      if (!w) continue;
+      w.track.removeEventListener('ended', sync);
+      try {
+        w.node.disconnect();
+      } catch {
+        /* already disconnected */
+      }
+      wired.delete(id);
+    }
+    for (const id of plan.add) {
+      const t = tracks.find((x) => x.id === id);
+      if (!t) continue;
+      try {
+        const node = ctx.createMediaStreamSource(new MediaStream([t]));
+        node.connect(dest);
+        t.addEventListener('ended', sync);
+        wired.set(id, { track: t, node });
+      } catch {
+        /* a capture that ended between the plan and the wire */
+      }
     }
   };
-  if (room) {
-    for (const p of room.remoteParticipants.values())
-      for (const pub of p.audioTrackPublications.values()) add(pub.track?.mediaStreamTrack);
-    add(room.localParticipant.getTrackPublication(Track.Source.Microphone)?.track?.mediaStreamTrack);
-  }
-  const onSub = (t: RemoteTrack) => add(t.mediaStreamTrack);
-  room?.on(RoomEvent.TrackSubscribed, onSub);
+  const kick = () => void ctx.resume();
+  window.addEventListener('pointerdown', kick);
+  window.addEventListener('keydown', kick);
+  room?.on(RoomEvent.TrackSubscribed, sync);
+  room?.on(RoomEvent.TrackUnsubscribed, sync);
+  room?.on(RoomEvent.LocalTrackPublished, sync);
+  room?.on(RoomEvent.LocalTrackUnpublished, sync);
+  room?.on(RoomEvent.TrackMuted, sync);
+  room?.on(RoomEvent.TrackUnmuted, sync);
+  room?.on(RoomEvent.Reconnected, sync);
+  sync();
+  const poll = setInterval(sync, 1000);
   return {
     ctx,
     track: dest.stream.getAudioTracks()[0]!,
     close() {
-      room?.off(RoomEvent.TrackSubscribed, onSub);
+      clearInterval(poll);
+      window.removeEventListener('pointerdown', kick);
+      window.removeEventListener('keydown', kick);
+      room?.off(RoomEvent.TrackSubscribed, sync);
+      room?.off(RoomEvent.TrackUnsubscribed, sync);
+      room?.off(RoomEvent.LocalTrackPublished, sync);
+      room?.off(RoomEvent.LocalTrackUnpublished, sync);
+      room?.off(RoomEvent.TrackMuted, sync);
+      room?.off(RoomEvent.TrackUnmuted, sync);
+      room?.off(RoomEvent.Reconnected, sync);
+      for (const w of wired.values()) w.track.removeEventListener('ended', sync);
       void ctx.close();
     },
   };

@@ -15,6 +15,7 @@ import { api, bearer, data, messageOf } from '@/lib/api';
 import { timeIn } from '@/lib/format';
 import { useAppDispatch } from '@/store';
 import { rest, useBroadcastQuery, useRecapQuery, useRecordingsQuery } from '@/store/api';
+import { rememberMedia } from '@/components/video/revive-media';
 import { cn } from '@/lib/cn';
 import { signedMoney } from '@/lib/format';
 import type { Take } from './take';
@@ -211,7 +212,11 @@ function LobbyBlock({ room, token }: { room: Room; token: string }) {
           size="sm"
           variant={isMicrophoneEnabled ? 'secondary' : 'ghost'}
           aria-pressed={isMicrophoneEnabled}
-          onClick={() => void localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled).catch(() => undefined)}
+          onClick={() => {
+            const next = !isMicrophoneEnabled;
+            rememberMedia('mic', next);
+            void localParticipant.setMicrophoneEnabled(next).catch(() => rememberMedia('mic', isMicrophoneEnabled));
+          }}
         >
           {isMicrophoneEnabled ? <Mic className="size-4" aria-hidden /> : <MicOff className="size-4" aria-hidden />}
           {isMicrophoneEnabled ? 'Mic on' : 'Talk to the lobby'}

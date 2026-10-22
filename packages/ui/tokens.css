@@ -16,6 +16,8 @@
   --ed-market-short: #f0445a;
   --ed-event-amber: #f0ae3c;
   --ed-event-violet: #8e7cf8;
+  /* the venue mark on the watch view's source line (Watch view v2) */
+  --ed-venue-phoenix: #ff8a4c;
   /* named tints (token + alpha, as drawn in Figma) */
   --ed-short-a16: rgba(240, 68, 90, 0.16);
   --ed-short-a50: rgba(240, 68, 90, 0.5);

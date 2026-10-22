@@ -290,8 +290,11 @@ export type Fill = z.infer<typeof fill>;
 export const terminalFacts = z.object({
   sym: z.string(),
   mid: z.number(),
-  /** the latest candles of that seat's market, oldest first (at most 60) */
-  candles: z.array(z.object({ o: z.number(), h: z.number(), l: z.number(), c: z.number() })).max(60),
+  /** the last hour of that seat's market, one bar a minute, oldest first (at most 60). `t` is the minute, so a quiet
+   *  stretch is left empty instead of joining the bars on either side */
+  candles: z
+    .array(z.object({ t: z.number().optional(), o: z.number(), h: z.number(), l: z.number(), c: z.number() }))
+    .max(60),
   /** its open trades (at most 6): the entry and liquidation lines on the chart */
   trades: z
     .array(
@@ -328,6 +331,39 @@ export const terminalFacts = z.object({
   lockPct: z.number(),
 });
 export type TerminalFacts = z.infer<typeof terminalFacts>;
+/** The programme's main picture during a Paper round: the terminal of the trader on program (the director's cut, else
+ *  the leader), once a second. Host and stage only (rule 2); null when there is none (no round, no prices yet). */
+/** one seat on the watch-view tape: its account and its open trades, for the programme and the host only (rule 2) */
+const tapeSeat = z.object({
+  seat: seatCode,
+  /** the account, start plus realised plus open */
+  equity: z.number(),
+  /** equity minus the start */
+  pnl: z.number(),
+  /** open trades, at most three: the pill on that seat's camera */
+  pos: z
+    .array(
+      z.object({
+        sym: z.string(),
+        side: z.enum(['long', 'short']),
+        lev: z.number(),
+        /** notional at entry */
+        value: z.number(),
+        /** margin the trade holds */
+        margin: z.number(),
+      }),
+    )
+    .max(3),
+});
+export const screenState = terminalFacts.extend({
+  seat: seatCode,
+  name: z.string(),
+  /** where the on-air price comes from, so the source line can name it */
+  venue: z.enum(['phoenix', 'hyperliquid', 'practice']).optional(),
+  /** every seat in the heat, so the tape can show each account. Host and stage only, with the rest of this frame. */
+  field: z.array(tapeSeat).max(16).optional(),
+});
+export type ScreenState = z.infer<typeof screenState>;
 const cueOf = <K extends string, D extends z.ZodTypeAny>(kind: K, layer: CueLayer, data: D) =>
   z.object({
     id: z.string(),
@@ -371,6 +407,8 @@ export const stageLayout = z.enum([
   'screen',
   'solo',
   'desk',
+  /* the watch view: the trader on program's own screen, the cameras on a tape across the top */
+  'tape',
 ]);
 export const directorState = z.object({
   /** auto: the director cuts and fires graphics · manual: only the host does */
@@ -526,8 +564,10 @@ export const cue = z.discriminatedUnion('kind', [
       label: z.string(),
       sym: z.string(),
       mid: z.number(),
-      /** battle: the market's latest candles (at most 60) */
-      candles: z.array(z.object({ o: z.number(), h: z.number(), l: z.number(), c: z.number() })).max(60),
+      /** battle: the market's last hour, one bar a minute (at most 60). `t` is the minute */
+      candles: z
+        .array(z.object({ t: z.number().optional(), o: z.number(), h: z.number(), l: z.number(), c: z.number() }))
+        .max(60),
       /** one entry per open trade (at most 12) */
       entries: z
         .array(
@@ -612,6 +652,26 @@ export const cue = z.discriminatedUnion('kind', [
       lines: z.array(z.object({ k: z.string(), v: z.string(), tone: z.enum(['long', 'short']).optional() })).max(8),
     }),
   ),
+  /** After the bell the call stays open. One lobby: everyone who played, and the host when they were not already
+   *  one of them. The facts are the winner's result. It stays up while people can still talk. */
+  cueOf(
+    'talk',
+    'graphic',
+    z.object({
+      who: z.enum(['winner', 'out']),
+      name: z.string(),
+      net: z.number(),
+      rank: z.number().int().min(1),
+      field: z.number().int().min(1),
+      fills: z.number().int().min(0),
+      /** deepest fall from the peak, in per cent, when the round recorded one */
+      ddPct: z.number().nullable(),
+      /** the first chair of the after-show opens on the bumper */
+      bump: z.boolean(),
+      /** the bout is over, so first takes the belt; a heat's first goes through */
+      final: z.boolean(),
+    }),
+  ),
   /** take every graphic, alert and lower third off air */
   cueOf('clear', 'state', z.object({})),
   /** the director's state changed (mode, on air, pinned): for the host's controls and a reloaded stage */
@@ -644,6 +704,7 @@ export const liveFrame = z.discriminatedUnion('ch', [
   frameOf('book', bookState),
   frameOf('account', accountState),
   frameOf('cues', cue),
+  frameOf('screen', screenState.nullable()),
   frameOf('notice', notice),
 ]);
 export type LiveFrame = z.infer<typeof liveFrame>;
@@ -659,6 +720,7 @@ export const LIVE_CHANNELS: Record<LiveChannel, readonly LiveRole[]> = {
   book: ['host'],
   account: ['seat'],
   cues: ['host', 'stage'],
+  screen: ['host', 'stage'],
   notice: ['host', 'seat'],
 };
 

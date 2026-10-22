@@ -29,12 +29,23 @@ export class Brain {
     if (room.state === 'ended' || kind === 'result')
       return this.withSeats('champ', input, null, 'the result: the winner');
 
-    /* the bell: the last 5 s before a round, and the GO */
+    /* the bell: the last 5 s before a round, and the GO. A Paper show keeps the watch view and draws the digits over the chart */
     const left = clock?.endsAt ? clock.endsAt - now : null;
+    const paper = input.room.play === 'paper';
     if (kind === 'pre' && left != null && left <= 5_000)
-      return this.withSeats('bell', input, null, 'the bell: the count to the first trade');
-    if (kind === 'round' && clock?.startedAt && now - clock.startedAt < 2_400)
-      return this.withSeats('bell', input, null, 'the bell: trade');
+      return this.withSeats(
+        paper ? 'tape' : 'bell',
+        input,
+        null,
+        paper ? 'the bell: the count on the tape' : 'the bell: the count to the first trade',
+      );
+    if (kind === 'round' && clock?.startedAt && now - clock.startedAt < (paper ? 1_800 : 2_400))
+      return this.withSeats(
+        paper ? 'tape' : 'bell',
+        input,
+        null,
+        paper ? 'the bell: trade, on the tape' : 'the bell: trade',
+      );
 
     if (room.state === 'draft') return this.withSeats('soon', input, null, 'before the doors: starting soon');
     if (kind === 'idle')
@@ -63,7 +74,9 @@ export class Brain {
       );
     }
 
-    /* a live round */
+    /* a live round with the screen of the trader on program: the watch view */
+    if (input.screen && seats.some((s) => s.code === input.screen!.seat))
+      return this.withSeats('tape', input, null, `the round is live: ${first(input.screen.name)}’s screen`);
     const a = alive(seats);
     const top = a[0] ?? null;
     if (top && top.code !== this.leader) {
@@ -151,6 +164,10 @@ export class Brain {
       }
       case 'desk':
         ids = (r.length ? r : seats).slice(0, 3).map((s) => s.code);
+        break;
+      /* every camera best first; the unranked after them */
+      case 'tape':
+        ids = [...r, ...seats.filter((s) => s.rank == null)].slice(0, 4).map((s) => s.code);
         break;
       default:
         ids = seats.slice(0, 4).map((s) => s.code);

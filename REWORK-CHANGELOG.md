@@ -21,6 +21,124 @@ screen).
 
 ---
 
+## 22 Oct 2026 · A picture stays five seconds
+
+A trader's chart, a card, and the return to the faces were each held for ten seconds or more, and the spare time in a round was given to the faces, so a cut felt late. Every picture now gives way within five seconds.
+
+## 22 Oct 2026 · A late frame still moves the clock
+
+The program is drawn on animation frames. When those stop and the page does not count as hidden, the recording kept the last picture, so the clock sat still and then jumped to a later trader. The worker clock now paints whenever a frame is late. A person who is speaking gets moving bars on their camera or picture. A host who is not in the field is on the tape too, so their voice has a face.
+
+## 22 Oct 2026 · The show length is the times the host set
+
+The starting card added a fixed five minutes for a result the host never chose, so a five-minute round with no pre-show read as a ten-minute show. The length is now the rounds, plus a pre-show when one is set, plus a break between rounds when one is set. One trader still reads Solo.
+
+## 22 Oct 2026 · The lobby after the bell is everyone who played
+
+The chairs were the host and the winner, so a host who had also played was on the screen twice and the rest of the field was not. The lobby is one tile each: every trader in the duel, and the host when they were not already one of them. The winner is marked. A camera replaces the profile picture while it is on, and the mic moves only while that person is speaking.
+
+## 22 Oct 2026 · The old split stays off a Paper round
+
+Long or short, the fills, and every entry on the price were still the old broadcast: a card on the left and one round profile on the right. A Paper round does not air that. Those visits cut to the trader they are about, and the picture stays the tape of cameras with that trader's own chart under it. The race, the standings and the winner stay visits on that same picture.
+
+## 22 Oct 2026 · A second place is not a loss-limit
+
+The chair after the winner said the loss limit had sent the other trader home. That line is only for a seat the limit locked. Finishing behind the cut is the result, and the chair stays off. A race airs when one trader's realised profit has moved. A profit under a dollar is written in cents on the cameras, the same figure the standings use.
+
+## 22 Oct 2026 · Realised and open profit, on the watch view
+
+A new trade on Paper cuts to that trader so their chart is the picture under the tape. The old split, the chart beside a round profile, stays off the programme. The tape, the nameplate, the race, the standings and the winner show realised profit and open profit. Realised is what ranks. Open is on the screen and never ranked. The two take turns as the large figure on each camera, so a viewer who stays sees both. The count into a round, 3 then 2 then 1 then TRADE, sits on that same picture.
+
+## 22 Oct 2026 · After the bell, the conversation stays on the programme
+
+The watch view's after-show is the chairs: the host and the winner, then anyone the loss limit sent home, then who is next. A mic lights only while that person is actually speaking, so a trader still talking after the contest — including a host who is also the trader, and so is talking on both chairs — is the picture. The line under the name is the round's own result (realised profit, place, fills, and drawdown when the round recorded one). The demo's score, its scripted question and its copy button stay off the programme.
+
+## 21 Oct 2026 · A dropped line, and a refresh, kept the mic looking on
+
+A poor connection left the camera and mic buttons lit while the capture had ended or LiveKit had stopped sending it, so the room and the recording heard nothing. After the line is back, a capture that is still wanted and is not actually sending is restarted. The recording follows the new capture instead of the one that died. Refreshing the console during a show starts that copy again from the refresh; the show's own recording on the server is unchanged.
+
+## 21 Oct 2026 · One @ on a handle
+
+A seat stores the handle with its @ already (`@amdonatusprince`). The tape, the leaderboard and the winner card were adding another, so the broadcast read `@@AMDONATUSPRINCE`. Each of those now strips a leading @ before it paints one.
+
+## 21 Oct 2026 · The leaderboard, the player camera and the final standings
+
+- **The race stays on the tape.** While a Paper round has a screen on, the caller’s leaderboard is the preview’s panel over the chart: “The race”, each line one trader’s realised profit. The old card-beside-a-camera layout is what a venue room still uses.
+- **A player’s camera stays on the tape.** A focus visit is that person’s picture, centred, with LEADER (or their rank) and their realised profit. The other cameras stay on the strip.
+- **After the bell the board is the preview’s board.** Rank, picture, handle, a bar, the realised profit. First on a final takes the belt. The winner card reads “WINS THE BOUT · TAKES THE BELT”. There is no EarnDuel score on either.
+
+## 21 Oct 2026 · The broadcast picture matches the watch view
+
+- **The tape is the preview's tape.** Each camera shows the handle, the account (`$10.50K`), the profit and the open
+  trade. The leader's camera carries `1 · LEAD`, and the one on air carries LIVE. The source line sits under that
+  frame: whose screen, the price, the move, and PHOENIX. The nameplate is the seat, the account and the open trade.
+- **The foot is the preview's foot.** Rules are the round length, the leverage cap and that the field is ranked on
+  realised profit. The volt block is what is in the market, and after the bell it is the belt. These account figures
+  ride the `screen` frame, which only the programme and the host receive.
+
+## 21 Oct 2026 · The Phoenix feed was a dead socket, and the chart was a morning of gaps
+
+- **A silent Phoenix socket is dropped and opened again.** The three sockets to Phoenix were still established and had
+  stopped receiving (no frame since 11:09 UTC, while a new connection from this machine got a book at once). Nothing
+  closed them, so the reconnect never ran. After five seconds with no frame the socket is cut and dialled again. Until
+  it is, a live round keeps the last real book and, past 15 seconds, pauses trading on that market.
+- **The on-air chart is the last hour of the clock.** The last 60 recorded minutes reached back through outages of 46,
+  45 and 24 minutes, and spacing that span left a hole and pinched the recent candles. A minute inside the hour with no
+  print stays empty. Rehearsal prices, which fill in while Phoenix is down, are not drawn on the programme.
+
+## 21 Oct 2026 · The round switches again, and the chart is the hour
+
+- **The caller is back during a round.** The watch view stays the picture between visits. A visit, a duel, the two-minute
+  standings and a trader opening a trade (their chart, held 12 seconds) air again. Holding the screen for the whole
+  round left the programme on one chart, which is not how the show ran before.
+- **The on-air chart is the desk's chart.** It draws the last hour of one-minute bars from the recorded live book, with
+  this session's bars on the end. A minute with no print is left empty. The tag says 1m. The last five minutes of
+  five-second bars, packed edge to edge, read as a staircase and stopped whenever the book went quiet.
+
+## 21 Oct 2026 · The watch view on the broadcast
+
+- **A Paper round airs the trader's own screen.** The founder's watch view (Watch view v5) replaces the four tall
+  cameras during a round. The main picture is one trader's chart, full frame: the last hour of one-minute bars, their
+  open trade's entry, liquidation, stop and take lines, and the last price. A tag above it says whose
+  screen it is. Their camera, name, position and banked profit sit bottom left.
+- **Every camera rides a tape across the top.** The heat's cameras sit in 16:9 cells, best first by realised profit
+  (the ranking stays the same; the watch view's EarnDuel Score is not used). Each cell shows the trader's banked and
+  open profit and their fills. A volt ON SCREEN frame marks whose screen is on air and glides to the next one on a cut.
+- **The server sends the screen.** A new `screen` channel carries the terminal of the seat on program (the director's
+  cut, else the leader) once a second while a Paper round runs. It reaches the host and the stage only, never a seat or
+  a viewer (rule 2). Without it (a venue round, or no prices yet) the round airs the four cameras as before.
+- **The watch view's furniture.** The tape layout has its own furniture. The bug moves top left with LIVE and the
+  watcher count. The round clock is top right. The foot carries the room's rules, the leader on volt, and the room
+  with its sponsor. A lower third takes the foot while it is up, and the host's layer switches still turn each piece
+  off. The host can force the layout from the director's controls (Watch · their screen).
+- **Every countdown is LED digits.** The clock on the scorebug, the tape's clock and the bell's 3·2·1 use the design
+  system's seven-segment digits. They are signal while running, amber in the last minute or when paused, violet on the
+  break, and volt at the bell. The round starts on a volt TRADE slab instead of GO.
+- **Alerts are a tag and a line.** An alert is now its kind on a chip in its colour with the line beside it, centred,
+  one at a time. On the tape it drops in under the screen tag.
+- **The standings and the result are the watch view's leaderboard panel.** Each row has a rank, the trader's picture
+  in a ring, their name, and a bar of their result against the biggest on the board. Their banked figure sits beside
+  it, with open P&L (or a venue's per cent) under it. A volt LEADER or green THROUGH pill marks the row. Rows still
+  slide when a rank moves.
+- **Between visits the screen is the picture.** The watch view is what airs when no card is up. A visit, a duel, the
+  standings and a trader opening a trade still take the programme, then it comes back to the screen.
+- **The bell's moments keep the furniture.** In a Paper room, the time, the standings, the result and the champion
+  keep the camera tape, the bug and the rules bar around them. The clock reads the round that ended, OVER, at 00:00
+  in volt.
+- **The champion is the winner card.** It is centred: their picture in a volt ring, the call in volt, and the name
+  large. Three cards come from the board: realised profit, place out of the field, and fills. A pill says how it was
+  ranked, and the rest of the field sits under it.
+- **The nameplate's open figure is the account's.** It shows the open P&L of every trade the trader has, the same
+  figure as their camera cell.
+- **The header shows the mark alone on smaller screens.** The EarnDuel wordmark appears beside it only when there is
+  room next to the menu and the account controls.
+- **The break shows who is up next.** When the next table is drawn, the break shows its title and each trader's
+  picture with what they banked. The foot says who the last round sent home, then the table size, the round length,
+  and how many go through. With no table drawn yet, the path to the final shows as before.
+- **Time is a bump.** The round's name in volt sits over a large "Time" with a volt rule.
+- Not carried over from the watch view: copy trading, the EarnDuel Score, the scripted pot and on-air chat. They have
+  nothing behind them, and rule 3 keeps made-up facts off the screen.
+
 ## 19 Oct 2026 · Real prices, the host's camera, actions on the right, phones
 
 - **Notifications can be deleted.** Each one has a delete control, and Clear all removes the list after a confirm. Only

@@ -4,6 +4,7 @@
 import { showPlan } from '@earnduel/contract';
 import { geometry, STAGE, W } from './geometry';
 import { CHAMP_REST_MS } from './confetti';
+import { led } from './led';
 import { MARK_PATHS } from './mark';
 import { easeEnter, easePunch, easeStandard, since } from './motion';
 import { alpha, C, F, M } from './tokens';
@@ -33,7 +34,7 @@ export function fillRR(ctx: Ctx, r: Rect, rad: number, fill: string, stroke?: st
   }
 }
 
-type Role = 'display' | 'head' | 'name' | 'body' | 'label' | 'value' | 'big';
+export type Role = 'display' | 'head' | 'name' | 'body' | 'label' | 'value' | 'big';
 const ROLE: Record<Role, { family: string; weight: number; track: number; upper?: boolean }> = {
   display: { family: F.display, weight: 700, track: -0.03 },
   head: { family: F.display, weight: 600, track: -0.02 },
@@ -74,6 +75,24 @@ export function text(
   }
 }
 
+/** the width `text` would draw `s` at */
+export function measure(ctx: Ctx, s: string, role: Role, size: number) {
+  const r = ROLE[role];
+  ctx.font = `${r.weight} ${size}px "${r.family}"`;
+  try {
+    ctx.letterSpacing = `${(r.track * size).toFixed(2)}px`;
+  } catch {
+    /* an older canvas without letter spacing */
+  }
+  const w = ctx.measureText(r.upper ? s.toUpperCase() : s).width;
+  try {
+    ctx.letterSpacing = '0px';
+  } catch {
+    /* as above */
+  }
+  return w;
+}
+
 let markPaths: Path2D[] | null = null;
 /** the EarnDuel mark: a volt disc with the ink E, at (x, y) and `size` across */
 export function mark(ctx: Ctx, x: number, y: number, size: number, a = 1) {
@@ -107,7 +126,7 @@ export function mark(ctx: Ctx, x: number, y: number, size: number, a = 1) {
 }
 
 /** a video frame cropped to fill `r` (object-fit: cover), optionally mirrored */
-function cover(ctx: Ctx, src: StageSeat['video'], r: Rect) {
+export function cover(ctx: Ctx, src: StageSeat['video'], r: Rect) {
   if (!src) return false;
   const vw = src.videoWidth ?? src.width ?? 0,
     vh = src.videoHeight ?? src.height ?? 0;
@@ -135,7 +154,28 @@ export const clockText = (ms: number) => {
     s = t % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 };
-const firstName = (n: string) => n.split(/\s+/)[0] ?? n;
+export const firstName = (n: string) => n.split(/\s+/)[0] ?? n;
+/** one @ on screen. A seat often already stores the handle with one, and a second would read as @@. */
+export const atHandle = (n: string) => `@${firstName(n).replace(/^@+/, '').toUpperCase()}`;
+
+/** what the LED clock shows: the time left in MM:SS and its colour (signal running, amber in the last minute or paused,
+ *  violet on the break, volt blinking twice a second at zero); `lit` null is the blink's dark half, and every segment
+ *  stays unlit when nothing counts. `final` once the show is over. */
+export function clockFace(input: StageInput): { s: string; lit: string | null; final: boolean } {
+  const c = input.clock;
+  if (c?.segment.kind === 'result' || input.room.state === 'ended') return { s: '00:00', lit: null, final: true };
+  const counting = !!c && (c.segment.kind === 'round' || c.segment.kind === 'pre' || c.segment.kind === 'break');
+  const left = counting ? (c!.paused ? (c!.leftMs ?? 0) : c!.endsAt ? c!.endsAt - input.now : null) : null;
+  if (left == null) return { s: '00:00', lit: null, final: false };
+  if (left <= 0) return { s: '00:00', lit: input.now % 500 < 250 ? C.volt : null, final: false };
+  const lit =
+    c!.segment.kind === 'break'
+      ? C.violet
+      : c!.paused || (c!.segment.kind === 'round' && left <= 60_000)
+        ? C.amber
+        : C.signal;
+  return { s: clockText(left), lit, final: false };
+}
 
 /* ---------------- the background ---------------- */
 /** The background is the same every frame: a full-frame radial gradient, which the recorder's browser would otherwise shade
@@ -166,13 +206,30 @@ export function background(ctx: Ctx) {
   paintBackground(ctx);
 }
 
+/** five bars that move only while that person is speaking */
+export function voiceBars(ctx: Ctx, x: number, y: number, now: number) {
+  for (let i = 0; i < 5; i++) {
+    const h = 3 + 11 * Math.abs(Math.sin(now / 140 + i * 1.3));
+    ctx.fillStyle = C.long;
+    ctx.fillRect(x + i * 5, y - h, 3, h);
+  }
+}
+
 /* ---------------- a camera tile ---------------- */
-export function tile(ctx: Ctx, seat: StageSeat, r: Rect, o: { big?: boolean; showTag?: boolean; a?: number } = {}) {
+export function tile(
+  ctx: Ctx,
+  seat: StageSeat,
+  r: Rect,
+  o: { big?: boolean; showTag?: boolean; a?: number; now?: number } = {},
+) {
+  /* a camera on the tape (16:9, 90 tall): the picture, its rank and its state; the name and numbers sit beside it */
+  const mini = r.h < 140,
+    rad = mini ? 8 : 18;
   ctx.save();
   ctx.globalAlpha *= o.a ?? 1;
-  fillRR(ctx, r, 18, C.ink900);
+  fillRR(ctx, r, rad, C.ink900);
   ctx.save();
-  rr(ctx, r, 18);
+  rr(ctx, r, rad);
   ctx.clip();
   const drew = cover(ctx, seat.video, r);
   /* no camera picture: the person's own profile picture in the kit's circle, else their initials; never a stand-in face */
@@ -202,34 +259,48 @@ export function tile(ctx: Ctx, seat: StageSeat, r: Rect, o: { big?: boolean; sho
       .join('')
       .slice(0, 2)
       .toUpperCase();
+    const m = Math.min(r.w, r.h),
+      my = mini ? r.y + r.h / 2 : cy;
     ctx.beginPath();
-    ctx.arc(cx, cy, Math.min(r.w, r.h) * 0.16, 0, Math.PI * 2);
+    ctx.arc(cx, my, m * (mini ? 0.32 : 0.16), 0, Math.PI * 2);
     ctx.fillStyle = C.ink800;
     ctx.fill();
-    text(
-      ctx,
-      init,
-      r.x + r.w / 2,
-      r.y + r.h * 0.42 + Math.min(r.w, r.h) * 0.055,
-      'head',
-      Math.min(r.w, r.h) * 0.12,
-      C.ink300,
-      { align: 'center' },
-    );
+    text(ctx, init, r.x + r.w / 2, my + m * (mini ? 0.1 : 0.055), 'head', m * (mini ? 0.26 : 0.12), C.ink300, {
+      align: 'center',
+    });
   }
   if (seat.out) {
     ctx.fillStyle = alpha(C.ink950, 0.62);
     ctx.fillRect(r.x, r.y, r.w, r.h);
     text(
       ctx,
-      seat.locked ? 'LOCKED · 25% LIMIT' : 'OUT',
+      seat.locked ? (mini ? 'LOCKED' : 'LOCKED · 25% LIMIT') : 'OUT',
       r.x + r.w / 2,
-      r.y + r.h / 2,
+      r.y + r.h / 2 + (mini ? 5 : 0),
       'label',
-      22,
+      mini ? 14 : 22,
       seat.locked ? C.amber : C.ink300,
       { align: 'center' },
     );
+  }
+  if (mini) {
+    ctx.restore();
+    if (seat.rank != null) {
+      const label = seat.rank === 1 && !seat.out ? '1 · LEAD' : seat.out ? '—' : String(seat.rank);
+      const chip = { x: r.x + 6, y: r.y + 6, w: measure(ctx, label, 'big', 12) + 12, h: 22 };
+      fillRR(ctx, chip, 6, seat.rank === 1 && !seat.out ? C.volt : alpha(C.ink950, 0.85));
+      text(ctx, label, chip.x + chip.w / 2, chip.y + 16, 'big', 12, seat.rank === 1 && !seat.out ? C.ink950 : C.paper, {
+        align: 'center',
+      });
+    }
+    rr(ctx, r, rad);
+    const now = o.now ?? 0;
+    ctx.strokeStyle = seat.speaking ? C.long : alpha(C.ink700, 0.9);
+    ctx.lineWidth = seat.speaking ? 2 + 2 * Math.abs(Math.sin(now / 140)) : 1.5;
+    ctx.stroke();
+    if (seat.speaking) voiceBars(ctx, r.x + r.w - 30, r.y + r.h - 6, now);
+    ctx.restore();
+    return;
   }
   // the nameplate
   const g = ctx.createLinearGradient(0, r.y + r.h - 150, 0, r.y + r.h);
@@ -266,13 +337,10 @@ export function scorebug(ctx: Ctx, input: StageInput, label: string) {
   fillRR(ctx, r, 20, alpha(C.ink900, 0.94), C.ink700);
   fillRR(ctx, { x: r.x + 10, y: r.y + 10, w: 76, h: 76 }, 14, C.volt);
   mark(ctx, r.x + 16, r.y + 16, 64);
-  const c = input.clock;
-  const counting = !!c && (c.segment.kind === 'round' || c.segment.kind === 'pre' || c.segment.kind === 'break');
-  const left = counting ? (c!.paused ? (c!.leftMs ?? 0) : c!.endsAt ? c!.endsAt - input.now : null) : null;
-  const shown =
-    c?.segment.kind === 'result' || input.room.state === 'ended' ? 'FINAL' : left == null ? '--:--' : clockText(left);
+  const face = clockFace(input);
   text(ctx, label, r.x + 108, r.y + 38, 'label', 16, C.signal, { max: 300 });
-  text(ctx, shown, r.x + 106, r.y + 82, 'big', 40, c?.paused ? C.amber : C.paper);
+  if (face.final) text(ctx, 'FINAL', r.x + 106, r.y + 82, 'big', 40, C.paper);
+  else led(ctx, face.s, r.x + 108, r.y + 50, 32, face.lit);
   const lead = [...input.seats].filter((s) => s.rank === 1)[0];
   if (lead) {
     text(ctx, 'LEADER', r.x + r.w - 20, r.y + 38, 'label', 14, C.ink500, { align: 'right' });
@@ -320,11 +388,13 @@ export function ticker(ctx: Ctx, input: StageInput) {
   }
 }
 
-/** an alert dropping in from the top for its hold (about four seconds) */
+/** an alert dropping in for its hold (about four seconds): its kind on a chip in its colour, the line beside it on ink,
+ *  centred at `y` (one alert at a time) */
 export function alert(
   ctx: Ctx,
   a: { title: string; text: string; tone: string; at: number; holdMs: number },
   now: number,
+  y = 40,
 ) {
   const life = a.holdMs,
     t = now - a.at;
@@ -332,14 +402,27 @@ export function alert(
   const inT = easePunch(since(now, a.at, M.punch + 120)),
     outT = t > life - M.exit ? 1 - since(now, a.at + life - M.exit, M.exit) : 1;
   const col = a.tone === 'short' ? C.short : a.tone === 'long' ? C.long : a.tone === 'amber' ? C.amber : C.signal;
-  const w = 880,
-    r = { x: (W - w) / 2, y: 40 + (1 - inT) * -60, w, h: 104 };
+  const h = 56,
+    top = y + (1 - inT) * -30;
+  const tagW = Math.min(420, measure(ctx, a.title, 'label', 18)) + 40,
+    txtW = Math.min(1300 - tagW, measure(ctx, a.text, 'head', 24)) + 48,
+    x = (W - tagW - txtW) / 2;
   ctx.save();
   ctx.globalAlpha *= Math.min(inT, outT);
-  fillRR(ctx, r, 22, alpha(C.ink900, 0.97), col, 3);
-  fillRR(ctx, { x: r.x + 18, y: r.y + 18, w: 8, h: r.h - 36 }, 4, col);
-  text(ctx, a.title, r.x + 48, r.y + 44, 'label', 18, col, { max: w - 96 });
-  text(ctx, a.text, r.x + 48, r.y + 82, 'name', 30, C.paper, { max: w - 96 });
+  ctx.save();
+  ctx.shadowColor = alpha(C.ink950, 0.5);
+  ctx.shadowBlur = 40;
+  ctx.shadowOffsetY = 12;
+  fillRR(ctx, { x, y: top, w: tagW + txtW, h }, 12, alpha(C.ink900, 0.96));
+  ctx.restore();
+  ctx.save();
+  rr(ctx, { x, y: top, w: tagW + txtW, h }, 12);
+  ctx.clip();
+  ctx.fillStyle = col;
+  ctx.fillRect(x, top, tagW, h);
+  ctx.restore();
+  text(ctx, a.title, x + 20, top + 35, 'label', 18, C.ink950, { max: tagW - 40 });
+  text(ctx, a.text, x + tagW + 24, top + 37, 'head', 24, C.paper, { max: txtW - 48 });
   ctx.restore();
 }
 
@@ -510,9 +593,69 @@ export function bracket(ctx: Ctx, input: StageInput, a: number, next: string | n
   ctx.restore();
 }
 
+/** a person in a ring: their profile picture, else their initials; `col` is the ring */
+export function ring(
+  ctx: Ctx,
+  cx: number,
+  cy: number,
+  rad: number,
+  name: string,
+  col: string,
+  face?: StageSeat['face'],
+  lw = 4,
+) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+  ctx.fillStyle = C.ink900;
+  ctx.fill();
+  ctx.clip();
+  const box = { x: cx - rad, y: cy - rad, w: rad * 2, h: rad * 2 };
+  if (!face || !cover(ctx, face, box)) {
+    const init = name
+      .replace(/^@+/, '')
+      .split(/\s+/)
+      .map((w) => w[0] ?? '')
+      .join('')
+      .slice(0, 2)
+      .toUpperCase();
+    text(ctx, init, cx, cy + rad * 0.21, 'head', rad * 0.6, C.ink300, { align: 'center' });
+  }
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(cx, cy, rad - lw / 2, 0, Math.PI * 2);
+  ctx.strokeStyle = col;
+  ctx.lineWidth = lw;
+  ctx.stroke();
+}
+
+/** a pill of words: `fill` behind ink, or an outline in `col` (`fill` null) */
+function pill(ctx: Ctx, s: string, right: number, cy: number, size: number, col: string, fill: boolean) {
+  const w = measure(ctx, s, 'label', size) + size * 1.8,
+    h = size * 2.2;
+  const r = { x: right - w, y: cy - h / 2, w, h };
+  if (fill) fillRR(ctx, r, h / 2, col);
+  else fillRR(ctx, r, h / 2, alpha(col, 0.12), col, 1.5);
+  text(ctx, s, r.x + size * 0.9, cy + size * 0.36, 'label', size, fill ? C.ink950 : col);
+  return w;
+}
+
+/** the watch view's panel: ink, a hairline, a deep shadow */
+function panel(ctx: Ctx, r: Rect) {
+  ctx.save();
+  ctx.shadowColor = alpha(C.ink950, 0.6);
+  ctx.shadowBlur = 90;
+  ctx.shadowOffsetY = 30;
+  fillRR(ctx, r, 22, alpha(C.ink900, 0.97));
+  ctx.restore();
+  fillRR(ctx, r, 22, alpha(C.ink900, 0), C.ink700, 1.5);
+}
+
 export interface BoardRow {
   rank: number;
   name: string;
+  /** their profile picture, when the page has loaded it */
+  face?: StageSeat['face'];
   net: number;
   open?: number;
   /** a venue room's P&L as a per cent of start */
@@ -564,64 +707,66 @@ export function board(
   score: 'realized' | 'pnl' = 'realized',
 ) {
   const pnl = score === 'pnl';
+  const list = rows.slice(0, 8);
+  /* the watch view's leaderboard panel: four rows fit the preview's board, more grow the panel */
+  const preview = list.length <= 4;
+  const rh = preview ? 104 : 78;
+  const h = preview ? 620 : 168 + Math.max(1, list.length) * rh + 24;
+  const p: Rect = preview
+    ? { x: 360, y: 200, w: 1200, h: 620 }
+    : { x: (W - 1400) / 2, y: Math.max(140, (1080 - h) / 2 - 10), w: 1400, h };
   ctx.save();
   ctx.globalAlpha *= a;
-  const z = STAGE;
-  text(ctx, title, z.x, z.y + 30, 'label', 22, C.signal, { max: z.w });
-  text(
-    ctx,
-    result
-      ? 'The cut: who goes through'
+  panel(ctx, p);
+  const final = result && /FINAL/.test(title);
+  text(ctx, title, p.x + 40, p.y + 50, 'label', 15, C.volt, { max: p.w * 0.52 });
+  const heading = final ? 'The standings' : result ? 'Who goes through' : 'The leaderboard';
+  text(ctx, heading, p.x + 40, p.y + 98, 'head', 36, C.paper, { max: p.w * 0.55 });
+  const [l1, l2] = final
+    ? ['REALISED PROFIT', 'FIRST TAKES THE BELT']
+    : result
+      ? ['REALISED PROFIT AFTER FEES', 'THE TOP GO THROUGH']
       : pnl
-        ? 'Ranked by P&L · open positions included · % of start'
-        : 'Ranked by realised profit · open P&L shown, never ranked',
-    z.x,
-    z.y + 70,
-    'body',
-    24,
-    C.ink300,
-  );
-  const list = rows.slice(0, 8);
-  const rh = Math.min(76, (z.h - 120) / Math.max(1, list.length));
+        ? ['RANKED BY P&L', 'OPEN POSITIONS INCLUDED · % OF START']
+        : ['RANKED BY REALISED PROFIT', 'OPEN P&L SHOWN, NEVER RANKED'];
+  text(ctx, l1, p.x + p.w - 40, p.y + 48, 'label', 14, C.ink300, { align: 'right', max: 420 });
+  text(ctx, l2, p.x + p.w - 40, p.y + 72, 'label', 14, C.ink300, { align: 'right', max: 420 });
+  /* each bar is the row's result against the biggest on the board, in its own colour */
+  const most = Math.max(...list.map((s) => Math.abs(s.net)), 0.01);
+  const barW = Math.min(440, p.w - 860);
   list.forEach((s, i) => {
     /* a row that changed rank slides from its old place (rows past the eighth come from the foot) */
     const t = now == null ? 1 : moveT(s, now);
     const from = s.prev != null ? Math.min(s.prev - 1, list.length) : i;
-    const y = z.y + 110 + (t < 1 ? from + (i - from) * t : i) * rh;
-    const hi = result ? !!s.through : i === 0;
-    fillRR(
-      ctx,
-      { x: z.x, y, w: z.w, h: rh - 10 },
-      14,
-      hi ? alpha(result ? C.long : C.volt, 0.1) : C.ink900,
-      hi ? alpha(result ? C.long : C.volt, 0.5) : C.ink700,
-    );
+    const y = p.y + (preview ? 146 : 150) + (t < 1 ? from + (i - from) * t : i) * rh;
+    const cy = y + (preview ? 42 : rh / 2);
+    const lead = i === 0 && s.rank === 1;
+    const hiCol = final || !result ? C.volt : C.long;
     /* a Hard contest's trader under the time rule is out of the ranking: no place */
-    text(
-      ctx,
-      s.dq ? '—' : String(s.rank),
-      z.x + 36,
-      y + rh / 2 + 8,
-      'big',
-      32,
-      hi ? (result ? C.long : C.volt) : C.ink300,
-    );
+    text(ctx, s.dq ? '—' : String(s.rank), p.x + 40, cy + 11, 'display', 30, s.rank === 1 ? hiCol : C.ink300);
     const arrow = now == null || result ? null : moveArrow(s, now);
-    if (arrow) text(ctx, arrow.up ? '▲' : '▼', z.x + 84, y + rh / 2 + 6, 'label', 18, arrow.up ? C.long : C.short);
-    text(ctx, s.name, z.x + 120, y + rh / 2 + 8, 'name', 32, s.out ? C.ink500 : C.paper, { max: 760 });
-    if (s.openPct != null)
-      text(ctx, `OPEN ${Math.round(s.openPct)}%`, z.x + 900, y + rh / 2 + 30, 'label', 14, s.dq ? C.amber : C.ink500);
-    if (result && s.through) text(ctx, 'THROUGH', z.x + 900, y + rh / 2 + 6, 'label', 18, C.long);
-    else if (s.dq) text(ctx, 'OUT', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
-    else if (s.locked) text(ctx, 'LOCKED', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
-    else if (s.held && !result) text(ctx, 'UNDER REVIEW', z.x + 900, y + rh / 2 + 6, 'label', 18, C.amber);
-    if (pnl && s.pct != null && !result)
-      text(ctx, pctText(s.pct), z.x + z.w - 330, y + rh / 2 + 8, 'value', 26, tone(s.pct), { align: 'right' });
-    else if (s.open != null && !result)
-      text(ctx, money(s.open), z.x + z.w - 330, y + rh / 2 + 8, 'value', 26, C.ink300, { align: 'right' });
-    text(ctx, money(s.net), z.x + z.w - 36, y + rh / 2 + 8, 'big', 34, tone(s.net), { align: 'right' });
+    if (arrow) text(ctx, arrow.up ? '▲' : '▼', p.x + 78, cy - 18, 'label', 14, arrow.up ? C.long : C.short);
+    ring(ctx, p.x + 118, cy, preview ? 32 : 26, s.name, s.rank === 1 ? hiCol : C.ink700, s.face);
+    const state = s.dq ? 'OUT' : s.locked ? 'LOCKED · 25% LIMIT' : s.held && !result ? 'UNDER REVIEW' : null;
+    const sub = [state, s.openPct != null ? `OPEN ${Math.round(s.openPct)}% OF THE ROUND` : null]
+      .filter(Boolean)
+      .join(' · ');
+    text(ctx, atHandle(s.name), p.x + 168, cy + (sub ? -4 : 8), 'head', 22, s.out ? C.ink500 : C.paper, { max: 200 });
+    if (sub) text(ctx, sub, p.x + 168, cy + 22, 'label', 13, state ? C.amber : C.ink500, { max: 200 });
+    const bar: Rect = { x: p.x + 390, y: cy - 18, w: barW, h: 36 };
+    fillRR(ctx, bar, 8, alpha(C.ink300, 0.08));
+    const fill = (Math.abs(s.net) / most) * bar.w;
+    if (Math.abs(s.net) > 0.004) fillRR(ctx, { ...bar, w: Math.max(8, fill) }, 8, alpha(tone(s.net), 0.85));
+    const numX = bar.x + bar.w + 24;
+    const second = pnl && s.pct != null ? pctText(s.pct) : s.open != null ? `OPEN ${money(s.open)}` : null;
+    text(ctx, money(s.net), numX, cy + (second ? 0 : 8), 'big', 30, tone(s.net), { max: 190 });
+    if (second)
+      text(ctx, second, numX, cy + 28, 'label', 13, pnl && s.pct != null ? tone(s.pct) : C.ink300, { max: 190 });
+    const belt = final && s.rank === 1;
+    const mark = belt ? 'BELT' : result && s.through ? 'THROUGH' : !result && lead ? 'LEADER' : null;
+    if (mark) pill(ctx, mark, p.x + p.w - 40, cy, 13, belt || mark === 'LEADER' ? C.volt : C.long, true);
   });
-  if (!list.length) text(ctx, 'The standings appear at the first bell.', z.x, z.y + 160, 'body', 28, C.ink500);
+  if (!list.length) text(ctx, 'The standings appear at the first bell.', p.x + 40, p.y + 200, 'body', 28, C.ink500);
   ctx.restore();
 }
 
@@ -636,12 +781,11 @@ export function bell(ctx: Ctx, input: StageInput, a: number, label: string | nul
     cy = cd.y + cd.h / 2;
   ctx.save();
   ctx.globalAlpha *= a;
-  /* one word, centred in its ring, the label directly under it (a display face sits about 0.36 of its size below the
-     middle of its capitals) */
-  const word = go ? 'GO' : String(Math.max(1, Math.ceil(left / 1000)));
+  /* 3 · 2 · 1 in volt LED digits, then TRADE on a volt slab, centred in the ring, the label under it */
+  const n = Math.max(1, Math.ceil(left / 1000));
   const t = go ? since(input.now, c?.startedAt ?? input.now, 1200) : 1 - (left % 1000) / 1000;
-  const size = (go ? 340 : 300) * (0.86 + 0.14 * easePunch(Math.min(1, t * 1.6)));
-  const colour = go ? C.volt : C.signal;
+  const k = 0.86 + 0.14 * easePunch(Math.min(1, t * 1.6));
+  const colour = C.volt;
   ctx.beginPath();
   ctx.arc(cx, cy, 250, 0, Math.PI * 2);
   ctx.fillStyle = alpha(colour, 0.08);
@@ -652,7 +796,16 @@ export function bell(ctx: Ctx, input: StageInput, a: number, label: string | nul
   ctx.strokeStyle = alpha(colour, 0.55 * (1 - t));
   ctx.lineWidth = 6;
   ctx.stroke();
-  text(ctx, word, cx, cy + size * 0.36, 'display', size, go ? C.volt : C.paper, { align: 'center' });
+  if (go) {
+    const size = 120 * k;
+    const w = measure(ctx, 'TRADE', 'display', size) + 100 * k,
+      h = size * 1.3;
+    fillRR(ctx, { x: cx - w / 2, y: cy - h / 2, w, h }, 24 * k, C.volt);
+    text(ctx, 'TRADE', cx, cy + size * 0.36, 'display', size, C.ink950, { align: 'center' });
+  } else {
+    const h = 260 * k;
+    led(ctx, String(n % 10), cx, cy - h / 2, h, C.volt, { align: 'center' });
+  }
   if (label) text(ctx, label.toUpperCase(), cx, cy + 300, 'label', 26, C.signal, { align: 'center', max: cd.w });
   ctx.restore();
 }
@@ -661,8 +814,45 @@ export function bell(ctx: Ctx, input: StageInput, a: number, label: string | nul
 export function timeCard(ctx: Ctx, label: string, a: number) {
   ctx.save();
   ctx.globalAlpha *= a;
-  text(ctx, 'TIME', 960, 560, 'display', 260, C.paper, { align: 'center' });
-  text(ctx, `${label.toUpperCase()} IS OVER`, 960, 650, 'label', 28, C.signal, { align: 'center' });
+  text(ctx, `${label} · OVER`, 960, 430, 'label', 22, C.volt, { align: 'center' });
+  text(ctx, 'Time', 960, 600, 'display', 180, C.paper, { align: 'center' });
+  const w = measure(ctx, 'Time', 'display', 180) * a;
+  fillRR(ctx, { x: 960 - w / 2, y: 640, w, h: 8 }, 4, C.volt);
+  ctx.restore();
+}
+
+/** the break, when the next round's table is drawn: who plays it, what they banked last time, and the round's terms */
+export function upNext(ctx: Ctx, input: StageInput, heat: StageInput['room']['heats'][number], a: number) {
+  const p: Rect = { x: 460, y: 240, w: 1000, h: 520 };
+  ctx.save();
+  ctx.globalAlpha *= a;
+  panel(ctx, p);
+  text(ctx, 'UP NEXT · AFTER THE BREAK', 960, p.y + 60, 'label', 16, C.volt, { align: 'center' });
+  text(ctx, heat.title, 960, p.y + 130, 'display', 52, C.paper, { align: 'center', max: p.w - 80 });
+  const who = heat.seats.slice(0, 4).map((c) => input.seats.find((s) => s.code === c));
+  const step = 220,
+    x0 = 960 - ((who.length - 1) * step) / 2;
+  who.forEach((s, i) => {
+    const cx = x0 + i * step;
+    ring(ctx, cx, p.y + 255, 65, s?.name ?? '', s?.rank === 1 ? C.volt : C.ink700, s?.face, 5);
+    text(ctx, s ? firstName(s.name) : '—', cx, p.y + 360, 'head', 20, C.paper, { align: 'center', max: 200 });
+    if (s && s.rank != null)
+      text(ctx, `BANKED ${money(s.net)}`, cx, p.y + 388, 'label', 13, tone(s.net), { align: 'center', max: 200 });
+  });
+  /* who the last round sent home, and the next round's terms */
+  const last = input.room.heats.findLast((h) => h.state === 'done' && h.seats.length > 0);
+  const gone = last ? last.seats.filter((c) => !last.through.includes(c)) : [];
+  const goneNames = gone.map((c) => firstName(input.seats.find((s) => s.code === c)?.name ?? c).toUpperCase());
+  const terms = [
+    `${heat.seats.length} TRADERS`,
+    `${input.room.drum.roundMin}-MIN ROUND`,
+    heat.stage === 'final' ? 'ONE WINNER' : `TOP ${heat.keep} THROUGH`,
+  ].join(' · ');
+  const out = goneNames.length ? `${goneNames.join(', ')} ${goneNames.length === 1 ? 'IS' : 'ARE'} OUT · ` : '';
+  const w = measure(ctx, out, 'label', 16) + measure(ctx, terms, 'label', 16);
+  const fx = 960 - w / 2;
+  if (out) text(ctx, out, fx, p.y + 480, 'label', 16, C.short);
+  text(ctx, terms, fx + measure(ctx, out, 'label', 16), p.y + 480, 'label', 16, C.ink300);
   ctx.restore();
 }
 
@@ -674,40 +864,80 @@ export function champion(
   now: number,
   ended: boolean,
   rest: ReadonlyArray<{ rank: number; name: string; net: number }> = [],
+  facts: {
+    face?: StageSeat['face'];
+    fills?: number | null;
+    field?: number;
+    score?: 'realized' | 'pnl';
+    open?: number | null;
+  } = {},
 ) {
   const hero = geometry('champ', 1).zones.HERO!;
+  const cx = hero.x + hero.w / 2;
   ctx.save();
   ctx.globalAlpha *= a;
   const t = easeEnter(since(now, at, M.enter * 2));
-  text(ctx, ended ? 'THE RESULT' : 'THE STANDINGS', hero.x, hero.y + 60, 'label', 24, C.signal);
   if (win) {
-    text(ctx, 'CHAMPION', hero.x - 6, hero.y + 240 + (1 - t) * 40, 'display', 150, C.volt);
-    text(ctx, win.name, hero.x, hero.y + 340, 'head', 64, C.paper, { max: hero.w });
-    text(ctx, money(win.net), hero.x, hero.y + 440, 'big', 72, tone(win.net));
-    text(ctx, 'REALISED PROFIT', hero.x, hero.y + 486, 'label', 20, C.ink300);
+    /* the watch view's winner card, centred: their picture in a volt ring, the call, the name, three facts from the
+       board and how it was ranked */
+    ring(ctx, cx, hero.y + 95, 78, win.name, C.volt, facts.face ?? null, 5);
+    const call = ended ? 'WINS THE BOUT · TAKES THE BELT' : 'FIRST ON THE BOARD';
+    text(ctx, call, cx, hero.y + 225, 'label', 20, C.volt, { align: 'center' });
+    text(ctx, atHandle(win.name), cx, hero.y + 330 + (1 - t) * 30, 'display', 84, C.paper, {
+      align: 'center',
+      max: hero.w,
+    });
+    const openLine = facts.score === 'pnl' || facts.open == null ? null : `OPEN ${money(facts.open)}`;
+    const cards: Array<[string, string, string]> = [
+      [facts.score === 'pnl' ? 'P&L' : 'REALISED PROFIT', money(win.net), tone(win.net)],
+      ...(facts.field ? ([['PLACE', `1 OF ${facts.field}`, C.paper]] as Array<[string, string, string]>) : []),
+      ...(facts.fills != null ? ([['FILLS', String(facts.fills), C.paper]] as Array<[string, string, string]>) : []),
+    ];
+    const cw = 250,
+      x0 = cx - (cards.length * cw + 14 * (cards.length - 1)) / 2;
+    cards.forEach(([l, v, col], i) => {
+      const r = { x: x0 + i * (cw + 14), y: hero.y + 372, w: cw, h: 112 };
+      fillRR(ctx, r, 14, alpha(C.ink900, 0.92), C.ink700, 1);
+      text(ctx, l, r.x + r.w / 2, r.y + 38, 'label', 13, C.ink300, { align: 'center' });
+      text(ctx, v, r.x + r.w / 2, r.y + (i === 0 && openLine ? 76 : 88), 'big', i === 0 && openLine ? 32 : 38, col, {
+        align: 'center',
+        max: cw - 32,
+      });
+      if (i === 0 && openLine)
+        text(ctx, openLine, r.x + r.w / 2, r.y + 104, 'label', 13, tone(facts.open ?? 0), {
+          align: 'center',
+          max: cw - 24,
+        });
+    });
+    const word = facts.score === 'pnl' ? 'RANKED ON P&L' : 'RANKED ON REALISED PROFIT';
+    pill(ctx, word, cx + (measure(ctx, word, 'label', 16) + 16 * 1.8) / 2, hero.y + 534, 16, C.volt, false);
     /* the rest of the field, under the champion: rank, name and result from the public board */
     if (rest.length) {
       const shown = rest.slice(0, 3);
       const more = rest.length - shown.length;
-      const base = hero.y + 566;
-      text(ctx, 'THE REST OF THE FIELD', hero.x, base, 'label', 18, C.ink500);
+      const base = hero.y + 620,
+        lx = cx - 320,
+        rx = cx + 320;
+      text(ctx, 'THE REST OF THE FIELD', lx, base, 'label', 16, C.ink500);
       shown.forEach((r, i) => {
         const e = easeEnter(since(now, at + CHAMP_REST_MS + i * M.stagger * 2, M.enter));
         if (e <= 0) return;
         ctx.save();
         ctx.globalAlpha *= e;
         const y = base + 44 + i * 40 + (1 - e) * 16;
-        text(ctx, `#${r.rank}`, hero.x, y, 'big', 24, C.ink500);
-        text(ctx, r.name, hero.x + 72, y, 'name', 26, C.ink300, { max: hero.w - 420 });
-        text(ctx, money(r.net), hero.x + hero.w - 160, y, 'big', 26, tone(r.net), { align: 'right' });
+        text(ctx, `#${r.rank}`, lx, y, 'big', 24, C.ink500);
+        text(ctx, r.name, lx + 72, y, 'name', 26, C.ink300, { max: 380 });
+        text(ctx, money(r.net), rx, y, 'big', 26, tone(r.net), { align: 'right' });
         ctx.restore();
       });
       if (more > 0) {
         const e = easeEnter(since(now, at + CHAMP_REST_MS + shown.length * M.stagger * 2, M.enter));
-        if (e > 0)
-          text(ctx, `+${more} MORE`, hero.x + hero.w - 160, base, 'label', 18, alpha(C.ink500, e), { align: 'right' });
+        if (e > 0) text(ctx, `+${more} MORE`, rx, base, 'label', 16, alpha(C.ink500, e), { align: 'right' });
       }
     }
-  } else text(ctx, 'The final standings', hero.x, hero.y + 240, 'head', 64, C.paper);
+  } else {
+    text(ctx, ended ? 'THE RESULT' : 'THE STANDINGS', cx, hero.y + 225, 'label', 20, C.volt, { align: 'center' });
+    text(ctx, 'The final standings', cx, hero.y + 330, 'display', 64, C.paper, { align: 'center' });
+  }
   ctx.restore();
 }

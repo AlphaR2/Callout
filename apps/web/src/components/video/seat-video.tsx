@@ -6,15 +6,17 @@
 //
 // It also remembers what the guest asked for. LiveKit's own `video`/`audio` props are fixed at "off" (the page never
 // asks the browser for the camera by itself), so after any reconnect the camera and mic came back off even though the
-// guest had turned them on. The guest's last choice is kept here and put back after a reconnect.
+// guest had turned them on. The guest's last choice is kept here and put back after a reconnect, including when the
+// button still says on but the capture has died.
 //
 // The table talk: the seat hears the other traders and the host (their microphones only). There is no switch for it.
 // The mic button is this trader's own voice.
 import { LiveKitRoom, RoomAudioRenderer, useRoomContext, useTracks } from '@livekit/components-react';
-import { RoomEvent, Track, type RoomOptions, VideoPresets } from 'livekit-client';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Track, type RoomOptions, VideoPresets } from 'livekit-client';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useGuest } from '@/lib/guest';
 import { useRealtimeGrant, videoNotSetUp } from '@/lib/realtime';
+import { useHeal } from './heal-published';
 import { benignVideoError } from './video-status';
 
 /** What the guest last asked for. Changed only through `set`, so no component writes to an object it was handed. */
@@ -144,40 +146,14 @@ function TableAudio() {
   return <RoomAudioRenderer />;
 }
 
-/** Inside the connection: puts back, after a reconnect, the camera and mic the guest turned on themselves. Nothing is
- *  turned on by itself. */
+/** Inside the connection: puts back, after a reconnect or a dead capture, the camera and mic the guest turned on
+ *  themselves. Nothing is turned on by itself. A button that still says on, with a capture that has ended, is put back
+ *  too: LiveKit keeps reporting it on. */
 function KeepMedia({ intent }: { intent: Intent }) {
-  const room = useRoomContext();
-  const devices = useGuest((s) => s.devices);
-  const devs = useRef(devices);
-  useEffect(() => {
-    devs.current = devices;
-  }, [devices]);
-
-  /* Nothing turns on by itself: the camera and mic start off on the desk, and only the trader's own Camera or Mic button
-     turns them on (a seat check before does not). After a reconnect, what the trader turned on comes back. */
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    /* a moment after the connection is back, so LiveKit's own "off" at connect has gone first */
-    const again = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        const lp = room.localParticipant;
-        if (intent.camera && !lp.isCameraEnabled)
-          void lp
-            .setCameraEnabled(true, devs.current.camera ? { deviceId: devs.current.camera } : undefined)
-            .catch(() => undefined);
-        if (intent.mic && !lp.isMicrophoneEnabled)
-          void lp
-            .setMicrophoneEnabled(true, devs.current.mic ? { deviceId: devs.current.mic } : undefined)
-            .catch(() => undefined);
-      }, 400);
-    };
-    room.on(RoomEvent.Reconnected, again);
-    return () => {
-      clearTimeout(timer);
-      room.off(RoomEvent.Reconnected, again);
-    };
-  }, [room, intent]);
+  useHeal(() => ({
+    camera: intent.camera,
+    mic: intent.mic,
+    devices: useGuest.getState().devices,
+  }));
   return null;
 }

@@ -12,9 +12,9 @@ describe('the brain', () => {
 
   test('the bell: the last five seconds of the pre-show count down, the first moments of a round say trade', () => {
     const pre = scene({ clock: clock('pre', { startedAt: T0, endsAt: T0 + 300_000 }), now: T0 + 297_000 });
-    expect(new Brain().decide(pre).layout).toBe('bell');
+    expect(new Brain().decide(pre).layout).toBe('tape');
     const go = scene({ clock: clock('round', { startedAt: T0 }), now: T0 + 1_000 });
-    expect(new Brain().decide(go).layout).toBe('bell');
+    expect(new Brain().decide(go).layout).toBe('tape');
     expect(new Brain().decide(scene({ clock: clock('round', { startedAt: T0 }), now: T0 + 10_000 })).layout).toBe(
       'quad',
     );

@@ -36,6 +36,7 @@ export const LAYOUT: Record<LayoutId, string> = {
   screen: 'Split · screen',
   solo: 'Solo',
   desk: 'Caller desk',
+  tape: 'Watch · their screen',
 };
 
 const TABS: Array<[DirectorTab, string]> = [

@@ -7,9 +7,6 @@
 // room exists (New contest).
 import type { Drum, Heat, Play, Room } from './domain';
 
-/** The fixed last segment: the result. */
-export const RESULT_MIN = 5;
-
 export const DRUM_VALUES = {
   field: [1, 2, 4, 8, 16] as const,
   preshowMin: [0, 1, 2, 3, 5, 10, 15] as const,
@@ -51,6 +48,7 @@ export interface ShowPlan {
 const titleOf = (stage: Heat['stage'], i: number, size: number) =>
   size === 1 ? 'Solo session' : stage === 'final' ? 'Final' : stage === 'semi' ? `Semi-final ${i}` : `Heat ${i}`;
 
+/** The length of the show is only the times the host set: a pre-show when there is one, each round, and a break between rounds when there is one. */
 function assemble(rounds: RoundSegment[], drum: Pick<Drum, 'breakMin' | 'preshowMin'>): ShowPlan {
   const segments: Segment[] = [];
   if (drum.preshowMin > 0) segments.push({ kind: 'pre', min: drum.preshowMin, label: 'PRE' });
@@ -58,7 +56,6 @@ function assemble(rounds: RoundSegment[], drum: Pick<Drum, 'breakMin' | 'preshow
     if (i > 0 && drum.breakMin > 0) segments.push({ kind: 'break', min: drum.breakMin, label: 'BREAK' });
     segments.push(r);
   });
-  segments.push({ kind: 'result', min: RESULT_MIN, label: 'RESULT' });
   return { segments, rounds, totalMin: segments.reduce((a, s) => a + s.min, 0) };
 }
 

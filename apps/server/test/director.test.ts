@@ -34,7 +34,8 @@ test('a heat on the stage: bell, a spotlight on a new leader, a big bank, time, 
   expect(ada.frames('notice').some((f) => (f.data as { kind: string }).kind === 'onAir')).toBe(true);
   // the last minute, then time, the result and the break
   await s.tick(3 * 60_000 - 40_000 - 30_000);
-  for (let i = 0; i < 70; i++) {
+  /* the chairs, the trade of the round and the versus card take their hold, then the break card stays up */
+  for (let i = 0; i < 110; i++) {
     s.price(101);
     await s.tick(1000);
   }
@@ -92,7 +93,7 @@ test("the founder's window: a trader's terminal goes to the stage and the host, 
   expect(JSON.stringify(ben.got)).not.toContain('"terminal"');
 });
 
-test('a trader opening a trade airs their own chart by itself, but not twice in 30 seconds', async () => {
+test('a trader opening a trade is cut to, and their chart follows on the watch view', async () => {
   const s = await server();
   const r = await show(s, ['Ada', 'Ben'], { roundMin: 10 });
   const stage = await connect(s, r.id, (await s.call('POST', `/v1/rooms/${r.id}/stage-token`, {}, r.H)).body.token);
@@ -118,19 +119,29 @@ test('a trader opening a trade airs their own chart by itself, but not twice in 
     expect((await who.ack(id, s)).ok).toBe(true);
   };
   await open(ada);
-  const aired = terminals().slice(clear);
-  /* it aired Ada's market with her trade, held 12 s */
-  expect(aired).toHaveLength(1);
-  expect(aired[0]).toMatchObject({ seat: g.Ada!.seat, holdMs: 12_000, data: { name: 'Ada', sym: 'SOL' } });
-  expect(aired[0]!.data.trades).toHaveLength(1);
-  /* the cut went to her camera */
+  /* Paper stays on the watch view: the cut brings her chart up under the tape, and the old split does not air */
+  expect(terminals().slice(clear)).toHaveLength(0);
   expect(cuesOf(stage).filter((c) => c.kind === 'cut' && c.seat === g.Ada!.seat).length).toBeGreaterThan(0);
-  /* a second trader within 30 s does not replace it */
+  /* the programme's picture between cards is her screen, and its candles are the minute, not each five seconds */
+  await s.tick(1000);
+  const shown = stage.frames('screen').at(-1)?.data as {
+    seat: string;
+    name: string;
+    trades: unknown[];
+    candles: Array<{ t?: number }>;
+  } | null;
+  expect(shown).toMatchObject({ seat: g.Ada!.seat, name: 'Ada', sym: 'SOL' });
+  expect(shown!.trades).toHaveLength(1);
+  expect(shown!.candles.length).toBeGreaterThanOrEqual(2);
+  expect(shown!.candles.every((k) => k.t != null && k.t % 60_000 === 0)).toBe(true);
+  /* once a trade has taken the picture, the next one inside half a minute does not take it again */
   await open(ben);
-  expect(terminals().slice(clear)).toHaveLength(1);
+  expect(terminals().slice(clear)).toHaveLength(0);
+  expect((stage.frames('screen').at(-1)?.data as { seat: string } | null)?.seat).toBe(g.Ada!.seat);
   /* never to a seat */
   expect(ada.frames('cues')).toHaveLength(0);
   expect(ben.frames('cues')).toHaveLength(0);
+  expect(ada.frames('screen')).toHaveLength(0);
 });
 
 test("the host's controls: pin a seat, fire a lower third, clear, manual mode", async () => {
@@ -279,10 +290,13 @@ test('the round caller: the faces stay on the Quad (no camera rotation); a visit
   expect(cards.length, 'a visit in the first minute and a half').toBeGreaterThan(0);
   expect(cards.every((c) => c.layer === 'graphic' && c.data.rows.length <= 8)).toBe(true);
   const cuts = cuesOf(host).filter((c) => c.kind === 'cut');
-  expect(
-    cuts.length,
-    'the old 20 s camera rotation is gone: at most the bell’s cut and a spotlight',
-  ).toBeLessThanOrEqual(2);
+  expect(cuts.length, 'the show does change who is on screen').toBeGreaterThan(0);
+  for (let i = 1; i < cuts.length; i++) {
+    expect(
+      cuts[i]!.at - cuts[i - 1]!.at,
+      'a picture stays up; the seat does not rotate faster than that',
+    ).toBeGreaterThanOrEqual(5_000);
+  }
   expect(JSON.stringify(cards)).not.toMatch(/positions|equity|"fills":\[/);
   /* a pinned seat: no visits while the host holds the program */
   const ben = r.guests[1]!;

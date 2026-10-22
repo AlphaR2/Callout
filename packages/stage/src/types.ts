@@ -1,6 +1,6 @@
 // What the stage draws from: the room's facts, the server's clock, the standings and the director's cues. Nothing else,
 // so the picture never shows a fact the room does not have.
-import type { ClockState, Cue, DirectorState, Drum, Heat, Play, RoomState } from '@earnduel/contract';
+import type { ClockState, Cue, DirectorState, Drum, Heat, Play, RoomState, ScreenState } from '@earnduel/contract';
 
 export type LayoutId =
   | 'soon'
@@ -18,7 +18,8 @@ export type LayoutId =
   | 'data'
   | 'screen'
   | 'solo'
-  | 'desk';
+  | 'desk'
+  | 'tape';
 
 /** a drawable video frame: an HTMLVideoElement in a browser, any image in a test */
 export interface Frame {
@@ -98,6 +99,10 @@ export interface StageInput {
   director: DirectorState | null;
   /** what the seats' `net` is: realised profit after fees (absent, Paper) or P&L, equity − start (a venue room) */
   score?: 'realized' | 'pnl';
+  /** the terminal of the trader on program (the server's `screen` channel, Paper rounds): the round's main picture */
+  screen?: ScreenState | null;
+  /** the host's own camera, for the chair after the bell. Absent when the page has not seen them. */
+  host?: { name: string; video: StageSeat['video']; speaking?: boolean } | null;
   /** a local override (the host's preview before the server director exists) */
   pin?: { layout: LayoutId; seat?: string | null } | null;
 }

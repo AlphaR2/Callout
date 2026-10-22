@@ -76,7 +76,42 @@ export function scene(
     seats: o.seats ?? seats(o.n ?? 4, o.nets),
     cues: o.cues ?? [],
     director: o.director ?? null,
+    screen: o.screen ?? null,
     pin: o.pin ?? null,
+  };
+}
+
+/** a trader's screen as the server sends it: five minutes of 5 s candles drifting up, one long open */
+export function screenOf(seat: string, name: string): NonNullable<StageInput['screen']> {
+  let p = 182.4;
+  const candles = Array.from({ length: 60 }, (_, i) => {
+    const o = p;
+    p = o + Math.sin(i * 0.7) * 0.18 + 0.03;
+    return { o, h: Math.max(o, p) + 0.06, l: Math.min(o, p) - 0.06, c: p };
+  });
+  return {
+    seat,
+    name,
+    sym: 'SOL',
+    mid: p,
+    candles,
+    trades: [{ side: 'long', entry: 183.1, lev: 10, liq: 166.2, stop: 182.2, take: null, pnl: 21.4 }],
+    fills: [],
+    realized: 412.5,
+    open: 21.4,
+    used: 1000,
+    available: 9000,
+    drawdownPct: 1.2,
+    lockPct: 25,
+    venue: 'phoenix',
+    field: [
+      {
+        seat,
+        equity: 10_433.9,
+        pnl: 433.9,
+        pos: [{ sym: 'SOL', side: 'long', lev: 10, value: 10_000, margin: 1_000 }],
+      },
+    ],
   };
 }
 

@@ -27,6 +27,7 @@ import {
   type Notice,
   type Room,
   SEAT_COMMANDS,
+  type ScreenState,
   type ServerMessage,
   type StandingRow,
   type BookState,
@@ -124,6 +125,8 @@ export interface ActorDeps {
   symbols?: string[];
   /** the paper engine's settings that differ from its defaults (for example how long a market may go without a book update) */
   paper?: Partial<Pick<PaperConfig, 'staleMs'>>;
+  /** the recorded one-minute bars of a market (the same history a desk's chart opens with). Absent in tests. */
+  chartBars?: (sym: string) => Promise<Array<{ t: number; o: number; h: number; l: number; c: number }>>;
 }
 
 type Audience =
@@ -147,11 +150,41 @@ interface Entry {
 }
 
 const BUFFER = 2000;
+
+type MinuteBar = { t: number; o: number; h: number; l: number; c: number };
+
+/** five-second candles folded to the minute they fall in, oldest first */
+function foldMinutes(ks: Array<{ t: number; o: number; h: number; l: number; c: number }>): MinuteBar[] {
+  const out: MinuteBar[] = [];
+  for (const k of ks) {
+    if (![k.t, k.o, k.h, k.l, k.c].every((n) => Number.isFinite(n))) continue;
+    const t = Math.floor(k.t / 60_000) * 60_000;
+    const last = out[out.length - 1];
+    if (last && last.t === t) {
+      last.h = Math.max(last.h, k.h);
+      last.l = Math.min(last.l, k.l);
+      last.c = k.c;
+    } else out.push({ t, o: k.o, h: k.h, l: k.l, c: k.c });
+  }
+  return out;
+}
+
+const HOUR_MS = 60 * 60_000;
+
+/** the recorded hour, then this session from the minute the recording already reached */
+function mergeMinutes(hist: MinuteBar[], session: MinuteBar[]): MinuteBar[] {
+  if (!hist.length) return session;
+  if (!session.length) return hist;
+  const from = hist[hist.length - 1]!.t;
+  const live = session.filter((k) => k.t >= from);
+  return live.length ? [...hist.filter((k) => k.t < (live[0]?.t ?? from)), ...live] : hist;
+}
 const MARKET_MS = 250; // at most 4 frames a second per market, to the desks watching it
 const TICKER_MS = 2000; // a market nobody at a desk is watching: its price every 2 s
 const ACCOUNT_MS = 1000;
 const STANDINGS_MS = 1000;
 const CLOCK_MS = 5000;
+const SCREEN_MS = 1000;
 /* A snapshot copies every account and an hour of candles for every market, then serialises it: the heaviest periodic
    allocation a live room makes. The journal holds every operation after the last snapshot, so a longer interval changes
    only how many operations a restart replays (a few seconds' worth), never what is lost. */
@@ -211,6 +244,11 @@ export class RoomActor {
   private lastStandings = '';
   private lastStandingsAt = 0;
   private lastClockAt = 0;
+  private lastScreenAt = 0;
+  private screenOn = false;
+  /** the recorded hour of each market, refreshed every 15 s so the on-air chart is not only this session's bars */
+  private chartCache = new Map<string, { at: number; bars: MinuteBar[] }>();
+  private chartInflight = new Set<string>();
   private snapDirty = false;
   private lastSnapAt = 0;
   private saving: Promise<void> | null = null;
@@ -460,22 +498,58 @@ export class RoomActor {
       maxLeverage: Number.isFinite(maxLeverage) ? maxLeverage : PAPER_HOUSE.leverage,
     };
   }
-  /** a seat's terminal for the programme's window: the chart of the market it trades, its open trades, last fills and
-   *  risk. Goes out only as a `terminal` cue, on the host and stage channel (docs/RULES.md rule 2). */
+  /** the last hour a chart draws: recorded one-minute bars, with this session's own bars on the end (the open minute
+   *  is the session's, which has seen every print). Only the last hour of the clock: the last 60 recorded bars can
+   *  span a morning of gaps, and spacing that span squashes the picture and leaves a hole in the middle. While Phoenix
+   *  is standing in with rehearsal prices, those prices are not drawn (rule 3). Under a minute of live prices, and no
+   *  recording yet, the five-second bars themselves. */
+  private hourBars(
+    sym: string,
+    live: Array<{ t: number; o: number; h: number; l: number; c: number }>,
+    now: number,
+    standIn = false,
+  ): MinuteBar[] {
+    const hit = this.chartCache.get(sym);
+    if (this.d.chartBars && !this.chartInflight.has(sym) && (!hit || now - hit.at > 15_000)) {
+      this.chartInflight.add(sym);
+      void this.d
+        .chartBars(sym)
+        .then(
+          (bars) =>
+            this.chartCache.set(sym, {
+              at: this.d.clock(),
+              bars: bars.filter((k) => this.d.clock() - k.t <= HOUR_MS).slice(-60),
+            }),
+          () => this.chartCache.set(sym, { at: this.d.clock(), bars: hit?.bars ?? [] }),
+        )
+        .finally(() => this.chartInflight.delete(sym));
+    }
+    const session = standIn ? [] : foldMinutes(live);
+    const prior = (this.chartCache.get(sym)?.bars ?? []).filter((k) => now - k.t <= HOUR_MS);
+    const merged = mergeMinutes(prior, session).filter((k) => now - k.t <= HOUR_MS);
+    const bars = merged.length >= 2 ? merged : standIn ? [] : live.slice(-60);
+    return bars.map((k) => ({ t: k.t, o: k.o, h: k.h, l: k.l, c: k.c }));
+  }
   /** One trader's terminal for the host's console route (`seatChart`). Never sent to a seat (rule 2). */
   chartOf(seat: string): TerminalOut | null {
     return this.terminalOf(seat);
   }
+  /** a seat's terminal: the chart of the market it trades, its open trades, last fills and risk. The programme and the
+   *  host only (docs/RULES.md rule 2). */
   private terminalOf(seat: string, now = this.d.clock()): TerminalOut | null {
     const a = this.engine?.accountView(seat, now);
     if (!a || a.trading.state === 'waiting') return null;
     const sym = a.trades[0]?.sym ?? a.fills[0]?.sym ?? this.symbols[0];
-    const m = sym ? this.market(sym, now, 60) : null;
+    const m = sym ? this.market(sym, now, 720) : null;
     if (!m || m.candles.length < 2 || m.mid == null) return null;
+    /* Phoenix standing in with rehearsal prices: the chart is the recorded book, and the price is its last print */
+    const standIn = this.d.feed.kind === 'phoenix' && m.status === 'rehearsal';
+    const candles = this.hourBars(m.sym, m.candles, now, standIn);
+    if (candles.length < 2) return null;
     return {
       sym: m.sym,
-      mid: m.mid,
-      candles: m.candles.slice(-60).map((k) => ({ o: k.o, h: k.h, l: k.l, c: k.c })),
+      mid: standIn ? candles[candles.length - 1]!.c : m.mid,
+      candles,
       trades: a.trades
         .filter((t) => t.sym === m.sym)
         .slice(0, 6)
@@ -489,6 +563,62 @@ export class RoomActor {
       lockPct: Math.round((1 - a.lockAt / a.start) * 100),
     };
   }
+  /** every seat in the heat, for the tape: account and open trades. Rides the `screen` frame (host and stage only). */
+  private fieldOf(now: number) {
+    const heat = liveHeat(this.room);
+    const E = this.engine;
+    if (!heat || !E) return [];
+    const out: NonNullable<ScreenState['field']> = [];
+    for (const code of heat.seats) {
+      const a = E.accountView(code, now);
+      if (!a || a.trading.state === 'waiting') continue;
+      out.push({
+        seat: code,
+        equity: a.equity,
+        pnl: Math.round((a.equity - a.start) * 100) / 100,
+        pos: a.trades.slice(0, 3).map((t) => ({
+          sym: t.sym,
+          side: t.side,
+          lev: t.lev,
+          value: t.value,
+          margin: t.margin,
+        })),
+      });
+    }
+    return out;
+  }
+  /** the programme's main picture: the terminal of the seat on program, else the heat's leader (rule 2: the `screen`
+   *  channel reaches the host and the stage only). Once a second while a Paper round runs; null once when it stops. */
+  private flushScreen(now: number) {
+    if (now - this.lastScreenAt < SCREEN_MS) return;
+    this.lastScreenAt = now;
+    const heat = liveHeat(this.room);
+    const watched = [...this.conns].some((c) => c.role === 'host' || c.role === 'stage');
+    const seat =
+      this.engine && heat && this.room.state === 'live' && watched
+        ? ((this.director.state.onAir && heat.seats.includes(this.director.state.onAir)
+            ? this.director.state.onAir
+            : null) ??
+          this.engine.standings().find((r) => r.rank === 1 && heat.seats.includes(r.seat))?.seat ??
+          heat.seats[0] ??
+          null)
+        : null;
+    const t = seat ? this.terminalOf(seat, now) : null;
+    if (seat && t) {
+      this.screenOn = true;
+      const venue = this.market(t.sym, now, 0)?.venue;
+      this.push('screen', {
+        ...t,
+        seat,
+        name: this.seatName(seat),
+        ...(venue ? { venue } : {}),
+        field: this.fieldOf(now),
+      });
+    } else if (this.screenOn) {
+      this.screenOn = false;
+      this.push('screen', null);
+    }
+  }
   /** the trading floor for the programme's data cards: every open trade of the heat on the first market, the latest fills
    *  and each trader's risk. Goes out only as a `floor` cue (host and stage channel, docs/RULES.md rule 2). */
   private floorOf(now = this.d.clock()): FloorOut | null {
@@ -497,8 +627,11 @@ export class RoomActor {
     const heat = liveHeat(this.room);
     const sym = this.symbols[0];
     if (!E || !heat || !sym) return null;
-    const m = this.market(sym, now, 60);
+    const m = this.market(sym, now, 720);
     if (!m || m.mid == null || m.candles.length < 2) return null;
+    const standIn = this.d.feed.kind === 'phoenix' && m.status === 'rehearsal';
+    const candles = this.hourBars(m.sym, m.candles, now, standIn);
+    if (candles.length < 2) return null;
     const accts = heat.seats
       .map((code) => ({ code, a: E.accountView(code, now) }))
       .filter((x): x is { code: string; a: NonNullable<typeof x.a> } => !!x.a && x.a.trading.state !== 'waiting');
@@ -506,8 +639,8 @@ export class RoomActor {
     const name = (c: string) => this.seatName(c);
     return {
       sym: m.sym,
-      mid: m.mid,
-      candles: m.candles.slice(-60).map((k) => ({ o: k.o, h: k.h, l: k.l, c: k.c })),
+      mid: standIn ? candles[candles.length - 1]!.c : m.mid,
+      candles,
       entries: accts
         .flatMap(({ code, a }) =>
           a.trades
@@ -1081,6 +1214,7 @@ export class RoomActor {
       this.lastClockAt = now;
       this.push('clock', this.clock(now));
     }
+    this.flushScreen(now);
     if (this.engine && (this.snapDirty || this.engine.bout === 'live') && now - this.lastSnapAt >= SNAPSHOT_MS)
       void this.saveSnapshot().catch((e) => this.d.log.error({ err: e, room: this.room.id }, 'engine snapshot'));
     this.readBoard(now);

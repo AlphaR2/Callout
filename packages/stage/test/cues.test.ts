@@ -52,7 +52,7 @@ describe('what is on air', () => {
           ],
         }),
       ).layout,
-    ).toBe('bell');
+    ).toBe('tape');
     expect(
       decide(
         scene({
@@ -60,7 +60,7 @@ describe('what is on air', () => {
           cues: [cueOf('result', 'graphic', { heat: 'ht_final', label: 'Final', final: true, rows: [] })],
         }),
       ).layout,
-    ).toBe('result');
+    ).toBe('tape');
     const cut = decide(
       scene({ ...live, cues: [cueOf('cut', 'program', { why: 'auto' }, { seat: 'C-04', holdMs: null })] }),
     );
@@ -72,7 +72,7 @@ describe('what is on air', () => {
       decide(
         scene({ ...live, cues: [cueOf('champion', 'graphic', { name: 'Ada Okafor', net: 412.5 }, { seat: 'C-02' })] }),
       ).layout,
-    ).toBe('champ');
+    ).toBe('tape');
   });
 
   test('without the director, the stage’s own brain runs', () => {

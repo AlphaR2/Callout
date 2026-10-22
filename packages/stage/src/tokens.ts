@@ -14,6 +14,7 @@ export const C = {
   short: '#F0445A',
   amber: '#F0AE3C',
   violet: '#8E7CF8',
+  phoenix: '#FF8A4C',
 } as const;
 /** the CSS variable each colour mirrors */
 export const C_VARS: Record<keyof typeof C, string> = {
@@ -30,6 +31,7 @@ export const C_VARS: Record<keyof typeof C, string> = {
   short: '--ed-market-short',
   amber: '--ed-event-amber',
   violet: '--ed-event-violet',
+  phoenix: '--ed-venue-phoenix',
 };
 
 export const F = { display: 'Unbounded', body: 'Geist', mono: 'Geist Mono' } as const;

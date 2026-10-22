@@ -172,6 +172,12 @@ export class Director {
     /* the data cards need the floor's trading; without it (a venue room, no prices yet) the leaderboard airs instead, and
        a race where nobody has moved is not worth airing either */
     if ((FLOOR_CARDS as readonly string[]).includes(c.card)) {
+      /* a Paper round never leaves the watch view for these. The trader the card is about is cut to, so their chart
+         is the picture under the tape. The old card beside a round profile stays a venue room. */
+      if (this.room.play === 'paper') {
+        if (c.seat && this.auto && !this.state.pinned) this.cut(c.seat, 'auto');
+        return;
+      }
       const f = this.d.floor?.();
       const usable =
         !!f &&
@@ -192,7 +198,8 @@ export class Director {
         return;
       }
       c = { ...c, card: 'board' };
-    } else if (c.card === 'race' && (c.series ?? []).filter((s) => s.pts.some((v) => Math.abs(v) > 0.004)).length < 2) {
+    } else if (c.card === 'race' && !(c.series ?? []).some((s) => s.pts.some((v) => Math.abs(v) > 0.004))) {
+      /* a flat race is the leaderboard. One trader moving is still a race. */
       c = { ...c, card: 'board' };
     }
     /* V7 C23: the caller's line under the card, at most one every two minutes */
@@ -207,8 +214,11 @@ export class Director {
       this.cool.set('caller', now + 120_000);
       this.cue('lowerThird', 'l3', c.seat, HOLD.l3, { name: 'The caller', line: c.label, kind: 'caller' });
     }
-    /* a focus visit airs the trader's own window when it has prices (V7 Split · screen); else the public card */
-    if (c.card === 'focus' && c.seat && this.terminalCue(c.seat, c.holdMs)) return;
+    /* a focus visit airs the trader's own window when it has prices (V7 Split · screen); else the public card.
+       A Paper round already has that screen as the picture, so the visit stays the centred camera on the tape,
+       and the cut makes it that trader's chart. */
+    if (this.room.play === 'paper' && c.seat && this.auto && !this.state.pinned) this.cut(c.seat, 'auto');
+    if (c.card === 'focus' && c.seat && this.room.play !== 'paper' && this.terminalCue(c.seat, c.holdMs)) return;
     this.cue('card', 'graphic', c.seat, c.holdMs, {
       /* a data card without the floor's trading was turned into the leaderboard above */
       card: c.card as Exclude<CardKind, (typeof FLOOR_CARDS)[number]>,
@@ -386,28 +396,33 @@ export class Director {
               at: T0 + extra,
               fire: () => {
                 const next = this.room.heats.find((h) => h.state === 'doors');
-                this.cue('break', 'graphic', null, null, { next: next ? { heat: next.id, label: next.name } : null });
-                if (next) {
-                  /* V7 C17: up next, then the table's faces (versus) */
-                  this.later.push({
-                    at: this.d.clock() + 5_000,
-                    fire: () => {
-                      if (this.room.state === 'break' && !this.l3Up(this.d.clock()))
-                        this.cue('lowerThird', 'l3', null, HOLD.l3, {
-                          name: 'Up next',
-                          line: `${next.name} · ${next.seats.length} traders`,
-                          kind: 'next',
-                        });
-                    },
-                  });
-                  this.later.push({
-                    at: this.d.clock() + 14_000,
-                    fire: () => {
-                      if (this.room.state !== 'break' || this.graphicUp(this.d.clock()) !== true) return;
-                      this.versus(next.id);
-                    },
-                  });
-                }
+                const go = () => {
+                  this.cue('break', 'graphic', null, null, { next: next ? { heat: next.id, label: next.name } : null });
+                  if (next) {
+                    /* V7 C17: up next, then the table's faces (versus) */
+                    this.later.push({
+                      at: this.d.clock() + 5_000,
+                      fire: () => {
+                        if (this.room.state === 'break' && !this.l3Up(this.d.clock()))
+                          this.cue('lowerThird', 'l3', null, HOLD.l3, {
+                            name: 'Up next',
+                            line: `${next.name} · ${next.seats.length} traders`,
+                            kind: 'next',
+                          });
+                      },
+                    });
+                    this.later.push({
+                      at: this.d.clock() + 14_000,
+                      fire: () => {
+                        if (this.room.state !== 'break' || this.graphicUp(this.d.clock()) !== true) return;
+                        this.versus(next.id);
+                      },
+                    });
+                  }
+                };
+                /* the chairs first, while the call is still open; then who is next */
+                if (this.room.play === 'paper') this.queueTalks(false, go);
+                else go();
               },
             });
           }
@@ -420,9 +435,14 @@ export class Director {
               at: T0 + extra,
               fire: () => {
                 this.champion();
-                /* V7 C21: the podium, then the recap */
-                this.later.push({ at: this.d.clock() + 11_000, fire: () => this.podium() });
-                this.later.push({ at: this.d.clock() + 23_000, fire: () => this.recap() });
+                if (this.room.play !== 'paper') {
+                  /* V7 C21: the podium, then the recap */
+                  this.later.push({ at: this.d.clock() + 11_000, fire: () => this.podium() });
+                  this.later.push({ at: this.d.clock() + 23_000, fire: () => this.recap() });
+                  return;
+                }
+                /* the winner card, then the chairs. The last one stays: the call is still open and people can talk. */
+                this.later.push({ at: this.d.clock() + 5_500, fire: () => this.queueTalks(true) });
               },
             });
           }
@@ -543,9 +563,10 @@ export class Director {
     if (f.realized >= Math.max(BANK_USD, this.d.startBalance * 0.01))
       this.alert('bank', seat, { name: this.name(seat), realized: f.realized }, 20_000);
     const at = this.d.clock();
-    /* a trader opening a trade airs their own chart for 12 s (the founder's window: the market they are on, with the trade's
-       entry, liquidation and stops, beside their camera): once a minute for each trader and once every 30 s for the show,
-       it replaces a rotating card but never a title, result or champion, and not while the host has pinned the director */
+    /* a trader opening a trade is cut to, so their chart becomes the picture: once a minute for each trader and once
+       every 30 s for the show. A Paper round stays on the watch view (the tape, their chart under it). The old split,
+       the chart beside a profile, is a venue room, or a host who asks for that window. It never replaces a title,
+       result or champion, and not while the host has pinned the director */
     if (
       this.auto &&
       f.realized === 0 &&
@@ -559,7 +580,7 @@ export class Director {
       this.cool.set('chart:' + seat, at + 60_000);
       this.cool.set('chart', at + 30_000);
       this.cut(seat, 'event');
-      this.terminalCue(seat, TERMINAL_HOLD);
+      if (this.room.play !== 'paper') this.terminalCue(seat, TERMINAL_HOLD);
     }
     const now = this.d.clock();
     if (this.auto && this.state.onAir === seat && (this.cool.get('trade:' + seat) ?? 0) <= now && !this.l3Up(now)) {
@@ -957,5 +978,35 @@ export class Director {
     const net = final.rounds[0]?.result?.find((x) => x.seat === code)?.net ?? 0;
     this.cue('champion', 'graphic', code, null, { name: this.name(code), net });
     this.cut(code, 'event');
+  }
+
+  /** After the bell, while the call is still open: one lobby, everyone who played and the host.
+   *  `holdLast` leaves it up (the show is over and people can keep talking). Otherwise `then` runs
+   *  when the hold is done (a break: who is next). */
+  private queueTalks(holdLast: boolean, then?: () => void) {
+    const heat = [...this.room.heats].reverse().find((h) => h.state === 'done' && h.seats.length > 0);
+    const res = heat?.rounds.find((r) => r.result)?.result;
+    if (!heat || !res?.length) {
+      then?.();
+      return;
+    }
+    const ranked = [...res].sort((a, b) => a.rank - b.rank);
+    const win = ranked[0]!;
+    const BUMP = 1_000;
+    const TALK = 5_000;
+    const hold = holdLast ? null : BUMP + TALK;
+    this.cue('talk', 'graphic', win.seat, hold, {
+      who: 'winner',
+      name: this.name(win.seat),
+      net: win.net ?? 0,
+      rank: win.rank,
+      field: ranked.length,
+      fills: win.fills ?? 0,
+      ddPct: win.ddPct ?? null,
+      bump: true,
+      final: heat.stage === 'final',
+    });
+    this.cut(win.seat, 'event');
+    if (hold != null && then) this.later.push({ at: this.d.clock() + hold, fire: then });
   }
 }
