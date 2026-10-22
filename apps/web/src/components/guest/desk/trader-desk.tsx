@@ -233,22 +233,10 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
     </div>
   );
 
-  /* whether the director has this trader on air, and their camera. On a desktop they sit under the ticket and the account
-     (trading comes first; the user, 18 Oct); on a phone they are on the Seat tab (the standing is already in the bout card, so it is not repeated here) */
+  /* their camera, with the on-air mark on the picture itself. On a desktop it sits under the ticket and the account
+     (trading comes first; the user, 18 Oct); on a phone it is on the Seat tab (the standing is already in the bout card, so it is not repeated here) */
   const media = (
     <div className="flex flex-col gap-4">
-      {onAir && (
-        <div
-          role="status"
-          className="flex items-center gap-3 rounded-card border border-short/60 bg-short/10 px-4 py-3"
-        >
-          <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-short" />
-          <span className="flex flex-col">
-            <b>You’re on air</b>
-            <span className="text-[13px] text-ink-300">The director has cut to you.</span>
-          </span>
-        </div>
-      )}
       {host ? (
         <HostDeskCamera name={v.pass.name} seat={seat} onAir={onAir} />
       ) : (
@@ -273,7 +261,7 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
       )}
       {/* every size has one main screen (the terminal) and a tab bar for the rest (the user, 7 Oct: "a main screen, and a tab
           to see other functionalities as screens"). On a desktop the terminal screen also holds the timer, then the
-          ticket and the account, then the on-air note and the camera. */}
+          ticket and the account, then the camera. */}
       <main id="main" className="flex flex-1 flex-col gap-4 p-3 pb-28 md:p-4 md:pb-28">
         {tab === 'terminal' && (
           <>

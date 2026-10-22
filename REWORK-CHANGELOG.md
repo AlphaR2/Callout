@@ -21,6 +21,10 @@ screen).
 
 ---
 
+## 22 Oct 2026 · On air is the mark on the camera
+
+The desk repeated “You’re on air” above the camera, and the show sent the same line again each time the director cut. The picture already carries that mark, so both are gone.
+
 ## 22 Oct 2026 · A picture stays five seconds
 
 A trader's chart, a card, and the return to the faces were each held for ten seconds or more, and the spare time in a round was given to the faces, so a cut felt late. Every picture now gives way within five seconds.

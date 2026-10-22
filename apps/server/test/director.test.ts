@@ -31,7 +31,6 @@ test('a heat on the stage: bell, a spotlight on a new leader, a big bank, time, 
   const lead = cuesOf(stage).find((c) => c.kind === 'lead');
   expect(lead).toMatchObject({ seat: g.Ada!.seat, data: { name: 'Ada' } });
   expect(cuesOf(stage).filter((c) => c.kind === 'bank')).toMatchObject([{ seat: g.Ada!.seat, data: { name: 'Ada' } }]);
-  expect(ada.frames('notice').some((f) => (f.data as { kind: string }).kind === 'onAir')).toBe(true);
   // the last minute, then time, the result and the break
   await s.tick(3 * 60_000 - 40_000 - 30_000);
   /* the chairs, the trade of the round and the versus card take their hold, then the break card stays up */
