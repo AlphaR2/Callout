@@ -21,6 +21,10 @@ screen).
 
 ---
 
+## 22 Oct 2026 · A host with the camera off keeps their picture
+
+A host who was not in the field had no profile picture on the programme, so the lobby drew their initials once the camera was off. Their picture is loaded with the seats', and the chair uses it when there is no camera.
+
 ## 22 Oct 2026 · On air is the mark on the camera
 
 The desk repeated “You’re on air” above the camera, and the show sent the same line again each time the director cut. The picture already carries that mark, so both are gone.

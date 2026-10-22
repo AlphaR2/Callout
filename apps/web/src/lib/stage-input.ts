@@ -82,6 +82,7 @@ export function stageInput(
           name: hostRow.name,
           video:
             videos.get('host:' + room.host) ?? (room.hostPlays ? (videos.get('seat:' + hostRow.code) ?? null) : null),
+          face: faces?.get(hostRow.code) ?? null,
           speaking: speaking.has('host:' + room.host) || speaking.has('seat:' + hostRow.code),
         }
       : null;

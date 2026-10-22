@@ -1130,7 +1130,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     /* ---- the seats' profile pictures: by room and seat, so whose account sits there never leaves the server ---- */
     seatFaces: async ({ params, reply }) => {
       const room = await rooms.get(params.id);
-      const seats = room.seats.filter((s) => s.person && (s.role === 'player' || room.hostPlays));
+      const seats = room.seats.filter((s) => s.person && (s.role === 'player' || s.role === 'host'));
       /* the picture each person shows on EarnDuel: uploaded here, else their Google one */
       const versions = await profiles.faceVersions([...new Set(seats.map((s) => s.person!))]);
       const base = env.ED_AUTH_URL.replace(/\/$/, '');
@@ -1144,7 +1144,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     },
     seatFace: async ({ params, reply }) => {
       const room = await rooms.get(params.id);
-      const seat = room.seats.find((s) => s.code === params.seat && (s.role === 'player' || room.hostPlays));
+      const seat = room.seats.find((s) => s.code === params.seat && (s.role === 'player' || s.role === 'host'));
       const a = seat?.person ? await profiles.face(seat.person) : null;
       if (!a) fail(404, 'no_face', 'this seat has no picture');
       /* the address carries the picture's version; the seat could change hands, so not for ever */
