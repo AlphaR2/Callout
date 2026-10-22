@@ -152,6 +152,7 @@ const TICKER_MS = 2000; // a market nobody at a desk is watching: its price ever
 const ACCOUNT_MS = 1000;
 const STANDINGS_MS = 1000;
 const CLOCK_MS = 5000;
+const SCREEN_MS = 1000;
 /* A snapshot copies every account and an hour of candles for every market, then serialises it: the heaviest periodic
    allocation a live room makes. The journal holds every operation after the last snapshot, so a longer interval changes
    only how many operations a restart replays (a few seconds' worth), never what is lost. */
@@ -211,6 +212,8 @@ export class RoomActor {
   private lastStandings = '';
   private lastStandingsAt = 0;
   private lastClockAt = 0;
+  private lastScreenAt = 0;
+  private screenOn = false;
   private snapDirty = false;
   private lastSnapAt = 0;
   private saving: Promise<void> | null = null;
@@ -247,6 +250,7 @@ export class RoomActor {
       terminal: (seat) => this.terminalOf(seat),
       floor: () => this.floorOf(),
       regime: () => this.regimeOf(),
+      watching: () => this.screenOn,
       onCut: (seat) => {
         if (seat) this.notice({ to: 'seat', seat }, 'onAir', 'You’re on air: the director has cut to you', seat);
         this.lastStandings = ''; // the board's on-air mark changes
@@ -488,6 +492,31 @@ export class RoomActor {
       drawdownPct: a.drawdownPct,
       lockPct: Math.round((1 - a.lockAt / a.start) * 100),
     };
+  }
+  /** the programme's main picture: the terminal of the seat on program, else the heat's leader (rule 2: the `screen`
+   *  channel reaches the host and the stage only). Once a second while a Paper round runs; null once when it stops. */
+  private flushScreen(now: number) {
+    if (now - this.lastScreenAt < SCREEN_MS) return;
+    this.lastScreenAt = now;
+    const heat = liveHeat(this.room);
+    const watched = [...this.conns].some((c) => c.role === 'host' || c.role === 'stage');
+    const seat =
+      this.engine && heat && this.room.state === 'live' && watched
+        ? ((this.director.state.onAir && heat.seats.includes(this.director.state.onAir)
+            ? this.director.state.onAir
+            : null) ??
+          this.engine.standings().find((r) => r.rank === 1 && heat.seats.includes(r.seat))?.seat ??
+          heat.seats[0] ??
+          null)
+        : null;
+    const t = seat ? this.terminalOf(seat, now) : null;
+    if (seat && t) {
+      this.screenOn = true;
+      this.push('screen', { ...t, seat, name: this.seatName(seat) });
+    } else if (this.screenOn) {
+      this.screenOn = false;
+      this.push('screen', null);
+    }
   }
   /** the trading floor for the programme's data cards: every open trade of the heat on the first market, the latest fills
    *  and each trader's risk. Goes out only as a `floor` cue (host and stage channel, docs/RULES.md rule 2). */
@@ -1081,6 +1110,7 @@ export class RoomActor {
       this.lastClockAt = now;
       this.push('clock', this.clock(now));
     }
+    this.flushScreen(now);
     if (this.engine && (this.snapDirty || this.engine.bout === 'live') && now - this.lastSnapAt >= SNAPSHOT_MS)
       void this.saveSnapshot().catch((e) => this.d.log.error({ err: e, room: this.room.id }, 'engine snapshot'));
     this.readBoard(now);
