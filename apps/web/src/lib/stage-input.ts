@@ -75,6 +75,16 @@ export function stageInput(
     room.place && (room.place.venue || room.place.city)
       ? [room.place.venue, room.place.city].filter(Boolean).join(', ')
       : null;
+  const hostRow = room.seats.find((s) => s.role === 'host' && s.state !== 'left');
+  const host =
+    hostRow && room.host
+      ? {
+          name: hostRow.name,
+          video:
+            videos.get('host:' + room.host) ?? (room.hostPlays ? (videos.get('seat:' + hostRow.code) ?? null) : null),
+          speaking: speaking.has('host:' + room.host) || speaking.has('seat:' + hostRow.code),
+        }
+      : null;
   return {
     now: Date.now() + live.offset,
     room: {
@@ -94,6 +104,7 @@ export function stageInput(
     cues: live.cues,
     director: live.director,
     screen: live.screen,
+    host,
     pin,
   };
 }
@@ -112,7 +123,10 @@ export function wantedSeats(
   const all = room.seats.map((s) => s.code);
   if (room.size <= 4) return all;
   const want = new Set<string>();
-  const heat = room.heats.find((h) => h.state === 'live') ?? room.heats.find((h) => h.state === 'doors');
+  const heat =
+    room.heats.find((h) => h.state === 'live') ??
+    room.heats.find((h) => h.state === 'doors') ??
+    [...room.heats].reverse().find((h) => h.state === 'done' && h.seats.length > 0);
   for (const c of heat?.seats ?? []) want.add(c);
   if (live.director?.onAir) want.add(live.director.onAir);
   if (live.screen) want.add(live.screen.seat);
