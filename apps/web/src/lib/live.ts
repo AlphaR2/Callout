@@ -19,6 +19,7 @@ import {
   type Notice,
   type Room,
   type BookState,
+  type ScreenState,
   type StandingsState,
 } from '@earnduel/contract';
 import { API_URL } from './api';
@@ -42,6 +43,8 @@ export interface LiveState {
   cues: Cue[];
   /** the server director's state (host and stage) */
   director: DirectorState | null;
+  /** the terminal of the trader on program, during a Paper round (host and stage) */
+  screen: ScreenState | null;
   notices: Notice[];
   seq: number;
 }
@@ -71,6 +74,7 @@ const empty = (): LiveState => ({
   account: null,
   cues: [],
   director: null,
+  screen: null,
   notices: [],
   seq: 0,
 });
@@ -212,6 +216,9 @@ export function connectLive(roomId: string, token: string): LiveHandle {
               cues: [...s.cues.slice(-79), m.data],
               ...(m.data.kind === 'director' ? { director: m.data.data } : {}),
             });
+            break;
+          case 'screen':
+            store.setState({ ...base, screen: m.data });
             break;
           case 'notice':
             store.setState({ ...base, notices: [...s.notices.slice(-49), m.data] });

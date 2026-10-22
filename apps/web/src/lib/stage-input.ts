@@ -24,7 +24,7 @@ export function stageInput(
     hostPlays?: boolean | undefined;
     host?: string | undefined;
   },
-  live: Pick<LiveState, 'clock' | 'standings' | 'cues' | 'offset' | 'director'>,
+  live: Pick<LiveState, 'clock' | 'standings' | 'cues' | 'offset' | 'director' | 'screen'>,
   videos: Map<string, HTMLVideoElement>,
   speaking: Set<string>,
   /** the sponsor's logo, once the page has loaded it */
@@ -93,6 +93,7 @@ export function stageInput(
     ...(live.standings?.score ? { score: live.standings.score } : {}),
     cues: live.cues,
     director: live.director,
+    screen: live.screen,
     pin,
   };
 }
@@ -106,7 +107,7 @@ export function stageInput(
  */
 export function wantedSeats(
   room: Pick<Room, 'size' | 'seats' | 'heats'>,
-  live: Pick<LiveState, 'cues' | 'director'>,
+  live: Pick<LiveState, 'cues' | 'director' | 'screen'>,
 ): string[] {
   const all = room.seats.map((s) => s.code);
   if (room.size <= 4) return all;
@@ -114,6 +115,7 @@ export function wantedSeats(
   const heat = room.heats.find((h) => h.state === 'live') ?? room.heats.find((h) => h.state === 'doors');
   for (const c of heat?.seats ?? []) want.add(c);
   if (live.director?.onAir) want.add(live.director.onAir);
+  if (live.screen) want.add(live.screen.seat);
   for (const cue of live.cues) {
     const d = cue.data as { pair?: readonly string[]; table?: { seats?: readonly string[] } } | undefined;
     if (cue.seat) want.add(cue.seat);
