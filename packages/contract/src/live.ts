@@ -652,6 +652,26 @@ export const cue = z.discriminatedUnion('kind', [
       lines: z.array(z.object({ k: z.string(), v: z.string(), tone: z.enum(['long', 'short']).optional() })).max(8),
     }),
   ),
+  /** After the bell the call stays open. One lobby: everyone who played, and the host when they were not already
+   *  one of them. The facts are the winner's result. It stays up while people can still talk. */
+  cueOf(
+    'talk',
+    'graphic',
+    z.object({
+      who: z.enum(['winner', 'out']),
+      name: z.string(),
+      net: z.number(),
+      rank: z.number().int().min(1),
+      field: z.number().int().min(1),
+      fills: z.number().int().min(0),
+      /** deepest fall from the peak, in per cent, when the round recorded one */
+      ddPct: z.number().nullable(),
+      /** the first chair of the after-show opens on the bumper */
+      bump: z.boolean(),
+      /** the bout is over, so first takes the belt; a heat's first goes through */
+      final: z.boolean(),
+    }),
+  ),
   /** take every graphic, alert and lower third off air */
   cueOf('clear', 'state', z.object({})),
   /** the director's state changed (mode, on air, pinned): for the host's controls and a reloaded stage */
