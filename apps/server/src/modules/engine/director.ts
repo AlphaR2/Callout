@@ -113,6 +113,8 @@ export interface DirectorDeps {
   floor?: () => FloorOut | null;
   /** the market's move over the last two minutes, when it is worth a line (V7 C25); null when it is quiet */
   regime?: () => { sym: string; line: string } | null;
+  /** the watch view is on: the programme's main picture is the screen of the seat on air (the actor's `screen` channel) */
+  watching?: () => boolean;
 }
 
 export class Director {
@@ -148,6 +150,7 @@ export class Director {
   private bestTrade: { seat: string; sym: string; side: 'buy' | 'sell'; realized: number; px: number } | null = null;
   private leadPend: { seat: string; at: number } | null = null;
   private leadSpotAt = -1e15;
+  private raceAt = -1e15;
   private lastRegimeAt = 0;
 
   constructor(private readonly d: DirectorDeps) {
@@ -169,6 +172,17 @@ export class Director {
   }
   /** a colour card goes out (the stage draws it beside the camera it is about) */
   private card(c: CardOut) {
+    /* the watch view: a visit to a trader cuts the screen to them, the race airs once after each lead change, and the
+       other cards stay off (the standings air at the bell) */
+    if (this.d.watching?.()) {
+      if ((c.card === 'focus' || c.card === 'gap') && c.seat) {
+        this.cut(c.seat, 'auto');
+        return;
+      }
+      const moved = (c.series ?? []).filter((s) => s.pts.some((v) => Math.abs(v) > 0.004)).length >= 2;
+      if (c.card !== 'race' || !moved || this.leadSpotAt <= this.raceAt) return;
+      this.raceAt = this.d.clock();
+    }
     /* the data cards need the floor's trading; without it (a venue room, no prices yet) the leaderboard airs instead, and
        a race where nobody has moved is not worth airing either */
     if ((FLOOR_CARDS as readonly string[]).includes(c.card)) {
@@ -559,7 +573,7 @@ export class Director {
       this.cool.set('chart:' + seat, at + 60_000);
       this.cool.set('chart', at + 30_000);
       this.cut(seat, 'event');
-      this.terminalCue(seat, TERMINAL_HOLD);
+      if (!this.d.watching?.()) this.terminalCue(seat, TERMINAL_HOLD);
     }
     const now = this.d.clock();
     if (this.auto && this.state.onAir === seat && (this.cool.get('trade:' + seat) ?? 0) <= now && !this.l3Up(now)) {
@@ -720,7 +734,12 @@ export class Director {
       free: now >= this.hostHoldUntil && !this.otherGraphicUp(now),
       faces: this.state.cameras !== false,
     });
-    if (now - this.lastStandingsAt >= STANDINGS_EVERY && this.board?.rows.length && !this.graphicUp(now)) {
+    if (
+      now - this.lastStandingsAt >= STANDINGS_EVERY &&
+      this.board?.rows.length &&
+      !this.graphicUp(now) &&
+      !this.d.watching?.()
+    ) {
       this.lastStandingsAt = now;
       this.fireStandings();
     }

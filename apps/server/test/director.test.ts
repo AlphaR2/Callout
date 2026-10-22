@@ -92,7 +92,7 @@ test("the founder's window: a trader's terminal goes to the stage and the host, 
   expect(JSON.stringify(ben.got)).not.toContain('"terminal"');
 });
 
-test('a trader opening a trade airs their own chart by itself, but not twice in 30 seconds', async () => {
+test('the watch view: a trader opening a trade cuts the screen to them, without the split card', async () => {
   const s = await server();
   const r = await show(s, ['Ada', 'Ben'], { roundMin: 10 });
   const stage = await connect(s, r.id, (await s.call('POST', `/v1/rooms/${r.id}/stage-token`, {}, r.H)).body.token);
@@ -118,19 +118,24 @@ test('a trader opening a trade airs their own chart by itself, but not twice in 
     expect((await who.ack(id, s)).ok).toBe(true);
   };
   await open(ada);
-  const aired = terminals().slice(clear);
-  /* it aired Ada's market with her trade, held 12 s */
-  expect(aired).toHaveLength(1);
-  expect(aired[0]).toMatchObject({ seat: g.Ada!.seat, holdMs: 12_000, data: { name: 'Ada', sym: 'SOL' } });
-  expect(aired[0]!.data.trades).toHaveLength(1);
-  /* the cut went to her camera */
-  expect(cuesOf(stage).filter((c) => c.kind === 'cut' && c.seat === g.Ada!.seat).length).toBeGreaterThan(0);
-  /* a second trader within 30 s does not replace it */
+  /* the cut went to her, and the programme's main picture follows: her own screen, with her trade on it */
+  expect(
+    cuesOf(stage)
+      .filter((c) => c.kind === 'cut')
+      .at(-1),
+  ).toMatchObject({ seat: g.Ada!.seat });
+  await s.tick(1000);
+  const shown = stage.frames('screen').at(-1)?.data as { seat: string; name: string; trades: unknown[] } | null;
+  expect(shown).toMatchObject({ seat: g.Ada!.seat, name: 'Ada', sym: 'SOL' });
+  expect(shown!.trades).toHaveLength(1);
+  /* the screen is the picture: no split card beside the camera, and no mid-round standings */
   await open(ben);
-  expect(terminals().slice(clear)).toHaveLength(1);
+  expect(terminals().slice(clear)).toHaveLength(0);
+  expect(cuesOf(stage).filter((c) => c.kind === 'standings')).toHaveLength(0);
   /* never to a seat */
   expect(ada.frames('cues')).toHaveLength(0);
   expect(ben.frames('cues')).toHaveLength(0);
+  expect(ada.frames('screen')).toHaveLength(0);
 });
 
 test("the host's controls: pin a seat, fire a lower third, clear, manual mode", async () => {
