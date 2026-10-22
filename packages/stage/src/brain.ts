@@ -29,12 +29,23 @@ export class Brain {
     if (room.state === 'ended' || kind === 'result')
       return this.withSeats('champ', input, null, 'the result: the winner');
 
-    /* the bell: the last 5 s before a round, and the GO */
+    /* the bell: the last 5 s before a round, and the GO. A Paper show keeps the watch view and draws the digits over the chart */
     const left = clock?.endsAt ? clock.endsAt - now : null;
+    const paper = input.room.play === 'paper';
     if (kind === 'pre' && left != null && left <= 5_000)
-      return this.withSeats('bell', input, null, 'the bell: the count to the first trade');
-    if (kind === 'round' && clock?.startedAt && now - clock.startedAt < 2_400)
-      return this.withSeats('bell', input, null, 'the bell: trade');
+      return this.withSeats(
+        paper ? 'tape' : 'bell',
+        input,
+        null,
+        paper ? 'the bell: the count on the tape' : 'the bell: the count to the first trade',
+      );
+    if (kind === 'round' && clock?.startedAt && now - clock.startedAt < (paper ? 1_800 : 2_400))
+      return this.withSeats(
+        paper ? 'tape' : 'bell',
+        input,
+        null,
+        paper ? 'the bell: trade, on the tape' : 'the bell: trade',
+      );
 
     if (room.state === 'draft') return this.withSeats('soon', input, null, 'before the doors: starting soon');
     if (kind === 'idle')
