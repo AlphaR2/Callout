@@ -5,7 +5,7 @@
 import { DoorOpen, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
-import { HARD_OPEN_PCT, showPlan, type ClockState, type inviteView } from '@earnduel/contract';
+import type { ClockState, inviteView } from '@earnduel/contract';
 import type { z } from 'zod';
 import { BackToDashboard } from '@/components/account/back-to-dashboard';
 import { BoardingPass } from '@/components/host/pass-bits';
@@ -20,7 +20,7 @@ import { api, data, messageOf, statusOf } from '@/lib/api';
 import { rest, useInviteQuery, useMeQuery } from '@/store/api';
 import { countdown, useStart } from '@/lib/start-countdown';
 import { useAppDispatch } from '@/store';
-import { dayIn, fieldText, formatName, timeIn, until } from '@/lib/format';
+import { dayIn, timeIn, until } from '@/lib/format';
 import { useGuest } from '@/lib/guest';
 import { useLive } from '@/lib/live';
 import { SeatCamera } from '@/components/video/seat-camera';
@@ -234,27 +234,6 @@ function Title({ kicker, title, children }: { kicker: string; title: string; chi
 }
 
 const first = (n: string) => n.split(/\s+/)[0] ?? n;
-function roomFacts(v: InviteView): Array<[string, string]> {
-  const { room, pass } = v;
-  const plan = showPlan(room.size, room.drum);
-  const at = room.timing.mode === 'at' && room.timing.at ? room.timing.at : null;
-  const where =
-    room.place?.venue || room.place?.city ? [room.place.venue, room.place.city].filter(Boolean).join(', ') : 'Online';
-  return [
-    ['Contest', room.name],
-    ['Format', `${formatName(room.play)} · ${fieldText(room.size)}`],
-    [
-      'Mode',
-      room.mode === 'hard'
-        ? `Hard · keep a trade open ${HARD_OPEN_PCT}% of each round, or you are out`
-        : 'Easy · no time rule',
-    ],
-    ...(pass.seat ? ([['Your seat', pass.seat]] as Array<[string, string]>) : []),
-    ['Doors', at ? `${timeIn(at)} · ${dayIn(at)}` : 'When the host goes live'],
-    ['First round', `${plan.rounds[0]!.title} · ${room.drum.roundMin} min`],
-    ['Where', where],
-  ];
-}
 
 /* ---------------- the steps ---------------- */
 function Welcome({ v, token, put }: { v: InviteView; token: string; put(v: InviteView): void }) {
@@ -308,9 +287,6 @@ function Welcome({ v, token, put }: { v: InviteView; token: string; put(v: Invit
         alone.
       </Title>
       <BoardingPass token={token} className="ed-rise" />
-      <Card className="px-5 py-2" label="Your pass">
-        <Facts rows={roomFacts(v)} />
-      </Card>
       <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-ink-950 via-ink-950 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:bg-none sm:p-0">
         <Button variant="primary" size="lg" block loading={busy} onClick={take}>
           Take my seat
@@ -379,10 +355,6 @@ function Upcoming({ v, token, put, left }: { v: InviteView; token: string; put(v
           </span>
         </span>
         {seated && <Pill tone="long">Claimed</Pill>}
-      </Card>
-
-      <Card className="px-5 py-2" label="The duel">
-        <Facts rows={roomFacts(v)} />
       </Card>
 
       <p className="text-[14px] text-ink-300">
@@ -558,9 +530,6 @@ function AtTheDoor({ v }: { v: InviteView }) {
         </div>
       </Card>
       <SeatCamera name={v.pass.name} seat={v.pass.seat} onAir={false} />
-      <Card className="px-5 py-2" label="Your pass">
-        <Facts rows={roomFacts(v)} />
-      </Card>
     </>
   );
 }

@@ -46,7 +46,7 @@ import type { Store } from '../../db/store';
 import type { FeedItem, MarketFeed } from '../feeds/phoenix';
 import type { Exposure, TapeItem, VenueMoment } from '../venues/fold';
 import { fail, isApiError } from '../../core/errors';
-import type { RoomService, RoundRow } from '../rooms/service';
+import { seatsOut, type RoomService, type RoundRow } from '../rooms/service';
 import { Activity, applyActivity, type ActivityDoc } from './activity';
 import { clockOf, liveHeat, liveRound } from './clock';
 import { Director, type FloorOut, type TerminalOut } from './director';
@@ -1022,7 +1022,7 @@ export class RoomActor {
     const r = liveRound(heat);
     if (heat && r) {
       if (E.tag !== heat.id || E.bout === 'idle') {
-        const gone = new Set(this.room.passes.filter((p) => p.left || p.status === 'revoked').map((p) => p.seat));
+        const gone = seatsOut(this.room.passes);
         E.startBout(
           heat.seats.filter((c) => !gone.has(c)).map((c) => ({ seat: c, name: this.seatName(c) })),
           heat.id,

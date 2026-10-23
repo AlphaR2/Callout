@@ -581,6 +581,41 @@ describe('a host who plays', () => {
     expect(A.frames('account').every((f) => (f.data as { seat: string }).seat === ada.pass.seat)).toBe(true);
   });
 
+  test('a cancelled pass gives its seat to the next person, on this same duel, and they can trade', async () => {
+    const s = await server();
+    const r = await show(s, ['Ada', 'Ben'], { ring: false });
+    const ada = r.guests[0]!;
+    const ben = r.guests[1]!;
+    await s.call('POST', `/v1/rooms/${r.id}/passes/${ada.pass}/revoke`, {}, r.H);
+    expect((await s.call('GET', `/v1/invites/${ada.token}`)).status, 'the cancelled link no longer opens').toBe(410);
+
+    const inv = (await s.call('POST', `/v1/rooms/${r.id}/invites`, { name: 'Dee' }, r.H)).body;
+    const tok = inv.link.split('/pass/')[1] as string;
+    expect(tok).not.toBe(ada.token);
+    await s.call('POST', `/v1/invites/${tok}/join`);
+    const ready = (await s.call('POST', `/v1/invites/${tok}/ready`, { camera: true, mic: true })).body;
+    expect(ready.room.id, 'the new pass is this duel, not another').toBe(r.id);
+    expect(ready.pass.seat, 'the freed seat').toBe(ada.seat);
+    await s.call('POST', `/v1/rooms/${r.id}/admit-all`, {}, r.H);
+    const bell = await s.call('POST', `/v1/rooms/${r.id}/ring`, {}, r.H);
+    expect(bell.body.room.heats[0].seats.sort()).toEqual([ada.seat, ben.seat].sort());
+    await settle();
+
+    s.price(100);
+    const dee = await connect(s, r.id, ready.seatToken);
+    const still = await connect(s, r.id, ben.seatToken);
+    expect(dee.hello!.snapshot.account).toMatchObject({ seat: ready.pass.seat, trading: { state: 'open' } });
+    const id = dee.cmd('order', { sym: 'SOL', side: 'buy', usd: 2000, leverage: 2 });
+    await settle();
+    await s.tick(300);
+    const ack = await dee.ack(id, s);
+    expect(ack.ok, JSON.stringify(ack)).toBe(true);
+    for (let i = 0; i < 6; i++) await s.tick(250);
+    const board = still.frames('standings').at(-1)!.data as { rows: Array<{ seat: string; fills: number }> };
+    expect(board.rows.map((x) => x.seat).sort()).toEqual([ada.seat, ben.seat].sort());
+    expect(board.rows.find((x) => x.seat === ready.pass.seat)).toMatchObject({ fills: 1 });
+  });
+
   test('a host-only room has no host seat, and a seat token for C-01 from another room is refused', async () => {
     const s = await server();
     const made = await s.call('POST', '/v1/rooms', {
