@@ -21,6 +21,10 @@ screen).
 
 ---
 
+## 23 Oct 2026 · A new pass takes the seat the cancelled one gave up
+
+Cancelling a pass left its seat code on the pass. The next person was given that same code, so they joined this duel and showed on the board, and the round treated the seat as already gone. A cancelled pass no longer holds the code, and a seat is out only when nobody still in the room has it.
+
 ## 22 Oct 2026 · A host with the camera off keeps their picture
 
 A host who was not in the field had no profile picture on the programme, so the lobby drew their initials once the camera was off. Their picture is loaded with the seats', and the chair uses it when there is no camera.

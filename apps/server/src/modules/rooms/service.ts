@@ -16,6 +16,15 @@ import { newId, newToken, tokenHash } from '../../core/crypto';
 import { fail } from '../../core/errors';
 import { validTz } from '../mail/passfacts';
 
+/** Seats whose pass left or was cancelled, and that nobody still in the room holds. A cancelled pass keeps the seat code it
+ *  was given; the next pass may be given that same code, and that person is in the room. */
+export function seatsOut(passes: Pick<Pass, 'seat' | 'status' | 'left'>[]): Set<string> {
+  const held = new Set(passes.filter((p) => p.status !== 'revoked' && !p.left && p.seat).map((p) => p.seat!));
+  const out = new Set<string>();
+  for (const p of passes) if ((p.left || p.status === 'revoked') && p.seat && !held.has(p.seat)) out.add(p.seat);
+  return out;
+}
+
 const ORDER = ['sent', 'opened', 'accepted', 'joined', 'ready'] as const;
 type Step = (typeof ORDER)[number];
 const SIZES = [1, 2, 4, 8, 16];
@@ -379,7 +388,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
     rows: RoundRow[],
     emit: (t: string, d?: Record<string, unknown>) => void,
   ) {
-    const gone = new Set(room.passes.filter((p) => p.left || p.status === 'revoked').map((p) => p.seat));
+    const gone = seatsOut(room.passes);
     const inHeat = new Set(heat.seats);
     /* the standings first, then anyone in the heat the engine did not rank. The place is the result (highest net). A seat put
        out (locked) is last; in a Hard contest a seat under the time rule (dq) is out of the ranking, after everyone still in.
@@ -778,10 +787,14 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
       const { out } = await change(roomId, (room, emit) => {
         const pass = passIn(room, passId);
         if (pass.status === 'revoked') return pass;
+        const seat = pass.seat;
         pass.status = 'revoked';
         pass.history.push({ status: 'revoked', at: clock() });
+        /* the code is free for the next pass. The event still names the seat, so a removal during a round locks that
+           account; the cancelled pass itself no longer holds the code. */
+        delete pass.seat;
         room.seats = room.seats.filter((s) => s.pass !== passId);
-        emit('pass.revoked', { pass: passId });
+        emit('pass.revoked', { pass: passId, ...(seat ? { seat } : {}) });
         return pass;
       });
       return out;
