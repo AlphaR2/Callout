@@ -21,6 +21,10 @@ screen).
 
 ---
 
+## 23 Oct 2026 · The pass leaves out the contest sheet
+
+The invite, the wait before a set time, and the door repeated the contest, the format, the mode, the seat, the doors, the round and where it is. The player already has that from the host, so the sheet is gone.
+
 ## 23 Oct 2026 · A new pass takes the seat the cancelled one gave up
 
 Cancelling a pass left its seat code on the pass. The next person was given that same code, so they joined this duel and showed on the board, and the round treated the seat as already gone. A cancelled pass no longer holds the code, and a seat is out only when nobody still in the room has it.
