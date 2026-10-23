@@ -1,11 +1,12 @@
 // The watch view (EarnDuel · Watch view v5): during a Paper round the programme is one trader's own screen, full frame,
 // tagged ON SCREEN with whose it is; every player rides a camera tape across the top in rank order, and one ON SCREEN
 // frame travels the tape to whoever is on. The bug is top left, the LED clock top right, the rules along the foot.
-import { PAPER_HOUSE, type ScreenState } from '@earnduel/contract';
+import { PAPER_HOUSE, type Cue, type ScreenState } from '@earnduel/contract';
 import { candleChart, px } from './cards';
-import { atHandle, clockFace, cover, fillRR, mark, measure, money, rr, text, type Ctx } from './draw';
+import { atHandle, clockFace, cover, fillRR, mark, measure, money, rr, text, voiceBars, type Ctx } from './draw';
 import { geometry, W } from './geometry';
 import { led } from './led';
+import { easePunch, since } from './motion';
 import { alpha, C } from './tokens';
 import type { Rect, StageInput, StageSeat } from './types';
 
@@ -30,7 +31,9 @@ export function screenZone(ctx: Ctx, input: StageInput, a: number, plate = true)
   ctx.fillRect(0, 0, W, 1080);
   tapeBox(ctx);
   if (!s) {
-    text(ctx, 'THE SCREEN COMES UP WITH THE FIRST PRICES', 960, 560, 'label', 22, C.ink500, { align: 'center' });
+    /* plate is off while a count or a card covers the middle, so the line does not sit under the digits */
+    if (plate)
+      text(ctx, 'THE SCREEN COMES UP WITH THE FIRST PRICES', 960, 560, 'label', 22, C.ink500, { align: 'center' });
     ctx.restore();
     return;
   }
@@ -106,10 +109,12 @@ const kUsd = (n: number) => {
 };
 /** a dollar amount with no sign, for a notional or a margin */
 const usd = (n: number) => '$' + Math.round(Math.abs(n)).toLocaleString('en-US');
-/** profit the way the watch view writes it: +$504 */
+/** profit the way the watch view writes it: +$504, and cents when the round's money is under $100 */
 const signed = (n: number) => {
-  const body = usd(n);
-  return n > 0.5 ? `+${body}` : n < -0.5 ? `−${body}` : body;
+  const a = Math.abs(n);
+  if (a < 0.005) return '$0';
+  const body = a >= 1000 ? `$${(a / 1000).toFixed(2)}K` : a >= 100 ? `$${Math.round(a)}` : `$${a.toFixed(2)}`;
+  return n > 0 ? `+${body}` : `−${body}`;
 };
 const handle = (name: string) => (name.split(/\s+/)[0] ?? name).replace(/^@+/, '').toUpperCase();
 
@@ -132,9 +137,11 @@ function nameplate(ctx: Ctx, input: StageInput, s: NonNullable<StageInput['scree
     text(ctx, initials(s.name), cam.x + cam.w / 2, cam.y + cam.h / 2 + 11, 'head', 30, C.ink300, { align: 'center' });
   ctx.restore();
   rr(ctx, cam, 10);
-  ctx.strokeStyle = seat?.out ? C.short : C.volt;
-  ctx.lineWidth = 3;
+  const speaking = !!seat?.speaking;
+  ctx.strokeStyle = seat?.out ? C.short : speaking ? C.long : C.volt;
+  ctx.lineWidth = speaking ? 2 + 2 * Math.abs(Math.sin(input.now / 140)) : 3;
   ctx.stroke();
+  if (speaking) voiceBars(ctx, cam.x + cam.w - 32, cam.y + cam.h - 8, input.now);
 
   const x = p.x + 200;
   text(ctx, '@', x, p.y + 42, 'head', 24, C.volt);
@@ -142,14 +149,16 @@ function nameplate(ctx: Ctx, input: StageInput, s: NonNullable<StageInput['scree
   const plateName = handle(s.name);
   text(ctx, plateName, x + at, p.y + 42, 'head', 24, C.paper, { max: 280 });
   const equity = row?.equity ?? s.available + s.used;
-  const pnl = row?.pnl ?? s.realized + s.open;
   let mx = x + at + Math.min(280, measure(ctx, plateName, 'head', 24)) + 12;
   const bit = (str: string, col: string) => {
     text(ctx, str, mx, p.y + 40, 'label', 14, col);
     mx += measure(ctx, str, 'label', 14);
   };
   bit(`${s.seat} · ${kUsd(equity)} · `, C.ink300);
-  bit(signed(pnl), tone(pnl));
+  const word = input.score === 'pnl' ? 'P&L' : 'REALISED';
+  const rankN = input.score === 'pnl' ? (row?.pnl ?? s.realized + s.open) : s.realized;
+  bit(`${word} ${signed(rankN)} · `, tone(rankN));
+  bit(`OPEN ${signed(s.open)}`, tone(s.open));
 
   const pos = row?.pos[0];
   const t = s.trades[0];
@@ -164,7 +173,8 @@ function nameplate(ctx: Ctx, input: StageInput, s: NonNullable<StageInput['scree
   } else if (t) {
     line = `${t.side === 'long' ? 'LONG' : 'SHORT'} ${s.sym} · ${t.lev}×`;
     col = t.side === 'long' ? C.long : C.short;
-  } else if (Math.abs(pnl) < 0.5 && s.fills.length === 0) line = `READY · ${kUsd(PAPER_HOUSE.startBalance)} ACCOUNT`;
+  } else if (Math.abs(s.realized + s.open) < 0.5 && s.fills.length === 0)
+    line = `READY · ${kUsd(PAPER_HOUSE.startBalance)} ACCOUNT`;
   else line = 'WATCHING THE TAPE';
   text(ctx, line, x, p.y + 78, 'name', 22, col, { max: 500 });
 }
@@ -200,25 +210,33 @@ export function tapeCell(ctx: Ctx, seat: StageSeat, cam: Rect, input: StageInput
   fillRR(ctx, c, 10, alpha(C.ink800, 0.9));
   const x = c.x + 180,
     max = c.w - 188;
-  const row = input.screen?.field?.find((f) => f.seat === seat.code);
-  const pnl = row ? row.pnl : input.score === 'pnl' ? seat.net : seat.net + seat.open;
   const dim = seat.out ? C.ink500 : C.paper;
   const who = handle(seat.name);
-  text(ctx, '@', x, c.y + 24, 'head', 13, seat.out ? C.ink500 : C.volt);
-  text(ctx, who, x + measure(ctx, '@', 'head', 13), c.y + 24, 'head', 13, dim, {
+  text(ctx, '@', x, c.y + 22, 'head', 13, seat.out ? C.ink500 : C.volt);
+  text(ctx, who, x + measure(ctx, '@', 'head', 13), c.y + 22, 'head', 13, dim, {
     max: max - measure(ctx, '@', 'head', 13),
   });
-  if (row) text(ctx, kUsd(row.equity), x, c.y + 48, 'big', 19, dim, { max });
-  text(ctx, signed(pnl), x, c.y + (row ? 70 : 52), 'value', row ? 13 : 19, seat.out ? C.ink500 : tone(pnl), {
-    max,
-  });
-  let px0 = x;
+  /* realised is what ranks; open is shown under it and never ranked. Which one is large swaps every few seconds, so a
+     viewer who stays sees both, and neither sits there as a plain score */
+  const row = input.screen?.field?.find((f) => f.seat === seat.code);
+  const live = input.screen?.seat === seat.code ? input.screen : null;
+  const rankN = input.score === 'pnl' ? (row?.pnl ?? seat.net) : (live?.realized ?? seat.net);
+  const openN = live?.open ?? seat.open;
+  const word = input.score === 'pnl' ? 'P&L' : 'REALISED';
+  const beat = Math.floor(input.now / 4_000) % 2 === 1;
+  const big = beat ? { k: 'OPEN', n: openN } : { k: word, n: rankN };
+  const small = beat ? { k: word, n: rankN } : { k: 'OPEN', n: openN };
+  const quiet = seat.out ? C.ink500 : C.ink300;
+  text(ctx, big.k, x, c.y + 40, 'label', 10, quiet, { max });
+  text(ctx, signed(big.n), x, c.y + 56, 'value', 15, seat.out ? C.ink500 : tone(big.n), { max });
+  text(ctx, `${small.k} ${signed(small.n)}`, x, c.y + 74, 'label', 11, seat.out ? C.ink500 : tone(small.n), { max });
+  let px0 = cam.x + 6;
   for (const p of row?.pos ?? []) {
-    if (px0 > c.x + c.w - 36) break;
+    if (px0 > cam.x + cam.w - 28) break;
     const label = `${p.sym} ${p.side === 'long' ? '▲' : '▼'}${p.lev}×`;
-    const w = Math.min(c.x + c.w - 8 - px0, measure(ctx, label, 'label', 11) + 12);
-    fillRR(ctx, { x: px0, y: c.y + 78, w, h: 18 }, 5, C.paper);
-    text(ctx, label, px0 + 6, c.y + 91, 'label', 11, C.ink950, { max: w - 10 });
+    const w = Math.min(cam.x + cam.w - 6 - px0, measure(ctx, label, 'label', 11) + 12);
+    fillRR(ctx, { x: px0, y: cam.y + cam.h - 22, w, h: 16 }, 5, C.paper);
+    text(ctx, label, px0 + 6, cam.y + cam.h - 10, 'label', 11, C.ink950, { max: w - 10 });
     px0 += w + 4;
   }
 }
@@ -317,6 +335,63 @@ export function tapeClock(ctx: Ctx, input: StageInput) {
   led(ctx, f.s, r.x + 20, r.y + 42, 48, f.final ? C.volt : f.lit);
 }
 
+/** the giant 3 · 2 · 1, then TRADE, over the chart. True while that count should be the picture */
+export function countingDown(input: StageInput, graphic: Cue | null): boolean {
+  if (input.room.play !== 'paper' || !input.clock) return false;
+  if (graphic?.kind === 'bell') return true;
+  if (graphic && graphic.kind !== 'title' && graphic.kind !== 'preshow') return false;
+  const c = input.clock;
+  const left = c.endsAt != null ? c.endsAt - input.now : null;
+  if (c.segment.kind === 'pre' && left != null && left > 0 && left <= 5_000) return true;
+  return c.segment.kind === 'round' && c.startedAt != null && input.now - c.startedAt < 1_800;
+}
+
+/** the count, centred on the chart: LED digits until the bell, then TRADE */
+export function countOver(ctx: Ctx, input: StageInput) {
+  const c = input.clock;
+  if (!c) return;
+  const go = c.segment.kind === 'round';
+  const left = !go && c.endsAt != null ? Math.max(0, c.endsAt - input.now) : 0;
+  const cx = 960;
+  const cy = 530;
+  const n = Math.max(1, Math.ceil(left / 1000));
+  const t = go ? since(input.now, c.startedAt ?? input.now, 1200) : 1 - (left % 1000) / 1000;
+  const k = 0.86 + 0.14 * easePunch(Math.min(1, t * 1.6));
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 210, 0, Math.PI * 2);
+  ctx.fillStyle = alpha(C.ink950, 0.45);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 230 + 70 * (go ? easePunch(Math.min(1, t)) : t), 0, Math.PI * 2);
+  ctx.strokeStyle = alpha(C.volt, 0.45 * (1 - Math.min(1, t)));
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  if (go) {
+    const size = 132 * k;
+    const w = measure(ctx, 'TRADE', 'display', size) + 88;
+    const h = size * 1.2;
+    fillRR(ctx, { x: cx - w / 2, y: cy - h / 2, w, h }, 22, C.volt);
+    text(ctx, 'TRADE', cx, cy + size * 0.34, 'display', size, C.ink950, { align: 'center' });
+  } else {
+    const h = 260 * k;
+    led(ctx, String(n % 10), cx, cy - h / 2, h, C.volt, { align: 'center' });
+    if (c.segment.label)
+      text(ctx, c.segment.label.toUpperCase(), cx, cy + 190, 'label', 22, C.signal, { align: 'center', max: 720 });
+  }
+  ctx.restore();
+}
+
+/** the bell itself, over the chart: the round is over and the clock is at zero */
+export function timeOver(ctx: Ctx, label: string) {
+  ctx.save();
+  text(ctx, `${label.toUpperCase()} · OVER`, 960, 470, 'label', 22, C.volt, { align: 'center' });
+  text(ctx, 'Time', 960, 600, 'display', 140, C.paper, { align: 'center' });
+  const w = measure(ctx, 'Time', 'display', 140);
+  fillRR(ctx, { x: 960 - w / 2, y: 628, w, h: 8 }, 4, C.volt);
+  ctx.restore();
+}
+
 /** the foot: the room's rules, the leader on volt, the room and its sponsor */
 export function rulesBar(ctx: Ctx, input: StageInput) {
   const b = Z.BAR!;
@@ -378,7 +453,7 @@ export function watchShade(ctx: Ctx, spotlight: boolean) {
 }
 
 /** the preview's player camera: one picture, centred, with who it is and their realised profit */
-export function playerCam(ctx: Ctx, seat: StageSeat, note: string | null) {
+export function playerCam(ctx: Ctx, seat: StageSeat, note: string | null, now = 0) {
   const cam: Rect = { x: 640, y: 280, w: 640, h: 360 };
   ctx.save();
   ctx.shadowColor = alpha(C.volt, 0.25);
@@ -402,17 +477,21 @@ export function playerCam(ctx: Ctx, seat: StageSeat, note: string | null) {
   }
   ctx.restore();
   ctx.save();
-  ctx.strokeStyle = C.volt;
-  ctx.lineWidth = 3;
+  const on = !!seat.speaking;
+  ctx.strokeStyle = on ? C.long : C.volt;
+  ctx.lineWidth = on ? 2 + 2 * Math.abs(Math.sin(now / 140)) : 3;
   rr(ctx, cam, 16);
   ctx.stroke();
   ctx.restore();
+  if (on) voiceBars(ctx, cam.x + cam.w - 48, cam.y + cam.h - 20, now);
   const tag = seat.out ? 'OUT' : seat.rank === 1 ? 'LEADER' : seat.rank != null ? `RANK ${seat.rank}` : 'ON AIR';
   const who = atHandle(seat.name);
   const pnl = money(seat.net);
+  const open = `OPEN ${money(seat.open)}`;
   const ky = cam.y + 330;
   const tw = measure(ctx, tag, 'label', 16) + 28;
-  const lw = measure(ctx, who, 'head', 20) + 10 + measure(ctx, pnl, 'value', 18) + 32;
+  const lw =
+    measure(ctx, who, 'head', 20) + 10 + measure(ctx, pnl, 'value', 18) + 14 + measure(ctx, open, 'label', 13) + 28;
   const plate: Rect = { x: cam.x + 24, y: ky, w: tw + lw, h: 40 };
   ctx.save();
   rr(ctx, plate, 10);
@@ -424,6 +503,239 @@ export function playerCam(ctx: Ctx, seat: StageSeat, note: string | null) {
   ctx.restore();
   text(ctx, tag, plate.x + 14, plate.y + 27, 'label', 16, C.ink950);
   text(ctx, who, plate.x + tw + 16, plate.y + 27, 'head', 20, C.paper);
-  text(ctx, pnl, plate.x + tw + 16 + measure(ctx, who, 'head', 20) + 10, plate.y + 27, 'value', 18, tone(seat.net));
+  const pnlX = plate.x + tw + 16 + measure(ctx, who, 'head', 20) + 10;
+  text(ctx, pnl, pnlX, plate.y + 27, 'value', 18, tone(seat.net));
+  text(ctx, open, pnlX + measure(ctx, pnl, 'value', 18) + 14, plate.y + 26, 'label', 13, tone(seat.open));
   if (note) text(ctx, note, plate.x, plate.y + 64, 'label', 16, C.ink300, { max: 600 });
+}
+
+type Talk = Extract<Cue, { kind: 'talk' }>;
+const BUMP_MS = 1_200;
+
+/** the studio behind the after-show: a quiet grid, so the chart steps back while people are still talking */
+export function studio(ctx: Ctx) {
+  ctx.fillStyle = '#0d0e11';
+  ctx.fillRect(0, 148, W, 842);
+  ctx.save();
+  ctx.strokeStyle = alpha(C.ink300, 0.045);
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 64) {
+    ctx.moveTo(x + 0.5, 148);
+    ctx.lineTo(x + 0.5, 990);
+  }
+  for (let y = 192; y <= 990; y += 64) {
+    ctx.moveTo(0, y + 0.5);
+    ctx.lineTo(W, y + 0.5);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** five bars. Lit and moving only while that person is actually speaking. */
+function mic(ctx: Ctx, x: number, y: number, on: boolean, now: number) {
+  const box: Rect = { x, y, w: 54, h: 36 };
+  fillRR(ctx, box, 10, alpha(C.ink900, 0.9));
+  for (let i = 0; i < 5; i++) {
+    const h = on ? 6 + 16 * Math.abs(Math.sin(now / 140 + i * 1.3)) : 4;
+    ctx.fillStyle = on ? C.volt : C.ink500;
+    ctx.fillRect(x + 8 + i * 9, y + 28 - h, 5, h);
+  }
+}
+
+/** one chair: the picture when there is one, otherwise initials and, for a guest with no camera, that it is voice only */
+function chair(
+  ctx: Ctx,
+  r: Rect,
+  who: { name: string; video: StageSeat['video']; face?: StageSeat['face']; speaking?: boolean },
+  tag: string,
+  tagCol: string,
+  caption: string | null,
+  ring: string,
+  now: number,
+) {
+  const on = !!who.speaking;
+  ctx.save();
+  fillRR(ctx, r, 18, C.ink900, on ? C.volt : C.ink700, 3);
+  ctx.restore();
+  ctx.save();
+  rr(ctx, r, 18);
+  ctx.clip();
+  const drew = cover(ctx, who.video, r) || (who.face ? cover(ctx, who.face, r) : false);
+  if (!drew) {
+    ctx.fillStyle = C.ink900;
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.beginPath();
+    ctx.arc(r.x + r.w / 2, r.y + r.h / 2 - 16, 75, 0, Math.PI * 2);
+    ctx.strokeStyle = ring;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    text(ctx, initials(who.name), r.x + r.w / 2, r.y + r.h / 2 - 2, 'display', 48, ring, { align: 'center' });
+    if (caption) text(ctx, caption, r.x + r.w / 2, r.y + r.h / 2 + 78, 'label', 14, C.ink300, { align: 'center' });
+  }
+  ctx.restore();
+  const label = tag;
+  const handle = atHandle(who.name);
+  const tw = measure(ctx, label, 'label', 14) + 24;
+  const hw = measure(ctx, handle, 'head', 18) + 28;
+  const plate: Rect = { x: r.x + 18, y: r.y + r.h - 58, w: tw + hw, h: 40 };
+  ctx.save();
+  rr(ctx, plate, 10);
+  ctx.clip();
+  ctx.fillStyle = tagCol;
+  ctx.fillRect(plate.x, plate.y, tw, plate.h);
+  ctx.fillStyle = alpha(C.ink900, 0.95);
+  ctx.fillRect(plate.x + tw, plate.y, hw, plate.h);
+  ctx.restore();
+  text(ctx, label, plate.x + 12, plate.y + 27, 'label', 14, C.ink950);
+  text(ctx, handle, plate.x + tw + 14, plate.y + 26, 'head', 18, C.paper);
+  mic(ctx, r.x + r.w - 74, r.y + r.h - 58, on, now);
+}
+
+const personKey = (name: string) => name.replace(/^@+/, '').trim().toLowerCase();
+
+/**
+ * A host who is not in the field still sits on the show, so their voice has a picture. A host who is already a trader
+ * is that trader's tile, once.
+ */
+export function hostBeside(ctx: Ctx, input: StageInput) {
+  const host = input.host;
+  if (!host || input.room.play !== 'paper') return;
+  if (input.seats.some((s) => personKey(s.name) === personKey(host.name))) return;
+  const r: Rect = { x: 248, y: 28, w: 64, h: 64 };
+  const on = !!host.speaking;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(r.x + 32, r.y + 32, 30, 0, Math.PI * 2);
+  ctx.clip();
+  const drew = cover(ctx, host.video, r);
+  if (!drew) {
+    ctx.fillStyle = C.ink900;
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+    text(ctx, initials(host.name), r.x + 32, r.y + 40, 'head', 22, C.violet, { align: 'center' });
+  }
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(r.x + 32, r.y + 32, 30, 0, Math.PI * 2);
+  ctx.strokeStyle = on ? C.long : C.violet;
+  ctx.lineWidth = on ? 2 + 2 * Math.abs(Math.sin(input.now / 140)) : 2;
+  ctx.stroke();
+  if (on) voiceBars(ctx, r.x + 16, r.y + r.h - 4, input.now);
+}
+
+/** everyone who played the heat, then the host when they were not already one of them. The winner is first among the players. */
+function lobbyPeople(input: StageInput, talk: Talk) {
+  const heat =
+    [...input.room.heats].reverse().find((h) => h.state === 'done' && h.seats.length > 0) ??
+    [...input.room.heats].reverse().find((h) => h.seats.length > 0);
+  const codes = heat?.seats.length ? heat.seats : input.seats.map((s) => s.code);
+  const played = codes.map((c) => input.seats.find((s) => s.code === c)).filter((s): s is StageSeat => !!s);
+  const host = input.host ?? null;
+  const hostSeat = host ? played.find((s) => personKey(s.name) === personKey(host.name)) : undefined;
+  const people = played.map((s) => {
+    const isHost = !!hostSeat && s.code === hostSeat.code;
+    return {
+      name: s.name,
+      video: s.video ?? (isHost ? host!.video : null),
+      face: s.face ?? null,
+      speaking: !!s.speaking || (isHost && !!host!.speaking),
+      winner: s.code === talk.seat || (talk.seat == null && s.rank === 1),
+      rank: s.rank,
+    };
+  });
+  people.sort((a, b) => Number(b.winner) - Number(a.winner) || (a.rank ?? 99) - (b.rank ?? 99));
+  if (host && !hostSeat)
+    people.unshift({
+      name: host.name,
+      video: host.video,
+      face: null,
+      speaking: !!host.speaking,
+      winner: false,
+      rank: null,
+    });
+  return people;
+}
+
+/** a row of chairs above the winner's bar. One row up to four; two rows after that. */
+function lobbyRects(n: number): Rect[] {
+  const top = 258;
+  const gap = 20;
+  const margin = 64;
+  const span = W - margin * 2;
+  const cols = n <= 4 ? Math.max(n, 1) : n <= 6 ? 3 : 4;
+  const rows = Math.ceil(n / cols);
+  const avail = 748 - top;
+  const h = Math.min(rows === 1 ? 400 : 220, (avail - gap * (rows - 1)) / rows);
+  const rects: Rect[] = [];
+  for (let row = 0; row < rows; row++) {
+    const count = Math.min(cols, n - row * cols);
+    const w = Math.min(880, (span - gap * (count - 1)) / count);
+    const rowW = count * w + (count - 1) * gap;
+    const x0 = (W - rowW) / 2;
+    for (let col = 0; col < count; col++) rects.push({ x: x0 + col * (w + gap), y: top + row * (h + gap), w, h });
+  }
+  return rects;
+}
+
+/**
+ * The lobby after the bell. Everyone who played is on it, and the host too, unless the host already played and so
+ * is already one of them. A camera replaces the profile picture while it is on. The mic moves only while that
+ * person is speaking.
+ */
+export function afterBell(ctx: Ctx, input: StageInput, talk: Talk, now: number) {
+  studio(ctx);
+  const d = talk.data;
+  if (d.bump && now - talk.at < BUMP_MS) {
+    text(ctx, d.final ? 'THE BOUT · OVER' : 'ROUND · OVER', 960, 470, 'label', 22, C.volt, { align: 'center' });
+    text(ctx, 'After the bell', 960, 600, 'display', 96, C.paper, { align: 'center' });
+    const w = measure(ctx, 'After the bell', 'display', 96);
+    fillRR(ctx, { x: 960 - w / 2, y: 628, w, h: 8 }, 4, C.volt);
+    return;
+  }
+  const people = lobbyPeople(input, talk);
+  const seat = input.seats.find((s) => s.code === talk.seat);
+  const guestName = seat?.name ?? d.name;
+  text(ctx, 'AFTER THE BELL', 160, 188, 'label', 16, C.volt);
+  text(ctx, 'The lobby', 160, 236, 'display', 40, C.paper);
+  const rects = lobbyRects(people.length);
+  people.forEach((p, i) => {
+    const r = rects[i];
+    if (!r) return;
+    const tag = p.winner ? 'WINNER' : p.rank != null ? `#${p.rank}` : 'HOST';
+    const col = p.winner ? C.volt : tag === 'HOST' ? C.violet : C.paper;
+    chair(ctx, r, p, tag, col, null, col, now);
+  });
+  const last = rects[rects.length - 1];
+  const bar: Rect = { x: 160, y: last ? Math.min(820, last.y + last.h + 24) : 760, w: 1600, h: 96 };
+  fillRR(ctx, bar, 14, alpha(C.ink900, 0.97), C.ink700, 1);
+  const badge = d.final ? 'TAKES THE BELT' : 'ADVANCES';
+  const badgeCol = C.volt;
+  const bw = measure(ctx, badge, 'label', 18) + 48;
+  ctx.save();
+  rr(ctx, { x: bar.x, y: bar.y, w: bw, h: bar.h }, 14);
+  ctx.clip();
+  ctx.fillStyle = badgeCol;
+  ctx.fillRect(bar.x, bar.y, bw, bar.h);
+  ctx.restore();
+  text(ctx, badge, bar.x + 24, bar.y + 58, 'label', 18, C.ink950);
+  text(ctx, atHandle(guestName), bar.x + bw + 28, bar.y + 44, 'head', 28, C.paper);
+  const line = d.final ? 'FIRST ON REALISED PROFIT · TAKES THE BELT' : 'FIRST ON REALISED PROFIT · GOES THROUGH';
+  text(ctx, line, bar.x + bw + 28, bar.y + 74, 'label', 14, C.ink300);
+  const facts: Array<[string, string, string]> = [
+    [input.score === 'pnl' ? 'P&L' : 'REALISED', money(d.net), tone(d.net)],
+    ['OPEN', money(seat?.open ?? 0), tone(seat?.open ?? 0)],
+    ['PLACE', `${d.rank} OF ${d.field}`, C.paper],
+    ['FILLS', String(d.fills), C.paper],
+    ...(d.ddPct != null
+      ? ([['DRAWDOWN', `${d.ddPct.toFixed(1)}%`, d.ddPct > 0 ? C.short : C.paper]] as Array<[string, string, string]>)
+      : []),
+  ];
+  const fw = (bar.w - bw - 460) / facts.length;
+  facts.forEach(([k, v, col], i) => {
+    const x = bar.x + bw + 460 + i * fw;
+    ctx.fillStyle = C.ink700;
+    ctx.fillRect(x, bar.y + 16, 1, bar.h - 32);
+    text(ctx, k, x + 18, bar.y + 40, 'label', 12, C.ink300);
+    text(ctx, v, x + 18, bar.y + 70, 'big', 22, col, { max: fw - 28 });
+  });
 }
