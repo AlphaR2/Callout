@@ -206,8 +206,22 @@ export function background(ctx: Ctx) {
   paintBackground(ctx);
 }
 
+/** five bars that move only while that person is speaking */
+export function voiceBars(ctx: Ctx, x: number, y: number, now: number) {
+  for (let i = 0; i < 5; i++) {
+    const h = 3 + 11 * Math.abs(Math.sin(now / 140 + i * 1.3));
+    ctx.fillStyle = C.long;
+    ctx.fillRect(x + i * 5, y - h, 3, h);
+  }
+}
+
 /* ---------------- a camera tile ---------------- */
-export function tile(ctx: Ctx, seat: StageSeat, r: Rect, o: { big?: boolean; showTag?: boolean; a?: number } = {}) {
+export function tile(
+  ctx: Ctx,
+  seat: StageSeat,
+  r: Rect,
+  o: { big?: boolean; showTag?: boolean; a?: number; now?: number } = {},
+) {
   /* a camera on the tape (16:9, 90 tall): the picture, its rank and its state; the name and numbers sit beside it */
   const mini = r.h < 140,
     rad = mini ? 8 : 18;
@@ -280,9 +294,11 @@ export function tile(ctx: Ctx, seat: StageSeat, r: Rect, o: { big?: boolean; sho
       });
     }
     rr(ctx, r, rad);
+    const now = o.now ?? 0;
     ctx.strokeStyle = seat.speaking ? C.long : alpha(C.ink700, 0.9);
-    ctx.lineWidth = seat.speaking ? 3 : 1.5;
+    ctx.lineWidth = seat.speaking ? 2 + 2 * Math.abs(Math.sin(now / 140)) : 1.5;
     ctx.stroke();
+    if (seat.speaking) voiceBars(ctx, r.x + r.w - 30, r.y + r.h - 6, now);
     ctx.restore();
     return;
   }
@@ -742,12 +758,10 @@ export function board(
     const fill = (Math.abs(s.net) / most) * bar.w;
     if (Math.abs(s.net) > 0.004) fillRR(ctx, { ...bar, w: Math.max(8, fill) }, 8, alpha(tone(s.net), 0.85));
     const numX = bar.x + bar.w + 24;
-    text(ctx, money(s.net), numX, cy + (result ? 8 : 0), 'big', 30, tone(s.net), { max: 190 });
-    if (!result) {
-      const second = pnl && s.pct != null ? pctText(s.pct) : s.open != null ? `OPEN ${money(s.open)}` : null;
-      if (second)
-        text(ctx, second, numX, cy + 28, 'label', 13, pnl && s.pct != null ? tone(s.pct) : C.ink300, { max: 190 });
-    }
+    const second = pnl && s.pct != null ? pctText(s.pct) : s.open != null ? `OPEN ${money(s.open)}` : null;
+    text(ctx, money(s.net), numX, cy + (second ? 0 : 8), 'big', 30, tone(s.net), { max: 190 });
+    if (second)
+      text(ctx, second, numX, cy + 28, 'label', 13, pnl && s.pct != null ? tone(s.pct) : C.ink300, { max: 190 });
     const belt = final && s.rank === 1;
     const mark = belt ? 'BELT' : result && s.through ? 'THROUGH' : !result && lead ? 'LEADER' : null;
     if (mark) pill(ctx, mark, p.x + p.w - 40, cy, 13, belt || mark === 'LEADER' ? C.volt : C.long, true);
@@ -850,7 +864,13 @@ export function champion(
   now: number,
   ended: boolean,
   rest: ReadonlyArray<{ rank: number; name: string; net: number }> = [],
-  facts: { face?: StageSeat['face']; fills?: number | null; field?: number; score?: 'realized' | 'pnl' } = {},
+  facts: {
+    face?: StageSeat['face'];
+    fills?: number | null;
+    field?: number;
+    score?: 'realized' | 'pnl';
+    open?: number | null;
+  } = {},
 ) {
   const hero = geometry('champ', 1).zones.HERO!;
   const cx = hero.x + hero.w / 2;
@@ -867,6 +887,7 @@ export function champion(
       align: 'center',
       max: hero.w,
     });
+    const openLine = facts.score === 'pnl' || facts.open == null ? null : `OPEN ${money(facts.open)}`;
     const cards: Array<[string, string, string]> = [
       [facts.score === 'pnl' ? 'P&L' : 'REALISED PROFIT', money(win.net), tone(win.net)],
       ...(facts.field ? ([['PLACE', `1 OF ${facts.field}`, C.paper]] as Array<[string, string, string]>) : []),
@@ -878,7 +899,15 @@ export function champion(
       const r = { x: x0 + i * (cw + 14), y: hero.y + 372, w: cw, h: 112 };
       fillRR(ctx, r, 14, alpha(C.ink900, 0.92), C.ink700, 1);
       text(ctx, l, r.x + r.w / 2, r.y + 38, 'label', 13, C.ink300, { align: 'center' });
-      text(ctx, v, r.x + r.w / 2, r.y + 88, 'big', 38, col, { align: 'center', max: cw - 32 });
+      text(ctx, v, r.x + r.w / 2, r.y + (i === 0 && openLine ? 76 : 88), 'big', i === 0 && openLine ? 32 : 38, col, {
+        align: 'center',
+        max: cw - 32,
+      });
+      if (i === 0 && openLine)
+        text(ctx, openLine, r.x + r.w / 2, r.y + 104, 'label', 13, tone(facts.open ?? 0), {
+          align: 'center',
+          max: cw - 24,
+        });
     });
     const word = facts.score === 'pnl' ? 'RANKED ON P&L' : 'RANKED ON REALISED PROFIT';
     pill(ctx, word, cx + (measure(ctx, word, 'label', 16) + 16 * 1.8) / 2, hero.y + 534, 16, C.volt, false);
