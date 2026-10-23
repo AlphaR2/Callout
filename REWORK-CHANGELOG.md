@@ -21,6 +21,52 @@ screen).
 
 ---
 
+## 21 Oct 2026 · The watch view on the broadcast
+
+- **A Paper round airs the trader's own screen.** The founder's watch view (Watch view v5) replaces the four tall
+  cameras during a round. The main picture is one trader's chart, full frame: their market's last five minutes of
+  candles, their open trade's entry, liquidation, stop and take lines, and the last price. A tag above it says whose
+  screen it is. Their camera, name, position and banked profit sit bottom left.
+- **Every camera rides a tape across the top.** The heat's cameras sit in 16:9 cells, best first by realised profit
+  (the ranking stays the same; the watch view's EarnDuel Score is not used). Each cell shows the trader's banked and
+  open profit and their fills. A volt ON SCREEN frame marks whose screen is on air and glides to the next one on a cut.
+- **The server sends the screen.** A new `screen` channel carries the terminal of the seat on program (the director's
+  cut, else the leader) once a second while a Paper round runs. It reaches the host and the stage only, never a seat or
+  a viewer (rule 2). Without it (a venue round, or no prices yet) the round airs the four cameras as before.
+- **The watch view's furniture.** The tape layout has its own furniture. The bug moves top left with LIVE and the
+  watcher count. The round clock is top right. The foot carries the room's rules, the leader on volt, and the room
+  with its sponsor. A lower third takes the foot while it is up, and the host's layer switches still turn each piece
+  off. The host can force the layout from the director's controls (Watch · their screen).
+- **Every countdown is LED digits.** The clock on the scorebug, the tape's clock and the bell's 3·2·1 use the design
+  system's seven-segment digits. They are signal while running, amber in the last minute or when paused, violet on the
+  break, and volt at the bell. The round starts on a volt TRADE slab instead of GO.
+- **Alerts are a tag and a line.** An alert is now its kind on a chip in its colour with the line beside it, centred,
+  one at a time. On the tape it drops in under the screen tag.
+- **The standings and the result are the watch view's leaderboard panel.** Each row has a rank, the trader's picture
+  in a ring, their name, and a bar of their result against the biggest on the board. Their banked figure sits beside
+  it, with open P&L (or a venue's per cent) under it. A volt LEADER or green THROUGH pill marks the row. Rows still
+  slide when a rank moves.
+- **The screen stays the picture for the whole round.** While the watch view is on, the director's caller no longer
+  fills the round with data cards. A visit to a trader cuts the screen to them, and a trader opening a trade does the
+  same (without the old split card beside their camera). The race airs once after each lead change. The two-minute
+  standings card is dropped, because the standings air at the bell. A venue round keeps the caller as before.
+- **The bell's moments keep the furniture.** In a Paper room, the time, the standings, the result and the champion
+  keep the camera tape, the bug and the rules bar around them. The clock reads the round that ended, OVER, at 00:00
+  in volt.
+- **The champion is the winner card.** It is centred: their picture in a volt ring, the call in volt, and the name
+  large. Three cards come from the board: realised profit, place out of the field, and fills. A pill says how it was
+  ranked, and the rest of the field sits under it.
+- **The nameplate's open figure is the account's.** It shows the open P&L of every trade the trader has, the same
+  figure as their camera cell.
+- **The header shows the mark alone on smaller screens.** The EarnDuel wordmark appears beside it only when there is
+  room next to the menu and the account controls.
+- **The break shows who is up next.** When the next table is drawn, the break shows its title and each trader's
+  picture with what they banked. The foot says who the last round sent home, then the table size, the round length,
+  and how many go through. With no table drawn yet, the path to the final shows as before.
+- **Time is a bump.** The round's name in volt sits over a large "Time" with a volt rule.
+- Not carried over from the watch view: copy trading, the EarnDuel Score, the scripted pot and on-air chat. They have
+  nothing behind them, and rule 3 keeps made-up facts off the screen.
+
 ## 19 Oct 2026 · Real prices, the host's camera, actions on the right, phones
 
 - **Notifications can be deleted.** Each one has a delete control, and Clear all removes the list after a confirm. Only
