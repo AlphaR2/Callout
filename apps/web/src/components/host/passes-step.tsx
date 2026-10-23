@@ -2,10 +2,11 @@
 // Steps 2 and 3 of a contest · Passes: who gets a seat (several people on EarnDuel at once, or anyone by name), and each
 // pass itself. Lobby: who is coming and who is at the door, to let in, send back or remove. Continue moves on: Passes to
 // the Lobby, the Lobby to the console, where the show starts.
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Copy, ExternalLink, X } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { showPlan, type Pass } from '@earnduel/contract';
+import { Avatar } from '@/components/account/shell';
 import { TitleCard } from '@/components/show/title-card';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -15,15 +16,18 @@ import { Segmented } from '@/components/ui/segmented';
 import { Modal, Sheet } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { ApiFailure, api, bearer, data, messageOf } from '@/lib/api';
+import { useMeQuery, useSeatFacesQuery } from '@/store/api';
 import { fieldText, formatName, timeIn, until } from '@/lib/format';
 import { ContestFrame, Section } from './contest-frame';
 import { HandlesField, handlesOf } from './handles-field';
 import { useHostRoom } from './host-room';
-import { PassDetail, mailState, passLink, passState } from './pass-bits';
+import { PassDetail, mailState, passLink, slotsOf } from './pass-bits';
 import { LobbyPanel } from './lobby-panel';
 
 export function PassesStep({ view = 'passes' }: { view?: 'passes' | 'lobby' }) {
   const { room, token, refresh } = useHostRoom();
+  const me = useMeQuery();
+  const faces = useSeatFacesQuery(room.id, { pollingInterval: 30_000 }).data?.faces;
   /* someone on EarnDuel (by @handle: the pass reaches their bell and inbox), or anyone (by name, with an email) */
   const [by, setBy] = useState<'handle' | 'name'>('handle');
   const [handles, setHandles] = useState('');
@@ -45,10 +49,16 @@ export function PassesStep({ view = 'passes' }: { view?: 'passes' | 'lobby' }) {
   const plan = useMemo(() => showPlan(room.size, room.drum), [room.size, room.drum]);
   const first = plan.rounds[0]!;
   const started = !['draft', 'doors'].includes(room.state);
-  const atDoor = live.filter(
-    (p) => p.status === 'ready' && !p.left && (!p.admit || p.admit.state === 'waiting'),
-  ).length;
   const list = handlesOf(handles);
+  const slots = slotsOf(room);
+  /* the row already says who is at the door, so the line under the title only says what the rows do not */
+  const line = started
+    ? 'The show has started. A new pass opens the watch view, and cannot take a seat.'
+    : left > 0
+      ? left === places
+        ? `${left} seat${left === 1 ? '' : 's'} to fill.`
+        : `${left} seat${left === 1 ? '' : 's'} still open.`
+      : null;
 
   async function invite(n: string, c: string) {
     return data(
@@ -171,29 +181,18 @@ export function PassesStep({ view = 'passes' }: { view?: 'passes' | 'lobby' }) {
         <h1 className="font-display text-[26px] leading-tight font-bold tracking-tight sm:text-[30px]">
           {lobby ? 'The lobby' : `Joined ${seated} of ${room.size}`}
         </h1>
-        <p className="text-ink-300">
-          {lobby
-            ? 'Who is coming, and who is at the door. You go live and start the show from the console.'
-            : `${live.length === 0 ? 'No passes out yet' : `${live.length} pass${live.length === 1 ? '' : 'es'} out`} · ${
-                left > 0 ? `${left} seat${left === 1 ? '' : 's'} to fill` : 'the room is full'
-              }`}
-        </p>
+        {(lobby || line) && (
+          <p className="text-[15px] text-ink-300" role="status">
+            {lobby ? 'Who is coming, and who is at the door. You go live and start the show from the console.' : line}
+          </p>
+        )}
       </div>
 
       {lobby ? (
         <LobbyPanel room={room} token={token} refresh={refresh} />
       ) : (
         <div className="flex flex-col gap-8">
-          {atDoor > 0 && (
-            <Notice tone="warn" title={`${atDoor} at the door`}>
-              Continue to the lobby to let them in.
-            </Notice>
-          )}
-          {started ? (
-            <Notice title="The show has started">
-              Nobody new can join now. Passes still open the watch view of the show for those who were not let in.
-            </Notice>
-          ) : left > 0 ? (
+          {started || left === 0 ? null : (
             <Section title="Send a pass" hint="each pass opens one seat; its link is the invitee’s alone" id="send">
               <Segmented
                 label="Send it to"
@@ -277,47 +276,71 @@ export function PassesStep({ view = 'passes' }: { view?: 'passes' | 'lobby' }) {
                 </div>
               )}
             </Section>
-          ) : (
-            <Notice tone="ok" title="Every seat has a pass">
-              Cancel a pass to free its seat for someone else.
-            </Notice>
           )}
 
-          {live.length > 0 && (
-            <Section title="The passes" id="pass-list">
-              <ul className="divide-y divide-ink-700 rounded-card border border-ink-700 bg-ink-900">
-                {live.map((p) => {
-                  const st = passState(p);
-                  const mail = mailState(p);
-                  return (
-                    <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                      <div className="flex min-w-0 flex-col gap-0.5">
-                        <span className="flex items-center gap-2">
-                          <span className="font-mono text-[13px] text-ink-500">{p.seat}</span>
-                          <span className="truncate font-semibold text-paper">{p.name}</span>
-                        </span>
-                        <span className="text-[13px] text-ink-500">
-                          {st.label}
-                          {mail ? ` · ${mail}` : ''}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CopyLinkButton token={p.token} name={p.name} />
-                        <Button size="sm" onClick={() => setOpenId(p.id)}>
-                          Open
+          <ul className="divide-y divide-ink-800" aria-label="Seats">
+            {slots.map((s, i) => {
+              const p = s.pass;
+              const mail = p ? mailState(p) : null;
+              return (
+                <li
+                  key={s.pass?.id ?? `seat-${i}`}
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    {s.host || s.pass ? (
+                      <Avatar
+                        name={
+                          s.host
+                            ? me.data?.profile.displayName || me.data?.profile.handle || 'Host'
+                            : s.who.replace(/^@/, '')
+                        }
+                        image={faces?.[s.code] ?? null}
+                      />
+                    ) : (
+                      <span aria-hidden className="size-10 shrink-0 rounded-full border border-dashed border-ink-700" />
+                    )}
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold text-paper">{s.who}</span>
+                      <span
+                        className={s.state.tone === 'amber' ? 'text-[13px] text-amber' : 'text-[13px] text-ink-500'}
+                      >
+                        {s.state.label}
+                        {mail ? ` · ${mail}` : ''}
+                      </span>
+                    </span>
+                  </div>
+                  {p && (
+                    <div className="flex items-center gap-1">
+                      <CopyLinkButton token={p.token} name={p.name} />
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="!size-10 !px-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-volt"
+                        aria-label={`Open ${p.name}'s pass`}
+                        title="Open"
+                        onClick={() => setOpenId(p.id)}
+                      >
+                        <ExternalLink className="size-4" aria-hidden />
+                      </Button>
+                      {!started && (
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          className="!size-10 !px-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-volt"
+                          aria-label={`Cancel ${p.name}'s pass`}
+                          title="Cancel"
+                          onClick={() => setRevoking(p)}
+                        >
+                          <X className="size-4" aria-hidden />
                         </Button>
-                        {!started && (
-                          <Button size="sm" variant="danger" onClick={() => setRevoking(p)}>
-                            Cancel
-                          </Button>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </Section>
-          )}
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
 
@@ -365,6 +388,9 @@ function CopyLinkButton({ token, name }: { token?: string | undefined; name: str
     <Button
       size="sm"
       variant="ghost"
+      className="!size-10 !px-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-volt"
+      aria-label={`Copy ${name}'s link`}
+      title="Copy link"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(passLink(token));
@@ -374,7 +400,7 @@ function CopyLinkButton({ token, name }: { token?: string | undefined; name: str
         }
       }}
     >
-      Copy link
+      <Copy className="size-4" aria-hidden />
     </Button>
   );
 }

@@ -21,6 +21,22 @@ screen).
 
 ---
 
+## 23 Oct 2026 · Cancel is the red button
+
+The cancel mark on a pass was a bare icon. It is the danger button now, with the red border.
+
+## 23 Oct 2026 · A pass is copied, opened and cancelled from icons
+
+The line under the title repeated who was at the door, and each seat carried three worded buttons. The row already says where they are, and the actions are a copy mark, an open mark and a cancel mark.
+
+## 23 Oct 2026 · A seat on the passes page shows a face
+
+The passes list led with the seat code. Each person now shows their profile picture, and their initials when they have none.
+
+## 23 Oct 2026 · The passes page is the seat list
+
+The passes step stacked a door notice, a full-room notice and a boxed list, all saying the same thing. The seats are one list now, and the line under the title says who is at the door.
+
 ## 23 Oct 2026 · The pass leaves out the contest sheet
 
 The invite, the wait before a set time, and the door repeated the contest, the format, the mode, the seat, the doors, the round and where it is. The player already has that from the host, so the sheet is gone.
