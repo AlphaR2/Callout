@@ -52,7 +52,8 @@ function race(ctx: Ctx, z: Rect, d: CardData) {
   ctx.stroke();
   ctx.restore();
   text(ctx, '$0', plot.x, Y(0) - 8, 'label', 14, C.ink500);
-  const ends: Array<{ y: number; name: string; net: number; c: string }> = [];
+  const openOf = new Map(d.rows.map((r) => [r.seat, r.open]));
+  const ends: Array<{ y: number; name: string; net: number; open: number | null; c: string }> = [];
   series.forEach((s, k) => {
     const col = LINES[k % LINES.length]!;
     ctx.save();
@@ -63,12 +64,18 @@ function race(ctx: Ctx, z: Rect, d: CardData) {
     s.pts.forEach((v, i) => (i ? ctx.lineTo(X(i, s.pts.length), Y(v)) : ctx.moveTo(X(i, s.pts.length), Y(v))));
     ctx.stroke();
     ctx.restore();
-    ends.push({ y: Y(s.pts[s.pts.length - 1]!), name: s.name, net: s.net, c: col });
+    ends.push({
+      y: Y(s.pts[s.pts.length - 1]!),
+      name: s.name,
+      net: s.net,
+      open: d.score === 'pnl' ? null : (openOf.get(s.seat) ?? null),
+      c: col,
+    });
   });
   /* the end labels, nudged apart so two close lines are both readable */
   ends.sort((p, q) => p.y - q.y);
   /* a label is a name and an amount, about 56 px tall: keep them apart, and inside the card */
-  const GAP = 58;
+  const GAP = ends.some((e) => e.open != null) ? 78 : 58;
   for (let i = 1; i < ends.length; i++) if (ends[i]!.y - ends[i - 1]!.y < GAP) ends[i]!.y = ends[i - 1]!.y + GAP;
   const over = ends.length ? ends[ends.length - 1]!.y - (z.y + z.h - 40) : 0;
   if (over > 0) for (const e of ends) e.y -= over;
@@ -83,6 +90,7 @@ function race(ctx: Ctx, z: Rect, d: CardData) {
     const handle = atHandle(e.name);
     text(ctx, handle, x + 18, e.y - 2, 'name', 22, C.paper, { max: 190 });
     text(ctx, money(e.net), x + 18, e.y + 26, 'value', 20, tone(e.net), { max: 190 });
+    if (e.open != null) text(ctx, `OPEN ${money(e.open)}`, x + 18, e.y + 48, 'label', 14, C.ink300, { max: 190 });
   }
 }
 
@@ -91,6 +99,10 @@ function board(ctx: Ctx, z: Rect, d: CardData) {
   const rows = d.rows.slice(0, 8);
   const pnl = d.score === 'pnl';
   const rh = Math.min(72, (z.h - 180) / Math.max(1, rows.length));
+  if (!pnl) {
+    text(ctx, 'OPEN', z.x + z.w - 330, z.y + 124, 'label', 12, C.ink500, { align: 'right' });
+    text(ctx, 'REALISED', z.x + z.w - 56, z.y + 124, 'label', 12, C.ink500, { align: 'right' });
+  }
   rows.forEach((r, i) => {
     const y = z.y + 140 + i * rh;
     const lead = i === 0;
@@ -152,7 +164,9 @@ function ended(ctx: Ctx, z: Rect, d: CardData) {
     text(ctx, String(r.rank), z.x + 68, y + rh / 2 + 8, 'big', 28, through ? C.long : C.short);
     text(ctx, r.name, z.x + 140, y + rh / 2 + 8, 'name', 28, C.paper, { max: 520 });
     text(ctx, through ? 'THROUGH' : 'OUT', z.x + 700, y + rh / 2 + 6, 'label', 16, through ? C.long : C.short);
-    text(ctx, money(r.net), z.x + z.w - 56, y + rh / 2 + 8, 'big', 30, tone(r.net), { align: 'right' });
+    text(ctx, money(r.net), z.x + z.w - 56, y + rh / 2 - 4, 'big', 28, tone(r.net), { align: 'right' });
+    if (d.score !== 'pnl')
+      text(ctx, `OPEN ${money(r.open)}`, z.x + z.w - 56, y + rh / 2 + 20, 'label', 13, C.ink300, { align: 'right' });
   });
 }
 
@@ -202,7 +216,7 @@ const TITLE: Record<string, string> = {
 };
 /** what each card's numbers are (the founder's note: label the tables for the viewer) */
 const LEGEND: Record<string, string> = {
-  race: 'REALISED PROFIT THIS ROUND',
+  race: 'REALISED PROFIT · OPEN P&L BESIDE IT, NEVER RANKED',
   board: 'Ranked by realised profit · open P&L is shown, never ranked',
   ended: 'Realised profit now · the line is where the top places end',
   hot: 'Change in each trader’s realised profit over the last two minutes',
