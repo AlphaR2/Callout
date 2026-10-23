@@ -20,15 +20,21 @@ import { alertWords, onAirNow, type OnAir } from './cues';
 import * as D from './draw';
 import { geometry, lerpRect, W } from './geometry';
 import {
+  afterBell,
   onScreenFrame,
+  studio,
   playerCam,
   rulesBar,
   screenZone,
   sourceTag,
+  countOver,
+  countingDown,
+  hostBeside,
   tapeBug,
   tapeCell,
   tapeClock,
   tapeLive,
+  timeOver,
   watchShade,
 } from './tape';
 import { easeEnter, easeExit, easeStandard, since } from './motion';
@@ -73,10 +79,13 @@ function byRank(input: StageInput, codes: string[]): string[] {
   return [...codes].sort((a, b) => rank(a) - rank(b));
 }
 
-/** a Paper round with someone's screen on: the visit stays on the tape, over the chart, instead of leaving for an old layout */
+/** a Paper show stays on the watch view: the visit is drawn over the tape, chart behind it when the screen is up */
 function stayOnTape(input: StageInput, seats: string[], reason: string): Decision | null {
-  if (input.room.play !== 'paper' || !input.screen || !seats.includes(input.screen.seat)) return null;
-  return { layout: 'tape', seats: byRank(input, seats).slice(0, 4), reason };
+  if (input.room.play !== 'paper') return null;
+  const codes = (seats.length ? seats : input.seats.map((s) => s.code)).filter((c) =>
+    input.seats.some((s) => s.code === c),
+  );
+  return { layout: 'tape', seats: byRank(input, codes).slice(0, 4), reason };
 }
 
 /** the layouts of the bell's moments, which keep the watch view's furniture around them in a Paper room */
@@ -116,14 +125,35 @@ function fromServer(input: StageInput, on: OnAir): Decision | null {
   if (!input.cues.length && !input.director) return null;
   const seats = heatSeats(input);
   const g = on.graphic;
+  /* the last five seconds before a Paper round: the giant count stays on the watch view, over the opening title */
+  const preLeft =
+    input.clock?.segment.kind === 'pre' && input.clock.endsAt != null ? input.clock.endsAt - input.now : null;
+  if (
+    input.room.play === 'paper' &&
+    preLeft != null &&
+    preLeft > 0 &&
+    preLeft <= 5_000 &&
+    (!g || g.kind === 'title' || g.kind === 'preshow')
+  )
+    return { layout: 'tape', seats: byRank(input, seats).slice(0, 4), reason: 'the bell: the count on the tape' };
   if (g)
     switch (g.kind) {
       case 'title':
         return { layout: 'walk', seats: seats.slice(0, 4), reason: 'the director: the opening title' };
-      case 'bell':
-        return { layout: 'bell', seats: seats.slice(0, 4), reason: `the director: the bell for ${g.data.label}` };
-      case 'time':
-        return { layout: 'time', seats: [], reason: `the director: time, ${g.data.label} is over` };
+      case 'bell': {
+        const reason = `the bell on the tape, ${g.data.label}`;
+        return (
+          stayOnTape(input, seats, reason) ?? {
+            layout: 'bell',
+            seats: seats.slice(0, 4),
+            reason: `the director: the bell for ${g.data.label}`,
+          }
+        );
+      }
+      case 'time': {
+        const reason = `time, ${g.data.label} is over, on the tape`;
+        return stayOnTape(input, seats, reason) ?? { layout: 'time', seats: [], reason };
+      }
       case 'standings': {
         const reason = `the director: the standings of ${g.data.label}`;
         return stayOnTape(input, seats, reason) ?? { layout: 'board', seats: [], reason };
@@ -132,12 +162,16 @@ function fromServer(input: StageInput, on: OnAir): Decision | null {
         const reason = `the director: the result of ${g.data.label}`;
         return stayOnTape(input, seats, reason) ?? { layout: 'result', seats: [], reason };
       }
-      case 'break':
-        return {
-          layout: 'bracket',
-          seats: [],
-          reason: g.data.next ? `the director: the break, ${g.data.next.label} next` : 'the director: the break',
-        };
+      case 'break': {
+        const reason = g.data.next ? `the director: the break, ${g.data.next.label} next` : 'the director: the break';
+        /* a Paper break keeps the tape up: who is next sits on it, the way the after-show does */
+        if (input.room.play === 'paper') return { layout: 'tape', seats: byRank(input, seats).slice(0, 4), reason };
+        return { layout: 'bracket', seats: [], reason };
+      }
+      case 'talk': {
+        const reason = `after the bell: the lobby, ${g.data.name} won`;
+        return { layout: 'tape', seats: byRank(input, seats).slice(0, 4), reason };
+      }
       case 'champion': {
         const reason = `the director: the champion, ${g.data.name}`;
         return stayOnTape(input, seats, reason) ?? { layout: 'champ', seats: g.seat ? [g.seat] : [], reason };
@@ -168,29 +202,44 @@ function fromServer(input: StageInput, on: OnAir): Decision | null {
       /* V7 L4 moments: a full card of facts */
       case 'moment':
         return { layout: 'result', seats: [], reason: `V7 L4 · ${g.data.title}` };
-      /* the trading floor's data cards: the left zone of the data layout, with the camera it is about beside it */
+      /* the trading floor's data cards. A Paper round keeps them over the chart. A venue room still puts the camera beside the card */
       case 'floor': {
         const hero = g.seat ?? seats[0] ?? null;
-        return {
-          layout: 'data',
-          seats: hero ? [hero] : [],
-          reason: `data · ${g.data.view === 'battle' ? 'every entry on the price' : g.data.view === 'longshort' ? 'long or short' : g.data.view === 'danger' ? 'the danger board' : 'the tape'}`,
-        };
+        const reason = `data · ${g.data.view === 'battle' ? 'every entry on the price' : g.data.view === 'longshort' ? 'long or short' : g.data.view === 'danger' ? 'the danger board' : 'the tape'}`;
+        return (
+          stayOnTape(input, seats, reason) ?? {
+            layout: 'data',
+            seats: hero ? [hero] : [],
+            reason,
+          }
+        );
       }
-      /* the founder's window: the trader's terminal beside their own camera */
-      case 'terminal':
-        return {
-          layout: 'screen',
-          seats: g.seat ? [g.seat] : [],
-          reason: `V7 Split · screen: ${g.data.name}’s terminal beside their camera`,
-        };
+      /* a venue room still opens the founder's window. A Paper round keeps that trader's chart on the watch view */
+      case 'terminal': {
+        const reason = `${g.data.name}’s chart on the tape`;
+        return (
+          stayOnTape(input, seats, reason) ?? {
+            layout: 'screen',
+            seats: g.seat ? [g.seat] : [],
+            reason: `V7 Split · screen: ${g.data.name}’s terminal beside their camera`,
+          }
+        );
+      }
       /* the round caller's colour visit (V7): a card with the camera it is about, or the spotlight, or the cut-line duel */
       case 'card': {
         const hero = g.seat ?? seats[0] ?? null;
         const who = input.seats.find((s) => s.code === hero);
         const named = who ? first(who.name) : (hero ?? '');
-        if (g.data.card === 'duel' && g.data.pair)
-          return { layout: 'duel', seats: [...g.data.pair], reason: 'L11 · the caller: the cut-line duel' };
+        if (g.data.card === 'duel' && g.data.pair) {
+          const reason = 'the cut line, on the tape';
+          return (
+            stayOnTape(input, seats, reason) ?? {
+              layout: 'duel',
+              seats: [...g.data.pair],
+              reason: 'L11 · the caller: the cut-line duel',
+            }
+          );
+        }
         if (g.data.card === 'focus' || g.data.card === 'gap') {
           const reason = `the caller: ${named}’s camera${g.data.card === 'gap' ? ', where they stand' : ''}`;
           return (
@@ -270,20 +319,30 @@ function fromServer(input: StageInput, on: OnAir): Decision | null {
 function visitOf(g: Cue | null): boolean {
   if (!g) return false;
   if (g.kind === 'card') return g.data.card !== 'duel';
-  return g.kind === 'standings' || g.kind === 'result' || g.kind === 'champion';
+  return (
+    g.kind === 'standings' ||
+    g.kind === 'result' ||
+    g.kind === 'champion' ||
+    g.kind === 'talk' ||
+    g.kind === 'break' ||
+    g.kind === 'floor'
+  );
 }
 
 function paintVisit(ctx: D.Ctx, input: StageInput, g: Cue, a: number, at: number) {
   const card = g.kind === 'card' ? g.data.card : null;
   const spotlight = card === 'focus' || card === 'gap';
+  /* a Paper floor cue is not a picture. The tape and that trader's chart are already the frame. */
+  if (g.kind === 'floor' && input.room.play === 'paper') return;
   if (!visitOf(g) || a <= 0) return;
   ctx.save();
   ctx.globalAlpha *= a;
   watchShade(ctx, spotlight);
   if (g.kind === 'card' && spotlight) {
     const seat = input.seats.find((s) => s.code === g.seat);
-    if (seat) playerCam(ctx, seat, card === 'gap' ? gapLine(g.data, seat.code) : null);
+    if (seat) playerCam(ctx, seat, card === 'gap' ? gapLine(g.data, seat.code) : null, input.now);
   } else if (g.kind === 'card') colourCard(ctx, { x: 360, y: 200, w: 1200, h: 620 }, g.data, 1);
+  else if (g.kind === 'floor') floorCard(ctx, { x: 360, y: 200, w: 1200, h: 620 }, g.data, input.now, 1);
   else if (g.kind === 'standings') {
     D.board(
       ctx,
@@ -317,6 +376,7 @@ function paintVisit(ctx: D.Ctx, input: StageInput, g: Cue, a: number, at: number
         name: r.name,
         face: faceOf(input, r.seat),
         net: r.net,
+        open: input.seats.find((s) => s.code === r.seat)?.open,
         through: r.through,
         ...(r.openPct != null ? { openPct: r.openPct } : {}),
         ...(r.dq ? { dq: true } : {}),
@@ -325,6 +385,13 @@ function paintVisit(ctx: D.Ctx, input: StageInput, g: Cue, a: number, at: number
       1,
       true,
     );
+  } else if (g.kind === 'talk') {
+    afterBell(ctx, input, g, input.now);
+  } else if (g.kind === 'break') {
+    studio(ctx);
+    const next = g.data.next;
+    const heat = next ? input.room.heats.find((h) => h.id === next.heat) : undefined;
+    if (heat && heat.seats.length && heat.state !== 'done') D.upNext(ctx, input, heat, 1);
   } else if (g.kind === 'champion') {
     const win = championOf(input, g);
     const seat = win?.seat ? input.seats.find((s) => s.code === win.seat) : undefined;
@@ -333,6 +400,7 @@ function paintVisit(ctx: D.Ctx, input: StageInput, g: Cue, a: number, at: number
       fills: seat ? seat.fills : null,
       field: input.room.size > 1 ? input.room.size : 0,
       score: input.score ?? 'realized',
+      open: seat ? seat.open : null,
     });
   }
   ctx.restore();
@@ -446,6 +514,7 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
               name: r.name,
               face: faceOf(input, r.seat),
               net: r.net,
+              open: input.seats.find((s) => s.code === r.seat)?.open,
               through: r.through,
               ...(r.openPct != null ? { openPct: r.openPct } : {}),
               ...(r.dq ? { dq: true } : {}),
@@ -476,6 +545,7 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
           fills: seat ? seat.fills : null,
           field: field > 1 ? field : 0,
           score: input.score ?? 'realized',
+          open: seat ? seat.open : null,
         });
         break;
       }
@@ -571,7 +641,7 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
         break;
       }
       case 'tape':
-        screenZone(ctx, input, a, !visitOf(g));
+        screenZone(ctx, input, a, !visitOf(g) && !countingDown(input, g) && g?.kind !== 'time');
         break;
       case 'quad':
         break;
@@ -630,6 +700,8 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
       zone(cur.layout, curGraphic, input, inA, layAt);
 
       /* the camera tiles: each seat morphs from where it was */
+      const bumping = curGraphic?.kind === 'talk' && curGraphic.data.bump && now - curGraphic.at < 1_200;
+      const focusCode = bumping ? null : curGraphic?.kind === 'talk' ? curGraphic.seat : (input.screen?.seat ?? null);
       const g = geometry(cur.layout, cur.seats.length);
       const t = easeStandard(since(now, layAt, M.reorder));
       const drawn = new Map<string, Rect>();
@@ -647,24 +719,25 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
           tapeCell(ctx, seat, r, input);
           ctx.restore();
         }
-        D.tile(ctx, seat, r, { big: r.w > 400, a });
-        if (cur!.layout === 'tape' && r.h < 140 && input.screen?.seat === seat.code) tapeLive(ctx, r);
+        D.tile(ctx, seat, r, { big: r.w > 400, a, now: input.now });
+        if (cur!.layout === 'tape' && r.h < 140 && focusCode === seat.code) tapeLive(ctx, r);
       });
       last = drawn;
       const tape = cur.layout === 'tape';
       const visiting = tape && visitOf(curGraphic);
-      const onScreen = tape && input.screen ? drawn.get(input.screen.seat) : undefined;
-      if (onScreen && input.screen) {
-        if (air?.seat !== input.screen.seat)
-          air = { seat: input.screen.seat, from: air?.drawn ?? null, at: now, drawn: null };
+      const onScreen = tape && focusCode ? drawn.get(focusCode) : undefined;
+      if (onScreen) {
+        if (air?.seat !== focusCode) air = { seat: focusCode!, from: air?.drawn ?? null, at: now, drawn: null };
         const r = air.from ? lerpRect(air.from, onScreen, easeEnter(since(now, air.at, M.enter))) : onScreen;
         air.drawn = r;
         onScreenFrame(ctx, r);
-        if (!visiting) sourceTag(ctx, input.screen, r.x - 8);
+        if (!visiting && input.screen) sourceTag(ctx, input.screen, r.x - 8);
       } else if (tape && input.screen && !visiting) sourceTag(ctx, input.screen, 318);
       else air = null;
-      if (tape && curGraphic && input.screen && input.room.play === 'paper')
+      if (tape && curGraphic && input.room.play === 'paper' && (input.screen || visitOf(curGraphic)))
         paintVisit(ctx, input, curGraphic, easeEnter(since(now, visitAt, M.enter)), visitAt);
+      if (tape && curGraphic?.kind === 'time') timeOver(ctx, curGraphic.data.label);
+      if (tape && countingDown(input, curGraphic)) countOver(ctx, input);
       const furnished = tape || (input.room.play === 'paper' && AFTER.has(cur.layout));
       if (furnished && !tape) {
         const codes = tapeSeats(input);
@@ -673,7 +746,7 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
           const seat = input.seats.find((s) => s.code === code);
           if (!seat || !cells[i]) return;
           tapeCell(ctx, seat, cells[i], input);
-          D.tile(ctx, seat, cells[i], { big: false, a: 1 });
+          D.tile(ctx, seat, cells[i], { big: false, a: 1, now: input.now });
           if (input.screen?.seat === seat.code) tapeLive(ctx, cells[i]);
         });
       }
@@ -684,6 +757,7 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
       if (furnished) {
         /* the watch view's own furniture: the bug top left, the LED clock top right, the rules along the foot */
         if (layers?.bug !== false) tapeBug(ctx, input);
+        if (curGraphic?.kind !== 'talk') hostBeside(ctx, input);
         if (layers?.scorebug !== false) tapeClock(ctx, input);
         if (on.l3)
           D.lowerThird(
