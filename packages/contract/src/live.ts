@@ -333,7 +333,36 @@ export const terminalFacts = z.object({
 export type TerminalFacts = z.infer<typeof terminalFacts>;
 /** The programme's main picture during a Paper round: the terminal of the trader on program (the director's cut, else
  *  the leader), once a second. Host and stage only (rule 2); null when there is none (no round, no prices yet). */
-export const screenState = terminalFacts.extend({ seat: seatCode, name: z.string() });
+/** one seat on the watch-view tape: its account and its open trades, for the programme and the host only (rule 2) */
+const tapeSeat = z.object({
+  seat: seatCode,
+  /** the account, start plus realised plus open */
+  equity: z.number(),
+  /** equity minus the start */
+  pnl: z.number(),
+  /** open trades, at most three: the pill on that seat's camera */
+  pos: z
+    .array(
+      z.object({
+        sym: z.string(),
+        side: z.enum(['long', 'short']),
+        lev: z.number(),
+        /** notional at entry */
+        value: z.number(),
+        /** margin the trade holds */
+        margin: z.number(),
+      }),
+    )
+    .max(3),
+});
+export const screenState = terminalFacts.extend({
+  seat: seatCode,
+  name: z.string(),
+  /** where the on-air price comes from, so the source line can name it */
+  venue: z.enum(['phoenix', 'hyperliquid', 'practice']).optional(),
+  /** every seat in the heat, so the tape can show each account. Host and stage only, with the rest of this frame. */
+  field: z.array(tapeSeat).max(16).optional(),
+});
 export type ScreenState = z.infer<typeof screenState>;
 const cueOf = <K extends string, D extends z.ZodTypeAny>(kind: K, layer: CueLayer, data: D) =>
   z.object({
