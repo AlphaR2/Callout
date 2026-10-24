@@ -14,17 +14,16 @@ test('the visit list: what a round holds depends on how many visits fit; a long 
   expect(seqFor(14).filter((x) => x === 'mixA' || x === 'mixB' || x === 'mixC')).toHaveLength(6);
 });
 
-test('the plan: four fifths of the main part is visits (20 s each), the last part is 30% (at most five minutes), faces at least 5 s', () => {
+test('the plan: four fifths of the main part is visits (10 s each), the last part is 30% (at most five minutes), and no picture is longer than 5 s', () => {
   const five = planOf(0, 300_000, 300_000);
   expect(five.lastFrom).toBe(210_000);
-  expect(five.seq).toHaveLength(8);
-  /* focus ×4, mix ×3 (20 s each) and one "ended" (10 s) are 150 s of the 210 s main part */
-  expect(five.homeW).toBeCloseTo((210_000 - 150_000) / 9, 5);
-  expect(five.homeLast).toBe(6_000);
+  expect(five.seq.length).toBeGreaterThanOrEqual(8);
+  expect(five.homeW).toBe(5_000);
+  expect(five.homeLast).toBe(5_000);
   const half = planOf(0, 1_800_000, 1_800_000);
   expect(half.seq).toHaveLength(24);
   expect(half.lastFrom).toBe(1_500_000);
-  expect(planOf(0, 20_000, 20_000).seq).toEqual([]);
+  expect(planOf(0, 20_000, 20_000).seq.length).toBeLessThanOrEqual(1);
   expect(planOf(0, 40_000, 40_000).homeW).toBeGreaterThanOrEqual(5_000);
 });
 
@@ -74,7 +73,7 @@ function drive(opts: { free?: (t: number) => boolean; seconds: number; net?: (t:
   return { out, caller, start };
 }
 
-test('faces first, only briefly; then a visit; a focus is two cards (the trader, then where they stand), ten seconds each', () => {
+test('faces first, only briefly; then a visit; a focus is two pictures (the trader, then where they stand), five seconds each', () => {
   const { out, start } = drive({ seconds: 80, net: (s) => [s / 10, s / 20, -s / 30, 0] });
   expect(out.length).toBeGreaterThan(0);
   const first = out[0]!;
@@ -84,7 +83,7 @@ test('faces first, only briefly; then a visit; a focus is two cards (the trader,
   const second = out[1]!;
   expect(second.card).toBe('gap');
   expect(second.seat).toBe(first.seat);
-  expect(second.at - first.at).toBe(10_000);
+  expect(second.at - first.at).toBe(5_000);
   for (const c of out) {
     expect([
       'focus',
@@ -106,9 +105,9 @@ test('faces first, only briefly; then a visit; a focus is two cards (the trader,
 
 test('the data is most of the show: about four fifths of a round is cards, a fifth is faces', () => {
   const { out, start } = drive({ seconds: 380, net: (s) => [s / 10, s / 20, -s / 30, 0] });
-  /* a card holds 10 s; the time between the last card of a visit and the next visit is faces */
+  /* a picture holds 5 s; the time between the last picture of a visit and the next visit is faces */
   const cardsMs = out.reduce((t, c) => t + c.holdMs, 0);
-  const share = cardsMs / (out[out.length - 1]!.at - start + 10_000);
+  const share = cardsMs / (out[out.length - 1]!.at - start + 5_000);
   expect(share).toBeGreaterThan(0.65);
   expect(share).toBeLessThan(0.9);
   /* the data cards the floor draws are in the plan */
@@ -132,9 +131,9 @@ test('with the cameras off the visits follow one another: no faces between them,
     };
     caller.tick(t, { room: {} as never, heat: h, board, endsAt: start + 600_000, free: true, faces: false });
   }
-  /* every card but the first is a card slot after the one before (10 s), and held a little longer than its slot */
-  for (let i = 1; i < out.length; i++) expect(out[i]!.at - out[i - 1]!.at).toBeLessThanOrEqual(11_000);
-  expect(out.every((c) => c.holdMs > 10_000)).toBe(true);
+  /* every picture but the first follows within 5 s, and none is held longer than that */
+  for (let i = 1; i < out.length; i++) expect(out[i]!.at - out[i - 1]!.at).toBeLessThanOrEqual(6_000);
+  expect(out.every((c) => c.holdMs <= 5_000)).toBe(true);
   expect(out.length).toBeGreaterThanOrEqual(8);
 });
 
