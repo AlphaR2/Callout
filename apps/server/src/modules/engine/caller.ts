@@ -2,8 +2,8 @@
 // board. The home picture is the Quad of the heat's faces. Between stretches of faces the caller visits one trader or one
 // card (the race, the leaderboard, "if the round ended now", hot and cold, the cut-line duel), then goes home again. How
 // many visits a round holds, and how long the faces stay, is planned from the time left: about four fifths of the main part
-// of the round is data (a visit is two cards, 10 s each) and a fifth is faces; the last part (the last 30%, at most five
-// minutes) has its own, shorter list.
+// of the round is data (a visit is two pictures, 5 s each) and a fifth is faces; the last part (the last 30%, at most five
+// minutes) has its own, shorter list. No picture stays up longer than 5 s.
 //
 // Events interrupt the plan, each held and cooled as in V7: the cut line moved (held 5 s, a $5 gap, 30 s into the round,
 // not again within 45 s), the last minute (once), a quiet room (nobody's net moved in 40 s: hot and cold), and a trader on
@@ -13,12 +13,13 @@
 // window (the director's `terminal` cue, docs/RULES.md rule 2 as amended); that is the director's call, not the caller's.
 import type { Heat, Room, StandingRow, StandingsState } from '@earnduel/contract';
 
-/** The rhythm (8 Oct 2026, the founder's note: show data, not four faces): the faces are the short return between data
- *  visits, about a fifth of the time. V7's own numbers were 20 s of faces between 12 s cards. */
-const HOME_MIN = 5_000;
-const HOME_LAST = 6_000;
-const CARD = 10_000;
-const DUEL = 14_000;
+/** The rhythm: the faces are the short return between data visits. A picture stays 5 s, then the next one. A longer hold
+ *  reads as a stall. V7's own numbers were 20 s of faces between 12 s cards. */
+const PICTURE = 5_000;
+const HOME_MIN = PICTURE;
+const HOME_LAST = PICTURE;
+const CARD = PICTURE;
+const DUEL = PICTURE;
 /** what a step of the plan takes: a focus is two cards (the trader, then where they stand), a mix is two data cards */
 const VISIT: Record<string, number> = {
   focus: 2 * CARD,
@@ -95,17 +96,18 @@ export function planOf(now: number, leftMs: number, roundMs: number): Plan {
   const totW = Math.max(leftW, roundMs || leftW);
   const lastW = Math.min(300_000, 0.3 * totW);
   const mainW = Math.max(0, leftW - lastW);
-  const n = Math.max(0, Math.min(24, Math.floor((0.8 * mainW) / 20_000)));
+  const n = Math.max(0, Math.min(24, Math.floor((0.8 * mainW) / (2 * CARD))));
   const seq = seqFor(n);
   const visitW = seq.reduce((t, x) => t + (VISIT[x] ?? CARD), 0);
-  const homeW = n ? Math.max(HOME_MIN, (mainW - visitW) / (n + 1)) : mainW;
+  /* leftover time used to stretch the faces. A return home is one picture, the same 5 s as a card. */
+  const homeW = n ? Math.min(PICTURE, Math.max(HOME_MIN, (mainW - visitW) / (n + 1))) : mainW;
   return {
     at: now,
     endW: now + leftW,
     lastFrom: now + mainW,
     seq,
     homeW,
-    homeLast: Math.max(HOME_MIN, Math.min(HOME_LAST, lastW / 4)),
+    homeLast: Math.min(PICTURE, Math.max(HOME_MIN, Math.min(HOME_LAST, lastW / 4))),
   };
 }
 
@@ -224,8 +226,7 @@ export class Caller {
     return {
       card,
       seat,
-      /* with the cameras off the next card replaces this one before it runs out: no flash of faces between them */
-      holdMs: (card === 'duel' ? DUEL : CARD) + (ctx.faces === false ? 1_500 : 0),
+      holdMs: card === 'duel' ? DUEL : CARD,
       heat: ctx.heat.id,
       label: ctx.heat.name,
       rows: board.rows.slice(0, 8),
@@ -356,7 +357,7 @@ export class Caller {
       return;
     }
 
-    /* a visit runs its cards, 12 s each, then home */
+    /* a visit runs its pictures, 5 s each, then home */
     if (this.kind === 'cards') {
       if (now - this.cardAt >= CARD) {
         this.ci++;
