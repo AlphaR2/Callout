@@ -103,6 +103,15 @@ export function screenOf(seat: string, name: string): NonNullable<StageInput['sc
     available: 9000,
     drawdownPct: 1.2,
     lockPct: 25,
+    venue: 'phoenix',
+    field: [
+      {
+        seat,
+        equity: 10_433.9,
+        pnl: 433.9,
+        pos: [{ sym: 'SOL', side: 'long', lev: 10, value: 10_000, margin: 1_000 }],
+      },
+    ],
   };
 }
 
