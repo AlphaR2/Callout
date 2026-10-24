@@ -168,9 +168,24 @@ export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
     retries = 0;
     closed = false;
     timer: NodeJS.Timeout | null = null;
+    /** when this socket last delivered a frame. A socket that stays open and says nothing is dead: Phoenix does not
+     *  close it, so the reconnect would never run and every market would sit on rehearsal prices. */
+    lastFrameAt = 0;
+    watch: NodeJS.Timeout;
     markets = new Set<PhoenixMarket>();
     constructor() {
       this.open();
+      this.watch = setInterval(() => {
+        if (this.closed || !this.sock) return;
+        if (now() - this.lastFrameAt < FALLBACK_MS) return;
+        /* open and silent, or stuck dialling: drop it. A dead peer does not close the socket itself. */
+        try {
+          this.sock.terminate();
+        } catch {
+          /* already gone: its close schedules the reconnect */
+        }
+      }, 1000);
+      this.watch.unref();
     }
     get ready() {
       return this.sock?.readyState === WebSocket.OPEN;
@@ -190,6 +205,21 @@ export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
     }
     open() {
       if (this.closed) return;
+      if (this.timer) {
+        clearTimeout(this.timer);
+        this.timer = null;
+      }
+      /* the socket this replaces must not, on its way out, clear the new one and schedule a second reconnect */
+      const prev = this.sock;
+      this.sock = null;
+      if (prev) {
+        prev.removeAllListeners('close');
+        try {
+          prev.terminate();
+        } catch {
+          /* already gone */
+        }
+      }
       let sock: WebSocket;
       try {
         sock = new WebSocket(url);
@@ -198,14 +228,17 @@ export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
         return this.again();
       }
       this.sock = sock;
+      this.lastFrameAt = now();
       sock.on('open', () => {
         this.retries = 0;
+        this.lastFrameAt = now();
         for (const m of this.markets) this.subscribe(m);
       });
       sock.on('message', (data) => {
         /* a frame we cannot read is dropped and logged: nothing a venue sends may throw out of this handler */
         try {
           const t = now();
+          this.lastFrameAt = t;
           const alias: Record<string, string> = {};
           const bySym = new Map<string, PhoenixMarket>();
           for (const m of this.markets) {
@@ -225,12 +258,13 @@ export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
       });
       sock.on('error', (e) => o.log?.warn({ err: e.message }, 'phoenix: socket error'));
       sock.on('close', () => {
+        if (this.sock !== sock) return;
         this.sock = null;
         this.again();
       });
     }
     again() {
-      if (this.closed) return;
+      if (this.closed || this.timer) return;
       this.retries++;
       const wait = Math.min(30000, 1000 * 2 ** Math.min(5, this.retries - 1));
       this.timer = setTimeout(() => this.open(), wait);
@@ -239,8 +273,12 @@ export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
     close() {
       this.closed = true;
       if (this.timer) clearTimeout(this.timer);
+      clearInterval(this.watch);
+      const sock = this.sock;
+      this.sock = null;
+      if (sock) sock.removeAllListeners('close');
       try {
-        this.sock?.close();
+        sock?.terminate();
       } catch {
         /* already gone */
       }
