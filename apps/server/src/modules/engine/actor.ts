@@ -27,6 +27,7 @@ import {
   type Notice,
   type Room,
   SEAT_COMMANDS,
+  type ScreenState,
   type ServerMessage,
   type StandingRow,
   type BookState,
@@ -167,6 +168,8 @@ function foldMinutes(ks: Array<{ t: number; o: number; h: number; l: number; c: 
   }
   return out;
 }
+
+const HOUR_MS = 60 * 60_000;
 
 /** the recorded hour, then this session from the minute the recording already reached */
 function mergeMinutes(hist: MinuteBar[], session: MinuteBar[]): MinuteBar[] {
@@ -496,29 +499,35 @@ export class RoomActor {
     };
   }
   /** the last hour a chart draws: recorded one-minute bars, with this session's own bars on the end (the open minute
-   *  is the session's, which has seen every print). Under a minute of prices, the five-second bars themselves. */
+   *  is the session's, which has seen every print). Only the last hour of the clock: the last 60 recorded bars can
+   *  span a morning of gaps, and spacing that span squashes the picture and leaves a hole in the middle. While Phoenix
+   *  is standing in with rehearsal prices, those prices are not drawn (rule 3). Under a minute of live prices, and no
+   *  recording yet, the five-second bars themselves. */
   private hourBars(
     sym: string,
     live: Array<{ t: number; o: number; h: number; l: number; c: number }>,
     now: number,
-    rehearsal = false,
+    standIn = false,
   ): MinuteBar[] {
     const hit = this.chartCache.get(sym);
-    /* rehearsal prices are a different series from the recorded book, so they are never drawn on the end of it */
-    if (!rehearsal && this.d.chartBars && !this.chartInflight.has(sym) && (!hit || now - hit.at > 15_000)) {
+    if (this.d.chartBars && !this.chartInflight.has(sym) && (!hit || now - hit.at > 15_000)) {
       this.chartInflight.add(sym);
       void this.d
         .chartBars(sym)
         .then(
-          (bars) => this.chartCache.set(sym, { at: this.d.clock(), bars: bars.slice(-60) }),
+          (bars) =>
+            this.chartCache.set(sym, {
+              at: this.d.clock(),
+              bars: bars.filter((k) => this.d.clock() - k.t <= HOUR_MS).slice(-60),
+            }),
           () => this.chartCache.set(sym, { at: this.d.clock(), bars: hit?.bars ?? [] }),
         )
         .finally(() => this.chartInflight.delete(sym));
     }
-    const session = foldMinutes(live);
-    const prior = rehearsal ? [] : (this.chartCache.get(sym)?.bars ?? []);
-    const merged = mergeMinutes(prior, session);
-    const bars = (merged.length >= 2 ? merged : live).slice(-60);
+    const session = standIn ? [] : foldMinutes(live);
+    const prior = (this.chartCache.get(sym)?.bars ?? []).filter((k) => now - k.t <= HOUR_MS);
+    const merged = mergeMinutes(prior, session).filter((k) => now - k.t <= HOUR_MS);
+    const bars = merged.length >= 2 ? merged : standIn ? [] : live.slice(-60);
     return bars.map((k) => ({ t: k.t, o: k.o, h: k.h, l: k.l, c: k.c }));
   }
   /** One trader's terminal for the host's console route (`seatChart`). Never sent to a seat (rule 2). */
@@ -533,10 +542,14 @@ export class RoomActor {
     const sym = a.trades[0]?.sym ?? a.fills[0]?.sym ?? this.symbols[0];
     const m = sym ? this.market(sym, now, 720) : null;
     if (!m || m.candles.length < 2 || m.mid == null) return null;
+    /* Phoenix standing in with rehearsal prices: the chart is the recorded book, and the price is its last print */
+    const standIn = this.d.feed.kind === 'phoenix' && m.status === 'rehearsal';
+    const candles = this.hourBars(m.sym, m.candles, now, standIn);
+    if (candles.length < 2) return null;
     return {
       sym: m.sym,
-      mid: m.mid,
-      candles: this.hourBars(m.sym, m.candles, now, m.status === 'rehearsal'),
+      mid: standIn ? candles[candles.length - 1]!.c : m.mid,
+      candles,
       trades: a.trades
         .filter((t) => t.sym === m.sym)
         .slice(0, 6)
@@ -549,6 +562,30 @@ export class RoomActor {
       drawdownPct: a.drawdownPct,
       lockPct: Math.round((1 - a.lockAt / a.start) * 100),
     };
+  }
+  /** every seat in the heat, for the tape: account and open trades. Rides the `screen` frame (host and stage only). */
+  private fieldOf(now: number) {
+    const heat = liveHeat(this.room);
+    const E = this.engine;
+    if (!heat || !E) return [];
+    const out: NonNullable<ScreenState['field']> = [];
+    for (const code of heat.seats) {
+      const a = E.accountView(code, now);
+      if (!a || a.trading.state === 'waiting') continue;
+      out.push({
+        seat: code,
+        equity: a.equity,
+        pnl: Math.round((a.equity - a.start) * 100) / 100,
+        pos: a.trades.slice(0, 3).map((t) => ({
+          sym: t.sym,
+          side: t.side,
+          lev: t.lev,
+          value: t.value,
+          margin: t.margin,
+        })),
+      });
+    }
+    return out;
   }
   /** the programme's main picture: the terminal of the seat on program, else the heat's leader (rule 2: the `screen`
    *  channel reaches the host and the stage only). Once a second while a Paper round runs; null once when it stops. */
@@ -569,7 +606,14 @@ export class RoomActor {
     const t = seat ? this.terminalOf(seat, now) : null;
     if (seat && t) {
       this.screenOn = true;
-      this.push('screen', { ...t, seat, name: this.seatName(seat) });
+      const venue = this.market(t.sym, now, 0)?.venue;
+      this.push('screen', {
+        ...t,
+        seat,
+        name: this.seatName(seat),
+        ...(venue ? { venue } : {}),
+        field: this.fieldOf(now),
+      });
     } else if (this.screenOn) {
       this.screenOn = false;
       this.push('screen', null);
@@ -585,6 +629,9 @@ export class RoomActor {
     if (!E || !heat || !sym) return null;
     const m = this.market(sym, now, 720);
     if (!m || m.mid == null || m.candles.length < 2) return null;
+    const standIn = this.d.feed.kind === 'phoenix' && m.status === 'rehearsal';
+    const candles = this.hourBars(m.sym, m.candles, now, standIn);
+    if (candles.length < 2) return null;
     const accts = heat.seats
       .map((code) => ({ code, a: E.accountView(code, now) }))
       .filter((x): x is { code: string; a: NonNullable<typeof x.a> } => !!x.a && x.a.trading.state !== 'waiting');
@@ -592,8 +639,8 @@ export class RoomActor {
     const name = (c: string) => this.seatName(c);
     return {
       sym: m.sym,
-      mid: m.mid,
-      candles: this.hourBars(m.sym, m.candles, now, m.status === 'rehearsal'),
+      mid: standIn ? candles[candles.length - 1]!.c : m.mid,
+      candles,
       entries: accts
         .flatMap(({ code, a }) =>
           a.trades
