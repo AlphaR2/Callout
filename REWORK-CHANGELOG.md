@@ -21,6 +21,38 @@ screen).
 
 ---
 
+## 22 Oct 2026 · A picture stays five seconds
+
+A trader's chart, a card, and the return to the faces were each held for ten seconds or more, and the spare time in a round was given to the faces, so a cut felt late. Every picture now gives way within five seconds.
+
+## 22 Oct 2026 · A late frame still moves the clock
+
+The program is drawn on animation frames. When those stop and the page does not count as hidden, the recording kept the last picture, so the clock sat still and then jumped to a later trader. The worker clock now paints whenever a frame is late. A person who is speaking gets moving bars on their camera or picture. A host who is not in the field is on the tape too, so their voice has a face.
+
+## 22 Oct 2026 · The show length is the times the host set
+
+The starting card added a fixed five minutes for a result the host never chose, so a five-minute round with no pre-show read as a ten-minute show. The length is now the rounds, plus a pre-show when one is set, plus a break between rounds when one is set. One trader still reads Solo.
+
+## 22 Oct 2026 · The lobby after the bell is everyone who played
+
+The chairs were the host and the winner, so a host who had also played was on the screen twice and the rest of the field was not. The lobby is one tile each: every trader in the duel, and the host when they were not already one of them. The winner is marked. A camera replaces the profile picture while it is on, and the mic moves only while that person is speaking.
+
+## 22 Oct 2026 · The old split stays off a Paper round
+
+Long or short, the fills, and every entry on the price were still the old broadcast: a card on the left and one round profile on the right. A Paper round does not air that. Those visits cut to the trader they are about, and the picture stays the tape of cameras with that trader's own chart under it. The race, the standings and the winner stay visits on that same picture.
+
+## 22 Oct 2026 · A second place is not a loss-limit
+
+The chair after the winner said the loss limit had sent the other trader home. That line is only for a seat the limit locked. Finishing behind the cut is the result, and the chair stays off. A race airs when one trader's realised profit has moved. A profit under a dollar is written in cents on the cameras, the same figure the standings use.
+
+## 22 Oct 2026 · Realised and open profit, on the watch view
+
+A new trade on Paper cuts to that trader so their chart is the picture under the tape. The old split, the chart beside a round profile, stays off the programme. The tape, the nameplate, the race, the standings and the winner show realised profit and open profit. Realised is what ranks. Open is on the screen and never ranked. The two take turns as the large figure on each camera, so a viewer who stays sees both. The count into a round, 3 then 2 then 1 then TRADE, sits on that same picture.
+
+## 22 Oct 2026 · After the bell, the conversation stays on the programme
+
+The watch view's after-show is the chairs: the host and the winner, then anyone the loss limit sent home, then who is next. A mic lights only while that person is actually speaking, so a trader still talking after the contest — including a host who is also the trader, and so is talking on both chairs — is the picture. The line under the name is the round's own result (realised profit, place, fills, and drawdown when the round recorded one). The demo's score, its scripted question and its copy button stay off the programme.
+
 ## 21 Oct 2026 · A dropped line, and a refresh, kept the mic looking on
 
 A poor connection left the camera and mic buttons lit while the capture had ended or LiveKit had stopped sending it, so the room and the recording heard nothing. After the line is back, a capture that is still wanted and is not actually sending is restarted. The recording follows the new capture instead of the one that died. Refreshing the console during a show starts that copy again from the refresh; the show's own recording on the server is unchanged.
