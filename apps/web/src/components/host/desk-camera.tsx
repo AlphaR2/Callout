@@ -10,6 +10,7 @@ import { Pill } from '@/components/ui/misc';
 import { Sheet } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { useHostVideo } from '@/components/video/seat-grid';
+import { rememberMedia } from '@/components/video/revive-media';
 import { cn } from '@/lib/cn';
 import { useHost } from '@/lib/host';
 
@@ -46,10 +47,13 @@ function Picture({ name, seat, onAir }: { name: string; seat: string | null; onA
   const setDevices = useHost((s) => s.setDevices);
   const [devicesOpen, setDevicesOpen] = useState(false);
   const live = !!cameraTrack && !cameraTrack.isMuted;
-  const flip = (t: { enabled: boolean; toggle: () => unknown }, what: 'camera' | 'microphone') =>
-    void Promise.resolve(t.toggle()).catch(() =>
-      toast.error(`Your ${what} could not start`, `Allow the ${what} in the browser and try again.`),
-    );
+  const flip = (kind: 'camera' | 'mic', enabled: boolean, toggle: () => unknown, what: 'camera' | 'microphone') => {
+    rememberMedia(kind, !enabled);
+    void Promise.resolve(toggle()).catch(() => {
+      rememberMedia(kind, enabled);
+      toast.error(`Your ${what} could not start`, `Allow the ${what} in the browser and try again.`);
+    });
+  };
   return (
     <>
       <div className="relative aspect-video overflow-hidden rounded-xl bg-ink-950">
@@ -81,7 +85,7 @@ function Picture({ name, seat, onAir }: { name: string; seat: string | null; onA
           variant={cam.enabled ? 'secondary' : 'danger'}
           loading={cam.pending}
           aria-pressed={cam.enabled}
-          onClick={() => flip(cam, 'camera')}
+          onClick={() => flip('camera', cam.enabled, cam.toggle, 'camera')}
         >
           {cam.enabled ? <Camera className="size-4" aria-hidden /> : <CameraOff className="size-4" aria-hidden />}
           {cam.enabled ? 'Camera on' : 'Camera off'}
@@ -91,7 +95,7 @@ function Picture({ name, seat, onAir }: { name: string; seat: string | null; onA
           variant={mic.enabled ? 'secondary' : 'danger'}
           loading={mic.pending}
           aria-pressed={mic.enabled}
-          onClick={() => flip(mic, 'microphone')}
+          onClick={() => flip('mic', mic.enabled, mic.toggle, 'microphone')}
         >
           {mic.enabled ? <Mic className="size-4" aria-hidden /> : <MicOff className="size-4" aria-hidden />}
           {mic.enabled ? 'Mic on' : 'Mic off'}

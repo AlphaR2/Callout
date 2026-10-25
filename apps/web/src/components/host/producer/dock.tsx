@@ -22,6 +22,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Sheet } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { useHostVideo } from '@/components/video/seat-grid';
+import { rememberMedia } from '@/components/video/revive-media';
 import { cn } from '@/lib/cn';
 import { useHost } from '@/lib/host';
 import type { Phase } from './model';
@@ -131,20 +132,27 @@ function MediaKeys() {
   const cam = useTrackToggle({ source: Track.Source.Camera });
   const mic = useTrackToggle({ source: Track.Source.Microphone });
   const screen = useTrackToggle({ source: Track.Source.ScreenShare });
-  const flip = (t: { toggle: () => unknown }, what: string) =>
-    void Promise.resolve(t.toggle()).catch(() =>
-      toast.error(`Your ${what} could not start`, `Allow the ${what} in the browser and try again.`),
-    );
+  const flip = (kind: 'camera' | 'mic' | null, enabled: boolean, toggle: () => unknown, what: string) => {
+    if (kind) rememberMedia(kind, !enabled);
+    void Promise.resolve(toggle()).catch(() => {
+      if (kind) rememberMedia(kind, enabled);
+      toast.error(`Your ${what} could not start`, `Allow the ${what} in the browser and try again.`);
+    });
+  };
   return (
     <>
-      <button className={cn('tbi', cam.enabled && 'on')} aria-pressed={cam.enabled} onClick={() => flip(cam, 'camera')}>
+      <button
+        className={cn('tbi', cam.enabled && 'on')}
+        aria-pressed={cam.enabled}
+        onClick={() => flip('camera', cam.enabled, cam.toggle, 'camera')}
+      >
         <Camera className="size-[18px]" aria-hidden />
         <span>Camera</span>
       </button>
       <button
         className={cn('tbi', mic.enabled && 'on')}
         aria-pressed={mic.enabled}
-        onClick={() => flip(mic, 'microphone')}
+        onClick={() => flip('mic', mic.enabled, mic.toggle, 'microphone')}
       >
         <Mic className="size-[18px]" aria-hidden />
         <span>Mic</span>
@@ -152,7 +160,7 @@ function MediaKeys() {
       <button
         className={cn('tbi', screen.enabled && 'on')}
         aria-pressed={screen.enabled}
-        onClick={() => flip(screen, 'screen share')}
+        onClick={() => flip(null, screen.enabled, screen.toggle, 'screen share')}
       >
         <MonitorUp className="size-[18px]" aria-hidden />
         <span>Screen</span>

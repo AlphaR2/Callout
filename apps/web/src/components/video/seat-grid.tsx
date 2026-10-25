@@ -24,6 +24,7 @@ import { api, bearer, data, messageOf } from '@/lib/api';
 import { useSeatFacesQuery } from '@/store/api';
 import { cn } from '@/lib/cn';
 import { SEAT_TOPIC, decode, useRealtimeGrant, videoNotSetUp, type SeatMessage } from '@/lib/realtime';
+import { HealHostMedia } from './heal-published';
 import { benignVideoError } from './video-status';
 
 /** whether the host's video connection exists (and why not) */
@@ -76,6 +77,7 @@ export function HostVideoRoom({ room, hostToken, children }: { room: Room; hostT
       <VideoCtx.Provider value={{ connected: on, why, roomId: room.id, hostToken }}>
         {children}
         {on && <SeatMessages />}
+        {on && <HealHostMedia />}
         {on && <RoomAudioRenderer />}
       </VideoCtx.Provider>
     </LiveKitRoom>
