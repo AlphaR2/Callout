@@ -155,6 +155,8 @@ export const clockText = (ms: number) => {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 };
 export const firstName = (n: string) => n.split(/\s+/)[0] ?? n;
+/** one @ on screen. A seat often already stores the handle with one, and a second would read as @@. */
+export const atHandle = (n: string) => `@${firstName(n).replace(/^@+/, '').toUpperCase()}`;
 
 /** what the LED clock shows: the time left in MM:SS and its colour (signal running, amber in the last minute or paused,
  *  violet on the break, volt blinking twice a second at zero); `lit` null is the blink's dark half, and every segment
@@ -270,9 +272,10 @@ export function tile(ctx: Ctx, seat: StageSeat, r: Rect, o: { big?: boolean; sho
   if (mini) {
     ctx.restore();
     if (seat.rank != null) {
-      const chip = { x: r.x + 6, y: r.y + 6, w: 28, h: 22 };
-      fillRR(ctx, chip, 6, seat.rank === 1 ? C.volt : alpha(C.ink950, 0.85));
-      text(ctx, `#${seat.rank}`, chip.x + chip.w / 2, chip.y + 16, 'big', 12, seat.rank === 1 ? C.ink950 : C.paper, {
+      const label = seat.rank === 1 && !seat.out ? '1 · LEAD' : seat.out ? '—' : String(seat.rank);
+      const chip = { x: r.x + 6, y: r.y + 6, w: measure(ctx, label, 'big', 12) + 12, h: 22 };
+      fillRR(ctx, chip, 6, seat.rank === 1 && !seat.out ? C.volt : alpha(C.ink950, 0.85));
+      text(ctx, label, chip.x + chip.w / 2, chip.y + 16, 'big', 12, seat.rank === 1 && !seat.out ? C.ink950 : C.paper, {
         align: 'center',
       });
     }
@@ -594,6 +597,7 @@ export function ring(
   const box = { x: cx - rad, y: cy - rad, w: rad * 2, h: rad * 2 };
   if (!face || !cover(ctx, face, box)) {
     const init = name
+      .replace(/^@+/, '')
       .split(/\s+/)
       .map((w) => w[0] ?? '')
       .join('')
@@ -688,70 +692,65 @@ export function board(
 ) {
   const pnl = score === 'pnl';
   const list = rows.slice(0, 8);
-  /* the watch view's leaderboard panel, as tall as its rows, centred */
-  const rh = list.length > 5 ? 78 : 96;
-  const h = 160 + Math.max(1, list.length) * rh + 24;
-  const p: Rect = { x: (W - 1400) / 2, y: Math.max(152, (1080 - h) / 2 - 10), w: 1400, h };
+  /* the watch view's leaderboard panel: four rows fit the preview's board, more grow the panel */
+  const preview = list.length <= 4;
+  const rh = preview ? 104 : 78;
+  const h = preview ? 620 : 168 + Math.max(1, list.length) * rh + 24;
+  const p: Rect = preview
+    ? { x: 360, y: 200, w: 1200, h: 620 }
+    : { x: (W - 1400) / 2, y: Math.max(140, (1080 - h) / 2 - 10), w: 1400, h };
   ctx.save();
   ctx.globalAlpha *= a;
   panel(ctx, p);
-  text(ctx, title, p.x + 40, p.y + 52, 'label', 15, C.volt, { max: 820 });
-  text(ctx, result ? 'Who goes through' : 'The leaderboard', p.x + 40, p.y + 102, 'head', 36, C.paper, { max: 820 });
-  const [l1, l2] = result
-    ? ['REALISED PROFIT AFTER FEES', 'THE TOP GO THROUGH']
-    : pnl
-      ? ['RANKED BY P&L', 'OPEN POSITIONS INCLUDED · % OF START']
-      : ['RANKED BY REALISED PROFIT', 'OPEN P&L SHOWN, NEVER RANKED'];
-  text(ctx, l1, p.x + p.w - 40, p.y + 52, 'label', 14, C.ink300, { align: 'right' });
-  text(ctx, l2, p.x + p.w - 40, p.y + 76, 'label', 14, C.ink300, { align: 'right' });
+  const final = result && /FINAL/.test(title);
+  text(ctx, title, p.x + 40, p.y + 50, 'label', 15, C.volt, { max: p.w * 0.52 });
+  const heading = final ? 'The standings' : result ? 'Who goes through' : 'The leaderboard';
+  text(ctx, heading, p.x + 40, p.y + 98, 'head', 36, C.paper, { max: p.w * 0.55 });
+  const [l1, l2] = final
+    ? ['REALISED PROFIT', 'FIRST TAKES THE BELT']
+    : result
+      ? ['REALISED PROFIT AFTER FEES', 'THE TOP GO THROUGH']
+      : pnl
+        ? ['RANKED BY P&L', 'OPEN POSITIONS INCLUDED · % OF START']
+        : ['RANKED BY REALISED PROFIT', 'OPEN P&L SHOWN, NEVER RANKED'];
+  text(ctx, l1, p.x + p.w - 40, p.y + 48, 'label', 14, C.ink300, { align: 'right', max: 420 });
+  text(ctx, l2, p.x + p.w - 40, p.y + 72, 'label', 14, C.ink300, { align: 'right', max: 420 });
   /* each bar is the row's result against the biggest on the board, in its own colour */
   const most = Math.max(...list.map((s) => Math.abs(s.net)), 0.01);
+  const barW = Math.min(440, p.w - 860);
   list.forEach((s, i) => {
     /* a row that changed rank slides from its old place (rows past the eighth come from the foot) */
     const t = now == null ? 1 : moveT(s, now);
     const from = s.prev != null ? Math.min(s.prev - 1, list.length) : i;
-    const y = p.y + 140 + (t < 1 ? from + (i - from) * t : i) * rh,
-      cy = y + rh / 2;
-    const hi = result ? !!s.through : i === 0 && s.rank === 1;
-    const hiCol = result ? C.long : C.volt;
-    if (i > 0) {
-      ctx.fillStyle = alpha(C.ink700, 0.6);
-      ctx.fillRect(p.x + 40, y, p.w - 80, 1);
-    }
+    const y = p.y + (preview ? 146 : 150) + (t < 1 ? from + (i - from) * t : i) * rh;
+    const cy = y + (preview ? 42 : rh / 2);
+    const lead = i === 0 && s.rank === 1;
+    const hiCol = final || !result ? C.volt : C.long;
     /* a Hard contest's trader under the time rule is out of the ranking: no place */
-    text(ctx, s.dq ? '—' : String(s.rank), p.x + 40, cy + 11, 'display', 30, hi ? hiCol : C.ink300);
+    text(ctx, s.dq ? '—' : String(s.rank), p.x + 40, cy + 11, 'display', 30, s.rank === 1 ? hiCol : C.ink300);
     const arrow = now == null || result ? null : moveArrow(s, now);
-    if (arrow) text(ctx, arrow.up ? '▲' : '▼', p.x + 84, cy + 6, 'label', 16, arrow.up ? C.long : C.short);
-    ring(ctx, p.x + 136, cy, rh > 80 ? 32 : 28, s.name, hi ? hiCol : C.ink700, s.face);
-    text(
-      ctx,
-      s.name,
-      p.x + 186,
-      cy + (s.locked || s.dq || s.held || s.openPct != null ? 0 : 8),
-      'head',
-      22,
-      s.out ? C.ink500 : C.paper,
-      {
-        max: 290,
-      },
-    );
+    if (arrow) text(ctx, arrow.up ? '▲' : '▼', p.x + 78, cy - 18, 'label', 14, arrow.up ? C.long : C.short);
+    ring(ctx, p.x + 118, cy, preview ? 32 : 26, s.name, s.rank === 1 ? hiCol : C.ink700, s.face);
     const state = s.dq ? 'OUT' : s.locked ? 'LOCKED · 25% LIMIT' : s.held && !result ? 'UNDER REVIEW' : null;
     const sub = [state, s.openPct != null ? `OPEN ${Math.round(s.openPct)}% OF THE ROUND` : null]
       .filter(Boolean)
       .join(' · ');
-    if (sub) text(ctx, sub, p.x + 186, cy + 26, 'label', 13, state ? C.amber : C.ink500, { max: 290 });
-    const bar: Rect = { x: p.x + 500, y: cy - 18, w: 420, h: 36 };
+    text(ctx, atHandle(s.name), p.x + 168, cy + (sub ? -4 : 8), 'head', 22, s.out ? C.ink500 : C.paper, { max: 200 });
+    if (sub) text(ctx, sub, p.x + 168, cy + 22, 'label', 13, state ? C.amber : C.ink500, { max: 200 });
+    const bar: Rect = { x: p.x + 390, y: cy - 18, w: barW, h: 36 };
     fillRR(ctx, bar, 8, alpha(C.ink300, 0.08));
     const fill = (Math.abs(s.net) / most) * bar.w;
     if (Math.abs(s.net) > 0.004) fillRR(ctx, { ...bar, w: Math.max(8, fill) }, 8, alpha(tone(s.net), 0.85));
-    text(ctx, money(s.net), p.x + 950, cy + (result ? 11 : 4), 'big', 30, tone(s.net), { max: 230 });
+    const numX = bar.x + bar.w + 24;
+    text(ctx, money(s.net), numX, cy + (result ? 8 : 0), 'big', 30, tone(s.net), { max: 190 });
     if (!result) {
       const second = pnl && s.pct != null ? pctText(s.pct) : s.open != null ? `OPEN ${money(s.open)}` : null;
       if (second)
-        text(ctx, second, p.x + 950, cy + 30, 'label', 13, pnl && s.pct != null ? tone(s.pct) : C.ink300, { max: 230 });
+        text(ctx, second, numX, cy + 28, 'label', 13, pnl && s.pct != null ? tone(s.pct) : C.ink300, { max: 190 });
     }
-    if (result && s.through) pill(ctx, 'THROUGH', p.x + p.w - 40, cy, 13, C.long, true);
-    else if (!result && hi) pill(ctx, 'LEADER', p.x + p.w - 40, cy, 13, C.volt, true);
+    const belt = final && s.rank === 1;
+    const mark = belt ? 'BELT' : result && s.through ? 'THROUGH' : !result && lead ? 'LEADER' : null;
+    if (mark) pill(ctx, mark, p.x + p.w - 40, cy, 13, belt || mark === 'LEADER' ? C.volt : C.long, true);
   });
   if (!list.length) text(ctx, 'The standings appear at the first bell.', p.x + 40, p.y + 200, 'body', 28, C.ink500);
   ctx.restore();
@@ -862,9 +861,12 @@ export function champion(
     /* the watch view's winner card, centred: their picture in a volt ring, the call, the name, three facts from the
        board and how it was ranked */
     ring(ctx, cx, hero.y + 95, 78, win.name, C.volt, facts.face ?? null, 5);
-    const call = ended ? 'WINS THE SHOW · THE CHAMPION' : 'FIRST ON THE BOARD';
+    const call = ended ? 'WINS THE BOUT · TAKES THE BELT' : 'FIRST ON THE BOARD';
     text(ctx, call, cx, hero.y + 225, 'label', 20, C.volt, { align: 'center' });
-    text(ctx, win.name, cx, hero.y + 330 + (1 - t) * 30, 'display', 84, C.paper, { align: 'center', max: hero.w });
+    text(ctx, atHandle(win.name), cx, hero.y + 330 + (1 - t) * 30, 'display', 84, C.paper, {
+      align: 'center',
+      max: hero.w,
+    });
     const cards: Array<[string, string, string]> = [
       [facts.score === 'pnl' ? 'P&L' : 'REALISED PROFIT', money(win.net), tone(win.net)],
       ...(facts.field ? ([['PLACE', `1 OF ${facts.field}`, C.paper]] as Array<[string, string, string]>) : []),
