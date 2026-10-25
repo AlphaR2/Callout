@@ -21,6 +21,39 @@ screen).
 
 ---
 
+## 21 Oct 2026 · A dropped line, and a refresh, kept the mic looking on
+
+A poor connection left the camera and mic buttons lit while the capture had ended or LiveKit had stopped sending it, so the room and the recording heard nothing. After the line is back, a capture that is still wanted and is not actually sending is restarted. The recording follows the new capture instead of the one that died. Refreshing the console during a show starts that copy again from the refresh; the show's own recording on the server is unchanged.
+
+## 21 Oct 2026 · One @ on a handle
+
+A seat stores the handle with its @ already (`@amdonatusprince`). The tape, the leaderboard and the winner card were adding another, so the broadcast read `@@AMDONATUSPRINCE`. Each of those now strips a leading @ before it paints one.
+
+## 21 Oct 2026 · The leaderboard, the player camera and the final standings
+
+- **The race stays on the tape.** While a Paper round has a screen on, the caller’s leaderboard is the preview’s panel over the chart: “The race”, each line one trader’s realised profit. The old card-beside-a-camera layout is what a venue room still uses.
+- **A player’s camera stays on the tape.** A focus visit is that person’s picture, centred, with LEADER (or their rank) and their realised profit. The other cameras stay on the strip.
+- **After the bell the board is the preview’s board.** Rank, picture, handle, a bar, the realised profit. First on a final takes the belt. The winner card reads “WINS THE BOUT · TAKES THE BELT”. There is no EarnDuel score on either.
+
+## 21 Oct 2026 · The broadcast picture matches the watch view
+
+- **The tape is the preview's tape.** Each camera shows the handle, the account (`$10.50K`), the profit and the open
+  trade. The leader's camera carries `1 · LEAD`, and the one on air carries LIVE. The source line sits under that
+  frame: whose screen, the price, the move, and PHOENIX. The nameplate is the seat, the account and the open trade.
+- **The foot is the preview's foot.** Rules are the round length, the leverage cap and that the field is ranked on
+  realised profit. The volt block is what is in the market, and after the bell it is the belt. These account figures
+  ride the `screen` frame, which only the programme and the host receive.
+
+## 21 Oct 2026 · The Phoenix feed was a dead socket, and the chart was a morning of gaps
+
+- **A silent Phoenix socket is dropped and opened again.** The three sockets to Phoenix were still established and had
+  stopped receiving (no frame since 11:09 UTC, while a new connection from this machine got a book at once). Nothing
+  closed them, so the reconnect never ran. After five seconds with no frame the socket is cut and dialled again. Until
+  it is, a live round keeps the last real book and, past 15 seconds, pauses trading on that market.
+- **The on-air chart is the last hour of the clock.** The last 60 recorded minutes reached back through outages of 46,
+  45 and 24 minutes, and spacing that span left a hole and pinched the recent candles. A minute inside the hour with no
+  print stays empty. Rehearsal prices, which fill in while Phoenix is down, are not drawn on the programme.
+
 ## 21 Oct 2026 · The round switches again, and the chart is the hour
 
 - **The caller is back during a round.** The watch view stays the picture between visits. A visit, a duel, the two-minute
