@@ -40,7 +40,7 @@ import { Sources } from './sources';
 import { BellCountdown } from '@/components/show/bell-countdown';
 import { finalField, useChampionCrowd } from '@/components/show/celebration';
 import { ShowSheet } from './show-sheet';
-import { useTake } from './take';
+import { shouldAutoTake, takeKey, useTake } from './take';
 import { WrapUp } from './wrap-up';
 import { Timeline } from './timeline';
 import './producer.css';
@@ -217,14 +217,29 @@ function Console({ onFinished }: { onFinished(): void }) {
 
   /* One copy a show, from Go live: the take starts when this console sees the room go on air (draft to the doors), so the
      video has everyone arriving, and runs to the end (Record never stops it, so a show is one file). A console opened on
-     a show already running does not start one by itself: Record does, once. The console redraws about twice a second,
+     a show already running does not start one by itself: Record does, once. A refresh of this tab does: the mark is kept
+     for the tab, and the new page starts the copy again from that moment. The console redraws about twice a second,
      so the start waits on animation frames for the program canvas, never on a timer a redraw would clear. */
   const autoTake = useRef(false);
   const [openedAt] = useState(room.state);
   const startTake = take.start;
   useEffect(() => {
-    if (autoTake.current || !take.supported || take.recording || take.ready) return;
-    if (openedAt !== 'draft' || !['doors', 'live', 'break'].includes(room.state)) return;
+    if (room.state === 'ended' || room.state === 'closed') sessionStorage.removeItem(takeKey(room.id));
+  }, [room.state, room.id]);
+  useEffect(() => {
+    const resume = sessionStorage.getItem(takeKey(room.id)) === '1';
+    if (
+      !shouldAutoTake({
+        openedAt,
+        state: room.state,
+        supported: take.supported,
+        recording: take.recording,
+        ready: take.ready,
+        started: autoTake.current,
+        resume,
+      })
+    )
+      return;
     let stop = false;
     const begin = () => {
       if (stop || autoTake.current) return;
@@ -233,14 +248,18 @@ function Console({ onFinished }: { onFinished(): void }) {
         return;
       }
       autoTake.current = true;
+      sessionStorage.setItem(takeKey(room.id), '1');
       startTake(canvas.current);
-      toast.info('RECORDING', 'A copy of the show is being recorded on this computer.');
+      toast.info(
+        'RECORDING',
+        resume ? 'This copy starts again from now.' : 'A copy of the show is being recorded on this computer.',
+      );
     };
     begin();
     return () => {
       stop = true;
     };
-  }, [openedAt, room.state, take.supported, take.recording, take.ready, startTake]);
+  }, [openedAt, room.state, room.id, take.supported, take.recording, take.ready, startTake]);
   /* a recording that is not saved yet must not vanish with a closed tab */
   useEffect(() => {
     if (!take.recording && !(take.ready && !take.saved)) return;
@@ -361,6 +380,7 @@ function Console({ onFinished }: { onFinished(): void }) {
           record={() => {
             if (take.recording || take.ready) return;
             autoTake.current = true;
+            sessionStorage.setItem(takeKey(room.id), '1');
             take.start(canvas.current);
           }}
           onEnd={() => setEnding(true)}
