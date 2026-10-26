@@ -36,12 +36,12 @@ export function profileRoutes(d: { users: UsersService; profiles: ProfilesServic
       const p = await signedIn.required(request);
       if (!users.ready(p.profile)) fail(403, 'finish_profile', 'choose your handle first');
       await profiles.setAvatar(p.user.id, body.image);
-      return { status: 200 as const, body: users.me((await users.person(p.user.id))!) };
+      return { status: 200 as const, body: await users.me((await users.person(p.user.id))!) };
     },
     removeAvatar: async ({ request }: Req) => {
       const p = await signedIn.required(request);
       await profiles.removeAvatar(p.user.id);
-      return { status: 200 as const, body: users.me((await users.person(p.user.id))!) };
+      return { status: 200 as const, body: await users.me((await users.person(p.user.id))!) };
     },
     avatar: async ({ params, reply }: Reply & { params: { id: string } }) => {
       const a = await profiles.avatar(params.id);

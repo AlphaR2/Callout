@@ -121,6 +121,24 @@ export const adminAudit = pgTable(
 );
 
 /** The server's own numbers, sampled every 15 s for the admin graphs; kept seven days so a restart does not empty them. */
+/** The admin area's accounts beyond the super admin (who lives in the server settings, ADMIN_EMAIL and its passcode hash).
+ *  The super admin invites an address; the person sets their own passcode from the invite link. Only hashes are kept: the
+ *  passcode's (scrypt) and the invite token's (SHA-256). A session issued before `sessions_since` is refused, which is how
+ *  "end their sessions", a disable and a passcode change take effect at once. */
+export const adminAccounts = pgTable('admin_accounts', {
+  /** lower-case */
+  email: text('email').primaryKey(),
+  role: text('role').$type<'super' | 'admin'>().notNull().default('admin'),
+  passcodeHash: text('passcode_hash'),
+  inviteHash: text('invite_hash'),
+  inviteExpiresAt: bigint('invite_expires_at', { mode: 'number' }),
+  addedBy: text('added_by').notNull(),
+  addedAt: bigint('added_at', { mode: 'number' }).notNull(),
+  disabledAt: bigint('disabled_at', { mode: 'number' }),
+  sessionsSince: bigint('sessions_since', { mode: 'number' }).notNull().default(0),
+  lastLoginAt: bigint('last_login_at', { mode: 'number' }),
+});
+
 export const adminMetrics = pgTable('admin_metrics', {
   t: bigint('t', { mode: 'number' }).primaryKey(),
   heapMb: integer('heap_mb').notNull(),
@@ -355,6 +373,22 @@ export const userBadges = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.badge] })],
 );
 
+/** What an admin let a person do beyond the defaults (contract GRANTS): 'broadcast', a live public stream of their battles.
+ *  Who granted it, when and why are kept with it; taking it away deletes the row (the audit list keeps the history). */
+export const userGrants = pgTable(
+  'user_grants',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    grant: text('grant').notNull(),
+    grantedBy: text('granted_by').notNull(),
+    note: text('note').notNull().default(''),
+    at: bigint('at', { mode: 'number' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.grant] }), index('user_grants_grant').on(t.grant, t.at)],
+);
+
 /** Every change the scoring engine made, in order: why a rating, a point total or a badge is what it is. Rebuilt with
  *  the rest (a rebuild replays the results and writes these again). */
 export const scoreEvents = pgTable(
@@ -443,6 +477,8 @@ export const callouts = pgTable(
     roundMin: integer('round_min').notNull(),
     /** Easy or Hard (see roomMode in the contract): the room it makes plays by it */
     mode: text('mode').$type<'easy' | 'hard'>().notNull().default('easy'),
+    /** the challenger chose to broadcast the battle (they had broadcast access then; it is checked again at Go live) */
+    broadcast: boolean('broadcast').notNull().default(false),
     /** now: as soon as it is accepted · at: at `startAt` */
     when: text('when').$type<'now' | 'at'>().notNull(),
     /** when it starts (ms): the time proposed, or the moment it was accepted for "now" */

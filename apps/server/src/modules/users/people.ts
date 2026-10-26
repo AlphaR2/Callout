@@ -37,11 +37,11 @@ export function peopleRoutes(d: PeopleDeps) {
   return {
     me: async ({ request }: Req) => {
       const p = await signedIn.required(request);
-      return { status: 200 as const, body: users.me(p) };
+      return { status: 200 as const, body: await users.me(p) };
     },
     updateProfile: async ({ request, body }: Req & { body: ProfileEdit }) => {
       const p = await signedIn.required(request);
-      return { status: 200 as const, body: users.me(await users.update(p, body)) };
+      return { status: 200 as const, body: await users.me(await users.update(p, body)) };
     },
     handleFree: async ({ params }: { params: { handle: string } }) => ({
       status: 200 as const,

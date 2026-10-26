@@ -65,6 +65,8 @@ export interface CalloutDeps {
   /** the web app's host, printed on cards */
   appOrigin: string;
   log: Log;
+  /** may this person broadcast a battle? (users/grants.ts) */
+  canBroadcast: (userId: string) => Promise<boolean>;
 }
 
 const when = (ms: number) =>
@@ -202,6 +204,8 @@ export function createCalloutService(d: CalloutDeps) {
         drum: { roundMin: c.roundMin, breakMin: 0, preshowMin: 0 },
         timing: c.when === 'at' && c.startAt ? { mode: 'at', at: c.startAt } : { mode: 'now' },
         origin: { kind: 'callout', id: c.id },
+        /* as both agreed; the challenger's access is asked again when the battle goes live */
+        broadcast: c.broadcast,
       },
     );
     await d.linkRoom(room.id, c.challenger, 'host', 'C-01');
@@ -295,6 +299,7 @@ export function createCalloutService(d: CalloutDeps) {
       state: c.state as CalloutView['state'],
       roundMin: c.roundMin,
       mode: c.mode,
+      broadcast: c.broadcast,
       when: c.when,
       startAt: c.startAt,
       players: order.map((p) => {
@@ -381,6 +386,10 @@ export function createCalloutService(d: CalloutDeps) {
       const e = await eligibility(me, handle);
       if (e.code) fail(e.status, e.code, e.why!);
       const w = e.who!;
+      /* a broadcast battle: only someone an admin let broadcast may propose one (the other sees it before accepting) */
+      const broadcast = input.broadcast === true;
+      if (broadcast && !(await d.canBroadcast(me.id)))
+        fail(403, 'broadcast_not_allowed', 'Broadcasting is by invitation for now: ask the EarnDuel team');
 
       const id = newId('co', 14);
       await db.transaction(async (tx) => {
@@ -390,6 +399,7 @@ export function createCalloutService(d: CalloutDeps) {
           state: 'open',
           roundMin: input.roundMin,
           mode: input.mode ?? 'easy',
+          broadcast,
           when: input.when.mode,
           startAt,
           rematchOf: o.rematchOf ?? null,
@@ -501,7 +511,14 @@ export function createCalloutService(d: CalloutDeps) {
       if (!other) fail(409, 'no_one', 'no one else played in it');
       return this.create(
         me,
-        { to: who.get(other!.userId)!.handle, roundMin: c.roundMin as 5, when: { mode: 'now' }, mode: c.mode },
+        {
+          to: who.get(other!.userId)!.handle,
+          roundMin: c.roundMin as 5,
+          when: { mode: 'now' },
+          mode: c.mode,
+          /* broadcast again only if the one asking for the rematch may */
+          broadcast: c.broadcast && (await d.canBroadcast(me.id)),
+        },
         { rematchOf: id },
       );
     },

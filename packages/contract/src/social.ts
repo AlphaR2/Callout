@@ -40,6 +40,9 @@ export const createCallout = z.object({
   when: calloutWhen,
   /** Easy (the default) or Hard */
   mode: roomMode.optional(),
+  /** broadcast the battle (a live public stream and a server recording): the challenger needs broadcast access, and the
+   *  person called out sees it before accepting */
+  broadcast: z.boolean().optional(),
 });
 export type CreateCallout = z.infer<typeof createCallout>;
 
@@ -64,6 +67,8 @@ export const calloutView = z.object({
   state: calloutState,
   roundMin: z.number().int(),
   mode: roomMode,
+  /** the battle will be broadcast: a live public stream of both cameras */
+  broadcast: z.boolean(),
   when: z.enum(['now', 'at']),
   /** when it starts, once accepted (ms) */
   startAt: z.number().nullable(),

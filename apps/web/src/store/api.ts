@@ -15,6 +15,15 @@ import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
 import type { z } from 'zod';
 import type { inviteView } from '@earnduel/contract';
 import type {
+  AdminAccountChange,
+  AdminAccountRow,
+  AdminBroadcasts,
+  AdminGrantHolder,
+  AdminMe,
+  AdminPerson,
+  AdminPersonRow,
+  AdminRole,
+  Grant,
   AdminReport,
   AdminResultRow,
   Badge,
@@ -95,6 +104,9 @@ export const rest = createApi({
     'AdminAudit',
     'AdminResults',
     'AdminReports',
+    'AdminAdmins',
+    'AdminPeople',
+    'AdminBroadcasts',
     'Me',
     'Profile',
     'Callouts',
@@ -417,6 +429,73 @@ export const rest = createApi({
         admin<{ queued: boolean }>(`rooms/${roomId}/passes/${passId}/resend`, { method: 'POST', body: {} }),
       invalidatesTags: (_r, _e, a) => [{ type: 'AdminRoom', id: a.roomId }, 'AdminAudit'],
     }),
+
+    /* ---- the admins: who is signed in; managing the others (super admins only) ---- */
+    adminMe: b.query<AdminMe, void>({ queryFn: () => admin<AdminMe>('me'), providesTags: ['AdminAdmins'] }),
+    adminAccounts: b.query<AdminAccountRow[], void>({
+      queryFn: async () => {
+        const r = await admin<{ admins: AdminAccountRow[] }>('admins');
+        return 'data' in r ? { data: r.data.admins } : r;
+      },
+      providesTags: ['AdminAdmins'],
+    }),
+    adminInvite: b.mutation<
+      { account: AdminAccountRow; link: string; emailed: boolean },
+      { email: string; role: AdminRole }
+    >({
+      queryFn: (body) =>
+        admin<{ account: AdminAccountRow; link: string; emailed: boolean }>('admins', { method: 'POST', body }),
+      invalidatesTags: ['AdminAdmins', 'AdminAudit'],
+    }),
+    adminAccountChange: b.mutation<{ account: AdminAccountRow | null; link: string | null }, AdminAccountChange>({
+      queryFn: (body) =>
+        admin<{ account: AdminAccountRow | null; link: string | null }>('admins/change', { method: 'POST', body }),
+      invalidatesTags: ['AdminAdmins', 'AdminAudit'],
+    }),
+    adminPasscode: b.mutation<{ ok: true }, { current: string; next: string }>({
+      queryFn: (body) => admin<{ ok: true }>('passcode', { method: 'POST', body }),
+    }),
+
+    /* ---- people and what they may do ---- */
+    adminPeople: b.query<AdminPersonRow[], string>({
+      queryFn: async (q) => {
+        const r = await admin<{ people: AdminPersonRow[] }>('people?q=' + encodeURIComponent(q));
+        return 'data' in r ? { data: r.data.people } : r;
+      },
+      providesTags: ['AdminPeople'],
+    }),
+    adminPerson: b.query<AdminPerson, string>({
+      queryFn: async (id) => {
+        const r = await admin<{ person: AdminPerson }>('people/' + id);
+        return 'data' in r ? { data: r.data.person } : r;
+      },
+      providesTags: ['AdminPeople'],
+    }),
+    adminGrant: b.mutation<AdminPerson, { id: string; grant: Grant; on: boolean; note: string }>({
+      queryFn: async ({ id, ...body }) => {
+        const r = await admin<{ person: AdminPerson }>(`people/${id}/grants`, { method: 'POST', body });
+        return 'data' in r ? { data: r.data.person } : r;
+      },
+      invalidatesTags: ['AdminPeople', 'AdminAudit'],
+    }),
+    adminGrants: b.query<AdminGrantHolder[], Grant>({
+      queryFn: async (grant) => {
+        const r = await admin<{ holders: AdminGrantHolder[] }>('grants?grant=' + grant);
+        return 'data' in r ? { data: r.data.holders } : r;
+      },
+      providesTags: ['AdminPeople'],
+    }),
+
+    /* ---- broadcasts ---- */
+    adminBroadcasts: b.query<AdminBroadcasts, void>({
+      queryFn: () => admin<AdminBroadcasts>('broadcasts'),
+      providesTags: ['AdminBroadcasts'],
+    }),
+    adminBroadcastStop: b.mutation<{ state: string }, { roomId: string; why?: string }>({
+      queryFn: ({ roomId, why }) =>
+        admin<{ state: string }>(`rooms/${roomId}/broadcast/stop`, { method: 'POST', body: why ? { why } : {} }),
+      invalidatesTags: ['AdminBroadcasts', 'AdminRooms', 'AdminAudit'],
+    }),
   }),
 });
 
@@ -478,6 +557,17 @@ export const {
   useAdminErrorsQuery,
   useAdminAuditQuery,
   useAdminRoomDetailQuery,
+  useAdminMeQuery,
+  useAdminAccountsQuery,
+  useAdminInviteMutation,
+  useAdminAccountChangeMutation,
+  useAdminPasscodeMutation,
+  useAdminPeopleQuery,
+  useAdminPersonQuery,
+  useAdminGrantMutation,
+  useAdminGrantsQuery,
+  useAdminBroadcastsQuery,
+  useAdminBroadcastStopMutation,
   useAdminRoomEndMutation,
   useAdminRoomEvictMutation,
   useAdminPassResendMutation,

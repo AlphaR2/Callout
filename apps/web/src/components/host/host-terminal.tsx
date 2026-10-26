@@ -32,6 +32,7 @@ function asInvite(room: Room, seatToken: string): InviteView {
       lobbyUntil: room.lobbyUntil ?? null,
       round: null,
       realtime: true,
+      broadcast: !!room.broadcast,
     },
     pass: {
       id: 'host',

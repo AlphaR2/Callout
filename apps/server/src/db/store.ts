@@ -120,6 +120,21 @@ export function createStore(db: Db) {
         });
     },
 
+    /** every room's side document of one kind written since `since` (ms), newest first (the admin area's broadcasts) */
+    async docsOfKind<T>(
+      kind: string,
+      since = 0,
+      limit = 2000,
+    ): Promise<Array<{ roomId: string; doc: T; updatedAt: number }>> {
+      const rows = await db
+        .select({ roomId: roomDocs.roomId, doc: roomDocs.doc, updatedAt: roomDocs.updatedAt })
+        .from(roomDocs)
+        .where(and(eq(roomDocs.kind, kind), gte(roomDocs.updatedAt, since)))
+        .orderBy(desc(roomDocs.updatedAt))
+        .limit(Math.min(limit, 5000));
+      return rows.map((r) => ({ roomId: r.roomId, doc: r.doc as T, updatedAt: r.updatedAt }));
+    },
+
     /** a side document with its version, for a write that must not lose another's update */
     async getDocVer<T>(roomId: string, kind: string): Promise<{ doc: T; ver: number } | null> {
       const rows = await db

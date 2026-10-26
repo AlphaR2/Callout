@@ -9,6 +9,8 @@ import { messageOf } from '@/lib/api';
 import { toast } from '@/components/ui/toast';
 import {
   useAdminAuditQuery,
+  useAdminBroadcastStopMutation,
+  useAdminBroadcastsQuery,
   useAdminErrorsQuery,
   useAdminMetricsQuery,
   useAdminOverviewQuery,
@@ -24,7 +26,7 @@ import { cn } from '@/lib/cn';
 /** the admin views poll the server on a timer (RTK Query `pollingInterval`) and show what it last said */
 export const useOverview = () => useAdminOverviewQuery(undefined, { pollingInterval: 10_000 });
 
-const ago = (t: number, now = Date.now()) => {
+export const ago = (t: number, now = Date.now()) => {
   const s = Math.max(0, Math.round((now - t) / 1000));
   return s < 60
     ? `${s}s ago`
@@ -40,7 +42,8 @@ const span = (sec: number) =>
     : sec < 172800
       ? `${(sec / 3600).toFixed(1)} h`
       : `${Math.round(sec / 86400)} days`;
-const failed = (q: { error?: unknown }) => (q.error as { message?: string } | undefined)?.message ?? 'Could not load.';
+export const failed = (q: { error?: unknown }) =>
+  (q.error as { message?: string } | undefined)?.message ?? 'Could not load.';
 /** nothing to show yet: not answered, and not failed */
 const waiting = (q: { data?: unknown; error?: unknown }) => !q.data && !q.error;
 
@@ -189,7 +192,7 @@ export function ProvidersView() {
 
 /* ---------------- rooms ---------------- */
 /** A destructive button asks twice: the first click arms it for four seconds, the second does it. */
-function ConfirmButton({
+export function ConfirmButton({
   label,
   confirm,
   onConfirm,
@@ -261,6 +264,57 @@ function RoomPasses({ roomId }: { roomId: string }) {
   );
 }
 
+/** what is on air now (each with a stop), and this month's recorder minutes: the cost of broadcasting at a glance */
+function Broadcasts() {
+  const q = useAdminBroadcastsQuery(undefined, { pollingInterval: 15_000 });
+  const [stop, stopping] = useAdminBroadcastStopMutation();
+  const b = q.data;
+  return (
+    <Card className="flex flex-col gap-3 p-4" label="Broadcasts">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-semibold">Broadcasts</h2>
+        {b && (
+          <span className="text-[13px] text-ink-300">
+            {b.month.label}: {b.month.broadcasts} broadcast{b.month.broadcasts === 1 ? '' : 's'},{' '}
+            <span className="font-mono tabular-nums text-paper">{b.month.minutes}</span> recorder minutes
+          </span>
+        )}
+      </div>
+      {!b ? (
+        <p className="text-[13px] text-ink-500">{q.isError ? failed(q) : 'Loading…'}</p>
+      ) : !b.live.length ? (
+        <p className="text-[13px] text-ink-500">Nothing on air.</p>
+      ) : (
+        <ul className="divide-y divide-ink-700">
+          {b.live.map((l) => (
+            <li key={l.room} className="flex flex-wrap items-center gap-3 py-2 text-[14px]">
+              <Pill tone={l.state === 'live' ? 'long' : 'amber'} dot>
+                {l.state}
+              </Pill>
+              <span className="font-semibold">{l.name}</span>
+              <span className="text-ink-300">{l.host ? '@' + l.host : ''}</span>
+              <span className="font-mono text-[13px] text-ink-500">{l.minutes} min</span>
+              <span className="ml-auto">
+                <ConfirmButton
+                  label="Stop broadcast"
+                  confirm="Sure? The battle goes on"
+                  busy={stopping.isLoading}
+                  onConfirm={() =>
+                    void stop({ roomId: l.room, why: 'stopped by an admin' })
+                      .unwrap()
+                      .then(() => toast.ok('The broadcast is stopping'))
+                      .catch((e) => toast.error('Could not stop it', messageOf(e)))
+                  }
+                />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 export function RoomsView() {
   const q = useAdminRoomsQuery(undefined, { pollingInterval: 15_000 });
   const rows = q.data ?? [];
@@ -279,11 +333,12 @@ export function RoomsView() {
   const over = (state: string) => state === 'ended' || state === 'closed';
   return (
     <div className="flex flex-col gap-3">
+      <Broadcasts />
       <Card className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-left text-[14px]">
+        <table className="w-full min-w-[760px] text-left text-[14px]">
           <thead className="ed-label-mono text-ink-500">
             <tr>
-              {['Room', 'State', 'Format', 'Passes', 'Seated', 'Engine', 'Updated', ''].map((h) => (
+              {['Room', 'State', 'Format', 'Passes', 'Seated', 'Engine', 'Broadcast', 'Updated', ''].map((h) => (
                 <th key={h} className="p-3 font-normal">
                   {h}
                 </th>
@@ -323,6 +378,9 @@ export function RoomsView() {
                     ) : (
                       <span className="text-ink-500">idle</span>
                     )}
+                  </td>
+                  <td className="p-3">
+                    {r.broadcast ? <Pill tone="signal">on</Pill> : <span className="text-ink-500">off</span>}
                   </td>
                   <td className="p-3 text-ink-300">{ago(r.updatedAt)}</td>
                   <td className="p-3">
@@ -374,7 +432,7 @@ export function RoomsView() {
                 </tr>
                 {open === r.id && (
                   <tr>
-                    <td colSpan={8} className="bg-ink-950/40">
+                    <td colSpan={9} className="bg-ink-950/40">
                       <RoomPasses roomId={r.id} />
                     </td>
                   </tr>

@@ -25,6 +25,7 @@ import { adminResultRow, scoring } from './scoring';
 import { profiles } from './profiles';
 import { social } from './social';
 import { predictions } from './predictions';
+import { admin } from './admin';
 import { daily } from './play';
 
 const c = initContract();
@@ -231,6 +232,8 @@ export const inviteRoom = z.object({
   lobbyUntil: z.number().nullable(),
   round: z.object({ name: z.string(), from: z.number(), to: z.number().optional() }).nullable(),
   realtime: z.boolean(),
+  /** the battle is broadcast live: the seat's camera and voice are public on its watch page */
+  broadcast: z.boolean(),
 });
 /** The invitee's own pass, and nothing of anyone else's. */
 export const invitePass = z.object({
@@ -311,6 +314,8 @@ export const createRoomBody = z.object({
   sponsor: sponsorInput.optional(),
   /** list the show publicly (needs a set time) */
   listed: z.boolean().optional(),
+  /** broadcast this battle (a live public stream and a server recording); needs broadcast access */
+  broadcast: z.boolean().optional(),
 });
 export type CreateRoomBody = z.infer<typeof createRoomBody>;
 
@@ -337,6 +342,8 @@ export const updateRoomBody = z.object({
   listed: z.boolean().optional(),
   /** until the doors open */
   mode: roomMode.optional(),
+  /** broadcast this battle; can be changed until Go live, and switching it on needs broadcast access */
+  broadcast: z.boolean().optional(),
 });
 export type UpdateRoomBody = z.infer<typeof updateRoomBody>;
 
@@ -371,8 +378,9 @@ export const ready = z.object({
 export type Ready = z.infer<typeof ready>;
 
 /* ---------------- the admin area (operators only) ----------------
- * Everything under /v1/admin except the login needs an admin token (Authorization: Bearer), which only the login gives and
- * which no host, seat or viewer capability can stand in for. Read-only: the admin area looks, it does not act. */
+ * Everything under /v1/admin except the login (and accepting an invite, admin.ts) needs an admin token (Authorization:
+ * Bearer), which only the login gives and which no host, seat or viewer capability can stand in for. The views read; the
+ * actions (end a room, evict an engine, resend a pass, and those in admin.ts) are each written to the audit list. */
 export const adminLoginBody = z.object({ email: z.string().email().max(200), passcode: z.string().min(1).max(200) });
 export const adminSession = z.object({ token: z.string(), exp: z.number() });
 export const probeResult = z.object({
@@ -423,6 +431,8 @@ export const adminRoomRow = z.object({
   /** an engine is running for it on this server */
   running: z.boolean(),
   watch: z.string().nullable(),
+  /** the host chose to broadcast it */
+  broadcast: z.boolean(),
 });
 export const adminErrorRow = z.object({
   at: z.number(),
@@ -554,6 +564,8 @@ export const contract = c.router(
     ...profiles,
     /* ---- callouts, notifications, reports (social.ts) ---- */
     ...social,
+    /* ---- the admin area's accounts, people and broadcasts (admin.ts) ---- */
+    ...admin,
     /* ---- playing every day: solo and the streak (play.ts) ---- */
     ...daily,
     /* ---- prediction markets and the public result (predictions.ts) ---- */
@@ -573,7 +585,7 @@ export const contract = c.router(
     health: { method: 'GET', path: '/v1/health', responses: { 200: health } },
     ready: { method: 'GET', path: '/v1/ready', responses: { 200: ready, 503: ready } },
 
-    /* the admin area: login, then read-only views (503: admin is not configured on this server) */
+    /* the admin area: login, then the views and actions (503: admin is not configured on this server) */
     adminLogin: {
       method: 'POST',
       path: '/v1/admin/login',
@@ -999,6 +1011,8 @@ export const contract = c.router(
             endedAt: z.number().nullable(),
             /** the sponsor's name and website (shown under the show), when the room has one */
             sponsor: z.object({ name: z.string(), url: z.string().nullable() }).nullable(),
+            /** the host chose to broadcast it: the watch page shows the live stream (otherwise the results only) */
+            broadcast: z.boolean(),
           }),
           /** once the show is over: who won, and how each round finished (the public board, as it stood at the end) */
           result: z

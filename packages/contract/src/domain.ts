@@ -200,6 +200,9 @@ export const room = z
     /** true when the host chose to list this show publicly (on the upcoming list and its own page). Only a show with a set
      *  time can be listed. A callout's room is listed by being a callout. */
     listed: z.boolean().optional(),
+    /** true when the host chose to broadcast this battle: a live public stream on the watch page and a server recording.
+     *  Off unless chosen (absent is off), and only someone an admin let broadcast may choose it. Fixed once the doors open. */
+    broadcast: z.boolean().optional(),
     /** the sponsor: its name on the opening title ("Presented by …"), its logo there too, and its website on the watch
      *  page. The logo is one this server keeps (`/v1/logos/…`), never another site's picture. */
     sponsor: z

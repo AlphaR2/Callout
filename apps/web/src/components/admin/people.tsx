@@ -1,7 +1,10 @@
 'use client';
-// The admin's People tab: scored results (a room's, or the latest) with a way to take one out of the scoring (and put it back), and the badges an operator gives. Every action is confirmed, asks why, and
-// lands in the audit list; the server rebuilds the ratings and points without the voided result.
+// The admin's People tab: find a person and see their card (broadcast access and who gave it, badges, rooms hosted and
+// played); everyone who may broadcast; what people reported; and scored results with a way to take one out of the scoring
+// (and put it back). Every action asks why and lands in the audit list; the server rebuilds the ratings and points without
+// a voided result.
 import { useState } from 'react';
+import type { AdminPerson } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
 import { Card, Pill, Skeleton } from '@/components/ui/misc';
@@ -10,6 +13,10 @@ import { toast } from '@/components/ui/toast';
 import { messageOf } from '@/lib/api';
 import {
   useAdminBadgeMutation,
+  useAdminGrantMutation,
+  useAdminGrantsQuery,
+  useAdminPeopleQuery,
+  useAdminPersonQuery,
   useAdminReportResolveMutation,
   useAdminReportsQuery,
   useAdminResultVoidMutation,
@@ -19,12 +26,236 @@ import {
 const when = (t: number) => new Date(t).toISOString().slice(0, 16).replace('T', ' ');
 
 export function PeopleView() {
+  const [picked, setPicked] = useState<string | null>(null);
   return (
     <>
+      <FindPerson picked={picked} onPick={setPicked} />
+      {picked && <PersonCard id={picked} onClose={() => setPicked(null)} />}
+      <BroadcastAccess onPick={setPicked} />
       <Reports />
       <Results />
-      <Badges />
     </>
+  );
+}
+
+/** by handle (or its start), name, or an exact email address */
+function FindPerson({ picked, onPick }: { picked: string | null; onPick: (id: string) => void }) {
+  const [q, setQ] = useState('');
+  const term = q.trim();
+  const found = useAdminPeopleQuery(term, { skip: term.length < 2 });
+  return (
+    <Card className="flex flex-col gap-3 p-4" label="Find a person">
+      <h2 className="font-semibold">Find a person</h2>
+      <TextField
+        label="Handle, name or email"
+        placeholder="@handle"
+        autoCapitalize="none"
+        autoComplete="off"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
+      {term.length >= 2 &&
+        (found.isFetching && !found.data ? (
+          <Skeleton className="h-10" />
+        ) : !found.data?.length ? (
+          <p className="text-[13px] text-ink-500">No one found.</p>
+        ) : (
+          <ul className="divide-y divide-ink-700">
+            {found.data.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  onClick={() => onPick(p.id)}
+                  aria-pressed={picked === p.id}
+                  className="flex w-full flex-wrap items-center gap-3 py-2 text-left text-[14px] hover:text-paper"
+                >
+                  <span className="font-semibold">{p.handle ? '@' + p.handle : p.displayName}</span>
+                  <span className="text-ink-300">{p.displayName}</span>
+                  <span className="font-mono text-[12px] text-ink-500">{p.email}</span>
+                  {p.grants.includes('broadcast') && <Pill tone="signal">can broadcast</Pill>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ))}
+    </Card>
+  );
+}
+
+function PersonCard({ id, onClose }: { id: string; onClose: () => void }) {
+  const q = useAdminPersonQuery(id);
+  const p = q.data;
+  return (
+    <Card className="flex flex-col gap-4 p-4" label="Person">
+      {!p ? (
+        <p className="text-[13px] text-ink-500">{q.isError ? messageOf(q.error) : 'Loading…'}</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-col gap-0.5">
+              <h2 className="text-[18px] font-semibold">{p.handle ? '@' + p.handle : p.displayName}</h2>
+              <span className="text-[13px] text-ink-300">
+                {p.displayName} · <span className="font-mono">{p.email}</span> · joined {when(p.joinedAt).slice(0, 10)}
+              </span>
+              <span className="text-[13px] text-ink-500">
+                hosted {p.hosted} · played {p.played}
+                {p.handle && (
+                  <>
+                    {' · '}
+                    <a
+                      className="text-signal underline-offset-2 hover:underline"
+                      href={'/u/' + p.handle}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      profile
+                    </a>
+                  </>
+                )}
+              </span>
+            </div>
+            <Button size="sm" variant="ghost" onClick={onClose}>
+              Close
+            </Button>
+          </div>
+          <Access person={p} />
+          {p.handle && <PersonBadges handle={p.handle} badges={p.badges.map((b) => b.label)} />}
+        </>
+      )}
+    </Card>
+  );
+}
+
+/** broadcast access: give or take away, with a reason for the audit list */
+function Access({ person }: { person: AdminPerson }) {
+  const [note, setNote] = useState('');
+  const [grant, { isLoading }] = useAdminGrantMutation();
+  const on = person.grants.includes('broadcast');
+  const given = person.granted.find((g) => g.grant === 'broadcast');
+  const change = (to: boolean) => {
+    if (note.trim().length < 3) return toast.error('Say why', 'A few words for the audit list.');
+    void grant({ id: person.id, grant: 'broadcast', on: to, note: note.trim() })
+      .unwrap()
+      .then(() => {
+        setNote('');
+        toast.ok(to ? 'They can broadcast now' : 'Broadcast access taken away', 'From their next battle.');
+      })
+      .catch((e) => toast.error('Not done', messageOf(e)));
+  };
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-ink-700 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold">Broadcast</span>
+        {on ? <Pill tone="signal">allowed</Pill> : <Pill>not allowed</Pill>}
+        {given && (
+          <span className="text-[13px] text-ink-500">
+            by {given.by}, {when(given.at)}: {given.note}
+          </span>
+        )}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+        <TextField
+          label="Why"
+          placeholder="a few words for the audit list"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+        <Button variant={on ? 'secondary' : 'primary'} loading={isLoading} onClick={() => change(!on)}>
+          {on ? 'Take away' : 'Let them broadcast'}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function PersonBadges({ handle, badges }: { handle: string; badges: string[] }) {
+  const [badge, setBadge] = useState(BADGES[0]!.id);
+  const [give, { isLoading }] = useAdminBadgeMutation();
+  const run = (grant: boolean) =>
+    void give({ handle, badge, grant })
+      .unwrap()
+      .then((o) =>
+        toast.ok(
+          grant ? 'Badge given' : 'Badge taken away',
+          o.badges.map((b) => b.label).join(', ') || 'no badges now',
+        ),
+      )
+      .catch((e) => toast.error('Not done', messageOf(e)));
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-ink-700 p-3">
+      <div className="flex flex-col gap-0.5">
+        <span className="font-semibold">Badges</span>
+        <span className="text-[13px] text-ink-500">
+          {badges.length ? badges.join(', ') : 'none'}. An admin gives Verified, Verified creator and Partner; the rest
+          are earned.
+        </span>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+        <div className="flex flex-col gap-2">
+          <label htmlFor="admin-badge" className="ed-label-mono text-ink-300">
+            Badge
+          </label>
+          <select
+            id="admin-badge"
+            value={badge}
+            onChange={(e) => setBadge(e.target.value)}
+            className="h-12 rounded-xl border border-ink-700 bg-ink-900 px-4 text-[16px] text-paper"
+          >
+            {BADGES.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="primary" loading={isLoading} onClick={() => run(true)}>
+            Give
+          </Button>
+          <Button variant="secondary" loading={isLoading} onClick={() => run(false)}>
+            Take away
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** everyone who may broadcast: who allowed it, when and why */
+function BroadcastAccess({ onPick }: { onPick: (id: string) => void }) {
+  const q = useAdminGrantsQuery('broadcast');
+  const rows = q.data ?? [];
+  return (
+    <Card className="flex flex-col gap-3 p-4" label="Who can broadcast">
+      <div className="flex flex-col gap-1">
+        <h2 className="font-semibold">Who can broadcast</h2>
+        <p className="text-[13px] text-ink-500">
+          Broadcasting is off for everyone else: their battles can still be recorded on their own computer.
+        </p>
+      </div>
+      {!q.data ? (
+        <p className="text-[13px] text-ink-500">{q.isError ? messageOf(q.error) : 'Loading…'}</p>
+      ) : !rows.length ? (
+        <p className="text-[13px] text-ink-500">No one yet. Find a person above to let them.</p>
+      ) : (
+        <ul className="divide-y divide-ink-700">
+          {rows.map((g) => (
+            <li key={g.person.id}>
+              <button
+                type="button"
+                onClick={() => onPick(g.person.id)}
+                className="flex w-full flex-wrap items-center gap-3 py-2 text-left text-[14px] hover:text-paper"
+              >
+                <span className="font-semibold">{g.person.handle ? '@' + g.person.handle : g.person.displayName}</span>
+                <span className="text-ink-500">
+                  by {g.by}, {when(g.at)}: {g.note}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 
@@ -140,69 +371,6 @@ const BADGES = [
   { id: 'verified_creator', label: 'Verified creator' },
   { id: 'partner', label: 'Partner' },
 ];
-
-function Badges() {
-  const [handle, setHandle] = useState('');
-  const [badge, setBadge] = useState(BADGES[0]!.id);
-  const [give, { isLoading }] = useAdminBadgeMutation();
-  const run = (grant: boolean) => {
-    const h = handle.trim().replace(/^@/, '').toLowerCase();
-    if (!h) return toast.error('Whose badge?', 'Type a handle.');
-    void give({ handle: h, badge, grant })
-      .unwrap()
-      .then((o) =>
-        toast.ok(
-          grant ? 'Badge given' : 'Badge taken away',
-          o.badges.map((b) => b.label).join(', ') || 'no badges now',
-        ),
-      )
-      .catch((e) => toast.error('Not done', messageOf(e)));
-  };
-  return (
-    <Card className="flex flex-col gap-4 p-4" label="Badges">
-      <div className="flex flex-col gap-1">
-        <h2 className="font-semibold">Badges</h2>
-        <p className="text-[13px] text-ink-500">
-          The ones an operator gives. The rest (first win, podium…) are earned and cannot be handed out.
-        </p>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-        <TextField
-          label="Handle"
-          placeholder="@handle"
-          autoCapitalize="none"
-          value={handle}
-          onChange={(e) => setHandle(e.target.value)}
-        />
-        <div className="flex flex-col gap-2">
-          <label htmlFor="admin-badge" className="ed-label-mono text-ink-300">
-            Badge
-          </label>
-          <select
-            id="admin-badge"
-            value={badge}
-            onChange={(e) => setBadge(e.target.value)}
-            className="h-12 rounded-xl border border-ink-700 bg-ink-900 px-4 text-[16px] text-paper"
-          >
-            {BADGES.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="primary" loading={isLoading} onClick={() => run(true)}>
-            Give
-          </Button>
-          <Button variant="secondary" loading={isLoading} onClick={() => run(false)}>
-            Take away
-          </Button>
-        </div>
-      </div>
-    </Card>
-  );
-}
 
 /** what people reported (callouts and profiles): read, then dismiss it or cancel the callout it is about */
 function Reports() {

@@ -213,6 +213,12 @@ const schema = z
     /** delete a show's Cloudflare Stream live input when its broadcast stops (off by default: see cloudflare-stream.ts) */
     CF_STREAM_DELETE_INPUT: flag,
     ED_BROADCAST_START: z.enum(['doors', 'bell']).default('doors'),
+    /** who may broadcast a battle: "granted" (the default) only people an admin let (the admin area's People tab);
+     *  "everyone" every host (local runs, the bench, tests). A battle is broadcast only when its host switched it on. */
+    ED_BROADCAST_ACCESS: z.preprocess(
+      (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+      z.enum(['granted', 'everyone']).default('granted'),
+    ),
     /** how long the broadcast runs after the show ends, so the result and the champion air (seconds) */
     ED_BROADCAST_TAIL_SEC: z.coerce.number().int().min(0).max(600).default(30),
     /** solo sessions a person may start in a UTC day (10 minutes each, on the live market) */

@@ -70,6 +70,34 @@ line(
 );
 line(['R2_ACCOUNT_ID', 'R2_ACCESS_KEY', 'R2_SECRET', 'R2_BUCKET'].every(set), 'R2 (account, keys, bucket)');
 line(set('R2_PUBLIC_URL'), 'R2_PUBLIC_URL (the watch page plays the stream from here)');
+line(
+  e.ED_BROADCAST_ACCESS !== 'everyone' || null,
+  'broadcast access: by admin grant',
+  'ED_BROADCAST_ACCESS=everyone lets every host broadcast (each battle still needs its switch)',
+);
+
+group('Admin area');
+{
+  const admin = ['ADMIN_EMAIL', 'ADMIN_PASSCODE_HASH', 'ADMIN_SIGNING_SECRET'];
+  const n = admin.filter(set).length;
+  if (n === 0)
+    line(null, 'the admin area is off', 'set ADMIN_EMAIL, ADMIN_PASSCODE_HASH and ADMIN_SIGNING_SECRET to turn it on');
+  else if (n < 3)
+    line(false, 'the admin area needs all three settings', 'missing: ' + admin.filter((k) => !set(k)).join(', '));
+  else {
+    line(true, 'the admin area is on', 'super admin: ' + e.ADMIN_EMAIL!.trim().toLowerCase());
+    line(
+      e.ADMIN_SIGNING_SECRET!.trim().length >= 32,
+      'ADMIN_SIGNING_SECRET (32+ characters)',
+      'a short secret makes admin tokens guessable',
+    );
+    line(
+      /^scrypt[:$]/.test(e.ADMIN_PASSCODE_HASH!.trim()),
+      'ADMIN_PASSCODE_HASH is a scrypt hash',
+      'make one with pnpm admin:hash',
+    );
+  }
+}
 
 group('Email');
 line(set('RESEND_API_KEY'), 'RESEND_API_KEY');

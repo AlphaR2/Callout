@@ -74,6 +74,8 @@ export interface BroadcastDeps {
   clock: () => number;
   appOrigin: string;
   tailSec: number;
+  /** may this person (a room's host) broadcast? (users/grants.ts) */
+  canBroadcast: (userId: string) => Promise<boolean>;
   log: { error(o: object, m?: string): void; warn(o: object, m?: string): void };
 }
 
@@ -332,6 +334,11 @@ export function broadcastService(d: BroadcastDeps) {
       if (ENDED.includes(room.state)) fail(409, 'room_over', 'this room has ended');
       if (!d.egress.ready)
         fail(501, 'realtime_not_configured', 'the broadcast needs LiveKit, which is not set up on this server');
+      /* only a battle its host chose to broadcast, and only a host who may: a start after Go live is the same broadcast
+         again (a retry after a failure), since stopping it switches the battle's broadcast off for good */
+      if (!room.broadcast) fail(409, 'broadcast_off', 'Broadcast is off for this battle');
+      if (!(await d.canBroadcast(room.host)))
+        fail(403, 'broadcast_not_allowed', 'Broadcasting is by invitation for now: ask the EarnDuel team');
       const hls = body.hls !== false,
         mp4 = body.record !== false;
       if ((hls || mp4) && !d.storage.ready)
@@ -359,6 +366,14 @@ export function broadcastService(d: BroadcastDeps) {
       if (!d.egress.ready) return { started: false, why: 'LiveKit is not set up on this server' };
       const room = await d.rooms.get(roomId);
       if (ENDED.includes(room.state)) return { started: false, why: 'the room has ended' };
+      /* off unless the host chose it for this battle */
+      if (!room.broadcast) return { started: false, why: 'broadcast is off for this battle' };
+      /* asked again now: access taken away since the battle was set up means no broadcast (the host is told) */
+      if (!(await d.canBroadcast(room.host))) {
+        const why = 'Broadcasting is not enabled for this account any more, so this battle is not broadcast.';
+        await locked(roomId, async () => put(roomId, { ...(await get(roomId)), state: 'failed', error: why }));
+        return { started: false, why: 'the host’s broadcast access was removed' };
+      }
       const doc = await get(roomId);
       if (['starting', 'live', 'stopping'].includes(doc.state) || doc.manualStop)
         return { started: false, why: doc.manualStop ? 'the host stopped the broadcast' : 'already on' };
@@ -373,6 +388,53 @@ export function broadcastService(d: BroadcastDeps) {
       }
       await begin(roomId, { rtmp: p.rtmp, hls, mp4 });
       return { started: true, why: null };
+    },
+
+    /** For the admin area: the broadcasts on air now (starting, live or stopping), and this calendar month's (UTC) recorder
+     *  minutes: the recordings kept, plus the time on air of those still running. */
+    async adminOverview(): Promise<{
+      live: Array<{ roomId: string; state: BroadcastDoc['state']; startedAt: number | null; minutes: number }>;
+      month: { label: string; minutes: number; broadcasts: number };
+    }> {
+      const now = d.clock();
+      const t = new Date(now);
+      const monthStart = Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), 1);
+      const mins = (ms: number) => Math.round(ms / 60_000);
+      const docs = await d.store.docsOfKind<BroadcastDoc>('broadcast');
+      /* a doc left on air by a stopped process or a reset room is not on air: the room must be live (or in its lobby) */
+      const onAir = await Promise.all(
+        docs.map(async (x) => {
+          if (!['starting', 'live', 'stopping'].includes(x.doc.state)) return false;
+          const room = await d.rooms.get(x.roomId).catch(() => null);
+          return !!room && room.state !== 'draft' && room.state !== 'closed';
+        }),
+      );
+      const live = docs
+        .filter((_, i) => onAir[i])
+        .map((x) => ({
+          roomId: x.roomId,
+          state: x.doc.state,
+          startedAt: x.doc.startedAt ?? null,
+          minutes: x.doc.startedAt ? mins(now - x.doc.startedAt) : 0,
+        }));
+      let ms = 0,
+        count = 0;
+      for (const r of await d.store.docsOfKind<RecordingDoc[]>('recordings', monthStart))
+        for (const rec of r.doc)
+          if (rec.startedAt >= monthStart) {
+            ms += rec.durationMs || (rec.endedAt ?? now) - rec.startedAt;
+            count++;
+          }
+      /* a broadcast still on air has no recording kept yet */
+      for (const l of live)
+        if (l.startedAt && l.startedAt >= monthStart) {
+          ms += now - l.startedAt;
+          count++;
+        }
+      return {
+        live,
+        month: { label: t.toISOString().slice(0, 7), minutes: mins(ms), broadcasts: count },
+      };
     },
 
     /** the stage page says how far it got (stage capability) */
@@ -393,7 +455,11 @@ export function broadcastService(d: BroadcastDeps) {
         await put(roomId, next);
         return next;
       });
-      if (doc.state === 'stopping') await d.jobs.send(STOP, { roomId }, delaySec ? { delaySec } : undefined);
+      if (doc.state === 'stopping') {
+        /* a broadcast stopped on purpose (by the host, or an admin) is over for this battle: it cannot be started again */
+        await d.rooms.broadcastOff(roomId);
+        await d.jobs.send(STOP, { roomId }, delaySec ? { delaySec } : undefined);
+      }
       return view(await get(roomId));
     },
 

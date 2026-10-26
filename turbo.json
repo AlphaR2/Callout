@@ -7,9 +7,15 @@
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
       "env": ["NEXT_PUBLIC_*"]
     },
-    "dev": { "cache": false, "persistent": true },
+    "dev": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": ["ED_*", "ADMIN_*"]
+    },
     "lint": {},
     "typecheck": {},
-    "test": { "outputs": [] }
+    "test": {
+      "outputs": []
+    }
   }
 }

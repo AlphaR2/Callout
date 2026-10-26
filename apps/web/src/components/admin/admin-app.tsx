@@ -1,19 +1,22 @@
 'use client';
-// The admin area: sign in, then seven views (overview, providers, rooms, people, performance, errors, audit). Rooms carry the
-// operator's actions (end a room, evict an engine, resend a pass email), each confirmed and each written to the audit list.
-// Everything goes through this site's /api/admin proxy: the operator's token is an httpOnly cookie the page cannot read.
+// The admin area: sign in, then the views (overview, providers, rooms and broadcasts, people and broadcast access,
+// performance, errors, audit) and, for a super admin, the admins. Every action is confirmed where it takes something away,
+// and written to the audit list with the admin who did it. Everything goes through this site's /api/admin proxy: the
+// admin's token is an httpOnly cookie the page cannot read.
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
 import { Mark, Pill } from '@/components/ui/misc';
 import { adminFetch } from '@/lib/admin-api';
 import { adminSession, useAdminSignedIn } from '@/lib/admin-session';
+import { useAdminMeQuery } from '@/store/api';
 import { cn } from '@/lib/cn';
+import { AdminsView, MyAccount } from './admins';
 import { AdminLogin } from './login';
 import { PeopleView } from './people';
 import { AuditView, ErrorsView, OverviewView, PerformanceView, ProvidersView, RoomsView, useOverview } from './views';
 
-const TABS = ['Overview', 'Providers', 'Rooms', 'People', 'Performance', 'Errors', 'Audit'] as const;
+const TABS = ['Overview', 'Providers', 'Rooms', 'People', 'Performance', 'Errors', 'Audit', 'Admins'] as const;
 type Tab = (typeof TABS)[number];
 
 export function AdminApp() {
@@ -24,8 +27,12 @@ export function AdminApp() {
 
 function Shell() {
   const [tab, setTab] = useState<Tab>('Overview');
+  const [account, setAccount] = useState(false);
   /* the overview is also the header's source: environment, release, and whether the server is up at all */
   const overview = useOverview();
+  /* who is signed in: the Admins tab is for super admins only (the server refuses the rest anyway) */
+  const me = useAdminMeQuery();
+  const tabs = TABS.filter((t) => t !== 'Admins' || me.data?.role === 'super');
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-5 px-4 py-5">
       <header className="flex flex-wrap items-center gap-3">
@@ -45,9 +52,21 @@ function Shell() {
             server not answering
           </Pill>
         )}
+        {me.data && (
+          <button
+            type="button"
+            className="ml-auto text-right text-[13px] text-ink-300 hover:text-paper"
+            onClick={() => setAccount(true)}
+          >
+            {me.data.email}
+            <span className="block text-[12px] text-ink-500">
+              {me.data.role === 'super' ? 'super admin' : 'admin'} · my account
+            </span>
+          </button>
+        )}
         <Button
           size="sm"
-          className="ml-auto"
+          className={me.data ? '' : 'ml-auto'}
           onClick={() => {
             /* ends the cookie on the proxy, then the tab's own "signed in" note */
             void adminFetch('logout', { method: 'POST', body: {} })
@@ -59,7 +78,7 @@ function Shell() {
         </Button>
       </header>
       <nav aria-label="Admin" className="flex gap-1 overflow-x-auto border-b border-ink-700">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t}
             type="button"
@@ -82,7 +101,9 @@ function Shell() {
         {tab === 'Performance' && <PerformanceView heapLimitMb={overview.data?.process.heapLimitMb ?? null} />}
         {tab === 'Errors' && <ErrorsView />}
         {tab === 'Audit' && <AuditView />}
+        {tab === 'Admins' && me.data?.role === 'super' && <AdminsView />}
       </main>
+      <MyAccount open={account} onOpenChange={setAccount} />
     </div>
   );
 }

@@ -92,6 +92,7 @@ function Callout({ c }: { c: CalloutView }) {
           <Eyebrow tone="muted">
             {c.roundMin} min · {c.mode === 'hard' ? 'Hard' : 'Easy'} · Paper money{c.rematchOf && ' · rematch'}
           </Eyebrow>
+          {c.broadcast && <Pill tone="signal">Broadcast live</Pill>}
         </div>
         <h1 className="font-display text-[clamp(24px,4vw,32px)] leading-[1.08] font-bold tracking-[-0.02em] break-words">
           {c.state === 'done' && c.result?.winner ? (
@@ -230,6 +231,12 @@ function Actions({ c }: { c: CalloutView }) {
       {v.canReply && c.state === 'open' && (
         <div className="flex flex-col gap-4 rounded-card border border-ink-500 bg-ink-900 p-5">
           <p className="font-semibold">You were called out. Are you in?</p>
+          {c.broadcast && (
+            <p className="text-[14px] text-ink-300">
+              This battle will be broadcast live: your camera and voice are streamed publicly on its watch page, and a
+              recording is kept.
+            </p>
+          )}
           <div className="flex flex-row-reverse flex-wrap gap-3 self-end">
             <Button
               variant="primary"

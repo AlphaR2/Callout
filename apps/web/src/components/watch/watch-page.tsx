@@ -191,7 +191,9 @@ export function WatchPage({ roomId }: { roomId: string }) {
                 {room.state === 'live' || room.state === 'break'
                   ? hls
                     ? 'Live now.'
-                    : 'The show is live. The broadcast appears here as soon as the stream starts.'
+                    : room.broadcast
+                      ? 'The show is live. The broadcast appears here as soon as the stream starts.'
+                      : 'The show is live. It is not broadcast: the results appear here as it happens.'
                   : at
                     ? `Doors at ${timeIn(at)} · ${until(at)}.`
                     : 'It starts when the host goes live. Keep this page open.'}

@@ -76,13 +76,19 @@ export async function server(database?: Database, extra: Record<string, string> 
 }
 export type Server = Awaited<ReturnType<typeof server>>;
 
-/** a room with these guests seated, ready and let in; then doors and (optionally) the bell */
-export async function show(s: Server, names: string[], o: { size?: number; ring?: boolean; roundMin?: number } = {}) {
+/** a room with these guests seated, ready and let in; then doors and (optionally) the bell. `broadcast`: the host chose
+ *  to broadcast it (the server must let them: ED_BROADCAST_ACCESS=everyone, or a grant). */
+export async function show(
+  s: Server,
+  names: string[],
+  o: { size?: number; ring?: boolean; roundMin?: number; broadcast?: boolean } = {},
+) {
   const made = await s.call('POST', '/v1/rooms', {
     name: 'Live Test',
     play: 'paper',
     size: o.size ?? 4,
     drum: { roundMin: o.roundMin ?? 10, breakMin: 5, preshowMin: 0 },
+    ...(o.broadcast ? { broadcast: true } : {}),
   });
   const room = made.body.room,
     H: string = made.body.hostToken;

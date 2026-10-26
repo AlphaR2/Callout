@@ -60,8 +60,11 @@ async function egressHook(status: string, roomId: string, egressId: string, file
 
 async function setup(o: { env?: Record<string, string>; fail?: boolean } = {}) {
   const eg = fakeEgress(o);
-  const r = await makeApp({ env: { ...LK, ...R2, ED_BROADCAST_TAIL_SEC: '0', ...o.env }, egress: eg.svc });
-  const made = (await r.call('POST', '/v1/rooms', { name: 'Broadcast Night', size: 4 })).body;
+  const r = await makeApp({
+    env: { ...LK, ...R2, ED_BROADCAST_TAIL_SEC: '0', ED_BROADCAST_ACCESS: 'everyone', ...o.env },
+    egress: eg.svc,
+  });
+  const made = (await r.call('POST', '/v1/rooms', { name: 'Broadcast Night', size: 4, broadcast: true })).body;
   const hook = async (w: { body: string; auth: string }) =>
     r.app.inject({
       method: 'POST',
@@ -193,7 +196,8 @@ test('Go live starts the broadcast by itself; the stage page says how far it got
 test('one recording a show: it starts at Go live, and the bell never starts another', async () => {
   const s = await setup();
   /* a host who plays: the bell can ring with nobody else in */
-  const made = (await s.call('POST', '/v1/rooms', { name: 'One take', size: 4, hostPlays: true })).body;
+  const made = (await s.call('POST', '/v1/rooms', { name: 'One take', size: 4, hostPlays: true, broadcast: true }))
+    .body;
   const id = made.room.id as string;
   const H = made.hostToken as string;
   const u = `/v1/rooms/${id}`;

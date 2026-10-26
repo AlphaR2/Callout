@@ -48,6 +48,7 @@ import { createUsersService } from './modules/users/service';
 import { mountAuth, sessions } from './modules/users/routes';
 import { peopleRoutes } from './modules/users/people';
 import { createProfilesService } from './modules/users/profiles';
+import { grantsService } from './modules/users/grants';
 import { profileRoutes } from './modules/users/profile-routes';
 import { createScoringService, type ScoringService } from './modules/scoring/service';
 import { createNotifier } from './modules/social/notify';
@@ -145,7 +146,14 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   });
   const jobs = o.jobs ?? inlineQueue(app.log);
   /* people: accounts and profiles (modules/users); the session cookie says who is asking */
-  const users = createUsersService({ db: o.database.db, clock, offers: { google: !!env.GOOGLE_CLIENT_ID } });
+  /* what an admin let people do beyond the defaults: broadcast a battle (ED_BROADCAST_ACCESS=everyone lets every host) */
+  const grants = grantsService({ db: o.database.db, clock, broadcastAccess: env.ED_BROADCAST_ACCESS });
+  const users = createUsersService({
+    db: o.database.db,
+    clock,
+    offers: { google: !!env.GOOGLE_CLIENT_ID },
+    can: async (userId) => ({ broadcast: await grants.canBroadcast(userId) }),
+  });
   const auth = createAuth({
     env,
     db: o.database.db,
@@ -234,6 +242,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     notify,
     appOrigin: env.APP_ORIGIN,
     log: app.log,
+    canBroadcast: (userId) => grants.canBroadcast(userId),
   });
   const safety = createSafetyService({ db: o.database.db, clock, callouts });
   /* playing every day (modules/play): solo sessions and the streak */
@@ -405,6 +414,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       lobbyUntil: lobbyOpen(room) ? room.lobbyUntil! : null,
       round: r1?.from ? { name: r1.name, from: r1.from, ...(r1.to ? { to: r1.to } : {}) } : null,
       realtime: lk.ready && room.origin?.kind !== 'quick',
+      broadcast: !!room.broadcast,
     };
   };
   const invitePass = (p: Pass, viewer?: string | null) => ({
@@ -705,6 +715,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
             fail(409, 'venue_not_ready', v!.name + ' is not ready yet: ' + (v!.note ?? 'waiting for the partner'));
         }
         ourLogo(body.sponsor?.logo);
+        if (body.broadcast && !(await grants.canBroadcast(who.edId)))
+          fail(403, 'broadcast_not_allowed', 'Broadcasting is by invitation for now: ask the EarnDuel team');
         const room = await rooms.create(who, body);
         if (who.person) await users.linkRoom(room.id, who.edId, 'host', room.hostPlays ? 'C-01' : null);
         return {
@@ -1003,6 +1015,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
             bellAt: room.bellAt ?? null,
             endedAt: room.endedAt ?? null,
             sponsor: room.sponsor ? { name: room.sponsor.name, url: room.sponsor.url ?? null } : null,
+            broadcast: !!room.broadcast,
           },
         },
       };
@@ -1109,6 +1122,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     updateRoom: async ({ params, body, request }) => {
       await host(request, params.id);
       ourLogo(body.sponsor?.logo);
+      if (body.broadcast === true && !(await grants.canBroadcast((await rooms.get(params.id)).host)))
+        fail(403, 'broadcast_not_allowed', 'Broadcasting is by invitation for now: ask the EarnDuel team');
       return { status: 200, body: { room: await rooms.edit(params.id, body) } };
     },
 
@@ -1345,6 +1360,14 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     actions: adminActions,
     scoring: { results: scoring.adminResults, setVoid: scoring.setVoid },
     badges: { set: profiles.setBadge },
+    grants,
+    /* the broadcast service is made further down: these are only called once the app is running */
+    broadcasts: {
+      adminOverview: () => broadcasts.adminOverview(),
+      stop: async (roomId) => ({ state: (await broadcasts.stop(roomId)).state }),
+    },
+    mail: mailer,
+    appOrigin: env.APP_ORIGIN,
     moderation: { reports: safety.reports, resolve: safety.resolve },
     env,
     database: o.database,
@@ -1452,6 +1475,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     clock,
     appOrigin: env.APP_ORIGIN,
     tailSec: env.ED_BROADCAST_TAIL_SEC,
+    canBroadcast: (userId) => grants.canBroadcast(userId),
     log: app.log,
   });
   /* the show is over: the broadcast runs on for the result and the champion, then stops */

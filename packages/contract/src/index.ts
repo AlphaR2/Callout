@@ -8,3 +8,4 @@ export * from './profiles';
 export * from './social';
 export * from './play';
 export * from './predictions';
+export * from './admin';
