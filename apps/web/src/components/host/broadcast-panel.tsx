@@ -202,8 +202,8 @@ function BroadcastOff({ room, token }: { room: Room; token: string }) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-[14px] text-ink-300">
-        Broadcast is off for this battle: no live stream on the watch page. You can still record it on this computer
-        with Record.
+        Broadcast is off for this battle, so there is no video. The watch link still works: viewers follow the standings
+        and the results live. You can still record the show on this computer with Record.
       </p>
       {before &&
         (can ? (
