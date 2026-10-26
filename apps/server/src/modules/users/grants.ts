@@ -15,6 +15,8 @@ export interface GrantsDeps {
   clock: () => number;
   /** "everyone": every host may broadcast; "granted": only those an admin let */
   broadcastAccess: 'granted' | 'everyone';
+  /** the monthly broadcast limit in recorder minutes for everyone who has no limit of their own; 0 or absent: none */
+  monthlyDefault?: number;
 }
 
 export function grantsService(d: GrantsDeps) {
@@ -34,6 +36,28 @@ export function grantsService(d: GrantsDeps) {
     async canBroadcast(userId: string | null | undefined): Promise<boolean> {
       if (d.broadcastAccess === 'everyone') return true;
       return !!userId && has(userId, 'broadcast');
+    },
+
+    /** the monthly broadcast limit that applies to a person: their own (an admin set it), else the server's default, else none */
+    async limit(userId: string): Promise<{ minutes: number | null; from: 'person' | 'default' | 'none' }> {
+      const [g] = await d.db
+        .select({ limitMin: userGrants.limitMin })
+        .from(userGrants)
+        .where(and(eq(userGrants.userId, userId), eq(userGrants.grant, 'broadcast')))
+        .limit(1);
+      if (g?.limitMin != null) return { minutes: g.limitMin, from: 'person' };
+      if (d.monthlyDefault && d.monthlyDefault > 0) return { minutes: d.monthlyDefault, from: 'default' };
+      return { minutes: null, from: 'none' };
+    },
+
+    /** set (or, with null, clear) a person's own monthly limit. They need the broadcast grant: the limit lives on it. */
+    async setLimit(userId: string, minutes: number | null): Promise<void> {
+      const rows = await d.db
+        .update(userGrants)
+        .set({ limitMin: minutes })
+        .where(and(eq(userGrants.userId, userId), eq(userGrants.grant, 'broadcast')))
+        .returning({ userId: userGrants.userId });
+      if (!rows.length) fail(409, 'no_access', 'give this person broadcast access first: the limit belongs to it');
     },
 
     /** a person's grants, for their own page (`can`) and the admin's view */

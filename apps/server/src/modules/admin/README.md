@@ -1,8 +1,9 @@
 # admin
 
-The admin area: the admins' login and accounts, what they see (vitals, rooms, providers, errors, people, broadcasts) and
-what they may do (end a room, evict an engine, resend a pass, moderate, void a result, give badges and broadcast access,
-stop a broadcast, and, for a super admin, manage the admins). Every action is written to the audit list with who did it.
+The admin console: the admins' login and accounts, a rich read of all of EarnDuel (home with what needs attention and the
+growth goal, growth and engagement, rooms, battles, broadcasts, callouts, people, moderation, health, audit), a narrow set of
+safe changes, and shareable trading-pass cards made from the real numbers. Every change is written to the audit list with who
+did it and why. Rooms run themselves: the controls over a live show are emergency-only.
 
 ## Who is an admin
 
@@ -10,7 +11,9 @@ stop a broadcast, and, for a super admin, manage the admins). Every action is wr
   area is off). Always role `super`; the database can never lock them out; their passcode changes only in the settings.
 - **Added admins** are invited by a super admin (`admin_accounts`): an email, a role (`super` or `admin`), and a passcode they
   set themselves from the invite link (only its scrypt hash is kept; the invite's SHA-256 too, with a 48-hour expiry).
-- **Roles:** `super` can do everything; `admin` everything except managing admins. Handlers check with `auth.need(who, role)`.
+- **Roles:** `super` (everything, the emergency controls, managing admins), `admin` (sees everything, makes the safe changes),
+  `analyst` (sees everything and makes cards, changes nothing). Handlers check `auth.need(who, 'super')` and `auth.needAct(who)`;
+  the web hides what a role may not do (`me.can`), the server refuses it anyway.
 
 ## Files
 
@@ -20,7 +23,14 @@ stop a broadcast, and, for a super admin, manage the admins). Every action is wr
   removed admin is refused on the next request), lockout after 5 failures per address and per email. `hashPasscode` is what
   `pnpm admin:hash` uses.
 - `accounts.ts`: the added admins: invite, accept, role, disable, enable, reset, end sessions, remove, change passcode.
-- `people.ts`: finding people (handle, name, exact email; emails shown masked) and one person's card.
+- `people.ts`: the directory (newest first, filters, search by handle, name or exact email; emails masked) and one person's
+  sheet: profile, record, follows, callouts, reports, broadcast usage and limit, recent rooms, notes, their audit trail.
+- `stats.ts`: today's numbers and the growth goal, as counts over indexed columns. The goal itself is `goals.ts` (a constant: change it there).
+- `growth.ts`: people over time, active people (from `active_days`), sources and referrals (`profiles.signup_source`,
+  `invited_by`), the funnel, weekly retention, visits (`site_hits`), engagement. Aggregates, cached a minute.
+- `cards.ts`: the trading-pass cards (resvg, the pass's fonts and colours): milestone, week, top trader (public profiles only),
+  press snapshot. Refuses when a figure is missing and never draws a target; the QR and caption carry `?src=card-<kind>`.
+- `callouts.ts`: the callouts list.
 - `vitals.ts`: samples heap, rss, event-loop delay, sockets, rooms every 15 s into a ring buffer (about 6 h, in memory).
 - `errors.ts`: ring buffer of recent errors (request, rejection, exception), scrubbed of tokens.
 - `probes.ts`: `runProbes`: one read-only check per outside service (shared with `pnpm probe`).
@@ -37,18 +47,23 @@ Declared in `packages/contract/src/api.ts` (login, views, room actions), `admin.
 
 ## What an admin can do
 
-| Area                   | Now                                                                                                                                              |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Watch the server       | overview, vitals and graphs, provider checks, recent errors                                                                                      |
-| Rooms                  | list, passes (emails masked), end a room, evict an engine, resend a pass                                                                         |
-| Broadcasts             | on air now, this month's recorder minutes, stop one                                                                                              |
-| People                 | find by handle, name or email; card with rooms, badges and access; give or take away broadcast access (with a reason); who can broadcast; badges |
-| Moderation and results | reports (dismiss, cancel a callout); void or restore a result                                                                                    |
-| Admins (super only)    | invite, role, disable or enable, reset passcode, end sessions, remove                                                                            |
-| Everyone               | change their own passcode; the audit list                                                                                                        |
+| Kind                     | What                                                                                                                                                                                                   | Who              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| Read (rich)              | home, growth, engagement, rooms, battles, broadcasts, callouts, people, moderation, health, audit, the guide                                                                                           | every role       |
+| Cards                    | make and preview; a download (saving to post) is audited (`card.make`)                                                                                                                                 | every role       |
+| Safe, reversible changes | broadcast access and the monthly limit (`limit.broadcast`), badges, settle reports, void or restore a result, resend a pass email, notes (`note.add`), reveal an email (`email.reveal`, with a reason) | `admin`, `super` |
+| Emergency (a live show)  | end a room, evict an engine, stop a broadcast: a typed reason of 10+ characters, audited as `*.emergency`                                                                                              | `super` only     |
+| Admins                   | invite, role, disable or enable, reset passcode, end sessions, remove                                                                                                                                  | `super` only     |
 
-Not built yet (candidates): two-factor sign-in for admins, suspending or deleting an account, broadcast quotas (minutes a
-month), paid tiers that give grants, editing a room, an announcement banner, feature switches, audit filters and export.
+The monthly broadcast limit: `user_grants.limit_min` per person, else `ED_BROADCAST_MONTHLY_MIN` (0: none). It is checked where
+access is checked (`video/broadcast.ts`, at the start); a broadcast already on air is never cut off.
+
+Growth data is ours and aggregate: `profiles.signup_source` / `invited_by` (told once by the browser after sign-in,
+`POST /v1/me/attribution`), `active_days` (one row per person per day, written from the session check), `site_hits` (counters per
+day, page kind and source: `POST /v1/hit`, no cookie, no address, a fixed list of page kinds). The privacy page says so.
+
+Not built yet (candidates): two-factor sign-in for admins, suspending or deleting an account, paid tiers that give grants,
+editing a room, an announcement banner, feature switches, a rollup table for very large tables.
 
 ## Depends on
 
@@ -57,8 +72,10 @@ month), paid tiers that give grants, editing a room, an announcement banner, fea
 ## Settings
 
 `ADMIN_EMAIL`, `ADMIN_PASSCODE_HASH`, `ADMIN_SIGNING_SECRET` (all or none), plus every provider setting (read, never
-printed). `ED_BROADCAST_ACCESS` (users/grants.ts) decides whether broadcasting needs a grant.
+printed). `ED_BROADCAST_ACCESS` (users/grants.ts) decides whether broadcasting needs a grant; `ED_BROADCAST_MONTHLY_MIN` the default monthly
+limit. The growth goal is a constant in `goals.ts`, not a setting.
 
 ## Tests
 
-`apps/server/test/admin.test.ts`, `admin-accounts.test.ts`, `broadcast-access.test.ts`
+`apps/server/test/admin.test.ts`, `admin-accounts.test.ts`, `admin-console.test.ts` (roles, emergency, limit, people, attention),
+`admin-growth.test.ts`, `admin-cards.test.ts`, `broadcast-access.test.ts`; web: `admin-help.test.ts`, `admin-paths.test.ts`, `attribution.test.ts`.

@@ -1,140 +1,312 @@
 'use client';
-// The admin's People tab: find a person and see their card (broadcast access and who gave it, badges, rooms hosted and
-// played); everyone who may broadcast; what people reported; and scored results with a way to take one out of the scoring
-// (and put it back). Every action asks why and lands in the audit list; the server rebuilds the ratings and points without
-// a voided result.
+// People: everyone with an account, newest first, narrowed by a filter or found by handle, name or exact email. Open a person for
+// the whole picture: profile, how they have played, what they may do and who allowed it, their broadcast minutes against their
+// limit, badges, the rooms they were in, private notes and every admin action taken on them. Email addresses are masked;
+// revealing one needs a reason and is recorded. What an analyst sees is the same, without the buttons.
 import { useState } from 'react';
-import type { AdminPerson } from '@earnduel/contract';
+import type { AdminPerson, AdminPersonRow, PeopleFilter } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
-import { TextField } from '@/components/ui/field';
-import { Card, Pill, Skeleton } from '@/components/ui/misc';
-import { Pager, usePage } from '@/components/ui/pager';
+import { TextAreaField, TextField, inputClass } from '@/components/ui/field';
+import { Card, Facts, Notice, Pill } from '@/components/ui/misc';
+import { Segmented } from '@/components/ui/segmented';
+import { Sheet } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { messageOf } from '@/lib/api';
 import {
   useAdminBadgeMutation,
+  useAdminEmailRevealMutation,
   useAdminGrantMutation,
-  useAdminGrantsQuery,
+  useAdminLimitMutation,
+  useAdminNoteAddMutation,
   useAdminPeopleQuery,
   useAdminPersonQuery,
-  useAdminReportResolveMutation,
-  useAdminReportsQuery,
-  useAdminResultVoidMutation,
-  useAdminResultsQuery,
 } from '@/store/api';
+import {
+  Empty,
+  ErrorLine,
+  Loading,
+  Meter,
+  PageHead,
+  ReasonDialog,
+  ago,
+  day,
+  num,
+  useCan,
+  useDebounced,
+  waiting,
+  when,
+} from './admin-ui';
+import { go } from './admin-route';
+import { sentence } from './help-content';
+import { InfoTip } from './info';
 
-const when = (t: number) => new Date(t).toISOString().slice(0, 16).replace('T', ' ');
+const FILTERS: Array<{ value: PeopleFilter; label: string; hint: string }> = [
+  { value: 'recent', label: 'Newest', hint: 'Everyone, newest first' },
+  { value: 'access', label: 'Can broadcast', hint: 'People an admin let broadcast' },
+  { value: 'hosts', label: 'Hosts', hint: 'People who hosted a room' },
+  { value: 'badged', label: 'Badged', hint: 'People with a badge' },
+  { value: 'reported', label: 'Reported', hint: 'People with an open report about them' },
+  { value: 'limited', label: 'Limited', hint: 'People with their own monthly broadcast limit' },
+];
 
-export function PeopleView() {
-  const [picked, setPicked] = useState<string | null>(null);
+export function PeoplePage({ openId }: { openId: string | null }) {
+  const [q, setQ] = useState('');
+  const [filter, setFilter] = useState<PeopleFilter>('recent');
+  const term = useDebounced(q.trim());
+  const searching = term.length >= 2;
   return (
     <>
-      <FindPerson picked={picked} onPick={setPicked} />
-      {picked && <PersonCard id={picked} onClose={() => setPicked(null)} />}
-      <BroadcastAccess onPick={setPicked} />
-      <Reports />
-      <Results />
+      <PageHead page="people" />
+      <div className="flex flex-col gap-3">
+        <input
+          className={inputClass}
+          placeholder="Find someone: @handle, name, or an exact email address"
+          aria-label="Find a person"
+          autoCapitalize="none"
+          autoComplete="off"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        <Segmented<PeopleFilter>
+          label="People"
+          value={filter}
+          onChange={setFilter}
+          options={FILTERS.map((f) => ({ value: f.value, label: f.label, hint: f.hint }))}
+        />
+      </div>
+      <PeoplePages key={`${searching ? term : ''}|${filter}`} q={searching ? term : ''} filter={filter} />
+      <PersonSheet id={openId} />
     </>
   );
 }
 
-/** by handle (or its start), name, or an exact email address */
-function FindPerson({ picked, onPick }: { picked: string | null; onPick: (id: string) => void }) {
-  const [q, setQ] = useState('');
-  const term = q.trim();
-  const found = useAdminPeopleQuery(term, { skip: term.length < 2 });
+/** the pages are separate requests: "Load more" asks for the next and the earlier ones stay shown */
+function PeoplePages({ q, filter }: { q: string; filter: PeopleFilter }) {
+  const [cursors, setCursors] = useState<number[]>([]);
   return (
-    <Card className="flex flex-col gap-3 p-4" label="Find a person">
-      <h2 className="font-semibold">Find a person</h2>
-      <TextField
-        label="Handle, name or email"
-        placeholder="@handle"
-        autoCapitalize="none"
-        autoComplete="off"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
+    <Card className="divide-y divide-ink-700">
+      {[undefined, ...cursors].map((c, i) => (
+        <PeoplePageList
+          key={c ?? 'first'}
+          q={q}
+          filter={filter}
+          {...(c ? { before: c } : {})}
+          first={i === 0}
+          more={i === cursors.length ? (n) => setCursors([...cursors, n]) : null}
+        />
+      ))}
+    </Card>
+  );
+}
+
+function PeoplePageList({
+  q,
+  filter,
+  before,
+  first,
+  more,
+}: {
+  q: string;
+  filter: PeopleFilter;
+  before?: number;
+  first: boolean;
+  more: null | ((n: number) => void);
+}) {
+  const res = useAdminPeopleQuery({ filter, ...(q ? { q } : {}), ...(before ? { before } : {}) });
+  if (waiting(res))
+    return (
+      <div className="p-4">
+        <Loading rows={1} />
+      </div>
+    );
+  if (res.isError || !res.data)
+    return (
+      <div className="p-4">
+        <ErrorLine q={res} />
+      </div>
+    );
+  const { people, next } = res.data;
+  return (
+    <>
+      {first && !people.length && (
+        <div className="p-4">
+          <Empty title={q ? 'No one found.' : 'No one matches.'}>
+            {q
+              ? 'Search by the start of a handle, part of a name, or a whole email address.'
+              : filter === 'recent'
+                ? 'No one has signed up yet.'
+                : 'No one has this yet. Try another filter.'}
+          </Empty>
+        </div>
+      )}
+      {people.map((p) => (
+        <PersonRow key={p.id} p={p} />
+      ))}
+      {more && next && (
+        <div className="p-3">
+          <Button size="sm" onClick={() => more(next)}>
+            Load more
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function PersonRow({ p }: { p: AdminPersonRow }) {
+  return (
+    <button
+      type="button"
+      onClick={() => go('people', p.id)}
+      className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-ink-800/50"
+    >
+      <span
+        aria-hidden
+        className="grid size-9 shrink-0 place-items-center rounded-full bg-ink-800 font-mono text-[13px] text-ink-300 uppercase"
+      >
+        {(p.handle ?? p.displayName).slice(0, 2)}
+      </span>
+      <span className="flex min-w-0 flex-1 basis-48 flex-col">
+        <span className="font-semibold">{p.handle ? '@' + p.handle : p.displayName}</span>
+        <span className="truncate text-[13px] text-ink-300">
+          {p.displayName} · <span className="font-mono text-ink-500">{p.email}</span>
+        </span>
+      </span>
+      {!p.onboarded && <Pill tone="amber">setting up</Pill>}
+      {p.grants.includes('broadcast') && <Pill tone="signal">can broadcast</Pill>}
+      <span className="text-[13px] text-ink-500" title={when(p.joinedAt)}>
+        joined {ago(p.joinedAt)}
+      </span>
+    </button>
+  );
+}
+
+/* ---------------- one person ---------------- */
+function PersonSheet({ id }: { id: string | null }) {
+  const q = useAdminPersonQuery(id ?? '', { skip: !id });
+  const p = q.data;
+  return (
+    <Sheet
+      open={!!id}
+      onOpenChange={(o) => !o && go('people')}
+      wide
+      kicker="Person"
+      title={p ? (p.handle ? '@' + p.handle : p.displayName) : 'Loading…'}
+      {...(p ? { description: `${p.displayName} · joined ${day(p.joinedAt)}` } : {})}
+    >
+      {!id ? null : !p ? q.error ? <ErrorLine q={q} /> : <Loading rows={2} /> : <PersonBody key={p.id} p={p} />}
+    </Sheet>
+  );
+}
+
+function PersonBody({ p }: { p: AdminPerson }) {
+  const can = useCan();
+  return (
+    <div className="flex flex-col gap-7">
+      <div className="flex flex-wrap items-center gap-2">
+        {p.onboarded ? <Pill tone="long">onboarded</Pill> : <Pill tone="amber">setting up</Pill>}
+        <Pill>{p.profile.privacy} profile</Pill>
+        {p.grants.includes('broadcast') && <Pill tone="signal">can broadcast</Pill>}
+        {p.badges.map((b) => (
+          <Pill key={b.id} tone="violet">
+            {b.label}
+          </Pill>
+        ))}
+        {p.handle && (
+          <a
+            className="text-[13px] text-signal underline-offset-2 hover:underline"
+            href={'/u/' + p.handle}
+            target="_blank"
+            rel="noreferrer"
+          >
+            public profile
+          </a>
+        )}
+      </div>
+
+      <Facts
+        rows={[
+          ['Rooms hosted · played', `${p.hosted} · ${p.played}`],
+          ['Scored results', num(p.record.results)],
+          ['Contests · wins · podiums', `${p.record.contests} · ${p.record.wins} · ${p.record.podiums}`],
+          ['Followers · following', `${p.follows.followers} · ${p.follows.following}`],
+          ['Callouts sent · received', `${p.callouts.sent} · ${p.callouts.received}`],
+          ['Reports about them (open) · by them', `${p.reports.about} (${p.reports.openAbout}) · ${p.reports.by}`],
+          ['Wallet linked', p.wallet ? 'yes' : 'no'],
+          ['Who may call them out', p.profile.callouts],
+        ]}
       />
-      {term.length >= 2 &&
-        (found.isFetching && !found.data ? (
-          <Skeleton className="h-10" />
-        ) : !found.data?.length ? (
-          <p className="text-[13px] text-ink-500">No one found.</p>
+      {p.profile.bio && (
+        <p className="rounded-xl border border-ink-700 p-3 text-[14px] text-ink-300">{p.profile.bio}</p>
+      )}
+
+      <BroadcastSection p={p} canAct={can.act} />
+      {p.handle && <BadgesSection handle={p.handle} badges={p.badges.map((b) => b.label)} canAct={can.act} />}
+      <EmailSection p={p} canAct={can.act} />
+
+      <section className="flex flex-col gap-2">
+        <h3 className="font-semibold">Recent rooms</h3>
+        {!p.recent.length ? (
+          <p className="text-[14px] text-ink-300">No rooms yet.</p>
         ) : (
-          <ul className="divide-y divide-ink-700">
-            {found.data.map((p) => (
-              <li key={p.id}>
+          <ul className="divide-y divide-ink-700 rounded-xl border border-ink-700">
+            {p.recent.map((r) => (
+              <li key={r.room + r.role}>
                 <button
                   type="button"
-                  onClick={() => onPick(p.id)}
-                  aria-pressed={picked === p.id}
-                  className="flex w-full flex-wrap items-center gap-3 py-2 text-left text-[14px] hover:text-paper"
+                  onClick={() => go('rooms', r.room)}
+                  className="flex w-full flex-wrap items-center gap-3 px-3 py-2 text-left text-[14px] hover:bg-ink-800/50"
                 >
-                  <span className="font-semibold">{p.handle ? '@' + p.handle : p.displayName}</span>
-                  <span className="text-ink-300">{p.displayName}</span>
-                  <span className="font-mono text-[12px] text-ink-500">{p.email}</span>
-                  {p.grants.includes('broadcast') && <Pill tone="signal">can broadcast</Pill>}
+                  <span className="font-semibold">{r.name}</span>
+                  <Pill>{r.role === 'host' ? 'hosted' : 'played'}</Pill>
+                  <Pill>{r.state}</Pill>
+                  <span className="ml-auto text-[13px] text-ink-500">{ago(r.at)}</span>
                 </button>
               </li>
             ))}
           </ul>
-        ))}
-    </Card>
+        )}
+      </section>
+
+      <NotesSection p={p} canAct={can.act} />
+
+      <section className="flex flex-col gap-2">
+        <h3 className="flex items-center gap-1 font-semibold">
+          Admin history
+          <InfoTip term="audit" />
+        </h3>
+        {!p.trail.length ? (
+          <p className="text-[14px] text-ink-300">No admin has done anything to this person yet.</p>
+        ) : (
+          <ul className="divide-y divide-ink-700 rounded-xl border border-ink-700">
+            {p.trail.map((t, i) => (
+              <li key={`${t.at}-${i}`} className="flex flex-col gap-0.5 px-3 py-2 text-[14px]">
+                <span>
+                  <span className="font-semibold">{t.actor}</span> {sentence(t)}
+                </span>
+                <span className="text-[12px] text-ink-500">{when(t.at)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 }
 
-function PersonCard({ id, onClose }: { id: string; onClose: () => void }) {
-  const q = useAdminPersonQuery(id);
-  const p = q.data;
-  return (
-    <Card className="flex flex-col gap-4 p-4" label="Person">
-      {!p ? (
-        <p className="text-[13px] text-ink-500">{q.isError ? messageOf(q.error) : 'Loading…'}</p>
-      ) : (
-        <>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex flex-col gap-0.5">
-              <h2 className="text-[18px] font-semibold">{p.handle ? '@' + p.handle : p.displayName}</h2>
-              <span className="text-[13px] text-ink-300">
-                {p.displayName} · <span className="font-mono">{p.email}</span> · joined {when(p.joinedAt).slice(0, 10)}
-              </span>
-              <span className="text-[13px] text-ink-500">
-                hosted {p.hosted} · played {p.played}
-                {p.handle && (
-                  <>
-                    {' · '}
-                    <a
-                      className="text-signal underline-offset-2 hover:underline"
-                      href={'/u/' + p.handle}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      profile
-                    </a>
-                  </>
-                )}
-              </span>
-            </div>
-            <Button size="sm" variant="ghost" onClick={onClose}>
-              Close
-            </Button>
-          </div>
-          <Access person={p} />
-          {p.handle && <PersonBadges handle={p.handle} badges={p.badges.map((b) => b.label)} />}
-        </>
-      )}
-    </Card>
-  );
-}
-
-/** broadcast access: give or take away, with a reason for the audit list */
-function Access({ person }: { person: AdminPerson }) {
+/** access (give or take away, with a reason) and the monthly limit */
+function BroadcastSection({ p, canAct }: { p: AdminPerson; canAct: boolean }) {
   const [note, setNote] = useState('');
-  const [grant, { isLoading }] = useAdminGrantMutation();
-  const on = person.grants.includes('broadcast');
-  const given = person.granted.find((g) => g.grant === 'broadcast');
+  const [grant, granting] = useAdminGrantMutation();
+  const [minutes, setMinutes] = useState('');
+  const [limitNote, setLimitNote] = useState('');
+  const [setLimit, limiting] = useAdminLimitMutation();
+  const on = p.grants.includes('broadcast');
+  const given = p.granted.find((g) => g.grant === 'broadcast');
+  const u = p.usage;
   const change = (to: boolean) => {
     if (note.trim().length < 3) return toast.error('Say why', 'A few words for the audit list.');
-    void grant({ id: person.id, grant: 'broadcast', on: to, note: note.trim() })
+    void grant({ id: p.id, grant: 'broadcast', on: to, note: note.trim() })
       .unwrap()
       .then(() => {
         setNote('');
@@ -142,10 +314,25 @@ function Access({ person }: { person: AdminPerson }) {
       })
       .catch((e) => toast.error('Not done', messageOf(e)));
   };
+  const saveLimit = (to: number | null) => {
+    if (limitNote.trim().length < 3) return toast.error('Say why', 'A few words for the audit list.');
+    void setLimit({ id: p.id, minutes: to, note: limitNote.trim() })
+      .unwrap()
+      .then(() => {
+        setLimitNote('');
+        setMinutes('');
+        toast.ok(to == null ? 'Back to the default limit' : `Limit set to ${to} minutes a month`);
+      })
+      .catch((e) => toast.error('Not done', messageOf(e)));
+  };
+  const n = Number(minutes);
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-ink-700 p-3">
+    <section className="flex flex-col gap-4 rounded-xl border border-ink-700 p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold">Broadcast</span>
+        <h3 className="flex items-center gap-1 font-semibold">
+          Broadcast
+          <InfoTip term="access" />
+        </h3>
         {on ? <Pill tone="signal">allowed</Pill> : <Pill>not allowed</Pill>}
         {given && (
           <span className="text-[13px] text-ink-500">
@@ -153,22 +340,87 @@ function Access({ person }: { person: AdminPerson }) {
           </span>
         )}
       </div>
-      <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-        <TextField
-          label="Why"
-          placeholder="a few words for the audit list"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
-        <Button variant={on ? 'secondary' : 'primary'} loading={isLoading} onClick={() => change(!on)}>
-          {on ? 'Take away' : 'Let them broadcast'}
-        </Button>
+
+      {canAct && (
+        <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+          <TextField
+            label="Why"
+            placeholder="a few words for the audit list"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <Button variant={on ? 'secondary' : 'primary'} loading={granting.isLoading} onClick={() => change(!on)}>
+            {on ? 'Take away' : 'Let them broadcast'}
+          </Button>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-2 border-t border-ink-700 pt-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="flex items-center gap-1 text-[14px] font-semibold">
+            This month ({u.month})
+            <InfoTip term="usage" />
+          </span>
+          <span className="font-mono text-[14px] tabular-nums">
+            {num(u.minutes)} min · {u.shows} show{u.shows === 1 ? '' : 's'}
+          </span>
+          <Meter value={u.minutes} max={u.limit} />
+        </div>
+        <p className="flex items-center gap-1 text-[13px] text-ink-300">
+          {u.limit == null
+            ? 'No monthly limit.'
+            : u.limitFrom === 'person'
+              ? `Their own limit: ${num(u.limit)} minutes a month.`
+              : `The server default: ${num(u.limit)} minutes a month.`}
+          <InfoTip term="limit" />
+        </p>
+        {canAct &&
+          (on ? (
+            <div className="grid gap-3 sm:grid-cols-[120px_1fr_auto] sm:items-end">
+              <TextField
+                label="Minutes a month"
+                inputMode="numeric"
+                placeholder="e.g. 120"
+                value={minutes}
+                onChange={(e) => setMinutes(e.target.value.replace(/\D/g, ''))}
+              />
+              <TextField
+                label="Why"
+                placeholder="a few words"
+                value={limitNote}
+                onChange={(e) => setLimitNote(e.target.value)}
+              />
+              <div className="flex gap-2">
+                <Button
+                  variant="primary"
+                  loading={limiting.isLoading}
+                  disabled={!(n >= 1)}
+                  onClick={() => saveLimit(n)}
+                >
+                  Set limit
+                </Button>
+                {u.limitFrom === 'person' && (
+                  <Button loading={limiting.isLoading} onClick={() => saveLimit(null)}>
+                    Clear
+                  </Button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <p className="text-[13px] text-ink-500">Give them broadcast access first: the limit belongs to it.</p>
+          ))}
       </div>
-    </div>
+    </section>
   );
 }
 
-function PersonBadges({ handle, badges }: { handle: string; badges: string[] }) {
+const BADGES = [
+  { id: 'verified', label: 'Verified' },
+  { id: 'verified_creator', label: 'Verified creator' },
+  { id: 'partner', label: 'Partner' },
+];
+
+function BadgesSection({ handle, badges, canAct }: { handle: string; badges: string[]; canAct: boolean }) {
   const [badge, setBadge] = useState(BADGES[0]!.id);
   const [give, { isLoading }] = useAdminBadgeMutation();
   const run = (grant: boolean) =>
@@ -182,24 +434,21 @@ function PersonBadges({ handle, badges }: { handle: string; badges: string[] }) 
       )
       .catch((e) => toast.error('Not done', messageOf(e)));
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-ink-700 p-3">
+    <section className="flex flex-col gap-3 rounded-xl border border-ink-700 p-4">
       <div className="flex flex-col gap-0.5">
-        <span className="font-semibold">Badges</span>
+        <h3 className="font-semibold">Badges</h3>
         <span className="text-[13px] text-ink-500">
           {badges.length ? badges.join(', ') : 'none'}. An admin gives Verified, Verified creator and Partner; the rest
           are earned.
         </span>
       </div>
-      <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="admin-badge" className="ed-label-mono text-ink-300">
-            Badge
-          </label>
+      {canAct && (
+        <div className="flex flex-wrap items-center gap-2">
           <select
-            id="admin-badge"
+            aria-label="Badge"
             value={badge}
             onChange={(e) => setBadge(e.target.value)}
-            className="h-12 rounded-xl border border-ink-700 bg-ink-900 px-4 text-[16px] text-paper"
+            className="h-11 rounded-xl border border-ink-700 bg-ink-900 px-3 text-[15px] text-paper"
           >
             {BADGES.map((b) => (
               <option key={b.id} value={b.id}>
@@ -207,235 +456,108 @@ function PersonBadges({ handle, badges }: { handle: string; badges: string[] }) 
               </option>
             ))}
           </select>
-        </div>
-        <div className="flex gap-2">
           <Button variant="primary" loading={isLoading} onClick={() => run(true)}>
             Give
           </Button>
-          <Button variant="secondary" loading={isLoading} onClick={() => run(false)}>
+          <Button loading={isLoading} onClick={() => run(false)}>
             Take away
           </Button>
         </div>
-      </div>
-    </div>
+      )}
+    </section>
   );
 }
 
-/** everyone who may broadcast: who allowed it, when and why */
-function BroadcastAccess({ onPick }: { onPick: (id: string) => void }) {
-  const q = useAdminGrantsQuery('broadcast');
-  const rows = q.data ?? [];
+function EmailSection({ p, canAct }: { p: AdminPerson; canAct: boolean }) {
+  const [ask, setAsk] = useState(false);
+  const [shown, setShown] = useState<string | null>(null);
+  const [reveal, revealing] = useAdminEmailRevealMutation();
   return (
-    <Card className="flex flex-col gap-3 p-4" label="Who can broadcast">
-      <div className="flex flex-col gap-1">
-        <h2 className="font-semibold">Who can broadcast</h2>
-        <p className="text-[13px] text-ink-500">
-          Broadcasting is off for everyone else: their battles can still be recorded on their own computer.
-        </p>
+    <section className="flex flex-col gap-2 rounded-xl border border-ink-700 p-4">
+      <h3 className="flex items-center gap-1 font-semibold">
+        Email
+        <InfoTip term="masked" />
+      </h3>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="font-mono text-[14px]">{shown ?? p.email}</span>
+        {canAct && !shown && (
+          <Button size="sm" onClick={() => setAsk(true)}>
+            Reveal
+          </Button>
+        )}
+        {shown && (
+          <Button size="sm" onClick={() => void navigator.clipboard?.writeText(shown).then(() => toast.ok('Copied'))}>
+            Copy
+          </Button>
+        )}
       </div>
-      {!q.data ? (
-        <p className="text-[13px] text-ink-500">{q.isError ? messageOf(q.error) : 'Loading…'}</p>
-      ) : !rows.length ? (
-        <p className="text-[13px] text-ink-500">No one yet. Find a person above to let them.</p>
+      {shown && <Notice tone="warn">Shown once and recorded in the audit list. Reload to hide it again.</Notice>}
+      <ReasonDialog
+        open={ask}
+        onOpenChange={setAsk}
+        min={5}
+        title="Reveal this email address?"
+        description="Say why you need it. Your name and the reason are kept in the audit list."
+        confirmLabel="Reveal"
+        busy={revealing.isLoading}
+        onConfirm={(why) =>
+          void reveal({ id: p.id, why })
+            .unwrap()
+            .then((r) => {
+              setShown(r.email);
+              setAsk(false);
+            })
+            .catch((e) => toast.error('Not done', messageOf(e)))
+        }
+      />
+    </section>
+  );
+}
+
+function NotesSection({ p, canAct }: { p: AdminPerson; canAct: boolean }) {
+  const [text, setText] = useState('');
+  const [add, { isLoading }] = useAdminNoteAddMutation();
+  return (
+    <section className="flex flex-col gap-3">
+      <h3 className="font-semibold">Notes</h3>
+      <p className="text-[13px] text-ink-500">Private to admins. Write what the next admin should know.</p>
+      {canAct && (
+        <div className="flex flex-col gap-2">
+          <TextAreaField label="New note" value={text} maxLength={500} onChange={(e) => setText(e.target.value)} />
+          <Button
+            className="self-start"
+            variant="primary"
+            size="sm"
+            loading={isLoading}
+            disabled={text.trim().length < 3}
+            onClick={() =>
+              void add({ id: p.id, text: text.trim() })
+                .unwrap()
+                .then(() => {
+                  setText('');
+                  toast.ok('Note saved');
+                })
+                .catch((e) => toast.error('Not done', messageOf(e)))
+            }
+          >
+            Save note
+          </Button>
+        </div>
+      )}
+      {!p.notes.length ? (
+        <p className="text-[14px] text-ink-300">No notes yet.</p>
       ) : (
-        <ul className="divide-y divide-ink-700">
-          {rows.map((g) => (
-            <li key={g.person.id}>
-              <button
-                type="button"
-                onClick={() => onPick(g.person.id)}
-                className="flex w-full flex-wrap items-center gap-3 py-2 text-left text-[14px] hover:text-paper"
-              >
-                <span className="font-semibold">{g.person.handle ? '@' + g.person.handle : g.person.displayName}</span>
-                <span className="text-ink-500">
-                  by {g.by}, {when(g.at)}: {g.note}
-                </span>
-              </button>
+        <ul className="flex flex-col gap-2">
+          {p.notes.map((n, i) => (
+            <li key={`${n.at}-${i}`} className="rounded-xl border border-ink-700 p-3 text-[14px]">
+              <p className="whitespace-pre-wrap">{n.text}</p>
+              <span className="text-[12px] text-ink-500">
+                {n.by} · {when(n.at)}
+              </span>
             </li>
           ))}
         </ul>
       )}
-    </Card>
-  );
-}
-
-function Results() {
-  const [room, setRoom] = useState('');
-  const [why, setWhy] = useState('');
-  const q = useAdminResultsQuery(room.trim() ? { room: room.trim() } : {});
-  const [change, { isLoading }] = useAdminResultVoidMutation();
-  const rows = q.data ?? [];
-  const page = usePage(rows, undefined, room.trim());
-  const act = (r: { room: string; user: string; voided: boolean }) => {
-    if (why.trim().length < 3) return toast.error('Say why', 'A few words for the audit list.');
-    void change({ room: r.room, user: r.user, why: why.trim(), void: !r.voided })
-      .unwrap()
-      .then(() => toast.ok(r.voided ? 'Put back in the scoring' : 'Taken out of the scoring'))
-      .catch((e) => toast.error('Not done', messageOf(e)));
-  };
-  return (
-    <Card className="flex flex-col gap-4 p-4" label="Results">
-      <div className="flex flex-col gap-1">
-        <h2 className="font-semibold">Results</h2>
-        <p className="text-[13px] text-ink-500">
-          {room.trim()
-            ? 'Every scored result in that room.'
-            : 'The latest scored results. Voiding a result removes it from the scoring, and everything is rebuilt without it.'}
-        </p>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <TextField
-          label="Room id"
-          aside="empty: the latest"
-          placeholder="rm_…"
-          value={room}
-          onChange={(e) => setRoom(e.target.value)}
-        />
-        <TextField
-          label="Why (for the audit list)"
-          value={why}
-          maxLength={200}
-          onChange={(e) => setWhy(e.target.value)}
-        />
-      </div>
-      {q.isLoading ? (
-        <Skeleton className="h-16" />
-      ) : q.isError ? (
-        <p role="alert" className="text-short">
-          {messageOf(q.error)}
-        </p>
-      ) : !rows.length ? (
-        <p className="text-[14px] text-ink-300">
-          {room.trim() ? 'No scored results in that room.' : 'No results scored yet.'}
-        </p>
-      ) : (
-        <>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-[14px]">
-              <thead className="ed-label-mono text-ink-500">
-                <tr>
-                  {['Room', 'Person', 'Finish', 'State', ''].map((h) => (
-                    <th key={h} className="p-2 font-normal">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-ink-700">
-                {page.items.map((r) => (
-                  <tr key={r.room + r.user}>
-                    <td className="p-2">
-                      <span className="font-semibold">{r.roomName}</span>
-                      <span className="block font-mono text-[12px] text-ink-500">
-                        {r.room} · {when(r.at)}
-                      </span>
-                    </td>
-                    <td className="p-2">
-                      {r.handle ? '@' + r.handle : <span className="text-ink-500">no handle</span>}
-                      <span className="block font-mono text-[12px] text-ink-500">{r.user}</span>
-                    </td>
-                    <td className="p-2 font-mono tabular-nums">
-                      {r.finish}/{r.players}
-                    </td>
-                    <td className="p-2">
-                      {r.voided ? (
-                        <Pill tone="short">voided{r.voidWhy ? `: ${r.voidWhy}` : ''}</Pill>
-                      ) : (
-                        <Pill tone="long">counts</Pill>
-                      )}
-                    </td>
-                    <td className="p-2">
-                      <Button
-                        size="sm"
-                        variant={r.voided ? 'secondary' : 'danger'}
-                        loading={isLoading}
-                        onClick={() => act(r)}
-                      >
-                        {r.voided ? 'Put back' : 'Void'}
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Pager {...page.pager} label="Results" />
-        </>
-      )}
-    </Card>
-  );
-}
-
-const BADGES = [
-  { id: 'verified', label: 'Verified' },
-  { id: 'verified_creator', label: 'Verified creator' },
-  { id: 'partner', label: 'Partner' },
-];
-
-/** what people reported (callouts and profiles): read, then dismiss it or cancel the callout it is about */
-function Reports() {
-  const q = useAdminReportsQuery('open');
-  const [resolve, { isLoading }] = useAdminReportResolveMutation();
-  const [note, setNote] = useState('');
-  const rows = q.data ?? [];
-  const page = usePage(rows);
-  const act = (id: number, action: 'dismiss' | 'cancel_callout') => {
-    if (note.trim().length < 3) return toast.error('Say why', 'A few words for the audit list.');
-    void resolve({ id, action, note: note.trim() })
-      .unwrap()
-      .then(() => toast.ok(action === 'dismiss' ? 'Dismissed' : 'Callout cancelled'))
-      .catch((e) => toast.error('Not done', messageOf(e)));
-  };
-  return (
-    <Card className="flex flex-col gap-4 p-4" label="Reports">
-      <div className="flex flex-col gap-1">
-        <h2 className="font-semibold">Reports {rows.length > 0 && <Pill tone="amber">{rows.length} open</Pill>}</h2>
-        <p className="text-[13px] text-ink-500">What people reported: callouts (names, harassment) and profiles.</p>
-      </div>
-      <TextField
-        label="Why (for the audit list)"
-        value={note}
-        maxLength={300}
-        onChange={(e) => setNote(e.target.value)}
-      />
-      {q.isLoading ? (
-        <Skeleton className="h-16" />
-      ) : q.isError ? (
-        <p role="alert" className="text-short">
-          {messageOf(q.error)}
-        </p>
-      ) : !rows.length ? (
-        <p className="text-[14px] text-ink-300">Nothing to read.</p>
-      ) : (
-        <>
-          <ul className="divide-y divide-ink-700">
-            {page.items.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-3 py-3 text-[14px]">
-                <Pill tone="neutral">{r.kind}</Pill>
-                <a
-                  className="font-mono text-signal underline-offset-2 hover:underline"
-                  href={r.kind === 'callout' ? `/x/${r.target}` : `/u/${r.target}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {r.kind === 'callout' ? r.target : '@' + r.target}
-                </a>
-                <span className="min-w-0 flex-1 basis-60">{r.why}</span>
-                <span className="text-[12px] text-ink-500">{when(r.at)}</span>
-                <Button size="sm" variant="secondary" loading={isLoading} onClick={() => act(r.id, 'dismiss')}>
-                  Dismiss
-                </Button>
-                {r.kind === 'callout' && (
-                  <Button size="sm" variant="danger" loading={isLoading} onClick={() => act(r.id, 'cancel_callout')}>
-                    Cancel the callout
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-          <Pager {...page.pager} label="Reports" />
-        </>
-      )}
-    </Card>
+    </section>
   );
 }

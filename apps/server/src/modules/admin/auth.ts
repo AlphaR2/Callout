@@ -12,7 +12,7 @@
 // role are read again (cached for a few seconds), so a demotion or removal takes effect at once.
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { SignJWT, jwtVerify } from 'jose';
-import type { AdminRole } from '@earnduel/contract';
+import type { AdminMe, AdminRole } from '@earnduel/contract';
 import { ApiError } from '../../core/errors';
 import { normalEmail, type AccountRecord } from './accounts';
 
@@ -189,10 +189,21 @@ export function adminAuth(env: AdminAuthSettings, clock: () => number = Date.now
       return { email: a.email, role: a.role, fromSettings: false, exp };
     },
 
-    /** throws 403 unless the admin has the role (super can do everything) */
-    need(who: AdminWho, role: AdminRole) {
+    /** throws 403 unless the admin is a super admin: the admins, and the emergency controls over a live show */
+    need(who: AdminWho, role: 'super') {
       if (role === 'super' && who.role !== 'super')
         throw new ApiError(403, 'super_only', 'only a super admin can do that');
+    },
+
+    /** throws 403 for an analyst: every safe change (badges, reports, access, limits, notes…) needs admin or super */
+    needAct(who: AdminWho) {
+      if (who.role === 'analyst')
+        throw new ApiError(403, 'read_only', 'your role can look at everything but not change anything');
+    },
+
+    /** what a role may do, for the admin's own page (the buttons it shows) */
+    can(who: AdminWho): AdminMe['can'] {
+      return { act: who.role !== 'analyst', emergency: who.role === 'super', team: who.role === 'super' };
     },
 
     /** drop a cached account after it changed, so the change applies to the very next request */

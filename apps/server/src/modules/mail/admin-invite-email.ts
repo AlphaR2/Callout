@@ -11,10 +11,15 @@ const esc = (s: string) =>
 export function adminInviteEmail(o: {
   link: string;
   by: string;
-  role: 'super' | 'admin';
+  role: 'super' | 'admin' | 'analyst';
   hours: number;
 }): Omit<Email, 'to'> {
-  const what = o.role === 'super' ? 'a super admin (you can also manage the other admins)' : 'an admin';
+  const what =
+    o.role === 'super'
+      ? 'a super admin (you can also manage the other admins)'
+      : o.role === 'analyst'
+        ? 'an analyst (you can see everything and make cards, but not change anything)'
+        : 'an admin';
   const subject = 'You are invited to the EarnDuel admin area';
   const lead = `${o.by} invited you to the EarnDuel admin area as ${what}. Set your passcode to finish.`;
   const after = `The link works once, for ${o.hours} hours. If you did not expect this, ignore this email: nothing happens.`;

@@ -3,7 +3,7 @@
 // contract is matched, so the two cannot drift apart again.
 /** forwarded with the admin's session (the httpOnly cookie becomes the Authorization header) */
 export const ALLOWED = [
-  /^(overview|providers|metrics|rooms|errors|audit)$/,
+  /^(overview|providers|metrics|rooms|errors|audit|attention|stats|callouts|growth|engagement|cards)$/,
   /^rooms\/rm_[0-9a-z]{10,32}$/,
   /^rooms\/rm_[0-9a-z]{10,32}\/(end|evict)$/,
   /^rooms\/rm_[0-9a-z]{10,32}\/passes\/ps_[0-9a-z]{8,32}\/resend$/,
@@ -13,7 +13,7 @@ export const ALLOWED = [
   /^reports$/,
   /^reports\/\d{1,9}\/resolve$/,
   /^(me|admins|admins\/change|passcode|people|grants|broadcasts)$/,
-  /^people\/ed_[0-9a-z]{6,32}(\/grants)?$/,
+  /^people\/ed_[0-9a-z]{6,32}(\/(grants|limit|notes|email))?$/,
 ];
 /** forwarded without a session (there is none yet): accepting an invite (its own token is the proof) */
 export const PUBLIC = [/^invite\/accept$/];

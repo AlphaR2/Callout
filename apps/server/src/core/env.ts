@@ -219,6 +219,12 @@ const schema = z
       (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
       z.enum(['granted', 'everyone']).default('granted'),
     ),
+    /** the most recorder minutes one person may broadcast in a calendar month (UTC); 0 = no limit. A person's own limit,
+     *  set in the admin area, wins over this. A broadcast already on air is never cut off: the limit applies to the next start. */
+    ED_BROADCAST_MONTHLY_MIN: z.preprocess(
+      (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+      z.coerce.number().int().min(0).max(1_000_000).default(0),
+    ),
     /** how long the broadcast runs after the show ends, so the result and the champion air (seconds) */
     ED_BROADCAST_TAIL_SEC: z.coerce.number().int().min(0).max(600).default(30),
     /** solo sessions a person may start in a UTC day (10 minutes each, on the live market) */

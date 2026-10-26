@@ -76,6 +76,14 @@ line(
   'ED_BROADCAST_ACCESS=everyone lets every host broadcast (each battle still needs its switch)',
 );
 
+line(
+  null,
+  e.ED_BROADCAST_MONTHLY_MIN
+    ? `monthly broadcast limit: ${e.ED_BROADCAST_MONTHLY_MIN} minutes a person`
+    : 'no default monthly broadcast limit',
+  'ED_BROADCAST_MONTHLY_MIN caps every person; an admin can also give one person their own limit',
+);
+
 group('Admin area');
 {
   const admin = ['ADMIN_EMAIL', 'ADMIN_PASSCODE_HASH', 'ADMIN_SIGNING_SECRET'];

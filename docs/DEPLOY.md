@@ -296,7 +296,10 @@ passcode (12 characters or more) and signs in. From the same tab: change a role,
 link; the old passcode stops working at once), end someone's sessions, remove them. Every admin can change their own
 passcode under **My account** (the super admin from the settings changes theirs in the settings).
 
-**Roles.** A **super admin** can do everything. An **admin** can do everything except manage admins.
+**Roles.** A **super admin** can do everything, including the emergency controls over a live show (end a room, restart its
+engine, stop a broadcast: each with a typed reason) and managing the admins. An **admin** sees everything and makes the safe
+changes (broadcast access and limits, badges, reports, results, pass emails, notes, revealing an email with a reason). An
+**analyst** sees everything and makes cards, and changes nothing. The Guide page inside the console explains every term.
 
 | What                                                                             | Where                                    |
 | -------------------------------------------------------------------------------- | ---------------------------------------- |
@@ -311,6 +314,12 @@ passcode under **My account** (the super admin from the settings changes theirs 
 **Broadcasting is by invitation.** A battle is broadcast only when its host switches **Broadcast this battle** on (in the
 room's settings or the console, before Go live; or in a callout), and only someone given broadcast access in the People tab
 may. `ED_BROADCAST_ACCESS=everyone` lets every host (local runs, the bench); leave it unset in production.
+`ED_BROADCAST_MONTHLY_MIN` caps every person's recorder minutes a month (0 or unset: no cap); an admin can give one person their own
+limit. The limit is checked when a broadcast starts: one already on air is never cut off.
+
+**Growth and cards.** The growth goal Home tracks quietly is a constant in `apps/server/src/modules/admin/goals.ts`. The site counts
+visits as per-day tallies (no cookie, no address) and remembers where each person first came from; see the Privacy page and the
+Growth page. Add `?src=name` to a link to track a campaign. The Cards page makes shareable trading-pass pictures from the real numbers.
 
 **Security.** Five failed sign-ins from an address, or against an email, lock both for 15 minutes; a session lasts 12 hours.
 The sign-in goes through the web app's own `/api/admin` proxy, which keeps the token in an httpOnly, Secure,
@@ -318,7 +327,7 @@ SameSite=Strict cookie that scripts cannot read; state-changing calls must come 
 paths in `apps/web/src/lib/admin-paths.ts` are forwarded (a test checks they match the contract). Disabling, resetting,
 demoting or removing an admin takes effect on their next request. Changing `ADMIN_SIGNING_SECRET` signs every admin out. The
 graphs are kept in the database (`admin_metrics`, seven days). Migrations `0003_admin_audit_metrics` and
-`0014_admin_accounts_grants` run at start.
+`0014_admin_accounts_grants`, `0015_admin_console` and `0016_growth_data` run at start.
 
 ## 4. LiveKit, broadcast and recordings
 

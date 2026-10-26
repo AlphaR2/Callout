@@ -128,7 +128,8 @@ export async function mountAuth(app: FastifyInstance, d: MountAuthDeps) {
 const PENDING = Symbol('ed.auth.cookies');
 type WithCookies = FastifyRequest & { [PENDING]?: string[] };
 
-export function sessions(auth: Auth, users: UsersService) {
+/** `onActive`: told (without waiting) the first time a person is seen each day: it counts the active days */
+export function sessions(auth: Auth, users: UsersService, onActive?: (userId: string) => void) {
   /* asked twice in one request (a route and a helper): read once */
   const seen = new WeakMap<FastifyRequest, Promise<Person | null>>();
   async function read(req: FastifyRequest): Promise<Person | null> {
@@ -138,7 +139,9 @@ export function sessions(auth: Auth, users: UsersService) {
     const out = await auth.api.getSession({ headers, returnHeaders: true }).catch(() => null);
     const set = out?.headers.getSetCookie() ?? [];
     if (set.length) (req as WithCookies)[PENDING] = set;
-    return out?.response ? users.person(out.response.user.id) : null;
+    const who = out?.response ? await users.person(out.response.user.id) : null;
+    if (who) onActive?.(who.user.id);
+    return who;
   }
   function current(req: FastifyRequest): Promise<Person | null> {
     let p = seen.get(req);

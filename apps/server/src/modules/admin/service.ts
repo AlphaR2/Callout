@@ -2,16 +2,28 @@
 // recent errors, people, broadcasts) and what an admin may do (end a room, evict an engine, resend a pass, moderate, give
 // badges and broadcast access, stop a broadcast, and, for a super admin, manage the admins). Every action goes through
 // `act`, which writes who did what to the audit list whatever its outcome. Nothing here changes a provider or a setting.
-import { sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
+import { ADMIN_ACTIONS } from '@earnduel/contract';
 import type {
   AdminAccountChange,
+  AdminCard,
+  CardKind,
+  CardSize,
   AdminAccountRow,
+  AdminAttention,
+  AdminAttentionItem,
+  AdminBroadcastRow,
   AdminBroadcasts,
+  AdminCalloutRow,
+  AdminHostUsage,
+  AdminStats,
+  AdminTrailRow,
+  AdminUsage,
+  PeopleFilter,
   AdminErrorRow,
   AdminGrantHolder,
   AdminMe,
   AdminPerson,
-  AdminPersonRow,
   AdminReport,
   AdminResultRow,
   AdminRole,
@@ -25,6 +37,7 @@ import type { Env } from '../../core/env';
 import { ApiError } from '../../core/errors';
 import type { Database } from '../../db/client';
 import type { Store } from '../../db/store';
+import { roomPeople } from '../../db/schema';
 import type { JobQueue } from '../../jobs/queue';
 import type { Hub } from '../engine/hub';
 import { adminInviteEmail } from '../mail/admin-invite-email';
@@ -32,7 +45,12 @@ import type { Email, SendResult } from '../mail/resend';
 import type { GrantsService } from '../users/grants';
 import { INVITE_MS, adminAccountsStore, normalEmail } from './accounts';
 import { adminAuth, checkPasscode, hashPasscode, type AdminWho } from './auth';
-import { adminPeople } from './people';
+import { adminCallouts } from './callouts';
+import { adminPeople, maskEmail } from './people';
+import { adminCards } from './cards';
+import { GOALS } from './goals';
+import { adminGrowthService } from './growth';
+import { collectStats } from './stats';
 import { recentErrors } from './errors';
 import { runProbes, type ProbeResult } from './probes';
 import type { Vitals } from './vitals';
@@ -75,8 +93,14 @@ export interface AdminDeps {
         startedAt: number | null;
         minutes: number;
       }>;
+      failed: Array<{ roomId: string; startedAt: number | null; error: string | null }>;
       month: AdminBroadcasts['month'];
+      byRoom: Array<{ roomId: string; minutes: number; shows: number }>;
     }>;
+    /** one person's recorder minutes and shows this month */
+    usageOf(userId: string): Promise<{ minutes: number; shows: number }>;
+    /** a room's broadcast: its state, and why it failed */
+    info(roomId: string): Promise<{ state: string; error: string | null }>;
     stop(roomId: string): Promise<{ state: string }>;
   };
   /** the invite email (mail/resend.ts) */
@@ -95,7 +119,31 @@ export function createAdminService(d: AdminDeps) {
   const clock = d.clock ?? Date.now;
   const accounts = adminAccountsStore(d.database.db, clock);
   const auth = adminAuth(d.env, clock, accounts);
-  const people = adminPeople(d.database.db, d.grants);
+  const db = d.database.db;
+  const monthLabel = () => new Date(clock()).toISOString().slice(0, 7);
+  const usageOf = async (id: string): Promise<AdminUsage> => {
+    const [lim, used] = await Promise.all([d.grants.limit(id), d.broadcasts.usageOf(id)]);
+    return {
+      month: monthLabel(),
+      minutes: used.minutes,
+      shows: used.shows,
+      limit: lim.minutes,
+      limitFrom: lim.from,
+    };
+  };
+  const people = adminPeople(db, d.grants, {
+    usage: usageOf,
+    trail: async (targets): Promise<AdminTrailRow[]> => d.store.auditFor(targets, 30),
+  });
+  const calloutList = adminCallouts(db);
+  const growthSvc = adminGrowthService(db, clock);
+  const cards = adminCards({
+    db,
+    stats: () => createdService.stats(),
+    growth: () => growthSvc.growth(),
+    appOrigin: d.appOrigin,
+    clock,
+  });
   /** the super admin from the settings, as a row of the admins list */
   const superRow = (): AdminAccountRow => ({
     email: auth.superEmail,
@@ -126,6 +174,9 @@ export function createAdminService(d: AdminDeps) {
     detail: Record<string, unknown>,
     run: () => Promise<T>,
   ) {
+    /* every action must be one the guide explains (ADMIN_ACTIONS): a new one is added there first */
+    if (d.env.NODE_ENV === 'test' && !(ADMIN_ACTIONS as readonly string[]).includes(action))
+      throw new Error(`admin action "${action}" is not in ADMIN_ACTIONS (packages/contract/src/admin.ts)`);
     try {
       const out = await run();
       await d.store.appendAudit({ at: clock(), actor, action, target, detail: { ...detail, ok: true } });
@@ -177,68 +228,107 @@ export function createAdminService(d: AdminDeps) {
 
     metrics: () => ({ everyMs: d.vitals.everyMs, samples: d.vitals.samples() }),
 
-    async rooms(): Promise<AdminRoomRow[]> {
-      return (await d.store.recentRooms(100)).map(({ room, updatedAt }) => ({
-        id: room.id,
-        name: room.name,
-        state: room.state,
-        play: room.play,
-        size: room.size,
-        passes: room.passes.length,
-        seated: room.seats.filter((s) => s.state !== 'empty' && s.state !== 'left').length,
-        createdAt: room.createdAt,
-        updatedAt,
-        running: !!d.hub.running(room.id),
-        watch: room.links?.watch ?? null,
-        broadcast: !!room.broadcast,
-      }));
+    async rooms(
+      f: { q?: string | undefined; state?: string | undefined; broadcast?: 'on' | 'off' | undefined } = {},
+    ): Promise<AdminRoomRow[]> {
+      const list = await d.store.recentRooms(200);
+      const hosts = await people.byIds(list.map((x) => x.room.host));
+      const q = f.q?.trim().toLowerCase();
+      return list
+        .map(({ room, updatedAt }) => ({
+          id: room.id,
+          name: room.name,
+          state: room.state,
+          play: room.play,
+          size: room.size,
+          passes: room.passes.length,
+          seated: room.seats.filter((s) => s.state !== 'empty' && s.state !== 'left').length,
+          createdAt: room.createdAt,
+          updatedAt,
+          running: !!d.hub.running(room.id),
+          watch: room.links?.watch ?? null,
+          broadcast: !!room.broadcast,
+          host: hosts.get(room.host)?.handle ?? null,
+          hostId: room.host,
+        }))
+        .filter(
+          (r) =>
+            (!f.state || r.state === f.state) &&
+            (!f.broadcast || r.broadcast === (f.broadcast === 'on')) &&
+            (!q || r.name.toLowerCase().includes(q) || r.id.toLowerCase().includes(q) || (r.host ?? '').includes(q)),
+        );
     },
 
     errors: (): AdminErrorRow[] => recentErrors(),
 
-    /** one room's passes, addresses masked ("a***@example.com") */
-    async roomDetail(roomId: string): Promise<AdminPassRow[]> {
+    /** one room's passes (addresses masked: "a***@example.com") and its broadcast */
+    async roomDetail(roomId: string): Promise<{
+      passes: AdminPassRow[];
+      broadcast: { state: string; error: string | null } | null;
+    }> {
       const got = await d.store.getRoom(roomId);
       if (!got) throw new ApiError(404, 'no_room', 'no such room');
-      const mask = (c?: string) => (c ? c.replace(/^(.).*(@.*)$/, '$1***$2') : null);
-      return got.room.passes.map((p) => ({
+      const passes = got.room.passes.map((p) => ({
         id: p.id,
         name: p.name,
         status: p.status,
         seat: p.seat ?? null,
-        contact: mask(p.contact),
+        contact: p.contact ? maskEmail(p.contact) : null,
         mail: p.mail?.status ?? null,
         mailWhy: p.mail?.why ?? null,
       }));
+      const broadcast = got.room.broadcast ? await d.broadcasts.info(roomId).catch(() => null) : null;
+      return { passes, broadcast };
     },
 
-    /* ---- the operator's actions; every one is written to the audit list, who and when, whatever its outcome ---- */
-    auditList: () => d.store.recentAudit(200),
-    endRoom: (actor: string, roomId: string, why?: string) =>
-      act(actor, 'room.end', roomId, { why: why ?? null }, () =>
-        d.actions.endRoom(roomId, why ?? 'ended by an operator'),
-      ),
-    evict: (actor: string, roomId: string) => act(actor, 'engine.evict', roomId, {}, () => d.actions.evict(roomId)),
+    /* ---- the admin's actions; every one is written to the audit list, who and when, whatever its outcome ---- */
+    auditList: (f: { actor?: string | undefined; action?: string | undefined; q?: string | undefined } = {}) =>
+      d.store.recentAudit(200, f),
+
+    /* EMERGENCY controls over a live show: super admins only, each with a typed reason. Rooms run themselves; these are
+       for when one must be stopped. */
+    endRoom: (who: AdminWho, roomId: string, why: string) => {
+      auth.need(who, 'super');
+      return act(who.email, 'room.end.emergency', roomId, { why }, () => d.actions.endRoom(roomId, why));
+    },
+    evict: (who: AdminWho, roomId: string, why: string) => {
+      auth.need(who, 'super');
+      return act(who.email, 'engine.evict.emergency', roomId, { why }, () => d.actions.evict(roomId));
+    },
+    stopBroadcast: (who: AdminWho, roomId: string, why: string) => {
+      auth.need(who, 'super');
+      return act(who.email, 'broadcast.stop.emergency', roomId, { why }, () => d.broadcasts.stop(roomId));
+    },
+
+    /* the safe, reversible changes: admin and super (an analyst only looks) */
     results: (o: { room?: string | undefined }) => d.scoring.results(o),
-    voidResults: (actor: string, o: { room: string; user?: string | undefined; why: string; void: boolean }) =>
-      act(
-        actor,
+    voidResults: (who: AdminWho, o: { room: string; user?: string | undefined; why: string; void: boolean }) => {
+      auth.needAct(who);
+      return act(
+        who.email,
         o.void ? 'result.void' : 'result.unvoid',
         o.user ? `${o.room}/${o.user}` : o.room,
         { why: o.why },
-        () => d.scoring.setVoid({ ...o, actor }),
-      ),
+        () => d.scoring.setVoid({ ...o, actor: who.email }),
+      );
+    },
     reports: (state: 'open' | 'dismissed' | 'actioned') => d.moderation.reports(state),
-    resolveReport: (actor: string, id: number, o: { action: 'dismiss' | 'cancel_callout'; note: string }) =>
-      act(actor, 'report.' + o.action, `report #${id}`, { note: o.note }, () =>
-        d.moderation.resolve(id, actor, o.action, o.note),
-      ),
-    setBadge: (actor: string, o: { handle: string; badge: string; grant: boolean }) =>
-      act(actor, o.grant ? 'badge.grant' : 'badge.remove', `@${o.handle}`, { badge: o.badge }, () =>
+    resolveReport: (who: AdminWho, id: number, o: { action: 'dismiss' | 'cancel_callout'; note: string }) => {
+      auth.needAct(who);
+      return act(who.email, 'report.' + o.action, `report #${id}`, { note: o.note }, () =>
+        d.moderation.resolve(id, who.email, o.action, o.note),
+      );
+    },
+    setBadge: (who: AdminWho, o: { handle: string; badge: string; grant: boolean }) => {
+      auth.needAct(who);
+      return act(who.email, o.grant ? 'badge.grant' : 'badge.remove', `@${o.handle}`, { badge: o.badge }, () =>
         d.badges.set(o.handle, o.badge, o.grant),
-      ),
-    resendPass: (actor: string, roomId: string, passId: string) =>
-      act(actor, 'pass.resend', `${roomId}/${passId}`, {}, () => d.actions.resendPass(roomId, passId)),
+      );
+    },
+    resendPass: (who: AdminWho, roomId: string, passId: string) => {
+      auth.needAct(who);
+      return act(who.email, 'pass.resend', `${roomId}/${passId}`, {}, () => d.actions.resendPass(roomId, passId));
+    },
 
     /* ---- the admins: who is signed in; and for a super admin, adding, changing and removing the others ---- */
     me: (who: AdminWho): AdminMe => ({
@@ -246,6 +336,7 @@ export function createAdminService(d: AdminDeps) {
       role: who.role,
       fromSettings: who.fromSettings,
       exp: who.exp,
+      can: auth.can(who),
     }),
 
     async admins(who: AdminWho): Promise<AdminAccountRow[]> {
@@ -340,10 +431,11 @@ export function createAdminService(d: AdminDeps) {
     },
 
     /* ---- people and what they may do ---- */
-    findPeople: (q: string): Promise<AdminPersonRow[]> => people.search(q),
+    findPeople: (q: string | undefined, filter: PeopleFilter, before?: number) => people.search(q, filter, before),
     person: (id: string): Promise<AdminPerson> => people.person(id),
 
     async setGrant(who: AdminWho, id: string, grant: Grant, on: boolean, note: string): Promise<AdminPerson> {
+      auth.needAct(who);
       const target = await people.person(id);
       await act(
         who.email,
@@ -355,38 +447,229 @@ export function createAdminService(d: AdminDeps) {
       return people.person(id);
     },
 
+    /** set or clear a person's monthly broadcast limit (they need the broadcast grant: the limit lives on it) */
+    async setLimit(who: AdminWho, id: string, minutes: number | null, note: string): Promise<AdminPerson> {
+      auth.needAct(who);
+      const target = await people.person(id);
+      await act(who.email, 'limit.broadcast', target.handle ? '@' + target.handle : id, { minutes, note }, () =>
+        d.grants.setLimit(id, minutes),
+      );
+      return people.person(id);
+    },
+
+    async addNote(who: AdminWho, id: string, text: string): Promise<AdminPerson> {
+      auth.needAct(who);
+      const target = await people.person(id);
+      await act(who.email, 'note.add', target.handle ? '@' + target.handle : id, { chars: text.trim().length }, () =>
+        people.addNote(id, who.email, text, clock()),
+      );
+      return people.person(id);
+    },
+
+    /** the full address, once, for a reason (not for an analyst) */
+    async revealEmail(who: AdminWho, id: string, why: string): Promise<{ email: string }> {
+      auth.needAct(who);
+      const target = await people.person(id);
+      return act(who.email, 'email.reveal', target.handle ? '@' + target.handle : id, { why }, async () => ({
+        email: await people.email(id),
+      }));
+    },
+
     async grantHolders(grant: Grant): Promise<AdminGrantHolder[]> {
       const list = await d.grants.holders(grant);
       const byId = await people.byIds(list.map((g) => g.userId));
       return list.flatMap(({ userId, ...g }) => (byId.has(userId) ? [{ ...g, person: byId.get(userId)! }] : []));
     },
 
+    callouts: (state?: string, before?: number): Promise<{ callouts: AdminCalloutRow[]; next: number | null }> =>
+      calloutList.list(state, before),
+
     /* ---- broadcasts ---- */
     async broadcasts(): Promise<AdminBroadcasts> {
       const o = await d.broadcasts.adminOverview();
-      const rooms = new Map(
-        (await Promise.all(o.live.map((l) => d.store.getRoom(l.roomId)))).flatMap((r) =>
-          r ? [[r.room.id, r.room]] : [],
-        ),
+      const ids = [...new Set([...o.live.map((l) => l.roomId), ...o.failed.map((f) => f.roomId)])];
+      const roomMap = new Map(
+        (await Promise.all(ids.map((id) => d.store.getRoom(id)))).flatMap((r) => (r ? [[r.room.id, r.room]] : [])),
       );
-      const hosts = await people.byIds([...rooms.values()].map((r) => r.host));
+      /* who hosted the rooms that broadcast this month (the rooms' hosts that have an account) */
+      const monthRooms = o.byRoom.map((r) => r.roomId);
+      const hostRows = monthRooms.length
+        ? await db
+            .select({ roomId: roomPeople.roomId, userId: roomPeople.userId })
+            .from(roomPeople)
+            .where(and(eq(roomPeople.role, 'host'), inArray(roomPeople.roomId, monthRooms)))
+        : [];
+      const hostOf = new Map(hostRows.map((h) => [h.roomId, h.userId]));
+      const per = new Map<string, { minutes: number; shows: number }>();
+      for (const r of o.byRoom) {
+        const u = hostOf.get(r.roomId);
+        if (!u) continue;
+        const v = per.get(u) ?? { minutes: 0, shows: 0 };
+        per.set(u, { minutes: v.minutes + r.minutes, shows: v.shows + r.shows });
+      }
+      const top = [...per].sort((a, b) => b[1].minutes - a[1].minutes).slice(0, 50);
+      const hosts = await people.byIds([...roomMap.values()].map((r) => r.host).concat(top.map(([u]) => u)));
+      const row = (
+        roomId: string,
+        state: AdminBroadcastRow['state'],
+        startedAt: number | null,
+        minutes: number,
+        error: string | null,
+      ): AdminBroadcastRow => {
+        const room = roomMap.get(roomId);
+        return {
+          room: roomId as AdminBroadcastRow['room'],
+          name: room?.name ?? roomId,
+          host: (room && hosts.get(room.host)?.handle) ?? null,
+          state,
+          startedAt,
+          minutes,
+          error,
+        };
+      };
+      const byHost: AdminHostUsage[] = [];
+      for (const [userId, v] of top) {
+        const lim = await d.grants.limit(userId);
+        const p = hosts.get(userId);
+        byHost.push({
+          userId,
+          handle: p?.handle ?? null,
+          displayName: p?.displayName ?? 'someone',
+          minutes: v.minutes,
+          shows: v.shows,
+          limit: lim.minutes,
+          pct: lim.minutes ? Math.round((v.minutes / lim.minutes) * 100) : null,
+        });
+      }
       return {
-        live: o.live.map((l) => {
-          const room = rooms.get(l.roomId);
-          return {
-            room: l.roomId as AdminBroadcasts['live'][number]['room'],
-            name: room?.name ?? l.roomId,
-            host: (room && hosts.get(room.host)?.handle) ?? null,
-            state: l.state,
-            startedAt: l.startedAt,
-            minutes: l.minutes,
-          };
-        }),
+        live: o.live.map((l) => row(l.roomId, l.state, l.startedAt, l.minutes, null)),
+        failed: o.failed.slice(0, 20).map((f) => row(f.roomId, 'failed', f.startedAt, 0, f.error)),
         month: o.month,
+        byHost,
+        limitDefault: d.env.ED_BROADCAST_MONTHLY_MIN,
       };
     },
-    stopBroadcast: (actor: string, roomId: string, why?: string) =>
-      act(actor, 'broadcast.stop', roomId, { why: why ?? null }, () => d.broadcasts.stop(roomId)),
+
+    /* ---- what needs an admin now ---- */
+    async attention(): Promise<AdminAttention> {
+      const items: AdminAttentionItem[] = [];
+      const now = clock();
+      const [bc, open, recent] = await Promise.all([
+        this.broadcasts(),
+        d.moderation.reports('open'),
+        d.store.recentRooms(200),
+      ]);
+      if (bc.failed.length)
+        items.push({
+          id: 'broadcast-failed',
+          severity: 'high',
+          title: `${bc.failed.length} broadcast${bc.failed.length === 1 ? '' : 's'} failed`,
+          detail: bc.failed
+            .slice(0, 3)
+            .map((f) => `${f.name}${f.error ? ': ' + f.error : ''}`)
+            .join(' · '),
+          page: 'broadcasts',
+          count: bc.failed.length,
+        });
+      if (open.length)
+        items.push({
+          id: 'reports-open',
+          severity: open.length >= 5 ? 'high' : 'medium',
+          title: `${open.length} open report${open.length === 1 ? '' : 's'}`,
+          detail: `The oldest is ${Math.max(1, Math.round((now - Math.min(...open.map((r) => r.at))) / 3_600_000))} h old.`,
+          page: 'moderation',
+          count: open.length,
+        });
+      /* pass emails that did not go out, in rooms that have not ended */
+      let mailFailed = 0;
+      for (const { room } of recent)
+        if (['draft', 'doors', 'live', 'break'].includes(room.state))
+          mailFailed += room.passes.filter((p) => p.mail?.status === 'failed').length;
+      if (mailFailed)
+        items.push({
+          id: 'mail-failed',
+          severity: 'medium',
+          title: `${mailFailed} pass email${mailFailed === 1 ? '' : 's'} did not send`,
+          detail: 'A guest may be waiting for a pass. Open the room and resend it.',
+          page: 'rooms',
+          count: mailFailed,
+        });
+      const down = (probed?.results ?? []).filter((r) => r.status === 'down');
+      if (down.length)
+        items.push({
+          id: 'provider-down',
+          severity: 'high',
+          title: `${down.length} provider${down.length === 1 ? ' is' : 's are'} down`,
+          detail: down.map((r) => r.name).join(', '),
+          page: 'health',
+          count: down.length,
+        });
+      const errorsHour = recentErrors().filter((e) => now - e.at < 3_600_000).length;
+      if (errorsHour >= 5)
+        items.push({
+          id: 'errors-hour',
+          severity: 'medium',
+          title: `${errorsHour} errors in the last hour`,
+          detail: 'Open Health to see what they were.',
+          page: 'health',
+          count: errorsHour,
+        });
+      const v = d.vitals.now();
+      if (v.heapMb / v.heapLimitMb > 0.85)
+        items.push({
+          id: 'heap',
+          severity: 'medium',
+          title: 'The server is close to its memory limit',
+          detail: `${v.heapMb} of ${v.heapLimitMb} MB. A restart may be near.`,
+          page: 'health',
+        });
+      if (d.engine() === 'starting')
+        items.push({
+          id: 'engine',
+          severity: 'info',
+          title: 'The engine is starting',
+          detail: 'Rooms are being brought back after a restart.',
+          page: 'health',
+        });
+      const near = bc.byHost.filter((h) => h.pct != null && h.pct >= 80);
+      if (near.length)
+        items.push({
+          id: 'limit-near',
+          severity: 'info',
+          title: `${near.length} host${near.length === 1 ? ' is' : 's are'} near their monthly broadcast limit`,
+          detail: near.map((h) => `@${h.handle ?? h.displayName} ${h.pct}%`).join(' · '),
+          page: 'broadcasts',
+          count: near.length,
+        });
+      const order = { high: 0, medium: 1, info: 2 } as const;
+      return { at: now, items: items.sort((a, b) => order[a.severity] - order[b.severity]) };
+    },
+
+    /* ---- trading-pass cards: made from the real numbers; a download (saving it to post) is audited, a preview is not ---- */
+    async card(who: AdminWho, kind: CardKind, size: CardSize, download: boolean): Promise<AdminCard> {
+      const make = () => cards.make(kind, size);
+      return download ? act(who.email, 'card.make', `${kind}/${size}`, { kind, size }, make) : make();
+    },
+
+    /* ---- growth and engagement: aggregates only ---- */
+    growth: () => growthSvc.growth(),
+    engagement: () => growthSvc.engagement(),
+
+    /* ---- the numbers ---- */
+    async stats(): Promise<AdminStats> {
+      const now = clock();
+      const [base, bc, open] = await Promise.all([
+        collectStats(db, { target: GOALS.users, by: GOALS.by }, now),
+        d.broadcasts.adminOverview(),
+        d.moderation.reports('open'),
+      ]);
+      return {
+        at: now,
+        ...base,
+        broadcasts: { minutes: bc.month.minutes, shows: bc.month.broadcasts, onAir: bc.live.length },
+        reports: { open: open.length },
+      };
+    },
   };
   return createdService;
 }

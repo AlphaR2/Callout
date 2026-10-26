@@ -188,7 +188,7 @@ test('a stop after Go live is final for the battle; an admin can stop one too', 
   expect(stop.body.state).toBe('stopping');
   const audit = (await s.a.call('GET', '/v1/admin/audit', undefined, s.admin)).body.audit;
   expect(audit).toEqual(
-    expect.arrayContaining([expect.objectContaining({ action: 'broadcast.stop', target: r2.body.room.id })]),
+    expect.arrayContaining([expect.objectContaining({ action: 'broadcast.stop.emergency', target: r2.body.room.id })]),
   );
 });
 

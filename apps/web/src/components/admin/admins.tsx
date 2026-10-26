@@ -22,11 +22,12 @@ import {
   useAdminMeQuery,
   useAdminPasscodeMutation,
 } from '@/store/api';
-import { ConfirmButton, ago, failed } from './views';
+import { ConfirmButton, PageHead, ago, failed } from './admin-ui';
+import { InfoTip } from './info';
 
-const ROLE: Record<AdminRole, string> = { super: 'Super admin', admin: 'Admin' };
+const ROLE: Record<AdminRole, string> = { super: 'Super admin', admin: 'Admin', analyst: 'Analyst' };
 
-export function AdminsView() {
+export function AdminsPage() {
   const q = useAdminAccountsQuery();
   const me = useAdminMeQuery();
   const [change, changing] = useAdminAccountChangeMutation();
@@ -56,6 +57,7 @@ export function AdminsView() {
 
   return (
     <div className="flex flex-col gap-5">
+      <PageHead page="admins" />
       <Invite onLink={setLink} />
       {link && (
         <Card className="flex flex-col gap-3 p-4" label="Invite link">
@@ -105,7 +107,9 @@ export function AdminsView() {
                       {self && <span className="block text-[12px] text-ink-500">you</span>}
                     </td>
                     <td className="p-3">
-                      <Pill tone={a.role === 'super' ? 'signal' : 'neutral'}>{ROLE[a.role]}</Pill>
+                      <Pill tone={a.role === 'super' ? 'signal' : a.role === 'analyst' ? 'violet' : 'neutral'}>
+                        {ROLE[a.role]}
+                      </Pill>
                     </td>
                     <td className="p-3">
                       <Pill tone={a.status === 'active' ? 'long' : a.status === 'disabled' ? 'short' : 'amber'}>
@@ -124,14 +128,17 @@ export function AdminsView() {
                       {!a.fromSettings && (
                         <div className="flex flex-wrap justify-end gap-2">
                           {!self && (
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              loading={changing.isLoading}
-                              onClick={() => act(a, 'role', a.role === 'super' ? 'admin' : 'super')}
+                            <select
+                              aria-label={`Role of ${a.email}`}
+                              value={a.role}
+                              disabled={changing.isLoading}
+                              onChange={(e) => act(a, 'role', e.target.value as AdminRole)}
+                              className="h-9 rounded-lg border border-ink-700 bg-ink-900 px-2 text-[14px] text-paper"
                             >
-                              {a.role === 'super' ? 'Make admin' : 'Make super'}
-                            </Button>
+                              <option value="super">Super admin</option>
+                              <option value="admin">Admin</option>
+                              <option value="analyst">Analyst</option>
+                            </select>
                           )}
                           {a.status === 'disabled' ? (
                             <Button size="sm" variant="secondary" onClick={() => act(a, 'enable')}>
@@ -180,9 +187,10 @@ export function AdminsView() {
         )}
       </Card>
       <p className="text-[13px] text-ink-500">
-        A super admin can do everything, including this page. An admin can do everything else: rooms, people and
-        broadcast access, broadcasts, moderation, results and badges. The super admin from the server settings changes
-        their passcode there (pnpm admin:hash, then ADMIN_PASSCODE_HASH).
+        A super admin can do everything, including this page and the emergency controls over a live show. An admin sees
+        everything and makes the safe changes (access, limits, badges, reports, results, notes). An analyst sees
+        everything and changes nothing. The super admin from the server settings changes their passcode there (pnpm
+        admin:hash, then ADMIN_PASSCODE_HASH).
       </p>
     </div>
   );
@@ -215,12 +223,15 @@ function Invite({ onLink }: { onLink: (l: { email: string; link: string; emailed
   return (
     <Card className="flex flex-col gap-4 p-4" label="Invite an admin">
       <div className="flex flex-col gap-1">
-        <h2 className="font-semibold">Invite an admin</h2>
+        <h2 className="flex items-center gap-1 font-semibold">
+          Invite an admin
+          <InfoTip term="role.admin" />
+        </h2>
         <p className="text-[13px] text-ink-500">
           They set their own passcode from the link (it works once, for 48 hours).
         </p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-[1fr_200px_auto] sm:items-end">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,260px)_auto] sm:items-end">
         <TextField
           label="Email"
           type="email"
@@ -237,9 +248,10 @@ function Invite({ onLink }: { onLink: (l: { email: string; link: string; emailed
             id="admin-role"
             value={role}
             onChange={(e) => setRole(e.target.value as AdminRole)}
-            className="h-12 rounded-xl border border-ink-700 bg-ink-900 px-4 text-[16px] text-paper"
+            className="h-12 w-full min-w-0 rounded-xl border border-ink-700 bg-ink-900 px-4 text-[16px] text-paper"
           >
             <option value="admin">Admin</option>
+            <option value="analyst">Analyst (read only)</option>
             <option value="super">Super admin</option>
           </select>
         </div>

@@ -21,11 +21,12 @@ import {
 } from './domain';
 import { candle, terminalFacts } from './live';
 import { people } from './people';
+import { site } from './site';
 import { adminResultRow, scoring } from './scoring';
 import { profiles } from './profiles';
 import { social } from './social';
 import { predictions } from './predictions';
-import { admin } from './admin';
+import { admin, adminEmergencyBody } from './admin';
 import { daily } from './play';
 
 const c = initContract();
@@ -433,6 +434,9 @@ export const adminRoomRow = z.object({
   watch: z.string().nullable(),
   /** the host chose to broadcast it */
   broadcast: z.boolean(),
+  /** the host's handle (when they have one) and id */
+  host: z.string().nullable(),
+  hostId: z.string(),
 });
 export const adminErrorRow = z.object({
   at: z.number(),
@@ -558,6 +562,8 @@ export const contract = c.router(
   {
     /* ---- people: accounts and profiles (people.ts) ---- */
     ...people,
+    /* ---- where people come from: visit counters and the first-touch note (site.ts) ---- */
+    ...site,
     /* ---- scoring: ratings, points and boards (scoring.ts) ---- */
     ...scoring,
     /* ---- profiles: public pages, follows, pictures, share cards (profiles.ts) ---- */
@@ -614,7 +620,13 @@ export const contract = c.router(
     adminRooms: {
       method: 'GET',
       path: '/v1/admin/rooms',
+      query: z.object({
+        q: z.string().max(80).optional(),
+        state: z.string().max(20).optional(),
+        broadcast: z.enum(['on', 'off']).optional(),
+      }),
       responses: { 200: z.object({ rooms: z.array(adminRoomRow) }), 401: apiError, 503: apiError },
+      summary: 'The latest rooms (up to 200), by name, id or host, state and whether it is broadcast.',
     },
     adminErrors: {
       method: 'GET',
@@ -625,27 +637,58 @@ export const contract = c.router(
     adminAudit: {
       method: 'GET',
       path: '/v1/admin/audit',
+      query: z.object({
+        actor: z.string().max(200).optional(),
+        /** an action, or the start of one ("grant." for every grant) */
+        action: z.string().max(60).optional(),
+        /** text in the target or the details */
+        q: z.string().max(100).optional(),
+      }),
       responses: { 200: z.object({ audit: z.array(adminAuditRow) }), 401: apiError, 503: apiError },
     },
     adminRoomDetail: {
       method: 'GET',
       path: '/v1/admin/rooms/:id',
       pathParams: roomParams,
-      responses: { 200: z.object({ passes: z.array(adminPassRow) }), 401: apiError, 404: apiError, 503: apiError },
+      responses: {
+        200: z.object({
+          passes: z.array(adminPassRow),
+          /** the broadcast's own state and, when it failed, why */
+          broadcast: z.object({ state: z.string(), error: z.string().nullable() }).nullable(),
+        }),
+        401: apiError,
+        404: apiError,
+        503: apiError,
+      },
     },
     adminRoomEnd: {
       method: 'POST',
       path: '/v1/admin/rooms/:id/end',
       pathParams: roomParams,
-      body: z.object({ why: z.string().max(140).optional() }).optional(),
-      responses: { 200: z.object({ state: z.string() }), 401: apiError, 404: apiError, 409: apiError, 503: apiError },
+      body: adminEmergencyBody,
+      responses: {
+        200: z.object({ state: z.string() }),
+        401: apiError,
+        403: apiError,
+        404: apiError,
+        409: apiError,
+        503: apiError,
+      },
+      summary: 'EMERGENCY, super admins only: end a room. A typed reason; audited.',
     },
     adminRoomEvict: {
       method: 'POST',
       path: '/v1/admin/rooms/:id/evict',
       pathParams: roomParams,
-      body: z.object({}).optional(),
-      responses: { 200: z.object({ evicted: z.boolean() }), 401: apiError, 404: apiError, 503: apiError },
+      body: adminEmergencyBody,
+      responses: {
+        200: z.object({ evicted: z.boolean() }),
+        401: apiError,
+        403: apiError,
+        404: apiError,
+        503: apiError,
+      },
+      summary: 'EMERGENCY, super admins only: restart a room’s engine from its saved state. A typed reason; audited.',
     },
     adminPassResend: {
       method: 'POST',

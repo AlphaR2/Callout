@@ -98,7 +98,9 @@ test('the operator can end a room, evict an engine and resend a pass; each is au
     ['POST', `/v1/admin/rooms/${room.id}/passes/${passId}/resend`],
     ['GET', '/v1/admin/audit'],
   ] as const)
-    expect((await call(method, url, method === 'POST' ? {} : undefined)).status, url).toBe(401);
+    expect((await call(method, url, method === 'POST' ? { why: 'a typed reason here' } : undefined)).status, url).toBe(
+      401,
+    );
 
   const token = (await login()).body.token as string;
   const resent = await call('POST', `/v1/admin/rooms/${room.id}/passes/${passId}/resend`, {}, token);
@@ -106,13 +108,17 @@ test('the operator can end a room, evict an engine and resend a pass; each is au
   expect(resent.body).toEqual({ queued: true });
   expect((await call('POST', `/v1/admin/rooms/${room.id}/passes/ps_doesnotexist1/resend`, {}, token)).status).toBe(404);
 
-  const evicted = await call('POST', `/v1/admin/rooms/${room.id}/evict`, {}, token);
+  const evicted = await call('POST', `/v1/admin/rooms/${room.id}/evict`, { why: 'a typed reason here' }, token);
   expect(evicted.body).toEqual({ evicted: false }); // no engine was running for a draft room
 
-  const ended = await call('POST', `/v1/admin/rooms/${room.id}/end`, { why: 'test' }, token);
+  const ended = await call('POST', `/v1/admin/rooms/${room.id}/end`, { why: 'a test reason here' }, token);
   expect(ended.status, JSON.stringify(ended.body)).toBe(200);
   expect(['ended', 'closed']).toContain(ended.body.state);
-  expect((await call('POST', `/v1/admin/rooms/rm_doesnotexist1/end`, {}, token)).status).toBe(404);
+  expect(
+    (await call('POST', `/v1/admin/rooms/rm_doesnotexist1/end`, { why: 'a typed reason here' }, token)).status,
+  ).toBe(404);
+  /* the typed reason is required */
+  expect((await call('POST', `/v1/admin/rooms/${room.id}/end`, { why: 'short' }, token)).status).toBe(400);
 
   const audit = (await call('GET', '/v1/admin/audit', undefined, token)).body.audit as Array<{
     actor: string;
@@ -125,9 +131,9 @@ test('the operator can end a room, evict an engine and resend a pass; each is au
     expect.arrayContaining([
       'pass.resend:true',
       'pass.resend:false',
-      'engine.evict:true',
-      'room.end:true',
-      'room.end:false',
+      'engine.evict.emergency:true',
+      'room.end.emergency:true',
+      'room.end.emergency:false',
     ]),
   );
   expect(audit.every((a) => a.actor === EMAIL)).toBe(true);

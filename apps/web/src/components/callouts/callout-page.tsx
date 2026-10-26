@@ -23,7 +23,8 @@ import { toast } from '@/components/ui/toast';
 import { API_URL, api, data, messageOf } from '@/lib/api';
 import { relative, whenText } from '@/lib/when';
 import { useAppDispatch } from '@/store';
-import { rest, useCalloutQuery } from '@/store/api';
+import { rest, useCalloutQuery, useMeQuery } from '@/store/api';
+import { withRef } from '@/lib/attribution';
 
 const STATE: Record<CalloutView['state'], { label: string; tone: Tone }> = {
   open: { label: 'Waiting for an answer', tone: 'amber' },
@@ -380,7 +381,8 @@ function Report({ id }: { id: string }) {
 
 function ShareBar({ c }: { c: CalloutView }) {
   const [copied, setCopied] = useState(false);
-  const link = () => `${window.location.origin}/x/${c.id}`;
+  const mine = useMeQuery().data?.profile.handle;
+  const link = () => withRef(`${window.location.origin}/x/${c.id}`, mine);
   const chal = c.players.find((p) => p.challenger)!;
   const others = c.players.filter((p) => !p.challenger).map((p) => '@' + p.handle);
   const text =
