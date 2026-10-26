@@ -15,6 +15,7 @@ import { useWatchQuery } from '@/store/api';
 import { useLive, type LiveState } from '@/lib/live';
 import { stageInput, wantedSeats } from '@/lib/stage-input';
 import { finalField } from '@/components/show/celebration';
+import { BenchStrip } from './bench-strip';
 import { ProgramCanvas } from './program';
 import { useSeatFaces } from './seat-faces';
 import { useTrackVideos } from './track-videos';
@@ -24,11 +25,14 @@ export function StagePage({
   live: liveToken,
   lkUrl,
   lkToken,
+  bench = false,
 }: {
   roomId: string;
   live: string | null;
   lkUrl: string | null;
   lkToken: string | null;
+  /** bench only: draw the clock strip (see bench-strip.tsx) */
+  bench?: boolean;
 }) {
   /* adaptive stream stays off: the pictures are drawn from tiny hidden elements, which adaptive stream would read as "nobody
      is looking" and drop to the lowest quality. What the recorder receives is narrowed by seat instead (wantedSeats) */
@@ -48,6 +52,9 @@ export function StagePage({
     },
     [egress, liveToken, roomId],
   );
+  /* while it records, say so every 10 s (the effect below): the server's watchdog takes a silence for a recorder that died
+     (LiveKit may never say so) and restarts the broadcast */
+  const [recording, setRecording] = useState(false);
   /* start recording once: the moment LiveKit is connected, or after 12 s without it (the program is recorded anyway) */
   const started = useRef(false);
   const startOnce = useCallback(
@@ -56,9 +63,15 @@ export function StagePage({
       started.current = true;
       EgressHelper.startRecording();
       report('recording', why);
+      setRecording(true);
     },
     [egress, report],
   );
+  useEffect(() => {
+    if (!egress || !recording) return;
+    const t = setInterval(() => report('recording'), 10_000);
+    return () => clearInterval(t);
+  }, [egress, recording, report]);
   useEffect(() => {
     if (!egress) return;
     report('loaded');
@@ -110,6 +123,7 @@ export function StagePage({
       ) : (
         inner
       )}
+      {bench && <BenchStrip />}
     </main>
   );
 }
@@ -252,15 +266,20 @@ function Program({
     return () => clearInterval(t);
   }, []);
 
-  /* Egress: the server ends the broadcast after its tail (ED_BROADCAST_TAIL_SEC, the result and the champion on air) with a
-     stop job; this is only the safety net if that job never runs, so it waits well past the longest tail (the setting
-     goes to 600 s at most, the default is 30 s). Two constants that had to agree were one that could not be changed. */
+  /* Egress: the server ends the broadcast with a stop job (after its tail, ED_BROADCAST_TAIL_SEC, the result and the champion
+     on air; with a lobby, when the lobby closes: the host interviews the players there, on air). This is only the safety net
+     if that job never runs, so it waits well past the lobby's end (or, with none, past the longest tail: 600 s at most). */
   const over = (live.room?.state ?? watch.data?.room.state) === 'ended';
+  /* the live socket knows the lobby's end (null: not known yet); the time is read inside the effect, never while drawing, so
+     the timer is set once per change of what is known instead of again on every render */
+  const lobbyUntil = live.room ? (live.room.lobbyUntil ?? 0) : null;
   useEffect(() => {
     if (!egress || !over) return;
-    const t = setTimeout(() => EgressHelper.endRecording(), 15 * 60_000);
+    /* without the live socket, assume the longest lobby (ED_LOBBY_MIN goes to 240 minutes) */
+    const until = lobbyUntil ?? Date.now() + 240 * 60_000;
+    const t = setTimeout(() => EgressHelper.endRecording(), Math.max(0, until - Date.now()) + 15 * 60_000);
     return () => clearTimeout(t);
-  }, [egress, over]);
+  }, [egress, over, lobbyUntil]);
 
   return (
     <ProgramCanvas input={input} className="h-auto max-h-dvh w-auto max-w-[100vw]" label="The EarnDuel broadcast" />

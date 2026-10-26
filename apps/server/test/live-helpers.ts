@@ -3,7 +3,7 @@
 import { type LiveFrame, serverMessage, type ServerMessage } from '@earnduel/contract';
 import { afterEach, expect } from 'vitest';
 import type WebSocket from 'ws';
-import { buildApp } from '../src/app';
+import { buildApp, type AppOptions } from '../src/app';
 import { connectPglite, type Database } from '../src/db/client';
 import { loadEnv } from '../src/core/env';
 import { manualFeed } from '../src/modules/feeds/phoenix';
@@ -25,7 +25,11 @@ afterEach(async () => {
 });
 
 /** a server on a database the test keeps (so it can "restart" on the same one), with the clock and prices in hand */
-export async function server(database?: Database, extra: Record<string, string> = {}) {
+export async function server(
+  database?: Database,
+  extra: Record<string, string> = {},
+  more: Partial<Pick<AppOptions, 'egress' | 'storage'>> = {},
+) {
   const db = database ?? (await connectPglite());
   const clock = { t: T0 };
   const feed = manualFeed();
@@ -37,7 +41,15 @@ export async function server(database?: Database, extra: Record<string, string> 
     ED_NO_LIMITS: '1',
     ...extra,
   });
-  const app = await buildApp({ env, database: db, logger: false, clock: () => clock.t, feed, liveTimers: false });
+  const app = await buildApp({
+    env,
+    database: db,
+    logger: false,
+    clock: () => clock.t,
+    feed,
+    liveTimers: false,
+    ...more,
+  });
   await app.ready();
   let closed = false;
   const close = async () => {

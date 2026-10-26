@@ -1,0 +1,10 @@
+# Rendered by bootstrap.sh. The recorder joins the room on this server's own address.
+api_key: ${LIVEKIT_API_KEY}
+api_secret: ${LIVEKIT_API_SECRET}
+ws_url: ws://localhost:7880
+redis:
+  address: localhost:6379
+health_port: 9091 # PRIVATE: it lists storage and stream keys. The firewall keeps it closed.
+log_level: info
+cpu_cost:
+  room_composite_cpu_cost: 4 # a job is refused when fewer cores than this are free

@@ -21,7 +21,16 @@
     "probe": "pnpm --filter @earnduel/server probe",
     "bench:feeds": "pnpm --filter @earnduel/server bench:feeds --",
     "loadtest": "pnpm --filter @earnduel/server loadtest --",
-    "gen:module": "node tools/gen-module.mjs"
+    "gen:module": "node tools/gen-module.mjs",
+    "bench": "node tools/bench/run.mjs",
+    "bench:remote": "node tools/bench/remote.mjs",
+    "bench:preflight": "node tools/bench/preflight.mjs",
+    "bench:output": "node tools/bench/measure-output.mjs",
+    "bench:stats": "tools/bench/stats.sh",
+    "bench:summary": "node tools/bench/summarize-stats.mjs",
+    "bench:report": "tools/bench/report.sh",
+    "bench:onair": "node tools/bench/onair.mjs",
+    "bench:viewers": "node tools/bench/playback.mjs"
   },
   "devDependencies": {
     "prettier": "^3.9.9",

@@ -2,6 +2,7 @@
 // and video) stays open so everyone can talk until the host ends it, or its time passes. A host who ends the show mid-round and
 // a quick duel get none. The whole app on PGlite with the clock in the test's hands.
 import { describe, expect, test } from 'vitest';
+import type { EgressService } from '../src/modules/video/egress';
 import { server, settle, show, type Server } from './live-helpers';
 
 const LK = {
@@ -10,10 +11,40 @@ const LK = {
   LIVEKIT_API_SECRET: 'test-only-livekit-secret-0123456789abcdef',
 };
 
-/** a two-seat show played to the end of its only round, the price moving */
-async function played(env: Record<string, string> = {}) {
-  const s = await server(undefined, { ...LK, ...env });
+const R2 = {
+  R2_ACCOUNT_ID: 'acct0123',
+  R2_ACCESS_KEY: 'test-access-key',
+  R2_SECRET: 'test-only-r2-secret',
+  R2_BUCKET: 'earnduel-media',
+  R2_PUBLIC_URL: 'https://media.example',
+};
+
+/** an Egress that only counts its starts and stops */
+function fakeEgress() {
+  const stopped: string[] = [];
+  const svc: EgressService = {
+    ready: true,
+    info: async () => ({ status: 'active', error: null, files: [] }),
+    start: async (s) => ({
+      egressId: 'EG_1',
+      hls: { playlist: `live/${s.roomId}/x/index.m3u8`, live: `live/${s.roomId}/x/live.m3u8` },
+      mp4: `recordings/${s.roomId}/x.mp4`,
+    }),
+    stop: async (id) => void stopped.push(id),
+  };
+  return { svc, stopped };
+}
+
+/** a two-seat show played to the end of its only round, the price moving. `eg`: a broadcast is on air for all of it. */
+async function played(env: Record<string, string> = {}, eg?: ReturnType<typeof fakeEgress>) {
+  const s = await server(
+    undefined,
+    { ...LK, ...(eg ? R2 : {}), ED_BROADCAST_TAIL_SEC: '0', ...env },
+    eg ? { egress: eg.svc } : {},
+  );
   const r = await show(s, ['Ada', 'Ben'], { size: 2, roundMin: 5 });
+  /* the doors opening put it on air by themselves */
+  if (eg) await s.app.jobs.drain();
   for (let i = 0; i < 6; i++) {
     s.price(100 + i);
     await s.tick(60_000);
@@ -91,5 +122,38 @@ describe('the lobby after the show', () => {
     const done = await room(off.s, off.r.id, off.r.H);
     expect(done.state).toBe('ended');
     expect(done.lobbyUntil).toBeUndefined();
+  });
+
+  test('the broadcast stays on air through the lobby (the host interviews the players) and stops when the host ends it', async () => {
+    const eg = fakeEgress();
+    const { s, r } = await played({}, eg);
+    expect((await room(s, r.id, r.H)).state).toBe('ended');
+    await s.app.jobs.drain();
+    expect(eg.stopped).toEqual([]);
+    expect((await s.call('POST', `/v1/rooms/${r.id}/close`, { why: 'host' }, r.H)).status).toBe(200);
+    await s.app.jobs.drain();
+    expect(eg.stopped).toEqual(['EG_1']);
+  });
+
+  test('the broadcast stays on air through the lobby and stops when the lobby runs out', async () => {
+    const eg = fakeEgress();
+    const { s, r } = await played({ ED_LOBBY_MIN: '10' }, eg);
+    await s.tick(7 * 60_000);
+    expect(await s.app.closeDueLobbies()).toBe(0);
+    await s.app.jobs.drain();
+    expect(eg.stopped).toEqual([]);
+    await s.tick(3 * 60_000);
+    expect(await s.app.closeDueLobbies()).toBe(1);
+    await s.app.jobs.drain();
+    expect(eg.stopped).toEqual(['EG_1']);
+    void r;
+  });
+
+  test('with no lobby the broadcast stops with the show, as before', async () => {
+    const eg = fakeEgress();
+    await played({ ED_LOBBY_MIN: '0' }, eg).then(async ({ s }) => {
+      await s.app.jobs.drain();
+      expect(eg.stopped).toEqual(['EG_1']);
+    });
   });
 });

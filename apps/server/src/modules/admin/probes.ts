@@ -114,6 +114,15 @@ export async function runProbes(env: Env, deps: ProbeDeps = {}): Promise<ProbeRe
       : Promise.resolve(skipped('livekit', 'LiveKit (rooms API)', 'LIVEKIT_* is not set')),
   );
 
+  if (env.ED_EGRESS_HEALTH_URL) {
+    jobs.push(
+      run('egress', 'LiveKit Egress (worker health)', limit, async () => {
+        const r = await get(env.ED_EGRESS_HEALTH_URL!);
+        return r.ok ? { status: 'ok', detail: `HTTP ${r.status}` } : { status: 'down', detail: `HTTP ${r.status}` };
+      }),
+    );
+  }
+
   if (env.CF_STREAM_API_TOKEN) {
     const stream = cloudflareStream(env, F);
     jobs.push(

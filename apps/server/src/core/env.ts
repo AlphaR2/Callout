@@ -25,6 +25,28 @@ const blankIsUnset = <T extends z.ZodTypeAny>(t: T) =>
         : v;
     return c === '' ? undefined : c;
   }, t.optional());
+/** a host only a private network reaches (the egress worker's health page must never be public) */
+export function privateHost(url: string): boolean {
+  let h: string;
+  try {
+    h = new URL(url).hostname.replace(/^\[|\]$/g, '');
+  } catch {
+    return false;
+  }
+  if (h === 'localhost' || h === '::1' || h.endsWith('.internal') || h.endsWith('.local') || h.endsWith('.localhost'))
+    return true;
+  const m = h.match(/^(\d+)\.(\d+)\.\d+\.\d+$/);
+  if (!m) return false;
+  const [a, b] = [Number(m[1]), Number(m[2])];
+  return (
+    a === 127 ||
+    a === 10 ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 100 && b >= 64 && b <= 127)
+  );
+}
+
 const optionalUrl = z
   .string()
   .url()
@@ -195,6 +217,12 @@ const schema = z
     R2_ACCESS_KEY: z.string().optional(),
     R2_SECRET: z.string().optional(),
     R2_BUCKET: z.string().optional(),
+    /** an S3-compatible endpoint instead of R2's (a local MinIO for the room test: infra/media/local). This server signs
+     *  download links and checks for files with it. */
+    R2_ENDPOINT: optionalUrl,
+    /** where Egress reaches the bucket when that is another address (a container: http://host.docker.internal:9000); blank =
+     *  R2_ENDPOINT */
+    R2_EGRESS_ENDPOINT: optionalUrl,
     /** the bucket's public address (custom domain or r2.dev): the watch page plays the HLS from here */
     R2_PUBLIC_URL: optionalUrl,
     /** when the broadcast and recording start by themselves: `doors` (the pre-show is on air, and the egress minutes run
@@ -212,9 +240,32 @@ const schema = z
       .transform((v) => v === undefined || v === '1' || v === 'true'),
     /** delete a show's Cloudflare Stream live input when its broadcast stops (off by default: see cloudflare-stream.ts) */
     CF_STREAM_DELETE_INPUT: flag,
+    /** how the broadcast is encoded (modules/video/encoding.ts; blank = its default: 1080p30, 6000 kbps, a keyframe every 2 s,
+     *  2 s HLS segments in the bucket) */
+    ED_EGRESS_WIDTH: blankIsUnset(z.coerce.number().int().min(320).max(3840)),
+    ED_EGRESS_HEIGHT: blankIsUnset(z.coerce.number().int().min(180).max(2160)),
+    ED_EGRESS_FPS: blankIsUnset(z.coerce.number().int().min(10).max(60)),
+    ED_EGRESS_VIDEO_KBPS: blankIsUnset(z.coerce.number().int().min(500).max(20000)),
+    ED_EGRESS_AUDIO_KBPS: blankIsUnset(z.coerce.number().int().min(32).max(320)),
+    ED_EGRESS_KEYFRAME_SEC: blankIsUnset(z.coerce.number().min(0.5).max(10)),
+    ED_HLS_SEGMENT_SEC: blankIsUnset(z.coerce.number().min(1).max(10)),
+    /** the self-hosted egress worker's health address, shown by `pnpm probe` and /admin. Its answer lists every running job
+     *  with its storage keys and stream keys, so it must stay on a private network (localhost, 10.x, 172.16-31.x, 192.168.x,
+     *  or a *.internal / *.local name): production refuses a public address. */
+    ED_EGRESS_HEALTH_URL: optionalUrl,
+    /** viewers report how far behind live they are, and the server writes the summary (p50/p95 per room and source) to the
+     *  log every minute */
+    ED_PLAYBACK_TELEMETRY: flag,
+    /** the share of viewers that report (0 to 1), so a big audience does not send a request every 10 s each: default 1
+     *  locally, 0.1 in production */
+    ED_PLAYBACK_SAMPLE: blankIsUnset(z.coerce.number().min(0).max(1)),
+    /** the broadcast page paints the glass-to-glass clock strip (for latency tests; never on in production) */
+    ED_STAGE_BENCH: flag,
     ED_BROADCAST_START: z.enum(['doors', 'bell']).default('doors'),
     /** how long the broadcast runs after the show ends, so the result and the champion air (seconds) */
     ED_BROADCAST_TAIL_SEC: z.coerce.number().int().min(0).max(600).default(30),
+    /** wait before the first new try when a broadcast fails to start after the recorder took it (then 4 times as long) */
+    ED_BROADCAST_START_RETRY_SEC: z.coerce.number().min(0).max(120).default(5),
     /** solo sessions a person may start in a UTC day (10 minutes each, on the live market) */
     ED_SOLO_PER_DAY: positiveInt(2),
   })
@@ -262,6 +313,23 @@ const schema = z
       });
     if (!e.APP_ORIGIN.startsWith('https://'))
       ctx.addIssue({ code: 'custom', path: ['APP_ORIGIN'], message: 'APP_ORIGIN must be https in production' });
+    /* the media test's settings must not reach a deploy */
+    if (e.ED_STAGE_BENCH)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ED_STAGE_BENCH'],
+        message: 'ED_STAGE_BENCH paints a test strip on the broadcast: never in production',
+      });
+    for (const k of ['R2_ENDPOINT', 'R2_EGRESS_ENDPOINT'] as const)
+      if (e[k] && !e[k].startsWith('https://'))
+        ctx.addIssue({ code: 'custom', path: [k], message: `${k} must be https in production` });
+    if (e.ED_EGRESS_HEALTH_URL && !privateHost(e.ED_EGRESS_HEALTH_URL))
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ED_EGRESS_HEALTH_URL'],
+        message:
+          'ED_EGRESS_HEALTH_URL must be a private address: the egress health page lists its jobs with their storage and stream keys',
+      });
   })
   .superRefine((e, ctx) => {
     if (!!e.GOOGLE_CLIENT_ID !== !!e.GOOGLE_CLIENT_SECRET)

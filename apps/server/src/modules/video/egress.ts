@@ -6,13 +6,13 @@ import {
   EgressClient,
   EncodedFileOutput,
   EncodedFileType,
-  EncodingOptionsPreset,
   S3Upload,
   SegmentedFileOutput,
   StreamOutput,
   StreamProtocol,
 } from 'livekit-server-sdk';
 import { withTimeout } from '../../core/retry';
+import { egressEncodingOptions, encodingFrom, type EncodingSettings } from './encoding';
 import type { LivekitSettings } from './livekit';
 import type { StorageService } from '../storage/r2';
 
@@ -47,7 +47,8 @@ const STATUS = ['starting', 'active', 'ending', 'complete', 'failed', 'failed', 
 /** LiveKit's server SDK takes no abort signal: every call is bounded here instead (a hung connection must not hold a job) */
 const CALL_MS = 15_000;
 
-export function egressService(env: LivekitSettings, storage: StorageService): EgressService {
+export function egressService(env: LivekitSettings & EncodingSettings, storage: StorageService): EgressService {
+  const enc = encodingFrom(env);
   const ready = !!(env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET);
   const client = () =>
     new EgressClient(env.LIVEKIT_URL!.replace(/^ws/, 'http'), env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET);
@@ -70,7 +71,7 @@ export function egressService(env: LivekitSettings, storage: StorageService): Eg
                     filenamePrefix: `${base}/seg`,
                     playlistName: 'index.m3u8',
                     livePlaylistName: 'live.m3u8',
-                    segmentDuration: 4,
+                    segmentDuration: enc.segmentSec,
                     output: { case: 's3', value: s3() },
                   }),
                 }
@@ -85,7 +86,7 @@ export function egressService(env: LivekitSettings, storage: StorageService): Eg
                 }
               : {}),
           },
-          { customBaseUrl: o.templateUrl, encodingOptions: EncodingOptionsPreset.H264_1080P_30 },
+          { customBaseUrl: o.templateUrl, encodingOptions: egressEncodingOptions(enc) },
         ),
         CALL_MS,
         'starting the egress',

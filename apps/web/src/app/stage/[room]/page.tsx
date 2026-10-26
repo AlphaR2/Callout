@@ -11,7 +11,13 @@ export default function Stage({ params, searchParams }: PageProps<'/stage/[room]
   return (
     <Suspense fallback={<main className="fixed inset-0 bg-ink-950" />}>
       {Promise.all([params, searchParams]).then(([{ room }, q]) => (
-        <StagePage roomId={room} live={one(q.st) ?? one(q.live)} lkUrl={one(q.url)} lkToken={one(q.token)} />
+        <StagePage
+          roomId={room}
+          live={one(q.st) ?? one(q.live)}
+          lkUrl={one(q.url)}
+          lkToken={one(q.token)}
+          bench={one(q.bench) === '1'}
+        />
       ))}
     </Suspense>
   );

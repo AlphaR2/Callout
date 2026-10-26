@@ -1,0 +1,43 @@
+# The whole media stack on ONE Linux server (a test box, or the first production box): TLS front, the SFU, Redis and the recorder.
+# Host networking throughout: WebRTC needs the server's real UDP ports, and the recorder and the SFU talk over localhost.
+# That also means every port is open on the server itself, so the firewall (Hetzner's, and ufw from bootstrap.sh) is what keeps
+# 9091 (the recorder's health page, which lists storage and stream keys) and 6379 (Redis) closed. Never open them.
+#
+# Versions are the ones the local room test measured. Change them here deliberately, and re-run the bench after.
+services:
+  # TLS for the SFU (wss://<livekit domain>) and for TURN-over-TLS on the same port 443, told apart by name (SNI). Certificates are
+  # fetched and renewed by Caddy itself: both names must already point at this server, and port 80 must be open.
+  caddy:
+    image: livekit/caddyl4:latest
+    command: run --config /etc/caddy.yaml --adapter yaml
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./caddy.yaml:/etc/caddy.yaml:ro
+      - ./caddy_data:/data
+
+  livekit:
+    image: livekit/livekit-server:v1.13.10
+    command: --config /etc/livekit.yaml
+    restart: unless-stopped
+    network_mode: host
+    volumes: ['./livekit.yaml:/etc/livekit.yaml:ro']
+    depends_on: [redis]
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server /etc/redis.conf
+    restart: unless-stopped
+    network_mode: host
+    volumes: ['./redis.conf:/etc/redis.conf:ro']
+
+  egress:
+    image: livekit/egress:v1.15.0
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      EGRESS_CONFIG_FILE: /etc/egress.yaml
+    volumes: ['./egress.yaml:/etc/egress.yaml:ro']
+    cap_add: [SYS_ADMIN] # headless Chrome needs it
+    shm_size: 2gb
+    depends_on: [redis, livekit]

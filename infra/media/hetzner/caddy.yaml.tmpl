@@ -1,0 +1,39 @@
+# Rendered by bootstrap.sh. Port 443 serves two names: the SFU (wss) and TURN over TLS, told apart by the name asked for.
+logging:
+  logs:
+    default:
+      level: INFO
+storage:
+  "module": "file_system"
+  "root": "/data"
+apps:
+  tls:
+    certificates:
+      automate:
+        - ${LIVEKIT_DOMAIN}
+        - ${TURN_DOMAIN}
+  layer4:
+    servers:
+      main:
+        listen: [":443"]
+        routes:
+          - match:
+              - tls:
+                  sni:
+                    - "${TURN_DOMAIN}"
+            handle:
+              - handler: tls
+              - handler: proxy
+                upstreams:
+                  - dial: ["localhost:5349"]
+          - match:
+              - tls:
+                  sni:
+                    - "${LIVEKIT_DOMAIN}"
+            handle:
+              - handler: tls
+                connection_policies:
+                  - alpn: ["http/1.1", "h2", "h3"]
+              - handler: proxy
+                upstreams:
+                  - dial: ["localhost:7880"]

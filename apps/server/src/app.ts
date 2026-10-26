@@ -41,6 +41,7 @@ import type { LivekitEvent } from './modules/video/livekit';
 import { egressService, type EgressService } from './modules/video/egress';
 import { storageService, type StorageService } from './modules/storage/r2';
 import { broadcastService } from './modules/video/broadcast';
+import { playbackTelemetry, type PlaybackTelemetry } from './modules/video/playback-telemetry';
 import { recapOf } from './modules/rooms/recap';
 import { createLogoService } from './modules/rooms/logos';
 import { createAuth } from './modules/users/auth';
@@ -374,10 +375,25 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       )
       .limit(50);
     for (const r of due) {
-      await rooms.closeLobby(r.id);
-      await lk.deleteRoom(r.id).catch(() => undefined);
+      if (await rooms.closeLobby(r.id))
+        void broadcasts.roomOver(r.id).catch((e) => app.log.error({ err: e, room: r.id }, 'broadcast stop'));
+      await closeCall(r.id).catch(() => undefined);
     }
     return due.length;
+  }
+
+  /** Close the video room. While a broadcast is on air it runs on for its tail first (the stop job), so the room is deleted
+   *  after the tail plus a few seconds for the egress to finish its files: deleting at once cut the broadcast off before the
+   *  result and the champion had aired. The recorder is a participant of the video room. */
+  async function closeCall(id: string) {
+    const onAir = await broadcasts
+      .get(id)
+      .then((b) => b.state === 'live' || b.state === 'starting')
+      .catch(() => false);
+    if (onAir && env.ED_BROADCAST_TAIL_SEC > 0) {
+      const t = setTimeout(() => void lk.deleteRoom(id).catch(() => undefined), (env.ED_BROADCAST_TAIL_SEC + 8) * 1000);
+      t.unref();
+    } else await lk.deleteRoom(id);
   }
   app.decorate('closeDueLobbies', closeDueLobbies);
 
@@ -882,6 +898,14 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         return { status: 200, body: { token, role: 'viewer' as const, exp: clock() + ttl * 1000 } };
       },
     },
+    watchPlayback: {
+      hooks: { preHandler: limit(env.ED_WATCH_PER_HOUR * 4) },
+      handler: async ({ params, body }) => {
+        await rooms.get(params.id);
+        playback.add({ ...body, room: params.id });
+        return { status: 200, body: { ok: true as const } };
+      },
+    },
     watchPing: {
       hooks: { preHandler: limit(env.ED_WATCH_PER_HOUR * 4) },
       handler: async ({ params, body }) => {
@@ -1169,6 +1193,12 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     },
   });
 
+  /* the viewers' latency, as data: the window now open and every closed minute (nothing per person). For a test run's report. */
+  if (env.NODE_ENV !== 'production')
+    app.get('/dev/playback', async (_req, reply) =>
+      reply.send({ now: app.playback.summaries(), windows: app.playback.windows() }),
+    );
+
   /* the dev outbox: every pass email this local server would have sent */
   if (env.NODE_ENV !== 'production' && mailer.mode === 'outbox')
     app.get('/dev/outbox', async (_req, reply) => reply.send(mailer.outbox.map(({ attachments: _a, ...m }) => m)));
@@ -1183,24 +1213,16 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         ?.closeOutForEnd()
         .catch(() => [])) ?? [];
     const closed = await rooms.close(id, why, rows);
-    /* the host ending an ended show's lobby (or any end) closes it: the call below is deleted and everyone drops out */
-    await rooms.closeLobby(id).catch(() => undefined);
+    /* the host ending an ended show's lobby (or any end) closes it: the call below is deleted and everyone drops out. The
+       broadcast stayed on air through the lobby (the host interviews the players), so it stops now, after its tail. */
+    if (await rooms.closeLobby(id).catch(() => false))
+      void broadcasts.roomOver(id).catch((e) => app.log.error({ err: e, room: id }, 'broadcast stop'));
     try {
       if (venues.of(closed)) await venues.close(closed, rooms);
     } catch {
       /* the venue is down: the room is closed regardless */
     }
-    /* The recorder is a participant of the video room: deleting the room at once cut the broadcast off before the result and
-       the champion had aired. While a broadcast is running the room is deleted after its tail (the stop job is scheduled by
-       roomOver on the same event), plus a few seconds for the egress to finish its files. */
-    const onAir = await broadcasts
-      .get(id)
-      .then((b) => b.state === 'live' || b.state === 'starting')
-      .catch(() => false);
-    if (onAir && env.ED_BROADCAST_TAIL_SEC > 0) {
-      const t = setTimeout(() => void lk.deleteRoom(id).catch(() => undefined), (env.ED_BROADCAST_TAIL_SEC + 8) * 1000);
-      t.unref();
-    } else await lk.deleteRoom(id);
+    await closeCall(id);
     /* read again: the lobby was closed after the room was */
     return (await rooms.get(id).catch(() => null)) ?? closed;
   }
@@ -1439,7 +1461,21 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   }
 
   /* ---- the broadcast: LiveKit Egress composing the stage page ---- */
-  const storage = o.storage ?? storageService(env);
+  const storage = o.storage ?? storageService(env, o.fetch);
+  const playback = playbackTelemetry({
+    clock,
+    log: (s) =>
+      app.log.info(
+        { playback: s },
+        `playback ${s.room} ${s.source}: p50 ${s.p50}s p95 ${s.p95}s (${s.clockSamples}/${s.samples} by the stream clock)` +
+          (s.edge ? `, edge p50 ${s.edge.p50}s` : '') +
+          (s.glass ? `, glass p50 ${s.glass.p50}s` : '') +
+          `, stalls ${s.stalls} (${s.stallSec} s)`,
+      ),
+  });
+  if (env.ED_PLAYBACK_TELEMETRY) playback.start();
+  app.addHook('onClose', async () => playback.stop());
+  app.decorate('playback', playback);
   const broadcasts = broadcastService({
     stream: cloudflareStream(env),
     sealSecret: env.ROOM_SIGNING_SECRET,
@@ -1447,13 +1483,29 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     rooms,
     egress: o.egress ?? egressService(env, storage),
     storage,
+    clock,
+    stageBench: env.ED_STAGE_BENCH,
+    /* which viewers report their delay: none unless the telemetry is on; then a share (all of them locally, a tenth in
+       production unless ED_PLAYBACK_SAMPLE says otherwise) */
+    telemetry: env.ED_PLAYBACK_TELEMETRY
+      ? { sample: env.ED_PLAYBACK_SAMPLE ?? (env.NODE_ENV === 'production' ? 0.1 : 1) }
+      : null,
     jobs,
     caps,
-    clock,
     appOrigin: env.APP_ORIGIN,
     tailSec: env.ED_BROADCAST_TAIL_SEC,
+    startRetrySec: env.ED_BROADCAST_START_RETRY_SEC,
     log: app.log,
   });
+  /** every room that may be on air (doors, live, a break, or an ended show whose lobby is still open) */
+  async function checkBroadcasts() {
+    if (!(o.egress ?? null) && !env.LIVEKIT_URL) return;
+    /* the rooms on air (doors, live, a break), and any this server has a broadcast running for (an ended show's lobby) */
+    const ids = new Set([...(await rooms.active()).map((r) => r.id), ...broadcasts.watched()]);
+    for (const id of ids) await broadcasts.check(id).catch(() => undefined);
+  }
+  app.decorate('checkBroadcasts', checkBroadcasts);
+
   /* the show is over: the broadcast runs on for the result and the champion, then stops */
   rooms.onChange((room, events) => {
     /* Go live: the broadcast and recording start by themselves when the doors open (ED_BROADCAST_START=doors, the default)
@@ -1467,6 +1519,10 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
           if (!r.started && r.why) app.log.info({ room: room.id, why: r.why }, 'broadcast not started');
         })
         .catch((e) => app.log.error({ err: e, room: room.id }, 'broadcast auto-start'));
+    /* the host closed the doors before the bell: the show is off air, so the broadcast stops now (no tail: nothing was
+       played), and the next Go live starts a new one */
+    if (events.some(([t]) => t === 'room.offair'))
+      void broadcasts.offAir(room.id).catch((e) => app.log.error({ err: e, room: room.id }, 'broadcast off air'));
     /* a seat that leaves a live show is put out at a partner venue (it closes the seat's positions and refuses more orders) */
     for (const [t, d] of events)
       if (t === 'seat.left' && d.live && typeof d.seat === 'string' && venues.of(room))
@@ -1485,7 +1541,9 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         .catch((e) => app.log.error({ err: e, room: room.id }, 'score job'));
     if (room.origin?.kind !== 'quick' && events.some(([t]) => t === 'room.ended' || t === 'room.closed'))
       void results.publish(room).catch((e) => app.log.error({ err: e, room: room.id }, 'publish result'));
-    if (events.some(([t]) => t === 'room.ended' || t === 'room.closed'))
+    /* a show that ended with its lobby open stays on air: the host interviews the players there. The broadcast stops when the
+       lobby closes (the host ends it, or its time passes: endEvent and closeDueLobbies). */
+    if (events.some(([t]) => t === 'room.ended' || t === 'room.closed') && !room.lobbyUntil)
       void broadcasts.roomOver(room.id).catch((e) => app.log.error({ err: e, room: room.id }, 'broadcast stop'));
   });
 
@@ -1498,7 +1556,17 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       void closeDueLobbies().catch((e) => app.log.error({ err: e }, 'lobby sweep'));
     }, 60_000);
     tick.unref();
-    app.addHook('onClose', async () => clearInterval(tick));
+    /* the broadcast watchdog: every 15 s each on-air room's broadcast is checked (a recorder that stopped reporting is a
+       frozen stream; checkBroadcasts marks it failed, which restarts it), whether or not anyone is watching or hosting */
+    const watch = setInterval(
+      () => void checkBroadcasts().catch((e) => app.log.error({ err: e }, 'broadcast watch')),
+      15_000,
+    );
+    watch.unref();
+    app.addHook('onClose', async () => {
+      clearInterval(tick);
+      clearInterval(watch);
+    });
   }
   app.addHook('onClose', async () => {
     for (const t of pendingLeft.values()) clearTimeout(t);
@@ -1517,6 +1585,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
 declare module 'fastify' {
   interface FastifyInstance {
     jobs: JobQueue;
+    playback: PlaybackTelemetry;
     rooms: ReturnType<typeof createRoomService>;
     scoring: ScoringService;
     callouts: CalloutService;
@@ -1524,6 +1593,7 @@ declare module 'fastify' {
     duels: DuelService;
     predictions: Predictions;
     closeDueLobbies: () => Promise<number>;
+    checkBroadcasts: () => Promise<void>;
     hub: Hub;
     /** start the room engine (only needed when the app was built with deferEngine) */
     startEngine(): Promise<void>;

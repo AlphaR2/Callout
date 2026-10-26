@@ -1,0 +1,80 @@
+# Local room test: the same LiveKit SFU + Egress that will run on the VPS, on this machine, with MinIO standing in for R2.
+# Start with ./up.sh (it writes .env with your LAN address first). Not for production.
+services:
+  redis:
+    image: redis:7-alpine
+
+  # Pinned to the versions the room test measured: the VPS must run what was tested. Change both here and on the VPS together.
+  livekit:
+    image: livekit/livekit-server:v1.13.10
+    command: --config /etc/livekit.yaml --node-ip ${NODE_IP}
+    volumes: ['./livekit.yaml:/etc/livekit.yaml:ro']
+    ports:
+      - '7880:7880' # signalling (ws://localhost:7880)
+      - '7881:7881' # WebRTC over TCP (fallback)
+      - '7882:7882/udp' # WebRTC over UDP (one muxed port)
+    depends_on: [redis]
+    extra_hosts: ['host.docker.internal:host-gateway']
+
+  egress:
+    image: livekit/egress:v1.15.0
+    environment:
+      EGRESS_CONFIG_FILE: /etc/egress.yaml
+    volumes: ['./egress.yaml:/etc/egress.yaml:ro']
+    cap_add: [SYS_ADMIN] # headless Chrome needs it
+    shm_size: 2gb
+    # Health: this machine only. Its answer lists every running job with its storage keys, the stage token and any stream
+    # keys, so it is never published beyond localhost (on the VPS: a private network address, never the internet).
+    ports: ['127.0.0.1:9091:9091'] # ED_EGRESS_HEALTH_URL=http://localhost:9091
+    depends_on: [redis, livekit, minio]
+    extra_hosts: ['host.docker.internal:host-gateway']
+
+  # Egress's Chrome loads http://localhost:3000/stage/... and calls http://localhost:4000: inside the container "localhost"
+  # is the container, so this sidecar (same network namespace) forwards those two ports to the Mac running pnpm dev.
+  bridge:
+    image: alpine/socat:latest
+    network_mode: 'service:egress'
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - |
+        socat TCP-LISTEN:3000,fork,reuseaddr TCP:host.docker.internal:3000 &
+        exec socat TCP-LISTEN:4000,fork,reuseaddr TCP:host.docker.internal:4000
+    # The bridge shares egress's network namespace, which dies with the egress container: `restart: true` restarts the bridge
+    # whenever egress is restarted (a crash, `docker compose restart egress`), or Chrome in egress gets "ERR_CONNECTION_REFUSED".
+    depends_on:
+      egress:
+        condition: service_started
+        restart: true
+
+  # MinIO's own Docker Hub / Quay images were withdrawn; Chainguard's builds are free and arm64-native.
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    command: server /data --console-address ':9001'
+    environment:
+      MINIO_ROOT_USER: ${S3_USER}
+      MINIO_ROOT_PASSWORD: ${S3_PASSWORD}
+      MINIO_API_CORS_ALLOW_ORIGIN: '*'
+    ports: ['9000:9000', '9001:9001']
+    volumes: ['minio-data:/data']
+
+  # the client image has no shell, so the two setup steps are two one-shot services (retried until minio is up)
+  bucket:
+    image: cgr.dev/chainguard/minio-client:latest
+    environment:
+      MC_HOST_l: http://${S3_USER}:${S3_PASSWORD}@minio:9000
+    command: ['mb', '-p', 'l/${S3_BUCKET}']
+    restart: on-failure
+    depends_on: [minio]
+
+  bucket-public:
+    image: cgr.dev/chainguard/minio-client:latest
+    environment:
+      MC_HOST_l: http://${S3_USER}:${S3_PASSWORD}@minio:9000
+    command: ['anonymous', 'set', 'download', 'l/${S3_BUCKET}']
+    restart: on-failure
+    depends_on:
+      bucket:
+        condition: service_completed_successfully
+
+volumes:
+  minio-data:

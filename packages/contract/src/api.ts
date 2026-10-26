@@ -542,6 +542,9 @@ export const recording = z.object({
   size: z.number(),
   /** a download link that works for an hour (null when storage is not set up) */
   url: z.string().nullable(),
+  /** mp4: the finished file; hls: the recorder stopped before writing its MP4, and this is the stream's own copy (its
+   *  playlist), kept so the show is not lost (absent: mp4) */
+  kind: z.enum(['mp4', 'hls']).optional(),
 });
 
 export const contract = c.router(
@@ -966,9 +969,46 @@ export const contract = c.router(
       /* `hls`: what to play (Cloudflare Stream when it carries the show, else the R2 stream); `fallback`: the R2 stream a
          player switches to if the first does not arrive */
       responses: {
-        200: z.object({ live: z.boolean(), hls: z.string().nullable(), fallback: z.string().nullable().optional() }),
+        200: z.object({
+          live: z.boolean(),
+          hls: z.string().nullable(),
+          fallback: z.string().nullable().optional(),
+          /** the broadcast is on but its first playlist is not written yet: the player waits instead of failing */
+          starting: z.boolean().optional(),
+          /** whether this viewer's player reports its delay, and the share of viewers asked to (absent: it does not) */
+          telemetry: z
+            .object({ sample: z.number().min(0).max(1) })
+            .nullable()
+            .optional(),
+          /** a latency test: the program carries the clock strip, which the player reads to measure the real delay */
+          bench: z.boolean().optional(),
+        }),
         ...errors,
       },
+    },
+    /** A viewer's player reports how far behind live it is (every ~10 s). Anyone with the watch link; counted, never stored per person. */
+    watchPlayback: {
+      method: 'POST',
+      path: '/v1/watch/:id/playback',
+      pathParams: roomParams,
+      body: z.object({
+        source: z.enum(['stream', 'bucket']),
+        /** seconds behind live: from the stream's own clock (EXT-X-PROGRAM-DATE-TIME) when the player can read it (`basis:
+         *  clock`), else its distance from the playlist's newest segment (`basis: edge`, which leaves out encoding and
+         *  upload time and so reads several seconds low) */
+        latencySec: z.number().min(0).max(600),
+        basis: z.enum(['clock', 'edge']).optional(),
+        /** the distance from the playlist's newest segment (hls.js), kept beside the real delay */
+        edgeSec: z.number().min(0).max(600).optional(),
+        /** a latency test only: the delay read from the program's clock strip (the stage's own clock, glass to glass) */
+        glassSec: z.number().min(0).max(600).optional(),
+        /** how many times the picture waited for data since the last sample, counted only while the tab was visible */
+        stalls: z.number().int().min(0).max(10000),
+        /** the seconds those waits added up to (a stall that began or ended while the tab was hidden is not counted) */
+        stallSec: z.number().min(0).max(3600).optional(),
+        native: z.boolean().optional(),
+      }),
+      responses: { 200: z.object({ ok: z.literal(true) }), ...errors },
     },
     /** The room's recordings, each with a download link that works for an hour (the host). */
     recordings: {

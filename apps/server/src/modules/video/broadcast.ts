@@ -29,7 +29,14 @@ interface BroadcastDoc {
   /** when the start was asked for (`at` moves with every write) */
   askedAt?: number;
   /** what the stage page last said (the beacon), and what LiveKit says the egress is doing */
-  stage?: { phase: 'loaded' | 'connected' | 'recording' | 'error'; at: number; note: string | null } | null;
+  stage?: {
+    phase: 'loaded' | 'connected' | 'recording' | 'error';
+    at: number;
+    note: string | null;
+    /** how many "recording" beacons came: the stage page repeats it every 10 s while it records, so once two have come a
+     *  silence means the recorder died (see STALL_MS) */
+    beats?: number;
+  } | null;
   egress?: { status: string; at: number } | null;
   /** the outputs the host chose before the doors opened; the broadcast starts with them by itself */
   plan?: Plan | null;
@@ -48,6 +55,8 @@ interface Plan {
 interface RecordingDoc {
   id: string;
   key: string;
+  /** hls: the recorder stopped before it wrote its MP4; `key` is the stream's own playlist, kept so the show is not lost */
+  kind?: 'mp4' | 'hls';
   startedAt: number;
   endedAt: number | null;
   durationMs: number;
@@ -59,6 +68,9 @@ const STOP = 'egress-stop';
 const ENDED = ['ended', 'closed'];
 /** a broadcast that has not gone live this long after Go on air is called failed (LiveKit never said "active") */
 const STARTING_MS = 120_000;
+/** a live broadcast whose stage page has not said "recording" for this long has stopped: the recorder (its Chrome, or the
+ *  whole egress process) is gone, and LiveKit may never say so. The page repeats it every 10 s. */
+const STALL_MS = 35_000;
 
 export interface BroadcastDeps {
   /** Cloudflare Stream, when set up: viewers watch it instead of the R2 stream (which stays as their fallback) */
@@ -73,7 +85,13 @@ export interface BroadcastDeps {
   caps: Capabilities;
   clock: () => number;
   appOrigin: string;
+  /** adds ?bench=1 to the stage page so it paints the latency clock strip */
+  stageBench?: boolean;
+  /** whether the watch page's players report their delay, and the share of them that do (null: none) */
+  telemetry?: { sample: number } | null;
   tailSec: number;
+  /** the wait before the first new try when a start fails after the recorder took it (the second try waits 4 times as long) */
+  startRetrySec?: number;
   log: { error(o: object, m?: string): void; warn(o: object, m?: string): void };
 }
 
@@ -105,6 +123,12 @@ export function broadcastService(d: BroadcastDeps) {
     );
     return run;
   }
+  /** the rooms this server has a broadcast going for: the watchdog checks them (an ended show's lobby is not an "active"
+   *  room, and its broadcast still has to be watched) */
+  const watching = new Set<string>();
+  /** egresses whose live playlist has been seen in the bucket, and when each other one was last looked for */
+  const playlistSeen = new Set<string>();
+  const playlistAsked = new Map<string, { at: number; there: boolean | null }>();
   /** a stored streaming address, opened (empty when it cannot be: the secret changed) */
   const open = (stored: string) => unseal(d.sealSecret, 'rtmp', stored) ?? '';
   const get = async (roomId: string) => (await d.store.getDoc<BroadcastDoc>(roomId, 'broadcast')) ?? off();
@@ -149,11 +173,61 @@ export function broadcastService(d: BroadcastDeps) {
         });
     await d.store.putDoc(roomId, 'recordings', list);
   }
+  /** The recorder died before writing its MP4 (it writes it only when it finishes): the stream's own copy is kept in the
+   *  recordings instead, so the show is not lost. The playlist (index.m3u8) lists every segment it uploaded. */
+  async function keepArchive(roomId: string, doc: BroadcastDoc) {
+    if (!doc.egressId || !doc.hls || !doc.outputs.mp4) return;
+    const list = (await d.store.getDoc<RecordingDoc[]>(roomId, 'recordings')) ?? [];
+    if (list.some((r) => r.id === doc.egressId)) return; // its MP4 (or this copy) is already there
+    const startedAt = doc.startedAt ?? doc.askedAt ?? d.clock();
+    list.push({
+      id: doc.egressId,
+      key: doc.hls.playlist,
+      kind: 'hls',
+      startedAt,
+      endedAt: d.clock(),
+      durationMs: Math.max(0, d.clock() - startedAt),
+      size: 0,
+    });
+    await d.store.putDoc(roomId, 'recordings', list);
+    d.log.warn({ room: roomId, egress: doc.egressId }, 'no MP4 from the recorder: the stream copy is kept');
+  }
+  /** A live broadcast whose recorder went silent: say so, stop what may be left of it, keep the stream's copy, restart. */
+  async function stalled(roomId: string, doc: BroadcastDoc) {
+    const after = await locked(roomId, async () => {
+      const cur = await get(roomId);
+      if (cur.egressId !== doc.egressId || cur.state !== 'live') return null;
+      const next: BroadcastDoc = {
+        ...cur,
+        state: 'failed',
+        error: 'the broadcast froze: the recorder stopped reporting, so it is being restarted',
+      };
+      await put(roomId, next);
+      return next;
+    });
+    if (!after) return;
+    d.log.warn({ room: roomId, egress: doc.egressId }, 'broadcast stalled: the recorder stopped reporting');
+    if (doc.egressId) void d.egress.stop(doc.egressId).catch(() => undefined);
+    await keepArchive(roomId, after).catch((e) => d.log.error({ err: e, room: roomId }, 'keep the stream copy'));
+    void recover(roomId, doc);
+  }
   /* ask LiveKit what the egress is doing, so a missing webhook cannot leave the broadcast "starting" for ever (and so the
      finished recording is found even when the "complete" webhook never came) */
   const lastPoll = new Map<string, number>();
   async function refresh(roomId: string): Promise<BroadcastDoc> {
     const doc = await get(roomId);
+    /* the watchdog: the stage page says "recording" every 10 s while it records; once it has, a long silence is a frozen
+       stream (LiveKit may still call the egress active: its process is gone and never said so) */
+    if (
+      doc.state === 'live' &&
+      doc.stage?.phase === 'recording' &&
+      (doc.stage.beats ?? 0) >= 2 &&
+      d.clock() - doc.stage.at > STALL_MS
+    ) {
+      await stalled(roomId, doc);
+      return get(roomId);
+    }
+    if (['off', 'failed'].includes(doc.state)) watching.delete(roomId);
     const pending = ['starting', 'live', 'stopping'].includes(doc.state) || (doc.state === 'off' && !doc.filesSaved);
     if (!doc.egressId || !pending || !d.egress.info) return doc;
     const now = d.clock();
@@ -163,6 +237,7 @@ export function broadcastService(d: BroadcastDeps) {
     if (!i) return doc;
     if (i.status === 'complete' || i.status === 'failed') {
       await saveFiles(roomId, doc.egressId, i.files);
+      if (i.status === 'failed' && !i.files.some((f) => f.key.endsWith('.mp4'))) await keepArchive(roomId, doc);
       if (!doc.filesSaved) await locked(roomId, async () => put(roomId, { ...(await get(roomId)), filesSaved: true }));
     }
     if (i.status === doc.egress?.status) return get(roomId);
@@ -170,8 +245,10 @@ export function broadcastService(d: BroadcastDeps) {
       const cur = await get(roomId);
       if (cur.egressId !== doc.egressId) return cur;
       let next: BroadcastDoc = { ...cur, egress: { status: i.status, at: now } };
-      if (i.status === 'active' && cur.state === 'starting') next = { ...next, state: 'live', startedAt: now };
-      else if (i.status === 'failed')
+      if (i.status === 'active' && cur.state === 'starting') {
+        next = { ...next, state: 'live', startedAt: now };
+        startTries.delete(roomId);
+      } else if (i.status === 'failed')
         next = { ...next, state: 'failed', error: 'the broadcast stopped: ' + (i.error ?? 'Egress failed') };
       else if (i.status === 'complete' && cur.state === 'starting')
         next = {
@@ -189,13 +266,37 @@ export function broadcastService(d: BroadcastDeps) {
   /* A broadcast that dies mid-show (the egress failed, the stage page crashed, the runner was evicted) comes back by itself,
      up to 3 times in 10 minutes, so viewers are not left with a frozen player and the host does not have to notice and
      press "Try again". The restart is a new egress: a new playlist (the watch page follows the stream poll) and a new
-     recording file (the recordings list keeps both). A start that never worked, a host's stop and an ended room are
-     not restarted. */
+     recording file (the recordings list keeps both). A host's stop and an ended room are not restarted.
+     A start that failed after the recorder took it (its page did not load, Chrome did not start: often a blip, a recorder
+     that was just restarted) is tried again twice, after `startRetrySec` and four times that, then left failed with its
+     message for the host. A start that was refused outright (a bad key, no such room) is not tried again. */
   const restarts = new Map<string, number[]>();
+  const startTries = new Map<string, number>();
   async function recover(roomId: string, was: BroadcastDoc) {
-    if (was.state !== 'live' || was.manualStop) return;
+    if (was.manualStop || !['starting', 'live'].includes(was.state)) return;
     const room = await d.rooms.get(roomId).catch(() => null);
     if (!room || ['ended', 'closed'].includes(room.state)) return;
+    const plan = { rtmp: was.rtmp, hls: was.outputs.hls, mp4: was.outputs.mp4 };
+    if (was.state === 'starting') {
+      const tried = startTries.get(roomId) ?? 0;
+      if (tried >= 2) {
+        d.log.error({ room: roomId }, 'broadcast cannot start: not trying again');
+        return;
+      }
+      startTries.set(roomId, tried + 1);
+      const wait = (d.startRetrySec ?? 5) * 4 ** tried;
+      d.log.warn({ room: roomId, attempt: tried + 2, inSec: wait }, 'broadcast failed to start: trying again');
+      const t = setTimeout(
+        () =>
+          void begin(roomId, plan).catch((e) => {
+            /* the host pressed Start in the meantime (already on), or the room ended: nothing to do */
+            if (e?.status !== 409) d.log.error({ err: e, room: roomId }, 'broadcast start retry');
+          }),
+        wait * 1000,
+      );
+      t.unref();
+      return;
+    }
     const now = d.clock();
     const recent = (restarts.get(roomId) ?? []).filter((t) => now - t < 10 * 60_000);
     if (recent.length >= 3) {
@@ -204,9 +305,7 @@ export function broadcastService(d: BroadcastDeps) {
     }
     restarts.set(roomId, [...recent, now]);
     d.log.warn({ room: roomId }, 'broadcast failed mid-show: restarting');
-    await begin(roomId, { rtmp: was.rtmp, hls: was.outputs.hls, mp4: was.outputs.mp4 }).catch((e) =>
-      d.log.error({ err: e, room: roomId }, 'broadcast restart'),
-    );
+    await begin(roomId, plan).catch((e) => d.log.error({ err: e, room: roomId }, 'broadcast restart'));
   }
   /** one start at a time: the state goes to "starting" and the job asks LiveKit */
   function begin(roomId: string, plan: Plan) {
@@ -223,6 +322,7 @@ export function broadcastService(d: BroadcastDeps) {
         askedAt: d.clock(),
       };
       await put(roomId, next);
+      watching.add(roomId);
       await d.jobs.send(START, { roomId });
       return view(next);
     });
@@ -236,7 +336,7 @@ export function broadcastService(d: BroadcastDeps) {
       try {
         /* the stage page Egress loads: our stage capability in `st`; LiveKit adds its own `url` and `token` */
         const st = await d.caps.sign({ r: roomId, role: 'stage', sub: 'egress' }, 12 * 3600);
-        const templateUrl = `${d.appOrigin.replace(/\/$/, '')}/stage/${roomId}?st=${encodeURIComponent(st)}`;
+        const templateUrl = `${d.appOrigin.replace(/\/$/, '')}/stage/${roomId}?st=${encodeURIComponent(st)}${d.stageBench ? '&bench=1' : ''}`;
         /* a dropped connection or a 5xx from LiveKit is asked again (three tries, 1 s then 2 s): a blip at "go live" must not
            fail the broadcast. A refusal (a bad key, a bad address) fails at once, with its message. */
         /* Cloudflare Stream carries the show to viewers: a live input for this broadcast, and one more RTMP output to it. If
@@ -294,6 +394,7 @@ export function broadcastService(d: BroadcastDeps) {
           d.log.warn({ err: String(e), room: roomId }, 'egress stop'); // already ended on LiveKit's side
         }
       await put(roomId, { ...doc, state: 'off' });
+      watching.delete(roomId);
       /* a show's Stream live input is done with (opt-in; see CloudflareStream.deleteInput): never blocks the stop */
       if (doc.stream && d.stream?.deleteAfter)
         void d.stream
@@ -348,6 +449,7 @@ export function broadcastService(d: BroadcastDeps) {
           await put(roomId, { ...doc, plan, manualStop: false });
           return view(await get(roomId));
         });
+      startTries.delete(roomId); // the host asked: the automatic tries start over
       return begin(roomId, plan).then(async () => view(await get(roomId)));
     },
 
@@ -380,7 +482,8 @@ export function broadcastService(d: BroadcastDeps) {
       await locked(roomId, async () => {
         const doc = await get(roomId);
         if (!['starting', 'live'].includes(doc.state)) return;
-        await put(roomId, { ...doc, stage: { phase, at: d.clock(), note: note?.slice(0, 200) ?? null } });
+        const beats = phase === 'recording' ? (doc.stage?.phase === 'recording' ? (doc.stage.beats ?? 1) : 0) + 1 : 0;
+        await put(roomId, { ...doc, stage: { phase, at: d.clock(), note: note?.slice(0, 200) ?? null, beats } });
       });
     },
 
@@ -397,6 +500,29 @@ export function broadcastService(d: BroadcastDeps) {
       return view(await get(roomId));
     },
 
+    /** The host closed the doors before the bell: off air. The broadcast stops now (no tail: nothing was played), and the
+     *  "once a show" mark is cleared, so the next Go live starts a new one. Not the host's manual stop: the doors start it
+     *  again. */
+    async offAir(roomId: string) {
+      const doc = await locked(roomId, async () => {
+        const cur = await get(roomId);
+        const next: BroadcastDoc = ['starting', 'live'].includes(cur.state)
+          ? { ...cur, state: 'stopping', manualStop: false }
+          : { ...cur };
+        delete next.askedAt;
+        await put(roomId, next);
+        return next;
+      });
+      if (doc.state === 'stopping') await d.jobs.send(STOP, { roomId });
+    },
+
+    /** the watchdog's look at one room (a frozen recorder is marked failed and restarted; LiveKit is asked how it is) */
+    async check(roomId: string) {
+      await refresh(roomId);
+    },
+    /** the rooms this server has a broadcast going for */
+    watched: () => [...watching],
+
     /** the show is over: the broadcast runs on for the tail (the result and the champion), then stops */
     async roomOver(roomId: string) {
       const doc = await get(roomId);
@@ -411,11 +537,12 @@ export function broadcastService(d: BroadcastDeps) {
       await locked(roomId, async () => {
         const doc = await get(roomId);
         if (doc.egressId === e.id) {
-          if (e.status === 'failed' && doc.state === 'live') died = { ...doc };
+          if (e.status === 'failed' && ['live', 'starting'].includes(doc.state)) died = { ...doc };
           doc.egress = { status: e.status, at: d.clock() };
-          if (e.status === 'active' && doc.state === 'starting')
+          if (e.status === 'active' && doc.state === 'starting') {
+            startTries.delete(roomId);
             await put(roomId, { ...doc, state: 'live', startedAt: d.clock() });
-          else if (e.status === 'failed')
+          } else if (e.status === 'failed')
             await put(roomId, {
               ...doc,
               state: 'failed',
@@ -430,6 +557,8 @@ export function broadcastService(d: BroadcastDeps) {
           else if (e.status === 'complete' && doc.state !== 'off') await put(roomId, { ...doc, state: 'off' });
           else await put(roomId, doc);
         }
+        if (e.status === 'failed' && doc.egressId === e.id && !e.files.some((f) => f.key.endsWith('.mp4')))
+          await keepArchive(roomId, doc);
         if (e.files.length && (e.status === 'complete' || e.status === 'failed')) {
           await saveFiles(roomId, e.id, e.files);
           await put(roomId, { ...(await get(roomId)), filesSaved: true });
@@ -443,8 +572,20 @@ export function broadcastService(d: BroadcastDeps) {
       await d.rooms.get(roomId);
       const doc = await refresh(roomId);
       const hls = live(doc);
+      const extra = { telemetry: d.telemetry ?? null, ...(d.stageBench ? { bench: true } : {}) };
+      /* the egress is active a few seconds before it has written its first playlist: until the playlist is in the bucket the
+         stream is "starting", so a player does not ask for an address that answers 404 (it waits and asks again). Asked at
+         most every 2 s per room; when the bucket cannot be asked, the stream is offered as before. */
+      if (hls && !doc.stream && doc.hls && doc.egressId && !playlistSeen.has(doc.egressId)) {
+        const last = playlistAsked.get(roomId);
+        const fresh = last && d.clock() - last.at < 2000;
+        const there = fresh ? last.there : await d.storage.exists(doc.hls.live);
+        if (!fresh) playlistAsked.set(roomId, { at: d.clock(), there });
+        if (there === false) return { live: false, hls: null, starting: true, ...extra };
+        if (there) playlistSeen.add(doc.egressId);
+      }
       /* when Stream carries the show, the bucket's stream is the viewers' fallback */
-      return { live: !!hls, hls, ...(doc.stream ? { fallback: bucket(doc) } : {}) };
+      return { live: !!hls, hls, ...(doc.stream ? { fallback: bucket(doc) } : {}), ...extra };
     },
 
     async recordings(roomId: string) {
@@ -458,11 +599,15 @@ export function broadcastService(d: BroadcastDeps) {
           endedAt: r.endedAt,
           durationMs: r.durationMs,
           size: r.size,
-          url: await d.storage.signedUrl(
-            r.key,
-            3600,
-            `earnduel-${roomId}-${new Date(r.startedAt || d.clock()).toISOString().slice(0, 16).replace(/[-:T]/g, '')}.mp4`,
-          ),
+          ...(r.kind === 'hls' ? { kind: 'hls' as const } : {}),
+          url:
+            r.kind === 'hls'
+              ? d.storage.publicUrl(r.key)
+              : await d.storage.signedUrl(
+                  r.key,
+                  3600,
+                  `earnduel-${roomId}-${new Date(r.startedAt || d.clock()).toISOString().slice(0, 16).replace(/[-:T]/g, '')}.mp4`,
+                ),
         })),
       );
     },

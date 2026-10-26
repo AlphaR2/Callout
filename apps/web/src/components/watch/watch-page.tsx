@@ -5,6 +5,16 @@ import { Share2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { showPlan } from '@earnduel/contract';
+import {
+  PLAYLIST_ERRORS,
+  playbackSample,
+  reloadDelayMs,
+  reports,
+  stripDelaySec,
+  stallMeter,
+  stripPoint,
+  warmedUp,
+} from '@/components/watch/playback-sample';
 import { Confetti } from '@/components/show/celebration';
 import { RulesSheet } from '@/components/show/rules-sheet';
 import { StandingsBoard } from '@/components/show/standings-board';
@@ -155,7 +165,16 @@ export function WatchPage({ roomId }: { roomId: string }) {
       </header>
       <main id="main" className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6">
         {hls ? (
-          <Player key={hls} src={hls} fallback={stream.data?.fallback ?? null} title={room.name} />
+          <Player
+            key={hls}
+            roomId={roomId}
+            src={hls}
+            fallback={stream.data?.fallback ?? null}
+            title={room.name}
+            telemetry={stream.data?.telemetry ?? null}
+            bench={!!stream.data?.bench}
+            offset={live.offset}
+          />
         ) : (
           <div className="relative">
             <Confetti play={result?.champion && (room.state === 'ended' || room.state === 'closed') ? roomId : null} />
@@ -287,14 +306,34 @@ export function WatchPage({ roomId }: { roomId: string }) {
   );
 }
 
-/** HLS playback: native on Safari, hls.js elsewhere (loaded only when there is a stream).
+/** HLS playback: hls.js wherever the browser can run it, the native player where it cannot (loaded only when there is a stream).
  *
- *  The broadcast is plain HLS (not low-latency HLS) in 4 s segments, so the picture is always several seconds behind the
- *  live socket's standings. What this player controls: it sits two segments from the live edge instead of hls.js's default
- *  three, it catches up a little faster than real time when it falls behind, it recovers from network and media errors by
- *  itself (a stalled picture used to stay frozen until the page was reloaded), it says when it is reconnecting, and it
- *  offers "Go live" when the viewer is far behind. Autoplay needs the video muted, so there is a button to turn the sound on. */
-function Player({ src, fallback, title }: { src: string; fallback: string | null; title: string }) {
+ *  Viewers play Cloudflare Stream's low-latency HLS when it carries the show (hls.js keeps its own short distance from the
+ *  live edge), else the bucket's plain HLS in short segments, a few seconds further behind. What this player controls: it
+ *  catches up a little faster than real time when it falls behind, it recovers from network and media errors by itself (a
+ *  stalled picture used to stay frozen until the page was reloaded), it says when it is reconnecting, and it offers "Go
+ *  live" when the viewer is far behind. When the server asks (a share of viewers, `telemetry`), every 10 s while the picture
+ *  plays it tells the server how far behind live it is and how often it stalled (nothing about the person): the real delay
+ *  from the stream's own clock, corrected by the server's time, and in a latency test the delay read from the clock strip.
+ *  Autoplay needs the video muted, so there is a button to turn the sound on. */
+function Player({
+  roomId,
+  src,
+  fallback,
+  title,
+  telemetry,
+  bench,
+  offset,
+}: {
+  roomId: string;
+  src: string;
+  fallback: string | null;
+  title: string;
+  telemetry: { sample: number } | null;
+  bench: boolean;
+  /** the server's time minus this device's (ms), from the live socket */
+  offset: number;
+}) {
   const video = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<'playing' | 'reconnecting'>('playing');
   const [muted, setMuted] = useState(true);
@@ -304,27 +343,54 @@ function Player({ src, fallback, title }: { src: string; fallback: string | null
   const [fell, setFell] = useState(false);
   const play = fell && fallback ? fallback : src;
   const jump = useRef<(() => void) | null>(null);
+  /** the playlist-edge distance (hls.js), and the time of the frame on screen by the stream's clock (ms) */
+  const latency = useRef<number | null>(null);
+  const frameAt = useRef<(() => number | null) | null>(null);
+  const offsetRef = useRef(offset);
+  useEffect(() => {
+    offsetRef.current = offset;
+  }, [offset]);
   useEffect(() => {
     const el = video.current;
     if (!el) return;
-    if (el.canPlayType('application/vnd.apple.mpegurl')) {
-      el.src = play;
-      return;
-    }
     let destroy: (() => void) | null = null;
     let gone = false;
     void import('hls.js').then(({ default: Hls, Events, ErrorTypes }) => {
-      if (gone || !Hls.isSupported()) return;
+      if (gone) return;
+      /* hls.js wherever the browser can run it: Chrome plays HLS natively now too, and its own player sits far from the live
+         edge, knows nothing of the fallback address and says nothing of how far behind it is. The native player is only for
+         browsers without media source extensions (an iPhone's Safari); its distance from the live edge is read from what it
+         can seek to. */
+      if (!Hls.isSupported()) {
+        if (!el.canPlayType('application/vnd.apple.mpegurl')) return;
+        el.src = play;
+        const poll = setInterval(() => {
+          const r = el.seekable;
+          latency.current = r.length ? Math.max(0, r.end(r.length - 1) - el.currentTime) : null;
+        }, 2000);
+        /* Safari's player knows the stream's clock: the playlist's first date plus the time played */
+        frameAt.current = () => {
+          const start = (el as HTMLVideoElement & { getStartDate?: () => Date }).getStartDate?.().getTime();
+          return start && Number.isFinite(start) ? start + el.currentTime * 1000 : null;
+        };
+        destroy = () => {
+          clearInterval(poll);
+          latency.current = null;
+          frameAt.current = null;
+        };
+        return;
+      }
       /* low-latency HLS (Cloudflare Stream's `protocol=llhls`) is played by hls.js's low-latency mode, which keeps its own
          distance from the live edge; plain HLS sits two segments behind */
       const ll = play.includes('llhls');
       const quick = !!fallback && !fell;
       const h = new Hls({
         lowLatencyMode: ll,
-        ...(ll ? {} : { liveSyncDurationCount: 2 }),
-        liveMaxLatencyDurationCount: 6,
-        maxLiveSyncPlaybackRate: 1.1,
-        backBufferLength: 30,
+        ...(ll
+          ? { liveSyncDuration: 2.5, liveMaxLatencyDuration: 7 }
+          : { liveSyncDurationCount: 2, liveMaxLatencyDurationCount: 6 }),
+        maxLiveSyncPlaybackRate: 1.15,
+        backBufferLength: 15,
         /* with a fallback to move to, give the first address only a couple of tries (about 5 s) before the network error
            that moves the player over; with nowhere to go, keep trying */
         manifestLoadingMaxRetry: quick ? 2 : 8,
@@ -338,25 +404,40 @@ function Player({ src, fallback, title }: { src: string; fallback: string | null
         void el.play().catch(() => {});
       };
       let retry: ReturnType<typeof setTimeout> | null = null;
+      let reloads = 0;
       h.on(Events.ERROR, (_e, d) => {
         if (!d.fatal) return;
         setState('reconnecting');
         if (d.type === ErrorTypes.NETWORK_ERROR && quick) return void setFell(true);
         if (d.type === ErrorTypes.MEDIA_ERROR) h.recoverMediaError();
         else if (d.type === ErrorTypes.NETWORK_ERROR) {
-          /* the playlist is not there (the broadcast restarted, or a blip): try again shortly */
           if (retry) clearTimeout(retry);
-          retry = setTimeout(() => h.startLoad(), 2000);
+          /* the playlist itself did not load (often: not written yet, the first seconds of a broadcast): restarting the
+             segment loader cannot help without a playlist, so the address is loaded again, sooner first, then every 10 s.
+             A segment or level that failed (a blip) only needs the loader restarted. */
+          retry = PLAYLIST_ERRORS.has(d.details)
+            ? setTimeout(() => h.loadSource(play), reloadDelayMs(reloads++))
+            : setTimeout(() => h.startLoad(), 2000);
         } else {
           h.destroy();
         }
       });
-      h.on(Events.FRAG_LOADED, () => setState('playing'));
-      const poll = setInterval(() => setBehind(Math.round(h.latency ?? 0)), 2000);
+      h.on(Events.FRAG_LOADED, () => {
+        reloads = 0;
+        setState('playing');
+      });
+      /* the frame on screen, by the stream's own clock (EXT-X-PROGRAM-DATE-TIME), when the playlist carries it */
+      frameAt.current = () => h.playingDate?.getTime() ?? null;
+      const poll = setInterval(() => {
+        latency.current = h.latency ?? null;
+        setBehind(Math.round(h.latency ?? 0));
+      }, 2000);
       destroy = () => {
         clearInterval(poll);
         if (retry) clearTimeout(retry);
         jump.current = null;
+        latency.current = null;
+        frameAt.current = null;
         h.destroy();
       };
     });
@@ -365,6 +446,80 @@ function Player({ src, fallback, title }: { src: string; fallback: string | null
       destroy?.();
     };
   }, [play, fallback, fell]);
+  /* every 10 s: how far behind live, and how many times (and for how long) the picture waited for data since the last
+     sample, counting only the waits the viewer could see (see stallMeter) */
+  useEffect(() => {
+    const el = video.current;
+    /* only the share of viewers the server asked for reports (decided once for this player) */
+    if (!el || !telemetry || !reports(telemetry.sample, Math.random())) return;
+    const meter = stallMeter();
+    const visible = () => document.visibilityState === 'visible';
+    const playing = () => meter.playing(Date.now(), visible());
+    const waiting = () => meter.waiting(Date.now(), visible());
+    el.addEventListener('playing', playing);
+    el.addEventListener('waiting', waiting);
+    /* a latency test: the clock strip is read from the picture itself (a canvas the size of the strip's row) */
+    const strip = bench ? document.createElement('canvas') : null;
+    const readStrip = (now: number) => {
+      if (!strip || !el.videoWidth) return null;
+      const scale = el.videoWidth / 1920;
+      strip.width = el.videoWidth;
+      strip.height = Math.ceil(24 * scale);
+      const g = strip.getContext('2d', { willReadFrequently: true });
+      if (!g) return null;
+      try {
+        g.drawImage(el, 0, 0, el.videoWidth, strip.height, 0, 0, el.videoWidth, strip.height);
+        return stripDelaySec((i) => {
+          const p = stripPoint(i);
+          const d = g.getImageData(Math.floor(p.x * scale), Math.floor(p.y * scale), 1, 1).data;
+          return (d[0]! + d[1]! + d[2]!) / 3 > 128;
+        }, now);
+      } catch {
+        return null; // a picture the canvas may not read
+      }
+    };
+    /* a player that was hidden, paused or stalled catches up to live over its first seconds: a sample taken then is the
+       catch-up (a tab brought back after minutes read 44 s behind, then 11 s ten seconds later), not how the stream plays.
+       So a sample waits until the picture has played on screen for WARM_UP_MS (15 s) without a break. */
+    let steadySince: number | null = null;
+    const broke = () => (steadySince = null);
+    const hiding = () => {
+      broke();
+      if (!visible()) meter.hidden();
+    };
+    document.addEventListener('visibilitychange', hiding);
+    el.addEventListener('pause', broke);
+    el.addEventListener('waiting', broke);
+    el.addEventListener('seeking', broke);
+    const t = setInterval(() => {
+      /* only while the picture is really playing: a frozen or hidden player has no delay to tell */
+      if (document.visibilityState === 'hidden' || el.paused || el.readyState < 3) return void broke();
+      steadySince ??= Date.now();
+      if (!warmedUp(steadySince, Date.now())) return;
+      const now = Date.now() + offsetRef.current;
+      const at = frameAt.current?.() ?? null;
+      const body = playbackSample({
+        play,
+        fallback,
+        clockSec: at != null ? (now - at) / 1000 : null,
+        edgeSec: latency.current,
+        glassSec: readStrip(now),
+        ...meter.peek(),
+      });
+      if (!body) return;
+      meter.take();
+      void api.watchPlayback({ params: { id: roomId }, body }).catch(() => undefined);
+    }, 10_000);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', hiding);
+      el.removeEventListener('pause', broke);
+      el.removeEventListener('waiting', broke);
+      el.removeEventListener('seeking', broke);
+      el.removeEventListener('playing', playing);
+      el.removeEventListener('waiting', waiting);
+    };
+  }, [roomId, play, fallback, telemetry, bench]);
   return (
     <div className="relative">
       <video

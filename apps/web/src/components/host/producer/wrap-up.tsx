@@ -48,7 +48,9 @@ export function WrapUp({
   /* Finish with the only video unsaved (no server recording, and the copy on this computer never downloaded): the first
      press says so, the second leaves without it */
   const [sure, setSure] = useState(false);
-  const file = (recs.data ?? []).find((x) => x.url && x.endedAt != null) ?? null;
+  const file = (recs.data ?? []).find((x) => x.url && x.endedAt != null && x.kind !== 'hls') ?? null;
+  /* the recorder stopped before writing its MP4: the stream's own copy (a playlist) is all the server has */
+  const archive = file ? null : ((recs.data ?? []).find((x) => x.url && x.kind === 'hls') ?? null);
   const b = bc.data;
   /* the server's recording is on its way: the broadcast is still running or stopping, or the file is being written */
   const pending =
@@ -146,10 +148,21 @@ export function WrapUp({
                   ? 'Preparing: ready about a minute after the show ends.'
                   : take.recording
                     ? 'Finishing the video…'
-                    : 'No video was recorded for this show.'}
+                    : archive
+                      ? 'The recorder stopped before it finished the video.'
+                      : 'No video was recorded for this show.'}
               </span>
             )}
           </div>
+          {archive && !file && (
+            <p className="text-[13px] text-ink-300">
+              The stream itself was kept, so the show is not lost:{' '}
+              <a href={archive.url!} className="font-semibold text-paper underline-offset-2 hover:underline">
+                its playlist
+              </a>{' '}
+              plays in Safari or VLC, and can be turned into an MP4 (see infra/media/local/README.md).
+            </p>
+          )}
           {unsaved && sure ? (
             <p className="text-[13px] text-amber" role="alert">
               This video is only on this computer and is not saved. It is gone once you leave: download it first, or
