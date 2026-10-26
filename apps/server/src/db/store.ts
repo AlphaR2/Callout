@@ -1,5 +1,5 @@
 // What the room service persists, over Drizzle. The service holds the rules; the store only reads and writes.
-import { and, asc, desc, eq, gt, gte, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, ilike, inArray, lt, or, sql } from 'drizzle-orm';
 import type { LedgerEvent, Room } from '@earnduel/contract';
 import type { Db } from './client';
 import { adminAudit, adminMetrics, engineOps, events, passTokens, roomDocs, rooms, venueNonces } from './schema';
@@ -120,6 +120,21 @@ export function createStore(db: Db) {
         });
     },
 
+    /** every room's side document of one kind written since `since` (ms), newest first (the admin area's broadcasts) */
+    async docsOfKind<T>(
+      kind: string,
+      since = 0,
+      limit = 2000,
+    ): Promise<Array<{ roomId: string; doc: T; updatedAt: number }>> {
+      const rows = await db
+        .select({ roomId: roomDocs.roomId, doc: roomDocs.doc, updatedAt: roomDocs.updatedAt })
+        .from(roomDocs)
+        .where(and(eq(roomDocs.kind, kind), gte(roomDocs.updatedAt, since)))
+        .orderBy(desc(roomDocs.updatedAt))
+        .limit(Math.min(limit, 5000));
+      return rows.map((r) => ({ roomId: r.roomId, doc: r.doc as T, updatedAt: r.updatedAt }));
+    },
+
     /** a side document with its version, for a write that must not lose another's update */
     async getDocVer<T>(roomId: string, kind: string): Promise<{ doc: T; ver: number } | null> {
       const rows = await db
@@ -195,7 +210,19 @@ export function createStore(db: Db) {
     }) {
       await db.insert(adminAudit).values({ ...a, detail: a.detail ?? {} });
     },
-    async recentAudit(limit = 200) {
+    async recentAudit(limit = 200, f: { actor?: string; action?: string; q?: string } = {}) {
+      const like = (t: string) => '%' + t.replace(/[%_\\]/g, (c) => '\\' + c) + '%';
+      const where = and(
+        f.actor ? eq(adminAudit.actor, f.actor.trim().toLowerCase()) : undefined,
+        f.action ? ilike(adminAudit.action, like(f.action).replace(/^%/, '')) : undefined,
+        f.q
+          ? or(
+              ilike(adminAudit.target, like(f.q)),
+              sql`${adminAudit.detail}::text ilike ${like(f.q)}`,
+              ilike(adminAudit.actor, like(f.q)),
+            )
+          : undefined,
+      );
       return db
         .select({
           at: adminAudit.at,
@@ -205,8 +232,25 @@ export function createStore(db: Db) {
           detail: adminAudit.detail,
         })
         .from(adminAudit)
+        .where(where)
         .orderBy(desc(adminAudit.at), desc(adminAudit.id))
         .limit(Math.min(limit, 500));
+    },
+    /** every admin action on one of these targets (a person's "@handle" or id), newest first */
+    async auditFor(targets: string[], limit = 30) {
+      if (!targets.length) return [];
+      return db
+        .select({
+          at: adminAudit.at,
+          actor: adminAudit.actor,
+          action: adminAudit.action,
+          target: adminAudit.target,
+          detail: adminAudit.detail,
+        })
+        .from(adminAudit)
+        .where(inArray(adminAudit.target, targets))
+        .orderBy(desc(adminAudit.at), desc(adminAudit.id))
+        .limit(Math.min(limit, 100));
     },
     async putMetric(m: {
       t: number;

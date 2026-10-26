@@ -1,8 +1,11 @@
 'use client';
 // The broadcast: the server composes the program (LiveKit Egress renders the stage page) and sends it to the watch page
-// (HLS), to an MP4 recording and to up to three streaming services (RTMP). It starts by itself when the host goes live
-// (the doors open): this panel shows how it is doing, and offers a restart. Stream keys go to the server and never come
-// back whole. Then the recordings, each with a download link that works for an hour.
+// (HLS), to an MP4 recording and to up to three streaming services (RTMP). It is a choice per battle, off unless the host
+// switched it on (here before Go live, or in the room's settings), and only someone an admin let broadcast may. When on,
+// it starts by itself when the host goes live (the doors open): this panel shows how it is doing, offers a retry after a
+// failure, and a stop (final for the battle). Stream keys go to the server and never come back whole. Then the
+// recordings, each with a download link that works for an hour. The host's own recording (Record, in the dock) is
+// separate and always there.
 import { Plus, Radio, Square, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { Room } from '@earnduel/contract';
@@ -13,7 +16,8 @@ import { Card, Notice, Pill } from '@/components/ui/misc';
 import { Modal } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { api, bearer, data, messageOf, statusOf } from '@/lib/api';
-import { rest, useBroadcastQuery, useRecordingsQuery } from '@/store/api';
+import { SwitchRow } from '@/components/ui/switch';
+import { rest, useBroadcastQuery, useMeQuery, useRecordingsQuery } from '@/store/api';
 import { useAppDispatch } from '@/store';
 import { cn } from '@/lib/cn';
 
@@ -44,8 +48,27 @@ export function BroadcastPanel({ room, token }: { room: Room; token: string }) {
   const b = q.data;
   const st = STATE[b?.state ?? 'off'];
   const on = b && ['starting', 'live'].includes(b.state);
-  /* once the doors are open it should be on air: when it is not (it failed, or was stopped), the host may start it again */
-  const canStart = !!b && ['off', 'failed'].includes(b.state) && ['doors', 'live', 'break'].includes(room.state);
+  const chosen = !!room.broadcast;
+  /* once the doors are open a chosen broadcast should be on air: when it is not (it failed), the host may try again */
+  const canStart =
+    chosen && !!b && ['off', 'failed'].includes(b.state) && ['doors', 'live', 'break'].includes(room.state);
+
+  /** before Go live the host may change their mind */
+  async function switchOff() {
+    setBusy(true);
+    try {
+      await data(
+        api.updateRoom({ params: { id: room.id }, body: { broadcast: false }, extraHeaders: bearer(token) }),
+        200,
+      );
+      dispatch(rest.util.invalidateTags([{ type: 'HostRoom', id: room.id }]));
+      toast.info('Broadcast off', 'This battle will not be streamed.');
+    } catch (e) {
+      toast.error('Could not switch it off', messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function stop() {
     setBusy(true);
@@ -74,6 +97,8 @@ export function BroadcastPanel({ room, token }: { room: Room; token: string }) {
       </div>
       {q.isError && statusOf(q.error) === 501 ? (
         <p className="text-[14px] text-ink-300">Broadcasting is not set up on this server.</p>
+      ) : !chosen && !on ? (
+        <BroadcastOff room={room} token={token} />
       ) : (
         <>
           {b && b.state === 'off' && !canStart && room.state === 'draft' && (
@@ -118,9 +143,14 @@ export function BroadcastPanel({ room, token }: { room: Room; token: string }) {
                 </Button>
               )}
               {!canStart && b?.state !== 'stopping' && room.state === 'draft' && (
-                <Button variant="ghost" onClick={() => setSetup(true)}>
-                  <Plus className="size-4" aria-hidden /> Add a streaming service
-                </Button>
+                <>
+                  <Button variant="ghost" loading={busy} onClick={() => void switchOff()}>
+                    Turn broadcast off
+                  </Button>
+                  <Button variant="ghost" onClick={() => setSetup(true)}>
+                    <Plus className="size-4" aria-hidden /> Add a streaming service
+                  </Button>
+                </>
               )}
             </div>
           )}
@@ -132,7 +162,7 @@ export function BroadcastPanel({ room, token }: { room: Room; token: string }) {
         open={stopping}
         onOpenChange={setStopping}
         title="Stop the broadcast?"
-        description="The watch page and every streaming service stop showing the program. The show itself goes on."
+        description="The watch page and every streaming service stop showing the program, and it cannot be started again for this battle. The show itself goes on."
         actions={
           <>
             <Button variant="ghost" onClick={() => setStopping(false)}>
@@ -145,6 +175,49 @@ export function BroadcastPanel({ room, token }: { room: Room; token: string }) {
         }
       />
     </Card>
+  );
+}
+
+/** Broadcast is off for this battle: before Go live the host may switch it on (if they may broadcast); after, it is fixed */
+function BroadcastOff({ room, token }: { room: Room; token: string }) {
+  const dispatch = useAppDispatch();
+  const can = !!useMeQuery().data?.can.broadcast;
+  const [busy, setBusy] = useState(false);
+  const before = room.state === 'draft';
+  async function turnOn() {
+    setBusy(true);
+    try {
+      await data(
+        api.updateRoom({ params: { id: room.id }, body: { broadcast: true }, extraHeaders: bearer(token) }),
+        200,
+      );
+      dispatch(rest.util.invalidateTags([{ type: 'HostRoom', id: room.id }]));
+      toast.ok('Broadcast on', 'It starts by itself when you go live.');
+    } catch (e) {
+      toast.error('Could not switch it on', messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-[14px] text-ink-300">
+        Broadcast is off for this battle, so there is no video. The watch link still works: viewers follow the standings
+        and the results live. You can still record the show on this computer with Record.
+      </p>
+      {before &&
+        (can ? (
+          <SwitchRow
+            checked={false}
+            disabled={busy}
+            onChange={(v) => v && void turnOn()}
+            label="Broadcast this battle"
+            hint="A live public stream and a recording kept on the server. Your players see it before they join."
+          />
+        ) : (
+          <p className="text-[13px] text-ink-500">Broadcasting is by invitation for now.</p>
+        ))}
+    </div>
   );
 }
 

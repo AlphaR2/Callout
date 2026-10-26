@@ -111,6 +111,8 @@ export interface CreateRoomInput {
   mode?: unknown;
   sponsor?: unknown;
   listed?: unknown;
+  /** broadcast the battle (the route checks the host may) */
+  broadcast?: unknown;
   /** set by the server only (a callout, a solo session): never from a request body */
   origin?: { kind: 'callout' | 'solo' | 'quick'; id?: string };
 }
@@ -122,6 +124,8 @@ export interface EditRoomInput {
   place?: { venue?: unknown; city?: unknown } | null;
   sponsor?: unknown;
   listed?: unknown;
+  /** broadcast the battle (the route checks the host may) */
+  broadcast?: unknown;
   mode?: unknown;
 }
 
@@ -449,6 +453,13 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
                 : 'a solo session’s settings are fixed',
           );
         if (!OPEN.includes(room.state)) fail(409, 'started', 'The format is fixed once the contest starts');
+        if (body.broadcast !== undefined) {
+          /* the seats join knowing whether they will be broadcast: it is chosen before Go live, not after */
+          if (room.state !== 'draft' && (body.broadcast === true) !== !!room.broadcast)
+            fail(409, 'broadcast_fixed', 'Whether this battle is broadcast is fixed once you go live');
+          if (body.broadcast === true) room.broadcast = true;
+          else delete room.broadcast;
+        }
         if (body.name !== undefined) room.name = cleanName(body.name, 'The room name');
         if (body.play !== undefined) {
           if (body.play !== 'paper' && body.play !== 'floor')
@@ -516,6 +527,8 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
       const place = cleanPlace(body.place);
       const sponsor = cleanSponsor(body.sponsor);
       const listed = !body.origin && cleanListed(body.listed, timing);
+      /* a quick duel and a solo session are never broadcast; a callout's room is when the callout said so */
+      const broadcast = body.broadcast === true && body.origin?.kind !== 'quick' && body.origin?.kind !== 'solo';
       const now = clock();
       const id = newId('rm', 14);
       const room: Room = {
@@ -532,6 +545,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
         ...(place ? { place } : {}),
         ...(sponsor ? { sponsor } : {}),
         ...(listed ? { listed: true as const } : {}),
+        ...(broadcast ? { broadcast: true as const } : {}),
         ...(body.origin
           ? { origin: { kind: body.origin.kind, ...(body.origin.id ? { id: body.origin.id } : {}) } }
           : {}),
@@ -602,6 +616,13 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
     },
 
     /** The pass email's delivery, recorded on the pass for the host. */
+    /** the broadcast is off for this battle from now on (the host stopped it after Go live; that is final) */
+    async broadcastOff(roomId: string): Promise<void> {
+      await change(roomId, (room) => {
+        delete room.broadcast;
+      });
+    },
+
     async setPassMail(roomId: string, passId: string, mail: { status: MailStatus; id?: string | null; why?: string }) {
       const { out } = await change(roomId, (room, emit) => {
         const pass = passIn(room, passId);

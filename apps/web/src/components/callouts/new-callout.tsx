@@ -1,5 +1,6 @@
 'use client';
-// /x/new: call someone out. Who (a handle), how long, and when (now, or one time they can accept). The callout's words
+// /x/new: call someone out. Who (a handle), how long, when (now, or one time they can accept), and, for someone an admin
+// let broadcast, whether the battle is broadcast live (the other person sees that before accepting). The callout's words
 // are made from those facts. The server decides who may be called out and says why not; this page sends it.
 import { UserPlus } from 'lucide-react';
 import Link from 'next/link';
@@ -12,10 +13,11 @@ import { FieldShell, TextField, inputClass } from '@/components/ui/field';
 import { Notice, Skeleton } from '@/components/ui/misc';
 import { toast } from '@/components/ui/toast';
 import { Segmented } from '@/components/ui/segmented';
+import { SwitchRow } from '@/components/ui/switch';
 import { api, data, messageOf, sentence } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useAppDispatch } from '@/store';
-import { rest, useCheckCalloutQuery, useSearchPeopleQuery } from '@/store/api';
+import { rest, useCheckCalloutQuery, useMeQuery, useSearchPeopleQuery } from '@/store/api';
 import { fromLocalInput, localInputAhead } from '@/lib/when';
 
 export function NewCallout() {
@@ -45,6 +47,9 @@ function Form() {
   const [roundMin, setRoundMin] = useState<number>(10);
   const [level, setLevel] = useState<RoomMode>('easy');
   const [mode, setMode] = useState<'now' | 'at'>('now');
+  const [broadcast, setBroadcast] = useState(false);
+  /* broadcasting is by invitation: the switch is offered only to someone an admin let (the server checks again) */
+  const canBroadcast = !!useMeQuery().data?.can.broadcast;
   const [time, setTime] = useState(localInputAhead(2));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +71,7 @@ function Form() {
             roundMin,
             mode: level,
             when: mode === 'now' ? { mode: 'now' } : { mode: 'at', at: at! },
+            ...(broadcast && canBroadcast ? { broadcast: true } : {}),
           },
         }),
         200,
@@ -131,6 +137,19 @@ function Form() {
           />
         )}
       </div>
+
+      {canBroadcast && (
+        <SwitchRow
+          checked={broadcast}
+          onChange={setBroadcast}
+          label="Broadcast this battle"
+          hint={
+            broadcast
+              ? 'A live public stream of both cameras on the watch page, and a recording kept on the server. They see this before they accept.'
+              : 'Off: no live stream. Either of you can still record it on your own computer.'
+          }
+        />
+      )}
 
       {error && <Notice tone="error">{error}</Notice>}
       <div className="flex flex-row-reverse flex-wrap items-center gap-3">

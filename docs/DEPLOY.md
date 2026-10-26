@@ -276,8 +276,8 @@ while it waits for the previous deploy to release the database lock, then starts
 
 ## Admin area
 
-`https://<your web origin>/admin` is the operator's page: provider health, server vitals and graphs (heap, rss, event-loop
-delay, sockets), rooms, recent errors. It is read-only. It is off until three server settings exist:
+`https://<your web origin>/admin` is where the team runs the platform. It is off until three server settings exist; they make
+the **super admin**:
 
 ```bash
 # 1. the passcode never goes in a command line or a file: read it, hash it
@@ -286,15 +286,48 @@ read -s P; printf %s "$P" | pnpm --filter @earnduel/server admin:hash
 openssl rand -base64 48
 ```
 
-Set `ADMIN_EMAIL` (the operator's dedicated address), `ADMIN_PASSCODE_HASH` (step 1's output) and `ADMIN_SIGNING_SECRET`
-(step 2) on the server. All three or none. Five failed sign-ins from an address, or against the email, lock both for 15
-minutes; the session lasts 12 hours. The sign-in goes through the web app's own `/api/admin` proxy, which keeps the token in an
-httpOnly, Secure, SameSite=Strict cookie that scripts cannot read (the page only knows "signed in until <time>"); state-changing calls
-must come from the site's own pages. Inside: the Rooms tab ends a room, evicts an engine (its sockets reconnect and the engine restarts
-from its saved state) and resends a pass email, each asking twice first; every action is written to the Audit tab with who and when
-(`admin_audit`). To change the passcode, make a new
-hash and replace `ADMIN_PASSCODE_HASH` (existing sessions end when `ADMIN_SIGNING_SECRET` changes). The graphs are kept in
-the database (`admin_metrics`, seven days), so a restart does not empty them. Migration `0003_admin_audit_metrics` runs at start.
+Set `ADMIN_EMAIL` (the super admin's own address), `ADMIN_PASSCODE_HASH` (step 1's output) and `ADMIN_SIGNING_SECRET`
+(step 2) on the server. All three or none (`pnpm doctor` says which is missing). The super admin's account is these settings:
+the database can never lock them out, and their passcode is changed only by replacing the hash.
+
+**Adding admins.** Signed in, the super admin opens the **Admins** tab and invites an email as Admin or Super admin. The
+invite link (shown once to copy, and emailed when email is set up) works once, for 48 hours; the person sets their own
+passcode (12 characters or more) and signs in. From the same tab: change a role, disable or enable, reset a passcode (a new
+link; the old passcode stops working at once), end someone's sessions, remove them. Every admin can change their own
+passcode under **My account** (the super admin from the settings changes theirs in the settings).
+
+**Roles.** A **super admin** can do everything, including the emergency controls over a live show (end a room, restart its
+engine, stop a broadcast: each with a typed reason) and managing the admins. An **admin** sees everything and makes the safe
+changes (broadcast access and limits, badges, reports, results, pass emails, notes, revealing an email with a reason). An
+**analyst** sees everything and makes cards, and changes nothing. The Guide page inside the console explains every term.
+
+| What                                                                             | Where                                    |
+| -------------------------------------------------------------------------------- | ---------------------------------------- |
+| Server health, vitals and graphs, provider checks, recent errors                 | Overview, Providers, Performance, Errors |
+| Rooms: end a room, evict an engine, resend a pass email                          | Rooms                                    |
+| Broadcasts on air (and stop one), this month's recorder minutes                  | Rooms, top card                          |
+| Find a person; give or take away **broadcast access** (with a reason); badges    | People                                   |
+| Who can broadcast; reports (dismiss, cancel a callout); void or restore a result | People                                   |
+| Every action above, with who did it and when (`admin_audit`)                     | Audit                                    |
+| Add, change and remove admins                                                    | Admins (super admins only)               |
+
+**Broadcasting is by invitation.** A battle is broadcast only when its host switches **Broadcast this battle** on (in the
+room's settings or the console, before Go live; or in a callout), and only someone given broadcast access in the People tab
+may. `ED_BROADCAST_ACCESS=everyone` lets every host (local runs, the bench); leave it unset in production.
+`ED_BROADCAST_MONTHLY_MIN` caps every person's recorder minutes a month (0 or unset: no cap); an admin can give one person their own
+limit. The limit is checked when a broadcast starts: one already on air is never cut off.
+
+**Growth and cards.** The growth goal Home tracks quietly is a constant in `apps/server/src/modules/admin/goals.ts`. The site counts
+visits as per-day tallies (no cookie, no address) and remembers where each person first came from; see the Privacy page and the
+Growth page. Add `?src=name` to a link to track a campaign. The Cards page makes shareable trading-pass pictures from the real numbers.
+
+**Security.** Five failed sign-ins from an address, or against an email, lock both for 15 minutes; a session lasts 12 hours.
+The sign-in goes through the web app's own `/api/admin` proxy, which keeps the token in an httpOnly, Secure,
+SameSite=Strict cookie that scripts cannot read; state-changing calls must come from the site's own pages; only the admin
+paths in `apps/web/src/lib/admin-paths.ts` are forwarded (a test checks they match the contract). Disabling, resetting,
+demoting or removing an admin takes effect on their next request. Changing `ADMIN_SIGNING_SECRET` signs every admin out. The
+graphs are kept in the database (`admin_metrics`, seven days). Migrations `0003_admin_audit_metrics` and
+`0014_admin_accounts_grants`, `0015_admin_console` and `0016_growth_data` run at start.
 
 ## 4. LiveKit, broadcast and recordings
 

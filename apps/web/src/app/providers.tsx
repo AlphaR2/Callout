@@ -1,5 +1,6 @@
 'use client';
 import { Suspense, type ReactNode } from 'react';
+import { Attribution } from '@/components/site/attribution';
 import { Toaster } from '@/components/ui/toast';
 import { StoreProvider } from '@/store/provider';
 import { useArmSoundOnGesture } from '@/lib/sound';
@@ -14,6 +15,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <Suspense fallback={null}>
       <StoreProvider>
         {children}
+        <Attribution />
         <Toaster />
       </StoreProvider>
     </Suspense>

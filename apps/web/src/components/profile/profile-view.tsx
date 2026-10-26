@@ -34,6 +34,7 @@ import { fieldText, shortWhen, signedMoney } from '@/lib/format';
 import { NETWORK, profileLink } from '@/lib/profile';
 import { useAppDispatch } from '@/store';
 import { rest, useMeQuery, useProfileQuery } from '@/store/api';
+import { withRef } from '@/lib/attribution';
 
 const num = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const VERIFIED = ['verified', 'verified_creator', 'partner'];
@@ -228,7 +229,9 @@ function FollowButton({ p }: { p: PublicProfile }) {
 
 function ShareMenu({ p }: { p: PublicProfile }) {
   const [copied, setCopied] = useState(false);
-  const link = () => profileLink(window.location.origin, p.handle);
+  const mine = useMeQuery().data?.profile.handle;
+  /* the sharer's handle rides on the link, so the people who arrive by it are counted as theirs (the admin's referral numbers) */
+  const link = () => withRef(profileLink(window.location.origin, p.handle), mine);
   const text = `${p.displayName ?? '@' + p.handle} on EarnDuel`;
   const item =
     'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[14px] outline-none data-[highlighted]:bg-ink-800';

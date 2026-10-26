@@ -99,6 +99,27 @@
       "when": 1792322800241,
       "tag": "0013_market_covers",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1793022664386,
+      "tag": "0014_admin_accounts_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1793039465238,
+      "tag": "0015_admin_console",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793041103201,
+      "tag": "0016_growth_data",
+      "breakpoints": true
     }
   ]
 }

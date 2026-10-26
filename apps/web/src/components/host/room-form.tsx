@@ -20,7 +20,7 @@ import { SwitchRow } from '@/components/ui/switch';
 import { Modal } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { ApiFailure, api, bearer, data, messageOf } from '@/lib/api';
-import { useVenuesQuery } from '@/store/api';
+import { useMeQuery, useVenuesQuery } from '@/store/api';
 import { fieldText, localTz, timeIn, until } from '@/lib/format';
 import { hostHeaders, useHost } from '@/lib/host';
 import { useHydrated } from '@/lib/hydrated';
@@ -42,6 +42,8 @@ interface Draft {
   at: string; // datetime-local, in this browser's zone
   /** list the show publicly (only with a set time) */
   listed: boolean;
+  /** broadcast this battle (a live public stream and a server recording); needs broadcast access */
+  broadcast: boolean;
   /** the sponsor: none, or a name with an optional logo (uploaded, its address) and website */
   sponsorOn: boolean;
   sponsor: string;
@@ -74,6 +76,7 @@ const blank = (): Draft => ({
   when: 'now',
   at: soon(),
   listed: false,
+  broadcast: false,
   sponsorOn: false,
   sponsor: '',
   sponsorLogo: null,
@@ -92,6 +95,7 @@ const fromRoom = (r: Room): Draft => ({
   when: r.timing.mode,
   at: r.timing.mode === 'at' && r.timing.at ? toLocalInput(r.timing.at) : soon(),
   listed: !!r.listed,
+  broadcast: !!r.broadcast,
   sponsorOn: !!r.sponsor,
   sponsor: r.sponsor?.name ?? '',
   sponsorLogo: r.sponsor?.logo ?? null,
@@ -163,6 +167,8 @@ function RoomFormBody({ room }: { room?: Room }) {
   const remember = useHost((s) => s.remember);
   const rename = useHost((s) => s.rename);
   const token = useHost((s) => (room ? s.tokenOf(room.id) : null));
+  /* broadcasting is by invitation: the switch is offered only to someone an admin let (the server checks again) */
+  const canBroadcast = !!useMeQuery().data?.can.broadcast;
   /* a half-typed New contest survives a refresh (this form mounts only after hydration, so storage is readable) */
   const [d, setD] = useState<Draft>(() => (room ? fromRoom(room) : savedDraft()));
   const [busy, setBusy] = useState(false);
@@ -244,6 +250,7 @@ function RoomFormBody({ room }: { room?: Room }) {
               mode: d.play === 'floor' ? 'easy' : d.mode,
               sponsor,
               listed: d.when === 'at' && d.listed,
+              broadcast: !!d.broadcast,
             },
             extraHeaders: bearer(token),
           }),
@@ -270,6 +277,7 @@ function RoomFormBody({ room }: { room?: Room }) {
               },
               timing,
               ...(d.when === 'at' && d.listed ? { listed: true } : {}),
+              ...(d.broadcast ? { broadcast: true } : {}),
               ...(localTz() ? { tz: localTz()! } : {}),
               ...(sponsor ? { sponsor } : {}),
             },
@@ -516,6 +524,26 @@ function RoomFormBody({ room }: { room?: Room }) {
                 d.hostPlays
                   ? 'You are seat C-01 and count as one of the field; the others are invitees.'
                   : 'Off: you run the show and do not trade. Every seat in the field is an invitee.'
+              }
+            />
+          )}
+        </Section>
+
+        <Section title="Broadcast" id="broadcast">
+          {editing && room && room.state !== 'draft' ? (
+            <LockedLine value={d.broadcast ? 'Broadcast live' : 'Not broadcast'} why="fixed once you go live" />
+          ) : (
+            <SwitchRow
+              checked={!!d.broadcast}
+              onChange={(v) => set('broadcast', v)}
+              disabled={!canBroadcast && !d.broadcast}
+              label="Broadcast this battle"
+              hint={
+                !canBroadcast
+                  ? 'Broadcasting is by invitation for now. You can always record the show on your own computer from the console.'
+                  : d.broadcast
+                    ? 'A live public stream on the watch page, and a recording kept on the server. The players see this before they join.'
+                    : 'Off: no live stream. You can always record the show on your own computer from the console.'
               }
             />
           )}

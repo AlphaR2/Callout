@@ -15,6 +15,24 @@ import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
 import type { z } from 'zod';
 import type { inviteView } from '@earnduel/contract';
 import type {
+  AdminAccountChange,
+  AdminAccountRow,
+  AdminAttention,
+  AdminCard,
+  CardKind,
+  CardSize,
+  AdminEngagement,
+  AdminGrowth,
+  AdminBroadcasts,
+  AdminCalloutRow,
+  PeopleFilter,
+  AdminStats,
+  AdminGrantHolder,
+  AdminMe,
+  AdminPerson,
+  AdminPersonRow,
+  AdminRole,
+  Grant,
   AdminReport,
   AdminResultRow,
   Badge,
@@ -95,6 +113,9 @@ export const rest = createApi({
     'AdminAudit',
     'AdminResults',
     'AdminReports',
+    'AdminAdmins',
+    'AdminPeople',
+    'AdminBroadcasts',
     'Me',
     'Profile',
     'Callouts',
@@ -132,6 +153,10 @@ export const rest = createApi({
     me: b.query<Me, void>({
       queryFn: () => run(() => data(api.me(), 200), 1),
       providesTags: ['Me'],
+    }),
+    /** where this person first came from, told once after sign-in (kept on their profile, counted in the admin area) */
+    setAttribution: b.mutation<{ ok: true }, { src?: string; ref?: string }>({
+      queryFn: (body) => run(() => data(api.meAttribution({ body }), 200), 0),
     }),
     myRooms: b.query<MyRoom[], void>({
       queryFn: () => run(async () => (await data(api.myRooms(), 200)).rooms, 1),
@@ -347,18 +372,19 @@ export const rest = createApi({
     adminMetrics: b.query<{ everyMs: number; samples: AdminSample[] }, void>({
       queryFn: () => admin<{ everyMs: number; samples: AdminSample[] }>('metrics'),
     }),
-    adminRooms: b.query<AdminRoomRow[], void>({
-      queryFn: async () => {
-        const r = await admin<{ rooms: AdminRoomRow[] }>('rooms');
+    adminRooms: b.query<AdminRoomRow[], AdminRoomsArgs | void>({
+      queryFn: async (f) => {
+        const q = new URLSearchParams();
+        if (f?.q) q.set('q', f.q);
+        if (f?.state) q.set('state', f.state);
+        if (f?.broadcast) q.set('broadcast', f.broadcast);
+        const r = await admin<{ rooms: AdminRoomRow[] }>('rooms' + (q.size ? '?' + q : ''));
         return 'data' in r ? { data: r.data.rooms } : r;
       },
       providesTags: ['AdminRooms'],
     }),
-    adminRoomDetail: b.query<AdminPassRow[], string>({
-      queryFn: async (roomId) => {
-        const r = await admin<{ passes: AdminPassRow[] }>(`rooms/${roomId}`);
-        return 'data' in r ? { data: r.data.passes } : r;
-      },
+    adminRoomDetail: b.query<AdminRoomDetail, string>({
+      queryFn: (roomId) => admin<AdminRoomDetail>(`rooms/${roomId}`),
       providesTags: (_r, _e, id) => [{ type: 'AdminRoom', id }],
     }),
     adminErrors: b.query<AdminErrorRow[], void>({
@@ -367,9 +393,13 @@ export const rest = createApi({
         return 'data' in r ? { data: r.data.errors } : r;
       },
     }),
-    adminAudit: b.query<AdminAuditRow[], void>({
-      queryFn: async () => {
-        const r = await admin<{ audit: AdminAuditRow[] }>('audit');
+    adminAudit: b.query<AdminAuditRow[], AdminAuditArgs | void>({
+      queryFn: async (f) => {
+        const q = new URLSearchParams();
+        if (f?.actor) q.set('actor', f.actor);
+        if (f?.action) q.set('action', f.action);
+        if (f?.q) q.set('q', f.q);
+        const r = await admin<{ audit: AdminAuditRow[] }>('audit' + (q.size ? '?' + q : ''));
         return 'data' in r ? { data: r.data.audit } : r;
       },
       providesTags: ['AdminAudit'],
@@ -403,13 +433,14 @@ export const rest = createApi({
       queryFn: (body) => admin<{ badges: Badge[] }>('badges', { method: 'POST', body }),
       invalidatesTags: ['AdminAudit', 'Profile'],
     }),
-    adminRoomEnd: b.mutation<{ state: string }, { roomId: string; why?: string }>({
-      queryFn: ({ roomId, why }) =>
-        admin<{ state: string }>(`rooms/${roomId}/end`, { method: 'POST', body: why ? { why } : {} }),
+    /* the emergency controls over a live show (super admins; a typed reason) */
+    adminRoomEnd: b.mutation<{ state: string }, { roomId: string; why: string }>({
+      queryFn: ({ roomId, why }) => admin<{ state: string }>(`rooms/${roomId}/end`, { method: 'POST', body: { why } }),
       invalidatesTags: ['AdminRooms', 'AdminAudit'],
     }),
-    adminRoomEvict: b.mutation<{ evicted: boolean }, string>({
-      queryFn: (roomId) => admin<{ evicted: boolean }>(`rooms/${roomId}/evict`, { method: 'POST', body: {} }),
+    adminRoomEvict: b.mutation<{ evicted: boolean }, { roomId: string; why: string }>({
+      queryFn: ({ roomId, why }) =>
+        admin<{ evicted: boolean }>(`rooms/${roomId}/evict`, { method: 'POST', body: { why } }),
       invalidatesTags: ['AdminRooms', 'AdminAudit'],
     }),
     adminPassResend: b.mutation<{ queued: boolean }, { roomId: string; passId: string }>({
@@ -417,8 +448,144 @@ export const rest = createApi({
         admin<{ queued: boolean }>(`rooms/${roomId}/passes/${passId}/resend`, { method: 'POST', body: {} }),
       invalidatesTags: (_r, _e, a) => [{ type: 'AdminRoom', id: a.roomId }, 'AdminAudit'],
     }),
+
+    /* ---- the admins: who is signed in; managing the others (super admins only) ---- */
+    adminMe: b.query<AdminMe, void>({ queryFn: () => admin<AdminMe>('me'), providesTags: ['AdminAdmins'] }),
+    adminAccounts: b.query<AdminAccountRow[], void>({
+      queryFn: async () => {
+        const r = await admin<{ admins: AdminAccountRow[] }>('admins');
+        return 'data' in r ? { data: r.data.admins } : r;
+      },
+      providesTags: ['AdminAdmins'],
+    }),
+    adminInvite: b.mutation<
+      { account: AdminAccountRow; link: string; emailed: boolean },
+      { email: string; role: AdminRole }
+    >({
+      queryFn: (body) =>
+        admin<{ account: AdminAccountRow; link: string; emailed: boolean }>('admins', { method: 'POST', body }),
+      invalidatesTags: ['AdminAdmins', 'AdminAudit'],
+    }),
+    adminAccountChange: b.mutation<{ account: AdminAccountRow | null; link: string | null }, AdminAccountChange>({
+      queryFn: (body) =>
+        admin<{ account: AdminAccountRow | null; link: string | null }>('admins/change', { method: 'POST', body }),
+      invalidatesTags: ['AdminAdmins', 'AdminAudit'],
+    }),
+    adminPasscode: b.mutation<{ ok: true }, { current: string; next: string }>({
+      queryFn: (body) => admin<{ ok: true }>('passcode', { method: 'POST', body }),
+    }),
+
+    /* ---- people and what they may do ---- */
+    adminPeople: b.query<{ people: AdminPersonRow[]; next: number | null }, AdminPeopleArgs>({
+      queryFn: ({ q, filter, before }) => {
+        const p = new URLSearchParams({ filter });
+        if (q) p.set('q', q);
+        if (before) p.set('before', String(before));
+        return admin<{ people: AdminPersonRow[]; next: number | null }>('people?' + p);
+      },
+      providesTags: ['AdminPeople'],
+    }),
+    adminPerson: b.query<AdminPerson, string>({
+      queryFn: async (id) => {
+        const r = await admin<{ person: AdminPerson }>('people/' + id);
+        return 'data' in r ? { data: r.data.person } : r;
+      },
+      providesTags: ['AdminPeople'],
+    }),
+    adminGrant: b.mutation<AdminPerson, { id: string; grant: Grant; on: boolean; note: string }>({
+      queryFn: async ({ id, ...body }) => {
+        const r = await admin<{ person: AdminPerson }>(`people/${id}/grants`, { method: 'POST', body });
+        return 'data' in r ? { data: r.data.person } : r;
+      },
+      invalidatesTags: ['AdminPeople', 'AdminAudit'],
+    }),
+    adminGrants: b.query<AdminGrantHolder[], Grant>({
+      queryFn: async (grant) => {
+        const r = await admin<{ holders: AdminGrantHolder[] }>('grants?grant=' + grant);
+        return 'data' in r ? { data: r.data.holders } : r;
+      },
+      providesTags: ['AdminPeople'],
+    }),
+
+    adminLimit: b.mutation<AdminPerson, { id: string; minutes: number | null; note: string }>({
+      queryFn: async ({ id, ...body }) => {
+        const r = await admin<{ person: AdminPerson }>(`people/${id}/limit`, { method: 'POST', body });
+        return 'data' in r ? { data: r.data.person } : r;
+      },
+      invalidatesTags: ['AdminPeople', 'AdminBroadcasts', 'AdminAudit'],
+    }),
+    adminNoteAdd: b.mutation<AdminPerson, { id: string; text: string }>({
+      queryFn: async ({ id, ...body }) => {
+        const r = await admin<{ person: AdminPerson }>(`people/${id}/notes`, { method: 'POST', body });
+        return 'data' in r ? { data: r.data.person } : r;
+      },
+      invalidatesTags: ['AdminPeople', 'AdminAudit'],
+    }),
+    adminEmailReveal: b.mutation<{ email: string }, { id: string; why: string }>({
+      queryFn: ({ id, why }) => admin<{ email: string }>(`people/${id}/email`, { method: 'POST', body: { why } }),
+      invalidatesTags: ['AdminAudit'],
+    }),
+    adminCallouts: b.query<{ callouts: AdminCalloutRow[]; next: number | null }, { state?: string; before?: number }>({
+      queryFn: ({ state, before }) => {
+        const p = new URLSearchParams();
+        if (state) p.set('state', state);
+        if (before) p.set('before', String(before));
+        return admin<{ callouts: AdminCalloutRow[]; next: number | null }>('callouts' + (p.size ? '?' + p : ''));
+      },
+    }),
+    /** a card as a preview (not audited) … */
+    adminCardPreview: b.query<AdminCard, { kind: CardKind; size: CardSize }>({
+      queryFn: (a) => admin<AdminCard>('cards', { method: 'POST', body: { ...a, download: false } }),
+      keepUnusedDataFor: 120,
+    }),
+    /** … and saved to post (written to the audit list) */
+    adminCardSave: b.mutation<AdminCard, { kind: CardKind; size: CardSize }>({
+      queryFn: (a) => admin<AdminCard>('cards', { method: 'POST', body: { ...a, download: true } }),
+      invalidatesTags: ['AdminAudit'],
+    }),
+    adminGrowth: b.query<AdminGrowth, void>({ queryFn: () => admin<AdminGrowth>('growth') }),
+    adminEngagement: b.query<AdminEngagement, void>({ queryFn: () => admin<AdminEngagement>('engagement') }),
+    adminAttention: b.query<AdminAttention, void>({
+      queryFn: () => admin<AdminAttention>('attention'),
+      providesTags: ['AdminAudit', 'AdminBroadcasts', 'AdminReports', 'AdminRooms'],
+    }),
+    adminStats: b.query<AdminStats, void>({
+      queryFn: () => admin<AdminStats>('stats'),
+      providesTags: ['AdminPeople', 'AdminRooms'],
+    }),
+
+    /* ---- broadcasts ---- */
+    adminBroadcasts: b.query<AdminBroadcasts, void>({
+      queryFn: () => admin<AdminBroadcasts>('broadcasts'),
+      providesTags: ['AdminBroadcasts'],
+    }),
+    adminBroadcastStop: b.mutation<{ state: string }, { roomId: string; why: string }>({
+      queryFn: ({ roomId, why }) =>
+        admin<{ state: string }>(`rooms/${roomId}/broadcast/stop`, { method: 'POST', body: { why } }),
+      invalidatesTags: ['AdminBroadcasts', 'AdminRooms', 'AdminAudit'],
+    }),
   }),
 });
+
+export interface AdminRoomsArgs {
+  q?: string;
+  state?: string;
+  broadcast?: 'on' | 'off';
+}
+export interface AdminAuditArgs {
+  actor?: string;
+  action?: string;
+  q?: string;
+}
+export interface AdminPeopleArgs {
+  q?: string;
+  filter: PeopleFilter;
+  before?: number;
+}
+export interface AdminRoomDetail {
+  passes: AdminPassRow[];
+  broadcast: { state: string; error: string | null } | null;
+}
 
 /** a call to the admin proxy: no retries (the page polls), the answer or a Failure; a 401 signs the operator out (adminFetch) */
 async function admin<T>(path: string, init: { method?: 'GET' | 'POST'; body?: unknown } = {}) {
@@ -427,6 +594,7 @@ async function admin<T>(path: string, init: { method?: 'GET' | 'POST'; body?: un
 
 export const {
   useMeQuery,
+  useSetAttributionMutation,
   useMyRoomsQuery,
   useMyStandingQuery,
   useLeaderboardQuery,
@@ -478,7 +646,28 @@ export const {
   useAdminErrorsQuery,
   useAdminAuditQuery,
   useAdminRoomDetailQuery,
+  useAdminMeQuery,
+  useAdminAccountsQuery,
+  useAdminInviteMutation,
+  useAdminAccountChangeMutation,
+  useAdminPasscodeMutation,
+  useAdminPeopleQuery,
+  useAdminPersonQuery,
+  useAdminGrantMutation,
+  useAdminGrantsQuery,
+  useAdminBroadcastsQuery,
+  useAdminBroadcastStopMutation,
   useAdminRoomEndMutation,
   useAdminRoomEvictMutation,
   useAdminPassResendMutation,
+  useAdminLimitMutation,
+  useAdminNoteAddMutation,
+  useAdminEmailRevealMutation,
+  useAdminCalloutsQuery,
+  useAdminAttentionQuery,
+  useAdminStatsQuery,
+  useAdminGrowthQuery,
+  useAdminCardPreviewQuery,
+  useAdminCardSaveMutation,
+  useAdminEngagementQuery,
 } = rest;

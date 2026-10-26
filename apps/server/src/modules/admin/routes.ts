@@ -1,9 +1,19 @@
-// The admin area's routes (declared in packages/contract/src/api.ts): login, then the operator's views and actions. Each
-// handler asks the admin auth first; the service does the work and writes every action to the audit list. app.ts spreads
+// The admin area's routes (declared in packages/contract/src/api.ts and admin.ts): login, then the views and actions. Each
+// handler asks the admin auth first (all but the login and accepting an invite); the service checks the role where one is
+// needed, does the work and writes every action to the audit list. app.ts spreads
 // these into the router. `get` is a function because the service is made after the router (it needs the engine).
 import type { FastifyRequest } from 'fastify';
 import type { z } from 'zod';
-import type { adminLoginBody } from '@earnduel/contract';
+import type {
+  AdminAccountChange,
+  AdminRole,
+  CardKind,
+  CardSize,
+  Grant,
+  PeopleFilter,
+  adminLoginBody,
+} from '@earnduel/contract';
+import { ApiError } from '../../core/errors';
 import type { AdminService } from './service';
 
 type Req = { request: FastifyRequest };
@@ -27,33 +37,38 @@ export function adminRoutes(get: () => AdminService) {
       await admin.auth.require(request.headers.authorization);
       return { status: 200 as const, body: admin.metrics() };
     },
-    adminRooms: async ({ request }: Req) => {
+    adminRooms: async ({
+      query,
+      request,
+    }: {
+      query: { q?: string | undefined; state?: string | undefined; broadcast?: 'on' | 'off' | undefined };
+    } & Req) => {
       await admin.auth.require(request.headers.authorization);
-      return { status: 200 as const, body: { rooms: await admin.rooms() } };
+      return { status: 200 as const, body: { rooms: await admin.rooms(query) } };
     },
-    adminAudit: async ({ request }: Req) => {
+    adminAudit: async ({
+      query,
+      request,
+    }: { query: { actor?: string | undefined; action?: string | undefined; q?: string | undefined } } & Req) => {
       await admin.auth.require(request.headers.authorization);
-      return { status: 200 as const, body: { audit: await admin.auditList() } };
+      return { status: 200 as const, body: { audit: await admin.auditList(query) } };
     },
     adminRoomDetail: async ({ params, request }: { params: { id: string } } & Req) => {
       await admin.auth.require(request.headers.authorization);
-      return { status: 200 as const, body: { passes: await admin.roomDetail(params.id) } };
+      return { status: 200 as const, body: await admin.roomDetail(params.id) };
     },
-    adminRoomEnd: async ({
-      params,
-      body,
-      request,
-    }: { params: { id: string }; body?: { why?: string } | undefined } & Req) => {
+    /* the emergency controls over a live show: super admins only (the service checks), each with a typed reason */
+    adminRoomEnd: async ({ params, body, request }: { params: { id: string }; body: { why: string } } & Req) => {
       const who = await admin.auth.require(request.headers.authorization);
-      return { status: 200 as const, body: { state: await admin.endRoom(who.email, params.id, body?.why) } };
+      return { status: 200 as const, body: { state: await admin.endRoom(who, params.id, body.why) } };
     },
-    adminRoomEvict: async ({ params, request }: { params: { id: string } } & Req) => {
+    adminRoomEvict: async ({ params, body, request }: { params: { id: string }; body: { why: string } } & Req) => {
       const who = await admin.auth.require(request.headers.authorization);
-      return { status: 200 as const, body: { evicted: await admin.evict(who.email, params.id) } };
+      return { status: 200 as const, body: { evicted: await admin.evict(who, params.id, body.why) } };
     },
     adminPassResend: async ({ params, request }: { params: { id: string; pass: string } } & Req) => {
       const who = await admin.auth.require(request.headers.authorization);
-      return { status: 200 as const, body: { queued: await admin.resendPass(who.email, params.id, params.pass) } };
+      return { status: 200 as const, body: { queued: await admin.resendPass(who, params.id, params.pass) } };
     },
     adminResults: async ({ query, request }: { query: { room?: string | undefined } } & Req) => {
       await admin.auth.require(request.headers.authorization);
@@ -64,11 +79,11 @@ export function adminRoutes(get: () => AdminService) {
       request,
     }: { body: { room: string; user?: string | undefined; why: string; void: boolean } } & Req) => {
       const who = await admin.auth.require(request.headers.authorization);
-      return { status: 200 as const, body: { changed: await admin.voidResults(who.email, body) } };
+      return { status: 200 as const, body: { changed: await admin.voidResults(who, body) } };
     },
     adminBadge: async ({ body, request }: { body: { handle: string; badge: string; grant: boolean } } & Req) => {
       const who = await admin.auth.require(request.headers.authorization);
-      return { status: 200 as const, body: { badges: await admin.setBadge(who.email, body) } };
+      return { status: 200 as const, body: { badges: await admin.setBadge(who, body) } };
     },
     adminReports: async ({ query, request }: { query: { state: 'open' | 'dismissed' | 'actioned' } } & Req) => {
       await admin.auth.require(request.headers.authorization);
@@ -80,11 +95,123 @@ export function adminRoutes(get: () => AdminService) {
       request,
     }: { params: { id: number }; body: { action: 'dismiss' | 'cancel_callout'; note: string } } & Req) => {
       const who = await admin.auth.require(request.headers.authorization);
-      return { status: 200 as const, body: await admin.resolveReport(who.email, params.id, body) };
+      return { status: 200 as const, body: await admin.resolveReport(who, params.id, body) };
     },
     adminErrors: async ({ request }: Req) => {
       await admin.auth.require(request.headers.authorization);
       return { status: 200 as const, body: { errors: admin.errors() } };
+    },
+
+    /* ---- admins (admin.ts in the contract): managing them needs the super role, checked by the service ---- */
+    adminMe: async ({ request }: Req) => {
+      const who = await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: admin.me(who) };
+    },
+    adminAccounts: async ({ request }: Req) => {
+      const who = await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: { admins: await admin.admins(who) } };
+    },
+    adminInvite: async ({ body, request }: { body: { email: string; role: AdminRole } } & Req) => {
+      const who = await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.invite(who, body.email, body.role) };
+    },
+    adminAccountChange: async ({ body, request }: { body: AdminAccountChange } & Req) => {
+      const who = await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.changeAdmin(who, body) };
+    },
+    /* no admin token: the invite's own token is the proof */
+    adminInviteAccept: async ({ body }: { body: { token: string; passcode: string } }) => {
+      if (!admin.auth.enabled) throw new ApiError(503, 'admin_off', 'the admin area is not set up on this server');
+      return { status: 200 as const, body: await admin.acceptInvite(body.token, body.passcode) };
+    },
+    adminPasscode: async ({ body, request }: { body: { current: string; next: string } } & Req) => {
+      const who = await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.changePasscode(who, body.current, body.next) };
+    },
+
+    /* ---- people and what they may do ---- */
+    adminPeople: async ({
+      query,
+      request,
+    }: { query: { q?: string | undefined; filter: PeopleFilter; before?: number | undefined } } & Req) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.findPeople(query.q, query.filter, query.before) };
+    },
+    adminPerson: async ({ params, request }: { params: { id: string } } & Req) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: { person: await admin.person(params.id) } };
+    },
+    adminGrant: async ({
+      params,
+      body,
+      request,
+    }: { params: { id: string }; body: { grant: Grant; on: boolean; note: string } } & Req) => {
+      const who = await admin.auth.require(request.headers.authorization);
+      return {
+        status: 200 as const,
+        body: { person: await admin.setGrant(who, params.id, body.grant, body.on, body.note) },
+      };
+    },
+    adminLimit: async ({
+      params,
+      body,
+      request,
+    }: { params: { id: string }; body: { minutes: number | null; note: string } } & Req) => {
+      const who = await admin.auth.require(request.headers.authorization);
+      return {
+        status: 200 as const,
+        body: { person: await admin.setLimit(who, params.id, body.minutes, body.note) },
+      };
+    },
+    adminNoteAdd: async ({ params, body, request }: { params: { id: string }; body: { text: string } } & Req) => {
+      const who = await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: { person: await admin.addNote(who, params.id, body.text) } };
+    },
+    adminEmailReveal: async ({ params, body, request }: { params: { id: string }; body: { why: string } } & Req) => {
+      const who = await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.revealEmail(who, params.id, body.why) };
+    },
+    adminCallouts: async ({
+      query,
+      request,
+    }: { query: { state?: string | undefined; before?: number | undefined } } & Req) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.callouts(query.state, query.before) };
+    },
+    adminAttention: async ({ request }: Req) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.attention() };
+    },
+    adminCard: async ({ body, request }: { body: { kind: CardKind; size: CardSize; download: boolean } } & Req) => {
+      const who = await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.card(who, body.kind, body.size, body.download) };
+    },
+    adminGrowth: async ({ request }: Req) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.growth() };
+    },
+    adminEngagement: async ({ request }: Req) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.engagement() };
+    },
+    adminStats: async ({ request }: Req) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.stats() };
+    },
+    adminGrants: async ({ query, request }: { query: { grant: Grant } } & Req) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: { holders: await admin.grantHolders(query.grant) } };
+    },
+
+    /* ---- broadcasts ---- */
+    adminBroadcasts: async ({ request }: Req) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.broadcasts() };
+    },
+    adminBroadcastStop: async ({ params, body, request }: { params: { id: string }; body: { why: string } } & Req) => {
+      const who = await admin.auth.require(request.headers.authorization);
+      const out = await admin.stopBroadcast(who, params.id, body.why);
+      return { status: 200 as const, body: { state: out.state } };
     },
   };
 }

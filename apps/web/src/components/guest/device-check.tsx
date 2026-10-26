@@ -8,8 +8,22 @@ import { FieldShell, inputClass } from '@/components/ui/field';
 import { Notice } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
 import { useGuest } from '@/lib/guest';
+import { openMedia, type MediaProblem } from './open-media';
 
-type Phase = 'idle' | 'asking' | 'on' | 'blocked' | 'none';
+type Phase = 'idle' | 'asking' | 'on' | MediaProblem;
+
+/** what the guest is told when the camera and mic do not open */
+const PROBLEM: Record<MediaProblem, string> = {
+  blocked:
+    'Your browser blocked the camera and microphone. Allow them for this site (the icon in the address bar), then try again.',
+  system:
+    'Your computer is keeping this browser from the camera and microphone. On a Mac: System Settings, Privacy & Security, Camera and Microphone, turn your browser on. On Windows: Settings, Privacy, Camera and Microphone. Then try again.',
+  busy: 'Your camera or microphone is in use by another app (a video call, or another tab). Close it, then try again.',
+  none: 'No camera or microphone was found. Plug one in, or carry on without: the host may ask you to fix it.',
+  unsupported:
+    'This browser cannot use a camera on this page. Open the link in Chrome, Safari, Edge or Firefox (not inside another app).',
+  other: 'The camera and microphone did not start. Try again, or carry on without: the host may ask you to fix it.',
+};
 
 export function DeviceCheck({
   onReady,
@@ -30,6 +44,8 @@ export function DeviceCheck({
   const [hasCam, setHasCam] = useState(false);
   const [hasMic, setHasMic] = useState(false);
   const [level, setLevel] = useState(0);
+  /** the browser's own name for the failure, shown small so a guest can pass it on */
+  const [detail, setDetail] = useState<string | null>(null);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const raf = useRef<number | null>(null);
@@ -47,30 +63,22 @@ export function DeviceCheck({
   async function start(cam = camId, mic = micId) {
     stop();
     setPhase('asking');
+    setDetail(null);
+    const md = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
+    const got = await openMedia(md?.getUserMedia?.bind(md), { cam, mic });
+    if ('problem' in got) {
+      setDetail(got.detail);
+      return setPhase(got.problem);
+    }
     try {
-      let s: MediaStream;
-      try {
-        s = await navigator.mediaDevices.getUserMedia({
-          video: cam ? { deviceId: { exact: cam } } : { width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: mic ? { deviceId: { exact: mic } } : true,
-        });
-      } catch (e) {
-        /* a remembered device that is gone (unplugged, or its id changed): fall back to the browser's own choice
-           once, instead of telling the guest there is no camera when there is one */
-        const n = (e as DOMException)?.name;
-        if (!(cam || mic) || (n !== 'OverconstrainedError' && n !== 'NotFoundError')) throw e;
-        s = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: true,
-        });
-      }
+      const s = got.stream;
       stream.current = s;
       const v = s.getVideoTracks()[0],
         a = s.getAudioTracks()[0];
       setHasCam(!!v);
       setHasMic(!!a);
       if (video.current) video.current.srcObject = s;
-      const all = await navigator.mediaDevices.enumerateDevices();
+      const all = await md!.enumerateDevices();
       setCams(all.filter((d) => d.kind === 'videoinput'));
       setMics(all.filter((d) => d.kind === 'audioinput'));
       const vc = v?.getSettings().deviceId ?? null,
@@ -81,8 +89,8 @@ export function DeviceCheck({
       if (a) meter(s);
       setPhase('on');
     } catch (e) {
-      const name = (e as DOMException)?.name;
-      setPhase(name === 'NotAllowedError' || name === 'SecurityError' ? 'blocked' : 'none');
+      setDetail((e as Error)?.name || String(e));
+      setPhase('other');
     }
   }
   function meter(s: MediaStream) {
@@ -129,12 +137,11 @@ export function DeviceCheck({
               <p className="max-w-xs text-[15px] text-ink-300">
                 {phase === 'asking'
                   ? 'Your browser is asking to use your camera and microphone.'
-                  : phase === 'blocked'
-                    ? 'Your browser blocked the camera and microphone. Allow them for this site (the icon in the address bar), then try again.'
-                    : phase === 'none'
-                      ? 'No camera or microphone was found. Plug one in, or carry on without: the host may ask you to fix it.'
-                      : 'Check your camera and microphone before you say you are ready. Only you see this preview.'}
+                  : phase === 'idle'
+                    ? 'Check your camera and microphone before you say you are ready. Only you see this preview.'
+                    : PROBLEM[phase]}
               </p>
+              {detail && <p className="font-mono text-[12px] text-ink-500">Browser said: {detail}</p>}
             </div>
           </div>
         )}
@@ -204,7 +211,7 @@ export function DeviceCheck({
             <Button variant="primary" size="lg" loading={phase === 'asking'} onClick={() => void start()}>
               <Camera className="size-5" aria-hidden /> Check my camera and mic
             </Button>
-            {(phase === 'blocked' || phase === 'none') && (
+            {phase !== 'idle' && phase !== 'asking' && (
               <Button size="lg" loading={busy} onClick={() => onReady({ camera: false, mic: false })}>
                 <CameraOff className="size-5" aria-hidden /> I’m ready without them
               </Button>

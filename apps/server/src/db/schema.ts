@@ -26,14 +26,18 @@ const bytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
   fromDriver: (v) => Buffer.from(v),
 });
 
-export const rooms = pgTable('rooms', {
-  id: text('id').primaryKey(),
-  doc: jsonb('doc').$type<Room>().notNull(),
-  ver: integer('ver').notNull().default(1),
-  state: text('state').notNull(),
-  createdAt: bigint('created_at', { mode: 'number' }).notNull(),
-  updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
-});
+export const rooms = pgTable(
+  'rooms',
+  {
+    id: text('id').primaryKey(),
+    doc: jsonb('doc').$type<Room>().notNull(),
+    ver: integer('ver').notNull().default(1),
+    state: text('state').notNull(),
+    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+    updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
+  },
+  (t) => [index('rooms_created_at').on(t.createdAt)],
+);
 
 /** A leaked table opens no seat: only the hash of each pass token is kept. */
 export const passTokens = pgTable('pass_tokens', {
@@ -121,6 +125,24 @@ export const adminAudit = pgTable(
 );
 
 /** The server's own numbers, sampled every 15 s for the admin graphs; kept seven days so a restart does not empty them. */
+/** The admin area's accounts beyond the super admin (who lives in the server settings, ADMIN_EMAIL and its passcode hash).
+ *  The super admin invites an address; the person sets their own passcode from the invite link. Only hashes are kept: the
+ *  passcode's (scrypt) and the invite token's (SHA-256). A session issued before `sessions_since` is refused, which is how
+ *  "end their sessions", a disable and a passcode change take effect at once. */
+export const adminAccounts = pgTable('admin_accounts', {
+  /** lower-case */
+  email: text('email').primaryKey(),
+  role: text('role').$type<'super' | 'admin' | 'analyst'>().notNull().default('admin'),
+  passcodeHash: text('passcode_hash'),
+  inviteHash: text('invite_hash'),
+  inviteExpiresAt: bigint('invite_expires_at', { mode: 'number' }),
+  addedBy: text('added_by').notNull(),
+  addedAt: bigint('added_at', { mode: 'number' }).notNull(),
+  disabledAt: bigint('disabled_at', { mode: 'number' }),
+  sessionsSince: bigint('sessions_since', { mode: 'number' }).notNull().default(0),
+  lastLoginAt: bigint('last_login_at', { mode: 'number' }),
+});
+
 export const adminMetrics = pgTable('admin_metrics', {
   t: bigint('t', { mode: 'number' }).primaryKey(),
   heapMb: integer('heap_mb').notNull(),
@@ -147,7 +169,7 @@ export const users = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex('users_email_lower').on(sql`lower(${t.email})`)],
+  (t) => [uniqueIndex('users_email_lower').on(sql`lower(${t.email})`), index('users_created_at').on(t.createdAt)],
 );
 
 export const sessions = pgTable(
@@ -224,6 +246,11 @@ export const profiles = pgTable(
     /** when they said they are 18 or over, and accepted the terms (ms); null until onboarding is done */
     adultAt: bigint('adult_at', { mode: 'number' }),
     termsAt: bigint('terms_at', { mode: 'number' }),
+    /** where they first came from (a tag in the link they arrived by: ?src=, utm_source, or the site that sent them); set once,
+     *  the first time the browser tells us after sign-in. Null: not known. Only ever counted in the admin area, never shown. */
+    signupSource: text('signup_source'),
+    /** who sent them: the user whose ?ref= link they arrived by (set once, never themselves) */
+    invitedBy: text('invited_by'),
     createdAt: bigint('created_at', { mode: 'number' }).notNull(),
     updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
   },
@@ -355,6 +382,69 @@ export const userBadges = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.badge] })],
 );
 
+/** What an admin let a person do beyond the defaults (contract GRANTS): 'broadcast', a live public stream of their battles.
+ *  Who granted it, when and why are kept with it; taking it away deletes the row (the audit list keeps the history). */
+export const userGrants = pgTable(
+  'user_grants',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    grant: text('grant').notNull(),
+    grantedBy: text('granted_by').notNull(),
+    note: text('note').notNull().default(''),
+    at: bigint('at', { mode: 'number' }).notNull(),
+    /** broadcast: this person's monthly limit in recorder minutes (null: the server's default, ED_BROADCAST_MONTHLY_MIN) */
+    limitMin: integer('limit_min'),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.grant] }), index('user_grants_grant').on(t.grant, t.at)],
+);
+
+/** What an admin wrote about a person, for the next admin (the admin area's person sheet). Private to admins; append-only. */
+export const adminNotes = pgTable(
+  'admin_notes',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    at: bigint('at', { mode: 'number' }).notNull(),
+    by: text('by').notNull(),
+    text: text('text').notNull(),
+  },
+  (t) => [index('admin_notes_user').on(t.userId, t.at)],
+);
+
+/** One row per person per day (UTC, counted from 1970) they used the app signed in. Written at most once a day per person (an
+ *  insert that does nothing when it is there). It is what "daily/weekly/monthly active" and "came back" are counted from; it
+ *  says nothing about what they did. */
+export const activeDays = pgTable(
+  'active_days',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    day: integer('day').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] }), index('active_days_day').on(t.day)],
+);
+
+/** Visits to the public pages, as counters only: nothing that identifies a visitor is kept. `views` counts page loads; `visitors`
+ *  counts the loads that were the first of the day on that browser (the browser says so itself), so it is "about how many
+ *  different browsers". `path` is one of a fixed list of page kinds, never a real address (those can carry secrets). */
+export const siteHits = pgTable(
+  'site_hits',
+  {
+    /** YYYY-MM-DD (UTC) */
+    day: text('day').notNull(),
+    path: text('path').notNull(),
+    src: text('src').notNull(),
+    views: integer('views').notNull().default(0),
+    visitors: integer('visitors').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.path, t.src] })],
+);
+
 /** Every change the scoring engine made, in order: why a rating, a point total or a badge is what it is. Rebuilt with
  *  the rest (a rebuild replays the results and writes these again). */
 export const scoreEvents = pgTable(
@@ -407,7 +497,11 @@ export const follows = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     at: bigint('at', { mode: 'number' }).notNull(),
   },
-  (t) => [primaryKey({ columns: [t.follower, t.followee] }), index('follows_followee').on(t.followee)],
+  (t) => [
+    primaryKey({ columns: [t.follower, t.followee] }),
+    index('follows_followee').on(t.followee),
+    index('follows_at').on(t.at),
+  ],
 );
 
 /* ---------------- callouts, notifications, play (modules/social, modules/play) ---------------- */
@@ -443,6 +537,8 @@ export const callouts = pgTable(
     roundMin: integer('round_min').notNull(),
     /** Easy or Hard (see roomMode in the contract): the room it makes plays by it */
     mode: text('mode').$type<'easy' | 'hard'>().notNull().default('easy'),
+    /** the challenger chose to broadcast the battle (they had broadcast access then; it is checked again at Go live) */
+    broadcast: boolean('broadcast').notNull().default(false),
     /** now: as soon as it is accepted · at: at `startAt` */
     when: text('when').$type<'now' | 'at'>().notNull(),
     /** when it starts (ms): the time proposed, or the moment it was accepted for "now" */
@@ -463,6 +559,7 @@ export const callouts = pgTable(
     index('callouts_challenger').on(t.challenger, t.createdAt),
     index('callouts_state').on(t.state, t.expiresAt),
     index('callouts_room').on(t.roomId),
+    index('callouts_created_at').on(t.createdAt),
   ],
 );
 

@@ -7,20 +7,11 @@
 // Only the admin API's paths are forwarded, and state-changing calls must come from this site (Sec-Fetch-Site/Origin),
 // on top of SameSite=Strict, so another site cannot make the operator's browser act.
 import { cookies } from 'next/headers';
+import { ALLOWED, PUBLIC } from '@/lib/admin-paths';
 
 const COOKIE = 'ed_admin';
 const API = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace(/\/$/, '');
-/** the paths that may be forwarded, as patterns of what follows /v1/admin/ */
-const ALLOWED = [
-  /^(overview|providers|metrics|rooms|errors|audit)$/,
-  /^rooms\/rm_[0-9a-z]{10,32}$/,
-  /^rooms\/rm_[0-9a-z]{10,32}\/(end|evict)$/,
-  /^rooms\/rm_[0-9a-z]{10,32}\/passes\/ps_[0-9a-z]{8,32}\/resend$/,
-  /^results(\/void)?$/,
-  /^badges$/,
-  /^reports$/,
-  /^reports\/\d{1,9}\/resolve$/,
-];
+
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const secure = process.env.NODE_ENV === 'production';
 
@@ -62,6 +53,22 @@ async function handle(req: Request, ctx: { params: Promise<{ path: string[] }> }
       expires: new Date(out.exp),
     });
     return json({ exp: out.exp }); // the page learns when the session ends, never the token
+  }
+
+  /* accepting an invite: no session yet, so no cookie to add; it must still come from this site */
+  if (req.method === 'POST' && PUBLIC.some((re) => re.test(path))) {
+    if (!sameSite(req)) return json({ error: { code: 'forbidden', message: 'not from this site' } }, 403);
+    const up = await fetch(`${API}/v1/admin/${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: await req.text(),
+      cache: 'no-store',
+    }).catch(() => null);
+    if (!up) return json({ error: { code: 'offline', message: 'the server could not be reached' } }, 502);
+    return new Response(await up.text(), {
+      status: up.status,
+      headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+    });
   }
 
   if (!ALLOWED.some((re) => re.test(path)))

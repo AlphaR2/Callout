@@ -4,8 +4,8 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import { initServer } from '@ts-rest/fastify';
-import { sql } from 'drizzle-orm';
-import { rooms as roomsTable } from './db/schema';
+import { and, eq, gte, sql } from 'drizzle-orm';
+import { roomPeople, rooms as roomsTable } from './db/schema';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { contract, modeOf, type InviteCheck, type Pass, type Room } from '@earnduel/contract';
 import type { Database } from './db/client';
@@ -48,6 +48,10 @@ import { createUsersService } from './modules/users/service';
 import { mountAuth, sessions } from './modules/users/routes';
 import { peopleRoutes } from './modules/users/people';
 import { createProfilesService } from './modules/users/profiles';
+import { grantsService } from './modules/users/grants';
+import { activityService } from './modules/users/activity';
+import { attributionService } from './modules/users/attribution';
+import { hitsService, looksLikeBot } from './modules/site/hits';
 import { profileRoutes } from './modules/users/profile-routes';
 import { createScoringService, type ScoringService } from './modules/scoring/service';
 import { createNotifier } from './modules/social/notify';
@@ -145,7 +149,19 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   });
   const jobs = o.jobs ?? inlineQueue(app.log);
   /* people: accounts and profiles (modules/users); the session cookie says who is asking */
-  const users = createUsersService({ db: o.database.db, clock, offers: { google: !!env.GOOGLE_CLIENT_ID } });
+  /* what an admin let people do beyond the defaults: broadcast a battle (ED_BROADCAST_ACCESS=everyone lets every host) */
+  const grants = grantsService({
+    db: o.database.db,
+    clock,
+    broadcastAccess: env.ED_BROADCAST_ACCESS,
+    monthlyDefault: env.ED_BROADCAST_MONTHLY_MIN,
+  });
+  const users = createUsersService({
+    db: o.database.db,
+    clock,
+    offers: { google: !!env.GOOGLE_CLIENT_ID },
+    can: async (userId) => ({ broadcast: await grants.canBroadcast(userId) }),
+  });
   const auth = createAuth({
     env,
     db: o.database.db,
@@ -153,7 +169,10 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     onUserCreated: async (u) => void (await users.ensureProfile(u)),
     log: app.log,
   });
-  const signedIn = sessions(auth, users);
+  const activity = activityService(o.database.db, clock);
+  const attribution = attributionService(o.database.db);
+  const hits = hitsService(o.database.db, clock);
+  const signedIn = sessions(auth, users, (id) => activity.touch(id));
   /* the scoring engine: ratings, season points and boards, worked out from finished rooms' results */
   const scoring = createScoringService({ db: o.database.db, clock, log: app.log });
   const profiles = createProfilesService({
@@ -234,6 +253,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     notify,
     appOrigin: env.APP_ORIGIN,
     log: app.log,
+    canBroadcast: (userId) => grants.canBroadcast(userId),
   });
   const safety = createSafetyService({ db: o.database.db, clock, callouts });
   /* playing every day (modules/play): solo sessions and the streak */
@@ -405,6 +425,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       lobbyUntil: lobbyOpen(room) ? room.lobbyUntil! : null,
       round: r1?.from ? { name: r1.name, from: r1.from, ...(r1.to ? { to: r1.to } : {}) } : null,
       realtime: lk.ready && room.origin?.kind !== 'quick',
+      broadcast: !!room.broadcast,
     };
   };
   const invitePass = (p: Pass, viewer?: string | null) => ({
@@ -630,6 +651,20 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     ...scoringRoutes({ scoring, signedIn }),
     /* ---- profiles: public pages, follows, pictures and share cards (modules/users/profile-routes.ts) ---- */
     ...peopleProfiles,
+    /* ---- where people come from (site.ts in the contract): visit counters, and the one-time note after sign-in ---- */
+    siteHit: {
+      hooks: { preHandler: limit(600) },
+      handler: async ({ body, request }) => {
+        /* programs are not visitors; a counter that fails is not worth an error */
+        if (!looksLikeBot(request.headers['user-agent'])) await hits.record(body).catch(() => undefined);
+        return { status: 200 as const, body: { ok: true as const } };
+      },
+    },
+    meAttribution: async ({ body, request }) => {
+      const p = await signedIn.required(request);
+      await attribution.note(p.user.id, body).catch(() => undefined);
+      return { status: 200 as const, body: { ok: true as const } };
+    },
     /* a search box asks as people type: generous, but limited per address like the other open routes */
     searchPeople: { hooks: { preHandler: limit(env.ED_WATCH_PER_HOUR) }, handler: peopleProfiles.searchPeople },
     /* ---- callouts, notifications, blocks and reports (modules/social/routes.ts) ---- */
@@ -705,6 +740,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
             fail(409, 'venue_not_ready', v!.name + ' is not ready yet: ' + (v!.note ?? 'waiting for the partner'));
         }
         ourLogo(body.sponsor?.logo);
+        if (body.broadcast && !(await grants.canBroadcast(who.edId)))
+          fail(403, 'broadcast_not_allowed', 'Broadcasting is by invitation for now: ask the EarnDuel team');
         const room = await rooms.create(who, body);
         if (who.person) await users.linkRoom(room.id, who.edId, 'host', room.hostPlays ? 'C-01' : null);
         return {
@@ -1003,6 +1040,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
             bellAt: room.bellAt ?? null,
             endedAt: room.endedAt ?? null,
             sponsor: room.sponsor ? { name: room.sponsor.name, url: room.sponsor.url ?? null } : null,
+            broadcast: !!room.broadcast,
           },
         },
       };
@@ -1109,6 +1147,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     updateRoom: async ({ params, body, request }) => {
       await host(request, params.id);
       ourLogo(body.sponsor?.logo);
+      if (body.broadcast === true && !(await grants.canBroadcast((await rooms.get(params.id)).host)))
+        fail(403, 'broadcast_not_allowed', 'Broadcasting is by invitation for now: ask the EarnDuel team');
       return { status: 200, body: { room: await rooms.edit(params.id, body) } };
     },
 
@@ -1345,6 +1385,19 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     actions: adminActions,
     scoring: { results: scoring.adminResults, setVoid: scoring.setVoid },
     badges: { set: profiles.setBadge },
+    grants,
+    /* the broadcast service is made further down: these are only called once the app is running */
+    broadcasts: {
+      adminOverview: () => broadcasts.adminOverview(),
+      usageOf: (userId) => broadcasts.usageOf(userId),
+      info: async (roomId) => {
+        const b = await broadcasts.get(roomId);
+        return { state: b.state, error: b.error ?? null };
+      },
+      stop: async (roomId) => ({ state: (await broadcasts.stop(roomId)).state }),
+    },
+    mail: mailer,
+    appOrigin: env.APP_ORIGIN,
     moderation: { reports: safety.reports, resolve: safety.resolve },
     env,
     database: o.database,
@@ -1452,6 +1505,16 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     clock,
     appOrigin: env.APP_ORIGIN,
     tailSec: env.ED_BROADCAST_TAIL_SEC,
+    canBroadcast: (userId) => grants.canBroadcast(userId),
+    monthlyLimit: async (userId) => (await grants.limit(userId)).minutes,
+    /* the rooms this person hosted since a time: a room_people row with role host (the rooms they made while signed in) */
+    hostedSince: async (userId, since) =>
+      (
+        await o.database.db
+          .select({ id: roomPeople.roomId })
+          .from(roomPeople)
+          .where(and(eq(roomPeople.userId, userId), eq(roomPeople.role, 'host'), gte(roomPeople.at, since)))
+      ).map((r) => r.id),
     log: app.log,
   });
   /* the show is over: the broadcast runs on for the result and the champion, then stops */

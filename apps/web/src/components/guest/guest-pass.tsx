@@ -285,6 +285,13 @@ function Welcome({ v, token, put }: { v: InviteView; token: string; put(v: Invit
       <Title kicker="Boarding pass · EarnDuel" title={`You’re invited, ${first(v.pass.name)}.`}>
         You have a seat at <b className="text-paper">{v.room.name}</b>, a live trading contest. This pass is yours
         alone.
+        {v.room.broadcast && (
+          <>
+            {' '}
+            <b className="text-paper">It is broadcast live:</b> your camera and voice are streamed publicly on its watch
+            page, and a recording is kept.
+          </>
+        )}
       </Title>
       <BoardingPass token={token} className="ed-rise" />
       <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-ink-950 via-ink-950 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:bg-none sm:p-0">

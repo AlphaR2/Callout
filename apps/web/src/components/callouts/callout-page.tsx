@@ -23,7 +23,8 @@ import { toast } from '@/components/ui/toast';
 import { API_URL, api, data, messageOf } from '@/lib/api';
 import { relative, whenText } from '@/lib/when';
 import { useAppDispatch } from '@/store';
-import { rest, useCalloutQuery } from '@/store/api';
+import { rest, useCalloutQuery, useMeQuery } from '@/store/api';
+import { withRef } from '@/lib/attribution';
 
 const STATE: Record<CalloutView['state'], { label: string; tone: Tone }> = {
   open: { label: 'Waiting for an answer', tone: 'amber' },
@@ -92,6 +93,7 @@ function Callout({ c }: { c: CalloutView }) {
           <Eyebrow tone="muted">
             {c.roundMin} min · {c.mode === 'hard' ? 'Hard' : 'Easy'} · Paper money{c.rematchOf && ' · rematch'}
           </Eyebrow>
+          {c.broadcast && <Pill tone="signal">Broadcast live</Pill>}
         </div>
         <h1 className="font-display text-[clamp(24px,4vw,32px)] leading-[1.08] font-bold tracking-[-0.02em] break-words">
           {c.state === 'done' && c.result?.winner ? (
@@ -230,6 +232,12 @@ function Actions({ c }: { c: CalloutView }) {
       {v.canReply && c.state === 'open' && (
         <div className="flex flex-col gap-4 rounded-card border border-ink-500 bg-ink-900 p-5">
           <p className="font-semibold">You were called out. Are you in?</p>
+          {c.broadcast && (
+            <p className="text-[14px] text-ink-300">
+              This battle will be broadcast live: your camera and voice are streamed publicly on its watch page, and a
+              recording is kept.
+            </p>
+          )}
           <div className="flex flex-row-reverse flex-wrap gap-3 self-end">
             <Button
               variant="primary"
@@ -373,7 +381,8 @@ function Report({ id }: { id: string }) {
 
 function ShareBar({ c }: { c: CalloutView }) {
   const [copied, setCopied] = useState(false);
-  const link = () => `${window.location.origin}/x/${c.id}`;
+  const mine = useMeQuery().data?.profile.handle;
+  const link = () => withRef(`${window.location.origin}/x/${c.id}`, mine);
   const chal = c.players.find((p) => p.challenger)!;
   const others = c.players.filter((p) => !p.challenger).map((p) => '@' + p.handle);
   const text =
