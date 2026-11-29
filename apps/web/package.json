@@ -5,12 +5,12 @@
   "description": "The client only: host console, guest desk, watch page and the broadcast stage page. No business logic, no database.",
   "scripts": {
     "dev": "next dev --port 3000",
-    "build": "next build",
+    "build": "tsc -b tsconfig.callout.json && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "next typegen && tsc -b tsconfig.callout.json && tsc --noEmit",
-    "parity:build": "CALLOUT_PARITY=1 next build",
+    "parity:build": "tsc -b tsconfig.callout.json && CALLOUT_PARITY=1 next build",
     "parity:start": "next start --port 3100",
     "parity": "node test/callout-parity/parity.mts"
   },
