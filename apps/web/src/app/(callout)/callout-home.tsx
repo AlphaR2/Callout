@@ -17,7 +17,7 @@ import { CalloutApp } from '@/callout/shared/CalloutApp';
 import { Logo } from '@/callout/ui/Icon';
 import { API_URL } from '@/lib/api';
 import { connectCallout, type CalloutConnection } from '@/lib/callout/start';
-import { onBoutGuide, onFindPeople } from '@/lib/callout/me';
+import { onBoutGuide, onFindPeople, onProfileUnfinished } from '@/lib/callout/me';
 import { BoutGuideModal } from '@/components/show/bout-rules';
 import { applyPath, pathOf, screenOf } from '@/lib/callout/routes';
 import { FindPeopleDialog } from '@/components/account/find-people';
@@ -69,9 +69,19 @@ export function CalloutHome() {
   /* his engine has started (his provider starts it as his app mounts): the address can take it somewhere */
   const [started, setStarted] = useState(false);
   useRouteSync(started);
+  const router = useRouter();
   /* EarnDuel's Find people search, opened from his Settings sheet and New bout (lib/callout/me.ts) */
   const [finding, setFinding] = useState(false);
   useEffect(() => onFindPeople(() => setFinding(true)), []);
+  /* signed in but the first step is not done (a Google sign-in lands here): name, handle, 18+ and terms first, then back */
+  useEffect(
+    () =>
+      onProfileUnfinished(() => {
+        const to = window.location.pathname + window.location.search;
+        router.replace('/welcome?next=' + encodeURIComponent(to));
+      }),
+    [router],
+  );
   /* the bout and Edge guide, opened from his You (the Bouts tab) */
   const [guiding, setGuiding] = useState(false);
   useEffect(() => onBoutGuide(() => setGuiding(true)), []);

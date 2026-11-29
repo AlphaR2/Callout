@@ -182,7 +182,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     db: o.database.db,
     clock,
     offers: { google: !!env.GOOGLE_CLIENT_ID },
-    can: async (userId) => ({ broadcast: await grants.canBroadcast(userId) }),
+    can: async (userId) => ({ broadcast: await grants.canBroadcast(userId), phoneBouts: env.ED_PHONE_BOUTS }),
   });
   const auth = createAuth({
     env,

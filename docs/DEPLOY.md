@@ -328,6 +328,8 @@ changes (broadcast access and limits, badges, reports, results, pass emails, not
 **Broadcasting is by invitation.** A battle is broadcast only when its host switches **Broadcast this battle** on (in the
 room's settings or the console, before Go live; or in a callout), and only someone given broadcast access in the People tab
 may. `ED_BROADCAST_ACCESS=everyone` lets every host (local runs, the bench); leave it unset in production.
+**Bouts on a phone.** Bouts and solo sessions are made on a computer only. `ED_PHONE_BOUTS=1` lets phones make them too (the
+web app reads it from `/v1/me`, `can.phoneBouts`); unset in production until the phone flow is ready.
 `ED_BROADCAST_MONTHLY_MIN` caps every person's recorder minutes a month (0 or unset: no cap); an admin can give one person their own
 limit. The limit is checked when a broadcast starts: one already on air is never cut off.
 

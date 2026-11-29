@@ -212,3 +212,12 @@ test('a callout carries the choice: only with access, shown to the other person,
   expect(ok.status, JSON.stringify(ok.body)).toBe(200);
   expect((await s.a.app.rooms.get(ok.body.room.id)).broadcast).toBe(true);
 });
+
+test('bouts on a phone are off until the server turns them on (ED_PHONE_BOUTS); the web app reads it from /v1/me', async () => {
+  const off = await withMail();
+  const p1 = await person(off, 'phone-off@example.com', 'phoneoff');
+  expect((await off.call('GET', '/v1/me', undefined, null, p1.h)).body.can).toMatchObject({ phoneBouts: false });
+  const on = await withMail({ ED_PHONE_BOUTS: '1' });
+  const p2 = await person(on, 'phone-on@example.com', 'phoneon');
+  expect((await on.call('GET', '/v1/me', undefined, null, p2.h)).body.can).toMatchObject({ phoneBouts: true });
+});

@@ -3,7 +3,7 @@
 // people, your contests and signing out. A fake server stands in.
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { SEAMS } from '@/callout/seams';
-import { connectMe, onBoutGuide, onFindPeople } from '@/lib/callout/me';
+import { connectMe, onBoutGuide, onFindPeople, onProfileUnfinished } from '@/lib/callout/me';
 
 const API = 'https://api.example.com';
 
@@ -37,6 +37,25 @@ describe('you, in his app', () => {
     stops.push(me2.stop);
     await me2.ready;
     expect(SEAMS.me?.photo).toBeNull();
+  });
+
+  test('a signed-in person who has not finished the first step is sent to it (a Google sign-in lands in the app)', async () => {
+    const reply = (ready: boolean) =>
+      vi.fn(async () =>
+        Response.json({ user: { name: 'ada' }, profile: { handle: null, displayName: '', ready } }),
+      ) as unknown as typeof globalThis.fetch;
+    let sent = 0;
+    const off = onProfileUnfinished(() => sent++);
+    const a = connectMe({ api: API, fetch: reply(false), go: () => {} });
+    stops.push(a.stop);
+    await a.ready;
+    expect(sent).toBe(1);
+    a.stop();
+    const b = connectMe({ api: API, fetch: reply(true), go: () => {} });
+    stops.push(b.stop);
+    await b.ready;
+    expect(sent).toBe(1);
+    off();
   });
 
   test('the account actions: profile, contests, Find people, sign out (then the landing page)', async () => {

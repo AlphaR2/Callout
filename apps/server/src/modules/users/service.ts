@@ -31,7 +31,7 @@ export interface UsersDeps {
   /** what this server offers on the sign-in page */
   offers: { google: boolean };
   /** what a person may do beyond the defaults (grants.ts): broadcast a battle */
-  can?: (userId: string) => Promise<{ broadcast: boolean }>;
+  can?: (userId: string) => Promise<{ broadcast: boolean; phoneBouts: boolean }>;
 }
 
 export function createUsersService(d: UsersDeps) {
@@ -107,7 +107,7 @@ export function createUsersService(d: UsersDeps) {
       /* a code to the account's address always works; Google once it is linked */
       signIns: p.google ? ['email', 'google'] : ['email'],
       offers: d.offers,
-      can: d.can ? await d.can(p.user.id) : { broadcast: false },
+      can: d.can ? await d.can(p.user.id) : { broadcast: false, phoneBouts: false },
     };
   }
 

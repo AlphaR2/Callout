@@ -21,6 +21,14 @@ screen).
 
 ---
 
+## 29 Nov 2026 · First step after any sign-in, Google included
+
+A person who signs in but has not finished the first step (a name, a handle, 18 or over, the terms) is now sent to `/welcome` from any Callout screen, and back to where they were after. Before, only a brand-new Google account was sent there, so a Google sign-in to an account that had never finished it went straight to Trade.
+
+## 29 Nov 2026 · Bouts on a phone, by a server setting
+
+`ED_PHONE_BOUTS=1` on the server lets phones make bouts and solo sessions (Solo and New bout on You, Rematch, the setup page). Unset, they stay computer-only as before. The server tells the web app through `/v1/me` (`can.phoneBouts`), so it can be switched per environment, such as staging, with no rebuild.
+
 ## 29 Nov 2026 · Staging can show the demo parts, look-only
 
 `CALLOUT_PREVIEW_STAGING=1` on Vercel's Preview environment turns the preview on in a deployed staging build, so testers also see Live shows, chat, calls and friends as he designed them where our server has nothing yet. It is its own switch (`CALLOUT_PREVIEW` is still refused in any build), and a Production deployment refuses it. Demo data never drives an action.

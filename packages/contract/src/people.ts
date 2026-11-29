@@ -77,8 +77,9 @@ export const me = z.object({
   signIns: z.array(signIn),
   /** what this server offers (Google is off until its keys are set) */
   offers: z.object({ google: z.boolean() }),
-  /** what this person may do beyond the defaults: broadcast a battle (an admin grants it, or the server lets everyone) */
-  can: z.object({ broadcast: z.boolean() }),
+  /** what this person may do beyond the defaults: broadcast a battle (an admin grants it, or the server lets everyone);
+   *  phoneBouts: this server lets bouts and solo sessions be made from a phone (ED_PHONE_BOUTS) */
+  can: z.object({ broadcast: z.boolean(), phoneBouts: z.boolean() }),
 });
 export type Me = z.infer<typeof me>;
 

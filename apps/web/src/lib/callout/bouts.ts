@@ -9,6 +9,7 @@ import { emit } from '@/callout/core/bus';
 import { FRIENDS } from '@/callout/core/room';
 import { ST } from '@/callout/core/state';
 import { toast, WIDE } from '@/callout/core/ui';
+import { phoneBouts } from './phone-bouts';
 import { pairOf } from '@/callout/core/market';
 import { SEAMS, type BoutPending, type BoutsSeam } from '@/callout/seams';
 import type { BoutInvite, BoutRecord } from '@/callout/types/bouts';
@@ -158,7 +159,8 @@ export function connectBouts(d: BoutsDeps) {
   const seam: BoutsSeam = {
     setup: (solo, rematch) => {
       /* bouts and solo sessions are made on a computer for now; a phone trades and practises on Trade */
-      if (!WIDE()) return toast('Start a bout on a computer. On your phone, trade and practise on Trade.');
+      if (!WIDE() && !phoneBouts())
+        return toast('Start a bout on a computer. On your phone, trade and practise on Trade.');
       go(solo ? '/new?bout=1&field=1' : '/new?bout=1' + (rematch ? `&rematch=${encodeURIComponent(rematch)}` : ''));
     },
     enter() {

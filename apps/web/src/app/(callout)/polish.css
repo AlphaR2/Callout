@@ -474,9 +474,19 @@
   white-space: nowrap;
 }
 .callout .app:not(.wide) .y-bal .yprac .tag,
-.callout .app:not(.wide) .y-bal .yprac .hm,
-.callout .app:not(.wide) .y-top .yact {
+.callout .app:not(.wide) .y-bal .yprac .hm {
   display: none;
+}
+:root:not(.phone-bouts) .callout .app:not(.wide) .y-top .yact {
+  display: none;
+}
+/* the server lets bouts and solo be made on a phone (ED_PHONE_BOUTS): Solo and New bout as a row under the practice line */
+:root.phone-bouts .callout .app:not(.wide) .y-top .yact {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 .callout .app:not(.wide) .y-bal .yprac #ySub {
   flex: 0 1 auto;
@@ -536,7 +546,7 @@
 }
 
 /* solo sessions and rematches are made on a computer for now */
-.callout .app:not(.wide) .desk-only,
-.callout .app:not(.wide) #youPage [data-b='re'] {
+:root:not(.phone-bouts) .callout .app:not(.wide) .desk-only,
+:root:not(.phone-bouts) .callout .app:not(.wide) #youPage [data-b='re'] {
   display: none;
 }

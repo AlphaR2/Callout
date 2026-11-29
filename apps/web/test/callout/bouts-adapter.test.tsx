@@ -13,6 +13,7 @@ import { SEAMS } from '@/callout/seams';
 import { NotesSheet } from '@/callout/shared/NotesSheet';
 import { BoutsTab } from '@/callout/you/BoutsTab';
 import { connectBouts } from '@/lib/callout/bouts';
+import { setPhoneBouts } from '@/lib/callout/phone-bouts';
 
 const API = 'https://api.example.com';
 const T0 = Date.now();
@@ -87,6 +88,12 @@ describe('his bouts lead to EarnDuel’s screens', () => {
     UI.mode = 's';
     SEAMS.bouts!.setup(false);
     expect(went).toEqual([]);
+    /* the server lets phones make bouts (ED_PHONE_BOUTS) */
+    setPhoneBouts(true);
+    SEAMS.bouts!.setup(false);
+    expect(went).toEqual(['/new?bout=1']);
+    went.length = 0;
+    setPhoneBouts(false);
     UI.mode = 'l';
     openBoutSetup();
     openBoutSetup('solo');

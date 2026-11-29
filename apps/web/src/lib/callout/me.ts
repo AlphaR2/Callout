@@ -3,6 +3,7 @@
 // server, EarnDuel's way: your name and photo for his header, and the account actions his Settings sheet lists with our
 // server (your profile, finding people to follow, your contests, signing out). Decided 27 Nov 2026
 // (docs/CALLOUT-UI-CHECKLIST.md, section 6).
+import { setPhoneBouts } from './phone-bouts';
 import { z } from 'zod';
 import { emit } from '@/callout/core/bus';
 import { AN } from '@/callout/core/calls';
@@ -15,8 +16,13 @@ const meSchema = z.object({
     image: z.string().nullable().optional(),
   }),
   profile: z
-    .object({ handle: z.string().nullable().optional(), displayName: z.string().nullable().optional() })
+    .object({
+      handle: z.string().nullable().optional(),
+      displayName: z.string().nullable().optional(),
+      ready: z.boolean().optional(),
+    })
     .nullable(),
+  can: z.object({ phoneBouts: z.boolean().optional() }).optional(),
 });
 
 export interface MeDeps {
@@ -40,6 +46,13 @@ const guides = new Set<() => void>();
 export function onBoutGuide(fn: () => void): () => void {
   guides.add(fn);
   return () => guides.delete(fn);
+}
+/* a signed-in person who has not finished the first step (a name, a handle, 18+, the terms) is sent to it by the Callout
+   layout, whichever way they signed in (Google included) */
+const unfinished = new Set<() => void>();
+export function onProfileUnfinished(fn: () => void): () => void {
+  unfinished.add(fn);
+  return () => unfinished.delete(fn);
 }
 /** /home's page listens here to open our Find people search */
 export function onFindPeople(fn: () => void): () => void {
@@ -95,6 +108,8 @@ export function connectMe(d: MeDeps) {
       SEAMS.me.photo = img && img.startsWith(`${api}/v1/avatars/`) ? img : null;
       /* his "you" analyst (your own calls on the read, the reel and the analyst page) is named "You": your name */
       if (SEAMS.me.name && AN.you) AN.you.name = SEAMS.me.name;
+      setPhoneBouts(!!m.data.can?.phoneBouts);
+      if (p && p.ready === false) unfinished.forEach((fn) => fn());
       emit('you');
       emit('calls');
     } catch {
@@ -107,6 +122,7 @@ export function connectMe(d: MeDeps) {
     stop() {
       stopped = true;
       SEAMS.me = null;
+      setPhoneBouts(false);
     },
   };
 }

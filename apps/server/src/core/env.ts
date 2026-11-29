@@ -220,6 +220,8 @@ const schema = z
       .transform((v) => v === undefined || v === '1' || v === 'true'),
     /** delete a show's Cloudflare Stream live input when its broadcast stops (off by default: see cloudflare-stream.ts) */
     CF_STREAM_DELETE_INPUT: flag,
+    /** Bouts and solo sessions can be made on a phone (off: a computer only, 29 Nov 2026). The web app asks via /v1/me `can.phoneBouts`. */
+    ED_PHONE_BOUTS: flag,
     ED_BROADCAST_START: z.enum(['doors', 'bell']).default('doors'),
     /** who may broadcast a battle: "granted" (the default) only people an admin let (the admin area's People tab);
      *  "everyone" every host (local runs, the bench, tests). A battle is broadcast only when its host switched it on. */
