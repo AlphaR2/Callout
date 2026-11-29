@@ -488,6 +488,27 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
+:root.phone-bouts .callout .app:not(.wide) .y-top .yact .btn {
+  height: 48px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+:root.phone-bouts .callout .app:not(.wide) .y-top .yact #ySolo .ic {
+  display: inline-block;
+}
+:root.phone-bouts .callout .app:not(.wide) .y-top .yact .ghost {
+  background: var(--ink-800);
+  border: 1px solid var(--ink-600, var(--ink-700));
+  color: var(--paper);
+}
 .callout .app:not(.wide) .y-bal .yprac #ySub {
   flex: 0 1 auto;
   min-width: 0;
@@ -501,19 +522,14 @@
   display: none;
 }
 
-/* Zuby's button on a phone (29 Nov 2026): 44px, docked at the right edge above the tab bar; it fades while you scroll or
-   type. */
+/* Zuby's button on a phone (29 Nov 2026): 44px, docked at the right edge above the tab bar; it stays fully visible and
+   tappable; only an open keyboard hides it. */
 .callout .app:not(.wide) .zfab {
   right: 8px;
   width: 44px;
   height: 44px;
   border-radius: 22px;
   transition: opacity var(--duration-m, 0.2s);
-}
-.callout .app:not(.wide) .zfab.sm {
-  transform: none;
-  opacity: 0.25;
-  pointer-events: none;
 }
 .callout .app:not(.wide) .zfab.typing {
   opacity: 0;

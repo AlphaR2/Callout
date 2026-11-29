@@ -28,7 +28,7 @@ function chatAnchor(a: HTMLElement): DOMRect | null {
 
 /**
  * The floating Zuby launcher and the scrim behind the Zuby panel. Tap to open or close Zuby from any screen.
- * Shows the unread count. On the phone it sits just above whatever is at the bottom of the screen and shrinks while you scroll.
+ * Shows the unread count. On the phone it sits just above whatever is at the bottom of the screen and stays visible while you scroll.
  * Drag it to move it; on wide layouts the panel opens beside it.
  * The stylesheet hides it on Trade, where Zuby stays passive. Esc closes the panel.
  * Prototype: `paintFab`, `placeFab`, `#zFab`, `#zScrim` in ui1.js. Events: ui, unread, view, mode.
@@ -83,13 +83,13 @@ export function ZubyFab() {
     };
     const raf = requestAnimationFrame(place);
     const ts = [60, 400, 900].map((t) => setTimeout(place, t));
-    const iv = setInterval(place, 1500);
+    const iv = setInterval(() => { place(); unstick(); }, 1500);
     window.addEventListener('resize', place);
-    let st: ReturnType<typeof setTimeout>;
-    const scroll = () => { const f = ref.current; if (WIDE() || !f || drag.current.on) return; f.classList.add('sm'); clearTimeout(st); st = setTimeout(() => f.classList.remove('sm'), 700); };
-    document.addEventListener('scroll', scroll, true);
-    /* and it fades while the keyboard is up, so it never sits over what is being typed */
+    /* it always stays visible and tappable (29 Nov 2026: fading it while the page scrolled left it faded and dead, because
+       the market ticker and the seat strip scroll on their own); it only steps aside while a text field has the keyboard */
     const typing = (on: boolean) => (e: Event) => { const t = e.target as HTMLElement | null; const f = ref.current; if (WIDE() || !f || !t || !/^(INPUT|TEXTAREA)$/.test(t.tagName)) return; f.classList.toggle('typing', on); };
+    /* never left hidden: when no field has focus any more, it is back */
+    const unstick = () => { const f = ref.current; const a = document.activeElement; if (f && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName))) f.classList.remove('typing'); };
     const fin = typing(true), fout = typing(false);
     document.addEventListener('focusin', fin);
     document.addEventListener('focusout', fout);
@@ -128,7 +128,7 @@ export function ZubyFab() {
     f0?.addEventListener('pointerup', up);
     f0?.addEventListener('pointercancel', up);
     return () => {
-      cancelAnimationFrame(raf); ts.forEach(clearTimeout); clearInterval(iv); window.removeEventListener('resize', place); document.removeEventListener('scroll', scroll, true); document.removeEventListener('keydown', key); document.removeEventListener('focusin', fin); document.removeEventListener('focusout', fout);
+      cancelAnimationFrame(raf); ts.forEach(clearTimeout); clearInterval(iv); window.removeEventListener('resize', place); document.removeEventListener('keydown', key); document.removeEventListener('focusin', fin); document.removeEventListener('focusout', fout);
       f0?.removeEventListener('pointerdown', down); f0?.removeEventListener('pointermove', move); f0?.removeEventListener('pointerup', up); f0?.removeEventListener('pointercancel', up);
     };
   }, [ui.view, ui.mode]);

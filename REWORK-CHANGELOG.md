@@ -21,6 +21,11 @@ screen).
 
 ---
 
+## 29 Nov 2026 · Phone: Zuby's button always usable; Solo and New bout buttons
+
+- **Zuby's button on a phone** no longer fades or stops taking taps while the page scrolls (the market ticker and the seat strip scroll on their own, which kept it faded). It is always visible and tappable; only an open keyboard hides it, and never for longer than the keyboard is up.
+- **Solo and New bout on a phone** (when the server allows bouts on phones) are two equal 48px buttons with icons, full width under the practice line.
+
 ## 29 Nov 2026 · First step after any sign-in, Google included
 
 A person who signs in but has not finished the first step (a name, a handle, 18 or over, the terms) is now sent to `/welcome` from any Callout screen, and back to where they were after. Before, only a brand-new Google account was sent there, so a Google sign-in to an account that had never finished it went straight to Trade.
