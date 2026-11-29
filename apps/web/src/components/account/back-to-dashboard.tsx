@@ -12,7 +12,7 @@ export function BackToDashboard({
   className,
   label: named,
 }: {
-  /** what it says when signed in (a bout says "Back to You") */
+  /** what it says when signed in (a bout says "Home") */
   label?: string;
   variant?: 'secondary' | 'outline' | 'ghost';
   /** in a tight header: only the arrow on a phone, the word from a small screen up */

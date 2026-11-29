@@ -60,7 +60,7 @@ A person who signs in but has not finished the first step (a name, a handle, 18 
   history), **Skill** (your Rating, your calls, who and what you follow), **Bouts** (the season, your bouts and
   results, how Edge works) and **Coins** (balance, daily bonus, bout stake, spend, activity). No tabs inside tabs, and
   far less text. The bell, the gear, Solo and New bout stay. `/you/coins` is the Coins address.
-- **Settings sits in the app**, beside the rail (above the tab bar on a phone), with Back to You: same Profile, Privacy
+- **Settings sits in the app**, beside the rail (above the tab bar on a phone), with Home: same Profile, Privacy
   and Account tabs, no EarnDuel header.
 - **Rematch** on a finished bout opens the setup with the same field, round length, stake and people; the people get
   their passes by @handle when you create it.
@@ -90,7 +90,7 @@ A person who signs in but has not finished the first step (a name, a handle, 18 
 
 ## 29 Nov 2026 · Bout words, one guide, Edge in the published result, Live link, retired screens
 
-- **Bout words in the setup.** A bout's setup says "New bout" or "Solo session", its trail starts at "Bouts" and the way back is "Back to You". Passes invites by @handle only (the server already refused names and emails).
+- **Bout words in the setup.** A bout's setup says "New bout" or "Solo session", its trail starts at "Bouts" and the way back is "Home". Passes invites by @handle only (the server already refused names and emails).
 - **One guide, not a long block.** "How bouts and Edge work" is one modal (`BoutGuide`), opened from a one-line "How Edge works" link on the setup's Stake section, the boarding pass and the lobby. It opens by itself once per person, the first time they see one of them signed in; that is kept in his saved settings (`seenBoutGuide`), so it holds on any device. The saved settings are now merged on the server, not replaced, so his store cannot drop it. The Rules sheet keeps the guide as a section.
 - **Info icon on You.** The round "i" on the practice line is an `info` icon in his 28px `xb` button (same action: the wallet).
 - **Edge on the screens.** The desk's summary tab shows your Edge; the stage's leaderboard rows show each seat's Edge beside the open profit when a room is ranked on Edge.

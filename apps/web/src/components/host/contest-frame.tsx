@@ -112,7 +112,7 @@ export function ContestFrame({
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2.5 px-4 py-3 sm:px-6 sm:py-4">
           <ContestTrail
             items={trail}
-            end={<BackToDashboard variant="outline" {...(bout ? { label: 'Back to You' } : {})} />}
+            end={<BackToDashboard variant="outline" {...(bout ? { label: 'Home' } : {})} />}
           />
           {kicker && <p className="ed-label-mono truncate text-ink-500">{kicker}</p>}
           <Stepper steps={contestSteps(step, room?.id, fixed)} label="Contest steps" />

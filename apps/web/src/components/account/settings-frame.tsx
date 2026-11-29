@@ -42,7 +42,7 @@ export function SettingsFrame({ title, children }: { title: string; children: Re
         <div className="flex items-center gap-4">
           <Link
             href="/you"
-            aria-label="Back to You"
+            aria-label="Home"
             className="grid size-10 place-items-center rounded-[10px] border border-ink-700 text-ink-300 outline-none hover:text-paper focus-visible:ring-2 focus-visible:ring-signal"
           >
             <ArrowLeft className="size-4" aria-hidden />
