@@ -12,6 +12,8 @@ export interface RoomState {
   standings: StandingsState | null;
   /** server ms − this device's ms (from the socket's hello) */
   offset: number;
+  /** a round's length in seconds (the room's setting): the show's clock is the round's end less this, so a hold and a resume are followed */
+  roundLen?: number;
   /** the last round's trading start on the show clock (kept through the bell and the break) */
   lastLive?: number;
   /** your seat, when you are seated in this room */
@@ -78,6 +80,11 @@ export function roomRemote(f: RoomState): RemoteShow {
     liveAt() {
       const c = f.clock;
       if (!c || c.segment.kind !== 'round' || c.startedAt == null) return f.lastLive ?? null;
+      if (f.roundLen && (c.paused ? c.leftMs != null : c.endsAt != null)) {
+        /* by the server's end time, not the bell: a pause freezes the clock and a resume moves the end, but the bell stays */
+        const left = c.paused ? c.leftMs! / 1000 : (c.endsAt! - f.offset) / 1000 - Date.now() / 1000;
+        return (f.lastLive = Date.now() / 1000 - (f.roundLen - left));
+      }
       return (f.lastLive = (c.startedAt - f.offset) / 1000);
     },
     round: () => f.clock?.segment.round ?? 0,

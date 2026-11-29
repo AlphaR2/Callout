@@ -41,6 +41,46 @@ afterEach(() => {
 });
 
 describe('his show on a real room', () => {
+  test('a held round stops his clock and a resume goes on from where it stopped', async () => {
+    const { roomRemote } = await import('@/lib/callout/room-feed');
+    const f: Parameters<typeof roomRemote>[0] = { clock: null, standings: null, offset: 0, roundLen: 300 };
+    const now = Date.now();
+    const clock = (o: object) => ({
+      segment: { kind: 'round', label: 'Heat 1', heat: 'h', round: 1, of: 1 },
+      startedAt: now - 100_000,
+      endsAt: now + 200_000,
+      paused: false,
+      leftMs: null,
+      awaitingHost: false,
+      next: null,
+      now,
+      ...o,
+    });
+    f.clock = clock({}) as never;
+    const R = roomRemote(f);
+    expect(Date.now() / 1000 - R.liveAt()!).toBeCloseTo(100, 0);
+    f.clock = clock({ paused: true, endsAt: null, leftMs: 150_000 }) as never; // held with 150 s left: 150 s in
+    expect(Date.now() / 1000 - R.liveAt()!).toBeCloseTo(150, 0);
+  });
+
+  test('a page opened 60 s into the heat joins at 60 s, not at the start', () => {
+    const { src } = room(t - 60);
+    const sh = makeShow({
+      key: 'room:rm_2',
+      title: 'Real room',
+      host: { h: 'Real room', ini: 'RR' },
+      gp: PAIRS[0]!.s,
+      watch: 0,
+      off: 60 + T_LIVE, // what lib/callout/live.ts passes: the heat's age on the server's clock plus his count-in
+      pool: [],
+      rounds: 3,
+      roundLen: 300,
+      remote: src,
+    });
+    expect(sh.RT()).toBeCloseTo(60 + T_LIVE, 0);
+    expect(sh.info().sec).toBe(240);
+  });
+
   test('the seats are the room’s, in its order; numbers, trades, cuts and the guardrail come from the server', () => {
     const gp = PAIRS[0]!.s;
     const { seats, src } = room(t + T_LIVE);

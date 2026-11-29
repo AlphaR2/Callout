@@ -420,6 +420,8 @@ export function makeShow(cfg: ShowConfig): Show {
           if (t.out) t.gone = true;
         });
         newRound();
+      } else if (R.round() === S.round && R.liveAt() != null) {
+        S.t0 = (R.liveAt() as number) - T_LIVE; /* the server's clock leads: a held round stops, a resumed one goes on */
       }
     }
     const rt = RT(),

@@ -19,7 +19,7 @@ import { z } from 'zod';
 import { emit } from '@/callout/core/bus';
 import { initials } from '@/callout/core/calls';
 import { PAIRS, pairOf } from '@/callout/core/market';
-import { WATCH, makeShow } from '@/callout/core/show';
+import { T_LIVE, WATCH, makeShow } from '@/callout/core/show';
 import { SEAMS } from '@/callout/seams';
 import type { Show } from '@/callout/types/show';
 import { chatAttach, chatDetach, chatTake } from './chat';
@@ -40,6 +40,7 @@ interface Feed {
   id: string;
   name: string;
   roundMin: number;
+  roundLen?: number;
   room: Room | null;
   clock: ClockState | null;
   standings: StandingsState | null;
@@ -64,6 +65,13 @@ export function connectLive(d: LiveDeps) {
 
   const remote = (f: Feed) => roomRemote(Object.assign(f, { faces: { api, room: f.id, fetch: doFetch } }));
 
+  /** how far into the show the heat is by the server's clock, so a page that opens mid-heat (or is refreshed) joins at
+   *  the real moment instead of starting the round over; his show counts from its own 5 s count-in */
+  function elapsedOf(f: Feed): number {
+    const at = remote(f).liveAt();
+    return at == null ? 0 : Math.max(0, Date.now() / 1000 - at) + T_LIVE;
+  }
+
   /** the room is ready to be a show once its seats and clock are known */
   function maybeShow(f: Feed) {
     if (f.show || !f.room || !f.clock || !f.standings || f.gone) return;
@@ -76,7 +84,7 @@ export function connectLive(d: LiveDeps) {
       host: { h: f.name, ini: initials(f.name) },
       gp,
       watch: f.clock.watching ?? 0,
-      off: 0,
+      off: elapsedOf(f),
       pool: [],
       rounds: f.clock.segment.of ?? 1,
       roundLen: f.roundMin * 60,
@@ -179,6 +187,7 @@ export function connectLive(d: LiveDeps) {
           id: x.room,
           name: x.name,
           roundMin: x.roundMin,
+          roundLen: x.roundMin * 60,
           room: null,
           clock: null,
           standings: null,

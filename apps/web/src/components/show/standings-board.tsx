@@ -73,7 +73,7 @@ export function StandingsBoard({
             className={cn('border-t border-ink-700', r.seat === me && 'bg-ink-800', r.out && 'text-ink-500')}
             aria-current={r.seat === me ? 'true' : undefined}
           >
-            <td className="py-2.5 font-mono text-[14px] tabular-nums">
+            <td className="py-2.5 pr-2 font-mono text-[14px] tabular-nums">
               {r.dq ? '—' : r.rank}
               {r.prev != null && r.prev !== r.rank && (
                 <span
@@ -85,8 +85,11 @@ export function StandingsBoard({
               )}
             </td>
             <td className="w-full max-w-0 py-2.5 pr-2">
-              <span className="flex min-w-0 items-center gap-2">
-                <span className="min-w-0 flex-1 truncate font-semibold">{r.name}</span>
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
+                {/* a phone: the name has the whole line (smaller, so a long handle fits); the pills wrap under it */}
+                <span className="max-w-full min-w-0 basis-full truncate text-[14px] font-semibold sm:flex-1 sm:basis-0 sm:text-base">
+                  {r.name}
+                </span>
                 {r.seat === me && <Pill tone="signal">You</Pill>}
                 {r.onAir && (
                   <Pill tone="short" dot>
@@ -112,18 +115,31 @@ export function StandingsBoard({
               </span>
             </td>
             {byEdge && (
-              <td className="py-2.5 text-right font-mono text-[15px] font-medium tabular-nums">
+              <td className="py-2.5 text-right font-mono text-[13px] font-medium tabular-nums sm:text-[15px]">
                 {r.edgeOk && r.edge != null ? (r.edge > 0 ? '+' : '') + r.edge : '—'}
               </td>
             )}
             <td
               className={cn(
-                'py-2.5 text-right font-mono text-[15px] font-medium tabular-nums',
+                'py-2.5 text-right font-mono text-[13px] font-medium tabular-nums sm:text-[15px]',
                 r.net > 0 ? 'text-long' : r.net < 0 ? 'text-short' : 'text-paper',
               )}
             >
               {signedMoney(r.net)}
               {pnl && r.pct != null && <span className="block text-[11px] font-normal text-ink-500">{pct(r.pct)}</span>}
+              {/* a phone has no Open column: the open figure (it moves with the price) sits under Realised, so the board
+                  is live there too */}
+              {!compact && (
+                <span
+                  className={cn(
+                    'block text-[11px] font-normal whitespace-nowrap sm:hidden',
+                    r.open > 0.004 ? 'text-long' : r.open < -0.004 ? 'text-short' : 'text-ink-500',
+                  )}
+                  title="Open trades: counts once closed"
+                >
+                  open {signedMoney(r.open)}
+                </span>
+              )}
             </td>
             {!compact && (
               <td className="hidden py-2.5 text-right font-mono text-[14px] text-ink-300 tabular-nums sm:table-cell">

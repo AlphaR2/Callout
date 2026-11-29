@@ -21,6 +21,16 @@ screen).
 
 ---
 
+## 29 Nov 2026 · Live joins a running heat at its real time
+
+A real bout in Live restarted its 5-minute clock whenever the page was opened or refreshed, so it ran behind the room. The feed now tells the show how far into the heat the server says it is (`lib/callout/live.ts`), so anyone joining, or refreshing, sees the room's own time. The show's clock now follows the server's end time on every step, so a round the host holds stops in Live and a resumed one goes on from where it stopped.
+
+## 29 Nov 2026 · Phone: standings that move, names that fit
+
+- **Standings on a phone** now show each trader's open figure under Realised (`open −$0.21`). A phone had no Open column, so the one number that moves with the price was hidden and the board looked frozen; the server already sends standings every second. A computer is unchanged.
+- **Names** in the standings (the desk's Standings tab and the watch page) take a full line on a phone, slightly smaller; the You and On air marks wrap under them. On the watch page's results, the Edge and profit figures sit on a line under the name, so a name is no longer cut to "@…". Wide screens keep the single row.
+- Figures in those tables are a size smaller on a phone.
+
 ## 29 Nov 2026 · Phone: the bout card and the market bar, redrawn
 
 On a phone the two cards at the top of the trader's desk are redrawn: the place and a boxed clock on top, realised large with unrealised beside it, and the leader and chase lines under a hairline; then the market and its big price, the session change with PAPER and the feed, and the account's two figures under a hairline. All of it is in one phone-only block (`max-width: 639px`) at the end of `desk.css`; no existing rule changed, so wider screens are as before.

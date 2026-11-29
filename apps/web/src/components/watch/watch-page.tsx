@@ -231,21 +231,31 @@ export function WatchPage({ roomId }: { roomId: string }) {
                 <span className="ed-label-mono text-ink-500">{r.heat}</span>
                 <ol className="divide-y divide-ink-700">
                   {r.rows.map((x) => (
-                    <li key={x.rank + x.name} className="flex items-center gap-3 py-2">
+                    <li
+                      key={x.rank + x.name}
+                      className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-2 sm:flex"
+                    >
                       <span className="w-6 font-mono text-[14px] text-ink-500">{x.rank}</span>
-                      <span className="min-w-0 flex-1 truncate font-semibold">{x.name}</span>
-                      {x.edgeOk !== undefined && (
-                        <span className="w-14 text-right font-mono tabular-nums" title="Edge">
-                          {x.edgeOk && x.edge != null ? (x.edge > 0 ? '+' : '') + x.edge : '—'}
+                      <span className="min-w-0 flex-1 truncate text-[14px] font-semibold sm:text-base">{x.name}</span>
+                      {/* a phone: the figures go on a line of their own under the name, so the name keeps the row */}
+                      <span className="order-last col-start-2 col-end-4 flex items-center gap-4 sm:contents">
+                        {x.edgeOk !== undefined && (
+                          <span
+                            className="font-mono text-[13px] tabular-nums sm:w-14 sm:text-right sm:text-base"
+                            title="Edge"
+                          >
+                            <i className="mr-1 text-[11px] text-ink-500 not-italic sm:hidden">Edge</i>
+                            {x.edgeOk && x.edge != null ? (x.edge > 0 ? '+' : '') + x.edge : '—'}
+                          </span>
+                        )}
+                        <span
+                          className={
+                            'font-mono text-[13px] tabular-nums sm:w-24 sm:text-right sm:text-base ' +
+                            (x.net > 0 ? 'text-long' : x.net < 0 ? 'text-short' : 'text-ink-300')
+                          }
+                        >
+                          {signedMoney(x.net)}
                         </span>
-                      )}
-                      <span
-                        className={
-                          'w-24 text-right font-mono tabular-nums ' +
-                          (x.net > 0 ? 'text-long' : x.net < 0 ? 'text-short' : 'text-ink-300')
-                        }
-                      >
-                        {signedMoney(x.net)}
                       </span>
                       <Pill tone={x.out ? 'neutral' : 'long'}>
                         {x.out
