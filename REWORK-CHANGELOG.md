@@ -21,6 +21,12 @@ screen).
 
 ---
 
+## 29 Nov 2026 · Phone: the console menu is a drawer; the trader's desk order; loading screens
+
+- **The host console's button rail** (Show, Watch, Seats, Charts, Director, Terminal) is one round button on a phone. Tapping it slides the list up; tapping again, or choosing an item, folds it away, so the screen is free. The button shows the Show alert while the doors are open. A computer shows the rail as before.
+- **The trader's desk on a phone** now reads top to bottom: the timer and the realised and unrealised card, the market's price, the chart, then the order ticket and the account, then positions, fills and standings.
+- **Loading screens** for the trader's desk and the host console follow that same order (a desk skeleton while the seat's account arrives; a console skeleton with the stage picture and the menu button's place).
+
 ## 29 Nov 2026 · Phone: Zuby's button always usable; Solo and New bout buttons
 
 - **Zuby's button on a phone** no longer fades or stops taking taps while the page scrolls (the market ticker and the seat strip scroll on their own, which kept it faded). It is always visible and tappable; only an open keyboard hides it, and never for longer than the keyboard is up.

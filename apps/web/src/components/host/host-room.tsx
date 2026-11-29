@@ -3,7 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Room } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
-import { Mark, Skeleton } from '@/components/ui/misc';
+import { Mark } from '@/components/ui/misc';
+import { ConsoleLoading } from '@/components/ui/page-skeletons';
 import { messageOf, statusOf } from '@/lib/api';
 import { useHost } from '@/lib/host';
 import { useHydrated } from '@/lib/hydrated';
@@ -122,24 +123,7 @@ export function HostRoomProvider({ roomId, children }: { roomId: string; childre
 }
 
 export function ConsoleSkeleton() {
-  return (
-    <div
-      className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6"
-      aria-busy
-      aria-label="Loading the room"
-    >
-      <Skeleton className="h-4 w-56" />
-      <Skeleton className="h-9 w-80" />
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-10 w-2/3" />
-          <Skeleton className="h-28" />
-          <Skeleton className="h-48" />
-        </div>
-        <Skeleton className="aspect-video" />
-      </div>
-    </div>
-  );
+  return <ConsoleLoading />;
 }
 
 function Centered({ children }: { children: ReactNode }) {

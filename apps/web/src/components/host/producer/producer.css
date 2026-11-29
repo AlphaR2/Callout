@@ -590,6 +590,19 @@
 }
 
 /* ---- the rail (#v7Rail) ---- */
+/* the list is the rail on a computer; the toggle button is for a phone's drawer */
+.pd-rail-list,
+.pd-rail-items {
+  display: contents;
+}
+.pd-rail-toggle {
+  display: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ed-paper);
+  cursor: pointer;
+}
 .pd-rail {
   position: fixed;
   z-index: var(--ed-z-chrome);
@@ -1233,6 +1246,42 @@
     right: max(8px, env(safe-area-inset-right, 0px));
     bottom: calc(92px + env(safe-area-inset-bottom, 0px));
     gap: 14px;
+  }
+  /* the phone's drawer: the toggle stays; the list slides up from it and folds away again */
+  .pd-rail-toggle {
+    display: block;
+  }
+  .pd-rail-list {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      grid-template-rows 260ms var(--ed-ease-enter),
+      opacity 200ms ease,
+      visibility 0s linear 260ms;
+  }
+  .pd-rail[data-open='true'] .pd-rail-list {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      grid-template-rows 260ms var(--ed-ease-enter),
+      opacity 200ms ease,
+      visibility 0s;
+  }
+  .pd-rail-items {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    overflow: hidden;
+    min-height: 0;
+    padding: 4px 0 2px;
+  }
+  .pd-rail[data-open='true'] .pd-rail-toggle .r7-ic {
+    background: var(--ed-paper);
+    color: var(--ed-ink-950);
   }
   .r7-sheet,
   .r7-sheet[data-k='director'] {

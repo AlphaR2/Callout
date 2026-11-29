@@ -9,6 +9,7 @@ import { RulesSheet } from '@/components/show/rules-sheet';
 import { StandingsBoard } from '@/components/show/standings-board';
 import { Button } from '@/components/ui/button';
 import { Mark, Notice, Pill, Skeleton } from '@/components/ui/misc';
+import { DeskBodySkeleton } from '@/components/ui/page-skeletons';
 import { SeatCamera } from '@/components/video/seat-camera';
 import { cn } from '@/lib/cn';
 import { toast } from '@/components/ui/toast';
@@ -168,8 +169,10 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
   );
 
   const connecting = live.status === 'closed' || (live.status !== 'open' && !live.account);
-  const terminal = isPaper ? (
-    <div className="dk min-w-0 gap-4">
+  /* the market, its toolbar and the chart; the tabs under them (positions, fills, standings) are their own block, so a phone
+     can put the order ticket between the chart and the tabs */
+  const marketBlock = isPaper ? (
+    <>
       <MarketBar
         markets={markets}
         market={market}
@@ -199,7 +202,15 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
         </div>
         <ChartHandle h={chartH} />
       </div>
-      <DeskTabs account={live.account} market={market} standings={live.standings} seat={seat} send={send} />
+    </>
+  ) : null;
+  const tabsBlock = isPaper ? (
+    <DeskTabs account={live.account} market={market} standings={live.standings} seat={seat} send={send} />
+  ) : null;
+  const terminal = isPaper ? (
+    <div className="dk min-w-0 gap-4">
+      {marketBlock}
+      {tabsBlock}
     </div>
   ) : v.room.play === 'canvas' ? (
     <VenueFrame v={v} token={token} live={live} />
@@ -263,7 +274,8 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
           to see other functionalities as screens"). On a desktop the terminal screen also holds the timer, then the
           ticket and the account, then the camera. */}
       <main id="main" className="flex flex-1 flex-col gap-4 p-3 pb-28 md:p-4 md:pb-28">
-        {tab === 'terminal' && (
+        {tab === 'terminal' && isPaper && !live.account && <DeskBodySkeleton />}
+        {tab === 'terminal' && !(isPaper && !live.account) && (
           <>
             {isPaper ? (
               <>
@@ -275,9 +287,13 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
                     {media}
                   </div>
                 </div>
-                <div className="flex flex-col gap-4 md:hidden">
-                  {showCol}
-                  {terminal}
+                {/* a phone, top to bottom: the timer and the realised and unrealised card, the market's price, the chart, then the
+                    order ticket and the account, then the positions, fills and standings */}
+                <div className="dk min-w-0 gap-4 md:hidden">
+                  {bout}
+                  {marketBlock}
+                  {controls}
+                  {tabsBlock}
                 </div>
               </>
             ) : (
