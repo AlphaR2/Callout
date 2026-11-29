@@ -557,8 +557,8 @@ Addresses below use `staging.example.com` (the web app) and `api.staging.example
 
 3. **Web (Vercel).** Same project. Settings → Domains: add `staging.example.com` and assign it to the git branch
    `rebrand_v1`. Settings → Environment Variables, Preview, branch `rebrand_v1`: `NEXT_PUBLIC_API_URL=https://api.staging.example.com`
-   and `CSP_VIDEO_ORIGINS` for the LiveKit project (section 3). Never set `CALLOUT_PREVIEW` (the build refuses it; staging
-   shows real data only). Settings → Deployment Protection: open `https://staging.example.com` in a private window and
+   and `CSP_VIDEO_ORIGINS` for the LiveKit project (section 3). Never set `CALLOUT_PREVIEW` (the build refuses it). To let testers also see the founder's demo parts, look-only, set
+   `CALLOUT_PREVIEW_STAGING=1` on Preview only (a Production deployment refuses it) and redeploy. Settings → Deployment Protection: open `https://staging.example.com` in a private window and
    make sure no Vercel login appears; friends must reach it directly.
 4. **DNS.** The two records Railway and Vercel show for `api.staging` and `staging`. Wait for both certificates.
 5. **Google (optional).** The OAuth client: add the JavaScript origin `https://staging.example.com` and the redirect URI

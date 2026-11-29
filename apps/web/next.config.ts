@@ -18,6 +18,13 @@ const SHIPPING = process.argv.some((a) => a === 'build' || a === 'start');
 if (PREVIEW && SHIPPING)
   throw new Error('CALLOUT_PREVIEW=1 is for local `next dev` only: remove it before building or deploying.');
 
+/* Staging, for looking only (29 Nov 2026): CALLOUT_PREVIEW_STAGING=1 on Vercel's Preview environment turns the same preview on
+   in a deployed staging build, so testers also see the screens as he designed them where our server has nothing yet.
+   It is its own switch, never CALLOUT_PREVIEW, and a production deployment refuses it. */
+const STAGING_PREVIEW = process.env.CALLOUT_PREVIEW_STAGING === '1';
+if (STAGING_PREVIEW && process.env.VERCEL_ENV === 'production')
+  throw new Error('CALLOUT_PREVIEW_STAGING=1 is for the Preview environment only: remove it from Production.');
+
 /* Content-Security-Policy (src/lib/csp.ts), worked out once from the build's settings. Report-Only until CSP_ENFORCE=1. */
 const policy = csp({
   api: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000',
@@ -30,7 +37,7 @@ const policy = csp({
 });
 
 const config = (phase: string): NextConfig => ({
-  env: { CALLOUT_PREVIEW: PREVIEW && phase === PHASE_DEVELOPMENT_SERVER ? '1' : '' },
+  env: { CALLOUT_PREVIEW: STAGING_PREVIEW || (PREVIEW && phase === PHASE_DEVELOPMENT_SERVER) ? '1' : '' },
   /* the dev-mode badge sat on the phone tab bar, over Trade */
   devIndicators: false,
   pageExtensions: PARITY ? ['parity.tsx', 'tsx', 'ts', 'jsx', 'js'] : ['tsx', 'ts', 'jsx', 'js'],

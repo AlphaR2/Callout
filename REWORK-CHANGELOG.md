@@ -21,6 +21,10 @@ screen).
 
 ---
 
+## 29 Nov 2026 · Staging can show the demo parts, look-only
+
+`CALLOUT_PREVIEW_STAGING=1` on Vercel's Preview environment turns the preview on in a deployed staging build, so testers also see Live shows, chat, calls and friends as he designed them where our server has nothing yet. It is its own switch (`CALLOUT_PREVIEW` is still refused in any build), and a Production deployment refuses it. Demo data never drives an action.
+
 ## 29 Nov 2026 · Phone: You header; bouts and solo are for computers
 
 - **You on a phone:** the coins balance and the bell and gear on top; below, the practice account on one line with a rule from edge to edge. The "Practice" badge, the Solo and New bout buttons and the explanations under Rating and Coins are not shown on a phone.

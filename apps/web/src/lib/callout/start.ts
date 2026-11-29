@@ -32,7 +32,8 @@ export interface CalloutConnection {
 }
 
 /** Connect everything to `api` (NEXT_PUBLIC_API_URL). Resolves when his engine may start. */
-/** preview (decided 27 Nov 2026): local `next dev` with CALLOUT_PREVIEW=1 only; next.config.ts refuses it in a build */
+/** preview (decided 27 Nov 2026): local `next dev` with CALLOUT_PREVIEW=1, or a Preview-environment staging build with
+    CALLOUT_PREVIEW_STAGING=1 (29 Nov 2026); next.config.ts refuses CALLOUT_PREVIEW=1 in a build and the staging switch in Production */
 export const PREVIEW = process.env.CALLOUT_PREVIEW === '1';
 
 export async function connectCallout(api: string): Promise<CalloutConnection> {
