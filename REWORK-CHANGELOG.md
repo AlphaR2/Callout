@@ -21,6 +21,14 @@ screen).
 
 ---
 
+## 29 Nov 2026 · Phone: the bout card and the market bar, redrawn
+
+On a phone the two cards at the top of the trader's desk are redrawn: the place and a boxed clock on top, realised large with unrealised beside it, and the leader and chase lines under a hairline; then the market and its big price, the session change with PAPER and the feed, and the account's two figures under a hairline. All of it is in one phone-only block (`max-width: 639px`) at the end of `desk.css`; no existing rule changed, so wider screens are as before.
+
+## 29 Nov 2026 · Phone: the trader's desk header, tabs and order book
+
+On a phone the desk's top bar is the logo, the status, the seat and Leave (Rules is on the tab bar; the room name is on the Show tab). The five tabs under the chart share one row at a smaller size, so Order book no longer wraps or scrolls, and the book, fills table and summary use smaller text. Computers are unchanged.
+
 ## 29 Nov 2026 · Phone: the New bout drum and Stake fit the screen
 
 On a phone the drum's five columns (Format, Field, Pre-show, Round, Break) now share the width, with slightly smaller values, so Break is no longer cut off and the row does not scroll sideways. Stake is one row of four equal choices (100, 250, 500, 1,000) instead of wrapping. Computers are unchanged.

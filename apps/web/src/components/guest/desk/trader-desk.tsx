@@ -144,16 +144,17 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
 
   const header = (
     <header className="sticky top-0 z-[var(--ed-z-chrome)] border-b border-ink-700 bg-ink-950/95 backdrop-blur">
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-4 sm:py-2.5">
         <div className="flex min-w-0 items-center gap-3">
-          <Mark size={28} />
+          <Mark size={26} />
           <span className="hidden font-display text-[15px] font-bold sm:inline">CALLOUT</span>
-          <span className="ed-label-mono truncate text-ink-300">{v.room.name}</span>
+          {/* a phone has no room for the name beside the status, the seat and Leave: it is on the Show tab */}
+          <span className="ed-label-mono hidden truncate text-ink-300 sm:inline">{v.room.name}</span>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <div className="flex shrink-0 items-center justify-end gap-1.5 sm:flex-wrap sm:gap-2">
           <ConnectionPill status={live.status} />
           {seat && <Pill tone="signal">Seat {seat}</Pill>}
-          <Button size="sm" className="hidden sm:inline-flex" onClick={() => setRules(true)}>
+          <Button size="sm" className="max-sm:hidden" onClick={() => setRules(true)}>
             Rules
           </Button>
           {host ? (
@@ -289,11 +290,13 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
                 </div>
                 {/* a phone, top to bottom: the timer and the realised and unrealised card, the market's price, the chart, then the
                     order ticket and the account, then the positions, fills and standings */}
-                <div className="dk min-w-0 gap-4 md:hidden">
-                  {bout}
-                  {marketBlock}
-                  {controls}
-                  {tabsBlock}
+                <div className="md:hidden">
+                  <div className="dk min-w-0 gap-4">
+                    {bout}
+                    {marketBlock}
+                    {controls}
+                    {tabsBlock}
+                  </div>
                 </div>
               </>
             ) : (

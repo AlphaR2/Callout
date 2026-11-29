@@ -25,11 +25,15 @@ export function DeskTabs({
   send: LiveHandle['send'];
 }) {
   const tab =
-    'h-10 border-b-2 border-transparent px-1 text-[14px] font-semibold text-ink-500 data-[state=active]:border-paper data-[state=active]:text-paper hover:text-paper';
+    'h-10 shrink-0 border-b-2 border-transparent px-1 text-[12px] font-semibold whitespace-nowrap text-ink-500 data-[state=active]:border-paper data-[state=active]:text-paper hover:text-paper sm:text-[14px]';
   return (
     <Tabs.Root defaultValue="positions" className="flex flex-col rounded-card border border-ink-700 bg-ink-900">
-      <div className="flex items-center justify-between gap-3 border-b border-ink-700 px-4">
-        <Tabs.List aria-label="Your trades and the board" className="flex gap-5 overflow-x-auto">
+      <div className="flex items-center justify-between gap-3 border-b border-ink-700 px-2 sm:px-4">
+        {/* a phone: the five tabs share the row at a smaller size, so Order book never wraps or scrolls */}
+        <Tabs.List
+          aria-label="Your trades and the board"
+          className="flex w-full justify-between gap-1 overflow-x-auto sm:w-auto sm:justify-start sm:gap-5"
+        >
           <Tabs.Trigger value="positions" className={tab}>
             Positions{account?.trades.length ? ` (${account.trades.length})` : ''}
           </Tabs.Trigger>
@@ -47,17 +51,17 @@ export function DeskTabs({
           </Tabs.Trigger>
         </Tabs.List>
       </div>
-      <Tabs.Content value="positions" className="px-4 py-3">
+      <Tabs.Content value="positions" className="px-3 py-3 sm:px-4">
         <TradesList account={account} send={send} />
       </Tabs.Content>
-      <Tabs.Content value="summary" className="px-4 py-3">
+      <Tabs.Content value="summary" className="px-3 py-3 sm:px-4">
         <TradeSummary account={account} edge={standings?.rows.find((r) => r.seat === seat)} />
       </Tabs.Content>
-      <Tabs.Content value="fills" className="max-h-[320px] overflow-auto px-4 py-2">
+      <Tabs.Content value="fills" className="max-h-[320px] overflow-auto px-3 py-2 sm:px-4">
         {!account?.fills.length ? (
           <p className="py-6 text-center text-[14px] text-ink-500">No fills yet.</p>
         ) : (
-          <table className="w-full min-w-[560px] text-left font-mono text-[13px]">
+          <table className="w-full min-w-[520px] text-left font-mono text-[12px] sm:min-w-[560px] sm:text-[13px]">
             <thead className="ed-label-mono text-ink-500">
               <tr>
                 {['Time', 'Market', 'Side', 'Size', 'Price', 'Realised', 'Why'].map((h) => (
@@ -90,10 +94,10 @@ export function DeskTabs({
           </table>
         )}
       </Tabs.Content>
-      <Tabs.Content value="standings" className="px-4 py-2">
+      <Tabs.Content value="standings" className="px-3 py-2 sm:px-4">
         <StandingsBoard rows={standings?.rows ?? []} me={seat} score={standings?.score} />
       </Tabs.Content>
-      <Tabs.Content value="book" className="px-4 py-2">
+      <Tabs.Content value="book" className="px-3 py-2 sm:px-4">
         <OrderBook market={market} />
       </Tabs.Content>
     </Tabs.Root>
@@ -137,7 +141,7 @@ export function TradeSummary({
       {rows.map(([k, v, c]) => (
         <div key={k} className="flex flex-col gap-0.5">
           <dt className="ed-label-mono text-ink-500">{k}</dt>
-          <dd className={cn('font-mono text-[17px] tabular-nums', c)}>{v}</dd>
+          <dd className={cn('font-mono text-[15px] tabular-nums sm:text-[17px]', c)}>{v}</dd>
         </div>
       ))}
     </dl>
@@ -152,7 +156,10 @@ function OrderBook({ market }: { market: MarketState | null }) {
     bids = book.bids.slice(0, 8);
   const max = Math.max(1, ...asks.map((l) => l[1]), ...bids.map((l) => l[1]));
   const row = (l: [number, number], side: 'ask' | 'bid', i: number) => (
-    <li key={side + i} className="relative flex justify-between px-2 py-0.5 font-mono text-[13px] tabular-nums">
+    <li
+      key={side + i}
+      className="relative flex justify-between px-2 py-0.5 font-mono text-[11px] tabular-nums sm:text-[13px]"
+    >
       <span
         aria-hidden
         className={cn('absolute inset-y-0 right-0', side === 'ask' ? 'bg-short/15' : 'bg-long/15')}
@@ -165,7 +172,9 @@ function OrderBook({ market }: { market: MarketState | null }) {
   return (
     <div className="mx-auto flex max-w-sm flex-col gap-1 py-2" aria-label={`Order book for ${market?.sym}`}>
       <ol>{asks.map((l, i) => row(l, 'ask', i))}</ol>
-      <p className="py-1 text-center font-mono text-[15px] font-bold text-paper tabular-nums">{price(market?.mid)}</p>
+      <p className="py-1 text-center font-mono text-[13px] font-bold text-paper tabular-nums sm:text-[15px]">
+        {price(market?.mid)}
+      </p>
       <ol>{bids.map((l, i) => row(l, 'bid', i))}</ol>
     </div>
   );
