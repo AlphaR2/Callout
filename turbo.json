@@ -5,7 +5,7 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
-      "env": ["NEXT_PUBLIC_*", "CALLOUT_PARITY", "CSP_*"]
+      "env": ["NEXT_PUBLIC_*", "CALLOUT_PARITY", "CALLOUT_PREVIEW_STAGING", "CSP_*", "VERCEL_ENV"]
     },
     "dev": {
       "cache": false,
