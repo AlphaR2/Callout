@@ -169,7 +169,7 @@ function Column({ c, onRefuse }: { c: DrumColumn; onRefuse?: (why: string) => vo
         setPos(idx);
       }}
     >
-      <span className="ed-label-mono flex h-[30px] items-end px-2 pb-1 text-[11px] whitespace-nowrap text-ink-500">
+      <span className="ed-label-mono flex h-[30px] items-end px-1.5 pb-1 text-[11px] whitespace-nowrap text-ink-500 sm:px-2">
         {c.child ? '↳ ' : ''}
         {c.label}
       </span>
@@ -193,12 +193,13 @@ function Column({ c, onRefuse }: { c: DrumColumn; onRefuse?: (why: string) => vo
                 data-i={i}
                 title={v.off}
                 className={cn(
-                  'flex items-center gap-2 truncate px-2 font-display font-semibold whitespace-nowrap',
+                  'flex items-center gap-2 truncate px-1.5 font-display font-semibold whitespace-nowrap sm:px-2',
+                  /* a phone: smaller values, so the five columns (Break too) fit the screen without scrolling */
                   d === 0
-                    ? 'text-[17px] text-paper'
+                    ? 'text-[15px] text-paper sm:text-[17px]'
                     : d === 1
-                      ? 'text-[14px] text-ink-300'
-                      : 'text-[13px] text-ink-500',
+                      ? 'text-[13px] text-ink-300 sm:text-[14px]'
+                      : 'text-[12px] text-ink-500 sm:text-[13px]',
                   d >= 3 && 'opacity-40',
                   v.off && 'opacity-40',
                 )}
@@ -226,11 +227,14 @@ export function Drum({ columns, onRefuse }: { columns: DrumColumn[]; onRefuse?: 
       <div className="relative flex min-w-full">
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-x-2 rounded-lg border border-ink-500 bg-ink-800/70"
+          className="pointer-events-none absolute inset-x-1.5 rounded-lg border border-ink-500 bg-ink-800/70 sm:inset-x-2"
           style={{ top: 30 + ROW * Math.floor(VISIBLE / 2), height: ROW }}
         />
         {columns.map((c, i) => (
-          <div key={c.key} className={cn('relative flex min-w-[5.25rem] flex-1', i > 0 && 'border-l border-ink-800')}>
+          <div
+            key={c.key}
+            className={cn('relative flex min-w-0 flex-1 sm:min-w-[5.25rem]', i > 0 && 'border-l border-ink-800')}
+          >
             <Column c={c} {...(onRefuse ? { onRefuse } : {})} />
           </div>
         ))}

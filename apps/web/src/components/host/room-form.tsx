@@ -605,9 +605,10 @@ function RoomFormBody({ room }: { room?: Room }) {
               <>
                 <Segmented
                   label="Coins each player stakes"
+                  fill
                   value={String(d.stake)}
                   onChange={(v) => set('stake', Number(v))}
-                  options={BOUT.stakes.map((n) => ({ value: String(n), label: `${n.toLocaleString('en-US')} coins` }))}
+                  options={BOUT.stakes.map((n) => ({ value: String(n), label: n.toLocaleString('en-US') }))}
                 />
                 <StakeLine stake={d.stake} />
               </>

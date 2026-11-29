@@ -11,6 +11,7 @@ export function Segmented<T extends string>({
   label,
   className,
   size = 'md',
+  fill = false,
 }: {
   value: T;
   onChange: (v: T) => void;
@@ -18,6 +19,8 @@ export function Segmented<T extends string>({
   label: string;
   className?: string;
   size?: 'sm' | 'md';
+  /** the choices share the row's width equally (a few short choices that must fit a phone) */
+  fill?: boolean;
 }) {
   return (
     <ToggleGroup.Root
@@ -26,7 +29,8 @@ export function Segmented<T extends string>({
       value={value}
       onValueChange={(v) => v && onChange(v as T)}
       className={cn(
-        'inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-ink-700 bg-ink-900 p-1',
+        'max-w-full gap-1 rounded-xl border border-ink-700 bg-ink-900 p-1',
+        fill ? 'flex w-full' : 'inline-flex flex-wrap',
         className,
       )}
     >
@@ -40,6 +44,7 @@ export function Segmented<T extends string>({
             'rounded-lg font-semibold text-ink-300 transition-colors duration-150 hover:text-paper',
             'data-[state=on]:bg-ink-700 data-[state=on]:text-paper disabled:opacity-40',
             size === 'sm' ? 'h-8 min-w-10 px-3 text-[14px]' : 'h-10 min-w-12 px-4 text-[15px]',
+            fill && 'min-w-0 flex-1 px-1 text-[14px] sm:px-3 sm:text-[15px]',
           )}
         >
           {o.label}

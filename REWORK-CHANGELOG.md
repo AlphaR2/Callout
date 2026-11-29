@@ -21,6 +21,10 @@ screen).
 
 ---
 
+## 29 Nov 2026 · Phone: the New bout drum and Stake fit the screen
+
+On a phone the drum's five columns (Format, Field, Pre-show, Round, Break) now share the width, with slightly smaller values, so Break is no longer cut off and the row does not scroll sideways. Stake is one row of four equal choices (100, 250, 500, 1,000) instead of wrapping. Computers are unchanged.
+
 ## 29 Nov 2026 · Phone: the console menu is a drawer; the trader's desk order; loading screens
 
 - **The host console's button rail** (Show, Watch, Seats, Charts, Director, Terminal) is one round button on a phone. Tapping it slides the list up; tapping again, or choosing an item, folds it away, so the screen is free. The button shows the Show alert while the doors are open. A computer shows the rail as before.
