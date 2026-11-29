@@ -389,7 +389,7 @@ export function createCalloutService(d: CalloutDeps) {
       /* a broadcast battle: only someone an admin let broadcast may propose one (the other sees it before accepting) */
       const broadcast = input.broadcast === true;
       if (broadcast && !(await d.canBroadcast(me.id)))
-        fail(403, 'broadcast_not_allowed', 'Broadcasting is by invitation for now: ask the EarnDuel team');
+        fail(403, 'broadcast_not_allowed', 'Broadcasting is by invitation for now: ask the Callout team');
 
       const id = newId('co', 14);
       await db.transaction(async (tx) => {

@@ -1,8 +1,7 @@
-import type { Metadata } from 'next';
-import { Notifications } from '@/components/notifications/notifications';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Notifications', robots: { index: false, follow: false } };
-
+/** The old notifications page is retired (29 Nov 2026): his notes sheet in You has them (next.config sends /notifications
+ *  there; this is its fallback). The old page is in `_retired/notifications`. */
 export default function NotificationsPage() {
-  return <Notifications />;
+  redirect('/you?sheet=notes');
 }

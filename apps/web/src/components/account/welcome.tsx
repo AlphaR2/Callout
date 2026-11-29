@@ -143,7 +143,7 @@ function WelcomeForm({ me, next }: { me: Me; next: string }) {
           <a href="/privacy" target="_blank" className="underline">
             privacy notice
           </a>
-          . EarnDuel is paper money: no deposits, nothing at stake.
+          . Callout is paper money: no deposits, nothing at stake.
         </Tick>
         {problem && <Notice tone="error">{problem}</Notice>}
         <Button type="submit" variant="primary" size="lg" block loading={busy} disabled={!!taken}>

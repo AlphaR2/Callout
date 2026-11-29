@@ -191,8 +191,8 @@ export function SignIn({ next: rawNext, error }: { next: string | null; error: s
     <AccountShell
       chip={false}
       kicker="Sign in or create an account"
-      title="Welcome to EarnDuel"
-      lead="Host contests, play in rooms, and keep every result on your profile. Paper money: nothing to deposit."
+      title="Welcome to Callout"
+      lead="Trade live markets, make graded calls, ask Zuby and call out your friends. Paper money: nothing to deposit."
     >
       <form
         className="flex flex-col gap-4"

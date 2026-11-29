@@ -209,7 +209,7 @@ export function MarketCard({
             <p className="text-[13px] text-ink-500">{signedIn ? betWhy : 'Sign in to bet.'}</p>
           ) : (
             <p className="text-[13px] text-ink-300">
-              Buying through EarnDuel has closed for this market. It continues on{' '}
+              Buying through Callout has closed for this market. It continues on{' '}
               <a className="underline" href="https://panta.market" target="_blank" rel="noreferrer noopener">
                 panta.market
               </a>

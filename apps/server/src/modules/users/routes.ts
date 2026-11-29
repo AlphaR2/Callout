@@ -2,7 +2,7 @@
 // packages/contract/src/people.ts), with this server's own limits in front, and the session read for every other route.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { fail } from '../../core/errors';
-import { AUTH_BASE, type Auth } from './auth';
+import { AUTH_BASE, sessionCookieRe, type Auth } from './auth';
 import type { Person, UsersService } from './service';
 
 /** what Better Auth answers is put in this server's error shape: { error: { code, message } } */
@@ -128,12 +128,14 @@ export async function mountAuth(app: FastifyInstance, d: MountAuthDeps) {
 const PENDING = Symbol('ed.auth.cookies');
 type WithCookies = FastifyRequest & { [PENDING]?: string[] };
 
-/** `onActive`: told (without waiting) the first time a person is seen each day: it counts the active days */
-export function sessions(auth: Auth, users: UsersService, onActive?: (userId: string) => void) {
+/** `onActive`: told (without waiting) the first time a person is seen each day: it counts the active days. `prefix`: the
+ *  session cookie's prefix (auth.ts `cookiePrefix`: `eds` on staging). */
+export function sessions(auth: Auth, users: UsersService, onActive?: (userId: string) => void, prefix = 'ed') {
+  const hasSession = sessionCookieRe(prefix);
   /* asked twice in one request (a route and a helper): read once */
   const seen = new WeakMap<FastifyRequest, Promise<Person | null>>();
   async function read(req: FastifyRequest): Promise<Person | null> {
-    if (!/(^|;\s*)(__Secure-)?ed\.session_token=/.test(String(req.headers.cookie ?? ''))) return null;
+    if (!hasSession.test(String(req.headers.cookie ?? ''))) return null;
     const headers = new Headers();
     headers.set('cookie', String(req.headers.cookie));
     const out = await auth.api.getSession({ headers, returnHeaders: true }).catch(() => null);

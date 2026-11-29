@@ -36,7 +36,7 @@ export interface MailSettings {
 
 export function mailService(env: MailSettings, fetchImpl: typeof fetch = globalThis.fetch) {
   const raw = (env.ED_MAIL_FROM ?? '').trim();
-  const from = raw ? (raw.includes('<') ? raw : 'EarnDuel <' + raw + '>') : 'EarnDuel <onboarding@resend.dev>';
+  const from = raw ? (raw.includes('<') ? raw : 'Callout <' + raw + '>') : 'Callout <onboarding@resend.dev>';
   const key = env.RESEND_API_KEY;
   const mode: 'resend' | 'outbox' | 'off' = key ? 'resend' : env.ED_MAIL_OUTBOX ? 'outbox' : 'off';
   const outbox: OutboxEntry[] = [];

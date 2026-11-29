@@ -24,8 +24,9 @@
     "gen:module": "node tools/gen-module.mjs"
   },
   "devDependencies": {
+    "@typescript/native": "npm:typescript@^7.0.2",
     "prettier": "^3.9.9",
     "turbo": "^2.11.7",
-    "typescript": "^6.0.3"
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

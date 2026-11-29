@@ -8,7 +8,7 @@ import { rest } from '@/store/api';
 import type { AppDispatch } from '@/store';
 
 /** a place in this app to return to after signing in: a path on this site only, never another address */
-export function safeNext(next: string | null | undefined, fallback = '/home'): string {
+export function safeNext(next: string | null | undefined, fallback = '/trade'): string {
   if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return fallback;
   return next;
 }

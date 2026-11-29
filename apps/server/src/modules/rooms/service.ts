@@ -81,6 +81,19 @@ function bracket(size: number, roundMin: number): Heat[] {
   return heats;
 }
 
+/** A Callout bout: one heat per round, the same seats each round, fresh accounts each round (the engine's round is the
+ *  heat). Every seat still in goes through to the next round (`keep` 4); a seat out by the guardrail sits the rest out. */
+function boutRounds(n: number, roundMin: number): Heat[] {
+  return Array.from({ length: n }, (_, k) => ({
+    id: 'ht_r' + (k + 1),
+    stage: 'round' as const,
+    name: 'Round ' + (k + 1),
+    seats: [],
+    state: 'waiting' as const,
+    rounds: [{ n: 1, name: 'Round ' + (k + 1), min: roundMin, state: 'waiting' as const, keep: 4 }],
+  }));
+}
+
 /** One seat's line in a round's standings, as the engine hands it over: what ranked it, and how it traded. */
 export interface RoundRow {
   seat: string;
@@ -93,6 +106,9 @@ export interface RoundRow {
   fills?: number;
   wins?: number;
   losses?: number;
+  /** Callout (a Paper room): the round's Edge and whether it counts; present, it places the seat (decided 25 Nov 2026) */
+  edge?: number | null;
+  edgeOk?: boolean;
 }
 
 export interface HostIdentity {
@@ -113,8 +129,10 @@ export interface CreateRoomInput {
   listed?: unknown;
   /** broadcast the battle (the route checks the host may) */
   broadcast?: unknown;
-  /** set by the server only (a callout, a solo session): never from a request body */
-  origin?: { kind: 'callout' | 'solo' | 'quick'; id?: string };
+  /** set by the server only (a callout, a solo session, a bout): never from a request body */
+  origin?: { kind: 'callout' | 'solo' | 'quick' | 'bout'; id?: string; stake?: number };
+  /** a bout's rounds, 1 to 5 (set by the server with origin `bout`) */
+  rounds?: number;
 }
 export interface EditRoomInput {
   name?: unknown;
@@ -342,6 +360,11 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
    *  semi-final n is fed by heats 2n-1 and 2n */
   function feeders(room: Room, heat: Heat): Heat[] {
     if (heat.stage === 'heat') return [];
+    /* a bout's round is fed by the round before it (everyone still in) */
+    if (heat.stage === 'round') {
+      const i = room.heats.indexOf(heat);
+      return i > 0 ? [room.heats[i - 1]!] : [];
+    }
     const semis = room.heats.filter((h) => h.stage === 'semi');
     if (heat.stage === 'final') return semis.length ? semis : room.heats.filter((h) => h.stage === 'heat');
     const i = semis.indexOf(heat);
@@ -400,7 +423,16 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
     const hard = modeOf(room) === 'hard';
     const ranked = rows.filter((x) => inHeat.has(x.seat)).map((x) => (hard ? x : { ...x, dq: false }));
     for (const code of heat.seats) if (!ranked.some((x) => x.seat === code)) ranked.push({ seat: code, net: 0 });
-    ranked.sort((a, b) => Number(!!a.locked) - Number(!!b.locked) || Number(!!a.dq) - Number(!!b.dq) || b.net - a.net);
+    /* Callout ranks a Paper room's round on Edge: an Edge that counts, else −500 (his `seatKey`); a venue room on net */
+    const byEdge = ranked.some((x) => x.edgeOk !== undefined);
+    const key = (x: RoundRow) => (x.edgeOk && x.edge != null ? x.edge : -500);
+    ranked.sort(
+      (a, b) =>
+        Number(!!a.locked) - Number(!!b.locked) ||
+        Number(!!a.dq) - Number(!!b.dq) ||
+        (byEdge ? key(b) - key(a) : 0) ||
+        b.net - a.net,
+    );
     const through = ranked
       .filter((x) => !gone.has(x.seat) && !x.locked && !x.dq)
       .slice(0, r.keep ?? 1)
@@ -418,6 +450,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
       ...(x.fills != null ? { fills: x.fills } : {}),
       ...(x.wins != null ? { wins: x.wins } : {}),
       ...(x.losses != null ? { losses: x.losses } : {}),
+      ...(x.edgeOk !== undefined ? { edge: x.edge ?? null, edgeOk: x.edgeOk } : {}),
       ...(x.locked ? { locked: true } : {}),
       ...(through.includes(x.seat) ? {} : { out: true }),
     }));
@@ -528,7 +561,11 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
       const sponsor = cleanSponsor(body.sponsor);
       const listed = !body.origin && cleanListed(body.listed, timing);
       /* a quick duel and a solo session are never broadcast; a callout's room is when the callout said so */
-      const broadcast = body.broadcast === true && body.origin?.kind !== 'quick' && body.origin?.kind !== 'solo';
+      const broadcast =
+        body.broadcast === true &&
+        body.origin?.kind !== 'quick' &&
+        body.origin?.kind !== 'solo' &&
+        body.origin?.kind !== 'bout';
       const now = clock();
       const id = newId('rm', 14);
       const room: Room = {
@@ -547,7 +584,13 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
         ...(listed ? { listed: true as const } : {}),
         ...(broadcast ? { broadcast: true as const } : {}),
         ...(body.origin
-          ? { origin: { kind: body.origin.kind, ...(body.origin.id ? { id: body.origin.id } : {}) } }
+          ? {
+              origin: {
+                kind: body.origin.kind,
+                ...(body.origin.id ? { id: body.origin.id } : {}),
+                ...(body.origin.stake != null ? { stake: body.origin.stake } : {}),
+              },
+            }
           : {}),
         host: host.edId,
         state: 'draft',
@@ -563,7 +606,11 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
           },
         ],
         passes: [],
-        heats: bracket(size, drum.roundMin),
+        heats:
+          /* his fixed rounds only when asked for; a bout made from EarnDuel's setup plays EarnDuel's bracket (28 Nov 2026) */
+          body.origin?.kind === 'bout' && body.rounds != null
+            ? boutRounds(int(body.rounds, 1, 5, 1), drum.roundMin)
+            : bracket(size, drum.roundMin),
         links: { watch: '/w/' + id },
       };
       await store.putRoom(room, null);

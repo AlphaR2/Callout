@@ -14,6 +14,8 @@ export interface RulesFacts {
   };
   /** a venue room: the venue's name and start balance */
   venue?: { name: string; startBalance?: number | null } | null;
+  /** a Callout bout: Edge, coins and season points are explained with the rules (29 Nov 2026) */
+  bout?: boolean | undefined;
 }
 
 export function rulesOf({ room, venue }: RulesFacts): RulesSection[] {
@@ -76,7 +78,7 @@ export function rulesOf({ room, venue }: RulesFacts): RulesSection[] {
       title: 'Your account',
       lines: [
         `You trade inside ${vName}’s own screen, on a contest account ${vName} makes for you${start ? ` with ${money(start)} to start` : ''}. Your main ${vName} account is never touched.`,
-        `${vName} fills your orders and reports every fill and balance to EarnDuel; that is what the scoreboard reads.`,
+        `${vName} fills your orders and reports every fill and balance to Callout; that is what the scoreboard reads.`,
         `You place market orders, with at most three open positions at a time. ${vName} charges its fee on every fill, and your result is your profit after those fees.`,
       ],
     });
@@ -99,9 +101,10 @@ export function rulesOf({ room, venue }: RulesFacts): RulesSection[] {
             ...timeRule,
           ]
         : [
-            'By realised profit in dollars: the profit on trades you have closed. The highest finishes first.',
-            'A trade still open shows as open P&L on the scoreboard but does not count until you close it.',
-            'At the end of every round all trades are closed at the market, so the final result is complete. Open trades never rank, and never break a tie: players on the same realised profit share the place.',
+            /* Callout's engine ranks every Paper round on Edge (28 Nov 2026) */
+            'By Edge: your result for the size you traded and the time you held, scored when each trade closes. The highest Edge finishes first; with no Edge that counts, you place after those who have one.',
+            'Realised profit, the profit on trades you have closed, is shown beside it and breaks a tie.',
+            'A trade still open shows as open P&L on the scoreboard but does not count until you close it. At the end of every round all trades are closed at the market, so the result is complete.',
             ...timeRule,
           ],
   });

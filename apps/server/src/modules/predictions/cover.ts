@@ -68,7 +68,7 @@ function ticket(pill: string): string {
     rect(72, 120, 22, 580, 8, 'url(#holoD)') +
     use(420, 150, 520, 0.05) +
     use(124, 78, 52) +
-    tx(188, 86, 'EARNDUEL', 'HEAD', 28, T.paper) +
+    tx(188, 86, 'CALLOUT', 'HEAD', 28, T.paper) +
     tx(400, 93, 'Market pass', 'LABEL', 15, T.i300);
   const pw = pill.length * 10.4 + 26;
   b += rect(X1 - 40 - pw, 80, pw, 34, 8, T.signal) + tx(X1 - 40 - pw + 13, 87, pill, 'LABEL', 15, T.i950);
@@ -135,7 +135,7 @@ export function plainCoverPNG(): Buffer {
   b +=
     use(392, 190, 240) +
     tx(512, 500, 'Prediction market', 'HEAD', 52, T.paper, 'middle') +
-    tx(512, 572, 'On a live EarnDuel trading contest', 'NAME', 28, T.i300, 'middle') +
+    tx(512, 572, 'On a live Callout trading contest', 'NAME', 28, T.i300, 'middle') +
     barcode(124, 690, 0.62, 0.5) +
     tx(124, 800, 'Played with', 'LABEL', 13, T.i500) +
     tx(124, 818, 'Paper money, live', 'VALUE', 22, T.paper) +

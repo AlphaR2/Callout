@@ -1,20 +1,20 @@
-// The share image of earnduel.com (1200×630): what a link to the site shows on X, WhatsApp, Telegram, LinkedIn. Raw
+// The share image of the site (earnduel.com for now) (1200×630): what a link to the site shows on X, WhatsApp, Telegram, LinkedIn. Raw
 // colours only because the image renderer cannot read CSS variables: these are the --ed-* token values.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 
-export const alt = 'EarnDuel · Trade head-to-head. On air.';
+export const alt = 'Callout · Call it. Prove it.';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
 const C = {
   ink950: '#0B0C0E',
-  ink700: '#2A2D33',
+  ink700: '#2F333B',
   ink300: '#A2A6B0',
   paper: '#F3F3EE',
   volt: '#D7F04A',
-  signal: '#4FD6C8',
+  signal: '#F3F3EE',
 };
 
 export default async function Image() {
@@ -39,13 +39,12 @@ export default async function Image() {
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
         <img src={`data:image/svg+xml;base64,${mark}`} width={56} height={56} alt="" />
-        <span style={{ fontFamily: 'Unbounded', fontSize: 34 }}>EarnDuel</span>
+        <span style={{ fontFamily: 'Unbounded', fontSize: 34 }}>Callout</span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span style={{ fontFamily: 'Unbounded', fontSize: 84, lineHeight: 1, letterSpacing: -3 }}>Trade</span>
-        <span style={{ fontFamily: 'Unbounded', fontSize: 84, lineHeight: 1, letterSpacing: -3 }}>head-to-head.</span>
+        <span style={{ fontFamily: 'Unbounded', fontSize: 84, lineHeight: 1, letterSpacing: -3 }}>Call it.</span>
         <span style={{ fontFamily: 'Unbounded', fontSize: 84, lineHeight: 1.05, letterSpacing: -3, color: C.volt }}>
-          On air.
+          Prove it.
         </span>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 28, color: C.ink300 }}>

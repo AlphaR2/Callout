@@ -11,7 +11,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
       <header className="mx-auto flex w-full max-w-3xl items-center gap-3 px-5 py-5 sm:px-8">
         <Link href="/" className="flex items-center gap-3 rounded-lg">
           <Mark size={28} />
-          <span className="font-display text-[16px] font-bold">EarnDuel</span>
+          <span className="font-display text-[16px] font-bold">Callout</span>
         </Link>
       </header>
       <main id="main" className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-5 pt-4 pb-16 sm:px-8">

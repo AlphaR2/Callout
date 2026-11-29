@@ -2,41 +2,59 @@
 @import '@earnduel/ui/tokens.css';
 @import '@earnduel/ui/theme.css';
 
-/* The kit's typefaces (OFL), self-hosted under their own names so the tokens and the server-drawn boarding pass both
-   use them as is. Licences: public/fonts/LICENSES.md */
+/* The Callout brand kit's typefaces (woff2, Latin; OFL: public/fonts/kit/LICENSE.txt), in the browser. The TTFs in
+   public/fonts stay for the server-drawn boarding pass. */
 @font-face {
   font-family: 'Unbounded';
-  src: url('/fonts/Unbounded-SemiBold.ttf') format('truetype');
+  src: url('/fonts/kit/unbounded-600.woff2') format('woff2');
   font-weight: 600;
   font-display: swap;
 }
 @font-face {
   font-family: 'Unbounded';
-  src: url('/fonts/Unbounded-Bold.ttf') format('truetype');
+  src: url('/fonts/kit/unbounded-700.woff2') format('woff2');
   font-weight: 700;
   font-display: swap;
 }
 @font-face {
+  font-family: 'Unbounded';
+  src: url('/fonts/kit/unbounded-800.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
   font-family: 'Geist';
-  src: url('/fonts/Geist-Regular.ttf') format('truetype');
+  src: url('/fonts/kit/geist-400.woff2') format('woff2');
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: 'Geist';
-  src: url('/fonts/Geist-SemiBold.ttf') format('truetype');
-  font-weight: 500 700;
+  src: url('/fonts/kit/geist-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/kit/geist-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/kit/geist-700.woff2') format('woff2');
+  font-weight: 700;
   font-display: swap;
 }
 @font-face {
   font-family: 'Geist Mono';
-  src: url('/fonts/GeistMono-Medium.ttf') format('truetype');
+  src: url('/fonts/kit/geist-mono-500.woff2') format('woff2');
   font-weight: 400 500;
   font-display: swap;
 }
 @font-face {
   font-family: 'Geist Mono';
-  src: url('/fonts/GeistMono-Bold.ttf') format('truetype');
+  src: url('/fonts/kit/geist-mono-700.woff2') format('woff2');
   font-weight: 600 700;
   font-display: swap;
 }
@@ -152,5 +170,37 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .ed-skeleton {
     animation: none;
+  }
+}
+
+/* The Callout library (src/callout) was designed on the browser's own defaults, with no reset before its stylesheet:
+   its "New bout" heading, for one, keeps the browser's margins. Tailwind's preflight lives in the base layer and would
+   strip them, so inside `.callout` the base layer is rolled back to the browser's defaults. His stylesheet is not in a
+   layer, so it still wins everywhere it sets something; custom properties are untouched by `all`. */
+/* Anything that can be clicked shows the hand cursor (Tailwind 4 leaves buttons on the arrow); disabled ones keep the arrow. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab'],
+  [role='menuitem'],
+  [role='option'],
+  summary,
+  select:not(:disabled),
+  input:is([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='submit']):not(:disabled),
+  label:has(input:is([type='checkbox'], [type='radio']):not(:disabled)) {
+    cursor: pointer;
+  }
+  button:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+}
+
+@layer base {
+  .callout,
+  .callout *,
+  .callout *::before,
+  .callout *::after {
+    all: revert-layer;
   }
 }

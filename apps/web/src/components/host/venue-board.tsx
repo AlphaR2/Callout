@@ -269,7 +269,7 @@ export function VenueBoard({ room, token }: { room: Room; token: string }) {
       <Tape items={b.tape ?? []} />
       {b.rows.some((r) => r.held) && (
         <Notice tone="warn" title="A score is under review">
-          The venue’s own books and EarnDuel’s count of its fills disagree for a seat. The seat stays in the round; its
+          The venue’s own books and Callout’s count of its fills disagree for a seat. The seat stays in the round; its
           score is flagged until they match again.
         </Notice>
       )}

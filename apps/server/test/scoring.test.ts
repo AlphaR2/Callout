@@ -20,7 +20,7 @@ import {
 } from '../src/modules/scoring/rules';
 import { ratings, results, scoreEvents, seasonPoints, userBadges, users } from '../src/db/schema';
 import { makeApp } from './helpers';
-import { T0, uid, rid, seedRoom, seedUser, type A } from './seed';
+import { T0, uid, rid, season1Clock, seedRoom, seedUser, type A } from './seed';
 
 /** every derived table, rounded, for comparing two ways of getting to the same book */
 async function snapshot(a: A) {
@@ -487,7 +487,7 @@ describe('the board and a person’s standing', () => {
   }
 
   test('the board lists people with five rated contests, best first; a private profile ranks by handle only', async () => {
-    const a = await makeApp();
+    const a = await makeApp({ clock: season1Clock() });
     await played(a);
     const g = await a.call('GET', '/v1/leaderboard');
     expect(g.status, JSON.stringify(g.body)).toBe(200);
@@ -519,7 +519,7 @@ describe('the board and a person’s standing', () => {
   });
 
   test('a person is not on the board before five rated contests', async () => {
-    const a = await makeApp();
+    const a = await makeApp({ clock: season1Clock() });
     await played(a, 4);
     expect((await a.call('GET', '/v1/leaderboard')).body).toMatchObject({ total: 0, rows: [] });
     /* points count from the first contest */
@@ -530,7 +530,7 @@ describe('the board and a person’s standing', () => {
   });
 
   test('standing: rating, points, record, badges and recent results, from the person’s own session', async () => {
-    const a = await makeApp();
+    const a = await makeApp({ clock: season1Clock() });
     await played(a);
     expect((await a.call('GET', '/v1/me/standing')).status).toBe(401);
     const st = await a.app.scoring.standing(uid(2));
@@ -549,7 +549,7 @@ describe('the board and a person’s standing', () => {
   });
 
   test('the signed-in person finds their own row, even beyond the first page', async () => {
-    const a = await makeApp();
+    const a = await makeApp({ clock: season1Clock() });
     await played(a);
     const g = await a.app.scoring.board({ scope: 'global', limit: 1, offset: 0, viewer: uid(4) });
     expect(g.rows).toHaveLength(1);

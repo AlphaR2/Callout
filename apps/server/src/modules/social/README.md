@@ -13,6 +13,9 @@ for a callout invitation), blocks and reports.
 "now" unlists it). Signed in, a person's own duels are left out of their list (`rooms/involved.ts`, the one answer to "is this
 person in this duel?"). A stranger sees what a public profile shows of each person (a handle and a picture; a private profile
 shows no name), the time, the format and the number of seats; guests with no account are counted, never named.
+A Callout bout with two or more seats is on the list too while it is on air (Daniel, 28 Nov 2026: anyone can watch a bout
+in Live; viewers never get the players' video). Its row links to `/live/<room>`; it has no public page and no prediction
+markets (`listable` is unchanged). A solo session is never listed.
 
 ## A callout
 

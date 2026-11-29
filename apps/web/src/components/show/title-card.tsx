@@ -43,7 +43,7 @@ export function TitleCard({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/mark.svg" alt="" className="size-[3.6cqw]" />
         <span className="flex flex-col leading-none">
-          <span className="font-display text-[2cqw] font-bold text-paper">EARNDUEL</span>
+          <span className="font-display text-[2cqw] font-bold text-paper">CALLOUT</span>
           <span
             className={cn(
               'mt-[0.4cqw] font-mono text-[1.3cqw] tracking-[0.08em]',
@@ -61,7 +61,7 @@ export function TitleCard({
       >
         <div className="flex min-w-0 flex-col gap-[1.2cqw]">
           <span className="truncate font-mono text-[1.7cqw] tracking-[0.1em] text-ink-300 uppercase">
-            EarnDuel · {room}
+            Callout · {room}
           </span>
           <span className="truncate font-display text-[7.4cqw] leading-[0.95] font-bold tracking-[-0.03em] text-paper">
             {round}

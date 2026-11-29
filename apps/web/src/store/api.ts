@@ -24,6 +24,7 @@ import type {
   AdminEngagement,
   AdminGrowth,
   AdminBroadcasts,
+  AdminBoutRow,
   AdminCalloutRow,
   PeopleFilter,
   AdminStats,
@@ -330,6 +331,19 @@ export const rest = createApi({
         ),
       serializeQueryArgs: byRoom,
     }),
+    /* your coin balance (28 Nov 2026): the boarding pass warns when it is short of a bout's stake */
+    myCoins: b.query<Ok<typeof api.myCoins>, void>({ queryFn: () => run(() => data(api.myCoins(), 200), 0) }),
+    /* his saved settings (29 Nov 2026): the bout guide is shown once per person, kept here (`seenBoutGuide`) */
+    myPrefs: b.query<Ok<typeof api.myPrefs>['prefs'], void>({
+      queryFn: () => run(async () => (await data(api.myPrefs(), 200)).prefs, 0),
+    }),
+    savePrefs: b.mutation<null, Record<string, unknown>>({
+      queryFn: (prefs) => run(async () => (await data(api.savePrefs({ body: { prefs } }), 200), null), 0),
+    }),
+    /* a Callout bout's own view (28 Nov 2026): its stake, and once placed each player's place, Edge and coins */
+    bout: b.query<Ok<typeof api.bout>, string>({
+      queryFn: (id) => run(() => data(api.bout({ params: { id } }), 200), 1),
+    }),
     recap: b.query<Ok<typeof api.recap>['recap'], RoomArg>({
       queryFn: ({ roomId, token }) =>
         run(async () => (await data(api.recap({ params: { id: roomId }, extraHeaders: bearer(token) }), 200)).recap, 1),
@@ -533,6 +547,14 @@ export const rest = createApi({
         return admin<{ callouts: AdminCalloutRow[]; next: number | null }>('callouts' + (p.size ? '?' + p : ''));
       },
     }),
+    adminBouts: b.query<{ bouts: AdminBoutRow[]; next: number | null }, { state?: string; before?: number }>({
+      queryFn: ({ state, before }) => {
+        const p = new URLSearchParams();
+        if (state) p.set('state', state);
+        if (before) p.set('before', String(before));
+        return admin<{ bouts: AdminBoutRow[]; next: number | null }>('bouts' + (p.size ? '?' + p : ''));
+      },
+    }),
     /** a card as a preview (not audited) … */
     adminCardPreview: b.query<AdminCard, { kind: CardKind; size: CardSize }>({
       queryFn: (a) => admin<AdminCard>('cards', { method: 'POST', body: { ...a, download: false } }),
@@ -637,6 +659,10 @@ export const {
   useBroadcastQuery,
   useRecordingsQuery,
   useRecapQuery,
+  useBoutQuery,
+  useMyCoinsQuery,
+  useMyPrefsQuery,
+  useSavePrefsMutation,
   useVenueBoardQuery,
   useRoomEventsQuery,
   useAdminOverviewQuery,
@@ -664,6 +690,7 @@ export const {
   useAdminNoteAddMutation,
   useAdminEmailRevealMutation,
   useAdminCalloutsQuery,
+  useAdminBoutsQuery,
   useAdminAttentionQuery,
   useAdminStatsQuery,
   useAdminGrowthQuery,

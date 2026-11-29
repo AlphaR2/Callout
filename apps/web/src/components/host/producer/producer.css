@@ -712,7 +712,7 @@
   position: fixed;
   inset: 0;
   z-index: var(--ed-z-sheet);
-  background: color-mix(in srgb, var(--ed-ink-950) 64%, transparent);
+  background: color-mix(in srgb, var(--ed-ink-950) 90%, transparent);
   backdrop-filter: blur(6px) saturate(0.9);
 }
 .r7-sheet {

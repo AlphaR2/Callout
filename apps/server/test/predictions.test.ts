@@ -277,10 +277,10 @@ describe('making a market', () => {
     expect(pr.status, JSON.stringify(pr.body)).toBe(200);
     const p = pr.body;
     expect(p.question, JSON.stringify(p)).toMatch(
-      /^Will @bola finish above @ada in EarnDuel's "Friday duel" on \d+ \w+ \d{4}\?$/,
+      /^Will @bola finish above @ada in Callout's "Friday duel" on \d+ \w+ \d{4}\?$/,
     );
     /* the rule is stored on chain, in a transaction of at most 1,232 bytes: it is short, and names the result page */
-    expect(p.rule).toMatch(/^Per the result at [^ ]+\/r\/rm_[^:]+: best realised profit after fees wins\. /);
+    expect(p.rule).toMatch(/^Per the result at [^ ]+\/r\/rm_[^:]+: best Edge wins \(profit breaks a tie\)\. /);
     expect(p.rule).not.toContain('Hard mode');
     expect(Buffer.byteLength(p.question) + Buffer.byteLength(p.rule)).toBeLessThanOrEqual(TEXT_MAX);
     expect(p.marketType).toBe('breaking');
@@ -355,7 +355,7 @@ describe('making a market', () => {
     /* anyone, a guest too, reads it */
     const list = (await a.call('GET', `/v1/shows/${id}/markets`)).body.markets;
     expect(list).toHaveLength(1);
-    expect(list[0]).toMatchObject({ title: '@bola wins EarnDuel\'s "Friday duel"', mine: false });
+    expect(list[0]).toMatchObject({ title: '@bola wins Callout\'s "Friday duel"', mine: false });
   });
 
   test('if the tab closes before Panta has seen the transaction, the sweep registers the market when it lands', async () => {

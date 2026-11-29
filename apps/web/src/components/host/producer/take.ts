@@ -224,7 +224,14 @@ async function startWebCodecs(canvas: HTMLCanvasElement, room: Room | undefined)
   });
   let failed = false;
   const venc = new VideoEncoder({
-    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+    output: (chunk, meta) => {
+      /* a chunk with no duration (a frame given none) is refused by the muxer: it is the frame's slot */
+      try {
+        muxer.addVideoChunk(chunk, meta);
+      } catch {
+        failed = true;
+      }
+    },
     error: () => (failed = true),
   });
   venc.configure({
@@ -238,7 +245,13 @@ async function startWebCodecs(canvas: HTMLCanvasElement, room: Room | undefined)
     avc: { format: 'avc' },
   });
   const aenc = new AudioEncoder({
-    output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+    output: (chunk, meta) => {
+      try {
+        muxer.addAudioChunk(chunk, meta);
+      } catch {
+        failed = true;
+      }
+    },
     error: () => (failed = true),
   });
   aenc.configure({ codec: acodec.codec, sampleRate: mix.ctx.sampleRate, numberOfChannels: 2, bitrate: AUDIO_BPS });
@@ -267,7 +280,10 @@ async function startWebCodecs(canvas: HTMLCanvasElement, room: Room | undefined)
     if (venc.encodeQueueSize > 12) return;
     const from = Math.max(lastSlot + 1, slot - FPS); // never repeat more than a second in one go
     for (let s = from; s <= slot; s++) {
-      const frame = new VideoFrame(canvas, { timestamp: Math.round((s * 1_000_000) / FPS) });
+      const frame = new VideoFrame(canvas, {
+        timestamp: Math.round((s * 1_000_000) / FPS),
+        duration: Math.round(1_000_000 / FPS),
+      });
       venc.encode(frame, { keyFrame: frames % GOP === 0 });
       frame.close();
       frames++;

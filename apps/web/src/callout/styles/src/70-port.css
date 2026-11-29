@@ -1,0 +1,8 @@
+/* Rules added by the port itself. Hand-written, never imported from the prototype. */
+
+/* The chevron on a position row (You → Positions).
+   60-patch-v8.css styles it to show and to turn over when the row opens. In the prototype it never showed: a Studio rule
+   for an unrelated element with the same class name (.cv, Studio's canvas) collapsed it to nothing. Studio is not in this
+   library, so without the line below the chevron appears. It is hidden here so the library looks exactly like the
+   prototype. Delete this rule to bring the chevron back as it was designed. */
+.p8 .ph .cv{display:none}

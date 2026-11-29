@@ -7,7 +7,8 @@ import { pct, signedMoney } from '@/lib/format';
  * The board everyone may see: ranked by realised profit, open P&L shown, never ranked; a venue room (`score` 'pnl')
  * ranks by P&L, equity − start with open positions in it, shown with its per cent of start. A seat that is out
  * (locked by the 25% drawdown, or left) sits below with the reason; a venue score under review stays in, flagged.
- * A row that just changed rank shows which way it moved.
+ * A row that just changed rank shows which way it moved. A Paper room is ranked on Edge (Callout's engine, rows carry
+ * `edge`/`edgeOk`): the Edge column comes first, then realised profit (28 Nov 2026).
  */
 export function StandingsBoard({
   rows,
@@ -24,26 +25,37 @@ export function StandingsBoard({
   className?: string;
 }) {
   const pnl = score === 'pnl';
+  /* ranked on Edge: an Edge that counts, or a dash (no trade yet, or too small to count) */
+  const byEdge = rows.some((r) => r.edgeOk !== undefined);
   if (!rows.length)
     return <p className="py-6 text-center text-[14px] text-ink-500">The standings appear at the first bell.</p>;
   return (
     <table className={cn('w-full border-collapse text-left', className)}>
       <caption className="sr-only">
-        {pnl ? 'Standings: ranked by P&L, open positions included' : 'Standings: ranked by realised profit'}
+        {pnl
+          ? 'Standings: ranked by P&L, open positions included'
+          : byEdge
+            ? 'Standings: ranked by Edge'
+            : 'Standings: ranked by realised profit'}
       </caption>
       <thead>
         <tr className="ed-label-mono text-ink-500">
           <th scope="col" className="w-10 py-2 font-medium">
             #
           </th>
-          <th scope="col" className="py-2 font-medium">
+          <th scope="col" className="w-full py-2 font-medium">
             Trader
           </th>
-          <th scope="col" className="py-2 text-right font-medium">
+          {byEdge && (
+            <th scope="col" className="py-2 pl-2 text-right font-medium">
+              Edge
+            </th>
+          )}
+          <th scope="col" className="py-2 pl-2 text-right font-medium">
             {pnl ? 'P&L' : 'Realised'}
           </th>
           {!compact && (
-            <th scope="col" className="py-2 text-right font-medium">
+            <th scope="col" className="hidden py-2 text-right font-medium sm:table-cell">
               {pnl ? 'Of which open' : 'Open'}
             </th>
           )}
@@ -72,9 +84,9 @@ export function StandingsBoard({
                 </span>
               )}
             </td>
-            <td className="py-2.5">
+            <td className="w-full max-w-0 py-2.5 pr-2">
               <span className="flex min-w-0 items-center gap-2">
-                <span className="truncate font-semibold">{r.name}</span>
+                <span className="min-w-0 flex-1 truncate font-semibold">{r.name}</span>
                 {r.seat === me && <Pill tone="signal">You</Pill>}
                 {r.onAir && (
                   <Pill tone="short" dot>
@@ -99,6 +111,11 @@ export function StandingsBoard({
                 )}
               </span>
             </td>
+            {byEdge && (
+              <td className="py-2.5 text-right font-mono text-[15px] font-medium tabular-nums">
+                {r.edgeOk && r.edge != null ? (r.edge > 0 ? '+' : '') + r.edge : '—'}
+              </td>
+            )}
             <td
               className={cn(
                 'py-2.5 text-right font-mono text-[15px] font-medium tabular-nums',
@@ -109,7 +126,7 @@ export function StandingsBoard({
               {pnl && r.pct != null && <span className="block text-[11px] font-normal text-ink-500">{pct(r.pct)}</span>}
             </td>
             {!compact && (
-              <td className="py-2.5 text-right font-mono text-[14px] text-ink-300 tabular-nums">
+              <td className="hidden py-2.5 text-right font-mono text-[14px] text-ink-300 tabular-nums sm:table-cell">
                 {signedMoney(r.open)}
               </td>
             )}

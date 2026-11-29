@@ -95,7 +95,9 @@ export function WrapUp({
             <p className="mt-1 text-[13px] text-ink-500">
               {room.play === 'canvas'
                 ? 'Ranked by P&L, account value minus the start. The highest wins.'
-                : 'Ranked by realised profit on closed trades. The highest wins.'}
+                : room.play === 'paper'
+                  ? 'Ranked on Edge, then realised profit. The highest Edge wins.'
+                  : 'Ranked by realised profit on closed trades. The highest wins.'}
             </p>
           </div>
         ) : (
@@ -116,6 +118,11 @@ export function WrapUp({
                       </span>
                     )}
                   </span>
+                  {x.edgeOk !== undefined && (
+                    <span className="w-12 text-right font-mono text-ink-300 tabular-nums" title="Edge">
+                      {x.edgeOk && x.edge != null ? (x.edge > 0 ? '+' : '') + x.edge : '—'}
+                    </span>
+                  )}
                   <span className={cn('font-mono tabular-nums', tone(x.net))}>{signedMoney(x.net)}</span>
                 </li>
               ))}

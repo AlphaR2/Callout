@@ -127,6 +127,8 @@ export interface ActorDeps {
   paper?: Partial<Pick<PaperConfig, 'staleMs'>>;
   /** the recorded one-minute bars of a market (the same history a desk's chart opens with). Absent in tests. */
   chartBars?: (sym: string) => Promise<Array<{ t: number; o: number; h: number; l: number; c: number }>>;
+  /** a market's measured one-minute volatility (feeds/prices), for Callout's Edge; null until measured */
+  vol?: (sym: string) => number | null;
 }
 
 type Audience =
@@ -308,7 +310,7 @@ export class RoomActor {
     let engine: Paper | null = null;
     let head: { n: number; hash: string } | null = null;
     if (room.play === 'paper') {
-      engine = createPaper({ now: d.clock, ...d.paper });
+      engine = createPaper({ now: d.clock, ...d.paper, rank: 'edge', roundMs: room.drum.roundMin * 60_000 });
       const snap = await d.store.getDoc<Snapshot>(room.id, 'engine');
       if (snap) engine.restore(snap);
       for (const row of await d.store.opsAfter(room.id, snap?.opN ?? 0)) engine.apply(row.doc as Op);
@@ -458,6 +460,10 @@ export class RoomActor {
     this.buffer.push(e);
     if (this.buffer.length > BUFFER) this.buffer.splice(0, this.buffer.length - BUFFER);
     for (const c of this.conns) this.deliver(e, c);
+  }
+  /** Callout: a chat line or the round's predictions, to everyone in the room (modules/showbets) */
+  broadcast(ch: 'chat' | 'markets', data: unknown) {
+    if (!this.stopped) this.push(ch, data);
   }
   private notice(aud: Audience, kind: string, text: string, seat: string | null = null) {
     const n: Notice = { kind, text, seat, at: this.d.clock() };
@@ -725,6 +731,10 @@ export class RoomActor {
         out: r.locked || left(r.seat),
         locked: r.locked,
         onAir: r.seat === this.director.state.onAir,
+        edge: r.edge,
+        edgeOk: r.edgeOk,
+        top: r.top,
+        copies: this.copies.get(this.engine!.tag + '|' + r.seat) ?? 0,
       }));
       const final = this.engine.bout === 'done';
       return {
@@ -983,7 +993,11 @@ export class RoomActor {
     this.room = room;
     // Format edits are allowed only before the bell, when there are no accounts or engine ops to carry over.
     if (changedPlay) {
-      this.configureEngine(room.play === 'paper' ? createPaper({ now: this.d.clock, ...this.d.paper }) : null);
+      this.configureEngine(
+        room.play === 'paper'
+          ? createPaper({ now: this.d.clock, ...this.d.paper, rank: 'edge', roundMs: room.drum.roundMin * 60_000 })
+          : null,
+      );
       this.buffer = [];
     }
     this.push('room', { room }, { to: 'all' }, { room: this.d.rooms.view(room, 'viewer') });
@@ -1014,6 +1028,27 @@ export class RoomActor {
     if (this.over) this.flushStandings(this.d.clock(), true);
   }
 
+  /* paper trades opened from a seat's copy button, by round and seat (the Live stage's "N COPYING"; this server's count) */
+  private copies = new Map<string, number>();
+  /** someone copied `seat`'s trade from the Live stage: counted for this round */
+  copied(seat: string) {
+    const E = this.engine;
+    if (!E?.tag || E.bout !== 'live') return;
+    const k = E.tag + '|' + seat;
+    this.copies.set(k, (this.copies.get(k) ?? 0) + 1);
+  }
+
+  /** Callout ranks a Paper room's seats on Edge (decided 25 Nov 2026; a venue room keeps its P&L): the round's length and
+   *  each market's measured volatility, set as a round starts. */
+  private edgeSetup(E: Paper) {
+    E.cfg.rank = 'edge';
+    E.cfg.roundMs = this.room.drum.roundMin * 60_000;
+    for (const sym of E.symbols()) {
+      const v = this.d.vol?.(sym);
+      if (v) E.setVol(sym, v);
+    }
+  }
+
   /** Bring the engine's round in line with the room's. */
   private sync() {
     const E = this.engine;
@@ -1022,6 +1057,7 @@ export class RoomActor {
     const r = liveRound(heat);
     if (heat && r) {
       if (E.tag !== heat.id || E.bout === 'idle') {
+        this.edgeSetup(E);
         const gone = seatsOut(this.room.passes);
         E.startBout(
           heat.seats.filter((c) => !gone.has(c)).map((c) => ({ seat: c, name: this.seatName(c) })),
@@ -1291,6 +1327,7 @@ export class RoomActor {
           fills: x.fills,
           wins: x.wins,
           losses: x.losses,
+          ...(this.engine!.cfg.rank === 'edge' ? { edge: x.edge, edgeOk: x.edgeOk } : {}),
         }));
       }
       await this.journal?.flushed();

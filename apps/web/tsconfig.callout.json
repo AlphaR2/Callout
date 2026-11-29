@@ -1,0 +1,29 @@
+{
+  // The founder's Callout library (src/callout) and its tests, checked with the library's own compiler options exactly as
+  // shipped (callout-lib/tsconfig.json). It is its own project so our stricter flags (noUncheckedIndexedAccess,
+  // noImplicitOverride, verbatimModuleSyntax) keep covering our code without forcing edits into his.
+  // tsconfig.json references it: our files that import @/callout/* see its declarations (.tsbuild/callout).
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["dom", "dom.iterable", "ES2023"],
+    "allowJs": false,
+    "skipLibCheck": true,
+    "strict": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "paths": { "@/*": ["./src/*"] },
+    // TypeScript 7 no longer loads every @types package by default; his tests use node:fs, node:path and __dirname
+    "types": ["node"],
+    "composite": true,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": ".",
+    "outDir": "./.tsbuild/callout",
+    "tsBuildInfoFile": "./.tsbuild/callout.tsbuildinfo"
+  },
+  "include": ["src/callout/**/*.ts", "src/callout/**/*.tsx", "tests/**/*.ts", "tests/**/*.tsx"]
+}

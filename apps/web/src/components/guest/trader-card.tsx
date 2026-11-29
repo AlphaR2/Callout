@@ -30,7 +30,17 @@ export function TraderCard({
         .filter((x) => x.state === 'done' && x.result)
         .map((x) => {
           const row = x.result!.find((y) => y.seat === seat);
-          return row ? { heat: h.name, rank: row.rank, of: x.result!.length, net: row.net ?? 0, out: !!row.out } : null;
+          return row
+            ? {
+                heat: h.name,
+                rank: row.rank,
+                of: x.result!.length,
+                net: row.net ?? 0,
+                out: !!row.out,
+                edge: row.edgeOk ? (row.edge ?? null) : undefined,
+                ranked: row.edgeOk !== undefined,
+              }
+            : null;
         }),
     )
     .filter((x): x is NonNullable<typeof x> => !!x);
@@ -81,14 +91,20 @@ export function TraderCard({
       {played.length > 0 && (
         <ol className="divide-y divide-ink-700 border-t border-ink-700" aria-label="Round by round">
           {played.map((x) => (
-            <li key={x.heat} className="flex items-center gap-3 py-2 text-[14px]">
-              <span className="min-w-0 flex-1 truncate text-ink-300">{x.heat}</span>
+            <li key={x.heat} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-[14px]">
+              <span className="min-w-[8rem] flex-1 text-ink-300 sm:truncate">{x.heat}</span>
               <span className="font-mono text-ink-500">
                 #{x.rank}/{x.of}
               </span>
+              {x.ranked && (
+                <span className="text-right font-mono tabular-nums sm:w-12" title="Edge">
+                  <span className="mr-1 text-[11px] text-ink-500 sm:hidden">Edge</span>
+                  {x.edge == null ? '—' : (x.edge > 0 ? '+' : '') + x.edge}
+                </span>
+              )}
               <span
                 className={cn(
-                  'w-24 text-right font-mono tabular-nums',
+                  'text-right font-mono tabular-nums sm:w-24',
                   x.net > 0 ? 'text-long' : x.net < 0 ? 'text-short' : 'text-ink-300',
                 )}
               >

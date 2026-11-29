@@ -56,7 +56,7 @@ export interface Stage {
 const LONG_AGO = -1e15;
 /** V7's L3 kinds, as the small line above the name */
 const L3_KICKER: Record<string, string> = {
-  trader: 'EarnDuel · Trader',
+  trader: 'Callout · Trader',
   trade: 'Trade alert',
   stat: 'Risk',
   market: 'Market',
@@ -101,6 +101,11 @@ function tapeSeats(input: StageInput): string[] {
 }
 
 /** a seat's profile picture, when the page has loaded it */
+/** a seat's Edge, as an optional field of a board row (only when it counts) */
+const edgeOf = (input: StageInput, code: string) => {
+  const e = input.seats.find((s) => s.code === code)?.edge;
+  return e != null ? { edge: e } : {};
+};
 const faceOf = (input: StageInput, code: string) => input.seats.find((s) => s.code === code)?.face ?? null;
 
 /** the show's winner: the champion cue when it is on air, else whoever is first on the board */
@@ -350,6 +355,7 @@ function paintVisit(ctx: D.Ctx, input: StageInput, g: Cue, a: number, at: number
         rank: r.rank,
         name: r.name,
         face: faceOf(input, r.seat),
+        ...edgeOf(input, r.seat),
         net: r.net,
         open: r.open,
         ...(r.pct != null ? { pct: r.pct } : {}),
@@ -367,6 +373,7 @@ function paintVisit(ctx: D.Ctx, input: StageInput, g: Cue, a: number, at: number
       false,
       input.now,
       g.data.score ?? input.score ?? 'realized',
+      !!input.edge,
     );
   } else if (g.kind === 'result') {
     D.board(
@@ -375,6 +382,7 @@ function paintVisit(ctx: D.Ctx, input: StageInput, g: Cue, a: number, at: number
         rank: r.rank,
         name: r.name,
         face: faceOf(input, r.seat),
+        ...edgeOf(input, r.seat),
         net: r.net,
         open: input.seats.find((s) => s.code === r.seat)?.open,
         through: r.through,
@@ -384,6 +392,9 @@ function paintVisit(ctx: D.Ctx, input: StageInput, g: Cue, a: number, at: number
       g.data.final ? 'THE LEADERBOARD · FINAL' : `${g.data.label.toUpperCase()} · RESULT`,
       1,
       true,
+      undefined,
+      'realized',
+      !!input.edge,
     );
   } else if (g.kind === 'talk') {
     afterBell(ctx, input, g, input.now);
@@ -400,6 +411,7 @@ function paintVisit(ctx: D.Ctx, input: StageInput, g: Cue, a: number, at: number
       fills: seat ? seat.fills : null,
       field: input.room.size > 1 ? input.room.size : 0,
       score: input.score ?? 'realized',
+      ...(input.edge ? { edge: true } : {}),
       open: seat ? seat.open : null,
     });
   }
@@ -439,7 +451,7 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
         const meta = t
           ? `${t.size === 1 ? 'SOLO' : t.size + ' TRADERS'} · ${t.heats} ROUND${t.heats === 1 ? '' : 'S'}${t.place ? ' · ' + t.place.toUpperCase() : ''}`
           : `${input.room.size === 1 ? 'SOLO' : input.room.size + ' TRADERS'} · ${input.room.drum.roundMin} MIN ROUNDS`;
-        D.plate(ctx, r, `EarnDuel · ${t?.name ?? input.room.name}`, title, meta, a);
+        D.plate(ctx, r, `Callout · ${t?.name ?? input.room.name}`, title, meta, a);
         break;
       }
       case 'lineup':
@@ -462,6 +474,9 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
                 rank: r.rank,
                 name: r.name,
                 face: faceOf(input, r.seat),
+                ...edgeOf(input, r.seat),
+                ...edgeOf(input, r.seat),
+                ...edgeOf(input, r.seat),
                 net: r.net,
                 open: r.open,
                 ...(r.pct != null ? { pct: r.pct } : {}),
@@ -479,6 +494,7 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
                   rank: s.rank!,
                   name: s.name,
                   face: s.face ?? null,
+                  ...(s.edge != null ? { edge: s.edge } : {}),
                   net: s.net,
                   open: s.open,
                   ...(s.pct != null ? { pct: s.pct } : {}),
@@ -501,6 +517,7 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
           false,
           input.now,
           (g?.kind === 'standings' ? g.data.score : undefined) ?? input.score ?? 'realized',
+          !!input.edge,
         );
         break;
       }
@@ -513,6 +530,8 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
               rank: r.rank,
               name: r.name,
               face: faceOf(input, r.seat),
+              ...edgeOf(input, r.seat),
+              ...edgeOf(input, r.seat),
               net: r.net,
               open: input.seats.find((s) => s.code === r.seat)?.open,
               through: r.through,
@@ -522,6 +541,9 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
             g.data.final ? 'THE LEADERBOARD · FINAL' : `${g.data.label.toUpperCase()} · RESULT`,
             a,
             true,
+            undefined,
+            'realized',
+            !!input.edge,
           );
         break;
       case 'time':
@@ -545,6 +567,7 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
           fills: seat ? seat.fills : null,
           field: field > 1 ? field : 0,
           score: input.score ?? 'realized',
+          ...(input.edge ? { edge: true } : {}),
           open: seat ? seat.open : null,
         });
         break;
@@ -763,7 +786,7 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
           D.lowerThird(
             ctx,
             {
-              kicker: L3_KICKER[on.l3.data.kind ?? ''] ?? 'EarnDuel',
+              kicker: L3_KICKER[on.l3.data.kind ?? ''] ?? 'Callout',
               name: on.l3.data.name,
               line: on.l3.data.line,
               net: null,
@@ -783,7 +806,7 @@ export function createStage(ctx: D.Ctx, opts: { brain?: Brain } = {}): Stage {
           D.lowerThird(
             ctx,
             {
-              kicker: L3_KICKER[on.l3.data.kind ?? ''] ?? 'EarnDuel',
+              kicker: L3_KICKER[on.l3.data.kind ?? ''] ?? 'Callout',
               name: on.l3.data.name,
               line: on.l3.data.line,
               net: null,

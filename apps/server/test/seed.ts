@@ -9,6 +9,15 @@ import { APP, makeApp, type Res } from './helpers';
 
 export type A = Awaited<ReturnType<typeof makeApp>>;
 export const T0 = SEASON_EPOCH + 3 * 24 * 3600_000; // a Thursday of season 1
+/**
+ * The server's clock for tests that read "this season" (the season board, a person's season points, the share card's
+ * season tile). The seeded rooms are dated in Season 1; on the real clock "this season" moves on once Season 1 ends and
+ * the rooms fall out of it. This clock starts a week after T0, still inside Season 1, and runs at real speed.
+ */
+export function season1Clock() {
+  const from = Date.now();
+  return () => T0 + 7 * 24 * 3600_000 + (Date.now() - from);
+}
 export const uid = (n: number) => `ed_${String(n).padStart(24, '0')}`;
 export const rid = (n: number) => `rm_${String(n).padStart(12, '0')}`;
 
@@ -33,7 +42,7 @@ export async function seedUser(a: A, n: number, o: { privacy?: 'public' | 'priva
 export async function seedRoom(
   a: A,
   n: number,
-  order: Array<[string, number]>,
+  order: Array<[string, number] | [string, number, number]>,
   who: Record<string, string | { sim: true }>,
   o: { endedAt?: number; state?: Room['state'] } = {},
 ) {
@@ -75,7 +84,13 @@ export async function seedRoom(
             state: 'done',
             from: endedAt - 600_000,
             to: endedAt,
-            result: order.map(([seat, net], i) => ({ seat, rank: i + 1, net })),
+            result: order.map(([seat, net, edge], i) => ({
+              seat,
+              rank: i + 1,
+              net,
+              /* a third value is the round's Edge (Paper contests are placed on it) */
+              ...(edge !== undefined ? { edge, edgeOk: true } : {}),
+            })),
           },
         ],
       },

@@ -58,7 +58,7 @@ function draw(spec: Spec, size: CardSize, link: string, serial: string, date: st
   b += rect(24, 96, 14, H - 192, 7, 'url(#holoD)');
   b += use(tall ? W - 470 : stubX - 380, tall ? 300 : 40, tall ? 520 : 440, 0.045);
   /* header */
-  b += use(pad, 62, 52) + tx(pad + 68, 68, 'EARNDUEL', 'HEAD', 32, T.paper);
+  b += use(pad, 62, 52) + tx(pad + 68, 68, 'CALLOUT', 'HEAD', 32, T.paper);
   const pill = spec.kicker.toUpperCase();
   const pw = pill.length * 12.4 + 32;
   const px = (tall ? W - pad : stubX - 56) - pw;
@@ -156,7 +156,7 @@ export function adminCards(d: CardDeps) {
         },
         facts: [{ label: 'Traders', value: num(total) }, ...tiles],
         caption: (link) =>
-          `${num(total)} traders on EarnDuel${s.people.week > 0 ? ` (+${num(s.people.week)} this week)` : ''}. Live paper-money trading battles, hosted and broadcast. Join the next one: ${link}`,
+          `${num(total)} traders on Callout${s.people.week > 0 ? ` (+${num(s.people.week)} this week)` : ''}. Live paper-money trading battles, hosted and broadcast. Join the next one: ${link}`,
       };
     }
     if (kind === 'week') {
@@ -172,13 +172,13 @@ export function adminCards(d: CardDeps) {
           eyebrow: 'The last 7 days',
           value: num(s.rooms.week),
           label: s.rooms.week === 1 ? 'battle hosted' : 'battles hosted',
-          sub: ['This week on EarnDuel.'],
+          sub: ['This week on Callout.'],
           tiles,
           cta: 'Host one. Take a seat.',
         },
         facts: [{ label: 'Battles hosted', value: num(s.rooms.week) }, ...tiles],
         caption: (link) =>
-          `This week on EarnDuel: ${num(s.rooms.week)} battle${s.rooms.week === 1 ? '' : 's'} hosted${s.results.week > 0 ? `, ${num(s.results.week)} traders played` : ''}${s.people.week > 0 ? `, +${num(s.people.week)} new traders` : ''}. Take a seat: ${link}`,
+          `This week on Callout: ${num(s.rooms.week)} battle${s.rooms.week === 1 ? '' : 's'} hosted${s.results.week > 0 ? `, ${num(s.results.week)} traders played` : ''}${s.people.week > 0 ? `, +${num(s.people.week)} new traders` : ''}. Take a seat: ${link}`,
       };
     }
     if (kind === 'top') {
@@ -210,7 +210,7 @@ export function adminCards(d: CardDeps) {
           { label: 'Wins', value: String(wins) },
         ],
         caption: (link) =>
-          `@${top.handle} was the most active trader on EarnDuel this week: ${n} battles${wins ? `, ${wins} wins` : ''}. Think you can beat them? ${link}`,
+          `@${top.handle} was the most active trader on Callout this week: ${n} battles${wins ? `, ${wins} wins` : ''}. Think you can beat them? ${link}`,
       };
     }
     /* press: the growth snapshot, only with figures we have */
@@ -229,7 +229,7 @@ export function adminCards(d: CardDeps) {
     return {
       spec: {
         kicker: 'Trading pass · snapshot',
-        eyebrow: 'People on EarnDuel',
+        eyebrow: 'People on Callout',
         value: num(total),
         label: 'traders and growing',
         sub: [`${num(s.people.week)} joined in the last 7 days`],
@@ -239,7 +239,7 @@ export function adminCards(d: CardDeps) {
       },
       facts: [{ label: 'People', value: num(total) }, ...tiles],
       caption: (link) =>
-        `EarnDuel: ${num(total)} traders, ${num(s.people.week)} joined this week${cohort ? `, ${cohort.d7}% back within a week` : ''}. Live paper-money trading battles. ${link}`,
+        `Callout: ${num(total)} traders, ${num(s.people.week)} joined this week${cohort ? `, ${cohort.d7}% back within a week` : ''}. Live paper-money trading battles. ${link}`,
     };
   }
 

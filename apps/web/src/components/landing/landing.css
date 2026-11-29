@@ -79,13 +79,13 @@
   stroke-dashoffset: 1;
   animation: ld-draw calc(9s * var(--ed-motion-scale)) var(--ed-ease-linear) infinite;
 }
+/* no glow filter on the drawing lines: a filter on a path that animates is redrawn every frame, which made scrolling
+   drag (27 Nov 2026) */
 .ld-line.a {
   stroke: var(--ed-brand-volt);
-  filter: drop-shadow(0 0 6px var(--ed-volt-a50));
 }
 .ld-line.b {
   stroke: var(--ed-brand-signal);
-  filter: drop-shadow(0 0 6px var(--ed-signal-a55));
 }
 @keyframes ld-draw {
   0% {
@@ -271,4 +271,13 @@
   .ld-shine {
     background-position: 0 0;
   }
+}
+
+/* ---- scrolling stays smooth (27 Nov 2026) ----
+   Sections below the fold are not laid out or painted until they come near the screen, and their animations (the
+   marquee, the pulsing dots) stop while they are off it. The hero's glows are gradients, not blur filters, and the
+   header is solid rather than blurring what passes under it: both were redrawn on every scrolled frame. */
+.ld-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
 }

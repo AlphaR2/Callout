@@ -41,6 +41,8 @@ export interface StageSeat {
   /** a venue room: `net` as a per cent of the seat's start */
   pct?: number;
   fills: number;
+  /** a Paper room: the Edge so far, when it counts (null: no trade yet, or too small to count) */
+  edge?: number | null;
   /** locked by the 25% loss limit, or left */
   out: boolean;
   locked: boolean;
@@ -99,6 +101,8 @@ export interface StageInput {
   director: DirectorState | null;
   /** what the seats' `net` is: realised profit after fees (absent, Paper) or P&L, equity − start (a venue room) */
   score?: 'realized' | 'pnl';
+  /** a Paper room is ranked on Edge (Callout's engine ranks every Paper heat on Edge): the ranking words say Edge */
+  edge?: boolean;
   /** the terminal of the trader on program (the server's `screen` channel, Paper rounds): the round's main picture */
   screen?: ScreenState | null;
   /** the host's camera and profile picture, for the chair after the bell. Absent when the page has not seen them. */

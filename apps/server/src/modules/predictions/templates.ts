@@ -173,7 +173,7 @@ export function make(
     ca = subject!.seat,
     cb = other?.seat ?? '';
   /* the question names the contest as EarnDuel's, so it reads on its own on Panta, away from our pages */
-  const show = `EarnDuel's "${room.name}"`;
+  const show = `Callout's "${room.name}"`;
   const name = show;
   /* the day only: the market shows its own start and end times */
   const day = utcShort(s.startTime).replace(/ \d\d:\d\d UTC$/, '');
@@ -206,7 +206,7 @@ export function make(
      does not repeat the question: it says how the contest is decided and names the result page, which has the rules in
      full (resultRule) and the result itself. */
   const rule =
-    `Per the result at ${urls.page.replace(/^https?:\/\//, '')}: best realised profit after fees wins` +
+    `Per the result at ${urls.page.replace(/^https?:\/\//, '')}: ${room.play === 'paper' ? 'best Edge wins (profit breaks a tie)' : 'best realised profit after fees wins'}` +
     (hard ? `; Hard mode, under ${HARD_OPEN_PCT}% of a round with a trade open is out` : '') +
     `. A tie at the top has no winner. Not ended by ${utcShort(s.resolutionTime)}: NO.`;
   if (Buffer.byteLength(x.q) + Buffer.byteLength(rule) > TEXT_MAX)

@@ -53,7 +53,7 @@ export function ShowPage({ roomId }: { roomId: string }) {
               A show has a public page only when its host lists it. Check the link, or ask the host for the watch link.
             </p>
             <Button asChild variant="secondary">
-              <Link href="/">Back to EarnDuel</Link>
+              <Link href="/">Back to Callout</Link>
             </Button>
           </div>
         ) : (
@@ -111,7 +111,7 @@ export function ShowPage({ roomId }: { roomId: string }) {
                     ))}
                     {v.guests > 0 && (
                       <li className="text-[14px] text-ink-300">
-                        {v.guests} guest{v.guests === 1 ? '' : 's'} without an EarnDuel account
+                        {v.guests} guest{v.guests === 1 ? '' : 's'} without a Callout account
                       </li>
                     )}
                   </ul>

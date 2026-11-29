@@ -58,6 +58,41 @@ describe('the public result of a show', () => {
     expect(again.body).toEqual(r.body);
   });
 
+  test('a Paper contest is placed on Edge: higher Edge beats higher profit, and equal Edge and profit is a tie', async () => {
+    const a = await makeApp();
+    const ada = await seedUser(a, 1);
+    const ben = await seedUser(a, 2);
+    const id = await seedRoom(
+      a,
+      21,
+      [
+        ['C-01', 20, 60],
+        ['C-02', 80, 40],
+      ],
+      { 'C-01': ben, 'C-02': ada },
+    );
+    const r = (await a.call('GET', `/v1/results/rooms/${id}`)).body.result;
+    expect(r).toMatchObject({
+      rankedOn: 'edge',
+      winner: 'C-01',
+      tie: false,
+      rows: [
+        { place: 1, seat: 'C-01', net: 20, edge: 60, edgeOk: true },
+        { place: 2, seat: 'C-02', net: 80, edge: 40, edgeOk: true },
+      ],
+    });
+    const level = await seedRoom(
+      a,
+      22,
+      [
+        ['C-01', 50, 30],
+        ['C-02', 50, 30],
+      ],
+      { 'C-01': ben, 'C-02': ada },
+    );
+    expect((await a.call('GET', `/v1/results/rooms/${level}`)).body.result).toMatchObject({ winner: null, tie: true });
+  });
+
   test('equal profit is a tie, with no winner; a room from before modes shows the 75% mark without moving a place', async () => {
     const a = await makeApp();
     const ada = await seedUser(a, 1);

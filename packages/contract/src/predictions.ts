@@ -22,6 +22,9 @@ export const resultRow = z.object({
    *  the ranking (no place). Results published before modes existed carry it as a mark that kept the place. */
   openPct: z.number().nullable(),
   dq: z.boolean(),
+  /** a Paper contest: the Edge of the round that placed the seat (null: it did not count), and whether it counts */
+  edge: z.number().int().nullable().optional(),
+  edgeOk: z.boolean().optional(),
 });
 export type ResultRow = z.infer<typeof resultRow>;
 
@@ -40,6 +43,8 @@ export const roomResult = z.object({
   size: z.number().int(),
   /** Easy or Hard; absent on results published before modes existed */
   mode: roomMode.optional(),
+  /** what placed the seats: Callout's Edge (a Paper contest) or realised profit; absent on results published before Edge */
+  rankedOn: z.enum(['edge', 'profit']).optional(),
   /** the scheduled start (ms), when the host set one */
   scheduledStart: z.number().nullable(),
   /** when the bell rang, and when the show ended (ms) */
@@ -69,7 +74,14 @@ export type PublishedResult = z.infer<typeof publishedResult>;
  * did not end in time all have no winner.
  */
 /** How a contest's winner is decided, in the words a market's rule and the result page use. */
-export function resultRule(mode: RoomMode): string {
+export function resultRule(mode: RoomMode, rankedOn: 'edge' | 'profit' = 'profit'): string {
+  if (rankedOn === 'edge')
+    return (
+      'This is a Paper contest, ranked on Edge: profit measured against the risk taken, from -100 to +100. A round counts when ' +
+      'a position of at least $10,000 was held for 30% of it (or such a position lost). The winner is the trader with the highest ' +
+      'Edge in the final; equal Edge is broken by realised profit after fees, and equal on both is a tie, which has no winner. ' +
+      'A trader who is locked out or leaves is placed last. A contest that does not start, or has not ended by the resolution time, has no winner.'
+    );
   const tie =
     'Equal profit at the top is a tie, and a tie has no winner. A contest that does not start, or has not ended by the resolution time, has no winner.';
   return mode === 'hard'

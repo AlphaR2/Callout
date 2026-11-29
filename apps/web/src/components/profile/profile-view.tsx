@@ -232,7 +232,7 @@ function ShareMenu({ p }: { p: PublicProfile }) {
   const mine = useMeQuery().data?.profile.handle;
   /* the sharer's handle rides on the link, so the people who arrive by it are counted as theirs (the admin's referral numbers) */
   const link = () => withRef(profileLink(window.location.origin, p.handle), mine);
-  const text = `${p.displayName ?? '@' + p.handle} on EarnDuel`;
+  const text = `${p.displayName ?? '@' + p.handle} on Callout`;
   const item =
     'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[14px] outline-none data-[highlighted]:bg-ink-800';
   const open = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');

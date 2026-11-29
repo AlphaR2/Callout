@@ -1,0 +1,1 @@
+ALTER TABLE "bout_players" ADD COLUMN "pnl" double precision;

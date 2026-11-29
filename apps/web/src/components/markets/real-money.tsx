@@ -72,7 +72,7 @@ export function useRealMoneyAck() {
       open={open}
       onOpenChange={(o) => !o && finish(false)}
       title="This one uses real money"
-      description="Prediction markets are run by Panta on Solana, in USDC. EarnDuel’s duels stay paper money; the markets on them do not."
+      description="Prediction markets are run by Panta on Solana, in USDC. Callout’s duels stay paper money; the markets on them do not."
       actions={
         <>
           <Button variant="primary" onClick={() => finish(true)}>
@@ -87,7 +87,7 @@ export function useRealMoneyAck() {
       <ul className="flex list-disc flex-col gap-2 pl-5 text-[14px] text-ink-300">
         <li>You must be 18 or over, and this must be allowed where you are.</li>
         <li>You can lose everything you put in. Nothing here is advice.</li>
-        <li>A bet is held until the market resolves; it can’t be sold back through EarnDuel.</li>
+        <li>A bet is held until the market resolves; it can’t be sold back through Callout.</li>
         <li>
           People in a duel can’t make or bet on its markets, but nobody can stop them using panta.market directly.
         </li>

@@ -1,0 +1,94 @@
+/* Callout while the app connects (app/(callout)/callout-home.tsx): the founder's shell drawn as quiet blocks in his inks, so the
+   page does not jump from black to full. Our CSS, his colours (src/callout/styles: ink-950 page, ink-900 bars, ink-800
+   blocks, ink-700 lines). Phone: header, chart, the tab bar at the bottom. Wide: the rail on the left, the chart, the
+   side panel with the read and the order ticket. */
+.co-load {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 56px 1fr 64px;
+  grid-template-columns: 1fr;
+  grid-template-areas: 'head' 'chart' 'tabs';
+  background: #0b0c0e;
+}
+.co-load__rail {
+  grid-area: tabs;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  border-top: 1px solid #2f333b;
+  background: #16181d;
+}
+.co-load__mark {
+  display: none;
+}
+.co-load__tab {
+  width: 44px;
+  height: 36px;
+  border-radius: 10px;
+}
+.co-load__head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid #2f333b;
+}
+.co-load__chart {
+  grid-area: chart;
+  margin: 12px;
+  border-radius: 12px;
+}
+.co-load__side {
+  display: none;
+}
+.co-load__b {
+  background: #20232a;
+  border-radius: 8px;
+  animation: co-load-pulse 1.6s ease-in-out infinite;
+}
+@keyframes co-load-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .co-load__b {
+    animation: none;
+  }
+}
+@media (min-width: 768px) {
+  .co-load {
+    grid-template-rows: 56px 1fr;
+    grid-template-columns: 84px 1fr 360px;
+    grid-template-areas: 'tabs head side' 'tabs chart side';
+  }
+  .co-load__rail {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 14px 8px;
+    border-top: 0;
+    border-right: 1px solid #2f333b;
+  }
+  .co-load__mark {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: 2px auto 14px;
+  }
+  .co-load__tab {
+    width: 64px;
+    height: 52px;
+  }
+  .co-load__side {
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-left: 1px solid #2f333b;
+  }
+}

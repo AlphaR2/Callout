@@ -1,0 +1,78 @@
+/* Waiting states over the founder's screens (our CSS, his colours and type; his stylesheet untouched). His build never
+   waits for data, so he has none; these give way to his screens the moment our data is there. */
+
+/* the Trade chart: its history loading, or a market with too little history to read yet */
+.callout .co-chart-state {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  pointer-events: none;
+  color: var(--ink-300);
+  font: 500 12px/1.4 var(--font-mono);
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.callout .co-chart-state.loading {
+  background: var(--ink-950);
+}
+.callout .co-chart-state.thin {
+  inset: auto 0 18% 0;
+  font: 400 13px/1.5 var(--font-body);
+  letter-spacing: 0;
+}
+/* a row of candles breathing while the history loads */
+.callout .co-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 56px;
+}
+.callout .co-bars i {
+  width: 8px;
+  border-radius: 2px;
+  background: var(--ink-700);
+  animation: co-breathe 1.4s ease-in-out infinite;
+}
+.callout .co-bars i:nth-child(1) {
+  height: 40%;
+}
+.callout .co-bars i:nth-child(2) {
+  height: 70%;
+  animation-delay: 0.1s;
+}
+.callout .co-bars i:nth-child(3) {
+  height: 55%;
+  animation-delay: 0.2s;
+}
+.callout .co-bars i:nth-child(4) {
+  height: 85%;
+  animation-delay: 0.3s;
+}
+.callout .co-bars i:nth-child(5) {
+  height: 60%;
+  animation-delay: 0.4s;
+}
+.callout .co-bars i:nth-child(6) {
+  height: 95%;
+  animation-delay: 0.5s;
+}
+.callout .co-bars i:nth-child(7) {
+  height: 75%;
+  animation-delay: 0.6s;
+}
+@keyframes co-breathe {
+  50% {
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .callout .co-bars i {
+    animation: none;
+  }
+}

@@ -8,9 +8,14 @@
     "incremental": true,
     "noUncheckedIndexedAccess": true,
     "verbatimModuleSyntax": false,
+    // test/callout-parity/parity.mts runs straight in Node (type stripping), which needs the ".mts" in its imports
+    "allowImportingTsExtensions": true,
     "plugins": [{ "name": "next" }],
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
-  "exclude": ["node_modules"]
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "**/*.mts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
+  // the founder's Callout library and its tests are their own project, checked with the library's options
+  // (tsconfig.callout.json); our files that import @/callout/* read its declarations through the reference
+  "exclude": ["node_modules", "src/callout", "tests", "reference", ".tsbuild"],
+  "references": [{ "path": "./tsconfig.callout.json" }]
 }

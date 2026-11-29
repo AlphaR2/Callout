@@ -178,6 +178,13 @@ export function adminRoutes(get: () => AdminService) {
       await admin.auth.require(request.headers.authorization);
       return { status: 200 as const, body: await admin.callouts(query.state, query.before) };
     },
+    adminBouts: async ({
+      query,
+      request,
+    }: { query: { state?: string | undefined; before?: number | undefined } } & Req) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.bouts(query.state, query.before) };
+    },
     adminAttention: async ({ request }: Req) => {
       await admin.auth.require(request.headers.authorization);
       return { status: 200 as const, body: await admin.attention() };

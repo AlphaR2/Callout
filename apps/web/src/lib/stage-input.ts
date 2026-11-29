@@ -46,6 +46,7 @@ export function stageInput(
         open: r?.open ?? 0,
         ...(r?.pct != null ? { pct: r.pct } : {}),
         fills: r?.fills ?? 0,
+        ...(r?.edgeOk && r.edge != null ? { edge: r.edge } : {}),
         out: r?.out ?? s.state === 'out',
         locked: r?.locked ?? false,
         ...(r?.held ? { held: true } : {}),
@@ -102,6 +103,8 @@ export function stageInput(
     clock: live.clock,
     seats,
     ...(live.standings?.score ? { score: live.standings.score } : {}),
+    /* every Paper heat is ranked on Edge (Callout's engine) */
+    ...(room.play === 'paper' ? { edge: true } : {}),
     cues: live.cues,
     director: live.director,
     screen: live.screen,

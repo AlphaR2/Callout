@@ -1,18 +1,36 @@
 // The markets' price history, kept by this server from the live book: every market Paper lists is listened to all the time
 // (show or no show), and each minute's mid (open, high, low, close) is written as one row. A desk's chart asks for it so a
 // market opens with hours behind it, not just the minutes since its room started. Only the live book is recorded:
-// rehearsal prices never are. Rows older than 7 days are pruned.
+// rehearsal prices never are. Minutes older than 7 days are pruned; each minute is also folded into its hour
+// (`market_hours`), which is kept for good, so the Callout charts' 1H, 4H and 1D candles grow with the record. Since 27 Nov
+// 2026 the history our record lacks, and each candle's volume, come from an outside source (backfill.ts). The record also
+// gives each market's measured volatility.
 import { and, asc, eq, gte, lt, sql } from 'drizzle-orm';
-import type { Candle } from '@earnduel/contract';
+import type { Candle, ChartTf } from '@earnduel/contract';
 import type { Db } from '../../db/client';
-import { marketCandles } from '../../db/schema';
+import { marketCandles, marketHours } from '../../db/schema';
 import type { MarketFeed } from './phoenix';
 
 const MIN = 60_000;
-const KEEP_MS = 7 * 24 * 3600_000;
-/** how much each timeframe of the chart asks for */
-const SPAN = { '1m': 6 * 3600_000, '5m': 48 * 3600_000 } as const;
-export type HistoryTf = keyof typeof SPAN;
+const HOUR = 3600_000;
+const DAY = 24 * HOUR;
+const KEEP_MS = 7 * DAY;
+/** The Callout chart shows 320 candles. */
+const CANDLES = 320;
+/** Each timeframe: its candle length, how far back it reaches, and whether it is folded from the minutes (kept 7 days)
+ *  or from the hours (kept for good). 1m and 5m keep the spans a desk's chart has always had. */
+const TFS: Record<ChartTf, { ms: number; span: number; from: 'minutes' | 'hours' }> = {
+  '1m': { ms: MIN, span: 6 * HOUR, from: 'minutes' },
+  '5m': { ms: 5 * MIN, span: 48 * HOUR, from: 'minutes' },
+  '15m': { ms: 15 * MIN, span: CANDLES * 15 * MIN, from: 'minutes' },
+  '30m': { ms: 30 * MIN, span: CANDLES * 30 * MIN, from: 'minutes' },
+  '1H': { ms: HOUR, span: CANDLES * HOUR, from: 'hours' },
+  '4H': { ms: 4 * HOUR, span: CANDLES * 4 * HOUR, from: 'hours' },
+  '1D': { ms: DAY, span: CANDLES * DAY, from: 'hours' },
+};
+export type HistoryTf = ChartTf;
+/** volatility is measured over the last day of minutes, once there are at least this many */
+const VOL_MIN_MINUTES = 60;
 
 interface Bar {
   t: number;
@@ -20,6 +38,8 @@ interface Bar {
   h: number;
   l: number;
   c: number;
+  /** volume, from the history source (backfill.ts); our own minutes have none until it fills them */
+  v?: number;
 }
 
 export interface HistoryDeps {
@@ -46,6 +66,19 @@ export function createHistory(d: HistoryDeps) {
         set: {
           h: sql`greatest(${marketCandles.h}, excluded.h)`,
           l: sql`least(${marketCandles.l}, excluded.l)`,
+          c: sql`excluded.c`,
+        },
+      });
+    /* and into its hour: the hour's first minute gives the open, each later one widens the range and moves the close
+       (minutes of a market are written in order) */
+    await d.db
+      .insert(marketHours)
+      .values({ sym, ...b, t: Math.floor(b.t / HOUR) * HOUR })
+      .onConflictDoUpdate({
+        target: [marketHours.sym, marketHours.t],
+        set: {
+          h: sql`greatest(${marketHours.h}, excluded.h)`,
+          l: sql`least(${marketHours.l}, excluded.l)`,
           c: sql`excluded.c`,
         },
       });
@@ -78,6 +111,7 @@ export function createHistory(d: HistoryDeps) {
         last.h = Math.max(last.h, r.h);
         last.l = Math.min(last.l, r.l);
         last.c = r.c;
+        last.v = (last.v ?? 0) + (r.v ?? 0);
       } else out.push({ ...r, t });
     }
     return out;
@@ -113,27 +147,70 @@ export function createHistory(d: HistoryDeps) {
       bars.clear();
     },
 
-    /** the chart's history for a market: 6 hours of 1-minute bars, or 2 days of 5-minute bars, with the minute in
-     *  progress at the end */
+    /** the chart's history for a market on a timeframe, oldest first, with the candle in progress at the end (the
+     *  minute in progress included): 1m and 5m as a desk has always had them, the others up to 320 candles */
     async candles(sym: string, tf: HistoryTf): Promise<Candle[]> {
       const now = d.clock();
+      const { ms, span, from } = TFS[tf];
+      const table = from === 'minutes' ? marketCandles : marketHours;
+      const since = Math.floor((now - span) / ms) * ms;
       const rows = await d.db
-        .select({ t: marketCandles.t, o: marketCandles.o, h: marketCandles.h, l: marketCandles.l, c: marketCandles.c })
-        .from(marketCandles)
-        .where(and(eq(marketCandles.sym, sym), gte(marketCandles.t, now - SPAN[tf])))
-        .orderBy(asc(marketCandles.t));
+        .select({ t: table.t, o: table.o, h: table.h, l: table.l, c: table.c, v: table.v })
+        .from(table)
+        .where(and(eq(table.sym, sym), gte(table.t, since)))
+        .orderBy(asc(table.t));
+      /* the minute in progress is only in memory: it joins its minute (or its hour) */
       const cur = bars.get(sym);
-      const all = cur && !rows.some((r) => r.t === cur.t) ? [...rows, { ...cur }] : rows;
+      let all: Bar[] = rows;
+      if (cur && cur.t >= since) {
+        const t = from === 'minutes' ? cur.t : Math.floor(cur.t / HOUR) * HOUR;
+        const last = rows[rows.length - 1];
+        if (last && last.t === t) {
+          if (from === 'hours')
+            all = [...rows.slice(0, -1), { ...last, h: Math.max(last.h, cur.h), l: Math.min(last.l, cur.l), c: cur.c }];
+        } else all = [...rows, { ...cur, t }];
+      }
       /* a mid is the average of two prices: rounded so it reads as a price, not 105.61500000000001 */
       const r = (x: number) => Math.round(x * 1e8) / 1e8;
-      return (tf === '5m' ? fold(all, 5 * MIN) : all).map((b) => ({
+      const unit = from === 'minutes' ? MIN : HOUR;
+      return (ms === unit ? all : fold(all, ms)).map((b) => ({
         t: b.t,
         o: r(b.o),
         h: r(b.h),
         l: r(b.l),
         c: r(b.c),
-        v: 0,
+        v: r(b.v ?? 0),
       }));
+    },
+
+    /**
+     * Each market's volatility: how much a one-minute close typically moves, as a fraction of price (the standard
+     * deviation of one-minute log returns over the last day of the record). A market with less than an hour of record
+     * is left out. Gaps in the record are skipped, not bridged.
+     */
+    async volatility(): Promise<Map<string, number>> {
+      const rows = await d.db
+        .select({ sym: marketCandles.sym, t: marketCandles.t, c: marketCandles.c })
+        .from(marketCandles)
+        .where(gte(marketCandles.t, d.clock() - DAY))
+        .orderBy(asc(marketCandles.sym), asc(marketCandles.t));
+      const out = new Map<string, number>();
+      let i = 0;
+      while (i < rows.length) {
+        const sym = rows[i]!.sym;
+        const rets: number[] = [];
+        let prev = rows[i]!;
+        for (i++; i < rows.length && rows[i]!.sym === sym; i++) {
+          const x = rows[i]!;
+          if (x.t - prev.t === MIN && prev.c > 0 && x.c > 0) rets.push(Math.log(x.c / prev.c));
+          prev = x;
+        }
+        if (rets.length < VOL_MIN_MINUTES) continue;
+        const mu = rets.reduce((a, b) => a + b, 0) / rets.length;
+        const sd = Math.sqrt(rets.reduce((a, b) => a + (b - mu) ** 2, 0) / (rets.length - 1));
+        if (sd > 0) out.set(sym, sd);
+      }
+      return out;
     },
 
     /** for tests: a price as if it came from the live book */

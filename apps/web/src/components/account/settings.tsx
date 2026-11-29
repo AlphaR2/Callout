@@ -21,7 +21,8 @@ import { useHost } from '@/lib/host';
 import { useAppDispatch } from '@/store';
 import { rest } from '@/store/api';
 import { WalletSection } from '@/components/wallet/wallet-card';
-import { AccountShell, Avatar, SignedIn } from './shell';
+import { Avatar, SignedIn } from './shell';
+import { SettingsFrame } from './settings-frame';
 import { Tick } from './welcome';
 
 const NETWORKS: Array<{ key: keyof SocialLinks; label: string }> = [
@@ -76,7 +77,7 @@ function Body({ me }: { me: Me }) {
     history.replaceState(null, '', t === 'profile' ? window.location.pathname : '#' + t);
   };
   return (
-    <AccountShell wide title="Settings">
+    <SettingsFrame title="Settings">
       <Segmented
         label="Settings"
         value={tab}
@@ -96,7 +97,7 @@ function Body({ me }: { me: Me }) {
           <DataSection me={me} />
         </>
       )}
-    </AccountShell>
+    </SettingsFrame>
   );
 }
 

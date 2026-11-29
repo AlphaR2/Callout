@@ -45,6 +45,7 @@ import type { Email, SendResult } from '../mail/resend';
 import type { GrantsService } from '../users/grants';
 import { INVITE_MS, adminAccountsStore, normalEmail } from './accounts';
 import { adminAuth, checkPasscode, hashPasscode, type AdminWho } from './auth';
+import { adminBouts } from './bouts';
 import { adminCallouts } from './callouts';
 import { adminPeople, maskEmail } from './people';
 import { adminCards } from './cards';
@@ -136,6 +137,7 @@ export function createAdminService(d: AdminDeps) {
     trail: async (targets): Promise<AdminTrailRow[]> => d.store.auditFor(targets, 30),
   });
   const calloutList = adminCallouts(db);
+  const boutList = adminBouts(db);
   const growthSvc = adminGrowthService(db, clock);
   const cards = adminCards({
     db,
@@ -248,6 +250,7 @@ export function createAdminService(d: AdminDeps) {
           running: !!d.hub.running(room.id),
           watch: room.links?.watch ?? null,
           broadcast: !!room.broadcast,
+          ...(room.origin?.kind === 'bout' ? { bout: true } : {}),
           host: hosts.get(room.host)?.handle ?? null,
           hostId: room.host,
         }))
@@ -483,6 +486,8 @@ export function createAdminService(d: AdminDeps) {
 
     callouts: (state?: string, before?: number): Promise<{ callouts: AdminCalloutRow[]; next: number | null }> =>
       calloutList.list(state, before),
+
+    bouts: (state?: string, before?: number) => boutList.list(state, before),
 
     /* ---- broadcasts ---- */
     async broadcasts(): Promise<AdminBroadcasts> {

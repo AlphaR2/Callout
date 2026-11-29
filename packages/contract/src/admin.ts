@@ -321,6 +321,28 @@ export const adminCalloutRow = z.object({
 });
 export type AdminCalloutRow = z.infer<typeof adminCalloutRow>;
 
+/** A Callout bout or solo session, for the admin area (read only): its state, host, stake and what each player got. */
+export const adminBoutRow = z.object({
+  id: z.string(),
+  at: z.number(),
+  title: z.string(),
+  host: z.string().nullable(),
+  state: z.string(),
+  solo: z.boolean(),
+  stake: z.number(),
+  room: z.string(),
+  players: z.array(
+    z.object({
+      handle: z.string().nullable(),
+      state: z.string(),
+      place: z.number().nullable(),
+      edge: z.number().nullable(),
+      coins: z.number().nullable(),
+    }),
+  ),
+});
+export type AdminBoutRow = z.infer<typeof adminBoutRow>;
+
 /** Growth: where people come from and whether they come back. Aggregates only: nothing here names a visitor, and a person is named
  *  only as a top referrer (their public handle). */
 export const adminGrowth = z.object({
@@ -582,5 +604,15 @@ export const admin = c.router({
     }),
     responses: { 200: z.object({ callouts: z.array(adminCalloutRow), next: z.number().nullable() }), ...errors },
     summary: 'Callouts, newest first (30 a page), by state.',
+  },
+  adminBouts: {
+    method: 'GET',
+    path: '/v1/admin/bouts',
+    query: z.object({
+      state: z.enum(['lobby', 'live', 'done', 'cancelled']).optional(),
+      before: z.coerce.number().optional(),
+    }),
+    responses: { 200: z.object({ bouts: z.array(adminBoutRow), next: z.number().nullable() }), ...errors },
+    summary: 'Bouts and solo sessions, newest first (30 a page), by state: host, players, stake, places and coins.',
   },
 });

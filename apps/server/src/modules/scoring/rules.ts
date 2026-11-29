@@ -84,9 +84,11 @@ export const BADGES: Record<string, { label: string; blurb: string; by: 'score' 
   regular: { label: 'Regular', blurb: 'Played ten rated contests', by: 'score' },
   callout_king: { label: 'Callout king', blurb: 'Won five callouts', by: 'score' },
   undefeated: { label: 'Undefeated', blurb: 'Won three callouts and lost none', by: 'score' },
-  verified: { label: 'Verified', blurb: 'Confirmed by EarnDuel', by: 'admin' },
-  verified_creator: { label: 'Verified creator', blurb: 'A creator EarnDuel has confirmed', by: 'admin' },
-  partner: { label: 'Partner', blurb: 'An EarnDuel partner', by: 'admin' },
+  verified: { label: 'Verified', blurb: 'Confirmed by Callout', by: 'admin' },
+  verified_creator: { label: 'Verified creator', blurb: 'A creator Callout has confirmed', by: 'admin' },
+  partner: { label: 'Partner', blurb: 'A Callout partner', by: 'admin' },
+  /* Callout (seam 3): only analysts post calls; an admin gives the badge (decided 26 Nov 2026) */
+  analyst: { label: 'Analyst', blurb: 'Posts calls on Callout', by: 'admin' },
 };
 export const badgeInfo = (id: string, at?: number) => ({
   id,

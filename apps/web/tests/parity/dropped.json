@@ -1,0 +1,4 @@
+{
+  "mqL": "A window media query for the rail-plus-dock layout. Replaced by applyMode(w, h) in core/ui, which measures the Callout root element instead of the window.",
+  "mqM": "A window media query for the rail layout. Replaced by applyMode(w, h) in core/ui, which measures the Callout root element instead of the window."
+}

@@ -5,9 +5,9 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import { initServer } from '@ts-rest/fastify';
 import { and, eq, gte, sql } from 'drizzle-orm';
-import { roomPeople, rooms as roomsTable } from './db/schema';
+import { bouts as boutsTable, roomPeople, rooms as roomsTable } from './db/schema';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
-import { contract, modeOf, type InviteCheck, type Pass, type Room } from '@earnduel/contract';
+import { BOUT, contract, modeOf, type ChartTf, type InviteCheck, type Pass, type Room } from '@earnduel/contract';
 import type { Database } from './db/client';
 import { createStore } from './db/store';
 import type { Env } from './core/env';
@@ -29,7 +29,16 @@ import type { HostActions } from './modules/engine/actor';
 import { createHub, type Hub } from './modules/engine/hub';
 import { hyperliquidFeed } from './modules/feeds/hyperliquid';
 import { DEFAULT_SYMBOLS } from '@earnduel/paper';
+import { createBackfill } from './modules/feeds/backfill';
 import { createHistory } from './modules/feeds/history';
+import { createPrices, type Prices } from './modules/feeds/prices';
+import { createDesk, type Desk } from './modules/desk/service';
+import { createPoints, type Points } from './modules/points/service';
+import { createProfile, type Profile } from './modules/profile/service';
+import { createBouts, type Bouts } from './modules/bouts/service';
+import { createAlerts, type Alerts } from './modules/alerts/service';
+import { createCalls, type Calls } from './modules/calls/service';
+import { createZuby, type Zuby } from './modules/zuby/service';
 import { type MarketFeed, phoenixFeed, rehearsalOnlyFeed } from './modules/feeds/phoenix';
 import { registerLive } from './modules/realtime/gateway';
 import { cloudflareStream } from './modules/video/cloudflare-stream';
@@ -43,7 +52,7 @@ import { storageService, type StorageService } from './modules/storage/r2';
 import { broadcastService } from './modules/video/broadcast';
 import { recapOf } from './modules/rooms/recap';
 import { createLogoService } from './modules/rooms/logos';
-import { createAuth } from './modules/users/auth';
+import { cookiePrefix, createAuth } from './modules/users/auth';
 import { createUsersService } from './modules/users/service';
 import { mountAuth, sessions } from './modules/users/routes';
 import { peopleRoutes } from './modules/users/people';
@@ -59,6 +68,8 @@ import { createCalloutService, type CalloutService } from './modules/social/call
 import { createSafetyService } from './modules/social/safety';
 import { socialRoutes } from './modules/social/routes';
 import { createUpcoming } from './modules/social/upcoming';
+import { createChat } from './modules/chat/service';
+import { createShares } from './modules/shares/service';
 import { createResults } from './modules/predictions/results';
 import { createPanta, type Panta } from './modules/predictions/panta';
 import { createPredictions, type Predictions } from './modules/predictions/service';
@@ -89,6 +100,10 @@ export interface AppOptions {
   feed?: MarketFeed;
   /** run the engine's heartbeat on a timer (default: on, except in tests, which tick it themselves) */
   liveTimers?: boolean;
+  /** run the paper desk's heartbeat and saves (default: on, off in tests, which drive it) */
+  deskTimers?: boolean;
+  /** batch everyone's prices four times a second (default: on, off in tests, which can turn it on) */
+  priceTimers?: boolean;
   /** record the markets' price history from the live book (default: on with a live feed, off in tests) */
   history?: boolean;
   egress?: EgressService;
@@ -125,10 +140,11 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   });
 
   app.addHook('onSend', async (req, reply) => void reply.header('x-request-id', req.id));
-  /* a picture upload (a profile picture, a sponsor logo) is bigger than any other request: only those two routes take up
-     to 3 MB; every other route keeps the 64 KB limit */
+  /* a picture upload (a profile picture, a sponsor logo) or a call's voice clip is bigger than any other request: only
+     those routes take up to 3 MB; every other route keeps the 64 KB limit */
   app.addHook('onRoute', (r) => {
-    if (r.url === '/v1/me/avatar' || r.url === '/v1/logos') r.bodyLimit = 3 * 1024 * 1024;
+    if (r.url === '/v1/me/avatar' || r.url === '/v1/logos' || r.url === '/v1/calls/clips')
+      r.bodyLimit = 3 * 1024 * 1024;
   });
   const store = createStore(o.database.db);
   const rooms = createRoomService(store, clock, { lobbyMs: env.ED_LOBBY_MIN * 60_000 });
@@ -139,6 +155,12 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   /* one key per purpose: launch tokens, the client assertion at a venue's token step, our signed calls to a partner venue */
   /* a venue's events reach the room's actor (the director's cues, a quicker board) once the hub is up */
   let hubRef: Hub | null = null;
+  /* the calls service, made after the desk that tells it of copies */
+  let callsRef: Calls | null = null;
+  /* Zuby (seam 7), made after the desk that tells it of fades and closes */
+  let zubyRef: Zuby | null = null;
+  /* Callout's one profile (made with the points service, below) */
+  let profileRef: Profile | null = null;
   /* every call to a venue (NectarFi allowlists one fixed address for us) goes through the forward proxy when one is set */
   const venueFetch =
     o.fetch ?? (env.VENUE_NECTARFI_PROXY_URL ? proxiedFetch(env.VENUE_NECTARFI_PROXY_URL) : globalThis.fetch);
@@ -172,7 +194,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   const activity = activityService(o.database.db, clock);
   const attribution = attributionService(o.database.db);
   const hits = hitsService(o.database.db, clock);
-  const signedIn = sessions(auth, users, (id) => activity.touch(id));
+  const signedIn = sessions(auth, users, (id) => activity.touch(id), cookiePrefix(env));
   /* the scoring engine: ratings, season points and boards, worked out from finished rooms' results */
   const scoring = createScoringService({ db: o.database.db, clock, log: app.log });
   const profiles = createProfilesService({
@@ -282,7 +304,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   await app.register(cors, {
     origin:
       env.NODE_ENV === 'production' ? env.APP_ORIGIN : [env.APP_ORIGIN, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/],
-    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] /* PUT: his saved settings (/v1/me/prefs) */,
     allowedHeaders: ['content-type', 'authorization', 'x-ed-host'],
     /* the session cookie comes along from the web app (one site: www. and api. of the same domain) */
     credentials: true,
@@ -339,6 +361,13 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   }
   /** Who hosts a new room: the signed-in person, once they have chosen a handle. Local runs with ED_ANON_HOSTS also let
    *  an anonymous browser host (the simulation, older tests): its id is the one the browser keeps. */
+  /** the paper account is the signed-in person's own: no session, no account */
+  async function paperUser(req: FastifyRequest) {
+    const p = await signedIn.current(req);
+    if (!p) fail(401, 'sign_in', 'sign in to trade');
+    return p.user.id;
+  }
+
   async function hostIdentity(req: FastifyRequest) {
     const p = await signedIn.current(req);
     if (p) {
@@ -426,6 +455,9 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       round: r1?.from ? { name: r1.name, from: r1.from, ...(r1.to ? { to: r1.to } : {}) } : null,
       realtime: lk.ready && room.origin?.kind !== 'quick',
       broadcast: !!room.broadcast,
+      bout: room.origin?.kind === 'bout' ? (room.origin.id ?? null) : null,
+      /* a bout's stake, so the pass and the lobby need no second fetch (29 Nov 2026); null: not a bout */
+      stake: room.origin?.kind === 'bout' ? (room.origin.stake ?? null) : null,
     };
   };
   const invitePass = (p: Pass, viewer?: string | null) => ({
@@ -551,6 +583,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     const created = await rooms.invite(roomId, { name: '@' + w.handle });
     const pass = await rooms.linkPerson(roomId, created.id, w.id);
     await users.linkRoom(roomId, w.id, 'seat', pass.seat ?? null);
+    /* a bout: they are invited, and their pass is their way in */
+    await bouts.invited(room, pass);
     const host = room.host ? await users.person(room.host) : null;
     const from = host?.profile.handle ? '@' + host.profile.handle : 'A host';
     const at = room.timing.mode === 'at' && room.timing.at ? room.timing.at : null;
@@ -559,9 +593,10 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       {
         kind: 'pass',
         title: `${from} invited you to ${room.name}`,
-        body: at
-          ? `Starts ${new Date(at).toUTCString().replace(/:\d\d GMT$/, ' UTC')}. Your pass is your seat.`
-          : 'Your pass is your seat: open it to take your place.',
+        body:
+          (at
+            ? `Starts ${new Date(at).toUTCString().replace(/:\d\d GMT$/, ' UTC')}. Your pass is your seat.`
+            : 'Your pass is your seat: open it to take your place.') + (room.broadcast ? ' It is broadcast live.' : ''),
         href: `/pass/${pass.token}`,
       },
       { email: true },
@@ -577,12 +612,203 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     },
     roomResult: async ({ params, reply }) => {
       const room = await rooms.get(params.id).catch(() => null);
-      if (!room || room.origin?.kind === 'quick') fail(404, 'no_result', 'no such show');
+      /* a bout is placed by the bout itself (stage reached, then Edge: GET /v1/bouts/:id), never on realised profit, and
+         has no prediction market to resolve: no signed realised result (28 Nov 2026) */
+      if (!room || room.origin?.kind === 'quick' || room.origin?.kind === 'bout')
+        fail(404, 'no_result', 'no such show');
       const published = await results.publish(room!);
       if (!published) fail(404, 'not_ended', 'this show has not ended: its result is published when it does');
       /* once published it never changes */
       void reply.header('cache-control', 'public, max-age=300');
       return { status: 200, body: published! };
+    },
+    /* ---- Callout alerts and saved settings (seam 8) ---- */
+    myAlerts: async ({ request }) => ({ status: 200, body: { alerts: await alerts.list(await paperUser(request)) } }),
+    addAlert: {
+      hooks: { preHandler: limit(300) },
+      handler: async ({ request, body }) => ({
+        status: 200,
+        body: await alerts.add(await paperUser(request), body.text, body.rule),
+      }),
+    },
+    removeAlert: async ({ request, params }) => {
+      await alerts.remove(await paperUser(request), params.id);
+      return { status: 200, body: { ok: true as const } };
+    },
+    myPrefs: async ({ request }) => ({ status: 200, body: { prefs: await alerts.prefs(await paperUser(request)) } }),
+    savePrefs: {
+      hooks: { preHandler: limit(600) },
+      handler: async ({ request, body }) => {
+        await alerts.savePrefs(await paperUser(request), body.prefs);
+        return { status: 200, body: { ok: true as const } };
+      },
+    },
+    /* ---- Callout analysts' calls and voice clips (seam 3) ---- */
+    listCalls: async ({ request, query }) => {
+      const viewer = (await signedIn.current(request))?.user.id ?? null;
+      return {
+        status: 200,
+        body: { calls: await calls.list(viewer, query.sym), canPost: await calls.canPost(viewer) },
+      };
+    },
+    getCall: async ({ request, params }) => ({
+      status: 200,
+      body: await calls.get(params.id, (await signedIn.current(request))?.user.id ?? null),
+    }),
+    uploadClip: {
+      hooks: { preHandler: limit(120) },
+      handler: async ({ request, body }) => ({
+        status: 200,
+        body: await calls.uploadClip(await paperUser(request), body),
+      }),
+    },
+    postCall: {
+      hooks: { preHandler: limit(120) },
+      handler: async ({ request, body }) => ({ status: 200, body: await calls.post(await paperUser(request), body) }),
+    },
+    closeCall: async ({ request, params }) => ({
+      status: 200,
+      body: await calls.close(await paperUser(request), params.id),
+    }),
+    listenCall: {
+      hooks: { preHandler: limit(1200) },
+      handler: async ({ request, params }) => ({
+        status: 200,
+        body: await calls.listen(await paperUser(request), params.id),
+      }),
+    },
+    callClip: async ({ params, reply }) => {
+      const c = await calls.clip(params.id);
+      /* a call's clip never changes once posted */
+      void reply.header('cache-control', 'public, max-age=86400, immutable');
+      void reply.header('cross-origin-resource-policy', 'cross-origin');
+      void reply.header('content-type', c.type);
+      return { status: 200, body: c.data };
+    },
+    poolBet: {
+      hooks: { preHandler: limit(600) },
+      handler: async ({ request, params, body }) => ({
+        status: 200,
+        body: await calls.poolBet(await paperUser(request), params.id, body.side, body.amt, request.ip ?? null),
+      }),
+    },
+    callComments: async ({ request, params }) => ({
+      status: 200,
+      body: { comments: await calls.comments(params.id, (await signedIn.current(request))?.user.id ?? null) },
+    }),
+    postCallComment: {
+      hooks: { preHandler: limit(600) },
+      handler: async ({ request, params, body }) => ({
+        status: 200,
+        body: await calls.comment(await paperUser(request), params.id, body.text),
+      }),
+    },
+    /* ---- Callout Live chat (modules/chat): every room's, real people only ---- */
+    roomChat: async ({ request, params }) => ({
+      status: 200,
+      body: { lines: await chat.lines(params.id, (await signedIn.current(request))?.user.id ?? null) },
+    }),
+    sendChat: {
+      hooks: { preHandler: limit(600) },
+      handler: async ({ request, params, body }) => {
+        const p = await signedIn.required(request);
+        return { status: 200, body: await chat.send(p.user.id, params.id, body.text) };
+      },
+    },
+    /* ---- Callout share links: our own pages (modules/shares) ---- */
+    makeShare: {
+      hooks: { preHandler: limit(300) },
+      handler: async ({ request, body }) => ({
+        status: 200,
+        body: await shareLinks.make(await paperUser(request), body.kind, body.ref),
+      }),
+    },
+    getShare: async ({ params, reply }) => {
+      /* a call's card follows the call: a short public cache */
+      void reply.header('cache-control', 'public, max-age=30');
+      return { status: 200, body: await shareLinks.get(params.id) };
+    },
+    /* ---- Callout's one profile: what shows under EarnDuel's header ---- */
+    calloutProfile: async ({ request, params }) => ({
+      status: 200,
+      body: await profileRef!.calloutProfile(params.handle, (await signedIn.current(request))?.user.id ?? null),
+    }),
+    analystRecord: async ({ request, params }) => ({
+      status: 200,
+      body: await calls.record(params.handle, (await signedIn.current(request))?.user.id ?? null),
+    }),
+    /* ---- Zuby (seam 7): its record and your head-to-head, its forecast now, its replies, the Live ghost ---- */
+    zubyState: async ({ request, reply }) => {
+      reply.header('cache-control', 'private, no-store');
+      return { status: 200, body: await zuby.state((await signedIn.current(request))?.user.id ?? null) };
+    },
+    zubyForecast: async ({ params, query }) => ({ status: 200, body: await zuby.now(params.sym, query.tf) }),
+    zubyAsk: {
+      hooks: { preHandler: limit(600) },
+      handler: async ({ request, body }) => ({
+        status: 200,
+        body: await zuby.ask((await signedIn.current(request))?.user.id ?? null, body.q, body.sym, body.tf),
+      }),
+    },
+    roomGhosts: async ({ params }) => ({ status: 200, body: { ghosts: await zuby.ghosts(params.id) } }),
+    /* ---- Callout bouts (seam 5): made and played on EarnDuel's rooms (createRoom with `bout`); listed here ---- */
+    bout: async ({ request, params }) => ({
+      status: 200,
+      body: await bouts.get(params.id, (await signedIn.current(request))?.user.id ?? null),
+    }),
+    myBouts: async ({ request }) => ({ status: 200, body: await bouts.mine(await paperUser(request)) }),
+    myFriends: async ({ request }) => ({
+      status: 200,
+      body: { friends: await bouts.friends(await paperUser(request)) },
+    }),
+    openBouts: async () => ({
+      status: 200,
+      body: { bouts: await bouts.open() },
+    }),
+    /* ---- Callout points (seam 4): yours, the boards (public), your coins ---- */
+    myPoints: async ({ request }) => ({ status: 200, body: await points.standing(await paperUser(request)) }),
+    boards: async ({ request, query }) => {
+      const viewer = (await signedIn.current(request))?.user.id ?? null;
+      return { status: 200, body: await points.boards(query.tab, query.limit, query.offset, viewer) };
+    },
+    myCoins: async ({ request }) => ({ status: 200, body: await points.wallet(await paperUser(request)) }),
+    claimDaily: {
+      hooks: { preHandler: limit(60) },
+      handler: async ({ request }) => ({ status: 200, body: await points.claimDaily(await paperUser(request)) }),
+    },
+    buyItem: {
+      hooks: { preHandler: limit(120) },
+      handler: async ({ request, body }) => ({
+        status: 200,
+        body: await points.buy(await paperUser(request), body.item),
+      }),
+    },
+    /* ---- the paper account (seam 2): the signed-in person's own, on the paper desk ---- */
+    paperAccount: async ({ request }) => ({ status: 200, body: await desk.account(await paperUser(request)) }),
+    /* about one a second per address over an hour: nobody trades faster on a practice account */
+    paperOrder: {
+      hooks: { preHandler: limit(3600) },
+      handler: async ({ request, body }) => ({ status: 200, body: await desk.order(await paperUser(request), body) }),
+    },
+    paperClose: {
+      hooks: { preHandler: limit(3600) },
+      handler: async ({ request, params, body }) => ({
+        status: 200,
+        body: await desk.close(await paperUser(request), params.id, body.why ?? 'manual'),
+      }),
+    },
+    paperBrackets: async ({ request, params, body }) => ({
+      status: 200,
+      body: await desk.brackets(await paperUser(request), params.id, body.stop, body.take),
+    }),
+    paperReset: {
+      hooks: { preHandler: limit(30) },
+      handler: async ({ request }) => ({ status: 200, body: await desk.reset(await paperUser(request)) }),
+    },
+    listPrices: async ({ reply }) => {
+      /* prices move four times a second; the socket carries them. This is the list and a starting point */
+      void reply.header('cache-control', 'public, max-age=2');
+      return { status: 200, body: { at: clock(), markets: prices.list() } };
     },
     marketCandles: async ({ params, query, reply }) => {
       if (!DEFAULT_SYMBOLS.includes(params.sym))
@@ -603,6 +829,11 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         realtime: lk.ready,
         mail: mailer.mode,
         signIn: { email: mailer.mode !== 'off', google: !!env.GOOGLE_CLIENT_ID },
+        stage: env.ED_STAGING
+          ? ('staging' as const)
+          : env.NODE_ENV === 'production'
+            ? ('production' as const)
+            : ('development' as const),
         at: Date.now(),
       },
     }),
@@ -741,9 +972,26 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         }
         ourLogo(body.sponsor?.logo);
         if (body.broadcast && !(await grants.canBroadcast(who.edId)))
-          fail(403, 'broadcast_not_allowed', 'Broadcasting is by invitation for now: ask the EarnDuel team');
-        const room = await rooms.create(who, body);
+          fail(403, 'broadcast_not_allowed', 'Broadcasting is by invitation for now: ask the Callout team');
+        /* a Callout bout (28 Nov 2026): a Paper contest by a signed-in person, ranked on Edge with a coin stake */
+        const bout = body.bout && who.person && (body.play ?? 'paper') === 'paper' ? body.bout : null;
+        if (body.bout && !bout) fail(400, 'bout_paper', 'a bout is a Paper contest by a signed-in player');
+        let boutId: string | null = null;
+        if (bout) {
+          if (!(BOUT.stakes as readonly number[]).includes(bout.stake) && (body.size ?? 4) > 1)
+            fail(400, 'bad_stake', 'a stake of 100, 250, 500 or 1,000');
+          await bouts.canMake(who.edId, body.size ?? 4, bout.stake);
+          boutId = bouts.newId();
+        }
+        const { bout: _b, ...input } = body;
+        const room = await rooms.create(
+          who,
+          boutId
+            ? { ...input, origin: { kind: 'bout', id: boutId, stake: (body.size ?? 4) > 1 ? bout!.stake : 0 } }
+            : input,
+        );
         if (who.person) await users.linkRoom(room.id, who.edId, 'host', room.hostPlays ? 'C-01' : null);
+        if (boutId) await bouts.register(who.edId, boutId, room, bout!.stake, request.ip ?? null);
         return {
           status: 201,
           body: { room, hostToken: await caps.sign({ r: room.id, role: 'host', sub: who.edId }, hostTtl(room)) },
@@ -780,6 +1028,9 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       handler: async ({ params, body, request }) => {
         await host(request, params.id);
         if (body.handle) return { status: 201, body: await inviteByHandle(params.id, body.handle) };
+        /* a bout is between people on Callout (their coins and Edge): passes go by @handle only (28 Nov 2026) */
+        if ((await rooms.get(params.id)).origin?.kind === 'bout')
+          fail(400, 'bout_by_handle', 'In a bout, invite people on Callout by their @handle');
         if (!body.name?.trim()) fail(400, 'bad_name', 'the pass needs a name, or an @handle');
         let pass = await rooms.invite(params.id, body);
         if (pass.contact && EMAIL_RE.test(pass.contact)) {
@@ -794,6 +1045,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       const room = await rooms.get(params.id);
       const pass = room.passes.find((p) => p.id === params.pass);
       if (pass) await needLinked(room, pass, pass.name + ' has not made their {venue} account yet');
+      /* a staked bout: nobody short of the stake is let in (the host is told who and why) */
+      if (pass?.person) await bouts.guard(room, pass.person);
       return { status: 200, body: { pass: await rooms.admit(params.id, params.pass) } };
     },
     sendBack: async ({ params, body, request }) => {
@@ -817,7 +1070,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
             kind: 'pass.cancelled',
             title: `${from} cancelled your pass to ${room.name}`,
             body: 'The link no longer opens.',
-            href: '/home',
+            href: '/trade',
           },
           { email: true },
         );
@@ -1018,7 +1271,13 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
                 .map((r) => ({
                   heat: h.name,
                   keep: r.keep ?? 1,
-                  rows: r.result!.map((x) => ({ rank: x.rank, name: nameOf(x.seat), net: x.net ?? 0, out: !!x.out })),
+                  rows: r.result!.map((x) => ({
+                    rank: x.rank,
+                    name: nameOf(x.seat),
+                    net: x.net ?? 0,
+                    out: !!x.out,
+                    ...(x.edgeOk !== undefined ? { edge: x.edge ?? null, edgeOk: x.edgeOk } : {}),
+                  })),
                 })),
             )
           : [];
@@ -1041,6 +1300,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
             endedAt: room.endedAt ?? null,
             sponsor: room.sponsor ? { name: room.sponsor.name, url: room.sponsor.url ?? null } : null,
             broadcast: !!room.broadcast,
+            ...(room.origin?.kind === 'bout' ? { bout: true } : {}),
           },
         },
       };
@@ -1091,10 +1351,15 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       /* in a quick duel the opponent says who they are as they take the seat */
       const said = typeof body?.name === 'string' ? body.name.trim() : '';
       if (said) await rooms.nameDuelist(params.token, said);
+      const who = await signedIn.current(request);
+      {
+        const before = await rooms.byToken(params.token);
+        await bouts.guard(before.room, before.pass.person ?? who?.user.id ?? null);
+      }
       let { room, pass } = await rooms.advance(params.token, 'joined');
       /* a guest who is signed in is theirs from the seat on (unless the pass is someone else's, or they already have a
          place in this room: then the seat is taken without linking) */
-      const p = await signedIn.current(request);
+      const p = who;
       if (p && !pass.person) {
         const linked = await rooms
           .linkPerson(room.id, pass.id, p.user.id, p.profile.handle ? '@' + p.profile.handle : undefined)
@@ -1106,8 +1371,9 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       }
       return { status: 200, body: await seated(room, pass) };
     },
-    inviteReady: async ({ params, body }) => {
+    inviteReady: async ({ params, body, request }) => {
       const bt = await rooms.byToken(params.token);
+      await bouts.guard(bt.room, bt.pass.person ?? (await signedIn.current(request))?.user.id ?? null);
       await needLinked(bt.room, bt.pass, 'make your {venue} account first');
       const { room, pass } = await rooms.ready(params.token, body ?? {});
       return { status: 200, body: await seated(room, pass) };
@@ -1148,7 +1414,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       await host(request, params.id);
       ourLogo(body.sponsor?.logo);
       if (body.broadcast === true && !(await grants.canBroadcast((await rooms.get(params.id)).host)))
-        fail(403, 'broadcast_not_allowed', 'Broadcasting is by invitation for now: ask the EarnDuel team');
+        fail(403, 'broadcast_not_allowed', 'Broadcasting is by invitation for now: ask the Callout team');
       return { status: 200, body: { room: await rooms.edit(params.id, body) } };
     },
 
@@ -1285,7 +1551,100 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   if (o.history ?? (env.NODE_ENV !== 'test' && (feed.kind === 'phoenix' || feed.kind === 'hyperliquid'))) {
     history.start();
     app.addHook('onClose', async () => history.stop());
+    /* the history our record lacks, and each candle's volume, from the history source (charts open full after a restart) */
+    if (env.ED_HISTORY_SOURCE !== 'off') {
+      const backfill = createBackfill({ db: o.database.db, clock, symbols: DEFAULT_SYMBOLS, log: app.log });
+      backfill.start();
+      app.addHook('onClose', async () => backfill.stop());
+    }
   }
+  /* everyone's prices (the Callout Trade screen): the live book's mids and each market's measured volatility */
+  const prices = createPrices({
+    feed,
+    clock,
+    symbols: DEFAULT_SYMBOLS,
+    volatility: () => history.volatility(),
+    log: app.log,
+    timers: o.priceTimers ?? env.NODE_ENV !== 'test',
+  });
+  prices.start();
+  app.addHook('onClose', async () => prices.stop());
+  /* everyone's everyday paper account (the Callout Trade screen): one engine for good, started with the room engine (once
+     this server owns the database) */
+  /* Callout points (seam 4): Edge, Rating, season points, boards and coins, by the founder's rules */
+  const points = createPoints({
+    db: o.database.db,
+    clock,
+    seasonStart: env.CALLOUT_SEASON_START ? Date.parse(env.CALLOUT_SEASON_START + 'T00:00:00Z') : null,
+  });
+  const desk = createDesk({
+    points,
+    onCopy: (room, seat) => hubRef?.running(room)?.copied(seat),
+    onCallCopy: (id) => void callsRef?.copied(id).catch((e) => app.log.warn({ err: String(e), call: id }, 'call copy')),
+    onFade: (t) => void zubyRef?.fadeOpened(t).catch((e) => app.log.warn({ err: String(e), trade: t.id }, 'zuby fade')),
+    onClosed: (t) =>
+      void zubyRef?.tradeClosed(t).catch((e) => app.log.warn({ err: String(e), trade: t.id }, 'zuby duel')),
+    db: o.database.db,
+    feed,
+    clock,
+    symbols: DEFAULT_SYMBOLS,
+    log: app.log,
+    timers: o.deskTimers ?? env.NODE_ENV !== 'test',
+  });
+  app.addHook('onClose', async () => desk.stop());
+  /* his alerts, checked here (price, a move, your position), and his saved settings (seam 8) */
+  const alerts = createAlerts({
+    db: o.database.db,
+    clock,
+    prices,
+    desk,
+    tell: (ids, say) => notify.tell(ids, say),
+    log: app.log,
+    timers: o.deskTimers ?? env.NODE_ENV !== 'test',
+  });
+  app.addHook('onClose', async () => alerts.stop());
+  /* Zuby (seam 7): its forecast graded in public, its replies, fades, the Live ghost; one Zuby for everyone */
+  const zuby = createZuby({
+    db: o.database.db,
+    clock,
+    prices,
+    candles: (sym, tf) => history.candles(sym, tf),
+    desk,
+    symbols: DEFAULT_SYMBOLS,
+    log: app.log,
+    timers: o.deskTimers ?? env.NODE_ENV !== 'test',
+  });
+  zubyRef = zuby;
+  alerts.linkZuby((sym, tf) => zuby.chgNow(sym, tf as ChartTf));
+  app.addHook('onClose', async () => zuby.stop());
+  /* analysts' calls (seam 3): posted by analysts, settled here on the live price, paid by his rules */
+  profileRef = createProfile({ db: o.database.db, points });
+  const calls = createCalls({
+    db: o.database.db,
+    clock,
+    prices,
+    desk,
+    points,
+    baseUrl: env.ED_AUTH_URL,
+    tell: (ids, say) => notify.tell(ids, say),
+    log: app.log,
+    timers: o.deskTimers ?? env.NODE_ENV !== 'test',
+    onChange: (c) => void alerts.callChanged(c).catch((e) => app.log.warn({ err: String(e) }, 'call alerts')),
+    rightAt: (sym, tf, t0, move) => zuby.rightAt(sym, tf, t0, move),
+  });
+  callsRef = calls;
+  zuby.linkCalls((sym) => calls.forZuby(sym));
+  alerts.linkCalls({ lean: (sym) => calls.consensus(sym), isOpen: (id) => calls.isOpen(id) });
+  app.addHook('onClose', async () => calls.stop());
+  /* Callout bouts (seam 5): his format on our rooms; placed on Edge, paid in coins */
+  const bouts = createBouts({
+    db: o.database.db,
+    clock,
+    rooms,
+    points,
+    tell: (ids, say) => notify.tell(ids, say),
+    log: app.log,
+  });
   const hub = createHub({
     rooms,
     store,
@@ -1295,6 +1654,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     actions: hostActions,
     timers: o.liveTimers ?? env.NODE_ENV !== 'test',
     ...(env.ED_PAPER_STALE_MS ? { paper: { staleMs: env.ED_PAPER_STALE_MS } } : {}),
+    vol: (sym) => prices.volOf(sym),
     chartBars: (sym) =>
       history.candles(sym, '1m').then((rows) => rows.slice(-60).map(({ t, o, h, l, c }) => ({ t, o, h, l, c }))),
     async venueBoard(room) {
@@ -1324,12 +1684,35 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       settle: (room) => venues.settle(rooms, room),
     },
   });
+  /* share links: the card is made from our records (modules/shares) */
+  const shareLinks = createShares({
+    db: o.database.db,
+    clock,
+    base: env.ED_AUTH_URL,
+    account: (id) => desk.account(id),
+    price: (sym) => prices.list().find((m) => m.sym === sym)?.price ?? null,
+    call: (id) => calls.get(id, null),
+    bouts: (id) => bouts.mine(id),
+  });
+  /* Live chat: saved, then sent on the room's socket to everyone in it */
+  const chat = createChat({
+    db: o.database.db,
+    clock,
+    room: (id) => rooms.get(id),
+    broadcast: (id, line) => hub.running(id)?.broadcast('chat', line),
+  });
   hubRef = hub;
   await registerLive(app, {
     caps,
     rooms,
     hub,
     clock,
+    prices,
+    paper: {
+      watch: (userId, f) => desk.watch(userId, f),
+      who: async (req) => (await signedIn.current(req))?.user.id ?? null,
+      origin: env.APP_ORIGIN,
+    },
     maxViewers: env.ED_MAX_VIEWERS,
     maxPerIp: env.ED_MAX_SOCKETS_PER_IP,
     maxSockets: env.ED_MAX_SOCKETS,
@@ -1341,6 +1724,10 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     if (engineStarted) return;
     engineStarted = true;
     await hub.start();
+    await desk.start();
+    await alerts.start();
+    await calls.start();
+    zuby.start();
   };
   if (o.deferEngine) hub.hold();
   app.addHook('onReady', async () => {
@@ -1517,6 +1904,17 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       ).map((r) => r.id),
     log: app.log,
   });
+  /** the market Zuby's ghost trades in a room: the bout's own when locked to one, else the first listed market priced */
+  async function ghostMarket(room: { origin?: { kind: string; id?: string } }) {
+    if (room.origin?.kind === 'bout' && room.origin.id) {
+      const [b] = await o.database.db
+        .select({ market: boutsTable.market })
+        .from(boutsTable)
+        .where(eq(boutsTable.id, room.origin.id));
+      if (b?.market) return b.market;
+    }
+    return prices.list().find((m) => m.price != null)?.sym ?? null;
+  }
   /* the show is over: the broadcast runs on for the result and the champion, then stops */
   rooms.onChange((room, events) => {
     /* Go live: the broadcast and recording start by themselves when the doors open (ED_BROADCAST_START=doors, the default)
@@ -1541,12 +1939,36 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       void duels.onChange(room).catch((e) => app.log.error({ err: e, room: room.id }, 'duel bell'));
     /* a callout's room going on air, or ending, moves the callout */
     void callouts.onRoom(room, events).catch((e) => app.log.error({ err: e, room: room.id }, 'callout room event'));
+    /* Zuby's ghost in a Paper room's rounds (seam 7): not in a quick duel (anonymous practice) or at a partner venue. It
+       trades the bout's market when the bout is locked to one, else the first listed market (his Live screen's own fallback) */
+    if (
+      room.play === 'paper' &&
+      room.origin?.kind !== 'quick' &&
+      !venues.of(room) &&
+      events.some(([t]) => t === 'round.start' || t === 'round.end')
+    )
+      void ghostMarket(room)
+        .then((sym) => zuby.onRoom(room, events as Array<[string, Record<string, unknown>]>, sym))
+        .catch((e) => app.log.warn({ err: String(e), room: room.id }, 'zuby ghost'));
+    /* a Callout bout follows its room: the bell (stakes held), closed before it (off), ended (placed on Edge and paid) */
+    if (room.origin?.kind === 'bout') {
+      const ev = (t: string) => events.some(([x]) => x === t);
+      void (async () => {
+        if (ev('room.bell')) await bouts.roomRang(room);
+        if (ev('room.closed')) await bouts.roomClosed(room);
+        if (ev('room.ended')) await bouts.roomEnded(room);
+      })().catch((e) => app.log.error({ err: e, room: room.id }, 'bout follow'));
+    }
     /* a show that ended is scored: each real person's finish, then their rating and points */
     if (events.some(([t]) => t === 'room.ended'))
       void jobs
         .send(SCORE_ROOM, { roomId: room.id })
         .catch((e) => app.log.error({ err: e, room: room.id }, 'score job'));
-    if (room.origin?.kind !== 'quick' && events.some(([t]) => t === 'room.ended' || t === 'room.closed'))
+    if (
+      room.origin?.kind !== 'quick' &&
+      room.origin?.kind !== 'bout' &&
+      events.some(([t]) => t === 'room.ended' || t === 'room.closed')
+    )
       void results.publish(room).catch((e) => app.log.error({ err: e, room: room.id }, 'publish result'));
     if (events.some(([t]) => t === 'room.ended' || t === 'room.closed'))
       void broadcasts.roomOver(room.id).catch((e) => app.log.error({ err: e, room: room.id }, 'broadcast stop'));
@@ -1570,6 +1992,13 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   app.decorate('jobs', jobs);
   app.decorate('rooms', rooms);
   app.decorate('scoring', scoring);
+  app.decorate('desk', desk);
+  app.decorate('points', points);
+  app.decorate('bouts', bouts);
+  app.decorate('alerts', alerts);
+  app.decorate('calls', calls);
+  app.decorate('zuby', zuby);
+  app.decorate('prices', prices);
   app.decorate('callouts', callouts);
   app.decorate('play', play);
   app.decorate('duels', duels);
@@ -1582,6 +2011,13 @@ declare module 'fastify' {
     jobs: JobQueue;
     rooms: ReturnType<typeof createRoomService>;
     scoring: ScoringService;
+    desk: Desk;
+    points: Points;
+    bouts: Bouts;
+    alerts: Alerts;
+    calls: Calls;
+    zuby: Zuby;
+    prices: Prices;
     callouts: CalloutService;
     play: PlayService;
     duels: DuelService;

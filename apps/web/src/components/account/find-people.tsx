@@ -34,16 +34,32 @@ export function FindPeople() {
         <Search className="size-4" aria-hidden />
         <span className="hidden md:inline">Find people</span>
       </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="ed-fade fixed inset-0 z-[var(--ed-z-modal)] bg-ink-950/75 backdrop-blur-[2px]" />
-        <Dialog.Content
-          className="ed-fade fixed top-[12vh] left-1/2 z-[var(--ed-z-modal)] flex max-h-[76vh] w-[min(560px,calc(100vw-32px))] -translate-x-1/2 flex-col overflow-hidden rounded-card border border-ink-700 bg-ink-900 shadow-2xl focus:outline-none"
-          aria-describedby={undefined}
-        >
-          <Dialog.Title className="sr-only">Find people</Dialog.Title>
-          {open && <Finder close={() => setOpen(false)} />}
-        </Dialog.Content>
-      </Dialog.Portal>
+      <FinderPanel open={open} close={() => setOpen(false)} />
+    </Dialog.Root>
+  );
+}
+
+/** The search panel itself, inside a Dialog.Root. */
+function FinderPanel({ open, close }: { open: boolean; close: () => void }) {
+  return (
+    <Dialog.Portal>
+      <Dialog.Overlay className="ed-fade fixed inset-0 z-[var(--ed-z-modal)] bg-ink-950/90 backdrop-blur-[6px]" />
+      <Dialog.Content
+        className="ed-fade fixed top-[12vh] left-1/2 z-[var(--ed-z-modal)] flex max-h-[76vh] w-[min(720px,calc(100vw-32px))] -translate-x-1/2 flex-col overflow-hidden rounded-card border border-ink-700 bg-ink-900 shadow-2xl focus:outline-none"
+        aria-describedby={undefined}
+      >
+        <Dialog.Title className="sr-only">Find people</Dialog.Title>
+        {open && <Finder close={close} />}
+      </Dialog.Content>
+    </Dialog.Portal>
+  );
+}
+
+/** The same search opened from elsewhere (the Callout app's Settings and New bout), with no button of its own. */
+export function FindPeopleDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <FinderPanel open={open} close={() => onOpenChange(false)} />
     </Dialog.Root>
   );
 }

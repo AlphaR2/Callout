@@ -1,0 +1,33 @@
+/* Design tokens: the EarnDuel colour, type, spacing and motion variables. */
+/* Vertical V3 tokens = the EarnDuel design system (Figma 0y5FgDAx9wrAQNGT4j7PGC, collection "Ezudo · Color", mode Dark).
+   Dark-first, one theme. Money colours only for P&L and side. Volt is "You" and the one primary action per screen.
+   Kronos is a guest at the table, so it takes event/violet. Translucent paints use tint/* only. */
+:root{
+  --brand-volt:#D7F04A; --brand-signal:#F3F3EE;
+  --ink-950:#0B0C0E; --ink-900:#16181D; --ink-800:#20232A; --ink-700:#2F333B; --ink-500:#6E737E; --ink-300:#A2A6B0;
+  --paper:#F3F3EE;
+  --market-long:#3DDC84; --market-short:#F0445A;
+  --event-amber:#F3F3EE; --event-violet:#8E7CF8;
+  --corner-a:var(--brand-signal); --corner-b:var(--event-violet); --duel-belt:var(--brand-volt);
+  --tint-live-16:#F0445A29; --tint-amber-16:#F3F3EE1F; --tint-neutral-16:#A2A6B029; --tint-scrim-92:#121316EB;
+  --tint-corner-a-14:#F3F3EE1A; --tint-corner-b-16:#8E7CF829; --tint-corner-a-45:#F3F3EE59; --tint-corner-b-45:#8E7CF873;
+  --tint-belt-7:#D7F04A12; --tint-corner-a-16:#F3F3EE1F; --tint-amber-55:#F3F3EE66;
+  /* used by components in the file but not named in the token list: long 16%, short 16%, volt 8% and 50% */
+  --tint-long-16:#3DDC8429; --tint-short-16:#F0445A29; --tint-volt-8:#D7F04A14; --tint-volt-50:#D7F04A80; --tint-long-50:#3DDC8480; --tint-short-50:#F0445A80;
+  --space-4:4px; --space-8:8px; --space-12:12px; --space-16:16px; --space-24:24px; --space-32:32px; --space-48:48px;
+  --radius-chip:6px; --radius-card:14px; --radius-pill:999px;
+  --duration-in:420ms; --duration-out:240ms; --duration-stagger:60ms; --duration-tick:1000ms; --duration-punch:180ms;
+  --duration-xs:90ms; --duration-s:160ms; --duration-m:240ms; --duration-l:420ms; --hold-alert:4000ms; --loop-pulse:1600ms;
+  --ease-enter:cubic-bezier(0.16,1,0.3,1); --ease-exit:cubic-bezier(0.7,0,0.84,0); --ease-punch:cubic-bezier(0.34,1.56,0.64,1); --ease-standard:cubic-bezier(0.2,0,0,1);
+  --font-display:'Unbounded','Arial Black',system-ui,sans-serif;
+  --font-body:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+
+  /* the prototype's own names, pointed at EarnDuel tokens */
+  --ink:var(--ink-950); --ink2:var(--ink-900); --ink3:var(--ink-800); --line:var(--ink-700);
+  --bone:var(--paper); --mut:var(--ink-300); --dim:var(--ink-500);
+  --up:var(--market-long); --dn:var(--market-short); --ai:var(--event-violet); --live:var(--market-short);
+  --volt:var(--brand-volt); --signal:var(--brand-signal); --amber:var(--event-amber);
+  --display:var(--font-display); --ui:var(--font-body); --mono:var(--font-mono);
+  color-scheme:dark;
+}

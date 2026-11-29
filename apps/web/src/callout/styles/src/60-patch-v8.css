@@ -1,0 +1,688 @@
+/* Later refinements (rail, alerts, share sheet, Edge, Rating, boards, coins). */
+/* ================= V8 · Studio: ask for the outcome =================
+   Ground ink, surfaces graphite and paper, volt as the single accent (the playhead and the edit count),
+   violet only for Zuby's own marks. */
+
+/* ---- the composer: categories on top, your words in the middle, the switch and send underneath ---- */
+
+/* the timeline keeps a one-line ask row */
+
+/* which cut to publish */
+
+/* ================= The making-of cut ================= */
+.btc{position:absolute;top:0;height:100%;box-sizing:border-box;display:flex;align-items:center;overflow:hidden;border-radius:.8cqmin;opacity:0;transform:scaleX(.15);transform-origin:0 50%;transition:opacity .16s,transform .24s cubic-bezier(.2,.9,.3,1.25)}
+.btc.in{opacity:1;transform:none}
+.btc span{padding:0 1cqmin;font:600 2cqmin var(--font-mono);letter-spacing:.04em;font-style:normal;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btc.b-s{background:var(--ink-700);color:var(--paper);box-shadow:inset -.4cqmin 0 0 var(--ink-950)}
+.btc.b-v{background:#D8D9D3;color:#0B0C0E}
+.btc.b-o{box-shadow:inset 0 0 0 .25cqmin rgba(11,12,14,.55)}
+.btc.b-c{background:#3A3D46;box-shadow:inset -.4cqmin 0 0 var(--ink-900)}
+.btc.b-a{background:var(--ink-800);color:var(--brand-volt)}
+
+/* ---- V8.3 · market tabs, the wheel, quieter suggestions ---- */
+.dzt{position:relative;display:flex;gap:2px;margin:8px 8px 0;padding:3px;border-radius:12px;background:var(--ink-900);overflow-x:auto;scrollbar-width:none}
+.dzt::-webkit-scrollbar{display:none}
+.dzt button{position:relative;z-index:1;flex:0 0 auto;height:28px;padding:0 11px;border-radius:9px;font:600 12px var(--font-body);color:var(--ink-300);white-space:nowrap;transition:color .2s}
+.dzt button.soon{color:var(--ink-500)}
+.dzt button.on{color:var(--ink-950)}
+.dzt-pill{position:absolute;z-index:0;left:0;top:3px;height:28px;border-radius:9px;background:var(--paper);transition:transform .32s cubic-bezier(.3,1.25,.4,1),width .32s cubic-bezier(.3,1.25,.4,1)}
+
+/* the wheel rises over the box */
+
+/* ---- V8.4 · the panel's share of the screen ----
+   Phone: the story takes 60%, the composer 40%. The box fills its share and the text area takes what is left.
+   Tablet and desktop: a fixed, roomy panel, so the story keeps most of the screen. */
+
+/* ---- V8.5 · one feed everywhere: the reel, centred on wide screens beside the account panel ---- */
+.app.wide[data-view="calls"] #vTrade>.t-media{position:relative;padding:0;overflow:hidden}
+.app.wide[data-view="calls"] #tMedia>:not(.reel){display:none}
+.app.wide[data-view="calls"] #tMedia>.reel{display:block;position:absolute;inset:0;background:var(--ink-950)}
+.app.wide .reel-f{top:16px;padding:0 24px}
+.app.wide .reel-f .fd-f{justify-content:safe center}
+
+/* ---- the account: one number, one quiet line ---- */
+.ts-acct .ts-big b{font-size:28px}
+.ts-sub{display:block;margin-top:4px;font:500 11px/1.4 var(--font-mono);color:var(--ink-500);font-variant-numeric:tabular-nums}
+.ts-sub span{color:var(--ink-300)}.ts-sub .dn{color:var(--market-short)}
+.ts-here:empty{display:none}
+
+/* ---- the read: a callout in the colour of the call. Long is our long green, short our short red ---- */
+.ts-read.co-long,.ts-read.co-short{--co:var(--market-long);margin:4px 0 12px;padding:14px 14px 12px;border-radius:14px;background:color-mix(in srgb,var(--co) 8%,var(--ink-900));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--co) 34%,transparent)}
+.ts-read.co-short{--co:var(--market-short)}
+.ts-read.co-long>.h-sec,.ts-read.co-short>.h-sec{color:var(--co)}
+.ts-read[class*=co-] .ts-memo .wave.eqw i{background:color-mix(in srgb,var(--co) 28%,var(--ink-700))}
+.ts-read[class*=co-] .ts-memo .wave.eqw i.on,.ts-read[class*=co-] .ts-memo .wave.eqw.play i.on{background:var(--co)}
+.ts-read[class*=co-] .ts-memo .wave.eqw.play i{background:color-mix(in srgb,var(--co) 35%,transparent)}
+.ts-read[class*=co-] .tm-line span.s{color:var(--paper)}
+.ts-read[class*=co-] .tm-h .vp{background:var(--co);color:var(--ink-950)}
+.ts-read[class*=co-] .ts-bar{background:color-mix(in srgb,var(--market-short) 70%,var(--ink-800))}
+/* the read, tighter so it sits above the ticket without being cut */
+.ts-read[class*=co-]{padding:12px 12px 10px}
+.ts-read[class*=co-]>.h-sec{margin:0 0 10px;padding:0}
+.ts-read[class*=co-] .tm-h{gap:8px}.ts-read[class*=co-] .tm-h .vp{width:30px;height:30px}
+.ts-read[class*=co-] .tm-h .m b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ts-read[class*=co-] .tm-h .m small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ts-read[class*=co-] .tm-line{margin:8px 0 8px;min-height:0;font-size:13.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ts-read[class*=co-] .ts-memo{margin-bottom:10px}
+.ts-read[class*=co-] .ts-memo .wave.eqw{height:24px}
+.ts-read[class*=co-] .ts-memo .wave.eqw i{background:color-mix(in srgb,var(--co) 45%,var(--ink-700))}
+.ts-read[class*=co-] .ts-cons{margin-bottom:8px}
+.ts-read[class*=co-] .ts-z{margin-bottom:4px;font-size:12px;line-height:1.45}
+.ts-read[class*=co-] .ts-zb{margin-top:6px}
+.ts-acct{padding-bottom:12px}
+
+/* ---- V8.6 · You: one clean row per position; details fold open ---- */
+.pos.p8{padding:0;border-bottom:1px solid var(--ink-800)}
+.p8 .ph{display:flex;align-items:center;gap:12px;width:100%;padding:14px 2px;text-align:left;color:var(--paper)}
+.p8 .ph .m{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.p8 .ph .m b{display:flex;align-items:center;gap:6px;font:600 15px var(--font-body)}
+.p8 .ph em{font:600 9.5px var(--font-mono);font-style:normal;letter-spacing:.08em;text-transform:uppercase;padding:2px 5px;border-radius:4px;background:var(--ink-800);color:var(--ink-300)}
+.p8.long .ph em.sd{color:var(--market-long);background:color-mix(in srgb,var(--market-long) 14%,transparent)}
+.p8.short .ph em.sd{color:var(--market-short);background:color-mix(in srgb,var(--market-short) 14%,transparent)}
+.p8 .ph em.ai{color:var(--event-violet)}
+.p8 .liq{font:500 11px var(--font-mono);color:var(--ink-300)}
+.p8 .liq.warn{color:var(--paper)}.p8 .liq.dn{color:var(--market-short);font-weight:600}
+.p8 .ph .r{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.p8 .ph .r b{font:600 15px var(--font-mono);padding:0;background:none}
+.p8 .ph .r small{font:500 11px var(--font-mono)}
+.p8 .ph .r .up{color:var(--market-long)}.p8 .ph .r .dn{color:var(--market-short)}
+.p8 .ph .cv{display:flex;color:var(--ink-500);transition:transform .2s}.p8 .ph .cv .ic{width:14px;height:14px}
+.p8.open .ph .cv{transform:rotate(180deg)}
+.p8 .pd{display:none;padding:0 2px 14px}
+.p8.open .pd{display:block}
+.p8 .pd .sub{margin:0 0 10px;font:500 11px var(--font-mono);color:var(--ink-500)}
+.p8 .pd .acts .btn .ic{width:14px;height:14px;margin-right:4px}
+
+/* the bell and its sheet */
+.ybell{position:relative;margin-right:6px}
+.ybell .bdot{position:absolute;top:3px;right:3px;min-width:15px;height:15px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--brand-volt);color:var(--ink-950);font:700 9px/15px var(--font-mono);font-style:normal;text-align:center}
+.nt-l{display:flex;flex-direction:column;max-height:60vh;overflow-y:auto}
+.nt-l .h-sec{margin:14px 0 4px}
+.nt{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--ink-800)}
+.nt .m{flex:1;min-width:0}.nt .m b{display:block;font:600 14px/1.3 var(--font-body);color:var(--paper)}
+.nt .m small{display:block;margin-top:2px;font:500 10px var(--font-mono);color:var(--ink-500)}
+.nt .m p{margin:6px 0 0;font:400 13px/1.45 var(--font-body);color:var(--ink-300)}
+.nt .m q{display:block;margin-top:8px;font:500 14px/1.4 var(--font-body);color:var(--paper)}
+.nt .m .btns{display:flex;gap:8px;margin-top:10px}.nt .m .btns .btn{flex:1}
+.nt .g{flex:0 0 28px;height:28px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--ink-800);color:var(--ink-300)}
+.nt .g.ok{color:var(--market-long)}.nt .g.no{color:var(--market-short)}.nt .g .ic{width:13px;height:13px}
+
+/* ---- V8.7 · wide screens: one item fills the whole feed, laid out for landscape ----
+   Left: what was said, big, with who said it and the comments under it. Right: the caller, and the actions.
+   Scroll and the next one snaps into the same frame. */
+.app.wide .reel-s .rs{width:100%;margin:0;border:0}
+.app.wide #tMedia>.reel{container-type:size}
+@container (min-width:620px){
+.app.wide .rs-bg{opacity:1}
+.app.wide .rs::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(11,12,14,.86) 0,rgba(11,12,14,.55) 46%,rgba(11,12,14,.1) 75%),linear-gradient(0deg,rgba(11,12,14,.8),transparent 38%)}
+.app.wide .rs>*{z-index:2}
+.app.wide .rs-tags{top:72px;left:clamp(24px,3vw,48px);right:clamp(24px,3vw,48px)}
+.app.wide .reel.sub .rs-tags{top:112px}
+.app.wide .rs-cam,.app.wide .rs-big{left:auto;right:clamp(90px,14%,220px);top:46%;transform:translate(50%,-50%)}
+.app.wide .rs-cam .face{width:clamp(120px,14vw,180px);height:clamp(120px,14vw,180px);font-size:clamp(40px,4.4vw,60px)}
+.app.wide .rs-lv{display:flex;gap:28px;left:clamp(24px,3vw,48px);right:auto;top:auto;bottom:calc(clamp(24px,4vh,40px) + 186px)}
+.app.wide .rs-lv small{display:block;font:500 9px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.app.wide .rs-lv b{font:600 18px var(--font-mono)}
+.app.wide .rs-lv .up{color:var(--market-long)}.app.wide .rs-lv .dn{color:var(--market-short)}
+.app.wide .rs-cap{left:clamp(24px,3vw,48px);right:auto;width:min(58%,760px);top:auto;bottom:calc(clamp(24px,4vh,40px) + 236px);font-size:clamp(26px,2.7vw,40px);line-height:1.22;letter-spacing:-.01em}
+.app.wide .rs-info{left:clamp(24px,3vw,48px);right:auto;width:min(58%,640px);bottom:clamp(24px,4vh,40px)}
+.app.wide .rs-info>b{font-size:clamp(17px,1.4vw,21px)}
+.app.wide .rs-act{right:clamp(24px,3vw,48px);bottom:clamp(24px,4vh,40px);flex-direction:row;gap:14px}
+.app.wide .rs-act{right:calc(clamp(24px,3vw,48px) + 76px)}
+}
+
+/* ---- V8.8 · story formats live in the wheel ---- */
+
+/* ---- V8.9 · picker: filters 1 part, preview cards 4 parts, story format as a sliding row ---- */
+
+/* ---- V8.10 · three wheels, 1 : 3 : 1 ---- */
+
+/* ================= V9 · no Feed tab. Trade is home; calls and stories live with their coin ================= */
+/* the read: the video of the call or story, its words over it */
+.tm-vid{position:relative;height:150px;margin:0 0 10px;border-radius:12px;overflow:hidden;cursor:pointer;background:radial-gradient(120% 90% at 70% 30%,color-mix(in srgb,var(--co,#F3F3EE) 16%,#1b1d22),#0B0C0E 75%);box-shadow:inset 0 0 0 1px rgba(243,243,238,.08)}
+.tm-face{position:absolute;right:16px;top:50%;transform:translateY(-62%);width:64px;height:64px;border-radius:32px;display:flex;align-items:center;justify-content:center;background:var(--paper);color:var(--ink-950);font:700 22px var(--font-display);letter-spacing:-.02em;transition:box-shadow .2s}
+.tm-vid.playing .tm-face{box-shadow:0 0 0 4px var(--co,var(--brand-volt))}
+.tm-big{position:absolute;right:16px;top:50%;transform:translateY(-62%);width:64px;height:64px;border-radius:32px;display:flex;align-items:center;justify-content:center;background:rgba(11,12,14,.55);color:var(--paper);pointer-events:none}.tm-big:empty{display:none}
+.tm-vid .tm-line{position:absolute;left:12px;right:96px;bottom:10px;margin:0;font:600 13.5px/1.35 var(--font-body);color:rgba(243,243,238,.4);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tm-vid .tm-line .s{color:var(--paper)}
+.tm-n{position:absolute;left:12px;top:10px;font:500 9px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-300)}
+.tm-full{position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:rgba(11,12,14,.55);color:var(--paper)}
+.tm-full .ic{width:14px;height:14px}
+.ts-read.co-post{margin:4px 0 12px;padding:12px;border-radius:14px;background:var(--ink-900);box-shadow:inset 0 0 0 1px var(--ink-700)}
+.ts-read .tm-h .xb{width:28px;height:28px;background:none;box-shadow:none}
+
+/* the reel, opened from the read: one coin, with a way back */
+.th-hd{display:flex;align-items:center;gap:10px;pointer-events:auto}
+.th-x{width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;background:rgba(32,35,42,.8);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--paper)}
+.th-x .ic{width:18px;height:18px}
+.th-hd b{display:block;font:600 16px var(--font-body);color:var(--paper)}
+.th-hd small{display:block;font:500 10px var(--font-mono);letter-spacing:.06em;color:var(--ink-300)}
+.app.wide .reel-f{top:16px}
+.app:not(.wide) .rs-tags{top:calc(70px + var(--sat))}
+
+/* phone player on Trade: tap or swipe up to open the reel */
+.mini .np button.m{display:block;background:none;border:0;padding:0;color:inherit;text-align:center;cursor:pointer}
+.mini{touch-action:pan-x}
+
+/* coin picker: what is waiting on each coin */
+.acn{color:var(--brand-volt)}
+.app.pmedia #vCalls>.fbar{display:none}
+.app:not(.wide) .rs-tags{top:calc(116px + var(--sat))}
+@media (max-height:720px){.app:not(.wide) .rs-tags{top:calc(112px + var(--sat))}}
+
+/* ---- V9.1 · the ticket: no repeated money preview; risk-to-reward presets in one small row ---- */
+#tkCases.cases{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;margin:8px 0 10px;padding:0;background:none;border:0;overflow-x:auto;scrollbar-width:none}
+#tkCases::-webkit-scrollbar{display:none}
+.rr-l{flex:1 0 auto;font:500 9px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500);white-space:nowrap}
+.rr,.rr-now{flex:0 0 auto;height:24px;padding:0 7px;border-radius:6px;font:600 10.5px/24px var(--font-mono);white-space:nowrap}
+.rr{background:var(--ink-800);color:var(--ink-300)}
+.rr.on{background:var(--paper);color:var(--ink-950)}
+.rr-now{color:var(--paper);box-shadow:inset 0 0 0 1px var(--ink-700)}
+@media (max-height:960px){.app.wide .tm-vid{height:116px}.app.wide .tm-face,.app.wide .tm-big{width:52px;height:52px;transform:translateY(-70%)}.app.wide .tm-face{font-size:18px}.app.wide .tm-vid .tm-line{-webkit-line-clamp:2;right:80px}}
+/* a vertical video in the read: a 9:16 frame in the middle of the card, the card's colour either side */
+.tm-vid.portrait{background:radial-gradient(90% 120% at 50% 50%,color-mix(in srgb,var(--co,#F3F3EE) 10%,#16181D),#0B0C0E 80%)}
+.tm-pf{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);aspect-ratio:9/16;background:radial-gradient(120% 70% at 50% 35%,color-mix(in srgb,var(--co,#F3F3EE) 16%,#1b1d22),#0B0C0E 80%);box-shadow:0 0 0 1px rgba(243,243,238,.08)}
+.tm-vid.portrait .tm-face{right:auto;left:50%;top:38%;transform:translate(-50%,-50%);width:40px;height:40px;font-size:14px}
+.tm-vid.portrait .tm-big{right:auto;left:50%;top:38%;transform:translate(-50%,-50%);width:40px;height:40px}
+.tm-vid.portrait .tm-line{left:6px;right:6px;bottom:8px;font-size:9.5px;line-height:1.3;text-align:center;-webkit-line-clamp:3}
+.ts-read.co-post{--co:var(--paper)}
+
+
+/* ================= V10 · Callout. Trade · Live · You ================= */
+.app.wide .tabs:before{content:"";width:44px;height:44px;margin:0 auto 14px;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 240 240%22 fill=%22none%22%3E%3Ccircle cx=%22120%22 cy=%22120%22 r=%22114%22 fill=%22%23D7F04A%22/%3E%3Ccircle cx=%22120%22 cy=%22120%22 r=%2289.6%22 fill=%22%230B0C0E%22/%3E%3Cpath d=%22M100 120C100 111 106 106 114 106C134 106 150 104 164 92C178 79.5 188 64 197.3 50.4A104 104 0 0 1 197.3 189.6C188 176 178 160.5 164 148C150 136 134 134 114 134C106 134 100 129 100 120Z%22 fill=%22%23D7F04A%22/%3E%3Cpath d=%22M240 120C240 186.274 186.274 240 120 240C53.7258 240 0 186.274 0 120C0 53.7258 53.7258 0 120 0C186.274 0 240 53.7258 240 120ZM8 120C8 181.856 58.1441 232 120 232C181.856 232 232 181.856 232 120C232 58.1441 181.856 8 120 8C58.1441 8 8 58.1441 8 120Z%22 fill=%22%230B0C0E%22 fill-rule=%22evenodd%22/%3E%3C/svg%3E") center/contain no-repeat}
+.clg{display:block;flex:0 0 auto}
+.first-lg{display:flex;align-items:center;gap:10px;margin-bottom:14px}.first-lg b{font:700 22px var(--font-display);letter-spacing:-.02em;color:var(--paper)}
+.wBug .mk{background:none;border-radius:0}.wBug .mk .clg{width:100%;height:100%}
+/* Studio on its own: no tabs, no way out, the mark in the corner */
+
+
+/* ================= V10.1 · Trade's top bar =================
+   One short row: the market, its price and change, then the tape. Paper and the candle length sit on the chart. */
+.t-price{display:none!important}
+.t-head{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;padding:calc(6px + var(--sat)) 12px 0;background:var(--ink-900);border-bottom:1px solid var(--ink-700)}
+.t-asset{display:flex;align-items:center;gap:8px;height:38px;padding:0 8px 0 4px;margin-left:-4px;border-radius:10px;color:var(--paper);text-align:left}
+.t-asset .dot{flex:0 0 auto}
+.ta-m{display:flex;flex-direction:column;gap:1px}
+.ta-m small{font:500 8.5px/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-500)}
+.ta-m b{font:600 14px/1.1 var(--font-body);letter-spacing:-.01em;white-space:nowrap}
+.t-asset>.ic{width:14px;height:14px;color:var(--ink-300)}
+.t-head .px{margin-left:auto;font:600 20px/1 var(--font-mono);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--paper)}
+.t-chg{font:600 12px/1 var(--font-mono);font-variant-numeric:tabular-nums}
+.t-chg.up{color:var(--market-long)}.t-chg.dn{color:var(--market-short)}
+.t-tape{flex:1 0 100%;height:26px;margin:4px -12px 0;border-top:1px solid var(--ink-800);overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+.tp-track{display:flex;align-items:center;width:max-content;height:100%;animation:tape calc(var(--n)*7s) linear infinite}
+.t-tape:hover .tp-track,.t-tape:active .tp-track{animation-play-state:paused}
+@keyframes tape{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.tp-track{animation:none}.t-tape{overflow-x:auto;scrollbar-width:none}}
+.tq{display:flex;align-items:center;gap:6px;height:100%;padding:0 12px;font:500 11px var(--font-mono);font-variant-numeric:tabular-nums;color:var(--ink-300);white-space:nowrap;border-right:1px solid var(--ink-800)}
+.tq b{font-weight:600;color:var(--paper)}
+.tq em{font-style:normal}.tq em.up{color:var(--market-long)}.tq em.dn{color:var(--market-short)}
+.tq.tqc span{font:500 11.5px var(--font-body);color:var(--paper)}
+.tq.tqc small{font-size:9px;color:var(--ink-500);text-transform:uppercase;letter-spacing:.06em}
+.tq.tqc i{width:6px;height:6px;border-radius:3px;background:var(--market-long)}.tq.tqc i.short{background:var(--market-short)}
+.app.wide .t-head{flex-wrap:nowrap;gap:12px;padding:8px 16px}
+.app.wide .t-head .px{margin-left:4px;font-size:22px}
+.app.wide .t-tape{flex:1 1 0;min-width:0;height:30px;margin:0 0 0 6px;border-top:0;border-left:1px solid var(--ink-700)}
+.app.land .t-tape{display:none}.app.land .t-head{background:none;border:0}
+/* on the chart: the account tag and the candle length */
+.t-cc{position:absolute;right:8px;top:8px;z-index:2;display:flex;align-items:center;gap:6px}
+.t-cc .pillb{gap:4px;padding:5px 7px 5px 9px;border-radius:8px;background:rgba(22,24,29,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.t-cc .pillb .ic{width:12px;height:12px;color:var(--ink-300)}
+.t-cc .tag{background:rgba(22,24,29,.88)}
+.kchip{top:10px}
+.app:not(.wide) .kchip{left:8px;top:8px}
+/* phone player: the words, then the waveform */
+.app:not(.wide) .mini{margin:8px 16px 0}
+.mini .wave.eqw{height:22px;display:flex;align-items:flex-end;gap:3px;margin:6px 2px 2px;cursor:pointer;touch-action:none;--co:var(--brand-volt)}
+.mini.co-long .wave.eqw{--co:var(--market-long)}.mini.co-short .wave.eqw{--co:var(--market-short)}.mini.co-post .wave.eqw{--co:var(--paper)}
+.mini .wave.eqw i{flex:1 1 0;min-width:2px;height:var(--r);border-radius:1.5px 1.5px 0 0;background:var(--ink-700)}
+.mini .wave.eqw i.on{background:var(--co)}
+.mini .wave.eqw.play i{animation:eqB var(--d) ease-in-out var(--l) infinite alternate}
+.app.wide .mini .wave.eqw{display:none}
+/* market picker */
+.as-t{margin:0 0 12px;background:var(--ink-950)}
+.arow.soon{opacity:.5}.dot.pr{background:var(--ink-800);color:var(--paper)}.dot.pr .ic{width:14px;height:14px}
+
+
+/* ================= V10.2 ================= */
+/* the read sits on the panel like everything else. Colour stays only where it carries meaning: the side tag, play and the waveform */
+.ts-read.co-long,.ts-read.co-short,.ts-read.co-post{margin:0;padding:14px 0 14px;border-radius:0;background:none;box-shadow:none;border-bottom:1px solid var(--ink-800)}
+.ts-read.co-long>.h-sec,.ts-read.co-short>.h-sec,.ts-read.co-post>.h-sec{color:var(--ink-500);margin:0 0 10px;padding:0}
+.ts-read[class*=co-] .tm-vid{background:radial-gradient(120% 90% at 70% 30%,#20232A,#0B0C0E 75%)}
+/* the rail: first thing on screen on a phone, on every tab */
+.app:not(.wide)>.t-tape{flex:0 0 auto;height:calc(28px + var(--sat));padding-top:var(--sat);margin:0;border-top:0;border-bottom:1px solid var(--ink-800);background:var(--ink-950);box-sizing:border-box;z-index:6}
+.app:not(.wide) .views{--sat:0px}
+.app:not(.wide) .t-head{padding-top:6px;padding-bottom:6px}
+.app.land>.t-tape{display:none}
+.tq.tql i{width:6px;height:6px;border-radius:3px;background:var(--live,#F0445A);animation:pulse var(--loop-pulse) infinite}
+.tq.tql span,.tq.tqp span{font:600 11.5px var(--font-body);color:var(--paper)}
+.tq.tql small,.tq.tqp small{font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-500)}
+.tq.tqp span{color:var(--brand-volt)}.tq.tqp.off span{color:var(--ink-500)}
+.tq{cursor:pointer}
+/* solo */
+.yact #ySolo{padding:0 14px}
+#bsMode{margin-bottom:4px}
+/* You, on a phone: the header never pushes the settings button off the edge, and the action row fits three */
+.y-top>div{min-width:0;flex:1 1 auto}.y-top .sp{display:none}.y-top .xb{flex:0 0 auto}
+.app:not(.wide) .y-top .eq{font-size:clamp(22px,7.4vw,30px)}
+.app:not(.wide) .yact{gap:6px}
+.app:not(.wide) .yact .ybout>.ic:last-child,.app:not(.wide) .yact #ySolo .ic{display:none}
+.app:not(.wide) .yact .btn{padding:0 12px}
+/* the rail scrolls for real (script moves it), so a finger can pull it */
+.t-tape{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+.t-tape::-webkit-scrollbar{display:none}
+.tp-track{animation:none!important}
+.app:not(.wide)>.t-tape{height:calc(32px + var(--sat));-webkit-mask-image:none;mask-image:none}
+.tq{-webkit-tap-highlight-color:transparent}.tq:active{background:var(--ink-800)}
+
+/* ================= V10.3 ================= */
+/* --- tab bar: slimmer, one set of drawn icons, the tab you are on is filled and marked from above --- */
+.app:not(.wide) .tabs{padding:4px 12px calc(4px + var(--sab));background:var(--ink-950);border-top:1px solid var(--ink-800);justify-content:space-around}
+.tab,.tab.mid{gap:3px;width:auto;min-width:76px;padding:7px 14px 6px;border-radius:12px;background:none!important;color:var(--ink-500);transition:color var(--duration-s,.15s)}
+.tab .nv-i{position:relative;display:flex;width:22px;height:22px}
+.tab .nv-i .ic,.tab.mid .ic,.tab.mid.on .ic{position:absolute;inset:0;padding:0;margin:0;background:none!important;color:inherit;transition:opacity .18s,transform .18s}
+.tab .nv-f{opacity:0;transform:scale(.86)}.tab.on .nv-o{opacity:0;transform:scale(1.08)}.tab.on .nv-f{opacity:1;transform:none}
+.tab .nv-l{font:600 10.5px/1.2 var(--font-body);letter-spacing:.01em}
+.tab.on,.tab.mid.on{color:var(--paper)}
+.tab.on:after{content:"";position:absolute;top:-5px;left:50%;width:18px;height:2px;margin-left:-9px;border-radius:0 0 2px 2px;background:var(--brand-volt)}
+.tab:active .nv-i{transform:scale(.92)}
+.tab .tdot{top:5px;right:calc(50% - 15px);width:7px;height:7px;box-shadow:0 0 0 2px var(--ink-950)}
+.app.wide .tab{min-width:0;width:100%;padding:12px 0 10px;border-radius:10px}
+.app.wide .tab.on{background:rgba(243,243,238,.06)!important}
+.app.wide .tab.on:after{top:50%;left:-8px;width:2px;height:20px;margin:-10px 0 0;border-radius:0 2px 2px 0}
+.app.wide .tab .tdot{right:calc(50% - 16px);box-shadow:0 0 0 2px var(--ink-900)}
+
+/* --- Trade on a phone: the memo and the Trade button are one section on the page ground --- */
+.app:not(.wide) .t-bar{background:none;border-top:0;padding:6px 16px 10px}
+.app:not(.wide) #vTrade .mini{margin:6px 16px 0}
+.app:not(.wide) .t-chart{border-bottom-color:var(--ink-800)}
+
+/* --- markets sheet: one height for every tab, search always there, the list scrolls inside --- */
+#shAssets{display:flex;flex-direction:column;height:64%;max-height:64%;overflow:hidden}
+#shAssets>.grab,#shAssets>.sh-h,#shAssets>.as-t,#shAssets>.search{flex:0 0 auto}
+#shAssets>.search{margin:0 0 8px}
+#shAssets #asL{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -16px;padding:0 16px}
+.app.wide #shAssets{height:min(640px,80%);max-height:min(640px,80%)}
+
+/* --- share sheet --- */
+.shr-card{display:flex;align-items:center;gap:12px;padding:12px;margin:2px 0 12px;border-radius:14px;background:var(--ink-950);box-shadow:inset 0 0 0 1px var(--ink-800)}
+.shr-card .av{flex:0 0 auto;width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;font:700 13px var(--font-display)}
+.shr-card .m{flex:1;min-width:0}.shr-card b{display:block;font:600 14px/1.3 var(--font-body);color:var(--paper);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shr-card small{display:block;margin-top:2px;font:500 12px var(--font-body);color:var(--ink-300)}
+.shr-row{display:flex;justify-content:space-between;gap:6px;margin:14px 0 10px}
+.shr-d{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;color:var(--paper);text-decoration:none;background:none;border:0;cursor:pointer;font:inherit}
+.shr-d i{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:24px;background:var(--ink-800);box-shadow:inset 0 0 0 1px var(--ink-700);transition:background .15s}
+.shr-d:active i,.shr-d:hover i{background:var(--ink-700)}
+.shr-d small{font:500 11px var(--font-body);color:var(--ink-300);white-space:nowrap}
+.shr-url{padding:10px 12px;border-radius:10px;background:var(--ink-950);font-size:12px;color:var(--ink-300);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* --- Live: the show's name rides with the mark, the money rides with the clock; the bottom bar is gone --- */
+#wBar,.wst .wBar{display:none!important}
+.wBug .wt{min-width:0}
+.wBug .wd{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wBug .ws{font:500 12px var(--font-mono);letter-spacing:1.6px;color:var(--ink-300);margin-top:3px;white-space:nowrap}
+.L .wBug{width:620px}.L .wBug .wd{max-width:560px}
+.P .wBug .wd{max-width:560px;font-size:34px}.P .wBug .ws{font-size:17px;margin-top:4px}
+.wClock #wPot{position:static;display:flex;align-items:center;justify-content:space-between;gap:12px;background:none;color:var(--paper);border-top:1px solid var(--ink-700);margin-top:10px;padding-top:8px}
+.wClock #wPot .lb{font:500 12px var(--font-mono);letter-spacing:1.6px;text-transform:uppercase;color:var(--ink-300);white-space:nowrap}
+.wClock #wPot .lb br{display:none}
+.wClock #wPot .v{font:700 22px var(--font-display);letter-spacing:-.3px;color:var(--brand-volt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.P .wClock{height:196px}.P .wClock #wPot{margin-top:12px;padding-top:10px}.P .wClock #wPot .lb{font-size:17px}.P .wClock #wPot .v{font-size:32px}
+/* and what sat on the bar comes down to the floor */
+.P .wNp{bottom:14px}.P .wCta{bottom:18px}.P .wAsk{bottom:18px}
+.wst .wClock .wPot{position:static!important;left:auto!important;right:auto!important;top:auto!important;width:auto!important;height:auto!important;flex-direction:row;align-items:baseline;justify-content:space-between;padding:8px 0 0!important;gap:10px}
+.wst .wClock .wPot .lb{font:500 12px var(--font-mono);letter-spacing:1.6px;line-height:1.2}
+.wst .wClock .wPot .v{font:700 22px var(--font-display);line-height:1.1;letter-spacing:-.3px}
+.wst.P .wClock .wPot .lb{font-size:17px}.wst.P .wClock .wPot .v{font-size:32px}
+
+/* Live on a phone: the top band and the camera tape run nearer the edges */
+.wst.P .wBug{left:12px}
+.wst.P .wClock{left:auto;right:12px;width:356px}
+.wst.P .wTape{left:2px;width:1076px}
+.wst.P .wcell{width:258px}.wst.P .wcell .cam{width:242px}.wst.P .wcell .nm{max-width:236px}
+.wst.P .wNp{left:12px;width:1056px}.wst.P .wNp .bg{width:946px}
+.wst.P .wCta,.wst.P .wAsk{left:12px;width:1056px}
+.wst.P .wpanel,.wst.P .wTG,.wst.P .wSpot,.wst.P .wNext{left:12px;width:1056px}.wst.P .wSpot .cam{width:1056px}
+.wst.P .wWin{left:24px}
+.wdots{right:1px}
+/* account strip inside the ticket */
+.tk-acct{margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:var(--ink-950);box-shadow:inset 0 0 0 1px var(--ink-800)}
+.app.wide .tk-inline .tk-acct{background:none;box-shadow:none;padding:0;margin:10px 0 2px}
+.tka-r{display:flex;justify-content:space-between;gap:10px}
+.tka-r span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tka-r span:nth-child(2){align-items:center}.tka-r span:last-child{align-items:flex-end}
+.tka-r small{font:500 9.5px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500);white-space:nowrap}
+.tka-r b{font:600 14px var(--font-mono);font-variant-numeric:tabular-nums;color:var(--paper);white-space:nowrap}
+.tka-r b.dn{color:var(--market-short)}
+.tka-h{display:flex;align-items:center;gap:8px;margin-top:9px;padding-top:9px;border-top:1px solid var(--ink-800);font:500 12px var(--font-body);color:var(--ink-300)}
+.tka-h b{font:600 12.5px var(--font-mono);color:var(--paper)}.tka-h em{margin-left:auto;font:600 12.5px var(--font-mono);font-style:normal}
+.tka-h em.up{color:var(--market-long)}.tka-h em.dn{color:var(--market-short)}
+/* with the account moved into the ticket, the read gets the room back */
+.app.wide .ts-read .tm-vid{height:200px}
+@media (max-height:960px){.app.wide .ts-read .tm-vid{height:160px}}
+@media (max-height:840px){.app.wide .ts-read .tm-vid{height:116px}}
+/* desktop Live: the round scroller keeps clear of the chat edge */
+.app.wide .wdots{right:12px}
+.app.wide #vLive .wst.L{box-shadow:none}
+
+/* ================= V10.4 ================= */
+/* --- waveform: heights come from the audio (script), not from a loop --- */
+.mini .wave.eqw.play i,.ts-memo .wave.eqw.play i{animation:none}
+.mini .wave.eqw i,.ts-memo .wave.eqw i{transition:background var(--duration-m,.2s);will-change:height}
+.mini .wave.eqw{height:28px}
+/* --- next call: bright, and nearly the size of play --- */
+.xb.nxt,.mini .xb.nxt,.ts-read .tm-h .xb.nxt,.tm-h .xb.nxt{flex:0 0 auto;width:34px;height:34px;border-radius:17px;background:rgba(215,240,74,.1);box-shadow:inset 0 0 0 1.5px var(--brand-volt);color:var(--brand-volt);transition:background .15s,transform .1s}
+.xb.nxt:hover{background:rgba(215,240,74,.2)}.xb.nxt:active{transform:scale(.92);background:var(--brand-volt);color:var(--ink-950)}
+.ts-read[class*=co-] .tm-h .xb.nxt{width:30px;height:30px;border-radius:15px}
+.mini .np .sd.r{gap:6px;align-items:center}
+/* --- Trade and Alert share the bar --- */
+.t-bar #alertBtn{position:relative;flex:0 0 auto;min-width:108px;padding:13px 16px;gap:7px;display:flex;align-items:center;justify-content:center;color:var(--paper);box-shadow:inset 0 0 0 1px var(--ink-600,#3A3D45)}
+.t-bar #alertBtn .al-i{display:flex}
+#alertBtn .n,.alr-w .n{min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--ink-700);color:var(--paper);font:600 10px/16px var(--font-mono);text-align:center}
+#alertBtn .n.hot,.alr-w .n.hot{background:var(--brand-volt);color:var(--ink-950)}
+.ts-oh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.alr-w{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:13px;box-shadow:inset 0 0 0 1px var(--ink-700);color:var(--paper);font:600 11.5px var(--font-body);letter-spacing:0;text-transform:none;cursor:pointer}
+.alr-w:hover{background:var(--ink-800)}
+/* --- alert sheet --- */
+#shAlert{max-height:88%;overflow-y:auto}
+.alr-tx{min-height:64px;max-height:120px;margin-bottom:10px;outline:none;cursor:text}
+.alr-tx:empty:before{content:attr(data-ph);color:var(--ink-500);font-weight:500}
+.alr-try{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px}
+.alr-try span{font:500 10px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500);margin-right:2px}
+.alr-try button{padding:6px 10px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--ink-700);font:500 12px var(--font-body);color:var(--ink-300);white-space:nowrap}
+.alr-try button:hover{color:var(--paper);box-shadow:inset 0 0 0 1px var(--ink-500)}
+.alr-mic{display:flex;align-items:center;gap:14px;margin:12px 0 6px}
+.alr-mic .lvl{flex:1;margin:0;height:40px}.alr-mic .lvl i{max-width:3px;border-radius:1.5px;background:var(--ink-700)}.alr-mic .lvl.on i{background:var(--brand-volt)}
+.alr-rb{flex:0 0 auto;position:relative;color:var(--ink-950);box-shadow:none;background:var(--brand-volt);transition:background .2s,box-shadow .2s}
+.alr-rb i{display:none}.alr-rb .ic{position:relative}
+.alr-rb.on{background:var(--market-short);color:var(--paper);box-shadow:0 0 0 6px rgba(240,68,90,.18)}
+.alr-rb.on .ic{display:none}.alr-rb.on i{display:block;width:20px;height:20px;border-radius:5px;background:var(--paper)}
+.alr-st{margin:0 0 12px;text-align:center}
+.alr-u{display:flex;gap:12px;align-items:flex-start;padding:12px;margin:0 0 12px;border-radius:14px;background:var(--ink-950);box-shadow:inset 0 0 0 1px var(--ink-700)}
+.alr-u .g{flex:0 0 auto;width:32px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:rgba(215,240,74,.12);color:var(--brand-volt)}
+.alr-u.no .g{background:var(--ink-800);color:var(--ink-300)}
+.alr-u .m{min-width:0;display:flex;flex-direction:column;gap:2px}
+.alr-u small{font:500 10px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.alr-u b{font:600 16px/1.3 var(--font-body);color:var(--paper)}
+.alr-u em{font:500 12.5px/1.4 var(--font-body);font-style:normal;color:var(--ink-300)}
+.alr-i{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--ink-800)}
+.alr-i .g{flex:0 0 auto;width:26px;height:26px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--ink-800);color:var(--ink-300)}
+.alr-i .g.ok{background:rgba(61,220,132,.14);color:var(--market-long)}
+.alr-i .m{flex:1;min-width:0}.alr-i b{display:block;font:600 13.5px/1.3 var(--font-body);color:var(--paper)}
+.alr-i small{display:block;margin-top:2px;font:500 11.5px var(--font-mono);color:var(--ink-500)}
+.alr-i p{margin:6px 0 0;font:400 12.5px/1.45 var(--font-body);color:var(--ink-300)}
+.alr-i .xb{width:28px;height:28px;background:none;box-shadow:none;color:var(--ink-500)}
+#shAlert .h-sec{margin:16px 0 2px}
+.nt .m q{display:block;margin-top:6px;padding-left:8px;border-left:2px solid var(--ink-700);font-style:normal;color:var(--ink-500);quotes:none}
+.nt .m q:before,.nt .m q:after{content:none}
+
+/* ================= V10.5 · Live chat ================= */
+/* predictions: pinned above the chat, a row you swipe through one card at a time */
+.chmk{flex-shrink:0;padding:10px 0 12px;border-bottom:1px solid var(--ink-800)}
+.chmk-h{display:flex;align-items:center;gap:10px;margin:0 0 8px;font:500 10px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.chmk-h .o{color:var(--brand-volt)}
+.chmk-h .pg{display:flex;gap:4px;margin-left:auto}.chmk-h .pg i{width:5px;height:5px;border-radius:3px;background:var(--ink-700);transition:width .2s,background .2s}.chmk-h .pg i.on{width:14px;background:var(--paper)}
+.chmk-h .c{color:var(--ink-300);min-width:26px;text-align:right}
+.chmk-r{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;margin:0 -2px;padding:0 2px}
+.chmk-r::-webkit-scrollbar{display:none}
+.chmk-r .mcard{flex:0 0 calc(100% - 28px);margin:0;scroll-snap-align:start;padding:12px 12px 10px;min-width:0}
+.chmk-r .mcard:only-child{flex-basis:100%}
+.chmk-r .mt{margin:6px 0 8px;font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.chmk-r .mspark{height:44px}
+.chmk-r .mbt{margin-top:8px}.chmk-r .mbt .btn{padding:8px 6px}
+.chmk-r .mme{margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csys.cmk{width:100%;text-align:left;cursor:pointer;background:none;border:0}
+.csys.cmk span:last-child{color:var(--paper);text-transform:none;letter-spacing:0;font:500 13px var(--font-body)}
+.csys.cmk:hover span:last-child{text-decoration:underline;text-decoration-color:var(--ink-500)}
+/* one comment box: ask a prediction, type, send, all inside it */
+.chbox{flex-shrink:0;display:flex;align-items:center;gap:2px;margin-top:8px;padding:4px 4px 4px 6px;min-height:48px;border-radius:24px;background:var(--ink-950);box-shadow:inset 0 0 0 1px var(--ink-700);transition:box-shadow .15s}
+.chbox:focus-within{box-shadow:inset 0 0 0 1px var(--ink-500)}
+.chbox input{flex:1;min-width:0;height:40px;padding:0 6px;background:none;border:0;outline:none;font:400 15px var(--font-body);color:var(--paper)}
+.chbox input::placeholder{color:var(--ink-500)}
+.chb-i{flex:0 0 auto;width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;color:var(--ink-300);background:none;transition:background .15s,color .15s,transform .2s}
+.chb-i:hover{background:var(--ink-800);color:var(--paper)}
+.chb-i.on{background:var(--brand-volt);color:var(--ink-950);transform:rotate(45deg)}
+.chb-i.zb{color:var(--event-violet)}
+.chb-s{flex:0 0 auto;width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;background:var(--ink-800);color:var(--ink-500);transition:background .15s,color .15s}
+.chb-s.on{background:var(--brand-volt);color:var(--ink-950)}
+.chask{border-top:0;padding:8px 0 0}
+/* the row under a show on a phone: one comment bar with predictions inside it */
+.wctl>.wchat,.wctl>.wchat:first-child{height:44px;border-radius:22px 0 0 22px!important;background:var(--ink-950)!important;box-shadow:inset 1px 0 0 var(--ink-700),inset 0 1px 0 var(--ink-700),inset 0 -1px 0 var(--ink-700)!important;padding:0 6px 0 16px}
+.wctl>.wchat+.wpred{height:44px;border-radius:0 22px 22px 0!important;border-left:0!important;background:var(--ink-950)!important;box-shadow:inset -1px 0 0 var(--ink-700),inset 0 1px 0 var(--ink-700),inset 0 -1px 0 var(--ink-700)!important;padding:0 5px 0 0;margin-right:8px}
+.wctl>.wchat+.wpred{font-size:0;gap:0}
+.wctl>.wchat+.wpred:before{content:"Panta";display:flex;align-items:center;height:34px;padding:0 12px;border-radius:17px;background:var(--ink-800);color:var(--paper);font:600 12.5px var(--font-body)}
+.wctl>.wchat+.wpred b{position:relative;margin-left:-8px;margin-right:4px;transform:translateY(-12px);box-shadow:0 0 0 2px var(--ink-950)}
+.wctl>.wchat+.wpred:last-child{margin-right:0}
+.wctl>.wchat+.wpred+[data-a="full"],.wctl>[data-a="full"]:last-child{width:44px;height:44px;padding:0!important;border-radius:22px!important;border-left:0!important;background:none!important;box-shadow:inset 0 0 0 1px var(--ink-700)!important;justify-content:center}
+.wctl>.wchat .t{color:var(--ink-300)}
+/* compact cards in the row: the prices live in the buttons, the chart is a thin line */
+.chmk-r .mrow .yes,.chmk-r .mrow .no{display:none}
+.chmk-r .mspark{height:30px}
+.chmk-r .mt{min-height:0;margin:6px 0 6px}
+.chmk-r .mme.mut{display:none}
+.chmk{padding:8px 0 10px}
+.chmk-h{margin-bottom:6px}
+
+/* ================= V10.6 · phone Live top band: three columns ================= */
+/* left: the mark, the show, LIVE and viewers · middle: the money · right: the clock */
+.wst.P .wClock{height:150px;width:330px;right:12px;left:auto}
+.wst.P .wBug{left:12px;width:400px}
+.wst.P .wBug .wd{max-width:300px;font-size:30px}.wst.P .wBug .ws{font-size:15px;letter-spacing:1.2px}
+.wst.P>.wPot{position:absolute!important;display:flex!important;flex-direction:column!important;align-items:center;justify-content:center;gap:6px;left:430px!important;right:auto!important;top:30px!important;width:300px!important;height:150px!important;padding:0!important;margin:0;border:0;border-radius:0;background:none!important;color:var(--paper);text-align:center}
+.wst.P>.wPot .lb{font:500 16px/1.2 var(--font-mono)!important;letter-spacing:2px!important;text-transform:uppercase;color:var(--ink-300)!important;white-space:nowrap}
+.wst.P>.wPot .lb br{display:none}
+.wst.P>.wPot .v{font:700 44px/1 var(--font-display)!important;letter-spacing:-1px!important;color:var(--brand-volt)!important;white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.wst.P>.wPot:before,.wst.P>.wPot:after{content:"";position:absolute;top:28px;bottom:28px;width:1px;background:var(--ink-700)}
+.wst.P>.wPot:before{left:0}.wst.P>.wPot:after{right:0}
+
+/* ================= V10.7 · the memo waveform is a segment level meter ================= */
+.mini .wave.eqw,.ts-memo .wave.eqw{height:29px!important;align-items:stretch!important;gap:2px!important}
+.mini .wave.eqw i,.ts-memo .wave.eqw i,.ts-read[class*=co-] .ts-memo .wave.eqw i{
+  --lv:0;flex:1 1 0;min-width:2px;max-width:5px;height:100%!important;border-radius:0!important;animation:none!important;transition:none!important;
+  background:linear-gradient(to top,var(--co,var(--brand-volt)) calc(var(--lv)*100%),var(--ink-700) calc(var(--lv)*100%))!important;
+  -webkit-mask:repeating-linear-gradient(to top,#000 0 3px,transparent 3px 5px);mask:repeating-linear-gradient(to top,#000 0 3px,transparent 3px 5px)}
+.mini .wave.eqw{justify-content:space-between}
+.ts-memo .wave.eqw{--co:var(--brand-volt);justify-content:space-between}
+.ts-read.co-long .ts-memo .wave.eqw{--co:var(--market-long)}.ts-read.co-short .ts-memo .wave.eqw{--co:var(--market-short)}.ts-read.co-post .ts-memo .wave.eqw{--co:var(--paper)}
+/* ================= V10.7 · Live top band, three columns on desktop too ================= */
+.wst.L .wBug{width:270px}.wst.L .wBug .wd{max-width:200px}
+.wst.L .wTape{width:1124px}
+.wst.L .wcell{width:270px}.wst.L .wcell .cam{width:144px;height:81px;top:11px}
+.wst.L .wcell .nm,.wst.L .wcell .pl,.wst.L .wcell .weq,.wst.L .wcell .eq,.wst.L .wcell .pn,.wst.L .wcell .pos{left:162px}
+.wst.L .wClock{left:1640px;width:240px;height:100px;padding:12px 18px}
+.wst.L .wClock .l{font-size:12px;letter-spacing:1.6px}
+.wst.L>.wPot{position:absolute!important;display:flex!important;flex-direction:column!important;align-items:center;justify-content:center;gap:4px;left:1446px!important;right:auto!important;top:24px!important;width:180px!important;height:100px!important;padding:0!important;margin:0;border:0;border-radius:0;background:none!important;text-align:center}
+.wst.L>.wPot .lb{font:500 12px/1.2 var(--font-mono)!important;letter-spacing:1.6px!important;text-transform:uppercase;color:var(--ink-300)!important;white-space:nowrap}
+.wst.L>.wPot .lb br{display:none}
+.wst.L>.wPot .v{font:700 30px/1 var(--font-display)!important;letter-spacing:-.6px!important;color:var(--brand-volt)!important;white-space:nowrap;max-width:176px;overflow:hidden;text-overflow:ellipsis}
+.wst.L>.wPot:before{content:"";position:absolute;left:0;top:20px;bottom:20px;width:1px;background:var(--ink-700)}
+/* phone: a clock sized to the rest of the band */
+.wst.P .wClock{width:300px;padding:16px 20px}.wst.P .wClock .l{font-size:16px;letter-spacing:1.6px}
+.wst.P>.wPot{left:450px!important;width:236px!important}.wst.P>.wPot .v{max-width:230px}
+
+/* ================= V10.8 · phone Live: chart on top, traders under it (lo2) ================= */
+.wst.P.lo2 .wTape{top:auto;bottom:24px;height:232px}
+.wst.P.lo2 .wcell{top:auto;bottom:38px;height:204px}
+.wst.P.lo2 .wAir{top:auto;bottom:34px;height:212px}
+.wst.P.lo2 .wcell .cam{height:108px}
+.wst.P.lo2 .wcell .nm{top:124px;font-size:21px}
+.wst.P.lo2 .wcell .pl{top:158px}.wst.P.lo2 .wcell .pl .pn{font-size:26px}
+.wst.P.lo2 .wcell .weq,.wst.P.lo2 .wcell .pos,.wst.P.lo2 .wcell .eq{display:none}
+/* the chart tag, small: face, handle and live P&L, pinned to the price */
+.wst.P.lo2 .wNp.tip{grid-template-columns:auto auto;column-gap:12px;row-gap:0;padding:6px 18px 6px 6px;border-radius:40px}
+.wst.P.lo2 .wNp.tip .ring{grid-row:auto;width:64px!important;height:64px!important;border-radius:50%!important;border-width:3px!important;overflow:hidden}
+.wst.P.lo2 .wNp.tip .ring .wvu{display:none}
+.wst.P.lo2 .wNp.tip .ac{display:none}
+.wst.P.lo2 .wNp.tip .h{align-self:center;display:flex;align-items:baseline;gap:0;font-size:26px;white-space:nowrap}
+.wst.P.lo2 .wNp.tip .h em{display:inline!important;margin:0 0 0 12px!important;font-size:0!important}
+.wst.P.lo2 .wNp.tip .h em b{font:600 26px var(--font-mono)}
+.wst.P.lo2 .wNp.tip::after{left:calc(var(--ax,30px) - 9px)}
+.wst.P.lo2 .wCta,.wst.P.lo2 .wAsk{bottom:276px}
+.wst.P.lo2 .wpanel{top:226px;height:min(1000px,calc(var(--H) - 540px))}
+.wst.P.lo2 .wWin{top:250px}
+.wst.P.lo2 .wNext{top:220px;height:min(1080px,calc(var(--H) - 520px))}
+.wst.P.lo2 .wSpot{top:300px}.wst.P.lo2 .wTG{top:286px}.wst.P.lo2 .wTH{top:306px}
+.wst.P.lo2 .wIv .kick{top:216px}.wst.P.lo2 .wIv .ttl{top:250px}.wst.P.lo2 .wIvL3{top:auto;bottom:290px}
+.wst.P.lo2 .wAlert{top:260px}
+.wst.P.lo2 .wShade{background:linear-gradient(180deg,rgba(11,12,14,1) 0px,rgba(11,12,14,.96) 186px,rgba(11,12,14,0) 236px,rgba(11,12,14,0) calc(var(--H) - 380px),rgba(11,12,14,.92) calc(var(--H) - 268px),rgba(11,12,14,1) var(--H))}
+.wctl .lob{flex:0 0 auto;width:44px;height:44px;padding:0!important;border-radius:22px!important;background:none!important;box-shadow:inset 0 0 0 1px var(--ink-700)!important;justify-content:center;margin-right:6px}
+.wst.P.lo2 .wTG{top:330px}.wst.P.lo2 .wTH{top:350px}.wst.P.lo2 .wIvL3{bottom:356px}
+
+/* ===== V10.9 Edge: one score for every call, trade and bout ===== */
+.egv{font-weight:600;color:var(--ink-300);white-space:nowrap}
+.egv.up,.chip.egc.up,.egr b.up,.eg-v.up,.eg-big.up{color:var(--up)}
+.egv.dn,.chip.egc.dn,.egr b.dn,.eg-v.dn,.eg-big.dn{color:var(--dn)}
+.chip.egc:empty{display:none}
+.ystat{align-items:center}
+.yeg{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px 0 8px;border-radius:6px;background:var(--ink-800);font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--ink-300)}
+.yeg b{margin-left:2px;font-weight:600;color:var(--paper)}.yeg b.up{color:var(--up)}.yeg b.dn{color:var(--dn)}
+.yeg svg{opacity:.55}
+.tk-eg{display:flex;align-items:baseline;gap:8px;margin:-2px 0 12px;font:500 10.5px/1.4 var(--font-mono);color:var(--ink-400)}
+.tk-eg:empty{display:none}
+.tk-eg .egl{flex:0 0 auto;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.tk-eg small{flex:1 1 auto;min-width:0;font:inherit}
+.tk-eg small b{font-weight:600}
+.tk-eg em{flex:0 0 auto;font-style:normal;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.egr{display:flex;align-items:baseline;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--ink-800);font:500 10.5px/1.4 var(--font-mono);color:var(--ink-400)}
+.egr>span{flex:0 0 auto;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.egr b{flex:0 0 auto;font-weight:600;font-size:13px;color:var(--paper)}
+.egr small{flex:1 1 auto;min-width:0;font:inherit}
+.egr.off small{font-family:var(--font-body);font-size:12px;color:var(--ink-400)}
+.egr+.acts{margin-top:12px}
+.eg-top{display:flex;align-items:center;gap:16px;margin:4px 0 16px}
+.eg-big{font:600 44px/1 var(--font-display);letter-spacing:-.02em;color:var(--paper)}
+.eg-side{display:flex;flex-direction:column;gap:4px;font:500 10px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.eg-side b{margin-left:4px;font-weight:600;color:var(--paper)}
+.eg-fig{margin:0 0 14px;padding:14px 12px 10px;border-radius:12px;background:var(--ink-950);box-shadow:inset 0 0 0 1px var(--ink-800)}
+.eg-bar{position:relative;display:flex;height:6px;border-radius:3px;overflow:visible}
+.eg-bar i{display:block;height:100%}
+.eg-bar i.l{flex:0 0 35%;border-radius:3px 0 0 3px;background:var(--tint-short-50)}
+.eg-bar i.w{flex:1 1 auto;border-radius:0 3px 3px 0;background:var(--tint-long-50)}
+.eg-bar em{position:absolute;left:35%;top:-5px;width:2px;height:16px;margin-left:-1px;border-radius:1px;background:var(--paper)}
+.eg-lab{position:relative;display:flex;justify-content:space-between;margin-top:10px;font:500 9px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.eg-lab span{display:flex;flex-direction:column;gap:2px}
+.eg-lab span b{font-size:12px;font-weight:600;letter-spacing:0;color:var(--paper)}
+.eg-lab .dn b{color:var(--dn)}.eg-lab .up b{color:var(--up)}.eg-lab .up{align-items:flex-end}
+.eg-lab .mid{position:absolute;left:35%;transform:translateX(-50%);align-items:center}
+.eg-how{margin:0 0 6px;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.eg-how li{position:relative;padding-left:14px;font:400 13px/1.45 var(--font-body);color:var(--ink-300)}
+.eg-how li::before{content:"";position:absolute;left:0;top:8px;width:4px;height:4px;border-radius:50%;background:var(--volt)}
+.crow .r.eg-v{font:600 14px var(--font-mono);color:var(--ink-300)}
+
+.egm{margin-left:6px;font:600 9px/1 var(--font-mono);letter-spacing:.06em;text-transform:uppercase}
+.eg-big{letter-spacing:0}
+.app:not(.wide) .ystat{gap:6px 10px;letter-spacing:.04em}
+.crow .r.eg-v.up{color:var(--up)}.crow .r.eg-v.dn{color:var(--dn)}
+/* V10.10 · quieter unlit grid on the phone meter */
+.app:not(.wide) .mini .wave.eqw i,.app:not(.wide) .ts-memo .wave.eqw i,.app:not(.wide) .ts-read[class*=co-] .ts-memo .wave.eqw i{
+  background:linear-gradient(to top,var(--co,var(--brand-volt)) calc(var(--lv)*100%),color-mix(in srgb,var(--ink-700) 55%,transparent) calc(var(--lv)*100%))!important}
+/* V10.11 · Zuby stays passive on phone Trade: no read chip, no floating button */
+.app:not(.wide) .kchip{display:none!important}
+.app:not(.wide)[data-view="trade"] #zFab{display:none!important}
+
+.mini .np .m{min-width:0;overflow:hidden}
+.mini .egm{display:inline-flex;align-items:center;gap:3px;margin-left:5px}
+.mini .egm::before{content:"E";font-size:8px;color:var(--ink-500)}
+/* ===== V10.12 Rating: skill counted in days ===== */
+.eg-big.off{font-size:28px;color:var(--ink-300)}
+.eg-top .eg-side span{max-width:24ch;text-transform:none;letter-spacing:0;font:400 13px/1.4 var(--font-body);color:var(--ink-300)}
+.eg-top .eg-side b{margin-left:0;font:600 13px var(--font-mono)}
+.rt-prog{position:relative;height:6px;border-radius:3px;background:var(--ink-800);overflow:hidden}
+.rt-prog i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--volt)}
+.rt-prog em{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink-900)}
+.rt-pl{display:flex;justify-content:space-between;margin:8px 0 16px;font:500 9px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.rt-eq{display:flex;align-items:flex-end;gap:8px;margin:0 0 14px;padding:12px;border-radius:12px;background:var(--ink-950);box-shadow:inset 0 0 0 1px var(--ink-800)}
+.rt-eq>div{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px}
+.rt-eq small{font:500 8.5px/1.3 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-500)}
+.rt-eq b{font:600 17px var(--font-mono);color:var(--paper)}.rt-eq b.up{color:var(--up)}.rt-eq b.dn{color:var(--dn)}
+.rt-eq>i{flex:0 0 auto;font:400 16px var(--font-mono);font-style:normal;color:var(--ink-500);padding-bottom:1px}
+.rt-today{flex-direction:row!important;gap:16px!important;margin:0 0 4px}
+.rt-badge{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;width:72px;height:64px;border-radius:12px;background:var(--ink-900);box-shadow:inset 0 0 0 1px var(--ink-700)}
+.rt-badge b{font:600 20px var(--font-mono);color:var(--up)}
+.rt-badge small{margin-top:4px;font:500 8.5px/1 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.rt-badge.off b{color:var(--ink-500)}
+
+.app:not(.wide) .mini .np .m b{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
+.app:not(.wide) .mini .np .m b>*{flex:0 0 auto}
+.app:not(.wide) .mini .np .m b>.mnm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.app:not(.wide) .mini .egm{margin-left:0}
+/* ===== V10.13 Season points and boards ===== */
+.eg-side .btn.sm{align-self:flex-start;margin-top:8px}
+.bseg{margin:4px 0 12px}
+.blist{display:flex;flex-direction:column}
+.brow2{display:flex;align-items:center;gap:10px;width:100%;padding:10px 4px;border-bottom:1px solid var(--ink-800);text-align:left;color:inherit;background:none}
+.brow2 .rk{flex:0 0 22px;font:600 12px var(--font-mono);color:var(--ink-500);text-align:right}
+.brow2 .m{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.brow2 .m b{display:flex;align-items:center;gap:4px;font:600 14px/1.2 var(--font-body);color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow2 .m small{font:500 9.5px/1.3 var(--font-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-500);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow2 .v{flex:0 0 auto;font:600 15px var(--font-mono);color:var(--paper)}
+.brow2 .v.dn{color:var(--dn)}.brow2 .v.mut{color:var(--ink-500);font-size:12px}
+.brow2.me{margin:0 -8px;padding:10px 12px;border-radius:10px;border-bottom:0;background:var(--tint-volt-8);box-shadow:inset 0 0 0 1px var(--tint-volt-50)}
+.brow2.me+.brow2{border-top:1px solid var(--ink-800)}
+.brow2.out{margin-top:10px}
+.brow2.ref{border-bottom:1px dashed var(--ink-700);background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(243,243,238,.025) 6px 12px)}
+.brow2.ref .m b{font-weight:500;color:var(--ink-300)}
+.brow2.ref .m small{text-transform:none;letter-spacing:0;font:400 11.5px/1.3 var(--font-body)}
+.av.bref{display:inline-flex;align-items:center;justify-content:center;background:var(--ink-800);color:var(--ink-300)}
+.av.bref.ai{background:var(--tint-corner-b-16);color:var(--event-violet)}
+.bshow{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 10px;padding:12px;border-radius:12px;background:var(--ink-950);box-shadow:inset 0 0 0 1px var(--ink-800);text-align:left;color:var(--ink-500)}
+.bshow .m{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.bshow small{font:500 9px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--volt)}
+.bshow b{font:600 15px/1.2 var(--font-body);color:var(--paper)}
+.bshow em{font:500 11px var(--font-mono);font-style:normal;color:var(--up)}
+.bnote{margin:0 0 8px;font:400 12.5px/1.45 var(--font-body);color:var(--ink-400)}
+.bnote b{font:600 12px var(--font-mono);color:var(--paper)}
+.bpr{display:block;height:4px;max-width:160px;border-radius:2px;background:var(--ink-800);overflow:hidden}
+.bpr i{display:block;height:100%;background:var(--volt)}
+/* ===== V10.14 Coins: wallet, stakes, back and fade ===== */
+.chip.egc,#mEg,#tmEg{cursor:pointer}
+.w-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:4px 0 14px}
+.w-big{font:600 40px/1 var(--font-display);color:var(--paper)}
+.w-big small{margin-left:8px;font:500 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.w-held{font:500 10px/1.3 var(--font-mono);color:var(--amber,#F5B544);text-align:right}
+.w-daily{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--tint-volt-8);box-shadow:inset 0 0 0 1px var(--tint-volt-50)}
+.w-daily.done{background:var(--ink-950);box-shadow:inset 0 0 0 1px var(--ink-800)}
+.w-daily .m,.w-item .m{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.w-daily b,.w-item b{font:600 14px/1.25 var(--font-body);color:var(--paper)}
+.w-daily small,.w-item small{font:400 12px/1.4 var(--font-body);color:var(--ink-400)}
+.w-txt,.pl-txt{margin:10px 0 4px;font:400 12.5px/1.5 var(--font-body);color:var(--ink-400)}
+.w-txt b,.pl-txt b{font:600 12px var(--font-mono);color:var(--paper)}
+.w-item{align-items:center}
+.crow .r.w-v{font:600 13px var(--font-mono)}.crow .r.w-v.up{color:var(--up)}.crow .r.w-v.dn{color:var(--ink-300)}
+.w-sum{display:flex;justify-content:space-between;gap:10px;margin-top:14px;font:500 9.5px/1.4 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-500)}
+.w-sum b{margin-left:4px;color:var(--paper)}
+.pl-odds{display:flex;justify-content:space-between;margin:4px 0 14px;padding:12px;border-radius:12px;background:var(--ink-950);box-shadow:inset 0 0 0 1px var(--ink-800)}
+.pl-odds span{display:flex;flex-direction:column;gap:3px;font:500 9px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.pl-odds span:nth-child(2){align-items:center}.pl-odds span:last-child{align-items:flex-end}
+.pl-odds b{font:600 16px var(--font-mono);letter-spacing:0;color:var(--paper)}.pl-odds .up b{color:var(--up)}.pl-odds .dn b{color:var(--dn)}
+.pl-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--tint-short-50)}
+.pl-bar i{display:block;height:100%;background:var(--up);border-right:2px solid var(--ink-900)}
+.pl-lab{display:flex;justify-content:space-between;align-items:flex-start;margin:8px 0 12px;font:500 10px/1.3 var(--font-mono);color:var(--ink-500)}
+.pl-lab span{display:flex;flex-direction:column;gap:2px}.pl-lab span:last-child{align-items:flex-end}
+.pl-lab .up{color:var(--up)}.pl-lab .dn{color:var(--dn)}.pl-lab small{font-size:10px;color:var(--ink-400)}
+.pl-me{margin:0 0 12px;font:500 12px var(--font-mono);color:var(--ink-300)}.pl-me b{text-transform:capitalize}.pl-me b.up{color:var(--up)}.pl-me b.dn{color:var(--dn)}
+.pl-amt{margin:0 0 10px}
+.btns .pl-b,.btns .pl-f{flex-direction:column;gap:2px;height:auto;min-height:52px;padding:8px 10px}
+.btns .pl-b small,.btns .pl-f small{font:500 9.5px/1.2 var(--font-mono);letter-spacing:.02em;text-transform:none;opacity:.7}
+.pl-bal{margin-top:12px;text-align:center;font:500 10px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-500)}.pl-bal b{color:var(--paper)}
+.rec-stk{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.rec-stk>span{flex:0 0 auto;font:500 9px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.rec-stk .seg{flex:1 1 auto;min-width:0}
+.rec-stk .seg button{padding:0 4px;font-size:11px}
+
+/* V10.15 Studio draft styles */
+/* ===== V10.16 Studio: Boardroom and Miniature templates ===== */
+.bm{display:flex;align-items:flex-start;gap:calc(var(--u)*1.4);opacity:.3;transform:translateX(calc(var(--u)*-.6));transition:opacity .45s var(--ease-enter),transform .45s var(--ease-enter)}
+.bm i{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:calc(var(--u)*3.4);height:calc(var(--u)*3.4);border-radius:50%;font:600 calc(var(--u)*1.7) var(--font-mono);font-style:normal;color:var(--c-fg);box-shadow:inset 0 0 0 1.5px var(--c-fg);transition:background .3s,color .3s}
+.bm span{display:flex;flex-direction:column;gap:calc(var(--u)*.4);min-width:0}
+.bm b{font:600 calc(var(--u)*2.5)/1.2 var(--font-display);color:var(--c-fg)}
+.bm small{font:400 calc(var(--u)*1.9)/1.35 var(--font-body);color:var(--c-mut)}
+.t-board[data-b="setup"] .bm1,.t-board[data-b="move"] :is(.bm1,.bm2),.t-board[data-b="result"] :is(.bm1,.bm2,.bm3),.t-board[data-b="take"] .bm,.t-board[data-b="all"] .bm{opacity:1;transform:none}
+.t-board[data-b="setup"] .bm1 i,.t-board[data-b="move"] .bm2 i,.t-board[data-b="result"] .bm3 i,.t-board[data-b="take"] .bm4 i{background:var(--c-hl);color:var(--c-hlfg);box-shadow:none}
+
+/* V10.17 · Zuby passive on desktop Trade too */
+.kchip{display:none!important}
+.app[data-view="trade"] #zFab{display:none!important}
+.t-board .bm b{font-size:calc(var(--u)*3.4)}.t-board .bm small{font-size:calc(var(--u)*2.6)}.t-board .bm i{width:calc(var(--u)*4.4);height:calc(var(--u)*4.4);font-size:calc(var(--u)*2.2)}
+.wide.t-board .bm b{font-size:calc(var(--u)*2.9)}.wide.t-board .bm small{font-size:calc(var(--u)*2.1)}.wide.t-board .bm i{width:calc(var(--u)*3.6);height:calc(var(--u)*3.6);font-size:calc(var(--u)*1.8)}

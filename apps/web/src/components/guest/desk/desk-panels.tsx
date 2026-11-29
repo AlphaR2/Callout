@@ -51,7 +51,7 @@ export function DeskTabs({
         <TradesList account={account} send={send} />
       </Tabs.Content>
       <Tabs.Content value="summary" className="px-4 py-3">
-        <TradeSummary account={account} />
+        <TradeSummary account={account} edge={standings?.rows.find((r) => r.seat === seat)} />
       </Tabs.Content>
       <Tabs.Content value="fills" className="max-h-[320px] overflow-auto px-4 py-2">
         {!account?.fills.length ? (
@@ -102,11 +102,27 @@ export function DeskTabs({
 
 /** How this seat's round has gone: the trades closed, how many made money, the best and the worst. Only this seat's own
  *  account. */
-export function TradeSummary({ account }: { account: AccountState | null }) {
+export function TradeSummary({
+  account,
+  edge,
+}: {
+  account: AccountState | null;
+  /** this seat's standings row: in a Paper room it carries the Edge so far */
+  edge?: { edge?: number | null | undefined; edgeOk?: boolean | undefined } | undefined;
+}) {
   if (!account) return null;
   const st = account.stats;
   const rate = st.closed ? Math.round((st.wins / st.closed) * 100) : null;
   const rows: Array<[string, string, string]> = [
+    ...(edge?.edgeOk !== undefined
+      ? [
+          ['Edge', edge.edge == null ? '—' : (edge.edge > 0 ? '+' : '') + edge.edge, 'text-paper'] as [
+            string,
+            string,
+            string,
+          ],
+        ]
+      : []),
     ['Realised', signedMoney(account.net), tone(account.net)],
     ['Unrealised', signedMoney(account.open), tone(account.open)],
     ['Trades closed', String(st.closed), 'text-paper'],

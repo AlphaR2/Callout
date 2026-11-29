@@ -191,7 +191,7 @@ function Console({ onFinished }: { onFinished(): void }) {
       await data(api.deleteRoom({ params: { id: room.id }, body: {}, extraHeaders: H }), 200);
       forget(room.id);
       dispatch(rest.util.invalidateTags(['Me']));
-      router.push('/home');
+      router.push('/you');
     } catch (e) {
       toast.error('Could not delete the duel', messageOf(e));
       setBusy(null);
@@ -348,7 +348,7 @@ function Console({ onFinished }: { onFinished(): void }) {
           watching={live.clock?.watching}
         />
         <div className="pd-pgmh">
-          <Link href="/home" className="pd-back" aria-label="Back to your contests">
+          <Link href="/you" className="pd-back" aria-label="Back to your contests">
             <ArrowLeft className="size-4" aria-hidden />
             <span>Back</span>
           </Link>

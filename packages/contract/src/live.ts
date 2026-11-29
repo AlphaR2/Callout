@@ -14,6 +14,7 @@
 //      does not act twice.
 import { z } from 'zod';
 import { room, roomId, seatCode } from './domain';
+import { chatLine, showMarket } from './showbets';
 
 export const liveRole = z.enum(['host', 'seat', 'viewer', 'stage']);
 export type LiveRole = z.infer<typeof liveRole>;
@@ -133,6 +134,24 @@ export const standingRow = z.object({
   dq: z.boolean().optional(),
   /** a venue seat whose score is held while the venue's books and EarnDuel's count of its fills disagree (still in) */
   held: z.boolean().optional(),
+  /** Callout (a Paper room): the Edge so far this round (open trades counted; null before a trade) and whether it
+   *  counts, and the largest open trade. Shown live to everyone in the room, opponents included (the Live stage's
+   *  exception to rule 2, decided 26 Nov 2026); the account itself (cash, fills, risk) never is. Absent in a venue room. */
+  edge: z.number().int().nullable().optional(),
+  edgeOk: z.boolean().optional(),
+  top: z
+    .object({
+      sym: z.string(),
+      side: z.enum(['long', 'short']),
+      lev: z.number(),
+      entry: z.number(),
+      notional: z.number(),
+      at: z.number(),
+    })
+    .nullable()
+    .optional(),
+  /** Callout: paper trades opened from this seat's copy button this round (the Live stage's "N COPYING") */
+  copies: z.number().int().min(0).optional(),
   /** the rank before the last change, and when it changed: the board slides the row from there */
   prev: z.number().int().optional(),
   movedAt: z.number().optional(),
@@ -706,6 +725,10 @@ export const liveFrame = z.discriminatedUnion('ch', [
   frameOf('cues', cue),
   frameOf('screen', screenState.nullable()),
   frameOf('notice', notice),
+  /** Callout: a chat line (everyone in the room; real people only) */
+  frameOf('chat', chatLine),
+  /** Callout: the round's predictions, their pools and results (everyone in the room) */
+  frameOf('markets', z.object({ markets: z.array(showMarket) })),
 ]);
 export type LiveFrame = z.infer<typeof liveFrame>;
 export type LiveChannel = LiveFrame['ch'];
@@ -722,6 +745,8 @@ export const LIVE_CHANNELS: Record<LiveChannel, readonly LiveRole[]> = {
   cues: ['host', 'stage'],
   screen: ['host', 'stage'],
   notice: ['host', 'seat'],
+  chat: ['host', 'seat', 'viewer', 'stage'],
+  markets: ['host', 'seat', 'viewer', 'stage'],
 };
 
 export const liveHello = z.object({

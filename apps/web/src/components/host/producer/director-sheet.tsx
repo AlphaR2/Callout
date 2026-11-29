@@ -83,13 +83,18 @@ export function DirectorSheet({
       {tab === 'room' && (
         <section className="pd-card">
           <header>
-            <b>The room · ranked by {live.standings?.score === 'pnl' ? 'P&L' : 'realised profit'}</b>
+            <b>
+              The room · ranked by{' '}
+              {live.standings?.score === 'pnl' ? 'P&L' : room.play === 'paper' ? 'Edge' : 'realised profit'}
+            </b>
             <Pill tone="signal">{rows.filter((r) => !r.out).length} seated</Pill>
           </header>
           <p className="text-[12px] text-ink-300">
             {live.standings?.score === 'pnl'
               ? 'Ranked by P&L (equity − start, open positions included) during the round; the round’s end closes every position and the final score is realised profit after fees.'
-              : 'Ranked by realised profit. Open P&L is shown and never ranks.'}{' '}
+              : room.play === 'paper'
+                ? 'Ranked on Edge: your result for the size you traded and the time you held, scored as each trade closes. Realised profit is shown beside it and breaks a tie.'
+                : 'Ranked by realised profit. Open P&L is shown and never ranks.'}{' '}
             A 25% drawdown takes a seat out.
           </p>
           <StandingsBoard rows={rows} score={live.standings?.score} />
@@ -322,7 +327,7 @@ function LedgerTab({ room }: { room: Room }) {
   return (
     <section className="pd-card">
       <header>
-        <b>EarnDuel Ledger · this room</b>
+        <b>Callout Ledger · this room</b>
         <span className="pd-k">{events.length} events · hash-chained</span>
       </header>
       <ActivityFeed items={items.slice(-80)} className="max-h-80 overflow-y-auto text-[13px]" />

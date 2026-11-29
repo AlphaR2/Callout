@@ -15,6 +15,7 @@
 // the ops after the snapshot rebuild the engine exactly after a restart. The house bots are gone (the server's simulation
 // drives real seats instead) and so is the browser's oracle loop (the server feeds `setOracle`).
 import { type Book, depth, hash64, type Level, midOf, num, round, side as normSide, walk } from './book';
+import { addTrade, newRound, roundEdge, type RoundTally } from './edge';
 
 export interface PaperConfig {
   /** paper USD per seat */
@@ -44,6 +45,10 @@ export interface PaperConfig {
   /** book snapshots kept for the latency rule (at most this many, and none older than bookWindowMs but the one before it) */
   bookHistory: number;
   bookWindowMs: number;
+  /** what ranks a seat: realised profit (`net`, EarnDuel's V7 rule) or Callout's Edge (`edge`, decided 25 Nov 2026) */
+  rank: 'net' | 'edge';
+  /** the round's length, for Edge's "held for 30% of the round" (the server sets it from the room) */
+  roundMs: number;
   /** candles: 5 s each, at most this many kept */
   candleMs: number;
   maxCandles: number;
@@ -60,6 +65,8 @@ export const DEFAULTS: Readonly<PaperConfig> = Object.freeze({
   leverage: 50,
   defaultLeverage: 5,
   ddLock: 0.25,
+  rank: 'net',
+  roundMs: 120_000,
   latencyMs: 250,
   depthShare: 0.25,
   takerBps: 0,
@@ -192,6 +199,8 @@ export interface Account {
   worst?: number;
   /** the newest fills, newest first */
   recent: FillRecord[];
+  /** this round's Edge tally from the trades that closed in it (Callout) */
+  tally?: RoundTally;
 }
 
 /* ---------------- orders ---------------- */
@@ -280,6 +289,8 @@ export type Op =
       /** an opening fill: its leverage and the id of the trade it makes */
       lev?: number;
       trade?: string;
+      /** a closing fill: the market's one-minute volatility when it closed (Edge), so a replay scores it the same */
+      vol?: number;
     }
   | {
       n: number;
@@ -292,7 +303,11 @@ export type Op =
       /** one trade; absent: every trade of the market */
       trade?: string;
     }
-  | { n: number; at: number; op: 'lock'; seat: string; why: string };
+  | { n: number; at: number; op: 'lock'; seat: string; why: string }
+  /** a seat joins a round already running (the paper desk: people arrive at any time) */
+  | { n: number; at: number; op: 'seat'; seat: string; name: string }
+  /** a seat starts again: its trades and history gone, back to the start balance (the paper desk's reset) */
+  | { n: number; at: number; op: 'reset'; seat: string };
 type OpBody = Op extends infer O ? (O extends Op ? Omit<O, 'n' | 'at'> : never) : never;
 
 /** What the engine tells the server as it happens. */
@@ -347,7 +362,16 @@ export interface Standing {
   maxDdPct: number;
   /** realised profit after fees as a share of the starting balance, in per cent */
   retPct: number;
+  /** Callout's Edge for this round so far, open trades counted (null: no trade yet), and whether it counts (a position
+   *  of $10,000 held for 30% of the round, or a loss) */
+  edge: number | null;
+  edgeOk: boolean;
+  /** the largest open trade, as the Live stage shows it (null: none open) */
+  top: { sym: string; side: 'long' | 'short'; lev: number; entry: number; notional: number; at: number } | null;
 }
+
+/** a market's one-minute volatility until the server has measured it */
+export const DEFAULT_VOL = 0.002;
 
 const SIDE_OF = (qty: number): 'long' | 'short' => (qty > 0 ? 'long' : 'short');
 const usd = (v: number) => '$' + Math.max(0, Math.floor(v)).toLocaleString('en-US');
@@ -361,6 +385,9 @@ export function createPaper(opts: PaperOptions) {
   const { now, ...rest } = opts;
   const cfg: PaperConfig = { ...DEFAULTS, ...rest };
   const markets = new Map<string, Market>();
+  /* each market's one-minute volatility, measured by the server (Edge); DEFAULT_VOL until it says */
+  const vols = new Map<string, number>();
+  const volOf = (sym: string) => vols.get(sym) ?? DEFAULT_VOL;
   const accounts = new Map<string, Account>();
   let pending: Pending[] = [];
   const waiters = new Map<string, (r: OrderResult) => void>();
@@ -516,6 +543,7 @@ export function createPaper(opts: PaperOptions) {
       positions: {},
       trades: [],
       recent: [],
+      tally: newRound(),
     };
     accounts.set(seat, a);
     return a;
@@ -714,6 +742,13 @@ export function createPaper(opts: PaperOptions) {
           r = q * (op.px - x.entry) * x.dir;
         realized += r;
         x.realized += r;
+        /* Callout's Edge: what closed adds to the round's tally (its profit, its size at entry, how long it was held) */
+        addTrade((a.tally ??= newRound()), {
+          pnl: r,
+          notional: q * x.entry,
+          heldMs: op.at - x.openedAt,
+          vol: op.vol ?? volOf(x.sym),
+        });
         x.qty -= q;
         x.margin *= 1 - k;
         x.value *= 1 - k;
@@ -778,6 +813,7 @@ export function createPaper(opts: PaperOptions) {
   function doFill(body: Omit<Extract<Op, { op: 'fill' }>, 'n' | 'at'>, t: number): FillRecord {
     const op = { ...body, n: ++opN, at: t } as Extract<Op, { op: 'fill' }>;
     if (op.reduce === false) op.trade = 't' + (tradeN + 1);
+    else op.vol = volOf(op.sym); // journalled, so a replay scores the close the same
     const f = applyFill(op);
     const a = accounts.get(op.seat)!;
     a.peak = Math.max(a.peak, equity(a));
@@ -1031,6 +1067,35 @@ export function createPaper(opts: PaperOptions) {
   };
 
   /* ---------------- standings: realised profit after fees (R424) ---------------- */
+  /** a seat's Edge this round, open trades counted at the mark (his `seatEdge`, for several trades), and its largest open
+   *  trade */
+  function edgeOf(a: Account, t = now()): Pick<Standing, 'edge' | 'edgeOk' | 'top'> {
+    const r: RoundTally = { ...(a.tally ?? newRound()) };
+    let top: Standing['top'] = null;
+    let traded = r.d2 > 0 || r.pn !== 0;
+    for (const x of a.trades) {
+      const mp = markPx(x.sym) ?? x.entry;
+      addTrade(r, {
+        pnl: x.dir * x.qty * (mp - x.entry),
+        notional: x.qty * x.entry,
+        heldMs: t - x.openedAt,
+        vol: volOf(x.sym),
+      });
+      traded = true;
+      if (!top || x.qty * x.entry > top.notional)
+        top = {
+          sym: x.sym,
+          side: SIDE_OF(x.dir),
+          lev: x.lev,
+          entry: x.entry,
+          notional: round(x.qty * x.entry, 2),
+          at: x.openedAt,
+        };
+    }
+    if (!traded) return { edge: null, edgeOk: false, top };
+    const e = roundEdge(r, cfg.roundMs);
+    return { edge: e.edge ?? 0, edgeOk: e.ok, top };
+  }
   function standings(): Standing[] {
     const rows = [...accounts.values()].map((a) => {
       const eq = equity(a),
@@ -1053,11 +1118,21 @@ export function createPaper(opts: PaperOptions) {
         losses: a.losses ?? 0,
         maxDdPct: round(a.maxDD * 100, 2),
         retPct: a.start > 0 ? round((n / a.start) * 100, 2) : 0,
+        ...edgeOf(a),
       };
     });
     /* the seat out (locked) last; realised profit ranks. Open P&L never ranks and never breaks a tie either (equity holds it),
        so two traders on the same realised profit share it and are put in seat order, which keeps the board stable */
-    rows.sort((x, y) => Number(x.locked) - Number(y.locked) || y.net - x.net || x.seat.localeCompare(y.seat));
+    /* Callout ranks on Edge (his rule): during the round by the Edge so far (no trade yet: −500); once the round is
+       over, only an Edge that counts (−500 otherwise). The seat out (locked) last, as for profit. */
+    const key = (r: (typeof rows)[number]) =>
+      bout === 'done' ? (r.edgeOk && r.edge != null ? r.edge : -500) : (r.edge ?? -500);
+    rows.sort(
+      (x, y) =>
+        Number(x.locked) - Number(y.locked) ||
+        (cfg.rank === 'edge' ? key(y) - key(x) : y.net - x.net) ||
+        x.seat.localeCompare(y.seat),
+    );
     rows.forEach((r, i) => (r.rank = i + 1));
     return rows;
   }
@@ -1214,6 +1289,26 @@ export function createPaper(opts: PaperOptions) {
     });
   }
   /** Put the engine back as the snapshot had it. Orders in flight at the snapshot are dropped (they never filled). */
+  /* ---------------- seats that come and go (the paper desk) ---------------- */
+  /** Give `seat` an account in the running round, if it has none. Returns its account. */
+  function addSeat(seat: string, name: string): Account {
+    const a = accounts.get(seat);
+    if (a) return a;
+    record({ op: 'seat', seat, name });
+    return open(seat, name);
+  }
+  /** Put `seat` back to the start balance with no trades, no fills and no record; its orders in flight are refused. */
+  function resetSeat(seat: string): boolean {
+    const a = accounts.get(seat);
+    if (!a) return false;
+    for (const j of pending.filter((x) => x.seat === seat))
+      resolve(j.id, { ok: false, order: j.id, code: 'reset', message: 'The account was reset' });
+    pending = pending.filter((x) => x.seat !== seat);
+    record({ op: 'reset', seat });
+    open(seat, a.name);
+    return true;
+  }
+
   function restore(s: Snapshot) {
     const c = structuredClone(s);
     cfg.leverage = c.cfg.leverage;
@@ -1273,7 +1368,12 @@ export function createPaper(opts: PaperOptions) {
       if (a && op.peak != null) a.peak = op.peak;
       if (a && op.maxDD != null) a.maxDD = Math.max(a.maxDD, op.maxDD);
     } else if (op.op === 'brackets') applyBrackets(op);
-    else if (op.op === 'lock') {
+    else if (op.op === 'seat') {
+      if (!accounts.has(op.seat)) open(op.seat, op.name);
+    } else if (op.op === 'reset') {
+      const a = accounts.get(op.seat);
+      if (a) open(op.seat, a.name);
+    } else if (op.op === 'lock') {
       const a = accounts.get(op.seat);
       if (a) {
         a.locked = true;
@@ -1297,6 +1397,12 @@ export function createPaper(opts: PaperOptions) {
     levCap,
     tradingState,
     order,
+    addSeat,
+    resetSeat,
+    /** a market's one-minute volatility, as the server measured it (Edge) */
+    setVol: (sym: string, v: number) => {
+      if (v > 0) vols.set(sym, v);
+    },
     close: closeSeat,
     maxOrder,
     setBrackets,

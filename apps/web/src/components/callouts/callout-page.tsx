@@ -7,7 +7,7 @@ import { Check, Copy, Flag, ImageDown, Share2, Swords, Tv } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DropdownMenu } from 'radix-ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CalloutView } from '@earnduel/contract';
 import { AppHeader, Avatar } from '@/components/account/shell';
 import { BackToDashboard } from '@/components/account/back-to-dashboard';
@@ -45,6 +45,15 @@ const PLAYER: Record<CalloutView['players'][number]['state'], string> = {
 
 export function CalloutPage({ id }: { id: string }) {
   const q = useCalloutQuery(id, { pollingInterval: 15_000 });
+  const router = useRouter();
+  /* a callout that has its room is played on the bout's own pages (Daniel, 29 Nov 2026): the host's console, a player's
+     pass, or the watch page. One still waiting for an answer keeps this page (accept or decline is here). */
+  const c = q.data;
+  useEffect(() => {
+    if (!c?.room) return;
+    router.replace(c.viewer?.console ? `/host/${c.room.id}` : (c.viewer?.pass ?? c.room.watch));
+  }, [c, router]);
+  if (c?.room) return <main className="flex-1 bg-ink-950" aria-busy aria-label="Opening the bout" />;
   return (
     <div className="ed-glow flex min-h-dvh flex-col">
       <AppHeader />
@@ -65,7 +74,7 @@ export function CalloutPage({ id }: { id: string }) {
                 : 'This callout did not load'}
             </h1>
             <Button asChild size="sm">
-              <Link href="/home">Back</Link>
+              <Link href="/you">Back</Link>
             </Button>
           </div>
         ) : (
@@ -387,8 +396,8 @@ function ShareBar({ c }: { c: CalloutView }) {
   const others = c.players.filter((p) => !p.challenger).map((p) => '@' + p.handle);
   const text =
     c.state === 'done' && c.result?.winner
-      ? `@${c.result.winner} won the duel on EarnDuel`
-      : `@${chal.handle} called out ${others.join(', ')} on EarnDuel`;
+      ? `@${c.result.winner} won the duel on Callout`
+      : `@${chal.handle} called out ${others.join(', ')} on Callout`;
   const open = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
   /* the duel pass itself: on a phone, the share sheet with the picture attached (for apps that show no link preview);
      elsewhere, the picture saved to this device */

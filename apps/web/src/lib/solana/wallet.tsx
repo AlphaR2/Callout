@@ -143,7 +143,7 @@ function Bridge({ children }: { children: ReactNode }) {
 
 export function WalletProvider({ children }: { children: ReactNode }) {
   const config = useMemo(
-    () => getDefaultConfig({ appName: 'EarnDuel', network: 'mainnet', autoConnect: true, enableMobile: false }),
+    () => getDefaultConfig({ appName: 'Callout', network: 'mainnet', autoConnect: true, enableMobile: false }),
     [],
   );
   return (

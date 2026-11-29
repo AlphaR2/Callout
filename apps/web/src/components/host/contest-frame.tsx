@@ -71,7 +71,10 @@ export function ContestFrame({
   side,
   actions,
   fill = false,
+  bout,
 }: {
+  /** a bout (`'bout'`) or a solo session (`'solo'`): the page says so in its words */
+  bout?: 'bout' | 'solo';
   /** a line of the room's facts under where you are */
   kicker?: ReactNode;
   step: ContestStep;
@@ -85,9 +88,20 @@ export function ContestFrame({
   /** one screen tall: the page never scrolls; a part that can grow (the lobby) scrolls inside itself */
   fill?: boolean;
 }) {
-  const here = step === 'passes' ? 'Passes' : step === 'lobby' ? 'Lobby' : room ? 'Settings' : 'New contest';
+  const here =
+    step === 'passes'
+      ? 'Passes'
+      : step === 'lobby'
+        ? 'Lobby'
+        : room
+          ? 'Settings'
+          : bout === 'solo'
+            ? 'Solo session'
+            : bout
+              ? 'New bout'
+              : 'New contest';
   const trail = [
-    { label: 'Contests', href: '/home' },
+    { label: bout ? 'Bouts' : 'You', href: bout ? '/you/bouts' : '/you' },
     ...(room ? [{ label: room.name, href: `/host/${room.id}` }] : []),
     { label: here },
   ];
@@ -96,7 +110,10 @@ export function ContestFrame({
       <AppHeader />
       <div className="border-b border-ink-800">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2.5 px-4 py-3 sm:px-6 sm:py-4">
-          <ContestTrail items={trail} end={<BackToDashboard variant="outline" />} />
+          <ContestTrail
+            items={trail}
+            end={<BackToDashboard variant="outline" {...(bout ? { label: 'Back to You' } : {})} />}
+          />
           {kicker && <p className="ed-label-mono truncate text-ink-500">{kicker}</p>}
           <Stepper steps={contestSteps(step, room?.id, fixed)} label="Contest steps" />
         </div>

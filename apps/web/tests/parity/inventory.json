@@ -1,0 +1,1915 @@
+[
+ {
+  "id": "shell.app",
+  "section": "Shared",
+  "group": "Shell",
+  "name": "App frame",
+  "kind": "view",
+  "owner": "lead",
+  "selectors": [
+   "#app"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "both",
+  "what": "The root: holds the views, tabs, sheets, scrim and toast. Picks the phone, rail or rail-plus-dock layout from its own width."
+ },
+ {
+  "id": "shell.tabs",
+  "section": "Shared",
+  "group": "Shell",
+  "name": "Tabs",
+  "kind": "component",
+  "owner": "lead",
+  "selectors": [
+   "#tabs",
+   ".tab"
+  ],
+  "surfaces": [
+   "trade",
+   "you.positions"
+  ],
+  "shows": "both",
+  "what": "Trade, Live, You. A bottom bar on the phone, a side rail on wide layouts. Dots on Live and You when something needs you."
+ },
+ {
+  "id": "shell.sheet",
+  "section": "Shared",
+  "group": "Shell",
+  "name": "Sheet and sheet header",
+  "kind": "primitive",
+  "owner": "lead",
+  "selectors": [
+   ".sheet",
+   ".sh-h",
+   ".grab"
+  ],
+  "surfaces": [
+   "trade.timeframe"
+  ],
+  "shows": "both",
+  "what": "The bottom sheet every dialog uses, with a drag handle, title, subtitle and close button."
+ },
+ {
+  "id": "shell.scrim",
+  "section": "Shared",
+  "group": "Shell",
+  "name": "Scrim",
+  "kind": "primitive",
+  "owner": "lead",
+  "selectors": [
+   "#scrim"
+  ],
+  "surfaces": [
+   "trade.timeframe"
+  ],
+  "shows": "both",
+  "what": "The dimmed backdrop behind an open sheet. Tap to close."
+ },
+ {
+  "id": "shell.toast",
+  "section": "Shared",
+  "group": "Shell",
+  "name": "Toast",
+  "kind": "primitive",
+  "owner": "lead",
+  "selectors": [
+   "#toast"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "both",
+  "what": "A short message at the bottom of the screen for 2.4 seconds."
+ },
+ {
+  "id": "shell.zuby-fab",
+  "section": "Shared",
+  "group": "Shell",
+  "name": "Zuby launcher",
+  "kind": "component",
+  "owner": "lead",
+  "selectors": [
+   "#zFab",
+   "#zScrim"
+  ],
+  "surfaces": [
+   "you.fab"
+  ],
+  "shows": "both",
+  "what": "Floating button that opens Zuby from Live and You, with the unread count. Hidden on Trade."
+ },
+ {
+  "id": "ui.icon",
+  "section": "Shared",
+  "group": "Primitives",
+  "name": "Icon set",
+  "kind": "primitive",
+  "owner": "lead",
+  "selectors": [
+   ".ic"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "both",
+  "what": "The EarnDuel 20 px icon set, tab icons and share marks."
+ },
+ {
+  "id": "ui.logo",
+  "section": "Shared",
+  "group": "Primitives",
+  "name": "Callout mark",
+  "kind": "primitive",
+  "owner": "lead",
+  "selectors": [
+   ".clg"
+  ],
+  "surfaces": [
+   "live"
+  ],
+  "shows": "both",
+  "what": "The Callout logo (Horn C)."
+ },
+ {
+  "id": "ui.led",
+  "section": "Shared",
+  "group": "Primitives",
+  "name": "LED countdown",
+  "kind": "primitive",
+  "owner": "lead",
+  "selectors": [
+   ".led"
+  ],
+  "surfaces": [
+   "live"
+  ],
+  "shows": "both",
+  "what": "Seven-segment countdown digits used for every clock."
+ },
+ {
+  "id": "ui.side-tag",
+  "section": "Shared",
+  "group": "Primitives",
+  "name": "Side tag",
+  "kind": "primitive",
+  "owner": "lead",
+  "selectors": [
+   ".tag.long",
+   ".tag.short"
+  ],
+  "surfaces": [
+   "you.positions"
+  ],
+  "shows": "both",
+  "what": "LONG / SHORT tag with an arrow."
+ },
+ {
+  "id": "ui.coin-dot",
+  "section": "Shared",
+  "group": "Primitives",
+  "name": "Coin dot",
+  "kind": "primitive",
+  "owner": "lead",
+  "selectors": [
+   ".dot"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "both",
+  "what": "Coloured disc with the first letter of the coin."
+ },
+ {
+  "id": "ui.avatar",
+  "section": "Shared",
+  "group": "Primitives",
+  "name": "Avatar",
+  "kind": "primitive",
+  "owner": "lead",
+  "selectors": [
+   ".av"
+  ],
+  "surfaces": [
+   "analyst"
+  ],
+  "shows": "both",
+  "what": "Initials badge for an analyst or for you."
+ },
+ {
+  "id": "ui.vtick",
+  "section": "Shared",
+  "group": "Primitives",
+  "name": "Verified tick",
+  "kind": "primitive",
+  "owner": "lead",
+  "selectors": [
+   ".vtick"
+  ],
+  "surfaces": [
+   "analyst"
+  ],
+  "shows": "both",
+  "what": "Marks a record graded by Callout."
+ },
+ {
+  "id": "ui.pnl-pill",
+  "section": "Shared",
+  "group": "Primitives",
+  "name": "P&L pill",
+  "kind": "primitive",
+  "owner": "lead",
+  "selectors": [
+   ".pnlp"
+  ],
+  "surfaces": [
+   "you.positions"
+  ],
+  "shows": "both",
+  "what": "Profit or loss, green or red."
+ },
+ {
+  "id": "ui.score-ring",
+  "section": "Shared",
+  "group": "Primitives",
+  "name": "Score ring",
+  "kind": "primitive",
+  "owner": "lead",
+  "selectors": [
+   ".score"
+  ],
+  "surfaces": [
+   "analyst"
+  ],
+  "shows": "both",
+  "what": "The EarnDuel score ring, 0 to 100. Kept for reuse; Rating replaced it on profiles."
+ },
+ {
+  "id": "ui.ruler",
+  "section": "Shared",
+  "group": "Primitives",
+  "name": "Stop-to-take ruler",
+  "kind": "primitive",
+  "owner": "lead",
+  "selectors": [
+   ".ruler"
+  ],
+  "surfaces": [
+   "you.positions"
+  ],
+  "shows": "both",
+  "what": "Shows where the entry sits between stop and take, and where the price is now."
+ },
+ {
+  "id": "ui.wave-bars",
+  "section": "Shared",
+  "group": "Primitives",
+  "name": "Still waveform",
+  "kind": "primitive",
+  "owner": "lead",
+  "selectors": [
+   ".wave"
+  ],
+  "surfaces": [
+   "trade.ticket.record"
+  ],
+  "shows": "both",
+  "what": "Fixed bars for a recording that is not playing."
+ },
+ {
+  "id": "ui.voice-meter",
+  "section": "Shared",
+  "group": "Primitives",
+  "name": "Voice meter",
+  "kind": "primitive",
+  "owner": "lead",
+  "selectors": [
+   ".vm"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "both",
+  "what": "Five bars that move while someone speaks."
+ },
+ {
+  "id": "trade.view",
+  "section": "Trade",
+  "group": "Screen",
+  "name": "Trade screen",
+  "kind": "view",
+  "owner": "U1",
+  "selectors": [
+   "#vTrade"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "both",
+  "what": "The chart, the read on this market, and the order ticket."
+ },
+ {
+  "id": "trade.header",
+  "section": "Trade",
+  "group": "Header",
+  "name": "Trade header",
+  "kind": "component",
+  "owner": "U1",
+  "selectors": [
+   ".t-head"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "both",
+  "what": "Market button, live price, change, and the rail on wide layouts."
+ },
+ {
+  "id": "trade.asset-button",
+  "section": "Trade",
+  "group": "Header",
+  "name": "Market button",
+  "kind": "component",
+  "owner": "U1",
+  "selectors": [
+   "#assetBtn"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "both",
+  "what": "Shows the market and opens the markets sheet."
+ },
+ {
+  "id": "trade.price",
+  "section": "Trade",
+  "group": "Header",
+  "name": "Live price and change",
+  "kind": "component",
+  "owner": "U1",
+  "selectors": [
+   "#tPx",
+   "#tChg"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "both",
+  "what": "The price now and the change over the last two hours."
+ },
+ {
+  "id": "trade.rail",
+  "section": "Trade",
+  "group": "Header",
+  "name": "Rail",
+  "kind": "component",
+  "owner": "U1",
+  "selectors": [
+   "#tTape",
+   ".tq"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "both",
+  "what": "A strip that scrolls by itself: live shows, prices, new calls and the daily bonus. Every item is tappable. Above everything on the phone, in the header on wide layouts."
+ },
+ {
+  "id": "trade.chart",
+  "section": "Trade",
+  "group": "Chart",
+  "name": "Price chart",
+  "kind": "component",
+  "owner": "U1",
+  "selectors": [
+   ".t-chart",
+   "#tCanvas"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "both",
+  "what": "Candles, volume, your fills, entry / take / stop levels, the reticle with a candle card, and Zuby's quiet forecast. Drag to scroll, pinch to zoom, double-tap and drag to select candles."
+ },
+ {
+  "id": "trade.chart-controls",
+  "section": "Trade",
+  "group": "Chart",
+  "name": "Chart controls",
+  "kind": "component",
+  "owner": "U1",
+  "selectors": [
+   ".t-cc",
+   "#tAcct",
+   "#tfBtn"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "both",
+  "what": "The Paper tag and the candle-length button."
+ },
+ {
+  "id": "trade.chart-jump",
+  "section": "Trade",
+  "group": "Chart",
+  "name": "Back to live",
+  "kind": "component",
+  "owner": "U1",
+  "selectors": [
+   "#jump"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "both",
+  "what": "Appears when you have scrolled back; returns to the latest candle."
+ },
+ {
+  "id": "trade.selection-bar",
+  "section": "Trade",
+  "group": "Chart",
+  "name": "Selection bar",
+  "kind": "component",
+  "owner": "U1",
+  "selectors": [
+   "#selbar",
+   "#selX",
+   "#selEx",
+   "#selFc"
+  ],
+  "surfaces": [
+   "trade.selection"
+  ],
+  "shows": "both",
+  "what": "After selecting candles: ask Zuby to explain them, or forecast from the end of the selection."
+ },
+ {
+  "id": "trade.memo-bar",
+  "section": "Trade",
+  "group": "The read",
+  "name": "Voice memo bar (phone)",
+  "kind": "component",
+  "owner": "U1",
+  "selectors": [
+   "#mini",
+   "#mPP",
+   "#mOpen",
+   "#mNext",
+   "#mFull",
+   "#mEq"
+  ],
+  "surfaces": [
+   "trade",
+   "trade.read-playing"
+  ],
+  "shows": "phone",
+  "what": "The call on this market as a voice memo: play, who, side, Edge, the line being spoken, next call, full screen, and a level meter that follows the voice."
+ },
+ {
+  "id": "trade.side",
+  "section": "Trade",
+  "group": "The read",
+  "name": "Side panel (wide)",
+  "kind": "component",
+  "owner": "U1",
+  "selectors": [
+   "#tSide"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "desktop",
+  "what": "The right column on wide layouts: the read on top, the order ticket under it."
+ },
+ {
+  "id": "trade.read",
+  "section": "Trade",
+  "group": "The read",
+  "name": "The read (wide)",
+  "kind": "component",
+  "owner": "U1",
+  "selectors": [
+   "#tsReadS",
+   "#tsMemo",
+   "#tmVid",
+   ".tm-h",
+   "#tmPP",
+   "#tmNext",
+   "#tmFull",
+   "#tmEq"
+  ],
+  "surfaces": [
+   "trade",
+   "trade.read-playing"
+  ],
+  "shows": "desktop",
+  "what": "The current call on this market: video card with the words as they are spoken, caller, side, Rating, Edge, play, next, and the level meter."
+ },
+ {
+  "id": "trade.consensus",
+  "section": "Trade",
+  "group": "The read",
+  "name": "Callers' lean",
+  "kind": "component",
+  "owner": "U1",
+  "selectors": [
+   ".ts-cons"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "desktop",
+  "what": "Long against short across open calls on this market, weighted by record."
+ },
+ {
+  "id": "trade.level-meter",
+  "section": "Trade",
+  "group": "The read",
+  "name": "Voice level meter",
+  "kind": "component",
+  "owner": "U1",
+  "selectors": [
+   ".wave.eqw"
+  ],
+  "surfaces": [
+   "trade.read-playing"
+  ],
+  "shows": "both",
+  "what": "A grid of segments lit by the loudness of the recording right now."
+ },
+ {
+  "id": "trade.order-panel",
+  "section": "Trade",
+  "group": "Order",
+  "name": "Order panel (wide)",
+  "kind": "component",
+  "owner": "U1",
+  "selectors": [
+   ".ts-order",
+   ".ts-oh",
+   "#tsTicket",
+   ".ts-note"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "desktop",
+  "what": "Heading with the Alert button, the inline ticket, and the paper-money note."
+ },
+ {
+  "id": "trade.bar",
+  "section": "Trade",
+  "group": "Order",
+  "name": "Trade and Alert bar (phone)",
+  "kind": "component",
+  "owner": "U1",
+  "selectors": [
+   ".t-bar",
+   "#tradeBtn"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "phone",
+  "what": "The two buttons under the memo: Trade opens the ticket, Alert opens the voice alert sheet."
+ },
+ {
+  "id": "trade.ticket",
+  "section": "Trade",
+  "group": "Order",
+  "name": "Order ticket",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   "#shTicket",
+   "#tsTicket"
+  ],
+  "surfaces": [
+   "trade.ticket.order",
+   "trade.ticket.order.copy"
+  ],
+  "shows": "both",
+  "what": "Long or short, size, stop and take, risk to reward, the Edge at stake, and hold to confirm. A sheet on the phone, inline on wide layouts."
+ },
+ {
+  "id": "trade.ticket.side",
+  "section": "Trade",
+  "group": "Order",
+  "name": "Long / Short switch",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   ".sideseg"
+  ],
+  "surfaces": [
+   "trade.ticket.order"
+  ],
+  "shows": "both",
+  "what": "Picks the side."
+ },
+ {
+  "id": "trade.ticket.account",
+  "section": "Trade",
+  "group": "Order",
+  "name": "Account block",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   "#tkAcct",
+   "#tkSub"
+  ],
+  "surfaces": [
+   "trade.ticket.order"
+  ],
+  "shows": "both",
+  "what": "Available, equity, drawdown, and what you already hold in this market."
+ },
+ {
+  "id": "trade.ticket.size",
+  "section": "Trade",
+  "group": "Order",
+  "name": "Size slider",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   "#rsl",
+   ".rsl-x"
+  ],
+  "surfaces": [
+   "trade.ticket.order"
+  ],
+  "shows": "both",
+  "what": "A ruler you drag to set the order size, up to everything available."
+ },
+ {
+  "id": "trade.ticket.levels",
+  "section": "Trade",
+  "group": "Order",
+  "name": "Stop and take sliders",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   ".pair2",
+   "#lbS",
+   "#trS",
+   "#lbT",
+   "#trT"
+  ],
+  "surfaces": [
+   "trade.ticket.order"
+  ],
+  "shows": "both",
+  "what": "Tap a label to switch a level on or off; drag its track to move it."
+ },
+ {
+  "id": "trade.ticket.rr",
+  "section": "Trade",
+  "group": "Order",
+  "name": "Risk : reward presets",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   "#tkCases",
+   ".rr"
+  ],
+  "surfaces": [
+   "trade.ticket.order"
+  ],
+  "shows": "both",
+  "what": "One tap sets the take as a multiple of the stop."
+ },
+ {
+  "id": "trade.ticket.edge-line",
+  "section": "Trade",
+  "group": "Order",
+  "name": "Edge line",
+  "kind": "component",
+  "owner": "L1",
+  "selectors": [
+   "#tkEg"
+  ],
+  "surfaces": [
+   "trade.ticket.order"
+  ],
+  "shows": "both",
+  "what": "What this trade can win or lose in Edge, and which of today's three it is."
+ },
+ {
+  "id": "trade.ticket.follow",
+  "section": "Trade",
+  "group": "Order",
+  "name": "Close-with-the-analyst switch",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   "#tkFollow"
+  ],
+  "surfaces": [
+   "trade.ticket.order.copy"
+  ],
+  "shows": "both",
+  "what": "When copying a call: exit when the analyst exits."
+ },
+ {
+  "id": "trade.ticket.hold",
+  "section": "Trade",
+  "group": "Order",
+  "name": "Hold to confirm",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   "#tkGo"
+  ],
+  "surfaces": [
+   "trade.ticket.order"
+  ],
+  "shows": "both",
+  "what": "Press and hold to place the order."
+ },
+ {
+  "id": "trade.ticket.filled",
+  "section": "Trade",
+  "group": "Order",
+  "name": "Filled step",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   "#tkSay",
+   "#tkNew"
+  ],
+  "surfaces": [
+   "trade.ticket.filled"
+  ],
+  "shows": "both",
+  "what": "After the fill: say why (record a call) or finish."
+ },
+ {
+  "id": "trade.ticket.record",
+  "section": "Trade",
+  "group": "Order",
+  "name": "Say why (record a call)",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   "#recB",
+   "#recStk",
+   "#recBack",
+   "#recPost"
+  ],
+  "surfaces": [
+   "trade.ticket.record"
+  ],
+  "shows": "both",
+  "what": "Record your thesis with a live transcript, choose a coin stake, and post it as a public call."
+ },
+ {
+  "id": "trade.ticket.edit",
+  "section": "Trade",
+  "group": "Order",
+  "name": "Edit a position",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   "#shTicket"
+  ],
+  "surfaces": [
+   "trade.ticket.edit"
+  ],
+  "shows": "both",
+  "what": "Move the stop and take on an open position, or close it."
+ },
+ {
+  "id": "trade.assets-sheet",
+  "section": "Trade",
+  "group": "Sheets",
+  "name": "Markets sheet",
+  "kind": "sheet",
+  "owner": "U2",
+  "selectors": [
+   "#shAssets",
+   "#asQ",
+   ".row",
+   ".st"
+  ],
+  "surfaces": [
+   "trade.assets"
+  ],
+  "shows": "both",
+  "what": "Pick a market: category tabs, search, price and change, call count, and a follow star."
+ },
+ {
+  "id": "trade.timeframe-sheet",
+  "section": "Trade",
+  "group": "Sheets",
+  "name": "Candle length sheet",
+  "kind": "sheet",
+  "owner": "U2",
+  "selectors": [
+   "#shTf",
+   ".arow"
+  ],
+  "surfaces": [
+   "trade.timeframe"
+  ],
+  "shows": "both",
+  "what": "1 minute to 1 day."
+ },
+ {
+  "id": "trade.alert-button",
+  "section": "Trade",
+  "group": "Alerts",
+  "name": "Alert button",
+  "kind": "component",
+  "owner": "L2",
+  "selectors": [
+   "#alertBtn",
+   "#alertBtnW"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "both",
+  "what": "Opens the alert sheet and shows how many alerts are set."
+ },
+ {
+  "id": "trade.alert-sheet",
+  "section": "Trade",
+  "group": "Alerts",
+  "name": "Voice alert sheet",
+  "kind": "sheet",
+  "owner": "L2",
+  "selectors": [
+   "#shAlert",
+   "#alTx",
+   "#alB",
+   "#alGo"
+  ],
+  "surfaces": [
+   "trade.alert"
+  ],
+  "shows": "both",
+  "what": "Say or type what to watch for. It is transcribed live, understood, and set as an alert that notifies you when it happens. Lists your alerts."
+ },
+ {
+  "id": "trade.share-sheet",
+  "section": "Shared",
+  "group": "Sheets",
+  "name": "Share sheet",
+  "kind": "sheet",
+  "owner": "U2",
+  "selectors": [
+   "#shShare",
+   "#shrTxt",
+   ".shr-d",
+   "#shrCopy"
+  ],
+  "surfaces": [
+   "trade.share"
+  ],
+  "shows": "both",
+  "what": "Share a call, a trade or a solo session: preview, editable caption, X, Telegram, WhatsApp, copy link."
+ },
+ {
+  "id": "trade.edge-tag",
+  "section": "Trade",
+  "group": "Edge",
+  "name": "Edge tag",
+  "kind": "component",
+  "owner": "L1",
+  "selectors": [
+   "#mEg",
+   "#tmEg",
+   ".chip.egc"
+  ],
+  "surfaces": [
+   "trade"
+  ],
+  "shows": "both",
+  "what": "The live Edge of a call. Tap it to open the call's pool."
+ },
+ {
+  "id": "trade.pool-sheet",
+  "section": "Shared",
+  "group": "Sheets",
+  "name": "Back or fade sheet",
+  "kind": "sheet",
+  "owner": "L1",
+  "selectors": [
+   "#shPool"
+  ],
+  "surfaces": [
+   "trade.pool"
+  ],
+  "shows": "both",
+  "what": "A call's odds line, the pool split, your share, and Back / Fade with an estimated payout."
+ },
+ {
+  "id": "trade.bout-strip",
+  "section": "Trade",
+  "group": "In a bout",
+  "name": "Bout strip",
+  "kind": "component",
+  "owner": "L3",
+  "selectors": [
+   "#boutStrip"
+  ],
+  "surfaces": [
+   "trade.bout-seated"
+  ],
+  "shows": "both",
+  "what": "While you are seated in a bout: the LED round clock, round number, your P&L and rank, on air."
+ },
+ {
+  "id": "trade.bout-positions",
+  "section": "Trade",
+  "group": "In a bout",
+  "name": "Bout positions",
+  "kind": "component",
+  "owner": "L3",
+  "selectors": [
+   "#boutPos"
+  ],
+  "surfaces": [
+   "trade.bout-seated"
+  ],
+  "shows": "both",
+  "what": "Your open bout positions under the chart, with close buttons."
+ },
+ {
+  "id": "trade.ticket.bout",
+  "section": "Trade",
+  "group": "In a bout",
+  "name": "Bout ticket",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   "#shTicket",
+   "#tsTicket"
+  ],
+  "surfaces": [
+   "trade.bout-ticket"
+  ],
+  "shows": "both",
+  "what": "The ticket inside a bout: margin and leverage on the $10,000 round account."
+ },
+ {
+  "id": "reel.view",
+  "section": "Trade",
+  "group": "Reel",
+  "name": "Reel (full-screen calls and stories)",
+  "kind": "view",
+  "owner": "U3",
+  "selectors": [
+   "#vCalls",
+   ".rs",
+   "#thX"
+  ],
+  "surfaces": [
+   "calls.reel",
+   "reel.desktop"
+  ],
+  "shows": "both",
+  "what": "Swipe through calls and stories on one market: the words on screen as they play, levels, record, and actions. On wide layouts it takes the chart's place and the ticket stays beside it."
+ },
+ {
+  "id": "reel.actions",
+  "section": "Trade",
+  "group": "Reel",
+  "name": "Reel actions",
+  "kind": "component",
+  "owner": "U3",
+  "selectors": [
+   ".rs [data-a]"
+  ],
+  "surfaces": [
+   "calls.reel"
+  ],
+  "shows": "both",
+  "what": "Profile, Copy, Comments, Share on each slide."
+ },
+ {
+  "id": "reel.comment-ticker",
+  "section": "Trade",
+  "group": "Reel",
+  "name": "Comment ticker",
+  "kind": "component",
+  "owner": "U3",
+  "selectors": [
+   ".rs-tape"
+  ],
+  "surfaces": [
+   "calls.reel"
+  ],
+  "shows": "both",
+  "what": "The latest comment under the slide; tap to open comments."
+ },
+ {
+  "id": "reel.comments-sheet",
+  "section": "Trade",
+  "group": "Reel",
+  "name": "Comments sheet",
+  "kind": "sheet",
+  "owner": "U3",
+  "selectors": [
+   "#shCom"
+  ],
+  "surfaces": [
+   "reel.comments"
+  ],
+  "shows": "both",
+  "what": "Comments on a call, with a box to add yours."
+ },
+ {
+  "id": "analyst.view",
+  "section": "Trade",
+  "group": "Analyst",
+  "name": "Analyst page",
+  "kind": "view",
+  "owner": "U1",
+  "selectors": [
+   "#vAnalyst",
+   "#anBack",
+   "#anFollow",
+   ".rt-badge"
+  ],
+  "surfaces": [
+   "analyst",
+   "analyst.unranked"
+  ],
+  "shows": "both",
+  "what": "Who they are, their Rating and rank, return, drawdown, record, day Edge, their open calls and graded past calls."
+ },
+ {
+  "id": "zuby.panel",
+  "section": "Shared",
+  "group": "Zuby",
+  "name": "Zuby panel",
+  "kind": "view",
+  "owner": "U2",
+  "selectors": [
+   "#vAgent",
+   ".g-head",
+   "#gStrip",
+   "#thread",
+   "#gChips",
+   "#gIn",
+   "#gMic"
+  ],
+  "surfaces": [
+   "zuby.open"
+  ],
+  "shows": "both",
+  "what": "The research assistant: its record, its last ten forecasts, the thread of what it told you, suggestion chips, and a box to type or talk. A sheet on the phone, a panel on wide layouts."
+ },
+ {
+  "id": "zuby.message",
+  "section": "Shared",
+  "group": "Zuby",
+  "name": "Thread message",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   ".msg",
+   ".msave"
+  ],
+  "surfaces": [
+   "zuby.open"
+  ],
+  "shows": "both",
+  "what": "A message from you, from Zuby, or a notification, with optional action buttons and Save."
+ },
+ {
+  "id": "live.view",
+  "section": "Live",
+  "group": "Screen",
+  "name": "Live screen",
+  "kind": "view",
+  "owner": "L5",
+  "selectors": [
+   "#vLive",
+   "#wScroll",
+   ".wpage"
+  ],
+  "surfaces": [
+   "live"
+  ],
+  "shows": "both",
+  "what": "One page per show. Swipe (or use the chips) for the next show."
+ },
+ {
+  "id": "live.stage",
+  "section": "Live",
+  "group": "Stage",
+  "name": "Broadcast stage",
+  "kind": "component",
+  "owner": "L5",
+  "selectors": [
+   ".wbox",
+   ".wst"
+  ],
+  "surfaces": [
+   "live"
+  ],
+  "shows": "both",
+  "what": "The show itself: a scaled broadcast canvas whose layers are driven by the run-of-show clock."
+ },
+ {
+  "id": "live.hero-chart",
+  "section": "Live",
+  "group": "Stage",
+  "name": "On-screen chart",
+  "kind": "component",
+  "owner": "L5",
+  "selectors": [
+   "canvas.whero"
+  ],
+  "surfaces": [
+   "live"
+  ],
+  "shows": "both",
+  "what": "The chart of whoever is on screen, with their entry, take and stop."
+ },
+ {
+  "id": "live.bug",
+  "section": "Live",
+  "group": "Top band",
+  "name": "Show bug",
+  "kind": "component",
+  "owner": "L5",
+  "selectors": [
+   ".wBug"
+  ],
+  "surfaces": [
+   "live"
+  ],
+  "shows": "both",
+  "what": "Logo, show name, bout number, LIVE and the watcher count."
+ },
+ {
+  "id": "live.cells",
+  "section": "Live",
+  "group": "Top band",
+  "name": "Seat cells",
+  "kind": "component",
+  "owner": "L5",
+  "selectors": [
+   ".wCells",
+   ".wcell"
+  ],
+  "surfaces": [
+   "live"
+  ],
+  "shows": "both",
+  "what": "One cell per trader: rank, lead, live or out, camera or initials, handle, P&L. Tap to put them on screen."
+ },
+ {
+  "id": "live.pot",
+  "section": "Live",
+  "group": "Top band",
+  "name": "In the market",
+  "kind": "component",
+  "owner": "L5",
+  "selectors": [
+   ".wPot"
+  ],
+  "surfaces": [
+   "live"
+  ],
+  "shows": "both",
+  "what": "How much money the seats have in the market right now (or your round score in a solo session)."
+ },
+ {
+  "id": "live.clock",
+  "section": "Live",
+  "group": "Top band",
+  "name": "Round clock",
+  "kind": "component",
+  "owner": "L5",
+  "selectors": [
+   ".wClock"
+  ],
+  "surfaces": [
+   "live"
+  ],
+  "shows": "both",
+  "what": "Round label and the LED countdown."
+ },
+ {
+  "id": "live.source-tag",
+  "section": "Live",
+  "group": "Stage",
+  "name": "On-screen source tag",
+  "kind": "component",
+  "owner": "L5",
+  "selectors": [
+   ".wSrc"
+  ],
+  "surfaces": [
+   "live"
+  ],
+  "shows": "both",
+  "what": "Whose screen is showing, the market, price, change and candle length."
+ },
+ {
+  "id": "live.name-tag",
+  "section": "Live",
+  "group": "Stage",
+  "name": "Chart name tag",
+  "kind": "component",
+  "owner": "L5",
+  "selectors": [
+   ".wNp"
+  ],
+  "surfaces": [
+   "live"
+  ],
+  "shows": "both",
+  "what": "Face, handle and P&L of the trader on screen."
+ },
+ {
+  "id": "live.alert",
+  "section": "Live",
+  "group": "Cues",
+  "name": "Alert banner",
+  "kind": "component",
+  "owner": "L5",
+  "selectors": [
+   ".wAlert"
+  ],
+  "surfaces": [
+   "live"
+  ],
+  "shows": "both",
+  "what": "Lead changes, big moves, guardrail warnings."
+ },
+ {
+  "id": "live.countdown",
+  "section": "Live",
+  "group": "Cues",
+  "name": "Countdown",
+  "kind": "component",
+  "owner": "L5",
+  "selectors": [
+   ".wCd"
+  ],
+  "surfaces": [
+   "live"
+  ],
+  "shows": "both",
+  "what": "The count into a round and the last seconds before the bell."
+ },
+ {
+  "id": "live.race",
+  "section": "Live",
+  "group": "Cues",
+  "name": "Live leaderboard",
+  "kind": "component",
+  "owner": "L5",
+  "selectors": [
+   ".wRace"
+  ],
+  "surfaces": [
+   "live"
+  ],
+  "shows": "both",
+  "what": "The room's P&L lines racing during the round."
+ },
+ {
+  "id": "live.spotlight",
+  "section": "Live",
+  "group": "Cues",
+  "name": "Leader spotlight and copy",
+  "kind": "component",
+  "owner": "L5",
+  "selectors": [
+   ".wSpot",
+   ".wCta"
+  ],
+  "surfaces": [
+   "live"
+  ],
+  "shows": "both",
+  "what": "The leader's camera with a Copy button that opens their trade in your ticket."
+ },
+ {
+  "id": "live.standings",
+  "section": "Live",
+  "group": "After the bell",
+  "name": "Final standings",
+  "kind": "component",
+  "owner": "L5",
+  "selectors": [
+   ".wStand",
+   ".wRows"
+  ],
+  "surfaces": [
+   "live.aftermath"
+  ],
+  "shows": "both",
+  "what": "The room ranked on Edge when the bell rings."
+ },
+ {
+  "id": "live.winner",
+  "section": "Live",
+  "group": "After the bell",
+  "name": "Winner card",
+  "kind": "component",
+  "owner": "L5",
+  "selectors": [
+   ".wWin"
+  ],
+  "surfaces": [
+   "live.aftermath"
+  ],
+  "shows": "both",
+  "what": "Who won the round, on what Edge."
+ },
+ {
+  "id": "live.interview",
+  "section": "Live",
+  "group": "After the bell",
+  "name": "Winner's chair",
+  "kind": "component",
+  "owner": "L5",
+  "selectors": [
+   ".wIv",
+   ".wBump"
+  ],
+  "surfaces": [
+   "live.aftermath"
+  ],
+  "shows": "both",
+  "what": "Host and winner tiles, the result lower-third and the host's question."
+ },
+ {
+  "id": "live.up-next",
+  "section": "Live",
+  "group": "After the bell",
+  "name": "Up next",
+  "kind": "component",
+  "owner": "L5",
+  "selectors": [
+   ".wNext"
+  ],
+  "surfaces": [
+   "live.aftermath"
+  ],
+  "shows": "both",
+  "what": "Who plays the next round or bout."
+ },
+ {
+  "id": "live.controls",
+  "section": "Live",
+  "group": "Controls",
+  "name": "Stage controls",
+  "kind": "component",
+  "owner": "L5",
+  "selectors": [
+   ".wctl",
+   ".wshows",
+   "[data-a=full]",
+   ".wexit"
+  ],
+  "surfaces": [
+   "live",
+   "live.fullscreen"
+  ],
+  "shows": "both",
+  "what": "Show chips on wide layouts, the 16:9 full-screen button, and your seat controls when you are in the show."
+ },
+ {
+  "id": "live.swipe-hint",
+  "section": "Live",
+  "group": "Controls",
+  "name": "Swipe hint and dots",
+  "kind": "component",
+  "owner": "L5",
+  "selectors": [
+   ".wswipe",
+   ".wdots"
+  ],
+  "surfaces": [
+   "live"
+  ],
+  "shows": "both",
+  "what": "Shows there are more shows above and below."
+ },
+ {
+  "id": "live.chat-row",
+  "section": "Live",
+  "group": "Chat",
+  "name": "Chat row (phone)",
+  "kind": "component",
+  "owner": "L4",
+  "selectors": [
+   ".wchat",
+   ".wpred"
+  ],
+  "surfaces": [
+   "live"
+  ],
+  "shows": "phone",
+  "what": "Under the stage: the latest chat line as a ticker, and the Panta button with the number of open predictions."
+ },
+ {
+  "id": "live.chat",
+  "section": "Live",
+  "group": "Chat",
+  "name": "Show chat",
+  "kind": "component",
+  "owner": "L4",
+  "selectors": [
+   "#chatDock",
+   "#shChat"
+  ],
+  "surfaces": [
+   "live",
+   "live.chat-sheet"
+  ],
+  "shows": "both",
+  "what": "The show's chat: a right dock on wide layouts, a sheet on the phone."
+ },
+ {
+  "id": "live.chat.head",
+  "section": "Live",
+  "group": "Chat",
+  "name": "Chat header and stake",
+  "kind": "component",
+  "owner": "L4",
+  "selectors": [
+   "#chSub",
+   ".stk"
+  ],
+  "surfaces": [
+   "live.chat-sheet"
+  ],
+  "shows": "both",
+  "what": "Show name, your coin balance and the stake you put on a prediction."
+ },
+ {
+  "id": "live.chat.predictions",
+  "section": "Live",
+  "group": "Chat",
+  "name": "Pinned predictions",
+  "kind": "component",
+  "owner": "L4",
+  "selectors": [
+   "#chMk",
+   "#chMkN",
+   "#chMkR"
+  ],
+  "surfaces": [
+   "live.chat-sheet"
+  ],
+  "shows": "both",
+  "what": "Open predictions pinned at the top as a sideways carousel with a count and dots."
+ },
+ {
+  "id": "live.chat.prediction-card",
+  "section": "Live",
+  "group": "Chat",
+  "name": "Prediction card",
+  "kind": "component",
+  "owner": "L4",
+  "selectors": [
+   ".cmk"
+  ],
+  "surfaces": [
+   "live.pred-sheet"
+  ],
+  "shows": "both",
+  "what": "A yes / no question on the show: who asked, coins in, the odds over time, YES and NO buttons, your stake, and the result."
+ },
+ {
+  "id": "live.chat.list",
+  "section": "Live",
+  "group": "Chat",
+  "name": "Chat messages",
+  "kind": "component",
+  "owner": "L4",
+  "selectors": [
+   "#chList",
+   ".csys"
+  ],
+  "surfaces": [
+   "live.chat-sheet"
+  ],
+  "shows": "both",
+  "what": "Viewers' comments, with ASKED rows that jump to a prediction."
+ },
+ {
+  "id": "live.chat.box",
+  "section": "Live",
+  "group": "Chat",
+  "name": "Comment box",
+  "kind": "component",
+  "owner": "L4",
+  "selectors": [
+   ".chbox",
+   "#chQ",
+   "#chIn",
+   "#chZ",
+   "#chGo"
+  ],
+  "surfaces": [
+   "live.chat-sheet"
+  ],
+  "shows": "both",
+  "what": "One box: plus to ask a yes / no question, type a comment, ask Zuby, send."
+ },
+ {
+  "id": "you.view",
+  "section": "You",
+  "group": "Screen",
+  "name": "You screen",
+  "kind": "view",
+  "owner": "U2",
+  "selectors": [
+   "#vYou",
+   "#youPage"
+  ],
+  "surfaces": [
+   "you.positions"
+  ],
+  "shows": "both",
+  "what": "Your paper account, Rating, season, coins, bouts, positions, calls, history and library."
+ },
+ {
+  "id": "you.header",
+  "section": "You",
+  "group": "Header",
+  "name": "Account header",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   ".y-top",
+   "#yEq",
+   "#ySub",
+   "#yBell",
+   "#ySet"
+  ],
+  "surfaces": [
+   "you.positions"
+  ],
+  "shows": "both",
+  "what": "Equity, open P&L, live count, the bell with unseen notifications, and settings."
+ },
+ {
+  "id": "you.rating-chip",
+  "section": "You",
+  "group": "Stats",
+  "name": "Rating chip",
+  "kind": "component",
+  "owner": "L1",
+  "selectors": [
+   "#yEdge"
+  ],
+  "surfaces": [
+   "you.positions"
+  ],
+  "shows": "both",
+  "what": "Your Rating, or days to being ranked. Opens the Rating sheet."
+ },
+ {
+  "id": "you.season-chip",
+  "section": "You",
+  "group": "Stats",
+  "name": "Season chip",
+  "kind": "component",
+  "owner": "L1",
+  "selectors": [
+   "#ySeason"
+  ],
+  "surfaces": [
+   "you.positions"
+  ],
+  "shows": "both",
+  "what": "Season points and place. Opens the boards."
+ },
+ {
+  "id": "you.coins-chip",
+  "section": "You",
+  "group": "Stats",
+  "name": "Coins chip",
+  "kind": "component",
+  "owner": "L1",
+  "selectors": [
+   "#yCoins"
+  ],
+  "surfaces": [
+   "you.positions"
+  ],
+  "shows": "both",
+  "what": "Coin balance. Opens the wallet."
+ },
+ {
+  "id": "you.stats",
+  "section": "You",
+  "group": "Stats",
+  "name": "Stat row",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   ".ystat"
+  ],
+  "surfaces": [
+   "you.positions"
+  ],
+  "shows": "both",
+  "what": "The three chips, your record against Zuby, and listens."
+ },
+ {
+  "id": "you.actions",
+  "section": "You",
+  "group": "Bouts",
+  "name": "Bout actions",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   ".yact",
+   "#yBouts",
+   "#ySolo",
+   "#yNew"
+  ],
+  "surfaces": [
+   "you.positions"
+  ],
+  "shows": "both",
+  "what": "Your bouts, start a solo session, start a new bout."
+ },
+ {
+  "id": "you.tabs",
+  "section": "You",
+  "group": "Lists",
+  "name": "List tabs",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   ".seg"
+  ],
+  "surfaces": [
+   "you.positions"
+  ],
+  "shows": "phone",
+  "what": "Positions, Calls, History, Library (and Bouts)."
+ },
+ {
+  "id": "you.position",
+  "section": "You",
+  "group": "Lists",
+  "name": "Position row",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   ".pos.p8",
+   ".ph",
+   ".pd",
+   ".acts"
+  ],
+  "surfaces": [
+   "you.positions"
+  ],
+  "shows": "both",
+  "what": "An open position that expands: size, entry, liquidation, the ruler, its Edge, and Share, Edit, Chart, Close."
+ },
+ {
+  "id": "you.position.edge",
+  "section": "You",
+  "group": "Lists",
+  "name": "Position Edge row",
+  "kind": "component",
+  "owner": "L1",
+  "selectors": [
+   ".egr"
+  ],
+  "surfaces": [
+   "you.positions"
+  ],
+  "shows": "both",
+  "what": "The live Edge of a scored position, or why it is not scored."
+ },
+ {
+  "id": "you.calls-tab",
+  "section": "You",
+  "group": "Lists",
+  "name": "Your calls",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   "#youPage"
+  ],
+  "surfaces": [
+   "you.calls"
+  ],
+  "shows": "both",
+  "what": "Calls you posted: status, result, listens, copies, Edge, and Close call."
+ },
+ {
+  "id": "you.history-tab",
+  "section": "You",
+  "group": "Lists",
+  "name": "History",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   "#youPage"
+  ],
+  "surfaces": [
+   "you.history"
+  ],
+  "shows": "both",
+  "what": "Closed trades with how they closed, P&L and Edge."
+ },
+ {
+  "id": "you.library-tab",
+  "section": "You",
+  "group": "Lists",
+  "name": "Library",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   ".crow"
+  ],
+  "surfaces": [
+   "you.library"
+  ],
+  "shows": "both",
+  "what": "Analysts and markets you follow."
+ },
+ {
+  "id": "you.wide-grid",
+  "section": "You",
+  "group": "Lists",
+  "name": "Wide layout",
+  "kind": "component",
+  "owner": "U2",
+  "selectors": [
+   ".ygrid"
+  ],
+  "surfaces": [
+   "you.positions"
+  ],
+  "shows": "desktop",
+  "what": "On wide layouts the lists sit side by side instead of behind tabs."
+ },
+ {
+  "id": "you.bouts-tab",
+  "section": "You",
+  "group": "Bouts",
+  "name": "Bouts list",
+  "kind": "component",
+  "owner": "L3",
+  "selectors": [
+   "#youPage"
+  ],
+  "surfaces": [
+   "you.bouts-tab"
+  ],
+  "shows": "both",
+  "what": "Predictions summary, your bout results with place, Edge and P&L, and invitations."
+ },
+ {
+  "id": "you.predictions",
+  "section": "You",
+  "group": "Bouts",
+  "name": "Predictions summary",
+  "kind": "component",
+  "owner": "L4",
+  "selectors": [
+   "#youPage"
+  ],
+  "surfaces": [
+   "you.bouts-tab"
+  ],
+  "shows": "both",
+  "what": "Your open and settled predictions with coins staked and paid."
+ },
+ {
+  "id": "you.rating-sheet",
+  "section": "You",
+  "group": "Sheets",
+  "name": "Rating sheet",
+  "kind": "sheet",
+  "owner": "L1",
+  "selectors": [
+   "#shEdge"
+  ],
+  "surfaces": [
+   "you.rating"
+  ],
+  "shows": "both",
+  "what": "Your Rating or progress to ten days, the sum behind it, how it works, today's count, and everything settled."
+ },
+ {
+  "id": "you.boards-sheet",
+  "section": "You",
+  "group": "Sheets",
+  "name": "Boards sheet",
+  "kind": "sheet",
+  "owner": "L1",
+  "selectors": [
+   "#shBoards",
+   ".brow2",
+   ".bshow"
+  ],
+  "surfaces": [
+   "you.boards.skill",
+   "you.boards.season",
+   "you.boards.rising"
+  ],
+  "shows": "both",
+  "what": "Skill, Season and Rising boards, the best-week card, and the Zuby and bot reference rows."
+ },
+ {
+  "id": "you.wallet-sheet",
+  "section": "You",
+  "group": "Sheets",
+  "name": "Wallet sheet",
+  "kind": "sheet",
+  "owner": "L1",
+  "selectors": [
+   "#shWallet"
+  ],
+  "surfaces": [
+   "you.wallet"
+  ],
+  "shows": "both",
+  "what": "Coins: balance, daily bonus, bout stake, things to spend on, and activity."
+ },
+ {
+  "id": "you.notes-sheet",
+  "section": "You",
+  "group": "Sheets",
+  "name": "Notifications sheet",
+  "kind": "sheet",
+  "owner": "U2",
+  "selectors": [
+   "#shNotes"
+  ],
+  "surfaces": [
+   "you.notes",
+   "notes.actions"
+  ],
+  "shows": "both",
+  "what": "Everything Callout told you, newest first, with action buttons and bout invitations."
+ },
+ {
+  "id": "you.settings-sheet",
+  "section": "You",
+  "group": "Sheets",
+  "name": "Settings sheet",
+  "kind": "sheet",
+  "owner": "U2",
+  "selectors": [
+   "#shSettings",
+   ".sw-row",
+   "#setSnd",
+   "#setReset"
+  ],
+  "surfaces": [
+   "you.settings"
+  ],
+  "shows": "both",
+  "what": "Voices, scroll click, Zuby forecast, vertical chart, sound check, reset the paper account."
+ },
+ {
+  "id": "you.bout-setup",
+  "section": "You",
+  "group": "Bouts",
+  "name": "New bout / solo setup",
+  "kind": "view",
+  "owner": "L3",
+  "selectors": [
+   "#vBout",
+   "#bpBack",
+   ".fr",
+   "#bsOpen",
+   "#bsMsg",
+   "#bsGo"
+  ],
+  "surfaces": [
+   "you.bout-setup",
+   "you.bout-setup.solo"
+  ],
+  "shows": "both",
+  "what": "Set up a bout: with friends or solo, market, rounds, round length, start time, who to call out, open seats, a message."
+ },
+ {
+  "id": "you.bout-pill",
+  "section": "Shared",
+  "group": "Bouts",
+  "name": "Bout pill",
+  "kind": "component",
+  "owner": "L3",
+  "selectors": [
+   "#boutPill"
+  ],
+  "surfaces": [
+   "trade.bout-seated"
+  ],
+  "shows": "both",
+  "what": "A floating reminder of the bout you are in, from any screen."
+ }
+]

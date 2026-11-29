@@ -7,14 +7,14 @@ const FMT: Record<string, string> = { paper: 'Paper', floor: 'Open Floor', canva
 /* Raw colours only because email clients cannot read CSS variables: these are the --ed-* token values. */
 const C = {
   i950: '#0B0C0E',
-  i900: '#121316',
-  i700: '#2A2D33',
-  i500: '#5C606B',
+  i900: '#16181D',
+  i700: '#2F333B',
+  i500: '#6E737E',
   i300: '#A2A6B0',
   paper: '#F3F3EE',
-  signal: '#4FD6C8',
+  signal: '#F3F3EE',
   volt: '#D7F04A',
-  signalDeep: '#1A2E2C',
+  signalDeep: '#20232A',
 };
 const F_BODY = "-apple-system,'Segoe UI',Helvetica,Arial,sans-serif",
   F_MONO = 'ui-monospace,Menlo,Consolas,monospace';
@@ -44,7 +44,7 @@ export function passEmail({
       ? f.preMin + ' min after the doors open'
       : 'When the doors open';
   const where = f.online ? 'Online · from the link in this email' : f.where.replace(' · ', ', ');
-  const subject = `You're invited to ${room.name} · EarnDuel`;
+  const subject = `You're invited to ${room.name} · Callout`;
   const steps = f.online
     ? [
         'Open your pass and take your seat.',
@@ -70,7 +70,7 @@ export function passEmail({
     ...steps.map((x, i) => `${i + 1}. ${x}`),
     '',
     'The link is yours alone; keep it to yourself.',
-    '— EarnDuel',
+    '— Callout',
   ].join('\n');
   const row = (k: string, v: string, hi = false) =>
     `<tr><td style="padding:9px 0;border-top:1px solid ${C.i700};color:${C.i500};font:500 11px/1.4 ${F_MONO};letter-spacing:.08em;text-transform:uppercase;width:112px;vertical-align:top">${esc(k)}</td><td style="padding:9px 0;border-top:1px solid ${C.i700};color:${hi ? C.signal : C.paper};font:500 15px/1.4 ${hi ? F_MONO : F_BODY}">${esc(v)}</td></tr>`;
@@ -78,7 +78,7 @@ export function passEmail({
   const html = `<!doctype html><html><head><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"></head><body style="margin:0;background:${C.i950};padding:24px 12px">
 <div style="display:none;max-height:0;overflow:hidden">${esc(f.seat ? 'Seat ' + f.seat + ' is reserved for you · ' : '')}${esc(room.name)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:${C.i900};border:1px solid ${C.i700};border-radius:16px;overflow:hidden">
-<tr><td style="padding:20px 24px;background:${C.i950};border-bottom:4px solid ${C.signal}"><span style="color:${C.paper};font:700 18px/1 ${F_BODY};letter-spacing:.02em">EARNDUEL</span><span style="float:right;color:${C.i300};font:500 11px/18px ${F_MONO};letter-spacing:.08em;text-transform:uppercase">Boarding pass</span></td></tr>
+<tr><td style="padding:20px 24px;background:${C.i950};border-bottom:4px solid ${C.signal}"><span style="color:${C.paper};font:700 18px/1 ${F_BODY};letter-spacing:.02em">CALLOUT</span><span style="float:right;color:${C.i300};font:500 11px/18px ${F_MONO};letter-spacing:.08em;text-transform:uppercase">Boarding pass</span></td></tr>
 <tr><td style="padding:28px 24px 4px;color:${C.signal};font:500 12px/1.4 ${F_MONO};letter-spacing:.1em;text-transform:uppercase">Seat reserved${f.seat ? ' · ' + esc(f.seat) : ''}</td></tr>
 <tr><td style="padding:4px 24px 10px;color:${C.paper};font:700 30px/1.15 ${F_BODY};letter-spacing:-.01em">You’re invited, ${esc(f.first)}.</td></tr>
 <tr><td style="padding:0 24px 18px;color:${C.i300};font:400 16px/1.5 ${F_BODY}">You have a seat at <b style="color:${C.paper}">${esc(room.name)}</b>, a live trading contest. Your pass below is yours alone.</td></tr>

@@ -1,0 +1,287 @@
+/* Wide layouts: side rail, Trade side panel, right dock. */
+/* =====================================================================================
+   V5 · phone refinements
+   ===================================================================================== */
+.ccard .cover{margin:0 6px}
+/* calls: the equalizer runs the whole row, bars stand on one baseline */
+.vrow .wave.eqw{flex:1;min-width:0;height:30px;display:flex;align-items:flex-end;justify-content:stretch;gap:3px;overflow:hidden;cursor:pointer;touch-action:none}
+.vrow .wave.eqw i{flex:1 1 0;max-width:none;min-width:2px;height:var(--r);border-radius:1.5px 1.5px 0 0;background:var(--ink-700);transition:background var(--duration-m)}
+.vrow .wave.eqw i.on{background:var(--brand-volt)}
+.vrow .wave.eqw.play i{background:rgba(215,240,74,.3);animation:eqB var(--d) ease-in-out var(--l) infinite alternate}
+.vrow .wave.eqw.play i.on{background:var(--brand-volt)}
+@keyframes eqB{from{height:10%}to{height:var(--h)}}
+/* Trade: now playing, like a track title. Name in the middle, controls at the sides */
+.mini .np{display:flex;align-items:center;gap:10px;padding:4px 0}
+.mini .np .sd{flex:0 0 64px;display:flex;align-items:center;gap:4px}.mini .np .sd.r{justify-content:flex-end}
+.mini .np .m{flex:1;min-width:0;text-align:center}.mini .np .m b{justify-content:center;gap:8px}
+.mini .np .vp{width:36px;height:36px;border-radius:18px;background:var(--brand-signal);color:var(--ink-950);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mini .np .vp .ic{width:14px;height:14px}
+/* You: one quiet line of stats, then Bouts and New bout up front */
+.ystat{display:flex;flex-wrap:wrap;gap:6px 16px;margin:-4px 0 14px;font:500 10px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.ystat b{margin-left:4px;font-weight:600;color:var(--paper)}.ystat b.aiC{color:var(--event-violet)}
+.yact{display:flex;gap:8px;align-items:stretch}
+.ybout{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--ink-900);box-shadow:inset 0 0 0 1px var(--ink-700);text-align:left;color:var(--ink-300)}
+.ybout.on{box-shadow:inset 0 0 0 1px var(--brand-volt)}
+.ybout>.ic:first-child{color:var(--brand-volt);flex-shrink:0}
+.ybout .m{flex:1;min-width:0}.ybout .m b{position:relative;display:inline-flex;align-items:center;gap:6px;font:600 14px/1.25 var(--font-body);color:var(--paper)}
+.ybout .m b .sdot{position:static;width:6px;height:6px;border-radius:50%;background:var(--brand-volt)}
+.ybout .m small{display:block;margin-top:1px;font:500 9px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yact .btn{flex:0 0 auto;padding:0 16px}
+/* You lists lie on the page: no cards, one line between items */
+#youPage .pos,#youPage .crow,#youPage .brow,#youPage .binv{background:none;border:0;box-shadow:none;border-radius:0;margin:0;padding:14px 0;border-bottom:1px solid var(--ink-800)}
+#youPage .pos{gap:10px}
+#youPage .binv.on{box-shadow:inset 2px 0 0 var(--brand-volt);padding-left:12px}
+#youPage .crow{padding:12px 0}
+#youPage .h-sec+.pos,#youPage .h-sec+.crow,#youPage .seg+.pos,#youPage .seg+.crow{border-top:1px solid var(--ink-800)}
+
+/* =====================================================================================
+   V5 · wide screens. .wide = tablet and up (side rail, calls beside the chart).
+   .l = desktop (adds the right dock: Zuby, or the show's chat on Live).
+   ===================================================================================== */
+#chatDock,.t-side{display:none}
+.app.wide{max-width:none;flex-direction:row;height:100%;border:0;border-radius:0;box-shadow:none}
+.app.wide .tabs{order:-1;flex-direction:column;justify-content:flex-start;gap:6px;width:84px;padding:14px 8px;border-top:0;border-right:1px solid var(--ink-700)}
+.app.wide .tabs:before{content:"V";display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin:2px auto 14px;border-radius:10px;background:var(--brand-volt);color:var(--ink-950);font:700 20px var(--font-display)}
+.app.wide .tab{width:100%;padding:12px 0 10px}
+.app.wide .views{display:grid;grid-template-columns:var(--c1,0px) minmax(0,1fr) var(--c3,0px);grid-template-rows:minmax(0,1fr)}
+.app.wide .view,.app.wide .dockp{position:relative;inset:auto;grid-row:1;grid-column:2;min-width:0;min-height:0;animation:none}
+.app.wide #vCalls{grid-column:1;border-right:1px solid var(--ink-700)}
+.app.wide #chatDock{grid-column:3;border-left:1px solid var(--ink-700)}
+.app.wide[data-view="calls"]{--c1:340px}
+.app.l[data-dock="chat"]{--c3:380px}.app.l[data-view="calls"]{--c1:380px}
+.app.l #chatDock.on{display:flex;flex-direction:column;padding:0 16px 12px}
+/* pages that are a single column on the phone stay readable */
+.app.wide #analystPage,.app.wide #boutPage{width:100%;max-width:640px;margin:0 auto;padding-top:28px}
+/* ---- calls beside the chart ---- */
+.app.wide #vCalls:before{content:"Calls";display:block;flex-shrink:0;padding:18px 18px 12px;font:600 20px/1.2 var(--font-display);letter-spacing:-.01em;border-bottom:1px solid var(--ink-800)}
+.app.wide .feed{overflow-y:auto;scroll-snap-type:none}
+.app.wide .call{height:auto;scroll-snap-align:none;padding:16px 18px 14px;gap:10px;border-bottom:1px solid var(--ink-800);cursor:pointer;transition:background var(--duration-s)}
+.app.wide .call:hover{background:rgba(255,255,255,.02)}
+.app.wide .call.cur{background:var(--ink-900);box-shadow:inset 3px 0 0 var(--paper);cursor:default}
+.app.wide .call .ccard{flex:none;gap:10px;padding:0}
+.app.wide .call .cover{display:none}
+.app.wide .voice{flex:none;gap:8px}
+.app.wide .voice .lyr{flex:none;max-height:none;min-height:0;margin:2px 0 0;-webkit-mask-image:none;mask-image:none}
+.app.wide .voice .lyr-in{padding:0;transform:none!important}
+.app.wide .voice .lyr p{font-size:14px;line-height:1.5}
+.app.wide .call:not(.cur) .voice .lyr{max-height:42px;overflow:hidden}
+.app.wide .call:not(.cur) .cta,.app.wide .call:not(.cur) .vrow{display:none}
+.app.wide .call .cta{padding:11px 18px;font-size:13px}
+/* ---- the chart pane ---- */
+.app.wide .t-head{padding-top:16px}
+.app.wide #vTrade.on{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto}
+.app.wide #vTrade>*{grid-column:1;min-width:0}
+.app.wide #vTrade>.t-head{grid-row:1}.app.wide #vTrade>.bstrip{grid-row:2}.app.wide #vTrade>.t-price{grid-row:3}.app.wide #vTrade>.t-chart{grid-row:4}.app.wide #vTrade>.mini{grid-row:5}.app.wide #vTrade>.bpos{grid-row:6}.app.wide #vTrade>.t-bar{grid-row:7}
+.app.wide .mini{margin:10px 18px 0}
+.app.wide .t-bar .btn{max-width:420px;margin:0 auto}
+.app.wide[data-view="trade"] #vTrade.on{grid-template-columns:minmax(0,1fr) 320px}
+.app.wide[data-view="trade"] #vTrade>.t-side{display:block;grid-column:2;grid-row:1/-1;border-left:1px solid var(--ink-700);overflow-y:auto;padding:4px 16px 20px;scrollbar-width:none}
+.app.wide[data-view="trade"] .t-bar{display:none}
+.app.l[data-view="calls"] #vTrade.on{grid-template-columns:minmax(0,1fr) 320px}
+.app.l[data-view="calls"] #vTrade>.t-side{display:block;grid-column:2;grid-row:1/-1;border-left:1px solid var(--ink-700);overflow-y:auto;padding:4px 16px 20px;scrollbar-width:none}
+.app.l[data-view="calls"] .t-bar,.app.l[data-view="calls"] #mini,.app.wide[data-view="trade"] #mini{display:none}
+.app.l[data-view="calls"]{--c1:330px}
+/* on desktop Calls the panel plays the selected call, so the list stays a list */
+.app.l[data-view="calls"] .call .vrow,.app.l[data-view="calls"] .call .cta{display:none}
+.app.l[data-view="calls"] .call.cur .voice .lyr{max-height:66px;overflow:hidden}
+.t-side .h-sec{margin:18px 0 10px}
+.t-side .btns .btn{padding:12px 8px}
+.ts-note{margin-top:8px;font:500 9px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.ts-row{display:flex;align-items:center;gap:8px;width:100%;padding:10px 0;border-bottom:1px solid var(--ink-800);text-align:left;min-width:0}
+.ts-row .m{flex:1;min-width:0;text-align:left}.ts-row .m b{display:block;font:600 13px/1.3 var(--font-body)}
+.ts-row .m small{display:block;font:500 9px/1.4 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-500);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ts-row .xb{width:24px;height:24px}
+.ts-row .pl{width:26px;height:26px;border-radius:13px;background:var(--ink-800);color:var(--paper);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ts-row.on .pl{background:var(--brand-signal);color:var(--ink-950)}
+.ts-z{margin:0 0 10px;font:400 13px/1.5 var(--font-body);color:var(--ink-300)}
+.t-side .empty{padding:4px 0 8px}
+/* ---- Zuby in the dock ---- */
+
+/* ---- Live: the 16:9 stage, with the chat docked ---- */
+.app.wide .wctl{padding:8px 16px 12px}
+.app.wide .wswipe{display:none}
+.wshows{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.wshows button{display:flex;align-items:center;gap:6px;flex-shrink:0;padding:8px 12px;border-radius:8px;background:var(--ink-900);box-shadow:inset 0 0 0 1px var(--ink-700);font:500 11px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-300)}
+.wshows button i{width:6px;height:6px;border-radius:50%;background:var(--market-short)}
+.wshows button.on{color:var(--paper);box-shadow:inset 0 0 0 1px var(--paper)}
+.dk-h{display:flex;align-items:center;gap:10px;padding:16px 0 12px;border-bottom:1px solid var(--ink-800);flex-shrink:0}
+.dk-h>div{flex:1;min-width:0}.dk-h b{display:block;font:600 18px/1.3 var(--font-body);letter-spacing:-.01em}
+.dk-h small{display:flex;align-items:center;gap:8px;margin-top:4px;font:500 9px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.dk-h .btn{gap:4px}
+/* ---- You as a dashboard ---- */
+.app.wide #youPage{padding:24px 28px 32px}
+.app.wide .y-top{margin-bottom:10px}
+.app.wide .ystat{margin:0 0 16px}
+.app.wide .yact{max-width:none}.app.wide .yact .ybout{display:none}.app.wide .yact .btn{padding:11px 20px}
+.ygrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 40px;margin-top:8px;align-items:start}
+.app.l .ygrid{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.ycol,.ypanel{min-width:0}
+.yrow2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;align-items:start}
+.app.m .yrow2{grid-template-columns:minmax(0,1fr)}
+.app.l .ypanel.wide2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;align-content:start}
+.app.l .ypanel.wide2>.h-sec,.app.l .ypanel.wide2>.empty{grid-column:1/-1}
+.app.wide #youPage .ypanel>.h-sec:first-child{margin-top:22px;padding-bottom:10px;margin-bottom:0;border-bottom:1px solid var(--ink-700);color:var(--paper)}
+/* ---- sheets become dialogs; the first-run card centres ---- */
+.app.wide .sheet{left:50%;right:auto;bottom:auto;top:50%;width:min(460px,calc(100% - 48px));max-height:86%;border:1px solid var(--ink-700);border-radius:20px;transform:translate(-50%,-46%);opacity:0;visibility:hidden;transition:transform var(--duration-m) var(--ease-enter),opacity var(--duration-m),visibility 0s var(--duration-m)}
+.app.wide .sheet.on{transform:translate(-50%,-50%);opacity:1;visibility:visible;transition:transform var(--duration-m) var(--ease-enter),opacity var(--duration-m)}
+.app.wide .sheet .grab{display:none}
+.app.wide .sheet.chat{height:min(640px,80%)}
+.app.wide .first{align-items:center;justify-content:center}.app.wide .first .in{max-width:480px}
+.app.wide .bpill{right:auto;left:100px;bottom:16px}
+.app.wide .toast{max-width:420px}
+
+/* the 16:9 stage, stretched taller on a desktop page: bottom furniture moves down, overlays stay centred */
+.wst.L.X .wBar,.wst.L.X .wNp,.wst.L.X .wCta{margin-top:var(--dH)}
+.wst.L.X .wpanel,.wst.L.X .wSpot,.wst.L.X .wWin,.wst.L.X .wIv,.wst.L.X .wNext{margin-top:calc(var(--dH)/2)}
+.wst.L.X .wShade{background:linear-gradient(180deg,rgba(11,12,14,.96) 0px,rgba(11,12,14,.8) 150px,rgba(11,12,14,0) 280px,rgba(11,12,14,0) calc(800px + var(--dH)),rgba(11,12,14,.85) calc(990px + var(--dH)))}
+
+/* ---- Zuby on wide screens: a launcher in the corner, a panel that rises from it ---- */
+.app.wide .zfab{display:flex;position:absolute;right:24px;bottom:24px;z-index:45;width:56px;height:56px;border-radius:28px;align-items:center;justify-content:center;background:var(--event-violet);color:var(--ink-950);box-shadow:0 12px 32px rgba(0,0,0,.55),0 0 0 1px rgba(142,124,248,.5);transition:transform var(--duration-s) var(--ease-standard)}
+.app.wide .zfab:hover{transform:scale(1.06)}
+.app.wide .zfab .zdot{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--market-short);color:var(--paper);font:600 11px/20px var(--font-mono);font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--ink-950)}
+.app.wide.zopen .zfab{background:var(--ink-800);color:var(--paper);box-shadow:0 12px 32px rgba(0,0,0,.55),0 0 0 1px var(--ink-700)}
+.app.wide[data-dock="chat"] .zfab{right:404px}
+.app.wide #vAgent{display:flex;position:absolute;inset:auto;right:24px;bottom:92px;width:min(420px,calc(100% - 140px));height:min(640px,calc(100% - 120px));z-index:44;grid-column:auto;grid-row:auto;
+  background:var(--ink-950);border:1px solid var(--ink-700);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.65);overflow:hidden;
+  opacity:0;visibility:hidden;transform:translateY(16px) scale(.98);transform-origin:bottom right;transition:opacity var(--duration-m),transform var(--duration-m) var(--ease-enter),visibility 0s var(--duration-m)}
+.app.wide.zopen #vAgent{opacity:1;visibility:visible;transform:none;transition:opacity var(--duration-m),transform var(--duration-m) var(--ease-enter)}
+.app.wide[data-dock="chat"] #vAgent{right:404px}
+.app.wide #gX{display:flex;margin-left:6px;width:32px;height:32px}
+.app.wide #vAgent .g-head{padding:14px 14px 12px}
+.app.wide #vAgent .g-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.app.wide .bpill{z-index:43}
+/* save an answer */
+.msg .msave{display:inline-flex;align-items:center;gap:4px;margin-left:10px;font:500 9px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.msg .msave .ic{width:12px;height:12px}.msg .msave:hover{color:var(--paper)}
+.msg .msave.on{color:var(--brand-volt)}
+.zsv{align-items:flex-start}.zsv q{display:block;margin-top:6px;quotes:none;font:400 13px/1.5 var(--font-body);color:var(--ink-300);white-space:normal}
+.msg.k .when{display:inline-block}
+
+/* trade side panel: account, this market, the read */
+.ts-big small,.ts-kv small{display:block;font:500 9px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.ts-big b{display:block;margin-top:2px;font:600 26px/1.15 var(--font-mono);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ts-kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.ts-kv b{display:block;margin-top:2px;font:500 15px var(--font-mono);font-variant-numeric:tabular-nums}
+.ts-kv b.dn,.ts-note .dn{color:var(--market-short)}.amb{color:var(--paper);font-weight:600}
+.ts-dd{position:relative;height:4px;margin-top:10px;border-radius:2px;background:var(--ink-800)}.ts-dd i{display:block;height:100%;border-radius:2px;transition:width .3s}
+.ts-dd em{position:absolute;right:0;top:-3px;width:2px;height:10px;background:var(--market-short)}
+.ts-note{line-height:1.6}.ts-note b{font-weight:600}
+.ts-line{display:flex;align-items:center;gap:8px;font:600 14px var(--font-mono)}.ts-line .pnlp{margin-left:auto}.ts-line.mut{font:400 13px/1.5 var(--font-body);color:var(--ink-300)}
+.ts-cons{margin-bottom:12px}.ts-cl{display:flex;align-items:baseline;gap:8px;font:600 13px var(--font-mono)}.ts-cl small{flex:1;text-align:center;font:500 8.5px/1.4 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-500)}
+.ts-bar{height:6px;margin-top:8px;border-radius:3px;background:var(--market-short);overflow:hidden}.ts-bar i{display:block;height:100%;background:var(--market-long)}
+.ts-z{font:400 13px/1.55 var(--font-body);color:var(--ink-300)}
+
+/* panel: account → the read (memo, consensus, Zuby) → new order */
+.app.wide #vTrade>.t-side .ts-sec{padding-bottom:4px}
+.ts-here{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--ink-800);font:600 13px var(--font-mono)}
+.ts-here .mut{font:500 10px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.ts-here>span:first-child:not(.mut){font:500 10px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.ts-here .pnlp{margin-left:auto}
+.ts-memo{margin-bottom:14px}
+.tm-h{display:flex;align-items:center;gap:10px}
+.tm-h .vp{width:36px;height:36px;border-radius:18px;background:var(--brand-signal);color:var(--ink-950);display:flex;align-items:center;justify-content:center;flex-shrink:0}.tm-h .vp .ic{width:14px;height:14px}
+.tm-h .m{flex:1;min-width:0}.tm-h .m b{display:flex;align-items:center;gap:6px;font:600 14px/1.3 var(--font-body)}
+.tm-h .m small{display:block;margin-top:2px;font:500 9px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.tm-h .xb{width:28px;height:28px;background:none;box-shadow:none}
+.tm-line{margin:12px 0 10px;min-height:44px;font:500 15px/1.45 var(--font-body);color:rgba(243,243,238,.45)}.tm-line .s{color:var(--paper)}
+.ts-memo .wave.eqw{height:28px;display:flex;align-items:flex-end;gap:3px;cursor:pointer;touch-action:none}
+.ts-memo .wave.eqw i{flex:1 1 0;min-width:2px;height:var(--r);border-radius:1.5px 1.5px 0 0;background:var(--ink-700)}
+.ts-memo .wave.eqw i.on{background:var(--brand-volt)}
+.ts-memo .wave.eqw.play i{background:rgba(215,240,74,.3);animation:eqB var(--d) ease-in-out var(--l) infinite alternate}.ts-memo .wave.eqw.play i.on{background:var(--brand-volt)}
+.tm-play{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:10px;background:var(--ink-900);box-shadow:inset 0 0 0 1px var(--ink-700);text-align:left}
+.tm-play>.ic{width:14px;height:14px;color:var(--brand-signal)}.tm-play b{display:block;font:600 13px var(--font-body)}.tm-play small{display:block;font:500 9px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.ts-zb{display:flex;gap:16px;margin-top:10px}
+.ts-zb .lk{display:inline-flex;align-items:center;gap:5px;font:500 10px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-300)}.ts-zb .lk:hover{color:var(--paper)}.ts-zb .lk .ic{width:12px;height:12px;color:var(--event-violet)}
+.ts-order .btns .btn{padding:14px 8px}
+
+/* ---- Calls on desktop: Chart | Media ---- */
+.mtog,.t-media{display:none}
+.app.wide[data-view="calls"] .mtog{display:inline-flex;gap:2px;margin-left:10px;padding:3px;border-radius:10px;background:var(--ink-900);box-shadow:inset 0 0 0 1px var(--ink-700)}
+.mtog button{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:7px;font:500 11px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-300)}
+.mtog button .ic{width:14px;height:14px}.mtog button.on{background:var(--ink-800);color:var(--paper)}
+.app.wide.media[data-view="calls"] #vTrade>.t-chart,.app.wide.media[data-view="calls"] #vTrade>.t-price{display:none}
+.app.wide.media[data-view="calls"] #vTrade>.t-media{display:block;grid-row:3/5;overflow-y:auto;padding:14px 18px 24px;scrollbar-width:none}
+.app.wide.media[data-view="calls"] .ts-memo{display:none}
+.mv{position:relative;aspect-ratio:16/9;max-height:calc(100vh - 290px);width:100%;border-radius:14px;overflow:hidden;cursor:pointer;
+  background:radial-gradient(120% 90% at 30% 40%,color-mix(in srgb,var(--a) 22%,#121316) 0%,#0d0e11 70%);box-shadow:inset 0 0 0 1px var(--ink-700)}
+.mv .bg{position:absolute;inset:18% 0 22%;opacity:.9}.mv .bg svg{width:100%;height:100%}
+.mv .tl{position:absolute;left:16px;top:14px;display:flex;align-items:center;gap:8px}
+.mv .cam{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:14px}
+.mv .face{width:clamp(96px,14vw,168px);aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--a);color:#0B0C0E;font:700 clamp(30px,4.4vw,56px) var(--font-display);letter-spacing:-.02em;box-shadow:0 0 0 6px rgba(11,12,14,.6),0 0 0 7px color-mix(in srgb,var(--a) 50%,transparent);transition:box-shadow .3s}
+.mv.playing .face{box-shadow:0 0 0 6px rgba(11,12,14,.6),0 0 0 9px var(--brand-volt),0 0 40px color-mix(in srgb,var(--brand-volt) 30%,transparent)}
+.vm.big{height:20px;gap:4px}.vm.big i{width:4px;height:5px;border-radius:2px}
+.mv .lv{position:absolute;right:16px;top:12px;display:flex;gap:14px;padding:8px 12px;border-radius:10px;background:rgba(11,12,14,.72)}
+.mv .lv small{display:block;font:500 8.5px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}.mv .lv b{font:600 13px var(--font-mono)}
+.mv .cap{position:absolute;left:8%;right:8%;bottom:34px;text-align:center;font:600 clamp(15px,1.6vw,22px)/1.35 var(--font-body);color:rgba(243,243,238,.5);text-shadow:0 2px 12px rgba(0,0,0,.8);text-wrap:balance}
+.mv .cap .s{color:var(--paper)}
+.mv .big{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:38px;display:flex;align-items:center;justify-content:center;background:rgba(11,12,14,.55);color:var(--paper);pointer-events:none}
+.mv .big:empty{display:none}
+.mv .pb{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(243,243,238,.12);cursor:pointer}.mv .pb i{display:block;height:100%;background:var(--brand-volt)}
+.minfo{display:flex;align-items:center;gap:12px;margin:14px 2px 4px}
+.minfo .av{width:40px;height:40px;font-size:13px}.minfo .m{flex:1;min-width:0}.minfo .m b{display:block;font:600 16px/1.3 var(--font-body);letter-spacing:-.01em}
+.minfo .m small{display:block;margin-top:3px;font:500 9px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.minfo .btn{gap:6px}
+.mmore .h-sec{margin-top:22px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px 14px}
+.mtile{text-align:left;min-width:0}
+.mtile .th{position:relative;display:block;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:radial-gradient(100% 90% at 30% 40%,color-mix(in srgb,var(--a) 26%,#121316),#0d0e11 75%);box-shadow:inset 0 0 0 1px var(--ink-700)}
+.mtile .th svg{position:absolute;inset:20% 0 20%;width:100%;height:60%}
+.mtile .fa{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--a);color:#0B0C0E;font:700 15px var(--font-display)}
+.mtile .du{position:absolute;right:6px;bottom:6px;padding:2px 5px;border-radius:4px;background:rgba(11,12,14,.85);font:500 10px var(--font-mono)}
+.mtile .sd{position:absolute;left:6px;top:6px}.mtile .sd .tag{font-size:8.5px;padding:2px 5px}
+.mtile.on .th{box-shadow:inset 0 0 0 2px var(--brand-volt)}
+.mtile b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:8px;font:600 13px/1.35 var(--font-body)}
+.mtile small{display:block;margin-top:3px;font:500 9px/1.4 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-500);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtile:hover .th{box-shadow:inset 0 0 0 1px var(--ink-500)}
+.mtile .sd .tag .ic{width:9px;height:9px}
+.mv:not(.playing) .face{filter:brightness(.55)}
+.mv .big .ic{width:28px;height:28px}
+.mtile .sd .tag .ic{display:none}.mtile .sd .tag{padding-left:6px}
+.mgrid{align-items:start}.mtile{display:block;align-self:start;vertical-align:top}
+/* ---- the order ticket, inline in the panel (tablet and desktop) ---- */
+.tk-inline{display:flex;flex-direction:column;gap:12px;margin-top:4px;border-radius:12px;transition:box-shadow var(--duration-l)}
+.tk-inline.flash{animation:tkflash 1.2s var(--ease-enter)}
+@keyframes tkflash{0%{box-shadow:0 0 0 2px var(--brand-volt)}100%{box-shadow:0 0 0 2px transparent}}
+.tk-inline .sideseg{margin:0}.tk-inline .sideseg .btn{padding:12px 8px}
+.tki-sub{font:500 10px var(--font-mono);letter-spacing:.04em;color:var(--ink-500);margin-top:-4px}
+.tk-inline .rsl{margin-top:18px}.tk-inline .pair2{margin:0}.tk-inline .cases{margin:0}.tk-inline .hold{margin:0}
+.tk-inline .sw-row{margin:0}
+.tki-done{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border-radius:12px;background:var(--ink-900);box-shadow:inset 0 0 0 1px var(--ink-700)}
+.tki-done b{font:600 15px var(--font-body)}.tki-done small{font:500 10px var(--font-mono);letter-spacing:.04em;color:var(--ink-300);text-transform:uppercase}
+.tki-done .stamp.sm{transform:none;margin:0 0 4px;font-size:10px}
+.ts-order>.ts-note:last-child{margin-top:10px}
+/* the order ticket stays in view at the bottom of the panel; the account and the read scroll above it */
+.app.wide[data-view="trade"] #vTrade>.t-side,.app.l[data-view="calls"] #vTrade>.t-side{display:flex;flex-direction:column}
+.app.wide #vTrade>.t-side .ts-order{position:sticky;bottom:-20px;margin:auto -16px -20px;padding:12px 16px 16px;background:var(--ink-950);border-top:1px solid var(--ink-700);z-index:2}
+.app.wide #vTrade>.t-side .ts-order>.ts-note:last-child{margin-top:8px}
+.tk-inline{gap:10px}.tk-inline .rsl{margin-top:14px}
+/* keep Zuby's button off the order panel */
+.app.wide[data-view="trade"] .zfab,.app.l[data-view="calls"] .zfab{right:344px}
+/* compact outcomes and follow switch inside the panel */
+.tk-inline .cases{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tk-inline .case{flex-direction:column;align-items:flex-start;gap:1px;padding:6px 8px;font-size:10.5px}
+.tk-inline .case b{font-size:14px}
+.tk-inline .case.r{grid-column:1/-1;flex-direction:row;align-items:center;padding:4px 8px;font-size:11px}
+.tk-inline .sw-row{padding:6px 0;font-size:12.5px}.tk-inline .sw-row small{display:none}
+.tk-inline .hold{padding:13px 16px}
+#vTrade>.t-side .ts-order #tsWith:empty{display:none}
+/* Calls on desktop: the read moves out of the side panel */
+/* Calls on tablet and desktop: one section per coin, an accordion */
+.app.wide #feed.grouped{display:flex;flex-direction:column}
+.app.wide[data-view="calls"] #feed.grouped>article.call:not(.gon){display:none}
+.app.wide[data-view="calls"] #feed.grouped>article.call .cta{display:none}
+.app.wide[data-view="calls"] #feed.grouped>article.call{padding-left:28px}
+.cgrp{display:none}
+.app.wide[data-view="calls"] #feed.grouped>.cgrp{display:block;padding:14px 18px 14px;border-bottom:1px solid var(--ink-800)}
+.app.wide[data-view="calls"] #feed.grouped>.cgrp.on{background:var(--ink-900);border-bottom-color:var(--ink-700)}
+.cg-h{display:flex;align-items:center;gap:10px;width:100%;text-align:left}
+.cg-t{display:flex;align-items:center;gap:8px}.cg-t b{font:600 18px var(--font-display);letter-spacing:-.01em}
+.cg-px{font:500 13px var(--font-mono);color:var(--paper)}.cg-n{flex:1;text-align:right;font:500 9px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-500)}
+.cg-ch{color:var(--ink-500);transition:transform var(--duration-s)}.cg-ch .ic{transform:rotate(90deg)}.cgrp.on .cg-ch{transform:rotate(180deg)}
+.cg-lean{margin-top:10px}.cg-lean .ts-cl small{flex:1;text-align:center}
+.cg-memo{display:none;margin:14px 0 0}.cgrp.on .cg-memo{display:block}
+.cg-all{display:flex;align-items:center;gap:8px;margin-top:10px;font:600 12px var(--font-body);color:var(--brand-signal)}.cg-all .ic{width:12px;height:12px}.cgrp.on .cg-all{display:none}
+/* inside a coin section the coin is already named, and the section header plays the memos */
+.app.wide[data-view="calls"] #feed.grouped>article.call .chead .pr>b,.app.wide[data-view="calls"] #feed.grouped>article.call .chead .pr .meta>:not(.tag):not(.side){display:none}
+.app.wide[data-view="calls"] #feed.grouped>article.call .vrow{display:none}
+.cg-n{white-space:nowrap}
+.cg-n{min-width:0;overflow:hidden;text-overflow:ellipsis}

@@ -3,6 +3,7 @@ import { Dialog } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
+import { BoutRulesBody } from './bout-rules';
 import { fieldText, formatName } from '@/lib/format';
 import { rulesOf, type RulesFacts } from '@/lib/rules';
 
@@ -57,6 +58,13 @@ export function RulesSheet({
           </li>
         ))}
       </ol>
+      {/* a Callout bout: Edge, coins and season points in plain words (Paper rooms made as a bout) */}
+      {facts.room.play === 'paper' && facts.bout && (
+        <section className="mt-6 flex flex-col gap-3 border-t border-ink-700 pt-5">
+          <h3 className="text-[15px] font-semibold text-paper">How bouts and Edge work</h3>
+          <BoutRulesBody solo={facts.room.size === 1} />
+        </section>
+      )}
     </Sheet>
   );
 }

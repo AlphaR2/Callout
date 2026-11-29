@@ -8,6 +8,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { ClockState, inviteView } from '@earnduel/contract';
 import type { z } from 'zod';
 import { BackToDashboard } from '@/components/account/back-to-dashboard';
+import { BoutGuide } from '@/components/show/bout-rules';
+import { StakeNote, useShortOfStake } from '@/components/show/bout-note';
 import { BoardingPass } from '@/components/host/pass-bits';
 import { RulesSheet } from '@/components/show/rules-sheet';
 import { Button } from '@/components/ui/button';
@@ -193,7 +195,7 @@ function Shell({
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <Mark size={28} />
             <span className="flex min-w-0 flex-col">
-              <span className="font-display text-[14px] font-bold">EarnDuel</span>
+              <span className="font-display text-[14px] font-bold">Callout</span>
               <span className="truncate text-[13px] text-ink-300">{v.room.name}</span>
             </span>
           </div>
@@ -217,7 +219,11 @@ function Shell({
       <RulesSheet
         open={rules}
         onOpenChange={setRules}
-        facts={{ room: v.room, venue: v.venue ? { name: v.venue.name, startBalance: v.venue.start } : null }}
+        facts={{
+          room: v.room,
+          venue: v.venue ? { name: v.venue.name, startBalance: v.venue.start } : null,
+          bout: !!v.room.bout,
+        }}
       />
     </div>
   );
@@ -238,6 +244,8 @@ const first = (n: string) => n.split(/\s+/)[0] ?? n;
 /* ---------------- the steps ---------------- */
 function Welcome({ v, token, put }: { v: InviteView; token: string; put(v: InviteView): void }) {
   const [busy, setBusy] = useState(false);
+  /* a staked bout: short of coins, no seat (the server refuses it too) */
+  const short = useShortOfStake(v.room.bout, v.room.stake);
   /* a quick duel's opponent says who they are as they take the seat */
   const asks = !!v.duel && !v.duel.starter;
   const [name, setName] = useState(rememberedName);
@@ -260,7 +268,7 @@ function Welcome({ v, token, put }: { v: InviteView; token: string; put(v: Invit
     return (
       <>
         <Title
-          kicker="Quick duel · EarnDuel"
+          kicker="Quick duel · Callout"
           title={asks ? `${v.duel.opponent ?? 'Someone'} challenged you.` : 'Your duel is ready.'}
         >
           A 1-on-1 on the live market with paper money, {v.room.drum.roundMin} minutes. Practice only: it does not count
@@ -282,7 +290,7 @@ function Welcome({ v, token, put }: { v: InviteView; token: string; put(v: Invit
     );
   return (
     <>
-      <Title kicker="Boarding pass · EarnDuel" title={`You’re invited, ${first(v.pass.name)}.`}>
+      <Title kicker="Boarding pass · Callout" title={`You’re invited, ${first(v.pass.name)}.`}>
         You have a seat at <b className="text-paper">{v.room.name}</b>, a live trading contest. This pass is yours
         alone.
         {v.room.broadcast && (
@@ -294,8 +302,10 @@ function Welcome({ v, token, put }: { v: InviteView; token: string; put(v: Invit
         )}
       </Title>
       <BoardingPass token={token} className="ed-rise" />
+      <StakeNote bout={v.room.bout} stake={v.room.stake} />
+      {v.room.bout && <BoutGuide auto />}
       <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-ink-950 via-ink-950 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:bg-none sm:p-0">
-        <Button variant="primary" size="lg" block loading={busy} onClick={take}>
+        <Button variant="primary" size="lg" block loading={busy} disabled={short} onClick={take}>
           Take my seat
         </Button>
       </div>
@@ -326,7 +336,7 @@ function Upcoming({ v, token, put, left }: { v: InviteView; token: string; put(v
   }
   return (
     <>
-      <Title kicker="Upcoming duel · EarnDuel" title={room.name}>
+      <Title kicker="Upcoming duel · Callout" title={room.name}>
         {seated ? (
           <>Your seat is claimed, {first(pass.name)}. There is nothing more to do until the doors open.</>
         ) : (
@@ -376,7 +386,7 @@ function Upcoming({ v, token, put, left }: { v: InviteView; token: string; put(v
           </Button>
         )}
         <Button asChild variant="secondary" size="lg">
-          <Link href={me.data ? '/home' : '/'}>{me.data ? 'Back to dashboard' : 'Back to EarnDuel'}</Link>
+          <Link href={me.data ? '/you' : '/'}>{me.data ? 'Back to dashboard' : 'Back to Callout'}</Link>
         </Button>
       </div>
     </>
@@ -416,14 +426,14 @@ function SeatCheck({ v, token, put }: { v: InviteView; token: string; put(v: Inv
 /* ---------------- a quick duel ---------------- */
 function DuelLink({ v }: { v: InviteView }) {
   if (!v.duel?.starter || !v.duel.invite) return null;
-  const text = `Duel me on EarnDuel: ${v.room.drum.roundMin} minutes, paper money.`;
+  const text = `Duel me on Callout: ${v.room.drum.roundMin} minutes, paper money.`;
   return (
     <Card className="flex flex-col gap-3 p-5" label="Send this link">
       <Eyebrow tone="signal">Send this to your opponent</Eyebrow>
       <CopyField value={v.duel.invite} label="The opponent’s link" />
       <div className="flex flex-wrap gap-2">
         {typeof navigator !== 'undefined' && 'share' in navigator && (
-          <Button size="sm" onClick={() => void navigator.share({ title: 'EarnDuel', text, url: v.duel!.invite! })}>
+          <Button size="sm" onClick={() => void navigator.share({ title: 'Callout', text, url: v.duel!.invite! })}>
             Share…
           </Button>
         )}
@@ -658,7 +668,7 @@ function Lobby({ v, token }: { v: InviteView; token: string }) {
           <Link href={`/w/${v.room.id}`}>See the result</Link>
         </Button>
         <Button asChild size="lg" variant="primary">
-          <Link href={me.data ? '/home' : '/'}>
+          <Link href={me.data ? '/you' : '/'}>
             {me.data ? 'Leave · back to dashboard' : 'Leave · back to the main page'}
           </Link>
         </Button>
@@ -816,7 +826,7 @@ function VenueStep({ v, token, refetch }: { v: InviteView; token: string; refetc
           <p className="text-[14px] text-ink-300" aria-live="polite">
             {waiting
               ? `Finish in the ${venue.name} window: sign in and approve. This page moves on by itself.`
-              : `A ${venue.name} window opens where you sign in and approve. EarnDuel receives an anonymous id, your display name, and your paper trades and balance in contests you join. You can undo it any time from Connected apps on ${venue.name}.`}
+              : `A ${venue.name} window opens where you sign in and approve. Callout receives an anonymous id, your display name, and your paper trades and balance in contests you join. You can undo it any time from Connected apps on ${venue.name}.`}
           </p>
         </>
       ) : (
@@ -895,7 +905,7 @@ function Ended({ title, body, retry }: { title: string; body: string; retry?: ()
       className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-5 px-6 text-center"
     >
       <Mark size={56} />
-      <Eyebrow>Boarding pass · EarnDuel</Eyebrow>
+      <Eyebrow>Boarding pass · Callout</Eyebrow>
       <h1 className="ed-display-l text-[30px]">{title}</h1>
       <p className="text-ink-300">{body}</p>
       {retry && <Button onClick={retry}>Try again</Button>}

@@ -5,6 +5,7 @@
 import Link from 'next/link';
 import { useMemo, type ReactNode } from 'react';
 import { ActivityFeed, describe, useRoomEvents } from '@/components/show/activity';
+import { BoutPlaces } from '@/components/show/bout-note';
 import { TraderCards } from '@/components/show/trader-cards';
 import { Button } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -24,7 +25,7 @@ export function ResultBar({ children }: { children: ReactNode }) {
       <AppHeader />
       <div className="border-b border-ink-800">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5 px-4 py-3 sm:px-6">
-          <ContestTrail items={[{ label: 'Contests', href: '/home' }, { label: room.name }]} end={children} />
+          <ContestTrail items={[{ label: 'You', href: '/you' }, { label: room.name }]} end={children} />
           <span className="ed-label-mono text-ink-500">
             {formatName(room.play)} · {fieldText(room.size)}
           </span>
@@ -70,10 +71,11 @@ export function Result() {
           }))}
           champion={champion}
         />
+        <BoutPlaces room={room} />
         {scored.map(({ heat, round }) => (
           <Card key={heat.id + round.n} className="p-5" label={`${heat.name} result`}>
             <Eyebrow tone="muted" className="mb-3">
-              {heat.name} · ranked by realised profit
+              {heat.name} · {room.play === 'paper' ? 'ranked on Edge' : 'ranked by realised profit'}
             </Eyebrow>
             <ol className="divide-y divide-ink-700">
               {round.result!.map((x) => (
@@ -81,6 +83,11 @@ export function Result() {
                   <span className="w-6 font-mono text-[14px] text-ink-500">{x.rank}</span>
                   <span className="min-w-0 flex-1 truncate font-semibold">{nameOf(x.seat)}</span>
                   <span className="font-mono text-[12px] text-ink-500">{x.seat}</span>
+                  {x.edgeOk !== undefined && (
+                    <span className="w-14 text-right font-mono tabular-nums" title="Edge">
+                      {x.edgeOk && x.edge != null ? (x.edge > 0 ? '+' : '') + x.edge : '—'}
+                    </span>
+                  )}
                   <span
                     className={cn(
                       'w-24 text-right font-mono tabular-nums',
@@ -120,7 +127,7 @@ export function Result() {
             <Link href="/new">New contest</Link>
           </Button>
           <Button asChild size="lg">
-            <Link href="/home">Dashboard</Link>
+            <Link href="/you">Dashboard</Link>
           </Button>
         </div>
       </main>

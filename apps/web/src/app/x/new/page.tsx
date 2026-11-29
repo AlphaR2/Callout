@@ -1,14 +1,6 @@
-import type { Metadata } from 'next';
-import { Suspense } from 'react';
-import { NewCallout } from '@/components/callouts/new-callout';
+import { permanentRedirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Call someone out', robots: { index: false, follow: false } };
-
+/* A callout is calling people out to a bout (decided 28 Nov 2026): the bout setup is EarnDuel's, at /new as a bout. */
 export default function NewCalloutPage() {
-  /* the form reads ?to= in the browser */
-  return (
-    <Suspense>
-      <NewCallout />
-    </Suspense>
-  );
+  permanentRedirect('/new?bout=1');
 }

@@ -10,6 +10,11 @@ export default function robots(): MetadataRoute.Robots {
         allow: ['/$', '/terms', '/privacy'],
         disallow: [
           '/home',
+          '/trade',
+          '/live',
+          '/you',
+          '/bouts',
+          '/console',
           '/new',
           '/me',
           '/leaderboard',

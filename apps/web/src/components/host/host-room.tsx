@@ -159,7 +159,7 @@ function NotHost() {
         A room’s console opens for the account that hosts it. Sign in with that account, or start a new contest here.
       </p>
       <Button asChild variant="primary">
-        <Link href="/home">Dashboard</Link>
+        <Link href="/you">Dashboard</Link>
       </Button>
     </Centered>
   );
@@ -173,7 +173,7 @@ function RoomProblem({ title, body, retry }: { title: string; body: string; retr
       <div className="flex gap-2">
         <Button onClick={retry}>Try again</Button>
         <Button asChild variant="primary">
-          <Link href="/home">Dashboard</Link>
+          <Link href="/you">Dashboard</Link>
         </Button>
       </div>
     </Centered>

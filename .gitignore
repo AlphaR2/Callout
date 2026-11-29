@@ -8,6 +8,7 @@ out/
 dist/
 .turbo/
 *.tsbuildinfo
+.tsbuild/
 next-env.d.ts
 coverage/
 

@@ -24,12 +24,20 @@ export function resultOf(room: Room, now: number): RoomResult | null {
           net: f.net,
           openPct: f.openPct,
           dq: f.dq,
+          ...(f.edgeOk !== undefined ? { edge: f.edge ?? null, edgeOk: f.edgeOk } : {}),
         }))
       : [];
+  /* a Paper contest is placed on Edge (the engine ranks every Paper heat on it): the order above already is, so the winner is
+     the top place, and a tie is the same Edge and the same realised profit. A room scored without Edge keeps profit. */
+  const byEdge = room.play === 'paper' && rows.some((r) => r.edgeOk !== undefined);
   /* the winner: the highest realised profit among those still in; equal profit is a tie, so no winner */
   const ranked = rows.filter((r) => r.place != null);
   const top = ranked[0];
-  const tie = !!top && !!ranked[1] && ranked[1].net === top.net;
+  const tie =
+    !!top &&
+    !!ranked[1] &&
+    ranked[1].net === top.net &&
+    (!byEdge || (ranked[1].edgeOk === top.edgeOk && (ranked[1].edge ?? null) === (top.edge ?? null)));
   return {
     version: 1,
     room: room.id,
@@ -38,6 +46,7 @@ export function resultOf(room: Room, now: number): RoomResult | null {
     roundMin: room.drum.roundMin,
     size: room.size,
     mode: modeOf(room),
+    ...(room.state === 'ended' ? { rankedOn: byEdge ? ('edge' as const) : ('profit' as const) } : {}),
     scheduledStart: room.timing.mode === 'at' && room.timing.at ? room.timing.at : null,
     startedAt: room.bellAt ?? null,
     endedAt: room.endedAt ?? now,

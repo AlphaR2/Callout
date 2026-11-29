@@ -61,7 +61,7 @@ export const avatarUpload = z.object({
 
 export const adminBadgeGrant = z.object({
   handle: z.string().min(3).max(20),
-  badge: z.enum(['verified', 'verified_creator', 'partner']),
+  badge: z.enum(['verified', 'verified_creator', 'partner', 'analyst']),
   /** false takes it away */
   grant: z.boolean().default(true),
 });

@@ -94,7 +94,7 @@ export function measure(ctx: Ctx, s: string, role: Role, size: number) {
 }
 
 let markPaths: Path2D[] | null = null;
-/** the EarnDuel mark: a volt disc with the ink E, at (x, y) and `size` across */
+/** the Callout mark (the Horn C) at (x, y) and `size` across */
 export function mark(ctx: Ctx, x: number, y: number, size: number, a = 1) {
   markPaths ??= MARK_PATHS.map((p) => new Path2D(p.d));
   const k = size / 240;
@@ -102,25 +102,9 @@ export function mark(ctx: Ctx, x: number, y: number, size: number, a = 1) {
   ctx.globalAlpha *= a;
   ctx.translate(x, y);
   ctx.scale(k, k);
-  ctx.beginPath();
-  ctx.arc(120, 120, 114, 0, Math.PI * 2);
-  ctx.fillStyle = C.volt;
-  ctx.fill();
   MARK_PATHS.forEach((p, i) => {
-    const path = markPaths![i]!;
-    ctx.save();
-    ctx.globalAlpha *= p.alpha;
-    if (p.fill) {
-      ctx.fillStyle = C.ink950;
-      ctx.fill(path);
-    } else {
-      ctx.strokeStyle = C.ink950;
-      ctx.lineWidth = p.stroke;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.stroke(path);
-    }
-    ctx.restore();
+    ctx.fillStyle = C[p.fill];
+    ctx.fill(markPaths![i]!, p.rule);
   });
   ctx.restore();
 }
@@ -352,7 +336,7 @@ export function scorebug(ctx: Ctx, input: StageInput, label: string) {
 export function bug(ctx: Ctx, input: StageInput) {
   const x = 1856;
   mark(ctx, x - 230, 52, 44);
-  text(ctx, 'EARNDUEL', x - 176, 76, 'head', 24, C.paper);
+  text(ctx, 'CALLOUT', x - 176, 76, 'head', 24, C.paper);
   const live = input.room.state === 'live' || input.room.state === 'break';
   const over = input.room.state === 'ended' || input.room.state === 'closed';
   ctx.beginPath();
@@ -456,7 +440,7 @@ export function soon(ctx: Ctx, input: StageInput, a: number) {
   const plan = planOf(input);
   mark(ctx, 960 - 90, 230, 180);
   text(ctx, 'STARTING SOON', 960, 520, 'display', 120, C.paper, { align: 'center' });
-  text(ctx, `EarnDuel · ${input.room.name}`, 960, 590, 'label', 26, C.signal, { align: 'center', max: 1500 });
+  text(ctx, `Callout · ${input.room.name}`, 960, 590, 'label', 26, C.signal, { align: 'center', max: 1500 });
   text(
     ctx,
     `${input.room.size === 1 ? 'SOLO' : input.room.size + ' TRADERS'} · ${plan.rounds.length} ROUND${plan.rounds.length === 1 ? '' : 'S'} · ${plan.totalMin} MIN SHOW`,
@@ -658,6 +642,8 @@ export interface BoardRow {
   face?: StageSeat['face'];
   net: number;
   open?: number;
+  /** a Paper room: the Edge so far, shown beside the realised profit when the board is ranked on it */
+  edge?: number | null;
   /** a venue room's P&L as a per cent of start */
   pct?: number;
   through?: boolean;
@@ -705,6 +691,8 @@ export function board(
   result = false,
   now?: number,
   score: 'realized' | 'pnl' = 'realized',
+  /* a Paper room is ranked on Edge: the words say so (28 Nov 2026) */
+  edge = false,
 ) {
   const pnl = score === 'pnl';
   const list = rows.slice(0, 8);
@@ -722,13 +710,19 @@ export function board(
   text(ctx, title, p.x + 40, p.y + 50, 'label', 15, C.volt, { max: p.w * 0.52 });
   const heading = final ? 'The standings' : result ? 'Who goes through' : 'The leaderboard';
   text(ctx, heading, p.x + 40, p.y + 98, 'head', 36, C.paper, { max: p.w * 0.55 });
-  const [l1, l2] = final
-    ? ['REALISED PROFIT', 'FIRST TAKES THE BELT']
-    : result
-      ? ['REALISED PROFIT AFTER FEES', 'THE TOP GO THROUGH']
-      : pnl
-        ? ['RANKED BY P&L', 'OPEN POSITIONS INCLUDED · % OF START']
-        : ['RANKED BY REALISED PROFIT', 'OPEN P&L SHOWN, NEVER RANKED'];
+  const [l1, l2] = edge
+    ? final
+      ? ['RANKED ON EDGE', 'FIRST TAKES THE BELT']
+      : result
+        ? ['RANKED ON EDGE', 'THE TOP GO THROUGH']
+        : ['RANKED ON EDGE', 'REALISED PROFIT SHOWN BESIDE IT']
+    : final
+      ? ['REALISED PROFIT', 'FIRST TAKES THE BELT']
+      : result
+        ? ['REALISED PROFIT AFTER FEES', 'THE TOP GO THROUGH']
+        : pnl
+          ? ['RANKED BY P&L', 'OPEN POSITIONS INCLUDED · % OF START']
+          : ['RANKED BY REALISED PROFIT', 'OPEN P&L SHOWN, NEVER RANKED'];
   text(ctx, l1, p.x + p.w - 40, p.y + 48, 'label', 14, C.ink300, { align: 'right', max: 420 });
   text(ctx, l2, p.x + p.w - 40, p.y + 72, 'label', 14, C.ink300, { align: 'right', max: 420 });
   /* each bar is the row's result against the biggest on the board, in its own colour */
@@ -758,7 +752,14 @@ export function board(
     const fill = (Math.abs(s.net) / most) * bar.w;
     if (Math.abs(s.net) > 0.004) fillRR(ctx, { ...bar, w: Math.max(8, fill) }, 8, alpha(tone(s.net), 0.85));
     const numX = bar.x + bar.w + 24;
-    const second = pnl && s.pct != null ? pctText(s.pct) : s.open != null ? `OPEN ${money(s.open)}` : null;
+    const edgeTxt =
+      edge && s.edge != null ? `EDGE ${s.edge > 0 ? '+' : s.edge < 0 ? '−' : ''}${Math.abs(s.edge)}` : null;
+    const second =
+      pnl && s.pct != null
+        ? pctText(s.pct)
+        : s.open != null
+          ? [edgeTxt, `OPEN ${money(s.open)}`].filter(Boolean).join(' · ')
+          : edgeTxt;
     text(ctx, money(s.net), numX, cy + (second ? 0 : 8), 'big', 30, tone(s.net), { max: 190 });
     if (second)
       text(ctx, second, numX, cy + 28, 'label', 13, pnl && s.pct != null ? tone(s.pct) : C.ink300, { max: 190 });
@@ -869,6 +870,8 @@ export function champion(
     fills?: number | null;
     field?: number;
     score?: 'realized' | 'pnl';
+    /** ranked on Edge (a Paper room) */
+    edge?: boolean;
     open?: number | null;
   } = {},
 ) {
@@ -909,7 +912,7 @@ export function champion(
           max: cw - 24,
         });
     });
-    const word = facts.score === 'pnl' ? 'RANKED ON P&L' : 'RANKED ON REALISED PROFIT';
+    const word = facts.edge ? 'RANKED ON EDGE' : facts.score === 'pnl' ? 'RANKED ON P&L' : 'RANKED ON REALISED PROFIT';
     pill(ctx, word, cx + (measure(ctx, word, 'label', 16) + 16 * 1.8) / 2, hero.y + 534, 16, C.volt, false);
     /* the rest of the field, under the champion: rank, name and result from the public board */
     if (rest.length) {

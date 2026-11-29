@@ -12,3 +12,10 @@ public/
 public-pass/
 .tmp/
 .venv/
+
+# the founder's Callout library, its tests and prototype: kept exactly as shipped (formatting is his)
+apps/web/src/callout/
+apps/web/tests/
+apps/web/reference/
+apps/web/public/callout/
+apps/web/.tsbuild/

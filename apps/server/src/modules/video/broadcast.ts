@@ -136,7 +136,7 @@ export function broadcastService(d: BroadcastDeps) {
     return minutes >= limit ? { used: minutes, limit } : null;
   }
   const limitWhy = (o: { used: number; limit: number }) =>
-    `The monthly broadcast limit is reached (${o.used} of ${o.limit} minutes used). It starts again on the 1st, or ask the EarnDuel team.`;
+    `The monthly broadcast limit is reached (${o.used} of ${o.limit} minutes used). It starts again on the 1st, or ask the Callout team.`;
   /* one change at a time per room (the host, the jobs and LiveKit's webhooks all write it) */
   const locks = new Map<string, Promise<unknown>>();
   function locked<T>(roomId: string, fn: () => Promise<T>): Promise<T> {
@@ -378,7 +378,7 @@ export function broadcastService(d: BroadcastDeps) {
          again (a retry after a failure), since stopping it switches the battle's broadcast off for good */
       if (!room.broadcast) fail(409, 'broadcast_off', 'Broadcast is off for this battle');
       if (!(await d.canBroadcast(room.host)))
-        fail(403, 'broadcast_not_allowed', 'Broadcasting is by invitation for now: ask the EarnDuel team');
+        fail(403, 'broadcast_not_allowed', 'Broadcasting is by invitation for now: ask the Callout team');
       const over = await overLimit(room.host);
       if (over) fail(403, 'broadcast_limit', limitWhy(over));
       const hls = body.hls !== false,

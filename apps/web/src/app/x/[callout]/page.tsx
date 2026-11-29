@@ -24,8 +24,8 @@ export async function generateMetadata({ params }: PageProps<'/x/[callout]'>): P
       ? `@${c.result.winner} won the duel`
       : chal
         ? `@${chal.handle} called out ${others.join(', ')}`
-        : 'A callout on EarnDuel';
-  const description = c ? `${c.roundMin} minutes, paper money.` : 'Live paper-money trading contests on EarnDuel.';
+        : 'A callout on Callout';
+  const description = c ? `${c.roundMin} minutes, paper money.` : 'Live paper-money trading contests on Callout.';
   const image = `${API_URL}/v1/callouts/${encodeURIComponent(callout)}/card.png`;
   return {
     title,

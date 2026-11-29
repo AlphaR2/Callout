@@ -100,7 +100,7 @@ export function createWallets(d: WalletsDeps) {
       const nonce = randomBytes(16).toString('hex');
       const expiresAt = clock() + CHALLENGE_MS;
       const message =
-        `EarnDuel: register this wallet to @${handle}\n\n` +
+        `Callout: register this wallet to @${handle}\n\n` +
         `Wallet: ${address}\n` +
         `Nonce: ${nonce}\n` +
         `Expires: ${new Date(expiresAt).toISOString()}\n\n` +

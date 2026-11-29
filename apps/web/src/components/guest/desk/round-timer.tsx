@@ -66,6 +66,7 @@ export function useSeatResult(room: Room | null, seat: string | null) {
       rank: row.rank,
       of: round.result!.length,
       net: row.net ?? 0,
+      edge: row.edgeOk !== undefined ? (row.edgeOk ? (row.edge ?? null) : null) : undefined,
       through: !row.out,
       final,
       champion,
@@ -108,7 +109,7 @@ export function ResultModal({
         ? 'You’re through'
         : 'You’re out';
   const body = r.champion
-    ? 'Champion. Your realised profit was the best in the final.'
+    ? 'Champion. You finished first in the final' + (room?.play === 'paper' ? ' on Edge.' : ', on realised profit.')
     : r.final
       ? r.through
         ? 'The final is over.'
@@ -138,6 +139,14 @@ export function ResultModal({
               <span className="text-[13px] font-normal text-ink-500"> / {r.of}</span>
             </dd>
           </div>
+          {r.edge !== undefined && (
+            <div>
+              <dt className="ed-label-mono text-ink-500">Edge</dt>
+              <dd className="font-mono text-[24px] font-bold tabular-nums">
+                {r.edge == null ? '—' : (r.edge > 0 ? '+' : '') + r.edge}
+              </dd>
+            </div>
+          )}
           <div>
             <dt className="ed-label-mono text-ink-500">Realised profit</dt>
             <dd

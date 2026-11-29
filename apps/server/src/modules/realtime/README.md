@@ -4,11 +4,12 @@ The WebSocket gateway: checks a token, attaches a connection to its room's actor
 
 ## Files
 
-- `gateway.ts`: `/v1/rooms/:id/live`.
+- `gateway.ts`: `/v1/rooms/:id/live`, and the public price socket `/v1/prices/live` (no token; a snapshot, then the
+  batches from `feeds/prices.ts`; the same per-address and whole-server caps).
 
 ## Depends on
 
-`engine`, `rooms`.
+`engine`, `rooms`, `feeds` (prices).
 
 ## Settings
 

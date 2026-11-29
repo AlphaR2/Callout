@@ -418,6 +418,8 @@ const BADGES = [
   { id: 'verified', label: 'Verified' },
   { id: 'verified_creator', label: 'Verified creator' },
   { id: 'partner', label: 'Partner' },
+  /* Callout: only analysts post calls (seam 3) */
+  { id: 'analyst', label: 'Analyst' },
 ];
 
 function BadgesSection({ handle, badges, canAct }: { handle: string; badges: string[]; canAct: boolean }) {

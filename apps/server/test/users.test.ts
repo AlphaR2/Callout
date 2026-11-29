@@ -59,7 +59,7 @@ describe('signing in with an emailed code', () => {
     const { h } = await signIn(a, 'ada@example.com');
 
     const m = a.mail.outbox[0]!;
-    expect(m.subject).toMatch(/^\d{6} is your EarnDuel sign-in code$/);
+    expect(m.subject).toMatch(/^\d{6} is your Callout sign-in code$/);
     /* the button signs in with the same code, carried in the #fragment (never sent to a server) */
     expect(m.text).toContain(`${APP}/signin/link#e=ada%40example.com&c=`);
 

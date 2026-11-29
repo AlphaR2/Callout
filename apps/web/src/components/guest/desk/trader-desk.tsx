@@ -146,7 +146,7 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
       <div className="flex items-center justify-between gap-3 px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-3">
           <Mark size={28} />
-          <span className="hidden font-display text-[15px] font-bold sm:inline">EARNDUEL</span>
+          <span className="hidden font-display text-[15px] font-bold sm:inline">CALLOUT</span>
           <span className="ed-label-mono truncate text-ink-300">{v.room.name}</span>
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
@@ -341,7 +341,11 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
       <RulesSheet
         open={rules}
         onOpenChange={setRules}
-        facts={{ room: v.room, venue: v.venue ? { name: v.venue.name, startBalance: v.venue.start } : null }}
+        facts={{
+          room: v.room,
+          venue: v.venue ? { name: v.venue.name, startBalance: v.venue.start } : null,
+          bout: !!v.room.bout,
+        }}
       />
       {isPaper && <ClosingCountdown clock={live.clock} offset={live.offset} account={live.account} />}
       <ResultModal room={live.room} seat={seat} account={live.account} />

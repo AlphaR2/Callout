@@ -502,3 +502,127 @@ describe('restart', () => {
     expect(await run()).toEqual(await run());
   });
 });
+
+describe('the paper desk: seats that come and go', () => {
+  test('a person joins a running round, trades, and is reset to the start; a restart replays both', async () => {
+    const { E, ops, step } = setup({ seats: [] });
+    await expect(E.order({ seat: 'u1', sym: 'SOL', side: 'buy', qty: 1 })).resolves.toMatchObject({ ok: false });
+    const a = E.addSeat('u1', 'Ada');
+    expect(E.addSeat('u1', 'Ada')).toBe(a); // once
+    expect(ops.filter((o) => o.op === 'seat')).toHaveLength(1);
+    const r = await filled(E, step, E.order({ seat: 'u1', sym: 'SOL', side: 'buy', usd: 1000, leverage: 5 }));
+    expect(r.ok).toBe(true);
+    expect(E.accountView('u1')!.trades).toHaveLength(1);
+
+    /* an order in flight when the account is reset is refused */
+    const late = E.order({ seat: 'u1', sym: 'SOL', side: 'buy', usd: 500 });
+    expect(E.resetSeat('u1')).toBe(true);
+    await expect(late).resolves.toMatchObject({ ok: false, code: 'reset' });
+    step(300);
+    const v = E.accountView('u1')!;
+    expect(v).toMatchObject({ equity: 10_000, realized: 0, fillCount: 0, trades: [], orders: [] });
+    expect(E.resetSeat('nobody')).toBe(false);
+
+    /* a second server rebuilds the same desk from the journal alone */
+    const F = createPaper({ now: () => 2_000_000 });
+    for (const o of ops) F.apply(o);
+    expect(F.accountView('u1')).toMatchObject({ equity: 10_000, trades: [] });
+    const G = createPaper({ now: () => 2_000_000 });
+    for (const o of ops.filter((o) => o.op !== 'reset')) G.apply(o);
+    expect(G.accountView('u1')!.trades).toHaveLength(1);
+  });
+
+  test('no lock when the desk turns the drawdown lock off', async () => {
+    let t = 1_000_000;
+    const E = createPaper({ now: () => t, ddLock: Infinity });
+    E.ingest({ kind: 'book', sym: 'SOL', ...book(100, 1000), recvT: t }); // deep enough for the depth cap
+    E.startBout([]);
+    E.addSeat('u1', 'Ada');
+    const p = E.order({ seat: 'u1', sym: 'SOL', side: 'buy', usd: 9000, leverage: 1 });
+    t += 250;
+    E.tick(t);
+    expect((await p).ok).toBe(true);
+    E.ingest({ kind: 'book', sym: 'SOL', ...book(60, 1000), recvT: t }); // a 40% fall
+    t += 100;
+    E.tick(t);
+    expect(E.accountView('u1')).toMatchObject({ locked: false });
+  });
+});
+
+describe('Callout: seats ranked on Edge', () => {
+  test('the Edge so far ranks during the round; a bigger profit on a far bigger risk can rank lower', async () => {
+    const { E, px, step } = setup({ seats: ['C-01', 'C-02', 'C-03'] });
+    E.cfg.rank = 'edge';
+    E.cfg.roundMs = 120_000;
+    E.setVol('SOL', 0.001);
+    px(100, 1000); // a deep book: these orders are large
+    /* C-01: $9,000 at 1×; C-02: $45,000 at 5× (five times the risk); C-03 stays flat */
+    const a = E.order({ seat: 'C-01', sym: 'SOL', side: 'buy', usd: 9_000, leverage: 1 });
+    const b = E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', usd: 45_000, leverage: 5 });
+    step(250);
+    expect((await a).ok && (await b).ok).toBe(true);
+    px(100.4, 1000);
+    step(60_000);
+    const rows = E.standings();
+    const byS = Object.fromEntries(rows.map((r) => [r.seat, r]));
+    expect(byS['C-02']!.open).toBeGreaterThan(byS['C-01']!.open); // more dollars...
+    expect(byS['C-01']!.edge).toBe(byS['C-02']!.edge); // ...for the same skill: Edge is profit over risk
+    expect(byS['C-03']).toMatchObject({ edge: null, edgeOk: false, top: null });
+    expect(byS['C-01']!.top).toMatchObject({ sym: 'SOL', side: 'long', lev: 1 });
+    expect(byS['C-02']!.top!.notional).toBeGreaterThan(44_000);
+    expect(rows.at(-1)!.seat).toBe('C-03'); // no trade ranks last of those in
+  });
+
+  test('what closed adds to the tally with the volatility of the moment (journalled), so a replay ranks the same', async () => {
+    const { E, ops, px, step } = setup({ seats: ['C-01', 'C-02'] });
+    E.cfg.rank = 'edge';
+    E.setVol('SOL', 0.001);
+    px(100, 1000); // a deep book: these orders are large
+    const a = E.order({ seat: 'C-01', sym: 'SOL', side: 'buy', usd: 18_000, leverage: 2 });
+    step(250);
+    await a;
+    px(101, 1000);
+    step(50_000);
+    px(101, 1000); // a fresh book: a stale one pauses the market
+    const t = E.accountView('C-01')!.trades[0]!;
+    const c = E.order({ seat: 'C-01', sym: 'SOL', side: 'sell', trade: t.id });
+    step(250);
+    expect(await c).toMatchObject({ ok: true });
+    const close = ops.find((o) => o.op === 'fill' && o.reduce === true);
+    expect(close && close.op === 'fill' && close.vol).toBe(0.001);
+    const edge = E.standings().find((r) => r.seat === 'C-01')!;
+    expect(edge.edge).toBeGreaterThan(0);
+    expect(edge.edgeOk).toBe(true); // $18,000 held 50 s of a 120 s round
+    E.setVol('SOL', 0.009); // a later measurement does not rescore a closed trade
+    expect(E.standings().find((r) => r.seat === 'C-01')!.edge).toBe(edge.edge);
+    const F = createPaper({ now: () => 9e9, rank: 'edge' });
+    for (const o of ops) F.apply(o);
+    expect(F.standings().find((r) => r.seat === 'C-01')!.edge).toBe(edge.edge);
+  });
+
+  test('after the bell only an Edge that counts ranks: a quick win held under 30% of the round sinks', async () => {
+    const { E, px, step } = setup({ seats: ['C-01', 'C-02'] });
+    E.cfg.rank = 'edge';
+    E.cfg.roundMs = 120_000;
+    E.setVol('SOL', 0.001);
+    px(100, 1000); // a deep book: these orders are large
+    /* C-01 wins big in 10 s and closes; C-02 makes a small profit holding 60 s */
+    const a = E.order({ seat: 'C-01', sym: 'SOL', side: 'buy', usd: 18_000, leverage: 2 });
+    const b = E.order({ seat: 'C-02', sym: 'SOL', side: 'buy', usd: 18_000, leverage: 2 });
+    step(250);
+    await Promise.all([a, b]);
+    px(101, 1000);
+    step(10_000);
+    const t1 = E.accountView('C-01')!.trades[0]!;
+    const c1 = E.order({ seat: 'C-01', sym: 'SOL', side: 'sell', trade: t1.id });
+    step(250);
+    await c1;
+    px(100.2, 1000);
+    step(50_000);
+    expect(E.standings()[0]!.seat).toBe('C-01'); // live: the bigger Edge leads
+    E.endBout();
+    const final = E.standings();
+    expect(final.find((r) => r.seat === 'C-01')!.edgeOk).toBe(false);
+    expect(final[0]!.seat).toBe('C-02'); // the win that counts takes it
+  });
+});

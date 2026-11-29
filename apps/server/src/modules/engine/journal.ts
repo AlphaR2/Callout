@@ -10,7 +10,8 @@ export const opHash = (prev: string, n: number, at: number, kind: string, doc: u
   sha256(prev + '|' + n + '|' + at + '|' + kind + '|' + JSON.stringify(doc));
 
 export function journal(
-  store: Store,
+  /* only the append is used: the paper desk hands in its own (modules/desk) */
+  store: Pick<Store, 'appendOps'>,
   roomId: string,
   head: { n: number; hash: string } | null,
   onError: (e: unknown) => void,

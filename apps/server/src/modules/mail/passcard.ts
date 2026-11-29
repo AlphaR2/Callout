@@ -10,11 +10,11 @@ import { pkgPath } from '../../core/paths';
 /* Raw colours are allowed here only: an email image cannot read CSS variables. These are the --ed-* token values. */
 const T = {
   volt: '#D7F04A',
-  signal: '#4FD6C8',
+  signal: '#F3F3EE',
   i950: '#0B0C0E',
-  i900: '#121316',
-  i700: '#2A2D33',
-  i500: '#5C606B',
+  i900: '#16181D',
+  i700: '#2F333B',
+  i500: '#6E737E',
   i300: '#A2A6B0',
   paper: '#F3F3EE',
   violet: '#8E7CF8',
@@ -133,7 +133,7 @@ export function passSVG(room: PassRoom, pass: PassHolder, link: string): string 
     rect(36, 60, 44, 480, 10, 'url(#holoD)') +
     use(720, 40, 560, 0.05) +
     use(120, 52, 64) +
-    tx(200, 62, 'EARNDUEL', 'HEAD', 34, T.paper) +
+    tx(200, 62, 'CALLOUT', 'HEAD', 34, T.paper) +
     tx(480, 72, 'Boarding pass', 'LABEL', 18, T.i300);
   const pill = 'SEAT RESERVED',
     pw = pill.length * 11.2 + 28;

@@ -33,16 +33,16 @@ export function Sheet({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
       <Dialog.Portal>
-        <Dialog.Overlay className="ed-fade fixed inset-0 z-[var(--ed-z-sheet)] bg-ink-950/70 backdrop-blur-[2px]" />
+        <Dialog.Overlay className="ed-fade fixed inset-0 z-[var(--ed-z-sheet)] bg-ink-950/90 backdrop-blur-[6px]" />
         <Dialog.Content
           className={cn(
             'ed-sheet fixed z-[var(--ed-z-sheet)] flex flex-col border-ink-700 bg-ink-900 shadow-2xl focus:outline-none',
             'inset-x-0 bottom-0 max-h-[92dvh] rounded-t-[20px] border-t',
             'sm:inset-y-0 sm:right-0 sm:left-auto sm:max-h-none sm:rounded-none sm:border-t-0 sm:border-l',
-            wide ? 'sm:w-[min(720px,100vw)]' : 'sm:w-[min(480px,100vw)]',
+            wide ? 'sm:w-[min(920px,100vw)]' : 'sm:w-[min(600px,100vw)]',
           )}
         >
-          <div className="flex items-start justify-between gap-4 border-b border-ink-700 px-5 pt-5 pb-4 sm:px-6">
+          <div className="flex items-start justify-between gap-4 border-b border-ink-700 px-4 pt-5 pb-4 sm:px-6">
             <div className="flex min-w-0 flex-col gap-1">
               {kicker && <p className="ed-label-mono text-ink-300">{kicker}</p>}
               <Dialog.Title className="ed-heading-m text-paper">{title}</Dialog.Title>
@@ -93,8 +93,8 @@ export function Modal({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="ed-fade fixed inset-0 z-[var(--ed-z-modal)] bg-ink-950/75 backdrop-blur-[2px]" />
-        <Dialog.Content className="ed-pop fixed top-1/2 left-1/2 z-[var(--ed-z-modal)] flex max-h-[90dvh] w-[min(460px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-card border border-ink-700 bg-ink-900 p-6 shadow-2xl focus:outline-none">
+        <Dialog.Overlay className="ed-fade fixed inset-0 z-[var(--ed-z-modal)] bg-ink-950/90 backdrop-blur-[6px]" />
+        <Dialog.Content className="ed-pop fixed top-1/2 left-1/2 z-[var(--ed-z-modal)] flex max-h-[90dvh] w-[min(780px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-card border border-ink-700 bg-ink-900 p-5 sm:p-8 shadow-2xl focus:outline-none">
           <Dialog.Title className="ed-heading-m text-paper">{title}</Dialog.Title>
           {description ? (
             <Dialog.Description className="text-[15px] leading-relaxed text-ink-300">{description}</Dialog.Description>
@@ -102,7 +102,9 @@ export function Modal({
             <Dialog.Description className="sr-only">{typeof title === 'string' ? title : 'Confirm'}</Dialog.Description>
           )}
           {children}
-          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">{actions}</div>
+          <div className="sticky -bottom-4 -mx-4 -mb-4 mt-2 flex flex-col-reverse gap-2 border-t border-ink-700 bg-ink-900 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end">
+            {actions}
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

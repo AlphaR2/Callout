@@ -125,6 +125,9 @@ export const round = z
             wins: z.number().int().min(0).optional(),
             losses: z.number().int().min(0).optional(),
             locked: z.boolean().optional(),
+            /** Callout (a Paper room): the round's Edge, and whether it counts (what placed the seat) */
+            edge: z.number().int().nullable().optional(),
+            edgeOk: z.boolean().optional(),
           })
           .strict(),
       )
@@ -136,7 +139,8 @@ export const round = z
 export const heat = z
   .object({
     id: z.string().regex(/^ht_[0-9a-z]{2,32}$/),
-    stage: z.enum(['heat', 'semi', 'final']),
+    /** round: one round of a Callout bout (the same seats each round, fresh accounts; a seat out sits the rest out) */
+    stage: z.enum(['heat', 'semi', 'final', 'round']),
     name: z.string().max(32),
     seats: z.array(seatCode).max(4),
     state: z.enum(['waiting', 'doors', 'live', 'done']),
@@ -190,8 +194,13 @@ export const room = z
     /** where the room came from when the server made it for people (a callout, a solo session): its settings are what
      *  was agreed there, and the host cannot change them. A room made on New contest has none. */
     origin: z
-      /* quick: a duel anyone starts without an account (practice: never scored) */
-      .object({ kind: z.enum(['callout', 'solo', 'quick']), id: z.string().max(40).optional() })
+      /* quick: a duel anyone starts without an account (practice: never scored) · bout: a Callout bout (its id) */
+      .object({
+        kind: z.enum(['callout', 'solo', 'quick', 'bout']),
+        id: z.string().max(40).optional(),
+        /** a bout's coin stake for each player (0 solo), set when the room is made */
+        stake: z.number().int().optional(),
+      })
       .strict()
       .optional(),
     /** while the lobby after the show is open: until when (ms). The show has ended and its result is final; the call (voice and

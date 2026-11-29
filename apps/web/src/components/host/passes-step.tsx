@@ -139,6 +139,7 @@ export function PassesStep({ view = 'passes' }: { view?: 'passes' | 'lobby' }) {
       step={view}
       room={{ id: room.id, name: room.name }}
       fixed={!!room.origin}
+      {...(room.origin?.kind === 'bout' ? { bout: room.size === 1 ? ('solo' as const) : ('bout' as const) } : {})}
       side={
         <>
           <Eyebrow>Preview · the opening title on air</Eyebrow>
@@ -194,20 +195,24 @@ export function PassesStep({ view = 'passes' }: { view?: 'passes' | 'lobby' }) {
         <div className="flex flex-col gap-8">
           {started || left === 0 ? null : (
             <Section title="Send a pass" hint="each pass opens one seat; its link is the invitee’s alone" id="send">
-              <Segmented
-                label="Send it to"
-                size="sm"
-                className="self-start"
-                value={by}
-                onChange={(v) => {
-                  setBy(v);
-                  setErrs([]);
-                }}
-                options={[
-                  { value: 'handle', label: 'Someone on EarnDuel' },
-                  { value: 'name', label: 'By name and email' },
-                ]}
-              />
+              {room.origin?.kind === 'bout' ? (
+                <p className="text-[14px] text-ink-300">Invite people on Callout by @handle.</p>
+              ) : (
+                <Segmented
+                  label="Send it to"
+                  size="sm"
+                  className="self-start"
+                  value={by}
+                  onChange={(v) => {
+                    setBy(v);
+                    setErrs([]);
+                  }}
+                  options={[
+                    { value: 'handle', label: 'Someone on Callout' },
+                    { value: 'name', label: 'By name and email' },
+                  ]}
+                />
+              )}
               <form
                 className="flex flex-col gap-3"
                 onSubmit={(e) => {

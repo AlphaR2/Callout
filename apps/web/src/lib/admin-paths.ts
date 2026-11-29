@@ -3,7 +3,7 @@
 // contract is matched, so the two cannot drift apart again.
 /** forwarded with the admin's session (the httpOnly cookie becomes the Authorization header) */
 export const ALLOWED = [
-  /^(overview|providers|metrics|rooms|errors|audit|attention|stats|callouts|growth|engagement|cards)$/,
+  /^(overview|providers|metrics|rooms|errors|audit|attention|stats|callouts|bouts|growth|engagement|cards)$/,
   /^rooms\/rm_[0-9a-z]{10,32}$/,
   /^rooms\/rm_[0-9a-z]{10,32}\/(end|evict)$/,
   /^rooms\/rm_[0-9a-z]{10,32}\/passes\/ps_[0-9a-z]{8,32}\/resend$/,

@@ -4,13 +4,22 @@
 // and backpressure: a socket that falls behind stops getting market frames, and one that falls far behind is closed so
 // it can reconnect and resume.
 import websocket from '@fastify/websocket';
-import { clientMessage, LIVE_CLOSE, type LiveRole, type ServerMessage } from '@earnduel/contract';
-import type { FastifyInstance } from 'fastify';
+import {
+  type PaperMessage,
+  clientMessage,
+  LIVE_CLOSE,
+  PRICE_CLOSE,
+  type LiveRole,
+  type PriceMessage,
+  type ServerMessage,
+} from '@earnduel/contract';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
 import type { Hub } from '../engine/hub';
 import type { Conn } from '../engine/actor';
 import type { Capabilities } from '../../core/crypto';
 import type { RoomService } from '../rooms/service';
+import type { Prices } from '../feeds/prices';
 
 /** behind by this much: market frames are skipped */
 const SLOW_BYTES = 512 * 1024;
@@ -30,6 +39,16 @@ export interface GatewayDeps {
   rooms: RoomService;
   hub: Hub;
   clock: () => number;
+  /** everyone's prices: GET /v1/prices/live (none: the route is not there) */
+  prices?: Prices;
+  /** the paper account's socket: GET /v1/paper/live, the session's own (none: the route is not there) */
+  paper?: {
+    watch(userId: string, f: (m: PaperMessage) => void): () => void;
+    /** the signed-in person of the upgrade request, from its session cookie */
+    who(req: FastifyRequest): Promise<string | null>;
+    /** the web app's origin: a cookie-signed socket opened from any other page is refused */
+    origin: string;
+  };
   /** viewer sockets one room takes (the rest are told to try later) */
   maxViewers?: number;
   /** sockets one address may hold open at once (a whole venue can sit behind one address) */
@@ -234,4 +253,157 @@ export async function registerLive(app: FastifyInstance, d: GatewayDeps) {
       });
     },
   );
+
+  /* The price socket (packages/contract/src/prices.ts): public, no token. A snapshot on connect, then the batches. It
+     counts against the same per-address and whole-server limits as the live socket. A socket that falls behind skips
+     batches and gets a fresh snapshot once it has caught up; one that falls far behind is closed. */
+  const prices = d.prices;
+  if (prices)
+    app.get('/v1/prices/live', { websocket: true }, (socket: WebSocket, req) => {
+      const shut = (code: number, reason: string) => {
+        if (socket.readyState === OPEN) socket.close(code, reason);
+      };
+      if (app.websocketServer.clients.size > maxSockets)
+        return shut(PRICE_CLOSE.full, 'the server is full: try again in a moment');
+      let ip = 'unknown';
+      try {
+        ip = req.ip || ip;
+      } catch {
+        /* no address to read */
+      }
+      if ((perIp.get(ip) ?? 0) >= maxPerIp) return shut(PRICE_CLOSE.full, 'too many connections from this address');
+      perIp.set(ip, (perIp.get(ip) ?? 0) + 1);
+
+      const send = (m: PriceMessage) => {
+        if (socket.readyState !== OPEN) return;
+        if (socket.bufferedAmount > DEAD_BYTES) return shut(PRICE_CLOSE.full, 'too far behind: reconnect');
+        socket.send(JSON.stringify(m));
+      };
+      const snap = () => send({ t: 'snap', at: d.clock(), markets: prices.list() });
+      let missed = false;
+      const stop = prices.listen((b) => {
+        if (socket.bufferedAmount >= SLOW_BYTES) {
+          missed = true;
+          return;
+        }
+        if (missed) {
+          missed = false;
+          return snap();
+        }
+        send({
+          t: 'px',
+          at: b.at,
+          px: b.px,
+          ...(b.stale.length ? { stale: b.stale } : {}),
+          ...(b.live.length ? { live: b.live } : {}),
+        });
+      });
+
+      let alive = true;
+      const ping = setInterval(() => {
+        if (!alive) return socket.terminate();
+        alive = false;
+        socket.ping();
+      }, PING_MS);
+      ping.unref();
+      socket.on('pong', () => (alive = true));
+      /* the client may only ping: a small budget, then it is closed */
+      let tokens = 10,
+        last = d.clock();
+      socket.on('message', (data) => {
+        alive = true;
+        const now = d.clock();
+        tokens = Math.min(10, tokens + (now - last) / 1000);
+        last = now;
+        if (tokens < 1) return shut(LIVE_CLOSE.badMessage, 'too many messages');
+        tokens -= 1;
+        let m: unknown;
+        try {
+          m = JSON.parse(String(data));
+        } catch {
+          return shut(LIVE_CLOSE.badMessage, 'not JSON');
+        }
+        if ((m as { t?: unknown })?.t === 'ping') send({ t: 'pong', now });
+      });
+      socket.on('close', () => {
+        stop();
+        clearInterval(ping);
+        perIp.set(ip, Math.max(0, (perIp.get(ip) ?? 1) - 1));
+        if (!perIp.get(ip)) perIp.delete(ip);
+      });
+      snap();
+    });
+
+  /* The paper socket (packages/contract/src/paper.ts): the signed-in person's account, after every change the server
+     makes on its own (a stop, a take, a liquidation). Signed by the session cookie, so only our own web app may open it
+     (the Origin header): another site cannot ride the cookie. Same per-address and whole-server limits. */
+  const paper = d.paper;
+  if (paper)
+    app.get('/v1/paper/live', { websocket: true }, (socket: WebSocket, req) => {
+      const shut = (code: number, reason: string) => {
+        if (socket.readyState === OPEN) socket.close(code, reason);
+      };
+      let stop: (() => void) | null = null;
+      let closed = false;
+      let counted = false;
+      let ip = 'unknown';
+      try {
+        ip = req.ip || ip;
+      } catch {
+        /* no address to read */
+      }
+      const ping = setInterval(() => {
+        if (!alive) return socket.terminate();
+        alive = false;
+        socket.ping();
+      }, PING_MS);
+      ping.unref();
+      let alive = true;
+      socket.on('pong', () => (alive = true));
+      socket.on('close', () => {
+        closed = true;
+        stop?.();
+        clearInterval(ping);
+        if (counted) {
+          perIp.set(ip, Math.max(0, (perIp.get(ip) ?? 1) - 1));
+          if (!perIp.get(ip)) perIp.delete(ip);
+        }
+      });
+      let tokens = 10,
+        last = d.clock();
+      socket.on('message', (data) => {
+        alive = true;
+        const now = d.clock();
+        tokens = Math.min(10, tokens + (now - last) / 1000);
+        last = now;
+        if (tokens < 1) return shut(LIVE_CLOSE.badMessage, 'too many messages');
+        tokens -= 1;
+        try {
+          if ((JSON.parse(String(data)) as { t?: unknown })?.t === 'ping')
+            socket.send(JSON.stringify({ t: 'pong', now } satisfies PaperMessage));
+        } catch {
+          shut(LIVE_CLOSE.badMessage, 'not JSON');
+        }
+      });
+
+      void (async () => {
+        if (req.headers.origin !== paper.origin) return shut(LIVE_CLOSE.forbidden, 'not from the app');
+        if (app.websocketServer.clients.size > maxSockets)
+          return shut(PRICE_CLOSE.full, 'the server is full: try again in a moment');
+        if ((perIp.get(ip) ?? 0) >= maxPerIp) return shut(PRICE_CLOSE.full, 'too many connections from this address');
+        const userId = await paper.who(req);
+        if (!userId) return shut(LIVE_CLOSE.badToken, 'sign in first');
+        if (closed) return;
+        perIp.set(ip, (perIp.get(ip) ?? 0) + 1);
+        counted = true;
+        stop = paper.watch(userId, (m) => {
+          if (socket.readyState !== OPEN) return;
+          if (socket.bufferedAmount > DEAD_BYTES) return shut(PRICE_CLOSE.full, 'too far behind: reconnect');
+          socket.send(JSON.stringify(m));
+        });
+      })().catch((e) => {
+        req.log.error({ err: e }, 'paper socket');
+        shut(1011, 'something went wrong');
+      });
+    });
 }

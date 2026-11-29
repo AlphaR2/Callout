@@ -31,20 +31,27 @@
   --ease-standard: var(--ed-ease-standard);
 }
 
-/* type styles from the kit */
+/* type styles from the Callout brand guide v1 (Display XL, L, M; Body; Mono label and number) */
 @utility ed-display-xl {
   font-family: var(--ed-font-display);
   font-weight: 700;
-  font-size: 56px;
+  font-size: 40px;
   letter-spacing: -0.03em;
-  line-height: 100%;
+  line-height: 110%;
 }
 @utility ed-display-l {
   font-family: var(--ed-font-display);
-  font-weight: 600;
-  font-size: 32px;
+  font-weight: 700;
+  font-size: 28px;
   letter-spacing: -0.02em;
-  line-height: 110%;
+  line-height: 115%;
+}
+@utility ed-display-m {
+  font-family: var(--ed-font-display);
+  font-weight: 600;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  line-height: 120%;
 }
 @utility ed-heading-m {
   font-family: var(--ed-font-body);

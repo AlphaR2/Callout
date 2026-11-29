@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const walk = (dir) =>
   readdirSync(dir).flatMap((f) => {
-    if (['node_modules', '.next', 'dist', '.turbo', '.data'].includes(f)) return [];
+    if (['node_modules', '.next', 'dist', '.turbo', '.data', '.tsbuild'].includes(f)) return [];
     const p = join(dir, f);
     return statSync(p).isDirectory() ? walk(p) : /\.(ts|tsx|mjs)$/.test(p) ? [p] : [];
   });

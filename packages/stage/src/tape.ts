@@ -299,7 +299,7 @@ export function onScreenFrame(ctx: Ctx, cam: Rect) {
 /** top left: the mark, LIVE and how many are watching */
 export function tapeBug(ctx: Ctx, input: StageInput) {
   mark(ctx, 40, 24, 42);
-  text(ctx, 'EARNDUEL', 94, 54, 'head', 23, C.paper);
+  text(ctx, 'CALLOUT', 94, 54, 'head', 23, C.paper);
   const live = input.room.state === 'live' || input.room.state === 'break';
   const word = live ? 'LIVE' : 'ENDED';
   const w = measure(ctx, word, 'label', 13) + 38;
@@ -407,7 +407,7 @@ export function rulesBar(ctx: Ctx, input: StageInput) {
   const rules = [
     `${input.room.drum.roundMin}-MIN ROUNDS`,
     input.room.play === 'paper' ? `${PAPER_HOUSE.leverage}× MAX` : 'LIVE MONEY',
-    input.score === 'pnl' ? 'RANKED ON P&L' : 'RANKED ON REALISED',
+    input.edge ? 'RANKED ON EDGE' : input.score === 'pnl' ? 'RANKED ON P&L' : 'RANKED ON REALISED',
   ].join(' / ');
   text(ctx, rules, 48 + measure(ctx, 'RULES', 'label', 16) + 14, b.y + 56, 'name', 22, C.paper, { max: 600 });
 
@@ -435,7 +435,7 @@ export function rulesBar(ctx: Ctx, input: StageInput) {
   }
 
   const sponsor = input.room.play === 'paper' ? 'PHOENIX' : input.room.sponsor;
-  text(ctx, `${sponsor ? `${sponsor} × ` : ''}EARNDUEL`, b.x + b.w - 48, b.y + 30, 'label', 15, C.volt, {
+  text(ctx, `${sponsor ? `${sponsor} × ` : ''}CALLOUT`, b.x + b.w - 48, b.y + 30, 'label', 15, C.volt, {
     align: 'right',
     max: 640,
   });
@@ -719,7 +719,8 @@ export function afterBell(ctx: Ctx, input: StageInput, talk: Talk, now: number) 
   ctx.restore();
   text(ctx, badge, bar.x + 24, bar.y + 58, 'label', 18, C.ink950);
   text(ctx, atHandle(guestName), bar.x + bw + 28, bar.y + 44, 'head', 28, C.paper);
-  const line = d.final ? 'FIRST ON REALISED PROFIT · TAKES THE BELT' : 'FIRST ON REALISED PROFIT · GOES THROUGH';
+  const on = input.edge ? 'FIRST ON EDGE' : 'FIRST ON REALISED PROFIT';
+  const line = d.final ? `${on} · TAKES THE BELT` : `${on} · GOES THROUGH`;
   text(ctx, line, bar.x + bw + 28, bar.y + 74, 'label', 14, C.ink300);
   const facts: Array<[string, string, string]> = [
     [input.score === 'pnl' ? 'P&L' : 'REALISED', money(d.net), tone(d.net)],

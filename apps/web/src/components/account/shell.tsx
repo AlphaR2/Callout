@@ -1,7 +1,7 @@
 'use client';
 // The frame of every signed-in page, and of the public pages a visitor can open (a profile, a callout, the leaderboard):
 // one header (the mark, the three places a person goes, the bell and the account menu), then one column.
-import { Bell, CandlestickChart, LogOut, Settings, UserRound } from 'lucide-react';
+import { CandlestickChart, LogOut, Settings, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { DropdownMenu } from 'radix-ui';
 import { usePathname, useRouter } from 'next/navigation';
@@ -13,7 +13,7 @@ import { signOut } from '@/lib/account';
 import { authApi } from '@/lib/api';
 import { useAppDispatch } from '@/store';
 import { cn } from '@/lib/cn';
-import { useMeQuery, useNotificationsQuery, usePredictionsStatusQuery } from '@/store/api';
+import { useMeQuery, usePredictionsStatusQuery } from '@/store/api';
 import { FindPeople } from './find-people';
 
 export function AccountShell({
@@ -59,14 +59,18 @@ export function AccountShell({
   );
 }
 
-/** the places a signed-in person goes, in the header (on a phone, a row under it) */
+/** the places a signed-in person goes, in the header: the Callout app. The producer's /console was retired (29 Nov 2026):
+ *  contests are made and found from You. */
 const NAV = [
-  { href: '/home', label: 'Contests', on: (p: string) => p === '/home' || p === '/new' || p.startsWith('/host/') },
-  { href: '/play', label: 'Play', on: (p: string) => p === '/play' || p.startsWith('/x/') },
-  { href: '/leaderboard', label: 'Leaderboard', on: (p: string) => p === '/leaderboard' },
+  {
+    href: '/trade',
+    label: 'Callout',
+    on: (p: string) =>
+      ['/trade', '/live', '/you', '/bouts', '/leaderboard', '/u'].some((x) => p === x || p.startsWith(x + '/')),
+  },
 ] as const;
 
-/** The one header: the mark (home for a signed-in person, the landing page for a visitor), the three places, the bell
+/** The one header: the mark (the Callout app for a signed-in person, the landing page for a visitor), the two places, the bell
  *  and the account menu. `chip` off: the sign-in pages, which show the mark only. */
 export function AppHeader({ chip = true }: { chip?: boolean }) {
   const me = useMeQuery();
@@ -93,9 +97,9 @@ export function AppHeader({ chip = true }: { chip?: boolean }) {
     <header className="sticky  top-0 z-[var(--ed-z-chrome)] border-b border-ink-800 bg-ink-950/80 backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-5 py-3 sm:px-8">
         <Link
-          href={signedIn ? '/home' : '/'}
+          href={signedIn ? '/trade' : '/'}
           className="flex shrink-0 items-center gap-2.5 rounded-lg"
-          aria-label={signedIn ? 'EarnDuel, your contests' : 'EarnDuel'}
+          aria-label="Callout"
         >
           <Mark size={28} />
           {/* the mark alone until there is room beside the menu and the account controls */}
@@ -105,7 +109,7 @@ export function AppHeader({ chip = true }: { chip?: boolean }) {
               signedIn ? 'xl:inline' : 'sm:inline',
             )}
           >
-            EarnDuel
+            Callout
           </span>
         </Link>
         <div className="flex items-center gap-2">
@@ -158,15 +162,13 @@ export function Avatar({ name, image, size = 40 }: { name: string; image?: strin
   );
 }
 
-/** Signed in: the bell, and their picture opening a menu (their name and email, their profile, settings, sign out).
+/** Signed in: their picture opening a menu (their name and email, their profile, settings, sign out).
  *  Signed out: Sign in. */
 export function AccountChip() {
   const me = useMeQuery();
   const predictions = usePredictionsStatusQuery();
   const dispatch = useAppDispatch();
   const router = useRouter();
-  /* the bell's count: asked once a minute, only for a signed-in person */
-  const bell = useNotificationsQuery(undefined, { pollingInterval: 60_000, skip: !me.data });
   if (me.isLoading) return <Skeleton className="h-9 w-24" />;
   if (!me.data)
     return (
@@ -180,21 +182,9 @@ export function AccountChip() {
   const p = me.data.profile;
   const item =
     'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[14px] outline-none data-[highlighted]:bg-ink-800';
-  const unread = bell.data?.unread ?? 0;
   return (
     <div className="flex items-center gap-1">
-      <Link
-        href="/notifications"
-        className="relative grid size-9 place-items-center rounded-full text-ink-300 outline-none hover:bg-ink-900 hover:text-paper focus-visible:ring-2 focus-visible:ring-signal"
-        aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
-      >
-        <Bell className="size-5" aria-hidden />
-        {unread > 0 && (
-          <span className="absolute top-0.5 right-0.5 grid min-w-4 place-items-center rounded-full bg-paper px-1 text-[10px] leading-4 font-bold text-ink-950">
-            {unread > 9 ? '9+' : unread}
-          </span>
-        )}
-      </Link>
+      {/* no bell here (Daniel, 29 Nov 2026): your notifications are in the app's bell, on You and Trade */}
       <DropdownMenu.Root>
         <DropdownMenu.Trigger
           className="flex items-center gap-2 rounded-pill py-1 pr-1 pl-3 outline-none hover:bg-ink-900 focus-visible:ring-2 focus-visible:ring-signal data-[state=open]:bg-ink-900"

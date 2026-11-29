@@ -1,0 +1,83 @@
+/* The founder's side rail on wide layouts, tidied (Daniel, 27 Nov 2026: "hideous and lacks professional touch"). Our CSS
+   over his (src/callout/styles is untouched): his colours, icons, mark and order, laid out evenly. What it fixes:
+   - the middle tab (Live) kept its phone-bar sizing on the rail (auto width, its own padding), so it sat off centre;
+   - only the active tab had a shape, the others floated; now every tab is the same 64 × 60 tile, with a quiet hover;
+   - the active marker is a volt bar on the rail's edge, level with its tab, not a sliver above it;
+   - the mark has room under it, and keyboard focus is visible.
+   The phone's bottom bar is his, unchanged. */
+.callout .app.wide .tabs {
+  align-items: center;
+  gap: 4px;
+  padding: 16px 0;
+}
+.callout .app.wide .tabs:before {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 22px;
+}
+.callout .app.wide .tabs .tab,
+.callout .app.wide .tabs .tab.mid {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 64px;
+  min-width: 0;
+  height: 60px;
+  margin: 0 auto;
+  padding: 0;
+  border-radius: 14px;
+  background: transparent !important;
+  color: var(--ink-500);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.callout .app.wide .tabs .tab:hover,
+.callout .app.wide .tabs .tab.mid:hover {
+  background: rgba(243, 243, 238, 0.05) !important;
+  color: var(--ink-300);
+}
+.callout .app.wide .tabs .tab.on,
+.callout .app.wide .tabs .tab.mid.on {
+  background: rgba(243, 243, 238, 0.08) !important;
+  color: var(--paper);
+}
+.callout .app.wide .tabs .tab:focus-visible {
+  outline: 2px solid var(--brand-volt);
+  outline-offset: 2px;
+}
+.callout .app.wide .tabs .tab .nv-i {
+  width: 22px;
+  height: 22px;
+}
+.callout .app.wide .tabs .tab .nv-l {
+  font: 600 11px/1 var(--font-body);
+  letter-spacing: 0.02em;
+}
+/* the active marker: a volt bar on the rail's left edge, level with its tab */
+.callout .app.wide .tabs .tab.on:after {
+  top: 50%;
+  left: -10px;
+  width: 3px;
+  height: 22px;
+  margin: -11px 0 0;
+  border-radius: 0 3px 3px 0;
+  background: var(--brand-volt);
+}
+/* the dots (your bout room on Live, a bout that needs you on You), on the icon's corner */
+.callout .app.wide .tabs .tab .tdot {
+  top: 10px;
+  right: 16px;
+}
+/* his wide-layout rule pads the middle tab's icon (7px 10px), a leftover of the phone bar's raised button, so the Live
+   icon drew 42px wide and sat right of its label: sized like the others */
+.callout .app.wide .tabs .tab.mid .nv-i .ic {
+  inset: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  margin: 0;
+}

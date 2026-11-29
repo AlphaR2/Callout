@@ -21,6 +21,590 @@ screen).
 
 ---
 
+## 29 Nov 2026 · Phone: You header; bouts and solo are for computers
+
+- **You on a phone:** the coins balance and the bell and gear on top; below, the practice account on one line with a rule from edge to edge. The "Practice" badge, the Solo and New bout buttons and the explanations under Rating and Coins are not shown on a phone.
+- **Bouts and solo sessions are made on a computer for now.** A phone cannot open the setup: Rematch and the adapter say so, and `/new` shows a short note. Phones trade and practise on Trade; invited players can still accept, play and watch from their phones.
+
+## 29 Nov 2026 · You in four tabs; Settings, Rematch and old pages
+
+- **You is four tabs and nothing hidden.** The chips (Rating, Season, Coins, vs Zuby, Listens), the info button and the
+  sheets behind them are gone from the page; their content is on it, grouped by what it is about: **Trading** (positions,
+  history), **Skill** (your Rating, your calls, who and what you follow), **Bouts** (the season, your bouts and
+  results, how Edge works) and **Coins** (balance, daily bonus, bout stake, spend, activity). No tabs inside tabs, and
+  far less text. The bell, the gear, Solo and New bout stay. `/you/coins` is the Coins address.
+- **Settings sits in the app**, beside the rail (above the tab bar on a phone), with Back to You: same Profile, Privacy
+  and Account tabs, no EarnDuel header.
+- **Rematch** on a finished bout opens the setup with the same field, round length, stake and people; the people get
+  their passes by @handle when you create it.
+- **A bout's stake is in its invite**, so the pass and the lobby need no second fetch.
+- **Old pages**: a callout that has its room opens the bout's own pages (console for the host, pass for a player, else
+  the watch page); `/s/<room>` goes to the watch page.
+
+## 29 Nov 2026 · Review of the bout work: tab title, the guide on You
+
+- The setup's tab title follows bout mode ("New bout", "Solo session").
+- His Bouts tab has a "How Edge works" button that opens the guide (through the me seam, logged).
+- Checked in the browser: bout words, the guide opening once and staying closed after a reload (kept on the account
+  beside followed markets), the 28px info icon, the retired pages' redirects, the Edge column and single-@ names on the
+  desk's standings, and the Watch link on a real room in Live.
+
+## 29 Nov 2026 · Phone: type, You, Zuby, names; admin Bouts
+
+- **Type on a phone.** Labels, tags and small captions are 11px or more (headings of a section 12px), the coins balance is 30px and shown once (the Coins tab no longer repeats it; its first box is "Daily bonus").
+- **You on a phone.** One header box: the coins balance, the practice account as one line, the bell and gear at the top right, and Solo and New bout as a full-width row of two 44px buttons.
+- **Zuby on a phone.** 44px, docked at the right edge just above the tab bar on every screen, fading while you scroll and while you type.
+- **Names on a phone.** The standings board, the pass's round-by-round rows and `/r/<room>` keep the player's name: the name column takes the room, Open and Fills go on a phone, a heat's name wraps, Edge is labelled, and the result tables scroll sideways if they must.
+- **The guide on a phone.** The short version is open, each other part folds; "Got it" is a bar that stays at the foot (with the safe area); modals use 16px side padding.
+- **Admin › Bouts.** A read-only list beside Callouts: state, host, players, stake, and each player's place, Edge and coins, with a link to the room. Rooms shows "bout" in its format. A bout invite says when the battle is broadcast. Ending a live bout from admin places it and settles its coins (tested); a bout has no signed result, so Results cannot void it.
+- **Quick fixes.** "Watch full show" is gone from Live. `/new` has a plain title ("New bout").
+
+---
+
+## 29 Nov 2026 · Bout words, one guide, Edge in the published result, Live link, retired screens
+
+- **Bout words in the setup.** A bout's setup says "New bout" or "Solo session", its trail starts at "Bouts" and the way back is "Back to You". Passes invites by @handle only (the server already refused names and emails).
+- **One guide, not a long block.** "How bouts and Edge work" is one modal (`BoutGuide`), opened from a one-line "How Edge works" link on the setup's Stake section, the boarding pass and the lobby. It opens by itself once per person, the first time they see one of them signed in; that is kept in his saved settings (`seenBoutGuide`), so it holds on any device. The saved settings are now merged on the server, not replaced, so his store cannot drop it. The Rules sheet keeps the guide as a section.
+- **Info icon on You.** The round "i" on the practice line is an `info` icon in his 28px `xb` button (same action: the wallet).
+- **Edge on the screens.** The desk's summary tab shows your Edge; the stage's leaderboard rows show each seat's Edge beside the open profit when a room is ranked on Edge.
+- **Edge in the published result.** A Paper contest's result carries each seat's Edge, says `rankedOn: 'edge'`, and its winner is the top place (the engine's Edge order); a tie is the same Edge and the same realised profit. Venue and Open Floor rooms keep realised profit. The result page, the rule text (`resultRule`) and a market's rule say Edge for Paper. Test: higher Edge beats higher profit; equal Edge and profit is a tie.
+- **Live.** A bout is watched in Live; the full watch link is only for people it is shared with.
+- **"@@" fixed.** A seat's handle reached his show with its own @; the feed now drops it.
+- **Retired:** `/play` and `/notifications` land on You (components moved to `app/_retired`).
+- **Checked, no change:** the SOL 1H candles from the server are whole (320 candles, no gaps, one zero-volume bar: the hour in progress, volume steady day to day), so the spikes and thin volume seen earlier were from before the outside history backfill (27 Nov).
+
+---
+
+## 28 Nov 2026 · EarnDuel's own pages in Callout's brand
+
+Decided by Daniel: bouts and solo sessions use EarnDuel's own screens (setup, passes, lobby, console, guest pass and
+desk, watch page, result), keeping their layout and header, with only colour and type changed to the founder's brand.
+
+- **Colours and fonts were already the kit's.** The `--ed-*` tokens (`packages/ui/tokens.css`) and the canvas copy
+  (`packages/stage/src/tokens.ts`) carry the brand kit's values: volt, signal as the off-white, the ink scale, paper, long
+  and short; amber retired to the off-white, as his library does. Unbounded, Geist and Geist Mono are self-hosted. Every
+  EarnDuel component reads these tokens, so no component needed a colour change. The one raw colour left on a page, the
+  stage badge, now uses the tokens (`components/site/stage-badge.tsx`).
+- **Display type follows the brand guide** (`packages/ui/theme.css`): Display XL is Unbounded 700 at 40/110%, Display L
+  is 700 at 28/115% (it was 600 at 110%), and Display M, 600 at 20/120%, is added. Pages that set their own heading size
+  keep it, so layouts do not move. Headings are a little bolder.
+- **The on-air graphics say Callout.** The console's programme and the broadcast (`packages/stage`) drew EarnDuel's E
+  mark and "EARNDUEL". They now draw the Horn C (the kit's `callout-mark-primary.svg` as canvas paths), "CALLOUT" in
+  the corner and on the tape, "PHOENIX × CALLOUT" on the ticker, and "Callout · …" on the title and lower-thirds,
+  matching the boarding pass. The golden frames are refreshed (`UPDATE_GOLDEN=1`).
+- Checked in the browser at desktop and 375 px: console, guest seat check, trader desk, watch page.
+- **The boarding pass carries the Horn C** too (`apps/server/assets/mark-symbol.svg`, the kit's mark as the same
+  `ed-mark` symbol): beside "CALLOUT", as the watermark, and in the middle of the QR.
+
+## 29 Nov 2026 · Edge and coins on EarnDuel's screens (Phase 2, part one)
+
+- **The stage says Edge**: every Paper room is ranked on Edge by Callout's engine, so the console, stage and watch
+  page now read "RANKED ON EDGE" and "FIRST ON EDGE · TAKES THE BELT" (`packages/stage`, a new `edge` input; venues
+  keep P&L).
+- **The standings board** (desk, watch page, director) has an Edge column first, then realised profit.
+- **The rules sheet** says how a Paper round is ranked: on Edge, realised profit beside it and breaking a tie.
+- **A bout's result page** (`/r/…`) shows the bout's own places (stage reached, then Edge), each player's Edge,
+  realised profit and coins, and how places and coins are decided. No realised-profit winner is published for a bout
+  (it has no prediction market to resolve).
+- **Review fixes**: `/bouts/lobby` now opens your console or pass, not his simulated lobby (its Cancel only cleared the
+  screen); a bout takes passes by @handle only, since its places and coins are people's.
+- Still to do: the stake on the guest's boarding pass and the host's lobby.
+
+## 28 Nov 2026 · Bouts and solo sessions back on EarnDuel's own screens, with his mechanics
+
+Decided by Daniel: his Trade and Live stay (anyone trades alone, on a phone, no bout needed). Bouts, callouts and solo
+sessions go back to EarnDuel's design, A to Z, with the founder's mechanics: heats ranked on Edge, coin stakes and the
+prize pool, season points. A callout is calling people out to a bout. This replaces the earlier lobby work of the day.
+
+- **Made from You**: New bout and Solo open EarnDuel's setup with the drum (Field Solo/2/4/8/16, Pre-show, Round,
+  Break), You in this contest, When, and a new **Stake** section (his coins). `POST /v1/rooms` with `bout` registers it.
+  EarnDuel's New callout page now leads there.
+- **EarnDuel's flow**: Passes by @handle, the host's lobby with the door, the guest's boarding pass, seat check and desk,
+  the console where the host rings the bell, the watch page (`/w/…`, where Live's links now go), the result.
+- **The server follows the room**: an invite is a pass to a person; at the bell, whoever was let in plays and the
+  stakes are held; at the end, places by the stage reached, then Edge, then the coins. Fields of 8 and 16 play heats,
+  semis and a final.
+- **His You** keeps the list: invites (Accept opens your pass, Decline leaves it), your bout (Open lobby, Go to your
+  desk), results. His own bout setup, lobby and bout-on-Trade are no longer used with our server; his BoutView is back
+  to his original. The routes made for them (`/v1/bouts` create, reply, join, leave, start, remove, seat) are gone.
+
+## 29 Nov 2026 · Season points on the bout result; every player is scored
+
+- The host's result and `/r/<room>` show each player's **season points** (or "practice" past the day's three bouts), with
+  how they are earned. `BoutView` players carry `sp` and `scored`.
+- **Bug fixed:** a bout's Edge/points item was keyed `bout:<id>` in a table keyed by that ref, so only the first player ever
+  got a row; the others had no Edge record and no season points. It is now `bout:<id>:<user>`. Bouts finished before this
+  keep the old row for their first player only.
+- **A staked bout needs the stake from every player**: warned at the invite, refused at the seat, ready and the door, with a
+  note on the boarding pass (the balance check).
+
+## 29 Nov 2026 · The console is retired; You is the dashboard
+
+- `/console` redirects to `/you`; the old producer dashboard is parked in `app/_retired/console/`. The **Contests** tab is
+  gone from the header, and every "Dashboard", "Back to dashboard", breadcrumb and menu link that pointed at it goes to
+  `/you` (the account menu's "Your contests" opens You › Bouts).
+- **Recording crash fixed** (`host/producer/take.ts`): each video frame now carries its duration, and a muxer refusal marks
+  the take as failed instead of throwing on every frame.
+- **Short of coins:** the boarding pass warns an invitee whose balance is under the stake (or under 100), and at the bell
+  anyone who could only stake part, or nothing, is told so (`bout.short`). Before this only the host's balance was checked,
+  at creation.
+
+## 28 Nov 2026 · Phase 2: Edge, places and coins on EarnDuel's bout screens
+
+- **Edge is what the screens say and show** for every Paper room: the console's room tab and wrap-up, the host's result,
+  the watch page (result and standings), the desk's end-of-round card and the trader's card, and the broadcast's
+  leaderboard words. Realised profit stays beside it, and stays the ranking for NectarFi venue rooms (by contract).
+  The recap, the invite's public result rows and the standings carry `edge` and `edgeOk` (additive contract fields).
+- **Coins:** the stake line ("500 coins each, held when the host rings the bell") on the lobby and the guest's boarding
+  pass (`StakeNote`, the invite's room carries `bout`), and the final places with Edge and coins on the host's result
+  (`BoutPlaces`, from `GET /v1/bouts/:id`).
+- **`/r/<room>` shows the bout's own result** first (it was hidden behind the realised-profit result, which says
+  "No winner" for a bout).
+- Not done: unused `components/callouts/new-callout.tsx` and `lib/callout/camera.ts` (+ its test) are still on disk for you
+  to delete.
+
+## 28 Nov 2026 · No bout starts without the people invited; a lobby with cameras; a smooth solo flow
+
+Decided by Daniel: nothing starts by itself; the creator starts once everyone invited has accepted (accepting is enough);
+four seats stay; the start choice becomes the planned time; a lobby nobody starts closes after a day.
+
+- **The creator rings the bell** (`POST /v1/bouts/:id/start`). Refused while anyone is still invited ("Waiting for
+  @steve to accept") or with nobody else in. The creator can take someone off (`POST /v1/bouts/:id/remove`), which is how
+  an invite nobody answers stops holding the bout. The sweep no longer starts bouts: it nudges everyone once at a later
+  planned time and closes a lobby after a day (migration `0030`, `bouts.nudged_at`).
+- **The creator hears the answers**: "@steve accepted", "@steve declined", at once in the app and in the bell.
+- **Invites are announced**, not only a dot: "@ada called you out" with See the invite. The invite's age is when it was
+  sent (it showed the planned start, so "just now").
+- **Accept and Decline in the bell sheet now answer the server** (and respond: they checked for the exact invite the
+  sheet opened with, which our refreshed list never has, so a tap did nothing). Decline only hid the invite until the next check, and
+  Accept made the guest create a new bout of their own.
+- **The lobby is EarnDuel's pre-show, in his style**: each seat's live camera (or initials), your camera and mic buttons,
+  who is in, invited or declined, "Planned in" on his clock, the creator's Start with the reason it is not ready, and
+  "Waiting for @ada to start" for everyone else. Seated players join the bout's video room in the lobby; the same
+  connection carries on at the bell, and the bell takes everyone in the lobby to Trade, on air.
+- **No jumps, no lost place**: "Setting up…" while the server makes the bout (no bounce to You), "Loading your bout…"
+  after a reload, "Joining…" and "Declining…" on invites, "Starting…" on Start; Cancel, Leave and taking someone off
+  ask twice. A solo session opens its lobby with your camera and a Go on air button.
+- **Answers and seats show within two seconds** while you are in a lobby or have an invite open (five otherwise).
+- **Going on air is one step**: Start → "Starting…" → Trade, on air. Two things in the way were fixed on our side:
+  the address sync sent a live room back to `/bouts/lobby` (`lib/callout/routes.ts`), and his show was handed the room
+  before it had seats (an empty lineup crashed `newRound`); the room now reaches his show once it is live and its board
+  has its seats (`attachRemote`, tested). Without a video server the lobby says "Video is not available right now: you
+  can still play".
+
+## 28 Nov 2026 · Invite anyone to a bout; preview is for looking only
+
+Decided by Daniel: a bout can invite anyone registered, not only people you both follow, and preview's demo data never
+drives an action.
+
+- **New bout › Who** has a box: type a handle (two characters or more) and pick from registered people. Your friends'
+  tiles stay above it. The server accepts any handle that exists, except across a block either way (`bouts/service.ts`).
+  A profile's Call out works for anyone.
+- **Who, redone (same day):** his search field, people found as his list rows (+ to add, a tick when added), and the
+  people you picked listed as "Invited · n of 3" with a remove button. No more repeated tiles.
+- **Cancelling a bout reaches the server.** Cancel in the lobby only cleared the screen, so the bout stayed open and the
+  invite stayed in the friend's bell. It now leaves on the server, which cancels the bout and refunds the stakes.
+- **The app starts while the server is down.** His Live shows set up their first round before any market had arrived
+  and crashed (`newRound`); each now starts once its market is listed (`core/show.ts`, a test reproduces the crash).
+- **No demo friends**, in preview too: the list holds your real friends only, so a bout is always made with real people.
+- **His demo shows in preview are look-only**: chatting or predicting there says "A preview show" and does nothing.
+- **His saved settings now reach the server.** The server did not allow PUT from the web app, so the browser refused every
+  save of `/v1/me/prefs`: followed markets, followed analysts, Settings and what was seen stayed in memory and were lost
+  on reload. PUT is allowed now (`app.ts`), and a test checks it. Followed markets follow your account to any device; with
+  nothing saved yet, his starting list (BTC, SOL) shows.
+
+## 28 Nov 2026 · Ready for a group test: Live chat, watchable bouts, share links, the bell, staging
+
+Decided by Daniel: the chat opens now (Panta's predictions stay parked), anyone can watch a bout, a shared link opens our
+own page, and staging shows a small badge.
+
+- **Live chat between people** (`modules/chat`, `lib/callout/chat.ts`): every room's chat is real. Signed in with a handle,
+  one line every two seconds, no links, 140 characters; saved, then sent on the room's socket to everyone in it (yours
+  comes back the same way). Opening a chat reads the latest 50 lines, without people you block. His comment box takes
+  lines on real shows; its plus (the predictions) stays off. Migration `0028_room_chat`.
+- **Bouts are watchable in Live** (`social/upcoming.ts`): a bout with two or more players is on the public list while it is
+  on air, so it shows in everyone's Live feed (not for its own players, who are in it). Viewers see the stage, the board
+  and the chat, never the players' video. A solo session is not listed; bouts still have no public page or Panta markets.
+- **Share links open our own pages** (`modules/shares`, `lib/callout/share.ts`, `app/t`, `app/c`, `app/b`): his share sheet
+  asks the server for the link; the card comes from our records (your own trade as it stood when shared, any call as it
+  stands now, your finished bout or session). Each page needs no account and has a preview image for X, WhatsApp and
+  Telegram. Migration `0029_shares`. docs/RULES.md rule 2 gains a fourth exception (a trade you share yourself).
+- **The bell gets the server's other notices** (`lib/callout/notes.ts`): someone followed you, a bout called off and why,
+  a host's pass, Panta's results. What his engine notes itself (invites, bout results, settled calls, alerts) is not
+  repeated. Opening the sheet marks them read.
+- **Staging** (`ED_STAGING=1`): its own session cookie name (`eds.session_token`), `/v1/health` says `stage`, and a small
+  Staging badge on every page (`components/site/stage-badge.tsx`). docs/DEPLOY.md, "Staging", has every setting.
+
+## 28 Nov 2026 · Zuby's button floats, and sits by the Live chat
+
+- **Drag Zuby's button anywhere** (asked by Daniel): press and move it, and it stays where you leave it, on this device
+  only (one spot for Live and one for the other screens, phone and wide apart). A tap still opens Zuby; on wide layouts
+  the panel opens beside the button.
+- **On Live it starts at the lower left of the chat**: above the comment box in the right dock, or above the chat row
+  under the show on the phone, where it now shows too (his stylesheet hid it on phone Live).
+- **Asked from Live, Zuby answers about the show's coin** (`lib/callout/zuby.ts`): on Meme Hour, "What do you see?" reads
+  Dogecoin, not the coin on Trade. His brain still understands only his set phrases until the language model arrives.
+- **On Trade too** (asked by Daniel): his design hid Zuby's button on Trade; it shows there now, and Zuby reads the coin
+  on the chart (`/trade/SOL`: Solana).
+- **Fixed:** in preview, starting while the API server was down crashed the app (`genPast` with no market listed yet).
+
+## 28 Nov 2026 · Edited calls read aloud
+
+- **A call without a recording is read aloud by the device's voice** (decided by Daniel: the device voice for now, a
+  voice service later): when you edit what the microphone heard, the recording is dropped and the call's words are read
+  in Zuby's voice, the captions following the word being spoken. Pause and seek stop and restart the reading; the
+  Voices switch turns it off; a device that does not report its words keeps his reading pace.
+
+## 28 Nov 2026 · One profile for everyone, and the account menu
+
+- **One profile at `/u/<handle>`** (`lib/callout/profile.tsx`, `GET /v1/users/:handle/callout`), in the founder's
+  analyst-page design: EarnDuel's header (Analyst or Trader, name, @handle, followers and following, bio, picture), Follow
+  and Call out (friends: you follow each other), the Rating, season, bouts and belts, an analyst's calls and record,
+  closed trades and the person's activity (calls, trades, bouts, badges). A private profile shows its header only; a
+  block hides it; open positions never show (docs/RULES.md rule 2, third exception: closed trades). Tapping a person
+  anywhere opens it: an analyst on a call, anyone on the boards, a search result. The old public profile page moved to
+  `app/_retired`; `/u` now needs signing in.
+- **EarnDuel's account menu** in his style: your picture at the foot of the side rail (on the phone, your picture on You)
+  opens your name and email, Your profile, Predictions, Settings and Sign out.
+
+## 28 Nov 2026 · Proper addresses, waiting states and design fixes
+
+- **Every Callout screen has its own address** (`app/(callout)`, `lib/callout/routes.ts`): `/trade`, `/trade/BTC`,
+  `/trade/BTC/calls`, `/live`, `/live/<show>`, `/you`, `/you/history` and the other lists, `/bouts/new`, `/bouts/solo`,
+  `/bouts/lobby`, `/leaderboard[/season|/rising]`, `/analyst/<key>`, and `?sheet=notes|settings|wallet`. Back, forward and
+  shared links work; his app stays mounted in the shared layout as the address changes. `/home` now goes to `/trade`,
+  the retired screens land on their new addresses, and the server's notification links point at them. The old
+  leaderboard page moved to `app/_retired` (not routed) until the retired screens are deleted.
+- **Calls are always real.** In preview his demo calls show beside ours, look-only (copying or backing one says so).
+  A call whose words you edited drops its recording, so voice and words always match.
+- **Waiting states:** the Trade chart says it is loading while its history comes in, and says so when a market has too
+  little history; the chart's tag reads "Your paper account".
+- **Design:** choices (market, rounds, length, when) have a clear chosen state; the Settings sheet is grouped with icons;
+  You shows each section as its own card.
+- **Fixes:** "undefined-undefined" on an analyst with no closed calls; the boards crashed for anyone not yet on them;
+  your own name and initials on your calls and on the boards.
+
+## 27 Nov 2026 · Landing copy, the side rail, Phoenix history
+
+- **The landing page describes Callout** (approved draft, `docs/CALLOUT-LANDING-COPY.md`): the hero, How it works (make a
+  call, get graded, call out your friends), the show tiles (your bout goes out live, Zuby graded in public) and who it's
+  for (analysts, traders, hosts and communities). The layout is the same, the pass section stays, and the share text
+  follows the hero. The sign-in page says the same in one line.
+- **Chart history comes from Phoenix first** (the venue our live prices come from, so no step where our own record
+  takes over), and from Hyperliquid only for a market Phoenix lacks. Markets like BP, which Hyperliquid does not list,
+  now open with their history. `ED_HISTORY_SOURCE` is `public` (the default) or `off`.
+- **The side rail on wide screens is tidied** (`app/home/rail.css`, over his stylesheet): every tab the same tile with a
+  hover, the Live icon centred (it sat off centre in his build too), the active marker level with its tab, and room
+  under the mark. Same colours, icons and order.
+
+## 27 Nov 2026 · His UI, our data (UI review)
+
+The rule (Daniel): Callout's UI is the founder's, exactly; the data is ours. The review compared every screen with his
+handover; the checklist is `docs/CALLOUT-UI-CHECKLIST.md`.
+
+- **The Trade chart runs on our market.** His start-up picked his simulated BTC before our list arrived, so the header,
+  chart, volume and ticket showed his made-up BTC, frozen. The chart now moves onto our market of the same name, his six
+  markets lead the list (BTC first), and the rail is his length with your coins first.
+- **Chart history from Hyperliquid at start-up** (`modules/feeds/backfill.ts`, migration `0027_candle_volume`): the last
+  48 hours of minutes and 320 days of hours, then a top-up every five minutes, never overwriting our own record. Charts
+  open full after a restart, his volume bars show real volume, and Zuby can grade at once. `ED_HISTORY_SOURCE=off` turns
+  it off; a paid provider can replace it later.
+- **Words and numbers that were his, not ours:** "live prices" in place of "simulated prices", your photo or initials in
+  place of "YU", "unranked" in place of "#0", the New bout summary with our rules (5× to 50×, 25% guardrail), round
+  lengths for friends too, and the stake on the button. With no call on a market, the read says what Zuby sees there.
+- **Your account inside Callout:** Profile, Find people (EarnDuel's search), Your contests and Sign out in his Settings
+  sheet; Find people in New bout when you have no mutual follows.
+- **Nothing blank for want of data:** "Nobody is live right now" on Live, the chat column says so, the best-week card
+  comes from the server, and `/home` shows his shell as quiet blocks while it connects.
+- **Preview** (`CALLOUT_PREVIEW=1` in a local `.env`, `next dev` only; a build refuses it): parts our server has nothing
+  for right now run his simulation (his four Live shows with their chat, his seeded calls, analysts and stories, his
+  demo friends, his best-week card), so every screen can be seen as he designed it.
+- **The scroll click** starts off (Settings turns it on); the phone's buzz follows it.
+- **Around the app:** the old header lists Callout and Contests (Play and Leaderboard were retired), its mark opens
+  Callout, and `/me` opens You. The tab reads "Callout". Next's dev badge is hidden.
+- **The landing page scrolls smoothly:** a solid header, gradient glows instead of blur filters, no filter on the
+  drawing lines, and sections off screen are not painted. Its new copy is a draft for approval
+  (`docs/CALLOUT-LANDING-COPY.md`).
+
+## 27 Nov 2026 · Amber retired
+
+- **Amber is the kit's off-white**, as in the founder's library (his `--event-amber`). `--ed-event-amber`, its tints and
+  the stage's canvas copy changed; the names stay, so every screen follows. What amber marked (the last minute and a
+  paused clock, the bell's last stretch, locked seats, "PAPER MONEY", warnings in admin and the console) now reads as
+  off-white, as it does in his app. The venue colour stays.
+
+## 27 Nov 2026 · Review fixes: calls and Zuby fades
+
+- **A back or fade placed as a call settles is no longer lost.** The bet used to check the call was open, then take the
+  coins and write the bet while settling ran on its own. A call could settle and pay its pool in between, and that bet
+  was never paid. Bets now run in the same one-at-a-time line as settling: a bet is refused before any coins move, or
+  it is in the pot it is paid from. The same change keeps two quick bets from passing the 1,000-coin cap.
+- **Fades against Zuby are checked on the server.** A duel used to start from the forecast the browser sent with the
+  trade, so anyone could mark any trade as a fade and pad their record against Zuby. The server now takes its own read
+  as the trade fills, and starts a duel only if the trade goes against it.
+- **A fade the server did not make a duel shows as a plain trade.** `GET /v1/zuby` lists them (`you.plain`), and the
+  app drops the "Fading Zuby" label, as his ticket does when you pick the side yourself.
+- **One call per trade is held by the database** (migration `0026_call_keys`). Two quick posts of the same trade used to
+  be able to make two calls, each taking a scored slot.
+- **A call's stake is taken after the call is saved**, so a save that fails costs nothing.
+- **A fade duel whose trade fell out of the account's recent history is no longer counted as a loss.** Its saved
+  result decides it, and one with no result yet waits.
+- **Indexes:** a call's clip is found by its call (unique, linked), and a person's latest comment by person and time.
+- Tests: `calls.test.ts` forces a settle in the middle of a bet (it fails without the fix), two bets at once and two
+  posts at once; `zuby.test.ts` checks a "fade" on Zuby's side, a made-up forecast and the plain list;
+  `zuby-adapter.test.ts` checks the label is dropped only where the server says so.
+
+## 26 Nov 2026 · Callout rebrand and retired screens
+
+- **The Callout brand kit**: its colours under our token names, its fonts (woff2), mark, favicon, app icon and logos.
+- **"EarnDuel" → "Callout"** in every visible place: the site, emails, pass and share cards, admin and messages. The
+  landing page keeps its layout, with the headline "Call it. Prove it.". Internal names, settings, the database and the
+  domain stay.
+- **Old screens retired** into the app: `/play`, `/x/new` and old callout links open You › Bouts, `/leaderboard` opens
+  the boards, `/notifications` opens the notes. These are temporary redirects while the switch is tried out, and the
+  data is kept.
+
+## 26 Nov 2026 · Callout on `/home`
+
+- **`/home` is Callout** (signed in): the founder's Trade, Live and You on our server, with his viewport, styles and
+  fonts. `apps/web/src/lib/callout/start.ts` connects every adapter (market first, then the account, points, alerts,
+  calls, Zuby, Live and bouts) before his engine starts.
+- **The producer's dashboard moved to `/console`**, a temporary address. Its links and the front door follow it, and
+  signing in still lands on `/home`.
+- **Nothing simulated runs:** a start-up test checks this with every seam set: no price walk, no demo analysts, calls,
+  friends or account, no seeded Zuby record, no simulated shows, no crowd. Two fixes came from the audit:
+  - His price walk would have nudged real prices between ticks. It no longer starts with our market.
+  - His demo analysts and friends are now cleared when our adapters connect.
+- **Live chat and predictions** (seam 6 is parked): on real shows they show empty, and the box reads "Chat is not open
+  yet". The show's own alert lines stay.
+- **Out of coins** stays parked (coin rule 13): the daily bonus is the way back.
+
+## 26 Nov 2026 · Callout seam 7: Zuby on our server
+
+- **One Zuby for everyone** (`apps/server/src/modules/zuby`; tables `zuby_grades`, `zuby_duels`, `zuby_ghosts`,
+  `calls.kr_right`; migration `0025`). The founder's forecast and rule-based replies are ported as he wrote them.
+  - His forecast is seeded from the candle's start time instead of its place in what a browser loaded, so the server and
+    every viewer see the same forecast.
+- **Graded in public, for real.**
+  - Each listed market's 1-minute forecast is graded 24 candles later from our price record and kept.
+  - His prototype seeded a back-dated record in each browser; nothing is seeded or back-dated now.
+- **Zuby's Skill board row** (Daniel, 26 Nov):
+  - It is scored like anyone's trades: the day's first three graded forecasts, each on a line from its own range,
+    rated by his `rateOf`.
+  - It shows once ranked. His made-up skill and history are not used, and the two bots stay hidden.
+- **Fades are duels decided on the server:** after 24 candles at the trade's profit, or when it closes. Your
+  head-to-head ("you 3–1 against it") is the server's count.
+- **Replies on the server** (Daniel, 26 Nov): `POST /v1/zuby/ask` answers with his words and names the moves (open a
+  chart, a ticket to review, a close, a call). The browser makes them with his functions, and nothing trades until you
+  tap.
+  - Production changes:
+    - Our markets can be named.
+    - Signed out, it asks you to sign in rather than saying you have no trades.
+    - There's no volume sentence, because our record has no volume.
+    - "None graded yet" replaces "right 0 percent".
+- **Back on:**
+  - His hedge offer. "Add to my long" now opens a ticket for a long of the profit (Daniel, 26 Nov); his button moved cash
+    in the browser.
+  - The Live ghost row: the server's side, market and entry each round, scored at the bell by his formula.
+  - "Vs Zuby" on analysts' records.
+  - The `zuby` alert, checked on the server.
+- **Client:** `apps/web/src/lib/callout/zuby.ts` answers `SEAMS.zuby`; his code is switched only behind it (logged in
+  `docs/CALLOUT.md`). His tests still run his simulation.
+
+## 26 Nov 2026 · Callout seam 3: analysts' calls and voice clips on our server
+
+- **Only analysts post** (Daniel, 26 Nov): a person an admin gave the new `analyst` badge sees "Say why" after a
+  trade fills, records or types their thesis, and posts it as a call (`apps/server/src/modules/calls`; tables `calls`,
+  `call_clips`, `call_pool_bets`, `call_listens`, `call_comments`; migration `0024`). Everyone else copies, backs or
+  fades calls.
+- **Settled on the server** from the live price:
+  - It ends at the take (checked first), the stop, the analyst closing it, or after 40 candles of its timeframe (his
+    history rule; Daniel, 26 Nov).
+  - Its Edge is fixed on its line, and it takes one of the day's three scored slots shared with trades.
+  - The analyst's stake pays by his `callPay`. The back and fade pools split the whole pot by where the price ended,
+    with 3% of any profit burned.
+  - Each payment happens once, and a restart finishes what was not paid.
+  - Copies set to follow the analyst are closed for their owners.
+- **His made-up parts are gone in production:**
+  - seeded analysts and calls, and their generated history;
+  - the pool crowd and the template "breakdown" stories;
+  - the made-up view, listen and copy counts;
+  - the seed comments;
+  - the demo transcript.
+- **Real counts:** plays (once per person), copies, followers (following an analyst is now a real follow), and
+  comments by real people, with no links and EarnDuel's blocks.
+- **Records and Ratings:** an analyst's record (return, max drawdown, his score) and Rating come from their real
+  closed calls, and analysts rank on the boards like everyone.
+- **Alerts:** his "this call closes" and "callers lean long/short" alerts are checked on the server.
+- **Voice clips** (at most a minute, 2 MB, checked by their bytes) are kept in Postgres like profile pictures.
+- Our adapter: `apps/web/src/lib/callout/calls.ts`. Every edit to his code is in `docs/CALLOUT.md`.
+- Seam 6 (Live predictions and chat) is parked until the Panta question is decided ("Open issue" in `docs/CALLOUT.md`);
+  its routes are not served.
+
+## 26 Nov 2026 · Callout seam 8: friends, alerts and saved settings
+
+- **Friends** are mutual follows (`GET /v1/me/friends`); his bout setup's friend list is filled from it.
+- **Alerts on the server** (`apps/server/src/modules/alerts`, `callout_alerts`; migration `0022`): his sheet still turns what
+  you say into a rule; the server keeps it and checks it, a price level and a move on every price batch, your paper
+  position's profit and its distance to liquidation every two seconds. A fired alert says what happened, tells you in
+  the app (no email, no push, decided 26 Nov) and is shown through his own note and toast. At most 50 watching (a
+  safeguard; his design has no limit). The kinds that need calls or Zuby (a call closing, Zuby turning, the callers'
+  lean) come with seams 3 and 7.
+- **Saved settings** (`callout_prefs`): his store (settings, followed coins and analysts, what was seen) lives on your
+  profile instead of the browser.
+
+## 26 Nov 2026 · Callout seam 5, part 4: cameras in bouts (EarnDuel's seat camera)
+
+His design has no camera control; where his work stops, EarnDuel's is built (Daniel, 26 Nov). In a bout your seat joins
+the room's LiveKit room with the grant EarnDuel's seats use; camera and microphone are manual, both off at the start,
+from two buttons on his stage controls. The other players in the bout see and hear you, as his stage shows every seat;
+viewers never get live video (EarnDuel's broadcast rule). A live camera plays in the seat's camera tile; off, the
+profile photo or initials. His equaliser moves only for who LiveKit says is speaking. `apps/web/src/lib/callout/camera.ts`.
+
+## 26 Nov 2026 · Callout seam 5, part 2: playing bouts on our server; real copy counts; photos
+
+- **His bout format** (Daniel, 26 Nov): up to four seats (you, up to three friends, open seats real players may take),
+  1, 3 or 5 rounds from a fresh $10,000 each, our round lengths (5, 10, 15, 30 minutes), his start choices (now, in 5
+  minutes, in an hour), a coin stake. `apps/server/src/modules/bouts`; tables `bouts`, `bout_players` (migrations `0020`,
+  `0021`). A bout room is one heat per round (a new `round` stage), so each round starts fresh accounts; a seat out by
+  the guardrail sits out the later rounds. At the start time the server rings the bell with whoever is seated (fewer
+  than two in a bout that is not solo: cancelled, stakes back in full).
+- **Placed on Edge:** every round's recorded result is now placed on Edge (it was still on profit); a bout's places are
+  the average Edge of each seat's counted rounds, then his points (a bout slot, 100/50/25 + 5) and coins (2% burned, the
+  stake moved by Edge, prizes from the week's real budget between unlinked seats only, a quarter when practice).
+- **Friends** are mutual follows (`GET /v1/me/friends`). Quick duels stay anonymous practice.
+- **His screens:** his setup, invites and forfeit ask the server; your seat joins the bout's room at the bell; his
+  private show reads the real room; your bout trades go through the room while your paper account is parked.
+- **"N COPYING" is real:** a copy-button trade carries the room and seat it copied (`paperMeta.copyOf`); the room counts
+  them per seat for the round; none shown at zero.
+- **Photos:** a seat's tile shows its profile picture once it is known to exist; initials until then. Viewers never get
+  live video (EarnDuel's broadcast rule, decided 26 Nov). Every edit to his code is in `docs/CALLOUT.md`.
+
+## 26 Nov 2026 · Callout seam 5, part 1: watching real rooms; every room ranks on Edge
+
+- **Rooms rank on Edge** (Daniel, 25 Nov): the Paper engine ranks seats by his bout-round Edge (profit over the risk
+  taken, his formula now in `packages/paper/src/edge.ts`, shared with the points). During a round by the Edge so far;
+  after the bell only an Edge that counts. Each closing fill journals the market's measured volatility, so a replay
+  ranks the same. NectarFi venue rooms keep realised P&L. This changes who wins EarnDuel's hosted shows and duels.
+- **What everyone sees** (Daniel, 26 Nov, his design; a second exception to rule 2): each seat's Edge and largest open
+  trade (market, direction, leverage, entry) go to everyone in the room, opponents included. The account itself
+  (cash, fills, risk) still goes only to its seat; the rule 2 tests still guard it.
+- **His Live feed shows real rooms:** each live Paper room on the public list becomes one of his shows, fed by the room
+  socket. His directing runs on the real numbers; no seat trades by itself; no Zuby ghost until seam 7; the copy
+  button's count is real (none shown until the server counts copies); his simulated shows and drifting viewer counts are
+  off. Every edit to his code is in `docs/CALLOUT.md`.
+- Still to come in seam 5: playing (your bouts as our rooms), bout points, stakes and prizes, camera tiles, and the
+  server's count of copies.
+
+## 25 Nov 2026 · Callout seam 4, part 1: points and coins on our server
+
+His Edge, Rating, season points, boards and coin wallet now run on our server (`apps/server/src/modules/points`), by his
+formulas with UTC days, checked against his own test values; they reach a page when `/home` switches.
+
+- **Decided (Daniel, 25 Nov):** Rating replaces OpenSkill as a fresh start (old scores kept, ranking no one); seasons
+  restart at Callout Season 1, from the Monday Callout goes live (`CALLOUT_SEASON_START`); callout duels, solo sessions,
+  quick duels and hosted shows will all count as bouts (NectarFi venue shows stay on realised P&L); the Skill board's
+  reference rows are hidden until real.
+- **Scored now:** paper trades with a stop and a take, three a UTC day (the rest practice), settled at the exit. Bouts
+  (seam 5) and calls (seam 3) join the same Edge log later.
+- **Coins:** a ledger against the house (`coin_ledger`, `coin_wallets`; migration `0019`), sign-up coins once the email
+  is verified, the UTC daily bonus (none at or above 20,000; a missed day restarts the streak), his shop; a spend can
+  never go below zero. Routes under `/v1/me/coins` (`/v1/me/wallet` stays Panta's Solana wallet).
+- **His screens:** switches behind `SEAMS.points` make his Rating, season, boards, Edge log and wallet read the server,
+  and stop every browser-side score or coin move (his simulation still runs without it: his tests and the parity build).
+  Listed in `docs/CALLOUT.md`.
+
+## 25 Nov 2026 · Callout seam 2: the paper account on our server
+
+His Trade screen's "Paper account" (outside bouts) now lives on our server; it reaches a page when `/home` switches.
+
+- **The paper desk** (`apps/server/src/modules/desk`): one Paper engine that runs for good, people joining as they first
+  trade. The bout engine's rules without the 25% guardrail (Daniel, 25 Nov): $10,000, the 50× cap, each trade's
+  liquidation, stops and takes, fills against the live book after the latency, no fees, never a rehearsal price. Kept
+  like a room: a hash-chained journal (`desk_ops`), a saved state every 5 minutes (`desk_state`), and each trade as it
+  opens and closes (`paper_trades`); migration `0018`. The engine learned two things for it: a seat can join a running
+  round, and a seat can be reset.
+- **Routes:** `GET /v1/paper`, orders, closes, brackets and his reset (signed in; orders limited per address), and a
+  socket `/v1/paper/live` for what the server does on its own (a stop, a take, a liquidation). The socket rides the
+  session cookie, so it only opens from our own web app (its origin is checked).
+- **His screens wait for the server** (approved 25 Nov): hold to confirm reads "Placing order…", close reads "Closing…",
+  then his own filled step and toasts show the server's numbers; a refusal shows the server's reason. A liquidated trade
+  gets a note in his style ("Liquidated"). The switches sit behind `SEAMS.positions` (`src/callout/seams.ts`), as his
+  guide asks; without it his simulation runs as before (his 1,263 tests and the parity build are unchanged). Every edit is
+  listed in `docs/CALLOUT.md`.
+- His paper ticket always trades at 1× (his design); the 50× cap matters in bouts.
+- Tests: the desk (orders, server-side stops and liquidation, closes, brackets, reset, another person cannot touch a
+  trade, the socket's origin check, a restart), the engine's seats that come and go, and the adapter driving his own
+  ticket, close button and reset against a fake server.
+
+## 25 Nov 2026 · Callout seam 1: prices and candles from our server
+
+His Trade screen's market now has a real source; it reaches a page when `/home` switches.
+
+- **Our markets, not his** (Daniel, 25 Nov): the server's list, names and order (Phoenix's perpetuals, kPEPE as it is),
+  every one with the kit's neutral dot. His six simulated assets never reach a page.
+- **Every timeframe his chart has** (1m to 1D) from our own record only: minutes kept 7 days as before, and each minute
+  folded into its hour in a new `market_hours` table kept for good (migration `0017`). Long timeframes start short and
+  grow; a paid history provider may come later.
+- **Live prices for everyone:** `GET /v1/prices` (each market's live mid, its leverage cap and its volatility measured
+  from our last day of record) and a public socket `/v1/prices/live` that sends only what changed, four times a second,
+  under the live socket's connection limits. Rehearsal prices are never listed or sent; a book quiet for 15 s is marked
+  stale.
+- **The adapter** (`apps/web/src/lib/callout/market.ts`) fills his `PAIRS` and candle series and fires his `tick`; his
+  code is unchanged. Candles roll on the server's clock.
+- Tests: the hourly record and every fold, volatility, the list and the socket (server); the adapter against a fake
+  server (web).
+
+## 25 Nov 2026 · A Content-Security-Policy on every page, reporting first
+
+Every page now says which addresses it may load from, connect to and frame (`apps/web/src/lib/csp.ts`): scripts only
+from this site, connections only to our server, LiveKit, the broadcast's media hosts and Sentry, frames only from the
+venues, no plugins, and no other site may frame ours. It is worked out once at build time, so pages stay static (a
+per-request nonce would have rendered every page on each request); inline scripts stay allowed because Next.js writes
+them, and the escaping already in the Callout library is what stops injected markup.
+
+It ships **report-only** (Daniel, 25 Nov): nothing is blocked, and each would-be block goes to Sentry. The addresses
+that differ per deploy are three build settings (`CSP_VIDEO_ORIGINS`, `CSP_MEDIA_ORIGINS`, `CSP_FRAME_ORIGINS`), and
+`CSP_ENFORCE=1` turns blocking on once production runs clean (`docs/DEPLOY.md`). Checked on the production build: ten
+pages and the Callout library (Trade, Live, You, at desktop and phone sizes) report nothing, and a deliberate outside
+fetch and script are reported.
+
+## 25 Nov 2026 · Callout parity is clean; two clock-dependent tests fixed
+
+- **Parity: 90 screens, 697 controls, 0 missing, 0 extra, 0 errors.** The one design difference was ours: Tailwind's
+  reset removed the browser's default heading margins his "New bout" header relies on (30 px shorter than the
+  prototype). Inside `.callout` the reset is now rolled back to the browser's defaults (`globals.css`); his code is
+  untouched. The 6 remaining size differences are data (which call happens to play first).
+- **Server tests survived the end of Season 1.** The scoring and profile tests seed contests dated in Season 1, but the
+  board reads "this season" from the real clock, so five of them failed once Season 2 began (16 Nov), on `main` too.
+  Those tests now run the server on a clock inside Season 1 (`season1Clock()` in `apps/server/test/seed.ts`). No
+  server code changed.
+- **The founder's tick test no longer depends on machine speed.** Its pretend clock now starts from the real one; the
+  one-line change and its reason are in `docs/CALLOUT.md`.
+
+## 24 Nov 2026 · Callout: the founder's library is in, unchanged, and safe with real names
+
+EarnDuel becomes Callout. The founder's Callout library (his V10 prototype rebuilt as React components: Trade, Live,
+You) is copied into `apps/web/src/callout` exactly as shipped, with its assets (`public/callout`), its 1,257 tests
+(`apps/web/tests`) and the prototype it was ported from (`apps/web/reference`). It is not on any page users can open
+yet: the shipped app never runs its simulation, and `/home` switches to it only once Trade, Live and You run on our
+server. Until then it can be seen on a test-only page that exists only in a `CALLOUT_PARITY=1` build.
+
+- **Checked by its own rules.** His code keeps his compiler settings (`tsconfig.callout.json`, referenced from ours),
+  and our formatter and linter skip it, so nothing in it was reformatted. His tests run beside ours in one `pnpm test`.
+- **Parity check in our stack.** His Python comparison with the prototype is ported to TypeScript and Playwright
+  (`apps/web/test/callout-parity`), with his recipes, inventory and in-page rules verbatim.
+- **Security.** Where his code builds HTML from text, names, analysts, markets and messages are now escaped as they go
+  in, so a name or a message can never become markup. Nothing changes on screen for ordinary text. The edits are listed
+  in `docs/CALLOUT.md`.
+
+## 24 Nov 2026 · TypeScript 7, Next 16.4.6, React 19.3.1
+
+The founder's library is built on TypeScript 7, Next 16.4.6 and React 19.3.1; the repository moved to the same versions.
+TypeScript 7 has no programming interface yet, so tools that need one (the linter, Next's own check) use the TypeScript
+6.0 compatibility package under the name `typescript`, while `tsc` is TypeScript 7 (`@typescript/native`), as
+TypeScript's release notes advise.
+
 ## 23 Oct 2026 · Cancel is the red button
 
 The cancel mark on a pass was a bare icon. It is the danger button now, with the red border.

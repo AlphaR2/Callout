@@ -112,7 +112,7 @@ export function WatchPage({ roomId }: { roomId: string }) {
             {/* the way out: the front door (a signed-in viewer lands on their dashboard) */}
             <Link
               href="/"
-              aria-label="EarnDuel home"
+              aria-label="Callout home"
               className="shrink-0 rounded-lg focus-visible:ring-2 focus-visible:ring-signal"
             >
               <Mark size={28} />
@@ -221,7 +221,8 @@ export function WatchPage({ roomId }: { roomId: string }) {
           <Card className="flex flex-col gap-4 p-5" label="The result">
             <div className="flex flex-col gap-1">
               <Eyebrow tone="muted">
-                {result.rounds.length > 1 ? 'Round by round · ranked by realised profit' : 'Ranked by realised profit'}
+                {(result.rounds.length > 1 ? 'Round by round · ' : '') +
+                  (room.play === 'paper' ? 'ranked on Edge' : 'ranked by realised profit')}
               </Eyebrow>
               {!result.champion && <h2 className="ed-heading-m">No winner: every trader was locked out</h2>}
             </div>
@@ -233,6 +234,11 @@ export function WatchPage({ roomId }: { roomId: string }) {
                     <li key={x.rank + x.name} className="flex items-center gap-3 py-2">
                       <span className="w-6 font-mono text-[14px] text-ink-500">{x.rank}</span>
                       <span className="min-w-0 flex-1 truncate font-semibold">{x.name}</span>
+                      {x.edgeOk !== undefined && (
+                        <span className="w-14 text-right font-mono tabular-nums" title="Edge">
+                          {x.edgeOk && x.edge != null ? (x.edge > 0 ? '+' : '') + x.edge : '—'}
+                        </span>
+                      )}
                       <span
                         className={
                           'w-24 text-right font-mono tabular-nums ' +
@@ -264,7 +270,11 @@ export function WatchPage({ roomId }: { roomId: string }) {
                 Standings{live.clock?.segment.label ? ` · ${live.clock.segment.label}` : ''}
               </Eyebrow>
               <span className="text-[13px] text-ink-500">
-                {live.standings.score === 'pnl' ? 'P&L, open positions included' : 'realised profit'}
+                {live.standings.score === 'pnl'
+                  ? 'P&L, open positions included'
+                  : room.play === 'paper'
+                    ? 'Edge, then realised profit'
+                    : 'realised profit'}
               </span>
             </div>
             <StandingsBoard rows={live.standings.rows} score={live.standings.score} />
@@ -283,6 +293,7 @@ export function WatchPage({ roomId }: { roomId: string }) {
             timing: room.timing ?? { mode: 'now' },
             mode: room.mode,
           },
+          bout: !!room.bout,
         }}
       />
     </div>

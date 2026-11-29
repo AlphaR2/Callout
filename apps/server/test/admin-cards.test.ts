@@ -43,7 +43,7 @@ test('a milestone card is a real PNG at each size, lists its figures, and carrie
     expect([d.w, d.h]).toEqual(want[size]);
     expect(d.bytes).toBeGreaterThan(5_000);
     expect(r.body.facts).toEqual(expect.arrayContaining([{ label: 'Traders', value: '2' }]));
-    expect(r.body.caption).toContain('2 traders on EarnDuel');
+    expect(r.body.caption).toContain('2 traders on Callout');
     expect(r.body.caption).toContain('/?src=card-milestone');
     expect(r.body.serial).toMatch(/^ED-MI-\d{8}-[PSL]$/);
     if (process.env.ED_CARD_DUMP) {

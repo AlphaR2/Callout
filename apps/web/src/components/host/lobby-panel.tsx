@@ -3,6 +3,8 @@
 // play, then every pass. Before the doors open it says so and nobody can be at the door; once they are open, people who say they
 // are ready appear with what they told you about their setup, and you let them in, send them back with a reason, or remove them.
 // (The console's Seats sheet is the same job for a show on air.)
+import { BoutGuide } from '@/components/show/bout-rules';
+import { StakeNote } from '@/components/show/bout-note';
 import { Camera, CameraOff, Mic, MicOff } from 'lucide-react';
 import { useState } from 'react';
 import type { Pass, Room } from '@earnduel/contract';
@@ -91,6 +93,8 @@ export function LobbyPanel({ room, token, refresh }: { room: Room; token: string
           </b>
           {atDoor > 0 && <Pill tone="amber">{atDoor} at the door</Pill>}
         </div>
+        <StakeNote room={room} />
+        {room.origin?.kind === 'bout' && <BoutGuide auto solo={room.size === 1} />}
         <div className="flex gap-1.5" role="img" aria-label={`${claimed} of ${places} seats claimed`}>
           {Array.from({ length: places }, (_, i) => (
             <span key={i} className={cn('h-2 flex-1 rounded-full', i < claimed ? 'bg-long' : 'bg-ink-700')} />

@@ -9,7 +9,7 @@ import { avatars, follows, profiles, userBadges, users } from '../src/db/schema'
 import { APP, makeApp } from './helpers';
 
 const ORIGIN = { origin: APP };
-import { person, rid, seedRoom, seedUser, uid, withMail, type A } from './seed';
+import { person, rid, season1Clock, seedRoom, seedUser, uid, withMail, type A } from './seed';
 
 const FOUR = { 'C-01': uid(1), 'C-02': uid(2), 'C-03': uid(3), 'C-04': uid(4) };
 
@@ -279,7 +279,7 @@ describe('share cards', () => {
 
   test('the card says only what the profile says', async () => {
     const { profileCardSVG, tilesOf } = await import('../src/modules/users/card');
-    const a = await makeApp();
+    const a = await makeApp({ clock: season1Clock() });
     await played(a);
     const pub = (await a.call('GET', '/v1/users/trader1')).body;
     expect(tilesOf(pub).map((t) => t.label)).toEqual(['Rating', 'Board place', 'Season 1', 'Record']);

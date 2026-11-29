@@ -1,20 +1,22 @@
-/* EarnDuel design tokens (--ed-*), from the EarnDuel handbook export (tokens.json, 27–28 Sep 2026), carried over unchanged
-   from the V7 kit (work/v5/ed-kit.css at tag v7-final). Tokens only: CSS everywhere else uses these, never a raw colour.
+/* Callout design tokens under their EarnDuel names (--ed-*). Colour values from the Callout brand kit v1
+   (callout-brand-kit/tokens/callout-tokens.css, 26 Nov 2026): the inks, and signal (the kit's off-white). The kit has no
+   amber: it is retired the way the founder's library does it (his `--event-amber` is the off-white, 27 Nov 2026). The
+   venue colour stays EarnDuel's. Tokens only: CSS everywhere else uses these, never a raw colour.
    Fonts: Unbounded (display), Geist (body), Geist Mono (numbers and labels). */
 :root {
   /* colour */
   --ed-brand-volt: #d7f04a;
-  --ed-brand-signal: #4fd6c8;
+  --ed-brand-signal: #f3f3ee;
   --ed-ink-950: #0b0c0e;
-  --ed-ink-900: #121316;
-  --ed-ink-800: #1a1b1f;
-  --ed-ink-700: #2a2d33;
-  --ed-ink-500: #5c606b;
+  --ed-ink-900: #16181d;
+  --ed-ink-800: #20232a;
+  --ed-ink-700: #2f333b;
+  --ed-ink-500: #6e737e;
   --ed-ink-300: #a2a6b0;
   --ed-paper: #f3f3ee;
   --ed-market-long: #3ddc84;
   --ed-market-short: #f0445a;
-  --ed-event-amber: #f0ae3c;
+  --ed-event-amber: #f3f3ee;
   --ed-event-violet: #8e7cf8;
   /* the venue mark on the watch view's source line (Watch view v2) */
   --ed-venue-phoenix: #ff8a4c;
@@ -23,21 +25,21 @@
   --ed-short-a50: rgba(240, 68, 90, 0.5);
   --ed-long-a16: rgba(61, 220, 132, 0.16);
   --ed-long-a50: rgba(61, 220, 132, 0.5);
-  --ed-amber-a10: rgba(240, 174, 60, 0.1);
-  --ed-amber-a12: rgba(240, 174, 60, 0.12);
-  --ed-amber-a16: rgba(240, 174, 60, 0.16);
-  --ed-amber-a40: rgba(240, 174, 60, 0.4);
-  --ed-amber-a50: rgba(240, 174, 60, 0.5);
-  --ed-signal-a14: rgba(79, 214, 200, 0.14);
-  --ed-signal-a55: rgba(79, 214, 200, 0.55);
-  --ed-signal-a90: rgba(79, 214, 200, 0.9);
+  --ed-amber-a10: rgba(243, 243, 238, 0.1);
+  --ed-amber-a12: rgba(243, 243, 238, 0.12);
+  --ed-amber-a16: rgba(243, 243, 238, 0.16);
+  --ed-amber-a40: rgba(243, 243, 238, 0.4);
+  --ed-amber-a50: rgba(243, 243, 238, 0.5);
+  --ed-signal-a14: rgba(243, 243, 238, 0.14);
+  --ed-signal-a55: rgba(243, 243, 238, 0.55);
+  --ed-signal-a90: rgba(243, 243, 238, 0.9);
   --ed-volt-a08: rgba(215, 240, 74, 0.08);
   --ed-volt-a50: rgba(215, 240, 74, 0.5);
   --ed-violet-a16: rgba(142, 124, 248, 0.16);
   --ed-ink950-a60: rgba(11, 12, 14, 0.6);
   --ed-ink950-a92: rgba(11, 12, 14, 0.92);
-  --ed-ink700-a55: rgba(42, 45, 51, 0.55);
-  --ed-ink500-a70: rgba(92, 96, 107, 0.7);
+  --ed-ink700-a55: rgba(47, 51, 59, 0.55);
+  --ed-ink500-a70: rgba(110, 115, 126, 0.7);
   /* space · radius */
   --ed-space-4: 4px;
   --ed-space-8: 8px;

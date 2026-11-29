@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   LogOut,
   Megaphone,
+  Trophy,
   Menu,
   ScrollText,
   ShieldAlert,
@@ -37,6 +38,7 @@ import { go, useRoute } from './admin-route';
 import { AuditPage } from './audit';
 import { BattlesPage } from './battles';
 import { BroadcastsPage } from './broadcasts';
+import { BoutsPage } from './bouts';
 import { CalloutsPage } from './callouts';
 import { CardsPage } from './cards';
 import { GuidePage } from './guide';
@@ -74,6 +76,7 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
       { id: 'battles', icon: Swords },
       { id: 'broadcasts', icon: Video },
       { id: 'callouts', icon: Megaphone },
+      { id: 'bouts', icon: Trophy },
       { id: 'people', icon: Users },
     ],
   },
@@ -250,6 +253,7 @@ function Shell() {
         {page === 'battles' && <BattlesPage />}
         {page === 'broadcasts' && <BroadcastsPage />}
         {page === 'callouts' && <CalloutsPage />}
+        {page === 'bouts' && <BoutsPage />}
         {page === 'people' && <PeoplePage openId={route.id} />}
         {page === 'moderation' && <ModerationPage />}
         {page === 'health' && <HealthPage />}

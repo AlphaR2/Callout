@@ -100,7 +100,7 @@ export function calloutCardSVG(c: CalloutView, host: string, margin: number | nu
     rect(48, 92, 28, 446, 8, 'url(#holoD)') +
     use(470, 96, 420, 0.05) +
     use(104, 62, 46) +
-    tx(162, 70, 'EARNDUEL', 'HEAD', 26, T.paper) +
+    tx(162, 70, 'CALLOUT', 'HEAD', 26, T.paper) +
     tx(372, 77, 'Duel pass', 'LABEL', 15, T.i300);
   const pw = st.pill.length * 10.4 + 26;
   b += rect(836 - pw, 66, pw, 34, 8, tone) + tx(836 - pw + 13, 73, st.pill, 'LABEL', 15, T.i950);

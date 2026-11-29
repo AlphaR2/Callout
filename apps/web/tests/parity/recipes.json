@@ -1,0 +1,407 @@
+{
+ "trade": {
+  "section": "Trade",
+  "recipe": "go('trade')",
+  "wait": 900,
+  "root": {
+   "phone": "#vTrade",
+   "desktop": "#vTrade"
+  }
+ },
+ "trade.read-playing": {
+  "section": "Trade",
+  "recipe": "go('trade');(()=>{const c=readList(ST.pair)[0];if(c)readPlay(c)})()",
+  "wait": 1200,
+  "root": {
+   "phone": "#vTrade",
+   "desktop": "#vTrade"
+  }
+ },
+ "trade.assets": {
+  "section": "Trade",
+  "recipe": "go('trade');openAssets()",
+  "wait": 700,
+  "root": {
+   "phone": "#shAssets",
+   "desktop": "#shAssets"
+  }
+ },
+ "trade.timeframe": {
+  "section": "Trade",
+  "recipe": "go('trade');openTf()",
+  "wait": 600,
+  "root": {
+   "phone": "#shTf",
+   "desktop": "#shTf"
+  }
+ },
+ "trade.ticket.order": {
+  "section": "Trade",
+  "recipe": "go('trade');openTicket({pair:ST.pair,side:'long'})",
+  "wait": 800,
+  "root": {
+   "phone": "#shTicket",
+   "desktop": "#vTrade"
+  }
+ },
+ "trade.ticket.order.copy": {
+  "section": "Trade",
+  "recipe": "go('trade');tradeCall(CALLS.find(c=>c.status==='open'&&c.a!=='you'))",
+  "wait": 800,
+  "root": {
+   "phone": "#shTicket",
+   "desktop": "#vTrade"
+  }
+ },
+ "trade.ticket.filled": {
+  "section": "Trade",
+  "recipe": "go('trade');openTicket({pair:ST.pair,side:'long'});TK.slOn=true;TK.tpOn=true;tkPaint();TK.pos=openPos({pair:ST.pair,side:'long',usd:100,lev:1,tpP:2,slP:1});TK.step='filled';renderTicket()",
+  "wait": 800,
+  "root": {
+   "phone": "#shTicket",
+   "desktop": "#vTrade"
+  }
+ },
+ "trade.ticket.record": {
+  "section": "Trade",
+  "recipe": "go('trade');openTicket({pair:ST.pair,side:'long'});TK.pos=openPos({pair:ST.pair,side:'long',usd:100,lev:1,tpP:2,slP:1});TK.step='record';renderTicket()",
+  "wait": 800,
+  "root": {
+   "phone": "#shTicket",
+   "desktop": "#vTrade"
+  }
+ },
+ "trade.ticket.edit": {
+  "section": "Trade",
+  "recipe": "go('trade');(()=>{const p=ST.positions.find(x=>x.tp&&x.sl)||ST.positions[0];openTicket({pair:p.pair,edit:p})})()",
+  "wait": 800,
+  "root": {
+   "phone": "#shTicket",
+   "desktop": "#shTicket"
+  }
+ },
+ "trade.alert": {
+  "section": "Trade",
+  "recipe": "go('trade');openAlert()",
+  "wait": 800,
+  "root": {
+   "phone": "#shAlert",
+   "desktop": "#shAlert"
+  }
+ },
+ "trade.share": {
+  "section": "Trade",
+  "recipe": "go('trade');shareCall(CALLS.find(c=>c.status==='open'))",
+  "wait": 800,
+  "root": {
+   "phone": "#shShare",
+   "desktop": "#shShare"
+  }
+ },
+ "trade.pool": {
+  "section": "Trade",
+  "recipe": "go('trade');openPool(CALLS.find(c=>c.status==='open'&&c.a!=='you'))",
+  "wait": 800,
+  "root": {
+   "phone": "#shPool",
+   "desktop": "#shPool"
+  }
+ },
+ "trade.selection": {
+  "section": "Trade",
+  "recipe": "go('trade');(()=>{const ch=tradeChart,cs=ch.cs;ch.sel={a:cs[cs.length-30].id,b:cs[cs.length-8].id};ch.onSelect&&ch.onSelect(ch.sel)})()",
+  "wait": 1500,
+  "root": {
+   "phone": "#vTrade",
+   "desktop": "#vTrade"
+  }
+ },
+ "calls.reel": {
+  "section": "Trade",
+  "recipe": "go('calls')",
+  "wait": 1200,
+  "root": {
+   "phone": "#vCalls",
+   "desktop": "#vCalls"
+  }
+ },
+ "analyst": {
+  "section": "Trade",
+  "recipe": "openAnalyst('chart_witch')",
+  "wait": 900,
+  "root": {
+   "phone": "#vAnalyst",
+   "desktop": "#vAnalyst"
+  }
+ },
+ "zuby.chat": {
+  "section": "Shared",
+  "recipe": "go('agent')",
+  "wait": 1200,
+  "root": {
+   "phone": "#vAgent",
+   "desktop": "#vAgent"
+  }
+ },
+ "live": {
+  "section": "Live",
+  "recipe": "go('live')",
+  "wait": 4000,
+  "root": {
+   "phone": "#vLive",
+   "desktop": "#vLive"
+  }
+ },
+ "live.chat": {
+  "section": "Live",
+  "recipe": "go('live');window.openChat&&openChat()",
+  "wait": 1500,
+  "root": {
+   "phone": "#vLive",
+   "desktop": "#vLive"
+  }
+ },
+ "you.positions": {
+  "section": "You",
+  "recipe": "youTab='pos';go('you');renderYou();document.querySelectorAll('#youPage .pos.p8 .ph').forEach((b,i)=>i<1&&b.click())",
+  "wait": 900,
+  "root": {
+   "phone": "#vYou",
+   "desktop": "#vYou"
+  }
+ },
+ "you.calls": {
+  "section": "You",
+  "recipe": "go('you');youTab='calls';renderYou()",
+  "wait": 700,
+  "root": {
+   "phone": "#vYou",
+   "desktop": "#vYou"
+  }
+ },
+ "you.history": {
+  "section": "You",
+  "recipe": "go('you');youTab='hist';renderYou()",
+  "wait": 700,
+  "root": {
+   "phone": "#vYou",
+   "desktop": "#vYou"
+  }
+ },
+ "you.library": {
+  "section": "You",
+  "recipe": "go('you');youTab='lib';renderYou()",
+  "wait": 700,
+  "root": {
+   "phone": "#vYou",
+   "desktop": "#vYou"
+  }
+ },
+ "you.rating": {
+  "section": "You",
+  "recipe": "go('you');openEdge()",
+  "wait": 700,
+  "root": {
+   "phone": "#shEdge",
+   "desktop": "#shEdge"
+  }
+ },
+ "you.boards.skill": {
+  "section": "You",
+  "recipe": "go('you');openBoards('skill')",
+  "wait": 700,
+  "root": {
+   "phone": "#shBoards",
+   "desktop": "#shBoards"
+  }
+ },
+ "you.boards.season": {
+  "section": "You",
+  "recipe": "go('you');openBoards('season')",
+  "wait": 700,
+  "root": {
+   "phone": "#shBoards",
+   "desktop": "#shBoards"
+  }
+ },
+ "you.boards.rising": {
+  "section": "You",
+  "recipe": "go('you');openBoards('rising')",
+  "wait": 700,
+  "root": {
+   "phone": "#shBoards",
+   "desktop": "#shBoards"
+  }
+ },
+ "you.wallet": {
+  "section": "You",
+  "recipe": "go('you');openWallet()",
+  "wait": 700,
+  "root": {
+   "phone": "#shWallet",
+   "desktop": "#shWallet"
+  }
+ },
+ "you.bouts": {
+  "section": "You",
+  "recipe": "go('you');openBouts()",
+  "wait": 900,
+  "root": {
+   "phone": "#vYou",
+   "desktop": "#vYou"
+  }
+ },
+ "you.bout-setup": {
+  "section": "You",
+  "recipe": "go('you');openBoutSetup()",
+  "wait": 900,
+  "root": {
+   "phone": "#vBout",
+   "desktop": "#vBout"
+  }
+ },
+ "you.bout-setup.solo": {
+  "section": "You",
+  "recipe": "go('you');openBoutSetup('solo')",
+  "wait": 900,
+  "root": {
+   "phone": "#vBout",
+   "desktop": "#vBout"
+  }
+ },
+ "you.notes": {
+  "section": "You",
+  "recipe": "go('you');openNotes()",
+  "wait": 700,
+  "root": {
+   "phone": "#shNotes",
+   "desktop": "#shNotes"
+  }
+ },
+ "you.settings": {
+  "section": "You",
+  "recipe": "go('you');openSettings()",
+  "wait": 700,
+  "root": {
+   "phone": "#shSettings",
+   "desktop": "#shSettings"
+  }
+ },
+ "trade.bout-seated": {
+  "section": "Trade",
+  "recipe": "window.__soloLen=40;boutCreate({solo:true,market:'any',rounds:1,len:40,delay:0});",
+  "wait": 9000,
+  "root": {
+   "phone": "#vTrade",
+   "desktop": "#vTrade"
+  }
+ },
+ "trade.bout-ticket": {
+  "section": "Trade",
+  "recipe": "window.__soloLen=40;boutCreate({solo:true,market:'any',rounds:1,len:40,delay:0});setTimeout(()=>{go('trade');openTicket({pair:ST.pair,side:'long'})},7500)",
+  "wait": 9500,
+  "root": {
+   "phone": "#shTicket",
+   "desktop": "#vTrade"
+  }
+ },
+ "reel.comments": {
+  "section": "Trade",
+  "recipe": "go('calls');setTimeout(()=>{const b=document.querySelector('#vCalls [data-a=com]');b&&b.click()},900)",
+  "wait": 2000,
+  "root": {
+   "phone": "#shCom",
+   "desktop": "#vCalls"
+  }
+ },
+ "reel.desktop": {
+  "section": "Trade",
+  "recipe": "document.querySelector('#tmFull,#mFull').click()",
+  "wait": 1500,
+  "root": {
+   "phone": "#vCalls",
+   "desktop": "#vCalls"
+  }
+ },
+ "live.chat-sheet": {
+  "section": "Live",
+  "recipe": "go('live');setTimeout(()=>{const b=document.querySelector('#vLive .wchat');b?b.click():openChat(WATCH.cur())},2500)",
+  "wait": 4000,
+  "root": {
+   "phone": "#shChat",
+   "desktop": "#vLive"
+  }
+ },
+ "live.pred-sheet": {
+  "section": "Live",
+  "recipe": "go('live');setTimeout(()=>{const b=document.querySelector('#vLive .wpred');b?b.click():openChat(WATCH.cur(),true)},2500)",
+  "wait": 4200,
+  "root": {
+   "phone": "#shChat",
+   "desktop": "#vLive"
+  }
+ },
+ "live.aftermath": {
+  "section": "Live",
+  "recipe": "go('live');setTimeout(()=>{const sh=WATCH.cur(),i=sh.info();sh.S.t0-=Math.max(0,i.sec-3)},6500)",
+  "wait": 22000,
+  "root": {
+   "phone": "#vLive",
+   "desktop": "#vLive"
+  }
+ },
+ "live.fullscreen": {
+  "section": "Live",
+  "recipe": "go('live');setTimeout(()=>{const b=document.querySelector('#vLive [data-a=full]');b&&b.click()},2500)",
+  "wait": 4000,
+  "root": {
+   "phone": "#vLive",
+   "desktop": "#vLive"
+  }
+ },
+ "you.bouts-tab": {
+  "section": "You",
+  "recipe": "youTab='bouts';go('you');renderYou()",
+  "wait": 900,
+  "root": {
+   "phone": "#vYou",
+   "desktop": "#vYou"
+  }
+ },
+ "you.fab": {
+  "section": "You",
+  "recipe": "go('you')",
+  "wait": 900,
+  "root": {
+   "phone": "#app",
+   "desktop": "#app"
+  }
+ },
+ "zuby.open": {
+  "section": "Shared",
+  "recipe": "go('you');zuby(true)",
+  "wait": 1200,
+  "root": {
+   "phone": "#vAgent",
+   "desktop": "#vAgent"
+  }
+ },
+ "notes.actions": {
+  "section": "You",
+  "recipe": "note('BTC crossed 99,000','Your alert fired.','up',[{label:'Open chart',primary:true},{label:'Dismiss'}]);go('you');openNotes()",
+  "wait": 900,
+  "root": {
+   "phone": "#shNotes",
+   "desktop": "#shNotes"
+  }
+ },
+ "analyst.unranked": {
+  "section": "Trade",
+  "recipe": "openAnalyst('luna.k')",
+  "wait": 900,
+  "root": {
+   "phone": "#vAnalyst",
+   "desktop": "#vAnalyst"
+  }
+ }
+}

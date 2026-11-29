@@ -101,7 +101,7 @@ export function Dock({
           >
             <DropdownMenu.Item asChild>
               <Link
-                href="/home"
+                href="/you/bouts"
                 className="block rounded-lg px-2.5 py-2 text-[14px] outline-none data-[highlighted]:bg-ink-800"
               >
                 Your contests

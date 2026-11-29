@@ -681,6 +681,28 @@ export const marketCandles = pgTable(
     h: doublePrecision('h').notNull(),
     l: doublePrecision('l').notNull(),
     c: doublePrecision('c').notNull(),
+    /** what traded in it, in the market's base unit: from the history source (Hyperliquid), 0 until it has filled it
+     *  (our own record is the book's mid, which has no volume) */
+    v: doublePrecision('v').notNull().default(0),
+  },
+  (x) => [primaryKey({ columns: [x.sym, x.t] })],
+);
+
+/** Each market's hours, folded from its minutes as they are written and kept for good (the 1H, 4H and 1D charts; about
+ *  9,000 rows a market a year). Only the live book is recorded, as for the minutes. */
+export const marketHours = pgTable(
+  'market_hours',
+  {
+    sym: text('sym').notNull(),
+    /** the hour's start, ms */
+    t: bigint('t', { mode: 'number' }).notNull(),
+    o: doublePrecision('o').notNull(),
+    h: doublePrecision('h').notNull(),
+    l: doublePrecision('l').notNull(),
+    c: doublePrecision('c').notNull(),
+    /** what traded in it, in the market's base unit: from the history source (Hyperliquid), 0 until it has filled it
+     *  (our own record is the book's mid, which has no volume) */
+    v: doublePrecision('v').notNull().default(0),
   },
   (x) => [primaryKey({ columns: [x.sym, x.t] })],
 );
@@ -807,4 +829,474 @@ export const predictionOrders = pgTable(
     updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
   },
   (t) => [index('prediction_orders_user_idx').on(t.userId)],
+);
+
+/** The paper desk's journal (seam 2 of the Callout integration): every change to the everyday paper accounts, in order,
+ *  hash-chained like a room's (`engine_ops`). With the latest saved state (`desk_state`) it rebuilds the desk after a
+ *  restart; entries the saved state already holds are pruned after 7 days. Private: a person's trades are theirs. */
+export const deskOps = pgTable('desk_ops', {
+  n: integer('n').primaryKey(),
+  at: bigint('at', { mode: 'number' }).notNull(),
+  kind: text('kind').notNull(),
+  doc: json('doc').notNull(),
+  prev: text('prev').notNull(),
+  hash: text('hash').notNull(),
+});
+
+/** The paper desk's saved state (one row): the engine's snapshot, the journal entry it holds up to, and that entry's hash
+ *  (the chain goes on from it). */
+export const deskState = pgTable('desk_state', {
+  id: text('id').primaryKey(),
+  at: bigint('at', { mode: 'number' }).notNull(),
+  opN: integer('op_n').notNull(),
+  hash: text('hash').notNull(),
+  snapshot: json('snapshot').notNull(),
+});
+
+/** Each person's paper trades, open and closed (his Trade screen's positions and history). Written by the desk as trades
+ *  open and close; a reset deletes the person's rows (his reset clears the history too). */
+export const paperTrades = pgTable(
+  'paper_trades',
+  {
+    /** the engine's trade id */
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    sym: text('sym').notNull(),
+    side: text('side').notNull(),
+    lev: doublePrecision('lev').notNull(),
+    margin: doublePrecision('margin').notNull(),
+    qty: doublePrecision('qty').notNull(),
+    entry: doublePrecision('entry').notNull(),
+    meta: jsonb('meta').notNull(),
+    openedAt: bigint('opened_at', { mode: 'number' }).notNull(),
+    exit: doublePrecision('exit'),
+    pnl: doublePrecision('pnl'),
+    why: text('why'),
+    closedAt: bigint('closed_at', { mode: 'number' }),
+  },
+  (t) => [index('paper_trades_user').on(t.userId, t.closedAt)],
+);
+
+/* ---------------- Callout points (seam 4): Edge, Rating, season points, coins ---------------- */
+
+/** Every scored thing a person did, as his Edge log: a trade with a stop and a take, a call, a bout. A row is made when
+ *  the thing starts (its line and whether it takes one of the day's three slots, `scored`) and settled when it ends
+ *  (`edge`, and `sp`, its season points when fixed by place). Rating and season points are worked out from these rows. */
+export const edgeItems = pgTable(
+  'edge_items',
+  {
+    /** what it is, e.g. `trade:t12` */
+    ref: text('ref').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    title: text('title').notNull(),
+    sub: text('sub'),
+    /** the line it is scored on (trades and calls) */
+    line: jsonb('line'),
+    /** took one of the day's three slots; false: practice */
+    scored: boolean('scored').notNull(),
+    /** when it started (the slot's day) */
+    startedAt: bigint('started_at', { mode: 'number' }).notNull(),
+    edge: integer('edge'),
+    /** luck (the Rating's margin) */
+    lk: doublePrecision('lk'),
+    /** season points fixed when it settled (bouts: by place); null: by Edge */
+    sp: integer('sp'),
+    settledAt: bigint('settled_at', { mode: 'number' }),
+  },
+  (t) => [
+    index('edge_items_user').on(t.userId, t.settledAt),
+    index('edge_items_slots').on(t.userId, t.kind, t.startedAt),
+  ],
+);
+
+/** A person's coin wallet: the balance (the sum of the ledger, kept here so a spend is one checked update), the daily
+ *  bonus streak, and what they own from the shop. */
+export const coinWallets = pgTable('coin_wallets', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  balance: integer('balance').notNull().default(0),
+  streak: integer('streak').notNull().default(0),
+  /** the UTC day of the last daily bonus (taken or refused above the ceiling) */
+  lastDay: integer('last_day'),
+  owned: jsonb('owned').$type<Record<string, number>>().notNull().default({}),
+});
+
+/** Every coin that moved, append-only: created (sign-up, daily bonus, prizes, Edge wins) and destroyed (burns, spending,
+ *  Edge losses) against the house. A `ref` makes a grant happen once (`signup`, `daily:<day>`). */
+export const coinLedger = pgTable(
+  'coin_ledger',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    amt: integer('amt').notNull(),
+    /** tap (sign-up, daily) · prize · stake · burn · spend · pool · edge · fix (an operator's correction) */
+    kind: text('kind').notNull(),
+    label: text('label').notNull(),
+    ref: text('ref'),
+    at: bigint('at', { mode: 'number' }).notNull(),
+  },
+  (t) => [
+    index('coin_ledger_user').on(t.userId, t.at),
+    uniqueIndex('coin_ledger_once').on(t.userId, t.ref),
+    index('coin_ledger_at').on(t.at),
+  ],
+);
+
+/* ---------------- Callout bouts (seam 5) ---------------- */
+
+/** A bout: his format on a Paper room (one heat per round). `state`: lobby until the bell, live, done (placed and paid),
+ *  cancelled (fewer than two seated at the start, or the host left before it: stakes back in full). */
+export const bouts = pgTable(
+  'bouts',
+  {
+    id: text('id').primaryKey(),
+    hostId: text('host_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    roomId: text('room_id').notNull(),
+    title: text('title').notNull(),
+    state: text('state').notNull(),
+    solo: boolean('solo').notNull(),
+    open: boolean('open').notNull(),
+    market: text('market'),
+    rounds: integer('rounds').notNull(),
+    roundMin: integer('round_min').notNull(),
+    seats: integer('seats').notNull(),
+    startAt: bigint('start_at', { mode: 'number' }).notNull(),
+    msg: text('msg').notNull(),
+    stake: integer('stake').notNull(),
+    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+    settledAt: bigint('settled_at', { mode: 'number' }),
+    /** when everyone in the lobby was told the planned time had come (once; the creator still starts it) */
+    nudgedAt: bigint('nudged_at', { mode: 'number' }),
+  },
+  (t) => [index('bouts_state_start').on(t.state, t.startAt), index('bouts_room').on(t.roomId)],
+);
+
+/** Who is in a bout: the host, invited friends, players who took an open seat. Their seat and pass once seated; their
+ *  stake once held; their place, Edge and coins once the bout is placed. `ip` is a hash of the address they joined from
+ *  (the linked-seat rule for prizes; never shown). */
+export const boutPlayers = pgTable(
+  'bout_players',
+  {
+    boutId: text('bout_id')
+      .notNull()
+      .references(() => bouts.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    host: boolean('host').notNull(),
+    state: text('state').notNull(),
+    seat: text('seat'),
+    passId: text('pass_id'),
+    ip: text('ip'),
+    staked: integer('staked'),
+    place: integer('place'),
+    edge: integer('edge'),
+    coins: integer('coins'),
+    /** realised profit over the bout's rounds, dollars (once placed) */
+    pnl: doublePrecision('pnl'),
+    at: bigint('at', { mode: 'number' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.boutId, t.userId] }), index('bout_players_user').on(t.userId, t.at)],
+);
+
+/* ---------------- Callout alerts and saved settings (seam 8) ---------------- */
+
+/** His alerts, checked on the server. `rule` is his rule (packages/contract/src/alerts.ts); `fact` what happened. */
+export const calloutAlerts = pgTable(
+  'callout_alerts',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    rule: jsonb('rule').notNull(),
+    status: text('status').notNull(),
+    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+    firedAt: bigint('fired_at', { mode: 'number' }),
+    fact: text('fact'),
+  },
+  (t) => [index('callout_alerts_user').on(t.userId, t.status), index('callout_alerts_status').on(t.status)],
+);
+
+/** His saved settings, followed coins and analysts and what was seen (his `store`), on the person's profile. */
+export const calloutPrefs = pgTable('callout_prefs', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  data: jsonb('data').$type<Record<string, unknown>>().notNull(),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
+});
+
+/* ---------------- Callout Live predictions (seam 6) ---------------- */
+
+/** A yes-or-no question on a live round (his templates), its pools and its result. */
+export const showMarkets = pgTable(
+  'show_markets',
+  {
+    id: text('id').primaryKey(),
+    roomId: text('room_id').notNull(),
+    heat: text('heat').notNull(),
+    kind: text('kind').notNull(),
+    q: text('q').notNull(),
+    a: text('a'),
+    b: text('b'),
+    sym: text('sym'),
+    strike: doublePrecision('strike'),
+    status: text('status').notNull(),
+    yes: doublePrecision('yes').notNull(),
+    no: doublePrecision('no').notNull(),
+    byUser: text('by_user'),
+    byHandle: text('by_handle'),
+    hist: jsonb('hist').$type<Array<[number, number]>>().notNull(),
+    t0: bigint('t0', { mode: 'number' }).notNull(),
+    settledAt: bigint('settled_at', { mode: 'number' }),
+  },
+  (t) => [index('show_markets_room').on(t.roomId, t.status)],
+);
+
+/** A person's coins on one side of a question, and what it paid. */
+export const showBets = pgTable(
+  'show_bets',
+  {
+    marketId: text('market_id')
+      .notNull()
+      .references(() => showMarkets.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    side: text('side').notNull(),
+    amt: integer('amt').notNull(),
+    paid: integer('paid'),
+    at: bigint('at', { mode: 'number' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.marketId, t.userId] })],
+);
+
+/* ---------------- Callout analysts' calls (seam 3) ---------------- */
+
+/** A call an analyst posted from their paper trade, and how it settled. */
+export const calls = pgTable(
+  'calls',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** the paper trade it was made from */
+    tradeId: text('trade_id').notNull(),
+    sym: text('sym').notNull(),
+    side: text('side').notNull(),
+    tf: text('tf').notNull(),
+    entry: doublePrecision('entry').notNull(),
+    tp: doublePrecision('tp').notNull(),
+    sl: doublePrecision('sl').notNull(),
+    /** the line it is scored on: the trade's own when it had a stop and a take, else from the price at posting */
+    line: jsonb('line').$type<{ entry: number; tp: number; sl: number }>().notNull(),
+    text: text('text').notNull(),
+    dur: doublePrecision('dur').notNull().default(0),
+    status: text('status').notNull(),
+    result: doublePrecision('result'),
+    exit: doublePrecision('exit'),
+    edge: integer('edge'),
+    stake: integer('stake').notNull().default(0),
+    stakePaid: integer('stake_paid'),
+    /** the house's seed and the players' coins on each side of its pool */
+    back: integer('back').notNull(),
+    fade: integer('fade').notNull(),
+    listens: integer('listens').notNull().default(0),
+    copies: integer('copies').notNull().default(0),
+    t0: bigint('t0', { mode: 'number' }).notNull(),
+    expiresAt: bigint('expires_at', { mode: 'number' }).notNull(),
+    closedAt: bigint('closed_at', { mode: 'number' }),
+    /** when its coins were paid (stake and pool); null until then, so a restart finishes the job */
+    paidAt: bigint('paid_at', { mode: 'number' }),
+    /** once settled: whether Zuby's forecast at the entry pointed the way the price went (seam 7); null: too little history */
+    krRight: boolean('kr_right'),
+  },
+  (t) => [
+    index('calls_open').on(t.status, t.sym),
+    index('calls_user').on(t.userId, t.t0),
+    /* one call per trade, held by the database: two quick posts of the same trade never make two calls */
+    uniqueIndex('calls_trade').on(t.tradeId),
+  ],
+);
+
+/** A call's voice clip: uploaded first, then attached when the call is posted (an unattached one is dropped after an hour). */
+export const callClips = pgTable(
+  'call_clips',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    callId: text('call_id').references(() => calls.id, { onDelete: 'cascade' }),
+    type: text('type').notNull(),
+    dur: doublePrecision('dur').notNull(),
+    data: bytea('data').notNull(),
+    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+  },
+  /* a call's clip is found by its call (each play), at most one a call */
+  (t) => [uniqueIndex('call_clips_call').on(t.callId)],
+);
+
+/** Coins on one side of a call's pool, and what they paid. */
+export const callPoolBets = pgTable(
+  'call_pool_bets',
+  {
+    callId: text('call_id')
+      .notNull()
+      .references(() => calls.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    side: text('side').notNull(),
+    amt: integer('amt').notNull(),
+    paid: integer('paid'),
+    /** a hash of the network address it came from (coin rule 7: linked accounts never take opposite sides) */
+    ip: text('ip'),
+    at: bigint('at', { mode: 'number' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.callId, t.userId] })],
+);
+
+/** Who played a call (each person counts once). */
+export const callListens = pgTable(
+  'call_listens',
+  {
+    callId: text('call_id')
+      .notNull()
+      .references(() => calls.id, { onDelete: 'cascade' }),
+    userId: text('user_id').notNull(),
+    at: bigint('at', { mode: 'number' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.callId, t.userId] })],
+);
+
+/** A comment under a call (his reel's comments). */
+export const callComments = pgTable(
+  'call_comments',
+  {
+    id: text('id').primaryKey(),
+    callId: text('call_id')
+      .notNull()
+      .references(() => calls.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    at: bigint('at', { mode: 'number' }).notNull(),
+  },
+  (t) => [
+    index('call_comments_call').on(t.callId, t.at),
+    /* the one-comment-every-two-seconds check reads a person's latest */
+    index('call_comments_user').on(t.userId, t.at),
+  ],
+);
+
+/* ---------------- Live chat (Callout, 28 Nov 2026; modules/chat) ---------------- */
+
+/** A room's chat: real people's lines (a show, a hosted show or a bout). The room stays a jsonb document, so no key to it. */
+export const roomChat = pgTable(
+  'room_chat',
+  {
+    id: text('id').primaryKey(),
+    roomId: text('room_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    at: bigint('at', { mode: 'number' }).notNull(),
+  },
+  (t) => [
+    index('room_chat_room').on(t.roomId, t.at),
+    /* the one-line-every-two-seconds check reads a person's latest */
+    index('room_chat_user').on(t.userId, t.at),
+  ],
+);
+
+/* ---------------- Share links (Callout, 28 Nov 2026; modules/shares) ---------------- */
+
+/** What was shared, as it stood then (a trade, a session), or which call (its page reads it fresh). */
+export const shares = pgTable(
+  'shares',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    ref: text('ref').notNull(),
+    card: jsonb('card').notNull(),
+    at: bigint('at', { mode: 'number' }).notNull(),
+  },
+  (t) => [index('shares_ref').on(t.userId, t.kind, t.ref)],
+);
+
+/* ---------------- Zuby (seam 7 of the Callout integration) ---------------- */
+
+/** Zuby's graded forecasts: each listed market's 1-minute forecast, made from the candle starting at `t` and graded 24
+ *  candles later. A day's first three are scored for its Rating (`edge`, `lk`) and kept 180 days; the rest, 7 days. */
+export const zubyGrades = pgTable(
+  'zuby_grades',
+  {
+    sym: text('sym').notNull(),
+    tf: text('tf').notNull(),
+    t: bigint('t', { mode: 'number' }).notNull(),
+    pred: doublePrecision('pred').notNull(),
+    act: doublePrecision('act').notNull(),
+    hit: boolean('hit').notNull(),
+    gradedAt: bigint('graded_at', { mode: 'number' }).notNull(),
+    scored: boolean('scored').notNull().default(false),
+    edge: integer('edge'),
+    lk: doublePrecision('lk'),
+  },
+  (t) => [primaryKey({ columns: [t.sym, t.tf, t.t] }), index('zuby_grades_at').on(t.gradedAt)],
+);
+
+/** A fade: a paper trade opened against Zuby's forecast, decided after 24 candles of its timeframe or when it closes. */
+export const zubyDuels = pgTable(
+  'zuby_duels',
+  {
+    tradeId: text('trade_id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    sym: text('sym').notNull(),
+    tf: text('tf').notNull(),
+    /** the move the forecast saw, in percent */
+    chg: doublePrecision('chg').notNull(),
+    openedAt: bigint('opened_at', { mode: 'number' }).notNull(),
+    decideAt: bigint('decide_at', { mode: 'number' }).notNull(),
+    won: boolean('won'),
+    pnl: doublePrecision('pnl'),
+    decidedAt: bigint('decided_at', { mode: 'number' }),
+  },
+  (t) => [index('zuby_duels_open').on(t.decidedAt, t.decideAt), index('zuby_duels_user').on(t.userId, t.decidedAt)],
+);
+
+/** Zuby's ghost in a Live room's round: its own call on the room's market at 10×, scored at the bell by his formula. */
+export const zubyGhosts = pgTable(
+  'zuby_ghosts',
+  {
+    roomId: text('room_id').notNull(),
+    heat: text('heat').notNull(),
+    round: integer('round').notNull(),
+    sym: text('sym').notNull(),
+    side: text('side').notNull(),
+    entry: doublePrecision('entry').notNull(),
+    sc: integer('sc'),
+    at: bigint('at', { mode: 'number' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.roomId, t.heat, t.round] })],
 );

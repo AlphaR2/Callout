@@ -1,5 +1,7 @@
 // The public list of duels coming up or on air, and the public page of one. A duel is on the list when it is a callout's room
-// (accepted callouts make one) or a show its host chose to list; both have a set time (or are on air now). What a stranger
+// (accepted callouts make one) or a show its host chose to list; both have a set time (or are on air now). A Callout bout
+// with two or more seats is on it too while it is on air (decided 28 Nov 2026: anyone can watch a bout in Live; viewers
+// never get the players' video). A bout has no public page and no prediction markets (`listable` stays as it is). What a stranger
 // sees is what a public profile shows of each person (a handle and a picture; a private profile shows no name), the time,
 // the format and the number of seats. People with no account are counted, never named. Every fact comes from the room.
 import { sql } from 'drizzle-orm';
@@ -14,6 +16,8 @@ const HOUR = 3_600_000;
 /** a scheduled duel stays on the list this long after its start time (it may begin late) */
 const GRACE = 2 * HOUR;
 const LIVE = ['live', 'break'];
+/** a Callout bout with others in it, on air: listed for anyone to watch (a solo session is one person's practice) */
+const onAirBout = (room: Room): boolean => room.origin?.kind === 'bout' && room.size > 1 && LIVE.includes(room.state);
 
 export interface UpcomingDeps {
   db: Db;
@@ -58,14 +62,14 @@ export function createUpcoming(d: UpcomingDeps) {
         .from(rooms)
         .where(
           sql`${rooms.state} in ('draft', 'doors', 'live', 'break')
-            and (${rooms.doc}->'origin'->>'kind' = 'callout' or ${rooms.doc}->>'listed' = 'true')
+            and (${rooms.doc}->'origin'->>'kind' in ('callout', 'bout') or ${rooms.doc}->>'listed' = 'true')
             and (${rooms.state} in ('live', 'break')
               or (${rooms.doc}->'timing'->>'mode' = 'at' and (${rooms.doc}->'timing'->>'at')::bigint > ${now - GRACE}))`,
         )
         .limit(200);
       const open = found
         .map((r) => r.doc)
-        .filter((room) => listable(room) && !(viewer && involved(room, viewer)))
+        .filter((room) => (listable(room) || onAirBout(room)) && !(viewer && involved(room, viewer)))
         .sort((a, b) => {
           const al = LIVE.includes(a.state) ? 0 : 1,
             bl = LIVE.includes(b.state) ? 0 : 1;
@@ -88,7 +92,7 @@ export function createUpcoming(d: UpcomingDeps) {
           play: room.play,
           players: w.players,
           guests: w.guests,
-          href: callout ? `/x/${callout}` : `/s/${room.id}`,
+          href: callout ? `/x/${callout}` : room.origin?.kind === 'bout' ? `/w/${room.id}` : `/s/${room.id}`,
         };
       });
     },

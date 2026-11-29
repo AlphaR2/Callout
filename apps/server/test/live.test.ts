@@ -126,11 +126,26 @@ describe('the live socket', () => {
     /* and nothing else on another socket carries Ada's position */
     for (const c of [B, host, viewer])
       expect(JSON.stringify(c.got)).not.toMatch(/"positions":\[\{"sym":"SOL","side":"long"/);
-    /* everyone sees the board: Ada's open P&L shown, her rank by realised profit */
+    /* everyone sees the board: Ada's open P&L shown, her rank by Edge (Callout, 25 Nov 2026) */
     const st = viewer.frames('standings').at(-1)!.data as {
       rows: Array<{ seat: string; open: number; fills: number }>;
     };
     expect(st.rows.find((x) => x.seat === ada.seat)).toMatchObject({ fills: 1 });
+    /* Callout's Live stage, the exception to rule 2 (26 Nov 2026): everyone sees each seat's largest open trade and its
+       Edge so far; the account itself (cash, fills, risk) still goes to Ada alone (above and below) */
+    expect(st.rows.find((x) => x.seat === ada.seat)).toMatchObject({
+      top: { sym: 'SOL', side: 'long', lev: expect.any(Number), entry: expect.any(Number) },
+      edge: expect.any(Number),
+      edgeOk: expect.any(Boolean),
+    });
+    expect(st.rows.find((x) => x.seat === ben.seat)).toMatchObject({ top: null, edge: null });
+    /* someone copies Ada from the Live stage: the room counts it for this round, and everyone sees the count */
+    s.app.hub.running(r.id)!.copied(ada.seat);
+    s.app.hub.running(r.id)!.copied(ada.seat);
+    await s.tick(1_100); // standings go out at most once a second
+    const st2 = viewer.frames('standings').at(-1)!.data as { rows: Array<{ seat: string; copies?: number }> };
+    expect(st2.rows.find((x) => x.seat === ada.seat)!.copies).toBe(2);
+    expect(st2.rows.find((x) => x.seat === ben.seat)!.copies).toBe(0);
     /* prices go to the desks only: the console, the watch page and the broadcast never draw them */
     expect(A.frames('market').length).toBeGreaterThan(0);
     expect(viewer.frames('market')).toEqual([]);
@@ -639,5 +654,44 @@ describe('a host who plays', () => {
     const wrong = await connect(s, made.body.room.id, theirs);
     await settle(20);
     expect(wrong.closed()).toBe(4001);
+  });
+});
+
+describe('Callout: a round is placed on Edge', () => {
+  test('the bigger profit held for seconds loses to a smaller one held long enough to count (his rule)', async () => {
+    const s = await server();
+    const r = await show(s, ['Ada', 'Ben'], { roundMin: 10 });
+    s.price(100);
+    const [ada, ben] = r.guests as [(typeof r.guests)[0], (typeof r.guests)[0]];
+    const A = await connect(s, r.id, ada.seatToken);
+    const B = await connect(s, r.id, ben.seatToken);
+    const host = await connect(s, r.id, r.H);
+    /* Ben: $12,000 at 2×, held well past 30% of the round; Ada: $45,000 at 5×, closed after ten seconds */
+    const b = B.cmd('order', { kind: 'market', sym: 'SOL', side: 'buy', usd: 12_000, leverage: 2 });
+    const a = A.cmd('order', { kind: 'market', sym: 'SOL', side: 'buy', usd: 45_000, leverage: 5 });
+    await settle();
+    await s.tick(300);
+    expect((await B.ack(b, s)).ok).toBe(true);
+    expect((await A.ack(a, s)).ok).toBe(true);
+    s.price(101);
+    await s.tick(10_000);
+    const aClose = A.cmd('close', { sym: 'SOL' });
+    await settle();
+    await s.tick(300);
+    expect((await A.ack(aClose, s)).ok).toBe(true);
+    for (let i = 0; i < 4; i++) {
+      s.price(101);
+      await s.tick(60_000);
+    }
+    expect((await host.ack(host.cmd('end'))).ok).toBe(true);
+    await settle(60);
+    for (let i = 0; i < 4; i++) await s.tick(250);
+    const room = (await s.call('GET', `/v1/rooms/${r.id}`, undefined, r.H)).body.room;
+    const res = room.heats[0].rounds[0].result as Array<{ seat: string; net: number; edge: number; edgeOk: boolean }>;
+    const of = (seat: string) => res.find((x) => x.seat === seat)!;
+    expect(of(ada.seat).net).toBeGreaterThan(of(ben.seat).net); // Ada made more money...
+    expect(of(ada.seat).edgeOk).toBe(false); // ...in ten seconds: her win does not count
+    expect(of(ben.seat).edgeOk).toBe(true);
+    expect(res[0]!.seat).toBe(ben.seat); // Ben is placed first
   });
 });

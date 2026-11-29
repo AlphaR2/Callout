@@ -23,6 +23,7 @@ export function recapOf(room: Room): Recap {
             through: through.has(x.seat),
             ...(x.openPct != null ? { openPct: x.openPct } : {}),
             ...(x.dq ? { dq: true } : {}),
+            ...(x.edgeOk !== undefined ? { edge: x.edge ?? null, edgeOk: x.edgeOk } : {}),
           })),
       };
     });

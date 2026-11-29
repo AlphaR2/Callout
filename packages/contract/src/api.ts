@@ -19,7 +19,7 @@ import {
   seatCode,
   timing,
 } from './domain';
-import { candle, terminalFacts } from './live';
+import { terminalFacts } from './live';
 import { people } from './people';
 import { site } from './site';
 import { adminResultRow, scoring } from './scoring';
@@ -28,6 +28,16 @@ import { social } from './social';
 import { predictions } from './predictions';
 import { admin, adminEmergencyBody } from './admin';
 import { daily } from './play';
+import { prices } from './prices';
+import { paper } from './paper';
+import { points } from './points';
+import { bouts } from './bouts';
+import { alerts } from './alerts';
+import { calls } from './calls';
+import { zuby } from './zuby';
+import { showbets } from './showbets';
+import { shares } from './shares';
+import { calloutProfiles } from './callout-profile';
 
 const c = initContract();
 
@@ -235,6 +245,10 @@ export const inviteRoom = z.object({
   realtime: z.boolean(),
   /** the battle is broadcast live: the seat's camera and voice are public on its watch page */
   broadcast: z.boolean(),
+  /** a Callout bout's id (its stake is read from GET /v1/bouts/:id), null for any other room */
+  bout: z.string().nullable().optional(),
+  /** a bout's coin stake for each player (0 solo); null for any other room, or a bout made before it was kept here */
+  stake: z.number().int().nullable().optional(),
 });
 /** The invitee's own pass, and nothing of anyone else's. */
 export const invitePass = z.object({
@@ -317,6 +331,8 @@ export const createRoomBody = z.object({
   listed: z.boolean().optional(),
   /** broadcast this battle (a live public stream and a server recording); needs broadcast access */
   broadcast: z.boolean().optional(),
+  /** a Callout bout (28 Nov 2026): a Paper contest ranked on Edge, with this coin stake for each player (none solo) */
+  bout: z.object({ stake: z.number().int() }).optional(),
 });
 export type CreateRoomBody = z.infer<typeof createRoomBody>;
 
@@ -356,6 +372,8 @@ export const health = z.object({
   mail: z.enum(['resend', 'outbox', 'off']),
   /** how people sign in on this server (email codes need email set up; Google needs its keys) */
   signIn: z.object({ email: z.boolean(), google: z.boolean() }),
+  /** which copy this is: a staging server (ED_STAGING) shows a small Staging badge in the web app */
+  stage: z.enum(['production', 'staging', 'development']),
   at: z.number(),
 });
 
@@ -434,6 +452,8 @@ export const adminRoomRow = z.object({
   watch: z.string().nullable(),
   /** the host chose to broadcast it */
   broadcast: z.boolean(),
+  /** a Callout bout or solo session (its place and coins are in the Bouts page) */
+  bout: z.boolean().optional(),
   /** the host's handle (when they have one) and id */
   host: z.string().nullable(),
   hostId: z.string(),
@@ -524,6 +544,9 @@ export const recap = z.object({
           through: z.boolean(),
           openPct: z.number().optional(),
           dq: z.boolean().optional(),
+          /** a Paper round is ranked on Edge: the Edge, and whether it counts (28 Nov 2026) */
+          edge: z.number().int().nullable().optional(),
+          edgeOk: z.boolean().optional(),
         }),
       ),
     }),
@@ -576,18 +599,28 @@ export const contract = c.router(
     ...daily,
     /* ---- prediction markets and the public result (predictions.ts) ---- */
     ...predictions,
-    /* a market's price history as this server recorded it from the live book (a desk's chart; anyone may ask) */
-    marketCandles: {
-      method: 'GET',
-      path: '/v1/markets/:sym/candles',
-      pathParams: z.object({ sym: z.string().min(1).max(20) }),
-      query: z.object({ tf: z.enum(['1m', '5m']) }),
-      responses: {
-        200: z.object({ sym: z.string(), tf: z.enum(['1m', '5m']), candles: z.array(candle) }),
-        404: apiError,
-      },
-      summary: '6 hours of 1-minute bars, or 2 days of 5-minute bars, from the live book only (oldest first).',
-    },
+    /* ---- prices for everyone: the market list, every chart timeframe, the price socket (prices.ts) ---- */
+    ...prices,
+    /* ---- the paper account: everyday practice trading on the server's paper desk (paper.ts) ---- */
+    ...paper,
+    /* ---- Callout points: Edge, Rating, season points, boards, coins (points.ts) ---- */
+    ...points,
+    /* ---- Callout bouts: his format on our rooms (bouts.ts) ---- */
+    ...bouts,
+    /* ---- Callout alerts and saved settings (alerts.ts) ---- */
+    ...alerts,
+    /* ---- Callout analysts' calls and voice clips (calls.ts) ---- */
+    ...calls,
+    /* ---- Callout's Zuby: its forecast, record, replies and Live ghost (zuby.ts) ---- */
+    ...zuby,
+    /* ---- Callout's one profile: what shows under EarnDuel's header (callout-profile.ts) ---- */
+    ...calloutProfiles,
+    /* ---- Callout Live chat (showbets.ts; opened 28 Nov 2026). Its predictions are not served: parked until Daniel
+       decides how they relate to Panta (docs/CALLOUT.md, "Open issue: Live predictions and Panta") ---- */
+    roomChat: showbets.roomChat,
+    sendChat: showbets.sendChat,
+    /* ---- Callout share links: our own pages for a trade, a call or a session (shares.ts) ---- */
+    ...shares,
     health: { method: 'GET', path: '/v1/health', responses: { 200: health } },
     ready: { method: 'GET', path: '/v1/ready', responses: { 200: ready, 503: ready } },
 
@@ -1056,6 +1089,8 @@ export const contract = c.router(
             sponsor: z.object({ name: z.string(), url: z.string().nullable() }).nullable(),
             /** the host chose to broadcast it: the watch page shows the live stream (otherwise the results only) */
             broadcast: z.boolean(),
+            /** a Callout bout: the rules sheet explains Edge, coins and season points */
+            bout: z.boolean().optional(),
           }),
           /** once the show is over: who won, and how each round finished (the public board, as it stood at the end) */
           result: z
@@ -1066,7 +1101,15 @@ export const contract = c.router(
                   heat: z.string(),
                   keep: z.number().int(),
                   rows: z.array(
-                    z.object({ rank: z.number().int(), name: z.string(), net: z.number(), out: z.boolean() }),
+                    z.object({
+                      rank: z.number().int(),
+                      name: z.string(),
+                      net: z.number(),
+                      out: z.boolean(),
+                      /** a Paper round is ranked on Edge (28 Nov 2026) */
+                      edge: z.number().int().nullable().optional(),
+                      edgeOk: z.boolean().optional(),
+                    }),
                   ),
                 }),
               ),

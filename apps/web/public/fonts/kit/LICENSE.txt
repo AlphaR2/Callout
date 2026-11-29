@@ -1,0 +1,3 @@
+Unbounded (by NaN) and Geist / Geist Mono (by Vercel) are free fonts under the SIL Open Font License 1.1: https://openfontlicense.org
+Full families: https://fonts.google.com/specimen/Unbounded · https://vercel.com/font
+These files are the Latin subsets the app ships.

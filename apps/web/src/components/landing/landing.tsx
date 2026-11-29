@@ -1,6 +1,6 @@
 // The landing page (/): what EarnDuel is, and one way in, Get started (signing in and creating an account are one flow at /signin).
 // A guest with a pass or watch link gets to their seat from here too. Signed-in people never see it: the front door
-// (proxy.ts) sends them to /home. Everything said here is a fact about the product today: no made-up numbers, quotes
+// (proxy.ts) sends them to Callout (/trade). Everything said here is a fact about the product today: no made-up numbers, quotes
 // or logos.
 import {
   ArrowRight,
@@ -50,11 +50,11 @@ export function Landing() {
 /* ---------------- the header ---------------- */
 function Nav() {
   return (
-    <header className="sticky top-0 z-[var(--ed-z-chrome)] border-b border-transparent bg-ink-950/70 backdrop-blur-md supports-[backdrop-filter]:bg-ink-950/55">
+    <header className="sticky top-0 z-[var(--ed-z-chrome)] border-b border-ink-800/60 bg-ink-950/95">
       <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-5 py-4 sm:px-8">
-        <Link href="/" className="flex flex-1 items-center gap-2.5 rounded-lg" aria-label="EarnDuel, home">
+        <Link href="/" className="flex flex-1 items-center gap-2.5 rounded-lg" aria-label="Callout, home">
           <Mark size={30} />
-          <span className="font-display text-[17px] font-bold tracking-tight">EarnDuel</span>
+          <span className="font-display text-[17px] font-bold tracking-tight">Callout</span>
         </Link>
         <nav aria-label="On this page" className="hidden items-center gap-1 md:flex">
           {[
@@ -103,16 +103,16 @@ function Hero() {
           className="ld-in font-display text-[clamp(36px,5.2vw,64px)] leading-[0.98] font-bold tracking-[-0.035em]"
           style={{ ['--d' as string]: 1 }}
         >
-          Trade <span className="whitespace-nowrap">head&#8209;to&#8209;head.</span>
+          Call it.
           <br />
-          <span className="ld-shine">On air.</span>
+          <span className="ld-shine">Prove it.</span>
         </h1>
         <p
           className="ld-in max-w-[34rem] text-[18px] leading-relaxed text-ink-300 sm:text-[19px]"
           style={{ ['--d' as string]: 2 }}
         >
-          EarnDuel turns trading into a live show. Host a room, hand out boarding passes, ring the bell. Everyone trades
-          paper money on live markets, and the board decides who leaves as champion.
+          Trade live markets with paper money, make your calls in public, and let the score prove who’s right. Follow
+          graded analysts, ask Zuby for a read, and call out your friends to a bout that goes out live.
         </p>
         <div className="ld-in flex w-full flex-col gap-3 sm:w-auto sm:flex-row" style={{ ['--d' as string]: 3 }}>
           <Button asChild variant="primary" size="lg">
@@ -148,8 +148,8 @@ function Hero() {
       </div>
       <div className="ld-in relative" style={{ ['--d' as string]: 3 }}>
         <div
-          className="pointer-events-none absolute -inset-8 rounded-[40px] opacity-60 blur-3xl"
-          style={{ background: 'radial-gradient(50% 50% at 50% 50%, var(--ed-volt-a08), transparent 70%)' }}
+          className="pointer-events-none absolute -inset-16 rounded-[40px] opacity-60"
+          style={{ background: 'radial-gradient(50% 50% at 50% 50%, var(--ed-volt-a08), transparent 75%)' }}
           aria-hidden
         />
         <DuelFrame />
@@ -162,7 +162,7 @@ function Hero() {
 function Marquee() {
   const run = [...WORDS, ...WORDS];
   return (
-    <div className="ld-marquee overflow-hidden border-y border-ink-800 bg-ink-950/60 py-4" aria-hidden>
+    <div className="ld-marquee ld-cv overflow-hidden border-y border-ink-800 bg-ink-950/60 py-4" aria-hidden>
       <div className="ld-marquee-track flex w-max">
         {[run, run].map((r, k) => (
           <div key={k} className="flex shrink-0 items-center">
@@ -198,7 +198,7 @@ function Section({
   className?: string;
 }) {
   return (
-    <section id={id} aria-labelledby={id + '-title'} className={cn('scroll-mt-24', className)}>
+    <section id={id} aria-labelledby={id + '-title'} className={cn('ld-cv scroll-mt-24', className)}>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-5 py-20 sm:px-8 sm:py-28">
         <div className="flex max-w-2xl flex-col gap-4">
           <span className="ed-label-mono text-ink-300">{kicker}</span>
@@ -223,28 +223,28 @@ function How() {
       kicker="How it works"
       title={
         <>
-          Three steps to a <span className="text-volt">live show.</span>
+          Three steps to <span className="text-volt">proof.</span>
         </>
       }
-      lead="You run the room. EarnDuel runs the clock, the board, the broadcast and the recording."
+      lead="You make the call. Callout keeps the score."
     >
       <ol className="grid gap-4 md:grid-cols-3">
         <Step
           n="01"
-          title="Make the room"
-          body="Name it, pick the field, from a one-on-one duel to sixteen traders, and set the round length. Paper, Open Floor, or a partner venue."
+          title="Make a call"
+          body="Open a paper trade on a live market with a stop and a take. Say why in a sentence and it becomes a public call."
           art={<RoomArt />}
         />
         <Step
           n="02"
-          title="Send the passes"
-          body="Every trader gets a boarding pass by link or email. Nothing to install, and guests never need an account."
+          title="Get graded"
+          body="Every call and trade is scored as Edge: where the price ended between your stop and your take. Your best three a day build your Rating."
           art={<PassArt />}
         />
         <Step
           n="03"
-          title="Ring the bell"
-          body="Open the doors, let your traders in, ring the bell. Rounds run on a live clock, and the board settles who goes through."
+          title="Call out your friends"
+          body="Set up a bout: up to four seats, one to five rounds, a coin stake. It goes out live, and the board settles it."
           art={<BellArt />}
         />
       </ol>
@@ -341,8 +341,8 @@ function Show() {
         <Tile
           className="md:col-span-4 md:row-span-2"
           icon={<Clapperboard className="size-5" />}
-          title="Your contest goes out live"
-          body="A stage with the standings, lower thirds and the bell, a director calling the big moments, and every trader’s camera. It is recorded for the replay."
+          title="Your bout goes out live"
+          body="A stage with the standings, every player’s camera, lower thirds and the bell, and a director calling the big moments. Anyone can watch it in Live."
           big
         />
         <Tile
@@ -355,7 +355,7 @@ function Show() {
           className="md:col-span-2"
           icon={<ShieldCheck className="size-5" />}
           title="Fair by design"
-          body="During a contest no trader sees another’s account. The server keeps the clock, the fills and the board."
+          body="The server keeps the clock, the fills and the score. Nobody edits a result, and nobody sees another player’s account."
         />
         <Tile
           className="md:col-span-2"
@@ -366,14 +366,14 @@ function Show() {
         <Tile
           className="md:col-span-2"
           icon={<Trophy className="size-5" />}
-          title="Brackets that build"
-          body="A duel, a four-way final, or heats into semi-finals into a final for sixteen."
+          title="Zuby, graded in public"
+          body="Zuby reads every chart and forecasts the next 24 candles. Its record is graded like anyone’s, so you can fade it."
         />
         <Tile
           className="md:col-span-2"
           icon={<Medal className="size-5" />}
           title="Every result, kept"
-          body="Sign in and every room you host or play stays on your account, on any device."
+          body="Your Edge, Rating, season points and coins stay on your account, on any device."
         />
       </div>
     </Section>
@@ -404,8 +404,8 @@ function Tile({
       {big && (
         <div className="pointer-events-none absolute inset-0" aria-hidden>
           <div
-            className="absolute -top-24 -right-24 size-80 rounded-full blur-3xl"
-            style={{ background: 'var(--ed-volt-a08)' }}
+            className="absolute -top-40 -right-40 size-[28rem] rounded-full"
+            style={{ background: 'radial-gradient(closest-side, var(--ed-volt-a08), transparent)' }}
           />
           <div className="absolute top-7 left-7 flex items-center gap-2 rounded-pill border border-ink-700 bg-ink-950/80 px-3 py-1.5 sm:top-9 sm:left-9">
             <span className="ld-live size-2 rounded-full bg-short" />
@@ -471,12 +471,12 @@ function StageArt() {
 /* ---------------- who it's for ---------------- */
 function Who() {
   return (
-    <Section id="who" kicker="Who it’s for" title="Bring your people. Ring the bell.">
+    <Section id="who" kicker="Who it’s for" title="Bring your people. Make the call.">
       <div className="grid gap-4 md:grid-cols-3">
         <Persona
           icon={<Users className="size-5" />}
-          title="Hosts and creators"
-          body="Run a show for your community, with your sponsor on air. Make the room, send the passes, go live when everyone is in."
+          title="Analysts"
+          body="Post your calls with your voice, get graded in public, and build a Rating anyone can check."
         />
         <Persona
           icon={<Swords className="size-5" />}
@@ -485,8 +485,8 @@ function Who() {
         />
         <Persona
           icon={<GraduationCap className="size-5" />}
-          title="Communities and universities"
-          body="A club night, a class contest, a trading society’s final. Everyone joins from a link."
+          title="Hosts and communities"
+          body="Run a show for your club, class or community: passes, doors and the bell, with your sponsor on air."
         />
       </div>
     </Section>
@@ -570,11 +570,11 @@ function Footer() {
         <div className="flex items-center gap-3">
           <Mark size={26} />
           <span className="flex flex-col">
-            <span className="font-display text-[15px] font-bold">EarnDuel</span>
+            <span className="font-display text-[15px] font-bold">Callout</span>
             <span className="text-[13px] text-ink-500">Paper money. Nothing here is investment advice.</span>
           </span>
         </div>
-        <nav aria-label="EarnDuel" className="flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-ink-300">
+        <nav aria-label="Callout" className="flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-ink-300">
           <Link href="/signin" className="hover:text-paper">
             Sign in
           </Link>

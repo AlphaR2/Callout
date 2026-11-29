@@ -139,7 +139,7 @@ export function RoomsPage({ openId }: { openId: string | null }) {
                       <StatePill state={r.state} />
                     </td>
                     <td className="p-3 text-ink-300">
-                      {r.play} · {r.size}
+                      {r.bout ? 'bout' : r.play} · {r.size}
                     </td>
                     <td className="p-3 font-mono tabular-nums">
                       {r.seated}/{r.size}
@@ -203,7 +203,7 @@ function RoomSheet({ id, rooms }: { id: string | null; rooms: AdminRoomRow[] }) 
                     name="guest host"
                   />,
                 ],
-                ['Format', `${room.play} · ${room.size} seats`],
+                ['Format', `${room.bout ? 'bout · ' : ''}${room.play} · ${room.size} seats`],
                 ['Seated', `${room.seated} of ${room.size} · ${room.passes} passes`],
                 ['Engine', room.running ? 'running' : 'idle'],
                 ['Created', when(room.createdAt)],

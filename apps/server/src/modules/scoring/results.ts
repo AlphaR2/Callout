@@ -2,7 +2,7 @@
 // finished, in which stage, with what profit. Pure: a Room in, rows out.
 import type { Room } from '@earnduel/contract';
 
-const DEPTH = { heat: 1, semi: 2, final: 3 } as const;
+const DEPTH = { heat: 1, semi: 2, final: 3, round: 3 } as const;
 const STAGE = ['heat', 'heat', 'semi', 'final'] as const;
 
 export interface Finish {
@@ -21,6 +21,9 @@ export interface Finish {
   wins: number | null;
   losses: number | null;
   locked: boolean;
+  /** a Paper round: the Edge that placed the seat, and whether it counts (absent in a round scored without Edge) */
+  edge: number | null | undefined;
+  edgeOk: boolean | undefined;
 }
 
 /** When the room ended (ms), or null if it has not. */
@@ -34,6 +37,8 @@ export function endedAt(room: Room): number | null {
 /** Every seat that played, ordered: the deepest stage first, then rank in its round, then profit; disqualified last (unless
  *  `dqLast` is off: the order the broadcast announces, where the 75% open-time mark does not change a place). */
 export function finishesOf(room: Room, dqLast = true): Finish[] {
+  /* a Callout bout is placed and scored by Callout's points (modules/bouts), never by this book (it ranks no one now) */
+  if (room.origin?.kind === 'bout') return [];
   const best = new Map<
     string,
     {
@@ -79,6 +84,8 @@ export function finishesOf(room: Room, dqLast = true): Finish[] {
     wins: b.x.wins ?? null,
     losses: b.x.losses ?? null,
     locked: !!b.x.locked,
+    edge: b.x.edge,
+    edgeOk: b.x.edgeOk,
   }));
 }
 

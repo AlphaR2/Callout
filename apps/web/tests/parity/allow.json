@@ -1,0 +1,7 @@
+{
+  "_why": {
+    "zuby.*": "Action buttons inside a Zuby message (button.btn.ghost[data-i], button.btn.quiet[data-i]) only exist when Zuby has posted a note that carries actions, for example a hedge window. Whether one has been posted by the time the picture is taken depends on the simulated prices of that run."
+  },
+  "zuby.chat": { "both": ["button.btn.ghost[i]", "button.btn.quiet[i]"] },
+  "zuby.open": { "both": ["button.btn.ghost[i]", "button.btn.quiet[i]"] }
+}

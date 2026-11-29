@@ -1,0 +1,210 @@
+/* Later refinements (bouts, Live chat, predictions). */
+/* ================= V7 colour system: 60 · 30 · 10 =================
+   60  GROUND   Ink 950. Where content lives: charts, feeds, the story canvas, lists.
+   30  SURFACE  Graphite (Ink 900/800) plus Paper. Where chrome lives: navigation, headers, panels, bars,
+                sheets, and all text. One neutral family, no hue.
+   10  ACCENT   Volt, the only brand hue. It means one of three things: the primary action on a screen,
+                what is selected or playing, or you.
+   Inside the 10, two data colours: Long green and Short red. They mark direction on prices, P&L and the
+   Long/Short choice, and nothing else. They are never used for navigation or generic buttons.
+   One reserved mark: violet belongs to Zuby's output (its name and its forecast on a chart). It is never a fill.
+   Retired from the interface: teal and amber as UI colours, coloured coin chips, coloured avatars, coloured
+   chat names. Clocks are Paper and turn Volt in the final minute. */
+
+/* ---- 30: chrome sits on Graphite ---- */
+.tabs{background:var(--ink-900)}
+.app.wide .tabs{background:var(--ink-900)}
+.t-head,.t-price{background:var(--ink-900)}.t-price{padding-bottom:10px;border-bottom:1px solid var(--ink-700)}
+.t-bar{background:var(--ink-900);border-top:1px solid var(--ink-700)}
+.app.wide[data-view="trade"] #vTrade>.t-side,.app.l[data-view="calls"] #vTrade>.t-side{background:var(--ink-900)}
+.app.wide #vTrade>.t-side .ts-order{background:var(--ink-900)}
+/* the calls list is content, so it stays on the ground; only the open coin's header lifts */
+.app.wide #chatDock{background:var(--ink-900)}
+.app.wide .y-top{background:var(--ink-900);border-radius:14px;padding:12px 16px}
+.app.wide .ygrid>.ycol:last-child{background:var(--ink-900);border-radius:14px;padding:4px 18px 14px}
+.pillb,.seg{background:var(--ink-800)}
+.g-head,.composer{background:var(--ink-900)}
+
+/* ---- 10: Volt is the one accent ---- */
+.tab.on{background:rgba(243,243,238,.08);color:var(--paper)}
+.tab.mid.on{background:none;color:var(--paper)}
+.btn.cta.long,.btn.cta.short{background:var(--brand-volt);color:var(--ink-950);box-shadow:none}
+/* direction is data: tinted, never a solid block */
+.btn.long{background:var(--tint-long-16);color:var(--market-long);box-shadow:inset 0 0 0 1.5px var(--market-long)}
+.btn.short{background:var(--tint-short-16);color:var(--market-short);box-shadow:inset 0 0 0 1.5px var(--market-short)}
+/* playing and progress are accent */
+.vrow .vp,.vnote .vp,.tm-h .vp{background:var(--paper)}
+.tm-play>.ic,.cg-all{color:var(--paper)}
+
+/* ---- Zuby: a violet mark, never a violet fill ---- */
+.zfab,.app.wide .zfab{background:var(--ink-800);color:var(--event-violet);box-shadow:0 10px 28px rgba(0,0,0,.55),inset 0 0 0 1px var(--ink-500)}
+.kchip .fade{background:var(--ink-800);color:var(--paper);box-shadow:inset 0 0 0 1px var(--ink-500)}
+.tab.mid.on .ic{background:var(--brand-volt)}
+
+/* ---- retired hues: coins, people and clips are neutral ---- */
+.dot{background:var(--ink-700)!important;color:var(--paper)}
+/* solid Volt means "act here": one per screen. Identity and state use Volt as a line or a small mark. */
+.av.you{background:var(--ink-800);color:var(--brand-volt);box-shadow:inset 0 0 0 2px var(--brand-volt)}
+.tab.mid .ic,.tab.mid.on .ic{background:var(--paper);color:var(--ink-950)}
+.sw.on{background:var(--tint-volt-8);box-shadow:inset 0 0 0 1px var(--tint-volt-50)}.sw.on:after{background:var(--brand-volt)}
+.zfab .zdot,.app.wide .zfab .zdot{background:var(--brand-volt);color:var(--ink-950)}
+/* phone Calls: the player and the action sit on a Graphite dock that joins the tab bar */
+.app:not(.wide) .call{padding-bottom:0}
+.app:not(.wide) .call .vrow{margin:auto -16px 0;padding:10px 16px 12px;background:var(--ink-900);border-top:1px solid var(--ink-700)}
+.app:not(.wide) .call .cta{margin:0 0 12px;box-shadow:0 0 0 16px var(--ink-900);clip-path:inset(-12px -16px -12px -16px)}
+/* Zuby's controls are neutral; only its name, glyph and forecast carry violet */
+.btn.ai,.roundb{background:var(--ink-800);color:var(--paper);box-shadow:inset 0 0 0 1px var(--ink-500)}
+.strip10 i.ok{background:var(--paper)}
+
+/* ================= Feed (the first tab) =================
+   Wide screens: no calls list. A stage and rows of content fill the view; the order panel stays beside them. */
+.app.wide[data-view="calls"],.app.l[data-view="calls"]{--c1:0px}
+.app.wide[data-view="calls"] #vCalls{display:none}
+.app.wide[data-view="calls"] #vTrade>.t-head,.app.wide[data-view="calls"] #vTrade>.t-price,.app.wide[data-view="calls"] #vTrade>.t-chart,.app.wide[data-view="calls"] #vTrade>.t-bar,.app.wide[data-view="calls"] #vTrade>.mini,.app.wide[data-view="calls"] #vTrade>.bstrip,.app.wide[data-view="calls"] #vTrade>.bpos{display:none}
+.app.wide[data-view="calls"] #vTrade>.t-media{display:block;grid-row:1/-1;overflow-y:auto;padding:18px 24px 28px;scrollbar-width:none}
+.app.wide[data-view="calls"] #vTrade.on{grid-template-columns:minmax(0,1fr) 320px}
+.app.wide[data-view="calls"] #vTrade>.t-side{display:flex;flex-direction:column;grid-column:2;grid-row:1/-1;border-left:1px solid var(--ink-700);overflow-y:auto;padding:4px 16px 20px;scrollbar-width:none;background:var(--ink-900)}
+.app.wide[data-view="calls"] .zfab{right:344px}
+.fd-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.fd-top h2{margin:0 8px 0 0;font:600 22px/1.2 var(--font-display);letter-spacing:-.01em}
+.fd-f{display:flex;gap:6px;flex-wrap:wrap}
+.fd-f button{padding:7px 13px;border-radius:999px;background:var(--ink-800);color:var(--ink-300);font:600 12px var(--font-body)}
+.fd-f button.on{background:var(--paper);color:var(--ink-950)}
+.fd-pair{display:inline-flex;align-items:center;gap:8px;font:600 15px var(--font-body)}.fd-pair .mono{font:500 13px var(--font-mono);color:var(--ink-300)}
+.fd-top .pillb .ic{width:14px;height:14px}
+/* the stage is the hero: wide and not too tall, so the first row shows under it */
+.app.wide[data-view="calls"] .mv{aspect-ratio:auto;height:clamp(250px,44vh,460px);max-height:none}
+.app.wide[data-view="calls"] .mmore{display:none}
+.frow{margin-top:26px}
+.frow-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.frow-h .h-sec{margin:0}
+.fnav{display:flex;gap:6px}.fnav button{width:28px;height:28px;border-radius:14px;background:var(--ink-800);color:var(--paper);display:flex;align-items:center;justify-content:center}
+.fstrip{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding-bottom:2px}.fstrip::-webkit-scrollbar{display:none}
+.fstrip .mtile{flex:0 0 232px;scroll-snap-align:start}
+.app.m .fstrip .mtile{flex-basis:190px}
+.mtile .rk{position:absolute;left:8px;bottom:2px;font:700 44px/1 var(--font-display);letter-spacing:-.04em;color:var(--paper);text-shadow:0 2px 10px rgba(0,0,0,.7);z-index:1}
+/* phone: a Feed header with the Calls | Media switch */
+.fbar{display:none}
+.app:not(.wide) #vCalls>.fbar{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:relative;z-index:6;padding:calc(10px + var(--sat)) 16px 10px;background:var(--ink-900);border-bottom:1px solid var(--ink-700)}
+.fbar h2{margin:0;font:600 20px/1.2 var(--font-display);letter-spacing:-.01em}
+.ftog{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--ink-800);box-shadow:inset 0 0 0 1px var(--ink-700)}
+.ftog button{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;font:600 13px var(--font-body);color:var(--ink-300)}.ftog button .ic{width:14px;height:14px}
+.ftog button.on{background:var(--paper);color:var(--ink-950)}
+.app:not(.wide) .call{padding-top:12px}
+/* phone Media: full screen, the header floats over the reel */
+.reel{display:none}
+.app:not(.wide).pmedia #vCalls>.fbar{position:absolute;left:0;right:0;top:0;background:linear-gradient(rgba(11,12,14,.85),rgba(11,12,14,0));border-bottom:0}
+.app:not(.wide).pmedia #vCalls>.reel{display:block;position:absolute;inset:0;z-index:4;background:var(--ink-950)}
+.app:not(.wide).pmedia #vCalls>.feed{visibility:hidden}
+.app:not(.wide).pmedia .zfab{display:none}
+.reel-f{position:absolute;left:0;right:0;top:calc(60px + var(--sat));z-index:5;padding:0 16px;pointer-events:none}
+.reel-f .fd-f{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;pointer-events:auto}.reel-f .fd-f::-webkit-scrollbar{display:none}
+.reel-f .fd-f button{flex:0 0 auto;background:rgba(32,35,42,.8);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.reel-f .fd-f button.on{background:var(--paper)}
+.reel-s{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}.reel-s::-webkit-scrollbar{display:none}
+.rs{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:radial-gradient(120% 70% at 50% 34%,color-mix(in srgb,var(--a) 22%,#16181D),#0B0C0E 72%);cursor:pointer}
+.rs-bg{position:absolute;inset:0;opacity:.9}.rs-bg svg{width:100%;height:100%}
+.rs-tags{position:absolute;left:16px;right:16px;top:calc(104px + var(--sat));display:flex;align-items:center;gap:8px;z-index:1}.rs-tags .lbl{flex:1;font:500 10px var(--font-mono);letter-spacing:.08em;color:var(--ink-300)}
+.rs-cam{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:12px}
+.rs-cam .face{width:148px;height:148px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#D8D9D3;color:#0B0C0E;font:700 48px var(--font-display);letter-spacing:-.03em;box-shadow:0 0 0 6px rgba(243,243,238,.08)}
+.rs.playing .rs-cam .face{box-shadow:0 0 0 4px var(--brand-volt)}
+.rs-lv{position:absolute;left:16px;right:72px;top:calc(140px + var(--sat));display:none}
+.rs-cap{position:absolute;left:16px;right:72px;top:52%;font:600 22px/1.3 var(--font-body);color:rgba(243,243,238,.4)}.rs-cap .s{color:var(--paper)}
+.rs-big{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:32px;display:flex;align-items:center;justify-content:center;background:rgba(11,12,14,.6);color:var(--paper);pointer-events:none}.rs-big:empty{display:none}
+.rs-act{position:absolute;right:10px;bottom:118px;display:flex;flex-direction:column;align-items:center;gap:16px;z-index:2}
+.rs-act button{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--paper)}
+.rs-act i{width:46px;height:46px;border-radius:23px;display:flex;align-items:center;justify-content:center;background:rgba(32,35,42,.75);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.rs-act button[data-a="copy"] i{background:var(--brand-volt);color:var(--ink-950)}
+.rs-act small{font:600 10px var(--font-mono);letter-spacing:.04em;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.rs-act .av{width:46px;height:46px;box-shadow:0 0 0 2px var(--paper)}
+.rs-info{position:absolute;left:16px;right:72px;bottom:16px;z-index:2}
+.rs-info>b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:600 16px/1.3 var(--font-body);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.rs-info>small{display:block;margin-top:4px;font:500 9.5px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-300)}
+.rs-tape{display:flex;align-items:center;gap:8px;width:100%;margin-top:12px;height:34px;padding:0 12px;border-radius:17px;background:rgba(22,24,29,.82);box-shadow:inset 0 0 0 1px var(--ink-700);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);text-align:left}
+.rs-tape .ic{width:14px;height:14px;flex-shrink:0;color:var(--ink-300)}
+.rs-tape .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:400 12.5px var(--font-body);color:var(--ink-300)}.rs-tape .t b{color:var(--paper);font-weight:600}
+.rs-tape .t.in{animation:tapein .45s var(--ease-enter)}@keyframes tapein{from{opacity:0;transform:translateY(8px)}}
+.rs-tape em{font:600 10px var(--font-mono);font-style:normal;color:var(--ink-300)}
+.rs-pb{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(243,243,238,.12)}.rs-pb i{display:block;height:100%;width:0;background:var(--brand-volt)}
+/* comments */
+.com-l{max-height:52vh;min-height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:6px 0 12px}
+.cm{display:flex;gap:10px}.cm .av{width:32px;height:32px;font-size:11px}.cm b{font:600 13px var(--font-body)}.cm small{margin-left:8px;font:500 9px var(--font-mono);color:var(--ink-500);text-transform:uppercase}.cm p{margin:2px 0 0;font:400 14px/1.45 var(--font-body);color:var(--ink-300)}
+.cm.me .av{box-shadow:inset 0 0 0 2px var(--brand-volt);color:var(--brand-volt)}
+.com-in{display:flex;gap:8px;align-items:center}.com-in input{flex:1;min-width:0;height:44px;padding:0 14px;border-radius:22px;border:0;background:var(--ink-800);color:var(--paper);font:400 15px var(--font-body);box-shadow:inset 0 0 0 1px var(--ink-700)}
+/* on a narrow stage the levels live in the order panel or the ticket, not over the video */
+.app.m .mv .lv,.app:not(.wide) .mv .lv{display:none}
+.rs-cam{top:40%}.rs-big{top:40%}
+.rs-cam .face{width:clamp(96px,19vh,148px);height:clamp(96px,19vh,148px);font-size:clamp(32px,6vh,48px)}
+.rs-cap{top:auto;bottom:178px;font-size:clamp(18px,3vh,22px)}
+.rs-act{gap:12px}
+@media (max-height:720px){.rs-act{bottom:104px;gap:8px}.rs-act i,.rs-act .av{width:40px;height:40px}.rs-act small{font-size:9px}.rs-cap{bottom:160px}.rs-tags{top:calc(100px + var(--sat))}}
+.fd-f button em{margin-left:5px;font:500 8.5px var(--font-mono);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-500)}
+.fd-f button.soon{color:var(--ink-500)}.fd-f button.soon.on{color:var(--ink-950)}
+.fd-f.sub{flex-basis:100%;margin-top:-4px}.fd-f.sub button{padding:5px 11px;background:none;box-shadow:inset 0 0 0 1px var(--ink-700);font-size:11.5px}.fd-f.sub button.on{background:var(--ink-700);color:var(--paper);box-shadow:none}
+.reel-f{display:flex;flex-direction:column;gap:8px}.reel-f .fd-f.sub{margin-top:0}
+.reel-f .fd-f.sub button{background:rgba(22,24,29,.7)}.reel-f .fd-f.sub button.on{background:var(--ink-700)}
+.reel.sub .rs-tags{top:calc(144px + var(--sat))}
+
+/* ================= Live: the active player's card rides the current price ================= */
+.wNp.tip{margin:0!important;width:auto!important;height:auto!important;bottom:auto!important;display:grid;grid-template-columns:auto auto;column-gap:18px;row-gap:6px;align-items:center;padding:12px 22px 12px 12px;border-radius:16px;background:rgba(22,24,29,.95);box-shadow:inset 0 0 0 2px rgba(243,243,238,.14),0 14px 34px rgba(0,0,0,.55);transition:left .3s linear,top .3s linear,opacity .3s}
+.wNp.tip .bg,.wNp.tip .wvuh{display:none}
+.wNp.tip .ring{position:relative!important;left:auto!important;top:auto!important;grid-row:1/3;width:168px!important;height:104px!important;border-width:3px!important}
+.wNp.tip .h,.wNp.tip .ac{position:static!important;max-width:none!important;align-self:end}
+.wNp.tip .ac{align-self:start;white-space:nowrap}
+.wNp.tip .h em{display:block!important;margin:4px 0 0!important;vertical-align:0!important}
+.wNp.tip::after{content:"";position:absolute;left:calc(var(--ax,30px) - 10px);bottom:-11px;border:11px solid transparent;border-top-color:rgba(22,24,29,.95);border-bottom:0}
+.wNp.tip.below::after{bottom:auto;top:-11px;border-top:0;border-bottom:11px solid rgba(22,24,29,.95)}
+.P .wNp.tip{column-gap:12px;row-gap:2px;padding:8px 16px 8px 8px;border-radius:14px}
+.P .wNp.tip .ring{width:120px!important;height:74px!important;border-width:3px!important}
+.P .wNp.tip .h{font-size:26px}.P .wNp.tip .h em{font-size:16px;margin-top:2px!important}.P .wNp.tip .ac{font-size:20px}
+
+/* ================= Live: lean seat cards =================
+   rank and LIVE on the camera, the handle, one P&L line with a small direction tag, and an equalizer that moves
+   while that player talks. Equity and the white position chip are gone; the price card carries the detail. */
+.wcell .eq{display:none}
+.wcell .pl{position:absolute;display:flex;align-items:baseline;gap:8px;white-space:nowrap;overflow:hidden}
+.wcell .pl .pn{position:static;font:700 13px var(--font-mono)}
+.wcell .wpos{position:static;display:inline;font:500 11px var(--font-mono);color:var(--ink-300);letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis}
+.wcell .wpos i{font-style:normal;margin-right:3px}
+.wcell .weq{position:absolute;display:flex;align-items:flex-end;gap:2px;overflow:hidden}
+.wcell .weq i{flex:1;min-width:2px;border-radius:2px;background:var(--ink-700);height:12%;transition:background .2s}
+.wcell .weq.on i{background:var(--brand-volt)}
+.L .wcell .pl{left:180px;top:36px;right:10px}.L .wcell .pl .pn{font-size:17px}.L .wcell .wpos{font-size:11px}
+.L .wcell .weq{left:180px;right:12px;top:66px;height:26px}
+.P .wcell .pl{left:12px;right:12px;top:186px}.P .wcell .pl .pn{font-size:30px}.P .wcell .wpos{font-size:17px}
+.P .wcell .weq{left:12px;right:12px;top:232px;height:52px;gap:3px}.P .wcell .weq i{min-width:4px}
+.P .wAir .tab{display:none}
+
+/* ================= Live: the bottom bar, trimmed =================
+   Round and clock live in the header, so the bar carries only the show, the bout, the paper label and one number.
+   The number is Volt text, not a Volt block: solid Volt is kept for actions. */
+.wst .wBar{background:#0F1115;border-top:1px solid var(--ink-700)}
+.wst .wBar .rules{display:none}
+.wst .wBar .rt{left:auto;right:auto;text-align:left;display:flex;flex-direction:column;justify-content:center}
+.wst .wBar .rt .b{font:700 30px var(--font-display);letter-spacing:-.5px;color:var(--paper)}
+.wst .wBar .rt .s{display:block;margin-top:4px;font:500 16px var(--font-mono);letter-spacing:1.5px;text-transform:uppercase;color:var(--ink-300)}
+.wst .wPot{background:none;border-radius:0;padding:0;width:auto;flex-direction:column;align-items:flex-end;justify-content:center;gap:4px;color:var(--paper)}
+.wst .wPot .lb{font:500 16px var(--font-mono);letter-spacing:1.5px;text-transform:uppercase;color:var(--ink-300);line-height:1}
+.wst .wPot .v{font:600 38px var(--font-mono);letter-spacing:-.5px;color:var(--brand-volt);line-height:1}
+.wst.P .wBar{height:96px}.wst.P .wBar .rt{left:32px;top:0;height:96px}.wst.P .wPot{left:auto;right:32px;top:0;height:96px}
+.wst.L .wBar{height:90px}.wst.L .wBar .rt{left:48px;top:0;height:90px}.wst.L .wPot{left:auto;right:48px;top:0;height:90px}
+.wst.L .wPot .v{font-size:34px}
+
+/* ================= Live: one control bar under the show =================
+   chat, Predict and full screen read as one capsule with dividers, not three separate boxes */
+.wctl{gap:0;padding:8px 12px 10px}
+.wctl>.wchat,.wctl>.wpred,.wctl>[data-a="full"],.wctl>[data-a="screen"]{height:44px;border-radius:0;background:var(--ink-900);box-shadow:inset 0 1px 0 var(--ink-700),inset 0 -1px 0 var(--ink-700);margin:0}
+.wctl>.wchat:first-child,.wctl>[data-a="screen"]:first-child{border-radius:22px 0 0 22px!important;box-shadow:inset 1px 0 0 var(--ink-700),inset 0 1px 0 var(--ink-700),inset 0 -1px 0 var(--ink-700)!important}
+.wctl>[data-a="full"]:last-child{border-radius:0 22px 22px 0!important;box-shadow:inset -1px 0 0 var(--ink-700),inset 0 1px 0 var(--ink-700),inset 0 -1px 0 var(--ink-700)!important;padding:0 16px}
+.wctl>.wchat{padding:0 14px 0 16px}
+.wctl>.wpred,.wctl>[data-a="full"],.wctl>[data-a="screen"]{border-left:1px solid var(--ink-700)!important;color:var(--paper)}
+.wctl>.wpred{padding:0 14px;font:600 13px var(--font-body);letter-spacing:.02em;text-transform:none}
+.wctl .wpred b{background:var(--brand-volt)!important;color:var(--ink-950)!important}
+.wctl>[data-a="screen"]{padding:0 14px}
+/* desktop: show chips and full screen sit as one row of the same pills */
+.wctl>.wshows+[data-a="full"]{border-radius:999px!important;box-shadow:inset 0 0 0 1px var(--ink-700)!important;height:34px;margin-left:8px;border-left:0!important;background:var(--ink-900)}
+.wst.L .wPot{right:210px}
+.wctl>.wshows{flex:1;min-width:0}
+.app.wide .wctl{padding-right:88px}
+/* seat cards without the equalizer: shorter on the phone, so the chart gets the room */
+.P .wTape{height:278px}.P .wcell{height:250px}.P .wAir{height:266px}
+.L .wcell .nm{top:22px}.L .wcell .pl{top:52px}

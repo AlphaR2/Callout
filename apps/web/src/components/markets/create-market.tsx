@@ -204,7 +204,7 @@ export function CreateMarket({
             <div className="flex flex-col gap-1">
               <b className="text-[17px]">{p.question}</b>
               <span className="text-[13px] text-ink-300">
-                EarnDuel contest starts {whenText(p.startsAt)} · betting opens at once · resolves by{' '}
+                Callout contest starts {whenText(p.startsAt)} · betting opens at once · resolves by{' '}
                 {whenText(p.resolvesAt)}
               </span>
             </div>

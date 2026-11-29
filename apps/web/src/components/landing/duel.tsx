@@ -11,7 +11,7 @@ const B =
 export function DuelFrame() {
   return (
     <figure
-      aria-label="An EarnDuel broadcast: two traders’ lines race across a live chart"
+      aria-label="A Callout broadcast: two traders’ lines race across a live chart"
       className="ld-frame relative w-full overflow-hidden rounded-[22px]"
     >
       {/* the programme's top bar */}

@@ -64,7 +64,7 @@ export function profileCardSVG(p: PublicProfile, host: string, avatar: Buffer | 
   b += `<rect x="24" y="24" width="${w - 48}" height="${h - 48}" rx="28" fill="none" stroke="${T.i700}" stroke-width="2"/>`;
   b += rect(24, 70, 14, 490, 7, 'url(#holoD)');
   b += use(1020, 56, 120, 0.07);
-  b += use(72, 56, 44) + tx(128, 62, 'EarnDuel', 'HEAD', 28, T.paper);
+  b += use(72, 56, 44) + tx(128, 62, 'Callout', 'HEAD', 28, T.paper);
   b += face(172, 250, 84, name, avatar);
   b += tx(290, 190, clip(name, 22), 'HEAD', 58, T.paper);
   b += tx(290, 262, '@' + p.handle, 'NAME', 30, T.i300);

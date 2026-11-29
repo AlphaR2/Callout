@@ -14,6 +14,7 @@ export const PAGE_IDS = [
   'battles',
   'broadcasts',
   'callouts',
+  'bouts',
   'people',
   'moderation',
   'health',
@@ -26,7 +27,7 @@ export type PageId = (typeof PAGE_IDS)[number];
 export const PAGES: Record<PageId, { title: string; summary: string; points: string[] }> = {
   home: {
     title: 'Home',
-    summary: 'What needs you right now, and how EarnDuel is doing.',
+    summary: 'What needs you right now, and how Callout is doing.',
     points: [
       'Needs attention lists problems and queues that wait for an admin. Click one to open the page that deals with it. An empty list means nothing needs you.',
       'Every number is a count straight from the database.',
@@ -45,7 +46,7 @@ export const PAGES: Record<PageId, { title: string; summary: string; points: str
   },
   engagement: {
     title: 'Engagement',
-    summary: 'What people do on EarnDuel: rooms, results, callouts and follows, and who hosts and plays most.',
+    summary: 'What people do on Callout: rooms, results, callouts and follows, and who hosts and plays most.',
     points: [
       'The charts show the last 30 days, one bar a day; the last bar is today.',
       'Top hosts and players are the people who hosted or played most in those 30 days (their public handles).',
@@ -94,6 +95,15 @@ export const PAGES: Record<PageId, { title: string; summary: string; points: str
       'A callout is a one-to-one challenge. It starts open, then is accepted, played and done, or declined, cancelled or expired.',
       'A callout can be broadcast; the other person sees that before accepting.',
       'Reports about a callout are in Moderation.',
+    ],
+  },
+  bouts: {
+    title: 'Bouts',
+    summary: 'Bouts and solo sessions: who hosts, who plays, the stake, and each player’s place, Edge and coins.',
+    points: [
+      'A bout is a Paper room ranked on Edge. It starts in the lobby, goes live at the bell, and is done once placed and paid, or cancelled when fewer than two sit down.',
+      'Ending a live battle from Rooms places the bout and settles its coins and season points. A bout has no signed result, so Results cannot void it; coins stay as paid.',
+      'Open the room to see the battle itself.',
     ],
   },
   people: {
@@ -273,7 +283,7 @@ export const GLOSSARY = {
   },
   dau: {
     title: 'Active people',
-    body: 'People who used EarnDuel signed in on a day. “Today” is the current UTC day, “7 days” and “30 days” count each person once. It records that someone came, not what they did. Counting began on the day shown as “since”; before it nothing is known.',
+    body: 'People who used Callout signed in on a day. “Today” is the current UTC day, “7 days” and “30 days” count each person once. It records that someone came, not what they did. Counting began on the day shown as “since”; before it nothing is known.',
   },
   stickiness: {
     title: 'Stickiness',
@@ -305,7 +315,7 @@ export const GLOSSARY = {
   },
   card: {
     title: 'Trading-pass card',
-    body: 'A picture drawn like an EarnDuel boarding pass, showing real numbers: a milestone, the week, the most active trader, or a snapshot for press. It cannot show a figure that is missing, and its QR carries a tag so its traffic is counted.',
+    body: 'A picture drawn like a Callout boarding pass, showing real numbers: a milestone, the week, the most active trader, or a snapshot for press. It cannot show a figure that is missing, and its QR carries a tag so its traffic is counted.',
   },
   'role.super': {
     title: 'Super admin',
@@ -582,7 +592,7 @@ export const RUNBOOKS: Runbook[] = [
   {
     id: 'read-growth',
     title: 'How to read the growth numbers',
-    when: 'You want to know whether EarnDuel is on track.',
+    when: 'You want to know whether Callout is on track.',
     steps: [
       'Start on Home: the goal bar says whether the last week’s pace reaches the target, and how much faster it needs to be.',
       'On Growth, look at Sources for where new people come from, and the funnel for where they drop. Many joined but few onboarded means the sign-up steps are losing people.',

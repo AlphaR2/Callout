@@ -613,7 +613,7 @@ describe('a pass by @handle', () => {
       kind: 'pass.cancelled',
       title: '@ada cancelled your pass to Friday duel',
       body: 'The link no longer opens.',
-      href: '/home',
+      href: '/trade',
     });
     expect(a.mail.outbox.filter((m) => m.to === 'bola@example.com')).toHaveLength(1);
   });

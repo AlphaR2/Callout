@@ -99,7 +99,7 @@ function WalletCard() {
         onClose={() => setOpen(false)}
         onRegistered={() => {
           setOpen(false);
-          toast.ok('Wallet registered', 'It is now your wallet on EarnDuel.');
+          toast.ok('Wallet registered', 'It is now your wallet on Callout.');
         }}
       />
     </Card>

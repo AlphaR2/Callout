@@ -1,16 +1,7 @@
-import type { Metadata } from 'next';
-import { Suspense } from 'react';
-import { ShowPage } from '@/components/duels/show-page';
-import { Skeleton } from '@/components/ui/misc';
+import { permanentRedirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Show' };
-
-export default function Show({ params }: PageProps<'/s/[room]'>) {
-  return (
-    <Suspense fallback={<Skeleton className="mx-auto mt-8 h-64 w-full max-w-3xl" />}>
-      {params.then(({ room }) => (
-        <ShowPage roomId={room} />
-      ))}
-    </Suspense>
-  );
+/** A listed show's public page is the watch page (decided 29 Nov 2026); the old address keeps working. */
+export default async function Show({ params }: PageProps<'/s/[room]'>) {
+  const { room } = await params;
+  permanentRedirect(`/w/${encodeURIComponent(room)}`);
 }

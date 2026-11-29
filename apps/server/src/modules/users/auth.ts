@@ -22,6 +22,11 @@ const CODE_MINUTES = 10;
 /** An EarnDuel id (ed_ + 24 lower-case base-36 characters): a user's id is one, so it fills a room's host and a pass's
  *  person as it is. */
 export const newEdId = (): string => newId('ed', 24);
+/** The session cookie's prefix: `ed` (ed.session_token), `eds` on a staging server so the two never mix in one browser. */
+export const cookiePrefix = (env: Pick<Env, 'ED_STAGING'>): string => (env.ED_STAGING ? 'eds' : 'ed');
+/** Whether a request's cookies carry this server's session cookie (plain, or `__Secure-` over https). */
+export const sessionCookieRe = (prefix: string): RegExp =>
+  new RegExp(`(^|;\\s*)(__Secure-)?${prefix}\\.session_token=`);
 
 export interface AuthDeps {
   env: Env;
@@ -37,7 +42,7 @@ export function createAuth(d: AuthDeps) {
   const prod = env.NODE_ENV === 'production';
   const app = env.APP_ORIGIN.replace(/\/$/, '');
   return betterAuth({
-    appName: 'EarnDuel',
+    appName: 'Callout',
     baseURL: env.ED_AUTH_URL,
     basePath: AUTH_BASE,
     secret: env.BETTER_AUTH_SECRET,
@@ -70,7 +75,7 @@ export function createAuth(d: AuthDeps) {
     telemetry: { enabled: false },
     logger: { disabled: env.NODE_ENV === 'test' },
     advanced: {
-      cookiePrefix: 'ed',
+      cookiePrefix: cookiePrefix(env),
       useSecureCookies: prod,
       /* checked in every environment (Better Auth skips it in tests unless told): a sign-in only from the web app */
       disableOriginCheck: false,

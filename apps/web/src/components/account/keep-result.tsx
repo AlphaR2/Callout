@@ -26,7 +26,7 @@ export function KeepResult({ v, token }: { v: z.infer<typeof inviteView>; token:
           <Check className="size-4 text-long" aria-hidden /> This result is kept on your account.
         </span>
         <Button asChild size="sm">
-          <Link href="/home">Your rooms</Link>
+          <Link href="/you">Your rooms</Link>
         </Button>
       </Card>
     );

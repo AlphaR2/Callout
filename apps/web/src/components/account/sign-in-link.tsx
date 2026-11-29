@@ -36,7 +36,7 @@ export function SignInLink() {
     history.replaceState(null, '', window.location.pathname);
     const { email, otp } = link;
     data(authApi.signInWithCode({ body: { email, otp } }), 200)
-      .then(() => after('/home'))
+      .then(() => after('/trade'))
       .catch((e) =>
         setProblem(
           (e as { status?: number }).status === 429

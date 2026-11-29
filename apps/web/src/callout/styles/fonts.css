@@ -1,0 +1,10 @@
+/* Callout fonts: Unbounded (display), Geist (body), Geist Mono (numbers). Skip this file if the host app already loads them. */
+@font-face{font-family:'Unbounded';font-weight:600;font-display:swap;src:url(/callout/fonts/unbounded-600.woff2) format('woff2')}
+@font-face{font-family:'Unbounded';font-weight:700;font-display:swap;src:url(/callout/fonts/unbounded-700.woff2) format('woff2')}
+@font-face{font-family:'Unbounded';font-weight:800;font-display:swap;src:url(/callout/fonts/unbounded-800.woff2) format('woff2')}
+@font-face{font-family:'Geist';font-weight:400;font-display:swap;src:url(/callout/fonts/geist-400.woff2) format('woff2')}
+@font-face{font-family:'Geist';font-weight:500;font-display:swap;src:url(/callout/fonts/geist-500.woff2) format('woff2')}
+@font-face{font-family:'Geist';font-weight:600;font-display:swap;src:url(/callout/fonts/geist-600.woff2) format('woff2')}
+@font-face{font-family:'Geist';font-weight:700;font-display:swap;src:url(/callout/fonts/geist-700.woff2) format('woff2')}
+@font-face{font-family:'Geist Mono';font-weight:500;font-display:swap;src:url(/callout/fonts/geist-mono-500.woff2) format('woff2')}
+@font-face{font-family:'Geist Mono';font-weight:700;font-display:swap;src:url(/callout/fonts/geist-mono-700.woff2) format('woff2')}

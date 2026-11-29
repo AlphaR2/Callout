@@ -13,7 +13,7 @@ export default function PrivacyPage() {
         <li>Your sessions: when you signed in, and the address and browser you signed in from.</li>
         <li>The rooms you host or play, and your results in them.</li>
         <li>
-          The days you used EarnDuel signed in (only that a day happened, not what you did), and where you first came
+          The days you used Callout signed in (only that a day happened, not what you did), and where you first came
           from: a tag in the link you arrived by, the site that sent you, or the member whose share link you used. We
           use them to see how people find us and whether they come back, as totals.
         </li>

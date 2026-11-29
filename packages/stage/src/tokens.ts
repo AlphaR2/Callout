@@ -2,17 +2,18 @@
 // tests), so the values are mirrored here from packages/ui/tokens.css; test/tokens.test.ts fails if the two drift.
 export const C = {
   volt: '#D7F04A',
-  signal: '#4FD6C8',
+  signal: '#F3F3EE',
   ink950: '#0B0C0E',
-  ink900: '#121316',
-  ink800: '#1A1B1F',
-  ink700: '#2A2D33',
-  ink500: '#5C606B',
+  ink900: '#16181D',
+  ink800: '#20232A',
+  ink700: '#2F333B',
+  ink500: '#6E737E',
   ink300: '#A2A6B0',
   paper: '#F3F3EE',
   long: '#3DDC84',
   short: '#F0445A',
-  amber: '#F0AE3C',
+  /* retired to the kit's off-white, as the founder's library does (27 Nov 2026) */
+  amber: '#F3F3EE',
   violet: '#8E7CF8',
   phoenix: '#FF8A4C',
 } as const;

@@ -1,8 +1,7 @@
-import type { Metadata } from 'next';
-import { PlayPage } from '@/components/play/play-page';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Play', robots: { index: false, follow: false } };
-
-export default function Play() {
-  return <PlayPage />;
+/** The old Play page is retired (29 Nov 2026): next.config sends /play to You › Bouts; this is its fallback.
+ *  The old page is in `_retired/play`. */
+export default function PlayPage() {
+  redirect('/you/bouts');
 }

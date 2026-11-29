@@ -68,6 +68,7 @@ local passing build does not test provider credentials.
 | `APP_ORIGIN`           | The web app's HTTPS origin exactly, no trailing slash (CORS allows only this)                     |
 | `ED_MAIL_OUTBOX`       | `0` for real email delivery                                                                       |
 | `ED_PAPER_FEED`        | `phoenix` for live prices; `rehearsal` only for labelled rehearsals                               |
+| `ED_HISTORY_SOURCE`    | unset (Phoenix's candles, then Hyperliquid's, fill chart history and volume) or `off`             |
 | `ED_LAUNCH_KEY`        | Ed25519 private JWK, kid `launch-…`: signs launch tokens (section 6)                              |
 | `ED_ASSERT_KEY`        | Ed25519 private JWK, kid `assert-…`: signs the OAuth client assertion                             |
 | `ED_CONTROL_KEY`       | Ed25519 private JWK, kid `control-…`: signs control calls to a venue                              |
@@ -167,6 +168,19 @@ Safari drops it.)
    URL prevents the recorder from loading. Do not use a preview URL as production `APP_ORIGIN`.
 
 Secrets stay on the server. Production CORS permits one web origin; use separate server/database environments for previews.
+
+**Callout Season 1.** Set `CALLOUT_SEASON_START` on the server to the Monday Callout goes live (YYYY-MM-DD, UTC).
+Until it is set, Callout is in pre-season: Edge and Rating count, season points do not.
+
+**Content-Security-Policy.** Every page carries one (`apps/web/src/lib/csp.ts`), worked out at build time like the
+`NEXT_PUBLIC_` values. Our server's address and Sentry's are in it already; set the rest on the web app and redeploy:
+`CSP_VIDEO_ORIGINS` (LiveKit: `wss://<project>.livekit.cloud https://<project>.livekit.cloud`, or `*.livekit.cloud`
+for LiveKit Cloud's regional hosts), `CSP_MEDIA_ORIGINS` (the server's `R2_PUBLIC_URL`, and with Cloudflare Stream
+`https://customer-<code>.cloudflarestream.com`), `CSP_FRAME_ORIGINS` (the venues' public addresses). It ships
+**report-only**: nothing is blocked, and each would-be block is reported to Sentry (Issues, as "CSP" reports; needs
+`NEXT_PUBLIC_SENTRY_DSN`). Run real shows on it (a hosted show with cameras and the broadcast, a NectarFi venue, a solo
+session), add any address the reports show is ours, and once a week of production runs clean set `CSP_ENFORCE=1` and
+redeploy. A reported address that is not ours is what the policy is for: leave it out.
 
 **Run exactly one server.** The room engine, the rate limits and the webhook de-duplication live in the server's memory,
 and a room's journal has one writer. Two servers on one database would each run the same room. Do not raise the instance
@@ -499,6 +513,64 @@ rollback does not roll back database migrations.
 - [LiveKit custom templates](https://docs.livekit.io/transport/media/ingress-egress/egress/custom-template/)
 - [R2 CORS](https://developers.cloudflare.com/r2/buckets/cors/), [public buckets](https://developers.cloudflare.com/r2/buckets/public-buckets/) and [signed URLs](https://developers.cloudflare.com/r2/api/s3/presigned-urls/)
 
+## Staging: a full copy for testing (Callout, 28 Nov 2026)
+
+A second, complete copy of the app for testing with real people: its own server, its own database, its own video
+project and its own addresses, running the branch under test (`rebrand_v1` today). It never touches production's
+database or server, and a browser signed in to both keeps the two sessions apart.
+
+**Why a Vercel preview link alone is not enough:** the session cookie needs the web app and the server on one site;
+production's server runs `main`, without this branch's routes and tables; the server migrates its database when it starts,
+so pointing this branch at production's database would change it; and Vercel previews ask for a Vercel login by default.
+
+What staging changes in the code: `ED_STAGING=1` gives the session cookie its own name (`eds.session_token`, so it never
+mixes with production's `ed.session_token` in one browser), and `/v1/health` says `"stage":"staging"`, which shows a
+small Staging badge on every page. Everything else runs exactly as production does.
+
+Addresses below use `staging.example.com` (the web app) and `api.staging.example.com` (the server): put your domain in.
+
+1. **Database.** An empty database on a Neon or Supabase preview branch, never a copy of production's data. Use the
+   direct (Neon, pooling off) or session (Supabase, port 5432) connection string, not a pooled one: docs/STAGING.md,
+   section 2. The setup order and a test script for friends are in docs/STAGING.md.
+2. **Server (Railway).** In the same Railway project, add an environment `staging` (or a new service) from this repository,
+   branch `rebrand_v1`, one replica (`railway.json`). Custom domain `api.staging.example.com`. Variables:
+
+   | Variable                                                             | Value                                                            |
+   | -------------------------------------------------------------------- | ---------------------------------------------------------------- |
+   | `NODE_ENV`                                                           | `production`                                                     |
+   | `ED_STAGING`                                                         | `1`                                                              |
+   | `DATABASE_URL`                                                       | step 1's string                                                  |
+   | `ROOM_SIGNING_SECRET`, `BETTER_AUTH_SECRET`, `ADMIN_SIGNING_SECRET`  | new values, each `openssl rand -base64 48`, never production's   |
+   | `ED_LAUNCH_KEY`, `ED_ASSERT_KEY`, `ED_CONTROL_KEY` and their `_KID`s | a new set: `pnpm --filter @earnduel/server keys:gen`             |
+   | `ED_AUTH_URL`, `ED_PUBLIC_API_URL`                                   | `https://api.staging.example.com`                                |
+   | `APP_ORIGIN`                                                         | `https://staging.example.com`                                    |
+   | `ED_COOKIE_DOMAIN`                                                   | `staging.example.com`                                            |
+   | `RESEND_API_KEY`, `ED_MAIL_FROM`                                     | sign-in codes by email (the verified sender can be production's) |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                           | optional: Google sign-in (step 5)                                |
+   | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`               | a separate LiveKit Cloud project (bout cameras and microphones)  |
+   | `ADMIN_EMAIL`, `ADMIN_PASSCODE_HASH`                                 | the admin area, to give the analyst badge (section "Admin area") |
+   | `ED_HISTORY_SOURCE`                                                  | `public` (chart history fills at start-up)                       |
+   | `NODE_OPTIONS`                                                       | `--max-old-space-size=768` on a 1 GB instance                    |
+
+   Leave unset: `ED_PREDICTIONS` (Panta is real money), every `VENUE_*` (NectarFi), `R2_*` and `CF_STREAM_*` (the hosted
+   broadcast), `ED_ONE_SERVER`.
+
+3. **Web (Vercel).** Same project. Settings → Domains: add `staging.example.com` and assign it to the git branch
+   `rebrand_v1`. Settings → Environment Variables, Preview, branch `rebrand_v1`: `NEXT_PUBLIC_API_URL=https://api.staging.example.com`
+   and `CSP_VIDEO_ORIGINS` for the LiveKit project (section 3). Never set `CALLOUT_PREVIEW` (the build refuses it; staging
+   shows real data only). Settings → Deployment Protection: open `https://staging.example.com` in a private window and
+   make sure no Vercel login appears; friends must reach it directly.
+4. **DNS.** The two records Railway and Vercel show for `api.staging` and `staging`. Wait for both certificates.
+5. **Google (optional).** The OAuth client: add the JavaScript origin `https://staging.example.com` and the redirect URI
+   `https://api.staging.example.com/v1/auth/callback/google`.
+6. **LiveKit.** In the staging project's dashboard, the webhook `https://api.staging.example.com/v1/livekit/webhook`
+   (section 4).
+7. **Check.** `curl https://api.staging.example.com/v1/health` shows `"stage":"staging"` and `"signIn":{"email":true,…}`;
+   `/v1/ready` shows `"engine":"running"`. Open the site in a private window: the Staging badge shows; sign in with an
+   email code; give a tester the analyst badge in `/admin`.
+
+To test the branch again after a change: push it; Railway and Vercel rebuild staging. Production is untouched.
+
 ## Local
 
 ```bash
@@ -512,3 +584,16 @@ Video locally: `livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1` (the 
 the Wi-Fi address and Safari never forms the media connection ("could not establish pc connection").
 Copy `apps/server/.env.example` to `apps/server/.env` and `apps/web/.env.example` to `apps/web/.env.local` if needed.
 `ED_MAIL_OUTBOX=1` keeps emails at `/dev/outbox`. Test venue: `pnpm --filter @earnduel/venue-reference dev` (4175).
+
+## Providers to plug in for production (Callout, as of 27 Nov 2026)
+
+Each runs today on a free or built-in stand-in. None blocks a launch; each is a setting or a small module to swap.
+
+| What                                              | Today                                                                                                                                        | For production                                                                                                           |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Chart history and volume                          | Phoenix's candles (same venue as our prices; free, no key today, though their docs list a login token), Hyperliquid's for what Phoenix lacks | Phoenix with an account token if they enforce it; a paid fallback (CoinAPI, CoinGecko) for markets with no venue history |
+| Voice to text (a call's transcript, voice alerts) | The browser's speech recognition (Chrome: Google's)                                                                                          | A transcription service with word timings, on the server                                                                 |
+| Reading an edited call aloud, Zuby's voice        | The device's built-in voices                                                                                                                 | A text-to-speech service on the server, so every call sounds the same                                                    |
+| Zuby's answers                                    | His rule-based brain, on the server                                                                                                          | A language model behind the same reply shape                                                                             |
+| Zuby's forecast                                   | His statistical forecast, on the server                                                                                                      | A forecasting model behind the same shape                                                                                |
+| Email and push for alerts and invites             | In the app only                                                                                                                              | Email (Resend is in place for sign-in) and web push                                                                      |

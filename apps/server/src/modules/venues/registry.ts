@@ -115,7 +115,7 @@ export function venueRegistry(env: VenueSettings): Record<string, VenueDef> {
       blurb: 'A crypto and banking app. Players trade inside NectarFi’s own screen on a contest account.',
       funds: nReal ? 'real' : 'paper',
       fundsLine: nReal
-        ? 'Real funds: NectarFi runs these contests only in its own app, never inside EarnDuel'
+        ? 'Real funds: NectarFi runs these contests only in its own app, never inside Callout'
         : 'Paper credit per player, made by NectarFi for the contest',
       markets: nMarkets,
       startBalance: 10000,

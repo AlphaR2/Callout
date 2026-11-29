@@ -13,16 +13,30 @@ const where = (r: Response) => r.headers.get('location');
 describe('the front door', () => {
   test('signed out: the landing page shows; the producer’s pages go to sign-in and come back', () => {
     expect(where(at('/'))).toBeNull();
-    for (const p of ['/home', '/new', '/me', '/me/settings', '/host/rm_abcdefghij12', '/welcome'])
+    for (const p of [
+      '/home',
+      '/trade',
+      '/trade/BTC',
+      '/live/rm_abcdefghij12',
+      '/you/bouts',
+      '/bouts/new',
+      '/leaderboard',
+      '/console',
+      '/new',
+      '/me',
+      '/me/settings',
+      '/host/rm_abcdefghij12',
+      '/welcome',
+    ])
       expect(where(at(p))).toBe('http://localhost:3000/signin?next=' + encodeURIComponent(p));
     expect(where(at('/host/rm_abcdefghij12/passes?tab=2'))).toBe(
       'http://localhost:3000/signin?next=' + encodeURIComponent('/host/rm_abcdefghij12/passes?tab=2'),
     );
   });
 
-  test('signed in: the landing page goes to /home; the producer’s pages open', () => {
+  test('signed in: the landing page goes to Callout (/trade); the producer’s pages open', () => {
     for (const cookie of ['ed.session_token=abc', 'theme=dark; __Secure-ed.session_token=abc']) {
-      expect(where(at('/', cookie))).toBe('http://localhost:3000/home');
+      expect(where(at('/', cookie))).toBe('http://localhost:3000/trade');
       expect(where(at('/new', cookie))).toBeNull();
       expect(where(at('/host/rm_abcdefghij12', cookie))).toBeNull();
     }
@@ -33,10 +47,10 @@ describe('the front door', () => {
 
 test('after sign-in, only a path on this site is a place to go back to', () => {
   expect(safeNext('/host/rm_1')).toBe('/host/rm_1');
-  expect(safeNext(null)).toBe('/home');
-  expect(safeNext('https://evil.example')).toBe('/home');
-  expect(safeNext('//evil.example')).toBe('/home');
-  expect(safeNext('/\\evil.example')).toBe('/home');
+  expect(safeNext(null)).toBe('/trade');
+  expect(safeNext('https://evil.example')).toBe('/trade');
+  expect(safeNext('//evil.example')).toBe('/trade');
+  expect(safeNext('/\\evil.example')).toBe('/trade');
 });
 
 test('a pasted pass or watch link goes to its page', () => {

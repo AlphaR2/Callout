@@ -263,6 +263,6 @@ function Program({
   }, [egress, over]);
 
   return (
-    <ProgramCanvas input={input} className="h-auto max-h-dvh w-auto max-w-[100vw]" label="The EarnDuel broadcast" />
+    <ProgramCanvas input={input} className="h-auto max-h-dvh w-auto max-w-[100vw]" label="The Callout broadcast" />
   );
 }

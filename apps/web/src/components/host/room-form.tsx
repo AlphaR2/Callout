@@ -4,10 +4,11 @@
 // owner's call: the drum stays and carries the format); whether the host takes a seat (a switch); when; the sponsor (no or
 // yes, then its name, logo and website). Beside it, the opening title as it goes on air and the run of show, following
 // every change.
+import { BoutGuide } from '@/components/show/bout-rules';
 import { ImagePlus, Lock } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DRUM_VALUES, HARD_OPEN_PCT, modeOf, showPlan, type Room, type RoomMode } from '@earnduel/contract';
+import { BOUT, DRUM_VALUES, HARD_OPEN_PCT, modeOf, showPlan, type Room, type RoomMode } from '@earnduel/contract';
 import { RunOfShow } from '@/components/show/run-of-show';
 import { TitleCard } from '@/components/show/title-card';
 import { Button } from '@/components/ui/button';
@@ -49,6 +50,8 @@ interface Draft {
   sponsor: string;
   sponsorLogo: string | null;
   sponsorUrl: string;
+  /** a Callout bout (28 Nov 2026): each player's coin stake (a Paper contest of 2 or more) */
+  stake: number;
 }
 
 const DRAFT_KEY = 'earnduel.newContest';
@@ -81,6 +84,7 @@ const blank = (): Draft => ({
   sponsor: '',
   sponsorLogo: null,
   sponsorUrl: '',
+  stake: 500,
 });
 const fromRoom = (r: Room): Draft => ({
   name: r.name,
@@ -100,6 +104,7 @@ const fromRoom = (r: Room): Draft => ({
   sponsor: r.sponsor?.name ?? '',
   sponsorLogo: r.sponsor?.logo ?? null,
   sponsorUrl: r.sponsor?.url ?? '',
+  stake: 500,
 });
 
 const savedDraft = (): Draft => {
@@ -119,7 +124,7 @@ const PLAY_OPTIONS = [
     value: 'paper' as const,
     short: 'Paper',
     title: 'Paper',
-    body: 'Everyone trades paper money on EarnDuel’s Paper terminal, from their own device. Nothing to link, nothing at stake.',
+    body: 'Everyone trades paper money on Callout’s Paper terminal, from their own device. Nothing to link, nothing at stake.',
   },
   {
     value: 'floor' as const,
@@ -170,7 +175,28 @@ function RoomFormBody({ room }: { room?: Room }) {
   /* broadcasting is by invitation: the switch is offered only to someone an admin let (the server checks again) */
   const canBroadcast = !!useMeQuery().data?.can.broadcast;
   /* a half-typed New contest survives a refresh (this form mounts only after hydration, so storage is readable) */
-  const [d, setD] = useState<Draft>(() => (room ? fromRoom(room) : savedDraft()));
+  /* You › New bout and You › Solo open this setup as a bout (`?bout=1`; `&field=1`: a solo session): a Paper contest
+     ranked on Edge, with a coin stake (28 Nov 2026) */
+  const params = useSearchParams();
+  const asBout = !editing && params?.get('bout') === '1';
+  /* Rematch (from his You): the finished bout's field, round, stake and people come from the server, and the people are
+     invited by @handle when this is created (29 Nov 2026) */
+  const rematchId = !editing ? (params?.get('rematch') ?? null) : null;
+  const [again, setAgain] = useState<string[]>([]);
+  const [d, setD] = useState<Draft>(() => {
+    if (room) return fromRoom(room);
+    const saved = savedDraft();
+    if (!asBout) return saved;
+    const solo = params?.get('field') === '1';
+    return {
+      ...saved,
+      play: 'paper',
+      hostPlays: true,
+      ...(solo ? { size: 1, name: saved.name || 'Solo session' } : saved.size === 1 ? { size: 2 } : {}),
+    };
+  });
+  /* a bout is Paper; a Venue or Open Floor contest stays an EarnDuel contest with no coins */
+  const boutStake = asBout && d.play === 'paper' ? (d.size > 1 ? d.stake : 0) : null;
   const [busy, setBusy] = useState(false);
   /* the server answers slowly (a free host sleeps): say so after a few seconds instead of a bare spinner */
   const [slow, setSlow] = useState(false);
@@ -187,6 +213,35 @@ function RoomFormBody({ room }: { room?: Room }) {
   const [closing, setClosing] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }));
+  useEffect(() => {
+    if (!rematchId) return;
+    let live = true;
+    data(api.bout({ params: { id: rematchId } }), 200)
+      .then((b) => {
+        if (!live) return;
+        const field = (DRUM_VALUES.field as readonly number[]).includes(b.seats) ? b.seats : 4;
+        const stakes = BOUT.stakes as readonly number[];
+        setD((p) => ({
+          ...p,
+          play: 'paper',
+          hostPlays: true,
+          size: field,
+          name: `Rematch · ${b.title}`.slice(0, 60),
+          ...((DRUM_VALUES.roundMin as readonly number[]).includes(b.roundMin) ? { roundMin: b.roundMin } : {}),
+          ...(stakes.includes(b.stake) ? { stake: b.stake } : {}),
+        }));
+        setAgain(
+          b.players
+            .filter((x) => !b.you || x.handle !== b.you.handle)
+            .filter((x) => x.state === 'joined' || x.state === 'left')
+            .map((x) => x.handle),
+        );
+      })
+      .catch(() => toast.info('That bout did not load: set this one up as new'));
+    return () => {
+      live = false;
+    };
+  }, [rematchId]);
 
   useEffect(() => {
     if (!editing) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
@@ -280,6 +335,7 @@ function RoomFormBody({ room }: { room?: Room }) {
               ...(d.broadcast ? { broadcast: true } : {}),
               ...(localTz() ? { tz: localTz()! } : {}),
               ...(sponsor ? { sponsor } : {}),
+              ...(boutStake != null ? { bout: { stake: boutStake } } : {}),
             },
           }),
           201,
@@ -293,7 +349,28 @@ function RoomFormBody({ room }: { room?: Room }) {
           createdAt: out.room.createdAt,
         });
         sessionStorage.removeItem(DRAFT_KEY);
-        toast.ok('Room created', 'Send the boarding passes, then go live when the room is ready.');
+        /* a rematch: the same people get a pass by @handle (the door and the bell are still the host's) */
+        if (again.length) {
+          const sent = await Promise.all(
+            again.map((h) =>
+              data(
+                api.invite({ params: { id: out.room.id }, body: { handle: h }, extraHeaders: bearer(out.hostToken) }),
+                201,
+              ).then(
+                () => true,
+                () => false,
+              ),
+            ),
+          );
+          const missed = sent.filter((x) => !x).length;
+          if (missed) toast.info(`${missed} of ${again.length} could not be invited: add them on Passes`);
+        }
+        toast.ok(
+          boutStake != null ? (d.size === 1 ? 'Solo session set' : 'Bout created') : 'Room created',
+          d.size === 1
+            ? 'Go live when you are ready: you play from the console.'
+            : 'Send the boarding passes, then go live when the room is ready.',
+        );
         router.replace(`/host/${out.room.id}/passes`);
       }
     } catch (e) {
@@ -331,6 +408,7 @@ function RoomFormBody({ room }: { room?: Room }) {
   return (
     <ContestFrame
       {...(room ? { room: { id: room.id, name: room.name } } : {})}
+      {...(asBout ? { bout: d.size === 1 ? ('solo' as const) : ('bout' as const) } : {})}
       step="room"
       side={
         <>
@@ -379,7 +457,9 @@ function RoomFormBody({ room }: { room?: Room }) {
         </>
       }
     >
-      <h1 className="sr-only">{editing ? 'Contest settings' : 'New contest'}</h1>
+      <h1 className="sr-only">
+        {editing ? 'Contest settings' : asBout ? (d.size === 1 ? 'Solo session' : 'New bout') : 'New contest'}
+      </h1>
       <form
         className="contents"
         onSubmit={(e) => {
@@ -494,7 +574,9 @@ function RoomFormBody({ room }: { room?: Room }) {
           />
           <p className="text-[14px] text-ink-300">
             <b className="font-semibold text-paper">{PLAY_OPTIONS.find((o) => o.value === d.play)!.title}.</b>{' '}
-            {PLAY_OPTIONS.find((o) => o.value === d.play)!.body}
+            {asBout && d.play === 'paper'
+              ? 'Everyone trades paper money on Callout’s Paper terminal, from their own device. Every heat is ranked on Edge, and coins are at stake.'
+              : PLAY_OPTIONS.find((o) => o.value === d.play)!.body}
             {venueRoom &&
               !editing &&
               ' You host and do not trade: each player makes their venue account in their own setup.'}
@@ -504,6 +586,35 @@ function RoomFormBody({ room }: { room?: Room }) {
             {rounds === 1 ? '' : 's'}
           </p>
         </Section>
+
+        {asBout && again.length > 0 && (
+          <Notice tone="info" title="Rematch">
+            {again.map((h) => '@' + h).join(', ')} will be invited when you create it. Nobody pays until the bell.
+          </Notice>
+        )}
+        {asBout && (
+          <Section title="Stake" id="stake">
+            {d.play !== 'paper' ? (
+              <p className="text-[14px] text-ink-300">
+                A {d.play === 'floor' ? 'Open Floor' : 'venue'} contest has no coin stake and is ranked on its own
+                result. Choose Paper for a bout ranked on Edge.
+              </p>
+            ) : d.size === 1 ? (
+              <p className="text-[14px] text-ink-300">A solo session takes no stake: your Edge earns season points.</p>
+            ) : (
+              <>
+                <Segmented
+                  label="Coins each player stakes"
+                  value={String(d.stake)}
+                  onChange={(v) => set('stake', Number(v))}
+                  options={BOUT.stakes.map((n) => ({ value: String(n), label: `${n.toLocaleString('en-US')} coins` }))}
+                />
+                <StakeLine stake={d.stake} />
+              </>
+            )}
+            {d.play === 'paper' && <BoutGuide auto stake={boutStake ?? 0} solo={d.size === 1} />}
+          </Section>
+        )}
 
         <Section title="You in this contest" id="you">
           {venueRoom || editing ? (
@@ -613,7 +724,7 @@ function RoomFormBody({ room }: { room?: Room }) {
                 checked={d.listed}
                 onChange={(v) => set('listed', v)}
                 label="List this show publicly"
-                hint="It joins the upcoming list and gets its own page, where anyone can see the time and who is in it. Guests who are not on EarnDuel are only counted."
+                hint="It joins the upcoming list and gets its own page, where anyone can see the time and who is in it. Guests who are not on Callout are only counted."
               />
             )}
           </Section>
@@ -742,5 +853,32 @@ function LogoPicker({ logo, onChange }: { logo: string | null; onChange: (v: str
         )}
       </div>
     </FieldShell>
+  );
+}
+
+/** Your coins beside the stake (each player puts it in at the bell; the pool pays 60/30/10% on Edge) */
+function StakeLine({ stake }: { stake: number }) {
+  const [balance, setBalance] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    data(api.myCoins({}), 200)
+      .then((w) => live && setBalance(w.balance))
+      .catch(() => live && setBalance(null));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return (
+    <p className="text-[14px] text-ink-300">
+      Each player puts in <b className="font-semibold text-paper">{stake.toLocaleString('en-US')} coins</b> at the bell.
+      Places go by the stage reached, then Edge; the pool pays the top three.
+      {balance != null && (
+        <>
+          {' '}
+          You have <b className="font-semibold text-paper">{balance.toLocaleString('en-US')}</b>
+          {balance < stake ? ': not enough for this stake (take the daily bonus).' : '.'}
+        </>
+      )}
+    </p>
   );
 }

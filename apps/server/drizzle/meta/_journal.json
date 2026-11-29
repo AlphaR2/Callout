@@ -120,6 +120,104 @@
       "when": 1793041103201,
       "tag": "0016_growth_data",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795618554273,
+      "tag": "0017_market_hours",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795623638062,
+      "tag": "0018_paper_desk",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795626739158,
+      "tag": "0019_callout_points",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795658975647,
+      "tag": "0020_callout_bouts",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795659524543,
+      "tag": "0021_bout_pnl",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795686125210,
+      "tag": "0022_callout_alerts_prefs",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795686531128,
+      "tag": "0023_show_markets",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795697513050,
+      "tag": "0024_calls",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795714923908,
+      "tag": "0025_zuby",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795771509456,
+      "tag": "0026_call_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1795777947505,
+      "tag": "0027_candle_volume",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1795820981591,
+      "tag": "0028_room_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795821210382,
+      "tag": "0029_shares",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795878199741,
+      "tag": "0030_bout_nudge",
+      "breakpoints": true
     }
   ]
 }

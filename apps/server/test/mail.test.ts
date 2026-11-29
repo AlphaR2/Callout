@@ -45,7 +45,7 @@ test('a pass with an email address is emailed; the pass says so; a viewer sees n
   expect(headers.authorization, 'the key goes in the header, never the body').toBe('Bearer re_test_key');
   expect(b.to).toEqual(['maya@example.com']);
   expect(b.from).toBe('EarnDuel <passes@example.com>');
-  expect(b.subject).toBe("You're invited to Friday Paper & Co · EarnDuel");
+  expect(b.subject).toBe("You're invited to Friday Paper & Co · Callout");
   expect(x.body.link.startsWith(APP + '/pass/')).toBe(true);
   expect(b.html.includes(x.body.link) && b.text.includes(x.body.link), 'the email carries the whole pass link').toBe(
     true,
@@ -156,12 +156,12 @@ test('a scheduled room states its time in its zone, and a place when it has one'
 
 test('the sender: a plain address gets a display name; Resend’s test sender is the fallback', () => {
   expect(mailService({ RESEND_API_KEY: 'k', ED_MAIL_FROM: 'passes@earnduel.example' }).from).toBe(
-    'EarnDuel <passes@earnduel.example>',
+    'Callout <passes@earnduel.example>',
   );
   expect(mailService({ RESEND_API_KEY: 'k', ED_MAIL_FROM: 'Duel Desk <desk@example.com>' }).from).toBe(
     'Duel Desk <desk@example.com>',
   );
-  expect(mailService({ RESEND_API_KEY: 'k' }).from).toBe('EarnDuel <onboarding@resend.dev>');
+  expect(mailService({ RESEND_API_KEY: 'k' }).from).toBe('Callout <onboarding@resend.dev>');
   const p = passEmail({
     room: { name: 'P', play: 'paper', size: 2, timing: { mode: 'now' } },
     pass: { name: 'Ada' },

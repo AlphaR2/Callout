@@ -38,6 +38,11 @@ const schema = z
     HOST: z.string().default('0.0.0.0'),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 
+    /** A staging server (a full copy for testing, with its own database): the session cookie gets its own name
+     *  (`eds.session_token`), so a browser signed in to production and to staging keeps both apart, and `/v1/health` says
+     *  `stage: 'staging'` (the web app shows a small Staging badge). Runs with NODE_ENV=production like the real one. */
+    ED_STAGING: flag,
+
     /** Postgres (Neon). Unset: an embedded PGlite database in PGLITE_DIR (local runs only). */
     DATABASE_URL: optionalUrl,
     PGLITE_DIR: z.string().default('.data/pglite'),
@@ -187,6 +192,9 @@ const schema = z
      *  reads a book up to that old. The independent price check still pauses a market whose book has drifted. */
     ED_PAPER_STALE_MS: z.coerce.number().int().min(5000).max(300000).optional(),
     ED_PAPER_FEED: z.enum(['phoenix', 'hyperliquid', 'rehearsal']).optional(),
+    /** where the price record's missing history and each candle's volume come from (modules/feeds/backfill.ts): Phoenix's
+     *  candles, then Hyperliquid's for what Phoenix lacks (the default, decided 27 Nov 2026, until a paid provider), or off */
+    ED_HISTORY_SOURCE: z.enum(['public', 'off']).optional(),
     /** Jupiter's price API key for the independent price check (keyless works at a low rate). */
     JUPITER_API_KEY: z.string().optional(),
 
@@ -229,6 +237,13 @@ const schema = z
     ED_BROADCAST_TAIL_SEC: z.coerce.number().int().min(0).max(600).default(30),
     /** solo sessions a person may start in a UTC day (10 minutes each, on the live market) */
     ED_SOLO_PER_DAY: positiveInt(2),
+    /** Callout Season 1's first day (a Monday, YYYY-MM-DD, UTC): set when Callout goes live. Unset: pre-season, and no
+     *  season points are counted yet (Edge and Rating are). */
+    CALLOUT_SEASON_START: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'a date, YYYY-MM-DD')
+      .refine((d) => new Date(d + 'T00:00:00Z').getUTCDay() === 1, 'Season 1 starts on a Monday')
+      .optional(),
   })
   .superRefine((e, ctx) => {
     if (e.NODE_ENV !== 'production') return;
