@@ -17,8 +17,7 @@ order to set it up in, the database choice, and a test script for three people.
 6. **DNS:** add the two records Railway and Vercel show you, then wait for both certificates.
 7. **LiveKit webhook:** `https://api.staging.<your domain>/v1/livekit/webhook`.
 8. **Google (optional):** add the staging origin and redirect URI to the OAuth client. Email codes work without it.
-9. **Check:** run the commands below, then open the site in a private window. The **Staging** badge should show and
-   an email code should sign you in.
+9. **Check:** run the commands below, then open the site in a private window. An email code should sign you in.
 
 ```bash
 curl https://api.staging.<your domain>/v1/health
@@ -110,7 +109,7 @@ Android. A fourth device, or a signed-out private window, is the **Watcher**.
 
 | #   | Who          | Do                                                                                 | Expect                                                                                           |
 | --- | ------------ | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 1   | All          | Open `staging.<domain>`, sign in with an email code, pick a handle                 | Code arrives within a minute; Staging badge on every page                                        |
+| 1   | All          | Open `staging.<domain>`, sign in with an email code, pick a handle                 | Code arrives within a minute                                                                     |
 | 2   | All          | Follow the other two from their profiles                                           | Bell: "… followed you" (within 20 s)                                                             |
 | 3   | A            | Trade → SOL: open a $100 long, watch it, close it                                  | Price moves live; balance and history change                                                     |
 | 4   | A            | Open another trade, share it, send the link to B                                   | B opens it **without signing in**; chat apps show the preview image                              |

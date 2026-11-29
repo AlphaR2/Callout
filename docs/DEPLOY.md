@@ -524,8 +524,7 @@ production's server runs `main`, without this branch's routes and tables; the se
 so pointing this branch at production's database would change it; and Vercel previews ask for a Vercel login by default.
 
 What staging changes in the code: `ED_STAGING=1` gives the session cookie its own name (`eds.session_token`, so it never
-mixes with production's `ed.session_token` in one browser), and `/v1/health` says `"stage":"staging"`, which shows a
-small Staging badge on every page. Everything else runs exactly as production does.
+mixes with production's `ed.session_token` in one browser), and `/v1/health` says `"stage":"staging"`. Everything else runs exactly as production does.
 
 Addresses below use `staging.example.com` (the web app) and `api.staging.example.com` (the server): put your domain in.
 
@@ -566,7 +565,7 @@ Addresses below use `staging.example.com` (the web app) and `api.staging.example
 6. **LiveKit.** In the staging project's dashboard, the webhook `https://api.staging.example.com/v1/livekit/webhook`
    (section 4).
 7. **Check.** `curl https://api.staging.example.com/v1/health` shows `"stage":"staging"` and `"signIn":{"email":true,…}`;
-   `/v1/ready` shows `"engine":"running"`. Open the site in a private window: the Staging badge shows; sign in with an
+   `/v1/ready` shows `"engine":"running"`. Open the site in a private window: sign in with an
    email code; give a tester the analyst badge in `/admin`.
 
 To test the branch again after a change: push it; Railway and Vercel rebuild staging. Production is untouched.

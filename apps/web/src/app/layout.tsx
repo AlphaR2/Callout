@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Providers } from './providers';
-import { StageBadge } from '@/components/site/stage-badge';
 
 export const metadata: Metadata = {
   title: { default: 'Callout', template: '%s · Callout' },
@@ -33,7 +32,6 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           Skip to the content
         </a>
         <Providers>{children}</Providers>
-        <StageBadge />
       </body>
     </html>
   );
