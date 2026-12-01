@@ -474,8 +474,10 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
     /** The host edits the contest before the bell. The field, the venue and the host's seat are fixed once the room exists. */
     async edit(roomId: string, body: EditRoomInput): Promise<Room> {
       const { room } = await change(roomId, (room) => {
-        /* a callout's room keeps what both people agreed to; a solo session is fixed by the server */
-        if (room.origin)
+        /* a callout's room keeps what both people agreed to; a solo session is fixed by the server. A solo session (a bout of
+           one) may still have its broadcast switched before Go live, and only that */
+        const soloBout = room.origin?.kind === 'bout' && room.size === 1;
+        if (room.origin && !(soloBout && Object.keys(body).every((k) => k === 'broadcast')))
           fail(
             409,
             'fixed_room',
@@ -560,12 +562,13 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
       const place = cleanPlace(body.place);
       const sponsor = cleanSponsor(body.sponsor);
       const listed = !body.origin && cleanListed(body.listed, timing);
-      /* a quick duel and a solo session are never broadcast; a callout's room is when the callout said so */
+      /* a quick duel is never broadcast; a callout's room is when the callout said so; a bout with others is not, but a solo
+         session (a bout of one, 1 Dec 2026) is when its host switched it on and may broadcast */
       const broadcast =
         body.broadcast === true &&
         body.origin?.kind !== 'quick' &&
         body.origin?.kind !== 'solo' &&
-        body.origin?.kind !== 'bout';
+        (body.origin?.kind !== 'bout' || size === 1);
       const now = clock();
       const id = newId('rm', 14);
       const room: Room = {

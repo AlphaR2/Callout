@@ -25,6 +25,11 @@ screen).
 
 A real bout in Live restarted its 5-minute clock whenever the page was opened or refreshed, so it ran behind the room. The feed now tells the show how far into the heat the server says it is (`lib/callout/live.ts`), so anyone joining, or refreshing, sees the room's own time. The show's clock now follows the server's end time on every step, so a round the host holds stops in Live and a resumed one goes on from where it stopped.
 
+## 1 Dec 2026 · Solo sessions are listed in Live and can be broadcast
+
+- **Live:** a solo session (a bout of one) is on the public list while it is on air, like any bout, so others can open it in Live and watch. The player's own list still leaves it out, and viewers never get the player's video.
+- **Broadcast:** a solo session's host can switch **Broadcast this battle** on, at the setup or before Go live, with the same rule as every other show: only people an admin gave broadcast access. Only that switch can change on a solo session; its other settings stay fixed. A bout with other players is not broadcast, as before.
+
 ## 29 Nov 2026 · Phone: standings that move, names that fit
 
 - **Standings on a phone** now show each trader's open figure under Realised (`open −$0.21`). A phone had no Open column, so the one number that moves with the price was hidden and the board looked frozen; the server already sends standings every second. A computer is unchanged.

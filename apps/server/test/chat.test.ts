@@ -87,7 +87,7 @@ describe('live chat', () => {
 });
 
 describe('bouts on Live', () => {
-  test('a bout with others in it is listed for anyone while it is on air, not for its own players; solo is not', async () => {
+  test('a bout, a solo session too, is listed for anyone while it is on air, not for its own players', async () => {
     const { a, ada, bo, cy, bout } = await setup();
     const id = await bout(2);
     const list = async (who: { h: Record<string, string> } | null) =>
@@ -102,8 +102,9 @@ describe('bouts on Live', () => {
     /* its players are in it already (their own bout is their screen) */
     expect((await list(ada)).some((x) => x.room === id)).toBe(false);
     expect((await list(bo)).some((x) => x.room === id)).toBe(false);
-    /* a solo session is one person's practice */
+    /* a solo session is listed too (1 Dec 2026), for others and not for its own player */
     const solo = await bout(1);
-    expect((await list(cy)).some((x) => x.room === solo)).toBe(false);
+    expect((await list(cy)).find((x) => x.room === solo)).toMatchObject({ state: 'live', href: `/w/${solo}` });
+    expect((await list(ada)).some((x) => x.room === solo)).toBe(false);
   });
 });

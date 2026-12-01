@@ -221,3 +221,53 @@ test('bouts on a phone are off until the server turns them on (ED_PHONE_BOUTS); 
   const p2 = await person(on, 'phone-on@example.com', 'phoneon');
   expect((await on.call('GET', '/v1/me', undefined, null, p2.h)).body.can).toMatchObject({ phoneBouts: true });
 });
+
+test('a solo session is listed in Live while it is on air, and its host may broadcast it (a bout with others still may not)', async () => {
+  const s = await setup();
+  const solo = (body: Record<string, unknown> = {}) =>
+    s.a.call(
+      'POST',
+      '/v1/rooms',
+      { name: 'Solo', play: 'paper', size: 1, hostPlays: true, bout: { stake: 0 }, ...body },
+      null,
+      s.host.h,
+    );
+  /* without access the switch is refused, as for any show */
+  expect((await solo({ broadcast: true })).status).toBe(403);
+  expect((await s.grant(true)).status).toBe(200);
+
+  /* chosen at the start */
+  const on = await solo({ broadcast: true });
+  expect(on.status, JSON.stringify(on.body)).toBe(201);
+  expect(on.body.room.broadcast).toBe(true);
+
+  /* or switched on later, before Go live: only the switch, nothing else of a solo session changes */
+  const later = await solo();
+  expect(later.body.room.broadcast).toBeUndefined();
+  const sw = await s.a.call('PATCH', `/v1/rooms/${later.body.room.id}`, { broadcast: true }, later.body.hostToken);
+  expect(sw.status, JSON.stringify(sw.body)).toBe(200);
+  expect(sw.body.room.broadcast).toBe(true);
+  const other = await s.a.call('PATCH', `/v1/rooms/${later.body.room.id}`, { name: 'Renamed' }, later.body.hostToken);
+  expect([other.status, other.body.error.code]).toEqual([409, 'fixed_room']);
+
+  /* a bout with others is still not broadcast */
+  const bout = await s.a.call(
+    'POST',
+    '/v1/rooms',
+    { name: 'Bout', play: 'paper', size: 2, hostPlays: true, bout: { stake: 100 }, broadcast: true },
+    null,
+    s.host.h,
+  );
+  expect(bout.status, JSON.stringify(bout.body)).toBe(201);
+  expect(bout.body.room.broadcast).toBeUndefined();
+
+  /* Go live: the broadcast starts, and the session is on the public list for others (not for its own player) */
+  await s.goLive(on.body.room.id, on.body.hostToken);
+  expect(s.eg.started).toHaveLength(1);
+  expect((await s.a.call('POST', `/v1/rooms/${on.body.room.id}/ring`, {}, on.body.hostToken)).status).toBe(200);
+  await new Promise((r) => setTimeout(r, 60));
+  const seen = (await s.a.call('GET', '/v1/upcoming')).body.duels as Array<{ room: string; size: number }>;
+  expect(seen.find((d) => d.room === on.body.room.id)).toMatchObject({ size: 1 });
+  const own = (await s.a.call('GET', '/v1/upcoming', undefined, null, s.host.h)).body.duels as Array<{ room: string }>;
+  expect(own.find((d) => d.room === on.body.room.id)).toBeUndefined();
+});

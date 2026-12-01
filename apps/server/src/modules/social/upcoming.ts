@@ -1,7 +1,7 @@
 // The public list of duels coming up or on air, and the public page of one. A duel is on the list when it is a callout's room
 // (accepted callouts make one) or a show its host chose to list; both have a set time (or are on air now). A Callout bout
-// with two or more seats is on it too while it is on air (decided 28 Nov 2026: anyone can watch a bout in Live; viewers
-// never get the players' video). A bout has no public page and no prediction markets (`listable` stays as it is). What a stranger
+// (a solo session too, from 1 Dec 2026) is on it too while it is on air (decided 28 Nov 2026: anyone can watch a bout in
+// Live; viewers never get the players' video). A bout has no public page and no prediction markets (`listable` stays as it is). What a stranger
 // sees is what a public profile shows of each person (a handle and a picture; a private profile shows no name), the time,
 // the format and the number of seats. People with no account are counted, never named. Every fact comes from the room.
 import { sql } from 'drizzle-orm';
@@ -16,8 +16,8 @@ const HOUR = 3_600_000;
 /** a scheduled duel stays on the list this long after its start time (it may begin late) */
 const GRACE = 2 * HOUR;
 const LIVE = ['live', 'break'];
-/** a Callout bout with others in it, on air: listed for anyone to watch (a solo session is one person's practice) */
-const onAirBout = (room: Room): boolean => room.origin?.kind === 'bout' && room.size > 1 && LIVE.includes(room.state);
+/** a Callout bout on air, a solo session included (1 Dec 2026): listed for anyone to watch; the player's own list leaves it out */
+const onAirBout = (room: Room): boolean => room.origin?.kind === 'bout' && LIVE.includes(room.state);
 
 export interface UpcomingDeps {
   db: Db;
