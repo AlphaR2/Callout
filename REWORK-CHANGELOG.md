@@ -25,6 +25,10 @@ screen).
 
 A real bout in Live restarted its 5-minute clock whenever the page was opened or refreshed, so it ran behind the room. The feed now tells the show how far into the heat the server says it is (`lib/callout/live.ts`), so anyone joining, or refreshing, sees the room's own time. The show's clock now follows the server's end time on every step, so a round the host holds stops in Live and a resumed one goes on from where it stopped.
 
+## 1 Dec 2026 · Live chat opens for a show that arrives after the page
+
+When Live was open with nothing on air and a show then went on air (a solo session, say), the show appeared and was on screen, but the chat dock stayed on "No chat right now": his chat follows the `show` event and the first show on the list is the current one without that event. The adapter now announces the current show when the list changes, so the chat opens with it. Seen with a solo session; any show that is the first on the list behaved the same.
+
 ## 1 Dec 2026 · Solo sessions are listed in Live and can be broadcast
 
 - **Live:** a solo session (a bout of one) is on the public list while it is on air, like any bout, so others can open it in Live and watch. The player's own list still leaves it out, and viewers never get the player's video.

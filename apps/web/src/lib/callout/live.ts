@@ -94,6 +94,9 @@ export function connectLive(d: LiveDeps) {
     /* its chat: the latest lines, then each one as it is said (lib/callout/chat.ts) */
     chatAttach(f.id, () => (f.show && !f.show.dead ? f.show : null));
     emit('live');
+    /* the first show on the list is the one on screen without anyone choosing it: tell his chat dock (it follows `show`), or the
+       dock stays empty until you pick a show by hand */
+    if (WATCH.cur() === f.show) emit('show', f.show);
   }
 
   function drop(f: Feed) {
@@ -109,6 +112,9 @@ export function connectLive(d: LiveDeps) {
       if (i >= 0) WATCH.shows.splice(i, 1);
       if (WATCH.index >= WATCH.shows.length) WATCH.index = 0;
       emit('live');
+      /* the show on screen may have changed with it */
+      const cur = WATCH.cur();
+      if (cur) emit('show', cur);
     }
     feeds.delete(f.id);
   }
