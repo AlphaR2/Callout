@@ -19,6 +19,10 @@ import type {
   AdminAccountRow,
   AdminAttention,
   AdminCard,
+  AdminCoins,
+  AdminDuplicates,
+  AdminSeason,
+  AdminPersonCoins,
   CardKind,
   CardSize,
   AdminEngagement,
@@ -392,6 +396,7 @@ export const rest = createApi({
         if (f?.q) q.set('q', f.q);
         if (f?.state) q.set('state', f.state);
         if (f?.broadcast) q.set('broadcast', f.broadcast);
+        if (f?.hidden) q.set('hidden', f.hidden);
         const r = await admin<{ rooms: AdminRoomRow[] }>('rooms' + (q.size ? '?' + q : ''));
         return 'data' in r ? { data: r.data.rooms } : r;
       },
@@ -455,6 +460,10 @@ export const rest = createApi({
     adminRoomEvict: b.mutation<{ evicted: boolean }, { roomId: string; why: string }>({
       queryFn: ({ roomId, why }) =>
         admin<{ evicted: boolean }>(`rooms/${roomId}/evict`, { method: 'POST', body: { why } }),
+      invalidatesTags: ['AdminRooms', 'AdminAudit'],
+    }),
+    adminShowHide: b.mutation<{ hidden: boolean }, { roomId: string; hidden: boolean; why: string }>({
+      queryFn: ({ roomId, ...body }) => admin<{ hidden: boolean }>(`rooms/${roomId}/hide`, { method: 'POST', body }),
       invalidatesTags: ['AdminRooms', 'AdminAudit'],
     }),
     adminPassResend: b.mutation<{ queued: boolean }, { roomId: string; passId: string }>({
@@ -547,13 +556,38 @@ export const rest = createApi({
         return admin<{ callouts: AdminCalloutRow[]; next: number | null }>('callouts' + (p.size ? '?' + p : ''));
       },
     }),
-    adminBouts: b.query<{ bouts: AdminBoutRow[]; next: number | null }, { state?: string; before?: number }>({
-      queryFn: ({ state, before }) => {
+    adminSeason: b.query<AdminSeason, void>({
+      queryFn: () => admin<AdminSeason>('season'),
+      providesTags: ['AdminPeople'],
+    }),
+    adminBoardExclude: b.mutation<{ excluded: boolean }, { id: string; excluded: boolean; why: string }>({
+      queryFn: ({ id, ...body }) => admin<{ excluded: boolean }>(`people/${id}/boards`, { method: 'POST', body }),
+      invalidatesTags: ['AdminPeople', 'AdminAudit'],
+    }),
+    adminBoardsRecompute: b.mutation<{ ok: true }, { why: string }>({
+      queryFn: (body) => admin<{ ok: true }>('boards/recompute', { method: 'POST', body }),
+      invalidatesTags: ['AdminPeople', 'AdminAudit'],
+    }),
+    adminDuplicates: b.query<AdminDuplicates, void>({
+      queryFn: () => admin<AdminDuplicates>('duplicates'),
+      providesTags: ['AdminPeople'],
+    }),
+    adminCoins: b.query<AdminCoins, void>({ queryFn: () => admin<AdminCoins>('coins') }),
+    adminPersonCoins: b.query<AdminPersonCoins, { id: string; before?: number }>({
+      queryFn: ({ id, before }) => admin<AdminPersonCoins>(`people/${id}/coins` + (before ? `?before=${before}` : '')),
+    }),
+    adminBouts: b.query<
+      { bouts: AdminBoutRow[]; next: number | null },
+      { state?: string; hidden?: 'yes'; before?: number }
+    >({
+      queryFn: ({ state, hidden, before }) => {
         const p = new URLSearchParams();
         if (state) p.set('state', state);
+        if (hidden) p.set('hidden', hidden);
         if (before) p.set('before', String(before));
         return admin<{ bouts: AdminBoutRow[]; next: number | null }>('bouts' + (p.size ? '?' + p : ''));
       },
+      providesTags: ['AdminRooms'],
     }),
     /** a card as a preview (not audited) … */
     adminCardPreview: b.query<AdminCard, { kind: CardKind; size: CardSize }>({
@@ -593,6 +627,7 @@ export interface AdminRoomsArgs {
   q?: string;
   state?: string;
   broadcast?: 'on' | 'off';
+  hidden?: 'yes' | 'no';
 }
 export interface AdminAuditArgs {
   actor?: string;
@@ -686,6 +721,13 @@ export const {
   useAdminRoomEndMutation,
   useAdminRoomEvictMutation,
   useAdminPassResendMutation,
+  useAdminShowHideMutation,
+  useAdminCoinsQuery,
+  useAdminDuplicatesQuery,
+  useAdminSeasonQuery,
+  useAdminBoardExcludeMutation,
+  useAdminBoardsRecomputeMutation,
+  useAdminPersonCoinsQuery,
   useAdminLimitMutation,
   useAdminNoteAddMutation,
   useAdminEmailRevealMutation,

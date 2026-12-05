@@ -1771,6 +1771,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   const admin = createAdminService({
     actions: adminActions,
     scoring: { results: scoring.adminResults, setVoid: scoring.setVoid },
+    points,
+    recomputeBoards: scoring.recompute,
     badges: { set: profiles.setBadge },
     grants,
     /* the broadcast service is made further down: these are only called once the app is running */

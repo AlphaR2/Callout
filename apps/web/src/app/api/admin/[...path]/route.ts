@@ -88,6 +88,15 @@ async function handle(req: Request, ctx: { params: Promise<{ path: string[] }> }
   }).catch(() => null);
   if (!up) return json({ error: { code: 'offline', message: 'the server could not be reached' } }, 502);
   if (up.status === 401) jar.delete({ name: COOKIE, path: '/api/admin' }); // the token ended: the page signs out
+  /* an export is a file: passed on as it arrives, with the headers that name it */
+  if (up.ok && up.headers.get('content-type')?.startsWith('text/csv')) {
+    const headers = new Headers({ 'cache-control': 'no-store' });
+    for (const h of ['content-type', 'content-disposition', 'x-ed-rows', 'x-ed-capped']) {
+      const v = up.headers.get(h);
+      if (v) headers.set(h, v);
+    }
+    return new Response(up.body, { status: up.status, headers });
+  }
   return new Response(await up.text(), {
     status: up.status,
     headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },

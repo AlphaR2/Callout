@@ -15,6 +15,8 @@ export const PAGE_IDS = [
   'broadcasts',
   'callouts',
   'bouts',
+  'coins',
+  'season',
   'people',
   'moderation',
   'health',
@@ -68,6 +70,7 @@ export const PAGES: Record<PageId, { title: string; summary: string; points: str
     points: [
       'Open a room to see its passes (and whether each pass email went out), its broadcast, and its links.',
       'Rooms run themselves. Ending a room or restarting its engine are emergency controls, for super admins only, with a typed reason.',
+      'Hide takes a show off the public Live list while it carries on; Unhide puts it back. Admins and super admins, with a reason.',
       'Search by room name, id or the host’s handle; narrow by state or by whether it is broadcast.',
     ],
   },
@@ -104,6 +107,27 @@ export const PAGES: Record<PageId, { title: string; summary: string; points: str
       'A bout is a Paper room ranked on Edge. It starts in the lobby, goes live at the bell, and is done once placed and paid, or cancelled when fewer than two sit down.',
       'Ending a live battle from Rooms places the bout and settles its coins and season points. A bout has no signed result, so Results cannot void it; coins stay as paid.',
       'Open the room to see the battle itself.',
+      'Hide takes a bout or solo session off the public Live list while it carries on. The Hidden filter lists those.',
+      'CSV downloads the bouts made on the days you choose, one row per player, up to 50,000 rows. Admins and super admins; every download is written to the audit list.',
+    ],
+  },
+  coins: {
+    title: 'Coins',
+    summary: 'The coin books: what moved, who holds most, and whether every wallet adds up.',
+    points: [
+      'Coins are game coins, never money. Nobody here can give or take them.',
+      'Days are UTC; the week starts on Monday.',
+      'Each person’s own ledger is on their sheet in People.',
+      'CSV downloads the ledger for the days you choose, up to 50,000 rows. Admins and super admins; every download is written to the audit list.',
+    ],
+  },
+  season: {
+    title: 'Season',
+    summary: 'The current season, its board, and who is off the boards.',
+    points: [
+      'A season is six weeks. Season 1 starts on the date in the server settings; starting and ending a season is done there.',
+      'A super admin can take someone off every public board, and put them back, with a reason. Their points, Rating and profile do not change.',
+      'Recompute works the stored ratings and season points out again from every result. Callout’s own boards are worked out fresh each time they are read.',
     ],
   },
   people: {
@@ -113,6 +137,7 @@ export const PAGES: Record<PageId, { title: string; summary: string; points: str
       'The list is newest first. Narrow it with the filters, or search by handle, name or an exact email address.',
       'Open a person for their profile, how they have played, what they may do, their broadcast minutes, the rooms they were in, private notes and every admin action taken on them.',
       'Email addresses are masked. Revealing one needs a reason, shows it once and is written to the audit list.',
+      'CSV downloads the people who joined on the days you choose, with their coins and bouts played, emails masked, up to 50,000 rows. Admins and super admins; every download is written to the audit list.',
     ],
   },
   moderation: {
@@ -121,6 +146,7 @@ export const PAGES: Record<PageId, { title: string; summary: string; points: str
     points: [
       'A report is about a profile or a callout. Dismiss it if there is nothing to do, or cancel the callout it is about.',
       'Always add a few words: they are kept in the audit list for the next admin.',
+      'Shared addresses lists accounts that made bouts from the same place, those that stake together first. It changes nothing.',
     ],
   },
   health: {
@@ -194,6 +220,34 @@ export const GLOSSARY = {
     body: 'The broadcast could not start or stopped unexpectedly. The reason is shown. The host can try again from their console unless it was stopped on purpose or a limit was reached.',
   },
   /* words */
+  duplicates: {
+    title: 'Shared addresses',
+    body: 'Accounts that made bouts from one internet address. Only a scrambled form of the address is kept, so a short tag stands for it. Homes, offices and phone networks share addresses: it is a reason to look, not proof.',
+  },
+  season: {
+    title: 'Season',
+    body: 'Six weeks of season points. Before Season 1 starts (the pre-season) Edge and Rating count, but no season points.',
+  },
+  'season.excluded': {
+    title: 'Off the boards',
+    body: 'A person a super admin took off the public boards. Only the boards change: their own points, Rating and profile stay as they are.',
+  },
+  'coins.circulation': {
+    title: 'In circulation',
+    body: 'The sum of every wallet. Stakes and shop spending take coins out; welcome coins, the daily bonus, stakes paid back and prizes put them in.',
+  },
+  'coins.reconcile': {
+    title: 'Wallets against the ledger',
+    body: 'Every wallet must equal the sum of its own ledger rows. A wallet listed here does not: the figure is the wallet minus the ledger. Tell an engineer.',
+  },
+  'coins.daily': {
+    title: 'Daily bonus watch',
+    body: 'People on the longest claiming streak, and people who claimed this week and made a bout from the same address as another claimer. A reason to look, not proof of anything.',
+  },
+  hidden: {
+    title: 'Hidden from Live',
+    body: 'An admin took this show off the public Live list. It keeps running as before, and the people in it still see it on their own pages.',
+  },
   engine: {
     title: 'Engine',
     body: 'The program that runs one room: prices, trades, rounds and the clock. It lives in the server’s memory while the room is active, and is rebuilt from the saved record if the server restarts.',
@@ -340,6 +394,8 @@ export const ROLE_MATRIX: Array<{ what: string; analyst: boolean; admin: boolean
   { what: 'Give or take away badges', analyst: false, admin: true, super: true },
   { what: 'Settle reports, void or restore a result', analyst: false, admin: true, super: true },
   { what: 'Resend a pass email', analyst: false, admin: true, super: true },
+  { what: 'Hide a show from Live, or put it back', analyst: false, admin: true, super: true },
+  { what: 'Download a CSV export', analyst: false, admin: true, super: true },
   {
     what: 'Write notes on a person; reveal an email address (with a reason)',
     analyst: false,
@@ -348,6 +404,12 @@ export const ROLE_MATRIX: Array<{ what: string; analyst: boolean; admin: boolean
   },
   {
     what: 'End a room, restart its engine, stop a broadcast (emergency, typed reason)',
+    analyst: false,
+    admin: false,
+    super: true,
+  },
+  {
+    what: 'Take someone off the boards or put them back, recompute the boards',
     analyst: false,
     admin: false,
     super: true,
@@ -381,6 +443,49 @@ export const AUDIT: Record<AdminAction, { label: string; means: string; says: Au
     label: 'Resent a pass email',
     means: 'The pass email for a seat was sent again.',
     says: (r) => `resent a pass email (${r.target})`,
+  },
+  'show.hide': {
+    label: 'Hid a show from Live',
+    means: 'A show was taken off the public Live list. It keeps running, and its own people keep their pages.',
+    says: (r) => `hid ${r.target} from Live${because(r.detail.why)}`,
+  },
+  'show.unhide': {
+    label: 'Put a show back on Live',
+    means: 'A hidden show can be listed on Live again.',
+    says: (r) => `put ${r.target} back on Live${because(r.detail.why)}`,
+  },
+  'coins.export': {
+    label: 'Exported the coin ledger',
+    means: 'An admin downloaded the coin ledger as a CSV file.',
+    says: (r) =>
+      `exported ${r.detail.rows ?? 'the'} coin ledger rows (${text(r.detail.from) || 'the start'} to ${text(r.detail.to) || 'now'})`,
+  },
+  'bouts.export': {
+    label: 'Exported the bouts',
+    means: 'An admin downloaded the bouts list as a CSV file, one row per player.',
+    says: (r) =>
+      `exported ${r.detail.rows ?? 'the'} bout rows (${text(r.detail.from) || 'the start'} to ${text(r.detail.to) || 'now'})`,
+  },
+  'people.export': {
+    label: 'Exported the people list',
+    means: 'An admin downloaded the people list as a CSV file. Email addresses in it are masked.',
+    says: (r) =>
+      `exported ${r.detail.rows ?? 'the'} people (${text(r.detail.from) || 'the start'} to ${text(r.detail.to) || 'now'})`,
+  },
+  'board.exclude': {
+    label: 'Took someone off the boards',
+    means: 'A super admin took a person off the public boards. Their points and profile did not change.',
+    says: (r) => `took ${r.target} off the boards${because(r.detail.why)}`,
+  },
+  'board.include': {
+    label: 'Put someone back on the boards',
+    means: 'A person a super admin had taken off the boards ranks again.',
+    says: (r) => `put ${r.target} back on the boards${because(r.detail.why)}`,
+  },
+  'board.recompute': {
+    label: 'Recomputed the boards',
+    means: 'The stored ratings and season points were worked out again from every result.',
+    says: (r) => `recomputed the boards${because(r.detail.why)}`,
   },
   'result.void': {
     label: 'Voided a result',

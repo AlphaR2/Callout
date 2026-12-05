@@ -7,7 +7,7 @@
 import { sql } from 'drizzle-orm';
 import { modeOf, type Room, type ShowView, type UpcomingRow } from '@earnduel/contract';
 import type { Db } from '../../db/client';
-import { rooms } from '../../db/schema';
+import { liveHides, rooms } from '../../db/schema';
 import { fail } from '../../core/errors';
 import { involved, listable } from '../rooms/involved';
 import { publicPeople, type PublicPerson } from './people';
@@ -16,6 +16,9 @@ const HOUR = 3_600_000;
 /** a scheduled duel stays on the list this long after its start time (it may begin late) */
 const GRACE = 2 * HOUR;
 const LIVE = ['live', 'break'];
+/** not taken off the public Live lists by an admin (modules/admin/hides.ts); a room's own people are not on their own
+ *  list anyway, and their pages do not ask here */
+const shown = sql`not exists (select 1 from ${liveHides} where ${liveHides.roomId} = ${rooms.id})`;
 /** a Callout bout on air, a solo session included (1 Dec 2026): listed for anyone to watch; the player's own list leaves it out */
 const onAirBout = (room: Room): boolean => room.origin?.kind === 'bout' && LIVE.includes(room.state);
 
@@ -64,7 +67,8 @@ export function createUpcoming(d: UpcomingDeps) {
           sql`${rooms.state} in ('draft', 'doors', 'live', 'break')
             and (${rooms.doc}->'origin'->>'kind' in ('callout', 'bout') or ${rooms.doc}->>'listed' = 'true')
             and (${rooms.state} in ('live', 'break')
-              or (${rooms.doc}->'timing'->>'mode' = 'at' and (${rooms.doc}->'timing'->>'at')::bigint > ${now - GRACE}))`,
+              or (${rooms.doc}->'timing'->>'mode' = 'at' and (${rooms.doc}->'timing'->>'at')::bigint > ${now - GRACE}))
+            and ${shown}`,
         )
         .limit(200);
       const open = found

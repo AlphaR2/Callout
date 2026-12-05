@@ -26,3 +26,31 @@ export async function adminFetch<T>(path: string, init: { method?: 'GET' | 'POST
     );
   return body as T;
 }
+
+/** an export: fetched through the same proxy and handed to the browser as a file. Says how many rows it holds, and whether
+ *  the server's cap cut it short. */
+export async function adminDownload(path: string): Promise<{ rows: number; capped: boolean }> {
+  let r: Response;
+  try {
+    r = await fetch(`/api/admin/${path}`, { cache: 'no-store' });
+  } catch {
+    throw new ApiFailure(0, 'offline', 'The server could not be reached.');
+  }
+  if (r.status === 401) adminSession.clear();
+  if (!r.ok) {
+    const body = (await r.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
+    throw new ApiFailure(
+      r.status,
+      body?.error?.code ?? 'error',
+      body?.error?.message ?? `The server answered ${r.status}.`,
+    );
+  }
+  const url = URL.createObjectURL(await r.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') ?? '')?.[1] ?? 'export.csv';
+  a.click();
+  /* the browser reads the file after the click returns */
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return { rows: Number(r.headers.get('x-ed-rows') ?? 0), capped: r.headers.get('x-ed-capped') === '1' };
+}

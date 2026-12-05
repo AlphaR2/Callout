@@ -8,6 +8,7 @@ import { and, desc, eq, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client';
 import { coinLedger, coinWallets, edgeItems, profiles, userBadges, users } from '../../db/schema';
 import { fail } from '../../core/errors';
+import { excludedFromBoards } from './exclusions';
 import {
   COINS,
   DAY_MS,
@@ -250,8 +251,21 @@ export function createPoints(d: PointsDeps) {
       ),
   };
 
+  /** everyone who may be shown on a board: all of them but the people an admin took off */
+  async function onBoards(P: Person[]) {
+    const off = await excludedFromBoards(d.db);
+    return off.size ? P.filter((x) => !off.has(x.userId)) : P;
+  }
+
+  /** a person's season points, and their place on the season board (null: no points, or taken off the boards) */
+  async function seasonStanding(userId: string) {
+    const P = await people();
+    const at = sorts.season(await onBoards(P)).findIndex((x) => x.userId === userId);
+    return { points: P.find((x) => x.userId === userId)?.points ?? 0, rank: at >= 0 ? at + 1 : null };
+  }
+
   async function boards(tab: Board['tab'], limit: number, offset: number, viewer: string | null): Promise<Board> {
-    const all = await people();
+    const all = await onBoards(await people());
     const list = sorts[tab](all);
     const row = (x: Person, i: number) => ({
       rank: tab === 'rising' ? null : i + 1,
@@ -279,8 +293,9 @@ export function createPoints(d: PointsDeps) {
     const me = P.find((x) => x.userId === userId);
     const mine = (await scoredItems(userId)).get(userId) ?? [];
     const rating = rateOf(mine, now);
-    const skill = sorts.skill(P).findIndex((x) => x.userId === userId);
-    const seasonList = sorts.season(P).findIndex((x) => x.userId === userId);
+    const shown = await onBoards(P);
+    const skill = sorts.skill(shown).findIndex((x) => x.userId === userId);
+    const seasonList = sorts.season(shown).findIndex((x) => x.userId === userId);
     const log = await d.db
       .select()
       .from(edgeItems)
@@ -589,6 +604,9 @@ export function createPoints(d: PointsDeps) {
     tradeEdges,
     standing,
     boards,
+    seasonStanding,
+    /** every person with a scored item, excluded or not (the admin area's season view) */
+    people,
     wallet,
     claimDaily,
     buy,

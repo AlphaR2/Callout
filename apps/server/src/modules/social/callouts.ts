@@ -22,6 +22,7 @@ import {
   calloutReplies,
   callouts,
   follows,
+  liveHides,
   plays,
   profiles,
   ratings,
@@ -586,6 +587,8 @@ export function createCalloutService(d: CalloutDeps) {
           and(
             inArray(callouts.state, ['accepted', 'live']),
             sql`(${callouts.state} = 'live' or ${callouts.startAt} > ${now - 2 * 60 * MIN})`,
+            /* not hidden from Live by an admin */
+            sql`not exists (select 1 from ${liveHides} where ${liveHides.roomId} = ${callouts.roomId})`,
           ),
         )
         .orderBy(sql`case when ${callouts.state} = 'live' then 0 else 1 end`, asc(callouts.startAt))

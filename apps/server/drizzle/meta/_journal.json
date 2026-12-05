@@ -218,6 +218,20 @@
       "when": 1795878199741,
       "tag": "0030_bout_nudge",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796249045229,
+      "tag": "0031_live_hides",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796249914932,
+      "tag": "0032_board_exclusions",
+      "breakpoints": true
     }
   ]
 }

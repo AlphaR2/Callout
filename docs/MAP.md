@@ -14,7 +14,7 @@ packages/
   ui/         --ed-* design tokens
 venues/reference/   the test venue (a partner stand-in)
 tools/              repository tools (boundaries, module generator)
-docs/               DEPLOY.md, STAGING.md (staging and the group test), REWORK-PLAN.md, venues/ (VCP 1.0 and NectarFi), brand/
+docs/               DEPLOY.md, STAGING.md (staging and the group test), venues/ (VCP 1.0 and NectarFi), brand/
 ```
 
 ## Server parts (`apps/server/src`)
@@ -84,7 +84,7 @@ Each module folder has a README with its files, dependencies, settings, tests an
 
 ## Launching
 
-`docs/LAUNCH.md` is the runbook: what to set on Render, what to send NectarFi, the sandbox test, and rollback.
+`docs/DEPLOY.md` is the runbook: Railway and Vercel settings, the database, what to send NectarFi, and staging (`docs/STAGING.md`).
 
 ## Tools
 

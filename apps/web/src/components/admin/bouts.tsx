@@ -1,6 +1,7 @@
 'use client';
-// Bouts: Callout bouts and solo sessions, newest first, by state. Read only: the room is one click away (Rooms ends or voids
-// the battle). Each row says who hosts, who plays, the stake, and what each player got.
+// Bouts: Callout bouts and solo sessions, newest first, by state. Each row says who hosts, who plays, the stake, and what each
+// player got, and can be hidden from the public Live lists; the room is one click away (Rooms ends the battle). Below the
+// list, the bouts made between two days download as CSV (one row per player).
 import { useState } from 'react';
 import type { AdminBoutRow } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
@@ -9,10 +10,12 @@ import { Segmented } from '@/components/ui/segmented';
 import { useAdminBoutsQuery } from '@/store/api';
 import { Empty, ErrorLine, Loading, PageHead, ago, waiting, when } from './admin-ui';
 import { go } from './admin-route';
+import { ExportCsv } from './export-csv';
+import { HideShow } from './hide-show';
 
-type State = '' | 'lobby' | 'live' | 'done' | 'cancelled';
+type State = '' | 'lobby' | 'live' | 'done' | 'cancelled' | 'hidden';
 const TONE: Record<string, Tone> = { lobby: 'signal', live: 'long', done: 'neutral', cancelled: 'short' };
-const COLS = 6;
+const COLS = 7;
 const edgeText = (e: number | null) => (e == null ? '—' : (e > 0 ? '+' : '') + e);
 const coinText = (c: number | null) => (c == null ? '—' : (c > 0 ? '+' : c < 0 ? '−' : '') + Math.abs(c));
 
@@ -31,9 +34,13 @@ export function BoutsPage() {
           { value: 'live', label: 'Live' },
           { value: 'done', label: 'Done' },
           { value: 'cancelled', label: 'Cancelled' },
+          { value: 'hidden', label: 'Hidden' },
         ]}
       />
       <Pages key={state} state={state} />
+      <div className="max-w-xl">
+        <ExportCsv path="bouts.csv" what="Bouts" />
+      </div>
     </>
   );
 }
@@ -44,7 +51,7 @@ function Pages({ state }: { state: State }) {
   const last = cursors.length;
   return (
     <Card className="overflow-x-auto">
-      <table className="w-full min-w-[760px] text-left text-[14px]">
+      <table className="w-full min-w-[880px] text-left text-[14px]">
         <thead className="ed-label-mono text-ink-500">
           <tr>
             <th className="p-3 font-normal">Bout</th>
@@ -53,6 +60,7 @@ function Pages({ state }: { state: State }) {
             <th className="p-3 font-normal">Stake</th>
             <th className="p-3 font-normal">Players · place · Edge · coins</th>
             <th className="p-3 font-normal">Created</th>
+            <th className="p-3 font-normal">Live list</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-ink-700">
@@ -72,7 +80,7 @@ function Pages({ state }: { state: State }) {
 
 function Page({ state, before, more }: { state: State; before?: number; more: null | ((n: number) => void) }) {
   const q = useAdminBoutsQuery(
-    { ...(state ? { state } : {}), ...(before ? { before } : {}) },
+    { ...(state === 'hidden' ? { hidden: 'yes' as const } : state ? { state } : {}), ...(before ? { before } : {}) },
     { pollingInterval: before ? 0 : 20_000 },
   );
   if (waiting(q))
@@ -149,6 +157,14 @@ function Row({ b }: { b: AdminBoutRow }) {
       </td>
       <td className="p-3 text-ink-300" title={when(b.at)}>
         {ago(b.at)}
+      </td>
+      <td className="p-3">
+        <HideShow
+          room={b.room}
+          name={b.title}
+          hidden={!!b.hidden}
+          over={b.state === 'done' || b.state === 'cancelled'}
+        />
       </td>
     </tr>
   );

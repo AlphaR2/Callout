@@ -16,7 +16,7 @@
 >   check in `contest_control.rs`) and must be raised. Until then keep `VENUE_NECTARFI_MARKETS` at 50 or fewer.
 > - **Their widget.** It still calls `/arena/v1/competition/*` and `/arena/v1/me`, which a partner session may not (`partner_route_allowed`
 >   allows only `/arena/v1/paper/*`), so it shows "Opens paused". Their fix.
-> - **Runbook.** `docs/LAUNCH.md`.
+> - **Runbook.** `docs/DEPLOY.md` ("A static address for NectarFi" and what to send them).
 
 
 Written 8 Oct 2026 from NectarFi's audit of their code (branch `emmanuel`) and ours. **Where the two differ, EarnDuel moves to

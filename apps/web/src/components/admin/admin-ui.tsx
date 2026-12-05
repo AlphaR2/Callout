@@ -261,7 +261,8 @@ export function ConfirmButton({
   );
 }
 
-/** the emergency controls: a typed reason (at least 10 characters) that is written to the audit list with the admin's name */
+/** a typed reason that is written to the audit list with the admin's name: the emergency controls (at least 10 characters,
+ *  red), and any other change that needs a why (`calm`) */
 export function ReasonDialog({
   open,
   onOpenChange,
@@ -271,6 +272,7 @@ export function ReasonDialog({
   busy,
   onConfirm,
   min = 10,
+  calm = false,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -280,6 +282,8 @@ export function ReasonDialog({
   busy?: boolean;
   onConfirm: (why: string) => void;
   min?: number;
+  /** a safe, reversible change: the confirm button is not red */
+  calm?: boolean;
 }) {
   const [why, setWhy] = useState('');
   const ok = why.trim().length >= min;
@@ -298,7 +302,7 @@ export function ReasonDialog({
             Cancel
           </Button>
           <Button
-            variant="danger"
+            variant={calm ? 'primary' : 'danger'}
             loading={!!busy}
             disabled={!ok}
             onClick={() => {

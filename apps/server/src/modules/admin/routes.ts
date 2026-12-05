@@ -6,6 +6,7 @@ import type { FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import type {
   AdminAccountChange,
+  AdminExportQuery,
   AdminRole,
   CardKind,
   CardSize,
@@ -17,6 +18,16 @@ import { ApiError } from '../../core/errors';
 import type { AdminService } from './service';
 
 type Req = { request: FastifyRequest };
+type Reply = { reply: { header(name: string, value: string): unknown } };
+
+/** an export goes out as a file named after its days, saying how many rows it holds and whether the cap cut it short */
+function csvHeaders(reply: Reply['reply'], name: string, q: AdminExportQuery, out: { rows: number; capped: boolean }) {
+  const days = q.from || q.to ? `_${q.from ?? 'start'}_${q.to ?? 'now'}` : '';
+  void reply.header('content-disposition', `attachment; filename="${name}${days}.csv"`);
+  void reply.header('cache-control', 'private, no-store');
+  void reply.header('x-ed-rows', String(out.rows));
+  void reply.header('x-ed-capped', out.capped ? '1' : '0');
+}
 
 export function adminRoutes(get: () => AdminService) {
   const admin = new Proxy({} as AdminService, { get: (_t, k) => (get() as never)[k] });
@@ -41,7 +52,12 @@ export function adminRoutes(get: () => AdminService) {
       query,
       request,
     }: {
-      query: { q?: string | undefined; state?: string | undefined; broadcast?: 'on' | 'off' | undefined };
+      query: {
+        q?: string | undefined;
+        state?: string | undefined;
+        broadcast?: 'on' | 'off' | undefined;
+        hidden?: 'yes' | 'no' | undefined;
+      };
     } & Req) => {
       await admin.auth.require(request.headers.authorization);
       return { status: 200 as const, body: { rooms: await admin.rooms(query) } };
@@ -181,9 +197,68 @@ export function adminRoutes(get: () => AdminService) {
     adminBouts: async ({
       query,
       request,
-    }: { query: { state?: string | undefined; before?: number | undefined } } & Req) => {
+    }: { query: { state?: string | undefined; hidden?: 'yes' | undefined; before?: number | undefined } } & Req) => {
       await admin.auth.require(request.headers.authorization);
-      return { status: 200 as const, body: await admin.bouts(query.state, query.before) };
+      return { status: 200 as const, body: await admin.bouts(query.state, query.before, query.hidden === 'yes') };
+    },
+    adminShowHide: async ({
+      params,
+      body,
+      request,
+    }: { params: { id: string }; body: { hidden: boolean; why: string } } & Req) => {
+      const who = await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: { hidden: await admin.hideShow(who, params.id, body.hidden, body.why) } };
+    },
+    adminCoins: async ({ request }: Req) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.coins() };
+    },
+    adminPersonCoins: async ({
+      params,
+      query,
+      request,
+    }: { params: { id: string }; query: { before?: number | undefined } } & Req) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.personCoins(params.id, query.before) };
+    },
+    adminCoinsExport: async ({ query, request, reply }: { query: AdminExportQuery } & Req & Reply) => {
+      const who = await admin.auth.require(request.headers.authorization);
+      const out = await admin.exportCoins(who, query);
+      csvHeaders(reply, 'coin-ledger', query, out);
+      return { status: 200 as const, body: out.stream };
+    },
+    adminBoutsExport: async ({ query, request, reply }: { query: AdminExportQuery } & Req & Reply) => {
+      const who = await admin.auth.require(request.headers.authorization);
+      const out = await admin.exportList(who, 'bouts', query);
+      csvHeaders(reply, 'bouts', query, out);
+      return { status: 200 as const, body: out.stream };
+    },
+    adminPeopleExport: async ({ query, request, reply }: { query: AdminExportQuery } & Req & Reply) => {
+      const who = await admin.auth.require(request.headers.authorization);
+      const out = await admin.exportList(who, 'people', query);
+      csvHeaders(reply, 'people', query, out);
+      return { status: 200 as const, body: out.stream };
+    },
+    adminSeason: async ({ request }: Req) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.season() };
+    },
+    adminBoardExclude: async ({
+      params,
+      body,
+      request,
+    }: { params: { id: string }; body: { excluded: boolean; why: string } } & Req) => {
+      const who = await admin.auth.require(request.headers.authorization);
+      const excluded = await admin.excludeFromBoards(who, params.id, body.excluded, body.why);
+      return { status: 200 as const, body: { excluded } };
+    },
+    adminBoardsRecompute: async ({ body, request }: { body: { why: string } } & Req) => {
+      const who = await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: { ok: await admin.recomputeBoards(who, body.why) } };
+    },
+    adminDuplicates: async ({ request }: Req) => {
+      await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: await admin.duplicates() };
     },
     adminAttention: async ({ request }: Req) => {
       await admin.auth.require(request.headers.authorization);

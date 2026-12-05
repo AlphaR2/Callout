@@ -7,6 +7,7 @@ import { ADMIN_ACTIONS } from '@earnduel/contract';
 import type {
   AdminAccountChange,
   AdminCard,
+  AdminExportQuery,
   CardKind,
   CardSize,
   AdminAccountRow,
@@ -47,8 +48,13 @@ import { INVITE_MS, adminAccountsStore, normalEmail } from './accounts';
 import { adminAuth, checkPasscode, hashPasscode, type AdminWho } from './auth';
 import { adminBouts } from './bouts';
 import { adminCallouts } from './callouts';
+import { adminCoinBooks } from './coins';
+import { adminExports } from './exports';
+import { adminDuplicates } from './duplicates';
 import { adminPeople, maskEmail } from './people';
+import { adminSeasons, type SeasonPoints } from './season';
 import { adminCards } from './cards';
+import { adminHides } from './hides';
 import { GOALS } from './goals';
 import { adminGrowthService } from './growth';
 import { collectStats } from './stats';
@@ -83,6 +89,10 @@ export interface AdminDeps {
   };
   /** the badges an operator gives (verified, verified creator, partner) */
   badges: { set(handle: string, badge: string, grant: boolean): Promise<Badge[]> };
+  /** Callout's points: the season and who has what in it (points/service.ts) */
+  points: SeasonPoints;
+  /** work the stored ratings and season points out again from every result (scoring/service.ts) */
+  recomputeBoards: () => Promise<void>;
   /** what people may do beyond the defaults: broadcast (users/grants.ts) */
   grants: GrantsService;
   /** the broadcasts: what is on air and this month's minutes, and stopping one (video/broadcast.ts) */
@@ -132,12 +142,18 @@ export function createAdminService(d: AdminDeps) {
       limitFrom: lim.from,
     };
   };
+  const seasons = adminSeasons(db, clock, d.points);
   const people = adminPeople(db, d.grants, {
+    exclusion: seasons.exclusionOf,
     usage: usageOf,
     trail: async (targets): Promise<AdminTrailRow[]> => d.store.auditFor(targets, 30),
   });
   const calloutList = adminCallouts(db);
-  const boutList = adminBouts(db);
+  const hides = adminHides(db, clock);
+  const coins = adminCoinBooks(db, clock);
+  const exports = adminExports(db);
+  const duplicates = adminDuplicates(db, clock);
+  const boutList = adminBouts(db, hides);
   const growthSvc = adminGrowthService(db, clock);
   const cards = adminCards({
     db,
@@ -231,10 +247,16 @@ export function createAdminService(d: AdminDeps) {
     metrics: () => ({ everyMs: d.vitals.everyMs, samples: d.vitals.samples() }),
 
     async rooms(
-      f: { q?: string | undefined; state?: string | undefined; broadcast?: 'on' | 'off' | undefined } = {},
+      f: {
+        q?: string | undefined;
+        state?: string | undefined;
+        broadcast?: 'on' | 'off' | undefined;
+        hidden?: 'yes' | 'no' | undefined;
+      } = {},
     ): Promise<AdminRoomRow[]> {
       const list = await d.store.recentRooms(200);
       const hosts = await people.byIds(list.map((x) => x.room.host));
+      const hidden = await hides.among(list.map((x) => x.room.id));
       const q = f.q?.trim().toLowerCase();
       return list
         .map(({ room, updatedAt }) => ({
@@ -251,6 +273,7 @@ export function createAdminService(d: AdminDeps) {
           watch: room.links?.watch ?? null,
           broadcast: !!room.broadcast,
           ...(room.origin?.kind === 'bout' ? { bout: true } : {}),
+          ...(hidden.has(room.id) ? { hidden: true } : {}),
           host: hosts.get(room.host)?.handle ?? null,
           hostId: room.host,
         }))
@@ -258,6 +281,7 @@ export function createAdminService(d: AdminDeps) {
           (r) =>
             (!f.state || r.state === f.state) &&
             (!f.broadcast || r.broadcast === (f.broadcast === 'on')) &&
+            (!f.hidden || !!r.hidden === (f.hidden === 'yes')) &&
             (!q || r.name.toLowerCase().includes(q) || r.id.toLowerCase().includes(q) || (r.host ?? '').includes(q)),
         );
     },
@@ -304,6 +328,15 @@ export function createAdminService(d: AdminDeps) {
     },
 
     /* the safe, reversible changes: admin and super (an analyst only looks) */
+    /** take a show off the public Live lists, or put it back; the show keeps running */
+    hideShow: (who: AdminWho, roomId: string, hidden: boolean, why: string) => {
+      auth.needAct(who);
+      return act(who.email, hidden ? 'show.hide' : 'show.unhide', roomId, { why }, async () => {
+        if (!(await d.store.getRoom(roomId))) throw new ApiError(404, 'no_room', 'no such room');
+        await hides.set(roomId, hidden, who.email, why);
+        return hidden;
+      });
+    },
     results: (o: { room?: string | undefined }) => d.scoring.results(o),
     voidResults: (who: AdminWho, o: { room: string; user?: string | undefined; why: string; void: boolean }) => {
       auth.needAct(who);
@@ -487,7 +520,55 @@ export function createAdminService(d: AdminDeps) {
     callouts: (state?: string, before?: number): Promise<{ callouts: AdminCalloutRow[]; next: number | null }> =>
       calloutList.list(state, before),
 
-    bouts: (state?: string, before?: number) => boutList.list(state, before),
+    bouts: (state?: string, before?: number, onlyHidden?: boolean) => boutList.list(state, before, onlyHidden),
+
+    /* ---- coins: read only, but taking the ledger away as a file is written to the audit list ---- */
+    coins: () => coins.books(),
+    personCoins: (id: string, before?: number) => coins.person(id, before),
+    async exportCoins(who: AdminWho, q: AdminExportQuery) {
+      auth.needAct(who);
+      const detail: Record<string, unknown> = { ...q };
+      return act(who.email, 'coins.export', 'coin ledger', detail, async () => {
+        const out = await coins.export(q);
+        Object.assign(detail, { rows: out.rows, capped: out.capped });
+        return out;
+      });
+    },
+
+    /** the bouts (one row per player) or the people who joined, between two days, as CSV: audited like the ledger */
+    async exportList(who: AdminWho, what: 'bouts' | 'people', q: AdminExportQuery) {
+      auth.needAct(who);
+      const detail: Record<string, unknown> = { ...q };
+      return act(who.email, `${what}.export`, `${what} list`, detail, async () => {
+        const out = await exports[what](q);
+        Object.assign(detail, { rows: out.rows, capped: out.capped });
+        return out;
+      });
+    },
+
+    /* ---- the season and the boards: reading is for everyone; changing what the boards show is super only ---- */
+    season: () => seasons.view(),
+    async excludeFromBoards(who: AdminWho, id: string, excluded: boolean, why: string) {
+      auth.need(who, 'super');
+      const target = await people.person(id);
+      return act(
+        who.email,
+        excluded ? 'board.exclude' : 'board.include',
+        target.handle ? '@' + target.handle : id,
+        { why },
+        () => seasons.exclude(id, excluded, who.email, why),
+      );
+    },
+    recomputeBoards(who: AdminWho, why: string) {
+      auth.need(who, 'super');
+      return act(who.email, 'board.recompute', 'boards', { why }, async () => {
+        await d.recomputeBoards();
+        return true as const;
+      });
+    },
+
+    /* ---- accounts sharing an address: a read ---- */
+    duplicates: () => duplicates.view(),
 
     /* ---- broadcasts ---- */
     async broadcasts(): Promise<AdminBroadcasts> {

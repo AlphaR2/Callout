@@ -31,6 +31,15 @@ did it and why. Rooms run themselves: the controls over a live show are emergenc
 - `cards.ts`: the trading-pass cards (resvg, the pass's fonts and colours): milestone, week, top trader (public profiles only),
   press snapshot. Refuses when a figure is missing and never draws a target; the QR and caption carry `?src=card-<kind>`.
 - `callouts.ts`: the callouts list.
+- `bouts.ts`: the bouts and solo sessions list.
+- `hides.ts`: shows taken off the public Live lists (`live_hides`); `social/upcoming.ts` and `social/callouts.ts` leave them out.
+- `coins.ts`: the coin books, read only: flows, circulation, largest balances, wallets against their ledger, the daily-bonus
+  watch, one person's ledger, the CSV export.
+- `csv.ts`: how an export is written: quoting, formula-safe cells, batches, a row cap, the day range.
+- `shared-address.ts`: accounts that made bouts from one address (only its hash is kept: `bout_players.ip`).
+- `season.ts`: Callout's season, how its points spread, the season board, and who is off the boards (`board_exclusions`, read
+  by `points/service.ts` and `scoring/service.ts` through every board).
+- `duplicates.ts`: accounts that made bouts from one address, those that stake together first.
 - `vitals.ts`: samples heap, rss, event-loop delay, sockets, rooms every 15 s into a ring buffer (about 6 h, in memory).
 - `errors.ts`: ring buffer of recent errors (request, rejection, exception), scrubbed of tokens.
 - `probes.ts`: `runProbes`: one read-only check per outside service (shared with `pnpm probe`).
@@ -47,13 +56,15 @@ Declared in `packages/contract/src/api.ts` (login, views, room actions), `admin.
 
 ## What an admin can do
 
-| Kind                     | What                                                                                                                                                                                                   | Who              |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
-| Read (rich)              | home, growth, engagement, rooms, battles, broadcasts, callouts, people, moderation, health, audit, the guide                                                                                           | every role       |
-| Cards                    | make and preview; a download (saving to post) is audited (`card.make`)                                                                                                                                 | every role       |
-| Safe, reversible changes | broadcast access and the monthly limit (`limit.broadcast`), badges, settle reports, void or restore a result, resend a pass email, notes (`note.add`), reveal an email (`email.reveal`, with a reason) | `admin`, `super` |
-| Emergency (a live show)  | end a room, evict an engine, stop a broadcast: a typed reason of 10+ characters, audited as `*.emergency`                                                                                              | `super` only     |
-| Admins                   | invite, role, disable or enable, reset passcode, end sessions, remove                                                                                                                                  | `super` only     |
+| Kind                     | What                                                                                                                                                                                                                                                       | Who              |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Read (rich)              | home, growth, engagement, rooms, battles, broadcasts, callouts, people, moderation, health, audit, coins, season, shared addresses, the guide                                                                                                              | every role       |
+| Cards                    | make and preview; a download (saving to post) is audited (`card.make`)                                                                                                                                                                                     | every role       |
+| Exports                  | the coin ledger as CSV (`coins.export`), at most 50,000 rows                                                                                                                                                                                               | `admin`, `super` |
+| Safe, reversible changes | broadcast access and the monthly limit (`limit.broadcast`), badges, settle reports, void or restore a result, resend a pass email, hide a show from Live (`show.hide`, `show.unhide`), notes (`note.add`), reveal an email (`email.reveal`, with a reason) | `admin`, `super` |
+| Boards                   | take someone off the public boards or put them back (`board.exclude`, `board.include`), recompute the stored boards (`board.recompute`)                                                                                                                    | `super` only     |
+| Emergency (a live show)  | end a room, evict an engine, stop a broadcast: a typed reason of 10+ characters, audited as `*.emergency`                                                                                                                                                  | `super` only     |
+| Admins                   | invite, role, disable or enable, reset passcode, end sessions, remove                                                                                                                                                                                      | `super` only     |
 
 The monthly broadcast limit: `user_grants.limit_min` per person, else `ED_BROADCAST_MONTHLY_MIN` (0: none). It is checked where
 access is checked (`video/broadcast.ts`, at the start); a broadcast already on air is never cut off.
@@ -78,4 +89,6 @@ limit. The growth goal is a constant in `goals.ts`, not a setting.
 ## Tests
 
 `apps/server/test/admin.test.ts`, `admin-accounts.test.ts`, `admin-console.test.ts` (roles, emergency, limit, people, attention),
-`admin-growth.test.ts`, `admin-cards.test.ts`, `broadcast-access.test.ts`; web: `admin-help.test.ts`, `admin-paths.test.ts`, `attribution.test.ts`.
+`admin-growth.test.ts`, `admin-cards.test.ts`, `admin-hide.test.ts`,
+`admin-coins.test.ts`, `admin-season.test.ts` (season, exclusions, shared addresses)
+(`admin-helpers.ts` sets up the three roles), `broadcast-access.test.ts`; web: `admin-help.test.ts`, `admin-paths.test.ts`, `attribution.test.ts`.

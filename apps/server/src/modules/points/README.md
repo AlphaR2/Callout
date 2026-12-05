@@ -8,6 +8,7 @@ specification; here they run on the server, with UTC days. The screens only show
 
 - `rules.ts`: the formulas (pure): an Edge line, luck, a bout round's and a bout's Edge, Rating, seasons, season points,
   the daily bonus, the shop's prices.
+- `exclusions.ts`: who an admin took off the public boards (`board_exclusions`); boards only, their own numbers stay.
 - `service.ts`: the Edge log (`edge_items`), Rating and season points worked out from it, the boards, the coin wallet
   (`coin_wallets`, `coin_ledger`).
 

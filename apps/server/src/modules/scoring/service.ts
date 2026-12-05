@@ -10,6 +10,7 @@ import {
   results,
   rooms,
   scoreEvents,
+  boardExclusions,
   seasonPoints,
   seasons,
   streakDays,
@@ -162,9 +163,12 @@ export function createScoringService(d: ScoringDeps) {
   const effScore = () => sql<number>`(${ratings.mu}::float8 - 3 * ${effSigma()})`;
   const scoreFrom = (eff: number) => Math.round(SCORE_BASE + SCORE_SCALE * eff);
 
+  /** not taken off the boards by an admin (table board_exclusions) */
+  const shown = sql`not exists (select 1 from ${boardExclusions} where ${boardExclusions.userId} = ${profiles.userId})`;
+
   /** place on the rating board, among everyone on it */
   async function globalRank(q: Q, userId: string): Promise<number | null> {
-    const on = and(isNotNull(profiles.handle), sql`${ratings.rated} >= ${BOARD_MIN}`);
+    const on = and(isNotNull(profiles.handle), sql`${ratings.rated} >= ${BOARD_MIN}`, shown);
     const [me] = await q
       .select({ eff: effScore() })
       .from(ratings)
@@ -188,7 +192,7 @@ export function createScoringService(d: ScoringDeps) {
       .select({ points: seasonPoints.points })
       .from(seasonPoints)
       .innerJoin(profiles, eq(profiles.userId, seasonPoints.userId))
-      .where(and(eq(seasonPoints.season, season), eq(seasonPoints.userId, userId)));
+      .where(and(eq(seasonPoints.season, season), eq(seasonPoints.userId, userId), shown));
     if (!me || me.points <= 0) return null;
     const [c] = await q
       .select({ n: sql<number>`count(*)::int` })
@@ -198,6 +202,7 @@ export function createScoringService(d: ScoringDeps) {
         and(
           eq(seasonPoints.season, season),
           isNotNull(profiles.handle),
+          shown,
           or(
             gt(seasonPoints.points, me.points),
             and(eq(seasonPoints.points, me.points), sql`${seasonPoints.userId} < ${userId}`),
@@ -460,7 +465,7 @@ export function createScoringService(d: ScoringDeps) {
       if (!bySeason) {
         /* the global board takes people with BOARD_MIN rated contests */
         const min = BOARD_MIN;
-        const on = and(isNotNull(profiles.handle), sql`${ratings.rated} >= ${min}`);
+        const on = and(isNotNull(profiles.handle), sql`${ratings.rated} >= ${min}`, shown);
         const eff = effScore();
         /* the page and the count do not depend on each other: asked together */
         const [page, [total]] = await Promise.all([
@@ -528,6 +533,7 @@ export function createScoringService(d: ScoringDeps) {
         eq(seasonPoints.season, season.id),
         isNotNull(profiles.handle),
         sql`${seasonPoints.points} > 0`,
+        shown,
       );
       /* the page and the count together */
       const [page, [total]] = await Promise.all([

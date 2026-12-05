@@ -11,6 +11,7 @@ import { toast } from '@/components/ui/toast';
 import { messageOf } from '@/lib/api';
 import { useAdminReportResolveMutation, useAdminReportsQuery } from '@/store/api';
 import { Empty, ErrorLine, Loading, PageHead, ago, useCan, waiting, when } from './admin-ui';
+import { Duplicates } from './duplicates';
 
 type State = 'open' | 'dismissed' | 'actioned';
 
@@ -105,6 +106,7 @@ export function ModerationPage() {
           <Pager {...page.pager} label="Reports" />
         </div>
       )}
+      <Duplicates />
     </>
   );
 }

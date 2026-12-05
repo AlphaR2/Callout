@@ -454,6 +454,8 @@ export const adminRoomRow = z.object({
   broadcast: z.boolean(),
   /** a Callout bout or solo session (its place and coins are in the Bouts page) */
   bout: z.boolean().optional(),
+  /** an admin took it off the public Live lists */
+  hidden: z.boolean().optional(),
   /** the host's handle (when they have one) and id */
   host: z.string().nullable(),
   hostId: z.string(),
@@ -657,9 +659,12 @@ export const contract = c.router(
         q: z.string().max(80).optional(),
         state: z.string().max(20).optional(),
         broadcast: z.enum(['on', 'off']).optional(),
+        /** "yes": only those hidden from Live; "no": only the others */
+        hidden: z.enum(['yes', 'no']).optional(),
       }),
       responses: { 200: z.object({ rooms: z.array(adminRoomRow) }), 401: apiError, 503: apiError },
-      summary: 'The latest rooms (up to 200), by name, id or host, state and whether it is broadcast.',
+      summary:
+        'The latest rooms (up to 200), by name, id or host, state, whether it is broadcast and whether it is hidden from Live.',
     },
     adminErrors: {
       method: 'GET',

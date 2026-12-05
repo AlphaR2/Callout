@@ -83,8 +83,7 @@ export function createProfile(d: ProfileDeps) {
 
     /* Rating and the season: the boards' own numbers, this person's row */
     const rating = await d.points.ratingOf(uid);
-    const board = await d.points.boards('season', 1, 0, uid);
-    const season = { points: board.you?.points ?? 0, rank: board.you?.rank ?? null };
+    const season = await d.points.seasonStanding(uid);
 
     /* bouts: the settled ones they sat in (seated, not invited or declined), newest first */
     const played = await db

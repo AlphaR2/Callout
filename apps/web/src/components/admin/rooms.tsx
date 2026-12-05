@@ -33,6 +33,7 @@ import {
   when,
 } from './admin-ui';
 import { go } from './admin-route';
+import { HideShow } from './hide-show';
 import { InfoTip } from './info';
 
 const STATES = ['draft', 'doors', 'live', 'break', 'ended', 'closed'] as const;
@@ -41,17 +42,23 @@ export function RoomsPage({ openId }: { openId: string | null }) {
   const [q, setQ] = useState('');
   const [state, setState] = useState('');
   const [bc, setBc] = useState<'' | 'on' | 'off'>('');
+  const [hid, setHid] = useState<'' | 'yes' | 'no'>('');
   const term = useDebounced(q.trim());
   const list = useAdminRoomsQuery(
-    { ...(term ? { q: term } : {}), ...(state ? { state } : {}), ...(bc ? { broadcast: bc } : {}) },
+    {
+      ...(term ? { q: term } : {}),
+      ...(state ? { state } : {}),
+      ...(bc ? { broadcast: bc } : {}),
+      ...(hid ? { hidden: hid } : {}),
+    },
     { pollingInterval: 15_000 },
   );
   const rows = list.data ?? [];
-  const page = usePage(rows, 10, `${term}|${state}|${bc}`);
+  const page = usePage(rows, 10, `${term}|${state}|${bc}|${hid}`);
   return (
     <>
       <PageHead page="rooms" />
-      <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto]">
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto_auto]">
         <input
           className={inputClass}
           placeholder="Search a room name, its id, or the host’s @handle"
@@ -82,6 +89,16 @@ export function RoomsPage({ openId }: { openId: string | null }) {
           <option value="on">Broadcast on</option>
           <option value="off">Broadcast off</option>
         </select>
+        <select
+          className={inputClass + ' sm:w-44'}
+          aria-label="Live list"
+          value={hid}
+          onChange={(e) => setHid(e.target.value as '' | 'yes' | 'no')}
+        >
+          <option value="">Live list: any</option>
+          <option value="yes">Hidden from Live</option>
+          <option value="no">Not hidden</option>
+        </select>
       </div>
       {waiting(list) ? (
         <Loading />
@@ -89,14 +106,14 @@ export function RoomsPage({ openId }: { openId: string | null }) {
         <ErrorLine q={list} />
       ) : !rows.length ? (
         <Empty title="No rooms match.">
-          {term || state || bc
+          {term || state || bc || hid
             ? 'Try a different search or clear the filters. This list shows the 200 rooms with the latest activity.'
             : 'No rooms have been made yet. They appear here as hosts create them.'}
         </Empty>
       ) : (
         <div className="flex flex-col gap-3">
           <Card className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-left text-[14px]">
+            <table className="w-full min-w-[940px] text-left text-[14px]">
               <thead className="ed-label-mono text-ink-500">
                 <tr>
                   <th className="p-3 font-normal">Room</th>
@@ -116,6 +133,12 @@ export function RoomsPage({ openId }: { openId: string | null }) {
                     </span>
                   </th>
                   <th className="p-3 font-normal">Broadcast</th>
+                  <th className="p-3 font-normal">
+                    <span className="inline-flex items-center gap-1">
+                      Live list
+                      <InfoTip term="hidden" />
+                    </span>
+                  </th>
                   <th className="p-3 font-normal">Updated</th>
                 </tr>
               </thead>
@@ -155,6 +178,14 @@ export function RoomsPage({ openId }: { openId: string | null }) {
                     </td>
                     <td className="p-3">
                       {r.broadcast ? <Pill tone="signal">on</Pill> : <span className="text-ink-500">off</span>}
+                    </td>
+                    <td className="p-3">
+                      <HideShow
+                        room={r.id}
+                        name={r.name}
+                        hidden={!!r.hidden}
+                        over={r.state === 'ended' || r.state === 'closed'}
+                      />
                     </td>
                     <td className="p-3 text-ink-300">{ago(r.updatedAt)}</td>
                   </tr>

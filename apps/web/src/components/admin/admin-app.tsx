@@ -6,6 +6,8 @@
 import {
   Activity,
   BarChart3,
+  CalendarRange,
+  Coins,
   Gauge,
   Image as ImageIcon,
   BookOpen,
@@ -41,6 +43,7 @@ import { BroadcastsPage } from './broadcasts';
 import { BoutsPage } from './bouts';
 import { CalloutsPage } from './callouts';
 import { CardsPage } from './cards';
+import { CoinsPage } from './coins';
 import { GuidePage } from './guide';
 import { EngagementPage } from './engagement';
 import { GrowthPage } from './growth';
@@ -51,6 +54,7 @@ import { AdminLogin } from './login';
 import { ModerationPage } from './moderation';
 import { PeoplePage } from './people';
 import { RoomsPage } from './rooms';
+import { SeasonPage } from './season';
 import { useOverview } from './health';
 
 interface NavItem {
@@ -77,6 +81,8 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
       { id: 'broadcasts', icon: Video },
       { id: 'callouts', icon: Megaphone },
       { id: 'bouts', icon: Trophy },
+      { id: 'coins', icon: Coins },
+      { id: 'season', icon: CalendarRange },
       { id: 'people', icon: Users },
     ],
   },
@@ -254,6 +260,8 @@ function Shell() {
         {page === 'broadcasts' && <BroadcastsPage />}
         {page === 'callouts' && <CalloutsPage />}
         {page === 'bouts' && <BoutsPage />}
+        {page === 'coins' && <CoinsPage />}
+        {page === 'season' && <SeasonPage />}
         {page === 'people' && <PeoplePage openId={route.id} />}
         {page === 'moderation' && <ModerationPage />}
         {page === 'health' && <HealthPage />}

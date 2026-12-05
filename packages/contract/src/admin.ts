@@ -38,6 +38,11 @@ export const ADMIN_ACTIONS = [
   'engine.evict.emergency',
   'broadcast.stop.emergency',
   'pass.resend',
+  'show.hide',
+  'show.unhide',
+  'board.exclude',
+  'board.include',
+  'board.recompute',
   'result.void',
   'result.unvoid',
   'report.dismiss',
@@ -50,6 +55,9 @@ export const ADMIN_ACTIONS = [
   'note.add',
   'email.reveal',
   'card.make',
+  'coins.export',
+  'bouts.export',
+  'people.export',
   'admin.invite',
   'admin.role',
   'admin.disable',
@@ -61,6 +69,9 @@ export const ADMIN_ACTIONS = [
   'admin.passcode',
 ] as const;
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
+
+/** why a show is hidden from Live (or put back): typed, kept in the audit list */
+export const HIDE_WHY_MIN = 3;
 
 /** why an emergency control is used: typed, kept in the audit list */
 export const EMERGENCY_WHY_MIN = 10;
@@ -162,7 +173,13 @@ export type AdminUsage = z.infer<typeof adminUsage>;
 export const adminNote = z.object({ at: z.number(), by: z.string(), text: z.string() });
 export type AdminNote = z.infer<typeof adminNote>;
 
+/** why someone was taken off the public boards, and by whom */
+export const adminExclusion = z.object({ by: z.string(), why: z.string(), at: z.number() });
+export type AdminExclusion = z.infer<typeof adminExclusion>;
+
 export const adminPerson = adminPersonRow.extend({
+  /** taken off the public boards (their own numbers stay); null: on them as usual */
+  excluded: adminExclusion.nullable(),
   badges: z.array(badge),
   /** rooms this person hosted, and played in */
   hosted: z.number(),
@@ -331,6 +348,8 @@ export const adminBoutRow = z.object({
   solo: z.boolean(),
   stake: z.number(),
   room: z.string(),
+  /** an admin took it off the public Live lists */
+  hidden: z.boolean().optional(),
   players: z.array(
     z.object({
       handle: z.string().nullable(),
@@ -419,6 +438,119 @@ export const adminEngagement = z.object({
   }),
 });
 export type AdminEngagement = z.infer<typeof adminEngagement>;
+
+/** one coin move, with the bout it belongs to when it belongs to one */
+export const adminCoinEntry = z.object({
+  id: z.number(),
+  at: z.number(),
+  kind: z.string(),
+  amt: z.number(),
+  label: z.string(),
+  bout: z.object({ id: z.string(), title: z.string(), room: z.string() }).nullable(),
+});
+export type AdminCoinEntry = z.infer<typeof adminCoinEntry>;
+
+export const adminPersonCoins = z.object({
+  balance: z.number(),
+  streak: z.number(),
+  /** YYYY-MM-DD (UTC) of the last daily bonus; null: never */
+  lastDay: z.string().nullable(),
+  /** newest first, 20 a page */
+  entries: z.array(adminCoinEntry),
+  next: z.number().nullable(),
+});
+export type AdminPersonCoins = z.infer<typeof adminPersonCoins>;
+
+/** the kinds of movement the books are split into; every ledger row is in exactly one */
+export const COIN_FLOWS = ['welcome', 'daily', 'staked', 'returned', 'prizes', 'shop', 'other'] as const;
+export const coinFlow = z.enum(COIN_FLOWS);
+export type CoinFlow = z.infer<typeof coinFlow>;
+
+const coinHolder = z.object({ id: z.string(), handle: z.string().nullable(), balance: z.number() });
+
+export const adminCoins = z.object({
+  at: z.number(),
+  /** the sum of every wallet's balance, and how many wallets there are */
+  circulation: z.number(),
+  wallets: z.number(),
+  /** coins moved, as positive figures (`other` is signed): today and this week (from Monday), both UTC, and all time */
+  flows: z.array(z.object({ flow: coinFlow, today: z.number(), week: z.number(), all: z.number() })),
+  /** the largest balances */
+  top: z.array(coinHolder),
+  /** every wallet must equal the sum of its ledger: those that do not (the largest differences first, up to 100) */
+  reconcile: z.object({
+    mismatched: z.number(),
+    rows: z.array(coinHolder.extend({ ledger: z.number(), diff: z.number() })),
+  }),
+  /** daily-bonus claimers worth a look: on the longest streak, or claiming from an address other claimers share */
+  daily: z.array(
+    coinHolder.extend({
+      streak: z.number(),
+      lastDay: z.string(),
+      fullStreak: z.boolean(),
+      /** other accounts with a recent claim that made a bout from the same address */
+      shared: z.number(),
+    }),
+  ),
+});
+export type AdminCoins = z.infer<typeof adminCoins>;
+
+/** the most rows one export holds */
+export const EXPORT_CAP = 50_000;
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+export const adminExportQuery = z.object({ from: isoDay.optional(), to: isoDay.optional() });
+export type AdminExportQuery = z.infer<typeof adminExportQuery>;
+
+/** why a person is taken off the boards (or put back), or the boards recomputed */
+export const BOARD_WHY_MIN = 3;
+const boardWhy = z.string().trim().min(BOARD_WHY_MIN).max(200);
+
+export const adminSeason = z.object({
+  at: z.number(),
+  /** Callout's season (from CALLOUT_SEASON_START). n 0: pre-season, with no season points */
+  season: z.object({ n: z.number(), t0: z.number(), t1: z.number(), week: z.number(), daysLeft: z.number() }),
+  /** people on the season board (points above zero, not excluded) */
+  players: z.number(),
+  /** how those people's season points spread */
+  spread: z.array(z.object({ label: z.string(), people: z.number() })),
+  /** the season board as the public sees it, the first 50 */
+  board: z.array(
+    z.object({
+      rank: z.number(),
+      id: z.string(),
+      handle: z.string(),
+      points: z.number(),
+      rating: z.number().nullable(),
+    }),
+  ),
+  excluded: z.array(adminExclusion.extend({ id: z.string(), handle: z.string().nullable(), points: z.number() })),
+});
+export type AdminSeason = z.infer<typeof adminSeason>;
+
+/** accounts that made bouts from one address. All that is kept of an address is a hash; `address` is a short tag of it */
+export const adminDuplicates = z.object({
+  at: z.number(),
+  /** how many addresses two or more accounts used; the list holds the first 50 */
+  total: z.number(),
+  groups: z.array(
+    z.object({
+      address: z.string(),
+      /** bouts two or more of these accounts sat in together, and the coins these accounts staked in all their bouts */
+      together: z.number(),
+      staked: z.number(),
+      people: z.array(
+        z.object({
+          id: z.string(),
+          handle: z.string().nullable(),
+          bouts: z.number(),
+          together: z.number(),
+          staked: z.number(),
+        }),
+      ),
+    }),
+  ),
+});
+export type AdminDuplicates = z.infer<typeof adminDuplicates>;
 
 export const admin = c.router({
   adminMe: {
@@ -556,6 +688,84 @@ export const admin = c.router({
     responses: { 200: z.object({ state: z.string() }), ...errors },
     summary: 'EMERGENCY, super admins only: stop a room’s broadcast (the battle goes on). A typed reason; audited.',
   },
+  adminShowHide: {
+    method: 'POST',
+    path: '/v1/admin/rooms/:id/hide',
+    pathParams: z.object({ id: roomId }),
+    body: z.object({ hidden: z.boolean(), why: z.string().trim().min(HIDE_WHY_MIN).max(200) }),
+    responses: { 200: z.object({ hidden: z.boolean() }), ...errors },
+    summary:
+      'Take a show off the public Live lists, or put it back (hidden: false). The show keeps running and its own people keep their pages. Admin or super, with a reason; audited. Doing it twice changes nothing.',
+  },
+  adminCoins: {
+    method: 'GET',
+    path: '/v1/admin/coins',
+    responses: { 200: adminCoins, ...errors },
+    summary:
+      'The coin books: in circulation, what moved today, this week and in all, the largest balances, wallets that do not match their ledger, and daily-bonus claimers worth a look. Read only.',
+  },
+  adminCoinsExport: {
+    method: 'GET',
+    path: '/v1/admin/coins/ledger.csv',
+    query: adminExportQuery,
+    responses: { 200: c.otherResponse({ contentType: 'text/csv; charset=utf-8', body: c.type<unknown>() }), ...errors },
+    summary:
+      'The coin ledger as CSV, oldest first, between two UTC days (both included). Admin or super; at most 50,000 rows; audited.',
+  },
+  adminBoutsExport: {
+    method: 'GET',
+    path: '/v1/admin/bouts.csv',
+    query: adminExportQuery,
+    responses: { 200: c.otherResponse({ contentType: 'text/csv; charset=utf-8', body: c.type<unknown>() }), ...errors },
+    summary:
+      'Bouts made between two UTC days (both included) as CSV, one row per player, oldest first. Admin or super; at most 50,000 rows; audited.',
+  },
+  adminPeopleExport: {
+    method: 'GET',
+    path: '/v1/admin/people.csv',
+    query: adminExportQuery,
+    responses: { 200: c.otherResponse({ contentType: 'text/csv; charset=utf-8', body: c.type<unknown>() }), ...errors },
+    summary:
+      'People who joined between two UTC days (both included) as CSV, email masked, with coins and bouts played. Admin or super; at most 50,000 rows; audited.',
+  },
+  adminPersonCoins: {
+    method: 'GET',
+    path: '/v1/admin/people/:id/coins',
+    pathParams: z.object({ id: z.string().min(3).max(40) }),
+    query: z.object({ before: z.coerce.number().int().optional() }),
+    responses: { 200: adminPersonCoins, ...errors },
+    summary: 'One person’s coins: balance, streak, and their ledger newest first (20 a page).',
+  },
+  adminSeason: {
+    method: 'GET',
+    path: '/v1/admin/season',
+    responses: { 200: adminSeason, ...errors },
+    summary: 'The current season: its dates and week, how points spread, the season board, and who is excluded.',
+  },
+  adminBoardExclude: {
+    method: 'POST',
+    path: '/v1/admin/people/:id/boards',
+    pathParams: z.object({ id: z.string().min(3).max(40) }),
+    body: z.object({ excluded: z.boolean(), why: boardWhy }),
+    responses: { 200: z.object({ excluded: z.boolean() }), ...errors },
+    summary:
+      'Take a person off the public boards, or put them back (excluded: false). Boards only: their points and profile are untouched. Super only, with a reason; audited.',
+  },
+  adminBoardsRecompute: {
+    method: 'POST',
+    path: '/v1/admin/boards/recompute',
+    body: z.object({ why: boardWhy }),
+    responses: { 200: z.object({ ok: z.literal(true) }), ...errors },
+    summary:
+      'Work the stored ratings and season points out again from every result. Callout’s own boards are worked out on each read. Super only, with a reason; audited.',
+  },
+  adminDuplicates: {
+    method: 'GET',
+    path: '/v1/admin/duplicates',
+    responses: { 200: adminDuplicates, ...errors },
+    summary:
+      'Accounts that made bouts from the same address, the groups that stake together first. A reason to look, not proof. Read only; no address is shown.',
+  },
   adminAttention: {
     method: 'GET',
     path: '/v1/admin/attention',
@@ -610,6 +820,8 @@ export const admin = c.router({
     path: '/v1/admin/bouts',
     query: z.object({
       state: z.enum(['lobby', 'live', 'done', 'cancelled']).optional(),
+      /** "yes": only those hidden from Live */
+      hidden: z.enum(['yes']).optional(),
       before: z.coerce.number().optional(),
     }),
     responses: { 200: z.object({ bouts: z.array(adminBoutRow), next: z.number().nullable() }), ...errors },

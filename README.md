@@ -4,7 +4,7 @@ Live trading contests, hosted and broadcast. A host creates a contest, hands out
 bell; traders join from their own devices; the show is composed and streamed by the server.
 
 This is the rework of the V7 single-file Producer (tag `v7-final`) into a **Next.js client** and **one backend server**.
-The plan: [`docs/REWORK-PLAN.md`](docs/REWORK-PLAN.md). Progress and every decision: [`REWORK-CHANGELOG.md`](REWORK-CHANGELOG.md).
+Progress and every decision: [`REWORK-CHANGELOG.md`](REWORK-CHANGELOG.md). Deploying: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 **The rules every change follows, the layout and the commands: [`docs/RULES.md`](docs/RULES.md).** Who owns what: [`docs/MAP.md`](docs/MAP.md).
 
 ```

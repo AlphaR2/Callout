@@ -415,6 +415,28 @@ export const adminNotes = pgTable(
   (t) => [index('admin_notes_user').on(t.userId, t.at)],
 );
 
+/** Shows an admin took off the public Live lists (one row per room, gone when unhidden). The show itself is untouched: it keeps
+ *  running and its own people keep their pages. Who hid it, when and why; the audit list keeps the history. */
+export const liveHides = pgTable('live_hides', {
+  roomId: text('room_id')
+    .primaryKey()
+    .references(() => rooms.id, { onDelete: 'cascade' }),
+  by: text('by').notNull(),
+  why: text('why').notNull(),
+  at: bigint('at', { mode: 'number' }).notNull(),
+});
+
+/** People an admin took off the public boards (one row per person, gone when put back). Boards only: their results, points
+ *  and profile are untouched. */
+export const boardExclusions = pgTable('board_exclusions', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  by: text('by').notNull(),
+  why: text('why').notNull(),
+  at: bigint('at', { mode: 'number' }).notNull(),
+});
+
 /** One row per person per day (UTC, counted from 1970) they used the app signed in. Written at most once a day per person (an
  *  insert that does nothing when it is there). It is what "daily/weekly/monthly active" and "came back" are counted from; it
  *  says nothing about what they did. */

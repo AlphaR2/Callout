@@ -1,7 +1,7 @@
 'use client';
 // People: everyone with an account, newest first, narrowed by a filter or found by handle, name or exact email. Open a person for
 // the whole picture: profile, how they have played, what they may do and who allowed it, their broadcast minutes against their
-// limit, badges, the rooms they were in, private notes and every admin action taken on them. Email addresses are masked;
+// limit, badges, their coins and ledger, the rooms they were in, private notes and every admin action taken on them. Email addresses are masked;
 // revealing one needs a reason and is recorded. What an analyst sees is the same, without the buttons.
 import { useState } from 'react';
 import type { AdminPerson, AdminPersonRow, PeopleFilter } from '@earnduel/contract';
@@ -37,8 +37,11 @@ import {
   when,
 } from './admin-ui';
 import { go } from './admin-route';
+import { PersonCoins } from './coins';
+import { ExportCsv } from './export-csv';
 import { sentence } from './help-content';
 import { InfoTip } from './info';
+import { BoardExclude } from './season';
 
 const FILTERS: Array<{ value: PeopleFilter; label: string; hint: string }> = [
   { value: 'recent', label: 'Newest', hint: 'Everyone, newest first' },
@@ -75,6 +78,9 @@ export function PeoplePage({ openId }: { openId: string | null }) {
         />
       </div>
       <PeoplePages key={`${searching ? term : ''}|${filter}`} q={searching ? term : ''} filter={filter} />
+      <div className="max-w-xl">
+        <ExportCsv path="people.csv" what="People" />
+      </div>
       <PersonSheet id={openId} />
     </>
   );
@@ -243,6 +249,24 @@ function PersonBody({ p }: { p: AdminPerson }) {
       <BroadcastSection p={p} canAct={can.act} />
       {p.handle && <BadgesSection handle={p.handle} badges={p.badges.map((b) => b.label)} canAct={can.act} />}
       <EmailSection p={p} canAct={can.act} />
+      <PersonCoins id={p.id} />
+      <section className="flex flex-col gap-2 rounded-xl border border-ink-700 p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="flex items-center gap-1 font-semibold">
+            Boards
+            <InfoTip term="season.excluded" />
+          </h3>
+          {p.excluded ? <Pill tone="amber">excluded</Pill> : <Pill tone="long">shown</Pill>}
+          <span className="ml-auto">
+            <BoardExclude id={p.id} name={p.handle ? '@' + p.handle : p.displayName} excluded={!!p.excluded} />
+          </span>
+        </div>
+        {p.excluded && (
+          <p className="text-[13px] text-ink-500">
+            {p.excluded.by}, {when(p.excluded.at)}: {p.excluded.why}
+          </p>
+        )}
+      </section>
 
       <section className="flex flex-col gap-2">
         <h3 className="font-semibold">Recent rooms</h3>

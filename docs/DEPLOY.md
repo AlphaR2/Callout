@@ -273,7 +273,9 @@ and `.node-version` (24). The built bundle was run from the repo root on 9 Oct (
 while it waits for the previous deploy to release the database lock, then starts the rooms.
 
 1. New project → Deploy from GitHub repo (`main`), root directory blank, one replica, a region next to Neon. Railway reads `railway.json`.
-2. Variables: the same set as Render (see `docs/LAUNCH.md` section 1) **plus** `NODE_OPTIONS=--max-old-space-size=1536` and
+2. Variables: the server's set (signing keys from `pnpm keys:gen`: `ED_LAUNCH_KEY`, `ED_ASSERT_KEY`, `ED_CONTROL_KEY`,
+   `ED_RESULT_KEY`; `ADMIN_EMAIL`, `ADMIN_PASSCODE_HASH`, `ADMIN_SIGNING_SECRET`; `SENTRY_DSN`; the providers below) **plus**
+   `NODE_OPTIONS=--max-old-space-size=1536` and
    `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30` (time to save the rooms between the stop signal and the kill; check the name in Railway's
    docs). `PORT` is set by Railway. Leave `ED_ONE_SERVER` unset.
 3. `TRUST_PROXY_HOPS` is 1 by default (one proxy in front). After the first deploy, check the logged client address differs per visitor;
@@ -437,8 +439,12 @@ Verify a sender domain in Resend and set the server's `RESEND_API_KEY`, `ED_MAIL
 `ED_MAIL_OUTBOX=0`. Send a real test pass; confirm its link uses the final web origin.
 
 For a production venue, configure that partner's `VENUE_*` URLs and register our JWKS (`<api>/v1/launch/jwks.json`) and
-signed-event endpoint with the partner. The reference venue is a test fixture; remaining venue-protocol work in
-`docs/REWORK-PLAN.md` is separate from deploying Paper/video/broadcast.
+signed-event endpoint with the partner. The reference venue is a test fixture.
+
+What to send NectarFi: the proxy's IPv4 as the one /32 to allowlist; the three key ids and public halves from
+`pnpm keys:gen` (`launch-…`, `assert-…`, `control-…`), each trusted for one purpose; our client id `earnduel` and our
+redirect `<web origin>/link/nectarfi`. Until they raise the per-contest market cap from 50, keep `VENUE_NECTARFI_MARKETS`
+at 50 symbols or fewer.
 
 ### Signing keys: one per purpose
 

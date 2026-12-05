@@ -3,17 +3,28 @@
 import { and, desc, eq, inArray, lt } from 'drizzle-orm';
 import type { AdminBoutRow } from '@earnduel/contract';
 import type { Db } from '../../db/client';
-import { boutPlayers, bouts, profiles } from '../../db/schema';
+import { boutPlayers, bouts, liveHides, profiles } from '../../db/schema';
+import type { adminHides } from './hides';
 
 const PAGE = 30;
 
-export function adminBouts(db: Db) {
+export function adminBouts(db: Db, hides: ReturnType<typeof adminHides>) {
   return {
-    async list(state?: string, before?: number): Promise<{ bouts: AdminBoutRow[]; next: number | null }> {
+    async list(
+      state?: string,
+      before?: number,
+      onlyHidden?: boolean,
+    ): Promise<{ bouts: AdminBoutRow[]; next: number | null }> {
       const rows = await db
         .select()
         .from(bouts)
-        .where(and(state ? eq(bouts.state, state) : undefined, before ? lt(bouts.createdAt, before) : undefined))
+        .where(
+          and(
+            state ? eq(bouts.state, state) : undefined,
+            before ? lt(bouts.createdAt, before) : undefined,
+            onlyHidden ? inArray(bouts.roomId, db.select({ id: liveHides.roomId }).from(liveHides)) : undefined,
+          ),
+        )
         .orderBy(desc(bouts.createdAt))
         .limit(PAGE + 1);
       const page = rows.slice(0, PAGE);
@@ -30,6 +41,7 @@ export function adminBouts(db: Db) {
             ).map((p) => [p.id, p.handle])
           : [],
       );
+      const hidden = await hides.among(page.map((b) => b.roomId));
       const at = (id: string) => handles.get(id) ?? null;
       return {
         bouts: page.map((b) => ({
@@ -41,6 +53,7 @@ export function adminBouts(db: Db) {
           solo: b.solo,
           stake: b.stake,
           room: b.roomId,
+          ...(hidden.has(b.roomId) ? { hidden: true } : {}),
           players: players
             .filter((p) => p.boutId === b.id)
             .map((p) => ({

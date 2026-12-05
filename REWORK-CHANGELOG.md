@@ -21,6 +21,25 @@ screen).
 
 ---
 
+## 5 Dec 2026 · Admin: bouts and people as CSV
+
+Bouts and People each get a CSV download under their list, for the days chosen: the bouts made (one row per player: place,
+Edge, coins, profit) and the people who joined (handle, masked email, onboarded, source, coins, bouts played). Admins and
+super admins only, at most 50,000 rows, and every download is written to the audit list, as the coin ledger's is.
+
+## 2 Dec 2026 · Admin: season control and shared addresses
+
+- **Season** (new page): the current season with its dates and week, how season points spread, the board, and who is off the boards. A super admin can take a person off every public board and put them back, with a reason; their points, Rating and profile do not change (new table `board_exclusions`, migration 0032). Recompute works the stored ratings and season points out again.
+- **Moderation** lists accounts that made bouts from the same address, those that stake together first. Read only; only a short tag of the stored address hash is shown.
+
+## 2 Dec 2026 · Admin: the coin books
+
+A new **Coins** page (read only): coins in circulation, what moved today, this week and in all (welcome coins, daily bonus, stakes, paybacks, prizes, shop), the largest balances, any wallet that does not equal the sum of its ledger, and daily-bonus claimers worth a look. A person's sheet in People now has their balance, streak and ledger. Admins and super admins can download the ledger as CSV (up to 50,000 rows, audited).
+
+## 2 Dec 2026 · Admin: hide a show from Live
+
+An admin or super admin can take one show off the public Live list from its row in Rooms or Bouts, and put it back, with a reason; both are audited. The show keeps running and its own people keep their pages: only the lists leave it out. New table `live_hides` (migration 0031).
+
 ## 29 Nov 2026 · Live joins a running heat at its real time
 
 A real bout in Live restarted its 5-minute clock whenever the page was opened or refreshed, so it ran behind the room. The feed now tells the show how far into the heat the server says it is (`lib/callout/live.ts`), so anyone joining, or refreshing, sees the room's own time. The show's clock now follows the server's end time on every step, so a round the host holds stops in Live and a resumed one goes on from where it stopped.

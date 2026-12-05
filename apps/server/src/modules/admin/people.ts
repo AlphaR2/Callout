@@ -41,6 +41,7 @@ const escapeLike = (t: string) => t.replace(/[%_\\]/g, (c) => '\\' + c);
 export interface PeopleExtras {
   usage(userId: string): Promise<AdminUsage>;
   trail(targets: string[]): Promise<AdminTrailRow[]>;
+  exclusion(userId: string): Promise<AdminPerson['excluded']>;
 }
 
 export function adminPeople(db: Db, grants: GrantsService, extra: PeopleExtras) {
@@ -243,6 +244,7 @@ export function adminPeople(db: Db, grants: GrantsService, extra: PeopleExtras) 
         reports: { about: aboutAll, openAbout: aboutOpen, by: byThem },
         wallet: wallet.length > 0,
         usage: await extra.usage(id),
+        excluded: await extra.exclusion(id),
         recent: recent.map((x) => ({ room: x.room, name: x.name ?? x.room, role: x.role, at: x.at, state: x.state })),
         notes: notes as AdminNote[],
         trail: await extra.trail(handle ? ['@' + handle, id] : [id]),
