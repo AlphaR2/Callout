@@ -224,7 +224,11 @@ export function WatchPage({ roomId }: { roomId: string }) {
                 {(result.rounds.length > 1 ? 'Round by round · ' : '') +
                   (room.play === 'paper' ? 'ranked on Edge' : 'ranked by realised profit')}
               </Eyebrow>
-              {!result.champion && <h2 className="ed-heading-m">No winner: every trader was locked out</h2>}
+              {result.stopped ? (
+                <h2 className="ed-heading-m">Stopped before its last bell: nobody is placed</h2>
+              ) : (
+                !result.champion && <h2 className="ed-heading-m">No winner: every trader was locked out</h2>
+              )}
             </div>
             {result.rounds.map((r) => (
               <div key={r.heat} className="flex flex-col gap-1">
@@ -257,15 +261,17 @@ export function WatchPage({ roomId }: { roomId: string }) {
                           {signedMoney(x.net)}
                         </span>
                       </span>
-                      <Pill tone={x.out ? 'neutral' : 'long'}>
-                        {x.out
-                          ? r.keep === 1
-                            ? 'Did not win'
-                            : 'Did not advance'
-                          : r.keep === 1
-                            ? 'Winner'
-                            : 'Through'}
-                      </Pill>
+                      {!result.stopped && (
+                        <Pill tone={x.out ? 'neutral' : 'long'}>
+                          {x.out
+                            ? r.keep === 1
+                              ? 'Did not win'
+                              : 'Did not advance'
+                            : r.keep === 1
+                              ? 'Winner'
+                              : 'Through'}
+                        </Pill>
+                      )}
                     </li>
                   ))}
                 </ol>

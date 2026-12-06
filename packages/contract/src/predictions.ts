@@ -43,8 +43,9 @@ export const roomResult = z.object({
   size: z.number().int(),
   /** Easy or Hard; absent on results published before modes existed */
   mode: roomMode.optional(),
-  /** what placed the seats: Callout's Edge (a Paper contest) or realised profit; absent on results published before Edge */
-  rankedOn: z.enum(['edge', 'profit']).optional(),
+  /** what placed the seats: Callout's Edge (a Paper contest), realised profit, or a bout's own places (the stage reached,
+   *  then Edge); absent on results published before Edge, and on a bout stopped before its last bell */
+  rankedOn: z.enum(['edge', 'profit', 'bout']).optional(),
   /** the scheduled start (ms), when the host set one */
   scheduledStart: z.number().nullable(),
   /** when the bell rang, and when the show ended (ms) */
@@ -74,7 +75,14 @@ export type PublishedResult = z.infer<typeof publishedResult>;
  * did not end in time all have no winner.
  */
 /** How a contest's winner is decided, in the words a market's rule and the result page use. */
-export function resultRule(mode: RoomMode, rankedOn: 'edge' | 'profit' = 'profit'): string {
+export function resultRule(mode: RoomMode, rankedOn: 'edge' | 'profit' | 'bout' = 'profit'): string {
+  if (rankedOn === 'bout')
+    return (
+      'This is a bout on Paper. Players are placed by the stage they reached, then on Edge in the last heat they played: ' +
+      'profit measured against the risk taken, from -100 to +100, where a round counts when a position of at least $10,000 ' +
+      'was held for 30% of it (or such a position lost). Equal stage and Edge is broken by realised profit after fees in ' +
+      'that heat, and equal on that too is a tie, which has no winner. A player who leaves is placed last.'
+    );
   if (rankedOn === 'edge')
     return (
       'This is a Paper contest, ranked on Edge: profit measured against the risk taken, from -100 to +100. A round counts when ' +
@@ -109,8 +117,6 @@ export const PREDICT = {
   /** a bet, in dollars */
   minBetUsd: 1,
   maxBetUsd: 250,
-  /** a market is made at least this long before the show's start: Panta wants an hour's notice, and signing takes minutes */
-  createClosesBeforeMs: 70 * 60_000,
   /** after the scheduled end, how long the resolution time waits for a late show */
   resolutionGraceMs: 60 * 60_000,
 } as const;
@@ -293,7 +299,32 @@ export const myPredictions = z.object({
   created: z.array(z.object({ market: marketView, feesUsd: z.string().nullable() })),
 });
 
-export const walletView = z.object({ address: z.string().nullable(), linkedAt: z.number().nullable() });
+/** connected: their own wallet, proven by a signature. created: made for them by a wallet provider, with their email. */
+export const walletKind = z.enum(['connected', 'created']);
+export type WalletKind = z.infer<typeof walletKind>;
+/** the wallet's maker, for the label shown; `other`: connected, without saying which */
+export const walletProvider = z.enum(['phantom', 'solflare', 'backpack', 'privy', 'other']);
+export type WalletProvider = z.infer<typeof walletProvider>;
+export const walletView = z.object({
+  address: z.string().nullable(),
+  linkedAt: z.number().nullable(),
+  kind: walletKind.nullable(),
+  provider: walletProvider.nullable(),
+});
+/** what markets still hold for a wallet: open positions, and winnings not yet claimed in dollars */
+export const walletHoldings = z.object({ positions: z.number().int(), claimableUsd: z.number() });
+export const walletStatus = walletView.extend({
+  /** what the linked wallet holds on each chain real-money markets run on (whole units; null: could not be read) */
+  balances: z.array(
+    z.object({ cluster: z.enum(['mainnet-beta', 'devnet']), usdc: z.string().nullable(), sol: z.string().nullable() }),
+  ),
+  /** "Create a wallet": the Privy app to use and the one email its code may go to (this account's). null: not offered */
+  create: z.object({ appId: z.string(), email: z.string() }).nullable(),
+});
+export const walletRemoved = walletView.extend({
+  /** still in the wallet that was removed; null: could not be read just now */
+  left: walletHoldings.nullable(),
+});
 /**
  * How a wallet proves the address is its own. Either a signed off-chain message (what ConnectorKit asks wallets for: the
  * signature and the exact bytes the wallet signed, whose body is the challenge), or, for a wallet that cannot sign messages,
@@ -344,8 +375,14 @@ export const predictions = {
   myWallet: {
     method: 'GET',
     path: '/v1/me/wallet',
-    responses: { 200: walletView, ...errors },
-    summary: 'The Solana wallet registered to this account, if any.',
+    responses: { 200: walletStatus, ...errors },
+    summary: 'The Solana wallet registered to this account, its balances, and whether one can be created here.',
+  },
+  walletLeft: {
+    method: 'GET',
+    path: '/v1/me/wallet/holdings',
+    responses: { 200: z.object({ left: walletHoldings.nullable() }), ...errors },
+    summary: 'Open positions and unclaimed winnings in the linked wallet, to say before it is removed.',
   },
   walletChallenge: {
     method: 'POST',
@@ -358,17 +395,31 @@ export const predictions = {
   linkWallet: {
     method: 'POST',
     path: '/v1/me/wallet',
-    body: z.object({ nonce: z.string(), address: z.string().min(32).max(44), proof: walletProof }),
+    body: z.object({
+      nonce: z.string(),
+      address: z.string().min(32).max(44),
+      proof: walletProof,
+      /** which wallet signed, for the label */
+      provider: walletProvider.exclude(['privy']).optional(),
+    }),
     responses: { 200: walletView, ...errors },
     summary:
       'Register the wallet to this account, with the signed message. Replaces the one before; one wallet belongs to one account.',
+  },
+  linkPrivyWallet: {
+    method: 'POST',
+    path: '/v1/me/wallet/privy',
+    body: z.object({ token: z.string().min(20).max(4000) }),
+    responses: { 200: walletView, ...errors },
+    summary:
+      'Register the wallet Privy made: send Privy’s access token. The server reads that user from Privy; its email must be this account’s (409 privy_email).',
   },
   unlinkWallet: {
     method: 'POST',
     path: '/v1/me/wallet/remove',
     body: z.object({}),
-    responses: { 200: walletView, ...errors },
-    summary: 'Remove the registered wallet from this account.',
+    responses: { 200: walletRemoved, ...errors },
+    summary: 'Remove the registered wallet from this account (always allowed). Says what is still in it.',
   },
   solanaRpc: {
     method: 'POST',

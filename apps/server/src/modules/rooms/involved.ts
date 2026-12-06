@@ -10,6 +10,8 @@ export function involved(room: Pick<Room, 'host' | 'seats' | 'passes'>, userId: 
   );
 }
 
-/** Whether a room has a public page and can have prediction markets: a callout's room, or a show its host listed. */
-export const listable = (room: Pick<Room, 'origin' | 'listed'>): boolean =>
-  room.origin?.kind === 'callout' || (room.listed === true && !room.origin);
+/** Whether a room has a public page and can have prediction markets: a callout's room, or one its host listed: a show, or
+ *  a bout of two seats or more. */
+export const listable = (room: Pick<Room, 'origin' | 'listed' | 'size'>): boolean =>
+  room.origin?.kind === 'callout' ||
+  (room.listed === true && (!room.origin || (room.origin.kind === 'bout' && room.size >= 2)));

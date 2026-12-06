@@ -9,7 +9,7 @@
 // - `roomEnded`: placed by the stage reached (final, semi, heat), then Edge in that heat; then points and coins.
 // Nothing here starts, seats or lets anyone in: the room and its host do.
 import { createHash, randomBytes } from 'node:crypto';
-import type { BoutView, Pass, Room } from '@earnduel/contract';
+import type { BoutEnd, BoutView, Pass, Room } from '@earnduel/contract';
 import { BOUT } from '@earnduel/contract';
 import { and, desc, eq, gte, inArray } from 'drizzle-orm';
 import type { Db } from '../../db/client';
@@ -18,6 +18,7 @@ import { fail } from '../../core/errors';
 import type { RoomService } from '../rooms/service';
 import type { Points } from '../points/service';
 import { spEdge, spPlace } from '../points/rules';
+import { placeBout } from './placing';
 
 type BoutRow = typeof bouts.$inferSelect;
 type PlayerRow = typeof boutPlayers.$inferSelect;
@@ -27,7 +28,6 @@ const SHARE = [0.6, 0.3, 0.1];
 /** the same group of players meeting more than this many times in a UTC day plays for no prize (coin rule 6) */
 const SAME_GROUP_PER_DAY = 3;
 /** how far a heat goes: a seat that reached a later stage places above one out earlier */
-const STAGE: Record<string, number> = { heat: 0, semi: 1, final: 2 };
 
 export interface BoutDeps {
   db: Db;
@@ -136,6 +136,7 @@ export function createBouts(d: BoutDeps) {
       market: b.market,
       rounds: b.rounds,
       roundMin: b.roundMin,
+      ...(b.endReason ? { ended: b.endReason as BoutEnd } : {}),
       createdAt: b.createdAt,
       startAt: b.startAt,
       msg: b.msg,
@@ -298,63 +299,92 @@ export function createBouts(d: BoutDeps) {
     }
   }
 
-  /** the room closed before the bell (the host cancelled it): the bout is off; nothing was staked yet */
-  async function roomClosed(room: Room) {
+  /** the address someone took or readied a seat from, hashed: the linked-seat rule for prizes needs every seat's */
+  async function seen(room: Room, userId: string | null | undefined, ip: string | null | undefined) {
+    const b = await boutOf(room);
+    const hash = ipHash(ip ?? null);
+    if (!b || !userId || !hash || b.state !== 'lobby') return;
+    await db
+      .update(boutPlayers)
+      .set({ ip: hash })
+      .where(and(eq(boutPlayers.boutId, b.id), eq(boutPlayers.userId, userId)));
+  }
+
+  /** the seats of those who left a room's bout: what its public result places last */
+  async function leftSeats(room: Room): Promise<string[]> {
+    const b = await boutOf(room);
+    return b ? (await playersOf(b.id)).filter((p) => p.state === 'left' && p.seat).map((p) => p.seat!) : [];
+  }
+
+  /** the room closed before the bell: the bout is off; nothing was staked yet */
+  async function roomClosed(room: Room, by: BoutEnd = 'host') {
     const b = await boutOf(room);
     if (!b || b.state !== 'lobby') return;
-    await db.update(bouts).set({ state: 'cancelled', settledAt: clock() }).where(eq(bouts.id, b.id));
+    await db.update(bouts).set({ state: 'cancelled', settledAt: clock(), endReason: by }).where(eq(bouts.id, b.id));
     const ids = (await playersOf(b.id)).filter((p) => !p.host && p.state === 'invited').map((p) => p.userId);
     if (ids.length)
       await d.tell(ids, {
         kind: 'bout.cancelled',
         title: `${b.title} is off`,
-        body: 'The host closed it before the bell.',
+        body: by === 'host' ? 'The host closed it before the bell.' : 'It was stopped before the bell.',
         href: '/you/bouts',
       });
   }
 
-  /** the room ended: each seat placed by the stage it reached, then on Edge in its last heat; then points and coins */
-  async function roomEnded(room: Room) {
+  /**
+   * Stopped before its last bell (coin rule 11): no placing, no Edge, no prize, no season points. Stopped for it (an
+   * operator, a halt, a fault): everyone's whole stake comes back, the 2% included, and nobody's day slot is used. Ended
+   * early by its host: the same for everyone else; the host, and anyone who had already left, has left early and loses
+   * the stake, so ending a losing bout cannot win it back. Every coin move happens once (its ref), so this can be run
+   * again after a crash.
+   */
+  async function cancel(b: BoutRow, by: Exclude<BoutEnd, 'finished'>) {
+    const ps = (await playersOf(b.id)).filter((p) => p.seat && (p.state === 'joined' || p.state === 'left'));
+    const forfeits = (p: PlayerRow) => by === 'host' && (p.host || p.state === 'left');
+    for (const p of ps) {
+      let coins: number | null = null;
+      if (forfeits(p)) {
+        await d.points.boutSettled(p.userId, b.id, { edge: null, counted: 0, sp: 0 });
+        if (p.staked) coins = -p.staked;
+      } else {
+        await d.points.boutCancelled(p.userId, b.id);
+        if (p.staked) {
+          await d.points.boutCoins.refund(p.userId, b.id, b.title, p.staked);
+          coins = 0;
+        }
+      }
+      await db
+        .update(boutPlayers)
+        .set({ coins, ...(by === 'host' && p.host ? { state: 'left' } : {}) })
+        .where(and(eq(boutPlayers.boutId, b.id), eq(boutPlayers.userId, p.userId)));
+    }
+    await db.update(bouts).set({ state: 'cancelled', settledAt: clock(), endReason: by }).where(eq(bouts.id, b.id));
+    for (const p of ps)
+      await d
+        .tell([p.userId], {
+          kind: 'bout.cancelled',
+          title: `${b.title} was stopped`,
+          body: forfeits(p)
+            ? 'It ended before its last bell. You count as having left early: your stake is not returned.'
+            : p.staked
+              ? `It ended before its last bell, so nobody is placed. Your ${p.staked} coins are back.`
+              : 'It ended before its last bell, so nobody is placed.',
+          href: '/you/bouts',
+        })
+        .catch(() => undefined);
+  }
+
+  /** the room ended: each seat placed by the stage it reached, then on Edge in its last heat; then points and coins.
+   *  Only a bout that ran to its last bell is placed. */
+  async function roomEnded(room: Room, by: BoutEnd = 'finished') {
     const b = await boutOf(room);
     if (!b || b.state !== 'live') return;
+    if (by !== 'finished') return cancel(b, by);
     const ps = (await playersOf(b.id)).filter((p) => p.seat && (p.state === 'joined' || p.state === 'left'));
-    /* each seat's last heat: its stage, its rank there (the engine ranks a Paper heat on Edge), its Edge; and the
-       realised profit over every heat it played */
-    const last = new Map<string, { stage: number; rank: number; edge: number | null; out: boolean }>();
-    const pnl = new Map<string, number>();
-    for (const h of room.heats)
-      for (const x of h.rounds[0]?.result ?? []) {
-        pnl.set(x.seat, (pnl.get(x.seat) ?? 0) + (x.net ?? 0));
-        const stage = STAGE[h.stage] ?? 0;
-        const was = last.get(x.seat);
-        if (!was || stage >= was.stage)
-          last.set(x.seat, {
-            stage,
-            rank: x.rank,
-            edge: x.edgeOk && x.edge != null ? x.edge : null,
-            out: !!x.locked,
-          });
-      }
-    const rows = ps.map((p) => {
-      const s = last.get(p.seat!) ?? { stage: -1, rank: 99, edge: null, out: true };
-      const left = p.state === 'left';
-      return {
-        p,
-        s,
-        edge: s.edge,
-        counted: s.edge == null ? 0 : 1,
-        out: s.out || left,
-        left,
-        pnl: Math.round((pnl.get(p.seat!) ?? 0) * 100) / 100,
-      };
-    });
-    rows.sort(
-      (a, z) =>
-        Number(a.left) - Number(z.left) ||
-        z.s.stage - a.s.stage ||
-        a.s.rank - z.s.rank ||
-        (z.edge ?? -1e4) - (a.edge ?? -1e4),
-    );
+    const rows = placeBout(
+      room,
+      ps.map((p) => ({ who: p, seat: p.seat!, left: p.state === 'left' })),
+    ).map((r) => ({ ...r, p: r.who, counted: r.edge == null ? 0 : 1 }));
     const n = rows.length;
     /* prizes: only between unlinked seats (no shared address), at least two of them, and not the same group again and again */
     const pool = b.solo || !b.stake ? 0 : await d.points.boutCoins.pool();
@@ -390,7 +420,7 @@ export function createBouts(d: BoutDeps) {
         .set({ place, edge: r.edge, coins, pnl: r.pnl })
         .where(and(eq(boutPlayers.boutId, b.id), eq(boutPlayers.userId, r.p.userId)));
     }
-    await db.update(bouts).set({ state: 'done', settledAt: clock() }).where(eq(bouts.id, b.id));
+    await db.update(bouts).set({ state: 'done', settledAt: clock(), endReason: by }).where(eq(bouts.id, b.id));
     if (rows.length && !b.solo)
       await d.tell(
         rows.map((r) => r.p.userId),
@@ -446,6 +476,14 @@ export function createBouts(d: BoutDeps) {
           continue;
         }
       }
+      /* a duel whose room was deleted before it went on air (Delete duel) is gone: it is not a lobby to go back to */
+      if (r.b.state === 'lobby' || r.b.state === 'live') {
+        const room = await d.rooms.get(r.b.roomId).catch(() => null);
+        if (!room) {
+          await db.update(bouts).set({ state: 'cancelled' }).where(eq(bouts.id, r.b.id));
+          continue;
+        }
+      }
       const v = await view(r.b, userId);
       if (r.p.state === 'invited' && r.b.state === 'lobby') invites.push(v);
       else if (r.p.state === 'joined' && (r.b.state === 'lobby' || r.b.state === 'live')) active.push(v);
@@ -494,6 +532,8 @@ export function createBouts(d: BoutDeps) {
     register,
     invited,
     roomRang,
+    seen,
+    leftSeats,
     roomClosed,
     roomEnded,
     get: async (id: string, viewer: string | null) => view(await row(id), viewer),

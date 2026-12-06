@@ -6,9 +6,10 @@ import { Monitor } from 'lucide-react';
 import { HARD_OPEN_PCT, modeOf, type BookRow, type Room, type StandingRow } from '@earnduel/contract';
 import { initials, signed, toneOf, usd } from './model';
 
-function Cell({ k, v, cls }: { k: string; v: string; cls?: string }) {
+/** `m`: one of the four numbers a phone's strip keeps (the rest stay on a computer) */
+function Cell({ k, v, cls, m }: { k: string; v: string; cls?: string; m?: boolean }) {
   return (
-    <span>
+    <span data-m={m ? '1' : undefined}>
       {k}
       <b className={cls}>{v}</b>
     </span>
@@ -44,11 +45,11 @@ export function Hud({
             <em>#{seat.rank}</em>
           </span>
         </span>
-        <Cell k="BALANCE" v={bk ? usd(bk.equity) : '—'} />
-        <Cell k="OPEN" v={bk?.positions ? `${bk.positions} · ${signed(seat.open)}` : '—'} cls={toneOf(seat.open)} />
-        <Cell k="P&L" v={seat.fills ? signed(seat.net) : '—'} cls={toneOf(seat.net)} />
+        <Cell k="BALANCE" v={bk ? usd(bk.equity) : '—'} m />
+        <Cell k="OPEN" v={bk?.positions ? `${bk.positions} · ${signed(seat.open)}` : '—'} cls={toneOf(seat.open)} m />
+        <Cell k="P&L" v={seat.fills ? signed(seat.net) : '—'} cls={toneOf(seat.net)} m />
         <Cell k="FILLS" v={String(seat.fills)} />
-        <Cell k="AT RISK" v={bk ? usd(bk.risk) : '—'} />
+        <Cell k="AT RISK" v={bk ? usd(bk.risk) : '—'} m />
         <Cell k="REALISED / RISK" v={ret != null ? `${(ret * 100).toFixed(1)}%` : '—'} cls={ret ? toneOf(ret) : ''} />
         {modeOf(room) === 'hard' && (
           <Cell
@@ -78,14 +79,14 @@ export function Hud({
       {/* the trading numbers once there is trading to count (from the bell); before it they would only be dashes */}
       {trading && (
         <>
-          <Cell k="ROOM P&L" v={fills ? signed(net) : '—'} cls={toneOf(net)} />
-          <Cell k="OPEN" v={open ? String(open) : '—'} />
+          <Cell k="ROOM P&L" v={fills ? signed(net) : '—'} cls={toneOf(net)} m />
+          <Cell k="OPEN" v={open ? String(open) : '—'} m />
           <Cell k="FILLS" v={String(fills)} />
-          <Cell k="AT RISK" v={known ? usd(risk) : '—'} />
+          <Cell k="AT RISK" v={known ? usd(risk) : '—'} m />
         </>
       )}
-      <Cell k="SEATS IN" v={`${alive} / ${room.size}`} />
-      <Cell k="WATCHING" v={watching != null ? String(watching) : '—'} />
+      <Cell k="SEATS IN" v={`${alive} / ${room.size}`} m={!trading} />
+      <Cell k="WATCHING" v={watching != null ? String(watching) : '—'} m />
     </div>
   );
 }

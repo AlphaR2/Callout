@@ -90,6 +90,10 @@ export function connectMarket(d: MarketDeps): MarketFeedHandle {
   function makePair(m: PriceMarket & { price: number }): Pair {
     const p: Pair = {
       s: m.sym,
+      tab: m.tab,
+      source: m.source,
+      scores: m.scores,
+      open: m.open,
       name: m.name,
       base: m.price,
       vol: m.vol ?? VOL_UNKNOWN,
@@ -196,6 +200,8 @@ export function connectMarket(d: MarketDeps): MarketFeedHandle {
     else stale.delete(m.sym);
     const p = bySym.get(m.sym);
     if (p) {
+      p.scores = m.scores;
+      p.open = m.open;
       if (m.price != null) step(p, m.price, serverNow());
       if (m.vol != null) p.vol = m.vol;
       return false;

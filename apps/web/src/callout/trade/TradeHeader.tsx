@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { fmt, sgnPct } from '../core/format';
 import { chgOf } from '../core/market';
 import { ST } from '../core/state';
-import { openAssets } from '../core/ticket';
+import { acatLabel, openAssets, pairName, tabOf } from '../core/ticket';
 import { TRADE } from '../core/trade';
 import { WIDE, showing } from '../core/ui';
 import { useBus, useUI } from '../react/hooks';
@@ -20,7 +20,7 @@ export function AssetButton() {
   const p = ST.pair;
   return (
     <button className="t-asset" id="assetBtn" aria-label="Change market" onClick={() => openAssets()}>
-      <CoinDot pair={p} /><span className="ta-m"><small>Crypto</small><b>{`${p.s}/USDT`}</b></span><Icon name="chev" size={14} />
+      <CoinDot pair={p} /><span className="ta-m"><small>{tabOf(p) === 'crypto' ? 'Crypto' : acatLabel(tabOf(p))}</small><b>{pairName(p)}</b></span><Icon name="chev" size={14} />
     </button>
   );
 }

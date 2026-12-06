@@ -2,7 +2,7 @@
 // Health: is the platform itself well. The server's vitals, the outside services it depends on, its performance over time and the
 // errors it has recorded lately. Polls on a timer and shows what the server last said.
 import { useState } from 'react';
-import type { ProbeResultBody } from '@earnduel/contract';
+import type { AdminHouseWallet, ProbeResultBody } from '@earnduel/contract';
 import { Button } from '@/components/ui/button';
 import { Card, Pill, type Tone } from '@/components/ui/misc';
 import { Pager, usePage } from '@/components/ui/pager';
@@ -168,9 +168,22 @@ function Performance({ heapLimitMb }: { heapLimitMb: number | null }) {
       <Chart title="Live sockets" term="sockets" unit="" points={series((x) => x.sockets)} />
       <Chart title="Rooms running" term="engine" unit="" points={series((x) => x.rooms)} />
       <Card className="p-4 text-[13px] text-ink-500">
-        Sampled every {Math.round(q.data.everyMs / 1000)} s and kept in the database for seven days, so a restart does
-        not empty it. The dashed line is the heap limit: the server restarts itself cleanly before it is reached.
+        Sampled every {Math.round(q.data.everyMs / 1000)} s, kept each minute in the database for seven days, so a
+        restart does not empty it. The dashed line is the heap limit: the server restarts itself cleanly before it is
+        reached.
       </Card>
+      <Card className="flex flex-col gap-2 p-4 text-[14px]">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold">Phoenix</span>
+          <Pill tone={q.data.phoenix === 'signed in' ? 'long' : 'neutral'}>{q.data.phoenix}</Pill>
+        </div>
+        <p className="text-[13px] text-ink-500">
+          {q.data.phoenix === 'signed in'
+            ? 'Prices are read with our signed-in session, at its higher rate limits.'
+            : 'Prices are read anonymously. Set PHOENIX_AUTH_SECRET on the server to sign in.'}
+        </p>
+      </Card>
+      {q.data.chain && <HouseWallet w={q.data.chain} />}
     </div>
   );
 }
@@ -204,5 +217,25 @@ function Errors() {
       </Card>
       <Pager {...page.pager} label="Errors" />
     </div>
+  );
+}
+
+/** the server wallet behind the USDC questions: what it holds, and whether a market is stuck */
+function HouseWallet({ w }: { w: AdminHouseWallet }) {
+  const warn = w.low.length > 0 || w.stuck > 0;
+  return (
+    <Card className="flex flex-col gap-2 p-4 text-[14px]">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold">USDC house wallet</span>
+        <Pill tone={w.cluster === 'devnet' ? 'signal' : 'amber'}>{w.cluster}</Pill>
+        {warn && <Pill tone="short">needs a look</Pill>}
+      </div>
+      <p className="font-mono text-[12px] break-all text-ink-300">{w.address}</p>
+      <p className="tabular-nums">
+        {w.sol == null ? '—' : w.sol.toFixed(3)} SOL · {w.usdc == null ? '—' : w.usdc.toFixed(2)} USDC · {w.open} open
+        {w.stuck > 0 ? ` · ${w.stuck} past their end and not settled` : ''}
+      </p>
+      {w.low.length > 0 && <p className="text-[13px] text-short">Low: {w.low.join(', ')}. Top the wallet up.</p>}
+    </Card>
   );
 }

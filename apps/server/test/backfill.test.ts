@@ -103,3 +103,48 @@ describe('the price record’s history from outside sources', () => {
     expect(c.candles.find((x) => x.t === ours)?.v).toBe(7.5);
   });
 });
+
+describe('when Phoenix fails rather than says no', () => {
+  /** a Phoenix that answers `status` until told to recover, beside a Hyperliquid that always answers */
+  async function failing(status: number) {
+    const clock = { t: T0 };
+    const a = await withMail({}, { clock: () => clock.t, liveTimers: false, deskTimers: false, priceTimers: false });
+    const s = sources({ phoenix: ['SOL'], hyperliquid: ['SOL'] });
+    const phoenix = { down: true };
+    const fetch = (async (url: string, init?: RequestInit) =>
+      url.includes('phoenix') && phoenix.down
+        ? Response.json({ error: 'no' }, { status })
+        : s.fetch(url, init)) as typeof globalThis.fetch;
+    const b = createBackfill({
+      db: a.database.db,
+      clock: () => clock.t,
+      symbols: ['SOL'],
+      log: { warn: () => undefined },
+      fetch,
+      sleep: async () => undefined,
+      timers: false,
+    });
+    return { b, s, phoenix, db: a.database.db };
+  }
+
+  for (const status of [401, 503]) {
+    test(`a ${status}: this pass may come from Hyperliquid, and Phoenix is asked again next time`, async () => {
+      const { b, s, phoenix } = await failing(status);
+      await b.fill('SOL', '1m', 30 * MIN);
+      expect(s.asked.map((x) => x.src)).toEqual(['hyperliquid']);
+      phoenix.down = false;
+      await b.fill('SOL', '1m', 30 * MIN);
+      expect(s.asked.map((x) => x.src)).toEqual(['hyperliquid', 'phoenix']);
+    });
+  }
+
+  test('asked too often: the page waits; nothing moves to Hyperliquid', async () => {
+    const { b, s, phoenix, db } = await failing(429);
+    await expect(b.fill('SOL', '1m', 30 * MIN)).rejects.toThrow(/429/);
+    expect(s.asked).toEqual([]);
+    expect(await db.select().from(marketCandles)).toEqual([]);
+    phoenix.down = false;
+    await b.fill('SOL', '1m', 30 * MIN);
+    expect(s.asked.map((x) => x.src)).toEqual(['phoenix']);
+  });
+});

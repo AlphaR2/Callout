@@ -64,6 +64,9 @@ export function BellCountdown({ clock, offset, who }: { clock: ClockState | null
       aria-live="assertive"
       aria-label={go ? 'Trading is open' : `${secs} seconds to the bell`}
     >
+      <i className="bc-bar" aria-hidden>
+        <b style={{ width: `${Math.round(frac * 100)}%` }} />
+      </i>
       <div className="bc-card">
         <span className="bc-kick">{label}</span>
         <div className="bc-ring">
@@ -91,6 +94,7 @@ export function BellCountdown({ clock, offset, who }: { clock: ClockState | null
               ? 'Every trader in the room sees this count. The round opens when it reaches zero.'
               : 'Get ready: your desk opens the moment this reaches zero.'}
         </p>
+        <p className="bc-get">{go ? 'Trading is open' : who === 'host' ? 'Everyone sees this' : 'Get ready'}</p>
         <button type="button" className="bc-sound" aria-pressed={sound} onClick={() => setSound(!sound)}>
           {sound ? 'Sound on' : 'Sound off'}
         </button>

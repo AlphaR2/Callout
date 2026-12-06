@@ -53,6 +53,11 @@ export const boutPlayer = z.object({
   scored: z.boolean().nullable(),
 });
 
+/** why a bout ended: it ran to its last bell, its host ended it (or closed it before the bell), or it was stopped for
+ *  it (an operator, a market halt, a server fault: coin rule 11) */
+export const boutEnd = z.enum(['finished', 'host', 'admin', 'halt', 'fault']);
+export type BoutEnd = z.infer<typeof boutEnd>;
+
 export const boutView = z.object({
   id: boutId,
   room: roomId,
@@ -69,6 +74,8 @@ export const boutView = z.object({
   /** when it was set up (ms): an invite's age */
   createdAt: z.number(),
   stake: z.number().int(),
+  /** why it ended; absent while it has not, and on bouts from before this was kept */
+  ended: boutEnd.optional(),
   /** how many seats it has (1 solo, 2 or 4) */
   seats: z.number().int(),
   players: z.array(boutPlayer),

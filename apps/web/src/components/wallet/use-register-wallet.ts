@@ -41,7 +41,10 @@ export function useRegisterWallet() {
         const signed = await w.signer.signTransaction(tx);
         proof = { kind: 'transaction' as const, transaction: btoa(String.fromCharCode(...signed)) };
       }
-      const out = await data(api.linkWallet({ body: { nonce: c.nonce, address: w.address, proof } }), 200);
+      /* which wallet signed, for the label in Settings and the admin's People page */
+      const name = (w.walletName ?? '').toLowerCase();
+      const provider = (['phantom', 'solflare', 'backpack'] as const).find((p) => name.includes(p)) ?? 'other';
+      const out = await data(api.linkWallet({ body: { nonce: c.nonce, address: w.address, proof, provider } }), 200);
       dispatch(rest.util.invalidateTags(['Wallet']));
       return out.address;
     } catch (e) {

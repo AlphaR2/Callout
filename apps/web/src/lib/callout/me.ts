@@ -75,6 +75,8 @@ export function connectMe(d: MeDeps) {
       for (const f of menus) f();
     },
     profile: () => go('/me/settings'),
+    /* the wallet card lives in Settings → Account (components/wallet/wallet-card.tsx) */
+    wallet: () => go('/me/settings#account'),
     findPeople: () => {
       for (const f of finders) f();
     },

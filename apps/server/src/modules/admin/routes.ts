@@ -46,7 +46,7 @@ export function adminRoutes(get: () => AdminService) {
     },
     adminMetrics: async ({ request }: Req) => {
       await admin.auth.require(request.headers.authorization);
-      return { status: 200 as const, body: admin.metrics() };
+      return { status: 200 as const, body: await admin.metrics() };
     },
     adminRooms: async ({
       query,
@@ -73,10 +73,18 @@ export function adminRoutes(get: () => AdminService) {
       await admin.auth.require(request.headers.authorization);
       return { status: 200 as const, body: await admin.roomDetail(params.id) };
     },
-    /* the emergency controls over a live show: super admins only (the service checks), each with a typed reason */
-    adminRoomEnd: async ({ params, body, request }: { params: { id: string }; body: { why: string } } & Req) => {
+    adminCallMarket: async ({ params, body, request }: { params: { id: string }; body: { why: string } } & Req) => {
       const who = await admin.auth.require(request.headers.authorization);
-      return { status: 200 as const, body: { state: await admin.endRoom(who, params.id, body.why) } };
+      return { status: 200 as const, body: await admin.callMarket(who, params.id, body.why) };
+    },
+    /* the emergency controls over a live show: super admins only (the service checks), each with a typed reason */
+    adminRoomEnd: async ({
+      params,
+      body,
+      request,
+    }: { params: { id: string }; body: { why: string; cause?: 'admin' | 'halt' | 'fault' | undefined } } & Req) => {
+      const who = await admin.auth.require(request.headers.authorization);
+      return { status: 200 as const, body: { state: await admin.endRoom(who, params.id, body.why, body.cause) } };
     },
     adminRoomEvict: async ({ params, body, request }: { params: { id: string }; body: { why: string } } & Req) => {
       const who = await admin.auth.require(request.headers.authorization);

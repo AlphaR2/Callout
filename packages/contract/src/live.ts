@@ -14,7 +14,8 @@
 //      does not act twice.
 import { z } from 'zod';
 import { room, roomId, seatCode } from './domain';
-import { chatLine, showMarket } from './showbets';
+import { chatLine } from './showbets';
+import { pmMarket } from './pmarkets';
 
 export const liveRole = z.enum(['host', 'seat', 'viewer', 'stage']);
 export type LiveRole = z.infer<typeof liveRole>;
@@ -727,8 +728,8 @@ export const liveFrame = z.discriminatedUnion('ch', [
   frameOf('notice', notice),
   /** Callout: a chat line (everyone in the room; real people only) */
   frameOf('chat', chatLine),
-  /** Callout: the round's predictions, their pools and results (everyone in the room) */
-  frameOf('markets', z.object({ markets: z.array(showMarket) })),
+  /** Callout: the room's coin predictions, their prices and results (everyone in the room; pmarkets.ts) */
+  frameOf('markets', z.object({ markets: z.array(pmMarket) })),
 ]);
 export type LiveFrame = z.infer<typeof liveFrame>;
 export type LiveChannel = LiveFrame['ch'];

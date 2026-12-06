@@ -23,7 +23,35 @@ export interface RpcDeps {
 
 export function createRpc(d: RpcDeps) {
   const f = d.fetch ?? globalThis.fetch;
+  /** one request, on the first provider that answers */
+  async function forward(body: unknown): Promise<unknown> {
+    let last = 'no RPC provider is set';
+    for (const url of d.urls) {
+      try {
+        const r = await f(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(15_000),
+        });
+        if (r.ok) return (await r.json()) as unknown;
+        last = `the provider answered ${r.status}`;
+      } catch (e) {
+        last = (e as Error).message;
+      }
+    }
+    return fail(502, 'rpc_unavailable', `Solana could not be reached (${last})`);
+  }
   return {
+    /** The server's own reads (never a browser's request). */
+    async read<T>(method: string, params: unknown[]): Promise<T> {
+      const r = (await forward({ jsonrpc: '2.0', id: 1, method, params })) as {
+        result?: T;
+        error?: { message?: string };
+      };
+      if (r.result === undefined) fail(502, 'rpc_unavailable', r.error?.message ?? 'Solana did not answer');
+      return r.result as T;
+    },
     /** Forward one call. `wallet` is the signed-in person's registered wallet (a send must be from it). */
     async call(
       body: { jsonrpc: '2.0'; id: string | number; method: string; params?: unknown[] },
@@ -45,22 +73,7 @@ export function createRpc(d: RpcDeps) {
         if (!wallet || payer !== wallet)
           fail(403, 'rpc_send', 'you can only send transactions from your registered wallet');
       }
-      let last = 'no RPC provider is set';
-      for (const url of d.urls) {
-        try {
-          const r = await f(url, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify(body),
-            signal: AbortSignal.timeout(15_000),
-          });
-          if (r.ok) return (await r.json()) as unknown;
-          last = `the provider answered ${r.status}`;
-        } catch (e) {
-          last = (e as Error).message;
-        }
-      }
-      return fail(502, 'rpc_unavailable', `Solana could not be reached (${last})`);
+      return forward(body);
     },
   };
 }

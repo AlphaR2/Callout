@@ -331,7 +331,7 @@ function RoomFormBody({ room }: { room?: Room }) {
                 ...(d.play === 'canvas' ? { venue: venue?.id ?? null } : {}),
               },
               timing,
-              ...(d.when === 'at' && d.listed ? { listed: true } : {}),
+              ...(d.when === 'at' && d.listed && !(asBout && d.size === 1) ? { listed: true } : {}),
               ...(d.broadcast ? { broadcast: true } : {}),
               ...(localTz() ? { tz: localTz()! } : {}),
               ...(sponsor ? { sponsor } : {}),
@@ -371,7 +371,8 @@ function RoomFormBody({ room }: { room?: Room }) {
             ? 'Go live when you are ready: you play from the console.'
             : 'Send the boarding passes, then go live when the room is ready.',
         );
-        router.replace(`/host/${out.room.id}/passes`);
+        /* a solo session has nobody to send a pass to: straight to its lobby */
+        router.replace(d.size === 1 ? `/host/${out.room.id}/lobby` : `/host/${out.room.id}/passes`);
       }
     } catch (e) {
       /* the session ended, or the handle is not chosen yet: the draft is kept, and the person comes back here after */
@@ -720,12 +721,17 @@ function RoomFormBody({ room }: { room?: Room }) {
                 The doors open when you go live, and you ring the bell when you are ready.
               </p>
             )}
-            {d.when === 'at' && (
+            {/* a solo session is never listed (the server lists bouts of two or more) */}
+            {d.when === 'at' && !(asBout && d.size === 1) && (
               <SwitchRow
                 checked={d.listed}
                 onChange={(v) => set('listed', v)}
-                label="List this show publicly"
-                hint="It joins the upcoming list and gets its own page, where anyone can see the time and who is in it. Guests who are not on Callout are only counted."
+                label={asBout ? 'List this bout publicly' : 'List this show publicly'}
+                hint={
+                  asBout
+                    ? 'It joins the upcoming list with its own page, and people can predict on it. Once a prediction is open, only the Callout team can stop or move the bout. You can change this in the lobby until the bell.'
+                    : 'It joins the upcoming list and gets its own page, where anyone can see the time and who is in it. Guests who are not on Callout are only counted.'
+                }
               />
             )}
           </Section>

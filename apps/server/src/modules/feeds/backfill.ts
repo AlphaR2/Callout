@@ -13,10 +13,11 @@
 // show a small step where our record takes over. Requests are spaced to stay well inside the sources' free limits, his
 // six markets first. Phoenix's documentation lists its candles behind a login token; today they answer without one. If
 // that changes, the fill falls back to Hyperliquid and logs it.
-import { HYPERLIQUID_REST, PHOENIX_REST, hyperliquidCoin } from '@earnduel/paper';
+import { HYPERLIQUID_REST, hyperliquidCoin } from '@earnduel/paper';
 import { sql } from 'drizzle-orm';
 import type { Db } from '../../db/client';
 import { marketCandles, marketHours } from '../../db/schema';
+import { createPhoenixHttp, type PhoenixHttp } from './phoenix-auth';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -37,6 +38,15 @@ const LEAD = ['BTC', 'ETH', 'SOL', 'DOGE', 'PEPE', 'TON'];
 /** where a market's history comes from */
 export type HistorySource = 'phoenix' | 'hyperliquid';
 
+class SourceError extends Error {
+  constructor(
+    src: HistorySource,
+    readonly status: number,
+  ) {
+    super(`history source ${src}: ${status}`);
+  }
+}
+
 interface Bar {
   t: number;
   o: number;
@@ -52,6 +62,8 @@ export interface BackfillDeps {
   symbols: string[];
   log: { info?(obj: object, msg?: string): void; warn(obj: object, msg?: string): void };
   fetch?: typeof fetch;
+  /** how Phoenix is asked (its signed-in session when the server has one) */
+  phoenix?: PhoenixHttp;
   /** waits between requests (tests pass one that does not wait) */
   sleep?: (ms: number) => Promise<void>;
   timers?: boolean;
@@ -60,6 +72,7 @@ export interface BackfillDeps {
 export function createBackfill(d: BackfillDeps) {
   const doFetch = d.fetch ?? fetch;
   const sleep = d.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const phoenix = d.phoenix ?? createPhoenixHttp({ ...(d.fetch ? { fetch: d.fetch } : {}), clock: d.clock, sleep });
   const order = [...d.symbols].sort(
     (a, b) => (LEAD.includes(a) ? LEAD.indexOf(a) : LEAD.length) - (LEAD.includes(b) ? LEAD.indexOf(b) : LEAD.length),
   );
@@ -84,12 +97,10 @@ export function createBackfill(d: BackfillDeps) {
     from: number,
     to: number,
   ): Promise<Bar[] | null> {
-    const signal = AbortSignal.timeout(10_000);
     const r =
       src === 'phoenix'
-        ? await doFetch(
-            `${PHOENIX_REST}/v1/candles/${encodeURIComponent(sym)}?timeframe=${interval}&startTime=${from}&endTime=${to}&limit=${PAGE}`,
-            { signal },
+        ? await phoenix.get(
+            `/v1/candles/${encodeURIComponent(sym)}?timeframe=${interval}&startTime=${from}&endTime=${to}&limit=${PAGE}`,
           )
         : await doFetch(HYPERLIQUID_REST, {
             method: 'POST',
@@ -98,11 +109,11 @@ export function createBackfill(d: BackfillDeps) {
               type: 'candleSnapshot',
               req: { coin: hyperliquidCoin(sym), interval, startTime: from, endTime: to },
             }),
-            signal,
+            signal: AbortSignal.timeout(10_000),
           });
     /* not listed there (Phoenix: 404; Hyperliquid: 500 or 422) */
     if (r.status === 404 || r.status === 500 || r.status === 422) return null;
-    if (!r.ok) throw new Error(`history source ${src}: ${r.status}`);
+    if (!r.ok) throw new SourceError(src, r.status);
     const rows = (await r.json()) as unknown;
     if (!Array.isArray(rows)) return null;
     const out: Bar[] = [];
@@ -114,22 +125,32 @@ export function createBackfill(d: BackfillDeps) {
     return out.sort((a, b) => a.t - b.t);
   }
 
-  /** the source for a market: the one it already uses, else Phoenix, else Hyperliquid; asks the first page itself */
+  /** the source for a market: the one it already uses, else Phoenix, else Hyperliquid; asks the first page itself. A
+   *  market is only given to Hyperliquid for good when Phoenix says it does not list it. When Phoenix merely fails, this
+   *  page may come from Hyperliquid, and Phoenix is asked again next time; when it says we ask too often, or when
+   *  neither answers, the page waits for the next pass. */
   async function firstPage(sym: string, interval: '1m' | '1h', from: number, to: number) {
     const known = sourceOf.get(sym);
-    for (const src of known ? [known] : (['phoenix', 'hyperliquid'] as const)) {
-      const got = await page(src, sym, interval, from, to).catch((err) => {
-        if (src === 'phoenix' && !known)
-          d.log.warn({ err: String(err), sym }, 'history fill: Phoenix failed, trying Hyperliquid');
-        else throw err;
-        return null;
-      });
+    if (known) {
+      const got = await page(known, sym, interval, from, to);
+      return got;
+    }
+    let failed: unknown = null;
+    try {
+      const got = await page('phoenix', sym, interval, from, to);
       if (got) {
-        sourceOf.set(sym, src);
+        sourceOf.set(sym, 'phoenix');
         return got;
       }
+    } catch (err) {
+      if (err instanceof SourceError && err.status === 429) throw err;
+      d.log.warn({ err: String(err), sym }, 'history fill: Phoenix failed, trying Hyperliquid');
+      failed = err;
     }
-    return null;
+    const got = await page('hyperliquid', sym, interval, from, to);
+    if (got && !failed) sourceOf.set(sym, 'hyperliquid');
+    if (!got && failed) throw failed;
+    return got;
   }
 
   /** write candles our record lacks; for ones it has, only the volume */

@@ -54,20 +54,23 @@ export function Toaster() {
             duration={LIFE[i.kind]}
             type={i.kind === 'error' ? 'foreground' : 'background'}
             onOpenChange={(o) => !o && drop(i.id)}
-            className="ed-toast flex items-start gap-3 rounded-xl border border-ink-700 bg-ink-800 px-4 py-3 shadow-2xl"
+            className="ed-toast flex items-center gap-2.5 rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 shadow-lg"
           >
-            <Icon className={cn('mt-0.5 size-4 shrink-0', TONE[i.kind])} aria-hidden />
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <T.Title className="text-[15px] font-semibold text-paper">{i.title}</T.Title>
-              {i.body && <T.Description className="text-[14px] text-ink-300">{i.body}</T.Description>}
+            <Icon className={cn('size-4 shrink-0', TONE[i.kind])} aria-hidden />
+            <div className="flex min-w-0 flex-1 flex-col gap-0">
+              <T.Title className="text-[13px] font-semibold text-paper leading-snug">{i.title}</T.Title>
+              {i.body && (
+                <T.Description className="text-[12px] text-ink-300 line-clamp-2 leading-snug">{i.body}</T.Description>
+              )}
             </div>
-            <T.Close aria-label="Dismiss" className="text-ink-500 hover:text-paper">
+            {/* a phone swipes it away (and it leaves by itself): no close button taking room */}
+            <T.Close aria-label="Dismiss" className="text-ink-500 hover:text-paper max-sm:hidden">
               <X className="size-4" aria-hidden />
             </T.Close>
           </T.Root>
         );
       })}
-      <T.Viewport className="fixed top-3 right-3 z-[var(--ed-z-toast)] flex w-[min(420px,calc(100vw-1.5rem))] flex-col gap-2 outline-none" />
+      <T.Viewport className="fixed top-3 right-3 z-[var(--ed-z-toast)] flex w-[min(420px,calc(100vw-1.5rem))] flex-col gap-2 outline-none max-sm:top-[max(0.5rem,env(safe-area-inset-top))] max-sm:right-3 max-sm:left-3 max-sm:w-auto" />
     </T.Provider>
   );
 }

@@ -18,8 +18,19 @@ import {
   useWalletConnectors,
 } from '@solana/connector/react';
 import { encode } from '@earnduel/solana';
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import {
+  Component,
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from 'react';
+import { useMyWalletQuery } from '@/store/api';
 import type { Signer } from './execute';
+import { usePrivyApi, type PrivyApi } from './privy-context';
 
 const CHAIN = 'solana:mainnet';
 const SIGN = 'solana:signTransaction';
@@ -47,6 +58,8 @@ interface WalletContextValue {
   error: string | null;
   connect: (id: string) => Promise<void>;
   disconnect: () => Promise<void>;
+  /** "Create a wallet" (Privy), when the server has it on and its code is loaded; otherwise null */
+  privy: PrivyApi | null;
 }
 
 const Ctx = createContext<WalletContextValue | null>(null);
@@ -81,6 +94,10 @@ function Bridge({ children }: { children: ReactNode }) {
   const { disconnect: disconnectWallet } = useDisconnectWallet();
   const { signer: txSigner, ready } = useTransactionSigner();
   const offchain = useSignOffchainMessage();
+  const privy = usePrivyApi();
+  const mine = useMyWalletQuery();
+  /* the account's own wallet is the one Privy made, and Privy is signed in with it: it signs, in place of an extension wallet */
+  const viaPrivy = !!privy && privy.step === 'in' && !!privy.address && privy.address === mine.data?.address;
 
   const wallets = useMemo<WalletChoice[]>(
     () =>
@@ -89,11 +106,18 @@ function Bridge({ children }: { children: ReactNode }) {
         .map((c) => ({ id: c.id, name: c.name, icon: SAFE_ICON.test(c.icon) ? c.icon : null })),
     [connectors],
   );
-  const status: WalletStatus = w.isConnected ? 'connected' : w.isConnecting ? 'connecting' : 'disconnected';
-  const address = w.isConnected ? w.account : null;
-  const walletName = connectors.find((c) => c.id === w.connectorId)?.name ?? null;
+  const extStatus: WalletStatus = w.isConnected ? 'connected' : w.isConnecting ? 'connecting' : 'disconnected';
+  const extAddress = w.isConnected ? w.account : null;
+  const extName = connectors.find((c) => c.id === w.connectorId)?.name ?? null;
+  const status: WalletStatus = viaPrivy ? 'connected' : extStatus;
+  const address = viaPrivy ? privy.address : extAddress;
+  const walletName = viaPrivy ? 'Your Callout wallet' : extName;
 
   const signer = useMemo<Signer | null>(() => {
+    if (viaPrivy && privy && privy.address) {
+      const at = privy.address;
+      return { address: at, signTransaction: (tx: Uint8Array) => privy.signTransaction(tx) };
+    }
     if (!txSigner || !ready || !address || !txSigner.getCapabilities().canSign) return null;
     return {
       address,
@@ -103,7 +127,7 @@ function Bridge({ children }: { children: ReactNode }) {
         return out;
       },
     };
-  }, [txSigner, ready, address]);
+  }, [viaPrivy, privy, txSigner, ready, address]);
 
   const value = useMemo<WalletContextValue>(
     () => ({
@@ -112,8 +136,9 @@ function Bridge({ children }: { children: ReactNode }) {
       walletName,
       address,
       signer,
-      canSignMessage: offchain.ready && offchain.canSignOffchainMessage,
+      canSignMessage: viaPrivy || (offchain.ready && offchain.canSignOffchainMessage),
       async signMessage(text) {
+        if (viaPrivy && privy) return privy.signMessage(text);
         const r = await offchain.signOffchainMessage(text);
         const signature = bytesOf(r.signature);
         const signed = bytesOf(r.signedOffchainMessage);
@@ -128,6 +153,7 @@ function Bridge({ children }: { children: ReactNode }) {
           /* reported through `error` */
         }
       },
+      privy,
       async disconnect() {
         try {
           await disconnectWallet();
@@ -136,9 +162,58 @@ function Bridge({ children }: { children: ReactNode }) {
         }
       },
     }),
-    [status, wallets, walletName, address, signer, offchain, connectError, connectById, disconnectWallet],
+    [
+      status,
+      wallets,
+      walletName,
+      address,
+      signer,
+      viaPrivy,
+      privy,
+      offchain,
+      connectError,
+      connectById,
+      disconnectWallet,
+    ],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/** Privy refuses to start with a wrong app ID (and can fail to load): that must not take the page down. Without it, the
+ *  wallet works as before and "Create a wallet" is simply not offered. */
+class PrivyBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch(error: unknown) {
+    console.warn('Create a wallet is not available:', error);
+  }
+  override render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+/** Privy's code is loaded only for an account the server offers "Create a wallet" to (or that has a Privy wallet) */
+function PrivyGate({ children }: { children: ReactNode }) {
+  const mine = useMyWalletQuery();
+  const appId = mine.data?.create?.appId ?? null;
+  const [Mount, setMount] = useState<ComponentType<{ appId: string; children: ReactNode }> | null>(null);
+  useEffect(() => {
+    if (!appId) return;
+    let live = true;
+    void import('./privy').then((m) => live && setMount(() => m.PrivyMount));
+    return () => {
+      live = false;
+    };
+  }, [appId]);
+  return appId && Mount ? (
+    <PrivyBoundary fallback={children}>
+      <Mount appId={appId}>{children}</Mount>
+    </PrivyBoundary>
+  ) : (
+    <>{children}</>
+  );
 }
 
 export function WalletProvider({ children }: { children: ReactNode }) {
@@ -148,7 +223,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
   return (
     <AppProvider connectorConfig={config}>
-      <Bridge>{children}</Bridge>
+      <PrivyGate>
+        <Bridge>{children}</Bridge>
+      </PrivyGate>
     </AppProvider>
   );
 }

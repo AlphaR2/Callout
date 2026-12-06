@@ -59,6 +59,7 @@ import type {
   AdminPassRow,
   AdminRoomRow,
   AdminSample,
+  AdminHouseWallet,
   LedgerEvent,
   ProbeResultBody,
   Room,
@@ -106,6 +107,13 @@ interface RoomArg {
 /** one cache entry per room, whoever asks */
 const byRoom = ({ endpointName, queryArgs }: { endpointName: string; queryArgs: { roomId: string } }) =>
   `${endpointName}(${queryArgs.roomId})`;
+
+type AdminMetricsBody = {
+  everyMs: number;
+  samples: AdminSample[];
+  phoenix: 'signed in' | 'anonymous';
+  chain: AdminHouseWallet | null;
+};
 
 export const rest = createApi({
   reducerPath: 'rest',
@@ -387,8 +395,8 @@ export const rest = createApi({
     adminProviders: b.query<{ at: number; results: ProbeResultBody[] }, void>({
       queryFn: () => admin<{ at: number; results: ProbeResultBody[] }>('providers'),
     }),
-    adminMetrics: b.query<{ everyMs: number; samples: AdminSample[] }, void>({
-      queryFn: () => admin<{ everyMs: number; samples: AdminSample[] }>('metrics'),
+    adminMetrics: b.query<AdminMetricsBody, void>({
+      queryFn: () => admin<AdminMetricsBody>('metrics'),
     }),
     adminRooms: b.query<AdminRoomRow[], AdminRoomsArgs | void>({
       queryFn: async (f) => {

@@ -235,7 +235,7 @@ describe('core/predictions', () => {
   describe('stake()', () => {
     const open = (sh = fakeShow()) => { rnd(.5); return mkMarket(sh, { kind: 'green', a: 'zuby', q: GREEN, by: 'yuki' }); };
     it('moves coins from your balance into the pool, logs it, and adds a row to your predictions', () => {
-      const m = open(), sh = m.sh, bout = vi.fn<() => void>(), off = on('bout', bout);
+      const m = open(), sh = m.sh!, bout = vi.fn<() => void>(), off = on('bout', bout);
       stake(m, 'yes', 100);
       expect(ST.pts).toBe(9900);
       expect(m.yes).toBe(150);
@@ -337,7 +337,7 @@ describe('core/predictions', () => {
       expect(n.html).toBe(`“${GREEN}” settled <b>YES</b>. You staked 250 on YES and got back 292. Balance: 10,042 coins.`);
       expect(bout).toHaveBeenCalledTimes(1);
       expect(m.hist[m.hist.length - 1][1]).toBe(1);
-      expect(lastLine(m.sh)).toMatchObject({ sys: 'SETTLED', col: '#3DDC84', txt: 'YES · Will @ZUBY finish round 1 green' });
+      expect(lastLine(m.sh!)).toMatchObject({ sys: 'SETTLED', col: '#3DDC84', txt: 'YES · Will @ZUBY finish round 1 green' });
       off();
     });
     it('pays a NO winner pro rata', () => {
@@ -350,7 +350,7 @@ describe('core/predictions', () => {
       expect(ST.bets[0]).toMatchObject({ res: 'no', paid: 133 });
       expect(THREAD[THREAD.length - 1].title).toBe('Prediction paid · +33 coins');
       expect(m.hist[m.hist.length - 1][1]).toBe(0);
-      expect(lastLine(m.sh)).toMatchObject({ sys: 'SETTLED', col: '#F0445A', txt: 'NO · Will @ZUBY finish round 1 green' });
+      expect(lastLine(m.sh!)).toMatchObject({ sys: 'SETTLED', col: '#F0445A', txt: 'NO · Will @ZUBY finish round 1 green' });
     });
     it('pays nothing to the losing side', () => {
       const m = open();
@@ -373,7 +373,7 @@ describe('core/predictions', () => {
       expect(UI.toast).toBe('');
       expect(THREAD).toHaveLength(0);
       expect(ST.pts).toBe(10000);
-      expect(openCount(m.sh)).toBe(0);
+      expect(openCount(m.sh!)).toBe(0);
     });
   });
 

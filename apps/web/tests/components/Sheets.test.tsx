@@ -17,6 +17,9 @@ import { TestProvider, boot, flush } from '../helpers';
 import { AssetsSheet } from '@/callout/trade/AssetsSheet';
 import { TimeframeSheet } from '@/callout/trade/TimeframeSheet';
 import { ShareSheet } from '@/callout/shared/ShareSheet';
+import { DeskSheet } from '@/callout/trade/DeskSheet';
+import { PredSheet } from '@/callout/trade/PredSheet';
+import { SEAMS } from '@/callout/seams';
 import * as T from '@/callout/core/ticket';
 import * as S from '@/callout/core/share';
 import { CALLS } from '@/callout/core/calls';
@@ -26,7 +29,7 @@ import { pnl } from '@/callout/core/positions';
 import { MARKETS, openChat } from '@/callout/core/predictions';
 import { ST } from '@/callout/core/state';
 import { readList, setTrade, unpin } from '@/callout/core/trade';
-import { UI, closeSheets } from '@/callout/core/ui';
+import { UI, closeSheets, openSheet } from '@/callout/core/ui';
 import type { Call, Position } from '@/callout/types/core';
 import type { Market } from '@/callout/types/predictions';
 
@@ -98,11 +101,11 @@ describe('AssetsSheet', () => {
     expect([...R.children].map(sig)).toEqual(['div.grab', 'div.sh-h', 'div#asT.dzt.as-t', 'div#asS.search', 'div#asL']);
     expect(txt($('#shAssets .sh-h h2'))).toBe('Markets');
     expect(sig($('#asT').children[0])).toBe('i.dzt-pill');
-    expect($$('#asT button').map((b) => [b.dataset.ac, b.textContent, b.className])).toEqual([['crypto', 'Crypto', 'on'], ['pred', 'Predictions', ''], ['eq', 'Equities', ''], ['cmd', 'Commodities', ''], ['rwa', 'RWA', '']]);
+    expect($$('#asT button').map((b) => [b.dataset.ac, b.textContent, b.className])).toEqual([['crypto', 'Perps', 'on'], ['pred', 'Predictions', ''], ['tok', 'Tokens', ''], ['eq', 'Equities', ''], ['cmd', 'Commodities', ''], ['rwa', 'RWA', ''], ['ai', 'AI', ''], ['meme', 'Memes', '']]);
     expect($('.dzt-pill').style.transition).toBe('none');                 // placed, not slid, when the sheet opens
     expect(sig($('#asS').children[0])).toBe('svg.ic');
     const q = $('#asQ') as HTMLInputElement;
-    expect(q.placeholder).toBe('Search crypto');
+    expect(q.placeholder).toBe('Search perps');   // main app: the Phoenix tab is Perps
     expect(q.getAttribute('autocomplete')).toBe('off');
     expect(q.value).toBe('');
     const rows = $$('#asL > .arow');
@@ -182,7 +185,7 @@ describe('AssetsSheet', () => {
     act(() => T.openAssets());
     act(() => { fireEvent.click($('[data-ac="eq"]')); });
     expect(T.ASSETS_UI.cat).toBe('eq');
-    expect($$('#asT button').map((b) => b.className)).toEqual(['', '', 'on', '', '']);
+    expect($$('#asT button').map((b) => b.className)).toEqual(['', '', '', 'on', '', '', '', '']);   // main app: Perps, then AI and Memes beside his tabs
     expect($('.dzt-pill').style.transition).toBe('');                     // a tapped tab slides
     expect(($('#asQ') as HTMLInputElement).placeholder).toBe('Search equities');
     expect($('#asL .row').style.gap).toBe('12px');
@@ -223,7 +226,7 @@ describe('AssetsSheet', () => {
       expect(rows[0].className).toBe('arow');
       expect(sig(rows[0].children[0])).toBe('button.row[m]');
       expect($('#asL [data-m="25"]').innerHTML.replace(/<svg.*?<\/svg>/, '<svg/>')).toBe(
-        '<span class="dot pr"><svg/></span><span class="m"><b>Will @ALPHAR finish round 1 green?</b><small>The Bout · in Live · points, not money</small></span><span class="r">60¢<small>yes</small></span>');
+        '<span class="dot pr"><svg/></span><span class="m"><b>Will @ALPHAR finish round 1 green?</b><small>The Bout · in Live · Coins, not money</small></span><span class="r">60¢<small>yes</small></span>');
       expect($('#asL [data-m="27"] b').textContent).toBe('Will BTC close <up>?');     // text, never markup
       expect(txt($('#asL [data-m="27"] .r'))).toBe('25¢yes');
       type($('#asQ'), 'alphar');
@@ -451,5 +454,44 @@ describe('ShareSheet', () => {
     act(() => S.shareTo({ title: 'T', link: 'callout.app/x', text: 'hello', card: '<div class="shr-card"><b>custom</b></div>' }));
     expect($('.shr-card').innerHTML).toBe('<b>custom</b>');
     expect($('#shShare .sh-h h2 small')).toBeNull();                      // no subtitle given
+  });
+});
+
+/* main app (December batch): two sheets of its own beside his */
+describe('DeskSheet', () => {
+  afterEach(() => { SEAMS.desk = null; });
+  it('is empty without the main app, and draws its market page for the chart\'s market when it has one', () => {
+    render(<TestProvider><DeskSheet /></TestProvider>);
+    act(() => openSheet('shDesk'));
+    expect($('#shDesk').className).toContain('co-desk-sh');
+    expect($('#shDesk').textContent).toBe('');
+    act(() => { closeSheets(); });
+    SEAMS.desk = { render: (sym, tf) => <p className="dk-x">{sym} · {tf}</p> };
+    act(() => openSheet('shDesk'));
+    expect(txt($('#shDesk .dk-x'))).toBe('BTC · 1m');
+  });
+});
+
+describe('PredSheet', () => {
+  it('shows one question\'s card, or says it is gone', () => {
+    const m = { id: 1_000_001, q: 'Will SOL be above 190 at 18:00?', status: 'open', yes: 56, no: 44, sh: null, hist: [[0, .5], [30, .56]], pool: 0, kind: 'above',
+      pm: { id: 'pm_1', currency: 'coins', state: 'open', rule: '', closesAt: Date.now() + 60_000, settlesAt: Date.now() + 120_000, vol: 0, traders: 0, sym: 'SOL', voidWhy: null } } as unknown as Market;
+    const kept = MARKETS.splice(0, MARKETS.length);
+    MARKETS.push(m);
+    try {
+      render(<TestProvider><PredSheet /></TestProvider>);
+      T.PRED_UI.id = m.id;
+      act(() => openSheet('shPred'));
+      expect(txt($('#shPred .sh-h h2'))).toMatch(/^Prediction · SOL/);
+      expect($('#shPred .pred-one')).not.toBeNull();
+      expect($('#shPred .pred-one').textContent).toContain('Will SOL be above 190 at 18:00?');
+      act(() => { closeSheets(); });
+      T.PRED_UI.id = 42;
+      act(() => openSheet('shPred'));
+      expect(txt($('#shPred .empty'))).toBe('This prediction is no longer listed.');
+    } finally {
+      T.PRED_UI.id = null;
+      MARKETS.splice(0, MARKETS.length, ...kept);
+    }
   });
 });

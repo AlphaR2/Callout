@@ -2,10 +2,10 @@
 // nothing; a spectator makes a market from a template and pays Panta's fee; others bet; the people in the duel can do neither;
 // every transaction is checked before it is passed on, and nothing happens unless the operator turned it on. The whole app on
 // PGlite with real sign-in.
-import { generateKeyPairSync, sign } from 'node:crypto';
 import { PREDICT } from '@earnduel/contract';
 import { TEXT_MAX, make, scheduleOf } from '../src/modules/predictions/templates';
 import { PROGRAMS, compileV0, encode, parseTx } from '@earnduel/solana';
+import { wallet } from './solana-wallet';
 import { eq } from 'drizzle-orm';
 import { describe, expect, test } from 'vitest';
 import { notifications, predictionMarkets } from '../src/db/schema';
@@ -14,45 +14,6 @@ import { person, withMail } from './seed';
 
 type W = Awaited<ReturnType<typeof withMail>>;
 const HOUR = 3_600_000;
-
-/** an Ed25519 key as a Solana wallet: its address, and the two kinds of proof it can give */
-function wallet() {
-  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
-  const address = encode(Uint8Array.from(Buffer.from(publicKey.export({ format: 'jwk' }).x!, 'base64url')));
-  const signBytes = (b: Uint8Array) => Uint8Array.from(sign(null, Buffer.from(b), privateKey));
-  return {
-    address,
-    message(message: string) {
-      const body = new TextEncoder().encode(message);
-      const signed = Uint8Array.from([
-        0xff,
-        ...Buffer.from('solana offchain'),
-        1,
-        0,
-        0,
-        body.length & 0xff,
-        body.length >> 8,
-        ...body,
-      ]);
-      return {
-        kind: 'message' as const,
-        signature: encode(signBytes(signed)),
-        signed: Buffer.from(signed).toString('base64'),
-      };
-    },
-    transaction(message: string) {
-      const bytes = compileV0({
-        payer: address,
-        blockhash: '11111111111111111111111111111111',
-        allowed: [PROGRAMS.memo],
-        instructions: [{ programId: PROGRAMS.memo, accounts: [], data: new TextEncoder().encode(message) }],
-      });
-      const tx = parseTx(bytes);
-      bytes.set(signBytes(tx.message), 1);
-      return { kind: 'transaction' as const, transaction: Buffer.from(bytes).toString('base64') };
-    },
-  };
-}
 
 /** the stand-in for the image host and for Solana's RPC */
 /** uploads the image host refuses next (a test sets it), and how many it has taken */
@@ -126,6 +87,10 @@ describe('registering a wallet to the account', () => {
     expect((await a.call('GET', '/v1/me/wallet', undefined, null, cleo.h)).body).toEqual({
       address: null,
       linkedAt: null,
+      kind: null,
+      provider: null,
+      balances: [],
+      create: null,
     });
     const w1 = wallet();
     const first = await link(a, cleo, w1);
@@ -259,7 +224,13 @@ describe('making a market', () => {
     ] as never;
     const urls = { page: 'https://earnduel.com/r/rm_abcdefghijklmn', json: 'https://api.earnduel.com/x' };
     expect(() =>
-      make(room, { template: 'beat', subject: 'C-01', other: 'C-02' }, seats, scheduleOf(room, Date.now()), urls),
+      make(
+        room,
+        { template: 'beat', subject: 'C-01', other: 'C-02' },
+        seats,
+        scheduleOf(room, Date.now(), { panta: HOUR, margin: 600_000 }),
+        urls,
+      ),
     ).toThrow(/too long/);
   });
 

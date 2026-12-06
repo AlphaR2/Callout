@@ -2,6 +2,7 @@
 // provider, without ever printing a value. It runs the same validation the server runs at boot (core/env.ts), then lists
 // what each part of the platform still needs. Exit code 1 when the settings are invalid or something required is missing.
 import { loadEnv } from '../core/env';
+import { MAINNET_NEEDS } from '../modules/pmarkets/usdc-config';
 
 const e = process.env;
 const set = (k: string) => !!e[k]?.trim();
@@ -105,6 +106,38 @@ group('Admin area');
       'make one with pnpm admin:hash',
     );
   }
+}
+
+group('Prices');
+line(
+  set('PHOENIX_AUTH_SECRET') || null,
+  'PHOENIX_AUTH_SECRET (signed-in Phoenix session)',
+  'unset: Phoenix is asked anonymously, at its lower limits',
+);
+line(
+  set('COINGECKO_API_KEY') || null,
+  'COINGECKO_API_KEY (the markets beside Perps, and market pages)',
+  'unset: the asset sheet has Perps only',
+);
+
+group('Wallets');
+line(
+  (set('PRIVY_APP_ID') && set('PRIVY_APP_SECRET')) || null,
+  'PRIVY_APP_ID and PRIVY_APP_SECRET ("Create a wallet")',
+  'unset: people can connect their own wallet only',
+);
+
+group('USDC questions (pm-AMM)');
+if (!set('ED_PM_CHAIN')) line(null, 'ED_PM_CHAIN', 'unset: coin questions only');
+else {
+  const missing = (process.env.ED_PM_CHAIN === 'mainnet-beta' ? MAINNET_NEEDS : (['ED_PM_SERVER_KEY'] as const)).filter(
+    (k) => !set(k),
+  );
+  line(
+    missing.length === 0,
+    `ED_PM_CHAIN=${process.env.ED_PM_CHAIN}`,
+    missing.length ? `off until set: ${missing.join(', ')}` : '',
+  );
 }
 
 group('Email');

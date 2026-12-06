@@ -38,14 +38,14 @@ const expectSigs = (root: Element, want: string[]): void => {
   expect(missing).toEqual([]);
 };
 /* the controls of each surface, copied from /home/claude/handoff/inventory/crawl.json */
-const ORDER = ['button.xb[x]', 'button.btn.long[s]', 'button.btn.ghost[s]', 'div#rsl.rsl', 'button#lbS.top', 'div#trS.tr', 'button#lbT.top', 'div#trT.tr', 'div#tkCases.cases',
+const ORDER = ['button.xb[x]', 'button.btn.long[s]', 'button.btn.ghost[s]', 'div#rsl.rsl', 'button#lbS.lvl-name', 'button.lvl-px', 'div#trS.tr', 'button#lbT.lvl-name', 'button.lvl-px', 'div#trT.tr', 'div#tkCases.cases',
   'button.rr[rr]', 'button.rr[rr]', 'button.rr[rr]', 'button.rr[rr]', 'button.rr[rr]', 'button#tkGo.hold.long'];
 const ORDER_INLINE = ORDER.filter((g) => g !== 'button.xb[x]');
 const COPY = [...ORDER, 'button#tkFollow.sw-row'];
 const FILLED = ['button#tkSay.opt', 'button.btn.ghost[x]'];
 const FILLED_INLINE = ['button#tkSay.btn.ghost', 'button#tkNew.btn'];
 const RECORD = ['button.xb[x]', 'button#recB.recb', 'button[v]', 'button[v]', 'button[v]', 'button[v]', 'button[v]', 'button#recBack.btn.ghost', 'button#recPost.btn'];
-const EDIT = ['button.xb[x]', 'button#lbS.top', 'div#trS.tr', 'button#lbT.top', 'div#trT.tr', 'button#tkSave.btn.lg'];
+const EDIT = ['button.xb[x]', 'button#lbS.lvl-name', 'button.lvl-px', 'div#trS.tr', 'button#lbT.lvl-name', 'button.lvl-px', 'div#trT.tr', 'button#tkSave.btn.lg'];
 const CRAWL = '/home/claude/handoff/inventory/crawl.json';
 const crawled = (surface: string, mode: 'phone' | 'desktop', within?: string): string[] | null => {
   if (!existsSync(CRAWL)) return null;
@@ -112,7 +112,7 @@ describe('OrderTicket: the order step in the sheet', () => {
     /* nothing the prototype does not have: these are all the buttons */
     expect($$('#shTicket button').map(sig).sort()).toEqual(ORDER.filter((g) => g.startsWith('button')).sort());
     /* the same top-level blocks, in the prototype's order */
-    expect([...S.children].map(sig)).toEqual(['div.grab', 'div.sh-h', 'div.sideseg', 'div#tkAcct.tk-acct', 'div#rsl.rsl', 'div.rsl-x', 'div.pair2', 'div#tkCases.cases', 'div#tkEg.tk-eg', 'button#tkGo.hold.long', 'div.risk']);
+    expect([...S.children].map(sig)).toEqual(['div.grab', 'div.sh-h', 'div.sideseg', 'div#tkAcct.tk-acct', 'div#rsl.rsl', 'div.rsl-x', 'label.lvl-sw', 'div.pair2', 'div#tkCases.cases', 'div#tkEg.tk-eg', 'button#tkGo.hold.long', 'div.risk']);
   });
 
   it('shows the prototype\'s text and numbers', () => {
@@ -136,10 +136,12 @@ describe('OrderTicket: the order step in the sheet', () => {
     expect($$('#rsl .tk i.M').length).toBe(8);
     expect($$('#rsl .tk i.on').length).toBe($$('#rsl .tk i').filter((_, i) => i / 38 <= T.fAt(100) + 1e-6).length);
     expect($$('.rsl-x > *').map((e) => e.textContent)).toEqual(['$10', 'Available', `All ${money(T.tkMax())}`]);
-    expect($('#lbS').innerHTML).toBe(`<b class="dn">Stop −0.36%</b><small>${short(px * (1 - .0036))}</small>`);
-    expect($('#lbT').innerHTML).toBe(`<b class="up">Take +0.72%</b><small>${short(px * (1 + .0072))}</small>`);
-    expect($('#trS i').style.width).toBe('50%');
-    expect($('#trT em').style.left).toBe('50%');
+    expect($('#lbS').innerHTML).toBe(`<b class="dn">Stop −0.36%</b>`);
+    expect($('#thS .lvl-px').textContent).toBe(`${short(px * (1 - .0036))}`);           // main app: the price is its own button (tap to type it)
+    expect($('#lbT').innerHTML).toBe(`<b class="up">Take +0.72%</b>`);
+    expect($('#thT .lvl-px').textContent).toBe(`${short(px * (1 + .0072))}`);           // main app: the price is its own button (tap to type it)
+    expect(parseFloat($('#trS i').style.width)).toBeCloseTo(T.lvPos(T.TK!.slP, T.TK!.slMax) * 100, 2);
+    expect(parseFloat($('#trT em').style.left)).toBeCloseTo(T.lvPos(T.TK!.tpP, T.TK!.tpMax) * 100, 2);
     expect(txt('#tkCases')).toBe('Risk : reward1:11:1.51:21:31:5');
     expect($$('#tkCases .rr').map((b) => b.dataset.rr)).toEqual(['1', '1.5', '2', '3', '5']);
     expect($('#tkCases .rr.on').textContent).toBe('1:2');
@@ -162,7 +164,7 @@ describe('OrderTicket: the order step in the sheet', () => {
     expect($('#tkGo span').textContent).toBe('Hold to short · $100');
     expect($('#shTicket .sh-h .tag').className).toBe('tag short');
     expect($('#lbS b').textContent).toBe('Stop −0.36%');
-    expect($('#lbS small').textContent).toBe(short(BTC().price * 1.0036));      // a short: the stop is above
+    expect($('#thS .lvl-px').textContent).toBe(short(BTC().price * 1.0036));      // a short: the stop is above
     act(() => { fireEvent.click($('[data-s="long"]')); });
     expect(T.TK?.side).toBe('long');
     expect($('#tkGo span').textContent).toBe('Hold to long · $100');
@@ -175,10 +177,10 @@ describe('OrderTicket: the order step in the sheet', () => {
     expect(T.TK!.tpP).toBeCloseTo(T.TK!.slP * 3, 10);
     expect($('#lbT b').textContent).toBe('Take +1.08%');
     expect($('#tkCases .rr.on').textContent).toBe('1:3');
-    expect($('#trT i').style.width).toBe('75%');
+    expect(parseFloat($('#trT i').style.width)).toBeCloseTo(T.lvPos(T.TK!.tpP, T.TK!.tpMax) * 100, 2);
     act(() => { fireEvent.click($('[data-rr="5"]')); });
     expect($('#lbT b').textContent).toBe('Take +1.80%');
-    expect($('#trT i').style.width).toBe('80%');                       // the slider stretched to 1.25 times the take
+    expect(parseFloat($('#trT i').style.width)).toBeCloseTo(T.lvPos(1.8, T.TK!.tpMax) * 100, 2);
   });
 
   it('toggling the stop off changes the label, the presets and the Edge line', () => {
@@ -189,14 +191,20 @@ describe('OrderTicket: the order step in the sheet', () => {
     act(() => { fireEvent.click($('#lbS')); });
     expect(T.TK?.slOn).toBe(false);
     expect($('#thS').className).toBe('ths s off');
-    expect($('#lbS').innerHTML).toBe('<b>No stop</b><small>tap to add</small>');
+    expect($('#lbS').innerHTML).toBe('<b>No stop</b>');
     expect($('#tkCases .rr.on')).toBeNull();
     expect($('#tkEg').textContent).toBe('EdgeSet a stop and a take to score this trade.');
     expect($('#tkEg').textContent).not.toBe(before);
-    act(() => { fireEvent.click($('#lbT')); });
-    expect($('#lbT').innerHTML).toBe('<b>No take</b><small>tap to add</small>');
-    expect($('#thT').className).toBe('ths t off');
+    expect($('#thS .top small').textContent).toBe('tap to add');
+    act(() => { fireEvent.click($('#lbS')); });                          // a label turns its own level back on
+    expect(T.TK?.slOn).toBe(true);
+    /* main app: with both off the pair folds away and the "Stop & take" switch is off; the switch brings both back */
     act(() => { fireEvent.click($('#lbS')); fireEvent.click($('#lbT')); });
+    expect($('.pair2')).toBeNull();
+    const sw = $('.lvl-sw input') as HTMLInputElement;
+    expect(sw.checked).toBe(false);
+    act(() => { fireEvent.click(sw); });
+    expect(T.TK).toMatchObject({ slOn: true, tpOn: true });
     expect($('#tkEg').textContent).toBe(before);
     expect($('#thS').className).toBe('ths s');
   });
@@ -219,12 +227,12 @@ describe('OrderTicket: the order step in the sheet', () => {
     act(() => { fireEvent.click($('#lbS')); });
     act(() => { fireEvent.pointerDown($('#trS'), { clientX: 25, pointerId: 1 }); });
     expect(T.TK).toMatchObject({ slOn: true });
-    expect(T.TK!.slP).toBeCloseTo(.25 * T.TK!.slMax, 10);
-    expect($('#lbS b').textContent).toBe('Stop −0.18%');
+    expect(T.TK!.slP).toBeCloseTo(T.lvPct(.25, T.TK!.slMax), 10);
+    expect($('#lbS b').textContent).toBe(`Stop −${T.lvPct(.25, T.TK!.slMax).toFixed(2)}%`);
     expect($('#trS em').style.left).toBe('25%');
     box($('#trT'), 0, 100);
     act(() => { fireEvent.pointerDown($('#trT'), { clientX: 100, pointerId: 1 }); });
-    expect($('#lbT b').textContent).toBe('Take +1.44%');
+    expect($('#lbT b').textContent).toBe(`Take +${T.TK!.tpMax.toFixed(0)}%`);                 // dragged to the far end: the widest take
   });
 
   it('follows the price on every tick', () => {
@@ -234,7 +242,7 @@ describe('OrderTicket: the order step in the sheet', () => {
     try {
       act(() => { p.price = px * 1.01; emit('tick'); });
       expect($('#tkSub').textContent).toBe(`BTC at ${short(px * 1.01)} · paper`);
-      expect($('#lbT small').textContent).toBe(short(px * 1.01 * 1.0072));
+      expect($('#thT .lvl-px').textContent).toBe(short(px * 1.01 * 1.0072));
     } finally { p.price = px; }
   });
 
@@ -505,19 +513,22 @@ describe('OrderTicket: editing a position', () => {
     const S = $('#shTicket');
     expectSigs(S, EDIT);
     expect($$('#shTicket button').map(sig).sort()).toEqual(EDIT.filter((g) => g.startsWith('button')).sort());
-    expect([...S.children].map(sig)).toEqual(['div.grab', 'div.sh-h', 'div.pair2', 'button#tkSave.btn.lg']);
+    expect([...S.children].map(sig)).toEqual(['div.grab', 'div.sh-h', 'label.lvl-sw', 'div.pair2', 'button#tkSave.btn.lg']);
     expect(txt('#shTicket .sh-h h2')).toBe(`Stop and take SHORTETH from ${short(p.entry)}`);
-    expect($('#lbS').innerHTML).toBe(`<b class="dn">Stop −1.20%</b><small>${short(p.sl as number)}</small>`);
-    expect($('#lbT').innerHTML).toBe(`<b class="up">Take +2.20%</b><small>${short(p.tp as number)}</small>`);
+    expect($('#lbS').innerHTML).toBe(`<b class="dn">Stop −1.20%</b>`);
+    expect($('#thS .lvl-px').textContent).toBe(`${short(p.sl as number)}`);           // main app: the price is its own button (tap to type it)
+    expect($('#lbT').innerHTML).toBe(`<b class="up">Take +2.20%</b>`);
+    expect($('#thT .lvl-px').textContent).toBe(`${short(p.tp as number)}`);           // main app: the price is its own button (tap to type it)
     expect($('#tkSave').style.width).toBe('100%');
     expect($('#tkSave').textContent).toBe('Save');
     box($('#trS'), 0, 100);
     act(() => { fireEvent.pointerDown($('#trS'), { clientX: 75, pointerId: 1 }); });
-    expect($('#lbS b').textContent).toBe('Stop −1.80%');
+    expect($('#lbS b').textContent).toBe(`Stop −${T.lvPct(.75, T.TK!.slMax).toFixed(1)}%`);
+    const stop = T.lvPct(.75, T.TK!.slMax);
     act(() => { fireEvent.click($('#lbT')); });
-    expect($('#lbT').textContent).toBe('No taketap to add');
+    expect($('#lbT').textContent).toBe('No take');
     act(() => { fireEvent.click($('#tkSave')); });
-    expect(p.sl as number).toBeCloseTo(p.entry * 1.018, 6);
+    expect(p.sl as number).toBeCloseTo(p.entry * (1 + stop / 100), 6);
     expect(p.tp).toBeNull();
     expect(UI.sheet).toBeNull();
     expect(UI.toast).toBe('Stop and take saved');
@@ -529,8 +540,8 @@ describe('OrderTicket: editing a position', () => {
     mount();
     const p = ST.positions.find((x) => x.pair.s === 'SOL' && !x.tp && !x.sl) as Position;
     open({ pair: p.pair, edit: p });
-    expect($('#thS').className).toBe('ths s off');
-    expect($('#thT').className).toBe('ths t off');
+    expect($('.pair2')).toBeNull();                                  // main app: both off folds the pair away
+    expect(($('.lvl-sw input') as HTMLInputElement).checked).toBe(false);
     expect(txt('#shTicket .sh-h h2')).toBe(`Stop and take LONGSOL from ${short(p.entry)}`);
   });
 });
@@ -549,7 +560,7 @@ describe('OrderTicket inline (wide layouts)', () => {
     expectSigs(H, ORDER_INLINE);
     const fromCrawl = crawled('trade.ticket.order', 'desktop', '#tsTicket');
     if (fromCrawl) expectSigs(H, fromCrawl);
-    expect([...H.children].map(sig)).toEqual(['div.sideseg', 'div#tkSub.tki-sub', 'div#tkAcct.tk-acct', 'div#rsl.rsl', 'div.rsl-x', 'div.pair2', 'div#tkCases.cases', 'div#tkEg.tk-eg', 'button#tkGo.hold.long']);
+    expect([...H.children].map(sig)).toEqual(['div.sideseg', 'div#tkSub.tki-sub', 'div#tkAcct.tk-acct', 'div#rsl.rsl', 'div.rsl-x', 'label.lvl-sw', 'div.pair2', 'div#tkCases.cases', 'div#tkEg.tk-eg', 'button#tkGo.hold.long']);
     expect($('#tkSub').textContent).toBe(`BTC at ${short(BTC().price)} · paper`);
     expect($('#tkGo').getAttribute('style')).toBeNull();
     expect($('#shTicket').children.length).toBe(0);
@@ -704,10 +715,12 @@ describe('the pieces of the ticket, each on its own', () => {
   it('TicketLevels: stop and take, each with a label button and a track', () => {
     alone(<TicketLevels />);
     open({ pair: ST.pair, side: 'long' });
-    expect([...piece().children].map(sig)).toEqual(['div.pair2']);
+    expect([...piece().children].map(sig)).toEqual(['label.lvl-sw', 'div.pair2']);
     expect([...$('.pair2').children].map(sig)).toEqual(['div#thS.ths.s', 'div#thT.ths.t']);
-    expect([...$('#thS').children].map(sig)).toEqual(['button#lbS.top', 'div#trS.tr']);
-    expect($('#trS').innerHTML).toBe('<i style="width: 50%;"></i><em style="left: 50%;"></em>');
+    expect([...$('#thS').children].map(sig)).toEqual(['div.top', 'div#trS.tr', 'div.lvl-x']);   // main app: the label and its price, the track, the two ends
+    expect(parseFloat($('#trS i').style.width)).toBeCloseTo(T.lvPos(T.TK!.slP, T.TK!.slMax) * 100, 2);
+    expect(parseFloat($('#trS em').style.left)).toBeCloseTo(T.lvPos(T.TK!.slP, T.TK!.slMax) * 100, 2);
+    expect($$('#trS .lt u').length).toBe(21);
     act(() => { fireEvent.click($('#lbT')); });
     expect(T.TK?.tpOn).toBe(false);
     expect($('#thT').classList.contains('off')).toBe(true);
@@ -763,10 +776,10 @@ describe('the pieces of the ticket, each on its own', () => {
   it('TicketOrder: the whole order step, in the sheet layout and inline', () => {
     const v = alone(<TicketOrder />);
     open({ pair: ST.pair, side: 'long' });
-    expect([...piece().children].map(sig)).toEqual(['div.grab', 'div.sh-h', 'div.sideseg', 'div#tkAcct.tk-acct', 'div#rsl.rsl', 'div.rsl-x', 'div.pair2', 'div#tkCases.cases', 'div#tkEg.tk-eg', 'button#tkGo.hold.long', 'div.risk']);
+    expect([...piece().children].map(sig)).toEqual(['div.grab', 'div.sh-h', 'div.sideseg', 'div#tkAcct.tk-acct', 'div#rsl.rsl', 'div.rsl-x', 'label.lvl-sw', 'div.pair2', 'div#tkCases.cases', 'div#tkEg.tk-eg', 'button#tkGo.hold.long', 'div.risk']);
     v.unmount();
     alone(<TicketOrder inline />);
-    expect([...piece().children].map(sig)).toEqual(['div.sideseg', 'div#tkSub.tki-sub', 'div#tkAcct.tk-acct', 'div#rsl.rsl', 'div.rsl-x', 'div.pair2', 'div#tkCases.cases', 'div#tkEg.tk-eg', 'button#tkGo.hold.long']);
+    expect([...piece().children].map(sig)).toEqual(['div.sideseg', 'div#tkSub.tki-sub', 'div#tkAcct.tk-acct', 'div#rsl.rsl', 'div.rsl-x', 'label.lvl-sw', 'div.pair2', 'div#tkCases.cases', 'div#tkEg.tk-eg', 'button#tkGo.hold.long']);
     act(() => { T.TK!.step = 'filled'; T.tkRefresh(); });
     expect(piece().children.length).toBe(0);                            // only on the order step
   });
@@ -781,7 +794,7 @@ describe('the pieces of the ticket, each on its own', () => {
     expect([...piece().children].map(sig)).toEqual(['div.grab', 'div.sh-h', 'div#recTx.tx', 'div#recLv.lvl', 'div.recrow', 'div#recSt.risk', 'div.rec-stk', 'div.btns']);
     const p = ST.positions.find((x) => x.pair.s === 'ETH') as Position;
     open({ pair: p.pair, edit: p });
-    expect([...piece().children].map(sig)).toEqual(['div.grab', 'div.sh-h', 'div.pair2', 'button#tkSave.btn.lg']);
+    expect([...piece().children].map(sig)).toEqual(['div.grab', 'div.sh-h', 'label.lvl-sw', 'div.pair2', 'button#tkSave.btn.lg']);
   });
 
   it('TicketFilled inline: the compact card', () => {

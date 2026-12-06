@@ -159,7 +159,7 @@ export interface Liquidation {
  * A tab of the markets sheet. `crypto` trades here, `pred` lists the open prediction markets of the Live shows,
  * `eq` (equities), `cmd` (commodities) and `rwa` (real-world assets) are "not connected yet".
  */
-export type AssetCategory = 'crypto' | 'pred' | 'eq' | 'cmd' | 'rwa';
+export type AssetCategory = 'crypto' | 'pred' | 'tok' | 'eq' | 'cmd' | 'rwa' | 'ai' | 'meme';
 
 /** What the markets sheet is showing. `ASSETS_UI` in core/ticket; the prototype kept `ACAT` and read the search box. */
 export interface AssetsUIState {

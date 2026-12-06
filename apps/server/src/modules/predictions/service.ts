@@ -11,7 +11,6 @@
 // phase ends or the show's scheduled start, whichever is first.
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import {
-  PREDICT,
   SOLANA,
   modeOf,
   type MarketActivity,
@@ -31,8 +30,8 @@ import { fail } from '../../core/errors';
 import { involved, listable } from '../rooms/involved';
 import { publicPeople, type PublicPerson } from '../social/people';
 import { coverPNG, plainCoverPNG, uploadCover, type CoverPerson } from './cover';
-import { PantaError, outcomeOf, type Panta, type PantaMarket } from './panta';
-import { fieldOf, make, optionsOf, scheduleOf, type Made } from './templates';
+import { PantaError, startDelayOf, outcomeOf, type Panta, type PantaMarket } from './panta';
+import { type Lead, fieldOf, make, optionsOf, scheduleOf, type Made } from './templates';
 import type { Wallets } from './wallets';
 
 type Row = typeof predictionMarkets.$inferSelect;
@@ -71,6 +70,10 @@ export interface PredictionsDeps {
    *  sources nobody can read cannot be settled, and the money in it is stuck until Panta cancels it. */
   privateSources?: boolean;
   fetch?: typeof fetch;
+  /** how long before a start a market must be made: Panta's delay until it tells us otherwise, and our margin (ms) */
+  lead?: Lead;
+  /** bouts take markets once this sentence is written: what happens to one if the bout does not take place */
+  boutNoShow?: string;
   log: { warn(obj: object, msg?: string): void; error(obj: object, msg?: string): void };
 }
 
@@ -80,6 +83,7 @@ export interface Viewer {
 }
 
 export function createPredictions(d: PredictionsDeps) {
+  const lead: Lead = { ...(d.lead ?? { panta: 60 * 60_000, margin: 10 * 60_000 }) };
   const { db, clock } = d;
 
   /** the sources must be public https addresses the resolver can open */
@@ -256,11 +260,15 @@ export function createPredictions(d: PredictionsDeps) {
     return null;
   }
   async function whyNotCreate(room: Room, viewer: Viewer | null, now: number): Promise<string | null> {
-    if (!listable(room)) return 'Only listed shows and callouts have markets.';
+    if (!listable(room)) return 'Only listed shows, listed bouts and callouts have markets.';
+    if (room.origin?.kind === 'bout') {
+      if (!d.boutNoShow) return 'Markets on bouts are not open yet.';
+      if (fieldOf(room).length < 2) return 'A bout takes markets once two players are in it.';
+    }
     if (room.timing.mode !== 'at' || !room.timing.at) return 'Markets are made on shows with a set start time.';
     if (room.state !== 'draft' && room.state !== 'doors') return 'This show has started, so no new market can be made.';
-    if (now > room.timing.at - PREDICT.createClosesBeforeMs)
-      return 'New markets close 70 minutes before the show starts.';
+    if (now > room.timing.at - lead.panta - lead.margin)
+      return `New markets close ${Math.round((lead.panta + lead.margin) / 60_000)} minutes before the start.`;
     return whyNotYou(room, viewer);
   }
 
@@ -498,7 +506,7 @@ export function createPredictions(d: PredictionsDeps) {
         why,
         canBet: betWhy === null,
         betWhy,
-        createUntil: room.timing.mode === 'at' && room.timing.at ? room.timing.at - PREDICT.createClosesBeforeMs : null,
+        createUntil: room.timing.mode === 'at' && room.timing.at ? room.timing.at - lead.panta - lead.margin : null,
         seats: await seatsOf(room),
         templates: d.enabled && listable(room) ? optionsOf(room) : [],
         markets: await viewsOf(refreshed, viewer?.id ?? null),
@@ -606,12 +614,28 @@ export function createPredictions(d: PredictionsDeps) {
       return items.sort((a, b) => b.at - a.at).slice(0, 40);
     },
 
+    /** whether money is riding on this room: a market made on it (or being made) that has not settled */
+    async liveOn(roomId: string): Promise<boolean> {
+      const rows = await db
+        .select({ state: predictionMarkets.state, signature: predictionMarkets.signature })
+        .from(predictionMarkets)
+        .where(and(eq(predictionMarkets.roomId, roomId), isNull(predictionMarkets.outcome)));
+      return rows.some((m) => m.state === 'registered' || !!m.signature);
+    },
+
     /** the question, rule and times an ask would have: from the show's facts only, nothing asked of Panta */
     async preview(room: Room, viewer: Viewer, ask: MarketAsk) {
       const why = await whyNotCreate(room, viewer, clock());
       if (why) fail(403, 'cannot_create', why);
-      const s = scheduleOf(room, clock());
-      const made = make(room, ask, await seatsOf(room), s, { page: d.urls.page(room.id), json: d.urls.json(room.id) });
+      const s = scheduleOf(room, clock(), lead);
+      const made = make(
+        room,
+        ask,
+        await seatsOf(room),
+        s,
+        { page: d.urls.page(room.id), json: d.urls.json(room.id) },
+        d.boutNoShow,
+      );
       publicSources(made.sources);
       const [existing] = await db.select().from(predictionMarkets).where(eq(predictionMarkets.key, made.key));
       const live = existing?.state === 'registered' ? (await viewsOf([await fresh(existing)], viewer.id))[0]! : null;
@@ -636,9 +660,16 @@ export function createPredictions(d: PredictionsDeps) {
       if (why) fail(403, 'cannot_create', why);
       const wallet = await d.wallets.of(viewer.id);
       if (!wallet) fail(409, 'wallet_needed', 'register a Solana wallet to make a market');
-      const s = scheduleOf(room, now);
+      const s = scheduleOf(room, now, lead);
       const seats = await seatsOf(room);
-      const made: Made = make(room, ask, seats, s, { page: d.urls.page(room.id), json: d.urls.json(room.id) });
+      const made: Made = make(
+        room,
+        ask,
+        seats,
+        s,
+        { page: d.urls.page(room.id), json: d.urls.json(room.id) },
+        d.boutNoShow,
+      );
       publicSources(made.sources);
       const [have] = await db.select().from(predictionMarkets).where(eq(predictionMarkets.key, made.key));
       if (have?.state === 'registered') fail(409, 'exists', 'someone already made this market: bet on it');
@@ -684,7 +715,19 @@ export function createPredictions(d: PredictionsDeps) {
         );
         created = { quote, unsigned, fee, imageUrl };
       } catch (e) {
-        if (e instanceof PantaError) pantaFail(e, 'create');
+        if (e instanceof PantaError) {
+          const delay = startDelayOf(e);
+          if (delay != null) {
+            /* Panta's own figure: used from now on, and said to the person */
+            lead.panta = delay * 1000;
+            fail(
+              409,
+              'too_late',
+              `Panta wants a market made at least ${Math.ceil(delay / 60)} minutes before the start.`,
+            );
+          }
+          pantaFail(e, 'create');
+        }
         throw e;
       }
       const base = {

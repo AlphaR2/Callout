@@ -148,6 +148,7 @@ export function hedgeScan(): void {
     if (p.bout || p.side !== 'long' || p.hedgeAsked || p.tag === 'hedge' || Date.now() - p.t < 25000) continue;
     if (ST.positions.some((x) => x.pair === p.pair && x.tag === 'hedge')) continue;
     const cs = p.pair.get('1m').c, n = cs.length;
+    if (n < 40) continue; /* a market still building its history (the ones beside Perps) has too few candles to read */
     let e = cs[n - 40].c;
     for (let i = n - 39; i < n - 1; i++) e = cs[i].c * (2 / 21) + e * (1 - 2 / 21);
     const K = forecast(cs, n - 1);

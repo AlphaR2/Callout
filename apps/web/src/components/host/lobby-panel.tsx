@@ -12,6 +12,7 @@ import { Avatar } from '@/components/account/shell';
 import { Button } from '@/components/ui/button';
 import { Notice, Pill, type Tone } from '@/components/ui/misc';
 import { Modal } from '@/components/ui/sheet';
+import { SwitchRow } from '@/components/ui/switch';
 import { toast } from '@/components/ui/toast';
 import { api, bearer, data, messageOf } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -70,6 +71,8 @@ export function LobbyPanel({ room, token, refresh }: { room: Room; token: string
   const claimed = (own ? 1 : 0) + passes.filter((p) => ['joined', 'ready'].includes(p.status) && !p.left).length;
   const atDoor = passes.filter((p) => stand(p).door).length;
   const at = room.timing.mode === 'at' && room.timing.at ? room.timing.at : null;
+  /* a solo session: just you, no seats to fill and nobody at the door */
+  const solo = room.origin?.kind === 'bout' && room.size === 1;
 
   async function act(key: string, fn: () => Promise<unknown>, ok: string) {
     setBusy(key);
@@ -88,25 +91,44 @@ export function LobbyPanel({ room, token, refresh }: { room: Room; token: string
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3 rounded-card border border-ink-700 bg-ink-900/70 p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <b className="text-[17px]">
-            {claimed} of {places} seats claimed
-          </b>
+          <b className="text-[17px]">{solo ? 'Just you' : `${claimed} of ${places} seats claimed`}</b>
           {atDoor > 0 && <Pill tone="amber">{atDoor} at the door</Pill>}
         </div>
         <StakeNote room={room} />
         {room.origin?.kind === 'bout' && <BoutGuide auto solo={room.size === 1} />}
-        <div className="flex gap-1.5" role="img" aria-label={`${claimed} of ${places} seats claimed`}>
-          {Array.from({ length: places }, (_, i) => (
-            <span key={i} className={cn('h-2 flex-1 rounded-full', i < claimed ? 'bg-long' : 'bg-ink-700')} />
-          ))}
-        </div>
+        {!solo && (
+          <div className="flex gap-1.5" role="img" aria-label={`${claimed} of ${places} seats claimed`}>
+            {Array.from({ length: places }, (_, i) => (
+              <span key={i} className={cn('h-2 flex-1 rounded-full', i < claimed ? 'bg-long' : 'bg-ink-700')} />
+            ))}
+          </div>
+        )}
         <p className="text-[13px] text-ink-300">
-          {room.state === 'draft'
-            ? at
-              ? `The doors open at ${timeIn(at, room.tz)}, when you go live. People who say they are ready appear at the door then.`
-              : 'The doors open when you go live. People who say they are ready appear at the door then.'
-            : 'The doors are open. Let in everyone who is ready, then ring the bell from the console.'}
+          {solo
+            ? 'Go live from the console when you are ready. You trade from there, and the bell starts your session.'
+            : room.state === 'draft'
+              ? at
+                ? `The doors open at ${timeIn(at, room.tz)}, when you go live. People who say they are ready appear at the door then.`
+                : 'The doors open when you go live. People who say they are ready appear at the door then.'
+              : 'The doors are open. Let in everyone who is ready, then ring the bell from the console.'}
         </p>
+        {/* a bout of two or more with a set time: its host may list it or take it off the list until the bell (the server
+            refuses with market_live once a prediction rides on it; that message is shown as it comes) */}
+        {room.origin?.kind === 'bout' && !solo && at && open && (
+          <SwitchRow
+            checked={!!room.listed}
+            disabled={busy === 'listed'}
+            onChange={(v) =>
+              void act(
+                'listed',
+                () => data(api.updateRoom({ params: { id: room.id }, body: { listed: v }, extraHeaders: H }), 200),
+                v ? 'Listed: it is on the upcoming list' : 'Taken off the upcoming list',
+              )
+            }
+            label="List this bout publicly"
+            hint="It joins the upcoming list with its own page, and people can predict on it. Once a prediction is open, only the Callout team can stop or move the bout."
+          />
+        )}
       </div>
 
       <ul className="grid gap-3 sm:grid-cols-2">
@@ -114,7 +136,9 @@ export function LobbyPanel({ room, token, refresh }: { room: Room; token: string
           <li className="flex flex-col gap-3 rounded-card border border-volt/40 bg-ink-900/70 p-4">
             <Who name={own.name} seat={own.code} tag="Host" />
             <p className="text-[13px] text-ink-300">
-              You hold this seat and trade in it. The other seats never see your account.
+              {solo
+                ? 'You trade in this seat.'
+                : 'You hold this seat and trade in it. The other seats never see your account.'}
             </p>
             <div>
               <Pill tone="volt">Playing</Pill>

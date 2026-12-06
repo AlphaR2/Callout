@@ -14,7 +14,7 @@ export type Mode = 's' | 'm' | 'l';
 /** Every sheet. The id is also the DOM id, which the stylesheet uses. */
 export type SheetId =
   | 'shTicket' | 'shAssets' | 'shTf' | 'shShare' | 'shChat' | 'shSettings' | 'shNotes'
-  | 'shAlert' | 'shEdge' | 'shBoards' | 'shPool' | 'shWallet' | 'shCom';
+  | 'shAlert' | 'shEdge' | 'shBoards' | 'shPool' | 'shWallet' | 'shCom' | 'shDesk' | 'shPred';
 
 export interface UIState {
   view: ViewId;

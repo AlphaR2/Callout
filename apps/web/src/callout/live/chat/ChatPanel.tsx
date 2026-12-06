@@ -16,7 +16,7 @@ export interface ChatPanelProps {
   dock?: boolean;
 }
 /** Your coin balance and the stake chips: the contents of `#chSub`. Prototype: `chSub()`. */
-function StakeLine() {
+export function StakeLine() {
   return (
     <>
       {`${pf(ST.pts)} coins · stake `}

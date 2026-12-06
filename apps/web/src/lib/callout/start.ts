@@ -7,6 +7,7 @@
 import { connectAccount } from './account';
 import { connectAlerts } from './alerts';
 import { connectChat } from './chat';
+import { connectDesk } from './desk';
 import { connectBouts } from './bouts';
 import { connectCalls } from './calls';
 import { connectLive } from './live';
@@ -16,6 +17,7 @@ import { connectNotes } from './notes';
 import { connectProfile } from './profile';
 import { connectShare } from './share';
 import { connectPoints } from './points';
+import { connectPredict } from './predict';
 import { connectZuby } from './zuby';
 import { SEAMS } from '@/callout/seams';
 
@@ -49,6 +51,8 @@ export async function connectCallout(api: string): Promise<CalloutConnection> {
   const zuby = connectZuby({ api });
   /* the Live chat, before Live and bouts attach their rooms to it (lib/callout/chat.ts) */
   const chat = connectChat({ api });
+  /* coin predictions, before Live attaches its rooms (lib/callout/predict.ts) */
+  const predict = connectPredict({ api, refreshPoints: () => points.refresh() });
   const live = connectLive({ api });
   const bouts = connectBouts({ api });
   const me = connectMe({ api });
@@ -57,11 +61,29 @@ export async function connectCallout(api: string): Promise<CalloutConnection> {
   const notes = connectNotes({ api });
   /* share links on our own pages (lib/callout/share.ts) */
   const share = connectShare({ api });
+  /* the market page behind Zuby's button on Trade (lib/callout/desk.tsx) */
+  const desk = connectDesk({ api });
   await within(Promise.all([alerts.ready, account.ready, points.ready, calls.ready, zuby.ready, me.ready]));
   return {
     priced,
     stop() {
-      for (const h of [share, notes, profile, me, bouts, live, chat, zuby, calls, alerts, account, points, market])
+      for (const h of [
+        desk,
+        share,
+        notes,
+        profile,
+        me,
+        bouts,
+        live,
+        predict,
+        chat,
+        zuby,
+        calls,
+        alerts,
+        account,
+        points,
+        market,
+      ])
         h.stop();
     },
   };

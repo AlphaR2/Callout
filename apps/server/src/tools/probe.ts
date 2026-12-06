@@ -7,6 +7,7 @@
 import { loadEnv } from '../core/env';
 import { proxiedFetch } from '../core/proxy';
 import { runProbes, type ProbeResult } from '../modules/admin/probes';
+import { createPhoenixHttp } from '../modules/feeds/phoenix-auth';
 
 const env = loadEnv();
 const json = process.argv.includes('--json');
@@ -21,7 +22,9 @@ if (env.DATABASE_URL) {
 }
 /* NectarFi is asked the way the server asks it: through its forward proxy when one is set (it answers fixed addresses only) */
 const venueFetch = env.VENUE_NECTARFI_PROXY_URL ? proxiedFetch(env.VENUE_NECTARFI_PROXY_URL) : undefined;
-const results = await runProbes(env, { ...(db ? { db } : {}), ...(venueFetch ? { venueFetch } : {}) });
+const phoenix = createPhoenixHttp({ secret: env.PHOENIX_AUTH_SECRET });
+await phoenix.ready();
+const results = await runProbes(env, { phoenix, ...(db ? { db } : {}), ...(venueFetch ? { venueFetch } : {}) });
 await close?.();
 
 if (json) console.log(JSON.stringify(results, null, 2));

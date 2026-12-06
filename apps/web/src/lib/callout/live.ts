@@ -23,6 +23,7 @@ import { T_LIVE, WATCH, makeShow } from '@/callout/core/show';
 import { SEAMS } from '@/callout/seams';
 import type { Show } from '@/callout/types/show';
 import { chatAttach, chatDetach, chatTake } from './chat';
+import { pmAttach, pmDetach, pmTake } from './predict';
 import { roomRemote } from './room-feed';
 
 /* a bout that just went on air is on the list within a few seconds (it was 30 s: a player had to hard-refresh to see it) */
@@ -93,6 +94,8 @@ export function connectLive(d: LiveDeps) {
     WATCH.shows.push(f.show);
     /* its chat: the latest lines, then each one as it is said (lib/callout/chat.ts) */
     chatAttach(f.id, () => (f.show && !f.show.dead ? f.show : null));
+    /* its coin predictions: the room's questions, then each `markets` frame (lib/callout/predict.ts) */
+    pmAttach(f.id, () => (f.show && !f.show.dead ? f.show : null));
     emit('live');
     /* the first show on the list is the one on screen without anyone choosing it: tell his chat dock (it follows `show`), or the
        dock stays empty until you pick a show by hand */
@@ -102,6 +105,7 @@ export function connectLive(d: LiveDeps) {
   function drop(f: Feed) {
     f.gone = true;
     chatDetach(f.id);
+    pmDetach(f.id);
     if (f.retry) clearTimeout(f.retry);
     f.ws?.close();
     f.ws = null;
@@ -121,6 +125,7 @@ export function connectLive(d: LiveDeps) {
 
   function take(f: Feed, ch: LiveFrame['ch'], data: unknown) {
     if (ch === 'chat') return chatTake(f.id, data);
+    if (ch === 'markets') return pmTake(f.id, data);
     if (ch === 'room') f.room = (data as { room: Room }).room;
     else if (ch === 'clock') f.clock = data as ClockState;
     else if (ch === 'standings') f.standings = data as StandingsState;

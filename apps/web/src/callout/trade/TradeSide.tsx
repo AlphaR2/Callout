@@ -6,7 +6,7 @@ import { agoTxt } from '../core/format';
 import { Player } from '../core/player';
 import { rateShort, ratingOf } from '../core/rating';
 import { ST } from '../core/state';
-import { inlineEnsure } from '../core/ticket';
+import { inlineEnsure, pairName } from '../core/ticket';
 import { consensus, readCur, readFull, readList, readNext, readToggle, tradeChart } from '../core/trade';
 import { WIDE, showing } from '../core/ui';
 import { useBus, useUI } from '../react/hooks';
@@ -132,7 +132,7 @@ export function OrderPanel() {
   useEffect(() => { inlineEnsure(); });
   return (
     <div className="ts-sec ts-order">
-      <div className="h-sec ts-oh"><span>{`New order · ${p.s}/USDT`}</span><AlertButtonWide /></div>
+      <div className="h-sec ts-oh"><span>{`New order · ${pairName(p)}`}</span><AlertButtonWide /></div>
       <div className="ts-note" id="tsWith" />
       <div className="tk-inline" id="tsTicket"><OrderTicket inline /></div>
       <div className="ts-note">{BOUT.on ? 'Bout account · viewers see this trade' : (SEAMS.market ? 'Paper money · live prices · not advice' : 'Paper money · simulated prices · not advice')}</div>

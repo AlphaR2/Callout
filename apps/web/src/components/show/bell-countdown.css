@@ -84,6 +84,91 @@
   outline: 2px solid var(--ed-brand-signal);
   outline-offset: 2px;
 }
+/* phone: the number alone, a bar across the top edge that drains, one line of label, the sound toggle a small pill */
+.bc-bar,
+.bc-get {
+  display: none;
+}
+@media (max-width: 639px) {
+  .bc {
+    display: block;
+    padding: 0;
+  }
+  .bc-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: block;
+    height: 4px;
+    background: var(--ed-ink-700);
+  }
+  .bc-bar b {
+    display: block;
+    height: 100%;
+    background: var(--ed-brand-signal);
+    transition: width 200ms linear;
+  }
+  .bc[data-tone='amber'] .bc-bar b {
+    background: var(--ed-event-amber);
+  }
+  .bc[data-tone='go'] .bc-bar b {
+    background: var(--ed-market-long);
+  }
+  .bc-card {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+  .bc-kick {
+    position: absolute;
+    top: max(22px, env(safe-area-inset-top));
+    left: 16px;
+    right: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--ed-ink-300);
+  }
+  .bc-ring {
+    position: absolute;
+    top: 38%;
+    left: 0;
+    right: 0;
+    width: auto;
+    aspect-ratio: auto;
+    transform: translateY(-50%);
+  }
+  .bc-ring svg {
+    display: none;
+  }
+  .bc-n,
+  .bc[data-tone='go'] .bc-n {
+    font-size: 104px;
+  }
+  .bc-sub {
+    display: none;
+  }
+  .bc-get {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: max(36px, env(safe-area-inset-bottom));
+    display: block;
+    font: 600 15px var(--ed-font-body);
+    color: var(--ed-paper);
+  }
+  .bc-sound {
+    position: absolute;
+    top: max(14px, env(safe-area-inset-top));
+    right: 12px;
+    padding: 5px 10px;
+    font-size: 10px;
+  }
+}
 @keyframes bc-fade {
   from {
     opacity: 0;

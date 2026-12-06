@@ -2,6 +2,7 @@
 // Ported from server/lib/rooms.js (tag v7-final). Changes to one room run one at a time (a lock per room), and each write
 // carries the version it read, so a second server could never silently overwrite the first.
 import {
+  type BoutEnd,
   modeOf,
   type Heat,
   type LedgerEvent,
@@ -477,7 +478,13 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
         /* a callout's room keeps what both people agreed to; a solo session is fixed by the server. A solo session (a bout of
            one) may still have its broadcast switched before Go live, and only that */
         const soloBout = room.origin?.kind === 'bout' && room.size === 1;
-        if (room.origin && !(soloBout && Object.keys(body).every((k) => k === 'broadcast')))
+        /* a bout of two seats or more keeps everything but its public listing, which its host may switch */
+        const only = (key: string) => Object.keys(body).every((k) => k === key);
+        if (
+          room.origin &&
+          !(soloBout && only('broadcast')) &&
+          !(room.origin.kind === 'bout' && !soloBout && only('listed'))
+        )
           fail(
             409,
             'fixed_room',
@@ -561,7 +568,8 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
       const timing = cleanTiming(body.timing);
       const place = cleanPlace(body.place);
       const sponsor = cleanSponsor(body.sponsor);
-      const listed = !body.origin && cleanListed(body.listed, timing);
+      /* a show, or a bout with two seats or more: its host may list it */
+      const listed = (!body.origin || (body.origin.kind === 'bout' && size >= 2)) && cleanListed(body.listed, timing);
       /* a quick duel is never broadcast; a callout's room is when the callout said so; a bout with others is not, but a solo
          session (a bout of one, 1 Dec 2026) is when its host switched it on and may broadcast */
       const broadcast =
@@ -969,17 +977,29 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
       });
     },
 
-    async close(roomId: string, why: unknown = 'host', rows: RoundRow[] = []): Promise<Room> {
+    /** `by` says who or what stopped it; a show closed once its last bell has gone is `finished`, whoever closes it */
+    async close(roomId: string, why: unknown = 'host', rows: RoundRow[] = [], by: BoutEnd = 'host'): Promise<Room> {
       const { room } = await change(roomId, (room, emit) => {
         if (ENDED.includes(room.state)) return;
         const wasLive = room.state === 'live' || room.state === 'break';
         const heat = room.heats.find((h) => h.state === 'live');
         const r = heat?.rounds.find((x) => x.state === 'live' || x.state === 'hold');
+        const ranOut =
+          !!heat &&
+          r?.state === 'live' &&
+          !!r.to &&
+          r.to <= clock() &&
+          heat.rounds.every((x) => x === r || x.state === 'done') &&
+          room.heats.every((h) => h === heat || h.state === 'done');
         if (heat && r) scoreRound(room, heat, r, rows, emit);
         room.state = wasLive ? 'ended' : 'closed';
         delete room.nextBellAt;
+        if (wasLive && !ranOut && by !== 'finished') room.stoppedBy = by;
         if (wasLive) room.endedAt = clock();
-        emit(wasLive ? 'room.ended' : 'room.closed', { why: String(why ?? 'host').slice(0, 40) });
+        emit(wasLive ? 'room.ended' : 'room.closed', {
+          why: String(why ?? 'host').slice(0, 40),
+          by: ranOut ? 'finished' : by,
+        });
       });
       return room;
     },
@@ -1021,7 +1041,7 @@ export function createRoomService(store: Store, clock: () => number = Date.now, 
           room.endedAt = now;
           /* the result is final, but the call stays open so everyone can talk until the host ends it (a quick duel has no call) */
           if ((opts.lobbyMs ?? 0) > 0 && room.origin?.kind !== 'quick') room.lobbyUntil = now + opts.lobbyMs!;
-          emit('room.ended', { why: 'result' });
+          emit('room.ended', { why: 'result', by: 'finished' });
           return;
         }
         next.state = 'doors';

@@ -1,7 +1,8 @@
 // What a market asks, made from a show's own facts and nothing typed. A spectator picks a template, a trader (and a second
 // one, or a number, where the template needs it); the question, the rule that settles it, the sources and the times come from
-// here. Panta's markets are binary and have no void, so every case has to end as a YES or a NO: the rule says so, in the same
-// words as the public result page (resultRule), shortened to fit on chain.
+// here, in the same words as the public result page (resultRule), shortened to fit on chain. A show's rule says what an
+// unfinished show settles as. A bout's says what the operator wrote once Panta had said what happens when it does not take
+// place (ED_PANTA_BOUT_NOSHOW); until that is written, bouts take no markets.
 import {
   PREDICT,
   HARD_OPEN_PCT,
@@ -113,12 +114,18 @@ export interface Schedule {
   createUntil: number;
 }
 
+/** how long before the start a market must be made: Panta's minimum start delay, and our own margin for signing */
+export interface Lead {
+  panta: number;
+  margin: number;
+}
+
 /**
  * The market's times from the show's: it starts when the show does (the first bell cannot ring before the scheduled time), it
  * ends when the show should, and it resolves an hour after that (a show that starts late still ends before then; one that
  * does not resolves NO). Panta wants a market to run at least 15 minutes, and a Breaking market (cheaper) to start within 72 h.
  */
-export function scheduleOf(room: Room, now: number): Schedule {
+export function scheduleOf(room: Room, now: number, lead: Lead): Schedule {
   const at = room.timing.mode === 'at' ? room.timing.at : undefined;
   if (!at) return fail(409, 'not_scheduled', 'a market is made on a show with a set start time');
   const end = Math.max(at + runMs(room), at + 16 * 60_000);
@@ -127,7 +134,7 @@ export function scheduleOf(room: Room, now: number): Schedule {
     startTime: Math.floor(at / 1000),
     endTime: Math.ceil(end / 1000),
     resolutionTime: Math.ceil((end + PREDICT.resolutionGraceMs) / 1000),
-    createUntil: at - PREDICT.createClosesBeforeMs,
+    createUntil: at - lead.panta - lead.margin,
   };
 }
 
@@ -157,6 +164,8 @@ export function make(
   seats: MarketSeat[],
   s: Schedule,
   urls: { page: string; json: string },
+  /** a bout: the sentence saying what happens if it does not take place */
+  noShow?: string,
 ): Made {
   const opt = optionsOf(room).find((o) => o.template === ask.template);
   if (!opt) fail(400, 'no_such_template', 'that question cannot be asked of this show');
@@ -205,10 +214,13 @@ export function make(
      the two have about 340 of them (an ~880-byte pair made a 1,735-byte transaction that could never be sent). So the rule
      does not repeat the question: it says how the contest is decided and names the result page, which has the rules in
      full (resultRule) and the result itself. */
+  const at = urls.page.replace(/^https?:\/\//, '');
   const rule =
-    `Per the result at ${urls.page.replace(/^https?:\/\//, '')}: ${room.play === 'paper' ? 'best Edge wins (profit breaks a tie)' : 'best realised profit after fees wins'}` +
-    (hard ? `; Hard mode, under ${HARD_OPEN_PCT}% of a round with a trade open is out` : '') +
-    `. A tie at the top has no winner. Not ended by ${utcShort(s.resolutionTime)}: NO.`;
+    room.origin?.kind === 'bout'
+      ? `Per the result at ${at}: furthest stage, then best Edge wins (profit breaks a tie). A tie at the top has no winner. ${noShow ?? ''}`.trim()
+      : `Per the result at ${at}: ${room.play === 'paper' ? 'best Edge wins (profit breaks a tie)' : 'best realised profit after fees wins'}` +
+        (hard ? `; Hard mode, under ${HARD_OPEN_PCT}% of a round with a trade open is out` : '') +
+        `. A tie at the top has no winner. Not ended by ${utcShort(s.resolutionTime)}: NO.`;
   if (Buffer.byteLength(x.q) + Buffer.byteLength(rule) > TEXT_MAX)
     fail(400, 'text_too_long', 'the names here are too long to fit in a market: pick another question or trader');
   return {

@@ -61,6 +61,15 @@ export interface Marker {
 export interface Pair {
   /** Ticker symbol, e.g. `BTC`. Unique; used as the key everywhere. */
   s: string;
+  /**
+   * The markets sheet's tab this pair is listed under (main app: the server's `tab`). Absent: crypto (Perps).
+   * `source` says whose price it is; `scores` false means a practice market (no Edge, no calls, no bouts); `open`
+   * false means it takes no new orders (closing still works).
+   */
+  tab?: 'crypto' | 'tok' | 'eq' | 'cmd' | 'rwa' | 'ai' | 'meme';
+  source?: 'phoenix' | 'coingecko';
+  scores?: boolean;
+  open?: boolean;
   /** Full name, e.g. `Bitcoin`. */
   name: string;
   /** The price the simulation starts near (typically within 1%). Only used for seeding. */

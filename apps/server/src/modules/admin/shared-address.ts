@@ -1,5 +1,6 @@
-// Accounts that made bouts from one address. All the server keeps is a hash of that address (bout_players.ip, written when
-// a bout is made), so an address can be matched but never read back; `tag` is the short name a screen may show for it.
+// Accounts that made or took seats in bouts from one address. All the server keeps is a hash of that address
+// (bout_players.ip, written when a bout is made and when a seat is taken or readied), so an address can be matched but
+// never read back; `tag` is the short name a screen may show for it.
 import { and, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client';
 import { boutPlayers } from '../../db/schema';

@@ -1,6 +1,7 @@
 // Provider probes: one cheap, read-only check per outside service the server depends on, each with a time limit and a
 // plain result. The same function feeds the command line (`pnpm probe`, src/tools/probe.ts) and, later, the admin page,
 // so a laptop, CI and the dashboard all say the same thing. A probe never throws and never writes anything.
+import type { PhoenixHttp } from '../feeds/phoenix-auth';
 import { JUPITER_PRICE, MARKETS, PHOENIX_REST } from '@earnduel/paper';
 import { AwsClient } from 'aws4fetch';
 import { RoomServiceClient } from 'livekit-server-sdk';
@@ -19,6 +20,8 @@ export interface ProbeResult {
 }
 
 export interface ProbeDeps {
+  /** the server's way of asking Phoenix, so the check is made as the feed is: signed in, or anonymous */
+  phoenix?: PhoenixHttp;
   /** a trivial database query (the server passes its own; the CLI opens a connection when DATABASE_URL is set) */
   db?: () => Promise<void>;
   fetch?: typeof fetch;
@@ -202,9 +205,32 @@ export async function runProbes(env: Env, deps: ProbeDeps = {}): Promise<ProbeRe
   /* ---- prices ---- */
   jobs.push(
     run('phoenix', 'Phoenix (price feed, REST)', limit, async () => {
-      const r = await get(PHOENIX_REST + '/v1/view/exchange/markets');
-      return r.ok ? { status: 'ok', detail: 'market list answered' } : { status: 'down', detail: `HTTP ${r.status}` };
+      const phoenix = deps.phoenix;
+      const r = phoenix
+        ? await phoenix.get('/v1/view/exchange/markets', limit)
+        : await get(PHOENIX_REST + '/v1/view/exchange/markets');
+      const as = phoenix?.state() ?? 'anonymous';
+      return r.ok
+        ? { status: 'ok', detail: `market list answered (${as})` }
+        : { status: 'down', detail: `HTTP ${r.status}` };
     }),
+  );
+  jobs.push(
+    env.COINGECKO_API_KEY
+      ? run('coingecko', 'CoinGecko (markets beside Perps)', limit, async () => {
+          const r = await get('https://pro-api.coingecko.com/api/v3/key', {
+            headers: { 'x-cg-pro-api-key': env.COINGECKO_API_KEY! },
+          });
+          if (!r.ok) return { status: 'down', detail: `HTTP ${r.status}` };
+          const k = (await r.json()) as { current_remaining_monthly_calls?: number; monthly_call_credit?: number };
+          const left = k.current_remaining_monthly_calls ?? 0,
+            all = k.monthly_call_credit ?? 0;
+          return {
+            status: all && left < all * 0.05 ? 'degraded' : 'ok',
+            detail: `${left.toLocaleString('en-US')} of ${all.toLocaleString('en-US')} calls left this month`,
+          };
+        })
+      : Promise.resolve(skipped('coingecko', 'CoinGecko (markets beside Perps)', 'COINGECKO_API_KEY is not set')),
   );
   jobs.push(
     run('jupiter', 'Jupiter (independent price)', limit, async () => {

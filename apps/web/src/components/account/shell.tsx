@@ -102,15 +102,7 @@ export function AppHeader({ chip = true }: { chip?: boolean }) {
           aria-label="Callout"
         >
           <Mark size={28} />
-          {/* the mark alone until there is room beside the menu and the account controls */}
-          <span
-            className={cn(
-              'hidden font-display text-[16px] font-bold tracking-tight',
-              signedIn ? 'xl:inline' : 'sm:inline',
-            )}
-          >
-            Callout
-          </span>
+          <span className="font-display text-[16px] font-bold tracking-tight">Callout</span>
         </Link>
         <div className="flex items-center gap-2">
           {signedIn && (
@@ -122,11 +114,6 @@ export function AppHeader({ chip = true }: { chip?: boolean }) {
           {chip && <AccountChip />}
         </div>
       </div>
-      {signedIn && (
-        <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-4 pb-2 sm:hidden">
-          {NAV.map((n) => link(n, true))}
-        </nav>
-      )}
     </header>
   );
 }

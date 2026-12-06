@@ -5,6 +5,7 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { ADMIN_ACTIONS } from '@earnduel/contract';
 import type {
+  AdminPredictions,
   AdminAccountChange,
   AdminCard,
   AdminExportQuery,
@@ -33,9 +34,11 @@ import type {
   AdminPassRow,
   AdminRoomRow,
   Grant,
+  AdminHouseWallet,
+  PmMarket,
 } from '@earnduel/contract';
 import type { Env } from '../../core/env';
-import { ApiError } from '../../core/errors';
+import { ApiError, fail } from '../../core/errors';
 import type { Database } from '../../db/client';
 import type { Store } from '../../db/store';
 import { roomPeople } from '../../db/schema';
@@ -60,6 +63,7 @@ import { adminGrowthService } from './growth';
 import { collectStats } from './stats';
 import { recentErrors } from './errors';
 import { runProbes, type ProbeResult } from './probes';
+import type { PhoenixHttp } from '../feeds/phoenix-auth';
 import type { Vitals } from './vitals';
 
 export interface AdminDeps {
@@ -69,11 +73,20 @@ export interface AdminDeps {
   hub: Hub;
   jobs: JobQueue;
   vitals: Vitals;
+  /** how this server asks Phoenix */
+  phoenix?: PhoenixHttp;
+  /** coin predictions: the week's house budget */
+  predictions: () => Promise<AdminPredictions>;
+  /** USDC questions: the server wallet, and making one from a call */
+  chain?: {
+    wallet(): Promise<AdminHouseWallet | null>;
+    callMarket(callId: string, by: string, why: string): Promise<PmMarket>;
+  };
   sockets: () => number;
   engine: () => 'running' | 'starting';
   /** what an operator may do (wired by the app, which owns the room lifecycle): each is audited by the service */
   actions: {
-    endRoom(roomId: string, why: string): Promise<string>;
+    endRoom(roomId: string, why: string, cause: 'admin' | 'halt' | 'fault'): Promise<string>;
     evict(roomId: string): Promise<boolean>;
     resendPass(roomId: string, passId: string): Promise<boolean>;
   };
@@ -235,6 +248,7 @@ export function createAdminService(d: AdminDeps) {
     async providers(): Promise<{ at: number; results: ProbeResult[] }> {
       if (probed && clock() - probed.at < PROBE_TTL_MS) return probed;
       probing ??= runProbes(d.env, {
+        ...(d.phoenix ? { phoenix: d.phoenix } : {}),
         db: async () => void (await d.database.db.execute(sql`select 1`)),
         ...(d.fetch ? { fetch: d.fetch } : {}),
         ...(d.venueFetch ? { venueFetch: d.venueFetch } : {}),
@@ -244,7 +258,20 @@ export function createAdminService(d: AdminDeps) {
       return probing;
     },
 
-    metrics: () => ({ everyMs: d.vitals.everyMs, samples: d.vitals.samples() }),
+    metrics: async () => ({
+      everyMs: d.vitals.everyMs,
+      samples: d.vitals.samples(),
+      phoenix: d.phoenix?.state() ?? ('anonymous' as const),
+      chain: (await d.chain?.wallet()) ?? null,
+    }),
+
+    /** a USDC question on any open call, with the house's money: super admins, a typed reason, audited */
+    callMarket: (who: AdminWho, callId: string, why: string) => {
+      auth.need(who, 'super');
+      return act(who.email, 'market.create', callId, { why }, async () =>
+        d.chain ? d.chain.callMarket(callId, who.email, why) : fail(404, 'usdc_off', 'USDC questions are not on here'),
+      );
+    },
 
     async rooms(
       f: {
@@ -314,9 +341,9 @@ export function createAdminService(d: AdminDeps) {
 
     /* EMERGENCY controls over a live show: super admins only, each with a typed reason. Rooms run themselves; these are
        for when one must be stopped. */
-    endRoom: (who: AdminWho, roomId: string, why: string) => {
+    endRoom: (who: AdminWho, roomId: string, why: string, cause: 'admin' | 'halt' | 'fault' = 'admin') => {
       auth.need(who, 'super');
-      return act(who.email, 'room.end.emergency', roomId, { why }, () => d.actions.endRoom(roomId, why));
+      return act(who.email, 'room.end.emergency', roomId, { why, cause }, () => d.actions.endRoom(roomId, why, cause));
     },
     evict: (who: AdminWho, roomId: string, why: string) => {
       auth.need(who, 'super');
@@ -523,7 +550,10 @@ export function createAdminService(d: AdminDeps) {
     bouts: (state?: string, before?: number, onlyHidden?: boolean) => boutList.list(state, before, onlyHidden),
 
     /* ---- coins: read only, but taking the ledger away as a file is written to the audit list ---- */
-    coins: () => coins.books(),
+    coins: async () => {
+      const predictions = await d.predictions();
+      return { ...(await coins.books()), predictions, token: await coins.token(predictions.budget) };
+    },
     personCoins: (id: string, before?: number) => coins.person(id, before),
     async exportCoins(who: AdminWho, q: AdminExportQuery) {
       auth.needAct(who);

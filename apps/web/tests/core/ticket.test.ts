@@ -66,8 +66,8 @@ describe('tkMake', () => {
     expect(t.pair).toBe(BTC());
     expect(t.tpP).toBeCloseTo(.72, 10);
     expect(t.slP).toBeCloseTo(.36, 10);
-    expect(t.tpMax).toBeCloseTo(1.44, 10);
-    expect(t.slMax).toBeCloseTo(.72, 10);
+    expect(t.tpMax).toBe(100);                                // the sliders open wide: a long's take to 100%, its stop to 99%
+    expect(t.slMax).toBe(99);
     expect(t.inline).toBeUndefined();
   });
 
@@ -89,7 +89,7 @@ describe('tkMake', () => {
     expect(t.from).toBe("Chart Witch's call");
     expect(t.tpP).toBeCloseTo(Math.max(.05, (c.tp / px - 1) * 100), 10);
     expect(t.slP).toBeCloseTo(Math.max(.05, (1 - c.sl / px) * 100), 10);
-    expect(t.tpMax).toBeCloseTo(t.tpP * 2, 10);
+    expect(t.tpMax).toBeGreaterThanOrEqual(99);
     /* the ticket's levels land on the call's own prices */
     T.openTicket({ pair: c.pair, side: c.side, call: c });
     const L = T.tkLevels();
@@ -113,7 +113,7 @@ describe('tkMake', () => {
 
   it('a hedge keeps the size, tag, source and levels it was offered with', () => {
     const t = T.tkMake({ pair: BTC(), side: 'short', usd: 400, tag: 'hedge', from: 'Hedge for your BTC long', tpP: 1.6, slP: .9 });
-    expect(t).toMatchObject({ side: 'short', usd: 400, tag: 'hedge', from: 'Hedge for your BTC long', tpP: 1.6, slP: .9, tpMax: 3.2, slMax: 1.8, followExit: false, call: null });
+    expect(t).toMatchObject({ side: 'short', usd: 400, tag: 'hedge', from: 'Hedge for your BTC long', tpP: 1.6, slP: .9, tpMax: 99, slMax: 100, followExit: false, call: null });
   });
 
   it('a fade carries its duel against Zuby', () => {
@@ -143,7 +143,7 @@ describe('tkMake', () => {
     expect(t.edit).toBe(eth);
     expect(t.tpP).toBeCloseTo(2.2, 8);
     expect(t.slP).toBeCloseTo(1.2, 8);
-    expect(t.tpMax).toBeCloseTo(4.4, 8);
+    expect(t.tpMax).toBeGreaterThanOrEqual(99);
     const sol = ST.positions.find((x) => x.pair.s === 'SOL' && !x.tp && !x.sl) as Position;
     const u = T.tkMake({ pair: sol.pair, edit: sol });
     expect(u).toMatchObject({ side: 'long', tpOn: false, slOn: false });
@@ -242,14 +242,14 @@ describe('risk : reward', () => {
     expect(T.tkRR()).toEqual({ r: 2, hit: 2, now: null });
     T.tkSetRR(3);
     expect(t.tpP).toBeCloseTo(t.slP * 3, 10);
-    expect(t.tpMax).toBeCloseTo(1.44, 10);                    // 1.08 * 1.25 = 1.35 still fits on the slider
+    expect(t.tpMax).toBe(100);                                // 1.08% still fits on the slider
     expect(T.tkRR().hit).toBe(3);
     T.tkSetRR(5);
     expect(t.tpP).toBeCloseTo(1.8, 10);
-    expect(t.tpMax).toBeCloseTo(2.25, 10);
+    expect(t.tpMax).toBe(100);
     T.tkSetRR(1);
     expect(t.tpP).toBeCloseTo(.36, 10);
-    expect(t.tpMax).toBeCloseTo(2.25, 10);                    // the slider never shrinks back
+    expect(t.tpMax).toBe(100);                                // the slider never shrinks back
   });
 
   it('a ratio that matches no preset is shown as its own chip; no ratio without both levels', () => {
@@ -278,9 +278,9 @@ describe('levels', () => {
     expect(t.slOn).toBe(false);
     T.tkSetLevel('S', .75);
     expect(t.slOn).toBe(true);
-    expect(t.slP).toBeCloseTo(.75 * t.slMax, 10);
+    expect(t.slP).toBeCloseTo(T.lvPct(.75, t.slMax), 10);       // the track is fine near zero (position squared)
     T.tkSetLevel('S', 0);
-    expect(t.slP).toBeCloseTo(.04 * t.slMax, 10);
+    expect(t.slP).toBe(.05);                                  // never under 0.05%
     T.tkSetLevel('T', 1);
     expect(t.tpP).toBeCloseTo(t.tpMax, 10);
   });
@@ -573,8 +573,8 @@ describe('editing a position', () => {
     T.tkSetLevel('T', .75);
     events = [];
     T.tkSaveEdit();
-    expect(p.sl as number).toBeCloseTo(p.entry * (1 + .25 * t.slMax / 100), 6);       // a short: the stop is above the entry
-    expect(p.tp as number).toBeCloseTo(p.entry * (1 - .75 * t.tpMax / 100), 6);
+    expect(p.sl as number).toBeCloseTo(p.entry * (1 + T.lvPct(.25, t.slMax) / 100), 6);       // a short: the stop is above the entry
+    expect(p.tp as number).toBeCloseTo(p.entry * (1 - T.lvPct(.75, t.tpMax) / 100), 6);
     expect(UI.sheet).toBeNull();
     expect(T.TK).toBeNull();
     expect(UI.toast).toBe('Stop and take saved');
@@ -729,7 +729,7 @@ describe('the inline ticket on wide layouts', () => {
 
 describe('the markets sheet', () => {
   it('the tabs', () => {
-    expect(T.ACATS.map((c) => c[0])).toEqual(['crypto', 'pred', 'eq', 'cmd', 'rwa']);
+    expect(T.ACATS.map((c) => c[0])).toEqual(['crypto', 'pred', 'tok', 'eq', 'cmd', 'rwa', 'ai', 'meme']);   // main app: Tokens, AI and Memes from CoinGecko
     expect(T.acatLabel('cmd')).toBe('Commodities');
   });
 

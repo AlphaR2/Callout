@@ -198,8 +198,10 @@ export function ideas(sh: ChatShow): MarketIdea[] {
  * The closer the bell, the more the current numbers count (the curve is up to four times as steep at the bell).
  * Also used to price a question you ask yourself, so it takes an idea that is not a prediction yet.
  */
-export function fair(m: MarketIdea & { sh: ChatShow }): number {
-  const sh = m.sh, i = sh.info(), left = i.ph === 'live' ? i.sec / 120 : 0, sharp = 1 + (1 - left) * 3;
+export function fair(m: MarketIdea & { sh: ChatShow | null }): number {
+  const sh = m.sh;
+  if (!sh) return .5;
+  const i = sh.info(), left = i.ph === 'live' ? i.sec / 120 : 0, sharp = 1 + (1 - left) * 3;
   const sig = (z: number): number => 1 / (1 + Math.exp(-z * sharp));
   if (m.kind === 'green') { const t = sh.T(m.a); if (!t) return .5; if (t.out) return .02; return sig((t.eq - sh.CAP) / 90); }
   if (m.kind === 'beats') { const a = sh.T(m.a), b = sh.T(m.b); if (!a || !b) return .5; if (a.out) return .03; if (b.out) return .97; return sig((a.eq - b.eq) / 110); }
@@ -247,7 +249,7 @@ export function settle(m: Market, yes: boolean): void {
   m.status = yes ? 'yes' : 'no';
   m.hist.push([(Date.now() - m.t0) / 1000, yes ? 1 : 0]);
   const pool = m.yes + m.no, win = yes ? m.yes : m.no;
-  chatPush(m.sh, { sys: 'SETTLED', col: yes ? '#3DDC84' : '#F0445A', txt: `${yes ? 'YES' : 'NO'} · ${m.q.replace(/\?$/, '')}` });
+  if (m.sh) chatPush(m.sh, { sys: 'SETTLED', col: yes ? '#3DDC84' : '#F0445A', txt: `${yes ? 'YES' : 'NO'} · ${m.q.replace(/\?$/, '')}` });
   if (m.mine) {
     const b = m.mine, got = b.side === m.status ? Math.round(b.amt / win * pool) : 0;
     b.paid = got;
@@ -269,7 +271,9 @@ export function settle(m: Market, yes: boolean): void {
  */
 export function stake(m: Market, side: MarketSide, amt: number): void {
   if (m.status !== 'open') return;
-  if (demoOnly(m.sh)) return;
+  /* our server's prediction: it prices, takes and settles the trade (lib/callout/predict.ts) */
+  if (m.pm) { if (SEAMS.predict) SEAMS.predict.buy(m, side, amt); else toast('Predictions are not connected'); return; }
+  if (!m.sh || demoOnly(m.sh)) return;
   if (SEAMS.points) return; /* coins move only on the server (seams.ts): predictions come with seam 6 */
   if (seatedIn(m.sh) && m.kind !== 'price') {
     toast('Nobody can stake on their own bout');
@@ -306,7 +310,7 @@ export function stake(m: Market, side: MarketSide, amt: number): void {
 export function crowdTick(): void {
   let any = false;
   MARKETS.forEach((m) => {
-    if (m.status !== 'open' || realShow(m.sh)) return; /* real shows: no made-up bets (seam 6 parked) */
+    if (m.status !== 'open' || !m.sh || m.pm || realShow(m.sh)) return; /* real shows: no made-up bets */
     const ph = m.sh.info().ph;
     if (ph !== 'live') return;
     const f = fair(m), p = prob(m);

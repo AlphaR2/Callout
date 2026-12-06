@@ -14,6 +14,7 @@ export const ALLOWED = [
   /^reports\/\d{1,9}\/resolve$/,
   /^(me|admins|admins\/change|passcode|people|grants|broadcasts)$/,
   /^people\/ed_[0-9a-z]{6,32}(\/(grants|limit|notes|email|coins|boards))?$/,
+  /^calls\/call_[0-9A-Za-z_-]{6,32}\/market$/,
 ];
 /** forwarded without a session (there is none yet): accepting an invite (its own token is the proof) */
 export const PUBLIC = [/^invite\/accept$/];

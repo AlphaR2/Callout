@@ -15,9 +15,10 @@ import { WalletScope } from '@/components/wallet/wallet-scope';
 import { shortAddress } from '@/components/wallet/wallet-modal';
 import { ApiFailure, api, data } from '@/lib/api';
 import { useAppDispatch } from '@/store';
-import { rest, useMyPredictionsQuery, usePredictionsStatusQuery } from '@/store/api';
+import { rest, useMyPredictionsQuery, useMyWalletQuery, usePredictionsStatusQuery } from '@/store/api';
 import { cents, dollars } from './format';
 import { PantaBand } from './real-money';
+import { UsdcQuestions } from './usdc-questions';
 import { useTx, STAGE_TEXT } from './use-tx';
 import { useWalletGate } from './use-wallet-gate';
 
@@ -47,11 +48,37 @@ export function Predictions() {
 
 function Body() {
   const status = usePredictionsStatusQuery();
-  const q = useMyPredictionsQuery(undefined, { skip: !status.data?.enabled || !status.data.allowedHere });
-  const gate = useWalletGate(q.data?.wallet ?? null, 'Connect the wallet you bet from to claim.');
+  /* the USDC questions on pm-AMM (usdc-questions.tsx) stand on their own: shown whenever the server has them on */
+  const wallet = useMyWalletQuery();
+  const usdcGate = useWalletGate(
+    wallet.data?.address ?? null,
+    'Connect the wallet registered to your account to trade.',
+  );
   if (status.isLoading) return <Skeleton className="h-32 rounded-card" />;
-  if (!status.data?.enabled) return <Notice tone="info">Prediction markets are not on yet.</Notice>;
-  if (!status.data.allowedHere) return <Notice tone="info">Prediction markets are not available where you are.</Notice>;
+  const panta = !!status.data?.enabled;
+  const usdc = (
+    <>
+      <UsdcQuestions
+        ensure={usdcGate.ensure}
+        off={panta ? null : <Notice tone="info">Prediction markets are not on yet.</Notice>}
+      />
+      {usdcGate.modal}
+    </>
+  );
+  if (!panta || !status.data) return usdc;
+  return (
+    <>
+      {usdc}
+      <PantaBody allowed={status.data.allowedHere} />
+    </>
+  );
+}
+
+/** the markets on Panta (upcoming duels): your bets, the markets you made, and claims */
+function PantaBody({ allowed }: { allowed: boolean }) {
+  const q = useMyPredictionsQuery(undefined, { skip: !allowed });
+  const gate = useWalletGate(q.data?.wallet ?? null, 'Connect the wallet you bet from to claim.');
+  if (!allowed) return <Notice tone="info">Prediction markets are not available where you are.</Notice>;
   if (q.isLoading) return <Skeleton className="h-32 rounded-card" />;
   if (q.isError || !q.data) return <Notice tone="error">Your predictions did not load. Try again in a moment.</Notice>;
   const { wallet, positions, created } = q.data;

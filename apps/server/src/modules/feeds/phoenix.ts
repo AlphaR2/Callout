@@ -11,12 +11,12 @@ import {
   MARKETS,
   parsePhoenix,
   parsePhoenixMarkets,
-  PHOENIX_REST,
   PHOENIX_WS,
   rehearsalFeed,
   type Source,
 } from '@earnduel/paper';
 import WebSocket from 'ws';
+import { createPhoenixHttp, type PhoenixHttp } from './phoenix-auth';
 
 export interface OracleMessage {
   kind: 'oracle';
@@ -54,6 +54,8 @@ export interface FeedOptions {
   noCheck?: boolean;
   /** Phoenix's socket address (tests point it elsewhere) */
   url?: string;
+  /** how Phoenix is asked: its signed-in session when the server has one (phoenix-auth.ts); anonymous without */
+  phoenix?: PhoenixHttp;
   /** how often rehearsal prices tick */
   everyMs?: number;
   /** told when a market changes between the live book and rehearsal prices (the server logs it and notes it for the admin page) */
@@ -139,6 +141,11 @@ export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
   const url = o.url ?? PHOENIX_WS;
   const every = o.everyMs ?? 250;
   const F = o.fetch ?? globalThis.fetch;
+  const http =
+    o.phoenix ?? createPhoenixHttp({ ...(o.fetch ? { fetch: o.fetch } : {}), ...(o.now ? { clock: o.now } : {}) });
+  /* Phoenix documents no way for a socket to carry the session: the header is offered, and a socket refused with it is
+     opened without from then on */
+  let socketHeader = true;
   /** a market that has had no word from Phoenix this long (its socket down, or no book ever): rehearsal prices fill in
    *  (a room takes them only before its bell) */
   const FALLBACK_MS = 5000;
@@ -148,19 +155,24 @@ export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
   const QUIET_MS = 2000;
   /** markets per socket: one socket for each of 51 markets was more than Phoenix let one address open */
   const PER_SOCKET = 20;
+  /** how long a socket waits at most for the sign-in before opening anonymously */
+  const SIGN_IN_WAIT_MS = 3000;
   /* Phoenix's market list (fees, leverage), asked once a minute at most and shared by every market: with fifty markets
      opening together, each asking on its own was fifty copies of the same request */
   let list: { at: number; p: Promise<unknown> } | null = null;
   const marketList = () => {
     if (!list || now() - list.at > 60_000) {
-      const p = F(PHOENIX_REST + '/v1/view/exchange/markets', { signal: AbortSignal.timeout(8000) }).then((r) =>
-        r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)),
-      );
+      const p = http
+        .get('/v1/view/exchange/markets', 8000)
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))));
       list = { at: now(), p };
       p.catch(() => (list = null));
     }
     return list.p;
   };
+
+  const signedInSoon = () =>
+    Promise.race([http.ready(), new Promise<void>((r) => setTimeout(r, SIGN_IN_WAIT_MS).unref())]);
 
   /** one socket to Phoenix, carrying up to PER_SOCKET markets' subscriptions; it reconnects and subscribes them again */
   class Conn {
@@ -174,7 +186,9 @@ export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
     watch: NodeJS.Timeout;
     markets = new Set<PhoenixMarket>();
     constructor() {
-      this.open();
+      /* with a session wallet, the first socket waits for the sign-in (never long), so it can carry the session */
+      if (http.address) void signedInSoon().then(() => this.open());
+      else this.open();
       this.watch = setInterval(() => {
         if (this.closed || !this.sock) return;
         if (now() - this.lastFrameAt < FALLBACK_MS) return;
@@ -221,8 +235,11 @@ export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
         }
       }
       let sock: WebSocket;
+      const headers = socketHeader ? http.headers() : {};
+      const signed = 'authorization' in headers;
+      let opened = false;
       try {
-        sock = new WebSocket(url);
+        sock = signed ? new WebSocket(url, { headers }) : new WebSocket(url);
       } catch (e) {
         o.log?.warn({ err: e }, 'phoenix: cannot open');
         return this.again();
@@ -230,6 +247,7 @@ export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
       this.sock = sock;
       this.lastFrameAt = now();
       sock.on('open', () => {
+        opened = true;
         this.retries = 0;
         this.lastFrameAt = now();
         for (const m of this.markets) this.subscribe(m);
@@ -257,7 +275,14 @@ export function phoenixFeed(o: FeedOptions = {}): MarketFeed {
         }
       });
       sock.on('error', (e) => o.log?.warn({ err: e.message }, 'phoenix: socket error'));
+      sock.on('unexpected-response', (_req, res) => {
+        if (signed && (res.statusCode === 400 || res.statusCode === 401 || res.statusCode === 403))
+          socketHeader = false;
+        o.log?.warn({ status: res.statusCode }, 'phoenix: socket refused');
+        sock.terminate();
+      });
       sock.on('close', () => {
+        if (signed && !opened && this.retries >= 1) socketHeader = false;
         if (this.sock !== sock) return;
         this.sock = null;
         this.again();

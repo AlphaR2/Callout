@@ -4,6 +4,7 @@
 // The bell unlocks when everyone is in; Ring anyway starts without whoever is still out (they stay out, R292).
 import type { Pass, Room } from '@earnduel/contract';
 import { useState } from 'react';
+import { HoldToConfirm } from '@/components/ui/hold';
 import { SlideToConfirm } from '@/components/ui/slide';
 import { toast } from '@/components/ui/toast';
 import { api, bearer, data, messageOf } from '@/lib/api';
@@ -123,7 +124,7 @@ export function DoorsBar({
 
   if (m.phase === 'done')
     return (
-      <div className={cn('pd-doors result', inRail && 'inrail')} role="region" aria-label="The result">
+      <div className={cn('pd-doors result', inRail && 'inrail', 'bellbar')} role="region" aria-label="The result">
         <div className="row">
           <span className="k bell">THE RESULT</span>
           <b className="big">The show is over</b>
@@ -148,50 +149,67 @@ export function DoorsBar({
   const at = room.timing.mode === 'at' && room.timing.at ? room.timing.at : null;
   /* a show set for a time cannot start before it (the server refuses the bell); the doors may be open earlier */
   const early = !!at && now < at;
+  /* a solo session: only the host, already in; nobody to wait for */
+  const solo = room.size === 1 && chips.length === 1 && chips[0]!.key === 'host';
+  async function confirmBell() {
+    if (!allOk) {
+      toast.info(
+        notIn.length
+          ? `${notIn.length} not in yet · Ring anyway to start without ${notIn.length > 1 ? 'them' : notIn[0]!.name}`
+          : 'Nobody is in yet',
+      );
+      return false;
+    }
+    await ring();
+  }
   return (
     <div
-      className={cn('pd-doors', inRail && 'inrail')}
+      className={cn('pd-doors', inRail && 'inrail', 'bellbar')}
       role="region"
       aria-label="Doors and the bell"
       aria-live="polite"
     >
       <div className="row">
-        <span className="k">DOORS OPEN</span>
-        <b className="big">
-          {ready} of {chips.length} ready
-        </b>
+        <span className="k">{solo ? 'SOLO' : 'DOORS OPEN'}</span>
+        <b className="big">{solo ? "You're on air" : `${ready} of ${chips.length} ready`}</b>
         {notIn.length > 0 && (
           <span className="sub out">
             {notIn.length} not in yet ({notIn.map((c) => c.name).join(', ')})
           </span>
         )}
-        <span className="sub">
-          On air · {room.play === 'paper' ? 'Paper' : room.play === 'floor' ? 'Open Floor' : 'Venues'} · the clock waits
-          for your bell
-        </span>
+        {solo ? (
+          <span className="sub">Ring when ready.</span>
+        ) : (
+          <span className="sub">
+            On air · {room.play === 'paper' ? 'Paper' : room.play === 'floor' ? 'Open Floor' : 'Venues'} · the clock
+            waits for your bell
+          </span>
+        )}
         {at && (
           <span className="sub">
             {early ? 'The bell can ring from' : 'First bell'} {timeIn(at, room.tz)} ({until(at)})
           </span>
         )}
       </div>
-      <div className="seats" role="list" aria-label="The field">
-        {chips.map((c) => (
-          <button
-            key={c.key}
-            role="listitem"
-            className="pd-seat"
-            data-ok={c.ok ? 1 : 0}
-            onClick={() => openSeats(c.pass?.id)}
-            title={c.pass ? `Open ${c.name} in Seats` : 'You'}
-          >
-            <i>{initials(c.name)}</i>
-            <b>{c.name}</b>
-            <em>{c.label}</em>
-          </button>
-        ))}
-      </div>
-      <div className="act">
+      {!solo && (
+        <div className="seats" role="list" aria-label="The field">
+          {chips.map((c) => (
+            <button
+              key={c.key}
+              role="listitem"
+              className="pd-seat"
+              data-ok={c.ok ? 1 : 0}
+              onClick={() => openSeats(c.pass?.id)}
+              title={c.pass ? `Open ${c.name} in Seats` : 'You'}
+            >
+              <i>{initials(c.name)}</i>
+              <b>{c.name}</b>
+              <em>{c.label}</em>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="act ">
         {waiting > 0 && (
           <button
             className="pd-btn"
@@ -212,25 +230,25 @@ export function DoorsBar({
             Ring anyway
           </button>
         )}
+        {/* a phone holds to ring (a slider is fiddly under a thumb); wider screens keep the slider */}
+        <HoldToConfirm
+          className="sm:hidden"
+          label="Hold to ring the bell"
+          doneLabel="The bell rings"
+          disabled={busy === 'ring' || early}
+          busy={busy === 'ring'}
+          onConfirm={confirmBell}
+        />
         <SlideToConfirm
+          className="max-sm:hidden"
           label="Slide to ring the bell"
           doneLabel="The bell rings"
           disabled={busy === 'ring' || early}
           busy={busy === 'ring'}
-          onConfirm={async () => {
-            if (!allOk) {
-              toast.info(
-                notIn.length
-                  ? `${notIn.length} not in yet · Ring anyway to start without ${notIn.length > 1 ? 'them' : notIn[0]!.name}`
-                  : 'Nobody is in yet',
-              );
-              return false;
-            }
-            await ring();
-          }}
+          onConfirm={confirmBell}
         />
         <button
-          className="pd-btn ghost"
+          className="pd-btn ghost pd-close"
           title="Off air; nothing has started"
           disabled={busy === 'close'}
           onClick={() =>

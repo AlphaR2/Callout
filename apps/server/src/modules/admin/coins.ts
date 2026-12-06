@@ -1,17 +1,21 @@
 // The admin area's coin books, read only: what moved, what is in circulation, who holds most, whether every wallet equals
-// its ledger, who claims the daily bonus in a way worth a look, one person's ledger, and the ledger as CSV. Nothing here
-// moves a coin or makes a wallet (modules/points/service.ts is the only writer).
-import { and, asc, count, desc, eq, gt, gte, inArray, lt, sql } from 'drizzle-orm';
+// its ledger and all accounts together hold the 10B, who claims the daily bonus in a way worth a look, one person's
+// ledger, the ledger as CSV, and the Token view (docs/COINS.md sections 5 and 6: the supply split, paid out against
+// burned, the coin index, the holders' spread, the pools and this week's top-ups). Nothing here moves a coin or makes a
+// wallet (modules/points/books.ts is the only writer). None of this is ever shown to users.
+import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import {
   COIN_FLOWS,
   EXPORT_CAP,
+  type AdminCoinToken,
   type AdminCoins,
   type AdminExportQuery,
   type AdminPersonCoins,
 } from '@earnduel/contract';
 import { fail } from '../../core/errors';
 import type { Db } from '../../db/client';
-import { bouts, coinLedger, coinWallets, profiles, users } from '../../db/schema';
+import { bouts, coinDays, coinLedger, coinWallets, coinWeeks, profiles, users } from '../../db/schema';
+import { BOOK, SUPPLY, createBooks, mondayOf } from '../points/books';
 import { COINS, DAY_MS, utcDay } from '../points/rules';
 import { csvStream, dayRange } from './csv';
 import { sharedAddresses } from './shared-address';
@@ -25,8 +29,9 @@ const RECENT_DAYS = 7;
 const BOUT_REF = /^(?:stake|back|prize|refund):(.+)$/;
 
 const dayText = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10);
-/** the Monday (UTC) of the week a day falls in; 1 January 1970 was a Thursday */
-const monday = (day: number) => day - ((day + 3) % 7);
+const monday = mondayOf;
+/** days of the coin index the Token view shows */
+const INDEX_DAYS = 30;
 
 /** which part of the books a ledger row is in */
 const flow = sql<string>`case
@@ -39,6 +44,7 @@ const flow = sql<string>`case
 const OUT = new Set(['staked', 'shop']);
 
 export function adminCoinBooks(db: Db, clock: () => number) {
+  const ledger = createBooks(clock);
   async function handles(ids: string[]) {
     const uniq = [...new Set(ids)];
     if (!uniq.length) return new Map<string, string | null>();
@@ -61,6 +67,8 @@ export function adminCoinBooks(db: Db, clock: () => number) {
         all: sql<string>`coalesce(sum(${coinLedger.amt}), 0)`,
       })
       .from(coinLedger)
+      /* people's rows only: the rows between accounts are the Token view's */
+      .where(isNotNull(coinLedger.userId))
       .groupBy(sql`1`);
     const by = new Map(rows.map((r) => [r.flow, r]));
     return COIN_FLOWS.map((f) => {
@@ -76,7 +84,8 @@ export function adminCoinBooks(db: Db, clock: () => number) {
       select coalesce(w.user_id, l.user_id) as id, coalesce(w.balance, 0) as balance, coalesce(l.total, 0) as ledger,
              count(*) over () as n
       from ${coinWallets} w
-      full outer join (select user_id, sum(amt) as total from ${coinLedger} group by user_id) l on l.user_id = w.user_id
+      full outer join (select user_id, sum(amt) as total from ${coinLedger} where user_id is not null group by user_id) l
+        on l.user_id = w.user_id
       where coalesce(w.balance, 0) <> coalesce(l.total, 0)
       order by abs(coalesce(w.balance, 0) - coalesce(l.total, 0)) desc, 1
       limit ${LIST}`);
@@ -138,10 +147,82 @@ export function adminCoinBooks(db: Db, clock: () => number) {
     }));
   }
 
+  /** all accounts together against the 10B, and each system account against its ledger */
+  async function supply(): Promise<AdminCoins['supply']> {
+    const [s, accounts] = await Promise.all([ledger.supply(db), ledger.checkAccounts(db)]);
+    return {
+      opened: s.opened,
+      expected: SUPPLY,
+      total: s.total,
+      ok: s.opened && s.ok && accounts.every((a) => a.diff === 0),
+      accounts,
+    };
+  }
+
+  /** the Token view (admin only): `budget` is Play's weekly budget (a server setting) */
+  async function token(budget: number): Promise<AdminCoinToken> {
+    const now = clock();
+    const today = utcDay(now),
+      mon = monday(today);
+    const [s, sp, week, all, days, [topped]] = await Promise.all([
+      ledger.supply(db),
+      ledger.spread(db),
+      ledger.moved(db, mon * DAY_MS, now + 1),
+      ledger.moved(db, 0, now + 1),
+      db
+        .select({ day: coinDays.day, index: coinDays.index, data: coinDays.data })
+        .from(coinDays)
+        .orderBy(desc(coinDays.day))
+        .limit(INDEX_DAYS),
+      db.select().from(coinWeeks).where(eq(coinWeeks.monday, mon)),
+    ]);
+    const last = days[0];
+    const lastData = (last?.data ?? null) as { velocity?: number; dormant?: number } | null;
+    return {
+      at: now,
+      opened: s.opened,
+      supply: {
+        total: s.total,
+        expected: SUPPLY,
+        treasury: s.treasury,
+        rewards: s.rewards,
+        play: s.play,
+        burned: s.burned,
+        games: s.games,
+        circulating: s.circulating,
+      },
+      coinsPerDollar: BOOK.coinsPerDollar,
+      moved: {
+        week: { paid: week.paid, fees: week.fees, burned: week.burned },
+        all: { paid: all.paid, fees: all.fees, burned: all.burned },
+        by: all.by,
+      },
+      index: {
+        now: last?.index ?? 1,
+        day: last ? dayText(last.day) : null,
+        series: days
+          .slice()
+          .reverse()
+          .map((x) => ({ day: dayText(x.day), index: x.index })),
+        velocity: lastData?.velocity ?? null,
+        dormant: lastData?.dormant ?? null,
+      },
+      holders: { count: sp.holders, top10: sp.top10, top100: sp.top100, gini: sp.gini },
+      week: {
+        monday: dayText(mon),
+        done: !!topped,
+        treasury: topped?.treasury ?? null,
+        rewards: { balance: s.rewards, need: topped?.rewardsNeed ?? null, top: topped?.rewardsTop ?? 0 },
+        play: { balance: s.play, budget: topped?.playBudget ?? budget, top: topped?.playTop ?? 0 },
+      },
+    };
+  }
+
   return {
-    async books(): Promise<AdminCoins> {
+    token,
+    async books(): Promise<Omit<AdminCoins, 'predictions' | 'token'>> {
       const now = clock();
-      const [[total], top, moved, books, daily] = await Promise.all([
+      const [[total], top, moved, books, daily, sum] = await Promise.all([
         db.select({ n: count(), sum: sql<string>`coalesce(sum(${coinWallets.balance}), 0)` }).from(coinWallets),
         db
           .select({ id: coinWallets.userId, balance: coinWallets.balance, handle: profiles.handle })
@@ -152,6 +233,7 @@ export function adminCoinBooks(db: Db, clock: () => number) {
         flows(now),
         reconcile(),
         dailyWatch(now),
+        supply(),
       ]);
       return {
         at: now,
@@ -160,6 +242,7 @@ export function adminCoinBooks(db: Db, clock: () => number) {
         flows: moved,
         top: top.map((t) => ({ id: t.id, handle: t.handle ?? null, balance: t.balance })),
         reconcile: books,
+        supply: sum,
         daily,
       };
     },

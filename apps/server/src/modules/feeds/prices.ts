@@ -4,6 +4,7 @@
 // batches, at most four times a second, to whoever listens (the price socket).
 import { DEFAULTS, MARKETS, type MarketInfo } from '@earnduel/paper';
 import type { PriceMarket } from '@earnduel/contract';
+import type { Databank } from '../databank/service';
 import type { MarketFeed } from './phoenix';
 
 /** the batch interval: the Callout market moves four times a second */
@@ -22,7 +23,10 @@ export interface PriceBatch {
 
 export interface PricesDeps {
   feed: MarketFeed;
+  /** the Perps (Phoenix) markets */
   symbols: string[];
+  /** the markets beside them (CoinGecko), when the server has any */
+  spot?: Pick<Databank, 'watch' | 'market' | 'list'> | undefined;
   clock: () => number;
   /** each market's measured volatility (history.volatility) */
   volatility: () => Promise<Map<string, number>>;
@@ -50,15 +54,38 @@ export function createPrices(d: PricesDeps) {
   const off: Array<() => void> = [];
   const timers: NodeJS.Timeout[] = [];
 
-  /* a mid is the average of two prices: rounded so it reads as a price */
-  const r = (x: number) => Math.round(x * 1e8) / 1e8;
+  function listen(sym: string) {
+    off.push(
+      d.feed.subscribe(sym, (msg, source) => {
+        if (source !== 'live' || msg.kind !== 'book') return;
+        const b = Number(msg.bids?.[0]?.[0]),
+          a = Number(msg.asks?.[0]?.[0]);
+        if (!(b > 0 && a > 0)) return;
+        const m = markets.get(sym)!;
+        const px = r((a + b) / 2);
+        m.seenAt = d.clock();
+        if (px !== m.price) {
+          m.price = px;
+          changed.add(sym);
+        }
+      }),
+    );
+  }
+
+  /* a mid is the average of two prices: rounded so it reads as a price, to figures (a coin can cost a ten-billionth) */
+  const r = (x: number) => Number(x.toPrecision(12));
 
   function view(m: Live): PriceMarket {
+    const spot = d.spot?.market(m.info.sym) ?? null;
     return {
       sym: m.info.sym,
-      name: m.info.name,
-      dec: m.info.dec,
+      name: spot?.name ?? m.info.name,
+      dec: spot?.dec ?? m.info.dec,
       maxLeverage: Math.min(DEFAULTS.leverage, m.info.maxLeverage),
+      tab: spot?.tab ?? 'crypto',
+      source: spot ? 'coingecko' : 'phoenix',
+      scores: !spot,
+      open: spot?.open ?? true,
       price: m.price,
       vol: vol.get(m.info.sym) ?? null,
       stale: m.stale,
@@ -101,22 +128,13 @@ export function createPrices(d: PricesDeps) {
 
   return {
     start() {
-      for (const sym of markets.keys())
-        off.push(
-          d.feed.subscribe(sym, (msg, source) => {
-            if (source !== 'live' || msg.kind !== 'book') return;
-            const b = Number(msg.bids?.[0]?.[0]),
-              a = Number(msg.asks?.[0]?.[0]);
-            if (!(b > 0 && a > 0)) return;
-            const m = markets.get(sym)!;
-            const px = r((a + b) / 2);
-            m.seenAt = d.clock();
-            if (px !== m.price) {
-              m.price = px;
-              changed.add(sym);
-            }
-          }),
-        );
+      for (const sym of markets.keys()) listen(sym);
+      /* a market the databank learns of later joins the list as it comes */
+      d.spot?.watch((m) => {
+        const info = { sym: m.sym, name: m.name, dec: m.dec, maxLeverage: 1, anchor: 0, mint: null };
+        markets.set(m.sym, { info, price: null, seenAt: 0, stale: true });
+        listen(m.sym);
+      });
       void measure();
       if (d.timers ?? true) {
         timers.push(
@@ -131,9 +149,11 @@ export function createPrices(d: PricesDeps) {
       for (const t of timers.splice(0)) clearInterval(t);
       listeners.clear();
     },
-    /** every market, in the desk's order */
+    /** every market: Perps in the desk's order, then the other tabs' */
     list(): PriceMarket[] {
-      return [...markets.values()].map(view);
+      const perps = d.symbols.flatMap((s) => markets.get(s) ?? []);
+      const spot = d.spot?.list().flatMap((s) => markets.get(s.sym) ?? []) ?? [];
+      return [...perps, ...spot].map(view);
     },
     /** a market's measured volatility (Edge), or null */
     volOf: (sym: string): number | null => vol.get(sym) ?? null,

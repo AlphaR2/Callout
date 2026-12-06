@@ -10,6 +10,8 @@ import type {
   AdminTrailRow,
   AdminUsage,
   PeopleFilter,
+  WalletKind,
+  WalletProvider,
 } from '@earnduel/contract';
 import { fail } from '../../core/errors';
 import type { Db } from '../../db/client';
@@ -27,6 +29,7 @@ import {
   userBadges,
   userGrants,
   users,
+  walletEvents,
   wallets,
 } from '../../db/schema';
 import { badgeInfo } from '../scoring/rules';
@@ -200,7 +203,7 @@ export function adminPeople(db: Db, grants: GrantsService, extra: PeopleExtras) 
               )
             : Promise.resolve(0),
           n(db.select({ n: count() }).from(reports).where(eq(reports.reporter, id))),
-          db.select({ a: wallets.address }).from(wallets).where(eq(wallets.userId, id)).limit(1),
+          db.select().from(wallets).where(eq(wallets.userId, id)).limit(1),
         ],
       );
       const recent = await db
@@ -243,6 +246,28 @@ export function adminPeople(db: Db, grants: GrantsService, extra: PeopleExtras) 
         callouts: { sent, received: Math.max(0, inCallouts - sent) },
         reports: { about: aboutAll, openAbout: aboutOpen, by: byThem },
         wallet: wallet.length > 0,
+        walletInfo: wallet[0]
+          ? {
+              address: wallet[0].address,
+              kind: wallet[0].kind as WalletKind,
+              provider: wallet[0].provider as WalletProvider,
+              linkedAt: wallet[0].linkedAt,
+            }
+          : null,
+        walletLog: (
+          await db
+            .select()
+            .from(walletEvents)
+            .where(eq(walletEvents.userId, id))
+            .orderBy(desc(walletEvents.at), desc(walletEvents.id))
+            .limit(20)
+        ).map((e) => ({
+          action: e.action as 'link' | 'unlink',
+          address: e.address,
+          kind: e.kind as WalletKind,
+          provider: e.provider as WalletProvider,
+          at: e.at,
+        })),
         usage: await extra.usage(id),
         excluded: await extra.exclusion(id),
         recent: recent.map((x) => ({ room: x.room, name: x.name ?? x.room, role: x.role, at: x.at, state: x.state })),

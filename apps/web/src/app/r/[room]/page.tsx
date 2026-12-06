@@ -15,14 +15,16 @@ async function result(room: string): Promise<PublishedResult | null> {
 }
 
 /** a Callout bout's own result (28 Nov 2026): placed by the stage reached, then Edge; never a realised-profit winner */
-async function boutOf(room: string): Promise<BoutView | null> {
+async function boutOf(room: string): Promise<(BoutView & { rang: boolean }) | null> {
   try {
     const r = await fetch(`${API_URL}/v1/rooms/${encodeURIComponent(room)}`, { next: { revalidate: 30 } });
     if (!r.ok) return null;
-    const o = ((await r.json()) as { room: { origin?: { kind?: string; id?: string } } }).room.origin;
+    const rm = ((await r.json()) as { room: { origin?: { kind?: string; id?: string }; bellAt?: number | null } }).room;
+    const o = rm.origin;
     if (o?.kind !== 'bout' || !o.id) return null;
     const b = await fetch(`${API_URL}/v1/bouts/${encodeURIComponent(o.id)}`, { next: { revalidate: 30 } });
-    return b.ok ? boutView.parse(await b.json()) : null;
+    /* rang: the bell rang, so a bout called off now was stopped part-way (no placing), not before it started */
+    return b.ok ? { ...boutView.parse(await b.json()), rang: rm.bellAt != null } : null;
   } catch {
     return null;
   }
@@ -55,8 +57,14 @@ export default async function Result({ params }: PageProps<'/r/[room]'>) {
     if (b && b.state === 'cancelled')
       return (
         <main id="main" className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-3 px-5 py-16 sm:px-8">
-          <h1 className="font-display text-[28px] font-bold tracking-tight">{b.title} was called off</h1>
-          <p className="text-[15px] text-ink-300">It closed before the bell. Nothing was played or staked.</p>
+          <h1 className="font-display text-[28px] font-bold tracking-tight">
+            {b.title} was {b.rang ? 'stopped' : 'called off'}
+          </h1>
+          <p className="text-[15px] text-ink-300">
+            {b.rang
+              ? `It was stopped before its last bell${b.ended === 'host' ? ' by its host' : ''}, so nobody is placed and there is no result.${b.stake > 0 ? (b.ended === 'host' ? ' Everyone else who stayed got their stake back; the host lost theirs.' : ' Stakes were returned to everyone who stayed.') : ''}`
+              : 'It closed before the bell. Nothing was played or staked.'}
+          </p>
         </main>
       );
   }
@@ -71,7 +79,7 @@ export default async function Result({ params }: PageProps<'/r/[room]'>) {
     );
   const r = p.result;
   const winner = r.rows.find((x) => x.seat === r.winner);
-  const byEdge = r.rankedOn === 'edge';
+  const byEdge = r.rankedOn === 'edge' || r.rankedOn === 'bout';
   return (
     <main id="main" className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-5 py-12 sm:px-8">
       <header className="flex flex-col gap-2">
@@ -93,7 +101,30 @@ export default async function Result({ params }: PageProps<'/r/[room]'>) {
       </header>
 
       {r.rows.length > 0 && (
-        <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+        <PhoneCards
+          label="Final standing"
+          rows={r.rows.map((x) => ({
+            key: x.seat,
+            place: x.place ?? null,
+            name: x.name,
+            sub: x.seat,
+            facts: [
+              ...(byEdge ? [{ k: 'Edge', v: edgeOf(x.edge ?? null) }] : []),
+              { k: 'Realised profit', v: money(x.net), tone: x.net },
+              {
+                k: 'Open time',
+                v: x.dq
+                  ? `${r.mode === 'hard' ? 'Out' : 'Marked'}${x.openPct != null ? ` (open ${x.openPct}%)` : ''}`
+                  : x.openPct != null
+                    ? `${x.openPct}%`
+                    : '—',
+              },
+            ],
+          }))}
+        />
+      )}
+      {r.rows.length > 0 && (
+        <div className="max-sm:hidden">
           <table className="w-full border-collapse text-left text-[15px]">
             <caption className="sr-only">Final standing</caption>
             <thead>
@@ -223,7 +254,24 @@ function BoutResult({ b }: { b: BoutView }) {
       </header>
 
       {rows.length > 0 && (
-        <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+        <PhoneCards
+          label="Final places"
+          rows={rows.map((x) => ({
+            key: x.handle,
+            place: x.place,
+            name: `@${x.handle}`,
+            sub: x.seat ?? null,
+            facts: [
+              { k: 'Edge', v: edgeOf(x.edge) },
+              { k: 'Realised profit', v: money(x.pnl ?? 0), tone: x.pnl ?? 0 },
+              { k: 'Season points', v: x.sp == null ? '—' : x.scored === false ? 'practice' : '+' + x.sp },
+              ...(!b.solo ? [{ k: 'Coins', v: coinsOf(x.coins), tone: x.coins ?? 0 }] : []),
+            ],
+          }))}
+        />
+      )}
+      {rows.length > 0 && (
+        <div className="max-sm:hidden">
           <table className="w-full border-collapse text-left text-[15px]">
             <caption className="sr-only">Final places</caption>
             <thead>
@@ -312,5 +360,46 @@ function BoutResult({ b }: { b: BoutView }) {
         </p>
       </section>
     </main>
+  );
+}
+
+/** A phone's result: one card per place, its figures in a row of facts (the table is for wider screens). */
+function PhoneCards({
+  label,
+  rows,
+}: {
+  label: string;
+  rows: Array<{
+    key: string;
+    place: number | null;
+    name: string;
+    sub: string | null;
+    facts: Array<{ k: string; v: string; tone?: number }>;
+  }>;
+}) {
+  return (
+    <ol className="flex flex-col gap-2 sm:hidden" aria-label={label}>
+      {rows.map((x) => (
+        <li key={x.key} className="rounded-2xl border border-ink-700 bg-ink-900 p-3">
+          <div className="flex items-baseline gap-2">
+            <span className="font-mono text-[15px] font-bold tabular-nums">{x.place ?? '—'}</span>
+            <b className="min-w-0 truncate text-[15px]">{x.name}</b>
+            {x.sub && <span className="text-[13px] text-ink-500">{x.sub}</span>}
+          </div>
+          <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
+            {x.facts.map((f) => (
+              <div key={f.k} className="flex flex-col">
+                <dt className="text-[11px] tracking-wide text-ink-500 uppercase">{f.k}</dt>
+                <dd
+                  className={`text-[15px] tabular-nums ${f.tone == null ? '' : f.tone > 0 ? 'text-long' : f.tone < 0 ? 'text-short' : ''}`}
+                >
+                  {f.v}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </li>
+      ))}
+    </ol>
   );
 }

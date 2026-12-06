@@ -117,18 +117,24 @@ export function createHistory(d: HistoryDeps) {
     return out;
   };
 
+  /** record one market's minutes from its live book */
+  function record(sym: string) {
+    off.push(
+      d.feed.subscribe(sym, (m, source) => {
+        if (source !== 'live' || m.kind !== 'book') return;
+        const b = Number(m.bids?.[0]?.[0]),
+          a = Number(m.asks?.[0]?.[0]);
+        if (b > 0 && a > 0) seen(sym, (a + b) / 2, m.recvT ?? d.clock());
+      }),
+    );
+  }
+
   return {
+    /** a market learnt of after the start */
+    add: record,
     /** listen to every market's live book, and prune once an hour */
     start() {
-      for (const sym of d.symbols)
-        off.push(
-          d.feed.subscribe(sym, (m, source) => {
-            if (source !== 'live' || m.kind !== 'book') return;
-            const b = Number(m.bids?.[0]?.[0]),
-              a = Number(m.asks?.[0]?.[0]);
-            if (b > 0 && a > 0) seen(sym, (a + b) / 2, m.recvT ?? d.clock());
-          }),
-        );
+      for (const sym of d.symbols) record(sym);
       const cut = () =>
         void d.db
           .delete(marketCandles)
@@ -149,6 +155,17 @@ export function createHistory(d: HistoryDeps) {
 
     /** the chart's history for a market on a timeframe, oldest first, with the candle in progress at the end (the
      *  minute in progress included): 1m and 5m as a desk has always had them, the others up to 320 candles */
+    /** every minute we keep between two times, oldest first (the one in progress included): what a question is settled on */
+    async record(sym: string, from: number, to: number): Promise<Array<{ t: number; h: number; l: number }>> {
+      const rows = await d.db
+        .select({ t: marketCandles.t, h: marketCandles.h, l: marketCandles.l })
+        .from(marketCandles)
+        .where(and(eq(marketCandles.sym, sym), gte(marketCandles.t, from), lt(marketCandles.t, to)))
+        .orderBy(asc(marketCandles.t));
+      const now = bars.get(sym);
+      if (now && now.t >= from && now.t < to && rows.at(-1)?.t !== now.t) rows.push({ t: now.t, h: now.h, l: now.l });
+      return rows;
+    },
     async candles(sym: string, tf: HistoryTf): Promise<Candle[]> {
       const now = d.clock();
       const { ms, span, from } = TFS[tf];
@@ -170,8 +187,9 @@ export function createHistory(d: HistoryDeps) {
             all = [...rows.slice(0, -1), { ...last, h: Math.max(last.h, cur.h), l: Math.min(last.l, cur.l), c: cur.c }];
         } else all = [...rows, { ...cur, t }];
       }
-      /* a mid is the average of two prices: rounded so it reads as a price, not 105.61500000000001 */
-      const r = (x: number) => Math.round(x * 1e8) / 1e8;
+      /* a mid is the average of two prices: rounded so it reads as a price, not 105.61500000000001; to figures, since a
+         coin can cost a ten-billionth */
+      const r = (x: number) => Number(x.toPrecision(12));
       const unit = from === 'minutes' ? MIN : HOUR;
       return (ms === unit ? all : fold(all, ms)).map((b) => ({
         t: b.t,

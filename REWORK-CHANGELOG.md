@@ -21,6 +21,223 @@ screen).
 
 ---
 
+## 6 Dec 2026 · "Create a wallet" with Privy, in the browser
+
+The server half existed (`POST /v1/me/wallet/privy`); the browser half did not. Now, when the server has Privy on
+(`GET /v1/me/wallet` → `create`), the wallet dialog and Settings offer "Create or connect a wallet".
+
+- **Flow:** a code to the account's own email (`PrivyPanel`), then the embedded Solana wallet Privy makes is registered to
+  the account with Privy's access token. The server checks the token and that Privy's verified email is the account's;
+  nothing the browser says about the email or address is believed. A Privy session for another email is not linked.
+- **Signing:** once linked, the Privy wallet signs messages and transactions through the same wallet seam as Phantom or
+  Solflare (`lib/solana/wallet.tsx`), so the trading and claim code did not change.
+- **Loaded only when needed:** the Privy SDK (`lib/solana/privy.tsx`) is imported lazily and only where the server reports
+  it. A failure inside it (a bad app id, a blocked script) falls back to the normal wallet list instead of breaking the page.
+- **To turn on:** `PRIVY_APP_ID` and `PRIVY_APP_SECRET` on the server, `CSP_PRIVY=1` on the web build (adds Privy's hosts
+  to the CSP), and in Privy's dashboard: allowed domains, email login, Solana embedded wallets.
+- **Also:** the Settings page sat above the wallet dialog (z-index), so Connect looked dead; fixed.
+- **Not yet proven:** a live sign-in, wallet creation and signature need real Privy keys. Tests cover the panel with a fake
+  Privy; the CSP has its own test.
+
+## 6 Dec 2026 · The host's live console on a phone, less crowded (≤639px)
+
+- Phone only; a computer's console is unchanged (checked at 1440×900). Top to bottom: a one-line header (back, the room's
+  name over where the show is, Paper desk as an icon, a ⋯ menu holding Your contests, Standings, Edit contest and Delete
+  duel); the program; the run of show; the on-air seat's numbers (balance, open, P&L, at risk; the room's numbers when the
+  wide stage is on air); the cut control; the bell; four round keys (Camera, Mic, Screen, Devices) over Record, End event
+  and Panels.
+- The cut control is one bar for the seat in view with ‹ › to change seat, then Take (or Take wide stage when that seat is
+  already on air) and Pin / Unpin: the same director actions as the computer's tiles, which a phone no longer shows.
+- The clock is shown once, on the program: while the show is on air its text line above the run of show is gone.
+- Your own picture fills the Camera key while the camera is on. Panels is the rail's button, laid over the third place of
+  the bottom row.
+- Checked at 375×812 in standby, doors open, the bell countdown and live (cut, pin, ⋯ and Panels pressed). Not checked:
+  a second seat (the ‹ › arrows), the camera picture inside the Camera key (no video server here), Edit contest in the ⋯.
+
+---
+
+## 5 Dec 2026 · Markets beside Perps: fuller charts, a quicker and wider market page
+
+- A market whose on-chain pool gave too little (or that has none, like tokenized silver) gets its last day from
+  CoinGecko's own five-minute prices, so its chart opens with about 288 candles instead of a handful. Checked again an
+  hour after its last fill while it is still short.
+- Tokens that barely move (treasury and yield tokens, under 0.5% a day, 1% a week and 2% a month) are left off the
+  lists: their chart was a flat line. Takes effect at the next daily refresh of the lists.
+- A market page somebody opens now goes ahead of the background history in the queue of CoinGecko requests, so the
+  first open no longer waits behind the fill of every new market.
+- The market page shows the shape of its list while it loads, sits its sections two to a row, and is more than half the
+  screen wide on a computer (phone unchanged). Top traders show their open profit under the realised one.
+- The market page, restyled to be read: more room inside and around it; each section a card with a larger icon, a 16px
+  title and its line as a plain sentence (his 9px capitals were hard to read); an opened section lists label and figure
+  at 14–15px, two to a row on a computer. Figures with several periods are labelled each ("24h +1.2% 7d −3.4%"), in
+  colour, instead of "a · b · c". A long description folds to four lines with Read more. Fees and revenue rows that are
+  zero everywhere are left out; losses read −$90.4M (not $-90.4M); the funding line fills its box unless it crosses
+  zero. Checked at 375×812 and 1440×900.
+
+- A market beside Perps whose prices have stopped arriving (CoinGecko unreachable) said "The feed is stale: 4151 s since
+  the last book" on a buy, and left a hole in its chart. The buy now says the prices are paused for a moment; and a market
+  with a hole in its last six hours (fewer than 300 minutes) gets it filled from CoinGecko's five-minute prices at the
+  next history pass (within the hour), so the chart is whole again.
+- On a phone the market page is calmer: lighter weights, smaller type, tighter padding (the wide layout is unchanged).
+  The markets sheet's tab strip and list say outright which way a finger scrolls them (`touch-action`); not reproduced
+  in the desktop browser's phone mode, where both scroll.
+
+- A Tokens tab after Perps: the biggest coins by market value that Perps does not list, up to 150 (at least $50M in
+  value and $2M traded a day). Coins that belong on Equities, Commodities, RWA, AI or Memes stay there. Left out
+  everywhere: stablecoins and copies of another coin (wrapped, bridged, Binance-peg, liquid-staked and restaked). Same
+  rules as the other tabs: paper only, long and short at 1×, no Edge, not in bouts; "Data by CoinGecko". No search to add
+  any other coin yet. Shows at the next daily refresh of the lists.
+- A hedge check ("Hedge window on …") crashed on a market with fewer than 40 one-minute candles (a new market beside
+  Perps still building its history); it now skips them.
+
+- Bout screens on a phone (a bout's setup, passes and lobby; wider screens unchanged): the outlined Home button, the
+  kicker line and the three step pills give way to a quiet back arrow, the page's name, "Step 1 of 2" and a thin bar of
+  the steps. The action bar's buttons (Continue, Create the room, Back) are 44px tall with 15px text instead of 56px.
+  Toasts on a phone are small (13px title, a line or two of text, no close button) at the top under the notch; they
+  leave by themselves or by a swipe. On the doors panel the bell is "Hold to ring the bell" (hold about a second, let go
+  to cancel; the same gesture as Hold to long) in place of the slider, and "Close the doors" is a text link. The slider
+  stays from the small-screen breakpoint up.
+
+## 5 Dec 2026 · The coin ledger (docs/COINS.md)
+
+- Coins now have books: 10,000,000,000 made once, always all accounted for. Treasury 7B, Rewards 2B, Play 1B, Burned 0.
+  Every coin sits in a wallet, one of those four accounts, or a game's own account while a bout, call or prediction
+  market holds it.
+- Every ledger row now says where coins came from and went to (`from`, `to`), what kind of move it was (source, sink,
+  transfer, fee) and what it belongs to (bout, call, market, shop item, daily bonus, sign-up). A move updates both sides
+  in one transaction. A system account can never go below zero; burned coins never move again.
+- Opening entry, once, on the first coin move after deploy: the coins already in wallets are paid out of Rewards in one
+  entry, so the books balance from day one. Safe to run twice.
+- One fee rule: half to the Treasury, half burned (the odd coin to the Treasury). Bouts 2% of the stake, calls 3% of a
+  winner's profit, predictions 2% of each buy and sell, the shop the whole price.
+- Welcome coins and the daily bonus come from Rewards. Bout results and prizes, prediction seeds and the house's side
+  of call pools come from Play; losses and what is left in a finished game go back to Play. A cancelled bout still
+  refunds the whole stake, fee included.
+- What people see does not change: same stakes, payouts, bonuses and prices.
+- Monday 00:00 UTC top-up: the Treasury tops Rewards up to its 4-week average payout × 1.2 (at most 0.2% of the
+  Treasury) and Play up to its weekly budget (`ED_PM_WEEKLY_BUDGET`, default 100,000; at most 0.1%). Runs once a week.
+- If Rewards runs low mid-week, the daily bonus shrinks in proportion instead of stopping. If Play runs low (under 10%
+  of its weekly budget), no new prediction markets open until Monday; open ones settle as normal.
+- Daily snapshot at 00:05 UTC: supply per account, holders, new holders, top 10/100 share, spread, paid out vs fees vs
+  burned by kind, velocity, dormant coins, and what people stake, spend and win by balance and account age. The coin
+  index starts at 1.00 and moves daily with it.
+- Admin › Coins: the reconciliation now also checks all accounts together equal 10B. New **Token** tab: the supply
+  split, paid out vs burned, the coin index, how coins are spread, and the pools with this week's top-ups. Book value
+  1,000 coins = $1. Admin only; never shown to users.
+- Migration `0039_coin_accounts.sql`: tables `coin_accounts`, `coin_weeks`, `coin_days`; `coin_ledger` gains `from_acct`,
+  `to_acct`, `flow`, `of`, its `amt` becomes bigint and `user_id` may be empty (rows between accounts).
+
+## 5 Dec 2026 · The December batch on screen
+
+- **Ticket, stop and take:** a "Stop & take" switch above the pair (off folds the sliders and the risk : reward chips
+  away; each label still turns its own level off); ticks, ends and a value on each slider; a handle left at the end grows
+  the slider instead of a wall at twice the level; tap a price to type an exact level. Nothing changed on the server.
+- **Markets sheet:** the Phoenix tab is now Perps, and AI and Memes sit beside Equities, Commodities and RWA, filled from
+  the server's CoinGecko list (practice only, no Edge). Each list says whose data it is.
+- **Zuby's button** on Trade opens the market page (its sections, Ask Zuby and a Trade button) for the chart's market.
+- **Bout screens on a phone:** a solo session reads as one person throughout (no "1 of 1", no seat bars, "You're on
+  air. Ring when ready."); the console's timeline, dock and panels button fit a phone; the guest desk mounts only the
+  phone or the desktop layout, with labels no smaller than 11px; result tables become cards on a phone. A bout stopped
+  before its last bell says so, with no winner, on the result and watch pages (the server's watch answer gained
+  `stopped`).
+- **Predictions on the founder's screens:** the Predictions tab lists the server's questions, grouped Live now /
+  Markets / Calls, each marked coins or USDC. A question with no show opens its own card sheet; Buy and Sell go to the
+  server, which answers with the price, your holding and your coins. Your holdings show in the predictions list (a sold
+  one says "sold").
+- **Real money:** the USDC questions on the predictions page (buy, sell and claim from your wallet, every transaction
+  checked before it is signed); the wallet card in Settings with balances per network, add funds, and a warning before
+  you remove a wallet that still holds money; Settings has a Wallet row; your own open call has "Make it a market"
+  while USDC questions are on.
+- **Listed bouts:** the bout setup offers "List this bout publicly" (a set time and two or more seats; never a solo
+  session), and the lobby can switch it until the bell. Ending a bout early warns that nobody is placed, everyone who
+  stayed gets their stake back, and the host loses theirs; the result page says the same.
+- **The founder's tests** were updated where the screens changed on purpose (the stop and take markup, the Perps, AI
+  and Memes tabs, "Coins, not money") and gained render tests for the two new sheets. Two real faults they found were
+  fixed: the "not connected yet" rows disappeared while searching, and the two new sheets could show a stale page.
+
+## 5 Dec 2026 · Listed bouts and Panta corrections
+
+A bout with a set time and two or more seats can be listed by its host: it appears under upcoming, has a public page, and
+publishes a signed result placed as the bout places itself (none, with no winner, if stopped early). Markets on bouts are
+off until `ED_PANTA_BOUT_NOSHOW` is written. With a market live, only an admin can stop or move the bout. Panta's minimum
+start delay is read from its refusal (plus our margin, a setting) and the creation cost only from its quote; the claims
+that Panta has no cancelled markets and no selling are removed.
+
+## 5 Dec 2026 · USDC questions on pm-AMM
+
+Real-money questions on the pm-AMM program: an analyst can make a market from their own open call, the server puts one
+beside each of its price questions, and a super admin can make one from any call (with a reason, audited). People buy,
+sell and claim from their own wallet; the server builds each transaction, checks it and sends only what comes back
+unchanged. The market's end on chain is our closing time, so nobody can trade it past the close, even by calling the program directly. It seeds, settles from our price record and takes its liquidity back. Each has a coin twin. Off unless
+`ED_PM_CHAIN` is set; mainnet stays off until every mainnet setting is. Migration `0038_pm_chain`. Run end to end on
+the real program on a local validator cloned from devnet (create, buy, sell, resolve, claim, recover; quotes within
+0.01% of what the program paid).
+
+## 5 Dec 2026 · Coin predictions
+
+The questions under a show now run on our server: at each round's bell, on bouts and listed shows with two or more
+playing, and every few hours on the big markets ("will SOL be above $190 at 18:00 UTC?"). Prices come from a pm-AMM pool
+the house seeds; you buy and sell until the close (2% a trade, 1,000 coins a person a question), and a winning share pays
+a coin. Players cannot trade their own show except its price question; a stopped show calls its questions off and gives
+the coins back. The house is held to a weekly loss budget, shown in admin Coins. Migration `0037_pmarkets`. The unused
+pool-betting routes (`/v1/rooms/:id/markets…`) are gone from the contract; the chat's are unchanged.
+
+For the coin ledger rewrite: every coin move of predictions is one call in `modules/predictions/house.ts` (`move`, kinds
+`trade`, `payout`, `seed`, `fee`, `settle`; `userId: null` is the house). `modules/points` gained two additions only
+(`coinTurn`, `coinMoveIn`), so a move can happen inside the market's own transaction; nothing existing changed.
+
+## 5 Dec 2026 · Wallets, for real money only
+
+A wallet is now opt-in with two ways in: connect your own (a signed message, now also as Phantom, Mobile Wallet Adapter
+and in-app browsers sign it), or create one through Privy with the account's own email. The wallet page shows balances;
+removing a wallet is always allowed and says what is still in it; every link and unlink is kept and shown in admin
+People. Migration `0036_wallet_kinds`.
+
+## 5 Dec 2026 · The market page
+
+`GET /v1/markets/:sym/desk` gives one market's page: what the project is and earns, its holders, its pools, Phoenix's
+funding and open interest, news, how far it could move, and the calls on it, each with one plain line. Sections with
+nothing are left out. Holder comparisons use this server's own hourly readings, so they start a day after a market is
+first opened. Migration `0035_market_desk`. Also: very cheap coins (a ten-billionth of a dollar) now keep their price
+instead of rounding to zero.
+
+## 5 Dec 2026 · Markets beside Perps (CoinGecko)
+
+With `COINGECKO_API_KEY` the server lists tokenized stocks, gold and silver, real-world assets, AI and meme coins, priced
+by CoinGecko. Paper trades long or short at 1× with a spread; no Edge, no points, no calls, no rooms or bouts. Prices on
+the same list, socket, candles and alerts as Perps. Polls every 20 s in production, 60 s on staging, off locally; one
+monthly allowance shared by every environment, with polls stretching as it runs down. Migration `0034_spot_markets`.
+
+## 5 Dec 2026 · Deploy guide on Railway
+
+`docs/DEPLOY.md` now describes Railway (server and Postgres) and Vercel; the Render and Neon setup steps are gone (the
+Neon part left is the data move). `docs/STAGING.md` (not mine) still describes a Neon or Supabase staging database.
+
+## 5 Dec 2026 · Phoenix signed-in session
+
+With `PHOENIX_AUTH_SECRET` (a server wallet holding no money) the server signs in to Phoenix and sends the session with
+every REST call (and offers it on the socket; if refused, the socket stays anonymous). A 429 waits as long as Phoenix
+says. Without it, as before. The candle fill no longer moves a market to Hyperliquid for good because Phoenix refused or
+was busy; only "not listed" does that.
+
+## 5 Dec 2026 · Database hygiene
+
+Admin readings are still taken every 15 s but written once a minute (the loop delay kept is the worst of that minute).
+The job queue's polling (2 s) is set in one place and it opens at most 4 connections (it took 10). `docs/DEPLOY.md` has
+the Railway Postgres setup and the move from Neon.
+
+## 5 Dec 2026 · Cancelled bouts refund, every seat's address is kept, k-markets capped at 10×
+
+- **Cancelled bouts** (coin rule 11 was never wired in): stopped by an operator, a halt or a fault, everyone gets the
+  whole stake back, with no Edge, prize or season points. Ended early by its host, everyone else is refunded and the
+  host counts as having left. The reason is kept (`bouts.end_reason`, migration `0033`). A tool refunds bouts an admin
+  ended before this. A solo session its host ends early is also "left early": no Edge and no points.
+- **Linked seats:** only the host's address was stored, so the prize rule never caught anyone. It is now kept for every
+  seat taken or readied.
+- **Leverage:** `kBONK`, `kPEPE` and `kSHIB` never matched Phoenix's list (the code upper-cased the symbol), so they took
+  50× instead of 10×. Names now match whatever the case, and every market is capped at the lower of our list and the
+  venue, also when the venue says nothing.
+
 ## 5 Dec 2026 · Admin: bouts and people as CSV
 
 Bouts and People each get a CSV download under their list, for the days chosen: the bouts made (one row per player: place,

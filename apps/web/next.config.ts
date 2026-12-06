@@ -32,6 +32,7 @@ const policy = csp({
   video: process.env.CSP_VIDEO_ORIGINS,
   media: process.env.CSP_MEDIA_ORIGINS,
   frames: process.env.CSP_FRAME_ORIGINS,
+  privy: process.env.CSP_PRIVY === '1',
   enforce: process.env.CSP_ENFORCE === '1',
   dev: process.env.NODE_ENV === 'development',
 });

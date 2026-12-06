@@ -16,6 +16,13 @@ import { HideShow } from './hide-show';
 type State = '' | 'lobby' | 'live' | 'done' | 'cancelled' | 'hidden';
 const TONE: Record<string, Tone> = { lobby: 'signal', live: 'long', done: 'neutral', cancelled: 'short' };
 const COLS = 7;
+/** why a bout ended before its last bell */
+const ENDED: Record<string, string> = {
+  host: 'ended by its host',
+  admin: 'ended by an admin',
+  halt: 'stopped: trading halted',
+  fault: 'stopped: a fault',
+};
 const edgeText = (e: number | null) => (e == null ? '—' : (e > 0 ? '+' : '') + e);
 const coinText = (c: number | null) => (c == null ? '—' : (c > 0 ? '+' : c < 0 ? '−' : '') + Math.abs(c));
 
@@ -141,6 +148,7 @@ function Row({ b }: { b: AdminBoutRow }) {
       <td className="p-3">{b.host ? '@' + b.host : 'someone'}</td>
       <td className="p-3">
         <Pill tone={TONE[b.state] ?? 'neutral'}>{b.state}</Pill>
+        {b.ended && b.ended !== 'finished' && <div className="mt-1 text-[12px] text-ink-500">{ENDED[b.ended]}</div>}
       </td>
       <td className="p-3 tabular-nums">{b.solo ? '—' : b.stake}</td>
       <td className="p-3">

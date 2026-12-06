@@ -83,7 +83,9 @@ export function tkMake(o: TicketOpenOptions): Ticket {
     if (e.tp) t.tpP = Math.abs(e.tp / e.entry - 1) * 100;
     if (e.sl) t.slP = Math.abs(e.sl / e.entry - 1) * 100;
   }
-  t.tpMax = t.tpP * 2; t.slMax = t.slP * 2;
+  /* the sliders open at the widest a normal trading app offers: up to 100% from the price (a long's stop can't pass zero) */
+  t.tpMax = Math.max(100, t.tpP * 1.25); t.slMax = Math.max(100, t.slP * 1.25);
+  if ((t.side === 'long')) t.slMax = Math.min(99, t.slMax); else t.tpMax = Math.min(99, t.tpMax);
   return t;
 }
 
@@ -285,12 +287,19 @@ export function tkSetUsd(f: number): void {
   tkRefresh();
 }
 
+/**
+ * A level's track is not linear: its first stretch is fine (0.1% to a few percent, where most stops sit) and the rest
+ * reaches out to the far end (up to 100%), so one track serves a scalp and a long hold alike.
+ */
+export const lvPct = (f: number, max: number): number => max * f * f;
+export const lvPos = (pct: number, max: number): number => Math.sqrt(Math.min(1, Math.max(0, pct / max)));
+
 /** Drag the stop (`S`) or take (`T`) track to position `f` (0..1) of its slider. Switches the level on; never under 4% of the slider. */
 export function tkSetLevel(k: LevelKey, f: number): void {
   const t = TK;
   if (!t) return;
-  if (k === 'S') { t.slOn = true; t.slP = Math.max(t.slMax * .04, f * t.slMax); }
-  else { t.tpOn = true; t.tpP = Math.max(t.tpMax * .04, f * t.tpMax); }
+  if (k === 'S') { t.slOn = true; t.slP = Math.max(.05, lvPct(f, t.slMax)); }
+  else { t.tpOn = true; t.tpP = Math.max(.05, lvPct(f, t.tpMax)); }
   tkRefresh();
 }
 
@@ -300,6 +309,49 @@ export function tkToggleLevel(k: LevelKey): void {
   if (!t) return;
   if (k === 'S') t.slOn = !t.slOn; else t.tpOn = !t.tpOn;
   tkRefresh();
+}
+
+/**
+ * The "Stop & take" switch: both levels on, or both off. Off, the order goes in with no stop and no take (and scores no
+ * Edge); on again, each comes back where it was.
+ */
+export function tkSetBrackets(on: boolean): void {
+  const t = TK;
+  if (!t) return;
+  t.slOn = on; t.tpOn = on;
+  tkRefresh();
+}
+
+/** The largest a level may be, in percent of the base: a stop or take can't pass zero, the other side has no wall. */
+const levelCap = (t: Ticket, k: LevelKey): number => ((k === 'S') === (t.side === 'long') ? 99 : 1000);
+
+/**
+ * The end of a drag on a level's track. The track already reaches 100% (a long's stop 99%), so nothing grows; a level
+ * past that is typed.
+ */
+export function tkLevelDragEnd(_k: LevelKey): void {
+  if (!TK) return;
+  tkRefresh();
+}
+
+/**
+ * Type an exact price for the stop (`S`) or take (`T`). It must sit on its own side of the price the ticket measures
+ * from (a long's stop below, its take above) and not past zero. Returns why it was refused, or null when it is set; the
+ * slider grows to hold it.
+ */
+export function tkSetLevelPrice(k: LevelKey, price: number): string | null {
+  const t = TK;
+  if (!t) return 'No order open';
+  if (!Number.isFinite(price) || price <= 0) return 'Type a price above zero';
+  const b = tkBase(t), d = dirOf(t.side), S = k === 'S';
+  const pct = (S ? (1 - price / b) * d : (price / b - 1) * d) * 100;
+  if (pct <= 0) return S ? `A ${t.side}'s stop goes ${t.side === 'long' ? 'below' : 'above'} ${short(b)}` : `A ${t.side}'s take goes ${t.side === 'long' ? 'above' : 'below'} ${short(b)}`;
+  const cap = levelCap(t, k);
+  if (pct > cap) return 'That is past what this market can reach';
+  if (S) { t.slOn = true; t.slP = pct; t.slMax = Math.min(cap, Math.max(t.slMax, pct * 1.25)); }
+  else { t.tpOn = true; t.tpP = pct; t.tpMax = Math.min(cap, Math.max(t.tpMax, pct * 1.25)); }
+  tkRefresh();
+  return null;
 }
 
 /** A risk : reward preset: the stop stays where it is, the take moves to `x` times the stop. Both levels switch on. */
@@ -383,7 +435,8 @@ export function tkSubmit(): Position | null {
 /* ------------------------------------------------------------------ the filled step */
 
 /** Whether "Say why" is offered: always in the prototype; with a server, only to analysts (decided 26 Nov 2026). */
-export const tkCanSay = (): boolean => !SEAMS.calls || SEAMS.calls.canPost();
+/** "Say why" is offered: calls can be posted, and the market scores (a practice market takes no calls). */
+export const tkCanSay = (): boolean => TK?.pair.scores !== false && (!SEAMS.calls || SEAMS.calls.canPost());
 
 /** "Say why": go to the record step. From the inline ticket this moves the ticket into the sheet and opens it. */
 export function tkSayWhy(): void {
@@ -567,14 +620,20 @@ export function tkSaveEdit(): void {
 /* ------------------------------------------------------------------ the markets sheet */
 
 /** The tabs of the markets sheet, in order: key and label. Crypto trades here; predictions open in Live; the rest are not connected yet. */
-export const ACATS: [AssetCategory, string][] = [['crypto', 'Crypto'], ['pred', 'Predictions'], ['eq', 'Equities'], ['cmd', 'Commodities'], ['rwa', 'RWA']];
+export const ACATS: [AssetCategory, string][] = [['crypto', 'Perps'], ['pred', 'Predictions'], ['tok', 'Tokens'], ['eq', 'Equities'], ['cmd', 'Commodities'], ['rwa', 'RWA'], ['ai', 'AI'], ['meme', 'Memes']];
 /** What the "not connected yet" tabs list. */
-export const ASOON: Record<'eq' | 'cmd' | 'rwa', string[]> = { eq: ['Stocks', 'ETFs', 'Earnings'], cmd: ['Gold', 'Oil', 'Grains'], rwa: ['Real estate'] };
+export const ASOON: Record<MarketTab, string[]> = { tok: ['Top tokens'], eq: ['Stocks', 'ETFs', 'Earnings'], cmd: ['Gold', 'Oil', 'Grains'], rwa: ['Real estate'], ai: ['AI tokens'], meme: ['Meme coins'] };
+/** A tab of markets other than Perps and Predictions. */
+export type MarketTab = 'tok' | 'eq' | 'cmd' | 'rwa' | 'ai' | 'meme';
+/** The tab a pair is listed under: the server's, else Perps. */
+export const tabOf = (p: Pair): Exclude<AssetCategory, 'pred'> => p.tab ?? 'crypto';
 /** The selected tab of the markets sheet (the same value as `ASSETS_UI.cat`). Kept between openings. */
 export let ACAT: AssetCategory = 'crypto';
 /** What the markets sheet is showing: tab, search text, and a counter that goes up whenever the list is rebuilt. */
 export const ASSETS_UI: AssetsUIState = { cat: 'crypto', q: '', v: 0, smooth: false };
 
+/** The name a pair is shown under: `BTC/USDT` on Perps, the symbol alone on the other tabs. */
+export const pairName = (p: Pair): string => (tabOf(p) === 'crypto' ? `${p.s}/USDT` : p.s);
 /** The label of a tab: `acatLabel('eq')` → 'Equities'. */
 export const acatLabel = (k: AssetCategory = ASSETS_UI.cat): string => (ACATS.find((c) => c[0] === k) as [AssetCategory, string])[1];
 
@@ -604,20 +663,23 @@ const norm = (q: string): string => (q || '').trim().toLowerCase();
  * The crypto rows for a search: pairs whose symbol or name contains it (any case), the coins you follow first,
  * then the ones with the most open calls.
  */
-export function assetRows(q: string = ASSETS_UI.q): Pair[] {
+export function assetRows(q: string = ASSETS_UI.q, tab: Exclude<AssetCategory, 'pred'> = 'crypto'): Pair[] {
   const s = norm(q);
-  return PAIRS.filter((p) => !s || p.s.toLowerCase().includes(s) || p.name.toLowerCase().includes(s))
+  return PAIRS.filter((p) => tabOf(p) === tab).filter((p) => !s || p.s.toLowerCase().includes(s) || p.name.toLowerCase().includes(s))
     .sort((a, b) => (Number(ST.coins.has(b.s)) - Number(ST.coins.has(a.s))) || (readList(b).length - readList(a).length));
 }
 
 /** The open prediction markets for a search: the question or the show's title contains it. */
 export function assetMarkets(q: string = ASSETS_UI.q): Market[] {
   const s = norm(q);
-  return (Array.isArray(MARKETS) ? MARKETS : []).filter((m) => m.status === 'open' && (!s || m.q.toLowerCase().includes(s) || m.sh.cfg.title.toLowerCase().includes(s)));
+  return (Array.isArray(MARKETS) ? MARKETS : []).filter((m) => m.status === 'open' && (!s || m.q.toLowerCase().includes(s) || (m.sh?.cfg.title ?? m.pm?.sym ?? '').toLowerCase().includes(s)));
 }
 
+/** The market question whose card is open in its own sheet (`shPred`). */
+export const PRED_UI: { id: number | null } = { id: null };
+
 /** The "not connected yet" names of a tab for a search. */
-export function assetSoon(k: 'eq' | 'cmd' | 'rwa', q: string = ASSETS_UI.q): string[] {
+export function assetSoon(k: MarketTab, q: string = ASSETS_UI.q): string[] {
   const s = norm(q);
   return ASOON[k].filter((n) => !s || n.toLowerCase().includes(s));
 }
@@ -638,9 +700,14 @@ export function toggleCoin(s: string): void {
 
 /** Tap a prediction row: close the sheet, go to Live and open that show's chat on its predictions. */
 export function pickMarket(m: Market): void {
+  /* main app: a USDC question is traded from your wallet on the real-money page */
+  if (m.pm?.currency === 'usdc' && SEAMS.predict) { closeSheets(); SEAMS.predict.usdc(m); return; }
+  /* a question on a market (no show): its card opens in its own sheet */
+  if (!m.sh) { PRED_UI.id = m.id; openSheet('shPred'); emit('chat'); return; }
+  const sh = m.sh;
   closeSheets();
   go('live');
-  const open = (): void => openChat(m.sh, true);
+  const open = (): void => openChat(sh, true);
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(open); else open();
 }
 

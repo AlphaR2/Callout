@@ -71,6 +71,10 @@ export function Rail({ items, onOpen }: { items: RailItem[]; onOpen(k: RailItem[
           {open ? <X className="size-5" aria-hidden /> : <LayoutGrid className="size-5" aria-hidden />}
           {!open && alert?.badge && <span className="r7-badge" data-k={alert.badge} aria-hidden />}
         </span>
+        {/* on a phone the button sits in the bottom bar, with its name */}
+        <span className="pd-rail-lbl" aria-hidden>
+          {open ? 'Close' : 'Panels'}
+        </span>
       </button>
     </nav>
   );

@@ -4,11 +4,12 @@
 // What feeds it now: paper trades with a stop and a take (the paper desk). Bouts (seam 5) and calls (seam 3) join later
 // through the same `start` / `settle`.
 import type { Board, PaperTrade, PointsStanding, Wallet } from '@earnduel/contract';
-import { and, desc, eq, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client';
 import { coinLedger, coinWallets, edgeItems, profiles, userBadges, users } from '../../db/schema';
 import { fail } from '../../core/errors';
 import { excludedFromBoards } from './exclusions';
+import { BOOK, createBooks, type Move, type Tx } from './books';
 import {
   COINS,
   DAY_MS,
@@ -38,14 +39,28 @@ const WHY: Record<string, string> = {
 };
 const LOG = 50;
 
+export type { Tx } from './books';
+
 export interface PointsDeps {
   db: Db;
   clock: () => number;
   /** Callout Season 1's first moment (CALLOUT_SEASON_START); null: pre-season */
   seasonStart: number | null;
+  /** Play's weekly budget (ED_PM_WEEKLY_BUDGET): the Monday top-up fills it to this; default 100,000 */
+  playWeekly?: number;
+}
+
+/** A coin move from another part, as before: a positive amount to the person, a negative one from them. Without `game`
+ *  the other side is Play. With `game` (`call:<id>`) the coins go into or come out of that game's account, and `fee`
+ *  (paid out of the game beside the person's share) follows the fee rule. */
+export interface CoinMoveOpts {
+  game?: string;
+  fee?: number;
 }
 
 export function createPoints(d: PointsDeps) {
+  const books = createBooks(d.clock);
+  const playWeekly = d.playWeekly ?? BOOK.playWeekly;
   const season = (t = d.clock()) => seasonAt(t, d.seasonStart ?? Number.POSITIVE_INFINITY);
   /* one person's slot decisions and coin moves happen one at a time (two orders at once cannot both take the third slot) */
   const chains = new Map<string, Promise<unknown>>();
@@ -329,28 +344,63 @@ export function createPoints(d: PointsDeps) {
 
   /* ---------------- coins ---------------- */
 
-  /** the wallet, made on first sight; the sign-up coins once the email is verified (coin rule 5) */
+  /** the wallet, made on first sight; the sign-up coins from Rewards once the email is verified (coin rule 5) */
   async function ensureWallet(userId: string) {
     await d.db.insert(coinWallets).values({ userId }).onConflictDoNothing();
     const [u] = await d.db.select({ ok: users.emailVerified }).from(users).where(eq(users.id, userId));
-    if (u?.ok) await move(userId, COINS.signup, 'tap', 'Welcome coins', 'signup');
+    if (u?.ok)
+      await post({
+        from: 'rewards',
+        to: userId,
+        amt: COINS.signup,
+        kind: 'tap',
+        flow: 'source',
+        label: 'Welcome coins',
+        of: 'signup',
+        ref: 'signup',
+      }).catch(
+        /* Rewards short: no welcome coins yet; asked again on the next look */
+        () => false,
+      );
   }
 
-  /** one coin move: the ledger row and the balance together; a `ref` makes it happen once. Returns whether it moved. */
-  async function move(userId: string, amt: number, kind: string, label: string, ref: string | null = null) {
-    return d.db.transaction(async (tx) => {
-      const ins = await tx
-        .insert(coinLedger)
-        .values({ userId, amt, kind, label, ref, at: d.clock() })
-        .onConflictDoNothing()
-        .returning({ id: coinLedger.id });
-      if (!ins.length) return false;
-      await tx
-        .update(coinWallets)
-        .set({ balance: sql`${coinWallets.balance} + ${amt}` })
-        .where(eq(coinWallets.userId, userId));
-      return true;
-    });
+  /** one move in a transaction of its own (books.ts): whether it moved now ('done': its ref had moved already) */
+  async function post(m: Move) {
+    return (await d.db.transaction((tx) => books.post(tx, m))) === 'moved';
+  }
+
+  /** where a plain move from another part comes from or goes to: a game's account, or Play */
+  function plain(
+    userId: string,
+    amt: number,
+    kind: string,
+    label: string,
+    ref: string | null,
+    o: CoinMoveOpts = {},
+  ): Move {
+    const other = o.game ?? 'play';
+    return amt < 0
+      ? { from: userId, to: other, amt: -amt, kind, flow: o.game ? 'transfer' : 'sink', label, ref, of: o.game ?? null }
+      : { from: other, to: userId, amt, kind, flow: o.game ? 'transfer' : 'source', label, ref, of: o.game ?? null };
+  }
+  /** a plain move and, from a game, its fee, in the caller's transaction ('short': the person had too few coins) */
+  async function plainIn(
+    tx: Tx,
+    userId: string,
+    amt: number,
+    kind: string,
+    label: string,
+    ref: string | null,
+    o: CoinMoveOpts = {},
+  ) {
+    const r = await books.post(tx, plain(userId, amt, kind, label, ref, o));
+    if (r === 'moved' && o.game && o.fee && o.fee > 0)
+      await books.fee(tx, o.game, o.fee, {
+        label: 'Fee · ' + label,
+        of: o.game,
+        ref: ref ? `fee:${userId}:${ref}` : null,
+      });
+    return r;
   }
 
   /** the wallet as it is now: the queue's own steps read it without queuing again */
@@ -373,7 +423,7 @@ export function createPoints(d: PointsDeps) {
       balance: w!.balance,
       streak: w!.streak,
       dailyDone: done,
-      dailyNext: dailyAmount(done ? w!.streak : nextStreak(w!.lastDay, w!.streak, today)),
+      dailyNext: await dailyNow(dailyAmount(done ? w!.streak : nextStreak(w!.lastDay, w!.streak, today)), now),
       ceil: COINS.ceil,
       owned: w!.owned,
       log,
@@ -381,7 +431,14 @@ export function createPoints(d: PointsDeps) {
     };
   }
 
-  /** the daily bonus: once a UTC day; none at or above 20,000 (the day is used up); a missed day restarts the streak */
+  /** a daily bonus as Rewards can pay it now: all of it, unless Rewards runs low mid-week (then in proportion) */
+  async function dailyNow(amt: number, t: number) {
+    const r = await books.rewardsShare(d.db, t);
+    return Math.max(0, Math.min(r.balance, Math.floor(amt * r.factor)));
+  }
+
+  /** the daily bonus, from Rewards: once a UTC day; none at or above 20,000 (the day is used up); a missed day restarts
+   *  the streak */
   function claimDaily(userId: string) {
     return serial(userId, async () => {
       await ensureWallet(userId);
@@ -393,33 +450,43 @@ export function createPoints(d: PointsDeps) {
         return { paid: 0, wallet: await readWallet(userId) };
       }
       const streak = nextStreak(w!.lastDay, w!.streak, day);
-      const amt = dailyAmount(streak);
-      await move(userId, amt, 'tap', `Daily bonus · day ${streak}`, 'daily:' + day);
+      const amt = await dailyNow(dailyAmount(streak), d.clock());
+      await post({
+        from: 'rewards',
+        to: userId,
+        amt,
+        kind: 'tap',
+        flow: 'source',
+        label: `Daily bonus · day ${streak}`,
+        of: 'daily',
+        ref: 'daily:' + day,
+      });
       await d.db.update(coinWallets).set({ lastDay: day, streak }).where(eq(coinWallets.userId, userId));
       return { paid: amt, wallet: await readWallet(userId) };
     });
   }
 
-  /** buy from his shop: the price comes off in one checked update (never below zero) */
+  /** buy from his shop: the price comes off in one checked update (never below zero); the whole price is a fee (half
+   *  Treasury, half Burned) */
   function buy(userId: string, item: ShopItem) {
     return serial(userId, async () => {
       await ensureWallet(userId);
       if (!Object.hasOwn(SHOP, item)) fail(400, 'no_item', 'no such item');
       const it = SHOP[item];
       const done = await d.db.transaction(async (tx) => {
-        const up = await tx
+        const paid = await books.fee(tx, userId, it.price, {
+          label: `Spent · ${it.name}`,
+          of: 'shop:' + item,
+          kind: 'spend',
+        });
+        if (paid !== 'moved') return false;
+        await tx
           .update(coinWallets)
           .set({
-            balance: sql`${coinWallets.balance} - ${it.price}`,
             /* `item` is one of the shop's four keys (checked by the contract and SHOP), so it is safe as a literal path */
             owned: sql`jsonb_set(${coinWallets.owned}, ${sql.raw(`'{${item}}'`)}, (coalesce(${coinWallets.owned}->>${item}, '0')::int + 1)::text::jsonb)`,
           })
-          .where(and(eq(coinWallets.userId, userId), gte(coinWallets.balance, it.price)))
-          .returning({ b: coinWallets.balance });
-        if (!up.length) return false;
-        await tx
-          .insert(coinLedger)
-          .values({ userId, amt: -it.price, kind: 'spend', label: `Spent · ${it.name}`, at: d.clock() });
+          .where(eq(coinWallets.userId, userId));
         return true;
       });
       if (!done) fail(409, 'not_enough', 'Not enough coins');
@@ -548,21 +615,42 @@ export function createPoints(d: PointsDeps) {
     return it.scored;
   }
 
-  /** A bout's coins (his `coinsBoutStart` / `coinsBoutEnd`, coin rules 1 to 14). Every move happens once (its ref). */
+  /** A bout stopped before its last bell, for someone who did not cause it: it leaves no Edge entry and uses no day's
+   *  slot. Nothing once the bout has been placed. */
+  function boutCancelled(userId: string, boutId: string) {
+    return serial(userId, () =>
+      d.db.delete(edgeItems).where(and(eq(edgeItems.ref, boutRef(boutId, userId)), isNull(edgeItems.settledAt))),
+    );
+  }
+
+  /** A bout's coins (his `coinsBoutStart` / `coinsBoutEnd`, coin rules 1 to 14; docs/COINS.md section 4). The stakes
+   *  sit in the bout's own account (`bout:<id>`) while it runs. Every move happens once (its ref). */
   const boutCoins = {
-    /** take the stake (at most what you have); null when you have less than the minimum */
+    /** take the stake (at most what you have) into the bout; null when you have less than the minimum */
     hold(userId: string, boutId: string, title: string, stake: number) {
       return serial(userId, async () => {
         await ensureWallet(userId);
         const [w] = await d.db.select().from(coinWallets).where(eq(coinWallets.userId, userId));
         if (!w || w.balance < Math.min(stake, 100)) return null;
         const s = Math.min(stake, w.balance);
-        await move(userId, -s, 'stake', `Stake · ${title}`, 'stake:' + boutId);
-        return s;
+        const r = await d.db.transaction((tx) =>
+          books.post(tx, {
+            from: userId,
+            to: 'bout:' + boutId,
+            amt: s,
+            kind: 'stake',
+            flow: 'transfer',
+            label: `Stake · ${title}`,
+            of: 'bout:' + boutId,
+            ref: 'stake:' + boutId,
+          }),
+        );
+        return r === 'short' ? null : s;
       });
     },
-    /** the bout ended: the stake after the 2% burn, moved by stake × Edge ÷ 100 when it counted (never below zero); left
-     *  early with no Edge: lost; no Edge: the stake after the burn back. Then the prize. Returns the net. */
+    /** the bout ended: the 2% fee (half Treasury, half Burned), then the stake less the fee moved by stake × Edge ÷ 100
+     *  when it counted (never below zero); left early with no Edge: lost; no Edge: the stake less the fee back. The
+     *  difference comes from or goes to Play; the prize is from Play. All in one transaction. Returns the net. */
     settle(
       userId: string,
       boutId: string,
@@ -570,16 +658,87 @@ export function createPoints(d: PointsDeps) {
       o: { staked: number; edge: number | null; left: boolean; prize: number },
     ) {
       return serial(userId, async () => {
-        const net0 = o.staked - Math.round(o.staked * COINS.burnEntry);
+        const fee = Math.round(o.staked * COINS.burnEntry);
+        const net0 = o.staked - fee;
         const back = o.edge != null ? Math.max(0, net0 + Math.round((o.staked * o.edge) / 100)) : o.left ? 0 : net0;
-        if (back) await move(userId, back, 'stake', `Stake back · ${title}`, 'back:' + boutId);
-        if (o.prize) await move(userId, o.prize, 'prize', `Prize · ${title}`, 'prize:' + boutId);
+        const game = 'bout:' + boutId,
+          of = game;
+        await d.db.transaction(async (tx) => {
+          if (o.staked > 0) {
+            const first = await books.fee(tx, game, fee, {
+              label: `Stake fee · ${title}`,
+              of,
+              ref: `bfee:${boutId}:${userId}`,
+            });
+            if (first === 'done') return;
+            /* the result: the player's own stake less the fee is in the bout; Play adds a gain or takes a loss */
+            if (back > net0)
+              await books.post(tx, {
+                from: 'play',
+                to: game,
+                amt: back - net0,
+                kind: 'result',
+                flow: 'source',
+                label: `Result · ${title}`,
+                of,
+                ref: `bwin:${boutId}:${userId}`,
+              });
+            else if (net0 > back)
+              await books.post(tx, {
+                from: game,
+                to: 'play',
+                amt: net0 - back,
+                kind: 'result',
+                flow: 'sink',
+                label: `Result · ${title}`,
+                of,
+                ref: `bloss:${boutId}:${userId}`,
+              });
+            if (back)
+              await books.post(tx, {
+                from: game,
+                to: userId,
+                amt: back,
+                kind: 'stake',
+                flow: 'transfer',
+                label: `Stake back · ${title}`,
+                of,
+                ref: 'back:' + boutId,
+              });
+          }
+          if (o.prize)
+            await books.post(tx, {
+              from: 'play',
+              to: userId,
+              amt: o.prize,
+              kind: 'prize',
+              flow: 'source',
+              label: `Prize · ${title}`,
+              of,
+              ref: 'prize:' + boutId,
+            });
+        });
         return back + o.prize - o.staked;
       });
     },
-    /** a cancelled bout: the whole stake back, the burn included (coin rule 11) */
+    /** a cancelled bout: the whole stake back, the fee included (coin rule 11) */
     refund(userId: string, boutId: string, title: string, staked: number) {
-      return serial(userId, () => move(userId, staked, 'stake', `Refund · ${title}`, 'refund:' + boutId));
+      return serial(
+        userId,
+        async () =>
+          (await d.db.transaction((tx) =>
+            books.post(tx, {
+              from: 'bout:' + boutId,
+              to: userId,
+              amt: staked,
+              kind: 'stake',
+              flow: 'transfer',
+              label: `Refund · ${title}`,
+              of: 'bout:' + boutId,
+              ref: 'refund:' + boutId,
+            }),
+          )) === 'moved',
+      );
     },
     /** a room's prize pool: 60% of last week's destroyed coins shared over last week's bouts, rounded to 10, never under
      *  100 (his `roomPool`), from the ledger's real figures */
@@ -616,19 +775,37 @@ export function createPoints(d: PointsDeps) {
     callSettled,
     boutStarted,
     boutSettled,
+    boutCancelled,
     boutPoints,
     boutCoins,
-    /** a coin move from another part (Live predictions): the ledger row and the balance together, once per ref; a spend
-     *  never goes below zero. Returns whether it moved. */
-    coinMove: (userId: string, amt: number, kind: string, label: string, ref: string | null = null) =>
+    /** For a part whose coin move must happen inside its own transaction (coin predictions: the market, the position and
+     *  the ledger together). Run the whole transaction in the person's turn, so no other move of theirs runs beside it. */
+    coinTurn: <T>(userId: string, f: () => Promise<T>) =>
       serial(userId, async () => {
         await ensureWallet(userId);
-        if (amt < 0) {
-          const [w] = await d.db.select().from(coinWallets).where(eq(coinWallets.userId, userId));
-          if (!w || w.balance < -amt) return false;
-        }
-        return move(userId, amt, kind, label, ref);
+        return f();
       }),
+    /** one move inside the caller's transaction, once per ref; a spend never goes below zero (false: nothing moved) */
+    async coinMoveIn(tx: Tx, userId: string, amt: number, kind: string, label: string, ref: string, o?: CoinMoveOpts) {
+      return (await plainIn(tx, userId, amt, kind, label, ref, o)) !== 'short';
+    },
+    /** a coin move from another part (calls): the ledger row and the balance together, once per ref; a spend never goes
+     *  below zero. Returns whether it moved. */
+    coinMove: (userId: string, amt: number, kind: string, label: string, ref: string | null = null, o?: CoinMoveOpts) =>
+      serial(userId, async () => {
+        await ensureWallet(userId);
+        return (await d.db.transaction((tx) => plainIn(tx, userId, amt, kind, label, ref, o))) === 'moved';
+      }),
+    /** a finished game (a call): what its account still holds goes back to Play */
+    gameClose: (game: string, label: string) => d.db.transaction((tx) => books.close(tx, game, label)),
+    /** the books themselves (books.ts): the house's moves, the jobs, the admin's figures */
+    books,
+    /** the Monday top-up (Play to its weekly budget) */
+    topUp: () => books.topUp(d.db, playWeekly),
+    /** the snapshot of yesterday (UTC) */
+    snapshot: () => books.snapshot(d.db, utcDay(d.clock()) - 1),
+    /** Play is too low to seed a new prediction market of `seed` coins */
+    playLow: (seed: number) => books.playLow(d.db, seed, playWeekly),
   };
 }
 export type Points = ReturnType<typeof createPoints>;

@@ -6,11 +6,57 @@ import { eq } from 'drizzle-orm';
 import { modeOf, type PublishedResult, type Room, type RoomResult } from '@earnduel/contract';
 import type { Db } from '../../db/client';
 import { roomResults } from '../../db/schema';
+import { placeBout } from '../bouts/placing';
 import { finishesOf } from '../scoring/results';
 
+/** A bout's rows and winner, placed as the bout places itself (`left`: the seats of those who left). Stopped before its
+ *  last bell, nobody is placed. */
+function boutResult(room: Room, left: ReadonlySet<string>) {
+  const names = new Map(room.seats.map((s) => [s.code, s.name]));
+  if (room.state !== 'ended' || room.stoppedBy) return { rows: [], winner: null, tie: false };
+  const played = new Set(room.heats.flatMap((h) => h.rounds[0]?.result ?? []).map((x) => x.seat));
+  const placed = placeBout(
+    room,
+    [...played].map((seat) => ({ who: seat, seat, left: left.has(seat) })),
+  );
+  const rows = placed.map((p, i) => ({
+    place: i + 1,
+    seat: p.who,
+    name: names.get(p.who) ?? p.who,
+    net: p.pnl,
+    openPct: null,
+    dq: false,
+    edge: p.edge,
+    edgeOk: p.edge != null,
+  }));
+  const [a, b] = placed;
+  const tie = !!a && !!b && a.left === b.left && a.stage === b.stage && a.edge === b.edge && a.lastNet === b.lastNet;
+  return { rows, winner: a && !a.left && !tie ? a.who : null, tie };
+}
+
 /** The result of a room that has ended or closed; null while it is still on. Pure: a Room in, a result out. */
-export function resultOf(room: Room, now: number): RoomResult | null {
+export function resultOf(room: Room, now: number, left: ReadonlySet<string> = new Set()): RoomResult | null {
   if (room.state !== 'ended' && room.state !== 'closed') return null;
+  const head = {
+    version: 1 as const,
+    room: room.id,
+    name: room.name,
+    roundMin: room.drum.roundMin,
+    size: room.size,
+    mode: modeOf(room),
+    scheduledStart: room.timing.mode === 'at' && room.timing.at ? room.timing.at : null,
+    startedAt: room.bellAt ?? null,
+    endedAt: room.endedAt ?? now,
+  };
+  if (room.origin?.kind === 'bout') {
+    const stopped = room.state !== 'ended' || !!room.stoppedBy;
+    return {
+      ...head,
+      status: stopped ? 'closed' : 'ended',
+      ...(stopped ? {} : { rankedOn: 'bout' as const }),
+      ...boutResult(room, left),
+    };
+  }
   const names = new Map(room.seats.map((s) => [s.code, s.name]));
   const hard = modeOf(room) === 'hard';
   /* the order the broadcast announced. In a Hard contest a trader under the time rule is out of the ranking: after everyone
@@ -39,17 +85,9 @@ export function resultOf(room: Room, now: number): RoomResult | null {
     ranked[1].net === top.net &&
     (!byEdge || (ranked[1].edgeOk === top.edgeOk && (ranked[1].edge ?? null) === (top.edge ?? null)));
   return {
-    version: 1,
-    room: room.id,
-    name: room.name,
+    ...head,
     status: room.state,
-    roundMin: room.drum.roundMin,
-    size: room.size,
-    mode: modeOf(room),
     ...(room.state === 'ended' ? { rankedOn: byEdge ? ('edge' as const) : ('profit' as const) } : {}),
-    scheduledStart: room.timing.mode === 'at' && room.timing.at ? room.timing.at : null,
-    startedAt: room.bellAt ?? null,
-    endedAt: room.endedAt ?? now,
     winner: top && !tie ? top.seat : null,
     tie,
     rows,
@@ -59,6 +97,8 @@ export function resultOf(room: Room, now: number): RoomResult | null {
 export interface ResultsDeps {
   db: Db;
   clock: () => number;
+  /** the seats of those who left a bout */
+  leftSeats: (room: Room) => Promise<string[]>;
   /** signs the result's JSON (null without a result key) */
   sign: (json: string) => Promise<{ jws: string; kid: string } | null>;
 }
@@ -76,7 +116,7 @@ export function createResults(d: ResultsDeps) {
       const have = await read(room.id);
       if (have) return have;
       const now = clock();
-      const result = resultOf(room, now);
+      const result = resultOf(room, now, new Set(room.origin?.kind === 'bout' ? await d.leftSeats(room) : []));
       if (!result) return null;
       const json = JSON.stringify(result);
       const signed = await d.sign(json);

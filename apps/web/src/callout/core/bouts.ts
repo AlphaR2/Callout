@@ -224,6 +224,7 @@ export function boutBlock(pair: Pair): string {
   const i = sh.info();
   if (i.ph === 'count') return 'Wait for the bell';
   if (i.ph !== 'live') return i.final ? 'The bout is over' : 'The round is over. Trading opens again at the next bell.';
+  if (pair.source === 'coingecko') return 'Bouts trade Perps only';
   const m = sh.cfg.market;
   return m && pair.s !== m ? `This bout is ${m} only` : '';
 }

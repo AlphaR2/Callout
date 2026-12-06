@@ -49,6 +49,16 @@ describe('the Content-Security-Policy header', () => {
     expect(directive(v, 'base-uri')).toEqual(["'self'"]);
   });
 
+  test('"Create a wallet" (CSP_PRIVY) opens Privy\'s frame and services, and only then', () => {
+    const on = csp({ ...prod, privy: true }).value;
+    expect(directive(on, 'frame-src')).toContain('https://auth.privy.io');
+    expect(directive(on, 'connect-src')).toEqual(
+      expect.arrayContaining(['https://auth.privy.io', 'https://*.rpc.privy.systems']),
+    );
+    expect(directive(csp(prod).value, 'connect-src')).not.toContain('https://auth.privy.io');
+    expect(directive(csp({ api: prod.api, privy: true }).value, 'frame-src')).not.toContain("'none'");
+  });
+
   test('violations go to Sentry when there is a DSN, and nowhere otherwise', () => {
     expect(sentryReportUrl(prod.sentryDsn)).toBe('https://o42.ingest.sentry.io/api/77/security/?sentry_key=abc123');
     expect(csp(prod).reportTo).toBe('https://o42.ingest.sentry.io/api/77/security/?sentry_key=abc123');

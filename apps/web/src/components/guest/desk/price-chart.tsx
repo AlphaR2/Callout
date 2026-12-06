@@ -5,6 +5,7 @@
 import { createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from 'lightweight-charts';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { Skeleton } from '@/components/ui/misc';
+import { C } from '@/callout/core/format';
 import { priceDecimals } from '@/lib/format';
 import type { Candle, Trade } from '@earnduel/contract';
 import { chartBars, isBar } from './candles';
@@ -40,7 +41,8 @@ export function PriceChart({
         textColor: token('--ed-ink-300'),
         fontFamily: token('--ed-font-mono'),
       },
-      grid: { vertLines: { color: token('--ed-ink-800') }, horzLines: { color: token('--ed-ink-800') } },
+      /* the terminal's candle chart: a barely-there grid */
+      grid: { vertLines: { color: 'rgba(255,255,255,.035)' }, horzLines: { color: 'rgba(255,255,255,.035)' } },
       rightPriceScale: { borderColor: token('--ed-ink-700') },
       timeScale: {
         borderColor: token('--ed-ink-700'),
@@ -54,12 +56,12 @@ export function PriceChart({
       crosshair: { mode: 0 },
     });
     series.current = c.addCandlestickSeries({
-      upColor: token('--ed-market-long'),
-      downColor: token('--ed-market-short'),
-      borderUpColor: token('--ed-market-long'),
-      borderDownColor: token('--ed-market-short'),
-      wickUpColor: token('--ed-market-long'),
-      wickDownColor: token('--ed-market-short'),
+      /* the terminal's candles (/trade): solid bodies, no outline, one-pixel wicks, the same two colours */
+      upColor: C.up,
+      downColor: C.dn,
+      borderVisible: false,
+      wickUpColor: C.up,
+      wickDownColor: C.dn,
     });
     chart.current = c;
     return () => {

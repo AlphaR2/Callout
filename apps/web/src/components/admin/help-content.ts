@@ -146,7 +146,7 @@ export const PAGES: Record<PageId, { title: string; summary: string; points: str
     points: [
       'A report is about a profile or a callout. Dismiss it if there is nothing to do, or cancel the callout it is about.',
       'Always add a few words: they are kept in the audit list for the next admin.',
-      'Shared addresses lists accounts that made bouts from the same place, those that stake together first. It changes nothing.',
+      'Shared addresses lists accounts that made or joined bouts from the same place, those that stake together first. It changes nothing.',
     ],
   },
   health: {
@@ -222,7 +222,7 @@ export const GLOSSARY = {
   /* words */
   duplicates: {
     title: 'Shared addresses',
-    body: 'Accounts that made bouts from one internet address. Only a scrambled form of the address is kept, so a short tag stands for it. Homes, offices and phone networks share addresses: it is a reason to look, not proof.',
+    body: 'Accounts that made or joined bouts from one internet address. Only a scrambled form of the address is kept, so a short tag stands for it. Homes, offices and phone networks share addresses: it is a reason to look, not proof.',
   },
   season: {
     title: 'Season',
@@ -239,6 +239,10 @@ export const GLOSSARY = {
   'coins.reconcile': {
     title: 'Wallets against the ledger',
     body: 'Every wallet must equal the sum of its own ledger rows. A wallet listed here does not: the figure is the wallet minus the ledger. Tell an engineer.',
+  },
+  'coins.predictions': {
+    title: 'Coin predictions',
+    body: 'The house seeds every coin question (200 coins a round question, 500 a market question) and can lose no more than the seed. Its losses this week plus the seeds still at risk are held to a weekly budget; past it, no new question opens until Monday 00:00 UTC, and open ones settle as normal.',
   },
   'coins.daily': {
     title: 'Daily bonus watch',
@@ -471,6 +475,11 @@ export const AUDIT: Record<AdminAction, { label: string; means: string; says: Au
     means: 'An admin downloaded the people list as a CSV file. Email addresses in it are masked.',
     says: (r) =>
       `exported ${r.detail.rows ?? 'the'} people (${text(r.detail.from) || 'the start'} to ${text(r.detail.to) || 'now'})`,
+  },
+  'market.create': {
+    label: 'Made a USDC question (call)',
+    means: 'A super admin made a real-money question from a call, with the house wallet’s seed.',
+    says: (r) => `made a USDC question on call ${r.target}${because(r.detail.why)}`,
   },
   'board.exclude': {
     label: 'Took someone off the boards',

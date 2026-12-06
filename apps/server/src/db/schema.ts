@@ -752,8 +752,30 @@ export const wallets = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     linkedAt: bigint('linked_at', { mode: 'number' }).notNull(),
+    /** connected (their own, by a signed message) or created (made by a wallet provider for them) */
+    kind: text('kind').notNull().default('connected'),
+    provider: text('provider').notNull().default('other'),
+    /** the provider's id for the person, for a created wallet */
+    providerUserId: text('provider_user_id'),
   },
   (t) => [uniqueIndex('wallets_user_idx').on(t.userId)],
+);
+
+/** Every wallet put on or taken off an account. */
+export const walletEvents = pgTable(
+  'wallet_events',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    action: text('action').notNull(),
+    address: text('address').notNull(),
+    kind: text('kind').notNull(),
+    provider: text('provider').notNull(),
+    at: bigint('at', { mode: 'number' }).notNull(),
+  },
+  (t) => [index('wallet_events_user_idx').on(t.userId, t.at)],
 );
 
 /** A message a person was asked to sign to link a wallet: used once, expires in minutes. */
@@ -949,28 +971,74 @@ export const coinWallets = pgTable('coin_wallets', {
   owned: jsonb('owned').$type<Record<string, number>>().notNull().default({}),
 });
 
-/** Every coin that moved, append-only: created (sign-up, daily bonus, prizes, Edge wins) and destroyed (burns, spending,
- *  Edge losses) against the house. A `ref` makes a grant happen once (`signup`, `daily:<day>`). */
+/** Every coin that moved, append-only (docs/COINS.md). Since the books opened (5 Dec 2026) each row is one move between two
+ *  accounts, `from` and `to`: a person (their user id), a system account (`treasury`, `rewards`, `play`, `burned`), a
+ *  game's own account while it holds coins (`bout:<id>`, `call:<id>`, `market:<id>`), or, once, `genesis` (the 10B made)
+ *  and `wallets` (the coins already in wallets at the opening). A row with a person on one side has `user_id` set and
+ *  `amt` signed from their side (the wallet's view, as before); a row between accounts has no `user_id` and a positive
+ *  `amt`. `flow`: source (paid out of Rewards or Play), sink (back to Play), transfer, fee. `of`: what it belongs to
+ *  (`bout:<id>`, `call:<id>`, `market:<id>`, `shop:<item>`, `daily`, `signup`). Rows before the opening have no
+ *  from, to or flow. A `ref` makes a move happen once (`signup`, `daily:<day>`; for rows between accounts, unique alone). */
 export const coinLedger = pgTable(
   'coin_ledger',
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-    userId: text('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    amt: integer('amt').notNull(),
-    /** tap (sign-up, daily) · prize · stake · burn · spend · pool · edge · fix (an operator's correction) */
+    userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    amt: bigint('amt', { mode: 'number' }).notNull(),
+    /** tap (sign-up, daily) · prize · stake · burn · spend · pool · edge · fix (an operator's correction); between
+     *  accounts: genesis · opening · topup · fee · burn · cover · result · close · seed · feeback */
     kind: text('kind').notNull(),
     label: text('label').notNull(),
     ref: text('ref'),
     at: bigint('at', { mode: 'number' }).notNull(),
+    from: text('from_acct'),
+    to: text('to_acct'),
+    flow: text('flow'),
+    of: text('of'),
   },
   (t) => [
     index('coin_ledger_user').on(t.userId, t.at),
     uniqueIndex('coin_ledger_once').on(t.userId, t.ref),
+    uniqueIndex('coin_ledger_sys_once')
+      .on(t.ref)
+      .where(sql`${t.userId} is null`),
     index('coin_ledger_at').on(t.at),
+    index('coin_ledger_from').on(t.from, t.at),
+    index('coin_ledger_to').on(t.to, t.at),
   ],
 );
+
+/** Every account that is not a person's wallet, with its balance (the fast figure; the ledger is the record): the four
+ *  system accounts and each game's own account (`bout:<id>`, `call:<id>`, `market:<id>`). A system account never goes
+ *  below zero; Burned only grows. Wallets and these together always hold 10,000,000,000 coins. */
+export const coinAccounts = pgTable('coin_accounts', {
+  name: text('name').primaryKey(),
+  /** system · game */
+  kind: text('kind').notNull(),
+  balance: bigint('balance', { mode: 'number' }).notNull().default(0),
+  at: bigint('at', { mode: 'number' }).notNull(),
+});
+
+/** One row a week (its Monday, a UTC day number): what the Treasury topped the pools up with, and why. Written once by
+ *  the Monday job; its key is what keeps a second run from topping up twice. */
+export const coinWeeks = pgTable('coin_weeks', {
+  monday: integer('monday').primaryKey(),
+  at: bigint('at', { mode: 'number' }).notNull(),
+  treasury: bigint('treasury', { mode: 'number' }).notNull(),
+  rewardsNeed: bigint('rewards_need', { mode: 'number' }).notNull(),
+  rewardsTop: bigint('rewards_top', { mode: 'number' }).notNull(),
+  playBudget: bigint('play_budget', { mode: 'number' }).notNull(),
+  playTop: bigint('play_top', { mode: 'number' }).notNull(),
+});
+
+/** The daily snapshot of the coins (docs/COINS.md section 6), one row a UTC day, with the coin index (section 5). Admin
+ *  only. `data` holds the figures (supply per account, holders, spread, paid out, fees, burned, velocity, dormant). */
+export const coinDays = pgTable('coin_days', {
+  day: integer('day').primaryKey(),
+  at: bigint('at', { mode: 'number' }).notNull(),
+  index: doublePrecision('index').notNull(),
+  data: jsonb('data').notNull(),
+});
 
 /* ---------------- Callout bouts (seam 5) ---------------- */
 
@@ -999,6 +1067,8 @@ export const bouts = pgTable(
     settledAt: bigint('settled_at', { mode: 'number' }),
     /** when everyone in the lobby was told the planned time had come (once; the creator still starts it) */
     nudgedAt: bigint('nudged_at', { mode: 'number' }),
+    /** why it ended (BoutEnd): finished, host, admin, halt or fault; empty while it has not */
+    endReason: text('end_reason'),
   },
   (t) => [index('bouts_state_start').on(t.state, t.startAt), index('bouts_room').on(t.roomId)],
 );
@@ -1321,4 +1391,230 @@ export const zubyGhosts = pgTable(
     at: bigint('at', { mode: 'number' }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.roomId, t.heat, t.round] })],
+);
+
+/** The markets priced by CoinGecko (modules/databank): the tabs beside Perps. A market keeps its symbol for good, since
+ *  trades and candles are filed under it; one that falls below the floors is closed to new trades, not removed. */
+export const spotMarkets = pgTable('spot_markets', {
+  sym: text('sym').primaryKey(),
+  /** CoinGecko's id */
+  id: text('id').notNull().unique(),
+  name: text('name').notNull(),
+  tab: text('tab').notNull(),
+  dec: integer('dec').notNull(),
+  open: boolean('open').notNull().default(true),
+  /** its place in the tab, by market size */
+  rank: integer('rank').notNull().default(0),
+  price: doublePrecision('price'),
+  mcap: doublePrecision('mcap'),
+  vol24: doublePrecision('vol24'),
+  /** the deepest on-chain pool, for minute candles: network and pool address; null: none found */
+  network: text('network'),
+  token: text('token'),
+  pool: text('pool'),
+  /** when its chart history was fetched, ms; null: not yet */
+  historyAt: bigint('history_at', { mode: 'number' }),
+  refreshedAt: bigint('refreshed_at', { mode: 'number' }).notNull(),
+});
+
+/** The markets whose page somebody opened lately: only their holders and traders are read hourly (modules/marketdesk). */
+export const deskWatch = pgTable('desk_watch', {
+  sym: text('sym').primaryKey(),
+  viewedAt: bigint('viewed_at', { mode: 'number' }).notNull(),
+  network: text('network').notNull(),
+  token: text('token').notNull(),
+});
+
+/** One hourly reading of a token's largest holders and most profitable traders: what "since yesterday" is measured
+ *  against. Kept eight days. */
+export const deskSnapshots = pgTable(
+  'desk_snapshots',
+  {
+    sym: text('sym').notNull(),
+    t: bigint('t', { mode: 'number' }).notNull(),
+    holders: jsonb('holders').notNull(),
+    traders: jsonb('traders').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.sym, t.t] })],
+);
+
+/* ---------------- coin predictions (modules/pmarkets) ---------------- */
+
+/** One yes-or-no question and the house's pm-AMM pool behind it. */
+export const pmarkets = pgTable(
+  'pmarkets',
+  {
+    id: text('id').primaryKey(),
+    /** what opened it, once: `r:<room>:<heat>:<round>:<n>` or `m:<sym>:<end>` */
+    key: text('key').notNull(),
+    kind: text('kind').notNull(),
+    currency: text('currency').notNull().default('coins'),
+    question: text('question').notNull(),
+    rule: text('rule').notNull(),
+    roomId: text('room_id'),
+    heat: text('heat'),
+    round: integer('round'),
+    sym: text('sym'),
+    strike: doublePrecision('strike'),
+    /** the seats asked about */
+    seatA: text('seat_a'),
+    seatB: text('seat_b'),
+    /** open · yes · no · void */
+    status: text('status').notNull().default('open'),
+    openedAt: bigint('opened_at', { mode: 'number' }).notNull(),
+    closesAt: bigint('closes_at', { mode: 'number' }).notNull(),
+    settlesAt: bigint('settles_at', { mode: 'number' }).notNull(),
+    /** the round's clock is stopped since */
+    heldAt: bigint('held_at', { mode: 'number' }),
+    /** the pool on the curve, the house's own shares beside it, and when it was last decayed */
+    x: doublePrecision('x').notNull(),
+    y: doublePrecision('y').notNull(),
+    l: doublePrecision('l').notNull(),
+    spareYes: doublePrecision('spare_yes').notNull(),
+    spareNo: doublePrecision('spare_no').notNull(),
+    decayedAt: bigint('decayed_at', { mode: 'number' }).notNull(),
+    /** the house's seed, the coins the market holds, the fees taken and the coins traded */
+    seed: integer('seed').notNull(),
+    pot: integer('pot').notNull(),
+    fees: integer('fees').notNull().default(0),
+    volume: integer('volume').notNull().default(0),
+    /** [time, price of YES in cents] */
+    hist: jsonb('hist').$type<Array<[number, number]>>().notNull(),
+    resolvedAt: bigint('resolved_at', { mode: 'number' }),
+    resolvedPrice: doublePrecision('resolved_price'),
+    voidWhy: text('void_why'),
+    /** coins that went back to the house at the end */
+    returned: integer('returned'),
+    /** the same question in the other currency */
+    twin: text('twin'),
+    /** the call asked about (kind call) */
+    callId: text('call_id'),
+  },
+  (t) => [
+    uniqueIndex('pmarkets_key').on(t.key),
+    index('pmarkets_status').on(t.status, t.settlesAt),
+    index('pmarkets_room').on(t.roomId),
+  ],
+);
+
+/** What a person holds on a market: one side, and what they put in and took out. */
+export const pmarketPositions = pgTable(
+  'pmarket_positions',
+  {
+    marketId: text('market_id')
+      .notNull()
+      .references(() => pmarkets.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    side: text('side').notNull(),
+    shares: doublePrecision('shares').notNull(),
+    /** coins spent buying (fees included), coins received selling, fees paid */
+    paid: integer('paid').notNull(),
+    got: integer('got').notNull().default(0),
+    fees: integer('fees').notNull().default(0),
+    /** the address bought from, hashed: two accounts at one address cannot hold opposite sides */
+    ip: text('ip'),
+    /** paid at the end (winnings, or what a void gave back) */
+    payout: integer('payout'),
+  },
+  (t) => [primaryKey({ columns: [t.marketId, t.userId] }), index('pmarket_positions_user').on(t.userId)],
+);
+
+export const pmarketTrades = pgTable(
+  'pmarket_trades',
+  {
+    id: text('id').primaryKey(),
+    marketId: text('market_id')
+      .notNull()
+      .references(() => pmarkets.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    action: text('action').notNull(),
+    side: text('side').notNull(),
+    shares: doublePrecision('shares').notNull(),
+    /** coins out of (buy) or into (sell) the wallet */
+    coins: integer('coins').notNull(),
+    fee: integer('fee').notNull(),
+    /** the browser's own id for the order: sent again, it is not done again */
+    key: text('key').notNull(),
+    at: bigint('at', { mode: 'number' }).notNull(),
+  },
+  (t) => [uniqueIndex('pmarket_trades_once').on(t.userId, t.key), index('pmarket_trades_market').on(t.marketId, t.at)],
+);
+
+/** A USDC question on the pm-AMM program (modules/pmarkets/usdc.ts). Amounts are USDC base units. */
+export const pmChainMarkets = pgTable(
+  'pm_chain_markets',
+  {
+    id: text('id').primaryKey(),
+    /** what it was made from, once: `call:<id>` or `price:<coin question>` */
+    key: text('key').notNull(),
+    kind: text('kind').notNull(),
+    cluster: text('cluster').notNull(),
+    question: text('question').notNull(),
+    rule: text('rule').notNull(),
+    sym: text('sym').notNull(),
+    strike: doublePrecision('strike'),
+    callId: text('call_id'),
+    /** the same question in coins */
+    twin: text('twin').notNull(),
+    /** who asked for it (null: the server), an admin's reason, and the analyst whose call it is (who may not trade it) */
+    openedBy: text('opened_by'),
+    why: text('why'),
+    analystId: text('analyst_id'),
+    marketNo: bigint('market_no', { mode: 'number' }).notNull(),
+    address: text('address').notNull(),
+    /** creating · open · yes · no · failed */
+    status: text('status').notNull(),
+    /** our record already holds the answer: trading is over, the chain is resolved after the end */
+    decided: text('decided'),
+    openedAt: bigint('opened_at', { mode: 'number' }).notNull(),
+    closesAt: bigint('closes_at', { mode: 'number' }).notNull(),
+    settlesAt: bigint('settles_at', { mode: 'number' }).notNull(),
+    seed: bigint('seed', { mode: 'number' }).notNull(),
+    /** as last read from the chain: the price of YES in cents and the USDC held */
+    yes: doublePrecision('yes').notNull(),
+    pot: bigint('pot', { mode: 'number' }),
+    readAt: bigint('read_at', { mode: 'number' }),
+    hist: jsonb('hist').$type<Array<[number, number]>>().notNull(),
+    createTx: text('create_tx'),
+    resolveTx: text('resolve_tx'),
+    resolvedAt: bigint('resolved_at', { mode: 'number' }),
+    /** the server's liquidity taken back */
+    recoveredAt: bigint('recovered_at', { mode: 'number' }),
+    tries: integer('tries').notNull().default(0),
+    error: text('error'),
+  },
+  (t) => [uniqueIndex('pm_chain_markets_key').on(t.key), index('pm_chain_markets_status').on(t.status, t.settlesAt)],
+);
+
+/** A transaction built for a person's wallet on a USDC question, and what became of it. */
+export const pmChainOrders = pgTable(
+  'pm_chain_orders',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    marketId: text('market_id')
+      .notNull()
+      .references(() => pmChainMarkets.id, { onDelete: 'cascade' }),
+    wallet: text('wallet').notNull(),
+    /** buy · sell · claim */
+    action: text('action').notNull(),
+    side: text('side'),
+    /** USDC to spend (buy) or shares to sell, and the least to get */
+    amount: bigint('amount', { mode: 'number' }).notNull(),
+    minOut: bigint('min_out', { mode: 'number' }).notNull(),
+    /** the unsigned transaction, base64 */
+    tx: text('tx').notNull(),
+    /** built · sending · confirmed · failed */
+    status: text('status').notNull(),
+    signature: text('signature'),
+    error: text('error'),
+    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+  },
+  (t) => [index('pm_chain_orders_user').on(t.userId, t.createdAt), index('pm_chain_orders_market').on(t.marketId)],
 );

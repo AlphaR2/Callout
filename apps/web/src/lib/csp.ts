@@ -21,6 +21,8 @@ export interface CspSettings {
   media?: string | undefined;
   /** the venues' trading screens, `CSP_FRAME_ORIGINS`: NectarFi and the reference venue's public addresses */
   frames?: string | undefined;
+  /** `CSP_PRIVY=1`: "Create a wallet" is on (PRIVY_APP_ID on the server): Privy's sign-in frame and services are allowed */
+  privy?: boolean;
   /** `CSP_ENFORCE=1`: block instead of only reporting */
   enforce?: boolean;
   /** `next dev` needs eval for its fast refresh */
@@ -59,6 +61,20 @@ export function sentryReportUrl(dsn: string | undefined): string | null {
   return `${u.protocol}//${u.host}/api/${project}/security/?sentry_key=${u.username}`;
 }
 
+/* "Create a wallet" (Privy, lib/solana/privy.tsx): its sign-in and wallet frames and services (docs.privy.io, Content Security
+   Policy), and the public Solana address its wallet reads. Added only with `CSP_PRIVY=1`. */
+const PRIVY_FRAME = ['https://auth.privy.io', 'https://verify.walletconnect.com', 'https://verify.walletconnect.org'];
+const PRIVY_CONNECT = [
+  'https://auth.privy.io',
+  'https://*.rpc.privy.systems',
+  'https://api.mainnet-beta.solana.com',
+  'wss://api.mainnet-beta.solana.com',
+  'https://explorer-api.walletconnect.com',
+  'wss://relay.walletconnect.com',
+  'wss://relay.walletconnect.org',
+  'wss://www.walletlink.org',
+];
+
 export function csp(s: CspSettings): { key: string; value: string; reportTo: string | null } {
   const api = origins(s.api)[0];
   if (!api) throw new Error('CSP: the API address is missing');
@@ -78,8 +94,8 @@ export function csp(s: CspSettings): { key: string; value: string; reportTo: str
     ['font-src', ["'self'", 'data:']],
     /* blob: for hls.js (media source) and recorded clips */
     ['media-src', ["'self'", 'blob:', 'data:', api, ...media, ...video]],
-    ['connect-src', ["'self'", api, socketOf(api), ...video, ...media, ...sentry]],
-    ['frame-src', frames.length ? frames : ["'none'"]],
+    ['connect-src', ["'self'", api, socketOf(api), ...video, ...media, ...sentry, ...(s.privy ? PRIVY_CONNECT : [])]],
+    ['frame-src', frames.length || s.privy ? [...frames, ...(s.privy ? PRIVY_FRAME : [])] : ["'none'"]],
     /* the steady clock that a hidden tab does not slow (lib/ticker.ts) is a blob: worker */
     ['worker-src', ["'self'", 'blob:']],
     ['manifest-src', ["'self'"]],

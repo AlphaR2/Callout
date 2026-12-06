@@ -2,20 +2,19 @@
 
 ## What goes where
 
-| Part               | Destination                       | Purpose                                                                      |
-| ------------------ | --------------------------------- | ---------------------------------------------------------------------------- |
-| `apps/web`         | Vercel, Next.js                   | Console, guest desk, watch page and `/stage/[room]` recording template       |
-| `apps/server`      | Render, one always-on web service | REST, WebSocket, room actors, director, integrations and job workers         |
-| Database           | Neon (or Render Postgres)         | Rooms, private engine journal/snapshots, broadcast metadata and pg-boss jobs |
-| Video and Egress   | LiveKit Cloud                     | Cameras/audio and server-side HLS/MP4/RTMP composition                       |
-| Media files        | Cloudflare R2                     | HLS objects and signed recording downloads                                   |
-| Pass emails        | Resend                            | Delivery from a verified sender domain                                       |
-| `packages/*`       | Bundled into the apps             | Shared source; no separate deployments                                       |
-| `venues/reference` | Local/test only                   | Partner stand-in                                                             |
+| Part               | Destination                         | Purpose                                                                      |
+| ------------------ | ----------------------------------- | ---------------------------------------------------------------------------- |
+| `apps/web`         | Vercel, Next.js                     | Console, guest desk, watch page and `/stage/[room]` recording template       |
+| `apps/server`      | Railway, one always-on service      | REST, WebSocket, room actors, director, integrations and job workers         |
+| Database           | Railway Postgres, beside the server | Rooms, private engine journal/snapshots, broadcast metadata and pg-boss jobs |
+| Video and Egress   | LiveKit Cloud                       | Cameras/audio and server-side HLS/MP4/RTMP composition                       |
+| Media files        | Cloudflare R2                       | HLS objects and signed recording downloads                                   |
+| Pass emails        | Resend                              | Delivery from a verified sender domain                                       |
+| `packages/*`       | Bundled into the apps               | Shared source; no separate deployments                                       |
+| `venues/reference` | Local/test only                     | Partner stand-in                                                             |
 
-There is no separate worker service or Redis. **Keep the server at one instance, never on a sleeping (Free) plan, and
-deploy it between shows.** Actors and command deduplication live in one process; two instances would each run the same
-room. During a deploy Render briefly runs the old and new instance together, so auto-deploy stays off.
+There is no separate worker service or Redis. **Keep the server at one instance, never one that sleeps, and deploy it
+between shows.** Actors and command deduplication live in one process; two instances would each run the same room.
 
 ## 1. Verify and push
 
@@ -34,31 +33,30 @@ git push origin main
 The example API URL is only for a local build. There is no CI: run the checks above before pushing and deploying. A
 local passing build does not test provider credentials.
 
-## 2. Database and server (Neon + Render)
+## 2. Database and server (Railway)
 
-1. **Neon:** a project in **AWS Europe Central 1 (Frankfurt)**, the server's region. Its own database: never one
-   another app uses (V7's tables have the same names and the first migration stops on them). Connect → **pooling
-   off** (the direct URL: migrations and pg-boss need ordinary sessions) → remove `&channel_binding=require` and keep
-   `?sslmode=require`. Render Postgres also works (Basic, not Free: a free database is deleted after 30 days; use its
-   Internal URL).
-2. **Render:** New → Web Service → the repository → branch `main`. Root Directory empty (the repository root, so the
-   workspace packages are there), Runtime Node, Region **Frankfurt**, Instance **Starter or above** (a Free instance
-   sleeps after 15 idle minutes, which drops every socket and the rooms in memory).
-3. Build command. Render's `/usr/bin` is read-only, so corepack puts pnpm in the home folder; and with
-   `NODE_ENV=production` set, a plain install skips the build tools, so the install overrides it:
+The repository is ready for Railway: `railway.json` (build, start, health check `/v1/health`, restart on failure, one
+replica) and `.node-version` (24). The server opens its port first, so the health check passes while it waits for the
+previous deploy to release the database lock, then starts the rooms.
 
-   ```bash
-   mkdir -p $HOME/.pnpm-bin && corepack enable --install-directory $HOME/.pnpm-bin pnpm && export PATH=$HOME/.pnpm-bin:$PATH COREPACK_ENABLE_DOWNLOAD_PROMPT=0 && pnpm --version && NODE_ENV=development pnpm install --frozen-lockfile && pnpm turbo run build --filter=@earnduel/server
-   ```
-
-4. Start command `node apps/server/dist/index.js`. Pre-Deploy Command **empty** (migrations run at start). Health
-   Check Path `/v1/health`. One instance, no autoscaling. Auto-Deploy **Off**.
-5. Variables:
+1. **Project:** New project → Deploy from GitHub repo, branch `main`, root directory blank (so the workspace packages
+   are there), one replica. Railway reads `railway.json`.
+2. **Database:** add a Postgres service to the same project, in the same region (section "Database on Railway").
+3. **Domain:** a custom domain (`api.earnduel.com`), so a later host move never changes a URL.
+4. **Variables:** the table below, plus `ED_RESULT_KEY`, the `ADMIN_*` three (section "Admin area"), `SENTRY_DSN` and
+   the providers in the sections below; `NODE_OPTIONS` set below the instance's memory ("Memory", section 3); and
+   `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30` (time to save the rooms between the stop signal and the kill; check the
+   name in Railway's docs). Leave `ED_ONE_SERVER` unset.
+5. **Proxy count:** `TRUST_PROXY_HOPS` is 1 by default (one proxy in front). After the first deploy, check the logged
+   client address differs per visitor; if every request shows the same address, the count is wrong and the rate limits
+   act on the proxy, not on people.
+6. If Railway's builder fails, read the first error: a `Dockerfile` (Node 24, pnpm, the same build command) is the
+   fallback.
 
 | Variable               | Value                                                                                             |
 | ---------------------- | ------------------------------------------------------------------------------------------------- |
 | `NODE_ENV`             | `production`                                                                                      |
-| `DATABASE_URL`         | the Neon direct URL from step 1                                                                   |
+| `DATABASE_URL`         | `${{Postgres.DATABASE_URL}}` (section "Database on Railway")                                      |
 | `ROOM_SIGNING_SECRET`  | Stable secret, at least 32 characters; generate with `openssl rand -base64 48`                    |
 | `BETTER_AUTH_SECRET`   | Signs sessions and sign-in codes; 32+ characters (`openssl rand -base64 32`), not the local value |
 | `ED_AUTH_URL`          | This server's public address for sign-in: `https://api.earnduel.com` (section "Sign-in")          |
@@ -73,14 +71,14 @@ local passing build does not test provider credentials.
 | `ED_ASSERT_KEY`        | Ed25519 private JWK, kid `assert-…`: signs the OAuth client assertion                             |
 | `ED_CONTROL_KEY`       | Ed25519 private JWK, kid `control-…`: signs control calls to a venue                              |
 
-Render supplies `PORT`; the app binds `0.0.0.0`. Drizzle migrations run at startup from `apps/server/drizzle/`.
-pg-boss creates queues in the same database. No disk is needed. Back up the database before future schema changes.
+Railway sets `PORT`; the app binds `0.0.0.0`. Drizzle migrations run at startup from `apps/server/drizzle/`. pg-boss
+creates its queues in the same database. No disk is needed on the server. Back up the database before schema changes.
 Keep `ROOM_SIGNING_SECRET` stable: changing it voids every pass and capability already issued. Leave `ED_NO_LIMITS`
 and `ED_ALLOW_UNSIGNED_VENUES` unset. `TRUST_PROXY_HOPS` defaults to 1; if hosts on different networks are refused as
-one address by the room limits, another proxy sits in front: set it to 2. Optional: `JUPITER_API_KEY` for the
+one address by the room limits, another proxy sits in front: set it to 2. Optional: `PHOENIX_AUTH_SECRET` for a signed-in Phoenix session (below), `JUPITER_API_KEY` for the
 independent price check and `SENTRY_DSN` for server errors. All variables are listed in `apps/server/.env.example`.
 
-The server's address, `https://<name>.onrender.com` or a custom domain, is the web app's `NEXT_PUBLIC_API_URL` and
+The server's address (its custom domain, or the one Railway gives it) is the web app's `NEXT_PUBLIC_API_URL` and
 the LiveKit webhook's origin. Check it: `curl https://<server>/v1/health`.
 
 ### Scoring: after the first deploy
@@ -117,6 +115,9 @@ It moves **real USDC on Solana mainnet**, so it stays off until the operator tur
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ED_PREDICTIONS`                            | `1` turns it on. Unset: no market can be made or bought, the pages show nothing, the routes answer 404                                                                                                                                             |
 | `PANTA_API_KEY`                             | a `pk_live_…` key from Panta (`POST /auth/register/`, then `POST /account/keys/`). A secret: the server's environment only                                                                                                                         |
+| `ED_PANTA_START_DELAY_SEC`                  | Panta's minimum start delay, default `3600`; replaced by the figure in a refusal that states one                                                                                                                                                   |
+| `ED_PANTA_START_MARGIN_MIN`                 | our margin on top of it for signing, default `10`                                                                                                                                                                                                  |
+| `ED_PANTA_BOUT_NOSHOW`                      | one short sentence saying what happens to a market if a listed bout does not take place; it goes on chain. **Unset: listed bouts take no markets.** Write it only after Panta has answered how markets are cancelled and refunded                  |
 | `PANTA_BASE_URL`                            | default `https://live-api.panta.market/api/v1`                                                                                                                                                                                                     |
 | `SOLANA_RPC_URL`, `SOLANA_RPC_URL_FALLBACK` | a Solana **mainnet** RPC (a provider's key, not the public endpoint); the browser reaches it only through `POST /v1/solana/rpc`                                                                                                                    |
 | `ED_PREDICT_BLOCKED_REGIONS`                | ISO country codes (comma separated) where markets are off                                                                                                                                                                                          |
@@ -133,16 +134,63 @@ the feature (it is), and that actions are described accurately.
 `<web>/r/<room>` as its source; see whether Panta resolves it correctly, or ask Panta to add EarnDuel as a source), the terms
 read by counsel (`/terms` has a plain summary marked awaiting review), and a real-money test with small amounts.
 
+### Wallets (opt-in, for real money only)
+
+Nobody needs a wallet for paper or coins. People who want real money connect their own (a signed message; no setup) or
+create one through **Privy**, headless, on its free plan (counts the people who use it in a month, free to 499).
+
+| Variable           | What                                                                                                                                                  |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PRIVY_APP_ID`     | the Privy app's id (public; the server hands it to the web, which needs `CSP_PRIVY=1` in its build to reach Privy). One app for staging, one for live |
+| `PRIVY_APP_SECRET` | server only. With either unset, "Create a wallet" is not offered                                                                                      |
+
+In each Privy app: Solana embedded wallets on, email as the login method, and the site's address in the allowed origins.
+Our sign-in stays ours: Privy is only asked to make and sign for a wallet. Migration `0036_wallet_kinds` runs at start.
+
+### Predictions: coin questions
+
+On by itself, nothing to set. The settings (defaults in brackets): `ED_PM_ROUND_SEED` (200) and `ED_PM_MARKET_SEED`
+(500), the house's coins behind each question; `ED_PM_WEEKLY_BUDGET` (100,000) the house's loss a week;
+`ED_PM_PERSON_CAP` (1,000) coins a person a question; `ED_PM_ROUND_CLOSE_PCT` (33.33) and `ED_PM_ROUND_MIN_OPEN_SEC`
+(60), how long a round question trades; `ED_PM_MARKET_CLOSE_PCT` (33.33) and `ED_PM_MARKET_MIN_BEFORE_MIN` (15), when a
+market question stops trading before its end; `ED_PM_MARKET_EVERY_MIN` (180) and `ED_PM_MARKET_LIFE_MIN` (360).
+Migration `0037_pmarkets` runs at start.
+
+### Predictions: USDC questions on pm-AMM (real money on mainnet; off by default)
+
+| Variable                  | What                                                                                            |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| `ED_PM_CHAIN`             | `devnet` or `mainnet-beta`. Unset: off                                                          |
+| `ED_PM_SERVER_KEY`        | the server's hot wallet, the number array `solana-keygen` writes. A secret; one per environment |
+| `ED_PM_RPC_URL`           | the RPC (devnet default: the public one; required on mainnet)                                   |
+| `ED_PM_USDC_MIN_LIFE_MIN` | the least a question must have left to run (30)                                                 |
+
+Per chain, `ED_PM_DEVNET_*` or `ED_PM_MAINNET_*`: `SEED_USDC` (devnet 50), `BET_CAP_USDC` (100), `MARKET_CAP_USDC`
+(5,000), `DAILY_PER_ANALYST` (3), `DAILY_TOTAL` (10), `WARN_SOL` (0.5), `WARN_USDC` (200). **Mainnet has no defaults: it
+stays off until `ED_PM_RPC_URL`, `ED_PM_SERVER_KEY` and all seven `ED_PM_MAINNET_*` are set.** The blocked regions
+(`ED_PREDICT_BLOCKED_REGIONS`) apply. Admin vitals show the wallet's SOL and USDC and what is low. Migration
+`0038_pm_chain` runs at start.
+
+**The wallet.** One per environment, made on your own machine and nowhere else:
+`solana-keygen new -o callout-staging-house.json`, then `solana-keygen pubkey callout-staging-house.json`. Put the file's
+contents in `ED_PM_SERVER_KEY` in that environment's variables; keep a backup offline; never commit it. Each open
+question holds its seed (plus about 0.03 SOL of account rent, not returned) until it is resolved: keep SOL for fees and
+rent (0.5 on devnet is ten or so questions) and USDC for the daily count times the seed, twice over. A hot wallet: keep
+no more in it than a few days need.
+
+**Before turning it on:** `ED_PM_SERVER_KEY="$(cat callout-staging-house.json)" pnpm --filter @earnduel/server pm:run`
+(devnet: the whole life of one real market, about six minutes). The program is not audited and one key can upgrade it;
+counsel and a small mainnet trial first.
+
 ### Sign-in: the server on `api.earnduel.com`
 
 People sign in with an emailed code or Google (`apps/server/src/modules/users`). The session is an httpOnly cookie, so
 the web app and the server must be one site: the web app on `www.earnduel.com`, the server on `api.earnduel.com`, and
-`ED_COOKIE_DOMAIN=earnduel.com`. (A cookie from `*.up.railway.app` or `*.onrender.com` is a third-party cookie on `www.earnduel.com`, and
-Safari drops it.)
+`ED_COOKIE_DOMAIN=earnduel.com`. (A cookie from `*.up.railway.app` is a third-party cookie on `www.earnduel.com`, and Safari
+drops it.)
 
-1. The server's host: on Railway, the service, **Settings → Networking → Custom Domain** (on Render, **Settings → Custom
-   Domains**): add `api.earnduel.com`. At the DNS host, add the record it shows. Wait for the certificate.
-2. The server's variables (Railway: the service's **Variables**): `ED_AUTH_URL=https://api.earnduel.com`, `ED_COOKIE_DOMAIN=earnduel.com`,
+1. Railway, the server service, **Settings → Networking → Custom Domain**: add `api.earnduel.com`. At the DNS host, add the record it shows. Wait for the certificate.
+2. The server's variables (the service's **Variables**): `ED_AUTH_URL=https://api.earnduel.com`, `ED_COOKIE_DOMAIN=earnduel.com`,
    `APP_ORIGIN=https://www.earnduel.com`, `BETTER_AUTH_SECRET`, and the two Google keys. Remove `HOST_ACCESS_CODE`
    (no longer read). Keep `ED_PUBLIC_API_URL` as the address NectarFi signs its events for.
 3. Vercel: `NEXT_PUBLIC_API_URL=https://api.earnduel.com`, then redeploy (the address is built into the client).
@@ -184,15 +232,15 @@ redeploy. A reported address that is not ours is what the policy is for: leave i
 
 **Run exactly one server.** The room engine, the rate limits and the webhook de-duplication live in the server's memory,
 and a room's journal has one writer. Two servers on one database would each run the same room. Do not raise the instance
-count above 1 (Render or Railway).
+count above 1.
 
 How a deploy hands over (since 9 Oct): the new server opens its port first (so the host's health check passes and the old
 one can be retired), answers REST requests, and refuses live sockets with a "starting" close, which clients retry on their
 own. It then waits for the Postgres advisory lock the old server holds; the old server releases it when it shuts down. Only
 then does it start the rooms (`engine: running` in `GET /v1/ready`). `ED_LOCK_WAIT_MS` (default 120000) is how long it waits;
 after that it logs an error and runs anyway, unless `ED_ONE_SERVER=1`, which makes it exit instead. **Leave `ED_ONE_SERVER`
-unset on a host that overlaps deploys** (Render, Railway): with it set the new server exits during the overlap and the deploy
-never completes (it did, on Render, on 8 Oct).
+unset on a host that overlaps deploys** (Railway does): with it set the new server exits during the overlap and the deploy
+never completes.
 
 **Memory.** Node aborts with exit status 134 when its heap reaches its limit, with no chance to save the rooms. Set the limit
 below the instance's memory, for example on a 1 GB instance `NODE_OPTIONS=--max-old-space-size=768`. The server logs
@@ -204,8 +252,8 @@ host's health check at `/v1/health` and an uptime monitor at `/v1/ready`.
 ## A static address for NectarFi (the cheap way: a small proxy)
 
 NectarFi accepts our server-to-server calls (control calls, event pulls, the OAuth token exchange, its key set) only from
-one allowlisted /32 that no one else shares. Render's default outbound ranges are shared, and its Dedicated IPs add-on is
-$100 a month on top of the Pro plan. The cheap way is a **small server with a fixed public address of its own (about $4-6 a
+one allowlisted /32 that no one else shares. Railway's own static outbound addresses (Pro plan) are several, and Railway
+says they may be shared, which does not meet that rule. The cheap way is a **small server with a fixed public address of its own (about $4-6 a
 month: Hetzner, DigitalOcean or Vultr, the smallest size, Ubuntu)** running a locked-down forward proxy. Set
 `VENUE_NECTARFI_PROXY_URL` and every call to NectarFi goes through it; nothing else does (LiveKit, Resend, the price feeds
 go out directly). NectarFi then sees the proxy's address, and that is the /32 you give them.
@@ -236,21 +284,20 @@ go out directly). NectarFi then sees the proxy's address, and that is the /32 yo
    EOF
    systemctl enable --now tinyproxy && systemctl restart tinyproxy
    ```
-   Make the password with `openssl rand -base64 24`. Then let only Render in: take Render's outbound ranges from the service's
-   Connect menu, **Outbound** tab, and for each: `ufw allow from <range> to any port 3128 proto tcp`; then
-   `ufw allow OpenSSH && ufw enable`.
+   Make the password with `openssl rand -base64 24`. Then open the port: with Railway's static outbound addresses turned
+   on (the service's **Settings → Networking**), only to them, `ufw allow from <address> to any port 3128 proto tcp` for
+   each; without them, `ufw allow 3128/tcp` (the password and the single allowed destination are then the protection).
+   Then `ufw allow OpenSSH && ufw enable`.
 3. Check from the server itself: `curl -x http://earnduel:<password>@127.0.0.1:3128 -sI https://arena-api.nectarfi.finance/ | head -1`
    answers; and `curl -x ... https://example.com` is refused (403).
-4. On Render set `VENUE_NECTARFI_PROXY_URL=http://earnduel:<password>@<the server's IPv4>:3128` and redeploy. In `/admin` →
+4. On Railway set `VENUE_NECTARFI_PROXY_URL=http://earnduel:<password>@<the server's IPv4>:3128` and redeploy. In `/admin` →
    Providers, "NectarFi API" says the key set was read (not "degraded") once NectarFi has allowlisted the address; `pnpm probe`
-   from the Render shell says the same.
+   from a shell on the server (`railway ssh`) says the same.
 5. Give NectarFi the proxy server's IPv4 as the one /32 to allowlist.
 
-Limits to know: the proxy is one more thing that can fail (put it on the Better Stack monitors: a TCP check on port 3128 is
-not possible from outside once the firewall is on, so watch the NectarFi line in the admin Providers page); the proxy's
-password travels in clear between Render and the proxy (the traffic to NectarFi itself is TLS end to end), so the firewall
-rule to Render's ranges and the single allowed destination are what protect it. Moving to Render Dedicated IPs later is just
-removing the variable and giving NectarFi Render's three addresses.
+Limits to know: the proxy is one more thing that can fail (watch the NectarFi line in the admin Providers page); the
+proxy's password travels in clear between Railway and the proxy (the traffic to NectarFi itself is TLS end to end), so
+the firewall rule (when set) and the single allowed destination are what protect it.
 
 ## Error reporting and uptime
 
@@ -263,32 +310,90 @@ carries `x-request-id`, which is also on the matching log lines: ask a user for 
 **Uptime (Better Stack, alerts by email):** make two monitors. (1) `GET https://<server>/v1/health`, every 1 minute,
 expects 200: the process is up. (2) `GET https://<server>/v1/ready`, every 1 minute, expects 200 and the text `"ready":true`:
 the database answers and the rooms are running (a 503 here during a deploy for a minute is normal; alert after 3 failures).
-Add the web app's front page as a third. Render's own health check stays on `/v1/health`.
+Add the web app's front page as a third. Railway's own health check stays on `/v1/health`.
 
-## Railway (instead of Render)
+## Phoenix signed-in session (optional, recommended)
 
-The repo is ready to deploy on Railway: `railway.json` (build, start, health check `/v1/health`, restart on failure, one replica)
-and `.node-version` (24). The built bundle was run from the repo root on 9 Oct (`node apps/server/dist/index.js`, port from `PORT`,
-`/v1/health` and `/v1/ready` answer). The server's handover is host-independent: it opens its port first, so the health check passes
-while it waits for the previous deploy to release the database lock, then starts the rooms.
+The server reads Phoenix's public prices. Signing in raises its rate limits and shows Phoenix who is reading. It needs a
+server wallet that **holds no money**, one per environment:
 
-1. New project → Deploy from GitHub repo (`main`), root directory blank, one replica, a region next to Neon. Railway reads `railway.json`.
-2. Variables: the server's set (signing keys from `pnpm keys:gen`: `ED_LAUNCH_KEY`, `ED_ASSERT_KEY`, `ED_CONTROL_KEY`,
-   `ED_RESULT_KEY`; `ADMIN_EMAIL`, `ADMIN_PASSCODE_HASH`, `ADMIN_SIGNING_SECRET`; `SENTRY_DSN`; the providers below) **plus**
-   `NODE_OPTIONS=--max-old-space-size=1536` and
-   `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30` (time to save the rooms between the stop signal and the kill; check the name in Railway's
-   docs). `PORT` is set by Railway. Leave `ED_ONE_SERVER` unset.
-3. `TRUST_PROXY_HOPS` is 1 by default (one proxy in front). After the first deploy, check the logged client address differs per visitor;
-   if every request shows the same address, the count is wrong and the rate limits act on the proxy, not on people.
-4. Domain: a custom domain (for example `api.earnduel.superteam.ng`, a CNAME to Railway) means a later host move never changes a URL.
-   Set `ED_PUBLIC_API_URL` to it. Then change **Vercel** `NEXT_PUBLIC_API_URL` and redeploy the web app, and change the **LiveKit
-   webhook** URL. NectarFi checks our signed events against `ED_PUBLIC_API_URL`: give them the final one.
-5. Cutover: only one server runs the rooms. Deploy Railway while Render is still up: Railway answers `/v1/ready` with
-   `"engine":"starting"` (it waits for the lock). Suspend the Render service; Railway's rooms start. Roll back by resuming Render
-   and restoring the Vercel and LiveKit settings.
-6. NectarFi's fixed address is unchanged: the forward proxy (`VENUE_NECTARFI_PROXY_URL`) is host-independent. Railway's own static
-   outbound IPs (Pro plan) are three addresses that Railway says may be shared, which does not meet NectarFi's rule.
-7. If Railway's builder fails, send the first error: a `Dockerfile` (Node 24, pnpm, the same build command) is the fallback.
+```bash
+solana-keygen new --no-bip39-passphrase -o ~/phoenix-auth-staging.json   # keep it outside the repo
+```
+
+Put the file's contents (the `[12,34,…]` array) in the server's `PHOENIX_AUTH_SECRET` (Railway variables; locally in
+`apps/server/.env`). Never in the web app. Admin › Health and `pnpm probe` then say "signed in"; without it, or while
+sign-in fails, "anonymous", and everything works as before. Phoenix's terms ask for written consent to automated access:
+ask them for it, and whether they would rather give us a service account.
+
+## CoinGecko: the markets beside Perps
+
+With `COINGECKO_API_KEY` (server only) the server lists tokenized stocks, gold and silver, real-world assets, AI and meme
+coins beside Perps: priced by CoinGecko, paper-traded long or short at 1×, with no Edge, no calls and no bouts. It
+refreshes the list daily and fetches each new market's chart history once (about ten requests a market).
+
+- `ED_SPOT_POLL_SEC`: seconds between price polls. Unset: 20 in production, 60 with `ED_STAGING=1`, off locally; `0` off.
+- Every environment draws on **one monthly allowance** (500,000 calls on the current plan). The server reads what is left
+  from CoinGecko and polls less often as it runs down; under 5% left, only prices are asked for; at none, these markets
+  go stale and take no trades until the month turns.
+- `ED_DESK_CG_PER_DAY` (5000): the market pages' own daily share. They also read DefiLlama and Phoenix (no key). For
+  tokens somebody opened in the last week, holders and top traders are read hourly (only where polling is on).
+- `ED_SPOT_SPREAD_BPS` (20) and `ED_SPOT_BOOK_USD` (400000): the spread a paper trade pays, and how much it can take.
+- Prices are up to a poll old, so someone watching a faster source can trade ahead of us. That is why these markets are
+  practice only.
+- Check: `pnpm probe` or admin › Providers shows the calls left this month.
+
+## Database on Railway (staging and production)
+
+An always-on Postgres beside the server. A database that sleeps saves nothing here: the job queue, the candle writer and
+the sweeps never leave it quiet.
+
+- **One Postgres per environment**, in that environment's Railway project: staging's beside the staging server,
+  production's beside production. Never shared.
+- **Same region** as its server, reached over Railway's private network. On the server service set
+  `DATABASE_URL=${{Postgres.DATABASE_URL}}` (the service reference, the internal address): no string is copied by hand.
+- **Connections:** the app's pool is 10 (one of them holds the one-server lock) and the job queue's is 4: 14, or 28 while
+  a deploy overlaps, under Postgres's 100. A second server instance would need a pooler first.
+- **Size:** check the plan lets the production database use at least 2 vCPU and 2 GB.
+- **Backups:** daily and weekly volume backups on production, weekly on staging.
+- **Watching:** Railway's CPU, memory and disk graphs, `/v1/ready`, and admin › Health.
+
+### Moving the data from Neon
+
+Staging first, then production in a quiet window with no show on air. You need `pg_dump`, `pg_restore` and `psql` at
+least as new as Neon's Postgres (`pg_dump --version`; on a Mac `brew install libpq`).
+
+1. Railway: add a Postgres service to the project, same region as the server; turn its backups on. **Do not point the
+   server at it yet**: the restore goes into an empty database.
+2. Stop the server (Railway › the server service › remove the active deployment), so nothing writes while you copy.
+3. On your computer, with the two addresses in your shell only (never in a file in the repo):
+
+   ```bash
+   export OLD='<Neon direct connection string, pooling off>'
+   export NEW='<Railway Postgres DATABASE_PUBLIC_URL>'
+
+   pg_dump --no-owner --format=custom --file=callout.dump "$OLD"
+   pg_restore --no-owner --exit-on-error --dbname="$NEW" callout.dump
+   ```
+
+4. Check the row counts match, table by table (no output from `diff` means they do):
+
+   ```bash
+   cat > counts.sql <<'SQL'
+   select table_schema || '.' || table_name,
+          (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', table_schema, table_name),
+                                               false, true, '')))[1]::text::bigint
+     from information_schema.tables
+    where table_schema in ('public', 'drizzle', 'pgboss') and table_type = 'BASE TABLE'
+    order by 1;
+   SQL
+   diff <(psql "$OLD" -At -f counts.sql) <(psql "$NEW" -At -f counts.sql)
+   ```
+
+5. On the server service set `DATABASE_URL=${{Postgres.DATABASE_URL}}` and deploy. Migrations run on boot.
+6. Check `/v1/ready`, sign-in, your coins, a two-account bout from start to result, and the admin pages.
+7. `rm callout.dump counts.sql` (the dump holds people's data). Keep Neon untouched for a week as the way back (set
+   `DATABASE_URL` to its string again; anything written since the move stays on Railway), then delete it.
 
 ## Admin area
 
@@ -349,7 +454,7 @@ graphs are kept in the database (`admin_metrics`, seven days). Migrations `0003_
 
 ## 4. LiveKit, broadcast and recordings
 
-Create a LiveKit Cloud project with Egress available. Put these values **on the server** (Render):
+Create a LiveKit Cloud project with Egress available. Put these values **on the server** (Railway):
 
 ```text
 LIVEKIT_URL=wss://your-project.livekit.cloud
@@ -464,7 +569,7 @@ Make all three at once (with key ids `launch-2026q4`, `assert-2026q4`, `control-
 pnpm keys:gen            # or: pnpm keys:gen --suffix 2026q4
 ```
 
-It prints the three `ED_…_KEY=…` lines on standard output (private keys: paste them into Render's environment, never into a
+It prints the three `ED_…_KEY=…` lines on standard output (private keys: paste them into Railway's variables, never into a
 file, a chat or git) and, separately, the key ids and public halves to send NectarFi. The server's own key loader checks the
 set before anything is printed. The older one-key command is:
 
@@ -485,8 +590,7 @@ NectarFi accepts our server-to-server calls (control calls, event pulls, the OAu
 an allowlisted address, and it allowlists **one /32 only**: it refuses wide or shared ranges. Production must therefore
 send its outbound traffic from a **dedicated static IP** that no other customer shares, for example a host or plan with
 static egress, or the server's outbound traffic routed through a NAT gateway (or egress proxy) with its own elastic IP.
-A platform's published regional outbound ranges, used by every service in that region (Render's are, at the time of
-writing), do not qualify. Give NectarFi the /32 before the first real contest and check it from the server
+A platform's shared outbound ranges do not qualify (section "A static address for NectarFi"). Give NectarFi the /32 before the first real contest and check it from the server
 (`curl https://ifconfig.me` from a shell on the instance). Changing host or gateway changes the address: tell NectarFi
 first, or every call is refused.
 
@@ -516,7 +620,7 @@ rollback does not roll back database migrations.
 
 ## Provider references
 
-- [Render monorepos](https://render.com/docs/monorepo-support) and [Node versions](https://render.com/docs/node-version)
+- [Railway monorepos](https://docs.railway.com/guides/monorepo) and [Postgres](https://docs.railway.com/guides/postgresql)
 - [Vercel monorepos](https://vercel.com/docs/monorepos) and [deployment protection](https://vercel.com/docs/deployment-protection)
 - [LiveKit custom templates](https://docs.livekit.io/transport/media/ingress-egress/egress/custom-template/)
 - [R2 CORS](https://developers.cloudflare.com/r2/buckets/cors/), [public buckets](https://developers.cloudflare.com/r2/buckets/public-buckets/) and [signed URLs](https://developers.cloudflare.com/r2/api/s3/presigned-urls/)
@@ -536,9 +640,8 @@ mixes with production's `ed.session_token` in one browser), and `/v1/health` say
 
 Addresses below use `staging.example.com` (the web app) and `api.staging.example.com` (the server): put your domain in.
 
-1. **Database.** An empty database on a Neon or Supabase preview branch, never a copy of production's data. Use the
-   direct (Neon, pooling off) or session (Supabase, port 5432) connection string, not a pooled one: docs/STAGING.md,
-   section 2. The setup order and a test script for friends are in docs/STAGING.md.
+1. **Database.** Staging's own empty Postgres on Railway, never a copy of production's data (section "Database on
+   Railway"). docs/STAGING.md has the setup order and a test script for friends.
 2. **Server (Railway).** In the same Railway project, add an environment `staging` (or a new service) from this repository,
    branch `rebrand_v1`, one replica (`railway.json`). Custom domain `api.staging.example.com`. Variables:
 
@@ -546,7 +649,7 @@ Addresses below use `staging.example.com` (the web app) and `api.staging.example
    | -------------------------------------------------------------------- | ---------------------------------------------------------------- |
    | `NODE_ENV`                                                           | `production`                                                     |
    | `ED_STAGING`                                                         | `1`                                                              |
-   | `DATABASE_URL`                                                       | step 1's string                                                  |
+   | `DATABASE_URL`                                                       | `${{Postgres.DATABASE_URL}}` (step 1's database)                 |
    | `ROOM_SIGNING_SECRET`, `BETTER_AUTH_SECRET`, `ADMIN_SIGNING_SECRET`  | new values, each `openssl rand -base64 48`, never production's   |
    | `ED_LAUNCH_KEY`, `ED_ASSERT_KEY`, `ED_CONTROL_KEY` and their `_KID`s | a new set: `pnpm --filter @earnduel/server keys:gen`             |
    | `ED_AUTH_URL`, `ED_PUBLIC_API_URL`                                   | `https://api.staging.example.com`                                |

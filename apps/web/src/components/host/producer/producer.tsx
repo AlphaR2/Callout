@@ -5,7 +5,7 @@
 // and the rail on the right (Show, Watch, Seats, Director, Terminal), each opening a sheet. Go live, the doors, the
 // bell and every round run from here.
 import type { Decision, DirectorLogLine, StageInput } from '@earnduel/stage';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, TrendingUp } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -28,15 +28,15 @@ import { BroadcastPanel } from '../broadcast-panel';
 import { HostTerminal } from '../host-terminal';
 import { useHostRoom } from '../host-room';
 import { DirectorSheet, type DirectorTab } from './director-sheet';
-import { Dock } from './dock';
+import { Dock, MoreMenu } from './dock';
 import { DoorsBar, chipsOf } from './doors-bar';
 import { Hud } from './hud';
 import { mmss } from './led7';
-import { model, useNow } from './model';
+import { model, signed, toneOf, useNow, type Model, type Phase } from './model';
 import { Rail, RailSheet, type RailItem, type RailKey } from './rail';
 import { SeatsSheet } from './seats-sheet';
 import { TraderCharts } from './trader-charts';
-import { Sources } from './sources';
+import { Sources, SourcesBar } from './sources';
 import { BellCountdown } from '@/components/show/bell-countdown';
 import { finalField, useChampionCrowd } from '@/components/show/celebration';
 import { ShowSheet } from './show-sheet';
@@ -353,11 +353,40 @@ function Console({ onFinished }: { onFinished(): void }) {
             <span>Back</span>
           </Link>
           {(take.recording || take.ready) && <span className="pd-take">THE TAKE · {room.name.toUpperCase()}</span>}
+          {/* a phone: the room's name and where the show is, one line each (the pill above is for a computer) */}
+          <div className="pd-ttl">
+            <b>{room.name}</b>
+            <span data-phase={m.phase}>
+              {take.recording ? 'Recording · ' : ''}
+              {PHASE_LABEL[m.phase]}
+            </span>
+          </div>
           {plays && (
-            <button className="pd-desk" onClick={() => setTerminal(true)} title="Your own Paper desk: only you see it">
-              <b>PAPER DESK</b> HOST ONLY · NOT ON AIR
+            <button
+              className="pd-desk"
+              onClick={() => setTerminal(true)}
+              title="Your own Paper desk: only you see it"
+              aria-label="Paper desk: only you see it, not on air"
+            >
+              <TrendingUp className="pd-desk-ic" aria-hidden />
+              <span className="pd-desk-t">
+                <b>PAPER DESK</b> HOST ONLY · NOT ON AIR
+              </span>
             </button>
           )}
+          <MoreMenu
+            roomId={room.id}
+            fixed={!!room.origin}
+            phase={m.phase}
+            onStandings={() => {
+              setTab('room');
+              setSheet('director');
+            }}
+            {...(m.phase === 'standby' || m.phase === 'doors' || m.phase === 'countdown'
+              ? { onDelete: () => setDeleting(true) }
+              : {})}
+            className="pd-more-top"
+          />
         </div>
         <div className="pd-row">
           <div className={cn('pd-mon', m.phase !== 'standby' && m.phase !== 'done' && 'tally')}>
@@ -366,7 +395,17 @@ function Console({ onFinished }: { onFinished(): void }) {
         </div>
         {live.director &&
           (m.phase === 'live' || m.phase === 'break' || m.phase === 'held' || m.phase === 'countdown') && (
-            <Sources room={room} live={live} send={send} />
+            <>
+              <Sources room={room} live={live} send={send} />
+              <SourcesBar room={room} live={live} send={send} />
+              <PhoneStandings
+                rows={m.rows}
+                onOpen={() => {
+                  setTab('room');
+                  setSheet('director');
+                }}
+              />
+            </>
           )}
         <Timeline room={room} m={m} mid={mid} />
         {m.phase === 'standby' || m.phase === 'doors' || m.phase === 'countdown' || m.phase === 'done'
@@ -525,8 +564,20 @@ function Console({ onFinished }: { onFinished(): void }) {
       <Modal
         open={ending}
         onOpenChange={setEnding}
-        title="End the event for everyone?"
-        description="Trading stops, the standings as they are now are the result, and the broadcast closes."
+        title={
+          room.origin?.kind !== 'bout'
+            ? 'End the event for everyone?'
+            : room.size === 1
+              ? 'End your session?'
+              : 'End the bout for everyone?'
+        }
+        description={
+          room.origin?.kind !== 'bout'
+            ? 'Trading stops, the standings as they are now are the result, and the broadcast closes.'
+            : room.size === 1
+              ? 'Trading stops before the last bell, so this session has no result.'
+              : 'Trading stops before the last bell, so nobody is placed and there is no result. Everyone who stayed gets their stake back. You ended it, so you lose yours.'
+        }
         actions={
           <>
             <Button variant="ghost" onClick={() => setEnding(false)}>
@@ -562,6 +613,37 @@ function Console({ onFinished }: { onFinished(): void }) {
     </>
   );
 }
+
+/** a phone: who is ahead, live, in the space under the cut bar (a computer has the director's table for this) */
+function PhoneStandings({ rows, onOpen }: { rows: Model['rows']; onOpen(): void }) {
+  if (!rows.length) return null;
+  return (
+    <button type="button" className="pd-stand" onClick={onOpen} aria-label="Open the standings">
+      <span className="hd">
+        <b>Standings</b>
+        <span>Realised · open</span>
+      </span>
+      {rows.slice(0, 6).map((r) => (
+        <span key={r.seat} className={cn('r', r.out && 'out')}>
+          <i>{r.rank}</i>
+          <b>{r.name}</b>
+          <span className={toneOf(r.net)}>{signed(r.net)}</span>
+          <em className={toneOf(r.open)}>{signed(r.open)}</em>
+        </span>
+      ))}
+    </button>
+  );
+}
+
+const PHASE_LABEL: Record<Phase, string> = {
+  standby: 'Not started',
+  doors: 'Doors open',
+  countdown: 'Starting',
+  live: 'Live',
+  held: 'Held',
+  break: 'Break',
+  done: 'Ended',
+};
 
 /** the program as it airs: the stage renderer over the seats' cameras (when video is up) */
 function Monitor({

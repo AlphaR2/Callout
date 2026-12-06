@@ -1,7 +1,8 @@
 // The public list of duels coming up or on air, and the public page of one. A duel is on the list when it is a callout's room
 // (accepted callouts make one) or a show its host chose to list; both have a set time (or are on air now). A Callout bout
 // (a solo session too, from 1 Dec 2026) is on it too while it is on air (decided 28 Nov 2026: anyone can watch a bout in
-// Live; viewers never get the players' video). A bout has no public page and no prediction markets (`listable` stays as it is). What a stranger
+// Live; viewers never get the players' video). A bout of two seats or more that its host listed (5 Dec 2026) is on it
+// like a listed show, with its public page, so a market can be made on it. What a stranger
 // sees is what a public profile shows of each person (a handle and a picture; a private profile shows no name), the time,
 // the format and the number of seats. People with no account are counted, never named. Every fact comes from the room.
 import { sql } from 'drizzle-orm';
@@ -96,7 +97,8 @@ export function createUpcoming(d: UpcomingDeps) {
           play: room.play,
           players: w.players,
           guests: w.guests,
-          href: callout ? `/x/${callout}` : room.origin?.kind === 'bout' ? `/w/${room.id}` : `/s/${room.id}`,
+          /* a listed bout has the show's public page until it is on air, then the bout's watch page */
+          href: callout ? `/x/${callout}` : onAirBout(room) ? `/w/${room.id}` : `/s/${room.id}`,
         };
       });
     },

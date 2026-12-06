@@ -5,6 +5,7 @@ import { callEdge, callLine, edgeFmt, edgeOdds } from '../core/edge';
 import { ST } from '../core/state';
 import { useBus } from '../react/hooks';
 import type { Call } from '../types/core';
+import { SEAMS } from '../seams';
 import { Sheet, SheetHead } from '../ui/Sheet';
 
 /** The amounts a bet can be. */
@@ -18,7 +19,13 @@ function PoolFor({ c }: { c: Call }) {
       <SheetHead title={own ? 'Your call' : 'Back or fade'} sub={`${own ? 'You' : c.A.name} · ${c.side} ${c.pair.s} · ${open ? 'Edge now ' + edgeFmt(e) : statusTxt[c.status] + ' · Edge ' + edgeFmt(e)}`} />
       <div className="pl-odds"><span className="dn">Stop<b>{edgeFmt(o.lose)}</b></span><span>Starts at<b>{Math.round(o.start)} of 100</b></span><span className="up">Take<b>{edgeFmt(o.win)}</b></span></div>
       {own ? (
-        <p className="pl-txt">{c.stake ? <>You staked <b>{cf(c.stake)}</b>. The take pays <b>{cf(c.stake * 100 / callStart(c))}</b>, the stop pays nothing, and anything between pays pro rata.</> : 'You did not stake on this call.'} You cannot back or fade your own call.</p>
+        <>
+          <p className="pl-txt">{c.stake ? <>You staked <b>{cf(c.stake)}</b>. The take pays <b>{cf(c.stake * 100 / callStart(c))}</b>, the stop pays nothing, and anything between pays pro rata.</> : 'You did not stake on this call.'} You cannot back or fade your own call.</p>
+          {/* main app: your open call as a question people trade, in USDC and in coins */}
+          {SEAMS.calls?.canMakeMarket?.(c) ? (
+            <div className="btns"><button className="btn ghost pl-mk" onClick={() => SEAMS.calls?.makeMarket?.(c)}>Make it a market<small>a yes-or-no question on your call, in USDC and coins</small></button></div>
+          ) : null}
+        </>
       ) : (
         <>
           <div className="pl-bar"><i style={{ width: bk + '%' }} /></div>

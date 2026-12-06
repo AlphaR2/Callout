@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { Icon } from '../ui/Icon';
-import { UI, WIDE, zuby } from '../core/ui';
+import { UI, WIDE, openSheet, zuby } from '../core/ui';
+import { SEAMS } from '../seams';
 import { useBus, useUI } from '../react/hooks';
 import { ST } from '../core/state';
 
@@ -133,7 +134,12 @@ export function ZubyFab() {
     };
   }, [ui.view, ui.mode]);
   /* a drag ends without opening Zuby */
-  const tap = () => { if (drag.current.moved) { drag.current.moved = false; return; } zuby(); };
+  /* on Trade (main app) the button opens the chart market's page, with Ask Zuby in it; elsewhere it opens Zuby */
+  const tap = () => {
+    if (drag.current.moved) { drag.current.moved = false; return; }
+    if (UI.view === 'trade' && SEAMS.desk && !UI.zopen) { openSheet('shDesk'); return; }
+    zuby();
+  };
   return (
     <>
       <div className="zscrim" id="zScrim" onClick={() => zuby(false)} />

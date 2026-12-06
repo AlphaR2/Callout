@@ -1,8 +1,8 @@
 // The prediction routes (declared in packages/contract/src/predictions.ts). app.ts spreads these into the router. The
 // signed-in person comes from the session; none of these takes a user id. Everything that moves money is off unless the
 // operator turned it on (ED_PREDICTIONS) and off where the request comes from a blocked region.
-import type { FastifyRequest } from 'fastify';
-import type { MarketAsk, Room, walletProof } from '@earnduel/contract';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import type { MarketAsk, Room, WalletProvider, walletProof } from '@earnduel/contract';
 import type { z } from 'zod';
 import { fail } from '../../core/errors';
 import { listable } from '../rooms/involved';
@@ -13,7 +13,7 @@ import type { Wallets } from './wallets';
 type WalletProof = z.infer<typeof walletProof>;
 type Req = { request: FastifyRequest };
 type Reply = { reply: { header(k: string, v: string): unknown } };
-type Who = { user: { id: string }; profile: { handle: string | null } };
+type Who = { user: { id: string; email: string }; profile: { handle: string | null } };
 interface Sessions {
   current(req: FastifyRequest): Promise<Who | null>;
   required(req: FastifyRequest): Promise<Who>;
@@ -31,6 +31,8 @@ export interface PredictionRoutesDeps {
   blocked: string[];
   countryHeader: string;
   room: (id: string) => Promise<Room>;
+  /** a limit per address per hour, as the other routes use */
+  limit: (max: number) => Array<(req: FastifyRequest, reply: FastifyReply) => Promise<unknown>>;
 }
 
 export function predictionRoutes(d: PredictionRoutesDeps) {
@@ -75,15 +77,36 @@ export function predictionRoutes(d: PredictionRoutesDeps) {
     myWallet: async ({ request, reply }: Req & Reply) => {
       const p = await signedIn.required(request);
       void reply.header('cache-control', 'private, no-store');
-      return { status: 200 as const, body: await wallets.view(p.user.id) };
+      return { status: 200 as const, body: await wallets.status(p.user.id, p.user.email) };
+    },
+    walletLeft: async ({ request, reply }: Req & Reply) => {
+      const p = await signedIn.required(request);
+      void reply.header('cache-control', 'private, no-store');
+      return { status: 200 as const, body: { left: await wallets.left(p.user.id) } };
     },
     walletChallenge: async ({ request, body }: Req & { body: { address: string } }) => {
       const v = await member(request);
       return { status: 200 as const, body: await wallets.challenge(v.id, v.handle, body.address) };
     },
-    linkWallet: async ({ request, body }: Req & { body: { nonce: string; address: string; proof: WalletProof } }) => {
+    linkWallet: async ({
+      request,
+      body,
+    }: Req & {
+      body: { nonce: string; address: string; proof: WalletProof; provider?: WalletProvider | undefined };
+    }) => {
       const v = await member(request);
-      return { status: 200 as const, body: await wallets.link(v.id, body.nonce, body.address, body.proof) };
+      return {
+        status: 200 as const,
+        body: await wallets.link(v.id, body.nonce, body.address, body.proof, body.provider),
+      };
+    },
+    linkPrivyWallet: {
+      hooks: { preHandler: d.limit(30) },
+      handler: async ({ request, body }: Req & { body: { token: string } }) => {
+        await member(request);
+        const p = await signedIn.required(request);
+        return { status: 200 as const, body: await wallets.linkPrivy(p.user.id, p.user.email, body.token) };
+      },
     },
     unlinkWallet: async ({ request }: Req) => {
       const p = await signedIn.required(request);

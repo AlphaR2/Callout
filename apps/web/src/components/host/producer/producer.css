@@ -134,6 +134,19 @@
   color: var(--ed-event-amber);
   font-weight: 600;
 }
+.pd-desk-t {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+/* the phone's own pieces: the title lines, the header's ⋯, the cut bar, the round keys' picture (a computer has none of them) */
+.pd-desk-ic,
+.pd-ttl,
+.pd-more-top,
+.pd-cut,
+.tbi-self {
+  display: none;
+}
 .pd-take {
   margin-left: auto;
   display: inline-flex;
@@ -1336,4 +1349,487 @@
 }
 .pd-air[data-state='doors'] .chev {
   color: var(--ed-event-amber);
+}
+
+/* ---- a phone (max 639px): the live console, top to bottom ----
+   header (back, name and where the show is, Paper desk, ⋯) · the program · the run of show · the on-air seat's numbers ·
+   the cut control · the bell (when it is time) · the keys (Camera, Mic, Screen, Devices) over Record, End event, Panels */
+@media (max-width: 639px) {
+  .pd {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+  .pd-pgmh {
+    order: 1;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 4px 12px 0;
+  }
+  .pd-row {
+    order: 2;
+  }
+  .pd-tl {
+    order: 3;
+  }
+  .pd-hud {
+    order: 4;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    height: auto;
+    margin: 8px 12px 0;
+    border: 1px solid var(--ed-ink-700);
+    border-radius: 12px;
+  }
+  .pd-hud > * {
+    padding: 7px 10px;
+    gap: 3px;
+    flex: none;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+  }
+  .pd-hud > :first-child {
+    padding-left: 10px;
+    align-items: flex-start;
+  }
+  .pd-hud > :not([data-m]) {
+    display: none;
+  }
+  .pd-hud > [data-m] ~ [data-m] {
+    border-left: 1px solid var(--ed-ink-700);
+  }
+  .pd-hud > :nth-child(1):not([data-m]) + [data-m] {
+    border-left: 0;
+  }
+  .pd-hud b {
+    font-size: 13px;
+  }
+  .pd-src {
+    display: none;
+  }
+  .pd-doors {
+    order: 6;
+  }
+  /* the header: 44 px keys, the name and where the show is in the middle; nothing wraps */
+  .pd-back,
+  .pd-desk,
+  .pd-more-top {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    margin: 0;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 12px;
+  }
+  .pd-desk,
+  .pd-more-top {
+    border: 1px solid var(--ed-ink-700);
+    background: var(--ed-ink-900);
+    color: var(--ed-paper);
+  }
+  .pd-desk-ic {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+  .pd-desk-t {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .pd-more-top {
+    display: inline-grid;
+  }
+  .pd-take {
+    display: none;
+  }
+  .pd-ttl {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 3px;
+  }
+  .pd-ttl b {
+    font: 600 15px/1.2 var(--ed-font-body);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pd-ttl span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: 500 11px var(--ed-font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ed-ink-300);
+    white-space: nowrap;
+  }
+  .pd-ttl span[data-phase='live']::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ed-market-short);
+    box-shadow: 0 0 0 3px var(--ed-short-a16);
+  }
+  /* the run of show: one line; while the show is on air the clock is only on the program, so its text line goes */
+  .pd-tl .hd .clk {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .pd-tl .hd .st {
+    flex: none;
+  }
+  .pd-tl[data-phase='live'] .hd,
+  .pd-tl[data-phase='held'] .hd,
+  .pd-tl[data-phase='break'] .hd {
+    display: none;
+  }
+  .pd-tl .track {
+    height: 22px;
+  }
+  .pd-tl .ticks {
+    display: none;
+  }
+  .pd-tl .head {
+    height: 28px;
+  }
+  /* the cut control: the seat in view with ‹ ›, then Take and Pin */
+  .pd-cut {
+    order: 5;
+    display: grid;
+    gap: 8px;
+    margin: 10px 12px 0;
+  }
+  .pd-cut .bar {
+    display: flex;
+    align-items: stretch;
+    min-height: 48px;
+    border: 1px solid var(--ed-ink-700);
+    border-radius: 14px;
+    background: var(--ed-ink-900);
+  }
+  .pd-cut .bar.on {
+    border-color: var(--ed-brand-volt);
+    background: color-mix(in srgb, var(--ed-brand-volt) 9%, var(--ed-ink-900));
+  }
+  .pd-cut .arr {
+    flex: none;
+    width: 44px;
+    display: grid;
+    place-items: center;
+    background: none;
+    border: 0;
+    color: var(--ed-ink-300);
+  }
+  .pd-cut .arr:disabled {
+    opacity: 0.25;
+  }
+  .pd-cut .mid {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 0;
+  }
+  .pd-cut .mid small {
+    font: 500 10px var(--ed-font-mono);
+    letter-spacing: 0.08em;
+    color: var(--ed-ink-500);
+  }
+  .pd-cut .bar.on .mid small {
+    color: var(--ed-brand-volt);
+  }
+  .pd-cut .mid b {
+    max-width: 100%;
+    font: 600 14px/1.2 var(--ed-font-body);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pd-cut .act {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .pd-cut .pd-chipbtn {
+    min-height: 40px;
+    border-radius: 10px;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--ed-ink-800);
+  }
+  .pd-cut .pd-chipbtn[aria-pressed='true'] {
+    border-color: var(--ed-brand-volt);
+    color: var(--ed-brand-volt);
+  }
+  /* the phone's bottom bar: one row of small round keys (camera, mic, screen, devices, Record, Panels) on a solid foot
+     under a divider line, like a tab bar */
+  .pd::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(max(8px, env(safe-area-inset-bottom, 0px)) + 66px);
+    border-top: 1px solid var(--ed-ink-700);
+    background: var(--ed-ink-950);
+    pointer-events: none;
+  }
+  /* the last cell of the row is Panels (the rail's own button); the dock's keys share the rest, so End event fits too */
+  .pd-dock {
+    position: fixed;
+    left: 8px;
+    right: calc(8px + (100vw - 16px) / 6);
+    bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0;
+    justify-content: stretch;
+    align-items: start;
+  }
+  .pd-dock .pd-self,
+  .pd-dock .pd-edit,
+  .pd-dock .div,
+  .pd-dock .pd-more-dock {
+    display: none;
+  }
+  .pd-dock .tbi {
+    grid-column: auto;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    gap: 3px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+  }
+  .pd-dock .tbi svg {
+    box-sizing: content-box;
+    width: 18px;
+    height: 18px;
+    padding: 9px;
+    border: 1px solid var(--ed-ink-700);
+    border-radius: 50%;
+    background: var(--ed-ink-900);
+  }
+  .pd-dock .tbi span:not(.tbi-self) {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--ed-ink-300);
+  }
+  .pd-dock .tbi.on svg {
+    border-color: var(--ed-market-long);
+    color: var(--ed-market-long);
+  }
+  .pd-dock .tbi.on.rec {
+    background: none;
+  }
+  .pd-dock .tbi.on.rec svg {
+    border-color: var(--ed-market-short);
+    background: var(--ed-short-a16);
+    color: var(--ed-market-short);
+  }
+  .pd-dock .tbi.end svg {
+    border-color: var(--ed-short-a50);
+  }
+  .pd-dock .tbi.on::after {
+    display: none;
+  }
+  .pd-dock .tbi-self {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 38px;
+    height: 38px;
+    margin-left: -19px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 1px solid var(--ed-market-long);
+  }
+  .pd-rail {
+    top: auto;
+    transform: none;
+    right: max(8px, env(safe-area-inset-right, 0px));
+    bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    align-items: flex-end;
+  }
+  .pd-rail-toggle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 3px;
+    width: calc((100vw - 16px) / 6);
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .pd-rail-toggle .r7-ic {
+    box-sizing: border-box;
+    width: 38px;
+    height: 38px;
+    box-shadow: none;
+    background: var(--ed-ink-900);
+    border: 1px solid var(--ed-ink-700);
+    border-radius: 50%;
+    backdrop-filter: none;
+  }
+  .pd-rail-toggle > span:last-child {
+    font: 500 10px var(--ed-font-body);
+    color: var(--ed-ink-300);
+  }
+  .pd-rail[data-open='true'] .pd-rail-toggle .r7-ic {
+    background: var(--ed-ink-900);
+    color: var(--ed-paper);
+  }
+}
+/* the doors panel on a phone: the bell is one full-width hold, the rest is quiet (a text link to close the doors) */
+@media (max-width: 639px) {
+  .pd-doors .act {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .pd-doors .pd-close {
+    align-self: center;
+    border: 0;
+    background: none;
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+    color: var(--ed-ink-300);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+/* any bout on a phone: nothing but the hold button, full width, at the foot of the page just above the fixed dock
+   (camera, mic, screen, Panels). It is in the page's flow, not fixed, so it can never sit on the dock. */
+@media (max-width: 639px) {
+  .pd-doors.bellbar {
+    align-self: stretch;
+    width: auto;
+    margin: auto 14px calc(5px + env(safe-area-inset-bottom, 0px));
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .pd-doors.bellbar .row,
+  .pd-doors.bellbar .seats,
+  .pd-doors.bellbar .pd-close {
+    display: none;
+  }
+  .pd-doors.bellbar .act {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+}
+.pd-rail-toggle > .pd-rail-lbl {
+  display: none;
+}
+@media (max-width: 639px) {
+  .pd-rail-toggle > .pd-rail-lbl {
+    display: block;
+  }
+}
+
+/* a phone, live: the standings fill the space between the cut bar and the keys; a computer has the director's table */
+.pd-stand {
+  display: none;
+}
+@media (max-width: 639px) {
+  .pd-stand {
+    order: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 10px 12px 0;
+    padding: 8px 12px;
+    border: 1px solid var(--ed-ink-700);
+    border-radius: var(--ed-radius-card);
+    background: transparent;
+    color: var(--ed-paper);
+    text-align: left;
+    cursor: pointer;
+    font: 14px/1.3 var(--ed-font-body);
+  }
+  .pd-stand .hd {
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 6px;
+    font: 600 11px var(--ed-font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ed-ink-300);
+  }
+  .pd-stand .r {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto 72px;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    border-top: 1px solid var(--ed-ink-800);
+  }
+  .pd-stand .r.out {
+    opacity: 0.55;
+  }
+  .pd-stand .r i {
+    font: 600 12px var(--ed-font-mono);
+    font-style: normal;
+    color: var(--ed-ink-300);
+  }
+  .pd-stand .r b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .pd-stand .r span,
+  .pd-stand .r em {
+    font: 600 13px var(--ed-font-mono);
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .pd-stand .r em {
+    color: var(--ed-ink-300);
+  }
+  .pd-stand .up {
+    color: var(--ed-market-long);
+  }
+  .pd-stand .dn {
+    color: var(--ed-market-short);
+  }
 }

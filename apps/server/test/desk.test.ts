@@ -149,12 +149,12 @@ describe('the paper account', () => {
     );
     expect(stopped.body.trade.stop).toBeCloseTo(100.005 * 0.99, 4);
     const liq = await filled(
-      a.call('POST', '/v1/paper/orders', { sym: 'SOL', side: 'long', margin: 200, lev: 50, meta }, null, ada.h),
+      a.call('POST', '/v1/paper/orders', { sym: 'SOL', side: 'long', margin: 200, lev: 25, meta }, null, ada.h),
     );
-    expect(liq.body.trade.liq).toBeGreaterThan(97);
+    expect(liq.body.trade.liq).toBeGreaterThan(96);
 
     const below = Math.floor(liq.body.trade.liq * 10) / 10 - 0.1;
-    move(below); // through the stop (99.005) and the 50× trade's liquidation price
+    move(below); // through the stop (99.005) and the 25× trade's liquidation price
     await settle(50);
     const acct = await a.call('GET', '/v1/paper', undefined, null, ada.h);
     const whys = acct.body.history.map((t: { id: string; why: string }) => [t.id, t.why]);

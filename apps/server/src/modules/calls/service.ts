@@ -270,15 +270,20 @@ export function createCalls(d: CallsDeps) {
             : 'Closed early';
     /* the analyst's Edge and season points (his `edgeSettle` for a call) */
     await d.points.callSettled(r.userId, r.id, { exit: r.exit ?? r.entry, sub: what, at: r.closedAt ?? clock() });
-    /* the analyst's own stake (his `callPay`): stake + stake × Edge ÷ start, never below zero, 3% of the profit burned */
+    /* the analyst's own stake (his `callPay`): stake + stake × Edge ÷ start, never below zero, 3% of the profit the fee
+       (half Treasury, half Burned). The stake sits in the call's account; Play pays a gain or takes a loss */
+    const game = 'call:' + r.id;
     if (r.stake > 0 && r.stakePaid == null) {
       const payout = Math.max(0, r.stake + (r.stake * e) / start);
       const profit = payout - r.stake;
-      const paid = Math.round(payout - (profit > 0 ? Math.round(profit * 0.03) : 0));
-      if (paid) await d.points.coinMove(r.userId, paid, 'stake', `Your ${r.sym} call settled`, 'cback:' + r.id);
+      const fee = profit > 0 ? Math.round(profit * 0.03) : 0;
+      const paid = Math.round(payout - fee);
+      if (paid)
+        await d.points.coinMove(r.userId, paid, 'stake', `Your ${r.sym} call settled`, 'cback:' + r.id, { game, fee });
       await db.update(calls).set({ stakePaid: paid }).where(eq(calls.id, r.id));
     }
-    /* the pool: backers share f of the whole pot, faders 1 − f, in proportion to their coins; 3% of any profit burned */
+    /* the pool: backers share f of the whole pot, faders 1 − f, in proportion to their coins; 3% of any profit the fee.
+       The pot's seed is the house's: Play covers it when the winners are paid */
     const f = Math.min(1, Math.max(0, (e + start) / 100));
     const pot = r.back + r.fade;
     const bets = await db
@@ -290,7 +295,8 @@ export function createCalls(d: CallsDeps) {
       const side = b.side === 'fade' ? r.fade : r.back;
       const gross = side > 0 ? Math.round((pot * (b.side === 'fade' ? 1 - f : f) * b.amt) / side) : 0;
       const profit = gross - b.amt;
-      const paid = gross - (profit > 0 ? Math.round(profit * 0.03) : 0);
+      const fee = profit > 0 ? Math.round(profit * 0.03) : 0;
+      const paid = gross - fee;
       if (paid)
         await d.points.coinMove(
           b.userId,
@@ -298,12 +304,15 @@ export function createCalls(d: CallsDeps) {
           'pool',
           `${b.side === 'fade' ? 'Fade' : 'Back'} settled · ${name} ${r.sym}`,
           'cpool:' + r.id,
+          { game, fee },
         );
       await db
         .update(callPoolBets)
         .set({ paid })
         .where(and(eq(callPoolBets.callId, r.id), eq(callPoolBets.userId, b.userId)));
     }
+    /* what the call's account still holds (the losers' coins, a lost stake) goes back to Play */
+    await d.points.gameClose(game, `${name} ${r.sym}`);
     /* followers' copies that close with the analyst (his "closes with the analyst") */
     const copies = await db
       .select({ id: paperTrades.id, userId: paperTrades.userId })
@@ -380,6 +389,22 @@ export function createCalls(d: CallsDeps) {
         timers.push(t);
       }
     },
+    isAnalyst,
+    /** a call's levels and standing, for a question asked about it */
+    async levels(id: string) {
+      const [r] = await db.select().from(calls).where(eq(calls.id, id));
+      if (!r) return null;
+      return {
+        userId: r.userId,
+        name: (await analysts([r.userId])).get(r.userId)?.name ?? 'Analyst',
+        sym: r.sym,
+        side: r.side as 'long' | 'short',
+        tp: r.tp,
+        sl: r.sl,
+        status: r.status as CallStatus,
+        expiresAt: r.expiresAt,
+      };
+    },
     async stop() {
       off?.();
       off = null;
@@ -443,6 +468,8 @@ export function createCalls(d: CallsDeps) {
       const account = await d.desk.account(userId);
       const q = account.open.find((t) => t.id === b.trade);
       if (!q) fail(404, 'no_trade', 'That trade is not open');
+      if (d.prices.list().find((m) => m.sym === q!.sym)?.scores === false)
+        fail(409, 'no_calls_here', 'Calls are on Perps markets: this one is paper practice');
       const [dup] = await db
         .select({ id: calls.id })
         .from(calls)
@@ -512,7 +539,9 @@ export function createCalls(d: CallsDeps) {
         const stake = Math.min(b.stake, w.balance);
         if (
           stake > 0 &&
-          (await d.points.coinMove(userId, -stake, 'stake', `Stake · your ${r.sym} call`, 'cstake:' + id))
+          (await d.points.coinMove(userId, -stake, 'stake', `Stake · your ${r.sym} call`, 'cstake:' + id, {
+            game: 'call:' + id,
+          }))
         )
           r = (await db.update(calls).set({ stake }).where(eq(calls.id, id)).returning())[0] ?? { ...r, stake };
       }
@@ -621,6 +650,7 @@ export function createCalls(d: CallsDeps) {
           'pool',
           `${side === 'back' ? 'Back' : 'Fade'} · ${name} ${r.sym}`,
           `cpbet:${id}:${randomBytes(6).toString('base64url')}`,
+          { game: 'call:' + id },
         );
         if (!moved) fail(409, 'not_enough', 'Not enough coins');
         await db

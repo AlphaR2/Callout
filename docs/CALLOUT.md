@@ -202,6 +202,16 @@ screens, with the founder's mechanics on the server. His Trade and Live stay his
 - Closed before the bell: the bout is off (`roomClosed`). His You › Bouts lists invites, the bout you are in and
   results from `GET /v1/me/bouts`, each with its links (console, pass, watch, result).
 
+## Live predictions: coin questions (decided 5 Dec 2026; closes the 26 Nov open issue below)
+
+Coin predictions are built (`apps/server/src/modules/pmarkets`; economy in `docs/COINS.md` section 4). Where the house
+seed comes from, the point left open below: **the house seeds each question (200 coins on a round question, 500 on a
+market question) and can lose no more than that. At most 1,000 coins a person a question. The week's house loss, the seeds
+at risk counted, is held to a weekly budget (a server setting, default 100,000, resets Monday 00:00 UTC). Once it is spent
+no new questions open; open ones run and settle as usual, and the Predictions list says when new ones resume.** Admin
+Coins shows the seeds, the house's result this week and the budget left, with a warning at 80% used. Real-money (USDC)
+markets are separate. The text below is kept as the record of the question.
+
 ## Open issue: Live predictions and Panta (parked by Daniel, 26 Nov 2026)
 
 Seam 6's predictions are on hold until Daniel decides. Daniel: "for predictions, Panta is the suggested main engine. I
@@ -215,6 +225,9 @@ don't know what the points-only are for and how it would work."
   minutes before the show, bets close when the show starts, and Panta's resolver settles it up to an hour after the end.
   Each bet needs a registered wallet and a signed transaction; creating a market costs about $20–50. Panta has no void
   (a market that can't be settled resolves NO), and it is off unless `ED_PREDICTIONS=1`.
+  _Corrected 5 December 2026:_ Panta does have cancelled markets (refund rule not documented) and a secondary order book;
+  the creation cost and the minimum lead time come from Panta, not from us. A bout its host lists can now have markets
+  once `ED_PANTA_BOUT_NOSHOW` is written (`modules/predictions/README.md`).
 - **Why Panta can't run his in-round questions as designed:** they settle within minutes of opening, cost one tap, and
   refund when a round is cancelled (coin rule 11). Coins have no money value (coin rule 15).
 - **Choices to settle:** keep coin questions and give his button another name (ask the founder); show both kinds under
@@ -251,6 +264,11 @@ what his prototype left open (the founder agreed we fill the gaps):
     pressing Leave counts as leaving.
 11. **A cancelled bout** (admin, market halt, server fault) returns the whole stake, the 2% burn included; no Edge move,
     no prize.
+    **What counts as cancelled** (Daniel, 5 Dec 2026): stopped by an operator, a market halt or a server fault, everyone
+    (the host too) gets the whole stake back, with no Edge, prize or season points. Ended early by its host, it is
+    cancelled for everyone else; the host, and anyone who had already left, has left early and loses the stake. Closed
+    before the bell nothing was held. A bout that runs to its last bell is placed and paid as usual. The reason is kept
+    on the bout and shown in admin Bouts. Bouts an operator ended before this are refunded by a one-off tool.
 12. **Tied places** add their prizes together and share them equally.
 13. **Out of coins:** to decide (practice bout with no stake, or a minimum to join).
 14. **Corrections** are reversing entries, never edits, and go in the admin audit log.

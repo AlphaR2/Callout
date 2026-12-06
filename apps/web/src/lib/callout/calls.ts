@@ -10,6 +10,8 @@ import {
   analystRecord,
   callComment,
   callView,
+  pmChainInfo,
+  pmMarket,
   type AnalystRecord as WireRecord,
   type CallView,
 } from '@earnduel/contract';
@@ -63,6 +65,10 @@ export function connectCalls(d: CallsDeps) {
   /* the handle of each analyst key ('you' is the person using the app) */
   const handleOf = new Map<string, string>();
   let canPost = false;
+  /* USDC questions on the server (GET /v1/pm/usdc), and the calls you made a question from */
+  let usdcOn = false;
+  let making = false;
+  const made = new Set<string>();
   let stopped = false;
   let timer: ReturnType<typeof setInterval> | null = null;
 
@@ -357,6 +363,23 @@ export function connectCalls(d: CallsDeps) {
         emit('reel');
       });
     },
+    /* "Make it a market" (December batch): your own open call becomes a USDC question and its coin twin, seeded by the
+       house (POST /v1/calls/:id/market). Offered while the server has USDC questions on; the server says if it is too
+       late, already made, or not yours. */
+    canMakeMarket: (c) => usdcOn && c.a === 'you' && c.status === 'open' && !!sidOfCall(c) && !made.has(sidOfCall(c)!),
+    makeMarket(c) {
+      const sid = sidOfCall(c);
+      if (!sid || making) return;
+      making = true;
+      void call('POST', `/v1/calls/${encodeURIComponent(sid)}/market`, {}, pmMarket).then((r) => {
+        making = false;
+        if (typeof r === 'string') return toast(r);
+        made.add(sid);
+        toast('Your call is now a question, in USDC and in coins');
+        SEAMS.predict?.refresh();
+        emit('pool');
+      });
+    },
   };
 
   SEAMS.calls = seam;
@@ -364,6 +387,9 @@ export function connectCalls(d: CallsDeps) {
   if (!SEAMS.preview) for (const k of Object.keys(AN)) if (k !== 'you' && !handleOf.has(k)) delete AN[k];
   const ready = refresh();
   timer = setInterval(() => void refresh(), POLL_MS);
+  void call('GET', '/v1/pm/usdc', undefined, pmChainInfo).then((r) => {
+    if (typeof r !== 'string') usdcOn = r.on;
+  });
   return {
     ready,
     refresh,

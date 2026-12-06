@@ -7,7 +7,17 @@ import { initServer } from '@ts-rest/fastify';
 import { and, eq, gte, sql } from 'drizzle-orm';
 import { bouts as boutsTable, roomPeople, rooms as roomsTable } from './db/schema';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
-import { BOUT, contract, modeOf, type ChartTf, type InviteCheck, type Pass, type Room } from '@earnduel/contract';
+import {
+  BOUT,
+  contract,
+  modeOf,
+  type BoutEnd,
+  type ChartTf,
+  type InviteCheck,
+  type Pass,
+  type Room,
+  SOLANA,
+} from '@earnduel/contract';
 import type { Database } from './db/client';
 import { createStore } from './db/store';
 import type { Env } from './core/env';
@@ -15,7 +25,7 @@ import { livekitService, type LivekitService } from './modules/video/livekit';
 import { EMAIL_RE, mailService, type MailService } from './modules/mail/resend';
 import { announceText } from './modules/venues/fold';
 import { venueService } from './modules/venues/service';
-import { inlineQueue, type JobQueue } from './jobs/queue';
+import { COIN_SCHEDULE, COIN_SNAPSHOT, COIN_TOPUP, inlineQueue, type JobQueue } from './jobs/queue';
 import { capabilities, type Capability } from './core/crypto';
 import { ApiError, fail, isApiError } from './core/errors';
 import { loggerOptions, requestId } from './core/log';
@@ -25,11 +35,16 @@ import { passEmail } from './modules/mail/passemail';
 import { passPNG, passSVG } from './modules/mail/passcard';
 import { createDuelService, type DuelService } from './modules/rooms/duels';
 import { createRoomService } from './modules/rooms/service';
+import { listable } from './modules/rooms/involved';
 import type { HostActions } from './modules/engine/actor';
 import { createHub, type Hub } from './modules/engine/hub';
 import { hyperliquidFeed } from './modules/feeds/hyperliquid';
 import { DEFAULT_SYMBOLS } from '@earnduel/paper';
 import { createBackfill } from './modules/feeds/backfill';
+import { createPhoenixHttp } from './modules/feeds/phoenix-auth';
+import { createMarketDesk, type MarketDesk } from './modules/marketdesk/service';
+import { createCoinGecko } from './modules/databank/coingecko';
+import { createDatabank, type Databank, withSpot } from './modules/databank/service';
 import { createHistory } from './modules/feeds/history';
 import { createPrices, type Prices } from './modules/feeds/prices';
 import { createDesk, type Desk } from './modules/desk/service';
@@ -69,12 +84,19 @@ import { createSafetyService } from './modules/social/safety';
 import { socialRoutes } from './modules/social/routes';
 import { createUpcoming } from './modules/social/upcoming';
 import { createChat } from './modules/chat/service';
+import { createPmarkets, type Pmarkets } from './modules/pmarkets/service';
+import { createUsdc, type Usdc } from './modules/pmarkets/usdc';
+import { usdcConfig } from './modules/pmarkets/usdc-config';
+import { createPmChain, type PmChain } from './modules/pmarkets/chain';
+import { createHouse } from './modules/predictions/house';
 import { createShares } from './modules/shares/service';
 import { createResults } from './modules/predictions/results';
-import { createPanta, type Panta } from './modules/predictions/panta';
+import { createPanta, type Panta, pantaHoldings } from './modules/predictions/panta';
 import { createPredictions, type Predictions } from './modules/predictions/service';
 import { createRpc } from './modules/predictions/rpc';
 import { createWallets } from './modules/predictions/wallets';
+import { createBalances } from './modules/predictions/balances';
+import { createPrivy, type Privy } from './modules/predictions/privy';
 import { predictionRoutes } from './modules/predictions/routes';
 import { createPlayService, type PlayService } from './modules/play/service';
 import { playRoutes } from './modules/play/routes';
@@ -96,6 +118,8 @@ export interface AppOptions {
   livekit?: LivekitService;
   jobs?: JobQueue;
   logger?: boolean;
+  /** the chain behind USDC questions (tests hand in their own; null: off) */
+  pmChain?: PmChain | null;
   /** Paper's market data (tests hand in a feed they drive) */
   feed?: MarketFeed;
   /** run the engine's heartbeat on a timer (default: on, except in tests, which tick it themselves) */
@@ -114,6 +138,8 @@ export interface AppOptions {
   deferEngine?: boolean;
   /** Panta's client (tests hand in one that talks to a fake); default: built from PANTA_API_KEY, or none */
   panta?: Panta | null;
+  /** the wallet provider behind "Create a wallet" (tests hand in a fake); default: built from PRIVY_APP_ID, or none */
+  privy?: Privy | null;
   /** whether a market may name sources the public cannot open; default: with a fake Panta or a Panta test key */
   privateSources?: boolean;
 }
@@ -155,6 +181,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   /* one key per purpose: launch tokens, the client assertion at a venue's token step, our signed calls to a partner venue */
   /* a venue's events reach the room's actor (the director's cues, a quicker board) once the hub is up */
   let hubRef: Hub | null = null;
+  let pmRef: Pmarkets | null = null;
   /* the calls service, made after the desk that tells it of copies */
   let callsRef: Calls | null = null;
   /* Zuby (seam 7), made after the desk that tells it of fades and closes */
@@ -229,9 +256,14 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   }
   const upcoming = createUpcoming({ db: o.database.db, clock });
   /* the public result of a finished show: what a prediction market settles from (frozen when first published) */
-  const results = createResults({ db: o.database.db, clock, sign: (json) => launch.signResult(json) });
+  let boutsRef: ReturnType<typeof createBouts> | null = null;
+  const results = createResults({
+    db: o.database.db,
+    clock,
+    sign: (json) => launch.signResult(json),
+    leftSeats: (room) => boutsRef!.leftSeats(room),
+  });
   /* prediction markets on Panta: a wallet registered to the account, the markets made on listed duels, bets and claims */
-  const wallets = createWallets({ db: o.database.db, clock });
   const panta =
     o.panta !== undefined
       ? o.panta
@@ -243,6 +275,51 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
             log: app.log,
           })
         : null;
+  const rpc = createRpc({
+    urls: [env.SOLANA_RPC_URL ?? 'https://api.mainnet-beta.solana.com', env.SOLANA_RPC_URL_FALLBACK].filter(
+      (u): u is string => !!u,
+    ),
+    ...(o.fetch ? { fetch: o.fetch } : {}),
+  });
+  const privy =
+    o.privy !== undefined
+      ? o.privy
+      : env.PRIVY_APP_ID && env.PRIVY_APP_SECRET
+        ? createPrivy({
+            appId: env.PRIVY_APP_ID,
+            appSecret: env.PRIVY_APP_SECRET,
+            ...(o.fetch ? { fetch: o.fetch } : {}),
+          })
+        : null;
+  /* USDC questions on the pm-AMM program: the settings now, the service once the calls and coin questions exist */
+  const pmUsdc = usdcConfig(env);
+  if (pmUsdc.off) app.log.warn(pmUsdc.off);
+  let usdcRef: Usdc | null = null;
+  const wallets = createWallets({
+    db: o.database.db,
+    clock,
+    privy,
+    balances: createBalances({
+      clock,
+      chains: [
+        { cluster: 'mainnet-beta', rpc, usdcMint: SOLANA.usdcMint },
+        ...(pmUsdc.chain?.cluster === 'devnet'
+          ? [
+              {
+                cluster: 'devnet' as const,
+                rpc: createRpc({ urls: [pmUsdc.chain.rpcUrl], ...(o.fetch ? { fetch: o.fetch } : {}) }),
+                usdcMint: pmUsdc.chain.mint,
+              },
+            ]
+          : []),
+      ],
+    }),
+    holdings: [
+      ...(panta ? [(address: string) => pantaHoldings(panta, address)] : []),
+      async (address: string) => (usdcRef ? usdcRef.holdings(address) : { positions: 0, claimableUsd: 0 }),
+    ],
+    log: app.log,
+  });
   const apiOrigin = (env.ED_PUBLIC_API_URL ?? env.ED_AUTH_URL ?? 'http://localhost:4000').replace(/\/$/, '');
   const predictions = createPredictions({
     db: o.database.db,
@@ -258,14 +335,13 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     },
     /* a fake Panta (tests) or a test key: nothing real is at stake, so local addresses are fine */
     privateSources: o.privateSources ?? (o.panta !== undefined || !!env.PANTA_API_KEY?.startsWith('pk_test_')),
+    lead: {
+      panta: (env.ED_PANTA_START_DELAY_SEC ?? 3600) * 1000,
+      margin: (env.ED_PANTA_START_MARGIN_MIN ?? 10) * 60_000,
+    },
+    ...(env.ED_PANTA_BOUT_NOSHOW ? { boutNoShow: env.ED_PANTA_BOUT_NOSHOW } : {}),
     ...(o.fetch ? { fetch: o.fetch } : {}),
     log: app.log,
-  });
-  const rpc = createRpc({
-    urls: [env.SOLANA_RPC_URL ?? 'https://api.mainnet-beta.solana.com', env.SOLANA_RPC_URL_FALLBACK].filter(
-      (u): u is string => !!u,
-    ),
-    ...(o.fetch ? { fetch: o.fetch } : {}),
   });
   const callouts = createCalloutService({
     db: o.database.db,
@@ -365,6 +441,25 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   async function paperUser(req: FastifyRequest) {
     const p = await signedIn.current(req);
     if (!p) fail(401, 'sign_in', 'sign in to trade');
+    return p.user.id;
+  }
+
+  /** where real-money markets are off (the edge tells us the visitor's country) */
+  const blockedRegions = (env.ED_PREDICT_BLOCKED_REGIONS ?? '')
+    .split(',')
+    .map((x) => x.trim().toUpperCase())
+    .filter(Boolean);
+  function allowedRegion(req: FastifyRequest) {
+    const c = req.headers[(env.ED_COUNTRY_HEADER ?? 'cf-ipcountry').toLowerCase()];
+    const country = (Array.isArray(c) ? c[0] : c)?.toUpperCase();
+    if (country && blockedRegions.includes(country))
+      fail(403, 'region', 'prediction markets are not available where you are');
+  }
+
+  /** signed in, with a handle, 18+ and the terms done */
+  async function player(req: FastifyRequest) {
+    const p = await signedIn.required(req);
+    if (!users.ready(p.profile)) fail(403, 'finish_profile', 'choose your handle first');
     return p.user.id;
   }
 
@@ -612,9 +707,9 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     },
     roomResult: async ({ params, reply }) => {
       const room = await rooms.get(params.id).catch(() => null);
-      /* a bout is placed by the bout itself (stage reached, then Edge: GET /v1/bouts/:id), never on realised profit, and
-         has no prediction market to resolve: no signed realised result (28 Nov 2026) */
-      if (!room || room.origin?.kind === 'quick' || room.origin?.kind === 'bout')
+      /* a bout has a public result only when its host listed it (it can have a market to settle): placed as the bout
+         places itself (the stage reached, then Edge) */
+      if (!room || room.origin?.kind === 'quick' || (room.origin?.kind === 'bout' && !listable(room)))
         fail(404, 'no_result', 'no such show');
       const published = await results.publish(room!);
       if (!published) fail(404, 'not_ended', 'this show has not ended: its result is published when it does');
@@ -715,6 +810,78 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         return { status: 200, body: await chat.send(p.user.id, params.id, body.text) };
       },
     },
+    /* ---- coin predictions (modules/pmarkets): the server prices, takes, settles and pays ---- */
+    pmList: async ({ request, query, reply }) => {
+      void reply.header('cache-control', 'private, no-store');
+      const coins = await pm.list((await signedIn.current(request))?.user.id ?? null, query);
+      /* one list; each row says coins or USDC */
+      const real = query.room ? [] : await usdc.list(query);
+      return {
+        status: 200,
+        body: {
+          ...coins,
+          markets: [...coins.markets, ...real.filter((m) => m.kind !== 'call')],
+          calls: [...coins.calls, ...real.filter((m) => m.kind === 'call')],
+        },
+      };
+    },
+    pmGet: async ({ request, params, reply }) => {
+      void reply.header('cache-control', 'private, no-store');
+      const real = await usdc.get(params.id);
+      if (real) return { status: 200, body: { market: real, mine: null, cap: env.ED_PM_PERSON_CAP ?? 1000 } };
+      return { status: 200, body: await pm.get((await signedIn.current(request))?.user.id ?? null, params.id) };
+    },
+    /* ---- USDC questions on the pm-AMM program: real money, so a finished profile and an allowed region ---- */
+    pmChainInfo: async () => ({ status: 200, body: usdc.info() }),
+    pmMakeMarket: {
+      hooks: { preHandler: limit(60) },
+      handler: async ({ request, params }) => {
+        allowedRegion(request);
+        return { status: 200, body: await usdc.openCall(params.id, { userId: await player(request) }) };
+      },
+    },
+    pmChainTx: {
+      hooks: { preHandler: limit(600) },
+      handler: async ({ request, params, body }) => {
+        /* taking your own money out is allowed anywhere */
+        if (body.action !== 'claim') allowedRegion(request);
+        return { status: 200, body: await usdc.build(await player(request), params.id, body) };
+      },
+    },
+    pmChainSubmit: {
+      hooks: { preHandler: limit(600) },
+      handler: async ({ request, params, body }) => ({
+        status: 200,
+        body: await usdc.submit(await player(request), params.order, body.signed),
+      }),
+    },
+    pmChainMine: async ({ request, params, reply }) => {
+      void reply.header('cache-control', 'private, no-store');
+      return { status: 200, body: await usdc.mineOn((await signedIn.required(request)).user.id, params.id) };
+    },
+    pmChainHeld: async ({ request, reply }) => {
+      void reply.header('cache-control', 'private, no-store');
+      return { status: 200, body: await usdc.mine((await signedIn.required(request)).user.id) };
+    },
+    pmQuote: async ({ params, query }) => ({ status: 200, body: await pm.quote(params.id, query.side, query) }),
+    pmBuy: {
+      hooks: { preHandler: limit(600) },
+      handler: async ({ request, params, body }) => ({
+        status: 200,
+        body: await pm.buy(await player(request), params.id, body, request.ip ?? null),
+      }),
+    },
+    pmSell: {
+      hooks: { preHandler: limit(600) },
+      handler: async ({ request, params, body }) => ({
+        status: 200,
+        body: await pm.sell(await player(request), params.id, body, request.ip ?? null),
+      }),
+    },
+    pmMine: async ({ request, reply }) => {
+      void reply.header('cache-control', 'private, no-store');
+      return { status: 200, body: await pm.mine(await paperUser(request)) };
+    },
     /* ---- Callout share links: our own pages (modules/shares) ---- */
     makeShare: {
       hooks: { preHandler: limit(300) },
@@ -810,8 +977,18 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       void reply.header('cache-control', 'public, max-age=2');
       return { status: 200, body: { at: clock(), markets: prices.list() } };
     },
+    marketDesk: {
+      hooks: { preHandler: limit(60) },
+      handler: async ({ params, query, reply }) => {
+        const page = await marketDesk.page(params.sym, query.tf);
+        if (!page)
+          return { status: 404, body: { error: { code: 'no_market', message: 'no such market: ' + params.sym } } };
+        void reply.header('cache-control', 'public, max-age=15');
+        return { status: 200, body: page };
+      },
+    },
     marketCandles: async ({ params, query, reply }) => {
-      if (!DEFAULT_SYMBOLS.includes(params.sym))
+      if (!DEFAULT_SYMBOLS.includes(params.sym) && !databank?.has(params.sym))
         return { status: 404, body: { error: { code: 'no_market', message: 'no such market: ' + params.sym } } };
       /* the minute in progress moves: a short public cache */
       void reply.header('cache-control', 'public, max-age=15');
@@ -929,6 +1106,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         .filter(Boolean),
       countryHeader: env.ED_COUNTRY_HEADER ?? 'cf-ipcountry',
       room: (id) => rooms.get(id),
+      limit,
     }),
     /* ---- the admin area (modules/admin/routes.ts) ---- */
     ...adminRoutes(() => admin),
@@ -1105,6 +1283,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       const room = await rooms.get(params.id);
       if (room.state !== 'draft' && room.state !== 'doors')
         fail(409, 'started', 'A contest that has gone on air stays. End it instead.');
+      await heldByMarket(params.id);
       await callouts.roomDeleted(params.id);
       await hub.evict(params.id);
       await rooms.remove(params.id);
@@ -1281,11 +1460,13 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
                 })),
             )
           : [];
-      const champion = rounds.at(-1)?.rows.find((x) => !x.out)?.name ?? null;
+      /* stopped before its last bell: nobody is placed, so there is no champion (a bout is then cancelled) */
+      const stopped = !!room.stoppedBy;
+      const champion = stopped ? null : (rounds.at(-1)?.rows.find((x) => !x.out)?.name ?? null);
       return {
         status: 200,
         body: {
-          ...(room.state === 'ended' ? { result: { champion, rounds } } : {}),
+          ...(room.state === 'ended' ? { result: { champion, rounds, ...(stopped ? { stopped } : {}) } } : {}),
           room: {
             name: room.name,
             play: room.play,
@@ -1343,8 +1524,9 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       void reply.header('cache-control', 'private, max-age=60');
       return { status: 200, body: { svg: passSVG(room, pass, passLink(params.token)) } };
     },
-    inviteAccept: async ({ params }) => {
+    inviteAccept: async ({ params, request }) => {
       const { room, pass } = await rooms.advance(params.token, 'accepted');
+      await bouts.seen(room, pass.person ?? null, request.ip);
       return { status: 200, body: await seated(room, pass) };
     },
     inviteJoin: async ({ params, body, request }) => {
@@ -1357,6 +1539,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         await bouts.guard(before.room, before.pass.person ?? who?.user.id ?? null);
       }
       let { room, pass } = await rooms.advance(params.token, 'joined');
+      await bouts.seen(room, pass.person ?? who?.user.id ?? null, request.ip);
       /* a guest who is signed in is theirs from the seat on (unless the pass is someone else's, or they already have a
          place in this room: then the seat is taken without linking) */
       const p = who;
@@ -1376,6 +1559,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       await bouts.guard(bt.room, bt.pass.person ?? (await signedIn.current(request))?.user.id ?? null);
       await needLinked(bt.room, bt.pass, 'make your {venue} account first');
       const { room, pass } = await rooms.ready(params.token, body ?? {});
+      await bouts.seen(room, pass.person ?? (await signedIn.current(request))?.user.id ?? null, request.ip);
       return { status: 200, body: await seated(room, pass) };
     },
     inviteLeave: async ({ params }) => {
@@ -1412,6 +1596,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     /* ---- routes the screens need ---- */
     updateRoom: async ({ params, body, request }) => {
       await host(request, params.id);
+      if (body.listed === false || body.timing !== undefined) await heldByMarket(params.id);
       ourLogo(body.sponsor?.logo);
       if (body.broadcast === true && !(await grants.canBroadcast((await rooms.get(params.id)).host)))
         fail(403, 'broadcast_not_allowed', 'Broadcasting is by invitation for now: ask the Callout team');
@@ -1479,16 +1664,28 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   if (env.NODE_ENV !== 'production' && mailer.mode === 'outbox')
     app.get('/dev/outbox', async (_req, reply) => reply.send(mailer.outbox.map(({ attachments: _a, ...m }) => m)));
 
+  /** A listed bout with a market riding on it is not its host's to call off, move or take down: only an operator stops it
+   *  (the admin area's emergency end, audited). Once its last bell has gone it is theirs to close as any room. */
+  async function heldByMarket(id: string) {
+    const room = await rooms.get(id);
+    if (room.origin?.kind !== 'bout' || !listable(room) || ENDED.includes(room.state)) return;
+    const last = room.heats.at(-1)?.rounds.at(-1);
+    if (last?.state === 'done' || (last?.state === 'live' && !!last.to && last.to <= clock())) return;
+    if (await predictions.liveOn(id))
+      fail(409, 'market_live', 'This bout has a live prediction market, so only the Callout team can stop or move it');
+  }
+
   /** Ending an event is one act, whoever asks (the REST route, the host's socket): the round on is closed flat and its
    *  result written, the room is ended (or closed, before the bell), the venue is told, and the video room is closed so
    *  every camera and mic stops. The broadcast stops on the room's own change. */
-  async function endEvent(id: string, why: string): Promise<Room> {
+  async function endEvent(id: string, why: string, by: BoutEnd = 'host'): Promise<Room> {
+    if (by === 'host') await heldByMarket(id);
     const rows =
       (await hub
         .running(id)
         ?.closeOutForEnd()
         .catch(() => [])) ?? [];
-    const closed = await rooms.close(id, why, rows);
+    const closed = await rooms.close(id, why, rows, by);
     /* the host ending an ended show's lobby (or any end) closes it: the call below is deleted and everyone drops out */
     await rooms.closeLobby(id).catch(() => undefined);
     try {
@@ -1527,7 +1724,34 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     },
     sendBack: (id, passId, why) => rooms.sendBack(id, passId, why),
   };
-  const feed =
+  /* how Phoenix is asked, by the feed, the candle fill and the admin's check alike: signed in when the server has a
+     session wallet (modules/feeds/phoenix-auth.ts), else anonymous */
+  const phoenix = createPhoenixHttp({
+    secret: env.PHOENIX_AUTH_SECRET,
+    ...(o.fetch ? { fetch: o.fetch } : {}),
+    clock,
+    log: app.log,
+  });
+  /* the markets beside Perps, priced by CoinGecko (modules/databank): only with a key; polled where the settings say
+     (20 s in production, 60 s on staging, not locally unless asked) */
+  const coingecko = env.COINGECKO_API_KEY
+    ? createCoinGecko({ key: env.COINGECKO_API_KEY, ...(o.fetch ? { fetch: o.fetch } : {}), clock, log: app.log })
+    : null;
+  const pollMs = 1000 * (env.ED_SPOT_POLL_SEC ?? (env.NODE_ENV === 'production' ? (env.ED_STAGING ? 60 : 20) : 0));
+  const databank = coingecko
+    ? createDatabank({
+        db: o.database.db,
+        clock,
+        cg: coingecko,
+        pollMs,
+        spreadBps: env.ED_SPOT_SPREAD_BPS ?? 20,
+        bookUsd: env.ED_SPOT_BOOK_USD ?? 400_000,
+        log: app.log,
+        timers: o.priceTimers ?? env.NODE_ENV !== 'test',
+      })
+    : null;
+  await databank?.load();
+  const main =
     o.feed ??
     (() => {
       /* Phoenix is the default (live book). Hyperliquid is opt-in (ED_PAPER_FEED=hyperliquid) and stays in the code until the
@@ -1541,19 +1765,24 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       };
       if (which === 'hyperliquid') return hyperliquidFeed({ log: app.log, onSource });
       return phoenixFeed({
+        phoenix,
         log: app.log,
         onSource,
         ...(env.JUPITER_API_KEY ? { jupiterKey: env.JUPITER_API_KEY } : {}),
       });
     })();
+  const feed = databank ? withSpot(main, databank) : main;
   /* the markets' price history, recorded from the live book all the time (a desk's chart opens with hours behind it) */
   const history = createHistory({ db: o.database.db, feed, clock, symbols: DEFAULT_SYMBOLS, log: app.log });
-  if (o.history ?? (env.NODE_ENV !== 'test' && (feed.kind === 'phoenix' || feed.kind === 'hyperliquid'))) {
+  const liveMain = feed.kind === 'phoenix' || feed.kind === 'hyperliquid';
+  if (o.history ?? (env.NODE_ENV !== 'test' && (liveMain || (!!databank && pollMs > 0)))) {
     history.start();
+    databank?.watch((m) => history.add(m.sym));
     app.addHook('onClose', async () => history.stop());
-    /* the history our record lacks, and each candle's volume, from the history source (charts open full after a restart) */
-    if (env.ED_HISTORY_SOURCE !== 'off') {
-      const backfill = createBackfill({ db: o.database.db, clock, symbols: DEFAULT_SYMBOLS, log: app.log });
+    /* the history our record lacks, and each candle's volume, from the history source (charts open full after a restart).
+       The CoinGecko markets fetch their own, once (modules/databank) */
+    if (liveMain && env.ED_HISTORY_SOURCE !== 'off') {
+      const backfill = createBackfill({ db: o.database.db, clock, symbols: DEFAULT_SYMBOLS, log: app.log, phoenix });
       backfill.start();
       app.addHook('onClose', async () => backfill.stop());
     }
@@ -1563,12 +1792,15 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     feed,
     clock,
     symbols: DEFAULT_SYMBOLS,
+    spot: databank ?? undefined,
     volatility: () => history.volatility(),
     log: app.log,
     timers: o.priceTimers ?? env.NODE_ENV !== 'test',
   });
   prices.start();
   app.addHook('onClose', async () => prices.stop());
+  databank?.start();
+  app.addHook('onClose', async () => databank?.stop());
   /* everyone's everyday paper account (the Callout Trade screen): one engine for good, started with the room engine (once
      this server owns the database) */
   /* Callout points (seam 4): Edge, Rating, season points, boards and coins, by the founder's rules */
@@ -1576,7 +1808,18 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     db: o.database.db,
     clock,
     seasonStart: env.CALLOUT_SEASON_START ? Date.parse(env.CALLOUT_SEASON_START + 'T00:00:00Z') : null,
+    playWeekly: env.ED_PM_WEEKLY_BUDGET ?? 100_000,
   });
+  /* the coin books' jobs (docs/COINS.md): the Monday top-up and the daily snapshot, each safe to run again */
+  jobs.work(COIN_TOPUP, async () => {
+    const t = await points.topUp();
+    if (t) app.log.info({ ...t }, 'coins: weekly top-up');
+  });
+  jobs.work(COIN_SNAPSHOT, async () => {
+    const d = await points.snapshot();
+    if (d) app.log.info({ day: d.day, index: d.index }, 'coins: daily snapshot');
+  });
+  for (const [name, cron] of COIN_SCHEDULE) jobs.every(name, cron);
   const desk = createDesk({
     points,
     onCopy: (room, seat) => hubRef?.running(room)?.copied(seat),
@@ -1588,6 +1831,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     feed,
     clock,
     symbols: DEFAULT_SYMBOLS,
+    spot: databank ?? undefined,
     log: app.log,
     timers: o.deskTimers ?? env.NODE_ENV !== 'test',
   });
@@ -1616,6 +1860,28 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   });
   zubyRef = zuby;
   alerts.linkZuby((sym, tf) => zuby.chgNow(sym, tf as ChartTf));
+  /* the market page behind Zuby's button (modules/marketdesk) */
+  const marketDesk = createMarketDesk({
+    db: o.database.db,
+    clock,
+    prices,
+    cg: coingecko,
+    databank,
+    phoenix,
+    ...(o.fetch ? { fetch: o.fetch } : {}),
+    zuby: (sym, tf) => zuby.now(sym, tf),
+    candles: (sym, tf) => history.candles(sym, tf),
+    calls: {
+      list: (viewer, sym) => callsRef!.list(viewer, sym),
+      consensus: (sym) => callsRef!.consensus(sym),
+    },
+    perDay: env.ED_DESK_CG_PER_DAY ?? 5000,
+    predictions: (sym) => pmRef!.openOnSym(sym),
+    log: app.log,
+    timers: o.deskTimers ?? (env.NODE_ENV !== 'test' && pollMs > 0),
+  });
+  marketDesk.start();
+  app.addHook('onClose', async () => marketDesk.stop());
   app.addHook('onClose', async () => zuby.stop());
   /* analysts' calls (seam 3): posted by analysts, settled here on the live price, paid by his rules */
   profileRef = createProfile({ db: o.database.db, points });
@@ -1645,6 +1911,75 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     tell: (ids, say) => notify.tell(ids, say),
     log: app.log,
   });
+  boutsRef = bouts;
+  /* coin predictions (docs/COINS.md section 4): questions on rounds and on the big markets, on the house's pools */
+  const pm = createPmarkets({
+    db: o.database.db,
+    clock,
+    points,
+    house: createHouse(points),
+    settings: {
+      roundSeed: env.ED_PM_ROUND_SEED ?? 200,
+      marketSeed: env.ED_PM_MARKET_SEED ?? 500,
+      weeklyBudget: env.ED_PM_WEEKLY_BUDGET ?? 100_000,
+      personCap: env.ED_PM_PERSON_CAP ?? 1000,
+      roundClosePct: env.ED_PM_ROUND_CLOSE_PCT ?? 100 / 3,
+      roundMinOpenSec: env.ED_PM_ROUND_MIN_OPEN_SEC ?? 60,
+      marketClosePct: env.ED_PM_MARKET_CLOSE_PCT ?? 100 / 3,
+      marketMinBeforeMin: env.ED_PM_MARKET_MIN_BEFORE_MIN ?? 15,
+      marketEveryMin: env.ED_PM_MARKET_EVERY_MIN ?? 180,
+      marketLifeMin: env.ED_PM_MARKET_LIFE_MIN ?? 360,
+    },
+    rooms,
+    partner: (room) => !!venues.of(room),
+    marketOf: (room) => ghostMarket(room),
+    prices,
+    candles: (sym) => history.candles(sym, '1m'),
+    expects: async (sym, hours) => {
+      const f = await zuby.now(sym, '1H');
+      return f.path[Math.min(f.path.length, Math.max(1, hours)) - 1]?.m ?? null;
+    },
+    symbols: DEFAULT_SYMBOLS.slice(0, 5),
+    callOf: (id) => calls.levels(id),
+    record: (sym, from, to) => history.record(sym, from, to),
+    asked: (id) => void usdcRef?.openPrice(id).catch((e) => app.log.warn({ err: String(e) }, 'usdc price question')),
+    tell: (ids, say) => notify.tell(ids, say),
+    broadcast: (id, markets) => hubRef?.running(id)?.broadcast('markets', { markets }),
+    log: app.log,
+  });
+  pmRef = pm;
+  const usdc = createUsdc({
+    db: o.database.db,
+    clock,
+    chain: o.pmChain !== undefined ? o.pmChain : pmUsdc.chain ? createPmChain(pmUsdc.chain) : null,
+    settings: pmUsdc.settings,
+    coins: pm,
+    callOf: (id) => calls.levels(id),
+    isAnalyst: (id) => calls.isAnalyst(id),
+    priceOf: (sym) => {
+      const p = prices.list().find((m) => m.sym === sym);
+      return p?.price && !p.stale ? p.price : null;
+    },
+    record: (sym, from, to) => history.record(sym, from, to),
+    walletOf: (id) => wallets.of(id),
+    tell: (ids, say) => notify.tell(ids, say),
+    log: app.log,
+  });
+  usdcRef = usdc;
+  app.decorate('usdc', usdc);
+  app.decorate('pmarkets', pm);
+  if (o.deskTimers ?? env.NODE_ENV !== 'test') {
+    const every = setInterval(
+      () =>
+        void pm
+          .sweep()
+          .then(() => usdc.sweep())
+          .catch((e) => app.log.warn({ err: e }, 'predictions sweep')),
+      15_000,
+    );
+    every.unref();
+    app.addHook('onClose', async () => clearInterval(every));
+  }
   const hub = createHub({
     rooms,
     store,
@@ -1755,7 +2090,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   });
   /* what an operator may do from the admin area; the service audits each one */
   const adminActions = {
-    endRoom: async (id: string, why: string) => (await endEvent(id, why)).state as string,
+    endRoom: async (id: string, why: string, cause: BoutEnd) => (await endEvent(id, why, cause)).state as string,
     evict: (id: string) => hub.evict(id),
     resendPass: async (roomId: string, passId: string) => {
       const room = await rooms.get(roomId);
@@ -1769,6 +2104,12 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     },
   };
   const admin = createAdminService({
+    phoenix,
+    predictions: () => pm.budget(),
+    chain: {
+      wallet: () => usdc.house(),
+      callMarket: (id, by, why) => usdc.openCall(id, { admin: by, why }),
+    },
     actions: adminActions,
     scoring: { results: scoring.adminResults, setVoid: scoring.setVoid },
     points,
@@ -1952,13 +2293,16 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       void ghostMarket(room)
         .then((sym) => zuby.onRoom(room, events as Array<[string, Record<string, unknown>]>, sym))
         .catch((e) => app.log.warn({ err: String(e), room: room.id }, 'zuby ghost'));
+    /* coin predictions open on a round's bell and settle on its result */
+    void pm.onRoom(room, events as Array<[string, Record<string, unknown>]>);
     /* a Callout bout follows its room: the bell (stakes held), closed before it (off), ended (placed on Edge and paid) */
     if (room.origin?.kind === 'bout') {
       const ev = (t: string) => events.some(([x]) => x === t);
+      const by = (t: string) => (events.find(([x]) => x === t)?.[1] as { by?: BoutEnd } | undefined)?.by ?? 'host';
       void (async () => {
         if (ev('room.bell')) await bouts.roomRang(room);
-        if (ev('room.closed')) await bouts.roomClosed(room);
-        if (ev('room.ended')) await bouts.roomEnded(room);
+        if (ev('room.closed')) await bouts.roomClosed(room, by('room.closed'));
+        if (ev('room.ended')) await bouts.roomEnded(room, by('room.ended'));
       })().catch((e) => app.log.error({ err: e, room: room.id }, 'bout follow'));
     }
     /* a show that ended is scored: each real person's finish, then their rating and points */
@@ -1968,7 +2312,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         .catch((e) => app.log.error({ err: e, room: room.id }, 'score job'));
     if (
       room.origin?.kind !== 'quick' &&
-      room.origin?.kind !== 'bout' &&
+      (room.origin?.kind !== 'bout' || listable(room)) &&
       events.some(([t]) => t === 'room.ended' || t === 'room.closed')
     )
       void results.publish(room).catch((e) => app.log.error({ err: e, room: room.id }, 'publish result'));
@@ -2001,6 +2345,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   app.decorate('calls', calls);
   app.decorate('zuby', zuby);
   app.decorate('prices', prices);
+  app.decorate('marketDesk', marketDesk);
+  app.decorate('databank', databank);
   app.decorate('callouts', callouts);
   app.decorate('play', play);
   app.decorate('duels', duels);
@@ -2020,10 +2366,15 @@ declare module 'fastify' {
     calls: Calls;
     zuby: Zuby;
     prices: Prices;
+    marketDesk: MarketDesk;
+    /** the CoinGecko markets; null without a key */
+    databank: Databank | null;
     callouts: CalloutService;
     play: PlayService;
     duels: DuelService;
     predictions: Predictions;
+    pmarkets: Pmarkets;
+    usdc: Usdc;
     closeDueLobbies: () => Promise<number>;
     hub: Hub;
     /** start the room engine (only needed when the app was built with deferEngine) */

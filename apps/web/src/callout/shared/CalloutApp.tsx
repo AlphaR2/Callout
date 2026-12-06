@@ -19,6 +19,8 @@ import { CallsView } from '../trade/calls/CallsView';
 import { AnalystView } from '../trade/AnalystView';
 import { TicketSheet } from '../trade/TicketSheet';
 import { AssetsSheet } from '../trade/AssetsSheet';
+import { DeskSheet } from '../trade/DeskSheet';
+import { PredSheet } from '../trade/PredSheet';
 import { TimeframeSheet } from '../trade/TimeframeSheet';
 import { AlertSheet } from '../trade/AlertSheet';
 import { CommentsSheet } from '../trade/reel/CommentsSheet';
@@ -86,6 +88,8 @@ export function CalloutShell({ className }: { className?: string }) {
         <Scrim />
         <TicketSheet />
         <AssetsSheet />
+        <DeskSheet />
+        <PredSheet />
         <TimeframeSheet />
         <ShareSheet />
         <ChatSheet />

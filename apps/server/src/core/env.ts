@@ -101,6 +101,48 @@ const schema = z
     PANTA_API_KEY: blankIsUnset(z.string().min(8)),
     PANTA_BASE_URL: blankIsUnset(z.string().url()),
     /** the Solana mainnet RPC the server reaches for the browser's wallet (it never reaches the browser), and a second one */
+    /** Coin predictions (modules/pmarkets; defaults in app.ts): the house's seed on a round question and on a market
+     *  question, its loss budget a week, what one person may put into one question, how long they trade and how often a
+     *  market question is asked */
+    ED_PM_ROUND_SEED: blankIsUnset(z.coerce.number().int().min(20).max(100_000)),
+    ED_PM_MARKET_SEED: blankIsUnset(z.coerce.number().int().min(20).max(1_000_000)),
+    ED_PM_WEEKLY_BUDGET: blankIsUnset(z.coerce.number().int().min(0).max(100_000_000)),
+    ED_PM_PERSON_CAP: blankIsUnset(z.coerce.number().int().min(10).max(1_000_000)),
+    ED_PM_ROUND_CLOSE_PCT: blankIsUnset(z.coerce.number().min(1).max(95)),
+    ED_PM_ROUND_MIN_OPEN_SEC: blankIsUnset(z.coerce.number().int().min(10).max(3600)),
+    ED_PM_MARKET_CLOSE_PCT: blankIsUnset(z.coerce.number().min(1).max(95)),
+    ED_PM_MARKET_MIN_BEFORE_MIN: blankIsUnset(z.coerce.number().int().min(1).max(1440)),
+    ED_PM_MARKET_EVERY_MIN: blankIsUnset(z.coerce.number().int().min(10).max(10_080)),
+    ED_PM_MARKET_LIFE_MIN: blankIsUnset(z.coerce.number().int().min(60).max(10_080)),
+    /** USDC questions on the pm-AMM program (modules/pmarkets/usdc.ts). Unset: off. */
+    ED_PM_CHAIN: blankIsUnset(z.enum(['devnet', 'mainnet-beta'])),
+    ED_PM_RPC_URL: blankIsUnset(z.string().url()),
+    /** the server's own hot wallet (the number array solana-keygen writes): a secret, one per environment */
+    ED_PM_SERVER_KEY: blankIsUnset(z.string().min(100)),
+    ED_PM_USDC_MIN_LIFE_MIN: blankIsUnset(z.coerce.number().int().min(10).max(8640)),
+    ED_PM_DEVNET_SEED_USDC: blankIsUnset(z.coerce.number().int().min(5).max(100000)),
+    ED_PM_DEVNET_BET_CAP_USDC: blankIsUnset(z.coerce.number().int().min(1).max(100000)),
+    ED_PM_DEVNET_MARKET_CAP_USDC: blankIsUnset(z.coerce.number().int().min(10).max(10000000)),
+    ED_PM_DEVNET_DAILY_PER_ANALYST: blankIsUnset(z.coerce.number().int().min(0).max(1000)),
+    ED_PM_DEVNET_DAILY_TOTAL: blankIsUnset(z.coerce.number().int().min(0).max(10000)),
+    ED_PM_DEVNET_WARN_SOL: blankIsUnset(z.coerce.number().min(0).max(1000)),
+    ED_PM_DEVNET_WARN_USDC: blankIsUnset(z.coerce.number().min(0).max(10000000)),
+    ED_PM_MAINNET_SEED_USDC: blankIsUnset(z.coerce.number().int().min(5).max(100000)),
+    ED_PM_MAINNET_BET_CAP_USDC: blankIsUnset(z.coerce.number().int().min(1).max(100000)),
+    ED_PM_MAINNET_MARKET_CAP_USDC: blankIsUnset(z.coerce.number().int().min(10).max(10000000)),
+    ED_PM_MAINNET_DAILY_PER_ANALYST: blankIsUnset(z.coerce.number().int().min(0).max(1000)),
+    ED_PM_MAINNET_DAILY_TOTAL: blankIsUnset(z.coerce.number().int().min(0).max(10000)),
+    ED_PM_MAINNET_WARN_SOL: blankIsUnset(z.coerce.number().min(0).max(1000)),
+    ED_PM_MAINNET_WARN_USDC: blankIsUnset(z.coerce.number().min(0).max(10000000)),
+    /** "Create a wallet" through Privy (headless, free plan). Both or neither: the id is public, the secret is not. */
+    PRIVY_APP_ID: blankIsUnset(z.string().min(8)),
+    PRIVY_APP_SECRET: blankIsUnset(z.string().min(16)),
+    /** Panta's minimum start delay until a refusal states another, and the margin we keep on top for signing */
+    ED_PANTA_START_DELAY_SEC: blankIsUnset(z.coerce.number().int().min(60).max(604_800)),
+    ED_PANTA_START_MARGIN_MIN: blankIsUnset(z.coerce.number().int().min(0).max(1440)),
+    /** what happens to a bout's market if the bout does not take place, in one short sentence, worded after Panta answers.
+     *  Unset: listed bouts take no markets */
+    ED_PANTA_BOUT_NOSHOW: blankIsUnset(z.string().trim().min(10).max(120)),
     SOLANA_RPC_URL: blankIsUnset(z.string().url()),
     SOLANA_RPC_URL_FALLBACK: blankIsUnset(z.string().url()),
     /** countries (ISO codes, comma separated) where prediction markets are off, read from the edge's country header */
@@ -195,6 +237,20 @@ const schema = z
     /** where the price record's missing history and each candle's volume come from (modules/feeds/backfill.ts): Phoenix's
      *  candles, then Hyperliquid's for what Phoenix lacks (the default, decided 27 Nov 2026, until a paid provider), or off */
     ED_HISTORY_SOURCE: z.enum(['public', 'off']).optional(),
+    /** the Phoenix session wallet (holds no money): `solana-keygen`'s 64 numbers, or base58. Without it, anonymous */
+    PHOENIX_AUTH_SECRET: blankIsUnset(z.string().min(32)),
+    /** CoinGecko Pro API key: the markets beside Perps (equities, commodities, RWA, AI, memes) and market pages. Without
+     *  it there are none. */
+    COINGECKO_API_KEY: blankIsUnset(z.string().min(8)),
+    /** seconds between price polls; 0 turns them off. Unset: 20 in production, 60 on staging, off elsewhere. Every
+     *  environment draws on one monthly allowance, so polls stretch as it runs down. */
+    ED_SPOT_POLL_SEC: blankIsUnset(z.coerce.number().int().min(0).max(600)),
+    /** the spread a paper trade pays on a CoinGecko market (it has no book), in basis points */
+    ED_SPOT_SPREAD_BPS: blankIsUnset(z.coerce.number().min(0).max(500)),
+    /** the size a CoinGecko market's paper book shows on each side, USD (an order takes at most a quarter of it) */
+    ED_SPOT_BOOK_USD: blankIsUnset(z.coerce.number().min(10_000).max(100_000_000)),
+    /** CoinGecko requests the market pages may make in a day, so they never eat the allowance prices need (5000) */
+    ED_DESK_CG_PER_DAY: blankIsUnset(z.coerce.number().int().min(0)),
     /** Jupiter's price API key for the independent price check (keyless works at a low rate). */
     JUPITER_API_KEY: z.string().optional(),
 
@@ -266,6 +322,12 @@ const schema = z
             `${k} is required in production (an Ed25519 private JWK; one key per purpose: launch, assert, control)` +
             (e.EARNDUEL_SIGNING_KEYS ? '. EARNDUEL_SIGNING_KEYS is no longer read: see docs/DEPLOY.md' : ''),
         });
+    if (!e.PRIVY_APP_ID !== !e.PRIVY_APP_SECRET)
+      ctx.addIssue({
+        code: 'custom',
+        path: [e.PRIVY_APP_ID ? 'PRIVY_APP_SECRET' : 'PRIVY_APP_ID'],
+        message: 'PRIVY_APP_ID and PRIVY_APP_SECRET go together',
+      });
     if (e.ED_PREDICTIONS)
       for (const k of ['PANTA_API_KEY', 'ED_RESULT_KEY', 'SOLANA_RPC_URL'] as const)
         if (!e[k])

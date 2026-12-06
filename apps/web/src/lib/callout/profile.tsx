@@ -61,6 +61,9 @@ export interface ProfileDeps {
   fetch?: typeof fetch;
 }
 
+/** a trade's price without the float noise: six significant digits */
+const px = (n: number): string => String(+n.toPrecision(6));
+
 export function connectProfile(d: ProfileDeps) {
   const api = d.api.replace(/\/$/, '');
   const doFetch = d.fetch ?? fetch.bind(globalThis);
@@ -127,6 +130,7 @@ export function connectProfile(d: ProfileDeps) {
   function Page({ h }: { h: string }) {
     const L = cache.get(h);
     const [busy, setBusy] = useState(false);
+    const [tab, setTab] = useState<'bouts' | 'trades' | 'activity'>('bouts');
     if (!L) return <div className="empty">Loading the profile…</div>;
     if (L.gone || !L.head) return <div className="empty">No one goes by @{h}.</div>;
     const P = L.head,
@@ -305,64 +309,87 @@ export function connectProfile(d: ProfileDeps) {
               </>
             ) : null}
 
-            <div className="h-sec">Bouts</div>
-            {B.bouts?.recent.length ? (
-              B.bouts.recent.map((b, i) => (
-                <div className="crow" key={i}>
-                  <span className={'g ' + (b.place === 1 ? 'ok' : '')}>
-                    <Icon name="trophy" size={14} />
-                  </span>
-                  <span className="m">
-                    <b>{b.title}</b>
-                    <small>{`${b.solo ? 'Solo' : b.place ? `#${b.place} of ${b.of}` : 'Played'}${b.edge != null ? ` · Edge ${b.edge > 0 ? '+' : ''}${b.edge}` : ''} · ${agoTxt(Date.now() - b.at)}`}</small>
-                  </span>
-                </div>
-              ))
-            ) : (
-              <div className="empty">No bouts yet.</div>
-            )}
+            <div className="seg co-prof-tabs" role="tablist" aria-label="Profile">
+              {(
+                [
+                  ['bouts', 'Bouts'],
+                  ['trades', 'Closed trades'],
+                  ['activity', 'Activity'],
+                ] as const
+              ).map(([k, l]) => (
+                <button
+                  key={k}
+                  role="tab"
+                  aria-selected={tab === k}
+                  className={tab === k ? 'on' : ''}
+                  onClick={() => setTab(k)}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
 
-            <div className="h-sec">Closed trades</div>
-            {B.trades.length ? (
-              B.trades.map((t, i) => (
-                <div className="crow" key={i}>
-                  <span className="m">
-                    <b>
-                      {`${t.sym} `}
-                      <SideTag side={t.side} />
-                      {t.lev > 1 ? ` ${t.lev}×` : ''}
-                    </b>
-                    <small>{`${WHY[t.why ?? ''] ?? 'Closed'} · ${t.entry} → ${t.exit} · ${agoTxt(Date.now() - t.closedAt)}`}</small>
-                  </span>
-                  <span className="r">
-                    <PnlPill v={t.pct}>{sgnPct(t.pct)}</PnlPill>
-                  </span>
-                </div>
-              ))
-            ) : (
-              <div className="empty">No closed trades yet.</div>
-            )}
-
-            <div className="h-sec">Activity</div>
-            {B.activity.length ? (
-              B.activity.map((x, i) => (
-                <div className="crow co-prof-act" key={i}>
-                  <span className="m">
-                    <b>{x.text}</b>
-                    <small>{agoTxt(Date.now() - x.at)}</small>
-                  </span>
-                  {x.result != null ? (
-                    <span className="r">
-                      <PnlPill v={x.result}>
-                        {x.kind === 'bout' ? `Edge ${x.result > 0 ? '+' : ''}${x.result}` : sgnPct(x.result)}
-                      </PnlPill>
+            {tab === 'bouts' ? (
+              B.bouts?.recent.length ? (
+                B.bouts.recent.map((b, i) => (
+                  <div className="crow" key={i}>
+                    <span className={'g ' + (b.place === 1 ? 'ok' : '')}>
+                      <Icon name="trophy" size={14} />
                     </span>
-                  ) : null}
-                </div>
-              ))
-            ) : (
-              <div className="empty">Nothing yet.</div>
-            )}
+                    <span className="m">
+                      <b>{b.title}</b>
+                      <small>{`${b.solo ? 'Solo' : b.place ? `#${b.place} of ${b.of}` : 'Played'}${b.edge != null ? ` · Edge ${b.edge > 0 ? '+' : ''}${b.edge}` : ''} · ${agoTxt(Date.now() - b.at)}`}</small>
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="empty">No bouts yet.</div>
+              )
+            ) : null}
+
+            {tab === 'trades' ? (
+              B.trades.length ? (
+                B.trades.map((t, i) => (
+                  <div className="crow" key={i}>
+                    <span className="m">
+                      <b>
+                        {`${t.sym} `}
+                        <SideTag side={t.side} />
+                        {t.lev > 1 ? ` ${t.lev}×` : ''}
+                      </b>
+                      <small>{`${WHY[t.why ?? ''] ?? 'Closed'} · ${px(t.entry)} → ${px(t.exit)} · ${agoTxt(Date.now() - t.closedAt)}`}</small>
+                    </span>
+                    <span className="r">
+                      <PnlPill v={t.pct}>{sgnPct(t.pct)}</PnlPill>
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="empty">No closed trades yet.</div>
+              )
+            ) : null}
+
+            {tab === 'activity' ? (
+              B.activity.length ? (
+                B.activity.map((x, i) => (
+                  <div className="crow co-prof-act" key={i}>
+                    <span className="m">
+                      <b>{x.text}</b>
+                      <small>{agoTxt(Date.now() - x.at)}</small>
+                    </span>
+                    {x.result != null ? (
+                      <span className="r">
+                        <PnlPill v={x.result}>
+                          {x.kind === 'bout' ? `Edge ${x.result > 0 ? '+' : ''}${x.result}` : sgnPct(x.result)}
+                        </PnlPill>
+                      </span>
+                    ) : null}
+                  </div>
+                ))
+              ) : (
+                <div className="empty">Nothing yet.</div>
+              )
+            ) : null}
           </>
         ) : null}
       </>

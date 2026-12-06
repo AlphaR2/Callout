@@ -28,6 +28,8 @@ export function fakePanta() {
     evilCreate: false,
     /** a quote that fails with this Panta error code */
     failQuote: null as string | null,
+    /** what the refusal says, where a test cares */
+    failSaying: 'refused',
     /** a create transaction signed `not-landed` has not reached the chain until the test says it has */
     landed: false,
     /** the build names a different market from the one the quote promised */
@@ -82,7 +84,7 @@ export function fakePanta() {
   const panta: Panta = {
     async createQuote(body) {
       calls.push({ name: 'createQuote', arg: body });
-      if (state.failQuote) throw new PantaError(400, state.failQuote, 'refused');
+      if (state.failQuote) throw new PantaError(400, state.failQuote, state.failSaying);
       const createId = 'cr_' + ++n;
       const fee = body.marketType === 'breaking' ? 20_000_000n : 50_000_000n;
       creates.set(createId, { wallet: body.wallet, fee });

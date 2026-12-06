@@ -52,6 +52,9 @@ const FILTERS: Array<{ value: PeopleFilter; label: string; hint: string }> = [
   { value: 'limited', label: 'Limited', hint: 'People with their own monthly broadcast limit' },
 ];
 
+/** a Solana address shortened for reading: 9Qm4…a2Lx */
+const short = (a: string) => (a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a);
+
 export function PeoplePage({ openId }: { openId: string | null }) {
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<PeopleFilter>('recent');
@@ -238,10 +241,30 @@ function PersonBody({ p }: { p: AdminPerson }) {
           ['Followers · following', `${p.follows.followers} · ${p.follows.following}`],
           ['Callouts sent · received', `${p.callouts.sent} · ${p.callouts.received}`],
           ['Reports about them (open) · by them', `${p.reports.about} (${p.reports.openAbout}) · ${p.reports.by}`],
-          ['Wallet linked', p.wallet ? 'yes' : 'no'],
+          [
+            'Wallet',
+            p.walletInfo
+              ? `${short(p.walletInfo.address)} · ${p.walletInfo.kind === 'created' ? 'created with email' : 'connected'}${p.walletInfo.provider ? ' · ' + p.walletInfo.provider : ''} · since ${when(p.walletInfo.linkedAt)}`
+              : p.wallet
+                ? 'yes'
+                : 'none',
+          ],
           ['Who may call them out', p.profile.callouts],
         ]}
       />
+      {p.walletLog.length > 0 && (
+        <details className="rounded-xl border border-ink-700 p-3 text-[14px]">
+          <summary className="cursor-pointer font-semibold">Wallet history ({p.walletLog.length})</summary>
+          <ul className="mt-2 flex flex-col gap-1 text-ink-300">
+            {p.walletLog.map((w, i) => (
+              <li key={i}>
+                {w.action === 'link' ? 'Linked' : 'Unlinked'} <span className="font-mono">{short(w.address)}</span>
+                {w.provider ? ` (${w.provider})` : ''} · {when(w.at)}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {p.profile.bio && (
         <p className="rounded-xl border border-ink-700 p-3 text-[14px] text-ink-300">{p.profile.bio}</p>
       )}

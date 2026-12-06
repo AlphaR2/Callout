@@ -33,14 +33,18 @@ did it and why. Rooms run themselves: the controls over a live show are emergenc
 - `callouts.ts`: the callouts list.
 - `bouts.ts`: the bouts and solo sessions list.
 - `hides.ts`: shows taken off the public Live lists (`live_hides`); `social/upcoming.ts` and `social/callouts.ts` leave them out.
-- `coins.ts`: the coin books, read only: flows, circulation, largest balances, wallets against their ledger, the daily-bonus
-  watch, one person's ledger, the CSV export.
+- `coins.ts`: the coin books, read only: flows, circulation, largest balances, wallets against their ledger, the 10B check
+  (`supply`: wallets + system accounts + games' accounts = 10,000,000,000, and every account equal to its ledger), the
+  daily-bonus watch, one person's ledger, the CSV export, and the Token tab (`token`, in the same `GET /v1/admin/coins`
+  answer: the supply split, paid out against fees and burned, the coin index and its last 30 days, the holders' spread,
+  the pools and this week's top-ups, book value at 1,000 coins = $1). Admin only: nothing of it is shown to users. The
+  figures come from `points/books.ts`; the daily snapshots are `coin_days`, the weekly top-ups `coin_weeks`.
 - `csv.ts`: how an export is written: quoting, formula-safe cells, batches, a row cap, the day range.
 - `shared-address.ts`: accounts that made bouts from one address (only its hash is kept: `bout_players.ip`).
 - `season.ts`: Callout's season, how its points spread, the season board, and who is off the boards (`board_exclusions`, read
   by `points/service.ts` and `scoring/service.ts` through every board).
 - `duplicates.ts`: accounts that made bouts from one address, those that stake together first.
-- `vitals.ts`: samples heap, rss, event-loop delay, sockets, rooms every 15 s into a ring buffer (about 6 h, in memory).
+- `vitals.ts`: samples heap, rss, event-loop delay, sockets, rooms every 15 s into a ring buffer (about 6 h, in memory), and keeps one a minute in the database.
 - `errors.ts`: ring buffer of recent errors (request, rejection, exception), scrubbed of tokens.
 - `probes.ts`: `runProbes`: one read-only check per outside service (shared with `pnpm probe`).
 - `service.ts`: `createAdminService`: every view and action; actions go through `act`, which writes to `admin_audit`.
@@ -90,5 +94,5 @@ limit. The growth goal is a constant in `goals.ts`, not a setting.
 
 `apps/server/test/admin.test.ts`, `admin-accounts.test.ts`, `admin-console.test.ts` (roles, emergency, limit, people, attention),
 `admin-growth.test.ts`, `admin-cards.test.ts`, `admin-hide.test.ts`,
-`admin-coins.test.ts`, `admin-season.test.ts` (season, exclusions, shared addresses)
+`admin-coins.test.ts`, `coin-accounts.test.ts` (the 10B, the Token figures), `admin-season.test.ts` (season, exclusions, shared addresses)
 (`admin-helpers.ts` sets up the three roles), `broadcast-access.test.ts`; web: `admin-help.test.ts`, `admin-paths.test.ts`, `attribution.test.ts`.

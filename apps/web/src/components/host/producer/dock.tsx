@@ -55,7 +55,7 @@ export function Dock({
     <div className="pd-dock" role="toolbar" aria-label="The dock">
       {!fixed && (phase === 'standby' || phase === 'doors') && (
         <>
-          <Link className="tbi" href={`/host/${roomId}/settings`}>
+          <Link className="tbi pd-edit" href={`/host/${roomId}/settings`}>
             <Pencil className="size-[18px]" aria-hidden />
             <span>Edit contest</span>
           </Link>
@@ -88,43 +88,86 @@ export function Dock({
           <span>End event</span>
         </button>
       )}
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger className="tbi">
-          <MoreHorizontal className="size-[18px]" aria-hidden />
-          <span>More</span>
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Content
-            side="top"
-            sideOffset={8}
-            className="z-[var(--ed-z-modal)] min-w-48 rounded-xl border border-ink-700 bg-ink-900 p-1.5 shadow-2xl"
-          >
+      <MoreMenu
+        roomId={roomId}
+        fixed={fixed}
+        phase={phase}
+        onStandings={onStandings}
+        {...(onDelete ? { onDelete } : {})}
+        className="tbi pd-more-dock"
+        label
+      />
+    </div>
+  );
+}
+
+/** Your contests, Standings, and Delete duel (and Edit contest on a phone, where the dock has no room for it). On a phone
+ *  it sits in the header (`top`); on a computer in the dock. */
+export function MoreMenu({
+  roomId,
+  fixed,
+  phase,
+  onStandings,
+  onDelete,
+  className,
+  label,
+}: {
+  roomId: string;
+  fixed: boolean;
+  phase: Phase;
+  onStandings(): void;
+  onDelete?: () => void;
+  className: string;
+  label?: boolean;
+}) {
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger className={className} aria-label="More">
+        <MoreHorizontal className="size-[18px]" aria-hidden />
+        {label && <span>More</span>}
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          side={label ? 'top' : 'bottom'}
+          align="end"
+          sideOffset={8}
+          className="z-[var(--ed-z-modal)] min-w-48 rounded-xl border border-ink-700 bg-ink-900 p-1.5 shadow-2xl"
+        >
+          {!fixed && (phase === 'standby' || phase === 'doors') && (
             <DropdownMenu.Item asChild>
               <Link
-                href="/you/bouts"
-                className="block rounded-lg px-2.5 py-2 text-[14px] outline-none data-[highlighted]:bg-ink-800"
+                href={`/host/${roomId}/settings`}
+                className="block rounded-lg px-2.5 py-2 text-[14px] outline-none data-[highlighted]:bg-ink-800 sm:hidden"
               >
-                Your contests
+                Edit contest
               </Link>
             </DropdownMenu.Item>
-            <DropdownMenu.Item
-              onSelect={onStandings}
-              className="cursor-pointer rounded-lg px-2.5 py-2 text-[14px] outline-none data-[highlighted]:bg-ink-800"
+          )}
+          <DropdownMenu.Item asChild>
+            <Link
+              href="/you/bouts"
+              className="block rounded-lg px-2.5 py-2 text-[14px] outline-none data-[highlighted]:bg-ink-800"
             >
-              Standings
+              Your contests
+            </Link>
+          </DropdownMenu.Item>
+          <DropdownMenu.Item
+            onSelect={onStandings}
+            className="cursor-pointer rounded-lg px-2.5 py-2 text-[14px] outline-none data-[highlighted]:bg-ink-800"
+          >
+            Standings
+          </DropdownMenu.Item>
+          {onDelete && (
+            <DropdownMenu.Item
+              onSelect={onDelete}
+              className="cursor-pointer rounded-lg px-2.5 py-2 text-[14px] text-short outline-none data-[highlighted]:bg-ink-800"
+            >
+              Delete duel
             </DropdownMenu.Item>
-            {onDelete && (
-              <DropdownMenu.Item
-                onSelect={onDelete}
-                className="cursor-pointer rounded-lg px-2.5 py-2 text-[14px] text-short outline-none data-[highlighted]:bg-ink-800"
-              >
-                Delete duel
-              </DropdownMenu.Item>
-            )}
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
-    </div>
+          )}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 }
 
@@ -142,15 +185,16 @@ function MediaKeys() {
   return (
     <>
       <button
-        className={cn('tbi', cam.enabled && 'on')}
+        className={cn('tbi rnd', cam.enabled && 'on')}
         aria-pressed={cam.enabled}
         onClick={() => flip('camera', cam.enabled, cam.toggle, 'camera')}
       >
         <Camera className="size-[18px]" aria-hidden />
+        <PhoneSelf />
         <span>Camera</span>
       </button>
       <button
-        className={cn('tbi', mic.enabled && 'on')}
+        className={cn('tbi rnd', mic.enabled && 'on')}
         aria-pressed={mic.enabled}
         onClick={() => flip('mic', mic.enabled, mic.toggle, 'microphone')}
       >
@@ -158,7 +202,7 @@ function MediaKeys() {
         <span>Mic</span>
       </button>
       <button
-        className={cn('tbi', screen.enabled && 'on')}
+        className={cn('tbi rnd', screen.enabled && 'on')}
         aria-pressed={screen.enabled}
         onClick={() => flip(null, screen.enabled, screen.toggle, 'screen share')}
       >
@@ -200,7 +244,7 @@ function Devices() {
   const unnamed = [...cams.devices, ...mics.devices].some((d) => !d.label);
   return (
     <>
-      <button className="tbi" onClick={() => setOpen(true)} title="Choose your camera and microphone">
+      <button className="tbi rnd" onClick={() => setOpen(true)} title="Choose your camera and microphone">
         <SlidersHorizontal className="size-[18px]" aria-hidden />
         <span>Devices</span>
       </button>
@@ -261,13 +305,27 @@ function OffKeys() {
       ].map(([Icon, label]) => {
         const I = Icon as typeof Camera;
         return (
-          <button key={label as string} className="tbi" disabled title={t}>
+          <button key={label as string} className="tbi rnd" disabled title={t}>
             <I className="size-[18px]" aria-hidden />
             <span>{label as string}</span>
           </button>
         );
       })}
     </>
+  );
+}
+
+/** a phone's Camera key shows your own picture inside its circle while the camera is on (the dock's own picture is hidden there) */
+function PhoneSelf() {
+  const { localParticipant, cameraTrack } = useLocalParticipant();
+  if (!cameraTrack || cameraTrack.isMuted) return null;
+  return (
+    <span className="tbi-self" aria-hidden>
+      <VideoTrack
+        trackRef={{ participant: localParticipant, publication: cameraTrack, source: Track.Source.Camera }}
+        className="size-full -scale-x-100 object-cover"
+      />
+    </span>
   );
 }
 

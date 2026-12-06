@@ -91,10 +91,12 @@ export function parsePhoenixMarkets(list: unknown, wanted: string[], recvT: numb
   if (!Array.isArray(list)) return [];
   const out: FeedMessage[] = [];
   for (const x of list as Array<Record<string, unknown>>) {
-    const sym = String(x.symbol ?? '')
+    /* matched whatever the case, and named as we list it: kBONK, kPEPE and kSHIB are not all capitals */
+    const venue = String(x.symbol ?? '')
       .replace(/-PERP$/, '')
       .toUpperCase();
-    if (!wanted.includes(sym)) continue;
+    const sym = wanted.find((w) => w.toUpperCase() === venue);
+    if (!sym) continue;
     const tiers = Array.isArray(x.leverageTiers) ? (x.leverageTiers as Array<Record<string, unknown>>) : [];
     const lev = tiers.reduce((a, t) => Math.max(a, num(t.maxLeverage) || 0), 0);
     const tf = num(x.takerFee);

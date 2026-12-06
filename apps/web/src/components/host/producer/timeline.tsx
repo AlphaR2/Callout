@@ -13,6 +13,7 @@ export function Timeline({ room, m, mid }: { room: Room; m: Model; mid: string }
     <div
       className={cn('pd-tl', m.head == null && 'idle')}
       data-tone={m.tone}
+      data-phase={m.phase}
       onClick={() => {
         if (m.phase === 'live' || m.phase === 'held' || m.phase === 'break')
           toast.info('The show is on air', 'The run of show cannot be scrubbed.');

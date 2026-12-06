@@ -1,6 +1,6 @@
 'use client';
 // Buy YES or NO shares on a market. Panta's quote comes first (shares, fee, what leaves the wallet), then the transaction is
-// checked, signed in the wallet, sent and confirmed. A buy is held until the market resolves: Panta's API offers no sell.
+// checked, signed in the wallet, sent and confirmed. A buy is held until the market resolves: selling on Panta's secondary book (after graduation) is not built here.
 import type { MarketView } from '@earnduel/contract';
 import { PREDICT } from '@earnduel/contract';
 import { useState } from 'react';

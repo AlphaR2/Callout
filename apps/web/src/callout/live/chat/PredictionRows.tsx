@@ -13,7 +13,7 @@ import { Icon } from '../../ui/Icon';
  */
 export function PredictionRows() {
   useBus('chat', 'bout', 'coins');
-  const bets = ST.bets || [], won = bets.filter((b) => b.res && b.paid).length, set = bets.filter((b) => b.res).length;
+  const bets = ST.bets || [], won = bets.filter((b) => b.res && !b.sold && b.paid).length, set = bets.filter((b) => b.res && !b.sold).length;
   return (
     <>
       <div className="h-sec">{`Predictions · ${pf(ST.pts)} coins${set ? ` · ${won} of ${set} right` : ''}`}</div>
@@ -21,8 +21,8 @@ export function PredictionRows() {
         const net = b.paid - b.amt;
         return (
           <div className="crow" key={b.m.id}>
-            <span className={'g ' + (b.res ? (b.paid ? 'ok' : 'no') : '')}><Icon name={b.res ? (b.paid ? 'check' : 'x') : 'board'} size={14} /></span>
-            <span className="m"><b>{b.q}</b><small>{`${b.side.toUpperCase()} · ${pf(b.amt)} coins · ${b.show}${b.res ? '' : ' · open'}`}</small></span>
+            <span className={'g ' + (b.res && !b.sold ? (b.paid ? 'ok' : 'no') : '')}><Icon name={b.res && !b.sold ? (b.paid ? 'check' : 'x') : 'board'} size={14} /></span>
+            <span className="m"><b>{b.q}</b><small>{`${b.side.toUpperCase()} · ${pf(b.amt)} coins · ${b.show}${b.sold ? ' · sold' : b.res ? '' : ' · open'}`}</small></span>
             <span className="r">{b.res ? <PnlPill v={net}>{(net >= 0 ? '+' : '−') + pf(Math.abs(net))}</PnlPill> : <span className="tag q">Open</span>}</span>
           </div>
         );

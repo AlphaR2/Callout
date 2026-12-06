@@ -1,6 +1,8 @@
 // Prices for everyone (the Callout Trade screen, seam 1): the markets this server lists with their live price, every
 // timeframe of their price history, and a public socket that streams the prices. Public by design: a market's price is
-// not anyone's data, so none of it needs a session. Only the live book is ever served; rehearsal prices never are.
+// not anyone's data, so none of it needs a session. Only live prices are ever served (Phoenix's book, or CoinGecko for
+// the other tabs); rehearsal prices never are. CoinGecko markets are added as the server learns them: a price for a
+// symbol missing from the list means the list should be read again.
 import { initContract } from '@ts-rest/core';
 import { z } from 'zod';
 import { candle } from './live';
@@ -11,6 +13,14 @@ const apiError = z.object({ error: z.object({ code: z.string(), message: z.strin
 /** The chart's timeframes, shortest first (the Callout library's own list). */
 export const chartTf = z.enum(['1m', '5m', '15m', '30m', '1H', '4H', '1D']);
 export type ChartTf = z.infer<typeof chartTf>;
+
+/** The asset sheet's tabs. `crypto` is his Perps tab (Phoenix); the others are markets priced by CoinGecko. */
+export const marketTab = z.enum(['crypto', 'tok', 'eq', 'cmd', 'rwa', 'ai', 'meme']);
+export type MarketTab = z.infer<typeof marketTab>;
+
+/** Where a market's price comes from: said under each tab's list ("Data by Phoenix" / "Data by CoinGecko"). */
+export const marketSource = z.enum(['phoenix', 'coingecko']);
+export type MarketSource = z.infer<typeof marketSource>;
 
 /** One market as the Trade screen lists it. */
 export const priceMarket = z.object({
@@ -27,6 +37,13 @@ export const priceMarket = z.object({
   vol: z.number().positive().nullable(),
   /** true when the live book has gone quiet: the price is the last one seen, not a live one */
   stale: z.boolean(),
+  /* the defaults are a Phoenix market's: a list without these four holds nothing else */
+  tab: marketTab.default('crypto'),
+  source: marketSource.default('phoenix'),
+  /** a trade here earns Edge and may be posted as a call (Phoenix markets only; a CoinGecko market is paper practice) */
+  scores: z.boolean().default(true),
+  /** false: no new trades here any more (it fell below the list's floors); a trade already open can still be closed */
+  open: z.boolean().default(true),
 });
 export type PriceMarket = z.infer<typeof priceMarket>;
 

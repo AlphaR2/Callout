@@ -5,6 +5,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { on } from '@/callout/core/bus';
 import { ST } from '@/callout/core/state';
 import { PAIRS } from '@/callout/core/market';
+import { assetRows, pairName } from '@/callout/core/ticket';
 import { connectMarket, MARKET_DOT, VOL_UNKNOWN } from '@/lib/callout/market';
 
 const MIN = 60_000;
@@ -91,6 +92,45 @@ describe('his market, filled from our server', () => {
     sock.open();
     sock.send({ t: 'px', at: T0 + 500, px: { NEW: 3 } });
     expect(PAIRS.map((p) => p.s)).toEqual(['BTC', 'SOL', 'NEW']);
+  });
+
+  test('each market keeps its tab and source; the sheet lists a tab’s own; a practice market blocks a bout and takes no call', async () => {
+    vi.useFakeTimers({ now: T0, toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+    const fetch = vi.fn(async (url: string) =>
+      url === `${API}/v1/prices`
+        ? Response.json({
+            at: T0,
+            markets: [
+              market('SOL', 100),
+              market('AAPLX', 230, { tab: 'eq', source: 'coingecko', scores: false, maxLeverage: 1 }),
+              market('PAXG', 4000, { tab: 'cmd', source: 'coingecko', scores: false, open: false, maxLeverage: 1 }),
+            ],
+          })
+        : new Response('{}', { status: 404 }),
+    );
+    const h = connectMarket({
+      api: API,
+      fetch: fetch as unknown as typeof globalThis.fetch,
+      WebSocket: FakeSocket as unknown as typeof WebSocket,
+    });
+    stop = h.stop;
+    await h.ready;
+    expect(P('SOL')).toMatchObject({ tab: 'crypto', source: 'phoenix', scores: true, open: true });
+    expect(P('AAPLX')).toMatchObject({ tab: 'eq', source: 'coingecko', scores: false });
+    expect(assetRows('', 'crypto').map((p) => p.s)).toEqual(['SOL']);
+    expect(assetRows('', 'eq').map((p) => p.s)).toEqual(['AAPLX']);
+    expect(assetRows('', 'cmd').map((p) => p.s)).toEqual(['PAXG']);
+    expect(pairName(P('SOL'))).toBe('SOL/USDT');
+    expect(pairName(P('AAPLX'))).toBe('AAPLX');
+    /* the next snapshot can close a market to new orders */
+    const sock = FakeSocket.all[0]!;
+    sock.open();
+    sock.send({
+      t: 'snap',
+      at: T0 + 1000,
+      markets: [market('AAPLX', 231, { tab: 'eq', source: 'coingecko', scores: false, open: false, maxLeverage: 1 })],
+    });
+    expect(P('AAPLX').open).toBe(false);
   });
 
   test('a series: the forming candle at once, the server’s history when it arrives, prices only from messages', async () => {

@@ -74,13 +74,13 @@ export interface ChatShow {
  * - `price`: will market `sym` be above `strike` at the bell?
  * - `tap`: will anyone tap out (hit the guardrail) this round?
  */
-export type MarketKind = 'green' | 'beats' | 'price' | 'tap';
+export type MarketKind = 'green' | 'beats' | 'price' | 'tap' | 'above' | 'call';
 
 /** Which side of a prediction. */
 export type MarketSide = 'yes' | 'no';
 
 /** Where a prediction stands: `open` until the bell, then `yes` or `no`, which is also its result. */
-export type MarketStatus = 'open' | 'yes' | 'no';
+export type MarketStatus = 'open' | 'yes' | 'no' | 'void';
 
 /** A question a show could ask right now, before anyone opens it. Built by `ideas(show)` from who is on the tape. */
 export interface MarketIdea {
@@ -114,6 +114,29 @@ export interface MarketStake {
   amt: number;
   /** Coins paid back to you when it settled (0 when it missed). Absent while the prediction is open. */
   paid?: number;
+  /** A server prediction: the shares you hold (a winning share pays one coin), and what selling them now brings. */
+  shares?: number;
+  value?: number | null;
+}
+
+/** A prediction priced and settled by our server (lib/callout/predict.ts): what his card needs beyond his own fields. */
+export interface ServerMarket {
+  /** the server's id (`pm_…`) */
+  id: string;
+  /** coins (game points), or USDC on Solana (traded from your wallet on the real-money page) */
+  currency: 'coins' | 'usdc';
+  /** open: trading; held: the round's clock is stopped; closed: waiting for the result; then yes, no or void */
+  state: 'open' | 'held' | 'closed' | 'yes' | 'no' | 'void';
+  /** how it settles, in a sentence */
+  rule: string;
+  closesAt: number;
+  settlesAt: number;
+  /** coins traded */
+  vol: number;
+  traders: number;
+  /** the market a market question is on (no show) */
+  sym: string | null;
+  voidWhy: string | null;
 }
 
 /**
@@ -131,8 +154,8 @@ export interface MarketStake {
 export interface Market extends MarketIdea {
   /** Unique number in this session. Chat lines share the same counter, so ids also give the order of events. */
   id: number;
-  /** The show it was asked on. */
-  sh: ChatShow;
+  /** The show it was asked on; null for a question on a market (our server's, not on a show). */
+  sh: ChatShow | null;
   /** The round of that show it was asked in (1-based). */
   round: number;
   /** `open` until the bell, then the result: `yes` or `no`. */
@@ -155,6 +178,8 @@ export interface Market extends MarketIdea {
   by: string | null;
   /** The opening YES share it was created with, before clamping. Absent when it was not given. */
   p0?: number;
+  /** Our server's prediction (its pool is a pm-AMM: `yes` is the YES price in cents and `no` 100 less it). */
+  pm?: ServerMarket;
 }
 
 /**
@@ -176,6 +201,8 @@ export interface Bet {
   paid: number;
   /** Coins you staked in total. */
   amt: number;
+  /** A server prediction you sold out of before it settled: `paid` is what the sales brought. */
+  sold?: boolean;
 }
 
 /* ------------------------------------------------------------------ chat */

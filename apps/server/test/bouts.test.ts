@@ -5,6 +5,9 @@
 import { BOUT, boutView, type BoutView } from '@earnduel/contract';
 import { DEFAULTS } from '@earnduel/paper';
 import { describe, expect, test } from 'vitest';
+import { boutPlayers, bouts, coinLedger, coinWallets, edgeItems } from '../src/db/schema';
+import { eq, like } from 'drizzle-orm';
+import { owedRefunds, payRefunds, totals } from '../src/modules/bouts/backfill';
 import { hashPasscode } from '../src/modules/admin/auth';
 import { manualFeed } from '../src/modules/feeds/phoenix';
 import { person, withMail } from './seed';
@@ -18,6 +21,9 @@ const book = (mid: number, at: number) => ({
   asks: Array.from({ length: 10 }, (_, i) => [mid + 0.005 + i * 0.01, 5_000] as [number, number]),
   recvT: at,
 });
+
+/** this person's requests come from this address */
+const from = (who: { h: object }, ip: string) => void Object.assign(who.h, { 'x-forwarded-for': ip });
 
 async function setup() {
   const feed = manualFeed();
@@ -35,6 +41,9 @@ async function setup() {
   price(100);
   const ada = await person(a, 'ada@example.com', 'ada');
   const bo = await person(a, 'bo@example.com', 'bodhi');
+  /* two people on two connections (the test app would otherwise hear everyone from one address) */
+  from(ada, '203.0.113.1');
+  from(bo, '203.0.113.2');
   for (const p of [ada, bo]) await a.call('GET', '/v1/me/coins', undefined, null, p.h); // sign-up coins
   const tick = async (ms: number) => {
     clock.t += ms;
@@ -76,6 +85,33 @@ async function setup() {
       past: BoutView[];
     };
   return { a, clock, ada, bo, price, tick, make, invite, mine };
+}
+
+/** the setup with the operator signed in */
+async function withAdmin() {
+  const x = await setup();
+  const sup = (
+    await x.a.call('POST', '/v1/admin/login', {
+      email: 'ops@example.com',
+      passcode: 'a long test passcode for the operator',
+    })
+  ).body.token as string;
+  return { ...x, sup };
+}
+
+/** a two seat bout, staked 500, rung and on air */
+async function live() {
+  const x = await withAdmin();
+  const { a, ada, bo, make, invite } = x;
+  const m = await make(ada);
+  const g = await invite(m.room, m.H, 'bodhi', bo);
+  await a.call('POST', `/v1/rooms/${m.room}/doors`, {}, m.H);
+  await a.call('POST', `/v1/rooms/${m.room}/passes/${g.pass}/admit`, {}, m.H);
+  await a.call('POST', `/v1/rooms/${m.room}/ring`, {}, m.H);
+  await settle(60);
+  const coins = async (who: typeof ada) =>
+    (await a.call('GET', '/v1/me/coins', undefined, null, who.h)).body.balance as number;
+  return { ...x, m, coins };
 }
 
 describe('a bout on EarnDuel’s screens', () => {
@@ -123,6 +159,7 @@ describe('a bout on EarnDuel’s screens', () => {
     await settle(100);
     const done = boutView.parse((await a.call('GET', `/v1/bouts/${b.id}`, undefined, null, ada.h)).body);
     expect(done.state).toBe('done');
+    expect(done.ended).toBe('finished');
     expect(done.players.map((p) => p.place).sort()).toEqual([1, 2]);
     expect(done.you!.coins).toBe(-10);
     /* each player has their own scored item (one row per player, not per bout): both are scored, with points set */
@@ -137,22 +174,10 @@ describe('a bout on EarnDuel’s screens', () => {
     expect(pub.room.bout).toBe(b.id);
   });
 
-  test('the admin area lists bouts, and ending a live bout from it places it and settles its coins', async () => {
-    const { a, ada, bo, tick, make, invite } = await setup();
-    const sup = (
-      await a.call('POST', '/v1/admin/login', {
-        email: 'ops@example.com',
-        passcode: 'a long test passcode for the operator',
-      })
-    ).body.token as string;
-    const m = await make(ada);
-    const g = await invite(m.room, m.H, 'bodhi', bo);
-    await a.call('POST', `/v1/rooms/${m.room}/doors`, {}, m.H);
-    await a.call('POST', `/v1/rooms/${m.room}/passes/${g.pass}/admit`, {}, m.H);
-    await a.call('POST', `/v1/rooms/${m.room}/ring`, {}, m.H);
-    await settle(60);
-    const live = (await a.call('GET', '/v1/admin/bouts?state=live', undefined, sup)).body.bouts;
-    expect(live).toEqual([
+  test('the admin area lists bouts, and ending a live bout from it cancels it: every stake back whole', async () => {
+    const { a, ada, bo, m, sup, tick, coins } = await live();
+    const listed = (await a.call('GET', '/v1/admin/bouts?state=live', undefined, sup)).body.bouts;
+    expect(listed).toEqual([
       expect.objectContaining({
         title: 'Friday bout',
         host: 'ada',
@@ -162,8 +187,7 @@ describe('a bout on EarnDuel’s screens', () => {
         players: expect.arrayContaining([expect.objectContaining({ handle: 'bodhi' })]),
       }),
     ]);
-    expect((await a.call('GET', '/v1/me/coins', undefined, null, bo.h)).body.balance).toBe(10_000 - 500);
-    /* the operator ends the live battle: the bout is placed and the stakes come back after the burn */
+    expect(await coins(bo)).toBe(10_000 - 500);
     const end = await a.call(
       'POST',
       `/v1/admin/rooms/${m.room}/end`,
@@ -173,10 +197,119 @@ describe('a bout on EarnDuel’s screens', () => {
     expect(end.status, JSON.stringify(end.body)).toBe(200);
     await tick(1000);
     await settle(150);
-    const done = (await a.call('GET', '/v1/admin/bouts?state=done', undefined, sup)).body.bouts;
-    expect(done).toHaveLength(1);
-    expect(done[0].players.map((p: { place: number | null }) => p.place).sort()).toEqual([1, 2]);
-    expect((await a.call('GET', '/v1/me/coins', undefined, null, bo.h)).body.balance).toBeGreaterThan(10_000 - 500);
+    const off = (await a.call('GET', '/v1/admin/bouts?state=cancelled', undefined, sup)).body.bouts;
+    expect(off).toHaveLength(1);
+    expect(off[0].ended).toBe('admin');
+    expect(off[0].players.map((p: { place: number | null; coins: number | null }) => [p.place, p.coins])).toEqual([
+      [null, 0],
+      [null, 0],
+    ]);
+    expect([await coins(ada), await coins(bo)]).toEqual([10_000, 10_000]);
+    /* no placing, no Edge entry, no season points */
+    expect(await a.database.db.select().from(edgeItems)).toEqual([]);
+    /* heard again, even by a server that crashed before marking the bout: nothing is paid twice */
+    const room = await a.app.rooms.get(m.room);
+    await a.app.bouts.roomEnded(room, 'admin');
+    await a.database.db.update(bouts).set({ state: 'live' });
+    await a.app.bouts.roomEnded(room, 'admin');
+    expect([await coins(ada), await coins(bo)]).toEqual([10_000, 10_000]);
+  });
+
+  test('the backfill pays what an operator’s ending owed before rule 11 was applied, once; a host’s is left', async () => {
+    for (const by of ['admin', 'host'] as const) {
+      const { a, ada, bo, m, sup, coins } = await live();
+      const db = a.database.db;
+      /* as the server before 5 December 2026 did it: the room ended, the bout placed and the stake less the burn paid */
+      const end =
+        by === 'admin'
+          ? await a.call('POST', `/v1/admin/rooms/${m.room}/end`, { why: 'a typed reason that is long enough' }, sup)
+          : await a.call('POST', `/v1/rooms/${m.room}/close`, { why: 'host' }, m.H);
+      expect(end.status).toBe(200);
+      await settle(150);
+      await db.delete(coinLedger).where(like(coinLedger.ref, 'refund:%'));
+      await db.update(bouts).set({ state: 'done', endReason: null });
+      for (const who of [ada, bo]) {
+        const [b] = await db.select().from(bouts);
+        await db
+          .update(coinWallets)
+          .set({ balance: 10_000 - 500 })
+          .where(eq(coinWallets.userId, who.id));
+        await a.app.points.boutCoins.settle(who.id, b!.id, b!.title, {
+          staked: 500,
+          edge: null,
+          left: false,
+          prize: 0,
+        });
+      }
+      expect(await coins(bo)).toBe(9_990);
+      const owed = await owedRefunds(db);
+      expect(totals(owed)).toEqual(
+        by === 'admin' ? { bouts: 1, people: 2, coins: 20 } : { bouts: 0, people: 0, coins: 0 },
+      );
+      await payRefunds(db, a.app.points, owed);
+      await payRefunds(db, a.app.points, owed);
+      expect(await owedRefunds(db)).toEqual([]);
+      expect([await coins(ada), await coins(bo)]).toEqual(by === 'admin' ? [10_000, 10_000] : [9_990, 9_990]);
+    }
+  });
+
+  test('a halt or a fault is recorded as itself, and refunds the same way', async () => {
+    for (const cause of ['halt', 'fault'] as const) {
+      const { a, ada, bo, m, sup, coins } = await live();
+      const end = await a.call(
+        'POST',
+        `/v1/admin/rooms/${m.room}/end`,
+        { why: 'a typed reason that is long enough', cause },
+        sup,
+      );
+      expect(end.status, JSON.stringify(end.body)).toBe(200);
+      await settle(150);
+      const off = (await a.call('GET', '/v1/admin/bouts?state=cancelled', undefined, sup)).body.bouts;
+      expect(off[0].ended).toBe(cause);
+      expect([await coins(ada), await coins(bo)]).toEqual([10_000, 10_000]);
+    }
+  });
+
+  test('the host ending it early refunds everyone else, and counts as the host leaving early', async () => {
+    const { a, ada, bo, m, tick, coins } = await live();
+    await tick(60_000);
+    const end = await a.call('POST', `/v1/rooms/${m.room}/close`, { why: 'host' }, m.H);
+    expect(end.status, JSON.stringify(end.body)).toBe(200);
+    await settle(150);
+    expect([await coins(ada), await coins(bo)]).toEqual([10_000 - 500, 10_000]);
+    const past = (await a.call('GET', '/v1/me/bouts', undefined, null, ada.h)).body.past as BoutView[];
+    const off = boutView.parse(past[0]);
+    expect(off).toMatchObject({ state: 'cancelled', ended: 'host' });
+    expect(off.you).toMatchObject({ state: 'left', coins: -500, place: null, edge: null });
+    expect(off.players.find((p) => p.handle === 'bodhi')).toMatchObject({ coins: 0, place: null });
+    const items = await a.database.db.select().from(edgeItems);
+    expect(items.map((i) => [i.userId, i.edge, i.sp])).toEqual([[ada.id, null, 0]]);
+    /* the watch page's result agrees: stopped, so no champion */
+    const w = (await a.call('GET', `/v1/watch/${m.room}`)).body;
+    expect(w.result).toMatchObject({ champion: null, stopped: true });
+  });
+
+  test('closed before the bell: off, nothing staked, and who closed it is kept', async () => {
+    const { a, ada, make, tick, mine } = await setup();
+    const m = await make(ada);
+    await a.call('POST', `/v1/rooms/${m.room}/close`, { why: 'host' }, m.H);
+    await tick(1000);
+    expect((await mine(ada)).past[0]).toMatchObject({ state: 'cancelled', ended: 'host' });
+    expect((await a.call('GET', '/v1/me/coins', undefined, null, ada.h)).body.balance).toBe(10_000);
+  });
+
+  test('seats taken from one address are seen as linked; seats from two are not', async () => {
+    for (const same of [true, false]) {
+      const { a, bo, make, ada, invite, sup } = await withAdmin();
+      if (same) from(bo, '203.0.113.1');
+      const m = await make(ada);
+      await invite(m.room, m.H, 'bodhi', bo);
+      const rows = await a.database.db.select().from(boutPlayers);
+      expect(rows.every((r) => !!r.ip)).toBe(true);
+      expect(new Set(rows.map((r) => r.ip)).size).toBe(same ? 1 : 2);
+      const seen = (await a.call('GET', '/v1/admin/duplicates', undefined, sup)).body;
+      expect(seen.total).toBe(same ? 1 : 0);
+    }
   });
 
   test('a player short of the stake is warned at the invite and cannot take a seat or be let in', async () => {
@@ -260,6 +393,7 @@ describe('a bigger field', () => {
     expect(m.status, JSON.stringify(m.body)).toBe(201);
     for (let i = 1; i <= 7; i++) {
       const p = await person(a, `p${i}@example.com`, `player${i}`);
+      from(p, `198.51.100.${i}`);
       await a.call('GET', '/v1/me/coins', undefined, null, p.h);
       await invite(m.room, m.H, `player${i}`, p);
     }

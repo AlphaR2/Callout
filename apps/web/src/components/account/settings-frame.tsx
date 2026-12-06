@@ -35,7 +35,8 @@ export function SettingsFrame({ title, children }: { title: string; children: Re
     <section
       id="settingsPage"
       aria-label={title}
-      className="fixed top-0 right-0 z-[60] overflow-y-auto bg-ink-950 text-paper"
+      /* above the callout app (its views and scrim stop at 44) but under a modal (50): at 60 it hid every dialog opened from Settings */
+      className="fixed top-0 right-0 z-[48] overflow-y-auto bg-ink-950 text-paper"
       style={wide ? { left: size, bottom: 0 } : { left: 0, bottom: size }}
     >
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 pt-6 pb-16 sm:pt-10">

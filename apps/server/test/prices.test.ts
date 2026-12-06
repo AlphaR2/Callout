@@ -145,6 +145,10 @@ describe('the market list and the price socket', () => {
       maxLeverage: 25,
       price: 106.3,
       vol: null,
+      tab: 'crypto',
+      source: 'phoenix',
+      scores: true,
+      open: true,
       stale: expect.any(Boolean), // true until the first batch has looked (which may already have happened)
     });
     expect(body.markets[1]).toMatchObject({ sym: 'BTC', price: null });
@@ -217,7 +221,19 @@ describe('the market list and the price socket', () => {
     p.start();
     await p.measure();
     expect(p.list()).toEqual([
-      { sym: 'SOL', name: 'Solana', dec: 2, maxLeverage: 25, price: null, vol: 0.0012, stale: true },
+      {
+        sym: 'SOL',
+        name: 'Solana',
+        dec: 2,
+        maxLeverage: 25,
+        tab: 'crypto',
+        source: 'phoenix',
+        scores: true,
+        open: true,
+        price: null,
+        vol: 0.0012,
+        stale: true,
+      },
     ]);
     expect(p.flush()).toBeNull();
     feed.push(book('SOL', 100, T0));

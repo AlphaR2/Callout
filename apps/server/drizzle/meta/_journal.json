@@ -232,6 +232,55 @@
       "when": 1796249914932,
       "tag": "0032_board_exclusions",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796467563512,
+      "tag": "0033_bout_end_reason",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796468215084,
+      "tag": "0034_spot_markets",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796468802938,
+      "tag": "0035_market_desk",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796469602836,
+      "tag": "0036_wallet_kinds",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796470152313,
+      "tag": "0037_pmarkets",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796471204520,
+      "tag": "0038_pm_chain",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796496577743,
+      "tag": "0039_coin_accounts",
+      "breakpoints": true
     }
   ]
 }

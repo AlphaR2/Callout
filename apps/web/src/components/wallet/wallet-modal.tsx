@@ -9,6 +9,7 @@ import { Notice } from '@/components/ui/misc';
 import { Modal } from '@/components/ui/sheet';
 import { useWallet } from '@/lib/solana/wallet';
 import { useMyWalletQuery } from '@/store/api';
+import { PrivyPanel } from './privy-panel';
 import { useRegisterWallet } from './use-register-wallet';
 
 export const shortAddress = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
@@ -47,6 +48,8 @@ export function WalletModal({
     void register().then((a) => a && onRegistered?.(a));
   }, [open, w.status, w.address, registered, mine.isLoading, register, onRegistered]);
 
+  /* "Create a wallet": offered where the server has Privy on, to someone with no wallet, replacing one, or with the one Privy made */
+  const privyOffer = !!w.privy && !!mine.data?.create && (!registered || replace || mine.data.kind === 'created');
   const failed = !!error && w.status === 'connected' && w.address !== registered;
   return (
     <Modal
@@ -79,6 +82,14 @@ export function WalletModal({
       }
     >
       <div className="flex flex-col gap-3">
+        {privyOffer && w.status !== 'connected' ? (
+          <>
+            <PrivyPanel onRegistered={(a) => onRegistered?.(a)} />
+            {w.wallets.length ? (
+              <p className="text-center text-[13px] text-ink-500">or connect a wallet you already have</p>
+            ) : null}
+          </>
+        ) : null}
         {w.status === 'connected' && w.address ? (
           <>
             <p className="text-[14px] text-ink-300">
@@ -129,7 +140,7 @@ export function WalletModal({
             </ul>
             {w.error && <Notice tone="error">{w.error}</Notice>}
           </>
-        ) : (
+        ) : privyOffer ? null : (
           <Notice tone="info" title="No Solana wallet found in this browser">
             Install a wallet such as Phantom, Backpack or Solflare, then reload this page.
           </Notice>

@@ -94,6 +94,7 @@ export function TicketEdgeLine() {
   if (!t || t.step !== 'order') return null;
   const lab = <span className="egl">Edge</span>;
   if (t.bout || BOUT.on) return <>{lab}<small>Scored at the bell, on your result for the size and time held.</small></>;
+  if (t.pair?.scores === false) return <>{lab}<small>{t.pair.open === false ? 'Closing only: this market takes no new orders.' : 'A practice market: no Edge, no calls.'}</small></>;
   if (t.call && t.call.a !== 'you') return <>{lab}<small>A copy earns no Edge. Only your own calls are scored.</small></>;
   if (!(t.slOn && t.tpOn)) return <>{lab}<small>Set a stop and a take to score this trade.</small></>;
   const s = 100 * t.slP / (t.slP + t.tpP), n = edgeUsed('call');

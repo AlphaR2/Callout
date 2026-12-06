@@ -8,7 +8,8 @@ const sample = (path: string) =>
     .replace(/rooms\/:id/g, 'rooms/rm_0123456789abcd')
     .replace(/passes\/:pass/g, 'passes/ps_0123456789ab')
     .replace(/people\/:id/g, 'people/ed_0123456789abcdef')
-    .replace(/reports\/:id/g, 'reports/42');
+    .replace(/reports\/:id/g, 'reports/42')
+    .replace(/calls\/:id/g, 'calls/call_AbC-12_xYz90');
 
 test('every admin endpoint in the contract goes through the admin proxy (the login is the proxy’s own)', () => {
   const paths = Object.values(contract as Record<string, { path?: string }>)

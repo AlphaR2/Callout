@@ -566,3 +566,846 @@
 :root:not(.phone-bouts) .callout .app:not(.wide) #youPage [data-b='re'] {
   display: none;
 }
+
+/* ---- the ticket's stop and take (5 Dec 2026) ----
+   A visible "Stop & take" switch above the pair; each slider gets ticks, its two ends, a handle you can grab, and a
+   price you tap to type. On a phone every part has a 44px touch area. */
+.callout .lvl-sw {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 36px;
+  margin: 2px 0 8px;
+  cursor: pointer;
+  font: 500 12px var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-300);
+}
+.callout .lvl-sw input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.callout .lvl-sw i {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--ink-700);
+  transition: background-color 0.15s ease;
+}
+.callout .lvl-sw i::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--paper);
+  transition: transform 0.15s ease;
+}
+.callout .lvl-sw input:checked + i {
+  background: var(--brand-signal);
+}
+.callout .lvl-sw input:checked + i::after {
+  transform: translateX(16px);
+  background: var(--ink-950);
+}
+.callout .lvl-sw input:focus-visible + i {
+  outline: 2px solid var(--brand-signal);
+  outline-offset: 2px;
+}
+.callout .ths .top {
+  cursor: default;
+}
+.callout .ths .lvl-name {
+  white-space: nowrap;
+}
+.callout .ths .lvl-name,
+.callout .ths .lvl-px {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.callout .ths .lvl-px {
+  font: 500 10px var(--font-mono);
+  color: var(--ink-300);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.callout .ths .lvl-px:hover {
+  color: var(--paper);
+}
+.callout .ths .tr {
+  height: 22px;
+}
+.callout .ths .tr:focus-visible {
+  outline: 2px solid var(--brand-signal);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.callout .ths .tr:before,
+.callout .ths .tr i {
+  top: 9px;
+}
+.callout .ths .tr em {
+  top: 3px;
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
+  transform: translateX(-2px);
+}
+.callout .ths .tr .lt {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 15px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.callout .ths .tr .lt u {
+  width: 1px;
+  height: 3px;
+  background: rgba(92, 96, 107, 0.7);
+}
+.callout .ths .tr .lt u.M {
+  height: 6px;
+}
+.callout .ths.s .tr .lt u.on {
+  background: var(--market-short);
+}
+.callout .ths.t .tr .lt u.on {
+  background: var(--market-long);
+}
+.callout .ths .lvl-x {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font: 500 9px var(--font-mono);
+  letter-spacing: 0.06em;
+  color: var(--ink-500);
+}
+.callout .ths .lvl-in {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.callout .ths .lvl-in input {
+  flex: 1 1 80px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--ink-700);
+  background: var(--ink-900);
+  color: var(--paper);
+  font: 500 13px var(--font-mono);
+}
+.callout .ths .lvl-in input:focus {
+  outline: none;
+  border-color: var(--brand-signal);
+}
+.callout .ths .lvl-in button {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 0;
+  background: var(--ink-700);
+  color: var(--paper);
+  font: 600 12px var(--font-sans, inherit);
+  cursor: pointer;
+}
+.callout .ths .lvl-why {
+  flex-basis: 100%;
+  font-size: 11px;
+  color: var(--market-short);
+}
+@media (max-width: 639px) {
+  .callout .lvl-sw {
+    min-height: 44px;
+  }
+  .callout .ths .tr {
+    height: 44px;
+  }
+  .callout .ths .tr:before,
+  .callout .ths .tr i {
+    top: 20px;
+  }
+  .callout .ths .tr em {
+    top: 13px;
+    height: 18px;
+  }
+  .callout .ths .tr .lt {
+    top: 27px;
+  }
+  .callout .ths .lvl-name,
+  .callout .ths .lvl-px {
+    min-height: 44px;
+  }
+  .callout .ths .lvl-in input,
+  .callout .ths .lvl-in button {
+    height: 44px;
+    font-size: 16px;
+  }
+}
+
+/* ---- the markets sheet's source credit (5 Dec 2026): under each tab's list, whose prices these are ---- */
+.callout .as-credit {
+  padding: 14px 4px 18px;
+  text-align: center;
+  font: 500 10px var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-500);
+}
+
+/* ---- Zuby's desk: the chart market's page behind Zuby's button on Trade (5 Dec 2026, lib/callout/desk.tsx) ----
+   Full height on a phone, a centred dialog over half the screen when wide. The list is cards, two to a row when wide;
+   an opened section lists label and figure, two to a row when wide. Text is sized to be read (no 9px labels), and the
+   Trade button stays pinned at the bottom. His colours and fonts. */
+.callout #shDesk {
+  display: flex;
+  flex-direction: column;
+  height: 92%;
+  overflow: hidden;
+  padding: 8px 20px 0;
+}
+.callout .app.wide #shDesk {
+  /* more than half the screen when wide: the sections sit two to a row and an opened one reads two figures to a row */
+  width: min(max(56vw, 560px), 1080px, calc(100% - 48px));
+  /* as tall as what it holds, within these */
+  height: auto;
+  min-height: min(440px, 88%);
+  max-height: min(820px, 88%);
+  padding: 28px 32px 0;
+  border-radius: 24px;
+}
+.callout .co-desk {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.callout .co-desk > .grab,
+.callout .co-desk > .sh-h {
+  flex: 0 0 auto;
+}
+
+/* the head: the market (or the open section) large, what it is under it, a close button big enough for a thumb */
+.callout #shDesk .sh-h {
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.callout #shDesk .sh-h h2 {
+  flex: 1;
+  min-width: 0;
+  font: 700 24px/1.2 var(--font-body);
+  letter-spacing: -0.02em;
+}
+.callout #shDesk .sh-h h2 small {
+  margin-top: 6px;
+  font: 600 11px/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  color: var(--ink-300);
+}
+/* an open section: its one line reads as a sentence under the title */
+.callout #shDesk .co-desk-h h2 {
+  font-size: 22px;
+}
+.callout #shDesk .co-desk-h h2 small {
+  font: 500 14px/1.45 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.callout #shDesk .sh-h .xb {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+}
+.callout #shDesk .sh-h .xb:hover {
+  color: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--ink-500);
+}
+.callout #shDesk .sh-h .xb .ic {
+  width: 16px;
+  height: 16px;
+}
+
+.callout .co-desk-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  /* room for the focus ring at the edges */
+  margin: 0 -4px;
+  padding: 2px 4px 24px;
+}
+
+/* the list: one card a section, two to a row when wide */
+.callout .co-desk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.callout .app.wide #shDesk .co-desk-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.callout .co-desk-row {
+  margin: 0;
+  padding: 16px;
+  gap: 14px;
+  min-height: 80px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--ink-800);
+  border-radius: 16px;
+  background: rgba(243, 243, 238, 0.03);
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background var(--duration-s, 0.15s),
+    border-color var(--duration-s, 0.15s);
+}
+.callout .co-desk-row:hover {
+  background: rgba(243, 243, 238, 0.06);
+  border-color: var(--ink-700);
+}
+.callout .co-desk-row:focus-visible,
+.callout .co-desk-pm:focus-visible,
+.callout .co-desk-news:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
+}
+.callout .co-desk-row .dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  /* his .dot sets its colour with !important (callout.css), so these must too */
+  background: var(--ink-800) !important;
+  color: var(--paper);
+}
+.callout .co-desk-row .dot .ic {
+  width: 20px;
+  height: 20px;
+}
+/* Ask Zuby stands apart: a lit icon */
+.callout .co-desk-row .dot.k {
+  background: var(--paper) !important;
+  color: var(--ink-950);
+}
+.callout .co-desk-row .m,
+.callout .co-desk-pm .m,
+.callout .co-desk-news .m {
+  flex: 1;
+  min-width: 0;
+}
+.callout .co-desk-row .m b {
+  display: block;
+  font: 600 16px/1.3 var(--font-body);
+  color: var(--paper);
+}
+/* each section's one line: a readable sentence, up to two lines */
+.callout .co-desk-row .m small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-top: 4px;
+  overflow: hidden;
+  white-space: normal;
+  font: 500 13px/1.45 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-300);
+}
+.callout .co-desk-row > .ic:last-child {
+  transform: rotate(-90deg);
+  color: var(--ink-500);
+  flex: none;
+  transition: color var(--duration-s, 0.15s);
+}
+.callout .co-desk-row:hover > .ic:last-child {
+  color: var(--paper);
+}
+
+/* the list while the page is read: the same cards, pulsing */
+.callout .co-desk-wait .co-desk-row {
+  cursor: default;
+  pointer-events: none;
+}
+.callout .co-desk-wait .bar {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--ink-800);
+  animation: co-desk-pulse 1.2s ease-in-out infinite;
+}
+.callout .co-desk-wait .bar.b {
+  width: 40%;
+  margin-bottom: 10px;
+}
+.callout .co-desk-wait .bar.s {
+  width: 72%;
+  height: 10px;
+}
+.callout .co-desk-wait .dot {
+  animation: co-desk-pulse 1.2s ease-in-out infinite;
+}
+@keyframes co-desk-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .callout .co-desk-wait .bar,
+  .callout .co-desk-wait .dot {
+    animation: none;
+  }
+}
+
+/* an open section: label left, figure right, a line between; two to a row when wide, while words, charts and lists
+   take the full width */
+.callout .app.wide #shDesk .co-desk-detail {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 40px;
+  align-content: start;
+}
+.callout .app.wide #shDesk .co-desk-detail > * {
+  grid-column: 1 / -1;
+}
+.callout .app.wide #shDesk .co-desk-detail > .co-desk-fact {
+  grid-column: auto;
+}
+.callout .co-desk-fact {
+  margin: 0;
+  padding: 14px 2px;
+  min-height: 54px;
+  gap: 16px;
+  border-radius: 0;
+  background: none;
+  border-bottom: 1px solid var(--ink-800);
+}
+.callout .co-desk-fact .m small {
+  display: block;
+  margin: 0;
+  white-space: normal;
+  font: 500 14px/1.4 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-300);
+}
+/* a named row (a trader, a pool): the name, then a quieter line */
+.callout .co-desk-fact .m b,
+.callout .co-desk-pm .m b,
+.callout .co-desk-news .m b {
+  display: block;
+  font: 600 15px/1.4 var(--font-body);
+  color: var(--paper);
+  white-space: normal;
+}
+.callout .co-desk-fact .m b + small,
+.callout .co-desk-pm .m small,
+.callout .co-desk-news .m small {
+  display: block;
+  margin-top: 3px;
+  white-space: normal;
+  font: 500 12px/1.4 var(--font-mono);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-500);
+}
+.callout .co-desk-fact .r,
+.callout .co-desk-pm .r {
+  text-align: right;
+  font: 600 15px/1.3 var(--font-mono);
+  color: var(--paper);
+  white-space: nowrap;
+}
+.callout .co-desk-fact .r.up,
+.callout .co-desk .up {
+  color: var(--market-long);
+}
+.callout .co-desk-fact .r.dn,
+.callout .co-desk .dn {
+  color: var(--market-short);
+}
+/* a value with its note under it (a trader's realised profit, then what is still open) */
+.callout .co-desk .r.co-desk-two {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+.callout .co-desk .r.co-desk-two b {
+  font: inherit;
+}
+.callout .co-desk .r.co-desk-two small {
+  font: 500 12px/1.3 var(--font-mono);
+  color: var(--ink-500);
+}
+.callout .co-desk .r.co-desk-two small.up {
+  color: var(--market-long);
+}
+.callout .co-desk .r.co-desk-two small.dn {
+  color: var(--market-short);
+}
+/* several figures in one row, each with its own small label */
+.callout .co-desk-fact .r:has(.co-desk-parts) {
+  flex-shrink: 1;
+  min-width: 0;
+  white-space: normal;
+}
+.callout .co-desk-parts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 14px;
+}
+.callout .co-desk-parts > span {
+  white-space: nowrap;
+}
+.callout .co-desk-parts em {
+  margin-right: 6px;
+  font: 500 11px var(--font-mono);
+  font-style: normal;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-500);
+}
+.callout .co-desk-detail .h-sec {
+  margin: 28px 2px 4px;
+  font: 600 12px/1.4 var(--font-mono);
+  color: var(--ink-300);
+}
+
+/* rows you can tap inside a section: a prediction, a call, a news story */
+.callout .co-desk-pm,
+.callout .co-desk-news {
+  width: 100%;
+  margin: 0;
+  padding: 16px 2px;
+  min-height: 64px;
+  gap: 16px;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--ink-800);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+.callout .co-desk-pm:hover,
+.callout .co-desk-news:hover {
+  background: rgba(243, 243, 238, 0.03);
+}
+.callout .co-desk-news > .ic {
+  flex: none;
+  color: var(--ink-500);
+}
+
+.callout .co-desk-p {
+  margin: 0 0 16px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--paper);
+  opacity: 0.86;
+}
+.callout .co-desk-about {
+  margin-bottom: 16px;
+}
+.callout .co-desk-about .co-desk-p {
+  margin: 0;
+}
+.callout .co-desk-p.fold {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.callout .co-desk-more {
+  margin-top: 6px;
+  padding: 6px 0;
+  background: none;
+  border: 0;
+  color: var(--paper);
+  font: 600 14px var(--font-body);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--ink-500);
+}
+.callout .co-desk-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.callout .co-desk-tags span {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--ink-800);
+  font: 500 12px var(--font-mono);
+  color: var(--ink-300);
+}
+.callout .co-desk-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  color: var(--paper);
+  font: 600 14px var(--font-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--ink-500);
+}
+.callout .co-desk-note {
+  margin: 12px 2px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-500);
+}
+.callout .co-desk-note-card {
+  margin: 0 0 10px;
+  padding: 16px;
+  border: 1px solid var(--ink-800);
+  border-radius: 14px;
+  background: rgba(243, 243, 238, 0.03);
+}
+.callout .co-desk-note-card b {
+  font: 600 15px/1.4 var(--font-body);
+}
+.callout .co-desk-note-card p {
+  margin: 6px 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-300);
+}
+.callout .co-desk-note-card small {
+  font: 500 12px var(--font-mono);
+  color: var(--ink-500);
+}
+.callout .co-desk-split {
+  margin: 4px 0 16px;
+}
+.callout .co-desk-split .bar {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  gap: 2px;
+}
+.callout .co-desk-split .bar i.up {
+  background: var(--market-long);
+}
+.callout .co-desk-split .bar i.dn {
+  background: var(--market-short);
+}
+.callout .co-desk-split .lbl {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font: 600 13px var(--font-mono);
+}
+.callout .co-desk-line {
+  display: block;
+  width: 100%;
+  height: 80px;
+  margin: 12px 0;
+}
+.callout .co-desk-line polyline {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.callout .co-desk-line line.z {
+  stroke: var(--ink-700);
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+/* the Trade button, pinned */
+.callout .co-desk-foot {
+  flex: 0 0 auto;
+  padding: 14px 0 calc(16px + var(--sab));
+  border-top: 1px solid var(--ink-800);
+  background: var(--ink-900);
+}
+.callout .app.wide #shDesk .co-desk-foot {
+  padding: 18px 0 28px;
+}
+.callout .co-desk-foot .btn {
+  width: 100%;
+  min-height: 52px;
+}
+
+/* the same page on a phone: calmer and tighter than the wide one (lighter weights, smaller type, less padding), so more of
+   a section is in view and nothing shouts. The wide layout above is unchanged. */
+.callout .app:not(.wide) #shDesk {
+  padding: 6px 16px 0;
+}
+.callout .app:not(.wide) #shDesk .sh-h {
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.callout .app:not(.wide) #shDesk .sh-h h2 {
+  font: 600 19px/1.25 var(--font-body);
+  letter-spacing: -0.01em;
+}
+.callout .app:not(.wide) #shDesk .sh-h h2 small {
+  margin-top: 4px;
+  font: 500 10px/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+}
+.callout .app:not(.wide) #shDesk .co-desk-h h2 {
+  font-size: 18px;
+}
+.callout .app:not(.wide) #shDesk .co-desk-h h2 small {
+  font: 400 13px/1.4 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.callout .app:not(.wide) #shDesk .sh-h .xb {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+}
+.callout .app:not(.wide) .co-desk-body {
+  padding-bottom: 12px;
+}
+.callout .app:not(.wide) .co-desk-list {
+  gap: 8px;
+}
+.callout .app:not(.wide) .co-desk-row {
+  padding: 12px 14px;
+  gap: 12px;
+  min-height: 64px;
+  border-radius: 14px;
+}
+.callout .app:not(.wide) .co-desk-row .dot {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+}
+.callout .app:not(.wide) .co-desk-row .dot .ic {
+  width: 18px;
+  height: 18px;
+}
+.callout .app:not(.wide) .co-desk-row .m b {
+  font: 600 15px/1.3 var(--font-body);
+}
+.callout .app:not(.wide) .co-desk-row .m small {
+  margin-top: 2px;
+  font: 400 12.5px/1.4 var(--font-body);
+}
+.callout .app:not(.wide) .co-desk-fact {
+  padding: 11px 2px;
+  min-height: 46px;
+  gap: 12px;
+}
+.callout .app:not(.wide) .co-desk-fact .m small {
+  font: 400 13px/1.4 var(--font-body);
+}
+.callout .app:not(.wide) .co-desk-fact .r,
+.callout .app:not(.wide) .co-desk-pm .r {
+  font: 500 14px/1.3 var(--font-mono);
+}
+.callout .app:not(.wide) .co-desk-fact .m b,
+.callout .app:not(.wide) .co-desk-pm .m b,
+.callout .app:not(.wide) .co-desk-news .m b {
+  font: 600 14px/1.35 var(--font-body);
+}
+.callout .app:not(.wide) .co-desk-fact .m b + small,
+.callout .app:not(.wide) .co-desk-pm .m small,
+.callout .app:not(.wide) .co-desk-news .m small {
+  font: 400 11.5px/1.4 var(--font-mono);
+}
+.callout .app:not(.wide) .co-desk .r.co-desk-two small {
+  font: 400 11.5px/1.3 var(--font-mono);
+}
+.callout .app:not(.wide) .co-desk-parts {
+  gap: 2px 10px;
+}
+.callout .app:not(.wide) .co-desk-parts em {
+  margin-right: 4px;
+  font-size: 10px;
+}
+.callout .app:not(.wide) .co-desk-detail .h-sec {
+  margin: 20px 2px 2px;
+  font: 500 11px/1.4 var(--font-mono);
+}
+.callout .app:not(.wide) .co-desk-p {
+  font-size: 14px;
+  line-height: 1.55;
+  margin-bottom: 12px;
+}
+.callout .app:not(.wide) .co-desk-note-card {
+  padding: 12px 14px;
+  margin-bottom: 8px;
+}
+.callout .app:not(.wide) .co-desk-note-card b {
+  font: 600 14px/1.35 var(--font-body);
+}
+.callout .app:not(.wide) .co-desk-note-card p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.callout .app:not(.wide) .co-desk-line {
+  height: 64px;
+}
+.callout .app:not(.wide) .co-desk-foot {
+  padding: 10px 0 calc(12px + var(--sab));
+}
+.callout .app:not(.wide) .co-desk-foot .btn {
+  min-height: 48px;
+}
+
+/* the markets sheet: each part scrolls with a finger, the tabs sideways and the list up and down */
+.callout #shAssets .as-t {
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.callout #shAssets #asL {
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* a question on a market (main app, December batch): its card alone in its own sheet, the full card (not the chat's compact one) */
+.callout #shPred .pred-one {
+  padding: 4px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+.callout #shPred .mcard {
+  width: auto;
+}
+.callout #shPred .mme {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 12px;
+}
+
+/* a profile's Bouts / Closed trades / Activity tabs */
+.callout .co-prof-tabs {
+  margin: 14px 0 10px;
+}
+.callout .co-prof-tabs button {
+  flex: 1;
+  white-space: nowrap;
+}

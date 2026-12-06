@@ -4,7 +4,8 @@
 // the Lobby, the Lobby to the console, where the show starts.
 import { ArrowLeft, ArrowRight, Copy, ExternalLink, X } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
 import { showPlan, type Pass } from '@earnduel/contract';
 import { Avatar } from '@/components/account/shell';
 import { TitleCard } from '@/components/show/title-card';
@@ -48,6 +49,12 @@ export function PassesStep({ view = 'passes' }: { view?: 'passes' | 'lobby' }) {
   const open = room.passes.find((p) => p.id === openId) ?? null;
   const plan = useMemo(() => showPlan(room.size, room.drum), [room.size, room.drum]);
   const first = plan.rounds[0]!;
+  /* a solo session has nobody to send a pass to: its Passes page is its lobby */
+  const solo = room.origin?.kind === 'bout' && room.size === 1;
+  const router = useRouter();
+  useEffect(() => {
+    if (solo && view === 'passes') router.replace(`/host/${room.id}/lobby`);
+  }, [solo, view, room.id, router]);
   const started = !['draft', 'doors'].includes(room.state);
   const list = handlesOf(handles);
   const slots = slotsOf(room);
@@ -153,13 +160,15 @@ export function PassesStep({ view = 'passes' }: { view?: 'passes' | 'lobby' }) {
           <p className="ed-label-mono text-ink-300">
             {room.timing.mode === 'at' && room.timing.at
               ? `At ${timeIn(room.timing.at, room.tz)} · ${until(room.timing.at)}`
-              : 'Now · the doors open when you go live'}
+              : solo
+                ? 'Now · you start when you go live'
+                : 'Now · the doors open when you go live'}
           </p>
         </>
       }
       actions={
         <>
-          {lobby || !room.origin ? (
+          {(lobby && !solo) || !room.origin ? (
             <Button asChild variant="outline" size="lg">
               <Link href={lobby ? `/host/${room.id}/passes` : `/host/${room.id}/settings`}>
                 <ArrowLeft className="size-5" aria-hidden />
@@ -184,7 +193,11 @@ export function PassesStep({ view = 'passes' }: { view?: 'passes' | 'lobby' }) {
         </h1>
         {(lobby || line) && (
           <p className="text-[15px] text-ink-300" role="status">
-            {lobby ? 'Who is coming, and who is at the door. You go live and start the show from the console.' : line}
+            {lobby
+              ? solo
+                ? 'Your seat is ready. You go live and start the session from the console.'
+                : 'Who is coming, and who is at the door. You go live and start the show from the console.'
+              : line}
           </p>
         )}
       </div>

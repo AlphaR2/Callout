@@ -122,11 +122,11 @@ export function Result() {
           </Eyebrow>
           <ActivityFeed items={activity} className="max-h-[360px] overflow-y-auto" />
         </Card>
-        <div className="flex flex-row-reverse flex-wrap gap-2">
-          <Button asChild variant="primary" size="lg">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row-reverse sm:justify-start">
+          <Button asChild variant="primary" size="md">
             <Link href="/new">New contest</Link>
           </Button>
-          <Button asChild size="lg">
+          <Button asChild size="md">
             <Link href="/you">Dashboard</Link>
           </Button>
         </div>

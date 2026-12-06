@@ -16,6 +16,7 @@
 // drives real seats instead) and so is the browser's oracle loop (the server feeds `setOracle`).
 import { type Book, depth, hash64, type Level, midOf, num, round, side as normSide, walk } from './book';
 import { addTrade, newRound, roundEdge, type RoundTally } from './edge';
+import { MARKETS } from './markets';
 
 export interface PaperConfig {
   /** paper USD per seat */
@@ -524,8 +525,10 @@ export function createPaper(opts: PaperOptions) {
     if (!M) return null;
     return midOf(M.book) ?? M.last?.px ?? M.mark;
   }
-  /** the leverage a market allows here: the room's cap, never above the market's own maximum */
-  const levCap = (sym: string) => Math.min(cfg.leverage, markets.get(sym)?.maxLeverage ?? Infinity);
+  /** the leverage a market allows here: the room's cap, never above the market's own maximum, which is the lower of our
+   *  list's (so a market the feed says nothing about is still capped) and the feed's */
+  const levCap = (sym: string) =>
+    Math.min(cfg.leverage, markets.get(sym)?.maxLeverage ?? Infinity, MARKETS[sym]?.maxLeverage ?? Infinity);
 
   /* ---------------- accounts ---------------- */
   function open(seat: string, name: string): Account {

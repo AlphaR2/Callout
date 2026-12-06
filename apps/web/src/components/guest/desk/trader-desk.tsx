@@ -3,7 +3,7 @@
 // camera, and what happened: the terminal is the main screen and a tab bar (every size) opens Show · Activity · Seat · Rules.
 // Connected with the seat's own token: the server sends this seat its own account and nobody else's.
 import { Activity, BookOpen, CandlestickChart, Trophy, UserRound } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { HostDeskCamera } from '@/components/host/desk-camera';
 import { RulesSheet } from '@/components/show/rules-sheet';
 import { StandingsBoard } from '@/components/show/standings-board';
@@ -31,11 +31,26 @@ type DeskTab = 'terminal' | 'show' | 'activity' | 'seat';
 
 /** `host`: a host who plays (C-01) trades from their console: no Leave (they run the show). Their camera is the console's
  *  own, shown on the desk because the terminal covers the dock. `onBack` returns to the console. */
+/* md and up (768px): which desk layout to mount; null before hydration, when both render and CSS picks one */
+const WIDE = '(min-width: 768px)';
+function useWide(): boolean | null {
+  return useSyncExternalStore(
+    (on) => {
+      const q = window.matchMedia(WIDE);
+      q.addEventListener('change', on);
+      return () => q.removeEventListener('change', on);
+    },
+    () => window.matchMedia(WIDE).matches,
+    () => null,
+  );
+}
+
 export function TraderDesk({ v, token, host }: { v: InviteView; token: string; host?: { onBack: () => void } }) {
   const { live, send, focus } = useLive(v.room.id, v.seatToken ?? null);
   const [now, setNow] = useState(() => Date.now());
   const [tab, setTab] = useState<DeskTab>('terminal');
   const [rules, setRules] = useState(false);
+  const wide = useWide();
   const [sym, setSym] = useState<string | null>(null);
   /* 1 minute first: it has the recorded history behind it (5 s and 15 s are this session's own) */
   const [tf, setTf] = useState<TimeframeId>('1m');
@@ -280,24 +295,28 @@ export function TraderDesk({ v, token, host }: { v: InviteView; token: string; h
           <>
             {isPaper ? (
               <>
-                <div className="hidden gap-4 md:grid md:grid-cols-[minmax(0,1fr)_400px]">
-                  {terminal}
-                  <div className="flex flex-col gap-4">
-                    <div className="dk">{bout}</div>
-                    <div className="dk">{controls}</div>
-                    {media}
+                {wide !== false && (
+                  <div className="hidden gap-4 md:grid md:grid-cols-[minmax(0,1fr)_400px]">
+                    {terminal}
+                    <div className="flex flex-col gap-4">
+                      <div className="dk">{bout}</div>
+                      <div className="dk">{controls}</div>
+                      {media}
+                    </div>
                   </div>
-                </div>
+                )}
                 {/* a phone, top to bottom: the timer and the realised and unrealised card, the market's price, the chart, then the
                     order ticket and the account, then the positions, fills and standings */}
-                <div className="md:hidden">
-                  <div className="dk min-w-0 gap-4">
-                    {bout}
-                    {marketBlock}
-                    {controls}
-                    {tabsBlock}
+                {wide !== true && (
+                  <div className="md:hidden">
+                    <div className="dk min-w-0 gap-4">
+                      {bout}
+                      {marketBlock}
+                      {controls}
+                      {tabsBlock}
+                    </div>
                   </div>
-                </div>
+                )}
               </>
             ) : (
               /* a venue's own screen gets the whole width: the timer, the standing and the camera sit on the Seat tab */

@@ -12,6 +12,7 @@
 // with a typed reason.
 import { initContract } from '@ts-rest/core';
 import { z } from 'zod';
+import { walletKind, walletProvider } from './predictions';
 import { roomId } from './domain';
 import { badge } from './scoring';
 
@@ -34,6 +35,7 @@ export type AdminRole = z.infer<typeof adminRole>;
 /** every action the admin area writes to the audit list. The guide (apps/web admin help) explains each; a web test fails when
  *  one has no explanation, and the server refuses to write one that is not listed here (in tests). */
 export const ADMIN_ACTIONS = [
+  'market.create',
   'room.end.emergency',
   'engine.evict.emergency',
   'broadcast.stop.emergency',
@@ -77,6 +79,8 @@ export const HIDE_WHY_MIN = 3;
 export const EMERGENCY_WHY_MIN = 10;
 export const adminEmergencyBody = z.object({ why: z.string().min(EMERGENCY_WHY_MIN).max(200) });
 export type AdminEmergencyBody = z.infer<typeof adminEmergencyBody>;
+/** ending a live show: what stopped it. A staked bout stopped this way is cancelled and refunded in full (coin rule 11) */
+export const adminEndBody = adminEmergencyBody.extend({ cause: z.enum(['admin', 'halt', 'fault']).optional() });
 
 /** What an admin may let a person do beyond the defaults. One for now: broadcast their battles. */
 export const GRANTS = ['broadcast'] as const;
@@ -197,8 +201,21 @@ export const adminPerson = adminPersonRow.extend({
   callouts: z.object({ sent: z.number(), received: z.number() }),
   /** reports about them (any state) and by them */
   reports: z.object({ about: z.number(), openAbout: z.number(), by: z.number() }),
-  /** a wallet is linked (the address itself is not shown) */
+  /** a wallet is linked */
   wallet: z.boolean(),
+  /** the linked wallet, and every time one was put on or taken off */
+  walletInfo: z
+    .object({ address: z.string(), kind: walletKind, provider: walletProvider, linkedAt: z.number() })
+    .nullable(),
+  walletLog: z.array(
+    z.object({
+      action: z.enum(['link', 'unlink']),
+      address: z.string(),
+      kind: walletKind,
+      provider: walletProvider,
+      at: z.number(),
+    }),
+  ),
   usage: adminUsage,
   /** the last rooms they hosted or played in */
   recent: z.array(
@@ -350,6 +367,8 @@ export const adminBoutRow = z.object({
   room: z.string(),
   /** an admin took it off the public Live lists */
   hidden: z.boolean().optional(),
+  /** why it ended (BoutEnd); absent while it has not */
+  ended: z.enum(['finished', 'host', 'admin', 'halt', 'fault']).optional(),
   players: z.array(
     z.object({
       handle: z.string().nullable(),
@@ -468,7 +487,101 @@ export type CoinFlow = z.infer<typeof coinFlow>;
 
 const coinHolder = z.object({ id: z.string(), handle: z.string().nullable(), balance: z.number() });
 
+export const adminPredictions = z.object({
+  /** coin predictions open now, and the house's seeds in them */
+  open: z.number().int(),
+  seeds: z.number().int(),
+  /** the house's result on the questions closed this week (Monday 00:00 UTC): what came back less what was seeded */
+  netWeek: z.number().int(),
+  /** the week's budget for house loss, what is left of it (the seeds at risk counted), and when it starts again */
+  budget: z.number().int(),
+  left: z.number().int(),
+  resetsAt: z.number(),
+  /** 80% or more of the budget is used */
+  warn: z.boolean(),
+});
+export type AdminPredictions = z.infer<typeof adminPredictions>;
+
+/** All coins there will ever be (docs/COINS.md): wallets, the system accounts and games' accounts always add up to it. */
+export const COIN_SUPPLY = 10_000_000_000;
+
+/** the 10B check: every account against its ledger, and all accounts together against the supply */
+export const adminCoinSupply = z.object({
+  /** the opening entry has been made (before it there are no accounts to check) */
+  opened: z.boolean(),
+  expected: z.number(),
+  /** wallets + system accounts + games' accounts */
+  total: z.number(),
+  /** total is the supply and every account equals its ledger */
+  ok: z.boolean(),
+  /** the four system accounts, and any game's account that does not equal its ledger */
+  accounts: z.array(z.object({ name: z.string(), balance: z.number(), ledger: z.number(), diff: z.number() })),
+});
+export type AdminCoinSupply = z.infer<typeof adminCoinSupply>;
+
+const coinMoved = z.object({
+  /** paid out of Rewards and Play, less what came back to Play */
+  paid: z.number(),
+  /** fees the Treasury kept (its half) */
+  fees: z.number(),
+  burned: z.number(),
+});
+
+/** Admin › Coins › Token (docs/COINS.md sections 5 and 6). Admin only: never shown to users. */
+export const adminCoinToken = z.object({
+  at: z.number(),
+  opened: z.boolean(),
+  supply: z.object({
+    total: z.number(),
+    expected: z.number(),
+    treasury: z.number(),
+    rewards: z.number(),
+    play: z.number(),
+    burned: z.number(),
+    /** held by games while they run (bout stakes, call pools, prediction markets) */
+    games: z.number(),
+    /** in people's wallets */
+    circulating: z.number(),
+  }),
+  /** book value for reports: this many coins to the dollar */
+  coinsPerDollar: z.number(),
+  moved: z.object({
+    week: coinMoved,
+    all: coinMoved,
+    /** all time, by what it belongs to (bout, call, market, shop, daily, signup) */
+    by: z.array(coinMoved.extend({ what: z.string() })),
+  }),
+  index: z.object({
+    /** the latest daily coin index (1.00 at the start) and its UTC day; null before the first snapshot */
+    now: z.number(),
+    day: z.string().nullable(),
+    series: z.array(z.object({ day: z.string(), index: z.number() })),
+    /** from the latest snapshot: how much of the circulating coins moved that day, and coins not moved in 30 days */
+    velocity: z.number().nullable(),
+    dormant: z.number().nullable(),
+  }),
+  holders: z.object({
+    count: z.number(),
+    /** shares of the circulating coins (0..1) held by the 10 and 100 largest wallets */
+    top10: z.number(),
+    top100: z.number(),
+    /** how uneven the spread is: 0 even, 1 one holder */
+    gini: z.number(),
+  }),
+  week: z.object({
+    /** the Monday (UTC) this week began */
+    monday: z.string(),
+    /** the Monday top-up has run this week */
+    done: z.boolean(),
+    treasury: z.number().nullable(),
+    rewards: z.object({ balance: z.number(), need: z.number().nullable(), top: z.number() }),
+    play: z.object({ balance: z.number(), budget: z.number(), top: z.number() }),
+  }),
+});
+export type AdminCoinToken = z.infer<typeof adminCoinToken>;
+
 export const adminCoins = z.object({
+  predictions: adminPredictions,
   at: z.number(),
   /** the sum of every wallet's balance, and how many wallets there are */
   circulation: z.number(),
@@ -482,6 +595,10 @@ export const adminCoins = z.object({
     mismatched: z.number(),
     rows: z.array(coinHolder.extend({ ledger: z.number(), diff: z.number() })),
   }),
+  /** all accounts together must hold the 10B, and each account equal its ledger */
+  supply: adminCoinSupply,
+  /** the Token tab */
+  token: adminCoinToken,
   /** daily-bonus claimers worth a look: on the longest streak, or claiming from an address other claimers share */
   daily: z.array(
     coinHolder.extend({
@@ -702,7 +819,7 @@ export const admin = c.router({
     path: '/v1/admin/coins',
     responses: { 200: adminCoins, ...errors },
     summary:
-      'The coin books: in circulation, what moved today, this week and in all, the largest balances, wallets that do not match their ledger, and daily-bonus claimers worth a look. Read only.',
+      'The coin books: in circulation, what moved today, this week and in all, the largest balances, wallets that do not match their ledger, the 10B check, daily-bonus claimers worth a look, and the Token view (supply split, coin index, holders, pools and top-ups). Read only.',
   },
   adminCoinsExport: {
     method: 'GET',
@@ -764,7 +881,7 @@ export const admin = c.router({
     path: '/v1/admin/duplicates',
     responses: { 200: adminDuplicates, ...errors },
     summary:
-      'Accounts that made bouts from the same address, the groups that stake together first. A reason to look, not proof. Read only; no address is shown.',
+      'Accounts that made or joined bouts from the same address, the groups that stake together first. A reason to look, not proof. Read only; no address is shown.',
   },
   adminAttention: {
     method: 'GET',
@@ -828,3 +945,16 @@ export const admin = c.router({
     summary: 'Bouts and solo sessions, newest first (30 a page), by state: host, players, stake, places and coins.',
   },
 });
+
+/** the server's own wallet for USDC questions: its balances (null: unreadable), what is low, questions open, and those
+ *  that need a person (not resolved well after their end, or the seed not recovered) */
+export const adminHouseWallet = z.object({
+  cluster: z.enum(['devnet', 'mainnet-beta']),
+  address: z.string(),
+  sol: z.number().nullable(),
+  usdc: z.number().nullable(),
+  low: z.array(z.string()),
+  open: z.number().int(),
+  stuck: z.number().int(),
+});
+export type AdminHouseWallet = z.infer<typeof adminHouseWallet>;

@@ -22,7 +22,7 @@ import type { Timeframe } from './types/market';
 import type { Comment, MediaItem } from './types/media';
 import type { BoutCreateOptions } from './types/bouts';
 import type { Alert, AlertRule } from './types/alerts';
-import type { ChatShow } from './types/predictions';
+import type { ChatShow, Market, MarketSide } from './types/predictions';
 import type { BestWeek, BoardPerson, Rating, SeasonInfo } from './types/edge';
 
 /** Account, positions, history (seam 2): the server opens, closes and resets; its numbers are the only ones shown. */
@@ -140,6 +140,10 @@ export interface CallsSeam {
   comments(x: MediaItem): Comment[];
   /** post your comment under a call */
   comment(x: MediaItem, text: string): void;
+  /** the main app: "Make it a market" on your own open call (a USDC question and its coin twin; the house seeds it).
+   *  Offered only while the server has USDC questions on. */
+  canMakeMarket?(c: Call): boolean;
+  makeMarket?(c: Call): void;
 }
 
 /** Zuby (seam 7): its replies, record and Rating are the server's; one Zuby for everyone. */
@@ -166,6 +170,8 @@ export interface MeSeam {
   /** your profile picture, when this server keeps one */
   photo: string | null;
   profile(): void;
+  /** your Solana wallet for the real-money questions: connect, balances, add funds, unlink (the main app's Settings) */
+  wallet(): void;
   findPeople(): void;
   /** open EarnDuel's guide to bouts and Edge (a modal in the page; 29 Nov 2026) */
   guide(): void;
@@ -189,6 +195,19 @@ export interface ShareSeam {
   url(link: string): string;
 }
 
+/** Predictions on our server (lib/callout/predict.ts): coin questions priced by a pm-AMM pool. Its rows sit in `MARKETS`
+ *  with `pm` set; the server takes each buy and sale and answers with the new price, your holding and your coins. */
+export interface PredictSeam {
+  /** buy `coins` worth of one side */
+  buy(m: Market, side: MarketSide, coins: number): void;
+  /** sell all you hold of it */
+  sell(m: Market): void;
+  /** read the open questions again (the Predictions list opened) */
+  refresh(): void;
+  /** a USDC question: open it where your wallet signs (the main app's real-money page) */
+  usdc(m: Market): void;
+}
+
 export const SEAMS: {
   positions: PositionsSeam | null;
   points: PointsSeam | null;
@@ -200,6 +219,7 @@ export const SEAMS: {
   calls: CallsSeam | null;
   zuby: ZubySeam | null;
   chat: ChatSeam | null;
+  predict: PredictSeam | null;
   share: ShareSeam | null;
   /** seam 1: true when our market feed fills the prices and candles (his random walk does not start) */
   market: boolean;
@@ -207,6 +227,8 @@ export const SEAMS: {
   /** one profile for everyone (the main app's, decided 27 Nov 2026): opened in the analyst page's place */
   profile: { open(key: string): void; render(handle: string): ReactNode } | null;
   /** a chart's state while our market link fills it: its history still loading, or too short to read yet (null: ready) */
+  /** main app: the market page behind Zuby's button on Trade (lib/callout/desk.tsx); null: the button opens Zuby */
+  desk: { render(sym: string, tf: string): ReactNode } | null;
   chartState: ((sym: string, tf: string) => 'loading' | 'thin' | null) | null;
   /** preview (local only, CALLOUT_PREVIEW=1; decided 27 Nov 2026): a part our server has nothing for right now runs his
    *  simulation, so every screen can be seen as he designed it. Production builds refuse it (next.config.ts). */
@@ -222,10 +244,12 @@ export const SEAMS: {
   calls: null,
   zuby: null,
   chat: null,
+  predict: null,
   share: null,
   market: false,
   me: null,
   chartState: null,
+  desk: null,
   profile: null,
   preview: false,
 };

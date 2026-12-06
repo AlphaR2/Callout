@@ -32,3 +32,7 @@ allowBuilds:
   # optional native speed-ups for `ws` (pulled in by @solana/connector); ws works without them, so they are not built
   bufferutil: false
   utf-8-validate: false
+  # pulled in by @solana/spl-token (pm-AMM SDK): its native part is optional (it falls back to JS) and has a known overflow
+  bigint-buffer: false
+  # pulled in by Privy's React SDK (WalletConnect UI): its install script is not needed for the browser build, so it is not run
+  '@reown/appkit': false

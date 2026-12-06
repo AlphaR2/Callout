@@ -26,9 +26,12 @@ import { adminResultRow, scoring } from './scoring';
 import { profiles } from './profiles';
 import { social } from './social';
 import { predictions } from './predictions';
-import { admin, adminEmergencyBody } from './admin';
+import { admin, adminEmergencyBody, adminEndBody, adminHouseWallet } from './admin';
 import { daily } from './play';
 import { prices } from './prices';
+import { marketDesk } from './marketdesk';
+import { pmMarket, pmarkets } from './pmarkets';
+import { pmchain } from './pmchain';
 import { paper } from './paper';
 import { points } from './points';
 import { bouts } from './bouts';
@@ -603,6 +606,7 @@ export const contract = c.router(
     ...predictions,
     /* ---- prices for everyone: the market list, every chart timeframe, the price socket (prices.ts) ---- */
     ...prices,
+    ...marketDesk,
     /* ---- the paper account: everyday practice trading on the server's paper desk (paper.ts) ---- */
     ...paper,
     /* ---- Callout points: Edge, Rating, season points, boards, coins (points.ts) ---- */
@@ -617,8 +621,10 @@ export const contract = c.router(
     ...zuby,
     /* ---- Callout's one profile: what shows under EarnDuel's header (callout-profile.ts) ---- */
     ...calloutProfiles,
-    /* ---- Callout Live chat (showbets.ts; opened 28 Nov 2026). Its predictions are not served: parked until Daniel
-       decides how they relate to Panta (docs/CALLOUT.md, "Open issue: Live predictions and Panta") ---- */
+    /* ---- coin predictions on rounds and markets (pmarkets.ts; docs/COINS.md section 4) ---- */
+    ...pmarkets,
+    ...pmchain,
+    /* ---- Callout Live chat (showbets.ts; opened 28 Nov 2026) ---- */
     roomChat: showbets.roomChat,
     sendChat: showbets.sendChat,
     /* ---- Callout share links: our own pages for a trade, a call or a session (shares.ts) ---- */
@@ -647,7 +653,14 @@ export const contract = c.router(
       method: 'GET',
       path: '/v1/admin/metrics',
       responses: {
-        200: z.object({ everyMs: z.number(), samples: z.array(adminSample) }),
+        200: z.object({
+          everyMs: z.number(),
+          samples: z.array(adminSample),
+          /** whether this server is reading Phoenix with its signed-in session */
+          phoenix: z.enum(['signed in', 'anonymous']),
+          /** the server wallet behind the USDC questions; null: they are off */
+          chain: adminHouseWallet.nullable(),
+        }),
         401: apiError,
         503: apiError,
       },
@@ -699,11 +712,29 @@ export const contract = c.router(
         503: apiError,
       },
     },
+    adminCallMarket: {
+      method: 'POST',
+      path: '/v1/admin/calls/:id/market',
+      pathParams: z.object({ id: z.string() }),
+      body: adminEmergencyBody,
+      responses: {
+        200: pmMarket,
+        400: apiError,
+        401: apiError,
+        403: apiError,
+        404: apiError,
+        409: apiError,
+        429: apiError,
+        502: apiError,
+        503: apiError,
+      },
+      summary: 'Super admins: make a USDC question (and its coin twin) from any open call. A typed reason; audited.',
+    },
     adminRoomEnd: {
       method: 'POST',
       path: '/v1/admin/rooms/:id/end',
       pathParams: roomParams,
-      body: adminEmergencyBody,
+      body: adminEndBody,
       responses: {
         200: z.object({ state: z.string() }),
         401: apiError,
@@ -1101,6 +1132,8 @@ export const contract = c.router(
           result: z
             .object({
               champion: z.string().nullable(),
+              /** stopped before its last bell (by its host, an operator, a halt or a fault): nobody is placed */
+              stopped: z.boolean().optional(),
               rounds: z.array(
                 z.object({
                   heat: z.string(),

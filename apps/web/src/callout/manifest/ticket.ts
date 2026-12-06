@@ -98,6 +98,18 @@ export const entries: ManifestEntry[] = [
     events: ['ui', 'assets'], data: ['AssetCategory', 'AssetsUIState', 'Pair', 'Market'], shows: 'both', uses: ['Sheet', 'SheetHead', 'CoinDot', 'Icon'],
   },
   {
+    name: 'DeskSheet', file: 'trade/DeskSheet.tsx', section: 'Trade', kind: 'sheet', title: 'Market page (main app)',
+    what: 'Main app, December batch: Zuby\'s button on Trade opens the chart market\'s page, drawn by the main app (SEAMS.desk): its sections from the server, one line each, Ask Zuby, and a Trade button. Without the seam the sheet is never opened.',
+    from: [], selectors: ['#shDesk'], inventory: [],
+    states: ['open'], events: ['trade'], data: ['Pair', 'Timeframe'], shows: 'both', uses: ['Sheet'],
+  },
+  {
+    name: 'PredSheet', file: 'trade/PredSheet.tsx', section: 'Trade', kind: 'sheet', title: 'A market question (main app)',
+    what: 'Main app, December batch: a prediction on a market rather than a show (our server\'s), so it has no chat to open in. Its card alone, the same as in a show\'s chat, with the stake choice in the header.',
+    from: ['PRED_UI', 'pickMarket'], selectors: ['#shPred', '.pred-one'], inventory: [],
+    states: ['open', 'no longer listed'], events: ['chat', 'coins'], data: ['Market'], shows: 'both', uses: ['Sheet', 'SheetHead', 'PredictionCard', 'StakeLine'],
+  },
+  {
     name: 'TimeframeSheet', file: 'trade/TimeframeSheet.tsx', section: 'Trade', kind: 'sheet', title: 'Candle length sheet',
     what: 'Seven candle lengths from 1 minute to 1 day, with "Current" on the one the chart is using. A tap switches the Trade chart (unpinning a pinned call) and closes the sheet.',
     from: ['openTf'], selectors: ['#shTf', '.arow', '[data-t]'], inventory: ['trade.timeframe-sheet'],

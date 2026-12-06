@@ -9,6 +9,14 @@
 // return Unix seconds; every path ends in a slash.
 import { z } from 'zod';
 
+/** Panta's minimum start delay (seconds) when a refusal states it: "startTime must be at least 3600s ahead of now". It is
+ *  an on-chain setting with no route to read it, so we learn it from being refused. */
+export function startDelayOf(e: PantaError): number | null {
+  const said = [e.message, JSON.stringify(e.fields ?? {})].join(' ');
+  const m = /start ?time[^.]*?at least (\d{2,7}) ?s(?:ec(?:ond)?s?)? ahead/i.exec(said);
+  return m ? Number(m[1]) : null;
+}
+
 export class PantaError extends Error {
   constructor(
     readonly status: number,
@@ -16,6 +24,8 @@ export class PantaError extends Error {
     readonly code: string,
     message: string,
     readonly fields?: Record<string, unknown>,
+    /** the one field refused, when Panta names it */
+    readonly field?: string,
   ) {
     super(message);
   }
@@ -220,12 +230,14 @@ export function createPanta(d: PantaDeps) {
         code?: string;
         message?: string;
         fields?: Record<string, unknown>;
+        field?: string;
       };
       const err = new PantaError(
         res.status,
         j.code ?? `HTTP_${res.status}`,
         j.message ?? `Panta answered ${res.status}`,
         j.fields,
+        j.field,
       );
       /* a request that may pass a moment later: a server fault, a rate limit, Panta's known bare 400 */
       const flaky =
@@ -234,7 +246,8 @@ export function createPanta(d: PantaDeps) {
         (res.status === 400 &&
           err.code === 'INVALID_MARKET_PARAMS' &&
           (!j.message || /check server logs$/i.test(j.message)) &&
-          !j.fields);
+          !j.fields &&
+          !j.field);
       if (!flaky) throw err;
       last = err;
       const wait = res.status === 429 ? Number(res.headers.get('retry-after') ?? 2) * 1000 : 500 + 500 * i;
@@ -279,4 +292,13 @@ export function outcomeOf(m: Partial<PantaMarket>): 'yes' | 'no' | 'cancelled' |
   const resolved = m.phase === 'resolved' || m.resolved === true || m.isResolved === true;
   if (!resolved) return null;
   return m.yesWins === true ? 'yes' : m.yesWins === false ? 'no' : null;
+}
+
+/** What Panta still holds for a wallet: positions not claimed, and the winning shares waiting (a share pays $1). */
+export async function pantaHoldings(panta: Panta, wallet: string) {
+  const open = (await panta.positions(wallet)).filter((p) => !p.claimed && Number(p.shares) > 0);
+  return {
+    positions: open.length,
+    claimableUsd: open.filter((p) => p.claimable).reduce((n, p) => n + Number(p.shares), 0),
+  };
 }

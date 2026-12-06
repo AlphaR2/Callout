@@ -1,5 +1,5 @@
 'use client';
-import { Fragment, useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { BOUT } from '../core/bouts';
 import { cf } from '../core/coins';
 import { clamp, money, qtyFmt, sgnUsd, short } from '../core/format';
@@ -22,9 +22,13 @@ import {
   tkRecToggle,
   tkRefresh,
   tkCanSay,
+  pairName,
   tkSaveEdit,
   tkSayWhy,
+  tkLevelDragEnd,
+  tkSetBrackets,
   tkSetLevel,
+  tkSetLevelPrice,
   tkSetRR,
   tkSetSide,
   tkSetStake,
@@ -34,6 +38,7 @@ import {
   tkSubmit,
   tkToggleFollow,
   tkToggleLevel,
+  lvPos,
 } from '../core/ticket';
 import { acct } from '../core/trade';
 import { closeSheets } from '../core/ui';
@@ -52,7 +57,7 @@ import { SEAMS } from '../seams'; /* the main app's server (seams.ts) */
  * Pointer handlers for a horizontal track: `fn` gets the pointer's position along the element, 0 (left) to 1 (right),
  * on press and on every move while pressed. Prototype: the `drag` helper inside `tkBind`.
  */
-function useTrackDrag(fn: (f: number) => void) {
+function useTrackDrag(fn: (f: number) => void, end?: () => void) {
   const on = useRef(false);
   const mv = (e: PointerEvent<HTMLElement>): void => {
     const b = e.currentTarget.getBoundingClientRect();
@@ -65,7 +70,7 @@ function useTrackDrag(fn: (f: number) => void) {
       mv(e);
     },
     onPointerMove: (e: PointerEvent<HTMLElement>): void => { if (on.current) mv(e); },
-    onPointerUp: (): void => { on.current = false; },
+    onPointerUp: (): void => { if (on.current) end?.(); on.current = false; },
     onPointerCancel: (): void => { on.current = false; },
   };
 }
@@ -140,35 +145,110 @@ export function TicketSizeSlider() {
   );
 }
 
-/** One thin slider of the pair: its label button (tap: on / off) and its track (drag: move the level). */
+/**
+ * One slider of the pair: its label (tap: that level off or back on), its price (tap: type an exact price), and its
+ * track with ticks, a handle and the two ends. A handle left at the far end grows the track by half. Arrow keys move it
+ * by one tick. Every part has a 44px touch area on a phone (polish.css).
+ */
+/** a level's percent for its label: two decimals under 10, one under 100, none above (so it never wraps) */
+const lvlPct = (p: number): string => (p >= 100 ? p.toFixed(0) : p >= 10 ? p.toFixed(1) : p.toFixed(2));
+
 function LevelSlider({ k }: { k: LevelKey }) {
-  const drag = useTrackDrag((f) => tkSetLevel(k, f));
+  const drag = useTrackDrag((f) => tkSetLevel(k, f), () => tkLevelDragEnd(k));
+  const [typing, setTyping] = useState(false);
+  const [why, setWhy] = useState<string | null>(null);
   const t = TK;
   if (!t) return null;
   const S = k === 'S', on = S ? t.slOn : t.tpOn, pct = S ? t.slP : t.tpP, max = S ? t.slMax : t.tpMax, L = tkLevels(t);
-  const f = clamp(pct / max, 0, 1) * 100;
+  const f = lvPos(pct, max);
+  const name = S ? 'Stop' : 'Take';
+  const key = (e: KeyboardEvent<HTMLDivElement>): void => {
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    tkSetLevel(k, clamp(f + step / 20, 0, 1));
+    if (step > 0 && f >= .95) tkLevelDragEnd(k);
+  };
+  const submit = (raw: string): void => {
+    const v = Number(raw.replace(/[$,\s]/g, ''));
+    const no = tkSetLevelPrice(k, v);
+    setWhy(no);
+    if (!no) setTyping(false);
+  };
   return (
     <div className={'ths ' + (S ? 's' : 't') + (on ? '' : ' off')} id={'th' + k}>
-      <button className="top" id={'lb' + k} onClick={() => tkToggleLevel(k)}>
-        {on
-          ? <><b className={S ? 'dn' : 'up'}>{S ? `Stop −${pct.toFixed(2)}%` : `Take +${pct.toFixed(2)}%`}</b><small>{short(S ? L.sl : L.tp)}</small></>
-          : <><b>{S ? 'No stop' : 'No take'}</b><small>tap to add</small></>}
-      </button>
-      <div className="tr" id={'tr' + k} {...drag}><i style={{ width: f + '%' }} /><em style={{ left: f + '%' }} /></div>
+      <div className="top">
+        <button className="lvl-name" id={'lb' + k} onClick={() => tkToggleLevel(k)} aria-pressed={on}>
+          {on ? <b className={S ? 'dn' : 'up'}>{S ? `Stop −${lvlPct(pct)}%` : `Take +${lvlPct(pct)}%`}</b> : <b>{S ? 'No stop' : 'No take'}</b>}
+        </button>
+        {on && !typing && (
+          <button className="lvl-px" onClick={() => { setWhy(null); setTyping(true); }} aria-label={`Type the ${name.toLowerCase()} price`}>
+            {short(S ? L.sl : L.tp)}
+          </button>
+        )}
+        {!on && <small>tap to add</small>}
+      </div>
+      {typing ? (
+        <form className="lvl-in" onSubmit={(e) => { e.preventDefault(); submit(new FormData(e.currentTarget).get('px') as string); }}>
+          <input
+            name="px"
+            inputMode="decimal"
+            autoFocus
+            onFocus={(e) => e.currentTarget.select()}
+            defaultValue={String(+(S ? L.sl : L.tp).toPrecision(6))}
+            aria-label={`${name} price`}
+            onKeyDown={(e) => { if (e.key === 'Escape') { setTyping(false); setWhy(null); } }}
+          />
+          <button type="submit">Set</button>
+          {why && <span className="lvl-why" role="alert">{why}</span>}
+        </form>
+      ) : (
+        <>
+          <div
+            className="tr"
+            id={'tr' + k}
+            role="slider"
+            tabIndex={0}
+            aria-label={name}
+            aria-valuemin={0}
+            aria-valuemax={+max.toFixed(2)}
+            aria-valuenow={+pct.toFixed(2)}
+            aria-valuetext={on ? `${name} ${pct.toFixed(2)}% at ${short(S ? L.sl : L.tp)}` : `No ${name.toLowerCase()}`}
+            onKeyDown={key}
+            {...drag}
+          >
+            <span className="lt">{Array.from({ length: 21 }, (_, i) => <u key={i} className={(i % 5 === 0 ? 'M' : '') + (on && i / 20 <= f + 1e-6 ? ' on' : '')} />)}</span>
+            <i style={{ width: f * 100 + '%' }} />
+            <em style={{ left: f * 100 + '%' }} />
+          </div>
+          <div className="lvl-x"><span>0%</span><span>{max < 10 ? max.toFixed(1) : Math.round(max)}%</span></div>
+        </>
+      )}
     </div>
   );
 }
 
 /**
- * The stop and take sliders side by side (`.pair2`, Figma "Thin slider", tones Short and Long). Tap a label
- * (`#lbS`, `#lbT`) to remove or restore that level; drag a track (`#trS`, `#trT`) to move it. Used on the order
- * step and on the edit step.
+ * The stop and take: a "Stop & take" switch, then the two sliders side by side (`.pair2`, Figma "Thin slider", tones
+ * Short and Long). The switch turns both off or on at once; each label still turns its own off. Drag a track, use the
+ * arrow keys, or tap a price to type it. Used on the order step and on the edit step.
  * Prototype: `tkPairHTML()` plus the level part of `tkPaint` / `tkBind` / `tkBind2`. Events: ticket, tick.
  */
 export function TicketLevels() {
   useBus('ticket', 'tick');
-  if (!TK) return null;
-  return <div className="pair2"><LevelSlider k="S" /><LevelSlider k="T" /></div>;
+  const t = TK;
+  if (!t) return null;
+  const any = t.slOn || t.tpOn;
+  return (
+    <>
+      <label className="lvl-sw">
+        <span>Stop &amp; take</span>
+        <input type="checkbox" role="switch" checked={any} onChange={(e) => tkSetBrackets(e.target.checked)} />
+        <i aria-hidden="true" />
+      </label>
+      {any && <div className="pair2"><LevelSlider k="S" /><LevelSlider k="T" /></div>}
+    </>
+  );
 }
 
 /**
@@ -181,6 +261,7 @@ export function TicketRiskReward() {
   useBus('ticket');
   const t = TK;
   if (!t) return null;
+  if (!t.slOn && !t.tpOn) return null;
   const R = tkRR(t);
   return (
     <div className="cases" id="tkCases">
@@ -321,7 +402,7 @@ export function TicketOrder({ inline = false }: TicketStepProps) {
   );
   return (
     <>
-      <SheetHead title={<>{p.s}/USDT <SideTag side={t.side} /></>} sub={<span id="tkSub">{tkSubLine(t)}</span>} />
+      <SheetHead title={<>{pairName(p)} <SideTag side={t.side} /></>} sub={<span id="tkSub">{tkSubLine(t)}</span>} />
       <TicketSideSwitch />
       <TicketAccount />
       <TicketSizeSlider />

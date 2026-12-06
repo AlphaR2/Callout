@@ -8,6 +8,7 @@
 // (desk_state), and a restart restores the state and replays the journal after it. Each trade is also written to
 // paper_trades as it opens and closes (his positions and history), in the order the engine made them.
 import { createPaper, type FillRecord, type Op, type Snapshot, type AccountView } from '@earnduel/paper';
+import type { Databank } from '../databank/service';
 import type { PaperAccount, PaperMeta, PaperMessage, PaperOrderBody, PaperTrade, PaperWhy } from '@earnduel/contract';
 import { and, desc, eq, gt, isNotNull, isNull, lte, lt } from 'drizzle-orm';
 import type { Db } from '../../db/client';
@@ -32,7 +33,10 @@ export interface DeskDeps {
   db: Db;
   feed: MarketFeed;
   clock: () => number;
+  /** the Perps (Phoenix) markets: the ones whose trades earn Edge */
   symbols: string[];
+  /** the markets beside them (CoinGecko): paper practice, 1×, no Edge, no duel with Zuby */
+  spot?: Pick<Databank, 'watch' | 'market'> | undefined;
   log: { warn(obj: object, msg?: string): void; error(obj: object, msg?: string): void };
   /** run the heartbeat and the saves (off in tests, which call `tick` and `save`) */
   timers?: boolean;
@@ -105,7 +109,8 @@ export function createDesk(d: DeskDeps) {
         };
         if (meta.copyOf) d.onCopy?.(meta.copyOf.room, meta.copyOf.seat);
         if (meta.call) d.onCallCopy?.(meta.call);
-        if (meta.tag === 'fade' && meta.kr)
+        const scored = !d.spot?.market(op.sym);
+        if (scored && meta.tag === 'fade' && meta.kr)
           d.onFade?.({
             id: op.trade,
             userId: op.seat,
@@ -117,6 +122,7 @@ export function createDesk(d: DeskDeps) {
         write(async () => {
           await d.db.insert(paperTrades).values(row);
           /* scored on its line, if it has a stop and a take (his `edgeTag`, at the open) */
+          if (!scored) return;
           await d.points?.tradeOpened(op.seat, {
             ...view({ ...row, exit: null, pnl: null, why: null, closedAt: null }, null),
             stop: op.stop,
@@ -249,6 +255,7 @@ export function createDesk(d: DeskDeps) {
       );
       if (!state && !ops.length) E.startBout([]); // a new desk: open for good, people join as they come
       for (const sym of d.symbols) unsub.push(d.feed.subscribe(sym, onFeed));
+      d.spot?.watch((m) => unsub.push(d.feed.subscribe(m.sym, onFeed)));
       if (d.timers ?? true) {
         timers.push(
           setInterval(() => E.tick(d.clock()), TICK_MS),
@@ -271,7 +278,9 @@ export function createDesk(d: DeskDeps) {
 
     /** open a trade at the market; answers once it has filled */
     async order(userId: string, b: PaperOrderBody): Promise<{ trade: PaperTrade; account: PaperAccount }> {
-      if (!d.symbols.includes(b.sym)) fail(404, 'no_market', 'no such market: ' + b.sym);
+      const spot = d.spot?.market(b.sym);
+      if (!d.symbols.includes(b.sym) && !spot) fail(404, 'no_market', 'no such market: ' + b.sym);
+      if (spot && !spot.open) fail(409, 'market_closed', `${b.sym} takes no new trades any more`);
       E.addSeat(userId, userId);
       nextMeta = b.meta;
       const p = E.order({
@@ -286,6 +295,10 @@ export function createDesk(d: DeskDeps) {
       });
       nextMeta = null; // a refusal before 'placed' must not leave it for the next order
       const r = await p;
+      /* a market beside Perps whose prices have stopped coming (CoinGecko unreachable, or slow) pauses: said plainly,
+         not as a book that went quiet, because there is no book to speak of */
+      if (!r.ok && spot && r.code === 'trading_paused')
+        fail(409, r.code, `${b.sym} prices are paused for a moment: waiting for the next update. Try again shortly.`);
       if (!r.ok) fail(409, r.code, r.message);
       await J?.flushed();
       const id = tradeOfOrder.get(r.order);

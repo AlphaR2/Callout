@@ -1,7 +1,7 @@
 // The admin area's list of bouts and solo sessions: newest first, by state, with the people's handles, the stake, and the
 // place, Edge and coins each player got. Read only.
 import { and, desc, eq, inArray, lt } from 'drizzle-orm';
-import type { AdminBoutRow } from '@earnduel/contract';
+import type { AdminBoutRow, BoutEnd } from '@earnduel/contract';
 import type { Db } from '../../db/client';
 import { boutPlayers, bouts, liveHides, profiles } from '../../db/schema';
 import type { adminHides } from './hides';
@@ -54,6 +54,7 @@ export function adminBouts(db: Db, hides: ReturnType<typeof adminHides>) {
           stake: b.stake,
           room: b.roomId,
           ...(hidden.has(b.roomId) ? { hidden: true } : {}),
+          ...(b.endReason ? { ended: b.endReason as BoutEnd } : {}),
           players: players
             .filter((p) => p.boutId === b.id)
             .map((p) => ({

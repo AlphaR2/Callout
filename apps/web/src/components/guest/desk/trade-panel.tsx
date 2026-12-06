@@ -43,6 +43,8 @@ export function BoutBlock({
   const below = me ? rows[me.rank] : null;
   const leader = rows[0];
   const name = (r: { seat: string; name: string }) => (r.seat === seat ? 'YOU' : first(r.name));
+  /* a solo session: nobody to rank against */
+  const solo = rows.length === 1;
   /* what the clock shows: the round's time left; before the bell and on a break, the time to the next bell */
   const live = pos.kind === 'round';
   const left = pos.paused
@@ -68,7 +70,7 @@ export function BoutBlock({
       <div className="dk-ct">
         <div>
           <i className="dk-lbl">
-            {me ? `#${me.rank} of ${rows.length}` : ''} ·{' '}
+            {me && !solo ? `#${me.rank} of ${rows.length} · ` : ''}
             {live ? 'The bout' : pos.kind === 'result' ? 'Final' : pos.label}
           </i>
           {/* realised (closed trades: what ranks) beside unrealised (open trades: it counts once closed) */}
@@ -91,29 +93,31 @@ export function BoutBlock({
         </div>
       </div>
       {/* each figure in its own colour: a loss is red even when it leads */}
-      <div className="dk-chase">
-        <span>
-          <span className="lead">Leader</span>{' '}
-          {leader ? (
-            <>
-              {name(leader)} <b className={tone(leader.net)}>{signedMoney(leader.net)}</b>
-            </>
+      {!solo && (
+        <div className="dk-chase">
+          <span>
+            <span className="lead">Leader</span>{' '}
+            {leader ? (
+              <>
+                {name(leader)} <b className={tone(leader.net)}>{signedMoney(leader.net)}</b>
+              </>
+            ) : (
+              '—'
+            )}
+          </span>
+          {above ? (
+            <span>
+              Chasing {name(above)} <b className={tone(above.net)}>{signedMoney(above.net)}</b>
+            </span>
+          ) : below ? (
+            <span>
+              Chased by {name(below)} <b className={tone(below.net)}>{signedMoney(below.net)}</b>
+            </span>
           ) : (
-            '—'
+            <span />
           )}
-        </span>
-        {above ? (
-          <span>
-            Chasing {name(above)} <b className={tone(above.net)}>{signedMoney(above.net)}</b>
-          </span>
-        ) : below ? (
-          <span>
-            Chased by {name(below)} <b className={tone(below.net)}>{signedMoney(below.net)}</b>
-          </span>
-        ) : (
-          <span />
-        )}
-      </div>
+        </div>
+      )}
       {account?.activity && <OpenTime {...account.activity} />}
     </section>
   );

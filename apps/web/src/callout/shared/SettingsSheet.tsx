@@ -132,6 +132,14 @@ function SettingsBodyServer() {
             onClick={me.profile}
           />
           <Row
+            id="setWallet"
+            icon="trade"
+            title="Wallet"
+            sub="For real-money questions, in USDC"
+            go
+            onClick={me.wallet}
+          />
+          <Row
             id="setPeople"
             icon="search"
             title="Find people"

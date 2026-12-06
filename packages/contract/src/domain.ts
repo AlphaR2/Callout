@@ -226,6 +226,8 @@ export const room = z
     doorsAt: ms.optional(),
     bellAt: ms.optional(),
     endedAt: ms.optional(),
+    /** stopped before its last bell, and by what (a bout is then cancelled, and its public result has no winner) */
+    stoppedBy: z.enum(['admin', 'halt', 'fault', 'host']).optional(),
     /** when the next bell rings on its own: the 15 s countdown after the host rings at the doors, or the end of a
      *  break (heats follow the schedule, as in V7). Absent: nothing is counting down. */
     nextBellAt: ms.nullable().optional(),
