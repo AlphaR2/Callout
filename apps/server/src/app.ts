@@ -85,6 +85,7 @@ import { socialRoutes } from './modules/social/routes';
 import { createUpcoming } from './modules/social/upcoming';
 import { createChat } from './modules/chat/service';
 import { createPmarkets, type Pmarkets } from './modules/pmarkets/service';
+import { deepgram } from './modules/calls/transcribe';
 import { createUsdc, type Usdc } from './modules/pmarkets/usdc';
 import { usdcConfig } from './modules/pmarkets/usdc-config';
 import { createPmChain, type PmChain } from './modules/pmarkets/chain';
@@ -169,7 +170,12 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   /* a picture upload (a profile picture, a sponsor logo) or a call's voice clip is bigger than any other request: only
      those routes take up to 3 MB; every other route keeps the 64 KB limit */
   app.addHook('onRoute', (r) => {
-    if (r.url === '/v1/me/avatar' || r.url === '/v1/logos' || r.url === '/v1/calls/clips')
+    if (
+      r.url === '/v1/me/avatar' ||
+      r.url === '/v1/logos' ||
+      r.url === '/v1/calls/clips' ||
+      r.url === '/v1/calls/transcribe'
+    )
       r.bodyLimit = 3 * 1024 * 1024;
   });
   const store = createStore(o.database.db);
@@ -758,6 +764,13 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       handler: async ({ request, body }) => ({
         status: 200,
         body: await calls.uploadClip(await paperUser(request), body),
+      }),
+    },
+    transcribeClip: {
+      hooks: { preHandler: limit(120) },
+      handler: async ({ request, body }) => ({
+        status: 200,
+        body: await calls.transcribe(await paperUser(request), body),
       }),
     },
     postCall: {
@@ -1895,6 +1908,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     desk,
     points,
     baseUrl: env.ED_AUTH_URL,
+    transcriber: env.DEEPGRAM_API_KEY ? deepgram(env.DEEPGRAM_API_KEY, o.fetch) : null,
     tell: (ids, say) => notify.tell(ids, say),
     log: app.log,
     timers: o.deskTimers ?? env.NODE_ENV !== 'test',

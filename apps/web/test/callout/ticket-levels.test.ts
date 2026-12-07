@@ -1,4 +1,4 @@
-// The ticket's stop and take: one switch turns both off and back on where they were; a handle left at the far end grows
+// The ticket's stop and take: there is no switch (every trade has a stop and a take); a handle left at the far end grows
 // its slider; an exact price can be typed, on its own side of the price only.
 import { expect, test } from 'vitest';
 import { PAIRS } from '@/callout/core/market';
@@ -21,13 +21,11 @@ const open = (side: 'long' | 'short') => {
   return TK!;
 };
 
-test('the switch turns both levels off and brings them back where they were', () => {
+test('the levels cannot be switched off: both stay on at the values they had', () => {
   const t = open('long');
   const sl = t.slP,
     tp = t.tpP;
   tkSetBrackets(false);
-  expect([TK!.slOn, TK!.tpOn]).toEqual([false, false]);
-  tkSetBrackets(true);
   expect([TK!.slOn, TK!.tpOn, TK!.slP, TK!.tpP]).toEqual([true, true, sl, tp]);
 });
 

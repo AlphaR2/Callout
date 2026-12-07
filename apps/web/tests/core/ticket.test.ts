@@ -58,14 +58,14 @@ afterEach(() => {
 });
 
 describe('tkMake', () => {
-  it('a fresh order: $100 long, take six and stop three candle-volatilities away, both on', () => {
+  it('a fresh order: $100 long, take twelve and stop six candle-volatilities away, both on', () => {
     const t = T.tkMake({ pair: BTC() });
     const sg = tfVol(BTC(), TF['1m']) * 100;
     expect(sg).toBeCloseTo(.12, 10);
     expect(t).toMatchObject({ side: 'long', lev: 1, bout: false, usd: 100, tpOn: true, slOn: true, from: null, tag: null, call: null, kr: null, followExit: false, step: 'order', edit: null });
     expect(t.pair).toBe(BTC());
-    expect(t.tpP).toBeCloseTo(.72, 10);
-    expect(t.slP).toBeCloseTo(.36, 10);
+    expect(t.tpP).toBeCloseTo(1.44, 10);
+    expect(t.slP).toBeCloseTo(.72, 10);
     expect(t.tpMax).toBe(100);                                // the sliders open wide: a long's take to 100%, its stop to 99%
     expect(t.slMax).toBe(99);
     expect(t.inline).toBeUndefined();
@@ -76,8 +76,8 @@ describe('tkMake', () => {
     const t = T.tkMake({ pair: SOL(), side: 'short' });
     const sg = SOL().vol * Math.pow(60, .4) * 100;
     expect(t.side).toBe('short');
-    expect(t.tpP).toBeCloseTo(sg * 6, 10);
-    expect(t.slP).toBeCloseTo(sg * 3, 10);
+    expect(t.tpP).toBeCloseTo(sg * 12, 10);
+    expect(t.slP).toBeCloseTo(sg * 6, 10);
   });
 
   it('a copy of a long call takes the call\'s levels, measured from the price now, and follows its exit', () => {
@@ -146,8 +146,9 @@ describe('tkMake', () => {
     expect(t.tpMax).toBeGreaterThanOrEqual(99);
     const sol = ST.positions.find((x) => x.pair.s === 'SOL' && !x.tp && !x.sl) as Position;
     const u = T.tkMake({ pair: sol.pair, edit: sol });
-    expect(u).toMatchObject({ side: 'long', tpOn: false, slOn: false });
-    expect(u.tpP).toBeCloseTo(tfVol(sol.pair, TF['1m']) * 600, 10);
+    /* a position with no levels (an old one) opens with both on, from the defaults: every trade has a stop and a take */
+    expect(u).toMatchObject({ side: 'long', tpOn: true, slOn: true });
+    expect(u.tpP).toBeCloseTo(tfVol(sol.pair, TF['1m']) * 1200, 10);
   });
 });
 
@@ -242,13 +243,13 @@ describe('risk : reward', () => {
     expect(T.tkRR()).toEqual({ r: 2, hit: 2, now: null });
     T.tkSetRR(3);
     expect(t.tpP).toBeCloseTo(t.slP * 3, 10);
-    expect(t.tpMax).toBe(100);                                // 1.08% still fits on the slider
+    expect(t.tpMax).toBe(100);                                // 2.16% still fits on the slider
     expect(T.tkRR().hit).toBe(3);
     T.tkSetRR(5);
-    expect(t.tpP).toBeCloseTo(1.8, 10);
+    expect(t.tpP).toBeCloseTo(3.6, 10);
     expect(t.tpMax).toBe(100);
     T.tkSetRR(1);
-    expect(t.tpP).toBeCloseTo(.36, 10);
+    expect(t.tpP).toBeCloseTo(.72, 10);
     expect(t.tpMax).toBe(100);                                // the slider never shrinks back
   });
 
@@ -261,21 +262,21 @@ describe('risk : reward', () => {
     expect(T.tkRR(t)).toEqual({ r: null, hit: undefined, now: null });
   });
 
-  it('a preset switches both levels back on', () => {
+  it('the levels cannot be switched off (decided 7 Dec 2026), and a preset keeps both on', () => {
     T.openTicket({ pair: BTC() });
-    T.tkToggleLevel('S'); T.tkToggleLevel('T');
-    expect(T.TK).toMatchObject({ slOn: false, tpOn: false });
+    T.tkToggleLevel('S'); T.tkToggleLevel('T'); T.tkSetBrackets(false);
+    expect(T.TK).toMatchObject({ slOn: true, tpOn: true });
     T.tkSetRR(2);
     expect(T.TK).toMatchObject({ slOn: true, tpOn: true });
   });
 });
 
 describe('levels', () => {
-  it('dragging a track moves the level and switches it on; never under 4% of the slider', () => {
+  it('dragging a track moves the level; never under 4% of the slider', () => {
     T.openTicket({ pair: BTC() });
     const t = T.TK!;
     T.tkToggleLevel('S');
-    expect(t.slOn).toBe(false);
+    expect(t.slOn).toBe(true);
     T.tkSetLevel('S', .75);
     expect(t.slOn).toBe(true);
     expect(t.slP).toBeCloseTo(T.lvPct(.75, t.slMax), 10);       // the track is fine near zero (position squared)
@@ -381,11 +382,11 @@ describe('placing the order', () => {
     ST.positions = ST.positions.filter((x) => x !== pos); ST.cash += 250;
   });
 
-  it('a level that is switched off is not set on the position', () => {
+  it('every order goes in with both a stop and a take', () => {
     T.openTicket({ pair: SOL(), side: 'long', usd: 50 });
     T.tkToggleLevel('S');
     const pos = T.tkSubmit() as Position;
-    expect(pos.sl).toBeNull();
+    expect(pos.sl as number).toBeLessThan(pos.entry);
     expect(pos.tp as number).toBeGreaterThan(pos.entry);
     closeSheets();
     ST.positions = ST.positions.filter((x) => x !== pos); ST.cash += 50;
@@ -433,8 +434,10 @@ describe('placing the order', () => {
 describe('say why', () => {
   const fill = (side: 'long' | 'short' = 'long', levels = true): Position => {
     T.openTicket({ pair: BTC(), side, usd: 100 });
-    if (!levels) { T.tkToggleLevel('S'); T.tkToggleLevel('T'); }
-    return T.tkSubmit() as Position;
+    const pos = T.tkSubmit() as Position;
+    /* an old position that has no levels (the ticket can no longer make one) */
+    if (!levels) { pos.tp = null; pos.sl = null; }
+    return pos;
   };
   const undo = (pos: Position, c?: Call | null): void => {
     closeSheets();
@@ -546,8 +549,8 @@ describe('say why', () => {
     T.tkSayWhy();
     const calls = vi.mocked(stakeCall).mock.calls.length, sg = tfVol(BTC(), TF[ST.tf]);
     const c = T.tkPostCall('Higher lows all morning, buying the dip.') as Call;
-    expect(c.tp).toBeCloseTo(pos.entry * (1 + sg * 6), 6);
-    expect(c.sl).toBeCloseTo(pos.entry * (1 - sg * 3), 6);
+    expect(c.tp).toBeCloseTo(pos.entry * (1 + sg * 12), 6);
+    expect(c.sl).toBeCloseTo(pos.entry * (1 - sg * 6), 6);
     expect(vi.mocked(stakeCall).mock.calls.length).toBe(calls);
     undo(pos, c);
   });
@@ -582,19 +585,14 @@ describe('editing a position', () => {
     p.tp = tp0; p.sl = sl0;
   });
 
-  it('a level switched off is removed from the position; one switched on is added', () => {
+  it('saving an edit always sets both levels (an old position with none gets the defaults)', () => {
     const p = ST.positions.find((x) => x.pair.s === 'SOL' && !x.tp && !x.sl) as Position;
     T.openTicket({ pair: p.pair, edit: p });
     T.tkToggleLevel('S');
     const t = T.TK!;
     T.tkSaveEdit();
-    expect(p.tp).toBeNull();
+    expect(p.tp as number).toBeGreaterThan(p.entry);
     expect(p.sl as number).toBeCloseTo(p.entry * (1 - t.slP / 100), 6);
-    T.openTicket({ pair: p.pair, edit: p });
-    expect(T.TK).toMatchObject({ slOn: true, tpOn: false });
-    T.tkToggleLevel('S');
-    T.tkSaveEdit();
-    expect(p.sl).toBeNull();
   });
 });
 

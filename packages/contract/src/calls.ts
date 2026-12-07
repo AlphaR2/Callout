@@ -31,6 +31,10 @@ export const CALLS = {
   clipMaxBytes: 2 * 1024 * 1024,
   /** an open call expires after this many candles of its timeframe (his `genPast` rule) */
   expiryCandles: 40,
+  /** the default stop and take of a trade or call made with none, in candle-volatilities of its timeframe (about one
+   *  and two volatilities of the 40 candles a call lives; widened 7 Dec 2026, a 1-minute call was stopped out in 9 min) */
+  stopSigmas: 6,
+  takeSigmas: 12,
   /** his call stakes (0: none) */
   stakes: [0, 100, 250, 500, 1000] as const,
   /** his back / fade amounts and the most one person puts in a call's pool */
@@ -169,6 +173,18 @@ export const calls = c.router({
     }),
     responses: { 200: z.object({ clip: z.string() }), ...errors },
     summary: 'Upload the voice clip of a call you are about to post (analysts only). Kept until posted, or an hour.',
+  },
+  transcribeClip: {
+    method: 'POST',
+    path: '/v1/calls/transcribe',
+    body: z.object({
+      type: clipType,
+      audio: z.string().min(100).max(2_900_000),
+      dur: z.number().positive().max(61),
+    }),
+    responses: { 200: z.object({ text: z.string().nullable() }), ...errors },
+    summary:
+      'The words in a recording, heard by the server (analysts only); null when none were heard or it is not set up.',
   },
   postCall: {
     method: 'POST',

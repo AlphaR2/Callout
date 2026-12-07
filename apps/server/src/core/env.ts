@@ -104,6 +104,8 @@ const schema = z
     /** Coin predictions (modules/pmarkets; defaults in app.ts): the house's seed on a round question and on a market
      *  question, its loss budget a week, what one person may put into one question, how long they trade and how often a
      *  market question is asked */
+    /** speech to text for a call's voice clip (Deepgram); unset: the call keeps what is typed */
+    DEEPGRAM_API_KEY: blankIsUnset(z.string().min(8)),
     ED_PM_ROUND_SEED: blankIsUnset(z.coerce.number().int().min(20).max(100_000)),
     ED_PM_MARKET_SEED: blankIsUnset(z.coerce.number().int().min(20).max(1_000_000)),
     ED_PM_WEEKLY_BUDGET: blankIsUnset(z.coerce.number().int().min(0).max(100_000_000)),

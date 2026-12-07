@@ -310,15 +310,16 @@ describe('MemoBar', () => {
     await flush(40);
     await act(async () => { go('trade'); });
   });
-  it('is hidden on a market with no call', async () => {
+  it('with no open call it is the way to all of the market\'s calls (settled ones too), not hidden', async () => {
     render(<TestProvider><MemoBar /></TestProvider>);
     const ton = pairOf('TON'), cs = CALLS.filter((c) => c.pair === ton);
     try {
       cs.forEach((c) => { c.status = 'closed'; });
       await act(async () => { setTrade(ton, '1m'); });
-      expect($<HTMLElement>('#mini')!.hidden).toBe(true);
+      expect($<HTMLElement>('#mini')!.hidden).toBe(false);
       expect($('#mini')!.className).toBe('mini');
-      expect($('#mini')!.children.length).toBe(0);
+      expect($('#mini')!.textContent).toContain('All calls on TON');
+      expect($('#mini')!.textContent).toContain('settled · none open');
     } finally { cs.forEach((c) => { c.status = 'open'; }); }
   });
 });
@@ -563,8 +564,8 @@ describe('TradeView on a wide layout', () => {
     expect(Array.from($('#tSide')!.children).map((e) => e.className)).toEqual(['ts-sec ts-read co-' + c.side, 'ts-sec ts-order']);
     expect($('#tSide > #tsReadS')).not.toBeNull();
     expect(Array.from($('#tsReadS')!.children).map((e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className ? '.' + e.className : '')))
-      .toEqual(['div.h-sec', 'div#tsMemo.ts-memo', 'div#tsRead']);
-    expect(txt('#tsReadS > .h-sec')).toBe('The read on BTC');
+      .toEqual(['div.h-sec ts-rh', 'div.ts-tabs', 'div#tsMemo.ts-memo', 'div#tsRead']);
+    expect(txt('#tsReadS > .h-sec')).toBe('The read on BTCAll calls');
     expect(Array.from($('#tsMemo')!.children).map((e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + '.' + e.className))
       .toEqual(['div#tmVid.tm-vid', 'div.tm-h', 'div#tmEq.wave eqw']);
     expect(Array.from($('#tmVid')!.children).map((e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + '.' + e.className))

@@ -4,6 +4,7 @@ import { CALLS, statusTxt, wordAt } from '../core/calls';
 import { sgnPct } from '../core/format';
 import { Player } from '../core/player';
 import { ST } from '../core/state';
+import { mediaShow } from '../core/media';
 import { readCur, readFull, readNext, readToggle } from '../core/trade';
 import { showing } from '../core/ui';
 import { useBus, useUI } from '../react/hooks';
@@ -12,6 +13,7 @@ import type { Call } from '../types/core';
 import { SideTag } from '../ui/Bits';
 import { Icon } from '../ui/Icon';
 import { LevelMeter } from './LevelMeter';
+import { settledOn } from './TradeSide';
 
 /**
  * The line of the call that is being spoken right now (the first line while it is not playing), or, for a call
@@ -37,7 +39,21 @@ export function MemoBar() {
   useBus(...(live ? ['tick', 'player', 'trade', 'side', 'calls', 'callClosed'] : []));
   const y0 = useRef<number | null>(null);
   const c = readCur(ST.pair);
-  if (!c) return <div className="mini" id="mini" hidden />;
+  if (!c) {
+    /* no open call here: the way to every call on this market (open and settled) stays one tap away */
+    const n = settledOn(ST.pair).length;
+    return (
+      <div className="mini" id="mini">
+        <div className="np">
+          <button className="m" id="mOpen" aria-label="All calls on this market" onClick={() => mediaShow(ST.pair)}>
+            <b><span className="mnm">All calls on {ST.pair.s}</span></b>
+            <small>{n ? `${n} settled · none open` : 'None open yet'}</small>
+          </button>
+          <div className="sd r"><button className="xb" id="mFull" aria-label="All calls" onClick={() => mediaShow(ST.pair)}><Icon name="expand" size={14} /></button></div>
+        </div>
+      </div>
+    );
+  }
   const post = !CALLS.includes(c), mine = Player.call === c, pl = mine && Player.playing;
   const full = (): void => readFull(c);
   return (

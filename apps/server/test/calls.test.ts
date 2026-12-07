@@ -1,6 +1,7 @@
 // Analysts' calls (seam 3): only an analyst posts, from their own open paper trade; the server settles each call on the
 // live price (the take first, the stop, the analyst closing it, 40 candles of its timeframe), fixes its Edge, pays the
 // analyst's stake and the back / fade pools once by his rules, counts copies and closes the copies that follow it.
+import { deepgram } from '../src/modules/calls/transcribe';
 import { analystRecord, callView, shareView, type CallView } from '@earnduel/contract';
 import { eq } from 'drizzle-orm';
 import { describe, expect, test } from 'vitest';
@@ -278,6 +279,33 @@ describe('calls', () => {
     expect(e.result).toBeCloseTo((101 / t.entry - 1) * 100, 1);
     const [row] = await a.database.db.select().from(callsTable).where(eq(callsTable.id, c.id));
     expect(row?.paidAt).not.toBeNull();
+  });
+
+  test('speech to text: analysts only, null with no service set up, and Deepgram words read from its answer', async () => {
+    const { a, ada, bo } = await setup();
+    const webm = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(400, 1)]).toString('base64');
+    const body = { type: 'audio/webm', audio: webm, dur: 4 };
+    expect((await a.call('POST', '/v1/calls/transcribe', body, null, bo.h)).status).toBe(403);
+    const none = await a.call('POST', '/v1/calls/transcribe', body, null, ada.h);
+    expect(none.status).toBe(200);
+    expect(none.body).toEqual({ text: null });
+    const seen: { url: string; auth: string; type: string }[] = [];
+    const dg = deepgram('k-test-key', (async (url: string, init: RequestInit) => {
+      const h = init.headers as Record<string, string>;
+      seen.push({ url, auth: h.authorization!, type: h['content-type']! });
+      return new Response(
+        JSON.stringify({ results: { channels: [{ alternatives: [{ transcript: ' NVDA breaks out. ' }] }] } }),
+      );
+    }) as unknown as typeof fetch);
+    expect(await dg.transcribe(Buffer.alloc(10), 'audio/webm')).toBe('NVDA breaks out.');
+    expect(seen[0]).toMatchObject({ auth: 'Token k-test-key', type: 'audio/webm' });
+    expect(seen[0]!.url).toContain('model=nova-3');
+    const quiet = deepgram(
+      'k-test-key',
+      (async () =>
+        new Response('{"results":{"channels":[{"alternatives":[{"transcript":""}]}]}}')) as unknown as typeof fetch,
+    );
+    expect(await quiet.transcribe(Buffer.alloc(10), 'audio/webm')).toBeNull();
   });
 
   test('a voice clip: analysts only, checked to be audio, served with the call', async () => {

@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { CHAT, STAKES, demoOnly, fair, ideas, mkMarket, pf, setStake } from '../../core/predictions';
+import { CHAT, STAKES, demoOnly, fair, ideas, mkMarket, openCount, pf, realShow, setStake } from '../../core/predictions';
 import { ST } from '../../core/state';
 import { useBus } from '../../react/hooks';
 import type { ChatShow, MarketIdea } from '../../types/predictions';
@@ -38,6 +38,8 @@ export function ChatPanel({ show, dock = false }: ChatPanelProps) {
   /* the ask form: open or closed, and the questions it listed when it was last opened (they stay in the hidden form, as in the prototype) */
   const [asking, setAsking] = useState(false);
   const [ask, setAsk] = useState<MarketIdea[] | null>(null);
+  /* a real show (a bout, a live room): Chat and Predict are two screens, never one mixed list */
+  const [mode, setMode] = useState<'chat' | 'predict'>('chat');
   if (!sh) return null;
   const title = `${sh.cfg.title} chat`;
   const toggleAsk = () => {
@@ -55,9 +57,36 @@ export function ChatPanel({ show, dock = false }: ChatPanelProps) {
       {dock
         ? <div className="dk-h"><div><b>{title}</b><small id="chSub"><StakeLine /></small></div></div>
         : <SheetHead title={title} sub={<span id="chSub"><StakeLine /></span>} />}
-      <PredictionsRail show={sh} />
-      <ChatList show={sh} />
-      <div className="chask" id="chAsk" hidden={!asking}>
+      {realShow(sh) ? (
+        <>
+          <div className="chmode" role="tablist" aria-label="Chat or predict">
+            <button role="tab" aria-selected={mode === 'chat'} className={mode === 'chat' ? 'on' : ''} onClick={() => setMode('chat')}>
+              Chat
+            </button>
+            <button role="tab" aria-selected={mode === 'predict'} className={mode === 'predict' ? 'on' : ''} onClick={() => setMode('predict')}>
+              Predict{openCount(sh) ? <span className="n">{openCount(sh)}</span> : null}
+            </button>
+          </div>
+          {mode === 'predict' ? (
+            <div className="chpred">
+              <PredictionsRail show={sh} />
+              {openCount(sh) ? null : (
+                <div className="empty">
+                  No question is open. The next ones open at the start of a round, and you can back Yes or No with your coins.
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <ChatList show={sh} />
+              <CommentBox show={sh} dock={dock} noAsk />
+            </>
+          )}
+        </>
+      ) : null}
+      {realShow(sh) ? null : <PredictionsRail show={sh} />}
+      {realShow(sh) ? null : <ChatList show={sh} />}
+      <div className="chask" id="chAsk" hidden={!asking || realShow(sh)}>
         {ask ? (ask.length ? (
           <>
             <div className="lbl" style={{ marginBottom: 8 }}>Ask a yes-or-no question. It closes at the bell.</div>
@@ -65,7 +94,7 @@ export function ChatPanel({ show, dock = false }: ChatPanelProps) {
           </>
         ) : <div className="empty" style={{ padding: '6px 2px' }}>Markets open while a round is live.</div>) : null}
       </div>
-      <CommentBox show={sh} dock={dock} asking={asking} onAsk={toggleAsk} />
+      {realShow(sh) ? null : <CommentBox show={sh} dock={dock} asking={asking} onAsk={toggleAsk} />}
     </>
   );
 }

@@ -26,7 +26,6 @@ import {
   tkSaveEdit,
   tkSayWhy,
   tkLevelDragEnd,
-  tkSetBrackets,
   tkSetLevel,
   tkSetLevelPrice,
   tkSetRR,
@@ -37,7 +36,6 @@ import {
   tkSubLine,
   tkSubmit,
   tkToggleFollow,
-  tkToggleLevel,
   lvPos,
 } from '../core/ticket';
 import { acct } from '../core/trade';
@@ -178,15 +176,14 @@ function LevelSlider({ k }: { k: LevelKey }) {
   return (
     <div className={'ths ' + (S ? 's' : 't') + (on ? '' : ' off')} id={'th' + k}>
       <div className="top">
-        <button className="lvl-name" id={'lb' + k} onClick={() => tkToggleLevel(k)} aria-pressed={on}>
-          {on ? <b className={S ? 'dn' : 'up'}>{S ? `Stop −${lvlPct(pct)}%` : `Take +${lvlPct(pct)}%`}</b> : <b>{S ? 'No stop' : 'No take'}</b>}
-        </button>
+        <span className="lvl-name" id={'lb' + k}>
+          <b className={S ? 'dn' : 'up'}>{S ? `Stop −${lvlPct(pct)}%` : `Take +${lvlPct(pct)}%`}</b>
+        </span>
         {on && !typing && (
           <button className="lvl-px" onClick={() => { setWhy(null); setTyping(true); }} aria-label={`Type the ${name.toLowerCase()} price`}>
             {short(S ? L.sl : L.tp)}
           </button>
         )}
-        {!on && <small>tap to add</small>}
       </div>
       {typing ? (
         <form className="lvl-in" onSubmit={(e) => { e.preventDefault(); submit(new FormData(e.currentTarget).get('px') as string); }}>
@@ -238,17 +235,8 @@ export function TicketLevels() {
   useBus('ticket', 'tick');
   const t = TK;
   if (!t) return null;
-  const any = t.slOn || t.tpOn;
-  return (
-    <>
-      <label className="lvl-sw">
-        <span>Stop &amp; take</span>
-        <input type="checkbox" role="switch" checked={any} onChange={(e) => tkSetBrackets(e.target.checked)} />
-        <i aria-hidden="true" />
-      </label>
-      {any && <div className="pair2"><LevelSlider k="S" /><LevelSlider k="T" /></div>}
-    </>
-  );
+  /* every trade has a stop and a take (decided 7 Dec 2026): there is no switch to turn them off */
+  return <div className="pair2"><LevelSlider k="S" /><LevelSlider k="T" /></div>;
 }
 
 /**
@@ -261,7 +249,6 @@ export function TicketRiskReward() {
   useBus('ticket');
   const t = TK;
   if (!t) return null;
-  if (!t.slOn && !t.tpOn) return null;
   const R = tkRR(t);
   return (
     <div className="cases" id="tkCases">

@@ -187,6 +187,31 @@ async function setup(env: Record<string, string> = {}) {
     await settle(150);
     return { room, H };
   };
+  /** a solo bout: the host alone, rung, its first round on */
+  const solo = async () => {
+    const made = await a.call(
+      'POST',
+      '/v1/rooms',
+      {
+        name: 'Solo session',
+        play: 'paper',
+        size: 1,
+        drum: { roundMin: 6, breakMin: 1, preshowMin: 0 },
+        hostPlays: true,
+        bout: { stake: 100 },
+      },
+      null,
+      ada.h,
+    );
+    expect(made.status, JSON.stringify(made.body)).toBe(201);
+    const room = made.body.room.id as string,
+      H = made.body.hostToken as string;
+    await a.call('POST', `/v1/rooms/${room}/doors`, {}, H);
+    a.app.prices.flush();
+    await a.call('POST', `/v1/rooms/${room}/ring`, {}, H);
+    await settle(150);
+    return { room, H };
+  };
   const books = async () => {
     const sup = (
       await a.call('POST', '/v1/admin/login', {
@@ -198,12 +223,25 @@ async function setup(env: Record<string, string> = {}) {
     expect(r.status, JSON.stringify(r.body).slice(0, 400)).toBe(200);
     return r.body as AdminCoins;
   };
-  return { a, feed, clock, price, tick, coins, list, buy, sell, bout, books, ada, bo, cleo, dina };
+  return { a, feed, clock, price, tick, coins, list, buy, sell, bout, solo, books, ada, bo, cleo, dina };
 }
 
 const green = (l: PmList) => l.live.find((m) => m.kind === 'green')!;
 
 describe('predictions on a round', () => {
+  test('a solo bout is asked too: "finish green" and a price level, never "beats"; the crowd can trade it', async () => {
+    const x = await setup();
+    const { room } = await x.solo();
+    const opened = await x.list(`?room=${room}`);
+    const kinds = opened.live.map((m) => m.kind).sort();
+    expect(kinds).toContain('green');
+    expect(kinds).not.toContain('beats');
+    const q = green(opened);
+    expect(q.question).toMatch(/^Will @ada finish round 1 green\?$/);
+    expect((await x.buy(x.ada, q.id, 'yes', 100)).body.error.code).toBe('own_show');
+    expect((await x.buy(x.cleo, q.id, 'yes', 100)).status).toBe(200);
+  });
+
   test('the bell opens his questions; spectators trade, the players cannot; the round’s result settles and pays', async () => {
     const x = await setup();
     const { a, cleo, dina, ada, bo, buy, sell, coins } = x;

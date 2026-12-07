@@ -224,6 +224,18 @@ export function connectCalls(d: CallsDeps) {
 
   const seam: CallsSeam = {
     canPost: () => canPost,
+    async transcribe(rec) {
+      if (!rec.buf) return null;
+      const f = clipOf(rec.buf);
+      if (!f.type) return null;
+      const r = await call(
+        'POST',
+        '/v1/calls/transcribe',
+        { type: f.type, audio: f.audio, dur: rec.dur },
+        z.object({ text: z.string().nullable() }),
+      );
+      return typeof r === 'string' ? null : r.text;
+    },
     async post(o) {
       let clip: string | null = null;
       /* decided 27 Nov 2026: a call's voice and words always match. If you edited what the microphone heard, the
@@ -234,7 +246,10 @@ export function connectCalls(d: CallsDeps) {
           .toLowerCase()
           .replace(/[^\p{L}\p{N}]+/gu, ' ')
           .trim();
-      const edited = !!o.rec && plain(o.text) !== plain(o.rec.text);
+      /* no words heard (the phone's recogniser often hears nothing while it records): the recording stays and the
+         typed words are its caption; only a change to words that were heard drops the recording */
+      const heard = plain(o.rec?.text ?? '');
+      const edited = !!o.rec && heard !== '' && plain(o.text) !== heard;
       if (o.rec?.buf && !edited) {
         const f = clipOf(o.rec.buf);
         if (f.type) {

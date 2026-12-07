@@ -121,6 +121,8 @@ export interface CallsSeam {
     rec: RecorderResult | null;
     stake: number;
   }): Promise<Call | null>;
+  /** the words the server hears in a recording (the phone's own recogniser often hears none); null when none */
+  transcribe?(rec: RecorderResult): Promise<string | null>;
   /** close your call at the market */
   close(c: Call): void;
   /** you played a call (the server counts each person once) */

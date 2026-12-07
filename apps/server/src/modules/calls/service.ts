@@ -65,6 +65,8 @@ const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|xyz|app|gg|me|co|
 /** one comment a person every this long */
 const COMMENT_GAP_MS = 2_000;
 
+import type { Transcriber } from './transcribe';
+
 export interface CallsDeps {
   db: Db;
   clock: () => number;
@@ -76,6 +78,8 @@ export interface CallsDeps {
   tell: (userIds: string[], say: { kind: string; title: string; body: string; href: string }) => Promise<void>;
   log: { warn(obj: object, msg?: string): void; error(obj: object, msg?: string): void };
   timers?: boolean;
+  /** speech to text for a clip (modules/calls/transcribe.ts); null: not set up */
+  transcriber?: Transcriber | null;
   /** a call was posted or settled (the alerts check their `callClose` and `lean` rules) */
   onChange?: (c: { id: string; sym: string; side: string; status: string; name: string }) => void;
   /** seam 7: whether Zuby's forecast at a call's entry pointed the way it went (his "Vs Zuby"); null: too little history */
@@ -453,6 +457,20 @@ export function createCalls(d: CallsDeps) {
       });
       return { clip: id };
     },
+    /** the words in a recording, heard by the server; null when none were heard, or no service is set up */
+    async transcribe(userId: string, b: { type: string; audio: string; dur: number }) {
+      await mustBeAnalyst(userId);
+      if (!d.transcriber) return { text: null };
+      const data = Buffer.from(b.audio, 'base64');
+      if (data.length > CALLS.clipMaxBytes) fail(413, 'too_big', 'That recording is too long');
+      if (!looksLikeAudio(b.type, data)) fail(400, 'not_audio', 'That is not a recording');
+      try {
+        return { text: await d.transcriber.transcribe(data, b.type) };
+      } catch (err) {
+        d.log.warn({ err: String(err) }, 'transcribe');
+        return { text: null };
+      }
+    },
     async clip(callId: string) {
       const [c] = await db.select().from(callClips).where(eq(callClips.callId, callId));
       if (!c) fail(404, 'no_clip', 'This call has no recording');
@@ -488,8 +506,8 @@ export function createCalls(d: CallsDeps) {
         const vol = d.prices.volOf(q!.sym);
         if (vol == null) fail(409, 'no_volatility', 'Set a stop and a take on the trade first');
         const sg = tfVol(vol!, TF_MS[b.tf]);
-        tp ??= q!.entry * (1 + dir * sg * 6);
-        sl ??= q!.entry * (1 - dir * sg * 3);
+        tp ??= q!.entry * (1 + dir * sg * CALLS.takeSigmas);
+        sl ??= q!.entry * (1 - dir * sg * CALLS.stopSigmas);
       }
       /* the line it is scored on (his `edgeCallPosted`): the trade's own when it had both, else from the price now */
       const line: EdgeLine =

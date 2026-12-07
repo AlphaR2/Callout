@@ -61,6 +61,12 @@ export function tkClear(): void {
 
 /* ------------------------------------------------------------------ making a ticket */
 
+/** A new order's stop and take, in candle-volatilities of the chart's timeframe (1 to 2). A call lives 40 candles, so
+ *  these are about one and two volatilities of that stretch: wide enough not to be stopped out in minutes. The server
+ *  uses the same numbers (`CALLS.stopSigmas`, `takeSigmas` in packages/contract/src/calls.ts). */
+export const DEFAULT_STOP_SIGMAS = 6;
+export const DEFAULT_TAKE_SIGMAS = 12;
+
 /**
  * Build a ticket from its options. It does not open anything and does not touch `TK`.
  * - A fresh order: $100 (in a bout: $2,000 margin at the bout's leverage), take six and stop three
@@ -74,12 +80,12 @@ export function tkMake(o: TicketOpenOptions): Ticket {
   const pair = o.pair, px = pair.price, sg = tfVol(pair, TF[ST.tf]) * 100, c = o.call || null, e = o.edit || null;
   const t: Ticket = {
     pair, side: o.side || 'long', lev: BOUT.on && !o.edit ? BOUT.lev : 1, bout: BOUT.on && !o.edit, usd: o.usd || (BOUT.on ? 2000 : 100),
-    tpP: o.tpP || sg * 6, slP: o.slP || sg * 3, tpOn: true, slOn: true, from: o.from || null, tag: o.tag || (c ? 'call' : null),
+    tpP: o.tpP || sg * DEFAULT_TAKE_SIGMAS, slP: o.slP || sg * DEFAULT_STOP_SIGMAS, tpOn: true, slOn: true, from: o.from || null, tag: o.tag || (c ? 'call' : null),
     call: c, kr: o.kr || null, followExit: !!c, step: e ? 'edit' : 'order', edit: e, tpMax: 0, slMax: 0,
   };
   if (c) { t.tpP = Math.max(.05, (c.tp / px - 1) * 100 * dirOf(c.side)); t.slP = Math.max(.05, (1 - c.sl / px) * 100 * dirOf(c.side)); }
   if (e) {
-    t.side = e.side; t.tpOn = !!e.tp; t.slOn = !!e.sl;
+    t.side = e.side; /* a stop and a take are always on: a position with none starts from the defaults */
     if (e.tp) t.tpP = Math.abs(e.tp / e.entry - 1) * 100;
     if (e.sl) t.slP = Math.abs(e.sl / e.entry - 1) * 100;
   }
@@ -304,21 +310,21 @@ export function tkSetLevel(k: LevelKey, f: number): void {
 }
 
 /** Tap a level's label: switch the stop (`S`) or the take (`T`) off or back on. */
-export function tkToggleLevel(k: LevelKey): void {
+export function tkToggleLevel(_k: LevelKey): void {
+  /* decided 7 Dec 2026: every trade has a stop and a take (Edge and calls are scored on them); they cannot be switched off */
   const t = TK;
   if (!t) return;
-  if (k === 'S') t.slOn = !t.slOn; else t.tpOn = !t.tpOn;
+  t.slOn = true; t.tpOn = true;
   tkRefresh();
 }
 
 /**
- * The "Stop & take" switch: both levels on, or both off. Off, the order goes in with no stop and no take (and scores no
- * Edge); on again, each comes back where it was.
+ * Both levels on (there is no longer a switch to turn them off: every trade has a stop and a take).
  */
-export function tkSetBrackets(on: boolean): void {
+export function tkSetBrackets(_on?: boolean): void {
   const t = TK;
   if (!t) return;
-  t.slOn = on; t.tpOn = on;
+  t.slOn = true; t.tpOn = true;
   tkRefresh();
 }
 
@@ -464,8 +470,19 @@ async function recStop(t: Ticket, rec: TicketRecording, R: Recorder): Promise<vo
   t.recd = r;
   rec.final = r.text;
   rec.interim = '';
+  /* the phone heard nothing: the server listens to the recording itself (a typed thesis still works meanwhile) */
+  const heard = !!SEAMS.calls?.transcribe && !r.text && !!r.buf;
   rec.editable = true;
   rec.ready = true;
+  if (heard) {
+    rec.st = 'Writing out what you said…';
+    emit('ticket');
+    const said = await SEAMS.calls!.transcribe!(r).catch(() => null);
+    if (said && t.recd === r && !rec.final) {
+      r.text = said;
+      rec.final = said;
+    }
+  }
   /* with a server there is no demo transcript (seams.ts): no microphone means typing the thesis */
   rec.st =
     r.demo && !SEAMS.calls
@@ -572,7 +589,7 @@ export function tkPostCall(text: string): Call | null {
     return null;
   }
   const c = mkCall({
-    a: 'you', pair: p, side: q.side, tf: ST.tf, entry: q.entry, tp: q.tp || q.entry * (1 + d * sg * 6), sl: q.sl || q.entry * (1 - d * sg * 3),
+    a: 'you', pair: p, side: q.side, tf: ST.tf, entry: q.entry, tp: q.tp || q.entry * (1 + d * sg * DEFAULT_TAKE_SIGMAS), sl: q.sl || q.entry * (1 - d * sg * DEFAULT_STOP_SIGMAS),
     t0: Date.now(), text, audioBuf: r && r.buf ? r.buf : null, dur: r && r.buf ? r.dur + .3 : 0, mine: true,
   });
   CALLS.unshift(c);

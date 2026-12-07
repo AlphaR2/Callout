@@ -356,7 +356,7 @@ export function createPmarkets(d: PmDeps) {
     return run;
   }
 
-  /** a room whose rounds get questions: Paper, public (a bout or a listed show), our own results, two people playing */
+  /** a room whose rounds get questions: Paper, public (a bout or a listed show), our own results */
   const asksOn = (room: Room) =>
     room.play === 'paper' &&
     room.origin?.kind !== 'quick' &&
@@ -399,8 +399,9 @@ export function createPmarkets(d: PmDeps) {
       .limit(1);
     if (had) return;
     const players = await playersOf(room, heatId);
-    /* a round with one person is theirs to decide: no questions */
-    if (players.length < 2) return;
+    /* a solo round (one person on air) is asked too: people watching back them; "beats" needs a second person, so a
+       solo round gets "finish green" and, where the market has a price, a price level */
+    if (players.length < 1) return;
     const pick = <T>(a: T[]) => a[Math.floor(random() * a.length)]!;
     const common = { roomId: room.id, heat: heatId, round: n, seed: s.roundSeed, closesAt, settlesAt: r.to };
     const who = pick(players);
@@ -416,10 +417,10 @@ export function createPmarkets(d: PmDeps) {
     const px = sym ? d.prices.list().find((m) => m.sym === sym) : null;
     const vol = sym ? d.prices.volOf(sym) : null;
     const canPrice = !!sym && !!px?.price && !px.stale && !!vol;
-    if (canPrice && random() < 0.5) {
+    if (canPrice && (players.length < 2 || random() < 0.5)) {
       const { strike, p } = strikeAbove(px!.price!, vol!, (r.to - now) / MIN);
       await open({ ...common, ...asks.price(sym!, strike), key: base + '2', kind: 'price', sym: sym!, strike, p0: p });
-    } else {
+    } else if (players.length > 1) {
       const k = Math.floor(random() * (players.length - 1));
       const a = players[k]!,
         b = players[k + 1]!;

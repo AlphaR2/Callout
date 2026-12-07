@@ -16,6 +16,8 @@ export interface CommentBoxProps {
   asking?: boolean;
   /** The plus button was pressed: open or close the ask-a-question form. */
   onAsk?: () => void;
+  /** A real show: asking is a tab of its own (ChatPanel), so the plus is left out. */
+  noAsk?: boolean;
 }
 /**
  * The comment box at the bottom of the chat. One box: plus opens the yes / no question form, the field takes a
@@ -23,7 +25,7 @@ export interface CommentBoxProps {
  * (it lights up once there is something to send).
  * Prototype: the `.chbox` part of `buildChat()` and its `send()`. Events: chat (to take the cursor when the dock asks).
  */
-export function CommentBox({ show, dock = false, asking = false, onAsk }: CommentBoxProps) {
+export function CommentBox({ show, dock = false, asking = false, onAsk, noAsk = false }: CommentBoxProps) {
   useBus('chat');
   const [v, setV] = useState('');
   const box = useRef<HTMLInputElement>(null);
@@ -41,16 +43,18 @@ export function CommentBox({ show, dock = false, asking = false, onAsk }: Commen
   const real = realShow(show), shut = real && !SEAMS.chat;
   return (
     <div className="chbox">
-      <button
-        className={'chb-i' + (asking ? ' on' : '')}
-        id="chQ"
-        aria-label="Ask a prediction"
-        title="Ask a prediction"
-        onClick={onAsk}
-        disabled={real}
-      >
-        <Icon name="plus" size={18} />
-      </button>
+      {noAsk ? null : (
+        <button
+          className={'chb-i' + (asking ? ' on' : '')}
+          id="chQ"
+          aria-label="Ask a prediction"
+          title="Ask a prediction"
+          onClick={onAsk}
+          disabled={real}
+        >
+          <Icon name="plus" size={18} />
+        </button>
+      )}
       <input
         id="chIn"
         ref={box}

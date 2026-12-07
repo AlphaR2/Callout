@@ -1,8 +1,9 @@
 'use client';
-import { Fragment, useEffect } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { BOUT } from '../core/bouts';
-import { CALLS, initials, wordAt } from '../core/calls';
-import { agoTxt } from '../core/format';
+import { CALLS, initials, statusTxt, wordAt } from '../core/calls';
+import { agoTxt, sgnPct } from '../core/format';
+import { mediaShow } from '../core/media';
 import { Player } from '../core/player';
 import { rateShort, ratingOf } from '../core/rating';
 import { ST } from '../core/state';
@@ -12,6 +13,7 @@ import { WIDE, showing } from '../core/ui';
 import { useBus, useUI } from '../react/hooks';
 import { EdgeTag } from '../shared/EdgeTag';
 import type { Call } from '../types/core';
+import type { Pair } from '../types/market';
 import { SideTag, VTick } from '../ui/Bits';
 import { Icon } from '../ui/Icon';
 import { AlertButtonWide } from './AlertButton';
@@ -107,14 +109,55 @@ export function ReadPanel() {
   const live = showing('trade');
   useBus('trade', 'side', ...(live ? ['tick', 'player', 'pos', 'calls', 'callClosed'] : []));
   const p = ST.pair, L = readList(p), c = readCur(p);
+  const [tab, setTab] = useState<'open' | 'settled'>('open');
+  const done = settledOn(p);
+  const showSettled = tab === 'settled' && done.length > 0;
   return (
-    <div className={'ts-sec ts-read' + (c && c.side ? ' co-' + c.side : c ? ' co-post' : '')} id="tsReadS">
-      <div className="h-sec">{`The read on ${p.s}`}</div>
-      <div className="ts-memo" id="tsMemo">
-        {c ? <ReadMemo call={c} index={L.indexOf(c)} count={L.length} live={live} /> : <div className="ts-line mut">{SEAMS.zuby ? zubyRead(p.s, p.name) : `No calls on ${p.s} yet. Zuby’s read is below.`}</div>}
+    <div className={'ts-sec ts-read' + (!showSettled && c && c.side ? ' co-' + c.side : !showSettled && c ? ' co-post' : '')} id="tsReadS">
+      <div className="h-sec ts-rh">
+        <span>{`The read on ${p.s}`}</span>
+        <button className="ts-all" id="tsAll" onClick={() => mediaShow(p)}>All calls</button>
       </div>
+      <div className="ts-tabs" role="tablist" aria-label="Open or settled calls">
+        <button role="tab" aria-selected={!showSettled} className={!showSettled ? 'on' : ''} onClick={() => setTab('open')}>
+          {`Open${L.length ? ' · ' + L.length : ''}`}
+        </button>
+        <button role="tab" aria-selected={showSettled} className={showSettled ? 'on' : ''} onClick={() => setTab('settled')}>
+          {`Settled${done.length ? ' · ' + done.length : ''}`}
+        </button>
+      </div>
+      {tab === 'settled' && !done.length ? (
+        <div className="ts-memo" id="tsMemo"><div className="ts-line mut">{`No call on ${p.s} has settled yet.`}</div></div>
+      ) : showSettled ? (
+        <div className="ts-memo ts-done" id="tsMemo">
+          {done.map((x) => <SettledRow key={x.id} call={x} />)}
+        </div>
+      ) : (
+        <div className="ts-memo" id="tsMemo">
+          {c ? <ReadMemo call={c} index={L.indexOf(c)} count={L.length} live={live} /> : <div className="ts-line mut">{SEAMS.zuby ? zubyRead(p.s, p.name) : `No calls on ${p.s} yet. Zuby’s read is below.`}</div>}
+        </div>
+      )}
       <div id="tsRead"><Consensus /></div>
     </div>
+  );
+}
+
+/** the calls on a market that have ended (a target, a stop, an expiry or an early close), the newest first */
+export const settledOn = (p: Pair): Call[] =>
+  CALLS.filter((x) => x.pair === p && x.status !== 'open').sort((x, y) => (y.closedAt ?? 0) - (x.closedAt ?? 0)).slice(0, 12);
+
+/** One ended call: who, which side, how it ended and what it made, the words; a tap opens it full screen. */
+function SettledRow({ call: c }: { call: Call }) {
+  const r = c.result ?? 0;
+  return (
+    <button className="ts-dr" onClick={() => readFull(c)}>
+      <span className="a">
+        <b>{c.a === 'you' ? 'You' : c.A.name}</b> <SideTag side={c.side} />
+        <em className={r >= 0 ? 'up' : 'dn'}>{`${statusTxt[c.status]} ${sgnPct(r)}`}</em>
+      </span>
+      <small>{`${c.tf} call · ${c.closedAt ? agoTxt(Date.now() - c.closedAt) : ''}${c.stake ? ` · ${c.stake} coins staked` : ''}`}</small>
+      <span className="w">{c.words.join(' ')}</span>
+    </button>
   );
 }
 

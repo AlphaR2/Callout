@@ -5,7 +5,7 @@ Yes-or-no questions priced by a pm-AMM pool the house seeds (`docs/COINS.md` sec
 
 ## Questions
 
-- **On a round** (a bout, or a listed Paper show, with two or more people playing; never a quick duel or a partner venue):
+- **On a round** (a bout, or a listed Paper show, with at least one person playing, a solo round included (it gets "finish green" and a price level, no "beats"); never a quick duel or a partner venue):
   at the bell, "will @a finish round n green?" and either a price level at the bell or "will @a beat @b?". Trading stops a
   third into the round (at least 60 s), settles at the bell from the round's result; a price one on the price at the bell.
   A stopped clock stops trading and moves both times. A show stopped before its end calls its open questions off.
