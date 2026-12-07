@@ -30,12 +30,15 @@ export function DeviceCheck({
   busy,
   again = false,
   host = false,
+  bleed = false,
 }: {
   onReady(d: { camera: boolean; mic: boolean }): void;
   busy?: boolean;
   again?: boolean;
   /** the host checking their own set before going live (their words, not a guest's) */
   host?: boolean;
+  /** on a phone, inside a full-screen sheet: the picture runs edge to edge, no frame, and the rest keeps a 16px side gutter */
+  bleed?: boolean;
 }) {
   const saved = useGuest((s) => s.devices);
   const setDevices = useGuest((s) => s.setDevices);
@@ -124,7 +127,12 @@ export function DeviceCheck({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="relative aspect-video w-full overflow-hidden rounded-card border border-ink-700 bg-ink-950">
+      <div
+        className={cn(
+          'relative aspect-video w-full overflow-hidden rounded-card border border-ink-700 bg-ink-950',
+          bleed && 'max-sm:rounded-none max-sm:border-x-0',
+        )}
+      >
         <video
           ref={video}
           autoPlay
@@ -171,7 +179,7 @@ export function DeviceCheck({
       </div>
 
       {phase === 'on' && (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className={cn('grid gap-3 sm:grid-cols-2', bleed && 'max-sm:px-4')}>
           <FieldShell id="cam" label="Camera">
             <select
               id="cam"
@@ -204,7 +212,7 @@ export function DeviceCheck({
       )}
 
       {phase === 'on' && (!hasCam || !hasMic) && (
-        <Notice tone="warn">
+        <Notice tone="warn" {...(bleed ? { className: 'max-sm:mx-4' } : {})}>
           {!hasCam ? 'No camera picture. ' : ''}
           {!hasMic ? 'No microphone. ' : ''}
           {host
@@ -213,7 +221,12 @@ export function DeviceCheck({
         </Notice>
       )}
 
-      <div className="flex flex-wrap justify-end gap-2">
+      <div
+        className={cn(
+          'flex flex-wrap justify-end gap-2',
+          bleed && 'max-sm:flex-col max-sm:px-4 max-sm:[&>button]:w-full',
+        )}
+      >
         {phase !== 'on' ? (
           <>
             <Button variant="primary" size="lg" loading={phase === 'asking'} onClick={() => void start()}>

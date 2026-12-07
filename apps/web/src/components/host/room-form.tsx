@@ -208,6 +208,15 @@ function RoomFormBody({ room }: { room?: Room }) {
       setSlow(false);
     };
   }, [busy]);
+  /* coming back to this page from the browser's back-forward cache restores it as it was left, spinner and all: a button
+     that was busy when the person left must not stay busy (the form is still there to use) */
+  useEffect(() => {
+    const back = (e: PageTransitionEvent) => {
+      if (e.persisted) setBusy(false);
+    };
+    window.addEventListener('pageshow', back);
+    return () => window.removeEventListener('pageshow', back);
+  }, []);
   const [error, setError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
@@ -373,6 +382,14 @@ function RoomFormBody({ room }: { room?: Room }) {
         );
         /* a solo session has nobody to send a pass to: straight to its lobby */
         router.replace(d.size === 1 ? `/host/${out.room.id}/lobby` : `/host/${out.room.id}/passes`);
+        /* the room exists: if the next page has not come up after a while (a slow server, a dropped request), free the
+           button and say where it is rather than spin for ever; leaving the page ends this timer's effect */
+        setTimeout(() => {
+          setBusy(false);
+          setError(
+            'The room is made, but the next page is slow to open. Open it from You › Bouts instead of creating it again.',
+          );
+        }, 20_000);
       }
     } catch (e) {
       /* the session ended, or the handle is not chosen yet: the draft is kept, and the person comes back here after */

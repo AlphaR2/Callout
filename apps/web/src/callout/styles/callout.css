@@ -2295,4 +2295,6 @@
 
 /* phone: from the open call to all of the market's calls, settled ones included */
 .callout .mini-more{display:block;width:100%;min-height:36px;margin-top:4px;padding:0;border:0;background:none;color:var(--ink-300);font:600 12px var(--font-mono);letter-spacing:.04em;text-transform:uppercase;text-align:center;cursor:pointer}
-
+.callout .t-calls{margin:0;padding:0 16px 10px;text-align:center;color:var(--ink-500);font:500 13px var(--font-body)}
+.callout .t-calls button{display:inline;min-height:32px;padding:0 2px;border:0;background:none;color:var(--brand-volt);font:600 13px var(--font-body);cursor:pointer}
+.callout .app.wide .t-calls,.callout .app.land .t-calls{display:none}

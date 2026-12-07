@@ -625,6 +625,7 @@ function Console({ onFinished }: { onFinished(): void }) {
       <Modal
         open={checking}
         onOpenChange={setChecking}
+        fullOnPhone
         title="Check your camera and mic"
         description="Before the doors open: see yourself and hear your mic. Nothing is sent anywhere from this step."
         actions={
@@ -635,6 +636,7 @@ function Console({ onFinished }: { onFinished(): void }) {
       >
         <DeviceCheck
           host
+          bleed
           onReady={() => {
             try {
               sessionStorage.setItem(checkKey, '1');

@@ -82,6 +82,7 @@ export function Modal({
   description,
   children,
   actions,
+  fullOnPhone = false,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -89,20 +90,42 @@ export function Modal({
   description?: ReactNode;
   children?: ReactNode;
   actions: ReactNode;
+  /** on a phone the question fills the screen with no frame: header, content edge to edge, actions at the foot */
+  fullOnPhone?: boolean;
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="ed-fade fixed inset-0 z-[var(--ed-z-modal)] bg-ink-950/90 backdrop-blur-[6px]" />
-        <Dialog.Content className="ed-pop fixed top-1/2 left-1/2 z-[var(--ed-z-modal)] flex max-h-[90dvh] w-[min(780px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-card border border-ink-700 bg-ink-900 p-5 sm:p-8 shadow-2xl focus:outline-none">
-          <Dialog.Title className="ed-heading-m text-paper">{title}</Dialog.Title>
+        <Dialog.Content
+          className={cn(
+            'ed-pop fixed top-1/2 left-1/2 z-[var(--ed-z-modal)] flex max-h-[90dvh] w-[min(780px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-card border border-ink-700 bg-ink-900 p-5 sm:p-8 shadow-2xl focus:outline-none',
+            fullOnPhone &&
+              'max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:gap-0 max-sm:rounded-none max-sm:border-0 max-sm:p-0',
+          )}
+        >
+          <Dialog.Title className={cn('ed-heading-m text-paper', fullOnPhone && 'max-sm:px-4 max-sm:pt-5')}>
+            {title}
+          </Dialog.Title>
           {description ? (
-            <Dialog.Description className="text-[15px] leading-relaxed text-ink-300">{description}</Dialog.Description>
+            <Dialog.Description
+              className={cn(
+                'text-[15px] leading-relaxed text-ink-300',
+                fullOnPhone && 'max-sm:px-4 max-sm:pt-1 max-sm:pb-4',
+              )}
+            >
+              {description}
+            </Dialog.Description>
           ) : (
             <Dialog.Description className="sr-only">{typeof title === 'string' ? title : 'Confirm'}</Dialog.Description>
           )}
           {children}
-          <div className="sticky -bottom-4 -mx-4 -mb-4 mt-2 flex flex-col-reverse gap-2 border-t border-ink-700 bg-ink-900 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end">
+          <div
+            className={cn(
+              'sticky -bottom-4 -mx-4 -mb-4 mt-2 flex flex-col-reverse gap-2 border-t border-ink-700 bg-ink-900 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end',
+              fullOnPhone && 'max-sm:bottom-0 max-sm:mx-0 max-sm:mb-0 max-sm:mt-auto max-sm:border-t-0 max-sm:pt-2',
+            )}
+          >
             {actions}
           </div>
         </Dialog.Content>

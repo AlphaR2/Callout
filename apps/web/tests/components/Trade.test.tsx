@@ -31,7 +31,7 @@ import { EQSEG, RAIL, TRADE, openAnalyst, readList, readPlay, registerTradeChart
 import { UI, closeSheets, go, zuby } from '@/callout/core/ui';
 import { AnalystView } from '@/callout/trade/AnalystView';
 import { LevelMeter } from '@/callout/trade/LevelMeter';
-import { MemoBar } from '@/callout/trade/MemoBar';
+import { CallsLine, MemoBar } from '@/callout/trade/MemoBar';
 import { Rail } from '@/callout/trade/Rail';
 import { TradeBar } from '@/callout/trade/TradeBar';
 import { ChartControls, JumpToLive, SelectionBar, TradeChart, ZubyChip } from '@/callout/trade/TradeChart';
@@ -310,16 +310,16 @@ describe('MemoBar', () => {
     await flush(40);
     await act(async () => { go('trade'); });
   });
-  it('with no open call it is the way to all of the market\'s calls (settled ones too), not hidden', async () => {
-    render(<TestProvider><MemoBar /></TestProvider>);
+  it('with no open call the memo bar is empty and one quiet line under TRADE and ALERT opens all the calls', async () => {
+    render(<TestProvider><MemoBar /><CallsLine /></TestProvider>);
     const ton = pairOf('TON'), cs = CALLS.filter((c) => c.pair === ton);
     try {
       cs.forEach((c) => { c.status = 'closed'; });
       await act(async () => { setTrade(ton, '1m'); });
-      expect($<HTMLElement>('#mini')!.hidden).toBe(false);
-      expect($('#mini')!.className).toBe('mini');
-      expect($('#mini')!.textContent).toContain('All calls on TON');
-      expect($('#mini')!.textContent).toContain('settled · none open');
+      expect($('#mini')).toBeNull();
+      expect($('#mCalls')!.textContent).toContain('settled on TON');
+      expect($('#mCalls #mOpen')!.textContent).toBe('See all calls');
+      expect($('#mCalls .box')).toBeNull();
     } finally { cs.forEach((c) => { c.status = 'open'; }); }
   });
 });

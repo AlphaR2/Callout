@@ -39,21 +39,8 @@ export function MemoBar() {
   useBus(...(live ? ['tick', 'player', 'trade', 'side', 'calls', 'callClosed'] : []));
   const y0 = useRef<number | null>(null);
   const c = readCur(ST.pair);
-  if (!c) {
-    /* no open call here: the way to every call on this market (open and settled) stays one tap away */
-    const n = settledOn(ST.pair).length;
-    return (
-      <div className="mini" id="mini">
-        <button className="mini-all" id="mOpen" onClick={() => mediaShow(ST.pair)}>
-          <span className="t">
-            <b>{`All calls on ${ST.pair.s}`}</b>
-            <small>{n ? `${n} settled · none open` : 'None open yet'}</small>
-          </span>
-          <Icon name="arrowRight" size={18} />
-        </button>
-      </div>
-    );
-  }
+  /* no open call: the way to the market's calls is the line under TRADE and ALERT (CallsLine) */
+  if (!c) return null;
   const post = !CALLS.includes(c), mine = Player.call === c, pl = mine && Player.playing;
   const full = (): void => readFull(c);
   return (
@@ -86,5 +73,23 @@ export function MemoBar() {
         })()}
       </button>
     </div>
+  );
+}
+
+/**
+ * Phone, no open call on this market: one quiet line under TRADE and ALERT, no box. It says how many calls have
+ * settled here and opens the full-screen reel (open and settled calls). Wide layouts have the read panel instead.
+ */
+export function CallsLine() {
+  useUI();
+  const live = showing('trade');
+  useBus(...(live ? ['tick', 'trade', 'side', 'calls', 'callClosed'] : []));
+  if (readCur(ST.pair)) return null;
+  const n = settledOn(ST.pair).length;
+  return (
+    <p className="t-calls" id="mCalls">
+      {n ? `${n} settled on ${ST.pair.s} · ` : `No open calls on ${ST.pair.s} · `}
+      <button id="mOpen" onClick={() => mediaShow(ST.pair)}>See all calls</button>
+    </p>
   );
 }

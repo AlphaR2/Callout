@@ -3,7 +3,7 @@ import { showing } from '../core/ui';
 import { useUI } from '../react/hooks';
 import { BoutPositions } from './BoutPositions';
 import { BoutStrip } from './BoutStrip';
-import { MemoBar } from './MemoBar';
+import { CallsLine, MemoBar } from './MemoBar';
 import { TradeBar } from './TradeBar';
 import { TradeChart } from './TradeChart';
 import { TradeHeader } from './TradeHeader';
@@ -31,6 +31,7 @@ export function TradeView() {
       <BoutPositions />
       <TradeSide />
       <TradeBar />
+      <CallsLine />
     </section>
   );
 }
