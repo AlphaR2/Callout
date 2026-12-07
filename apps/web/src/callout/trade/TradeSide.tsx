@@ -111,7 +111,8 @@ export function ReadPanel() {
   const p = ST.pair, L = readList(p), c = readCur(p);
   const [tab, setTab] = useState<'open' | 'settled'>('open');
   const done = settledOn(p);
-  const showSettled = tab === 'settled' && done.length > 0;
+  const onSettled = tab === 'settled';
+  const showSettled = onSettled && done.length > 0;
   return (
     <div className={'ts-sec ts-read' + (!showSettled && c && c.side ? ' co-' + c.side : !showSettled && c ? ' co-post' : '')} id="tsReadS">
       <div className="h-sec ts-rh">
@@ -119,10 +120,10 @@ export function ReadPanel() {
         <button className="ts-all" id="tsAll" onClick={() => mediaShow(p)}>All calls</button>
       </div>
       <div className="ts-tabs" role="tablist" aria-label="Open or settled calls">
-        <button role="tab" aria-selected={!showSettled} className={!showSettled ? 'on' : ''} onClick={() => setTab('open')}>
+        <button role="tab" aria-selected={!onSettled} className={!onSettled ? 'on' : ''} onClick={() => setTab('open')}>
           {`Open${L.length ? ' · ' + L.length : ''}`}
         </button>
-        <button role="tab" aria-selected={showSettled} className={showSettled ? 'on' : ''} onClick={() => setTab('settled')}>
+        <button role="tab" aria-selected={onSettled} className={onSettled ? 'on' : ''} onClick={() => setTab('settled')}>
           {`Settled${done.length ? ' · ' + done.length : ''}`}
         </button>
       </div>
@@ -137,7 +138,7 @@ export function ReadPanel() {
           {c ? <ReadMemo call={c} index={L.indexOf(c)} count={L.length} live={live} /> : <div className="ts-line mut">{SEAMS.zuby ? zubyRead(p.s, p.name) : `No calls on ${p.s} yet. Zuby’s read is below.`}</div>}
         </div>
       )}
-      <div id="tsRead"><Consensus /></div>
+      <div id="tsRead">{onSettled ? null : <Consensus />}</div>
     </div>
   );
 }

@@ -44,13 +44,13 @@ export function MemoBar() {
     const n = settledOn(ST.pair).length;
     return (
       <div className="mini" id="mini">
-        <div className="np">
-          <button className="m" id="mOpen" aria-label="All calls on this market" onClick={() => mediaShow(ST.pair)}>
-            <b><span className="mnm">All calls on {ST.pair.s}</span></b>
+        <button className="mini-all" id="mOpen" onClick={() => mediaShow(ST.pair)}>
+          <span className="t">
+            <b>{`All calls on ${ST.pair.s}`}</b>
             <small>{n ? `${n} settled · none open` : 'None open yet'}</small>
-          </button>
-          <div className="sd r"><button className="xb" id="mFull" aria-label="All calls" onClick={() => mediaShow(ST.pair)}><Icon name="expand" size={14} /></button></div>
-        </div>
+          </span>
+          <Icon name="arrowRight" size={18} />
+        </button>
       </div>
     );
   }
@@ -79,6 +79,12 @@ export function MemoBar() {
         </div>
       </div>
       <LevelMeter key={c.id} id="mEq" call={c} />
+      <button className="mini-more" id="mAll" onClick={() => mediaShow(ST.pair)}>
+        {(() => {
+          const n = settledOn(ST.pair).length;
+          return n ? `${n} settled · All calls` : 'All calls';
+        })()}
+      </button>
     </div>
   );
 }

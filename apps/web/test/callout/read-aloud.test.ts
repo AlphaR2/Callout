@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 describe('a call without a recording, read aloud', () => {
-  test('the device reads its words; the captions follow the spoken word; pausing stops it', () => {
+  test('the device reads its words; the captions follow the spoken word; pausing stops it', async () => {
     const sp = fakeSpeech();
     /* our server: playing counts a listen there */
     SEAMS.calls = { listen: () => {} } as unknown as NonNullable<typeof SEAMS.calls>;
@@ -54,6 +54,8 @@ describe('a call without a recording, read aloud', () => {
     });
     Player.load(c);
     Player.play();
+    expect(sp.spoken).toHaveLength(0); // it waits a beat after the cancel (Chrome clips speech spoken with it)
+    await new Promise((r) => setTimeout(r, 130));
     expect(sp.spoken).toHaveLength(1);
     expect(sp.spoken[0]!.text).toBe(c.words.join(' '));
 
@@ -65,6 +67,36 @@ describe('a call without a recording, read aloud', () => {
     const before = sp.cancels();
     Player.pause();
     expect(sp.cancels()).toBeGreaterThan(before);
+  });
+
+  test('a long call is read in pieces, and the captions follow across them', async () => {
+    const sp = fakeSpeech();
+    SEAMS.calls = { listen: () => {} } as unknown as NonNullable<typeof SEAMS.calls>;
+    SET.voice = true;
+    const text = 'Higher lows on the hourly and buyers keep stepping in at the same level. '.repeat(6).trim();
+    const c = mkCall({
+      a: 'you',
+      pair: PAIRS[0]!,
+      side: 'long',
+      tf: '15m',
+      entry: 100,
+      tp: 104,
+      sl: 98,
+      t0: Date.now(),
+      text,
+      audio: null,
+      dur: 0,
+    });
+    Player.load(c);
+    Player.play();
+    await new Promise((r) => setTimeout(r, 130));
+    expect(sp.spoken.length).toBeGreaterThan(2);
+    expect(sp.spoken.map((u) => u.text).join(' ')).toBe(c.words.join(' '));
+    /* three words into the second piece: the captions are at that word of the whole */
+    const first = sp.spoken[0]!.text.split(' ').length;
+    for (let i = 0; i < 3; i++) sp.spoken[1]!.onboundary?.({ name: 'word' });
+    Player.tick();
+    expect(wordAt(c, Player.t)).toBe(first + 2);
   });
 
   test('without our server (his build) nothing is read: his captions keep their own pace', () => {

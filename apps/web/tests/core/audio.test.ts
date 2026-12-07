@@ -116,17 +116,31 @@ describe('Zuby speaking', () => {
     expect(sayText('ETH −1.20%')).toBe('ETH 1.20%');
   });
 
-  it('say() cuts off the previous line and speaks at rate 1.03, only when voices are on', () => {
+  it('say() cuts off the previous line, waits a beat (Chrome clips speech spoken with a cancel), and speaks at rate 1.03, only when voices are on', async () => {
     const s = fakeSynth();
     say('Solana is at 184.20, up 0.42 percent.');
     expect(s.cancel).toHaveBeenCalledTimes(1);
+    expect(s.speak).toHaveBeenCalledTimes(0);
+    await new Promise((r) => setTimeout(r, 130));
     expect(s.speak).toHaveBeenCalledTimes(1);
     const u = s.speak.mock.calls[0][0] as unknown as Utter;
     expect(u.text).toBe('Solana is at 184.20, up 0.42 percent.');
     expect(u.rate).toBe(1.03);
     SET.voice = false;
     say('quiet');
+    await new Promise((r) => setTimeout(r, 130));
     expect(s.speak).toHaveBeenCalledTimes(1);
+  });
+
+  it('a long answer is spoken in pieces of a sentence or so, in order', async () => {
+    const s = fakeSynth();
+    const long = 'Solana is holding the level it broke out from. '.repeat(8) + 'Buyers keep stepping in on every dip.';
+    say(long);
+    await new Promise((r) => setTimeout(r, 130));
+    const parts = s.speak.mock.calls.map((c) => (c[0] as unknown as Utter).text);
+    expect(parts.length).toBeGreaterThan(2);
+    expect(parts.every((t) => t.length <= 170)).toBe(true);
+    expect(parts.join(' ')).toBe(long.trim().replace(/\s+/g, ' '));
   });
 
   it('hush() cancels speech', () => {

@@ -4,7 +4,7 @@
  * (Prototype: `voice`, `Player`, `canAuto` in core.js.)
  */
 import type { Call } from '../types/core';
-import { Audio2, Voice, hush, sysVoice } from './audio';
+import { Audio2, Voice, hush, speakAll, sysVoice } from './audio';
 import { wordAt } from './calls';
 import { emit, on } from './bus';
 import { clamp } from './format';
@@ -64,14 +64,25 @@ function readAloud(P: CallPlayer, c: Call): void {
   wordAt(c, 0); /* fills the timing (c.cum, c.tot) */
   const tOf = (k: number) => (((k > 0 ? (c.cum as number[])[k - 1] : 0) + .5) / (c.tot as number)) * Math.max(.5, c.dur - .9); /* a moment into word k (at its very start his captions still show the one before) */
   try {
-    sy.cancel();
-    const u = new SpeechSynthesisUtterance(words.join(' '));
-    if (sysVoice) u.voice = sysVoice;
-    let j = 0;
-    u.onboundary = (e) => { if (e.name && e.name !== 'word') return; if (!READ.on || P.call !== c) return; READ.t = tOf(i0 + j); READ.heard = performance.now(); j++; };
-    u.onend = () => { if (READ.on && P.call === c) READ.t = c.dur; };
+    /* in pieces of a sentence or so (a long utterance is cut off by some voices), each told where it starts in the words */
+    const groups: string[][] = []; let cur: string[] = [], len = 0;
+    for (const w of words) {
+      cur.push(w); len += w.length + 1;
+      if (len >= 170 || (len >= 60 && /[.!?]$/.test(w))) { groups.push(cur); cur = []; len = 0; }
+    }
+    if (cur.length) groups.push(cur);
+    let at = 0;
+    const us = groups.map((g, gi) => {
+      const u = new SpeechSynthesisUtterance(g.join(' ')), from = i0 + at;
+      at += g.length;
+      if (sysVoice) u.voice = sysVoice;
+      let j = 0;
+      u.onboundary = (e) => { if (e.name && e.name !== 'word') return; if (!READ.on || P.call !== c) return; READ.t = tOf(from + j); READ.heard = performance.now(); j++; };
+      if (gi === groups.length - 1) u.onend = () => { if (READ.on && P.call === c) READ.t = c.dur; };
+      return u;
+    });
     READ.on = true; READ.t = P.t; READ.heard = 0;
-    sy.speak(u);
+    speakAll(us);
   } catch (e) { READ.on = false; /* speech is optional: the captions keep his pace */ }
 }
 function readStop(): void { if (READ.on) { READ.on = false; hush(); } }

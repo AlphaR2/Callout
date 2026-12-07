@@ -161,7 +161,7 @@ describe('TradeView on the phone', () => {
     /* nothing else that can be pressed, apart from Zuby's chip, which the stylesheet hides */
     const sig = (e: Element): string => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '');
     const shown = $$('#vTrade button, #vTrade input, #vTrade a, #vTrade canvas').filter((e) => !e.hidden && !e.closest('[hidden]') && !e.closest('#kchip')).map(sig);
-    expect(shown.sort()).toEqual(['button#alertBtn', 'button#assetBtn', 'button#mFull', 'button#mNext', 'button#mOpen', 'button#mPP', 'button#tfBtn', 'button#tradeBtn', 'canvas#tCanvas']);
+    expect(shown.sort()).toEqual(['button#alertBtn', 'button#assetBtn', 'button#mAll', 'button#mFull', 'button#mNext', 'button#mOpen', 'button#mPP', 'button#tfBtn', 'button#tradeBtn', 'canvas#tCanvas']);
   });
   it('creates the chart on the canvas, puts the market on it, and destroys it when it unmounts', () => {
     const r = render(<TestProvider><TradeView /></TestProvider>);

@@ -208,13 +208,47 @@ export function pickVoice(): SpeechSynthesisVoice | null {
 /** The text exactly as it is handed to the speech engine: symbols stripped, `+2` read as "up 2" and `−2` as "down 2". */
 export const sayText = (text: string): string =>
   text.replace(/[^\p{L}\p{N}\s.,!?%$'’:+\-–/()]/gu, '').replace(/\+(\d)/g, 'up $1').replace(/−(\d)/g, 'down $1');
+/** The utterances being spoken, kept referenced until they end: Chrome drops the speech of one that is garbage collected,
+ *  which sounds like a line stopping half way. */
+const speaking: SpeechSynthesisUtterance[] = [];
+let beat: ReturnType<typeof setTimeout> | null = null;
+/** Split text into pieces a voice can say in one go (Chrome's voices cut a long utterance off after about 15 seconds):
+ *  at the end of a sentence where there is one, never over `max` characters unless one word is longer. */
+export function pieces(text: string, max = 170): string[] {
+  const out: string[] = [];
+  let cur = '';
+  for (const part of text.match(/[^.!?]+[.!?]*\s*/g) || [text]) {
+    if (cur && (cur + part).length > max) { out.push(cur.trim()); cur = ''; }
+    if (part.length > max) {
+      for (const w of part.split(/\s+/)) { if (cur && (cur + ' ' + w).length > max) { out.push(cur.trim()); cur = ''; } cur += (cur ? ' ' : '') + w; }
+    } else cur += part;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+/** Speak these in order, cutting off whatever was being said. Chrome clips or skips an utterance that is spoken in the
+ *  same moment as a `cancel()`, so the new speech waits a beat. */
+export function speakAll(us: SpeechSynthesisUtterance[]): void {
+  const sy = synth(); if (!sy) return;
+  if (beat) clearTimeout(beat);
+  try { sy.cancel(); } catch (e) { /* nothing to stop */ }
+  speaking.splice(0, speaking.length, ...us);
+  for (const u of us) {
+    const end = u.onend, gone = () => { const i = speaking.indexOf(u); if (i >= 0) speaking.splice(i, 1); };
+    u.onend = (ev) => { gone(); if (end) end.call(u, ev); };
+    u.onerror = gone;
+  }
+  beat = setTimeout(() => { beat = null; try { for (const u of us) sy.speak(u); } catch (e) { /* speech is optional */ } }, 90);
+}
 /** Speak a line in Zuby's voice. Silent when the `voice` setting is off or the browser cannot speak. Cuts off whatever was being said. */
 export function say(text: string): void {
   const sy = synth(); if (!SET.voice || !sy) return;
-  try { sy.cancel(); const u = new SpeechSynthesisUtterance(sayText(text)); if (sysVoice) u.voice = sysVoice; u.rate = 1.03; sy.speak(u); } catch (e) { /* speech is optional */ }
+  try {
+    speakAll(pieces(sayText(text)).map((t) => { const u = new SpeechSynthesisUtterance(t); if (sysVoice) u.voice = sysVoice; u.rate = 1.03; return u; }));
+  } catch (e) { /* speech is optional */ }
 }
 /** Stop Zuby speaking. */
-export function hush(): void { try { speechSynthesis.cancel(); } catch (e) { /* nothing to stop */ } }
+export function hush(): void { if (beat) { clearTimeout(beat); beat = null; } speaking.length = 0; try { speechSynthesis.cancel(); } catch (e) { /* nothing to stop */ } }
 
 let started = false;
 let speechBusyFn: () => boolean = () => false;
