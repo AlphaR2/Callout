@@ -250,16 +250,28 @@ export function sync(): void {
  * same as last time (same filter, same ids); otherwise the list is replaced, the scroller goes back to the top,
  * every ticker starts over and the slide on screen is picked on the next frame. Emits `reel`.
  */
+let builtFor = '';
 export function buildReel(): void {
   const L = pool().sort((x, y) => (views(y) - views(x)) || y.t0 - x.t0), k = REEL.FILT + '|' + L.map((x) => x.id).join(',');
   if (k === REEL.rKey) { emit('reel'); return; }
+  /* the order moves while someone watches (views change, a call is posted or settles): the slide being watched stays on
+     screen and keeps playing, at its new place; only a new filter or market, or an item that is gone, goes back to the top */
+  const scope = (REEL.SCOPE ? REEL.SCOPE.s : '') + '|' + REEL.FILT,
+    cur = REEL.RI >= 0 && scope === builtFor ? REEL.RL[REEL.RI] : null,
+    keep = cur ? L.findIndex((x) => x.id === cur.id) : -1;
   REEL.rKey = k;
+  builtFor = scope;
   REEL.RL = L;
   REEL.gen++;
   for (const id in TAPE) delete TAPE[id];
   for (const id in PAINT) delete PAINT[id];
-  scrollToSlide(0);
-  REEL.RI = -1;
+  if (keep >= 0) {
+    scrollToSlide(keep);
+    REEL.RI = keep;
+  } else {
+    scrollToSlide(0);
+    REEL.RI = -1;
+  }
   emit('reel');
   later(reelPick);
 }

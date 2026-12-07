@@ -279,10 +279,32 @@ describe('the reel', () => {
     await frame();
     expect(REEL.SCOPE).toBe(pairOf('DOGE'));
     expect(REEL.RL[REEL.RI]).toBe(x);
-    const ghost = { ...x, id: 123456 };
+    const ghost = { ...x, id: 123456 }, was = REEL.RI;
     reelTo(ghost);
     await frame();
-    expect(REEL.RI).toBe(0);
+    expect(REEL.RI).toBe(was);                          // nothing changes on screen
+  });
+
+  it('a rebuild while one is being watched keeps that slide on screen: the order moving never starts another call', async () => {
+    go('calls');
+    await frame();
+    const j = REEL.RL.findIndex((x) => CALLS.includes(x as never));
+    const i = REEL.RL.findIndex((x, k) => k > j && j >= 0 && CALLS.includes(x as never));
+    expect(i).toBeGreaterThan(0);
+    const watched = REEL.RL[i];
+    reelTo(watched);
+    await frame();
+    expect(REEL.RL[REEL.RI]).toBe(watched);
+    const before = Player.call;
+    const gone = REEL.RL[j], at = CALLS.indexOf(gone as never);
+    CALLS.splice(at, 1);                               // the list shifts under the viewer (a call settles, views change)
+    try {
+      emit('calls');
+      await frame();
+      expect(REEL.RL).not.toContain(gone);
+      expect(REEL.RL[REEL.RI]).toBe(watched);
+      expect(Player.call).toBe(before);
+    } finally { CALLS.splice(at, 0, gone as never); emit('calls'); }
   });
 
   it('buildReel does nothing while the list is the same, and rebuilds when a call is posted', async () => {
@@ -296,7 +318,7 @@ describe('the reel', () => {
     expect(REEL.gen).toBe(gen + 1);
     expect(REEL.RL).not.toBe(L);
     expect(REEL.RL).toEqual(L);
-    expect(REEL.RI).toBe(-1);
+    expect(REEL.RI).toBe(0);                           // the slide on screen stays the one on screen
     await frame();
     expect(REEL.RI).toBe(0);
     go('trade');
