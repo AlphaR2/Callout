@@ -1,7 +1,8 @@
 # databank: the markets beside Perps
 
-Daniel's rule (5 Dec 2026): long and short at 1×, paper practice, **no Edge**, no Rating or season points, no calls, no
-rooms or bouts.
+Daniel's rule (5 Dec 2026): long and short at 1×, paper practice, **no Edge**, no Rating or season points, no rooms or
+bouts. Changed 7 Dec 2026: an analyst can post a call on any of these markets (it settles, pays its pools and can be made a
+USDC question like any other), but it is never scored: no slot, no Edge, no Rating, no season points.
 
 | File           | What                                                                                                      |
 | -------------- | --------------------------------------------------------------------------------------------------------- |

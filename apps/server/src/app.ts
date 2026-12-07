@@ -382,6 +382,9 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       env.NODE_ENV === 'production' ? env.APP_ORIGIN : [env.APP_ORIGIN, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] /* PUT: his saved settings (/v1/me/prefs) */,
     allowedHeaders: ['content-type', 'authorization', 'x-ed-host'],
+    /* the browser may keep the answer to its permission check for two hours (Chrome's ceiling): on a phone's weak
+       connection every call otherwise costs two round trips, and the first can fail alone */
+    maxAge: 7200,
     /* the session cookie comes along from the web app (one site: www. and api. of the same domain) */
     credentials: true,
   });

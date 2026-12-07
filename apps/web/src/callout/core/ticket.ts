@@ -435,8 +435,8 @@ export function tkSubmit(): Position | null {
 /* ------------------------------------------------------------------ the filled step */
 
 /** Whether "Say why" is offered: always in the prototype; with a server, only to analysts (decided 26 Nov 2026). */
-/** "Say why" is offered: calls can be posted, and the market scores (a practice market takes no calls). */
-export const tkCanSay = (): boolean => TK?.pair.scores !== false && (!SEAMS.calls || SEAMS.calls.canPost());
+/** "Say why" is offered: calls can be posted (an analyst's, on any market; one beside Perps is never scored). */
+export const tkCanSay = (): boolean => !SEAMS.calls || SEAMS.calls.canPost();
 
 /** "Say why": go to the record step. From the inline ticket this moves the ticket into the sheet and opens it. */
 export function tkSayWhy(): void {

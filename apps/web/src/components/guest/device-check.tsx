@@ -29,10 +29,13 @@ export function DeviceCheck({
   onReady,
   busy,
   again = false,
+  host = false,
 }: {
   onReady(d: { camera: boolean; mic: boolean }): void;
   busy?: boolean;
   again?: boolean;
+  /** the host checking their own set before going live (their words, not a guest's) */
+  host?: boolean;
 }) {
   const saved = useGuest((s) => s.devices);
   const setDevices = useGuest((s) => s.setDevices);
@@ -138,7 +141,9 @@ export function DeviceCheck({
                 {phase === 'asking'
                   ? 'Your browser is asking to use your camera and microphone.'
                   : phase === 'idle'
-                    ? 'Check your camera and microphone before you say you are ready. Only you see this preview.'
+                    ? host
+                      ? 'Check your camera and microphone before you go on air. Only you see this preview.'
+                      : 'Check your camera and microphone before you say you are ready. Only you see this preview.'
                     : PROBLEM[phase]}
               </p>
               {detail && <p className="font-mono text-[12px] text-ink-500">Browser said: {detail}</p>}
@@ -201,7 +206,10 @@ export function DeviceCheck({
       {phase === 'on' && (!hasCam || !hasMic) && (
         <Notice tone="warn">
           {!hasCam ? 'No camera picture. ' : ''}
-          {!hasMic ? 'No microphone. ' : ''}The host sees this and may send you back to fix it.
+          {!hasMic ? 'No microphone. ' : ''}
+          {host
+            ? 'You can still go on air, but nobody will see or hear you.'
+            : 'The host sees this and may send you back to fix it.'}
         </Notice>
       )}
 
@@ -213,14 +221,15 @@ export function DeviceCheck({
             </Button>
             {phase !== 'idle' && phase !== 'asking' && (
               <Button size="lg" loading={busy} onClick={() => onReady({ camera: false, mic: false })}>
-                <CameraOff className="size-5" aria-hidden /> I’m ready without them
+                <CameraOff className="size-5" aria-hidden />{' '}
+                {host ? 'Go on air without them' : 'I’m ready without them'}
               </Button>
             )}
           </>
         ) : (
           <Button variant="primary" size="lg" loading={busy} onClick={ready}>
             {hasCam && hasMic ? <Camera className="size-5" aria-hidden /> : <MicOff className="size-5" aria-hidden />}
-            {again ? 'I’m ready again' : 'I’m ready'}
+            {host ? 'Looks good · go on air' : again ? 'I’m ready again' : 'I’m ready'}
           </Button>
         )}
       </div>

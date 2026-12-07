@@ -15,11 +15,12 @@ import { useSeatFaces } from '@/components/stage/seat-faces';
 import { useTrackVideos } from '@/components/stage/track-videos';
 import { Button } from '@/components/ui/button';
 import { CopyField } from '@/components/ui/copy-field';
+import { DeviceCheck } from '@/components/guest/device-check';
 import { Modal } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { useHostVideo } from '@/components/video/seat-grid';
 import { useHost } from '@/lib/host';
-import { api, bearer, data, messageOf } from '@/lib/api';
+import { ApiFailure, api, bearer, data, messageOf } from '@/lib/api';
 import { rest } from '@/store/api';
 import { useAppDispatch } from '@/store';
 import { cn } from '@/lib/cn';
@@ -118,7 +119,24 @@ function Console({ onFinished }: { onFinished(): void }) {
       setBusy(null);
     }
   }
-  const goLive = () =>
+  /* a bout (solo or with people) checks the host's camera and mic once per device before the doors open */
+  const [checking, setChecking] = useState(false);
+  const checkKey = `callout.devcheck.${room.id}`;
+  const checked = () => {
+    try {
+      return sessionStorage.getItem(checkKey) === '1';
+    } catch {
+      return false;
+    }
+  };
+  const goLive = () => {
+    if (room.origin?.kind === 'bout' && !checked()) {
+      setChecking(true);
+      return Promise.resolve();
+    }
+    return openDoors();
+  };
+  const openDoors = () =>
     act(
       'golive',
       async () => put((await data(api.doors({ params: { id: room.id }, body: {}, extraHeaders: H }), 200)).room),
@@ -188,7 +206,21 @@ function Console({ onFinished }: { onFinished(): void }) {
   async function deleteDuel() {
     setBusy('delete');
     try {
-      await data(api.deleteRoom({ params: { id: room.id }, body: {}, extraHeaders: H }), 200);
+      /* a phone's connection can drop under the request while the server still finishes it: ask once more, and a duel
+         the server no longer knows (404) is a duel that is gone */
+      try {
+        await data(api.deleteRoom({ params: { id: room.id }, body: {}, extraHeaders: H }), 200);
+      } catch (first) {
+        if (!(first instanceof ApiFailure) || (first.status !== 0 && first.status !== 404)) throw first;
+        if (first.status === 0) {
+          await new Promise((r) => setTimeout(r, 1500));
+          try {
+            await data(api.deleteRoom({ params: { id: room.id }, body: {}, extraHeaders: H }), 200);
+          } catch (again) {
+            if (!(again instanceof ApiFailure) || again.status !== 404) throw again;
+          }
+        }
+      }
       forget(room.id);
       dispatch(rest.util.invalidateTags(['Me']));
       router.push('/you');
@@ -589,6 +621,31 @@ function Console({ onFinished }: { onFinished(): void }) {
           </>
         }
       />
+
+      <Modal
+        open={checking}
+        onOpenChange={setChecking}
+        title="Check your camera and mic"
+        description="Before the doors open: see yourself and hear your mic. Nothing is sent anywhere from this step."
+        actions={
+          <Button variant="ghost" onClick={() => setChecking(false)}>
+            Not now
+          </Button>
+        }
+      >
+        <DeviceCheck
+          host
+          onReady={() => {
+            try {
+              sessionStorage.setItem(checkKey, '1');
+            } catch {
+              /* no storage: it asks again next time */
+            }
+            setChecking(false);
+            void openDoors();
+          }}
+        />
+      </Modal>
 
       <Modal
         open={deleting}

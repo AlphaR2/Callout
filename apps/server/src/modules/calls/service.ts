@@ -468,8 +468,10 @@ export function createCalls(d: CallsDeps) {
       const account = await d.desk.account(userId);
       const q = account.open.find((t) => t.id === b.trade);
       if (!q) fail(404, 'no_trade', 'That trade is not open');
-      if (d.prices.list().find((m) => m.sym === q!.sym)?.scores === false)
-        fail(409, 'no_calls_here', 'Calls are on Perps markets: this one is paper practice');
+      /* every market takes an analyst's call; one beside Perps (practice) is never scored */
+      const market = d.prices.list().find((m) => m.sym === q!.sym);
+      if (market?.open === false) fail(409, 'market_closed', 'This market is closed: post the call when it opens');
+      const practice = market?.scores === false;
       const [dup] = await db
         .select({ id: calls.id })
         .from(calls)
@@ -552,6 +554,7 @@ export function createCalls(d: CallsDeps) {
         title: `${q!.sym} ${q!.side} call`,
         line,
         t: now,
+        practice,
       });
       keep(r!);
       d.onChange?.({

@@ -63,7 +63,7 @@ export interface Pair {
   s: string;
   /**
    * The markets sheet's tab this pair is listed under (main app: the server's `tab`). Absent: crypto (Perps).
-   * `source` says whose price it is; `scores` false means a practice market (no Edge, no calls, no bouts); `open`
+   * `source` says whose price it is; `scores` false means a practice market (no Edge, no bouts; an analyst's call there posts but is not scored); `open`
    * false means it takes no new orders (closing still works).
    */
   tab?: 'crypto' | 'tok' | 'eq' | 'cmd' | 'rwa' | 'ai' | 'meme';

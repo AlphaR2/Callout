@@ -507,10 +507,29 @@ export function createPoints(d: PointsDeps) {
    *  now and takes one of the day's three slots (shared with trades) if one is free. Returns whether it counts. */
   function callPosted(
     userId: string,
-    o: { callId: string; tradeId: string; title: string; line: EdgeLine; t: number },
+    o: { callId: string; tradeId: string; title: string; line: EdgeLine; t: number; practice?: boolean },
   ) {
     return serial(userId, async () => {
       const ref = 'call:' + o.callId;
+      /* a call on a practice market (equities, commodities, RWA and the rest beside Perps): posted and settled like any
+         other, but never scored: no slot, no Edge in the Rating, no season points */
+      if (o.practice) {
+        await d.db
+          .insert(edgeItems)
+          .values({
+            ref,
+            userId,
+            kind: 'call',
+            title: o.title,
+            sub: null,
+            line: o.line,
+            scored: false,
+            startedAt: o.t,
+            lk: luckOf(o.line),
+          })
+          .onConflictDoNothing();
+        return false;
+      }
       const [had] = await d.db
         .select()
         .from(edgeItems)

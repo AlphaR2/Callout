@@ -213,7 +213,7 @@ describe('CoinGecko markets', () => {
     expect(a.app.databank).not.toBeNull();
   });
 
-  test('long and short at 1× on the paper desk, paying the spread, with no Edge and no call', async () => {
+  test('long and short at 1× on the paper desk, paying the spread, with no Edge; an analyst call posts unscored', async () => {
     const { a, ada, order, close, moveTo } = await setup();
     expect((await order('NVDAX', 'long', 2)).status).toBe(409);
     const long = await order('NVDAX', 'long', 1, { stopPct: 5, takePct: 10 });
@@ -232,8 +232,8 @@ describe('CoinGecko markets', () => {
       null,
       ada.h,
     );
-    expect(call.status, JSON.stringify(call.body)).toBe(409);
-    expect(call.body.error.code).toBe('no_calls_here');
+    /* an analyst's call posts on a market beside Perps, and is never scored */
+    expect(call.status, JSON.stringify(call.body)).toBe(200);
 
     await moveTo('nvidia-xstock', 105);
     await moveTo('tether-gold', 2900);
@@ -241,7 +241,9 @@ describe('CoinGecko markets', () => {
     expect(a1.body.trade.pnl).toBeGreaterThan(45);
     const a2 = await close(short.body.trade.id);
     expect(a2.body.trade.pnl).toBeGreaterThan(25);
-    expect(await a.database.db.select().from(edgeItems)).toEqual([]);
+    const items = await a.database.db.select().from(edgeItems);
+    expect(items.every((i) => i.scored === false)).toBe(true);
+    expect(items.every((i) => i.edge == null || i.sp == null || i.sp === 0)).toBe(true);
   });
 
   test('a coin that costs a ten-billionth trades like any other', async () => {

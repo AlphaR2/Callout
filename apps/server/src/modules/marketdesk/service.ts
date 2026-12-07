@@ -549,7 +549,7 @@ export function createMarketDesk(d: MarketDeskDeps) {
       c ? safe(news(c)) : null,
       safe(range(m, tf)),
       safe(predictionsOn(m.sym)),
-      m.scores ? safe(callsOn(m.sym)) : null,
+      safe(callsOn(m.sym)),
     ]);
     return {
       sym: m.sym,
