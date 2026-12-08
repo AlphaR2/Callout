@@ -124,7 +124,15 @@ export function Result() {
         </Card>
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row-reverse sm:justify-start">
           <Button asChild variant="primary" size="md">
-            <Link href="/new">New contest</Link>
+            {/* a bout or solo session starts the next one the same way (Paper, the camera check, on Live at the bell);
+                /new alone makes a plain contest, which is another thing */}
+            {room.origin?.kind === 'bout' ? (
+              <Link href={room.size === 1 ? '/new?bout=1&field=1' : '/new?bout=1'}>
+                {room.size === 1 ? 'New solo session' : 'New bout'}
+              </Link>
+            ) : (
+              <Link href="/new">New contest</Link>
+            )}
           </Button>
           <Button asChild size="md">
             <Link href="/you">Dashboard</Link>
