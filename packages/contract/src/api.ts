@@ -986,10 +986,18 @@ export const contract = c.router(
       body: empty,
       responses: { 200: liveToken, ...errors },
     },
-    /** A watch page says it is open (every ~25 s, with an anonymous id of its own): the host's viewer count. */
+    /** A watch page or Callout's Live feed says it is open (every ~10 s, with an anonymous id of its own): the viewer count. */
     watchPing: {
       method: 'POST',
       path: '/v1/watch/:id/ping',
+      pathParams: roomParams,
+      body: z.object({ id: z.string().min(8).max(40) }),
+      responses: { 200: z.object({ ok: z.literal(true) }), ...errors },
+    },
+    /** A watch page (or Callout's Live feed) says it has left: the viewer count drops at once instead of after the timeout. */
+    watchLeave: {
+      method: 'POST',
+      path: '/v1/watch/:id/leave',
       pathParams: roomParams,
       body: z.object({ id: z.string().min(8).max(40) }),
       responses: { 200: z.object({ ok: z.literal(true) }), ...errors },

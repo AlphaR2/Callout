@@ -61,7 +61,10 @@ export function connectCalls(d: CallsDeps) {
   const records = new Map<string, AnalystRecord>();
   const ratings = new Map<string, Rating>();
   const comments = new Map<string, Comment[]>();
-  const loadingComments = new Set<string>();
+  /* when each call's comments were last asked for: asked again every few seconds while someone is looking, so other
+     people's comments arrive as they are written */
+  const loadingComments = new Map<string, number>();
+  const COMMENTS_MS = 4_000;
   /* the handle of each analyst key ('you' is the person using the app) */
   const handleOf = new Map<string, string>();
   let canPost = false;
@@ -349,8 +352,8 @@ export function connectCalls(d: CallsDeps) {
       if (!sid) return [];
       let list = comments.get(sid);
       if (!list) comments.set(sid, (list = []));
-      if (!loadingComments.has(sid)) {
-        loadingComments.add(sid);
+      if (Date.now() - (loadingComments.get(sid) ?? 0) >= COMMENTS_MS) {
+        loadingComments.set(sid, Date.now());
         void call(
           'GET',
           `/v1/calls/${encodeURIComponent(sid)}/comments`,
@@ -358,7 +361,11 @@ export function connectCalls(d: CallsDeps) {
           z.object({ comments: z.array(callComment) }),
         ).then((r) => {
           if (typeof r === 'string') return;
-          list!.splice(0, list!.length, ...r.comments.map((m) => ({ h: m.mine ? 'you' : m.h, txt: m.txt, t: m.t })));
+          const next = r.comments.map((m) => ({ h: m.mine ? 'you' : m.h, txt: m.txt, t: m.t }));
+          const same =
+            next.length === list!.length && next.every((m, i) => m.txt === list![i]!.txt && m.h === list![i]!.h);
+          if (same) return;
+          list!.splice(0, list!.length, ...next);
           emit('reel');
         });
       }

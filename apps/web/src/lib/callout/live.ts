@@ -214,6 +214,48 @@ export function connectLive(d: LiveDeps) {
       }
   }
 
+  /* who is watching, for the numbers on the show (his "N watching", the host's count): this page says "I am here" for the
+     one show on screen, every 10 s, and "I have gone" the moment it is swiped away, the tab is hidden or the page closes.
+     The id is made up by this page: no account, nothing stored. */
+  const me = Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => (b % 36).toString(36)).join('');
+  const here = new Map<string, number>(); // room id → when this page last said it was there
+  const say = (path: 'ping' | 'leave', room: string, beacon = false) => {
+    const url = `${api}/v1/watch/${encodeURIComponent(room)}/${path}`;
+    const body = JSON.stringify({ id: me });
+    if (beacon && typeof navigator !== 'undefined' && navigator.sendBeacon) {
+      navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
+      return;
+    }
+    void doFetch(url, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body,
+    }).catch(() => undefined);
+  };
+  function presence(now = Date.now()) {
+    const visible = typeof document === 'undefined' || document.visibilityState === 'visible';
+    for (const f of feeds.values()) {
+      const on = visible && !f.gone && !!f.show && !f.show.dead && f.show.inView;
+      const at = here.get(f.id);
+      if (on && (at === undefined || now - at >= 10_000)) {
+        here.set(f.id, now);
+        say('ping', f.id);
+      } else if (!on && at !== undefined) {
+        here.delete(f.id);
+        say('leave', f.id);
+      }
+    }
+    /* a show that left the list: nothing to tell */
+    for (const id of [...here.keys()]) if (!feeds.has(id)) here.delete(id);
+  }
+  const presenceTimer = setInterval(() => presence(), 2_000);
+  const bye = () => {
+    for (const id of here.keys()) say('leave', id, true);
+    here.clear();
+  };
+  if (typeof window !== 'undefined') window.addEventListener('pagehide', bye);
+
   const timer = setInterval(() => {
     /* a hidden tab does not ask; coming back asks at once */
     if (typeof document === 'undefined' || document.visibilityState === 'visible') void refresh();
@@ -232,6 +274,9 @@ export function connectLive(d: LiveDeps) {
     stop() {
       stopped = true;
       clearInterval(timer);
+      clearInterval(presenceTimer);
+      bye();
+      if (typeof window !== 'undefined') window.removeEventListener('pagehide', bye);
       if (typeof document !== 'undefined') {
         document.removeEventListener('visibilitychange', wake);
         window.removeEventListener('focus', wake);

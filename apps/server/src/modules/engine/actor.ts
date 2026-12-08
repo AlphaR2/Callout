@@ -477,10 +477,24 @@ export class RoomActor {
   /* the watch pages that pinged lately: page id → when */
   private watchers = new Map<string, number>();
   ping(id: string) {
+    const n = this.watching(this.d.clock());
     this.watchers.set(id, this.d.clock());
+    /* someone new is here: everyone sees the count move now, not at the next clock frame */
+    if (this.watchers.size !== n) this.pushClock();
+  }
+  /** a viewer left (closed the page, swiped to another show): the count drops at once */
+  leave(id: string) {
+    if (this.watchers.delete(id)) this.pushClock();
+  }
+  private pushClock() {
+    if (this.stopped) return;
+    const now = this.d.clock();
+    this.lastClockAt = now;
+    this.push('clock', this.clock(now));
   }
   private watching(now: number): number {
-    for (const [id, at] of this.watchers) if (now - at > 60_000) this.watchers.delete(id);
+    /* a page says it is here every 10 s (25 s on the older watch page): a minute without a word and it has gone */
+    for (const [id, at] of this.watchers) if (now - at > 45_000) this.watchers.delete(id);
     return this.watchers.size;
   }
   private markets(now: number, candles = 2): MarketState[] {

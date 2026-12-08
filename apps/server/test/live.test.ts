@@ -79,6 +79,32 @@ describe('the live socket', () => {
     expect(B.closed()).toBeNull();
   });
 
+  test('people watching are counted as they come and go: the clock says so at once', async () => {
+    const s = await server();
+    const r = await show(s, ['Ada'], { ring: false });
+    const viewer = await connect(s, r.id, (await s.call('POST', `/v1/watch/${r.id}/token`, {})).body.token);
+    const count = () => {
+      const f = viewer.frames('clock');
+      return (f[f.length - 1]?.data as { watching?: number } | undefined)?.watching;
+    };
+    const ping = (id: string) => s.call('POST', `/v1/watch/${r.id}/ping`, { id });
+    const leave = (id: string) => s.call('POST', `/v1/watch/${r.id}/leave`, { id });
+    expect((await ping('viewer-aaaa')).status).toBe(200);
+    await settle();
+    expect(count()).toBe(1);
+    await ping('viewer-aaaa'); // the same page again: still one
+    await ping('viewer-bbbb');
+    await settle();
+    expect(count()).toBe(2);
+    expect((await leave('viewer-aaaa')).status).toBe(200);
+    await settle();
+    expect(count()).toBe(1);
+    await leave('viewer-aaaa'); // gone already: nothing changes
+    await leave('viewer-bbbb');
+    await settle();
+    expect(count()).toBe(0);
+  });
+
   test('a token that is not for this room is refused; a viewer token works', async () => {
     const s = await server();
     const r = await show(s, ['Ada'], { ring: false });

@@ -15,7 +15,7 @@ import { SEAMS } from '@/callout/seams';
 import type { ChatShow, Market, MarketKind, MarketSide, MarketStatus } from '@/callout/types/predictions';
 
 /** the open questions on markets are read again this often while the app is open */
-const REFRESH_MS = 30_000;
+const REFRESH_MS = 10_000;
 /** what a buy or sale may slip from its quote before the server refuses it (409 price_moved) */
 const SLIP = 0.03;
 

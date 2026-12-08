@@ -1375,6 +1375,14 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         return { status: 200, body: { ok: true as const } };
       },
     },
+    watchLeave: {
+      hooks: { preHandler: limit(env.ED_WATCH_PER_HOUR * 4) },
+      handler: async ({ params, body }) => {
+        await rooms.get(params.id);
+        hub.running(params.id)?.leave(body.id);
+        return { status: 200, body: { ok: true as const } };
+      },
+    },
     stageToken: async ({ params, request }) => {
       await host(request, params.id);
       await rooms.get(params.id);
