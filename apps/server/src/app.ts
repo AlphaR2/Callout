@@ -44,7 +44,10 @@ import { createBackfill } from './modules/feeds/backfill';
 import { createPhoenixHttp } from './modules/feeds/phoenix-auth';
 import { createMarketDesk, type MarketDesk } from './modules/marketdesk/service';
 import { createCoinGecko } from './modules/databank/coingecko';
+import { createKobo } from './modules/ngx/provider';
+import { createNgx, type Ngx } from './modules/ngx/service';
 import { createDatabank, type Databank, withSpot } from './modules/databank/service';
+import { combineSpots } from './modules/databank/spots';
 import { createHistory } from './modules/feeds/history';
 import { createPrices, type Prices } from './modules/feeds/prices';
 import { createDesk, type Desk } from './modules/desk/service';
@@ -1004,7 +1007,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       },
     },
     marketCandles: async ({ params, query, reply }) => {
-      if (!DEFAULT_SYMBOLS.includes(params.sym) && !databank?.has(params.sym))
+      if (!DEFAULT_SYMBOLS.includes(params.sym) && !spot?.has(params.sym))
         return { status: 404, body: { error: { code: 'no_market', message: 'no such market: ' + params.sym } } };
       /* the minute in progress moves: a short public cache */
       void reply.header('cache-control', 'public, max-age=15');
@@ -1775,6 +1778,25 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
       })
     : null;
   await databank?.load();
+  /* the Nigerian stocks (modules/ngx): only with a key; read every 20 minutes in production (the provider's own pace), not
+     locally unless asked */
+  const ngxPollMs = 1000 * (env.ED_NGX_POLL_SEC ?? (env.NODE_ENV === 'production' ? 1200 : 0));
+  const ngx = env.KOBO_API_KEY
+    ? createNgx({
+        db: o.database.db,
+        clock,
+        provider: createKobo({ key: env.KOBO_API_KEY, ...(o.fetch ? { fetch: o.fetch } : {}), clock }),
+        pollMs: ngxPollMs,
+        gapMs: env.NODE_ENV === 'test' ? 0 : 5000,
+        spreadBps: env.ED_NGX_SPREAD_BPS ?? 30,
+        bookUsd: env.ED_SPOT_BOOK_USD ?? 400_000,
+        log: app.log,
+        timers: o.priceTimers ?? env.NODE_ENV !== 'test',
+      })
+    : null;
+  await ngx?.load();
+  /* every market beside Perps, whoever prices it */
+  const spot = combineSpots(databank, ngx);
   const main =
     o.feed ??
     (() => {
@@ -1795,13 +1817,13 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         ...(env.JUPITER_API_KEY ? { jupiterKey: env.JUPITER_API_KEY } : {}),
       });
     })();
-  const feed = databank ? withSpot(main, databank) : main;
+  const feed = spot ? withSpot(main, spot) : main;
   /* the markets' price history, recorded from the live book all the time (a desk's chart opens with hours behind it) */
   const history = createHistory({ db: o.database.db, feed, clock, symbols: DEFAULT_SYMBOLS, log: app.log });
   const liveMain = feed.kind === 'phoenix' || feed.kind === 'hyperliquid';
-  if (o.history ?? (env.NODE_ENV !== 'test' && (liveMain || (!!databank && pollMs > 0)))) {
+  if (o.history ?? (env.NODE_ENV !== 'test' && (liveMain || (!!databank && pollMs > 0) || (!!ngx && ngxPollMs > 0)))) {
     history.start();
-    databank?.watch((m) => history.add(m.sym));
+    spot?.watch((m) => history.add(m.sym));
     app.addHook('onClose', async () => history.stop());
     /* the history our record lacks, and each candle's volume, from the history source (charts open full after a restart).
        The CoinGecko markets fetch their own, once (modules/databank) */
@@ -1816,7 +1838,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     feed,
     clock,
     symbols: DEFAULT_SYMBOLS,
-    spot: databank ?? undefined,
+    spot: spot ?? undefined,
     volatility: () => history.volatility(),
     log: app.log,
     timers: o.priceTimers ?? env.NODE_ENV !== 'test',
@@ -1825,6 +1847,8 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   app.addHook('onClose', async () => prices.stop());
   databank?.start();
   app.addHook('onClose', async () => databank?.stop());
+  ngx?.start();
+  app.addHook('onClose', async () => ngx?.stop());
   /* everyone's everyday paper account (the Callout Trade screen): one engine for good, started with the room engine (once
      this server owns the database) */
   /* Callout points (seam 4): Edge, Rating, season points, boards and coins, by the founder's rules */
@@ -1855,7 +1879,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     feed,
     clock,
     symbols: DEFAULT_SYMBOLS,
-    spot: databank ?? undefined,
+    spot: spot ?? undefined,
     log: app.log,
     timers: o.deskTimers ?? env.NODE_ENV !== 'test',
   });
@@ -2372,6 +2396,7 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
   app.decorate('prices', prices);
   app.decorate('marketDesk', marketDesk);
   app.decorate('databank', databank);
+  app.decorate('ngx', ngx);
   app.decorate('callouts', callouts);
   app.decorate('play', play);
   app.decorate('duels', duels);
@@ -2394,6 +2419,8 @@ declare module 'fastify' {
     marketDesk: MarketDesk;
     /** the CoinGecko markets; null without a key */
     databank: Databank | null;
+    /** the Nigerian stocks; null without a key */
+    ngx: Ngx | null;
     callouts: CalloutService;
     play: PlayService;
     duels: DuelService;

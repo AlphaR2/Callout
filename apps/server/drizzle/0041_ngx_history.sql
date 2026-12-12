@@ -1,0 +1,1 @@
+ALTER TABLE "ngx_markets" ADD COLUMN "history_at" bigint;

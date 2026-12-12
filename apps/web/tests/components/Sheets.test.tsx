@@ -101,7 +101,7 @@ describe('AssetsSheet', () => {
     expect([...R.children].map(sig)).toEqual(['div.grab', 'div.sh-h', 'div#asT.dzt.as-t', 'div#asS.search', 'div#asL']);
     expect(txt($('#shAssets .sh-h h2'))).toBe('Markets');
     expect(sig($('#asT').children[0])).toBe('i.dzt-pill');
-    expect($$('#asT button').map((b) => [b.dataset.ac, b.textContent, b.className])).toEqual([['crypto', 'Perps', 'on'], ['pred', 'Predictions', ''], ['tok', 'Tokens', ''], ['eq', 'Equities', ''], ['cmd', 'Commodities', ''], ['rwa', 'RWA', ''], ['ai', 'AI', ''], ['meme', 'Memes', '']]);
+    expect($$('#asT button').map((b) => [b.dataset.ac, b.textContent, b.className])).toEqual([['crypto', 'Perps', 'on'], ['pred', 'Predictions', ''], ['tok', 'Tokens', ''], ['eq', 'Equities', ''], ['ng', 'NGX', ''], ['cmd', 'Commodities', ''], ['rwa', 'RWA', ''], ['ai', 'AI', ''], ['meme', 'Memes', '']]);
     expect($('.dzt-pill').style.transition).toBe('none');                 // placed, not slid, when the sheet opens
     expect(sig($('#asS').children[0])).toBe('svg.ic');
     const q = $('#asQ') as HTMLInputElement;
@@ -185,7 +185,7 @@ describe('AssetsSheet', () => {
     act(() => T.openAssets());
     act(() => { fireEvent.click($('[data-ac="eq"]')); });
     expect(T.ASSETS_UI.cat).toBe('eq');
-    expect($$('#asT button').map((b) => b.className)).toEqual(['', '', '', 'on', '', '', '', '']);   // main app: Perps, then AI and Memes beside his tabs
+    expect($$('#asT button').map((b) => b.className)).toEqual(['', '', '', 'on', '', '', '', '', '']);   // main app: Perps, then NGX, AI and Memes beside his tabs
     expect($('.dzt-pill').style.transition).toBe('');                     // a tapped tab slides
     expect(($('#asQ') as HTMLInputElement).placeholder).toBe('Search equities');
     expect($('#asL .row').style.gap).toBe('12px');
@@ -203,11 +203,17 @@ describe('AssetsSheet', () => {
     act(() => { fireEvent.click($('[data-ac="rwa"]')); });
     expect($$('#asL .arow.soon b').map((b) => b.textContent)).toEqual(['Real estate']);
     expect(($('#asQ') as HTMLInputElement).placeholder).toBe('Search rwa');
+    /* the Nigerian stocks (NGX, in naira) have a tab of their own, empty until the server lists them */
+    type($('#asQ'), '');
+    act(() => { fireEvent.click($('[data-ac="ng"]')); });
+    expect(($('#asQ') as HTMLInputElement).placeholder).toBe('Search ngx');
+    expect($$('#asL .arow.soon b').map((b) => b.textContent)).toEqual(['Nigerian stocks']);
+    expect(txt($('#asL .empty'))).toBe('NGX will trade here once they are connected.');
     /* the tab is remembered, the search is not */
-    type($('#asQ'), 'real');
+    type($('#asQ'), 'nig');
     act(() => { closeSheets(); });
     act(() => T.openAssets());
-    expect($('#asT button.on').dataset.ac).toBe('rwa');
+    expect($('#asT button.on').dataset.ac).toBe('ng');
     expect(($('#asQ') as HTMLInputElement).value).toBe('');
   });
 

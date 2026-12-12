@@ -1417,6 +1417,28 @@ export const spotMarkets = pgTable('spot_markets', {
   refreshedAt: bigint('refreshed_at', { mode: 'number' }).notNull(),
 });
 
+/** The Nigerian stocks (modules/ngx): the NGX equity tab, priced in naira. Kept apart from spot_markets so the CoinGecko
+ *  refresh never closes one. A stock keeps its ticker for good, since trades and candles are filed under it; one NGX stops
+ *  listing is closed to new trades, not removed. */
+export const ngxMarkets = pgTable('ngx_markets', {
+  sym: text('sym').primaryKey(),
+  name: text('name').notNull(),
+  board: text('board'),
+  sector: text('sector'),
+  dec: integer('dec').notNull(),
+  open: boolean('open').notNull().default(true),
+  /** its place in the tab, by market value */
+  rank: integer('rank').notNull().default(0),
+  price: doublePrecision('price'),
+  mcap: doublePrecision('mcap'),
+  /** shares traded on the day of the last read */
+  volume: doublePrecision('volume'),
+  tradeDate: text('trade_date'),
+  /** when its daily history was fetched, ms; null: not yet */
+  historyAt: bigint('history_at', { mode: 'number' }),
+  refreshedAt: bigint('refreshed_at', { mode: 'number' }).notNull(),
+});
+
 /** The markets whose page somebody opened lately: only their holders and traders are read hourly (modules/marketdesk). */
 export const deskWatch = pgTable('desk_watch', {
   sym: text('sym').primaryKey(),

@@ -66,8 +66,8 @@ export interface Pair {
    * `source` says whose price it is; `scores` false means a practice market (no Edge, no bouts; an analyst's call there posts but is not scored); `open`
    * false means it takes no new orders (closing still works).
    */
-  tab?: 'crypto' | 'tok' | 'eq' | 'cmd' | 'rwa' | 'ai' | 'meme';
-  source?: 'phoenix' | 'coingecko';
+  tab?: 'crypto' | 'tok' | 'eq' | 'cmd' | 'rwa' | 'ai' | 'meme' | 'ng';
+  source?: 'phoenix' | 'coingecko' | 'ngx';
   scores?: boolean;
   open?: boolean;
   /** Full name, e.g. `Bitcoin`. */

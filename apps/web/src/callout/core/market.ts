@@ -123,6 +123,10 @@ export function stepMarket(now: number = Date.now()): void {
 
 /** The pair's change over roughly the last two hours (120 one-minute candles), in percent. */
 export const chgOf = (p: Pair): number => {
+  if (p.source === 'ngx') { /* a stock trades once a day: its change is today's close against the day before */
+    const d = p.get('1D').c;
+    if (d.length >= 2) return (p.price / d[d.length - 2].c - 1) * 100;
+  }
   const c = p.get('1m').c;
   return (p.price / c[Math.max(0, c.length - 120)].o - 1) * 100;
 };

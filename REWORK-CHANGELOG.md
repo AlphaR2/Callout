@@ -21,6 +21,22 @@ screen).
 
 ---
 
+## 12 Dec 2026 · Nigerian stocks (NGX)
+
+With `KOBO_API_KEY` the server lists the NGX equities in a new Nigeria tab, priced in naira from Kobo Terminal's NGX API
+(about 30 minutes behind the exchange). Paper trades long or short at 1× with a spread; no Edge, no rooms or bouts. NGX
+trades 10:00 to 14:30 Lagos time on weekdays: in session the list is read every 20 minutes (and the book goes stale, pausing
+trades, if the reads stop); after the close the day's final price stands and a call can still be opened and closed on it.
+One view over CoinGecko's and NGX's markets (`databank/spots.ts`) feeds the desk, the price list, the candle record and the
+socket. Migration `0040_ngx_markets`. A free Kobo key is for internal use only.
+
+Daily history: each Nigerian stock's days are fetched once from Kobo (3 years on Hobby, since 2000 on Starter and above;
+the free key has none) into the table the 1D chart already reads, and each evening's official bar is written from the final
+read. Migration `0041_ngx_history`. Most days come from Kobo with an open and a close but no high or low; those
+are drawn from the open and close instead of being dropped, and migration `0042_ngx_history_again` fetches each
+stock's days once more to add them. On the web, an NGX stock opens on the 1D chart and its change is today's close
+against the day before.
+
 ## 6 Dec 2026 · "Create a wallet" with Privy, in the browser
 
 The server half existed (`POST /v1/me/wallet/privy`); the browser half did not. Now, when the server has Privy on

@@ -4,7 +4,7 @@
 import { MARKETS } from '@earnduel/paper';
 import { z } from 'zod';
 
-export type SpotTab = 'tok' | 'eq' | 'cmd' | 'rwa' | 'ai' | 'meme';
+export type SpotTab = 'tok' | 'eq' | 'cmd' | 'rwa' | 'ai' | 'meme' | 'ng';
 
 /** the key of the biggest coins by market value, whatever their category (not a CoinGecko category) */
 export const TOP = '__top';

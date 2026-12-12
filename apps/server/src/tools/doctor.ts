@@ -119,6 +119,11 @@ line(
   'COINGECKO_API_KEY (the markets beside Perps, and market pages)',
   'unset: the asset sheet has Perps only',
 );
+line(
+  set('KOBO_API_KEY') || null,
+  'KOBO_API_KEY (the Nigerian stocks tab, priced by NGX through Kobo Terminal)',
+  'unset: no Nigeria tab',
+);
 
 group('Wallets');
 line(

@@ -343,6 +343,32 @@ refreshes the list daily and fetches each new market's chart history once (about
   practice only.
 - Check: `pnpm probe` or admin › Providers shows the calls left this month.
 
+## Nigerian stocks (NGX, through Kobo Terminal)
+
+With `KOBO_API_KEY` (server only) the server lists the NGX equities (about 150) in a Nigeria tab beside Perps: priced in
+naira, paper-traded long or short at 1×, with no Edge and no bouts. Migration `0040_ngx_markets` runs on boot.
+
+- **Key:** a free key from koboterminal.com (3,000 requests a month, the latest price only). Free, Hobby and Starter keys
+  are for **internal use**: keep the staging site closed to the public on one. Showing prices to customers needs Kobo's
+  Professional plan (a commercial licence, "Powered by Kobo Terminal" attribution), and we have not confirmed whether Kobo
+  may redistribute NGX data: ask Kobo and NGX (marketdata@ngxgroup.com) before launch.
+- **Prices** are about 30 minutes behind NGX, read every `ED_NGX_POLL_SEC` (1200 in production and on staging, off locally,
+  `0` off) while NGX trades, 10:00 to 14:30 Lagos time on weekdays (the market-status call knows holidays). If the reads
+  stop in session, the book goes stale and new trades pause.
+- **After the close** the day's final price stands: a call can be opened and closed on it at that price. The final price is
+  read once after 16:00 Lagos time, then the server sleeps (six hours at most) until the next open.
+- **Budget:** about 30 requests a day (a status call and a list call every 20 minutes in session, a handful overnight):
+  roughly 700 a month, under the free 3,000 a month and 300 a day.
+- **Charts and history:** NGX prints one open, high, low and close per stock per day, so the history is **daily**: the 1D
+  chart. Each stock's days are fetched once (`/prices/{symbol}`, about 150 requests, paced at one every five seconds for
+  Kobo's Hobby limit of 15 a minute): 3 years on Hobby, back to 2000 on Starter and above. Each evening's official bar
+  comes from the final read of the list, with no request of its own. The **free key has no history** (Kobo answers 403):
+  the server says so once in its log, asks again after a day, and the chart then grows from our own record only. The minute
+  and hour charts also come from our own record, so on NGX stocks they are coarse (one point every 20 minutes in session).
+  The chart shows the last 320 candles, about 15 months of NGX sessions.
+- `ED_NGX_SPREAD_BPS` (30): the spread a paper trade pays. The book's size follows `ED_SPOT_BOOK_USD`.
+- Check: `pnpm probe` or admin › Providers shows whether Kobo answers and whether NGX is open.
+
 ## Database on Railway (staging and production)
 
 An always-on Postgres beside the server. A database that sleeps saves nothing here: the job queue, the candle writer and

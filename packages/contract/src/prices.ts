@@ -14,12 +14,13 @@ const apiError = z.object({ error: z.object({ code: z.string(), message: z.strin
 export const chartTf = z.enum(['1m', '5m', '15m', '30m', '1H', '4H', '1D']);
 export type ChartTf = z.infer<typeof chartTf>;
 
-/** The asset sheet's tabs. `crypto` is his Perps tab (Phoenix); the others are markets priced by CoinGecko. */
-export const marketTab = z.enum(['crypto', 'tok', 'eq', 'cmd', 'rwa', 'ai', 'meme']);
+/** The asset sheet's tabs. `crypto` is his Perps tab (Phoenix); `ng` is the Nigerian stocks (NGX, in naira); the others
+ *  are markets priced by CoinGecko. */
+export const marketTab = z.enum(['crypto', 'tok', 'eq', 'cmd', 'rwa', 'ai', 'meme', 'ng']);
 export type MarketTab = z.infer<typeof marketTab>;
 
-/** Where a market's price comes from: said under each tab's list ("Data by Phoenix" / "Data by CoinGecko"). */
-export const marketSource = z.enum(['phoenix', 'coingecko']);
+/** Where a market's price comes from: said under each tab's list ("Data by Phoenix" / "Data by CoinGecko" / "Data by NGX"). */
+export const marketSource = z.enum(['phoenix', 'coingecko', 'ngx']);
 export type MarketSource = z.infer<typeof marketSource>;
 
 /** One market as the Trade screen lists it. */

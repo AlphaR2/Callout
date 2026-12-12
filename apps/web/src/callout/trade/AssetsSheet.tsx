@@ -16,6 +16,18 @@ import { Sheet, SheetHead } from '../ui/Sheet';
 
 const ROW = { flex: 1, gap: 12 };
 
+/** Whose prices a tab shows, said under its list. Nigerian prices are in naira and about 30 minutes behind NGX. */
+const CREDIT: Record<'crypto' | MarketTab, string> = {
+  crypto: 'Data by Phoenix',
+  tok: 'Data by CoinGecko · practice: no Edge',
+  eq: 'Data by CoinGecko · practice: no Edge',
+  cmd: 'Data by CoinGecko · practice: no Edge',
+  rwa: 'Data by CoinGecko · practice: no Edge',
+  ai: 'Data by CoinGecko · practice: no Edge',
+  meme: 'Data by CoinGecko · practice: no Edge',
+  ng: 'Data by NGX · prices in naira (₦), about 30 minutes behind · practice: no Edge',
+};
+
 /**
  * A tab of tradable markets: one row per pair of that tab that matches the search, the coins you follow first. Perps
  * reads `BTC/USDT`; the other tabs (main app: priced by CoinGecko, practice only) read the symbol alone.
@@ -32,13 +44,13 @@ function MarketRows({ tab }: { tab: 'crypto' | MarketTab }) {
             <button className="row" data-p={p.s} style={ROW} onClick={() => pickAsset(p)}>
               <CoinDot pair={p} />
               <span className="m"><b>{tab === 'crypto' ? `${p.s}/USDT` : p.s}</b><small>{p.name}{p.open === false ? ' · closing only' : null}{n ? <> · <span className="acn">{n} call{n > 1 ? 's' : ''}</span></> : null}</small></span>
-              <span className="r">{fmt(p.price)}<small className={ch >= 0 ? 'up' : 'dn'}>{sgnPct(ch)}</small></span>
+              <span className="r">{tab === 'ng' ? '₦' : null}{fmt(p.price)}<small className={ch >= 0 ? 'up' : 'dn'}>{sgnPct(ch)}</small></span>
             </button>
             <button className={'st ' + (fav ? 'on' : '')} data-f={p.s} aria-label="Follow" onClick={() => toggleCoin(p.s)}><Icon name="star" size={18} /></button>
           </div>
         );
       })}
-      {SEAMS.market ? <div className="as-credit">{tab === 'crypto' ? 'Data by Phoenix' : 'Data by CoinGecko · practice: no Edge'}</div> : null}
+      {SEAMS.market ? <div className="as-credit">{CREDIT[tab]}</div> : null}
     </>
   );
 }

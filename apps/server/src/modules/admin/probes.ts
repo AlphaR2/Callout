@@ -233,6 +233,21 @@ export async function runProbes(env: Env, deps: ProbeDeps = {}): Promise<ProbeRe
       : Promise.resolve(skipped('coingecko', 'CoinGecko (markets beside Perps)', 'COINGECKO_API_KEY is not set')),
   );
   jobs.push(
+    env.KOBO_API_KEY
+      ? run('kobo', 'Kobo Terminal (Nigerian stocks, NGX)', limit, async () => {
+          const r = await get('https://koboterminal.com/api/ngxdata/market-status', {
+            headers: { 'X-API-Key': env.KOBO_API_KEY! },
+          });
+          if (r.status === 401 || r.status === 403)
+            return { status: 'down', detail: `the key was refused (HTTP ${r.status})` };
+          if (r.status === 429) return { status: 'degraded', detail: 'rate limit reached (HTTP 429)' };
+          if (!r.ok) return { status: 'down', detail: `HTTP ${r.status}` };
+          const k = (await r.json()) as { data?: { status?: string } };
+          return { status: 'ok', detail: `NGX is ${(k.data?.status ?? 'unknown').toLowerCase()}` };
+        })
+      : Promise.resolve(skipped('kobo', 'Kobo Terminal (Nigerian stocks, NGX)', 'KOBO_API_KEY is not set')),
+  );
+  jobs.push(
     run('jupiter', 'Jupiter (independent price)', limit, async () => {
       const mint = MARKETS.SOL?.mint;
       const r = await get(

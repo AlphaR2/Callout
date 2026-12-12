@@ -727,7 +727,7 @@ describe('the inline ticket on wide layouts', () => {
 
 describe('the markets sheet', () => {
   it('the tabs', () => {
-    expect(T.ACATS.map((c) => c[0])).toEqual(['crypto', 'pred', 'tok', 'eq', 'cmd', 'rwa', 'ai', 'meme']);   // main app: Tokens, AI and Memes from CoinGecko
+    expect(T.ACATS.map((c) => c[0])).toEqual(['crypto', 'pred', 'tok', 'eq', 'ng', 'cmd', 'rwa', 'ai', 'meme']);   // main app: Tokens, AI and Memes from CoinGecko; NGX (the Nigerian stocks) beside Equities
     expect(T.acatLabel('cmd')).toBe('Commodities');
   });
 

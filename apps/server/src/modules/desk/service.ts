@@ -8,7 +8,7 @@
 // (desk_state), and a restart restores the state and replays the journal after it. Each trade is also written to
 // paper_trades as it opens and closes (his positions and history), in the order the engine made them.
 import { createPaper, type FillRecord, type Op, type Snapshot, type AccountView } from '@earnduel/paper';
-import type { Databank } from '../databank/service';
+import type { Spot } from '../databank/spots';
 import type { PaperAccount, PaperMeta, PaperMessage, PaperOrderBody, PaperTrade, PaperWhy } from '@earnduel/contract';
 import { and, desc, eq, gt, isNotNull, isNull, lte, lt } from 'drizzle-orm';
 import type { Db } from '../../db/client';
@@ -36,7 +36,7 @@ export interface DeskDeps {
   /** the Perps (Phoenix) markets: the ones whose trades earn Edge */
   symbols: string[];
   /** the markets beside them (CoinGecko): paper practice, 1×, no Edge, no duel with Zuby */
-  spot?: Pick<Databank, 'watch' | 'market'> | undefined;
+  spot?: Pick<Spot, 'watch' | 'market'> | undefined;
   log: { warn(obj: object, msg?: string): void; error(obj: object, msg?: string): void };
   /** run the heartbeat and the saves (off in tests, which call `tick` and `save`) */
   timers?: boolean;

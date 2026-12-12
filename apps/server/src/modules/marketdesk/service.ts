@@ -185,6 +185,8 @@ export function createMarketDesk(d: MarketDeskDeps) {
   /** the CoinGecko coin a market is: the registry's for a CoinGecko market, Phoenix's own word for a Perps one */
   async function coinId(m: PriceMarket): Promise<string | null> {
     if (m.source === 'coingecko') return d.databank?.market(m.sym)?.id ?? null;
+    /* a Nigerian stock is no CoinGecko coin, and Phoenix lists none */
+    if (m.source === 'ngx') return null;
     const list = await phoenix('/v1/view/exchange/markets', TTL.directory, S.phoenixMarketList);
     return list?.find((x) => x.symbol.toUpperCase() === m.sym.toUpperCase())?.metadata?.coinGeckoId ?? null;
   }

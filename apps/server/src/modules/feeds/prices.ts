@@ -4,7 +4,7 @@
 // batches, at most four times a second, to whoever listens (the price socket).
 import { DEFAULTS, MARKETS, type MarketInfo } from '@earnduel/paper';
 import type { PriceMarket } from '@earnduel/contract';
-import type { Databank } from '../databank/service';
+import type { Spot } from '../databank/spots';
 import type { MarketFeed } from './phoenix';
 
 /** the batch interval: the Callout market moves four times a second */
@@ -26,7 +26,7 @@ export interface PricesDeps {
   /** the Perps (Phoenix) markets */
   symbols: string[];
   /** the markets beside them (CoinGecko), when the server has any */
-  spot?: Pick<Databank, 'watch' | 'market' | 'list'> | undefined;
+  spot?: Pick<Spot, 'watch' | 'market' | 'list'> | undefined;
   clock: () => number;
   /** each market's measured volatility (history.volatility) */
   volatility: () => Promise<Map<string, number>>;
@@ -83,7 +83,7 @@ export function createPrices(d: PricesDeps) {
       dec: spot?.dec ?? m.info.dec,
       maxLeverage: Math.min(DEFAULTS.leverage, m.info.maxLeverage),
       tab: spot?.tab ?? 'crypto',
-      source: spot ? 'coingecko' : 'phoenix',
+      source: spot ? (spot.source ?? 'coingecko') : 'phoenix',
       scores: !spot,
       open: spot?.open ?? true,
       price: m.price,

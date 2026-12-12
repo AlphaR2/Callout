@@ -281,6 +281,27 @@
       "when": 1796496577743,
       "tag": "0039_coin_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797092682785,
+      "tag": "0040_ngx_markets",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797096956187,
+      "tag": "0041_ngx_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797097400125,
+      "tag": "0042_ngx_history_again",
+      "breakpoints": true
     }
   ]
 }

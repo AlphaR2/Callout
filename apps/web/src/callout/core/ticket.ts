@@ -637,11 +637,11 @@ export function tkSaveEdit(): void {
 /* ------------------------------------------------------------------ the markets sheet */
 
 /** The tabs of the markets sheet, in order: key and label. Crypto trades here; predictions open in Live; the rest are not connected yet. */
-export const ACATS: [AssetCategory, string][] = [['crypto', 'Perps'], ['pred', 'Predictions'], ['tok', 'Tokens'], ['eq', 'Equities'], ['cmd', 'Commodities'], ['rwa', 'RWA'], ['ai', 'AI'], ['meme', 'Memes']];
+export const ACATS: [AssetCategory, string][] = [['crypto', 'Perps'], ['pred', 'Predictions'], ['tok', 'Tokens'], ['eq', 'Equities'], ['ng', 'NGX'], ['cmd', 'Commodities'], ['rwa', 'RWA'], ['ai', 'AI'], ['meme', 'Memes']];
 /** What the "not connected yet" tabs list. */
-export const ASOON: Record<MarketTab, string[]> = { tok: ['Top tokens'], eq: ['Stocks', 'ETFs', 'Earnings'], cmd: ['Gold', 'Oil', 'Grains'], rwa: ['Real estate'], ai: ['AI tokens'], meme: ['Meme coins'] };
+export const ASOON: Record<MarketTab, string[]> = { tok: ['Top tokens'], eq: ['Stocks', 'ETFs', 'Earnings'], cmd: ['Gold', 'Oil', 'Grains'], rwa: ['Real estate'], ai: ['AI tokens'], meme: ['Meme coins'], ng: ['Nigerian stocks'] };
 /** A tab of markets other than Perps and Predictions. */
-export type MarketTab = 'tok' | 'eq' | 'cmd' | 'rwa' | 'ai' | 'meme';
+export type MarketTab = 'tok' | 'eq' | 'cmd' | 'rwa' | 'ai' | 'meme' | 'ng';
 /** The tab a pair is listed under: the server's, else Perps. */
 export const tabOf = (p: Pair): Exclude<AssetCategory, 'pred'> => p.tab ?? 'crypto';
 /** The selected tab of the markets sheet (the same value as `ASSETS_UI.cat`). Kept between openings. */
@@ -703,7 +703,7 @@ export function assetSoon(k: MarketTab, q: string = ASSETS_UI.q): string[] {
 
 /** Tap a market row: put that pair on the Trade chart (same candle length) and close the sheet. */
 export function pickAsset(p: Pair): void {
-  setTrade(p, ST.tf);
+  setTrade(p, p.source === 'ngx' ? '1D' : ST.tf); /* a stock has daily history, not minutes */
   closeSheets();
 }
 

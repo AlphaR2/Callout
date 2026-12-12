@@ -60,6 +60,8 @@ export interface SpotMarket {
   rank: number;
   /** false: no new trades; one open can still be closed */
   open: boolean;
+  /** where its price comes from: CoinGecko unless it says otherwise */
+  source?: 'coingecko' | 'ngx';
 }
 
 export interface DatabankDeps {

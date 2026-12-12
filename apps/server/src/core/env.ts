@@ -253,6 +253,14 @@ const schema = z
     ED_SPOT_BOOK_USD: blankIsUnset(z.coerce.number().min(10_000).max(100_000_000)),
     /** CoinGecko requests the market pages may make in a day, so they never eat the allowance prices need (5000) */
     ED_DESK_CG_PER_DAY: blankIsUnset(z.coerce.number().int().min(0)),
+    /** Kobo Terminal's NGX API key: the Nigerian stocks tab (prices about 30 minutes behind NGX). Without it there is none.
+     *  A free key is enough for paper calls; showing prices to the public needs Kobo's commercial plan. */
+    KOBO_API_KEY: blankIsUnset(z.string().min(8)),
+    /** seconds between reads of the NGX list while the exchange trades (10:00 to 14:30 WAT). Unset: 1200 (the provider
+     *  refreshes every 20 minutes) in production, off elsewhere; 0 turns it off. */
+    ED_NGX_POLL_SEC: blankIsUnset(z.coerce.number().int().min(0).max(3600)),
+    /** the spread a paper trade pays on a Nigerian stock (it has no book here), in basis points */
+    ED_NGX_SPREAD_BPS: blankIsUnset(z.coerce.number().min(0).max(1000)),
     /** Jupiter's price API key for the independent price check (keyless works at a low rate). */
     JUPITER_API_KEY: z.string().optional(),
 
