@@ -8,7 +8,7 @@ import { sgnPct } from '../core/format';
 import { SET, ST } from '../core/state';
 import { openTf } from '../core/ticket';
 import { TRADE, chartRefit, hideSel, kchipAct, onChartSelect, registerTradeChart, selExplain, selForecast, tradeChart } from '../core/trade';
-import { showing } from '../core/ui';
+import { showing, WIDE } from '../core/ui';
 import { useBus, useUI } from '../react/hooks';
 import { Icon } from '../ui/Icon';
 import { SEAMS } from '../seams'; /* the main app's server (seams.ts) */
@@ -104,7 +104,7 @@ export function SelectionBar() {
 function ChartState() {
   useBus('trade');
   const st = SEAMS.chartState ? SEAMS.chartState(ST.pair.s, ST.tf) : null;
-  if (!st) return null;
+  if (!st || (st !== 'loading' && !WIDE())) return null; /* on a phone the note over a short chart only crowds it */
   return (
     <div className={'co-chart-state ' + st} role="status">
       {st === 'loading' ? (
